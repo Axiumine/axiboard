@@ -210,20 +210,30 @@ function runWithInput(args: string[], cwd: string, input: string): Promise<strin
 /** A run of git that gives `git status` its text: run, runRaw, or what a test puts in their place. */
 type StatusReader = (args: string[], cwd: string, options: { maxBuffer: number }) => Promise<string>;
 
+/** What `readStatusList` read: the status, and whether it names every untracked file (else each untracked folder is one entry). */
+interface StatusList { text: string; whole: boolean }
+
 /**
  * `git status` with the untracked files one by one. A checkout with a huge
  * untracked tree gives a list longer than the buffer holds: the same status
  * then shows each untracked folder as one entry, so the tab still works.
+ * `whole` says which of the two it is: an entry that is a folder stands for
+ * files the list does not name, ignored ones among them.
  */
-async function readStatus(read: StatusReader, args: string[], cwd: string): Promise<string> {
+async function readStatusList(read: StatusReader, args: string[], cwd: string): Promise<StatusList> {
   const options = { maxBuffer: STATUS_MAX_BUFFER };
   try {
-    return await read(args, cwd, options);
+    return { text: await read(args, cwd, options), whole: true };
   } catch (err) {
     if ((err as { code?: unknown } | null)?.code !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw err;
-    return read(args.map(arg => (arg === '--untracked-files=all' ? '--untracked-files=normal' : arg)), cwd, options);
+    return { text: await read(args.map(arg => (arg === '--untracked-files=all' ? '--untracked-files=normal' : arg)), cwd, options), whole: false };
   }
 }
 
-export { run, runRaw, runCapture, runWithInput, readStatus };
+/** The text of `readStatusList`. */
+async function readStatus(read: StatusReader, args: string[], cwd: string): Promise<string> {
+  return (await readStatusList(read, args, cwd)).text;
+}
+
+export { run, runRaw, runCapture, runWithInput, readStatus, readStatusList };
 export type { GitError, StatusReader };

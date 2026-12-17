@@ -11,7 +11,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { didNotAnswer, execGit, readStatus, run, runCapture, runRaw, runWithInput } from './git-exec';
+import { didNotAnswer, execGit, readStatus, readStatusList, run, runCapture, runRaw, runWithInput } from './git-exec';
 import type { GitError } from './git-exec';
 import { parsePorcelain, parseShortStat } from './git-parse';
 import type { PorcelainChange, ShortStat } from './git-parse';
@@ -644,8 +644,14 @@ async function stageLines(dir: string, filePath: string, side: DiffSide, expecte
 // Paths are pathspecs read literally (--literal-pathspecs), so a file named
 // "a*.txt" never takes "ab.txt" with it.
 
+/** The changes of the checkout at `top`, and whether its untracked files are named one by one (else a folder is one entry). */
+async function workingList(top: string): Promise<{ changes: PorcelainChange[]; whole: boolean }> {
+  const { text, whole } = await readStatusList(runRaw, STATUS_ARGS, top);
+  return { changes: parsePorcelain(text), whole };
+}
+
 async function workingChanges(top: string): Promise<PorcelainChange[]> {
-  return parsePorcelain(await readStatus(runRaw, STATUS_ARGS, top));
+  return (await workingList(top)).changes;
 }
 
 /** Remove the folders between `abs` and `top` that are now empty, nearest first. */
@@ -666,7 +672,7 @@ async function pruneEmptyFolders(abs: string, top: string): Promise<void> {
  */
 async function discardFiles(dir: string, paths: string[] | null, { trash }: { trash?: (abs: string) => unknown } = {}): Promise<{ restored: number; trashed: number; failed: { path: string; error: string }[] }> {
   const { top } = await stagingTarget(dir);
-  const changes = await workingChanges(top);
+  const { changes, whole } = await workingList(top);
   let targets: PorcelainChange[];
   if (paths === null) {
     targets = changeActions.discardTargets(changes, null);
@@ -683,6 +689,8 @@ async function discardFiles(dir: string, paths: string[] | null, { trash }: { tr
   const tracked = targets.filter(change => change.status !== 'untracked').map(change => change.path);
   const untracked = targets.filter(change => change.status === 'untracked').map(change => change.path);
   if (untracked.length && typeof trash !== 'function') throw new Error('Untracked files cannot be moved to the Trash here');
+  // A folder that stands for files the list does not name may hold ones Git ignores: it is not taken whole.
+  if (!whole && untracked.some(rel => rel.endsWith('/'))) throw new Error('This checkout has too many new files to list them one by one, and a new folder may hold files that Git ignores. Move the folder to the Trash yourself.');
   if (tracked.length) {
     await runWithInput(['--literal-pathspecs', 'restore', '--worktree', '--pathspec-from-file=-', '--pathspec-file-nul'], top, tracked.join('\0'));
   }

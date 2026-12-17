@@ -195,3 +195,11 @@ test('a status that does not fit the buffer is read again with the untracked fol
   await assert.rejects(exec.readStatus(async () => { throw null; }, full, '/r'), error => error === null);
   await assert.rejects(exec.readStatus(async () => { throw overflow; }, ['status', '-z'], '/r'), overflow);
 });
+
+test('a status says whether its untracked files are named one by one, or each untracked folder is one entry', async () => {
+  const full = ['status', '--porcelain=v1', '-z', '--untracked-files=all'];
+  const overflow = Object.assign(new Error('stdout maxBuffer length exceeded'), { code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' });
+  assert.deepEqual(await exec.readStatusList(async () => '?? a\0', full, '/r'), { text: '?? a\0', whole: true });
+  const read = async (args) => (args.includes('--untracked-files=all') ? Promise.reject(overflow) : '?? dir/\0');
+  assert.deepEqual(await exec.readStatusList(read, full, '/r'), { text: '?? dir/\0', whole: false });
+});

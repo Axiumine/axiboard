@@ -29,13 +29,12 @@ export interface StatusReport {
 
 /**
  * What a CLI says of a session outside its terminal (Claude's registry of the sessions that run, claude-signals.ts), for
- * a terminal that does not give its status records: whether it works, whether it waits for the user, and whether what
- * it waits for is a question (a permission or a plan is told by its notice).
+ * a terminal that does not give its status records: whether it works, and whether it waits for the user to answer
+ * something it asked (a question, a permission, the approval of a plan).
  */
 export interface LiveStatus {
   busy: boolean;
   waiting: boolean;
-  asks: boolean;
 }
 
 /** An event to send for a session: [channel, ...args]. */

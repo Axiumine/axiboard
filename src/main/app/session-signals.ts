@@ -113,17 +113,21 @@ function ended(heard: Heard): void {
 
 /**
  * The CLI's own registry, for a session that gets no status records (its terminal did not answer their query, or too
- * late). A question has no sign in the terminal but an idle title, and a notice with the question's text, as a finished
- * turn has: the registry says that the CLI waits, and the question is raised as a record would raise it. Attention
- * ends, answered or dropped with Escape (nothing is written then), when the registry says that the CLI does not wait
- * any more. A permission and a plan, which the registry does not tell from each other, are left to their notice, which
- * says what for. With `settle`, a registry that still says busy is looked at once more: it may be written after the title.
+ * late). What waits for the user (a question, a permission, the approval of a plan) has no sign in the terminal but an
+ * idle title, as a finished turn has, and a notice that comes seconds later: the registry says at once that the CLI
+ * waits, and it is raised as a status record would raise it, so that nothing is typed into it meanwhile. Its text is the
+ * generic one: the registry does not say what for, and the notice that does is not raised again (one alert for one
+ * question, session-alerts.ts). Attention ends, answered or dropped with Escape (nothing is written then), when the
+ * registry says that the CLI does not wait any more. With `settle`, a registry that still says busy is looked at once
+ * more: it may be written after the title.
  */
 function look(heard: Heard, settle = false): void {
   const { id, session, harness } = heard;
   if (session.exited || session._recordsHeard) return;
   const live = harness?.liveStatus?.(session.claudeAccount, session.realSessionId || id);
   if (live) follow(heard, live, settle);
+  // A read that failed (a file that is not there or is half written for a moment) is no answer: it is not left at that while it waits.
+  else if (live === null && asking(session)) later(heard, WATCH_MS);
 }
 
 /** What the registry says, acted on. */
@@ -134,8 +138,8 @@ function follow(heard: Heard, live: LiveStatus, settle: boolean): void {
     else if (live.busy && settle) later(heard, SETTLE_MS);
     return;
   }
-  if (live.asks && !asking(session)) tell(heard, { state: 'attention', own: true }, 'registry');
-  if (asking(session)) later(heard, WATCH_MS);
+  if (!asking(session)) tell(heard, { state: 'attention', own: true }, 'registry');
+  later(heard, WATCH_MS);
 }
 
 /** Looks at the registry again in `ms`. */

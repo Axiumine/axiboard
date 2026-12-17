@@ -13,6 +13,7 @@ const path = require('node:path');
 // sessions were recorded (test/fixtures/claude-title-mode.json: what the terminal wrote, and what Claude's registry
 // of the sessions that run said beside it) and are played back here through wireSessionPty.
 const { createWireSessionPty } = require(srcPaths.file('src/main/app/wire-session-pty.ts'));
+const { sessionStates } = require(srcPaths.file('session-states'));
 const { recordings } = require('./fixtures/claude-title-mode.json');
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-title-mode-'));
@@ -111,14 +112,20 @@ test('a question dropped with Escape, which the terminal does not say, is over',
   assert.deepEqual(r.take(), []);
 });
 
-test('the approval of a plan is told by its notice, and ends when it is dropped with Escape', () => {
+test('the approval of a plan needs you as soon as the title says idle, and ends when it is dropped with Escape', () => {
   const r = replayer();
   const steps = recordings['plan dropped with Escape'];
   r.play(steps, 14.01);
-  // The registry says "permission prompt" for a plan as for a permission: its notice says which, six seconds later.
+  // The registry (which says "permission prompt", for a plan as for a permission) was written just after the title.
   assert.deepEqual(r.take(), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  r.until(14.3);
+  // Long before the notice, and before a squad line is typed into the dialog (squad-delivery.ts, IDLE_DELAY_MS).
+  assert.deepEqual(r.take(), [NEEDS]);
+  assert.equal(r.session._needsAttention, true);
+  assert.equal(sessionStates([['s1', r.session]])[0].attention, true);
+  // The notice, six seconds later, says what for: it is not raised again.
   r.play(steps, 20.01);
-  assert.deepEqual(r.take(), [['terminal-notification', 's1', 'Claude Code · Plan for hello.txt file: Claude Code needs your approval for the plan', 'attention']]);
+  assert.deepEqual(r.take(), [['terminal-notification', 's1', 'Claude Code · Plan for hello.txt file: Claude Code needs your approval for the plan', null]]);
   assert.equal(r.session._needsAttention, true);
   r.until(22);
   assert.deepEqual(r.take(), []);
@@ -126,6 +133,63 @@ test('the approval of a plan is told by its notice, and ends when it is dropped 
   r.until(23.5);
   assert.deepEqual(r.take(), [ANSWERED]);
   assert.equal(r.session._needsAttention, false);
+});
+
+test('a registry that says it later than the look that follows the title leaves the approval of a plan to its notice, and Escape still ends it', () => {
+  const r = replayer();
+  const steps = recordings['plan dropped with Escape'].map(step => (step.reg?.waitingFor ? { ...step, t: 17 } : step)).sort((one, two) => one.t - two.t);
+  r.play(steps, 16.9);
+  assert.deepEqual(r.take(), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.ok(!r.session._needsAttention);
+  r.play(steps, 20.01);
+  assert.deepEqual(r.take(), [['terminal-notification', 's1', 'Claude Code · Plan for hello.txt file: Claude Code needs your approval for the plan', 'attention']]);
+  assert.equal(r.session._needsAttention, true);
+  r.play(steps);
+  r.until(23.5);
+  assert.deepEqual(r.take(), [ANSWERED]);
+  assert.equal(r.session._needsAttention, false);
+  r.until(60);
+  assert.deepEqual(r.take(), []);
+});
+
+test('what is asked of the user is raised whatever it is, and a dialog that the user opened is not', () => {
+  const turn = [{ t: 1, osc: ['0', '◐ Work'] }, { t: 1, osc: ['9', '4;3;'] }, { t: 3, osc: ['0', '✳ Work'] }, { t: 3, osc: ['9', '4;0;'] }];
+  for (const waitingFor of ['permission prompt', 'sandbox request', 'worker request']) {
+    const r = replayer();
+    r.write({ status: 'waiting', waitingFor });
+    r.play(turn);
+    assert.deepEqual(r.take(), [['cli-busy-state', 's1', true], NEEDS, ['cli-busy-state', 's1', false]], waitingFor);
+    assert.equal(r.session._needsAttention, true, waitingFor);
+  }
+  const dialog = replayer();
+  dialog.write({ status: 'waiting', waitingFor: 'dialog open' });
+  dialog.play(turn);
+  assert.deepEqual(dialog.take(), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  dialog.until(10);
+  assert.deepEqual(dialog.take(), []);
+  assert.ok(!dialog.session._needsAttention);
+});
+
+test('a look at the registry that fails, while a question waits, is not the end of the watch', () => {
+  const r = replayer();
+  const steps = recordings['question dropped with Escape'];
+  r.play(steps, 10.6);
+  assert.deepEqual(r.take(), [['cli-busy-state', 's1', true], NEEDS, ['cli-busy-state', 's1', false]]);
+  // A file that is written over at that moment is half there, or not there.
+  fs.writeFileSync(r.registry, '{"pid": 4242, "sessionId": "s1", "sta');
+  r.until(11.7);
+  assert.deepEqual(r.take(), []);
+  fs.rmSync(r.registry);
+  r.until(12.8);
+  assert.deepEqual(r.take(), []);
+  assert.equal(r.session._needsAttention, true);
+  // The question is dropped meanwhile: the next look that reads the file says so.
+  r.write({ status: 'idle' });
+  r.until(14);
+  assert.deepEqual(r.take(), [ANSWERED]);
+  assert.equal(r.session._needsAttention, false);
+  r.until(60);
+  assert.deepEqual(r.take(), []);
 });
 
 test('a finished turn stays a finished turn, whether the registry is before the title or a few milliseconds after it', () => {

@@ -5,8 +5,8 @@
 // Busy or idle comes from two signals: the mark in front of the title, and the progress report (OSC 9;4), which every
 // harness shares (wire-session-pty.ts). Since 2.1.352 a terminal that says it reads status records (OSC 7501), as
 // herdr-core does, gets titles without a mark, and the records tell what the user is asked for. A terminal that does
-// not answer in time keeps the marks, and then a question says nothing in the terminal but an idle title: Claude's
-// own registry of the sessions that run (liveStatus) says that it waits.
+// not answer in time keeps the marks, and then what waits for the user (a question, a permission, a plan) says nothing
+// in the terminal but an idle title: Claude's own registry of the sessions that run (liveStatus) says that it waits.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -138,10 +138,11 @@ function findEntry(dir: string, sessionId: string): { file: string; entry: Regis
 /**
  * What Claude Code says of one of its sessions in its own registry (`sessions/<pid>.json` in the account's folder; its
  * `status` and `waitingFor` are what `claude agents --json` documents): whether it works, and whether it waits for the
- * user. It does not go through the
- * terminal, so it is there when the terminal did not answer the query of the status records, and it is written when the
- * state changes: before the title, or a few milliseconds after it. "input needed" is a question of Claude's or of an MCP
- * server's (AskUserQuestion); the approval of a permission or of a plan is "permission prompt", which the notice tells.
+ * user to answer something it asked. It does not go through the terminal, so it is there when the terminal did not
+ * answer the query of the status records, and it is written when the state changes: before the title, or a few
+ * milliseconds after it. `waitingFor` is "input needed" for a question of Claude's or of an MCP server's,
+ * "permission prompt" for a permission and for the approval of a plan, "sandbox request" and "worker request": each one
+ * is asked of the user. A "dialog open" is one that the user opened (/model, /config...): it asks nothing.
  * Null when there is no file for the session.
  */
 export function liveStatus(account: string | undefined, sessionId: string): LiveStatus | null {
@@ -156,5 +157,5 @@ export function liveStatus(account: string | undefined, sessionId: string): Live
     entry = found?.entry ?? null;
   }
   if (!entry) return null;
-  return { busy: entry.status === 'busy', waiting: entry.status === 'waiting', asks: entry.status === 'waiting' && entry.waitingFor === 'input needed' };
+  return { busy: entry.status === 'busy', waiting: entry.status === 'waiting' && entry.waitingFor !== 'dialog open' };
 }

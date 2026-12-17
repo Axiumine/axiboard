@@ -31,13 +31,16 @@ test('a session is found by its id in the folder of its account, and what it doe
     ['13.json', entry('ask-one', 'waiting', { waitingFor: 'input needed' })],
     ['14.json', entry('permission-one', 'waiting', { waitingFor: 'permission prompt' })],
     ['15.json', entry('waiting-one', 'waiting')],
+    ['16.json', entry('sandbox-one', 'waiting', { waitingFor: 'sandbox request' })],
+    ['17.json', entry('worker-one', 'waiting', { waitingFor: 'worker request' })],
+    ['18.json', entry('dialog-one', 'waiting', { waitingFor: 'dialog open' })],
   ]);
-  assert.deepEqual(liveStatus(dir, 'busy-one'), { busy: true, waiting: false, asks: false });
-  assert.deepEqual(liveStatus(dir, 'idle-one'), { busy: false, waiting: false, asks: false });
-  // Only a question is "input needed": the approval of a permission or of a plan is the notice's.
-  assert.deepEqual(liveStatus(dir, 'ask-one'), { busy: false, waiting: true, asks: true });
-  assert.deepEqual(liveStatus(dir, 'permission-one'), { busy: false, waiting: true, asks: false });
-  assert.deepEqual(liveStatus(dir, 'waiting-one'), { busy: false, waiting: true, asks: false });
+  assert.deepEqual(liveStatus(dir, 'busy-one'), { busy: true, waiting: false });
+  assert.deepEqual(liveStatus(dir, 'idle-one'), { busy: false, waiting: false });
+  // Whatever Claude asks of the user is waiting: a question, a permission (or the approval of a plan), a sandbox, a worker.
+  for (const id of ['ask-one', 'permission-one', 'waiting-one', 'sandbox-one', 'worker-one']) assert.deepEqual(liveStatus(dir, id), { busy: false, waiting: true }, id);
+  // A dialog that the user opened asks nothing.
+  assert.deepEqual(liveStatus(dir, 'dialog-one'), { busy: false, waiting: false });
   assert.equal(liveStatus(dir, 'nobody'), null);
 });
 
@@ -45,12 +48,12 @@ test('what is read is what the file says now, and a file that goes is looked for
   const dir = account([['20.json', entry('moving', 'busy')]]);
   assert.equal(liveStatus(dir, 'moving').busy, true);
   fs.writeFileSync(path.join(dir, 'sessions', '20.json'), JSON.stringify(entry('moving', 'waiting', { waitingFor: 'input needed' })));
-  assert.equal(liveStatus(dir, 'moving').asks, true);
+  assert.equal(liveStatus(dir, 'moving').waiting, true);
   // The process ends, and its session is resumed by another, with a file of its own.
   fs.rmSync(path.join(dir, 'sessions', '20.json'));
   assert.equal(liveStatus(dir, 'moving'), null);
   fs.writeFileSync(path.join(dir, 'sessions', '21.json'), JSON.stringify(entry('moving', 'idle')));
-  assert.deepEqual(liveStatus(dir, 'moving'), { busy: false, waiting: false, asks: false });
+  assert.deepEqual(liveStatus(dir, 'moving'), { busy: false, waiting: false });
 });
 
 test('of two files of one session, the one written last is read; what is not a file of the registry is left alone', () => {
@@ -85,12 +88,12 @@ test("the folder is the account's: its id when it is a folder, ~/.claude for the
     process.env.HOME = home;
     process.env.USERPROFILE = home;
     process.env.CLAUDE_CONFIG_DIR = own;
-    assert.equal(liveStatus('default', 'in-home').asks, true);
+    assert.equal(liveStatus('default', 'in-home').waiting, true);
     assert.equal(liveStatus('default', 'in-env'), null);
     assert.equal(liveStatus(undefined, 'in-env').busy, true);
     assert.equal(liveStatus(undefined, 'in-home'), null);
     delete process.env.CLAUDE_CONFIG_DIR;
-    assert.equal(liveStatus(undefined, 'in-home').asks, true);
+    assert.equal(liveStatus(undefined, 'in-home').waiting, true);
   } finally {
     for (const [name, value] of Object.entries(was)) {
       if (value === undefined) delete process.env[name];

@@ -54,24 +54,24 @@ test('a notification that cannot be shown is logged with the reason, or with wha
   ]);
 });
 
-test('a move to another volume is a copy and then the removal of the original; any other failure to move is passed on', () => {
+test('a move to another volume is a copy and then the removal of the original; any other failure to move is passed on', async () => {
   const root = tmp();
   fs.mkdirSync(path.join(root, 'src'));
   fs.mkdirSync(path.join(root, 'docs'));
   fs.writeFileSync(path.join(root, 'src', 'a.txt'), 'content');
   fs.mkdirSync(path.join(root, 'src', 'dir'));
   fs.writeFileSync(path.join(root, 'src', 'dir', 'inner.txt'), 'inner');
-  const rename = mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('cross-device link'), { code: 'EXDEV' }); });
-  const moved = management.pasteProjectEntry(root, 'src/a.txt', root, 'docs', 'move');
+  const rename = mock.method(fs.promises, 'rename', async () => { throw Object.assign(new Error('cross-device link'), { code: 'EXDEV' }); });
+  const moved = await management.pasteProjectEntry(root, 'src/a.txt', root, 'docs', 'move');
   assert.equal(moved.action, 'move');
   assert.equal(fs.readFileSync(path.join(root, 'docs', 'a.txt'), 'utf8'), 'content');
   assert.equal(fs.existsSync(path.join(root, 'src', 'a.txt')), false);
-  management.pasteProjectEntry(root, 'src/dir', root, 'docs', 'move');
+  await management.pasteProjectEntry(root, 'src/dir', root, 'docs', 'move');
   assert.equal(fs.readFileSync(path.join(root, 'docs', 'dir', 'inner.txt'), 'utf8'), 'inner');
   assert.equal(fs.existsSync(path.join(root, 'src', 'dir')), false);
   rename.mock.mockImplementation(() => { throw Object.assign(new Error('permission denied'), { code: 'EACCES' }); });
   fs.writeFileSync(path.join(root, 'src', 'b.txt'), 'b');
-  assert.throws(() => management.pasteProjectEntry(root, 'src/b.txt', root, 'docs', 'move'), /permission denied/);
+  await assert.rejects(management.pasteProjectEntry(root, 'src/b.txt', root, 'docs', 'move'), /permission denied/);
   assert.equal(fs.existsSync(path.join(root, 'src', 'b.txt')), true);
 });
 

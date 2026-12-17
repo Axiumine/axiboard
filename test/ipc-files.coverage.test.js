@@ -51,8 +51,9 @@ function filesWorld(over = {}) {
     },
     FileSelection: { trashQuestion: (entries, options) => ({ title: `Trash ${entries.length} on ${options.platform}`, detail: 'detail', confirm: 'Move them' }) },
     createProjectEntry: log('createProjectEntry', { created: true }),
-    duplicateProjectEntry: log('duplicateProjectEntry', { duplicated: true }),
-    pasteProjectEntry: log('pasteProjectEntry', { pasted: true }),
+    // Both copy on the file system's own threads, and answer later.
+    duplicateProjectEntry: async (...args) => log('duplicateProjectEntry', { duplicated: true })(...args),
+    pasteProjectEntry: async (...args) => log('pasteProjectEntry', { pasted: true })(...args),
     fileTimeline: {
       getFileTimeline: log('getFileTimeline', { timeline: [] }),
       getFileTimelineDiff: log('getFileTimelineDiff', { diff: '' }),
@@ -194,6 +195,10 @@ test('the explorer actions answer the result spread into ok, or the error', asyn
   ]);
   const failing = filesWorld({ deps: { createProjectEntry: () => { throw new Error('exists'); } } });
   assert.deepEqual(await failing.ipc.invoke('create-project-entry', '/p', '', 'a', 'file'), { ok: false, error: 'exists' });
+  const refused = filesWorld({ deps: { pasteProjectEntry: async () => { throw new Error('"a" already exists in that folder'); } } });
+  assert.deepEqual(await refused.ipc.invoke('paste-project-entry', '/s', 'a', '/t', '', 'move'), { ok: false, error: '"a" already exists in that folder' });
+  assert.deepEqual(refused.calls, [], 'a paste that failed is followed by no editor');
+  assert.deepEqual(await refused.ipc.invoke('duplicate-project-entry', '/p', 'a'), { ok: true, duplicated: true });
 });
 
 test('search and replace take the folder as a string and the options or {}', async () => {

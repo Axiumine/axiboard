@@ -45,7 +45,7 @@ const IMAGE_MIME_TYPES: Record<string, string> = {
   '.bmp': 'image/bmp', '.ico': 'image/x-icon', '.avif': 'image/avif',
 };
 
-const sha1Hex = (bytes: Buffer): string => crypto.createHash('sha1').update(bytes).digest('hex');
+export const sha1Hex = (bytes: Buffer): string => crypto.createHash('sha1').update(bytes).digest('hex');
 
 export function previewType(filePath: string): PreviewType {
   const ext = path.extname(filePath).toLowerCase();

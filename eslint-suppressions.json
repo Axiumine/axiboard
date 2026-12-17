@@ -3827,7 +3827,7 @@
       "count": 2
     },
     "complexity": {
-      "count": 5
+      "count": 4
     },
     "max-lines-per-function": {
       "count": 1
@@ -3840,9 +3840,6 @@
     },
     "sonarjs/cognitive-complexity": {
       "count": 2
-    },
-    "sonarjs/hashing": {
-      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 1

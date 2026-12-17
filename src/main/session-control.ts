@@ -167,7 +167,7 @@ interface SessionControlDeps {
   launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink }): Promise<{ error?: string; sessionId: string }> };
   db: {
     getMeta(id: string): SessionMeta | null | undefined;
-    getCachedSessionInfo(id: string): CachedSession | null | undefined;
+    readonly getCachedSessionInfo: (id: string) => CachedSession | null | undefined;
     setSessionLaunch(id: string, link: { launchedBy: string | null; squadId: string; squadName: string }): unknown;
     countLaunchedBy(id: string): number;
     squadMembers(squadId: string): SquadMemberRow[];

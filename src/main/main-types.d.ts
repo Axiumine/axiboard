@@ -73,7 +73,7 @@ interface MainDb {
   DATA_DIR: string;
   getMeta(sessionId: string): SessionMetaRow | null;
   getCachedSession(sessionId: string): CachedRow | null;
-  /** The same without the session's text (db-session-rows.ts). */
+  /** The same without the session's text (db-session-rows.d.ts). */
   readonly getCachedSessionInfo: (sessionId: string) => Omit<CachedRow, 'textContent'> | null;
   getAllMeta(): Map<string, SessionMetaRow>;
   toggleStar(sessionId: string): { starred: number | null; starTint: number | null };

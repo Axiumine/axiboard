@@ -141,7 +141,7 @@ export interface SessionIndexerModule {
 
 /** cbm-locator.ts. */
 export interface CbmLocatorModule {
-  locateCbm(options: { configured?: string | null }): Promise<unknown>;
+  createCbmLocate(options: { configured?: () => string | null | undefined }): () => Promise<unknown>;
 }
 
 /** What knowledge.ts and the Node Knowledge tab are handed: cbm-client.ts's client. */

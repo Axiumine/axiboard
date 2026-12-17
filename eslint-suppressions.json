@@ -1545,7 +1545,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 2
+      "count": 1
     },
     "complexity": {
       "count": 1
@@ -2709,7 +2709,7 @@
   },
   "src/main/ipc/settings.ts": {
     "@typescript-eslint/unbound-method": {
-      "count": 10
+      "count": 9
     },
     "max-lines-per-function": {
       "count": 1
@@ -2731,7 +2731,7 @@
       "count": 1
     },
     "@typescript-eslint/require-await": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/unbound-method": {
       "count": 6
@@ -2918,9 +2918,6 @@
     },
     "complexity": {
       "count": 4
-    },
-    "max-lines": {
-      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
@@ -3362,9 +3359,6 @@
     "complexity": {
       "count": 5
     },
-    "max-depth": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     },
@@ -3372,7 +3366,7 @@
       "count": 1
     },
     "no-empty": {
-      "count": 6
+      "count": 4
     },
     "security/detect-non-literal-regexp": {
       "count": 3
@@ -3595,7 +3589,7 @@
       "count": 2
     },
     "max-lines-per-function": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -4576,7 +4570,7 @@
       "count": 2
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 4
+      "count": 1
     },
     "complexity": {
       "count": 2

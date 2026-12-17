@@ -13,17 +13,20 @@ const crypto = require('crypto');
 const childProcess = require('child_process');
 
 const MODULE = srcPaths.file('claude-auth');
-const realExecFileSync = childProcess.execFileSync;
+const realExecFile = childProcess.execFile;
 const realFetch = global.fetch;
 const realConsoleError = console.error;
 let tmp;
 let prevConfigDir;
 let execCalls;
 
-// A fresh copy of the module, with execFileSync replaced before it is loaded.
+// A fresh copy of the module, with execFile replaced before it is loaded.
 function load(execImpl) {
   execCalls = [];
-  childProcess.execFileSync = (...args) => { execCalls.push(args); return execImpl(...args); };
+  childProcess.execFile = (file, args, options, callback) => {
+    execCalls.push([file, args, options]);
+    try { callback(null, execImpl(file, args, options)); } catch (err) { callback(err); }
+  };
   delete require.cache[require.resolve(MODULE)];
   return require(MODULE);
 }
@@ -56,7 +59,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  childProcess.execFileSync = realExecFileSync;
+  childProcess.execFile = realExecFile;
   global.fetch = realFetch;
   console.error = realConsoleError;
   if (prevConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = prevConfigDir;
@@ -70,46 +73,46 @@ test('the config dir is CLAUDE_CONFIG_DIR, or ~/.claude without it', () => {
   assert.equal(getConfigDir(), path.join(os.homedir(), '.claude'));
 });
 
-test('the token comes from .credentials.json when the keychain has none', () => {
+test('the token comes from .credentials.json when the keychain has none', async () => {
   writeCreds({ claudeAiOauth: { accessToken: 'tok-file', refreshToken: 'r' } });
   const { getOAuthToken } = load(noKeychain);
-  assert.deepEqual(getOAuthToken(), { accessToken: 'tok-file', refreshToken: 'r' });
+  assert.deepEqual(await getOAuthToken(), { accessToken: 'tok-file', refreshToken: 'r' });
 });
 
-test('no keychain entry and no file reads as no token', () => {
+test('no keychain entry and no file reads as no token', async () => {
   const { getOAuthToken } = load(noKeychain);
-  assert.equal(getOAuthToken(), null);
+  assert.equal(await getOAuthToken(), null);
 });
 
-test('credentials without claudeAiOauth read as no token', () => {
+test('credentials without claudeAiOauth read as no token', async () => {
   writeCreds({ other: 1 });
   const { getOAuthToken } = load(noKeychain);
-  assert.equal(getOAuthToken(), null);
+  assert.equal(await getOAuthToken(), null);
 });
 
-test('a malformed credentials file reads as no token', () => {
+test('a malformed credentials file reads as no token', async () => {
   fs.writeFileSync(path.join(tmp, '.credentials.json'), '{not json');
   const { getOAuthToken } = load(noKeychain);
-  assert.equal(getOAuthToken(), null);
+  assert.equal(await getOAuthToken(), null);
 });
 
-test('on macOS the keychain comes first, under a service name hashed from CLAUDE_CONFIG_DIR', { skip: process.platform !== 'darwin' }, () => {
+test('on macOS the keychain comes first, under a service name hashed from CLAUDE_CONFIG_DIR', { skip: process.platform !== 'darwin' }, async () => {
   writeCreds({ claudeAiOauth: { accessToken: 'tok-file' } });
   const { getOAuthToken } = load(() => ' {"claudeAiOauth":{"accessToken":"tok-keychain"}}\n');
-  assert.deepEqual(getOAuthToken(), { accessToken: 'tok-keychain' });
+  assert.deepEqual(await getOAuthToken(), { accessToken: 'tok-keychain' });
   assert.equal(execCalls.length, 1);
   const [cmd, args, opts] = execCalls[0];
   const hash = crypto.createHash('sha256').update(tmp).digest('hex').substring(0, 8);
   const user = process.env.USER || os.userInfo().username;
   assert.equal(cmd, 'security');
   assert.deepEqual(args, ['find-generic-password', '-a', user, '-w', '-s', `Claude Code-credentials-${hash}`]);
-  assert.deepEqual(opts, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  assert.deepEqual(opts, { encoding: 'utf8', timeout: 10000, killSignal: 'SIGKILL' });
 });
 
-test('on macOS without CLAUDE_CONFIG_DIR the service name has no hash', { skip: process.platform !== 'darwin' }, () => {
+test('on macOS without CLAUDE_CONFIG_DIR the service name has no hash', { skip: process.platform !== 'darwin' }, async () => {
   delete process.env.CLAUDE_CONFIG_DIR;
   const { getOAuthToken } = load(() => '{"claudeAiOauth":{"accessToken":"k"}}');
-  assert.deepEqual(getOAuthToken(), { accessToken: 'k' });
+  assert.deepEqual(await getOAuthToken(), { accessToken: 'k' });
   assert.equal(execCalls[0][1][5], 'Claude Code-credentials');
 });
 

@@ -45,7 +45,7 @@ test('walkFiles goes down eight levels, and stops at the limit of files', async 
       level = path.join(level, `d${depth}`);
       fs.mkdirSync(level);
     }
-    assert.deepEqual(walkFiles(dir).map((file) => path.basename(file)), Array.from({ length: 9 }, (_, depth) => `at-${depth}.txt`));
+    assert.deepEqual((await walkFiles(dir)).map((file) => path.basename(file)), Array.from({ length: 9 }, (_, depth) => `at-${depth}.txt`));
   });
   const realRead = fs.readdirSync;
   const entry = (name, isDir) => ({ name, isDirectory: () => isDir, isFile: () => !isDir });
@@ -55,7 +55,7 @@ test('walkFiles goes down eight levels, and stops at the limit of files', async 
     return [entry('never.txt', false)];
   };
   try {
-    const files = walkFiles('/big');
+    const files = await walkFiles('/big');
     assert.equal(files.length, MAX_FILES);
     assert.ok(!files.includes('late.txt') && !files.some((file) => file.includes('never')));
   } finally {

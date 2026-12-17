@@ -49,8 +49,8 @@ test('detect: constants, walkFiles skips dependency folders and dot folders, git
     fs.writeFileSync(path.join(dir, 'top.py'), '');
     fs.writeFileSync(path.join(dir, 'node_modules', 'x.js'), '');
     fs.writeFileSync(path.join(dir, '.hidden', 'y.js'), '');
-    assert.deepEqual(detect.walkFiles(dir).sort(), [path.join('src', 'a.ts'), 'top.py']);
-    assert.deepEqual(detect.walkFiles(path.join(dir, 'missing')), []);
+    assert.deepEqual((await detect.walkFiles(dir)).sort(), [path.join('src', 'a.ts'), 'top.py']);
+    assert.deepEqual(await detect.walkFiles(path.join(dir, 'missing')), []);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

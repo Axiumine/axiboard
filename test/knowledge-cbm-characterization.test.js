@@ -371,7 +371,8 @@ const EXPECTED = {
       "assetFor",
       "checksumFor",
       "latestCbm",
-      "downloadCbm"
+      "downloadCbm",
+      "createCbmLocate"
     ],
     "client": [
       "createCbmClient",

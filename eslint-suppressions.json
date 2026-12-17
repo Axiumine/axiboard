@@ -3010,7 +3010,7 @@
       "count": 8
     },
     "no-empty": {
-      "count": 8
+      "count": 6
     },
     "prefer-const": {
       "count": 1
@@ -3234,9 +3234,6 @@
   },
   "src/main/opened-files.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "complexity": {
       "count": 1
     },
     "no-empty": {
@@ -4340,19 +4337,10 @@
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
-    },
     "complexity": {
       "count": 4
     },
     "max-lines-per-function": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 1
-    },
-    "security/detect-child-process": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
@@ -14078,9 +14066,6 @@
     }
   },
   "test/remote-listed-files.test.js": {
-    "sonarjs/assertions-in-tests": {
-      "count": 1
-    },
     "sonarjs/hashing": {
       "count": 1
     }

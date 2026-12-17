@@ -52,6 +52,7 @@ interface RepoInfo {
   detached?: boolean;
   head?: string;
   changes?: Record<string, unknown>[];
+  error?: string;
 }
 
 interface GitInfoResult {
@@ -79,6 +80,7 @@ export async function gitCommitReadTarget(projectId: string, repoPath: string): 
   if (!result || !result.ok) throw new Error((result && result.error) || 'Could not read the repository.');
   const repo = (result.repositories || []).find((item) => item.path === repoPath);
   if (!repo || !repo.git) throw new Error('This folder is not a Git repository.');
+  if (repo.error) throw new Error(repo.error);
   const stagedFiles = (repo.changes || []).filter((change) => change.status !== 'conflicted'
     && !!change.indexStatus && change.indexStatus !== ' ' && change.indexStatus !== '?');
   return { branch: repo.branch || '', detached: !!repo.detached, head: repo.head || '', stagedFiles };

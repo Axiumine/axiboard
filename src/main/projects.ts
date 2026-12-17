@@ -34,6 +34,7 @@ import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
 import type { BriefRead } from './brief-save';
 import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
 import { makeFolder } from './made-folder';
+import { readRepositories } from './git-overview';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -3099,19 +3100,13 @@ async function initProjectGit(projectId: string) {
 }
 
 /** Detailed, read-only Git information for the project's repositories (projectGitFolders). */
-async function projectGitInfo(projectId: string) {
+async function projectGitInfo(projectId: string, { patient = false }: { patient?: boolean } = {}) {
   const folders = projectGitFolders(projectId);
   if (folders[0] && folders[0].project) {
     const project = db.getProject(projectId);
     if (project) ensureProjectGitignore(project);
   }
-  const repositories = await Promise.all(folders.map(async (folder) => ({
-    path: folder.path,
-    mode: folder.mode || 'in-place',
-    sourcePath: folder.sourcePath || null,
-    ...(folder.project ? { project: true, label: PROJECT_REPO_LABEL } : {}),
-    ...(await git.snapshot(folder.path)),
-  })));
+  const repositories = await readRepositories(folders, { projectLabel: PROJECT_REPO_LABEL, read: git.snapshot, patient });
   // Whether the project folder is a repository: the History offers git init there when it is not.
   const { path: rootPath, git: rootGit } = projectFolderGit(projectId);
   return { ok: true, repositories, projectFolder: { path: rootPath, git: rootGit } };
@@ -3162,9 +3157,9 @@ async function discardProjectGitFiles(projectId: string, folderPath: string, pat
 }
 
 /** Add files and folders to the repository's .gitignore; with `untrack`, take what is tracked out of Git too. */
-async function ignoreProjectGitPaths(projectId: string, folderPath: string, paths: unknown, untrack: unknown) {
+async function ignoreProjectGitPaths(projectId: string, folderPath: string, paths: unknown, how: { untrack?: unknown; folders?: unknown }) {
   const folder = requireGitFolder(projectId, folderPath);
-  return { ok: true, ...(await git.ignorePaths(folder.path, paths, { untrack: !!untrack })) };
+  return { ok: true, ...(await git.ignorePaths(folder.path, paths, { untrack: !!how.untrack, folders: how.folders })) };
 }
 
 /** A changed file's text to edit from the Git tab, with its version and the staged copy it is compared with. */

@@ -15,16 +15,23 @@ export interface ShellProfile {
 // --- Cross-platform shell resolution ---
 export const isWindows: boolean = process.platform === 'win32';
 
+/** The profile of a WSL distribution: the name of the distribution is all that starts it. */
+const wslProfile = (distro: string): ShellProfile => ({ id: 'wsl:' + distro, name: 'WSL — ' + distro, path: 'wsl.exe', args: ['-d', distro] });
+
+/** The profile an id names when it is a WSL one, on Windows: it is known without any listing. */
+function namedWslProfile(id: unknown): ShellProfile | null {
+  const distro = isWindows && typeof id === 'string' && id.startsWith('wsl:') ? id.slice('wsl:'.length) : '';
+  return distro ? wslProfile(distro) : null;
+}
+
 // Discover available shell profiles on this system.
 // Returns an array of { id, name, path, args? } objects. On Windows the WSL
-// distributions come from `wsl.exe --list --quiet`, run here and waited for
-// (up to 5 s) unless its output is given.
-export function discoverShellProfiles(wslList?: string): ShellProfile[] {
+// distributions are those of `wslList`, the output of `wsl.exe --list --quiet`:
+// wsl.exe is never run here, where it would have to be waited for.
+export function discoverShellProfiles(wslList = ''): ShellProfile[] {
   const profiles: ShellProfile[] = [];
 
   if (isWindows) {
-    const { execSync } = require('child_process') as typeof import('child_process');
-
     // CMD
     const comspec = process.env.COMSPEC || 'C:\\WINDOWS\\system32\\cmd.exe';
     if (fs.existsSync(comspec)) {
@@ -68,13 +75,8 @@ export function discoverShellProfiles(wslList?: string): ShellProfile[] {
     }
 
     // WSL distributions
-    try {
-      const raw = wslList ?? execSync('wsl.exe --list --quiet', { timeout: 5000, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
-      const distros = raw.replace(/\0/g, '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      for (const distro of distros) {
-        profiles.push({ id: 'wsl:' + distro, name: 'WSL — ' + distro, path: 'wsl.exe', args: ['-d', distro] });
-      }
-    } catch {}
+    const distros = wslList.replace(/\0/g, '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    profiles.push(...distros.map(wslProfile));
   } else {
     // macOS / Linux: read /etc/shells for the canonical list
     const seen = new Set<string>();
@@ -116,6 +118,9 @@ export function discoverShellProfiles(wslList?: string): ShellProfile[] {
 
 const isWslProfile = (profile: ShellProfile): boolean => profile.id.startsWith('wsl:');
 
+// wsl.exe has answered once, if only that it has none to list: the distributions of the kept list are those of the computer.
+let _wslAnswered = false;
+
 /**
  * The same profiles without stopping the app for `wsl.exe`, which can take seconds: its list is waited for in the background.
  * A wsl.exe that fails or does not answer says nothing about the distributions: the ones in `known` stay.
@@ -125,13 +130,18 @@ export async function discoverShellProfilesAsync(known: readonly ShellProfile[] 
   const list = await new Promise<string | null>((resolve) => {
     // From System32, not from the PATH: nothing a folder of the PATH holds may stand in for it.
     const wsl = path.join(process.env.SystemRoot || 'C:\\WINDOWS', 'System32', 'wsl.exe');
-    childProcess.execFile(wsl, ['--list', '--quiet'], { timeout: 5000, encoding: 'utf8', windowsHide: true }, (err, stdout) => resolve(err ? null : stdout));
+    childProcess.execFile(wsl, ['--list', '--quiet'], { timeout: 5000, encoding: 'utf8', windowsHide: true }, (err, stdout) => {
+      // An exit code is an answer (no WSL, no distribution); a wsl.exe that did not start or was stopped for its time gave none.
+      _wslAnswered ||= !err || typeof err.code === 'number';
+      resolve(err ? null : stdout);
+    });
   });
   const profiles = discoverShellProfiles(list ?? '');
   return list === null ? profiles.concat(known.filter(isWslProfile)) : profiles;
 }
 
-// Cache profiles (discovered once on startup, refreshed via IPC if needed)
+// Cache profiles (discovered once on startup, refreshed via IPC if needed).
+// Until wsl.exe has answered, the list has no WSL distribution.
 let _shellProfiles: ShellProfile[] | null = null;
 export function getShellProfiles(): ShellProfile[] {
   if (!_shellProfiles) _shellProfiles = discoverShellProfiles();
@@ -148,7 +158,25 @@ export function refreshShellProfiles(): Promise<ShellProfile[]> {
   return _refreshing;
 }
 
-// On Windows the list is made as the app starts, so that the first look that cannot wait (getShellProfiles) has it.
+/**
+ * The profiles to choose from, for what can wait for wsl.exe. With `again` they are looked for once more; without it, a
+ * listing under way is waited for, else what is known is given. Unless told, they are looked for again only on Windows
+ * while wsl.exe has not answered yet. The WSL one the global settings name is among them even when wsl.exe did not list
+ * it, so a saved choice is neither refused nor replaced for it.
+ */
+export async function shellProfileChoices(settings: unknown, again: boolean = isWindows && !_wslAnswered): Promise<ShellProfile[]> {
+  const listing = again ? refreshShellProfiles() : _refreshing;
+  // A listing that cannot be made is said where it is started as the app loads; here the known shells will do.
+  const profiles = (await listing?.catch(() => null)) ?? getShellProfiles();
+  const saved = namedWslProfile((settings as { shellProfile?: unknown } | null | undefined)?.shellProfile);
+  return saved && !profiles.some((p) => p.id === saved.id) ? [...profiles, saved] : profiles;
+}
+
+/** The ids a saved shell profile is checked against. */
+export const shellProfileIdChoices = async (settings: unknown): Promise<string[]> =>
+  (await shellProfileChoices(settings, false)).map((p) => p.id);
+
+// On Windows the list is made as the app starts, so that it is there, with its distributions, as soon as wsl.exe answers.
 if (isWindows) {
   refreshShellProfiles().catch((err: unknown) => console.warn('[shell-profiles] could not list the shells', (err as Error).message));
 }
@@ -156,11 +184,11 @@ if (isWindows) {
 export function resolveShell(profileId?: string | null): ShellProfile {
   // If a profile is selected, use it
   if (profileId && profileId !== 'auto') {
-    const profiles = getShellProfiles();
-    const profile = profiles.find((p) => p.id === profileId);
-    if (profile && (profile.path === 'wsl.exe' || fs.existsSync(profile.path))) {
-      return profile;
-    }
+    // A distribution that is no longer there is started too: wsl.exe says so in the terminal.
+    const wsl = namedWslProfile(profileId);
+    if (wsl) return wsl;
+    const profile = getShellProfiles().find((p) => p.id === profileId);
+    if (profile && fs.existsSync(profile.path)) return profile;
   }
 
   // Auto: original detection logic

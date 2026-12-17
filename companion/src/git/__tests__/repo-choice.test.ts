@@ -55,6 +55,14 @@ describe('chooseRepo', () => {
     expect(chooseRepo([app, docs, lib], '/work/docs')).toBe(docs);
   });
 
+  it('passes over a repository the desktop could not read, unless there is no other or it is the remembered one', () => {
+    const unread = { path: '/work/drive', git: true, error: 'git did not answer within 15 s' };
+    expect(chooseRepo([unread, docs, lib], undefined)).toBe(lib);
+    expect(chooseRepo([docs, unread], undefined)).toBe(unread);
+    expect(chooseRepo([unread, lib], '/work/drive')).toBe(unread);
+    expect(chooseRepos([unread, lib], undefined, undefined)).toEqual({ primary: lib.path, paths: [lib.path] });
+  });
+
   it('falls back to the first git repository when the remembered one is gone', () => {
     expect(chooseRepo([docs, app, lib], '/work/gone')).toBe(app);
     expect(chooseRepo([docs, app, lib], undefined)).toBe(app);

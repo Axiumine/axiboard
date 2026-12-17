@@ -27,8 +27,6 @@
     "shared/src/command-catalog-model.ts::TS2532": 6,
     "shared/src/earlier-messages.ts::TS2322": 2,
     "shared/src/file-selection.ts::TS2345": 3,
-    "shared/src/git-change-actions.ts::TS2345": 2,
-    "shared/src/git-change-actions.ts::TS2532": 2,
     "shared/src/git-diff-model.ts::TS18047": 4,
     "shared/src/git-diff-model.ts::TS18048": 44,
     "shared/src/git-diff-model.ts::TS2322": 10,

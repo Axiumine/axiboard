@@ -152,7 +152,7 @@ export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, Short
   getProjectGitCommitMessage(id?: unknown, folderPath?: unknown): Promise<unknown>;
   stageProjectGitLines(id?: unknown, folderPath?: unknown, filePath?: unknown, side?: unknown, diffId?: unknown, lines?: unknown): Promise<unknown>;
   discardProjectGitFiles(id?: unknown, folderPath?: unknown, paths?: unknown): Promise<unknown>;
-  ignoreProjectGitPaths(id?: unknown, folderPath?: unknown, paths?: unknown, untrack?: unknown): Promise<unknown>;
+  ignoreProjectGitPaths(id?: unknown, folderPath?: unknown, paths?: unknown, untrack?: unknown, folders?: unknown): Promise<unknown>;
   readProjectGitEditFile(id?: unknown, folderPath?: unknown, filePath?: unknown): Promise<unknown>;
   saveProjectGitEditFile(id?: unknown, folderPath?: unknown, filePath?: unknown, content?: unknown, version?: unknown): Promise<unknown>;
   getFolderGitStatus(folderPath?: unknown): Promise<unknown>;

@@ -35,15 +35,8 @@
       "step": "a failure while it comes back (async): said, not thrown",
       "html": [
         "<div id=\"terminals\">",
-        "  <div class=\"popped-out terminal-container\" data-session-id=\"S2\">",
+        "  <div class=\"terminal-container\" data-session-id=\"S2\">",
         "    <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
-        "    <div class=\"session-popout-placeholder\">",
-        "      <span class=\"session-popout-text\">In its own window</span>",
-        "      <div class=\"session-popout-actions\">",
-        "        <button class=\"session-popout-back tile-resume-btn\" type=\"button\">Bring back</button>",
-        "        <button class=\"session-popout-show tile-resume-btn\" type=\"button\">Show window</button>",
-        "      </div>",
-        "    </div>",
         "  </div>",
         "</div>"
       ],
@@ -61,10 +54,14 @@
       "log": [
         "terminalGpu.hold S2 true terminal",
         "refreshTileHeaderButtons",
-        "terminal S2 reset"
+        "terminal S2 reset",
+        "terminal S2 write \"\\r\\nError: Error: ipc down\\r\\n\"",
+        "terminalGpu.hold S2 false terminal",
+        "refreshTileHeaderButtons"
       ],
       "warnings": [
-        "warn: [session window] Could not follow the session S2 Error: ipc down"
+        "error: [page] step (open the terminal) Error: ipc down",
+        "warn: [session window] Bring back failed for S2 Error: ipc down"
       ],
       "errors": [],
       "body": "",
@@ -74,26 +71,24 @@
       "focus": "body",
       "entries": {
         "S2": {
-          "shadow": true,
-          "closed": false,
-          "replaying": true,
+          "shadow": false,
+          "closed": true,
+          "replaying": false,
           "reattaching": false,
           "unfitted": "unset",
-          "disableStdin": true,
-          "holdTimer": true,
+          "disableStdin": false,
+          "holdTimer": false,
           "resizeListeners": 0,
-          "classes": [
-            "popped-out"
-          ],
-          "placeholder": true,
+          "classes": [],
+          "placeholder": false,
           "focusGuard": true,
-          "pendingWrites": 0
+          "pendingWrites": 1
         }
       },
       "state": "= the step before",
       "storage": "= the step before",
       "layouts": "= the step before",
-      "pendingTimers": 1
+      "pendingTimers": 0
     },
     {
       "step": "a session window's start that throws: said with its name",
@@ -115,7 +110,7 @@
       "state": "= the step before",
       "storage": "= the step before",
       "layouts": "= the step before",
-      "pendingTimers": 1
+      "pendingTimers": 0
     }
   ]
 }

@@ -39,6 +39,7 @@ function createStore({ global = {}, repo = {} } = {}) {
 /** The app, over `store`. `launches` has the options each session was started with. */
 function startApp(store) {
   const launches = [];
+  const given = { texts: null };
   const nothing = () => {};
   const settingsFor = folder => ({ ...DEFAULTS, ...store.settings.get('global'), ...store.settings.get(`project:${folder}`) });
   const project = { id: 'p1', name: 'App', root: REPO };
@@ -47,7 +48,7 @@ function startApp(store) {
       createSessionControl, createControlTokens, createSquadStore, createSquadDelivery,
       createMcpHttpServer: () => ({ start: async () => 1, stop: async () => {}, url: () => 'http://127.0.0.1:1/mcp' }),
       createRpcHandler: () => nothing,
-      createOpencodeTools: () => ({ rekey: nothing, state: () => null, hasTools: () => false }),
+      createOpencodeTools: (options) => { given.texts = options.texts; return { rekey: nothing, state: () => null, hasTools: () => false }; },
     },
     app: { getVersion: () => '1.2.3' },
     log: { info: nothing, warn: nothing, error: (...args) => assert.fail(args.join(' ')) },
@@ -93,7 +94,7 @@ function startApp(store) {
     buildProjectsFromCache: () => [],
   });
   return {
-    launches, store,
+    launches, store, given,
     /** Start a session that must start; its id. */
     async start(caller, args = {}) {
       const result = await wiring.control.call(caller, 'start_session', { prompt: 'Do the work', ...args });
@@ -183,4 +184,12 @@ test('only the last 500 are remembered, and not one that could not be made', asy
   assert.deepEqual([kept.length, kept[0], kept.at(-1)], [500, ['/trees/1', REPO], [TREE, REPO]]);
   assert.equal(await app.refused('lead', { worktree: 'refused' }), 'refused already exists');
   assert.deepEqual(store.settings.get('agentSessions:worktrees'), kept);
+});
+
+test('the text the app wrote for an OpenCode session is looked for in its row, and one without a row has none', () => {
+  const app = startApp(createStore());
+  assert.equal(app.given.texts.has('lead'), false);
+  assert.equal(app.given.texts.has('gone'), false);
+  app.store.rows.set('lead', { opencodeText: 'written' });
+  assert.equal(app.given.texts.has('lead'), true);
 });

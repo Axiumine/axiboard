@@ -29,7 +29,8 @@ import { loadProjects } from './projects';
 import { showSession } from '../../terminal/terminal-manager';
 import { withReveal } from '../../views/sidebar/reveal';
 import { replaceable } from './replaceable';
-import { reportError } from '../report-error';
+import { answerOfStart, sayStartFailed } from './answer-of-start';
+import type { StartedTerminal } from './answer-of-start';
 import { throttled } from '../throttle';
 
 type Rec = Record<string, unknown>;
@@ -63,18 +64,11 @@ export type LaunchNewSessionFn = (
   options?: { focus?: boolean },
 ) => Promise<string | undefined>;
 
-/**
- * What main answers to open-terminal. A start that throws is answered as one that failed (and reported): the
- * terminal made for it then shows the error and is marked closed, as for any start that fails, and a click on the
- * session starts it again. Left to throw, it would leave a terminal that a click only shows again.
- */
-async function answerOfStart(start: () => Promise<OpenTerminalResult>): Promise<OpenTerminalResult> {
-  try {
-    return await start();
-  } catch (error) {
-    reportError('step', error, 'open the terminal');
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
-  }
+/** A start that failed: said in its terminal, drawn as not running, and shown when asked for while the terminal is still the session's. */
+function startFailed(sessionId: string, entry: StartedTerminal, result: OpenTerminalResult, show: boolean): void {
+  sayStartFailed(entry, result);
+  if (pendingSessions.has(sessionId)) refreshSidebar();
+  if (show && openSessions.get(sessionId) as unknown === entry) showSession(sessionId);
 }
 
 async function launchNewSessionNow(
@@ -141,8 +135,7 @@ async function launchNewSessionNow(
   // Open terminal in main process with session options
   const result = await answerOfStart(async () => (await window.api.openTerminal(sessionId, projectPath, true, Object.keys(options).length ? options : null)) as OpenTerminalResult);
   if (!result.ok) {
-    entry.terminal.write(`\r\nError: ${result.error}\r\n`);
-    entry.closed = true;
+    startFailed(sessionId, entry, result, focus);
     return;
   }
   setSessionMcpActive(sessionId, !!result.mcpActive);
@@ -244,12 +237,17 @@ async function resumeOptionsOf(session: AppSession, customOptions?: Rec | null):
   return options;
 }
 
+/** How a session is opened: `showFailure` false when the one who asks says itself why it could not start. */
+export interface OpenHow {
+  showFailure?: boolean;
+}
+
 /**
  * Open a session's terminal, starting the session when it is not running:
  * what a Resume button does. A click on a session goes through selectSession
  * (stopped-session.js). Returns main's answer when it could not start.
  */
-async function openSessionNow(session: AppSession, customOptions?: Rec | null): Promise<OpenTerminalResult | undefined> {
+async function openSessionNow(session: AppSession, customOptions?: Rec | null, how?: OpenHow): Promise<OpenTerminalResult | undefined> {
   if (!await unarchiveSessionBeforeOpen(session)) return;
 
   const { sessionId, projectPath } = session as AppSession & { projectPath: string };
@@ -289,8 +287,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null): 
   });
   endTerminalReplay(entry, result);
   if (!result.ok) {
-    entry.terminal.write(`\r\nError: ${result.error}\r\n`);
-    entry.closed = true;
+    startFailed(sessionId, entry, result, how?.showFailure !== false);
     return result;
   }
   setSessionMcpActive(sessionId, !!result.mcpActive);
@@ -306,7 +303,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null): 
 }
 
 /** openSession's signature, for its wrappers. */
-export type OpenSessionFn = (session: AppSession, customOptions?: Rec | null) => Promise<OpenTerminalResult | undefined>;
+export type OpenSessionFn = (session: AppSession, customOptions?: Rec | null, how?: OpenHow) => Promise<OpenTerminalResult | undefined>;
 
 // openSession as the page calls it: the detached sidebar's press first brings
 // the main window forward, and a project window relays it to the main window
@@ -314,8 +311,8 @@ export type OpenSessionFn = (session: AppSession, customOptions?: Rec | null) =>
 const openSessionChain = replaceable<OpenSessionFn>((...args) => withReveal('openSession', openSessionNow)(...args));
 
 /** Open a session's terminal (through its wrappers: wrapOpenSession). */
-export function openSession(session: AppSession, customOptions?: Rec | null): Promise<OpenTerminalResult | undefined> {
-  return openSessionChain.call(session, customOptions);
+export function openSession(session: AppSession, customOptions?: Rec | null, how?: OpenHow): Promise<OpenTerminalResult | undefined> {
+  return how ? openSessionChain.call(session, customOptions, how) : openSessionChain.call(session, customOptions);
 }
 
 /** Wraps openSession: from now on every caller goes through `wrap(current)`. */

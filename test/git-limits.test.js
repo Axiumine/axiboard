@@ -165,14 +165,14 @@ test('"discard all" does not take a folder of new files whole when the list coul
   assert.deepEqual(trashed, []);
 });
 
-test('a changed file is still discarded when the list is made of folders, and a folder entry is still ignored', { skip }, async () => {
+test('a changed file is still discarded when the list is made of folders, and a folder entry is still ignored once agreed to', { skip }, async () => {
   const repo = repoWithBigStatus();
   const { trashed, trash } = trashing();
   const result = await git.discardFiles(repo, ['a.txt'], { trash });
   assert.deepEqual({ ...result, failed: [...result.failed] }, { restored: 1, trashed: 0, failed: [] });
   assert.equal(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8'), 'a\n');
   assert.deepEqual(trashed, []);
-  assert.deepEqual(await git.ignorePaths(repo, ['build/']), { patterns: ['/build/'], untracked: 0 });
+  assert.deepEqual(await git.ignorePaths(repo, ['build/'], { folders: ['build/'] }), { patterns: ['/build/'], untracked: 0 });
 });
 
 test('a folder that git lists as one entry with every file named, a repository inside it, is still taken whole', { skip }, async () => {

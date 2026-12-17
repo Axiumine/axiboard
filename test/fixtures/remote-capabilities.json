@@ -464,7 +464,7 @@
   "kind": "channel"
  },
  "ignore-project-git-paths": {
-  "params": 4,
+  "params": 5,
   "kind": "channel"
  },
  "import-project-icon": {

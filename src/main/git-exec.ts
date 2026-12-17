@@ -207,6 +207,45 @@ function runWithInput(args: string[], cwd: string, input: string): Promise<strin
   });
 }
 
+/**
+ * Run a read and hand `each` every NUL-terminated record it prints, keeping
+ * none: for a list that may be too long to hold. Rejects when git fails or
+ * does not answer within `timeoutMs`. As execGit, the limit is a timer here:
+ * a git that ignores the signal, or hangs on a dead mount, is not waited for.
+ */
+function runEachRecord(args: string[], cwd: string, each: (record: string) => void, timeoutMs = GIT_READ_TIMEOUT_MS): Promise<void> {
+  return new Promise((resolve, reject) => {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
+    const child = cp.spawn('git', args, { cwd, env: gitEnv() });
+    let rest = '';
+    let stderr = '';
+    let heard = false;
+    const hear = (error: Error | null): void => {
+      if (heard) return;
+      heard = true;
+      clearTimeout(timer);
+      if (error) reject(error); else resolve();
+    };
+    const timer = setTimeout(() => {
+      // A read holds no lock: it can be ended with what it cannot ignore.
+      child.kill('SIGKILL');
+      hear(timeoutError(args, timeoutMs));
+    }, timeoutMs);
+    timer.unref();
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => {
+      if (heard) return;
+      const records = (rest + chunk).split('\0');
+      rest = records.pop() as string;
+      records.forEach(each);
+    });
+    child.stderr.on('data', (chunk: string) => { stderr += chunk; });
+    child.on('error', hear);
+    child.on('close', (code) => { hear(code === 0 ? null : new Error(stderr.trim() || `git ${commandOf(args).name} failed`)); });
+  });
+}
+
 /** A run of git that gives `git status` its text: run, runRaw, or what a test puts in their place. */
 type StatusReader = (args: string[], cwd: string, options: { maxBuffer: number }) => Promise<string>;
 
@@ -235,5 +274,5 @@ async function readStatus(read: StatusReader, args: string[], cwd: string): Prom
   return (await readStatusList(read, args, cwd)).text;
 }
 
-export { run, runRaw, runCapture, runWithInput, readStatus, readStatusList };
+export { run, runRaw, runCapture, runWithInput, runEachRecord, readStatus, readStatusList };
 export type { GitError, StatusReader };

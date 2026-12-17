@@ -53,6 +53,10 @@ describe('folder chips', () => {
     expect(folderChips(project, [{ path: '/code/other', branch: 'x' }])[0].branch).toBe('main');
   });
 
+  it('keeps the stored branch for a repository the computer could not read', () => {
+    expect(folderChips(project, [{ path: '/code/app', branch: 'unavailable', error: 'git did not answer within 15 s' }])[0].branch).toBe('main');
+  });
+
   it('is empty for a project with no folder', () => {
     expect(folderChips({ folders: [] })).toEqual([]);
   });

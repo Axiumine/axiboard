@@ -23,6 +23,8 @@ export interface GgRepo {
   label?: string;
   /** The project folder itself, a repository of its own: always the first tab. */
   project?: boolean;
+  /** Why the desktop could not read it. */
+  error?: string;
   [key: string]: unknown;
 }
 
@@ -112,6 +114,8 @@ export interface GgState {
   /** git init in the project folder running, or what it failed with. */
   projectFolderBusy?: boolean;
   projectFolderError?: string;
+  /** Try again running for a repository that was not read. */
+  unreadBusy?: boolean;
   selectedRepo: string | null;
   selectedRepos: string[];
   slices: Map<string, GgSlice>;

@@ -10,6 +10,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createRemoteAccessRun } from './remote-access-run';
+import { createOpenedIndex } from './opened-files-index';
 import type { AlertSettings } from './app/session-alert-wiring-types';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
@@ -64,7 +65,7 @@ const { createNotifications } = require('./app/notifications-wiring') as typeof 
 const { createSessionWindows } = require('./session-windows') as typeof import('./session-windows');
 const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
-const { createListedFiles, probeFiles, probeStats } = require('./remote-listed-files') as typeof import('./remote-listed-files');
+const { createListedFiles } = require('./remote-listed-files') as typeof import('./remote-listed-files');
 const { withPlanFiles } = require('./remote-plan') as typeof import('./remote-plan');
 const { createRemoteTasks } = require('./remote-tasks') as typeof import('./remote-tasks');
 const { createAttachments } = require('./remote-attachments') as typeof import('./remote-attachments');
@@ -111,13 +112,13 @@ const { shouldStartFresh, shouldBlockArchivedSession, findOpenSession } = requir
 const { createTerminalActivity } = require('./terminal-activity') as typeof import('./terminal-activity');
 
 // Shell profiles → shell-profiles.js
-const { getShellProfiles, refreshShellProfiles, resolveShell, isWslShell, windowsToWslPath, shellArgs, quoteArgvForShell, envSourcePrefix, claudeAccountPrefix, claudeConversationPrefix, loopbackProxyPrefix } = require('./shell-profiles') as typeof import('./shell-profiles');
+const { shellProfileChoices, shellProfileIdChoices, resolveShell, isWslShell, windowsToWslPath, shellArgs, quoteArgvForShell, envSourcePrefix, claudeAccountPrefix, claudeConversationPrefix, loopbackProxyPrefix } = require('./shell-profiles') as typeof import('./shell-profiles');
 const { scanSchedules } = require('./schedule-runner') as ScheduleRunnerModule;
 const shellEnv = require('./shell-env') as typeof import('./shell-env');
 const { encodeProjectPath } = require('./encode-project-path') as typeof import('./encode-project-path');
 const { resolveEffectiveSettings } = require('./resolve-effective-settings') as typeof import('./resolve-effective-settings');
 const { stagedVersion } = require('./git') as typeof import('./git');
-const { listProjectDirectory, readProjectFile, readPreviewFile, openFileExternally, resolveProjectEntry, isViewableFile, previewType } = require('./project-files') as typeof import('./project-files');
+const { listProjectDirectory, readProjectFile, readPreviewFile, openFileExternally, resolveProjectEntry } = require('./project-files') as typeof import('./project-files');
 const openedFiles = require('./opened-files') as typeof import('./opened-files');
 const { manageProjectEntry, trashProjectEntries, revealFile, shareFile, createProjectEntry, duplicateProjectEntry, pasteProjectEntry } = require('./file-management') as typeof import('./file-management');
 const FileSelection = require('../../shared/src/file-selection') as typeof import('../../shared/src/file-selection');
@@ -660,7 +661,7 @@ const renderProjectIcon = require('./project-icon-render').createIconRenderer({ 
 // Scheduled tasks (ipc/schedules.ts). The clock that fires them is app/schedule-clock.ts, started with the app.
 require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects }));
 // The Git tab and the Git Graph tab (ipc/git.ts).
-require('./ipc/git').register(ipcMain, { guarded }, () => ({
+require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({
   projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path,
 }));
 // --- IPC: Pull Requests tab (pull-requests.js, through the GitHub CLI) ---
@@ -875,35 +876,18 @@ function scanMdFiles(dir: string) {
 // can be pinned the same way.
 const readOpenedFilesState = () => openedFiles.normalizeOpenedFiles(getSetting(openedFiles.OPENED_FILES_SETTING));
 
-function describeOpenedFilesState(state: OpenedFilesState) {
-  return openedFiles.describeOpenedFiles(state, { home: os.homedir() });
+/** Every listed file looked up off the main thread (file-lookup.ts); the lists as they are once it is done. */
+function describeOpenedFilesState() {
+  return openedFiles.describeOpenedFiles(readOpenedFilesState, { home: os.homedir() });
 }
 
-/** The text of the opened files in the search index, as get-memories does for agent files. */
-function indexOpenedFiles(state: OpenedFilesState) {
-  try {
-    deleteSearchType('opened');
-    const entries: { id: string; type: string; folder: string | null; title: string; body: string }[] = [];
-    for (const { filePath } of state.opened) {
-      try {
-        if (!['text', 'html'].includes(previewType(filePath))) continue;
-        const stat = fs.statSync(filePath);
-        if (!isViewableFile(filePath, stat)) continue;
-        entries.push({
-          id: filePath, type: 'opened', folder: null,
-          title: `${path.basename(filePath)} ${path.dirname(filePath)}`,
-          body: fs.readFileSync(filePath, 'utf8'),
-        });
-      } catch {}
-    }
-    upsertSearchEntries(entries as Parameters<typeof upsertSearchEntries>[0]);
-  } catch {}
-}
+/** The text of the opened files in the search index, read off the main thread (opened-files-index.ts). */
+const indexOpenedFiles = createOpenedIndex({ deleteSearchType, upsertSearchEntries });
 
 function saveOpenedFilesState(state: OpenedFilesState, { reindex = false }: { reindex?: boolean } = {}) {
   setSetting(openedFiles.OPENED_FILES_SETTING, state);
-  if (reindex) indexOpenedFiles(state);
-  return describeOpenedFilesState(state);
+  if (reindex) void indexOpenedFiles(state);
+  return describeOpenedFilesState();
 }
 
 // --- IPC: sessions (ipc/sessions.ts) ---
@@ -938,7 +922,7 @@ const messageWindows = require('./message-windows') as typeof import('./message-
 require('./ipc/settings').register(ipcMain, {
   get allHarnesses() { return allHarnesses; }, get deleteSetting() { return deleteSetting; },
   get disabledHarnessIds() { return disabledHarnessIds; }, get effectiveSettings() { return effectiveSettings; },
-  get getHarness() { return getHarness; }, get getSetting() { return getSetting; }, get getShellProfiles() { return getShellProfiles; }, get refreshShellProfiles() { return refreshShellProfiles; },
+  get getHarness() { return getHarness; }, get getSetting() { return getSetting; }, get shellProfileChoices() { return shellProfileChoices; },
   get harnessSetChanged() { return harnessSetChanged; }, get keepOneHarnessOn() { return keepOneHarnessOn; },
   get launchableHarnessIds() { return launchableHarnessIds; }, get log() { return log; }, get opencodeTools() { return opencodeTools; },
   get projects() { return projects; }, get setSetting() { return setSetting; }, get SETTING_DEFAULTS() { return SETTING_DEFAULTS; },
@@ -974,7 +958,7 @@ const settingsPatcher = createSettingsPatcher({
   },
   harnessIds: launchableHarnessIds,
   launchableHarnessIds,
-  shellProfileIds: () => getShellProfiles().map(p => p.id),
+  shellProfileIds: () => shellProfileIdChoices(getSetting('global')),
   onHarnessesChanged: harnessSetChanged,
   // Off: every server stops; every window hears it (its editors let their servers go, or ask again when on).
   onLanguageServers: async (on) => {
@@ -1476,11 +1460,6 @@ function phoneMemories(): MemoriesAnswer {
   phoneMemoryPaths = [...(memories.global?.files || []), ...(memories.projects || []).flatMap(project => project.files || [])].map(file => file.filePath);
   return memories;
 }
-/** The opened and pinned files of the Files tab. */
-function phoneOpenedPaths(): string[] {
-  const state = readOpenedFilesState();
-  return [...state.opened.map(entry => entry.filePath), ...state.pinned];
-}
 const listedFiles = createListedFiles({
   listed: () => {
     const state = readOpenedFilesState();
@@ -1550,23 +1529,11 @@ const remoteLocalMethods = {
   ...phonePlanFiles,
   'get-memories': () => phoneMemories(),
   // A phone pins only a file the lists already hold; unpinning is always allowed.
-  // The Files tab's list for a phone: the files are touched off the main thread first (a macOS
-  // prompt for Downloads or Documents waits there), and their text is not read again for the
-  // search index, which only the computer's own tab refreshes (remote-listed-files.ts).
-  'set-file-pinned': async (_client: ClientHandle, filePath: string, pinned: boolean) => {
-    if (pinned && !listedFiles.canPin(filePath)) return { error: 'Only a file of the Files tab can be pinned' };
-    await probeStats([...phoneOpenedPaths(), filePath]);
-    return getHandler('set-file-pinned')!.fn(null, filePath, pinned);
-  },
-  'get-opened-files': async () => {
-    await probeStats(phoneOpenedPaths());
-    return describeOpenedFilesState(readOpenedFilesState());
-  },
-  // Dropping a file reindexes the others, which reads them.
-  'remove-opened-file': async (_client: ClientHandle, filePath: string) => {
-    await probeFiles(phoneOpenedPaths());
-    return getHandler('remove-opened-file')!.fn(null, filePath);
-  },
+  'set-file-pinned': (_client: ClientHandle, filePath: string, pinned: boolean) =>
+    listedFiles.change(pinned ? filePath : null, () => getHandler('set-file-pinned')!.fn(null, filePath, pinned)),
+  // The text of the opened files is not read again for the search index, which only the computer's own tab refreshes.
+  'get-opened-files': () => describeOpenedFilesState(),
+  'remove-opened-file': (_client: ClientHandle, filePath: string) => listedFiles.change(null, () => getHandler('remove-opened-file')!.fn(null, filePath)),
   'read-listed-file': (_client: ClientHandle, filePath: string) => listedFiles.read(filePath),
   'save-listed-file': (_client: ClientHandle, filePath: string, content: string, expectedVersion?: string) => listedFiles.save(filePath, content, expectedVersion),
   'manage-project-entry': (_client: ClientHandle, projectPath: string, relativePath: string, action: string, newName?: string) => phoneFiles.manage(projectPath, relativePath, action, newName),

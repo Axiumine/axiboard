@@ -154,7 +154,7 @@ const appUpdates = new AppUpdates({
 const dbModule = require('./db') as DbModule;
 const {
   getMeta, getAllMeta, toggleStar, setPinnedOrder, setName, setArchived,
-  isCachePopulated, getAllCached, getCachedByFolder, getCachedSession, upsertCachedSessions,
+  isCachePopulated, getAllCached, getCachedByFolder, getCachedSessionInfo: getCachedSession, upsertCachedSessions,
   updateCachedAiTitle,
   deleteCachedSession, deleteCachedFolder,
   getAllFolderMeta, setFolderMeta,
@@ -470,7 +470,7 @@ sessionCache.init({
   activeSessions,
   log,
   db: {
-    deleteCachedFolder, getCachedByFolder, getCachedSession, upsertCachedSessions, deleteCachedSession,
+    deleteCachedFolder, getCachedByFolder, getCachedSession: dbModule.getCachedSession, upsertCachedSessions, deleteCachedSession,
     deleteSearchFolder, deleteSearchSession, upsertSearchEntries,
     setFolderMeta, getAllFolderMeta, getAllMeta, getAllCached, getSetting, setSetting, getMeta, setName,
     updateCachedAiTitle, updateSearchTitle,

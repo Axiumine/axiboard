@@ -37,6 +37,11 @@ test('the session cache says when it has sessions, takes an AI title for one run
     assert.equal(db.updateCachedAiTitle('s1', 'A title', 'claude'), 1);
     assert.equal(db.updateCachedAiTitle('s1', 'Other', 'codex'), 0, 'another runtime: nothing changes');
     assert.equal(db.getCachedSession('s1').aiTitle, 'A title');
+    // The row everything but the indexer reads is the whole one without the session's text, which reaches megabytes.
+    const { textContent, ...info } = db.getCachedSession('s1');
+    assert.notEqual(textContent, undefined);
+    assert.deepEqual(db.getCachedSessionInfo('s1'), info);
+    assert.equal(db.getCachedSessionInfo('nobody'), null);
 
     db.upsertSearchEntries([
       { id: 'p1', type: 'plan', folder: null, title: 'Old title', body: 'plan body words' },

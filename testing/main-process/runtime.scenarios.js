@@ -15,7 +15,7 @@ const state = { running: false, throws: false };
 const failWith = (error) => { throw error; };
 const stubs = {
   'subagent-activity.subagentsRunning': () => (state.throws ? failWith(new Error('unreadable')) : state.running),
-  'db.getCachedSession': (id) => (id === 'cached' ? { sessionId: 'cached', folder: '-x', runtime: 'claude' } : h.real('db').getCachedSession(id)),
+  'db.getCachedSessionInfo': (id) => (id === 'cached' ? { sessionId: 'cached', folder: '-x', runtime: 'claude' } : h.real('db').getCachedSessionInfo(id)),
 };
 const fresh = (extra = {}, more = {}) => h.bootMain({ stubs: { ...stubs, ...extra }, ...more, before: (ctx) => { db().setSetting('global', {}); db().deleteSetting('remoteAccess'); more.before?.(ctx); } });
 const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;

@@ -15,7 +15,7 @@ const db = () => require(h.src('db.ts'));
 const state = { rows: new Map(), harness: null };
 const fakeHarness = { id: 'fake', readEntriesSince: (row, offset) => ({ entries: [{ from: row.sessionId, offset }] }) };
 const stubs = {
-  'db.getCachedSession': (id) => state.rows.get(id) ?? h.real('db').getCachedSession(id),
+  'db.getCachedSessionInfo': (id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
   'harnesses/index.getHarness': (runtime) => (runtime === 'fake' ? fakeHarness : h.real('harnesses/index').getHarness(runtime)),
 };
 const fresh = (extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra } });

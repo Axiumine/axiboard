@@ -13,7 +13,7 @@ const db = () => require(h.src('db.ts'));
 const state = { rows: new Map(), meta: new Map(), wsl: false, envError: false, launch: null, launchError: false, account: null, entries: [] };
 const failWith = (message) => { throw new Error(message); };
 const stubs = {
-  'db.getCachedSession': (id) => state.rows.get(id) ?? h.real('db').getCachedSession(id),
+  'db.getCachedSessionInfo': (id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
   'db.getMeta': (id) => state.meta.get(id) ?? h.real('db').getMeta(id),
   'shell-profiles.isWslShell': () => state.wsl,
   // The transcript worker is not started: what it would read at the end of the transcript is `state.entries`.

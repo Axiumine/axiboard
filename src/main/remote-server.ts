@@ -14,7 +14,7 @@ import http from 'http';
 import type { NetworkInterfaceInfo } from 'os';
 import type { Duplex } from 'stream';
 import { PROTOCOL_VERSION, KEY_BYTES, toBase64, fromBase64, encodeUtf8 } from '../../shared/src/remote-protocol';
-import { HANDSHAKE_TIMEOUT_MS, backlogVerdict, createPreAuthGate } from './remote-limits';
+import { HANDSHAKE_TIMEOUT_MS, backlogVerdict, createPreAuthGate, endUnfinished } from './remote-limits';
 import { createListener } from './remote-listener';
 import type { Socket } from './remote-listener';
 import type { createRemoteApi } from './remote-api';
@@ -216,6 +216,22 @@ function turnAway(message: unknown, auth: Pick<ReturnType<typeof createRemoteAut
   return auth.findDevice(hello.key) ? null : [CLOSE.UNKNOWN_DEVICE, 'Unknown device'];
 }
 
+/**
+ * What a connection does when it goes wrong: say why in the log, then close it. One whose handshake is not done is ended
+ * at once, with the close frame unless `frame` is false (remote-limits.ts); a phone that is known is closed as usual.
+ */
+function failing(log: Logger, remote: string | undefined, ws: Socket, known: () => boolean) {
+  return (code: number, reason: string, frame = true): void => {
+    log.warn(`[remote] ${remote}: ${reason}`);
+    try {
+      if (known()) ws.close(code, reason);
+      else endUnfinished(ws, frame ? { code, reason } : null);
+    } catch (err) {
+      log.warn(`[remote] ${remote}: the connection would not end: ${(err as Error).message}`);
+    }
+  };
+}
+
 export function createRemoteServer({ protocol, auth, api, log, appVersion, desktopName, accessKey = () => null, routes = () => ({}), onStatus = () => {}, onClientClosed = () => {} }: {
   protocol: RemoteProtocol;
   auth: ReturnType<typeof createRemoteAuth>;
@@ -245,12 +261,10 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
     let step: 'hello' | 'proof' | 'ready' = 'hello';
     let handshake: HandshakeState | null = null;
     let client: Client | null = null;
-    const fail = (code: number, reason: string): void => {
-      log.warn(`[remote] ${remote}: ${reason}`);
-      try { ws.close(code, reason); } catch {}
-    };
+    const fail = failing(log, remote, ws, () => client !== null);
+    // A peer that has not answered in all this time is not reading a close frame either.
     const handshakeTimer = setTimeout(() => {
-      if (!client) fail(CLOSE.PROTOCOL, 'Handshake timed out');
+      if (!client) fail(CLOSE.PROTOCOL, 'Handshake timed out', false);
     }, HANDSHAKE_TIMEOUT_MS);
     ws.isAlive = true;
     ws.on('pong', () => { ws.isAlive = true; });

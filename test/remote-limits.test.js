@@ -7,6 +7,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const net = require('node:net');
+const { setTimeout: sleep } = require('node:timers/promises');
 const { EventEmitter } = require('node:events');
 const nacl = require('tweetnacl');
 const WebSocket = require('ws');
@@ -15,7 +16,7 @@ const { createRemoteProtocol } = require(srcPaths.file('shared/src/remote-protoc
 const { createRemoteAuth } = require(srcPaths.file('remote-auth'));
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
 const { createRemoteServer, WS_PATH, CLOSE } = require(srcPaths.file('remote-server'));
-const { createPreAuthGate } = require(srcPaths.file('remote-limits'));
+const { createPreAuthGate, endUnfinished } = require(srcPaths.file('remote-limits'));
 
 const protocol = createRemoteProtocol(nacl);
 
@@ -176,6 +177,103 @@ test('at most 64 connections at once may be waiting to finish their handshake, a
   }
   assert.ok(accepted, 'a slot came back once the connection ended');
   idle.push(accepted);
+});
+
+// --- the end of a connection that did not finish ---
+
+/** A text frame, masked as a client sends it: the first message of a peer that speaks WebSocket by hand. */
+function maskedText(text) {
+  const payload = Buffer.from(text);
+  const mask = Buffer.from([1, 2, 3, 4]);
+  const header = payload.length < 126 ? Buffer.from([0x81, 0x80 | payload.length]) : Buffer.from([0x81, 0x80 | 126, payload.length >> 8, payload.length & 255]);
+  return Buffer.concat([header, mask, payload.map((byte, i) => byte ^ mask[i % 4])]);
+}
+
+test('connections that stall past the time of the handshake are cut at once, and their places are free at once', async (t) => {
+  const { server } = build();
+  const { port } = await server.start(0);
+  const idle = [];
+  t.after(async () => {
+    for (const { socket } of idle) socket.destroy();
+    await server.stop();
+  });
+  // The time of the handshake is a timer made when the connection comes: the clock is stopped before.
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const ended = [];
+  for (let i = 0; i < 64; i++) {
+    const connection = await rawUpgrade(port);
+    assert.match(connection.answer, /^HTTP\/1\.1 101 /);
+    ended.push(new Promise((resolve) => connection.socket.once('close', resolve)));
+    idle.push(connection);
+  }
+  assert.match((await rawUpgrade(port)).answer, /^HTTP\/1\.1 429 /);
+  t.mock.timers.tick(10_000);
+  // None of them answers the close frame it would be sent, and none is waited for.
+  assert.equal(await Promise.race([Promise.all(ended).then(() => 'cut'), sleep(2000).then(() => 'waiting')]), 'cut');
+  const next = await rawUpgrade(port);
+  assert.match(next.answer, /^HTTP\/1\.1 101 /);
+  idle.push(next);
+});
+
+test('a phone that is told why gets its close frame, and a peer that does not answer it is cut a second later', async (t) => {
+  const { server } = build();
+  const { port } = await server.start(0);
+  const { socket } = await rawUpgrade(port);
+  t.after(async () => {
+    socket.destroy();
+    await server.stop();
+  });
+  const received = [];
+  socket.on('data', (chunk) => received.push(chunk));
+  const ended = new Promise((resolve) => socket.once('close', resolve));
+  const started = Date.now();
+  socket.write(maskedText(JSON.stringify(hello(nacl.box.keyPair()))));
+  await until(() => received.length > 0);
+  // An unserved close frame: code 4003 (unknown device), then the reason.
+  const frame = Buffer.concat(received);
+  assert.deepEqual([frame[0], frame.readUInt16BE(2), frame.subarray(4).toString()], [0x88, CLOSE.UNKNOWN_DEVICE, 'Unknown device']);
+  assert.equal(await Promise.race([ended.then(() => 'cut'), sleep(4000).then(() => 'waiting')]), 'cut');
+  assert.ok(Date.now() - started < 3000, 'cut after a second, not after the 30 seconds of a polite close');
+});
+
+test('a close frame that waits for its answer is followed by a cut, and a peer that answers is left alone; without a frame the cut is at once', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const fake = (closes = () => {}) => {
+    const ws = new EventEmitter();
+    ws.calls = [];
+    ws.close = (...args) => { ws.calls.push(['close', ...args]); closes(); };
+    ws.terminate = () => ws.calls.push(['terminate']);
+    return ws;
+  };
+  const waiting = fake();
+  endUnfinished(waiting, { code: 4003, reason: 'Unknown device' });
+  t.mock.timers.tick(999);
+  assert.deepEqual(waiting.calls, [['close', 4003, 'Unknown device']]);
+  t.mock.timers.tick(1);
+  assert.deepEqual(waiting.calls, [['close', 4003, 'Unknown device'], ['terminate']]);
+
+  const answered = fake();
+  endUnfinished(answered, { code: 4005, reason: 'Pairing is not open' });
+  answered.emit('close');
+  t.mock.timers.tick(5000);
+  assert.deepEqual(answered.calls, [['close', 4005, 'Pairing is not open']]);
+
+  const silent = fake();
+  endUnfinished(silent, null);
+  assert.deepEqual(silent.calls, [['terminate']]);
+
+  // A frame that cannot be made (a reason over the 123 bytes a close frame holds) is not waited for either.
+  const refused = fake(() => { throw new SyntaxError('The message must not be greater than 123 bytes'); });
+  endUnfinished(refused, { code: 4002, reason: 'x'.repeat(200) });
+  assert.deepEqual(refused.calls, [['close', 4002, 'x'.repeat(200)], ['terminate']]);
+  t.mock.timers.tick(5000);
+  assert.equal(refused.calls.length, 2);
+});
+
+test('an address gets 8 connections that have not finished, as a household is enough', () => {
+  const gate = createPreAuthGate({ log: { warn() {} }, sharedAddress: () => false });
+  const entered = Array.from({ length: 9 }, () => gate.enter(fakeSocket(), '10.0.0.5'));
+  assert.deepEqual(entered, [true, true, true, true, true, true, true, true, false]);
 });
 
 // --- the gate itself ---

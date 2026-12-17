@@ -3,11 +3,21 @@
 import fs from 'fs';
 import path from 'path';
 
-/** The first folder on the way to `dir` that is not there yet, which is what making `dir` creates; null when `dir` is there. */
+/** Whether nothing is at `at`: not even a link, so a link that leads nowhere counts as there. Any other error says nothing about it. */
+function isMissing(at: string): boolean {
+  try { fs.lstatSync(at); return false; } catch (err) { return (err as NodeJS.ErrnoException).code === 'ENOENT'; }
+}
+
+/**
+ * The first folder on the way to `dir` that is not there yet, which is what making `dir` creates; null when `dir` is there.
+ * The top of the way (a drive or a share that is not there) is not made by a mkdir: it is left to give its own error.
+ */
 function firstMissing(dir: string): string | null {
   let missing: string | null = null;
-  for (let at = path.resolve(dir); !fs.existsSync(at); at = path.dirname(at)) missing = at;
-  return missing;
+  for (let at = path.resolve(dir); ; at = path.dirname(at)) {
+    if (path.dirname(at) === at || !isMissing(at)) return missing;
+    missing = at;
+  }
 }
 
 function removeMade(made: string, onError: (err: unknown) => void): void {

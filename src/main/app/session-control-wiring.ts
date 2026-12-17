@@ -25,6 +25,7 @@ import type { ControlTokens, createControlTokens } from '../session-control-toke
 import type { sessionStates } from '../session-states';
 import type { createSquadDelivery } from '../squad-delivery';
 import type { createSquadStore, SquadStore } from '../squad-store';
+import { WorktreeSettings } from '../worktree-settings';
 import { SessionToolsServer, type SessionToolsServerDeps } from './session-tools-server';
 import { createTypeIntoSession } from './terminal-io';
 
@@ -79,10 +80,13 @@ export class SessionControlWiring {
   /** The MCP server, and what each session gets to reach it. */
   readonly server: SessionToolsServer;
   private readonly deps: SessionControlWiringDeps;
+  /** The settings that apply in a folder, also in a worktree a session was started in. */
+  private readonly folderSettings: WorktreeSettings<ReturnType<ControlDeps['settingsFor']>>;
 
   constructor(deps: SessionControlWiringDeps) {
     const { make, db, log, addSink, app } = deps;
     this.deps = deps;
+    this.folderSettings = new WorktreeSettings(deps);
     const appVersion = app.getVersion();
     this.squads = make.createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
     this.delivery = this.makeDelivery();
@@ -96,7 +100,7 @@ export class SessionControlWiring {
     addSink((channel, args) => {
       if (channel === 'session-detected') this.opencode.rekey(...args);
     });
-    this.server = new SessionToolsServer({ ...deps, server, tokens: this.tokens, opencode: this.opencode });
+    this.server = new SessionToolsServer({ ...deps, settingsFor: this.folderSettings.settingsFor, server, tokens: this.tokens, opencode: this.opencode });
   }
 
   // --- What the parts ask of the app ---
@@ -115,7 +119,7 @@ export class SessionControlWiring {
   }
 
   private controlDeps(): ControlDeps {
-    const { activeSessions, createWorktree, db, isCliEnabled, launcher, log, notify, projects, sessionStates: statesOf, settingsFor, stopSession } = this.deps;
+    const { activeSessions, db, isCliEnabled, launcher, log, notify, projects, sessionStates: statesOf, stopSession } = this.deps;
     return {
       launcher: launcher as ControlDeps['launcher'],
       db,
@@ -136,12 +140,12 @@ export class SessionControlWiring {
       // one whose terminal has closed (opencode-tools.ts).
       agentState: id => this.opencode.state(id),
       stopEnded: (id, folder) => this.opencode.stopEnded(id, folder),
-      settingsFor, isCliEnabled, log, notify,
+      settingsFor: this.folderSettings.settingsFor, isCliEnabled, log, notify,
       newId: () => randomUUID(),
       squads: this.squads,
       wake: (id, line) => { this.delivery.enqueue(id, line); },
       hasTools: id => this.sessionHasTools(id),
-      createWorktree: (projectId, spec) => createWorktree(projectId, spec) as ReturnType<ControlDeps['createWorktree']>,
+      createWorktree: (projectId, spec) => this.createWorktree(projectId, spec),
       carryClaudeAnswers: (from, to) => this.carryClaudeAnswers(from, to),
       // read_plan and update_plan: the projects' plans in the database (plan-store.ts).
       plans: projects.planTools(),
@@ -156,12 +160,19 @@ export class SessionControlWiring {
       harness: () => getHarness('opencode') as Harness & ReturnType<OpencodeToolsOptions['harness']>,
       handleRpc,
       checkCaller: id => this.control.checkCaller(id),
-      settingsFor: folder => this.deps.settingsFor(folder),
+      settingsFor: folder => this.folderSettings.settingsFor(folder),
       sessions: activeSessions,
       emit,
       texts: { has: id => !!db.getMeta(id)?.opencodeText, set: (id, written) => { db.setOpencodeText(id, written); } },
       log,
     };
+  }
+
+  /** A worktree for a session, made as the Worktrees tab makes one; the folder it comes from gives it its settings. */
+  private async createWorktree(projectId: string, spec: Record<string, unknown>) {
+    const made = await this.deps.createWorktree(projectId, spec) as Awaited<ReturnType<ControlDeps['createWorktree']>>;
+    if (!made.error) this.folderSettings.remember(made.worktree.path, spec.repoPath as string);
+    return made;
   }
 
   /** The sessions the Sessions tab shows in a project, its tracks' too. */
@@ -196,7 +207,7 @@ export class SessionControlWiring {
   /** Can a running session read its squad's messages: does it have Axiboard's tools now? */
   private sessionHasTools(id: string): boolean {
     const state = this.runningStateOf(id);
-    if (!state || !this.deps.settingsFor(state.projectPath as string).agentSessions) return false;
+    if (!state || !this.folderSettings.settingsFor(state.projectPath as string).agentSessions) return false;
     // Claude's and Codex's token stops working when the session ends, or the server moves to another port.
     return state.runtime === 'opencode' ? this.opencode.hasTools(id) : !!this.deps.db.getMeta(id)?.controlTokenHash;
   }

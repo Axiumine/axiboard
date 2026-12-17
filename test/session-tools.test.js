@@ -858,7 +858,7 @@ inApp('nothing can run between reading the setting and the start of the process,
     spy(app.context, 'launchedSessionError', 'check');
     spy(app.tokens, 'issue', 'token');
     spy(app.read('sessionTools.server'), 'optionsFor', 'file');
-    for (const [owner, key] of [[app.context, 'effectiveSettings'], ...['deps', 'server.deps'].map(deps => [app.read(`sessionTools.${deps}`), 'settingsFor'])]) spy(owner, key, 'settings');
+    for (const [owner, key] of [[app.context, 'effectiveSettings'], ...['folderSettings', 'server.deps'].map(owner => [app.read(`sessionTools.${owner}`), 'settingsFor'])]) spy(owner, key, 'settings');
     app.hooks = { args: () => step('arguments'), command: () => step('command'), spawn: () => { step('start'); isOver = true; } };
     const { url } = app.server;
     app.server.url = () => { step('url'); return url(); };

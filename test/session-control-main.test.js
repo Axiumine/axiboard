@@ -851,7 +851,7 @@ test('the core gets the app\'s own functions', () => {
     assert.equal(file, path.join(db.DATA_DIR, 'squads', 'sq', 'messages', '0001-lead-to-owner.md'));
     assert.equal(deps.db, db);
     assert.equal(deps.log, app.log);
-    assert.equal(deps.settingsFor, app.context.effectiveSettings);
+    assert.deepEqual(plain(deps.settingsFor(folders.app)), plain(app.context.effectiveSettings(folders.app)));
     assert.deepEqual(Object.keys(deps.projects).sort(), ['hasSessions', 'isInside', 'listProjectFolders', 'listProjectSessions',
       'listProjects', 'listTracks', 'resolveScheduleContext']);
     for (const name of ['listProjects', 'listProjectFolders', 'listTracks']) assert.deepEqual(plain(deps.projects[name]('p1')), plain(db[name]('p1')), name);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The words the Factory tab shows for the engine's values.
-import type { FactoryLevel, FactorySource, FactoryStage, HumanReason } from '../../../common/factory/types';
+import type { FactoryAutonomy, FactoryLevel, FactorySettings, FactorySource, FactoryStage, HumanReason, ModelAlias } from '../../../common/factory/types';
 
 export const STAGE_LABELS: Readonly<Record<FactoryStage, string>> = {
   queued: 'Queued',
@@ -43,3 +43,56 @@ export const REASON_LABELS: Readonly<Record<HumanReason, string>> = {
   dependency: 'The job it depends on stopped',
   safety: 'Stopped for safety',
 };
+
+export interface AutonomyInfo {
+  value: FactoryAutonomy;
+  /** L0 to L3. */
+  code: string;
+  name: string;
+  /** What the level does: who starts the jobs, where they stop, whether it merges. */
+  description: string;
+}
+
+/** The four levels of autonomy, from the least to the most. */
+export const AUTONOMY_LEVELS: readonly AutonomyInfo[] = [
+  { value: 'manual', code: 'L0', name: 'Manual', description: 'You start every job. It writes the spec and stops there, for you to approve it. Nothing is built or merged without you.' },
+  { value: 'assisted', code: 'L1', name: 'Assisted', description: 'You start every job. It goes on by itself to the pull request and stops there. Nothing is merged without you.' },
+  {
+    value: 'pr', code: 'L2', name: 'To the pull request',
+    description: 'It also starts marked items, labeled issues and production errors by itself, within the quota and slot limits, and stops at the pull request. Nothing is merged without you.',
+  },
+  {
+    value: 'merge', code: 'L3', name: 'With merge',
+    description: 'The full autopilot: it starts work by itself and merges the pull requests its approver lets through, on base branches that require pull requests.',
+  },
+];
+
+export function autonomyInfo(value: FactoryAutonomy): AutonomyInfo {
+  return AUTONOMY_LEVELS.find(level => level.value === value) as AutonomyInfo;
+}
+
+/** A level as the combobox and the dialog name it: 'L2 To the pull request'. */
+export function autonomyLabel(value: FactoryAutonomy): string {
+  const { code, name } = autonomyInfo(value);
+  return `${code} ${name}`;
+}
+
+/** The level of autonomy of some settings: the one stored, or the one their level and autopilot say. */
+export function autonomyOf({ autonomy, level, autopilot }: Pick<FactorySettings, 'autonomy' | 'level' | 'autopilot'>): FactoryAutonomy {
+  if (autonomy !== undefined) return autonomy;
+  if (autopilot) return level === 'merge' ? 'merge' : 'pr';
+  return level === 'spec' ? 'manual' : 'assisted';
+}
+
+export type ModelStage = keyof FactorySettings['models'];
+
+/** What each phase is for, under its model: the same words on hover. */
+export const PHASE_HELP: Readonly<Record<ModelStage, string>> = {
+  intake: 'Decides whether and how much to build, and may ask you one question.',
+  spec: 'Writes what to build and how each part is checked.',
+  build: 'Changes the code in its own worktree and commits.',
+  approve: 'Reads everything and lets the change through or asks you. The reviewers are also chosen by the risk of the change.',
+};
+
+/** The model each phase starts with. */
+export const MODEL_DEFAULTS: Readonly<Record<ModelStage, ModelAlias>> = { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' };

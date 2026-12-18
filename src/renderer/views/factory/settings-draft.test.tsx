@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
 import { defaultFolderSettings } from '../../../common/factory/settings';
-import { settingsOf } from './panels.scenarios';
+import type { FolderView } from '../../../common/factory/types';
+import { settingsOf, storedSettingsOf } from './panels.scenarios';
 import { draftOf, folderBlock, folderDraftOf, rebase, settingsPatch } from './settings-draft';
 import type { Draft } from './settings-draft';
 
@@ -27,6 +28,54 @@ describe('the draft of the settings', () => {
     expect(draft).toMatchObject({ anyHours: false, hoursFrom: '7', hoursTo: '20', trustedBots: 'sentry, bot2', defaultFolder: B });
     expect(draft.folders[A]).toMatchObject({ checkCommand: 'npm test', protectedPaths: 'a\nb', commitStyle: 'conventional' });
     expect(folderDraftOf(settings, B).checkCommand).toBe('');
+  });
+});
+
+describe('the new fields of the draft', () => {
+  test('are read from the settings, with the engine\'s own values when they hold none', () => {
+    expect(draftOf(storedSettingsOf(), [A])).toMatchObject({ maxConcurrency: '8', maxLoadPerCpu: '', minFreeMemoryMb: '', gantt: true });
+    expect(draftOf(settingsOf(), [A])).toMatchObject({ maxConcurrency: '8', maxLoadPerCpu: '0.9', minFreeMemoryMb: '1024', gantt: true });
+    const set = settingsOf({ maxConcurrency: 9, resources: { maxLoadPerCpu: 1.5, minFreeMemoryMb: 2048 }, gantt: false });
+    expect(draftOf(set, [A])).toMatchObject({ maxConcurrency: '9', maxLoadPerCpu: '1.5', minFreeMemoryMb: '2048', gantt: false });
+  });
+
+  test('a folder\'s base branch and check command that were found are blank', () => {
+    const held = { ...defaultFolderSettings(), baseBranch: 'main', checkCommand: 'npm test' };
+    const settings = settingsOf({ folders: { [A]: held } });
+    expect(folderDraftOf(settingsOf(), B)).toMatchObject({ baseBranch: '', checkCommand: '' });
+    const view: FolderView = { path: A, baseBranch: 'trunk', baseAuto: true, checkCommand: 'make', checkAuto: false, submodules: false };
+    expect(folderDraftOf(settings, A, view)).toMatchObject({ baseBranch: '', checkCommand: 'npm test' });
+    expect(folderDraftOf(settings, A, { ...view, baseAuto: false, checkAuto: true })).toMatchObject({ baseBranch: 'main', checkCommand: '' });
+    expect(folderDraftOf(settings, A)).toMatchObject({ baseBranch: 'main', checkCommand: 'npm test' });
+    const draft = draftOf(settings, [A, B], [view]);
+    expect(draft.folders).toMatchObject({ [A]: { baseBranch: '' }, [B]: { baseBranch: '' } });
+    expect(folderBlock({ ...draft, folders: {} }, settings, A, view).baseBranch).toBe('');
+  });
+
+  test('make the patch of the highest concurrency and the Gantt switch', () => {
+    const settings = settingsOf();
+    const base = draftOf(settings, [A]);
+    expect(settingsPatch(base, { ...base, maxConcurrency: '12', gantt: false }, settings)).toEqual({ maxConcurrency: 12, gantt: false });
+    expect(settingsPatch(base, { ...base, maxConcurrency: '' }, settings)).toEqual({});
+  });
+
+  test('a default folder cleared is sent as blank', () => {
+    const settings = settingsOf({ defaultFolder: B });
+    const base = draftOf(settings, [A, B]);
+    expect(settingsPatch(base, { ...base, defaultFolder: '' }, settings)).toEqual({ defaultFolder: '' });
+  });
+
+  test('the machine room goes whole, a blank field keeps the stored number, and with none stored a lone number waits', () => {
+    const held = settingsOf({ resources: { maxLoadPerCpu: 2, minFreeMemoryMb: 1024 } });
+    const base = draftOf(held, [A]);
+    expect(settingsPatch(base, { ...base, maxLoadPerCpu: '3' }, held)).toEqual({ resources: { maxLoadPerCpu: 3, minFreeMemoryMb: 1024 } });
+    expect(settingsPatch(base, { ...base, minFreeMemoryMb: '', maxLoadPerCpu: '4' }, held)).toEqual({ resources: { maxLoadPerCpu: 4, minFreeMemoryMb: 1024 } });
+    expect(settingsPatch(base, { ...base, maxLoadPerCpu: '', minFreeMemoryMb: '2' }, held)).toEqual({ resources: { maxLoadPerCpu: 2, minFreeMemoryMb: 2 } });
+    const none = storedSettingsOf();
+    const blank = draftOf(none, [A]);
+    expect(settingsPatch(blank, { ...blank, maxLoadPerCpu: '1' }, none)).toEqual({});
+    expect(settingsPatch(blank, { ...blank, minFreeMemoryMb: '9' }, none)).toEqual({});
+    expect(settingsPatch(blank, { ...blank, maxLoadPerCpu: '1', minFreeMemoryMb: '9' }, none)).toEqual({ resources: { maxLoadPerCpu: 1, minFreeMemoryMb: 9 } });
   });
 });
 

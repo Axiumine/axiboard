@@ -15,7 +15,7 @@ const MAX_BUILD_USD = 100;
 const MODEL_STAGES = ['intake', 'spec', 'build', 'approve'] as const;
 /** The highest concurrency ceiling a user may set, and the ceiling when none is set. */
 const MAX_CONCURRENCY_LIMIT = 32;
-const DEFAULT_MAX_CONCURRENCY = 8;
+export const DEFAULT_MAX_CONCURRENCY = 8;
 const MAX_FREE_MEMORY_MB = 1_048_576;
 const DEFAULT_RESOURCES = { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 };
 
@@ -117,6 +117,11 @@ function autonomyOf(level: FactoryLevel, autopilot: boolean): FactoryAutonomy {
 /** The autonomy of a set of settings: the one it names, else the one its level and autopilot stand for. */
 export function autonomyOfSettings(settings: Pick<FactorySettings, 'autonomy' | 'level' | 'autopilot'>): FactoryAutonomy {
   return settings.autonomy ?? autonomyOf(settings.level, settings.autopilot);
+}
+
+/** The highest the concurrency may be: the setting, or the default while the settings hold none. */
+export function maxConcurrencyOf(settings: Pick<FactorySettings, 'maxConcurrency'>): number {
+  return settings.maxConcurrency ?? DEFAULT_MAX_CONCURRENCY;
 }
 
 /** What the machine must have for a new stage to start beside a running one. */

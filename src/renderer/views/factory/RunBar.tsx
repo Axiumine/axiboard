@@ -1,20 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The run bar of the Factory tab: start, pause, stop, the slots, the level, the quota and the day's jobs.
+// The run bar of the Factory tab: start, pause, stop, the slots, the level of autonomy, the quota and the day's jobs.
 import type { ReactElement } from 'react';
-import type { FactoryLevel, FactoryState, QuotaView } from '../../../common/factory/types';
+import type { FactoryAutonomy, FactoryState, QuotaView } from '../../../common/factory/types';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
-import { LevelSelect } from './LevelSelect';
+import { showAutonomyDialog } from './AutonomyDialog';
+import { AutonomySelect } from './AutonomySelect';
+import { autonomyInfo, autonomyOf } from './labels';
 import { mergeHint } from './model';
 import { useFactoryRequest } from './use-request';
 import type { FactoryRequest } from './use-request';
 
 export interface RunBarProps {
   projectId: string;
+  projectName: string;
   state: FactoryState;
   onPick: (mode: 'queue' | 'one') => void;
-  onConsent: (what: 'merge' | 'autopilot' | 'unprotected') => void;
 }
 
 const PAUSED_BY = { quota: 'Paused: quota', unreadable: 'Paused: quota unreadable' } as const;
@@ -44,45 +46,58 @@ function Buttons({ projectId, state, onPick, request }: Pick<RunBarProps, 'proje
   );
 }
 
-/** Why no new stage starts: a chip for the user's pause, and one for the quota's. */
-function PausedChips({ paused, quota }: Readonly<{ paused: boolean; quota: QuotaView | null }>): ReactElement | null {
+/** The machine's load and free memory as the engine last read them, for the chip that says the factory waits for them. */
+function machineText(resources: FactoryState['resources']): string {
+  return resources === undefined
+    ? 'The machine is busy: a new stage starts when it has room.'
+    : `Load ${resources.load.toFixed(1)} on ${resources.cpus} CPUs, ${resources.freeMb} MB of memory free. A new stage starts when the machine has room.`;
+}
+
+/** Why no new stage starts: a chip for the user's pause, one for the quota's and one for the machine's. */
+function PausedChips({ state }: Readonly<{ state: FactoryState }>): ReactElement | null {
+  const { paused, quota, waitingFor } = state;
   const byQuota = quota?.pausedBy ? PAUSED_BY[quota.pausedBy] : null;
-  if (!paused && byQuota === null) return null;
+  const byMachine = waitingFor === 'resources';
+  if (!paused && byQuota === null && !byMachine) return null;
   return (
     <span className="fx-run-status">
       {paused ? <span className="fx-paused fx-paused-chip">Paused</span> : null}
       {byQuota === null ? null : <span className="fx-paused fx-paused-chip">{byQuota}</span>}
+      {byMachine ? <span className="fx-paused fx-paused-chip" title={machineText(state.resources)}>Waiting for CPU or memory</span> : null}
     </span>
   );
 }
 
-export function RunBar({ projectId, state, onPick, onConsent }: Readonly<RunBarProps>): ReactElement {
+/** On Windows and Linux the app has no background service: what starts work by itself runs while Axiboard is open. */
+const needsOpenApp = (): boolean => window.api.platform === 'win32' || window.api.platform === 'linux';
+
+export function RunBar({ projectId, projectName, state, onPick }: Readonly<RunBarProps>): ReactElement {
   const request = useFactoryRequest();
   const { settings } = state;
   const lock = mergeHint(state.mergedCount ?? 0);
+  const autonomy = autonomyOf(settings);
+  const alone = autonomy === 'pr' || autonomy === 'merge';
 
-  const pickLevel = (level: FactoryLevel): void => {
-    if (level === 'merge' && !settings.mergeConsentAt) {
-      onConsent('merge');
-      return;
-    }
-    void request.run(() => factoryApi().saveFactorySettings(projectId, { level }));
+  const pickAutonomy = (to: FactoryAutonomy): void => {
+    if (to !== autonomy) showAutonomyDialog({ projectId, projectName, from: autonomy, to, mergedCount: state.mergedCount ?? 0 });
   };
 
   return (
     <>
       <div className="fx-runbar">
         <Buttons projectId={projectId} state={state} onPick={onPick} request={request} />
-        <PausedChips paused={state.paused} quota={state.quota} />
+        <PausedChips state={state} />
         <span className="fx-slots">Slots {state.running}/{settings.concurrency}</span>
         <label className="fx-level-field">
-          <span>Level</span>
-          <LevelSelect value={settings.level} label="Level" mergeLocked={lock !== null} onChange={pickLevel} />
+          <span>Autonomy</span>
+          <AutonomySelect value={autonomy} mergeLock={lock} onPick={pickAutonomy} />
         </label>
         <span className="fx-quota">{quotaText(state.quota)}</span>
         <span className="fx-today">Today {state.startedToday}/{settings.dailyJobs} jobs</span>
         {request.error === null ? null : <div className="fx-error" role="alert">{request.error}</div>}
       </div>
+      <div className="fx-hint fx-runbar-note">{autonomyInfo(autonomy).description}</div>
+      {alone && needsOpenApp() ? <div className="fx-hint fx-runbar-note fx-autopilot-open">Works only while Axiboard is open.</div> : null}
       {lock === null ? null : <div className="fx-hint fx-runbar-note">{lock}</div>}
     </>
   );

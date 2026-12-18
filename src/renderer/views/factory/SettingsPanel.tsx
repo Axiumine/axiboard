@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The factory's settings for a project: its folders, issues, limits, models and budgets, the two typed
-// consents, and the switch that turns the factory off.
+// The factory's settings for a project: its folders, issues, limits, models and budgets, the typed
+// consents, and the switch that turns the factory off. The level of autonomy is in the run bar, not here.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import type { FactorySettings } from '../../../common/factory/types';
+import type { FactorySettings, FolderView } from '../../../common/factory/types';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { showConsentDialog } from './ConsentDialog';
 import { FolderSection } from './FolderSection';
-import { CostFields, HoursField, LimitFields, WhereFields } from './SettingsFields';
+import { CostFields, HoursField, LimitFields, ViewField, WhereFields } from './SettingsFields';
 import { draftOf, folderBlock, rebase, settingsPatch } from './settings-draft';
 import type { Draft, FolderDraft, Form } from './settings-draft';
 import { useTabState } from './tab-state';
@@ -21,8 +21,10 @@ interface SettingsProps {
   settings: FactorySettings;
   /** The project's git folders (absolute paths). */
   folders: string[];
-  /** Jobs of the project merged so far: several jobs at once wait for 10. */
-  mergedCount: number;
+  /** The folder a job works on when its item names none, as the engine found it (null: none). */
+  defaultFolder?: string | null;
+  /** What the engine found in each folder: its base branch and check command. */
+  folderViews?: readonly FolderView[];
 }
 
 type Consent = 'merge' | 'unprotected' | 'autopilot';
@@ -61,10 +63,10 @@ function Consents({ projectId, projectName, settings }: Readonly<Pick<SettingsPr
   );
 }
 
-export function SettingsPanel({ projectId, projectName, settings, folders, mergedCount }: Readonly<SettingsProps>): ReactElement {
+export function SettingsPanel({ projectId, projectName, settings, folders, defaultFolder = null, folderViews = [] }: Readonly<SettingsProps>): ReactElement {
   // The form outlives the tab's root, and follows the stored settings for what the user did not touch.
   const [held, setHeld] = useTabState<Form | null>(projectId, 'settings-form', null);
-  const fresh = draftOf(settings, folders);
+  const fresh = draftOf(settings, folders, folderViews);
   const { saved, draft } = held === null ? { saved: fresh, draft: fresh } : rebase(held, fresh);
   const [done, setDone] = useState(false);
   const { error, busy, run } = useFactoryRequest();
@@ -73,7 +75,8 @@ export function SettingsPanel({ projectId, projectName, settings, folders, merge
     setDone(false);
     setHeld({ saved, draft: { ...draft, ...patch } });
   };
-  const folderOf = (folder: string): FolderDraft => folderBlock(draft, settings, folder);
+  const viewOf = (folder: string): FolderView | undefined => folderViews.find(view => view.path === folder);
+  const folderOf = (folder: string): FolderDraft => folderBlock(draft, settings, folder, viewOf(folder));
   const changeFolder = (folder: string, patch: Partial<FolderDraft>): void => {
     change({ folders: { ...draft.folders, [folder]: { ...folderOf(folder), ...patch } } });
   };
@@ -82,7 +85,7 @@ export function SettingsPanel({ projectId, projectName, settings, folders, merge
     const ok = await run(async () => {
       const answer = await factoryApi().saveFactorySettings(projectId, patch);
       if ('settings' in answer) {
-        const next = draftOf(answer.settings, folders);
+        const next = draftOf(answer.settings, folders, folderViews);
         setHeld({ saved: next, draft: next });
       }
       return answer;
@@ -92,12 +95,13 @@ export function SettingsPanel({ projectId, projectName, settings, folders, merge
 
   return (
     <div className="fx-settings">
-      <WhereFields draft={draft} onChange={change} folders={folders} />
+      <WhereFields draft={draft} onChange={change} folders={folders} automatic={settings.defaultFolder === undefined ? defaultFolder : null} />
       {folders.map(folder => (
-        <FolderSection key={folder} projectId={projectId} folder={folder} draft={folderOf(folder)} onChange={patch => changeFolder(folder, patch)} />
+        <FolderSection key={folder} projectId={projectId} folder={folder} draft={folderOf(folder)} view={viewOf(folder)} onChange={patch => changeFolder(folder, patch)} />
       ))}
-      <LimitFields draft={draft} onChange={change} mergedCount={mergedCount} />
+      <LimitFields draft={draft} onChange={change} />
       <HoursField draft={draft} onChange={change} />
+      <ViewField draft={draft} onChange={change} />
       <CostFields draft={draft} onChange={change} />
       <div className="fx-settings-actions">
         <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={() => { void save(); }}>Save</button>

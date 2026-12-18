@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Factory tab of a project page: the run bar, the autopilot, what needs the user and the board of jobs, with a
+// The Factory tab of a project page: the run bar with its level of autonomy, what needs the user and the board of jobs, with a
 // side panel for the job the user opened and the project's settings. Until the user turned the factory on, it says
 // what the factory does and asks for the consent.
 import { useCallback, useEffect } from 'react';
@@ -8,7 +8,6 @@ import type { ReactElement } from 'react';
 import type { FactoryState } from '../../../common/factory/types';
 import type { PProject } from '../projects/types';
 import { AskFactory } from './AskFactory';
-import { AutopilotPanel } from './AutopilotPanel';
 import { Board } from './Board';
 import { showConsentDialog } from './ConsentDialog';
 import { LiveGantt } from './GanttView';
@@ -48,7 +47,7 @@ function Intro({ project }: Readonly<{ project: PProject }>): ReactElement {
 
 function Settings({ project, state, folders }: Readonly<{ project: PProject; state: FactoryState; folders: string[] | null }>): ReactElement {
   if (folders === null) return <div className="fx-note">Loading the folders...</div>;
-  return <SettingsPanel projectId={project.id} projectName={project.name} settings={state.settings} folders={folders} mergedCount={state.mergedCount ?? 0} />;
+  return <SettingsPanel projectId={project.id} projectName={project.name} settings={state.settings} folders={folders} defaultFolder={state.defaultFolder ?? null} folderViews={state.folders ?? []} />;
 }
 
 function Enabled({ project, state, body }: Readonly<{ project: PProject; state: FactoryState; body: HTMLElement }>): ReactElement {
@@ -70,7 +69,6 @@ function Enabled({ project, state, body }: Readonly<{ project: PProject; state: 
   const { settings } = state;
   const gantt = settings.gantt !== false;
   const pick = (mode: Mode): void => showQueuePicker({ projectId: project.id, mode, marks: state.marks, level: settings.level, folders: folders ?? [], jobs: state.jobs, mergedCount: state.mergedCount ?? 0 });
-  const consent = (what: 'merge' | 'autopilot' | 'unprotected'): void => showConsentDialog({ projectId: project.id, projectName: project.name, what });
   return (
     <div className="fx-layout">
       <div className="fx-main">
@@ -79,9 +77,8 @@ function Enabled({ project, state, body }: Readonly<{ project: PProject; state: 
           <button type="button" className="fx-btn" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>Settings</button>
         </div>
         {snapshot.report ? <ReportCard projectId={project.id} report={snapshot.report} level={settings.level} jobs={state.jobs} onDone={snapshot.hide} /> : null}
-        <RunBar projectId={project.id} state={state} onPick={pick} onConsent={consent} />
+        <RunBar projectId={project.id} projectName={project.name} state={state} onPick={pick} />
         <AskFactory projectId={project.id} />
-        <AutopilotPanel projectId={project.id} projectName={project.name} settings={settings} />
         {settingsOpen ? <Settings project={project} state={state} folders={folders} /> : null}
         <NeedsYou projectId={project.id} jobs={state.jobs} onOpen={onOpen} />
         {gantt ? <ViewSwitch view={view} onChange={setView} /> : null}

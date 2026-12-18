@@ -103,15 +103,16 @@ describe('when the state cannot be read', () => {
 });
 
 describe('the enabled factory', () => {
-  test('shows the run bar, the autopilot and the board', async () => {
+  test('shows the run bar with its autonomy, and the board', async () => {
     setup([enabled({ jobs: [makeJob({ item: { key: 'todo:1', source: 'todo', id: '1', title: 'Export CSV', body: '', provenance: { trusted: true } } })] })]);
     expect(await screen.findByText('Run the queue')).toBeTruthy();
-    expect(screen.getByText('Autopilot')).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Autonomy' })).toBeTruthy();
+    expect(screen.queryByText('Autopilot')).toBeNull();
     expect(screen.getByText('Export CSV')).toBeTruthy();
     expect(screen.queryByText('Needs you')).toBeNull();
   });
 
-  test('the run bar opens the queue picker with the marks and the level, and the consent dialog for merging', async () => {
+  test('the run bar opens the queue picker with the marks and the level', async () => {
     let known: ((answer: unknown) => void) | undefined;
     const git = new Promise<unknown>((resolve) => { known = resolve; });
     const { api } = setup([enabled({ marks: ['todo:1'], mergedCount: 4 }, { level: 'spec' })], git);
@@ -124,8 +125,14 @@ describe('the enabled factory', () => {
       [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], jobs: [], mergedCount: 4 }],
       [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], jobs: [], mergedCount: 4 }],
     ]);
-    fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'merge' } });
-    expect(consent).toHaveBeenCalledWith({ projectId: 'p1', projectName: 'Shop', what: 'merge' });
+  });
+
+  test('the run bar opens the dialog of the level chosen, with the project\'s name', async () => {
+    setup([enabled({ mergedCount: 10 }, { level: 'pr', autopilot: false })]);
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Autonomy' }));
+    fireEvent.click(screen.getByRole('option', { name: /L3 With merge/ }));
+    expect(screen.getByRole('dialog', { name: 'L3 With merge — Shop' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
   });
 
   test('a state that does not count merged jobs opens the picker with none counted', async () => {
@@ -189,6 +196,14 @@ describe('the settings', () => {
     expect(screen.queryByRole('heading', { name: '/work/docs' })).toBeNull();
     fireEvent.click(screen.getByText('Settings'));
     expect(screen.queryByLabelText('Issue label')).toBeNull();
+  });
+
+  test('hands the panel what the engine found: the default folder and each folder\'s base branch and check command', async () => {
+    const folders = [{ path: '/work/app', baseBranch: 'trunk', baseAuto: true, checkCommand: 'npm test', checkAuto: true, submodules: false }];
+    setup([enabled({ defaultFolder: '/work/app', folders })]);
+    fireEvent.click(await screen.findByText('Settings'));
+    expect(await screen.findByText('Automatic: /work/app')).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>('Base branch').placeholder).toBe('trunk');
   });
 
   test('says the folders are loading until they are known', async () => {

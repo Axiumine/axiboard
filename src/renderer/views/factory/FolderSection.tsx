@@ -3,6 +3,7 @@
 // The settings of one git folder of the project, and the button that checks the folder can take factory jobs.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
+import type { FolderView } from '../../../common/factory/types';
 import type { FactoryPreflight } from '../../../common/ipc/factory-api';
 import { factoryApi } from './api';
 import { Field } from './Field';
@@ -14,6 +15,8 @@ interface FolderProps {
   projectId: string;
   folder: string;
   draft: FolderDraft;
+  /** What the factory found in the folder: the base branch and the check command it uses when the fields are empty. */
+  view: FolderView | undefined;
   onChange: (patch: Partial<FolderDraft>) => void;
 }
 
@@ -58,18 +61,45 @@ function Check({ projectId, folder }: Readonly<{ projectId: string; folder: stri
   );
 }
 
-export function FolderSection({ projectId, folder, draft, onChange }: Readonly<FolderProps>): ReactElement {
+const FOUND = 'found in the repository';
+const CHECK_RULE = "Tests, lint, typecheck, build. Run in the job's worktree: exit 0 passes.";
+
+/** The base branch the factory found, when the field is empty and the branch is not one the user set; else ''. */
+const foundBase = (draft: FolderDraft, view: FolderView | undefined): string => (draft.baseBranch === '' && view?.baseAuto ? view.baseBranch : '');
+
+/** The check command the factory found, under the same condition. */
+const foundCheck = (draft: FolderDraft, view: FolderView | undefined): string => (draft.checkCommand === '' && view?.checkAuto ? view.checkCommand : '');
+
+/** What an empty base branch means: the branch the factory found, or the plain rule. */
+function baseHint(draft: FolderDraft, view: FolderView | undefined): string {
+  const found = foundBase(draft, view);
+  return found === '' ? 'The branch jobs start from and their pull requests go to. Empty means automatic.' : `Automatic: ${found}, ${FOUND}. Type a branch to override it.`;
+}
+
+/** What an empty check command means: the command the factory found, that it found none, or the plain rule. */
+function checkHint(draft: FolderDraft, view: FolderView | undefined): string {
+  if (draft.checkCommand !== '' || !view?.checkAuto) return `${CHECK_RULE} Empty means automatic.`;
+  return view.checkCommand === '' ? `${CHECK_RULE} No command was ${FOUND}: set one to run checks.` : `${CHECK_RULE} Automatic: ${view.checkCommand}, ${FOUND}.`;
+}
+
+export function FolderSection({ projectId, folder, draft, view, onChange }: Readonly<FolderProps>): ReactElement {
   return (
     <section className="fx-folder">
       <h4 className="fx-folder-path">{folder}</h4>
-      <Field label="Check command" hint="Tests, lint, typecheck, build. Run in the job's worktree: exit 0 passes.">
-        <input className="settings-input" type="text" aria-label="Check command" value={draft.checkCommand} onChange={event => onChange({ checkCommand: event.target.value })} />
+      <Field label="Check command" hint={checkHint(draft, view)}>
+        <input
+          className="settings-input" type="text" aria-label="Check command" placeholder={foundCheck(draft, view)}
+          value={draft.checkCommand} onChange={event => onChange({ checkCommand: event.target.value })}
+        />
       </Field>
       <Field label="Setup command" hint="Run once in a new worktree, before anything else (npm ci).">
         <input className="settings-input" type="text" aria-label="Setup command" value={draft.setupCommand} onChange={event => onChange({ setupCommand: event.target.value })} />
       </Field>
-      <Field label="Base branch">
-        <input className="settings-input" type="text" aria-label="Base branch" value={draft.baseBranch} onChange={event => onChange({ baseBranch: event.target.value })} />
+      <Field label="Base branch" hint={baseHint(draft, view)}>
+        <input
+          className="settings-input" type="text" aria-label="Base branch" placeholder={foundBase(draft, view)}
+          value={draft.baseBranch} onChange={event => onChange({ baseBranch: event.target.value })}
+        />
       </Field>
       <Field label="Commit style">
         <select

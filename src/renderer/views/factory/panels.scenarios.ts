@@ -8,6 +8,15 @@ import type { FactoryApi } from '../../../common/ipc/factory-api';
 
 export const settingsOf = (over: Partial<FactorySettings> = {}): FactorySettings => ({ ...defaultFactorySettings(), ...over });
 
+/** Settings as an older store holds them: with none of the machine room, the highest concurrency and the Gantt switch. */
+export function storedSettingsOf(over: Partial<FactorySettings> = {}): FactorySettings {
+  const settings = settingsOf(over);
+  delete settings.maxConcurrency;
+  delete settings.resources;
+  delete settings.gantt;
+  return settings;
+}
+
 export function stateOf(over: Partial<FactoryState> = {}, settings: Partial<FactorySettings> = {}): FactoryState {
   return {
     projectId: 'p1', settings: settingsOf(settings), paused: false, jobs: [], marks: [], quota: null, running: 0, startedToday: 0, ...over,

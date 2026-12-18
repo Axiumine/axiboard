@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import type { FolderView } from '../../../common/factory/types';
 import type { FactoryPreflight } from '../../../common/ipc/factory-api';
 import { installApi, restoreApi, settingsOf } from './panels.scenarios';
 import { FolderSection } from './FolderSection';
@@ -11,12 +12,14 @@ afterEach(restoreApi);
 
 const FOLDER = '/work/app';
 
-function setup(preflight: unknown) {
+function setup(preflight: unknown, view?: FolderView, draft = folderDraftOf(settingsOf(), FOLDER, view)) {
   const api = installApi({ factoryPreflight: vi.fn().mockResolvedValue(preflight) });
   const onChange = vi.fn();
-  render(<FolderSection projectId="p1" folder={FOLDER} draft={folderDraftOf(settingsOf(), FOLDER)} onChange={onChange} />);
+  render(<FolderSection projectId="p1" folder={FOLDER} draft={draft} view={view} onChange={onChange} />);
   return { api, onChange };
 }
+
+const found = (over: Partial<FolderView> = {}): FolderView => ({ path: FOLDER, baseBranch: 'trunk', baseAuto: true, checkCommand: 'npm test', checkAuto: true, submodules: false, ...over });
 
 const result = (over: Partial<FactoryPreflight> = {}): FactoryPreflight => ({
   ok: true, local: false, maxLevel: 'pr', repo: 'acme/app', items: [{ key: 'gh', ok: true, text: 'GitHub CLI is signed in' }, { key: 'check', ok: false, text: 'No check command' }], ...over,
@@ -87,4 +90,44 @@ test('a note has its glyph too, and no glyph is the plan row\'s mark button (whi
   const glyphs = [...document.querySelectorAll('.fx-preflight-items span')];
   expect(glyphs).toHaveLength(2);
   expect(glyphs.every(glyph => glyph.className === 'fx-pf-mark')).toBe(true);
+});
+
+describe('what the factory found in the folder', () => {
+  const baseField = (): HTMLInputElement => screen.getByLabelText<HTMLInputElement>('Base branch');
+  const checkField = (): HTMLInputElement => screen.getByLabelText<HTMLInputElement>('Check command');
+
+  test('an automatic base branch and check command are empty, with the value found as the placeholder and in the words', () => {
+    setup(result(), found());
+    expect(baseField().value).toBe('');
+    expect(baseField().placeholder).toBe('trunk');
+    expect(checkField().value).toBe('');
+    expect(checkField().placeholder).toBe('npm test');
+    expect(screen.getByText('Automatic: trunk, found in the repository. Type a branch to override it.')).toBeInTheDocument();
+    expect(screen.getByText(/Automatic: npm test, found in the repository\./)).toBeInTheDocument();
+  });
+
+  test('says when no check command was found', () => {
+    setup(result(), found({ checkCommand: '' }));
+    expect(checkField().placeholder).toBe('');
+    expect(screen.getByText(/No command was found in the repository: set one to run checks\./)).toBeInTheDocument();
+  });
+
+  test('a value the user set has no placeholder and no found words', () => {
+    const own = { ...folderDraftOf(settingsOf(), FOLDER), baseBranch: 'develop', checkCommand: 'make' };
+    setup(result(), found({ baseAuto: false, checkAuto: false }), own);
+    expect(baseField().placeholder).toBe('');
+    expect(checkField().placeholder).toBe('');
+    expect(screen.queryByText(/found in the repository/)).toBeNull();
+    expect(screen.getByText(/The branch jobs start from/)).toBeInTheDocument();
+  });
+
+  test('a folder the engine did not look at says that empty means automatic', () => {
+    setup(result());
+    expect(screen.getAllByText(/Empty means automatic\./)).toHaveLength(2);
+    expect(baseField().placeholder).toBe('');
+    cleanup();
+    setup(result(), found({ baseAuto: false, checkAuto: false }), { ...folderDraftOf(settingsOf(), FOLDER), baseBranch: '' });
+    expect(baseField().placeholder).toBe('');
+    expect(screen.getByText(/The branch jobs start from.*Empty means automatic\./)).toBeInTheDocument();
+  });
 });

@@ -86,6 +86,52 @@ describe('the tabs', () => {
   });
 });
 
+describe('a bot that labeled an issue', () => {
+  const labeled = (key: string, title: string, labeledBy: string, trusted = false): WorkItem => itemOf({
+    source: 'issue', key: `issue:${key}`, id: key, title, provenance: { trusted, author: 'someone', authorAssociation: 'OWNER', labeledBy },
+  });
+  const BOTS = [labeled('21', 'Error in production', 'sentry[bot]'), labeled('22', 'A person labeled it', 'alice'), labeled('23', 'Already trusted', 'renovate[bot]', true)];
+
+  async function openIssues() {
+    const api = open({}, { issue: BOTS });
+    fireEvent.click(tab('Issues'));
+    await screen.findByText('Error in production');
+    return api;
+  }
+
+  test('is named, with a button to trust it only for a bot; a trusted labeler is not named', async () => {
+    await openIssues();
+    const rows = [...document.querySelectorAll<HTMLElement>('.fx-row')];
+    expect(rows.map(row => [...row.querySelectorAll('.fx-row-warn')].map(warn => warn.textContent))).toEqual([['Labeled by sentry[bot]'], ['Labeled by alice'], []]);
+    expect(screen.getAllByText('Trust this bot')).toHaveLength(1);
+    expect(rows[0]?.contains(screen.getByText('Trust this bot'))).toBe(true);
+  });
+
+  test('Trust this bot asks first, then trusts the login and reads the issues again', async () => {
+    const api = await openIssues();
+    const { factoryAction } = api;
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(screen.getByText('Trust this bot'));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Trust sentry[bot]?'));
+    expect(factoryAction).not.toHaveBeenCalled();
+    expect((document.querySelector('.fx-row input') as HTMLInputElement).checked).toBe(false);
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByText('Trust this bot'));
+    await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'trust-bot', login: 'sentry[bot]' }));
+    await waitFor(() => expect(api.getFactoryWorkItems.mock.calls.filter(call => call[1] === 'issue')).toHaveLength(2));
+    confirm.mockRestore();
+  });
+
+  test('a refusal shows the error and does not read the list again', async () => {
+    const api = await openIssues();
+    api.factoryAction.mockResolvedValue({ error: 'Not a bot login.' });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(screen.getByText('Trust this bot'));
+    expect(await screen.findByText('Not a bot login.')).toBeInTheDocument();
+    expect(api.getFactoryWorkItems.mock.calls.filter(call => call[1] === 'issue')).toHaveLength(1);
+  });
+});
+
 describe('the rows', () => {
   test('an issue shows its number and author, and a stranger is flagged', async () => {
     open();

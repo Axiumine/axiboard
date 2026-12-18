@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { defaultFolderSettings } from '../../../common/factory/settings';
 import type { FactorySettings } from '../../../common/factory/types';
-import { installApi, restoreApi, settingsOf } from './panels.scenarios';
+import { PHASE_HELP } from './labels';
+import { installApi, restoreApi, settingsOf, storedSettingsOf } from './panels.scenarios';
 import { SettingsPanel } from './SettingsPanel';
 
 const A = '/work/app';
@@ -17,13 +18,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup(settings: FactorySettings = settingsOf(), folders = [A, B], calls: Parameters<typeof installApi>[0] = {}, mergedCount = 10) {
+function setup(settings: FactorySettings = settingsOf(), folders = [A, B], calls: Parameters<typeof installApi>[0] = {}, extra: Partial<React.ComponentProps<typeof SettingsPanel>> = {}) {
   const api = installApi({
     saveFactorySettings: vi.fn((_id: string, patch: Partial<FactorySettings>) => Promise.resolve({ ok: true, settings: { ...settings, ...patch } })),
     factoryAction: vi.fn().mockResolvedValue({ ok: true }),
     ...calls,
   });
-  const view = render(<SettingsPanel projectId="p1" projectName="Demo" settings={settings} folders={folders} mergedCount={mergedCount} />);
+  const view = render(<SettingsPanel projectId="p1" projectName="Demo" settings={settings} folders={folders} {...extra} />);
   return { api, view };
 }
 
@@ -38,14 +39,31 @@ describe('the fields', () => {
     expect(screen.getByLabelText<HTMLInputElement>('From hour').value).toBe('8');
     expect(screen.getAllByLabelText('Check command')).toHaveLength(2);
     expect(screen.getAllByRole('heading', { level: 4 }).map(h => h.textContent)).toEqual([A, B]);
-    expect(screen.getAllByText('First folder')[0]?.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('Automatic').hasAttribute('disabled')).toBe(false);
   });
 
-  test('without a default folder the first-folder option can be chosen', () => {
-    setup();
+  test('without a default folder the automatic one is chosen, and names the folder the engine found', () => {
+    setup(settingsOf(), [A, B], {}, { defaultFolder: A });
     expect(screen.getByLabelText<HTMLSelectElement>('Default folder').value).toBe('');
-    expect(screen.getByText('First folder').hasAttribute('disabled')).toBe(false);
+    expect(screen.getByText(`Automatic: ${A}`)).toBeInTheDocument();
     expect(screen.queryByLabelText('From hour')).toBeNull();
+  });
+
+  test('the automatic folder is not named when the engine found none, or when the user set one', () => {
+    setup(settingsOf(), [A, B]);
+    expect(screen.getByText('Automatic')).toBeInTheDocument();
+    cleanup();
+    setup(settingsOf({ defaultFolder: B }), [A, B], {}, { defaultFolder: B });
+    expect(screen.getByText('Automatic')).toBeInTheDocument();
+    expect(screen.queryByText(`Automatic: ${B}`)).toBeNull();
+  });
+
+  test('choosing automatic again clears the folder that was set', async () => {
+    const { api } = setup(settingsOf({ defaultFolder: B }), [A, B]);
+    fireEvent.change(screen.getByLabelText('Default folder'), { target: { value: '' } });
+    save();
+    await screen.findByText('Saved');
+    expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { defaultFolder: '' });
   });
 });
 
@@ -109,7 +127,7 @@ describe('Save', () => {
 
   test('a folder that appears after the form was made starts from the settings', async () => {
     const { api, view } = setup(settingsOf(), [A]);
-    view.rerender(<SettingsPanel projectId="p1" projectName="Demo" settings={settingsOf()} folders={[A, B]} mergedCount={10} />);
+    view.rerender(<SettingsPanel projectId="p1" projectName="Demo" settings={settingsOf()} folders={[A, B]} />);
     expect(screen.getAllByLabelText('Check command')).toHaveLength(2);
     fireEvent.change(screen.getAllByLabelText('Check command').pop() as HTMLElement, { target: { value: 'make' } });
     save();
@@ -120,17 +138,133 @@ describe('Save', () => {
 });
 
 describe('concurrency', () => {
-  test('is shut before 10 merged jobs, with the hint', () => {
-    setup(settingsOf(), [A], {}, 3);
-    expect(screen.getByLabelText<HTMLInputElement>('Concurrency').disabled).toBe(true);
-    expect(screen.getByText(/After 10 merged jobs \(now 3\)\./)).toBeInTheDocument();
+  const input = (label: string): HTMLInputElement => screen.getByLabelText<HTMLInputElement>(label);
+
+  test('is free from the first job, up to the highest one', () => {
+    setup(settingsOf({ concurrency: 3, maxConcurrency: 8 }), [A]);
+    expect(input('Concurrency').disabled).toBe(false);
+    expect(input('Concurrency').max).toBe('8');
+    expect(screen.getByText('Jobs that run at once (1-8).')).toBeInTheDocument();
+    expect(input('Highest concurrency').value).toBe('8');
+    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
   });
 
-  test('is open from 10 merged jobs', () => {
-    setup(settingsOf(), [A], {}, 10);
-    expect(screen.getByLabelText<HTMLInputElement>('Concurrency').disabled).toBe(false);
-    expect(screen.getByLabelText<HTMLInputElement>('Concurrency').max).toBe('3');
-    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
+  test('without a highest value in the settings the field stops at 8, as the engine does', () => {
+    setup(storedSettingsOf(), [A]);
+    expect(input('Highest concurrency').value).toBe('8');
+    expect(input('Concurrency').max).toBe('8');
+    fireEvent.change(input('Highest concurrency'), { target: { value: '' } });
+    expect(input('Concurrency').max).toBe('8');
+  });
+
+  test('warns above 3, and the highest value moves the field\'s ceiling', async () => {
+    const { api } = setup(settingsOf({ concurrency: 3 }), [A]);
+    expect(screen.queryByText(/More jobs at once/)).toBeNull();
+    fireEvent.change(input('Highest concurrency'), { target: { value: '12' } });
+    fireEvent.change(input('Concurrency'), { target: { value: '5' } });
+    expect(screen.getByText('More jobs at once use more of your quota and of this computer')).toBeInTheDocument();
+    expect(input('Concurrency').max).toBe('12');
+    save();
+    await screen.findByText('Saved');
+    expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { concurrency: 5, maxConcurrency: 12 });
+  });
+});
+
+describe('the machine room', () => {
+  test('starts blank while the engine\'s own values hold, and saves nothing until both numbers are known', async () => {
+    const { api } = setup(storedSettingsOf(), [A]);
+    expect(screen.getByLabelText<HTMLInputElement>('Highest load per CPU').value).toBe('');
+    fireEvent.change(screen.getByLabelText('Highest load per CPU'), { target: { value: '1.5' } });
+    save();
+    await screen.findByText('Saved');
+    expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', {});
+  });
+
+  test('shows the engine\'s own numbers when the settings come normalized', () => {
+    setup(settingsOf(), [A]);
+    expect(screen.getByLabelText<HTMLInputElement>('Highest load per CPU').value).toBe('0.9');
+    expect(screen.getByLabelText<HTMLInputElement>('Lowest free memory in MB').value).toBe('1024');
+  });
+
+  test('saves both numbers once both are typed', async () => {
+    const { api } = setup(storedSettingsOf(), [A]);
+    fireEvent.change(screen.getByLabelText('Highest load per CPU'), { target: { value: '1.5' } });
+    fireEvent.change(screen.getByLabelText('Lowest free memory in MB'), { target: { value: '2048' } });
+    save();
+    await screen.findByText('Saved');
+    expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { resources: { maxLoadPerCpu: 1.5, minFreeMemoryMb: 2048 } });
+  });
+
+  test('shows what the settings hold, and a blank keeps it', async () => {
+    const { api } = setup(settingsOf({ resources: { maxLoadPerCpu: 2, minFreeMemoryMb: 1024 } }), [A]);
+    expect(screen.getByLabelText<HTMLInputElement>('Highest load per CPU').value).toBe('2');
+    expect(screen.getByLabelText<HTMLInputElement>('Lowest free memory in MB').value).toBe('1024');
+    fireEvent.change(screen.getByLabelText('Lowest free memory in MB'), { target: { value: '512' } });
+    fireEvent.change(screen.getByLabelText('Highest load per CPU'), { target: { value: '' } });
+    save();
+    await screen.findByText('Saved');
+    expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { resources: { maxLoadPerCpu: 2, minFreeMemoryMb: 512 } });
+  });
+});
+
+describe('the models', () => {
+  test('say what each phase is for, under the model and on hover, and mark the defaults', () => {
+    setup(settingsOf({ models: { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' } }), [A]);
+    for (const stage of ['intake', 'spec', 'build', 'approve'] as const) {
+      const select = screen.getByLabelText<HTMLSelectElement>(`Model for ${stage}`);
+      expect(select.closest('label')?.title).toBe(PHASE_HELP[stage]);
+      expect(document.getElementById(select.getAttribute('aria-describedby') as string)?.textContent).toBe(PHASE_HELP[stage]);
+    }
+    expect(screen.getAllByRole('option', { name: 'opus (default)' })).toHaveLength(3);
+    expect(screen.getAllByRole('option', { name: 'sonnet (default)' })).toHaveLength(1);
+    expect(screen.getAllByRole('option', { name: 'sonnet' })).toHaveLength(3);
+    expect(screen.getByLabelText<HTMLSelectElement>('Model for build').value).toBe('sonnet');
+  });
+});
+
+describe('the Gantt view', () => {
+  test('is offered unless the settings turned it off, and the choice is saved', async () => {
+    const { api } = setup(storedSettingsOf(), [A]);
+    expect(screen.getByLabelText<HTMLInputElement>('Offer the Gantt view').checked).toBe(true);
+    fireEvent.click(screen.getByLabelText('Offer the Gantt view'));
+    save();
+    await screen.findByText('Saved');
+    expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { gantt: false });
+    cleanup();
+    setup(settingsOf({ gantt: false }), [A]);
+    expect(screen.getByLabelText<HTMLInputElement>('Offer the Gantt view').checked).toBe(false);
+  });
+});
+
+describe('the folders the engine found', () => {
+  const view = { path: A, baseBranch: 'trunk', baseAuto: true, checkCommand: 'npm test', checkAuto: true, submodules: false };
+
+  test('an automatic base branch and check command are empty fields with what was found as their placeholder', () => {
+    setup(settingsOf({ folders: { [A]: { ...defaultFolderSettings(), baseBranch: 'main' } } }), [A], {}, { folderViews: [view] });
+    const base = screen.getByLabelText<HTMLInputElement>('Base branch');
+    expect(base.value).toBe('');
+    expect(base.placeholder).toBe('trunk');
+    expect(screen.getByLabelText<HTMLInputElement>('Check command').placeholder).toBe('npm test');
+    expect(screen.getByText(/Automatic: trunk, found in the repository/)).toBeInTheDocument();
+  });
+
+  test('a folder with no view shows what the settings hold: empty is automatic', () => {
+    setup(settingsOf(), [A]);
+    expect(screen.getByLabelText<HTMLInputElement>('Base branch').value).toBe('');
+    cleanup();
+    setup(settingsOf({ folders: { [A]: { ...defaultFolderSettings(), baseBranch: 'main' } } }), [A]);
+    expect(screen.getByLabelText<HTMLInputElement>('Base branch').value).toBe('main');
+  });
+
+  test('typing overrides the automatic value, and saves it', async () => {
+    const { api } = setup(settingsOf(), [A], {}, { folderViews: [view] });
+    fireEvent.change(screen.getByLabelText('Base branch'), { target: { value: 'develop' } });
+    expect(screen.queryByText(/Automatic: trunk/)).toBeNull();
+    expect(screen.getByText(/Automatic: npm test, found in the repository/)).toBeInTheDocument();
+    save();
+    await screen.findByText('Saved');
+    const patch = api.saveFactorySettings.mock.calls[0]?.[1] as Partial<FactorySettings>;
+    expect(patch.folders?.[A]).toMatchObject({ baseBranch: 'develop', checkCommand: '' });
   });
 });
 
@@ -168,7 +302,7 @@ describe('the consents and the off switch', () => {
     expect(api.factoryAction.mock.calls.map(call => (call[1] as { what: string }).what)).toEqual(['merge', 'unprotected', 'autopilot']);
   });
 
-  test('with no autopilot consent there is nothing to revoke; the switch asks for it', () => {
+  test('with no autopilot consent there is nothing to revoke', () => {
     setup();
     expect(screen.queryByText('Revoke the autopilot consent')).toBeNull();
     expect(screen.queryByText('Revoke merging alone')).toBeNull();

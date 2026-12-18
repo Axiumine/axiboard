@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { FactoryState } from '../../../common/factory/types';
 import { installApi, restoreApi, stateOf } from './panels.scenarios';
 import { RunBar } from './RunBar';
 
 afterEach(() => {
+  // Escape closes every dialog a test left open (each one listens on the document).
+  fireEvent.keyDown(document, { key: 'Escape' });
   restoreApi();
   vi.restoreAllMocks();
 });
@@ -18,9 +20,8 @@ function setup(state: FactoryState = stateOf({ mergedCount: 10 }), calls: Parame
     ...calls,
   });
   const onPick = vi.fn();
-  const onConsent = vi.fn();
-  render(<RunBar projectId="p1" state={state} onPick={onPick} onConsent={onConsent} />);
-  return { api, onPick, onConsent };
+  render(<RunBar projectId="p1" projectName="Demo" state={state} onPick={onPick} />);
+  return { api, onPick };
 }
 
 describe('the buttons', () => {
@@ -90,7 +91,7 @@ describe('the figures', () => {
     );
     const shows = (state: FactoryState): string => {
       document.body.innerHTML = '';
-      return render(<RunBar projectId="p1" state={state} onPick={vi.fn()} onConsent={vi.fn()} />).container.querySelector('.fx-quota')?.textContent ?? '';
+      return render(<RunBar projectId="p1" projectName="Demo" state={state} onPick={vi.fn()} />).container.querySelector('.fx-quota')?.textContent ?? '';
     };
     installApi({});
     expect(shows(stateOf())).toBe('Quota unknown');
@@ -103,7 +104,7 @@ describe('the figures', () => {
     const quota = (pausedBy: 'quota' | 'unreadable' | null) => ({ sessionPercent: 80, weekPercent: null, resetsAt: null, pausedBy });
     const chips = (state: FactoryState): string[] => {
       document.body.innerHTML = '';
-      return [...render(<RunBar projectId="p1" state={state} onPick={vi.fn()} onConsent={vi.fn()} />).container.querySelectorAll('.fx-paused-chip')].map(chip => chip.textContent);
+      return [...render(<RunBar projectId="p1" projectName="Demo" state={state} onPick={vi.fn()} />).container.querySelectorAll('.fx-paused-chip')].map(chip => chip.textContent);
     };
     installApi({});
     expect(chips(stateOf())).toEqual([]);
@@ -115,56 +116,104 @@ describe('the figures', () => {
   });
 });
 
-describe('the level', () => {
-  test('a level is saved', async () => {
-    const { api } = setup();
-    fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'spec' } });
-    await waitFor(() => expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { level: 'spec' }));
-  });
+describe('the machine', () => {
+  const chip = (state: FactoryState): HTMLElement | null => {
+    document.body.innerHTML = '';
+    render(<RunBar projectId="p1" projectName="Demo" state={state} onPick={vi.fn()} />);
+    return screen.queryByText('Waiting for CPU or memory');
+  };
 
-  test('merge without the typed consent asks for it and saves nothing', () => {
-    const { api, onConsent } = setup();
-    fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'merge' } });
-    expect(onConsent).toHaveBeenCalledWith('merge');
-    expect(api.saveFactorySettings).not.toHaveBeenCalled();
-  });
-
-  test('merge with the consent is saved', async () => {
-    const { api, onConsent } = setup(stateOf({ mergedCount: 10 }, { mergeConsentAt: '2026-12-18T08:00:00.000Z' }));
-    fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'merge' } });
-    await waitFor(() => expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { level: 'merge' }));
-    expect(onConsent).not.toHaveBeenCalled();
+  test('a factory that waits for the machine says so, with the load and the free memory in the title', () => {
+    installApi({});
+    expect(chip(stateOf())).toBeNull();
+    expect(chip(stateOf({ waitingFor: 'resources' }))?.title).toBe('The machine is busy: a new stage starts when it has room.');
+    expect(chip(stateOf({ waitingFor: 'resources', resources: { load: 7.46, cpus: 8, freeMb: 812 } }))?.title)
+      .toBe('Load 7.5 on 8 CPUs, 812 MB of memory free. A new stage starts when the machine has room.');
   });
 });
 
-describe('merging alone', () => {
-  const mergeOption = (): HTMLOptionElement => screen.getByRole<HTMLOptionElement>('option', { name: 'Merge when approved' });
+describe('the autonomy', () => {
+  const combo = (): HTMLElement => screen.getByRole('combobox', { name: 'Autonomy' });
 
-  test('is shut before 10 merged jobs, with the hint', () => {
-    setup(stateOf({ mergedCount: 4 }));
-    expect(mergeOption().disabled).toBe(true);
-    expect(screen.getByText('After 10 merged jobs (now 4).')).toBeInTheDocument();
+  test('says the level of the settings, and what it does', () => {
+    setup(stateOf({}, { level: 'pr', autopilot: false }));
+    expect(combo().textContent).toBe('L1 Assisted');
+    expect(screen.getByText(/You start every job. It goes on by itself to the pull request/)).toBeInTheDocument();
+    expect(screen.queryByText('Works only while Axiboard is open.')).toBeNull();
   });
 
-  test('the hint is a note line under the run bar, not a part of the level control', () => {
-    const { container } = render(<RunBar projectId="p1" state={stateOf({ mergedCount: 4 })} onPick={vi.fn()} onConsent={vi.fn()} />);
+  test('is the stored autonomy when the settings hold one', () => {
+    setup(stateOf({}, { autonomy: 'merge', level: 'pr', autopilot: false, mergeConsentAt: '2026-12-18T08:00:00.000Z' }));
+    expect(combo().textContent).toBe('L3 With merge');
+  });
+
+  test('choosing another level opens its dialog and saves nothing', () => {
+    const { api } = setup(stateOf({}, { level: 'pr', autopilot: false }));
+    fireEvent.click(combo());
+    fireEvent.click(screen.getByRole('option', { name: /L2 To the pull request/ }));
+    expect(screen.getByRole('dialog', { name: 'L2 To the pull request — Demo' })).toBeInTheDocument();
+    expect(screen.getByText(/From L1 Assisted\./)).toBeInTheDocument();
+    expect(api.saveFactorySettings).not.toHaveBeenCalled();
+    expect(api.factoryAction).not.toHaveBeenCalled();
+  });
+
+  test('choosing the level it is at does nothing', () => {
+    setup(stateOf({}, { level: 'pr', autopilot: false }));
+    fireEvent.click(combo());
+    fireEvent.click(screen.getByRole('option', { name: /L1 Assisted/ }));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  test('L3 waits for 10 merged jobs, with the hint', () => {
+    setup(stateOf({ mergedCount: 4 }));
+    fireEvent.click(combo());
+    expect(screen.getByRole('option', { name: /L3 With merge/ }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getAllByText('After 10 merged jobs (now 4).').length).toBeGreaterThan(1);
+  });
+
+  test('L3 is open from 10 merged jobs, with no hint', () => {
+    setup(stateOf({ mergedCount: 10 }));
+    fireEvent.click(combo());
+    expect(screen.getByRole('option', { name: /L3 With merge/ }).getAttribute('aria-disabled')).toBe('false');
+    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
+  });
+
+  test('the hint is a note line under the run bar, not a part of the control', () => {
+    const { container } = render(<RunBar projectId="p1" projectName="Demo" state={stateOf({ mergedCount: 4 })} onPick={vi.fn()} />);
     const note = screen.getByText('After 10 merged jobs (now 4).');
     expect(note.classList.contains('fx-runbar-note')).toBe(true);
     expect(note.parentElement).toBe(container);
-    expect(note.previousElementSibling).toBe(container.querySelector('.fx-runbar'));
-    expect(container.querySelector('.fx-level-field')?.contains(note)).toBe(false);
     expect(container.querySelector('.fx-runbar')?.contains(note)).toBe(false);
   });
 
   test('counts none when the state has no count', () => {
     setup(stateOf());
-    expect(mergeOption().disabled).toBe(true);
     expect(screen.getByText('After 10 merged jobs (now 0).')).toBeInTheDocument();
   });
 
-  test('is open from 10 merged jobs, with no hint', () => {
-    setup(stateOf({ mergedCount: 10 }));
-    expect(mergeOption().disabled).toBe(false);
-    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
+  test('on Windows and Linux a level that starts work by itself says it works only while Axiboard is open', () => {
+    const api = setup(stateOf({}, { level: 'pr', autopilot: true, autopilotConsentAt: '2026-12-18T08:00:00.000Z' })).api as unknown as { platform?: string };
+    for (const platform of ['win32', 'linux']) {
+      api.platform = platform;
+      cleanup();
+      render(<RunBar projectId="p1" projectName="Demo" state={stateOf({}, { level: 'pr', autopilot: true })} onPick={vi.fn()} />);
+      expect(screen.getByText('Works only while Axiboard is open.')).toBeInTheDocument();
+    }
+    api.platform = 'darwin';
+    cleanup();
+    render(<RunBar projectId="p1" projectName="Demo" state={stateOf({}, { level: 'pr', autopilot: true })} onPick={vi.fn()} />);
+    expect(screen.queryByText('Works only while Axiboard is open.')).toBeNull();
+    api.platform = 'linux';
+    cleanup();
+    render(<RunBar projectId="p1" projectName="Demo" state={stateOf({}, { level: 'pr', autopilot: false })} onPick={vi.fn()} />);
+    expect(screen.queryByText('Works only while Axiboard is open.')).toBeNull();
+  });
+
+  test('on Windows a level that merges says it too', () => {
+    const api = setup(stateOf({ mergedCount: 10 }, { level: 'merge', autopilot: true })).api as unknown as { platform?: string };
+    api.platform = 'win32';
+    cleanup();
+    render(<RunBar projectId="p1" projectName="Demo" state={stateOf({ mergedCount: 10 }, { level: 'merge', autopilot: true })} onPick={vi.fn()} />);
+    expect(screen.getByText('Works only while Axiboard is open.')).toBeInTheDocument();
   });
 });

@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The settings form as text the user edits (a draft), and the patch it makes: only the fields the user changed.
-import { defaultFolderSettings } from '../../../common/factory/settings';
-import type { FactorySettings, FolderSettings } from '../../../common/factory/types';
+import { defaultFolderSettings, maxConcurrencyOf } from '../../../common/factory/settings';
+import type { FactorySettings, FolderSettings, FolderView } from '../../../common/factory/types';
+
+/** The concurrency above which the form warns that more jobs at once use more quota and more of the computer. */
+export const CONCURRENCY_WARNING = 3;
 
 export interface FolderDraft {
   checkCommand: string;
@@ -19,6 +22,12 @@ export interface Draft {
   /** Comma separated. */
   trustedBots: string;
   concurrency: string;
+  /** The highest the concurrency may be. */
+  maxConcurrency: string;
+  /** The machine room: blank while the engine's own values hold. */
+  maxLoadPerCpu: string;
+  minFreeMemoryMb: string;
+  gantt: boolean;
   maxRounds: string;
   dailyJobs: string;
   quotaPausePercent: string;
@@ -32,24 +41,36 @@ export interface Draft {
   folders: Record<string, FolderDraft>;
 }
 
-/** The form of one folder: what the settings hold for it, or the defaults. */
-export function folderDraftOf(settings: FactorySettings, folder: string): FolderDraft {
+/**
+ * The form of one folder: what the settings hold for it, or the defaults. The base branch and the check command the
+ * factory found by itself (`view`) are blank: a blank field means automatic.
+ */
+export function folderDraftOf(settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
   const held = settings.folders[folder] ?? defaultFolderSettings();
-  return { ...held, protectedPaths: held.protectedPaths.join('\n') };
+  return {
+    ...held,
+    baseBranch: view?.baseAuto ? '' : held.baseBranch,
+    checkCommand: view?.checkAuto ? '' : held.checkCommand,
+    protectedPaths: held.protectedPaths.join('\n'),
+  };
 }
 
 /** The block of `folder` in a draft: a folder the draft was made without starts from what the settings hold. */
-export function folderBlock(draft: Draft, settings: FactorySettings, folder: string): FolderDraft {
-  return draft.folders[folder] ?? folderDraftOf(settings, folder);
+export function folderBlock(draft: Draft, settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
+  return draft.folders[folder] ?? folderDraftOf(settings, folder, view);
 }
 
-/** The form for `settings`, with a block for each of `folders` (the project's git folders). */
-export function draftOf(settings: FactorySettings, folders: readonly string[]): Draft {
+/** The form for `settings`, with a block for each of `folders` (the project's git folders, `views` what the factory found in them). */
+export function draftOf(settings: FactorySettings, folders: readonly string[], views: readonly FolderView[] = []): Draft {
   return {
     defaultFolder: settings.defaultFolder ?? '',
     issueLabel: settings.issueLabel,
     trustedBots: settings.trustedBots.join(', '),
     concurrency: String(settings.concurrency),
+    maxConcurrency: String(maxConcurrencyOf(settings)),
+    maxLoadPerCpu: settings.resources === undefined ? '' : String(settings.resources.maxLoadPerCpu),
+    minFreeMemoryMb: settings.resources === undefined ? '' : String(settings.resources.minFreeMemoryMb),
+    gantt: settings.gantt !== false,
     maxRounds: String(settings.maxRounds),
     dailyJobs: String(settings.dailyJobs),
     quotaPausePercent: String(settings.quotaPausePercent),
@@ -60,7 +81,7 @@ export function draftOf(settings: FactorySettings, folders: readonly string[]): 
     models: settings.models,
     judgeUsd: String(settings.budgets.judgeUsd),
     buildUsd: String(settings.budgets.buildUsd),
-    folders: Object.fromEntries(folders.map(folder => [folder, folderDraftOf(settings, folder)])),
+    folders: Object.fromEntries(folders.map(folder => [folder, folderDraftOf(settings, folder, views.find(view => view.path === folder))])),
   };
 }
 
@@ -93,10 +114,12 @@ function budgetsValue(draft: Draft): FactorySettings['budgets'] | undefined {
 /** What a draft says, field by field; a field with nothing usable in it says nothing. */
 function valuesOf(draft: Draft): Partial<Record<keyof FactorySettings, unknown>> {
   const values: Partial<Record<keyof FactorySettings, unknown>> = {
-    defaultFolder: draft.defaultFolder || undefined,
+    defaultFolder: draft.defaultFolder,
     issueLabel: draft.issueLabel.trim() || undefined,
     trustedBots: draft.trustedBots.split(',').map(bot => bot.trim()).filter(Boolean),
     concurrency: finite(draft.concurrency),
+    maxConcurrency: finite(draft.maxConcurrency),
+    gantt: draft.gantt,
     maxRounds: finite(draft.maxRounds),
     dailyJobs: finite(draft.dailyJobs),
     quotaPausePercent: finite(draft.quotaPausePercent),
@@ -109,6 +132,14 @@ function valuesOf(draft: Draft): Partial<Record<keyof FactorySettings, unknown>>
 }
 
 const differs = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.stringify(b);
+
+/** The machine room, when one of its two fields changed: a blank field keeps the value the settings hold. */
+function resourcesPatch(before: Draft, after: Draft, current: FactorySettings): Partial<FactorySettings> {
+  if (before.maxLoadPerCpu === after.maxLoadPerCpu && before.minFreeMemoryMb === after.minFreeMemoryMb) return {};
+  const maxLoadPerCpu = finite(after.maxLoadPerCpu) ?? current.resources?.maxLoadPerCpu;
+  const minFreeMemoryMb = finite(after.minFreeMemoryMb) ?? current.resources?.minFreeMemoryMb;
+  return maxLoadPerCpu === undefined || minFreeMemoryMb === undefined ? {} : { resources: { maxLoadPerCpu, minFreeMemoryMb } };
+}
 
 /** The folders whose block changed, with the folders the settings already hold. */
 function foldersPatch(before: Draft, after: Draft, current: FactorySettings): Partial<FactorySettings> {
@@ -129,7 +160,7 @@ export function settingsPatch(before: Draft, after: Draft, current: FactorySetti
   for (const key of Object.keys(now) as (keyof FactorySettings)[]) {
     if (now[key] !== undefined && differs(now[key], was[key])) patch[key] = now[key];
   }
-  return { ...(patch as Partial<FactorySettings>), ...foldersPatch(before, after, current) };
+  return { ...(patch as Partial<FactorySettings>), ...resourcesPatch(before, after, current), ...foldersPatch(before, after, current) };
 }
 
 /** A form with the settings it was made from (`saved`) and what the user made of them (`draft`). */

@@ -61,6 +61,14 @@ function FolderSelect({ folders, value, onChange }: Readonly<{ folders: readonly
   );
 }
 
+/** `picked` with `key` ticked or unticked; a radio holds only the one picked. */
+function toggled(picked: ReadonlySet<string>, key: string, radio: boolean): Set<string> {
+  const next = new Set(radio ? [] : picked);
+  if (picked.has(key) && !radio) next.delete(key);
+  else next.add(key);
+  return next;
+}
+
 function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, jobs, mergedCount, onClose }: QueuePickerOptions & { onClose: () => void }): ReactElement {
   const radio = mode === 'one';
   const [tab, setTab] = useState<FactorySource>('plan');
@@ -82,11 +90,9 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, job
   const keys = radio ? shown.slice(0, 1) : shown;
   const lock = mergeHint(mergedCount);
   const ready = keys.length > 0 && !busy;
-  const pick = (key: string): void => {
-    const next = new Set(radio ? [] : picked);
-    if (picked.has(key) && !radio) next.delete(key);
-    else next.add(key);
-    setPicked(next);
+  const pick = (key: string): void => setPicked(toggled(picked, key, radio));
+  const trust = async (login: string): Promise<void> => {
+    if (await run(() => factoryApi().factoryAction(projectId, { op: 'trust-bot', login }))) load('issue', true);
   };
   const start = async (): Promise<void> => {
     if (!ready) return;
@@ -97,7 +103,7 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, job
     <DialogFrame title={radio ? 'Run one item' : 'Run the queue'} onClose={onClose} onSubmit={() => { void start(); }}>
       <Tabs tab={tab} onTab={setTab} />
       <input className="settings-input fx-filter" type="text" aria-label="Filter" placeholder="Filter by title" value={filter} onChange={event => setFilter(event.target.value)} />
-      <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={new Set(keys)} busy={withJob} onPick={pick} onRetry={() => load(tab, true)} />
+      <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={new Set(keys)} busy={withJob} onPick={pick} onRetry={() => load(tab, true)} onTrust={(login) => { void trust(login); }} />
       {!radio && keys.length > 1 ? <QueueOrder keys={keys} titleOf={key => titleOf(lists, key)} onMove={(key, delta) => setOrder(moveKey(keys, key, delta))} /> : null}
       <FolderSelect folders={folders} value={folder} onChange={setFolder} />
       <label className="fx-level-field">

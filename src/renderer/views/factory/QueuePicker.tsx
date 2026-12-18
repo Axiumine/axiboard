@@ -12,7 +12,7 @@ import { LevelSelect } from './LevelSelect';
 import { mergeHint } from './model';
 import { QueueOrder } from './QueueOrder';
 import { QueueRows } from './QueueRows';
-import { SOURCES, inOrder, moveKey, orderedKeys, titleOf, useWorkLists } from './queue-lists';
+import { SOURCES, inOrder, moveKey, orderedKeys, sourceOf, titleOf, useWorkLists } from './queue-lists';
 import { useFactoryRequest } from './use-request';
 
 export interface QueuePickerOptions {
@@ -64,14 +64,19 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, mer
   const [tab, setTab] = useState<FactorySource>('plan');
   const [filter, setFilter] = useState('');
   const [level, setLevel] = useState(projectLevel);
-  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(radio ? marks.slice(0, 1) : marks));
+  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(marks));
   const [folder, setFolder] = useState('');
   const [order, setOrder] = useState<readonly string[]>([]);
   const { lists, load } = useWorkLists(projectId);
   const { error, busy, run } = useFactoryRequest();
   useEffect(() => load(tab), [load, tab]);
+  // The marks start picked: the lists they are in are read at once, so only the ones that still have an item count.
+  useEffect(() => {
+    marks.forEach((key) => { const source = sourceOf(key); if (source) load(source); });
+  }, [marks, load]);
 
-  const keys = inOrder(orderedKeys(lists, picked), order);
+  const shown = inOrder(orderedKeys(lists, picked), order);
+  const keys = radio ? shown.slice(0, 1) : shown;
   const lock = mergeHint(mergedCount);
   const ready = keys.length > 0 && !busy;
   const pick = (key: string): void => {
@@ -89,7 +94,7 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, mer
     <DialogFrame title={radio ? 'Run one item' : 'Run the queue'} onClose={onClose} onSubmit={() => { void start(); }}>
       <Tabs tab={tab} onTab={setTab} />
       <input className="settings-input fx-filter" type="text" aria-label="Filter" placeholder="Filter by title" value={filter} onChange={event => setFilter(event.target.value)} />
-      <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={picked} onPick={pick} onRetry={() => load(tab, true)} />
+      <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={new Set(keys)} onPick={pick} onRetry={() => load(tab, true)} />
       {!radio && keys.length > 1 ? <QueueOrder keys={keys} titleOf={key => titleOf(lists, key)} onMove={(key, delta) => setOrder(moveKey(keys, key, delta))} /> : null}
       <FolderSelect folders={folders} value={folder} onChange={setFolder} />
       <label className="fx-level-field">

@@ -197,14 +197,14 @@ describe('the order', () => {
   test('the buttons move an item up or down, the first cannot go up and the last cannot go down, and the order is sent', async () => {
     const api = open({ marks: ['plan:a', 'plan:b', 'todo:1'] });
     await screen.findByLabelText('Dark theme');
-    expect(order()).toEqual(['Add export button', 'Dark theme', 'todo:1']);
+    await waitFor(() => expect(order()).toEqual(['Add export button', 'Dark theme', 'Shortcut for chat']));
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Move Add export button up' }).disabled).toBe(true);
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Move todo:1 down' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Move Shortcut for chat down' }).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Move Dark theme up' }));
-    expect(order()).toEqual(['Dark theme', 'Add export button', 'todo:1']);
+    expect(order()).toEqual(['Dark theme', 'Add export button', 'Shortcut for chat']);
     fireEvent.click(screen.getByRole('button', { name: 'Move Dark theme down' }));
     fireEvent.click(screen.getByRole('button', { name: 'Move Dark theme down' }));
-    expect(order()).toEqual(['Add export button', 'todo:1', 'Dark theme']);
+    expect(order()).toEqual(['Add export button', 'Shortcut for chat', 'Dark theme']);
     fireEvent.click(run('Run 3'));
     await waitFor(() => expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:a', 'todo:1', 'plan:b'], level: 'pr' }));
   });
@@ -216,6 +216,33 @@ describe('the order', () => {
     fireEvent.click(tab('Todos'));
     fireEvent.click(await screen.findByLabelText('Shortcut for chat'));
     expect(order()).toEqual(['Dark theme', 'Add export button', 'Shortcut for chat']);
+  });
+});
+
+describe('a mark whose item is gone', () => {
+  test('is not counted, not shown and not sent: the queue starts with what still exists', async () => {
+    const api = open({ marks: ['plan:gone', 'plan:b', 'todo:gone'] });
+    await screen.findByLabelText('Dark theme');
+    await waitFor(() => expect(api.getFactoryWorkItems).toHaveBeenCalledWith('p1', 'todo'));
+    expect(screen.queryByRole('list', { name: 'Run order' })).toBeNull();
+    await waitFor(() => expect(run('Run 1')).toBeEnabled());
+    fireEvent.click(run('Run 1'));
+    await waitFor(() => expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:b'], level: 'pr' }));
+  });
+
+  test('a mark of a source that was never read waits for its list, and the lists of the marks are read at once', async () => {
+    const api = open({ marks: ['todo:1', 'issue:14', 'other:1'] });
+    expect(run('Run 0')).toBeDisabled();
+    await waitFor(() => expect(run('Run 2')).toBeEnabled());
+    expect(api.getFactoryWorkItems.mock.calls.map(call => String(call[1])).sort((a, b) => a.localeCompare(b))).toEqual(['issue', 'plan', 'todo']);
+  });
+
+  test('one item: the marks that still exist count, and the first of them is the one picked', async () => {
+    const api = open({ mode: 'one', marks: ['plan:gone', 'plan:b', 'plan:a'] });
+    expect(await screen.findByLabelText<HTMLInputElement>('Add export button')).toBeChecked();
+    expect(screen.getByLabelText<HTMLInputElement>('Dark theme')).not.toBeChecked();
+    fireEvent.click(run('Run'));
+    await waitFor(() => expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:a'], level: 'pr' }));
   });
 });
 

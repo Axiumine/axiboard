@@ -34,13 +34,20 @@ export function useWorkLists(projectId: string): { lists: Lists; load: (source: 
   return { lists, load };
 }
 
-/** The keys picked, in the order shown (plan, todos, issues), then the ones whose tab was never shown, as they came. */
+/** The source a work item key belongs to (`plan:<id>`), or undefined for a key of no source. */
+export function sourceOf(key: string): FactorySource | undefined {
+  return SOURCES.find(source => key.startsWith(`${source}:`));
+}
+
+/**
+ * The keys picked that an item of a list read so far has, in the order shown (plan, todos, issues). A mark of an item that is
+ * gone (ticked, deleted) is in no list: it has no row to untick, so it is not run.
+ */
 export function orderedKeys(lists: Lists, picked: ReadonlySet<string>): string[] {
-  const shown = SOURCES.flatMap((source) => {
+  return SOURCES.flatMap((source) => {
     const loaded = lists[source];
     return loaded?.status === 'ready' ? loaded.items.map(item => item.key) : [];
   }).filter(key => picked.has(key));
-  return [...shown, ...[...picked].filter(key => !shown.includes(key))];
 }
 
 /** `keys` with the ones the user ordered first, in their order, then the rest as they were. */

@@ -11,6 +11,7 @@
   "applyPlanOps": "function",
   "applyPromptImprovement": "function",
   "archiveSession": "function",
+  "askFactory": "function",
   "attachProjectFolder": "function",
   "attachWorktreeToProject": "function",
   "browseFolder": "function",

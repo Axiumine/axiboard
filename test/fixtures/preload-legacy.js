@@ -606,6 +606,7 @@ contextBridge.exposeInMainWorld('api', {
   saveFactorySettings: (projectId, patch) => ipcRenderer.invoke('save-factory-settings', projectId, patch),
   readFactoryJobFile: (projectId, jobId, name) => ipcRenderer.invoke('read-factory-job-file', projectId, jobId, name),
   factoryPreflight: (projectId, folder) => ipcRenderer.invoke('factory-preflight', projectId, folder),
+  askFactory: (projectId, text) => ipcRenderer.invoke('ask-factory', projectId, text),
   onFactoryChanged: (callback) => {
     ipcRenderer.on('factory-changed', (_event, projectId) => callback(projectId));
   },

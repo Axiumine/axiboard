@@ -11,6 +11,7 @@
   "applyPlanOps": "invoke apply-plan-ops",
   "applyPromptImprovement": "invoke apply-prompt-improvement",
   "archiveSession": "invoke archive-session",
+  "askFactory": "invoke ask-factory",
   "attachProjectFolder": "invoke attach-project-folder",
   "attachWorktreeToProject": "invoke worktree-attach",
   "browseFolder": "invoke browse-folder",

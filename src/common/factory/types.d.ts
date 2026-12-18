@@ -122,6 +122,8 @@ export interface FactoryJob {
   error?: string;
   costUsd: number;
   createdAt: string;
+  /** When the job left the queue for its first stage (the daily cap counts these). */
+  startedAt?: string;
   updatedAt: string;
   endedAt?: string;
 }
@@ -149,6 +151,8 @@ export interface FactorySettings {
   unprotectedConsentAt?: string;
   autopilot: boolean;
   autopilotConsentAt?: string;
+  /** Paused by the user or by the breaker: no new stage starts (kept across restarts). */
+  paused?: boolean;
   /** The folder a job works on when its source names none. */
   defaultFolder?: string;
   folders: Record<string, FolderSettings>;
@@ -216,4 +220,26 @@ export interface FactoryState {
   quota: QuotaView | null;
   running: number;
   startedToday: number;
+  /** Jobs of this project merged so far (concurrency above 1 and merging alone wait for 10). */
+  mergedCount?: number;
+  /** What happened since the user last looked at the tab, or null when nothing did. */
+  report?: FactoryReport;
+}
+
+/** The morning report: what the factory did while the user was away. */
+export interface FactoryReport {
+  since: string;
+  merged: { jobId: string; title: string }[];
+  prReady: { jobId: string; title: string }[];
+  needsYou: { jobId: string; title: string }[];
+  stopped: { jobId: string; title: string; why: string }[];
+  /** Decisions the approver took alone (APPROVE that went on without the user). */
+  decided: { jobId: string; title: string; decision: string }[];
+}
+
+/** What Ask the factory answers: a reply, and at most one action the user may confirm. */
+export interface FactoryAskAnswer {
+  answer: string;
+  /** An action the user can run with one click after reading it; never run without that click. */
+  proposal: { label: string; action: unknown } | null;
 }

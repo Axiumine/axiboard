@@ -65,6 +65,41 @@ test('a start of the same session again replaces its launch; the newest SESSION_
   assert.equal(launches.of('s1', row), null);
 });
 
+test('a start that gives no options leaves the launch kept before as it is', () => {
+  const options = { model: 'opus', initialPrompt: 'go', forkFrom: 'src' };
+  launches.remember('a', options);
+  // A window brings the session back to itself while its CLI is gone: main starts it again with none.
+  launches.remember('a', null);
+  launches.remember('a', undefined);
+  launches.remember('a', {});
+  launches.remember('a', { launch: { parent: 'boss' } });
+  assert.deepEqual(launches.of('a', row), { options });
+  launches.remember('a', { model: 'sonnet' });
+  assert.deepEqual(launches.of('a', row), { options: { model: 'sonnet' } }, 'options given are a new choice');
+  launches.remember('b', {});
+  assert.deepEqual(launches.of('b', row), { options: null }, 'a first start with none is known, with none');
+});
+
+test('past the cap the launches of sessions with a transcript go first, and only then the oldest', () => {
+  launches.remember('died-at-once', { initialPrompt: 'go' });
+  for (let i = 0; i < SESSION_LAUNCHES_MAX - 1; i++) {
+    launches.remember(`healthy${i}`, { i }, row);
+    if (i % 2 === 0) cached.add(`healthy${i}`);
+  }
+  // At the cap: nothing goes yet.
+  assert.notEqual(launches.of('died-at-once', row), null);
+  launches.remember('newest', { i: 'newest' }, row);
+  assert.deepEqual(launches.of('died-at-once', row), { options: { initialPrompt: 'go' } }, 'it has no transcript: it stays');
+  assert.equal(launches.of('healthy0', row), null, 'it has one: it went');
+  assert.notEqual(launches.of('healthy1', row), null, 'the one just after it has none: it stays');
+  assert.notEqual(launches.of('newest', row), null);
+  // With none that has a transcript, the oldest goes, as before.
+  const all = createSessionLaunches();
+  for (let i = 0; i <= SESSION_LAUNCHES_MAX; i++) all.remember(`s${i}`, { i }, () => null);
+  assert.equal(all.of('s0', () => null), null);
+  assert.notEqual(all.of('s1', () => null), null);
+});
+
 test('a new session that spawned is kept as its window asked for it, not as a plain terminal or a resume', () => {
   const { recordLaunchLink } = createLaunchHelpers(() => ({ projects: { recordSessionLaunch: () => true }, log: { error: () => {} } }));
   const asked = { model: 'opus', initialPrompt: 'go', forkFrom: 'src', launch: { parent: 'boss' } };
@@ -93,4 +128,19 @@ test('open-terminal hands the options as the window gave them, before the folder
   assert.equal(seen[0][1].startFresh, true);
   assert.equal(seen[0][1].sessionOptions.projectId, 'fork-project', 'what the start itself used');
   assert.equal(options.projectId, undefined);
+});
+
+test('what main asks of its cache of the transcripts decides which launches the cap lets go', () => {
+  const written = new Set();
+  const { recordLaunchLink } = createLaunchHelpers(() => ({
+    projects: { recordSessionLaunch: () => true }, log: { error: () => {} }, getCachedSession: id => (written.has(id) ? { id } : null),
+  }));
+  recordLaunchLink('cap-died-at-once', { startFresh: true, isPlainTerminal: false, asked: { initialPrompt: 'go' } });
+  for (let i = 0; i <= SESSION_LAUNCHES_MAX; i++) {
+    written.add(`cap-written${i}`);
+    recordLaunchLink(`cap-written${i}`, { startFresh: true, isPlainTerminal: false, asked: { i } });
+  }
+  assert.deepEqual(shared.of('cap-died-at-once', () => null), { options: { initialPrompt: 'go' } });
+  assert.equal(shared.of('cap-written0', () => null), null, 'older than the next, and written: it went');
+  assert.notEqual(shared.of(`cap-written${SESSION_LAUNCHES_MAX}`, () => null), null);
 });

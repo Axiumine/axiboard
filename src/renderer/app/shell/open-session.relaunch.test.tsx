@@ -323,6 +323,49 @@ describe('a new session that failed to start, started again', () => {
     expect(doubles.resolveDefaultSessionOptions).not.toHaveBeenCalled();
   });
 
+  it('a session another window started again with other options, and brought back here, is started with the newest launch, and the row here catches up', async () => {
+    const { id, session } = await endedAtLaunch();
+    expect(some(pendingSessions.get(id)).launch).toEqual({ options: again, started: true });
+    // A session window restarted it with Resume with config (main kept that start), then closed: this row is the first launch.
+    const newest = { ...again, model: 'sonnet', permissionMode: 'acceptEdits' };
+    api.getSessionLaunch.mockResolvedValue({ options: { ...newest, planItem } });
+    expect(await open.launchOf(session)).toEqual({ options: newest, started: true });
+    expect(some(pendingSessions.get(id)).launch).toEqual({ options: newest, started: true });
+    expect(api.getSessionLaunch).toHaveBeenCalledWith(id);
+
+    api.openTerminal.mockResolvedValueOnce({ ok: true });
+    expect(await resumeFromViewer(session)).toBeUndefined();
+    expect(api.openTerminal).toHaveBeenLastCalledWith(id, '/p', false, newest);
+    // What is picked in Resume with config goes over it, and is what the row keeps.
+    (some(openSessions.get(id)) as { closed?: boolean }).closed = true;
+    api.openTerminal.mockResolvedValueOnce({ ok: true });
+    await open.openSession(session, { model: 'opus' });
+    expect(api.openTerminal).toHaveBeenLastCalledWith(id, '/p', false, { ...newest, model: 'opus' });
+    expect(some(pendingSessions.get(id)).launch).toEqual({ options: { ...newest, model: 'opus' }, started: true });
+  });
+
+  it('a launch that never started is the one on its row, and main is not asked; one that started, and main kept none of or could not say, is too', async () => {
+    const failed = await failedLaunch();
+    api.getSessionLaunch.mockResolvedValue({ options: { model: 'sonnet' } });
+    expect(await open.launchOf(failed.session)).toEqual({ options: first });
+    expect(api.getSessionLaunch).not.toHaveBeenCalled();
+
+    const ended = await endedAtLaunch();
+    api.getSessionLaunch.mockResolvedValue(null);
+    expect(await open.launchOf(ended.session)).toEqual({ options: again, started: true });
+    api.getSessionLaunch.mockRejectedValue(new Error('channel closed'));
+    expect(await open.launchOf(ended.session)).toEqual({ options: again, started: true });
+    expect(api.getSessionLaunch).toHaveBeenCalledTimes(2);
+  });
+
+  it('a row with no launch (one found running) is given the launch main kept of the session', async () => {
+    const session = { sessionId: 'found-2', summary: 'Found', projectPath: '/p', runtime: 'claude', messageCount: 0 } as unknown as AppSession;
+    pendingSessions.set('found-2', { session, projectPath: '/p' });
+    api.getSessionLaunch.mockResolvedValue({ options: { model: 'sonnet' } });
+    expect(await open.launchOf(session)).toEqual({ options: { model: 'sonnet' }, started: true });
+    expect(some(pendingSessions.get('found-2')).launch).toEqual({ options: { model: 'sonnet' }, started: true });
+  });
+
   it('a launch main could not give is the storage of the launches, and a start goes on', async () => {
     const session = { sessionId: 'lost-1', summary: 'New session', projectPath: '/p', runtime: 'claude', messageCount: 0 } as unknown as AppSession;
     sessionMap().set('lost-1', session);

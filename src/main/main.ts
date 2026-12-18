@@ -1826,7 +1826,7 @@ function effectiveShellProfileId(projectPath: string | null | undefined) {
 
 // The helpers open-terminal uses for a session's launch (app/open-terminal-launch.ts).
 // main.js's state is read when they run.
-const launchHelpers = require('./app/open-terminal-launch').createLaunchHelpers(() => ({ getMeta, projects, log, hcEngine, activeSessions, sessionWindows }));
+const launchHelpers = require('./app/open-terminal-launch').createLaunchHelpers(() => ({ getMeta, projects, log, hcEngine, activeSessions, sessionWindows, getCachedSession }));
 const { withoutWindowLaunch, withForkProject, recordLaunchLink, endFailedStart, reattachSession } = launchHelpers;
 function launchedSessionError(sessionOptions: LaunchErrorOptions) {
   return launchHelpers.launchedSessionError(sessionOptions);

@@ -186,14 +186,22 @@ test('a session main kept no launch of is resumed from the storage of the launch
   expect(api.openTerminal).toHaveBeenLastCalledWith('popped', '/work/p', false, launch);
 });
 
-test('a session with a row of its own here, or with a transcript, does not ask main for a launch', async () => {
-  const own = poppedOut('own');
-  pendingSessions.set('own', { session: own, projectPath: '/work/p', launch: { options: { model: 'opus' }, started: true } });
-  expect(await launchOf(own)).toEqual({ options: { model: 'opus' }, started: true });
+test('a session with a transcript, or whose launch never started here, does not ask main for a launch; one that started here is told the newest by main', async () => {
+  const unstarted = poppedOut('unstarted');
+  pendingSessions.set('unstarted', { session: unstarted, projectPath: '/work/p', launch: { options: { model: 'opus' } } });
+  expect(await launchOf(unstarted)).toEqual({ options: { model: 'opus' } });
   const written = poppedOut('written');
   written.messageCount = 4;
   expect(await launchOf(written)).toBeUndefined();
   expect(api.getSessionLaunch).not.toHaveBeenCalled();
+
+  // Its row, from the first start here, is behind a restart that another window made: main has the last launch.
+  const own = poppedOut('own');
+  pendingSessions.set('own', { session: own, projectPath: '/work/p', launch: { options: { model: 'opus' }, started: true } });
+  expect(await launchOf(own)).toEqual({ options: { model: 'opus' }, started: true });
+  api.getSessionLaunch.mockResolvedValue({ options: { model: 'sonnet', initialPrompt: 'go' } });
+  expect(await launchOf(own)).toEqual({ options: { model: 'sonnet', initialPrompt: 'go' }, started: true });
+  expect(api.getSessionLaunch).toHaveBeenCalledWith('own');
 });
 
 test('a session that the app never launched has no launch here, and is resumed with the defaults of its folder', async () => {

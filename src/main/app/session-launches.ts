@@ -7,7 +7,8 @@
 // launch here (get-session-launch, ipc/sessions.ts), so that it starts again with its first prompt, its fork source and
 // its worktree, not only with what the storage of the launches keeps (views/split/session-split.ts leaves the options
 // of one launch out). It lives in memory: after a restart of the app, for a session that herdr-core kept running, the
-// launch is gone, and the window falls back to that storage.
+// launch is gone, and the window falls back to that storage. It keeps the newest SESSION_LAUNCHES_MAX: past that, the
+// launches of the sessions that have a transcript go first, as they are no longer asked for, and then the oldest.
 
 type Options = Record<string, unknown>;
 
@@ -25,13 +26,22 @@ export function createSessionLaunches() {
   /**
    * A session was spawned as a new one with `options`, as the window asked for it. The `launch` of a session that
    * another one started is not kept: it holds what only main may set (session-control.js), and is already recorded.
+   * A start that gives no options leaves a launch kept before as it is: a window that brings the session back to
+   * itself starts it with none, and that is not a new choice. `cached` says which sessions have a transcript.
    */
-  function remember(sessionId: string, options: Options | null | undefined): void {
+  function remember(sessionId: string, options: Options | null | undefined, cached: (sessionId: string) => unknown = () => null): void {
     const rest = { ...options };
     delete rest.launch;
+    const given = Object.keys(rest).length > 0;
+    if (!given && kept.has(sessionId)) return;
     // Set again, it is the newest.
     kept.delete(sessionId);
-    kept.set(sessionId, Object.keys(rest).length ? rest : null);
+    kept.set(sessionId, given ? rest : null);
+    // Past the cap: first the launches no one asks for any more, then the oldest.
+    for (const id of kept.keys()) {
+      if (kept.size <= SESSION_LAUNCHES_MAX) return;
+      if (cached(id)) kept.delete(id);
+    }
     for (const oldest of kept.keys()) {
       if (kept.size <= SESSION_LAUNCHES_MAX) break;
       kept.delete(oldest);

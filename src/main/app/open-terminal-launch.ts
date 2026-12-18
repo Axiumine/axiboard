@@ -39,6 +39,7 @@ export interface LaunchHelpersDeps {
   hcEngine: { isConnected(): boolean; reconnectIfLost(): void } | null;
   activeSessions: Map<string, unknown>;
   sessionWindows: { reattach(key: string, session: StartedSession, sender: unknown): void };
+  getCachedSession: (sessionId: string) => unknown;
 }
 
 export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
@@ -70,8 +71,8 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
 
   /** Record who launched a new session, and keep what its window asked for it, whole (`asked`, session-launches.ts). A failure is logged and the session still starts. */
   function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null }): void {
-    const { projects, log } = get();
-    if (startFresh && !isPlainTerminal) sessionLaunches.remember(sessionId, asked);
+    const { projects, log, getCachedSession } = get();
+    if (startFresh && !isPlainTerminal) sessionLaunches.remember(sessionId, asked, getCachedSession);
     if (!startFresh || isPlainTerminal || !sessionOptions?.launch) return;
     try { projects.recordSessionLaunch(sessionId, sessionOptions.launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
   }

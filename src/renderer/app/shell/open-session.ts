@@ -256,20 +256,28 @@ async function launchKeptByMain(sessionId: string): Promise<{ options: Rec | nul
 }
 
 /**
- * What `session` was started with, for as long as it has no transcript: the launch on its row here, else the one main
- * kept when it spawned the session, whole (the first prompt, the fork source, the worktree), which a window that did
- * not start it has (a pop-out, a session moved here, a project window, a row that the lists took away, the main window
- * after a reload), else the storage of the launches, which leaves out the options of one launch only: main has no
- * launch for a session that herdr-core kept across a restart of the app. None for a session with a transcript or a
- * terminal, and for one that was never launched from the app.
+ * What `session` was started with, for as long as it has no transcript: the last start of it, whichever window made
+ * it. Main keeps the options of every start of a new session it spawns, whole (the first prompt, the fork source, the
+ * worktree), and the newest is the one asked for: a window that did not start the session has no other (a pop-out, a
+ * session moved here, a project window, a row that the lists took away, the main window after a reload), and one that
+ * did has a row that another window may have left behind (a session started again there with other options, and
+ * brought back here). The row here is brought up to date with it. The row is the launch when main has none (a session
+ * that herdr-core kept across a restart of the app), and when it never started: main has no record of a start that did
+ * not go through. Else the storage of the launches, which leaves out the options of one launch only. None for a
+ * session with a transcript or a terminal, and for one that was never launched from the app.
  */
 export async function launchOf(session: AppSession): Promise<PendingLaunch | undefined> {
-  const own = pendingSessions.get(session.sessionId)?.launch;
-  if (own || session.messageCount || session.type === 'terminal') return own;
+  const pending = pendingSessions.get(session.sessionId);
+  const own = pending?.launch;
+  if ((own && !own.started) || session.messageCount || session.type === 'terminal') return own;
   const kept = await launchKeptByMain(session.sessionId);
-  if (kept) return startedLaunch(kept.options);
+  if (kept) {
+    const launch = startedLaunch(kept.options);
+    if (pending) pending.launch = launch;
+    return launch;
+  }
   const spec = readLaunchSpecs()[session.sessionId] as LaunchSpec | undefined;
-  return spec ? startedLaunch(spec.options) : undefined;
+  return own ?? (spec ? startedLaunch(spec.options) : undefined);
 }
 
 /**

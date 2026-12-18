@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In a checkout with too many new files to list them one by one, Discard and Discard All no longer fail as a whole: the changes are discarded, and the new folders that cannot be listed are left as they are, as the question says. On the phone too.
 - A question or a plan that Claude Code waits for you to approve is shown as waiting for you also when its terminal gets no status records (the built-in terminal engine, or herdr-core answering late), from Claude Code's own list of its running sessions.
 
+## [1.17.2] - 2026-12-18
+
+### Changed
+
+- The packages the app is built with are newer: the Mac app is signed with `@electron/osx-sign` 2 (its signature is the same as before), and CodeMirror's YAML packages and the build tools have their latest patch versions.
+
 ## [1.17.1] - 2026-12-17
 
 ### Fixed

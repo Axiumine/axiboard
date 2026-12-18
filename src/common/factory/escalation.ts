@@ -3,11 +3,18 @@
 // What a branch changed that a person must look at: files under the folder's
 // protected paths, and the rules every job escalates on whatever the approver says.
 
-/** A line of `git diff --name-status`: the status letter(s) and the path (the original one for a rename). */
+/**
+ * A line of `git diff --name-status`: the status letter(s) and the path (the new one for a rename or a copy, which
+ * also carries `from`, the one it came from). Every check below looks at both paths.
+ */
 interface Change {
   status: string;
   path: string;
+  from?: string;
 }
+
+/** The paths a change touches: where the file is now, and where it came from. */
+const pathsOf = (change: Change): string[] => (change.from === undefined ? [change.path] : [change.path, change.from]);
 
 /** Whether a name (one path segment) matches a pattern in which * is any run of characters. */
 function segmentMatches(name: string, pattern: string): boolean {
@@ -57,13 +64,14 @@ function matchesGlob(path: string, glob: string): boolean {
   return partsMatch(path.split('/'), glob.split('/'));
 }
 
-/** The existing files under `globs` that a branch changed or removed: an added file is never one. */
+/**
+ * The files under `globs` that a branch touched, each once: changed, removed or added (a new file under a protected path
+ * is a change to it), and a rename or copy counts at both its old and its new path.
+ */
 function protectedChanges(changes: readonly Change[], globs: readonly string[]): string[] {
   const hits = changes
-    .filter(
-      (change) => !change.status.startsWith('A') && globs.some((glob) => matchesGlob(change.path, glob)),
-    )
-    .map((change) => change.path);
+    .flatMap(pathsOf)
+    .filter((path) => globs.some((glob) => matchesGlob(path, glob)));
   return [...new Set(hits)];
 }
 
@@ -71,7 +79,7 @@ interface Rule {
   reason: string;
   matches: (path: string) => boolean;
   /** The package.json fact that triggers the rule by itself. */
-  flag?: 'dependencies';
+  flag?: 'dependencies' | 'version';
 }
 
 const byGlobs =
@@ -100,6 +108,7 @@ function isSensitive(path: string): boolean {
 // In the order the reasons are reported.
 const RULES: readonly Rule[] = [
   { reason: 'CI or workflow files changed.', matches: byGlobs('.github/**') },
+  { reason: 'The git hooks changed.', matches: byGlobs('.githooks/**') },
   {
     reason: 'Dependencies changed.',
     flag: 'dependencies',
@@ -126,6 +135,32 @@ const RULES: readonly Rule[] = [
     matches: byGlobs('shared/src/remote-protocol.ts'),
   },
   {
+    reason: 'The shared modules (shared/) changed: both apps use them.',
+    matches: (path) => path !== 'shared/src/remote-protocol.ts' && matchesGlob(path, 'shared/**'),
+  },
+  {
+    reason: 'Deploy or hosting configuration changed.',
+    matches: byGlobs(
+      '**/Dockerfile',
+      '**/Dockerfile.*',
+      '**/docker-compose*.yml',
+      '**/docker-compose*.yaml',
+      '**/fly.toml',
+      '**/vercel.json',
+      '**/netlify.toml',
+      '**/deploy/**',
+    ),
+  },
+  {
+    reason: 'A signing script changed.',
+    matches: byGlobs('scripts/sign*'),
+  },
+  {
+    reason: 'The version of package.json changed (a release).',
+    flag: 'version',
+    matches: () => false,
+  },
+  {
     reason: 'A quality baseline or lint suppression file changed.',
     matches: byGlobs('**/.*-baseline.json', '**/eslint-suppressions.json'),
   },
@@ -143,11 +178,12 @@ const RULES: readonly Rule[] = [
 /** The reasons a job must go to a person whatever the approver says, each once, in a fixed order. */
 function mandatoryEscalations(
   changes: readonly Change[],
-  pkg: { dependencies: boolean; scripts: boolean },
+  pkg: { dependencies: boolean; scripts: boolean; version?: boolean },
 ): string[] {
   return RULES.filter(
     (rule) =>
-      (rule.flag !== undefined && pkg[rule.flag]) || changes.some((change) => rule.matches(change.path)),
+      (rule.flag !== undefined && pkg[rule.flag] === true) ||
+      changes.some((change) => pathsOf(change).some(rule.matches)),
   ).map((rule) => rule.reason);
 }
 

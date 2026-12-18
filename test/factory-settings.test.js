@@ -6,6 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 
+const { matchesGlob } = require(paths.file('src/common/factory/escalation'));
 const { defaultFactorySettings, defaultFolderSettings, normalizeFactorySettings } = require(paths.file('src/common/factory/settings'));
 
 test('the defaults are the contract', () => {
@@ -13,6 +14,7 @@ test('the defaults are the contract', () => {
   assert.equal(settings.enabled, false);
   assert.equal(settings.level, 'pr');
   assert.equal(settings.autopilot, false);
+  assert.equal(settings.paused, false);
   assert.equal(settings.issueLabel, 'factory');
   assert.deepEqual(settings.trustedBots, []);
   assert.equal(settings.concurrency, 1);
@@ -31,6 +33,24 @@ test('the defaults are the contract', () => {
   assert.equal(folder.setupCommand, '');
   assert.ok(folder.protectedPaths.includes('.github/**'));
   assert.ok(folder.protectedPaths.includes('shared/src/remote-protocol.ts'));
+});
+
+test('the default protected paths cover what judges a branch and what keeps the rules', () => {
+  const { protectedPaths } = defaultFolderSettings();
+  for (const path of [
+    'scripts/hooks.ts', '.cbmignore', 'tsconfig*.json', 'eslint.config.*', '.eslintrc*', 'vitest.config.*', 'jest.config.*', '.c8rc.json', 'knip.json',
+    '.dependency-cruiser.cjs', '.githooks/**', '.claude/**', 'local.sh',
+  ]) {
+    assert.ok(protectedPaths.includes(path), path);
+  }
+  const hit = (file) => protectedPaths.some((glob) => matchesGlob(file, glob));
+  for (const file of ['.code-caps-baseline.json', 'tsconfig.base.json', 'tsconfig.json', 'eslint.config.mjs', 'vitest.config.mts', '.cbmignore']) assert.ok(hit(file), file);
+  for (const file of ['src/tsconfig.json', 'package.json', 'src/a.ts']) assert.ok(!hit(file), file);
+});
+
+test('paused is kept only when it is true', () => {
+  assert.equal(normalizeFactorySettings({ paused: true }).paused, true);
+  for (const paused of [false, 'true', 1, null]) assert.equal(normalizeFactorySettings({ paused }).paused, false);
 });
 
 test('every call of the defaults is a fresh object', () => {
@@ -55,6 +75,7 @@ test('a complete valid value is kept as it is', () => {
     unprotectedConsentAt: '2026-12-03T10:00:00.000Z',
     autopilot: true,
     autopilotConsentAt: '2026-12-04T10:00:00.000Z',
+    paused: true,
     defaultFolder: '/work/app',
     folders: { '/work/app': { checkCommand: 'npm test', setupCommand: 'npm ci', baseBranch: 'develop', protectedPaths: ['a/**'], commitStyle: 'conventional' } },
     issueLabel: 'bot',

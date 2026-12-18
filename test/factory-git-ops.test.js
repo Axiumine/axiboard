@@ -128,7 +128,7 @@ test('changes, diff and commitMessages of a branch', async () => {
   const changes = await ops.changes(repo, 'main');
   assert.deepEqual(changes.sort((a, b) => a.path.localeCompare(b.path)), [
     { status: 'M', path: 'a.txt' },
-    { status: 'R', path: 'old name.txt' },
+    { status: 'R', path: 'renamed.txt', from: 'old name.txt' },
   ]);
 
   const full = await ops.diff(repo, 'main', 1_000_000);
@@ -142,7 +142,7 @@ test('changes, diff and commitMessages of a branch', async () => {
   assert.deepEqual(await ops.commitMessages(repo, 'HEAD'), []);
 });
 
-test('a copy is reported with its old path', async () => {
+test('a copy is reported with its new path and the one it was copied from', async () => {
   const { repo, ops } = makeRepo();
   sh(repo, 'checkout', '-q', '-b', 'job/copy');
   const original = fs.readFileSync(path.join(repo, 'old name.txt'), 'utf8');
@@ -151,7 +151,21 @@ test('a copy is reported with its old path', async () => {
   commit(repo, 'copy');
   sh(repo, 'config', 'diff.renames', 'copies');
   const changes = await ops.changes(repo, 'main');
-  assert.ok(changes.some(change => change.status === 'C' && change.path === 'old name.txt'), JSON.stringify(changes));
+  assert.ok(changes.some(change => change.status === 'C' && change.path === 'copy.txt' && change.from === 'old name.txt'), JSON.stringify(changes));
+});
+
+test('a file renamed into a protected folder is reported at both paths, and a new file under it as added', async () => {
+  const { repo, ops } = makeRepo();
+  sh(repo, 'checkout', '-q', '-b', 'job/hook');
+  fs.mkdirSync(path.join(repo, '.github', 'workflows'), { recursive: true });
+  fs.renameSync(path.join(repo, 'old name.txt'), path.join(repo, '.github', 'workflows', 'ci.yml'));
+  write(repo, '.claude/settings.json', '{}');
+  commit(repo, 'move');
+  const changes = (await ops.changes(repo, 'main')).sort((a, b) => a.path.localeCompare(b.path));
+  assert.deepEqual(changes, [
+    { status: 'A', path: '.claude/settings.json' },
+    { status: 'R', path: '.github/workflows/ci.yml', from: 'old name.txt' },
+  ]);
 });
 
 test('isAncestor answers by the exit code', async () => {
@@ -193,37 +207,48 @@ test('packageChanges compares dependencies and scripts of package.json', async (
   sh(repo, 'checkout', '-q', '-b', 'job/p');
 
   // no package.json on either side
-  assert.deepEqual(await ops.packageChanges(repo, 'main'), { dependencies: false, scripts: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'main'), { dependencies: false, scripts: false, version: false });
 
   write(repo, 'package.json', pkg({}));
   commit(repo, 'add package');
   // missing at the base: no scripts change, dependencies differ from nothing
-  assert.deepEqual(await ops.packageChanges(repo, 'main'), { dependencies: true, scripts: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'main'), { dependencies: true, scripts: false, version: false });
 
   sh(repo, 'branch', 'base-pkg');
   write(repo, 'package.json', JSON.stringify({ scripts: { test: 'node t' }, name: 'renamed', dependencies: { a: '1' } }));
   commit(repo, 'rename only, order of keys');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: false, version: false });
 
   write(repo, 'package.json', pkg({ scripts: { test: 'true' } }));
   commit(repo, 'weaken');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true, version: false });
 
   write(repo, 'package.json', pkg({ devDependencies: { b: '2' } }));
   commit(repo, 'dev dependency');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false, version: false });
 
   // a package.json that is not an object, or not JSON, counts as missing
   write(repo, 'package.json', '[1]');
   commit(repo, 'array');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false, version: false });
   write(repo, 'package.json', 'not json');
   commit(repo, 'garbage');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false, version: false });
+  // the version of the package: a release
+  write(repo, 'package.json', pkg({ scripts: 'oops', version: '1.0.0' }));
+  commit(repo, 'version');
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true, version: true });
   // a script map that is not an object counts as empty
   write(repo, 'package.json', pkg({ scripts: 'oops' }));
   commit(repo, 'scripts as string');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true, version: false });
+});
+
+test('a rename cut short in the output keeps the one path it has, and an empty output has no change', async () => {
+  const ops = createGitOps(async (args) => ({ code: 0, stdout: args[0] === 'diff' ? 'M\0b.txt\0R100\0only\0' : '', stderr: '' }));
+  assert.deepEqual(await ops.changes('/d', 'main'), [{ status: 'M', path: 'b.txt' }, { status: 'R', path: 'only', from: 'only' }]);
+  const none = createGitOps(async () => ({ code: 0, stdout: '', stderr: '' }));
+  assert.deepEqual(await none.changes('/d', 'main'), []);
 });
 
 test('a failing git call throws with the command and its stderr', async () => {

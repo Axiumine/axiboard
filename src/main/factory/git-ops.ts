@@ -9,16 +9,21 @@
 /** Runs `git <args>` in `cwd` and says how it ended; it never rejects for a non-zero code. */
 type Git = (args: string[], cwd: string) => Promise<{ code: number; stdout: string; stderr: string }>;
 
-/** One changed file of a branch: its status letter (A, M, D, R, C, T) and its path (the old one for a rename or a copy). */
+/**
+ * One changed file of a branch: its status letter (A, M, D, R, C, T) and its path (the new one for a rename or a copy).
+ * A rename or a copy also carries `from`, the path it came from: every check looks at both.
+ */
 export interface FileChange {
   status: string;
   path: string;
+  from?: string;
 }
 
-/** Where the dependencies or the scripts of package.json differ between two commits. */
+/** Where the dependencies, the scripts or the version of package.json differ between two commits. */
 export interface PackageChanges {
   dependencies: boolean;
   scripts: boolean;
+  version: boolean;
 }
 
 type MergeResult = { ok: true } | { ok: false; conflict: string };
@@ -35,16 +40,16 @@ function fingerprint(value: unknown): string {
   return JSON.stringify(entries.toSorted(([a], [b]) => a.localeCompare(b)));
 }
 
-/** The parts of `git diff --name-status -z` output as changes: a rename or a copy carries two paths, and the old one counts. */
+/** The parts of `git diff --name-status -z` output as changes: a rename or a copy lists the old path, then the new one, and both are kept. */
 function parseNameStatus(output: string): FileChange[] {
   const parts = output.split('\0');
   parts.pop(); // what follows the last NUL
   const changes: FileChange[] = [];
   while (parts.length > 0) {
-    const [code = '', path = ''] = parts.splice(0, 2);
+    const [code = '', first = ''] = parts.splice(0, 2);
     const status = code.charAt(0);
-    if (status === 'R' || status === 'C') parts.shift();
-    changes.push({ status, path });
+    if (status === 'R' || status === 'C') changes.push({ status, path: parts.shift() ?? first, from: first });
+    else changes.push({ status, path: first });
   }
   return changes;
 }
@@ -104,13 +109,15 @@ async function packageFileAt(git: Git, dir: string, ref: string): Promise<Record
   return result.code === 0 ? parseJson(result.stdout) : null;
 }
 
-/** Whether the dependencies or the scripts of package.json differ between `baseRef` and HEAD. */
+/** Whether the dependencies, the scripts or the version of package.json differ between `baseRef` and HEAD (the root package.json, so a rename into or out of that path shows as a change of its content). */
 async function packageChanges(git: Git, dir: string, baseRef: string): Promise<PackageChanges> {
   const [before, after] = await Promise.all([packageFileAt(git, dir, baseRef), packageFileAt(git, dir, 'HEAD')]);
-  const scripts = before !== null && after !== null && fingerprint(before.scripts) !== fingerprint(after.scripts);
+  const both = before !== null && after !== null;
+  const scripts = both && fingerprint(before.scripts) !== fingerprint(after.scripts);
+  const version = both && JSON.stringify(before.version) !== JSON.stringify(after.version);
   const dependencies = (before !== null || after !== null)
     && DEPENDENCY_FIELDS.some(field => fingerprint(before?.[field]) !== fingerprint(after?.[field]));
-  return { dependencies, scripts };
+  return { dependencies, scripts, version };
 }
 
 /** The diff of the branch against its base, cut at `maxBytes` with a last line that says so. */

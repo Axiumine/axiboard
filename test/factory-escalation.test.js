@@ -42,22 +42,33 @@ test('matchesGlob: a dot is literal, at the start of a name too', () => {
   assert.equal(E.matchesGlob('localxsh', 'local.sh'), false);
 });
 
-test('protectedChanges: modified, deleted and renamed files count, added ones never', () => {
-  const globs = ['.githooks/**', '.*-baseline.json', 'local.sh'];
+test('protectedChanges: modified, deleted, renamed, copied and added files all count', () => {
+  const globs = ['.githooks/**', '.*-baseline.json', 'local.sh', '.github/**', '.claude/**'];
   const changes = [
     { status: 'M', path: '.githooks/pre-push' },
     { status: 'A', path: '.githooks/new-hook' },
     { status: 'D', path: 'local.sh' },
-    { status: 'R100', path: '.knip-baseline.json' },
+    { status: 'R', path: 'old/baseline.json', from: '.knip-baseline.json' },
     { status: 'M', path: 'src/index.ts' },
-    { status: 'C75', path: '.githooks/pre-commit' },
+    { status: 'C', path: '.githooks/pre-commit', from: 'docs/pre-commit' },
+    { status: 'A', path: '.claude/settings.json' },
   ];
   assert.deepEqual(E.protectedChanges(changes, globs), [
     '.githooks/pre-push',
+    '.githooks/new-hook',
     'local.sh',
     '.knip-baseline.json',
     '.githooks/pre-commit',
+    '.claude/settings.json',
   ]);
+});
+
+test('protectedChanges: a rename into a protected path, and one out of it, are both seen', () => {
+  const globs = ['.github/**'];
+  assert.deepEqual(E.protectedChanges([{ status: 'R', path: '.github/workflows/ci.yml', from: 'docs/ci.md' }], globs), ['.github/workflows/ci.yml']);
+  assert.deepEqual(E.protectedChanges([{ status: 'R', path: 'docs/ci.md', from: '.github/workflows/ci.yml' }], globs), ['.github/workflows/ci.yml']);
+  assert.deepEqual(E.protectedChanges([{ status: 'R', path: '.github/b.yml', from: '.github/a.yml' }], globs), ['.github/b.yml', '.github/a.yml']);
+  assert.deepEqual(E.protectedChanges([{ status: 'C', path: 'docs/b.md', from: 'docs/a.md' }], globs), []);
 });
 
 test('protectedChanges: each path once, nothing for no globs or no changes', () => {
@@ -82,10 +93,42 @@ test('mandatoryEscalations: one reason for each kind of change', () => {
   assert.deepEqual(reasons(['db/migrations/001.ts']), ['A database migration changed.']);
   assert.deepEqual(reasons(['schema.sql']), ['A database migration changed.']);
   assert.deepEqual(reasons(['shared/src/remote-protocol.ts']), ['The remote protocol changed.']);
+  assert.deepEqual(reasons(['shared/src/plan-parser.ts']), ['The shared modules (shared/) changed: both apps use them.']);
+  assert.deepEqual(reasons(['.githooks/pre-push']), ['The git hooks changed.']);
+  assert.deepEqual(reasons(['scripts/sign-mac.mjs']), ['A signing script changed.']);
+  assert.deepEqual(reasons(['scripts/other.mjs', 'companion/shared/x.ts']), []);
   assert.deepEqual(reasons(['.knip-baseline.json']), ['A quality baseline or lint suppression file changed.']);
   assert.deepEqual(reasons(['eslint-suppressions.json']), ['A quality baseline or lint suppression file changed.']);
   assert.deepEqual(reasons(['LICENSE']), ['The licence changed.']);
   assert.deepEqual(reasons(['scripts/third-party-extra.js']), ['The licence changed.']);
+});
+
+test('mandatoryEscalations: deploy and hosting configuration, at the root or in a folder', () => {
+  const deploy = 'Deploy or hosting configuration changed.';
+  for (const path of [
+    'Dockerfile', 'api/Dockerfile.prod', 'docker-compose.yml', 'infra/docker-compose.prod.yaml', 'fly.toml', 'web/vercel.json',
+    'netlify.toml', 'ops/deploy/run.sh',
+  ]) {
+    assert.deepEqual(reasons([path]), [deploy], path);
+  }
+  assert.deepEqual(reasons(['docs/deployment.md', 'src/dockerfile-notes.ts']), []);
+});
+
+test('mandatoryEscalations: the package.json version flag is a release, scripts alone are not', () => {
+  assert.deepEqual(reasons(['src/a.ts'], { dependencies: false, scripts: false, version: true }), ['The version of package.json changed (a release).']);
+  assert.deepEqual(reasons(['src/a.ts'], { dependencies: false, scripts: false, version: false }), []);
+});
+
+test('mandatoryEscalations: a rename is judged at both paths', () => {
+  const from = (old, path) => [{ status: 'R', path, from: old }];
+  assert.deepEqual(E.mandatoryEscalations(from('scripts/x.js', '.github/workflows/ci.yml'), PKG), ['CI or workflow files changed.']);
+  assert.deepEqual(E.mandatoryEscalations(from('.github/workflows/ci.yml', 'docs/ci.md'), PKG), ['CI or workflow files changed.']);
+  assert.deepEqual(E.mandatoryEscalations(from('src/x.ts', 'shared/src/remote-protocol.ts'), PKG), ['The remote protocol changed.']);
+  assert.deepEqual(E.mandatoryEscalations(from('db/migrations/1.sql', 'old/1.txt'), PKG), ['A database migration changed.']);
+  assert.deepEqual(E.mandatoryEscalations(from('src/auth.ts', 'src/session.ts'), PKG), [
+    'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).',
+  ]);
+  assert.deepEqual(E.mandatoryEscalations(from('src/a.ts', 'src/b.ts'), PKG), []);
 });
 
 test('mandatoryEscalations: sensitive words in any segment, plural or inside a name', () => {
@@ -118,11 +161,20 @@ test('mandatoryEscalations: added files count, reasons come in a fixed order and
     { status: 'M', path: 'package-lock.json' },
     { status: 'D', path: '.github/dependabot.yml' },
     { status: 'M', path: 'a/migrations/2.sql' },
+    { status: 'M', path: '.githooks/pre-push' },
+    { status: 'M', path: 'shared/src/x.ts' },
+    { status: 'M', path: 'Dockerfile' },
+    { status: 'M', path: 'scripts/sign-mac.mjs' },
   ];
-  assert.deepEqual(E.mandatoryEscalations(changes, { dependencies: true, scripts: false }), [
+  assert.deepEqual(E.mandatoryEscalations(changes, { dependencies: true, scripts: false, version: true }), [
     'CI or workflow files changed.',
+    'The git hooks changed.',
     'Dependencies changed.',
     'A database migration changed.',
+    'The shared modules (shared/) changed: both apps use them.',
+    'Deploy or hosting configuration changed.',
+    'A signing script changed.',
+    'The version of package.json changed (a release).',
     'The licence changed.',
     'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).',
   ]);

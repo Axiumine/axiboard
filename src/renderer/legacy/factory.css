@@ -183,7 +183,7 @@
 .fx-ok { color: var(--axc-plain-59d46d); }
 .fx-fail { color: var(--axc-plain-e36a78); }
 .fx-note-item { color: var(--axc-plain-a8a8bc); }
-.fx-mark { display: inline-block; width: 14px; font-weight: 700; }
+.fx-pf-mark { display: inline-block; width: 14px; font-weight: 700; }
 .fx-preflight-note { color: var(--axc-plain-e8b04a); }
 .fx-preflight-level { color: var(--axc-plain-a8a8bc); }
 .fx-settings-actions { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--axc-border-ffffff0f); background: var(--axc-plain-ffffff05); }

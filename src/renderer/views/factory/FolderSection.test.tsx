@@ -45,8 +45,8 @@ test('Check this folder lists the items with their marks and the highest level',
   fireEvent.click(screen.getByText('Check this folder'));
   expect(await screen.findByText('GitHub CLI is signed in')).toBeInTheDocument();
   expect(api.factoryPreflight).toHaveBeenCalledWith('p1', FOLDER);
-  expect(screen.getByLabelText('ok').textContent).toBe('✓');
-  expect(screen.getByLabelText('failed').textContent).toBe('✗');
+  expect(screen.getByRole('img', { name: 'ok' }).textContent).toBe('✓');
+  expect(screen.getByRole('img', { name: 'failed' }).textContent).toBe('✗');
   expect(screen.getByText('Highest level: To the pull request')).toBeInTheDocument();
   expect(screen.queryByText(/No GitHub remote/)).toBeNull();
 });
@@ -77,4 +77,14 @@ test('an item that is not blocking is a note, not a failure', async () => {
   expect(screen.getAllByLabelText('failed')).toHaveLength(2);
   expect(screen.getByText('No check command').closest('li')?.className).toBe('fx-fail');
   expect(screen.getByText('No remote').closest('li')?.className).toBe('fx-fail');
+});
+
+test('a note has its glyph too, and no glyph is the plan row\'s mark button (which is hidden until hovered)', async () => {
+  setup(result({ items: [{ key: 'n', ok: false, blocking: false, text: 'Only a note' }, { key: 'g', ok: true, text: 'Fine' }] }));
+  fireEvent.click(screen.getByText('Check this folder'));
+  await screen.findByText('Only a note');
+  expect(screen.getByRole('img', { name: 'note' }).textContent).toBe('i');
+  const glyphs = [...document.querySelectorAll('.fx-preflight-items span')];
+  expect(glyphs).toHaveLength(2);
+  expect(glyphs.every(glyph => glyph.className === 'fx-pf-mark')).toBe(true);
 });

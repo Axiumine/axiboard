@@ -21,9 +21,9 @@ type PreflightItem = FactoryPreflight['items'][number];
 
 /** One finding: a check that passed, one that failed, or (not blocking) a note that stops nothing. */
 function PreflightLine({ item }: Readonly<{ item: PreflightItem }>): ReactElement {
-  if (item.ok) return <li className="fx-ok"><span className="fx-mark" aria-label="ok">✓</span> {item.text}</li>;
-  if (item.blocking === false) return <li className="fx-note-item"><span className="fx-mark" aria-label="note">i</span> {item.text}</li>;
-  return <li className="fx-fail"><span className="fx-mark" aria-label="failed">✗</span> {item.text}</li>;
+  if (item.ok) return <li className="fx-ok"><span className="fx-pf-mark" role="img" aria-label="ok">✓</span> {item.text}</li>;
+  if (item.blocking === false) return <li className="fx-note-item"><span className="fx-pf-mark" role="img" aria-label="note">i</span> {item.text}</li>;
+  return <li className="fx-fail"><span className="fx-pf-mark" role="img" aria-label="failed">✗</span> {item.text}</li>;
 }
 
 /** What the check found: the items with their marks, and how far jobs may go. */

@@ -529,13 +529,13 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     },
 
     updateProjectHeaderStatus(project: PProject): void {
-      // The dot has a slot of its own: the title line also holds the header's buttons.
+      // The dot has a slot of its own: the title line also holds the header's buttons. A header React draws has its dot drawn by React (HeaderStatusDot, on bumpSessionRowStatus): one taken away or added here fails the next draw.
       const projectViewer = viewer();
       const titleLine = projectViewer?.querySelector('.ws-title-status') || projectViewer?.querySelector('.ws-title-line');
       if (!titleLine) return;
       const state = h.groupState(h.projectSessionsAll(project));
       const dot = titleLine.querySelector('.proj-dot--lg');
-      if (!state) dot?.remove();
+      if (isReactOwned(titleLine)) { /* drawn by React */ } else if (!state) dot?.remove();
       else if (dot) h.applyProjectDotState(dot, state);
       else titleLine.insertAdjacentHTML('beforeend', h.stateDot(state, 'proj-dot--lg'));
       const tabDot = projectViewer!.querySelector('.ws-tab[data-tab="session"] .proj-dot');

@@ -26,7 +26,7 @@ import { refreshSidebar } from './sidebar-controls';
 import { loadProjects, restorePersistedTerminalProcesses } from './projects';
 import { showSession } from '../../terminal/terminal-manager';
 import { selectSession } from '../../views/stopped-session/stopped-session';
-import { openRawTerminalSession } from '../../views/dialogs/session-launch';
+import { openRawTerminalSession, tellTerminalFailed } from '../../views/dialogs/session-launch';
 import { loadFiles } from '../../views/files/files-view';
 import { launchNewSession, openSession } from './open-session';
 import { pageEditor } from '../page-vendors';
@@ -111,6 +111,28 @@ let projectsChangedTimer: ReturnType<typeof setTimeout> | null = null;
 // projectsChangedWhileAway is projectsChangedWhileAway.
 
 /**
+ * What a project window asks this window to do: one of the openers, by name, with its arguments. A raw terminal
+ * that does not start is told to that window at once, which draws its row as running until then. A terminal that was
+ * to be shown (the default) is shown with its failure here, where this window came forward: that window hears no reason.
+ */
+function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): void {
+  const run = ({
+    openSession,
+    selectSession,
+    showSession,
+    launchNewSession,
+    openRawTerminalSession,
+  } as Rec)[name as string];
+  if (typeof run !== 'function' || !Array.isArray(args)) return;
+  const list: unknown[] = args;
+  const started: unknown = run(...list);
+  if (name !== 'openRawTerminalSession') return;
+  const session = list[0] as { sessionId?: string } | undefined;
+  const shownHere = (list[1] as { show?: unknown } | null | undefined)?.show !== false;
+  void Promise.resolve(started).then(result => tellTerminalFailed(windowId, session, result as Parameters<typeof tellTerminalFailed>[2], shownHere));
+}
+
+/**
  * Runs the statements of app.js's lines 1599-1718 that are not declarations,
  * in order: the settings restore, the settings-changed listener, the boot
  * restore after loadProjects, the main-window-only listeners and the
@@ -158,16 +180,7 @@ export function startInit(): void {
   // A session a project window opens or starts: here, where the terminals are
   // (project-window.js, main.js project-window-run).
   if (!projectWindow() && !sessionWindow()) {
-    window.api.onProjectWindowRun((name, args) => {
-      const run = ({
-        openSession,
-        selectSession,
-        showSession,
-        launchNewSession,
-        openRawTerminalSession,
-      } as Rec)[name as string];
-      if (typeof run === 'function' && Array.isArray(args)) run(...args);
-    });
+    window.api.onProjectWindowRun(runForProjectWindow);
     // A session's system notification was clicked (main.js, openAlertSession).
     window.api.onOpenSessionAlert?.((sessionId) => {
       const session = sessionMap().get(sessionId as string);

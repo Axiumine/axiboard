@@ -66,6 +66,11 @@ export function bumpSessionRowStatus(): void {
   for (const listener of [...statusListeners]) listener();
 }
 
+/** For a component that shows what the sessions are doing: it draws again each time bumpSessionRowStatus runs. */
+export function useSessionStatusVersion(): number {
+  return useSyncExternalStore(subscribeStatus, () => statusVersion);
+}
+
 /** True for an element a React tree renders (updated by rendering, not by hand). */
 export function isReactOwned(el: Element): boolean {
   return Object.keys(el).some(key => key.startsWith('__reactFiber$'));
@@ -193,7 +198,7 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
    */
   function SessionRow(props: SessionRowProps): ReactElement {
     const { project, session, showTrack, className, statusPatch, ...rest } = props;
-    useSyncExternalStore(subscribeStatus, () => statusVersion);
+    useSessionStatusVersion();
     const drawn = useRef<{ props: SessionRowProps; model: SessionRowModel } | null>(null);
     if (!statusPatch) return <SessionRowView session={session} model={sessionRowModel(project, session, { showTrack, className })} {...rest} />;
     // The same props object: the row renders for a status change, not because its parent drew it.

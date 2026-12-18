@@ -15,7 +15,7 @@ import { changeMenu, sectionChangesIn, type ChangeMenuAction } from '@/git/chang
 import { STATUS_COLORS, isFolderEntry, statusLetter, treeRows, type Change, type Repository, type TreeRow } from '@/git/model';
 import { discardFiles, ignorePaths, refreshGit, refreshRepo, stageFiles, useCanCommit, useCanDiscard, useCanIgnore } from '@/git/stage-requests';
 import { letterColor, sectionPaths, sideLetter, stagingSections, pathsToStage, type Section, type Side } from '@/git/staging';
-import { discardQuestion, discardTargets, ignoreFolderQuestion, untrackQuestion, type ChangeTarget } from '@axiboard/shared/git-change-actions';
+import { discardPlan, discardTargets, ignoreFolderQuestion, leftNote, untrackQuestion, type ChangeTarget } from '@axiboard/shared/git-change-actions';
 import { relativeTime, shortProjectPath } from '@/sessions/model';
 import { colors, spacing } from '@/theme';
 
@@ -78,17 +78,16 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
 
   /** Discard the "Changes" side of a file or folder (null: all of it), after asking. */
   const discard = (target: ChangeTarget | null, key: string) => {
-    const targets = discardTargets(changes, target);
-    if (!targets.length) return;
-    const question = discardQuestion(targets, target?.dir ? target.path.split('/').pop() : null);
-    // The files the question counted, not whatever the folder holds by the time the computer runs it.
-    const paths = targets.map((change) => change.path);
+    const plan = discardPlan(changes, target, repo.untrackedFolded);
+    if (!plan) return;
+    const { question, paths, left } = plan;
     setTimeout(() => Alert.alert(question.title, question.detail, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: question.confirm, style: 'destructive', onPress: () => act(key, async () => {
           const failed = await discardFiles(projectId, repo.path, paths);
-          if (failed.length) Alert.alert('Some files were not moved to the Trash', failed.map((item) => `${item.path}: ${item.error}`).join('\n'));
+          const told = [...failed.map((item) => `${item.path}: ${item.error}`), ...(left ? [leftNote(left)] : [])];
+          if (told.length) Alert.alert(failed.length ? 'Some files were not moved to the Trash' : 'Some folders were left', told.join('\n'));
         }, 'Could not discard'),
       },
     ]));
@@ -207,7 +206,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
                   <View key={section.key}>
                     <View style={styles.sectionHead}>
                       <Text style={[styles.heading, styles.sectionTitle]}>{section.title} ({section.changes.length})</Text>
-                      {section.key === 'changes' && canDiscard ? (
+                      {section.key === 'changes' && canDiscard && discardTargets(changes, null, repo.untrackedFolded).length ? (
                         <Pressable
                           onPress={() => discard(null, `discard:${section.key}`)}
                           disabled={busy !== null}

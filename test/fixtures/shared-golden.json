@@ -20517,6 +20517,9 @@
   "git-change-actions": {
    "keys": [
     "discardTargets",
+    "discardLeft",
+    "discardPlan",
+    "leftNote",
     "ignoreOptions",
     "ignorePattern",
     "discardQuestion",
@@ -20531,7 +20534,22 @@
     "discardTargets": {
      "$": "fn",
      "name": "discardTargets",
-     "length": 2
+     "length": 3
+    },
+    "discardLeft": {
+     "$": "fn",
+     "name": "discardLeft",
+     "length": 3
+    },
+    "discardPlan": {
+     "$": "fn",
+     "name": "discardPlan",
+     "length": 3
+    },
+    "leftNote": {
+     "$": "fn",
+     "name": "leftNote",
+     "length": 1
     },
     "ignoreOptions": {
      "$": "fn",
@@ -20628,6 +20646,156 @@
      },
      {
       "throws": "TypeError: (changes || []).filter is not a function"
+     }
+    ],
+    "discardLeft": [
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "ok": []
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "ok": []
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "ok": []
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "ok": []
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     }
+    ],
+    "discardPlan": [
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "ok": null
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "ok": null
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "ok": null
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     },
+     {
+      "ok": null
+     },
+     {
+      "throws": "TypeError: (changes || []).filter is not a function"
+     }
+    ],
+    "leftNote": [
+     {
+      "ok": "undefined folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "null folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": " folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "a/b.ts folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "# Title\n- [ ] one\n- [x] two folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "0 folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "1 folder with too many new files to list is left as it is."
+     },
+     {
+      "ok": "-1 folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": " folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "[object Object] folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "a,b folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "[object Object] folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "x folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "[object Object] folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": " folders with too many new files to list are left as they are."
+     },
+     {
+      "ok": "a folders with too many new files to list are left as they are."
      }
     ],
     "ignoreOptions": [
@@ -38434,6 +38602,9 @@
    "globals": {
     "GitChangeActions": [
      "discardTargets",
+     "discardLeft",
+     "discardPlan",
+     "leftNote",
      "ignoreOptions",
      "ignorePattern",
      "discardQuestion",

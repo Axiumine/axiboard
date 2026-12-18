@@ -12,6 +12,8 @@ vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<obj
 import { renderProjectGitTab } from './GitChangesView';
 import { pageDeps } from './page-deps';
 import type { GitChange, GitRepo } from './changes-model';
+import { canDiscardFolder, discardableFolders } from './folder-entry';
+import * as ChangeActions from '../../../../shared/src/git-change-actions';
 
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 const original = { ...pageDeps };
@@ -22,6 +24,9 @@ let calls: unknown[][];
 /** The paths a diff was asked for, and what was staged. */
 let diffs: unknown[];
 let staged: unknown[];
+/** What was asked to be discarded, and what the computer answers to it. */
+let discarded: unknown[];
+let discardAnswer: unknown;
 
 const untracked = (path: string): GitChange => ({ path, status: 'untracked', indexStatus: '?', worktreeStatus: '?' });
 const CHANGES = [untracked('build/'), untracked('src/new/'), untracked('note.txt')];
@@ -29,12 +34,14 @@ const FOLDERS = [{ path: 'build/', files: 3 }];
 const REFUSED = { ok: false, code: 'FOLDER', error: 'it is a whole folder', folders: FOLDERS };
 
 /** The tab of a repository whose list is the short one, unless `short` is false; ignoring a folder is refused until it names it. */
-async function mount(short = true) {
+async function mount(short = true, changes: GitChange[] = CHANGES) {
   calls = [];
   diffs = [];
   staged = [];
+  discarded = [];
+  discardAnswer = { ok: true };
   const repo: GitRepo & { untrackedFolded?: boolean } = {
-    path: '/work/shop', git: true, branch: 'main', ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes: CHANGES,
+    path: '/work/shop', git: true, branch: 'main', ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes,
     ...(short ? { untrackedFolded: true } : {}),
   };
   Object.assign(window, { api: {
@@ -43,7 +50,7 @@ async function mount(short = true) {
     stageProjectGitFiles: (...args: unknown[]) => { staged.push(args[2]); return Promise.resolve({ ok: true }); },
     // The editor is there: a file's diff offers Edit.
     readProjectGitEditFile: () => Promise.resolve({ ok: false }),
-    discardProjectGitFiles: () => Promise.resolve({ ok: true }),
+    discardProjectGitFiles: (...args: unknown[]) => { discarded.push(args[2]); return Promise.resolve(discardAnswer); },
     ignoreProjectGitPaths: (...args: unknown[]) => { calls.push(args.slice(2)); return Promise.resolve(args.length > 4 ? { ok: true } : REFUSED); },
   } });
   const body = document.createElement('div');
@@ -175,4 +182,93 @@ test('Discard is offered for a folder row only where the computer takes the fold
   expect(discards(short, 'note.txt')).toEqual([true, true]);
   // A repository inside this one, in the whole list: it goes to the Trash as a whole.
   expect(discards(await mount(false), 'build/')).toEqual([true, true]);
+});
+
+const modified = (path: string): GitChange => ({ path, status: 'modified', indexStatus: ' ', worktreeStatus: 'M' });
+const folderRowOf = (body: HTMLElement, name: string): HTMLElement => (
+  [...body.querySelectorAll<HTMLElement>('.git-folder-row')].find(row => row.dataset.key === `unstaged/${name}`) as HTMLElement
+);
+const MIXED = [modified('a/x.txt'), untracked('a/newdir/'), untracked('only/new/')];
+const LEFT_TWO = '2 folders with too many new files to list are left as they are.';
+
+test('with the short list a folder row and Discard All still discard what they can name, and the question and the result say what is left', async () => {
+  const body = await mount(true, MIXED);
+  const row = folderRowOf(body, 'a');
+  expect(row.querySelector('[data-act="discard"]')).not.toBeNull();
+  expect(body.querySelector('[data-act="discard-all"]')).not.toBeNull();
+  expect(discards(body, 'a/newdir/')).toEqual([false, false]);
+
+  fireEvent.click(row.querySelector('[data-act="discard"]') as HTMLElement);
+  await tick();
+  expect(confirm.mock.calls[0]?.[0]).toEqual({
+    title: 'Discard the changes in 1 file in “a”?',
+    detail: '1 file goes back to the last staged or committed version; this cannot be undone. 1 folder with too many new files to list is left as it is.',
+    confirm: 'Discard 1 File',
+  });
+  expect(discarded).toEqual([['a/x.txt']]);
+  expect(alerts.alertOnTarget).toHaveBeenLastCalledWith('1 folder with too many new files to list is left as it is.');
+
+  confirm.mockClear();
+  discarded.length = 0;
+  fireEvent.click(body.querySelector('[data-act="discard-all"]') as HTMLElement);
+  await tick();
+  expect(confirm.mock.calls[0]?.[0].detail).toBe(`It goes back to its last staged or committed version. This cannot be undone. ${LEFT_TWO}`);
+  expect(discarded).toEqual([['a/x.txt']]);
+  expect(alerts.alertOnTarget).toHaveBeenLastCalledWith(LEFT_TWO);
+});
+
+test('the result tells what was left together with what could not go to the Trash', async () => {
+  const body = await mount(true, MIXED);
+  discardAnswer = { ok: true, failed: [{ path: 'a/x.txt', error: 'busy' }] };
+  fireEvent.click(body.querySelector('[data-act="discard-all"]') as HTMLElement);
+  await tick();
+  expect(alerts.alertOnTarget).toHaveBeenLastCalledWith(`These could not be moved to the Trash:\na/x.txt: busy\n${LEFT_TWO}`);
+});
+
+test('with the short list nothing is offered to discard where only folders shown as one entry are, and a whole list still takes them', async () => {
+  const body = await mount(true, [untracked('only/new/'), untracked('build/')]);
+  expect(folderRowOf(body, 'only').querySelector('[data-act="discard"]')).toBeNull();
+  expect(body.querySelector('[data-act="discard-all"]')).toBeNull();
+  fireEvent.contextMenu(folderRowOf(body, 'only'));
+  expect((showContextMenu.mock.lastCall?.[0] as { label?: string }[]).some(item => item.label === 'Discard Changes…')).toBe(false);
+
+  const whole = await mount(false, [untracked('only/new/')]);
+  expect(folderRowOf(whole, 'only').querySelector('[data-act="discard"]')).not.toBeNull();
+  expect(whole.querySelector('[data-act="discard-all"]')).not.toBeNull();
+});
+
+test('a short list is read once for all its folder rows, not once per row, and each row still says what a Discard of its folder would do', async () => {
+  const COUNT = 120;
+  let reads = 0;
+  const counted = (path: string): GitChange => Object.defineProperty({ path, indexStatus: ' ', worktreeStatus: 'M' } as GitChange, 'status', {
+    enumerable: true,
+    get: () => { reads++; return 'modified'; },
+  });
+  const changes = [...Array.from({ length: COUNT }, (_, i) => counted(`d${i}/sub/f.txt`)), untracked('d0/new/'), untracked('only/new/')];
+  const body = await mount(true, changes);
+  const rows = [...body.querySelectorAll<HTMLElement>('.git-folder-row')];
+  expect(rows.length).toBeGreaterThan(COUNT);
+  expect(rows.filter(row => !row.querySelector('[data-act="discard"]')).map(row => row.dataset.key)).toEqual(['unstaged/only']);
+  expect(folderRowOf(body, 'only').querySelector('[data-act="discard"]')).toBeNull();
+  // A few dozen reads of each change in all, while a pass per folder row would add COUNT passes (about a thousand reads of each change).
+  expect(reads).toBeLessThan(150 * COUNT);
+});
+
+test('the folders that hold a discardable change are the ones a Discard of a folder reaches', () => {
+  const repo = { untrackedFolded: true, changes: [modified('a/b/x.txt'), modified('top.txt'), untracked('a/c/'), untracked('a/lone.txt'), untracked('only/new/')] } as unknown as GitRepo;
+  const folders = discardableFolders(repo);
+  const target = (path: string) => ({ path, dir: true });
+  for (const path of ['a', 'a/b', 'a/c', 'only', 'only/new', 'none']) {
+    expect(folders?.has(path), path).toBe(ChangeActions.discardTargets(repo.changes, target(path), true).length > 0);
+    expect(canDiscardFolder(repo, 'unstaged', true, target(path)), path).toBe(folders?.has(path));
+  }
+  expect([...(folders ?? [])].sort((x, y) => x.localeCompare(y))).toEqual(['a', 'a/b']);
+  // A whole list takes every folder; Discard is for the Changes side and for a computer that can.
+  expect(discardableFolders({ ...repo, untrackedFolded: false })).toBeNull();
+  const whole = { ...repo, untrackedFolded: false, changes: [...repo.changes] } as GitRepo;
+  expect(canDiscardFolder(whole, 'unstaged', true, target('only'))).toBe(true);
+  expect(canDiscardFolder(repo, 'staged', true, target('a'))).toBe(false);
+  expect(canDiscardFolder(repo, 'unstaged', false, target('a'))).toBe(false);
+  // The list is read once: the same changes give the same answer.
+  expect(discardableFolders(repo)).toBe(folders);
 });

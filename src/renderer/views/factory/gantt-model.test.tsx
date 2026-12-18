@@ -94,7 +94,7 @@ describe('ganttModel', () => {
       { at: 0, label: '2h ago' }, { at: 0.25, label: '1h 30m ago' }, { at: 0.5, label: '1h ago' }, { at: 0.75, label: '30m ago' }, { at: 1, label: 'now' },
     ]);
     const fresh = ganttModel([makeJob({ stage: 'queued', createdAt: at(0) })], NOW);
-    expect(fresh.rows[0]?.bars[0]).toMatchObject({ from: 0, span: 0 });
+    expect(fresh.rows[0]?.bars[0]).toMatchObject({ from: 0, span: 0.04 });
     expect(fresh.ticks.map(tick => tick.label)).toEqual(['1m ago', 'under 1m ago', 'under 1m ago', 'under 1m ago', 'now']);
   });
 
@@ -129,7 +129,38 @@ describe('ganttModel', () => {
 
   test('a clock behind the job does not give a negative bar', () => {
     const row = firstRow([makeJob({ stage: 'build', createdAt: new Date(NOW + 60000).toISOString() })]);
-    expect(row.bars[0]?.span).toBe(0);
+    expect(row.bars[0]?.span).toBeCloseTo(0.04, 6);
+  });
+
+  test('stages of seconds on a long axis are still bars: none narrower than 4%, none over the one before, only wide ones carry a name', () => {
+    const second = 1000;
+    const t = (secondsAfterStart: number): string => new Date(NOW - 40 * 60000 + secondsAfterStart * second).toISOString();
+    const job = makeJob({
+      stage: 'pr-ready', createdAt: t(0), endedAt: new Date(NOW).toISOString(),
+      stages: [
+        { stage: 'queued', startedAt: t(0), endedAt: t(1) }, { stage: 'intake', startedAt: t(1), endedAt: t(9) }, { stage: 'spec', startedAt: t(9), endedAt: t(40) },
+        { stage: 'build', startedAt: t(40), endedAt: t(1500) }, { stage: 'gate', startedAt: t(1500), endedAt: t(1501) }, { stage: 'review', startedAt: t(1501), endedAt: t(1503) },
+        { stage: 'approve', startedAt: t(1503), endedAt: t(1520) }, { stage: 'pr-ready', startedAt: t(1520), endedAt: t(1521) },
+      ],
+    });
+    const real = firstRow([job]).bars.filter(bar => bar.kind !== 'planned');
+    expect(real.every(bar => bar.span >= 0.04)).toBe(true);
+    real.slice(1).forEach((bar, n) => expect(bar.from).toBeGreaterThanOrEqual((real[n]?.from ?? 0) + (real[n]?.span ?? 0) - 1e-9));
+    expect(real.map(bar => bar.labelled)).toEqual([false, false, false, true, false, false, false, false]);
+    expect(real.at(-1) && (real.at(-1)?.from ?? 0) + (real.at(-1)?.span ?? 0)).toBeLessThanOrEqual(1 + 1e-9);
+    expect(real[1]?.title).toBe('Intake: under 1m');
+  });
+
+  test('the bars at the end of the axis are pulled back, not drawn past now', () => {
+    const t = (minutesAgo: number, seconds = 0): string => new Date(NOW - minutesAgo * 60000 + seconds * 1000).toISOString();
+    const job = makeJob({
+      stage: 'review', createdAt: t(30),
+      stages: [{ stage: 'build', startedAt: t(30), endedAt: t(0, -2) }, { stage: 'gate', startedAt: t(0, -2), endedAt: t(0, -1) }, { stage: 'review', startedAt: t(0, -1) }],
+    });
+    const real = firstRow([job]).bars.filter(bar => bar.kind !== 'planned');
+    const last = real.at(-1);
+    expect((last?.from ?? 0) + (last?.span ?? 0)).toBeLessThanOrEqual(1 + 1e-9);
+    expect(real.every(bar => bar.from >= 0)).toBe(true);
   });
 
   test('no jobs: no rows, and an axis of the minimum length', () => {

@@ -47,6 +47,18 @@ describe('GanttView', () => {
     expect(bars.slice(2).map(bar => bar.style.getPropertyValue('--fx-slot-at'))).toEqual(['0', '1', '2', '3']);
   });
 
+  test('a bar too narrow for its name is drawn without it and keeps the name and the time as its title and label', () => {
+    const quick = makeJob({
+      id: 'quick', stage: 'build', createdAt: at(60),
+      stages: [{ stage: 'queued', startedAt: at(60), endedAt: at(59.9) }, { stage: 'build', startedAt: at(59.9) }],
+    });
+    const { container } = render(<GanttView jobs={[quick]} now={NOW} onOpen={() => undefined} />);
+    const first = container.querySelector<HTMLElement>('.fx-gantt-bar-done');
+    expect(first?.textContent).toBe('');
+    expect(first?.title).toBe('Queued: under 1m');
+    expect(first?.getAttribute('aria-label')).toBe('Queued: under 1m');
+  });
+
   test('the axis tells how long ago each mark is', () => {
     const { container } = render(<GanttView jobs={[running]} now={NOW} onOpen={() => undefined} />);
     expect([...container.querySelectorAll('.fx-gantt-tick')].map(tick => tick.textContent)).toEqual(['1h ago', '45m ago', '30m ago', '15m ago', 'now']);

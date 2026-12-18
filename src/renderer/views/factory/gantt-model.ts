@@ -15,6 +15,10 @@ export const PLANNED_SLOTS = PIPELINE.length - 1;
 /** The axis is at least this long, so the first minute of the first job does not fill the whole width. */
 const MIN_AXIS_MS = 60 * 1000;
 const TICKS = 4;
+/** A real bar is at least this share of the axis, so a stage of seconds on an axis of an hour is still a bar and not a speck. */
+const MIN_SPAN = 0.04;
+/** A real bar shows its name only when it is at least this share of the axis; a narrower one keeps its colour and its title. */
+const LABEL_SPAN = 0.15;
 /** The axis never reaches back further than this, and a finished job is drawn only if it ended within it: jobs are never pruned, and weeks of history would shrink today's stages to specks. */
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 /** The most finished jobs drawn (the newest); the jobs that are not over are all drawn. */
@@ -27,6 +31,8 @@ export interface GanttBar {
   stage: FactoryStage;
   kind: BarKind;
   label: string;
+  /** Whether the bar is wide enough to write its name in (a planned slot always is). */
+  labelled: boolean;
   /** Done and running bars: where it starts and how long it is, as fractions of the axis. */
   from: number;
   span: number;
@@ -104,6 +110,7 @@ function realBars(job: FactoryJobView, now: number, axis: { start: number; total
       stage: span.stage,
       kind: running ? 'running' : 'done',
       label: STAGE_LABELS[span.stage],
+      labelled: true,
       from: (from - start) / total,
       span: (to - from) / total,
       slot: 0,
@@ -112,9 +119,29 @@ function realBars(job: FactoryJobView, now: number, axis: { start: number; total
   });
 }
 
+/**
+ * The real bars of a row made readable: none is narrower than MIN_SPAN, none overlaps the one before (a bar that would is
+ * pushed after it, and, when that runs past now, the earlier ones are pulled back), and only a wide one carries its name.
+ * The title of each bar keeps the real time.
+ */
+function readable(bars: GanttBar[]): GanttBar[] {
+  const wide = bars.map(bar => ({ ...bar, span: Math.max(bar.span, MIN_SPAN) }));
+  let end = 0;
+  for (const bar of wide) {
+    bar.from = Math.max(bar.from, end);
+    end = bar.from + bar.span;
+  }
+  let limit = 1;
+  for (const bar of wide.toReversed()) {
+    bar.from = Math.max(0, Math.min(bar.from, limit - bar.span));
+    limit = bar.from;
+  }
+  return wide.map(bar => ({ ...bar, labelled: bar.span >= LABEL_SPAN }));
+}
+
 function plannedBars(job: FactoryJobView): GanttBar[] {
   return plannedStages(job).map((stage, slot) => ({
-    key: `planned-${stage}`, stage, kind: 'planned', label: STAGE_LABELS[stage], from: 0, span: 0, slot, title: `${STAGE_LABELS[stage]}: still to come`,
+    key: `planned-${stage}`, stage, kind: 'planned', label: STAGE_LABELS[stage], labelled: true, from: 0, span: 0, slot, title: `${STAGE_LABELS[stage]}: still to come`,
   }));
 }
 
@@ -151,7 +178,7 @@ export function ganttModel(jobs: readonly FactoryJobView[], now: number): GanttM
   const rows = shown.toSorted(byRecency).map(job => ({
     job,
     running: !isOver(job),
-    bars: [...realBars(job, now, { start, total }), ...plannedBars(job)],
+    bars: [...readable(realBars(job, now, { start, total })), ...plannedBars(job)],
   }));
   return { rows, ticks: ticksOf(total) };
 }

@@ -24,7 +24,7 @@ const fraction = (value: number): number => Number(value.toFixed(5));
 
 function Bar({ bar }: Readonly<{ bar: GanttBar }>): ReactElement {
   const place = bar.kind === 'planned' ? vars({ '--fx-slot-at': bar.slot }) : vars({ '--fx-from': fraction(bar.from), '--fx-span': fraction(bar.span) });
-  return <span className={`fx-gantt-bar fx-gantt-bar-${bar.kind} fx-gantt-st-${bar.stage}`} style={place} title={bar.title}>{bar.label}</span>;
+  return <span className={`fx-gantt-bar fx-gantt-bar-${bar.kind} fx-gantt-st-${bar.stage}`} style={place} title={bar.title} aria-label={bar.title}>{bar.labelled ? bar.label : null}</span>;
 }
 
 export function GanttView({ jobs, now, onOpen }: Readonly<GanttViewProps>): ReactElement {

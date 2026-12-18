@@ -250,3 +250,41 @@
 .fx-pr-banner { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: var(--axc-plain-ffffff05); border: 1px solid rgb(from var(--accent) r g b / 0.35); }
 .fx-pr-banner-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .fx-pr-banner-text { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--axc-plain-e0e0f0); overflow-wrap: anywhere; }
+
+/* The Board / Gantt switch and the Gantt view: a bar for each stage a job went through, as long as it took, then the stages still to come in equal slots. */
+.fx-view-switch { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border-radius: 8px; background: var(--axc-plain-ffffff05); border: 1px solid var(--axc-border-ffffff0f); }
+.fx-view-switch .fx-btn { border-color: transparent; background: none; }
+.fx-view-switch .fx-btn[aria-pressed="true"] { background: rgb(from var(--accent) r g b / 0.16); color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
+.fx-gantt { --fx-slot: 64px; --fx-name: 190px; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
+.fx-gantt-empty { padding: 18px; font-size: 12.5px; color: var(--axc-plain-7a7a90); border: 1px dashed var(--axc-border-ffffff1a-2); border-radius: 10px; }
+.fx-gantt-axis, .fx-gantt-row { display: grid; grid-template-columns: var(--fx-name) minmax(420px, 1fr); align-items: center; gap: 10px; min-width: 640px; }
+.fx-gantt-head { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--axc-plain-9090a8); }
+.fx-gantt-row {
+  padding: 6px 8px; border-radius: 8px; text-align: left; font: inherit; cursor: pointer; color: var(--axc-plain-e0e0f0);
+  background: var(--axc-plain-ffffff05); border: 1px solid var(--axc-border-ffffff0f);
+}
+.fx-gantt-row:hover { background: var(--axc-plain-ffffff0a); }
+.fx-gantt-row:focus-visible { outline: 2px solid rgb(from var(--accent) r g b / 0.7); outline-offset: 1px; }
+.fx-gantt-row-over { opacity: 0.75; }
+.fx-gantt-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fx-gantt-title { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-gantt-stage { font-size: 11px; color: var(--axc-plain-a8a8bc); }
+.fx-gantt-track { --fx-real: calc(100% - var(--fx-slots) * var(--fx-slot)); position: relative; display: block; height: 24px; }
+.fx-gantt-axis .fx-gantt-track { height: 16px; }
+.fx-gantt-tick { position: absolute; top: 0; left: calc(var(--fx-real) * var(--fx-from)); font-size: 10px; font-variant-numeric: tabular-nums; color: var(--axc-plain-7a7a90); white-space: nowrap; }
+.fx-gantt-tick:last-child { transform: translateX(-100%); }
+.fx-gantt-bar {
+  position: absolute; top: 2px; bottom: 2px; box-sizing: border-box; min-width: 4px; padding: 0 5px; border-radius: 4px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10.5px; font-weight: 600; line-height: 20px;
+  color: var(--axc-plain-e0e0f0); background: color-mix(in srgb, var(--fx-bar, var(--accent)) 38%, transparent); border: 1px solid color-mix(in srgb, var(--fx-bar, var(--accent)) 70%, transparent);
+}
+.fx-gantt-bar-done, .fx-gantt-bar-running { left: calc(var(--fx-real) * var(--fx-from)); width: calc(var(--fx-real) * var(--fx-span)); }
+.fx-gantt-bar-running { border-right-style: dashed; }
+.fx-gantt-bar-planned {
+  left: calc(var(--fx-real) + var(--fx-slot-at) * var(--fx-slot)); width: calc(var(--fx-slot) - 3px); text-align: center;
+  background: color-mix(in srgb, var(--fx-bar, var(--accent)) 10%, transparent); border-style: dashed; border-color: color-mix(in srgb, var(--fx-bar, var(--accent)) 40%, transparent); color: var(--axc-plain-a8a8bc);
+}
+.fx-gantt-st-queued, .fx-gantt-st-stopped { --fx-bar: var(--axc-plain-7a7a90); }
+.fx-gantt-st-needs-info, .fx-gantt-st-needs-human { --fx-bar: var(--axc-plain-e8b04a); }
+.fx-gantt-st-pr-ready, .fx-gantt-st-merged { --fx-bar: var(--axc-plain-59d46d); }
+.fx-gantt-st-rejected { --fx-bar: var(--axc-plain-e36a78); }

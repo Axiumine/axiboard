@@ -14,6 +14,7 @@ import type {
   FolderView,
   HumanReason,
   QuotaView,
+  StageSpan,
 } from '../../common/factory/types';
 import { trackBreaker } from './engine-breaker';
 import { publicText } from './engine-text';
@@ -235,6 +236,17 @@ function without(job: FactoryJob, keys: readonly string[]): FactoryJob {
   return Object.fromEntries(Object.entries(job).filter(([key]) => !keys.includes(key))) as unknown as FactoryJob;
 }
 
+/**
+ * The stage spans of a job that moves to `stage` at `now`: the open one is closed, and a new one opens unless the stage is a
+ * final one. A job saved before the spans existed starts from its creation.
+ */
+function spansAfter(current: FactoryJob, stage: FactoryStage, now: string): StageSpan[] {
+  const spans = (current.stages ?? [{ stage: current.stage, startedAt: current.createdAt }]).map(
+    (span) => (span.endedAt === undefined ? { ...span, endedAt: now } : span),
+  );
+  return FINAL_STAGES.has(stage) ? spans : [...spans, { stage, startedAt: now }];
+}
+
 /** The job after `change`: the fields the move does not set again are cleared. */
 function changed(current: FactoryJob, change: Change, now: string): FactoryJob {
   const { t } = change;
@@ -243,6 +255,7 @@ function changed(current: FactoryJob, change: Change, now: string): FactoryJob {
     costUsd: current.costUsd + (change.cost ?? 0),
     updatedAt: now,
   });
+  if (t !== undefined && t.stage !== current.stage) next.stages = spansAfter(current, t.stage, now);
   if (t !== undefined && FINAL_STAGES.has(t.stage)) next.endedAt = now;
   return next;
 }

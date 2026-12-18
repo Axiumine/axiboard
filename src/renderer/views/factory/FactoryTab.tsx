@@ -11,6 +11,7 @@ import { AskFactory } from './AskFactory';
 import { AutopilotPanel } from './AutopilotPanel';
 import { Board } from './Board';
 import { showConsentDialog } from './ConsentDialog';
+import { LiveGantt } from './GanttView';
 import { useGitFolders } from './git-folders';
 import { JobDrawer } from './JobDrawer';
 import { NeedsYou } from './NeedsYou';
@@ -22,6 +23,8 @@ import { RunBar } from './RunBar';
 import { SettingsPanel } from './SettingsPanel';
 import { useTabState } from './tab-state';
 import { useFactoryState } from './use-factory-state';
+import { ViewSwitch } from './ViewSwitch';
+import type { JobsView } from './ViewSwitch';
 
 type Mode = 'queue' | 'one';
 
@@ -52,6 +55,7 @@ function Enabled({ project, state, body }: Readonly<{ project: PProject; state: 
   // What the user opened stays when the page draws the tab again.
   const [selectedId, setSelectedId] = useTabState<string | null>(project.id, 'drawer', null);
   const [settingsOpen, setSettingsOpen] = useTabState(project.id, 'settings-open', false);
+  const [view, setView] = useTabState<JobsView>(project.id, 'view', 'board');
   const folders = useGitFolders(project);
   const snapshot = useReportSnapshot(project.id, state.report, body);
   // A pull request's banner may have asked for a job to be open.
@@ -64,6 +68,7 @@ function Enabled({ project, state, body }: Readonly<{ project: PProject; state: 
   const onOpen = useCallback((job: { id: string }) => setSelectedId(job.id), [setSelectedId]);
   const selected = state.jobs.find(job => job.id === selectedId);
   const { settings } = state;
+  const gantt = settings.gantt !== false;
   const pick = (mode: Mode): void => showQueuePicker({ projectId: project.id, mode, marks: state.marks, level: settings.level, folders: folders ?? [], jobs: state.jobs, mergedCount: state.mergedCount ?? 0 });
   const consent = (what: 'merge' | 'autopilot' | 'unprotected'): void => showConsentDialog({ projectId: project.id, projectName: project.name, what });
   return (
@@ -79,7 +84,8 @@ function Enabled({ project, state, body }: Readonly<{ project: PProject; state: 
         <AutopilotPanel projectId={project.id} projectName={project.name} settings={settings} />
         {settingsOpen ? <Settings project={project} state={state} folders={folders} /> : null}
         <NeedsYou projectId={project.id} jobs={state.jobs} onOpen={onOpen} />
-        <Board jobs={state.jobs} onOpen={onOpen} />
+        {gantt ? <ViewSwitch view={view} onChange={setView} /> : null}
+        {gantt && view === 'gantt' ? <LiveGantt jobs={state.jobs} onOpen={onOpen} /> : <Board jobs={state.jobs} onOpen={onOpen} />}
       </div>
       {selected ? <JobDrawer key={selected.id} projectId={project.id} job={selected} onClose={onClose} /> : null}
     </div>

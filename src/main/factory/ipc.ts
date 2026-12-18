@@ -52,27 +52,30 @@ function humanOf(raw: unknown): HumanAction | null {
   }
 }
 
-function enqueueOf(raw: Raw): FactoryActionRequest | null {
+function enqueueOf(raw: Raw): Handled | null {
   const { keys, level } = raw;
   if (!Array.isArray(keys) || !keys.every(isText)) return null;
   if (level === undefined) return { op: 'enqueue', keys };
   return typeof level === 'string' && LEVELS.includes(level) ? { op: 'enqueue', keys, level: level as FactoryLevel } : null;
 }
 
-function jobOf(raw: Raw): FactoryActionRequest | null {
+/** The requests this module answers (revoke and seen come with the engine's next part). */
+type Handled = Exclude<FactoryActionRequest, { op: 'revoke' | 'seen' }>;
+
+function jobOf(raw: Raw): Handled | null {
   const action = humanOf(raw.action);
   return isText(raw.jobId) && action !== null ? { op: 'job', jobId: raw.jobId, action } : null;
 }
 
-function consentOf(raw: Raw): FactoryActionRequest | null {
+function consentOf(raw: Raw): Handled | null {
   const { what, typed } = raw;
   if (typeof what !== 'string' || !CONSENTS.includes(what) || (typed !== undefined && typeof typed !== 'string')) return null;
-  const consent = { op: 'consent', what } as Extract<FactoryActionRequest, { op: 'consent' }>;
+  const consent = { op: 'consent', what } as Extract<Handled, { op: 'consent' }>;
   return typed === undefined ? consent : { ...consent, typed };
 }
 
 /** One parser for each op: the request, built only from the fields checked, or null. */
-const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Object.entries({
+const PARSERS = new Map<string, (raw: Raw) => Handled | null>(Object.entries({
   enqueue: enqueueOf,
   job: jobOf,
   pause: (raw) => (typeof raw.on === 'boolean' ? { op: 'pause', on: raw.on } : null),
@@ -83,13 +86,13 @@ const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Objec
 }));
 
 /** The request a page sent, or null when it is not one. */
-function requestOf(action: unknown): FactoryActionRequest | null {
+function requestOf(action: unknown): Handled | null {
   if (!isRaw(action) || typeof action.op !== 'string') return null;
   return PARSERS.get(action.op)?.(action) ?? null;
 }
 
 /** Does what the request says; the ones that only change the engine's own state answer `{ ok: true }`. */
-async function perform(engine: FactoryEngine, projectId: string, request: FactoryActionRequest): Promise<FactoryAnswer> {
+async function perform(engine: FactoryEngine, projectId: string, request: Handled): Promise<FactoryAnswer> {
   switch (request.op) {
     case 'enqueue':
       return engine.enqueue(projectId, request.keys, request.level === undefined ? {} : { level: request.level });

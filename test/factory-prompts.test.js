@@ -92,6 +92,22 @@ test('the builder never reads the item: it works from the intake scope and the s
   }
 });
 
+test('what goes into the repository or onto GitHub is in the language of the repository, and what is for the person is in the language of the item', () => {
+  const repoRule = ['title of the spec, commit messages, the text of the pull request, comments', 'the language of the repository', 'English when you cannot tell', 'your own settings or instructions'];
+  includesAll(prompts.specPrompt(CONTEXT), repoRule);
+  includesAll(prompts.buildPrompt(CONTEXT), repoRule);
+  includesAll(prompts.buildPrompt(withContext({ commitStyle: 'free' })), repoRule);
+  includesAll(prompts.intakePrompt(CONTEXT), ['the questions, the scope and the reasons', 'language of the work item', 'your own settings or instructions']);
+  includesAll(prompts.approvePrompt(CONTEXT), ['forHuman is for the person', 'language of the work item (item.md)']);
+  includesAll(prompts.buildPrompt(CONTEXT), ['What you write in blocked is for the person', 'language of intake.md']);
+  for (const name of ['intakePrompt', 'reviewPrompt', 'approvePrompt']) assert.ok(!/language of the repository/.test(prompts[name](CONTEXT)), `${name} is not about repository text`);
+});
+
+test('the builder that needs a protected path answers BLOCKED naming the file, and offers no option the person cannot take in the app', () => {
+  const text = prompts.buildPrompt(CONTEXT);
+  includesAll(text, ['answer BLOCKED and name the file and why', 'offer no other way out', 'give feedback or reject the job in the app']);
+});
+
 test('a free commit style asks for the log of the repository instead of a form', () => {
   const text = prompts.buildPrompt(withContext({ commitStyle: 'free' }));
   includesAll(text, ['git log --oneline', 'Co-Authored-By']);

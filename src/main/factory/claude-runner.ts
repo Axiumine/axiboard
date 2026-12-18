@@ -71,6 +71,40 @@ function createResultReader(): { push: (chunk: string) => void; result: () => Di
   };
 }
 
+/** True for a line that is a JSON object: the CLI's stream-json lines, and not a banner a login shell printed first. */
+function isJsonObject(line: string): boolean {
+  try {
+    return isDict(JSON.parse(line));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What of the stdout goes into the stage's log: the login shell's startup files may print a banner before claude starts, so
+ * the log begins at the first line that is a JSON object and everything before it is dropped. Chunks come in pieces of any
+ * size: the unfinished last line waits for the rest of it, and a tail that is already a whole object starts the log.
+ */
+function createLogFilter(write: (text: string) => void): (chunk: string) => void {
+  let pending = '';
+  let started = false;
+  return (chunk) => {
+    if (started) {
+      write(chunk);
+      return;
+    }
+    const text = pending + chunk;
+    let from = 0;
+    for (let end = text.indexOf('\n'); end !== -1 && !started; end = text.indexOf('\n', from)) {
+      if (isJsonObject(text.slice(from, end))) started = true;
+      else from = end + 1;
+    }
+    started = started || isJsonObject(text.slice(from));
+    pending = started ? '' : text.slice(from);
+    if (started) write(text.slice(from));
+  };
+}
+
 /** The refused tool calls of a result, as "Tool: command" or just the tool. */
 function denialsOf(result: Dict): string[] {
   const list = Array.isArray(result.permission_denials) ? result.permission_denials as unknown[] : [];
@@ -146,9 +180,10 @@ function appendTo(spec: ClaudeStageSpec, deps: ClaudeRunnerDeps, chunk: string):
 
 async function runClaudeStage(spec: ClaudeStageSpec, deps: ClaudeRunnerDeps): Promise<ClaudeStageResult> {
   const live = createResultReader();
+  const log = createLogFilter((text) => appendTo(spec, deps, text));
   const shell = await deps.run(shellRun(spec, deps, (chunk) => {
     live.push(chunk);
-    appendTo(spec, deps, chunk);
+    log(chunk);
   }));
   const fromStream = createResultReader();
   fromStream.push(shell.stdout);

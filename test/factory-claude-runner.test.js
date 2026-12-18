@@ -71,7 +71,8 @@ test('the last result wins, lines split across chunks are joined, and every chun
   const log = [];
   const out = await runClaudeStage({ ...SPEC, logFile: '/jobs/build.log' }, { run, binary: 'claude', appendLog: (file, chunk) => log.push([file, chunk]) });
   assert.equal(out.sessionId, 'new');
-  assert.deepEqual(log, chunks.map((chunk) => ['/jobs/build.log', chunk]));
+  assert.deepEqual(log.map(([file]) => file), log.map(() => '/jobs/build.log'));
+  assert.equal(log.map(([, chunk]) => chunk).join(''), text, 'what is written, put together, is the stream');
 });
 
 test('a result line that ends without a newline is still read', async () => {
@@ -134,4 +135,38 @@ test('a result without a structured object is not ok', async () => {
 test('a timeout wins over a result that came too late to count as an answer', async () => {
   const out = await runClaudeStage(SPEC, { run: fakeRun({ timedOut: true, stdout: line({ type: 'result', is_error: true }) }).run, binary: 'claude' });
   assert.equal(out.error, 'Timed out after 60 seconds.');
+});
+
+/** What a run wrote into the log, from the chunks the shell gave. */
+async function logged(chunks) {
+  const log = [];
+  await runClaudeStage({ ...SPEC, logFile: '/l' }, { run: fakeRun({ chunks, stdout: '' }).run, binary: 'claude', appendLog: (_file, chunk) => log.push(chunk) });
+  return log.join('');
+}
+
+test('the log starts at the first line that is JSON: the banner of the login shell is left out', async () => {
+  const banner = 'Welcome to host-1\nip: 10.0.0.1\n42\n"just a string"\n';
+  const stream = line({ type: 'system' }) + line(RESULT);
+  assert.equal(await logged([banner + stream]), stream);
+  assert.equal(await logged([banner, stream]), stream);
+});
+
+test('a banner and a line cut at any place of the chunks: the log still starts at the first JSON line', async () => {
+  const banner = 'Last login: today\nhello\n';
+  const stream = line({ type: 'system', n: 1 }) + line(RESULT);
+  const text = banner + stream;
+  for (let cut = 1; cut < text.length; cut += 1) assert.equal(await logged([text.slice(0, cut), text.slice(cut)]), stream, `cut at ${cut}`);
+});
+
+test('a first JSON line that has no newline yet starts the log, and what follows is written as it comes', async () => {
+  const first = JSON.stringify({ type: 'system' });
+  assert.equal(await logged(['banner\n', first]), first);
+  assert.equal(await logged(['banner\n', first, '\n', 'tail', ' more']), `${first}\ntail more`);
+});
+
+test('a stdout with no JSON line leaves the log empty and the run still has no result', async () => {
+  const log = [];
+  const out = await runClaudeStage({ ...SPEC, logFile: '/l' }, { run: fakeRun({ chunks: ['only a banner\n', 'and a prompt $ '], stdout: '', code: 1 }).run, binary: 'claude', appendLog: (_file, chunk) => log.push(chunk) });
+  assert.deepEqual(log, []);
+  assert.equal(out.ok, false);
 });

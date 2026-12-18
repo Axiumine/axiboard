@@ -75,12 +75,28 @@ function protectedChanges(changes: readonly Change[], globs: readonly string[]):
   return [...new Set(hits)];
 }
 
+/** What the engine read besides the changed paths: package.json facts, and whether a submodule moved to another commit. */
+interface Facts {
+  dependencies: boolean;
+  scripts: boolean;
+  version?: boolean;
+  /** The sharedRef field of a package.json changed. */
+  sharedRef?: boolean;
+  /** The commit a submodule points to changed. */
+  submodules?: boolean;
+}
+
 interface Rule {
   reason: string;
   matches: (path: string) => boolean;
-  /** The package.json fact that triggers the rule by itself. */
-  flag?: 'dependencies' | 'version';
+  /** The fact that triggers the rule by itself. */
+  flag?: 'dependencies' | 'version' | 'sharedRef' | 'submodules';
+  /** A rule about the change as a whole, not about one path. */
+  together?: (changes: readonly Change[]) => boolean;
 }
+
+const underOf = (changes: readonly Change[], folder: string): boolean =>
+  changes.some((change) => pathsOf(change).some((path) => matchesGlob(path, `${folder}/**`)));
 
 const byGlobs =
   (...globs: string[]) =>
@@ -158,6 +174,13 @@ const RULES: readonly Rule[] = [
     matches: (path) => path !== 'shared/src/remote-protocol.ts' && matchesGlob(path, 'shared/**'),
   },
   {
+    reason: 'The change touches shared/ and companion/ together.',
+    matches: () => false,
+    together: (changes) => underOf(changes, 'shared') && underOf(changes, 'companion'),
+  },
+  { reason: 'The pin of shared/ (sharedRef) changes.', flag: 'sharedRef', matches: () => false },
+  { reason: 'A submodule moves to another commit.', flag: 'submodules', matches: () => false },
+  {
     reason: 'Deploy or hosting configuration changed.',
     matches: byGlobs(
       '**/Dockerfile',
@@ -195,13 +218,11 @@ const RULES: readonly Rule[] = [
 ];
 
 /** The reasons a job must go to a person whatever the approver says, each once, in a fixed order. */
-function mandatoryEscalations(
-  changes: readonly Change[],
-  pkg: { dependencies: boolean; scripts: boolean; version?: boolean },
-): string[] {
+function mandatoryEscalations(changes: readonly Change[], pkg: Facts): string[] {
   return RULES.filter(
     (rule) =>
       (rule.flag !== undefined && pkg[rule.flag] === true) ||
+      rule.together?.(changes) === true ||
       changes.some((change) => pathsOf(change).some(rule.matches)),
   ).map((rule) => rule.reason);
 }

@@ -211,3 +211,27 @@ test('mandatoryEscalations: added files count, reasons come in a fixed order and
     'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).',
   ]);
 });
+
+test('mandatoryEscalations: shared/ and companion/ in the same change are one reason, each alone is not', () => {
+  const together = 'The change touches shared/ and companion/ together.';
+  const shared = 'The shared modules (shared/) changed: both apps use them.';
+  assert.deepEqual(reasons(['shared/src/a.ts', 'companion/src/b.ts']), [shared, together]);
+  assert.deepEqual(reasons(['companion/src/b.ts']), []);
+  assert.deepEqual(reasons(['shared/src/a.ts']), [shared]);
+  assert.deepEqual(reasons(['src/a.ts', 'companion/README.md', 'docs/shared/x.md']), []);
+  // a rename from one into the other counts at both paths
+  const moved = [{ status: 'R', path: 'companion/src/a.ts', from: 'shared/src/a.ts' }];
+  assert.deepEqual(E.mandatoryEscalations(moved, PKG), [shared, together]);
+});
+
+test('mandatoryEscalations: a change of sharedRef, and a submodule that moves, are reasons of their own', () => {
+  assert.deepEqual(E.mandatoryEscalations([], { ...PKG, sharedRef: true }), ['The pin of shared/ (sharedRef) changes.']);
+  assert.deepEqual(E.mandatoryEscalations([], { ...PKG, submodules: true }), ['A submodule moves to another commit.']);
+  assert.deepEqual(E.mandatoryEscalations([], { ...PKG, sharedRef: false, submodules: false }), []);
+  assert.deepEqual(E.mandatoryEscalations(mod('shared/src/a.ts', 'companion/package.json'), { ...PKG, sharedRef: true, submodules: true }), [
+    'The shared modules (shared/) changed: both apps use them.',
+    'The change touches shared/ and companion/ together.',
+    'The pin of shared/ (sharedRef) changes.',
+    'A submodule moves to another commit.',
+  ]);
+});

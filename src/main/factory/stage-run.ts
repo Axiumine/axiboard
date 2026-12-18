@@ -10,6 +10,7 @@ import { defaultFolderSettings } from '../../common/factory/settings';
 import type { Launch } from '../shell-run';
 import type { ClaudeStageSpec } from './claude-args';
 import type { runClaudeStage } from './claude-runner';
+import { effectiveCheck } from './folder-detect';
 import type { createGitOps } from './git-ops';
 import type { JobFiles } from './job-files';
 import type { intakePrompt } from './prompts';
@@ -110,7 +111,7 @@ function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextExtras =
     branch: job.branch ?? '',
     base: job.baseBranch,
     round: job.round,
-    checkCommand: folder.checkCommand,
+    checkCommand: effectiveCheck(folder.checkCommand, job.folder).command,
     commitStyle: folder.commitStyle,
     openItems: deps.openItems(job.projectId, job.id),
     ...(extras.feedback?.length ? { feedback: extras.feedback } : {}),

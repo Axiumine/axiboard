@@ -160,6 +160,30 @@ test('the gate fails on a protected path, and on a folder with no settings it ha
   assert.match(none.log, /No check command is set/);
 });
 
+test('the gate of a folder with no check command of its own runs the one its repository has, and the one that is set wins', async () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-gate-repo-'));
+  try {
+    fs.writeFileSync(path.join(repo, 'Cargo.toml'), '');
+    const found = runDeps({ checkCommand: '' });
+    const { report } = await createGateRunner(found.deps)({ ...JOB, folder: '/repo' });
+    assert.equal(found.ran.length, 0, 'nothing is found in /repo: the gate has no command to run');
+    assert.equal(report.pass, false);
+
+    const settings = { ...defaultFactorySettings(), folders: { [repo]: { ...defaultFolderSettings(), checkCommand: '' } } };
+    const own = runDeps();
+    own.deps.store.settings = () => settings;
+    const auto = await createGateRunner(own.deps)({ ...JOB, folder: repo });
+    assert.equal(own.ran[0].args[1].endsWith('; cargo test'), true);
+    assert.equal(auto.report.pass, true);
+
+    settings.folders[repo].checkCommand = ' make ci ';
+    await createGateRunner(own.deps)({ ...JOB, folder: repo });
+    assert.equal(own.ran[1].args[1].endsWith('; make ci'), true);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test('the gate also protects the built-in paths a folder saved before does not list', async () => {
   const { deps, git } = runDeps({ protectedPaths: ['.github/**'] });
   git.changes = [{ status: 'M', path: 'tsconfig.base.json' }, { status: 'M', path: 'src/a.ts' }];

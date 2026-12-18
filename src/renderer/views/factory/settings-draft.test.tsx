@@ -15,7 +15,7 @@ describe('the draft of the settings', () => {
     expect(draft).toMatchObject({
       defaultFolder: '', issueLabel: 'factory', trustedBots: '', concurrency: '3', anyHours: true, hoursFrom: '9', hoursTo: '18', judgeUsd: '2', buildUsd: '10',
     });
-    expect(draft.folders[A]).toMatchObject({ baseBranch: 'main' });
+    expect(draft.folders[A]).toMatchObject({ baseBranch: '' });
     expect(draft.folders[A]).toEqual(folderDraftOf(settingsOf(), A));
     expect(folderDraftOf(settingsOf(), A).protectedPaths.split('\n')).toContain('.github/**');
   });

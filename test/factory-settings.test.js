@@ -36,7 +36,7 @@ test('the defaults are the contract', () => {
   assert.deepEqual(settings.budgets, { judgeUsd: 2, buildUsd: 10 });
   assert.deepEqual(settings.folders, {});
   const folder = defaultFolderSettings();
-  assert.equal(folder.baseBranch, 'main');
+  assert.equal(folder.baseBranch, '');
   assert.equal(folder.commitStyle, 'free');
   assert.equal(folder.checkCommand, '');
   assert.equal(folder.setupCommand, '');
@@ -273,4 +273,12 @@ test('the consent timestamps and the default folder are kept only when valid', (
 test('normalizing twice changes nothing', () => {
   const once = normalizeFactorySettings({ concurrency: 7, folders: { '/a': { baseBranch: 'x' } }, hours: { from: 3, to: 4 } });
   assert.deepEqual(normalizeFactorySettings(once), once);
+});
+
+test('a base branch that is empty stays empty (automatic), and one that is set is kept trimmed', () => {
+  const { folders } = normalizeFactorySettings({
+    folders: { '/a': { baseBranch: '' }, '/b': { baseBranch: '  ' }, '/c': { baseBranch: ' develop ' }, '/d': {}, '/e': { baseBranch: 5 } },
+  });
+  assert.deepEqual(['/a', '/b', '/d', '/e'].map((folder) => folders[folder].baseBranch), ['', '', '', '']);
+  assert.equal(folders['/c'].baseBranch, 'develop');
 });

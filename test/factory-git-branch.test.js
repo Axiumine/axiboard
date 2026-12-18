@@ -114,3 +114,49 @@ test('with real git, remoteRefs sees a branch, a lightweight tag and an annotate
   await realGit(['update-ref', 'refs/pull/1/head', head], remote);
   assert.deepEqual(await ops.remoteRefs(repo), { 'refs/heads/main': head, 'refs/tags/light': head, 'refs/tags/noted': head });
 });
+
+test('defaultBranch is the branch origin/HEAD points to without its remote, else the checked out branch, else main', async () => {
+  const { ops, calls } = scripted(
+    { stdout: 'origin/master\n' },
+    { stdout: 'origin/release/2\n' },
+    { code: 128, stderr: 'fatal: ref refs/remotes/origin/HEAD is not a symbolic ref\n' }, { stdout: 'trunk\n' },
+    { stdout: '\n' }, { stdout: 'wip\n' },
+    { code: 128 }, { code: 1 },
+  );
+  assert.equal(await ops.defaultBranch('/repo'), 'master');
+  assert.deepEqual(calls[0], [['symbolic-ref', '--short', '--quiet', 'refs/remotes/origin/HEAD'], '/repo']);
+  assert.equal(await ops.defaultBranch('/repo'), 'release/2');
+  assert.equal(await ops.defaultBranch('/repo'), 'trunk');
+  assert.deepEqual(calls[3], [['symbolic-ref', '--short', '--quiet', 'HEAD'], '/repo']);
+  assert.equal(await ops.defaultBranch('/repo'), 'wip');
+  assert.equal(await ops.defaultBranch('/repo'), 'main');
+});
+
+test('with real git, the base branch is the one of origin/HEAD, else the checked out one, else main', async () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-git-base-')));
+  roots.push(root);
+  const ops = createGitOps(realGit);
+  const origin = path.join(root, 'origin.git');
+  const repo = path.join(root, 'repo');
+  fs.mkdirSync(repo);
+  // no commit yet: the unborn branch is the checked out one
+  await realGit(['init', '-q', '-b', 'master', repo], root);
+  assert.equal(await ops.defaultBranch(repo), 'master');
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'one\n');
+  await realGit(['add', '-A'], repo);
+  await realGit(['commit', '-q', '-m', 'first'], repo);
+  await realGit(['init', '-q', '--bare', '-b', 'master', origin], root);
+  await realGit(['remote', 'add', 'origin', origin], repo);
+  await realGit(['push', '-q', '-u', 'origin', 'master'], repo);
+  // a feature branch is checked out, but the remote says the base is master
+  await realGit(['checkout', '-q', '-b', 'feature'], repo);
+  await realGit(['remote', 'set-head', 'origin', 'master'], repo);
+  assert.equal(await ops.defaultBranch(repo), 'master');
+  // without origin/HEAD, the checked out branch
+  await realGit(['remote', 'set-head', 'origin', '-d'], repo);
+  assert.equal(await ops.defaultBranch(repo), 'feature');
+  // a detached HEAD and no remote head: main
+  await realGit(['checkout', '-q', '--detach'], repo);
+  assert.equal(await ops.defaultBranch(repo), 'main');
+  assert.equal(await ops.defaultBranch(path.join(root, 'nothing')), 'main');
+});

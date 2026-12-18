@@ -465,3 +465,19 @@ test('23: a reviewer that starts after the review was killed is killed as it reg
   await stages.review(makeJob({ reviewers: { code: 'sonnet', ui: 'haiku' } }), { onKill: (kill) => kill() });
   assert.deepEqual(killed.sort(), ['haiku', 'sonnet']);
 });
+
+test('a folder with no check command of its own tells the builder the one its repository has', async () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-stages-repo-'));
+  roots.push(repo);
+  fs.writeFileSync(path.join(repo, 'go.mod'), 'module x\n');
+  const { stages, specs } = setup({ answers: [ok(BUILD), ok(BUILD)] });
+  await stages.build(makeJob({ stage: 'build', folder: repo }), { sessionId: 'a', resume: false });
+  assert.ok(specs[0].prompt.includes('go test ./...'));
+  // a folder that says its command keeps it,
+  const settings = defaultFactorySettings();
+  settings.folders[repo] = { ...defaultFolderSettings(), checkCommand: 'make ci' };
+  const set = setup({ answers: [ok(BUILD)], settings });
+  await set.stages.build(makeJob({ stage: 'build', folder: repo }), { sessionId: 'a', resume: false });
+  assert.ok(set.specs[0].prompt.includes('make ci'));
+  assert.ok(!set.specs[0].prompt.includes('go test'));
+});

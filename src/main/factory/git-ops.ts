@@ -26,6 +26,8 @@ export interface PackageChanges {
   dependencies: boolean;
   scripts: boolean;
   version: boolean;
+  /** The sharedRef field (the commit of shared/ an app is built with) differs. */
+  sharedRef: boolean;
 }
 
 type MergeResult = { ok: true } | { ok: false; conflict: string };
@@ -129,9 +131,10 @@ async function packageFileChanges(git: Git, dir: string, baseRef: string, file: 
   const both = before !== null && after !== null;
   const scripts = both && SCRIPT_FIELDS.some(field => fingerprint(before[field]) !== fingerprint(after[field]));
   const version = both && JSON.stringify(before.version) !== JSON.stringify(after.version);
-  const dependencies = (before !== null || after !== null)
-    && DEPENDENCY_FIELDS.some(field => fingerprint(before?.[field]) !== fingerprint(after?.[field]));
-  return { dependencies, scripts, version };
+  const either = before !== null || after !== null;
+  const dependencies = either && DEPENDENCY_FIELDS.some(field => fingerprint(before?.[field]) !== fingerprint(after?.[field]));
+  const sharedRef = either && fingerprint(before?.sharedRef) !== fingerprint(after?.sharedRef);
+  return { dependencies, scripts, version, sharedRef };
 }
 
 /**
@@ -146,7 +149,32 @@ async function packageChanges(git: Git, dir: string, baseRef: string): Promise<P
     dependencies: each.some(one => one.dependencies),
     scripts: each.some(one => one.scripts),
     version: each.some(one => one.version),
+    sharedRef: each.some(one => one.sharedRef),
   };
+}
+
+/** The mode git gives a submodule in `git diff --raw`. */
+const SUBMODULE_MODE = '160000';
+
+/**
+ * The submodules whose commit the branch moved (or that it added or removed): the paths of the entries of
+ * `git diff --raw -z` whose old or new mode is 160000, which a change of a file never has.
+ */
+async function submoduleChanges(git: Git, dir: string, baseRef: string): Promise<string[]> {
+  const parts = (await must(git, ['diff', '--raw', '--no-renames', '-z', `${baseRef}...HEAD`], dir)).split('\0');
+  const moved: string[] = [];
+  // An entry is `:<old mode> <new mode> <old id> <new id> <status>`, then, after a NUL, its path.
+  while (parts.length > 1) {
+    const [header = '', file = ''] = parts.splice(0, 2);
+    const [oldMode, newMode] = header.slice(1).split(' ');
+    if (oldMode === SUBMODULE_MODE || newMode === SUBMODULE_MODE) moved.push(file);
+  }
+  return moved;
+}
+
+/** Checks out the submodules of a new worktree (and theirs, recursively): a worktree starts with their folders empty. */
+async function initSubmodules(git: Git, dir: string): Promise<void> {
+  await must(git, ['submodule', 'update', '--init', '--recursive'], dir);
 }
 
 /** The diff of the branch against its base, cut at `maxBytes` with a last line that says so. */
@@ -187,6 +215,8 @@ function createGitOps(git: Git) {
     isAncestor: (dir: string, a: string, b: string) => isAncestor(git, dir, a, b),
     merge: (dir: string, ref: string) => merge(git, dir, ref),
     packageChanges: (dir: string, baseRef: string) => packageChanges(git, dir, baseRef),
+    submoduleChanges: (dir: string, baseRef: string) => submoduleChanges(git, dir, baseRef),
+    initSubmodules: (dir: string) => initSubmodules(git, dir),
     ...createBranchOps(git),
   };
 }

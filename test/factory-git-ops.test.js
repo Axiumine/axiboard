@@ -207,41 +207,41 @@ test('packageChanges compares dependencies and scripts of package.json', async (
   sh(repo, 'checkout', '-q', '-b', 'job/p');
 
   // no package.json on either side
-  assert.deepEqual(await ops.packageChanges(repo, 'main'), { dependencies: false, scripts: false, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'main'), { dependencies: false, scripts: false, version: false, sharedRef: false });
 
   write(repo, 'package.json', pkg({}));
   commit(repo, 'add package');
   // missing at the base: no scripts change, dependencies differ from nothing
-  assert.deepEqual(await ops.packageChanges(repo, 'main'), { dependencies: true, scripts: false, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'main'), { dependencies: true, scripts: false, version: false, sharedRef: false });
 
   sh(repo, 'branch', 'base-pkg');
   write(repo, 'package.json', JSON.stringify({ scripts: { test: 'node t' }, name: 'renamed', dependencies: { a: '1' } }));
   commit(repo, 'rename only, order of keys');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: false, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: false, version: false, sharedRef: false });
 
   write(repo, 'package.json', pkg({ scripts: { test: 'true' } }));
   commit(repo, 'weaken');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true, version: false, sharedRef: false });
 
   write(repo, 'package.json', pkg({ devDependencies: { b: '2' } }));
   commit(repo, 'dev dependency');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false, version: false, sharedRef: false });
 
   // a package.json that is not an object, or not JSON, counts as missing
   write(repo, 'package.json', '[1]');
   commit(repo, 'array');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false, version: false, sharedRef: false });
   write(repo, 'package.json', 'not json');
   commit(repo, 'garbage');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: true, scripts: false, version: false, sharedRef: false });
   // the version of the package: a release
   write(repo, 'package.json', pkg({ scripts: 'oops', version: '1.0.0' }));
   commit(repo, 'version');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true, version: true });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true, version: true, sharedRef: false });
   // a script map that is not an object counts as empty
   write(repo, 'package.json', pkg({ scripts: 'oops' }));
   commit(repo, 'scripts as string');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true, version: false, sharedRef: false });
 });
 
 test('packageChanges looks at every package.json the branch touched, not the root one only', async () => {
@@ -252,26 +252,26 @@ test('packageChanges looks at every package.json the branch touched, not the roo
   commit(repo, 'a workspace');
   sh(repo, 'branch', 'base-ws');
   sh(repo, 'checkout', '-q', '-b', 'job/ws');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: false, scripts: false, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: false, scripts: false, version: false, sharedRef: false });
 
   write(repo, 'companion/package.json', pkg({ scripts: { test: 'true', lint: 'true' } }));
   commit(repo, 'weaken the checks of companion');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: false, scripts: true, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: false, scripts: true, version: false, sharedRef: false });
 
   sh(repo, 'reset', '-q', '--hard', 'base-ws');
   write(repo, 'companion/desktop/package.json', pkg({ overrides: { left: '9.9.9' } }));
   commit(repo, 'pin a version below the tree');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: true, scripts: false, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: true, scripts: false, version: false, sharedRef: false });
 
   sh(repo, 'reset', '-q', '--hard', 'base-ws');
   write(repo, 'companion/package.json', pkg({ scripts: { test: 'jest', lint: 'eslint .' }, resolutions: { left: '1.0.0' } }));
   commit(repo, 'resolutions');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: true, scripts: false, version: false });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: true, scripts: false, version: false, sharedRef: false });
 
   sh(repo, 'reset', '-q', '--hard', 'base-ws');
   write(repo, 'companion/package.json', pkg({ scripts: { test: 'jest', lint: 'eslint .' }, version: '2.0.0' }));
   commit(repo, 'a release of companion');
-  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: false, scripts: false, version: true });
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: false, scripts: false, version: true, sharedRef: false });
 });
 
 test('packageChanges counts the configuration of the tools that check the code, in any package.json', async () => {
@@ -341,4 +341,92 @@ test('git is never asked to force a push', async () => {
   const ops = createGitOps(async (args) => { seen.push(args); return { code: 0, stdout: '', stderr: '' }; });
   await ops.push('/d', 'job/1');
   assert.deepEqual(seen, [['push', '-u', 'origin', 'job/1']]);
+});
+
+test('packageChanges sees a change of the sharedRef field, in any package.json the branch touched', async () => {
+  const { repo, ops } = makeRepo();
+  write(repo, 'package.json', pkg({}));
+  write(repo, 'companion/package.json', JSON.stringify({ name: 'c', sharedRef: 'a'.repeat(40) }));
+  commit(repo, 'two packages');
+  sh(repo, 'branch', 'base-ref');
+  sh(repo, 'checkout', '-q', '-b', 'job/ref');
+  assert.equal((await ops.packageChanges(repo, 'base-ref')).sharedRef, false);
+
+  write(repo, 'companion/package.json', JSON.stringify({ name: 'c', sharedRef: 'b'.repeat(40) }));
+  commit(repo, 'move the pin');
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ref'), { dependencies: false, scripts: false, version: false, sharedRef: true });
+
+  // the field added where there was none, and removed again
+  sh(repo, 'reset', '-q', '--hard', 'base-ref');
+  write(repo, 'package.json', pkg({ sharedRef: 'c'.repeat(40) }));
+  commit(repo, 'a pin in the root');
+  assert.equal((await ops.packageChanges(repo, 'base-ref')).sharedRef, true);
+  sh(repo, 'reset', '-q', '--hard', 'base-ref');
+  write(repo, 'companion/package.json', JSON.stringify({ name: 'c' }));
+  commit(repo, 'no pin');
+  assert.equal((await ops.packageChanges(repo, 'base-ref')).sharedRef, true);
+});
+
+/** The injected git with the file protocol allowed: a submodule of the tests lives in a folder of this computer. */
+const fileGit = (args, cwd) => realGit(['-c', 'protocol.file.allow=always', ...args], cwd);
+const shFile = (cwd, ...args) => sh(cwd, '-c', 'protocol.file.allow=always', ...args);
+
+/** A repository on main with a submodule `lib` (itself a repository with two commits); the pieces come back. */
+function makeRepoWithSubmodule() {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-git-sub-')));
+  roots.push(root);
+  const lib = path.join(root, 'lib');
+  fs.mkdirSync(lib);
+  sh(lib, 'init', '-q', '-b', 'main');
+  write(lib, 'lib.txt', 'one\n');
+  commit(lib, 'lib one');
+  const repo = path.join(root, 'repo');
+  fs.mkdirSync(repo);
+  sh(repo, 'init', '-q', '-b', 'main');
+  write(repo, 'a.txt', 'a\n');
+  commit(repo, 'first');
+  shFile(repo, 'submodule', 'add', '-q', lib, 'vendor/lib');
+  commit(repo, 'add the submodule');
+  write(lib, 'lib.txt', 'two\n');
+  commit(lib, 'lib two');
+  return { root, lib, repo, ops: createGitOps(fileGit) };
+}
+
+test('submoduleChanges lists the submodules whose commit the branch moved, added or removed, and no file', async () => {
+  const { lib, repo, ops } = makeRepoWithSubmodule();
+  sh(repo, 'checkout', '-q', '-b', 'job/sub');
+  write(repo, 'b.txt', 'b\n');
+  commit(repo, 'only a file');
+  assert.deepEqual(await ops.submoduleChanges(repo, 'main'), []);
+
+  // the pointer moves to the second commit of lib
+  shFile(path.join(repo, 'vendor/lib'), 'pull', '-q', 'origin', 'main');
+  commit(repo, 'move the submodule');
+  assert.deepEqual(await ops.submoduleChanges(repo, 'main'), ['vendor/lib']);
+  assert.equal(sh(path.join(repo, 'vendor/lib'), 'rev-parse', 'HEAD').trim(), sh(lib, 'rev-parse', 'HEAD').trim());
+
+  // a second submodule is added: only it is listed, the first one is where main has it
+  sh(repo, 'checkout', '-q', '-b', 'job/two', 'main');
+  shFile(repo, 'submodule', 'add', '-q', lib, 'vendor/other');
+  sh(repo, 'add', '.gitmodules', 'vendor/other');
+  sh(repo, 'commit', '-q', '-m', 'add another');
+  assert.deepEqual(await ops.submoduleChanges(repo, 'main'), ['vendor/other']);
+
+  // the submodule is removed
+  sh(repo, 'checkout', '-q', '-b', 'job/rm', 'main');
+  sh(repo, 'rm', '-q', '-f', 'vendor/lib');
+  sh(repo, 'commit', '-q', '-m', 'drop it');
+  assert.deepEqual(await ops.submoduleChanges(repo, 'main'), ['vendor/lib']);
+});
+
+test('initSubmodules checks the submodules out in a new worktree, which starts with their folders empty', async () => {
+  const { root, repo, ops } = makeRepoWithSubmodule();
+  const wt = path.join(root, 'wt');
+  await ops.addWorktree({ repoDir: repo, path: wt, branch: 'job/1', startPoint: 'main' });
+  assert.deepEqual(fs.readdirSync(path.join(wt, 'vendor/lib')), []);
+  await ops.initSubmodules(wt);
+  assert.equal(fs.readFileSync(path.join(wt, 'vendor/lib/lib.txt'), 'utf8'), 'one\n');
+  // run again: nothing changes
+  await ops.initSubmodules(wt);
+  await assert.rejects(createGitOps(realGit).initSubmodules(path.join(root, 'no-such-worktree')));
 });

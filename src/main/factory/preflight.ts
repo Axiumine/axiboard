@@ -5,8 +5,8 @@
 // risk), commits can be signed without a prompt, a check command is set and Claude is installed, and, as a note that never
 // blocks, whether the latest commit of the base has a failing check. It also says how far the factory may go: a folder with
 // no GitHub remote ends at a ready branch, and Axiboard's own repository never goes past a pull request in this version.
-import { defaultFolderSettings } from '../../common/factory/settings';
-import type { FactoryLevel, FactorySettings, FolderSettings } from '../../common/factory/types';
+import type { FactoryLevel, FactorySettings, FolderView } from '../../common/factory/types';
+import { resolveFolder } from './folder-detect';
 import type { createGithub } from './github';
 
 type Github = ReturnType<typeof createGithub>;
@@ -21,6 +21,8 @@ interface PreflightDeps {
   github: Github;
   /** owner/repo of the folder's origin, null without a GitHub remote. */
   repoOf(folder: string): Promise<string | null>;
+  /** The base branch git says the repository has (git-branch.ts defaultBranch), for a folder that sets none. */
+  defaultBranch(folder: string): Promise<string>;
   findClaude(): string | null;
   /** Whether a commit in the folder can be signed with no prompt (true too when signing is off, or when it cannot be told). */
   canSign(folder: string): Promise<boolean>;
@@ -49,15 +51,13 @@ const note = (key: string, ok: boolean, text: string): PreflightItem => ({ key, 
 /** Whether the items let the folder go on: every one that blocks is ok. */
 const allClear = (items: PreflightItem[]): boolean => items.every((one) => one.ok || one.blocking === false);
 
-/** The folder's settings, the defaults for a folder with none. */
-const folderOf = (input: PreflightInput): FolderSettings => ({ ...defaultFolderSettings(), ...input.settings.folders[input.folder] });
-
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-function checkItem(command: string): PreflightItem {
-  return command.trim() === ''
-    ? item('check', false, 'No check command is set for this folder: add the command that runs its tests, lint and build in the Factory settings.')
-    : item('check', true, `The checks run with: ${command.trim()}`);
+function checkItem({ checkCommand, checkAuto }: FolderView): PreflightItem {
+  if (checkCommand === '') {
+    return item('check', false, 'No check command was found in this folder and none is set: add the command that runs its tests, lint and build in the Factory settings.');
+  }
+  return item('check', true, `The checks run with: ${checkCommand}${checkAuto ? ' (found in the repository)' : ''}`);
 }
 
 function claudeItem(path: string | null): PreflightItem {
@@ -80,8 +80,7 @@ async function metaItems(github: Github, repo: string): Promise<PreflightItem[]>
 }
 
 /** The protection of the base branch, and the level it allows. */
-async function protectionOf(input: PreflightInput, github: Github, repo: string): Promise<{ entry: PreflightItem; maxLevel: FactoryLevel | null }> {
-  const { baseBranch: base } = folderOf(input);
+async function protectionOf(input: PreflightInput, github: Github, repo: string, base: string): Promise<{ entry: PreflightItem; maxLevel: FactoryLevel | null }> {
   let protectedBase: boolean | null;
   try {
     protectedBase = await github.baseProtection(repo, base);
@@ -131,20 +130,20 @@ function ownRepoCap(repo: string, own: string | null, maxLevel: FactoryLevel | n
   };
 }
 
-async function githubPreflight(input: PreflightInput, deps: PreflightDeps, repo: string): Promise<PreflightResult> {
-  const { baseBranch } = folderOf(input);
+async function githubPreflight(input: PreflightInput, deps: PreflightDeps, repo: string, folder: FolderView): Promise<PreflightResult> {
+  const { baseBranch } = folder;
   const meta = await metaItems(deps.github, repo);
-  const protection = await protectionOf(input, deps.github, repo);
+  const protection = await protectionOf(input, deps.github, repo, baseBranch);
   const own = ownRepoCap(repo, deps.ownRepo, protection.maxLevel);
-  const check = checkItem(folderOf(input).checkCommand);
+  const check = checkItem(folder);
   const signing = await signingItem(input.folder, deps);
   const baseChecks = await baseChecksItem(deps.github, repo, baseBranch);
   const items = [...meta, protection.entry, ...own.entries, signing, baseChecks, check, claudeItem(deps.findClaude())];
   return { ok: own.maxLevel !== null && allClear(items), local: false, maxLevel: own.maxLevel, repo, items };
 }
 
-async function localPreflight(input: PreflightInput, deps: PreflightDeps): Promise<PreflightResult> {
-  const check = checkItem(folderOf(input).checkCommand);
+async function localPreflight(input: PreflightInput, deps: PreflightDeps, folder: FolderView): Promise<PreflightResult> {
+  const check = checkItem(folder);
   const signing = await signingItem(input.folder, deps);
   const items = [item('remote', true, 'This folder has no GitHub remote: a job ends at a branch ready to merge.'), signing, check, claudeItem(deps.findClaude())];
   return { ok: allClear(items), local: true, maxLevel: 'pr', repo: null, items };
@@ -152,5 +151,7 @@ async function localPreflight(input: PreflightInput, deps: PreflightDeps): Promi
 
 export async function preflight(input: PreflightInput, deps: PreflightDeps): Promise<PreflightResult> {
   const repo = await deps.repoOf(input.folder);
-  return repo === null ? localPreflight(input, deps) : githubPreflight(input, deps, repo);
+  // The base branch and the check command of the folder: what is set, else what its repository says.
+  const folder = await resolveFolder(input.folder, input.settings.folders[input.folder], (dir) => deps.defaultBranch(dir));
+  return repo === null ? localPreflight(input, deps, folder) : githubPreflight(input, deps, repo, folder);
 }

@@ -11,6 +11,7 @@ import type {
   FactorySettings,
   FactoryStage,
   FolderSettings,
+  FolderView,
   HumanReason,
   QuotaView,
 } from '../../common/factory/types';
@@ -25,6 +26,15 @@ const CLEARED = ['question', 'humanReason', 'resumeStage', 'error', 'endedAt'] a
 
 type Moved = Exclude<ReturnType<typeof afterHuman>, { refused: string }>;
 type Droppable = 'worktree' | 'branch' | 'parentJobId';
+
+/** The views of a project's folders, and what they were read from (engine-folders.ts). */
+interface FolderViews {
+  at: number;
+  /** The settings of the folders and the folders themselves when they were read: a change of either reads them again. */
+  signature: string;
+  loading: boolean;
+  views: FolderView[];
+}
 
 /** What the engine keeps in memory between ticks. */
 interface EngineCtx {
@@ -48,6 +58,8 @@ interface EngineCtx {
   rooms: Map<string, { waiting: boolean; resources?: MachineReading }>;
   preflights: Map<string, { at: number; result: PreflightResult }>;
   reconciled: Map<string, number>;
+  /** The views of each project's folders (engine-folders.ts). */
+  folders: Map<string, FolderViews>;
   /** Asks for a tick soon (the engine sets it once its ticker exists). */
   wake: () => void;
 }
@@ -95,6 +107,7 @@ function createCtx(deps: EngineDeps): EngineCtx {
     rooms: new Map(),
     preflights: new Map(),
     reconciled: new Map(),
+    folders: new Map(),
     wake: () => undefined,
   };
 }
@@ -327,7 +340,7 @@ async function rejectClosed(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   await removeTree(ctx, job);
 }
 
-export type { Change, Droppable, EngineCtx, Moved, Run };
+export type { Change, Droppable, EngineCtx, FolderViews, Moved, Run };
 export {
   Abandoned,
   accepted,

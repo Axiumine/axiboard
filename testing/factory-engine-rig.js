@@ -88,7 +88,10 @@ function buildDeps(over, calls, clock) {
     }),
     worktreeBranch: asyncRec('worktreeBranch', null),
     attachWorktree: asyncRec('attachWorktree', undefined),
-    packageChanges: asyncRec('packageChanges', { dependencies: false, scripts: false }),
+    packageChanges: asyncRec('packageChanges', { dependencies: false, scripts: false, version: false, sharedRef: false }),
+    submoduleChanges: asyncRec('submoduleChanges', []),
+    initSubmodules: asyncRec('initSubmodules', undefined),
+    defaultBranch: asyncRec('defaultBranch', 'main'),
   };
   const github = {
     listLabeledIssues: asyncRec('listLabeledIssues', []),
@@ -133,6 +136,7 @@ function buildDeps(over, calls, clock) {
     projectIds: () => [P],
     projectName: () => 'Proj',
     defaultFolder: () => FOLDER,
+    projectFolders: () => [FOLDER],
     planOps: rec('planOps', { ok: true }),
     notify: rec('notify', undefined),
     emit: rec('emit', undefined),

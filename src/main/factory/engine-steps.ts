@@ -25,6 +25,7 @@ import {
 } from './engine-core';
 import { diffWasCut } from './diff-cut';
 import { alive } from './engine-guard';
+import { hasSubmodules } from './folder-detect';
 import { dependencyGone, holdForOverlap, stackableOn } from './engine-wait';
 import { publicText } from './engine-text';
 
@@ -143,6 +144,11 @@ async function ensureTree(ctx: EngineCtx, job: FactoryJob, tree: { dir: string; 
   await deps.gitOps.addWorktree({ repoDir: job.folder, path: dir, branch, startPoint });
 }
 
+/** The submodules of a new worktree are checked out: a worktree of a repository with submodules starts with their folders empty. */
+async function initSubmodules(ctx: EngineCtx, dir: string): Promise<void> {
+  if (hasSubmodules(dir)) await ctx.deps.gitOps.initSubmodules(dir);
+}
+
 /**
  * A worktree on the branch of the job, from the parent's branch or the base (on the remote when there is one). It can be
  * run again after a crash: what is there is used, and the job names it before the setup command runs.
@@ -158,6 +164,7 @@ async function createWorktree(run: Run, job: FactoryJob): Promise<FactoryJob> {
   fs.mkdirSync(path.dirname(dir), { recursive: true });
   if (repo !== null) await deps.gitOps.fetch(job.folder, [...new Set([job.baseBranch, from])]);
   await ensureTree(ctx, job, { dir, branch, from });
+  await initSubmodules(ctx, dir);
   const saved = await commit(run, job, { kind: 'worktree', patch: { worktree: dir, branch }, data: { branch } });
   if (!setupDone(ctx, saved)) await setUpTree(run, saved);
   return saved;
@@ -203,8 +210,12 @@ async function mandatoryReasons(ctx: EngineCtx, job: FactoryJob): Promise<string
   const worktree = treeOf(job);
   const base = await baseRefFor(ctx.deps, job);
   const { gitOps } = ctx.deps;
-  const [changes, pkg] = await Promise.all([gitOps.changes(worktree, base), gitOps.packageChanges(worktree, base)]);
-  return mandatoryEscalations(changes, pkg);
+  const [changes, pkg, moved] = await Promise.all([
+    gitOps.changes(worktree, base),
+    gitOps.packageChanges(worktree, base),
+    gitOps.submoduleChanges(worktree, base),
+  ]);
+  return mandatoryEscalations(changes, { ...pkg, submodules: moved.length > 0 });
 }
 
 const CUT_NOTE =

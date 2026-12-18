@@ -59,7 +59,8 @@ export function defaultFolderSettings(): FolderSettings {
   return {
     checkCommand: '',
     setupCommand: '',
-    baseBranch: 'main',
+    // '' is automatic: the factory finds the base branch in the repository (origin/HEAD, then the checked out branch).
+    baseBranch: '',
     protectedPaths: [
       '.githooks/**',
       '.github/**',
@@ -157,7 +158,7 @@ function normalizeFolder(raw: unknown): FolderSettings {
   return {
     checkCommand: isText(given.checkCommand) ? given.checkCommand : base.checkCommand,
     setupCommand: isText(given.setupCommand) ? given.setupCommand : base.setupCommand,
-    baseBranch: filled(given.baseBranch, base.baseBranch),
+    baseBranch: isText(given.baseBranch) ? given.baseBranch.trim() : base.baseBranch,
     protectedPaths: texts(given.protectedPaths, base.protectedPaths),
     commitStyle: pick(given.commitStyle, COMMIT_STYLES, base.commitStyle),
   };

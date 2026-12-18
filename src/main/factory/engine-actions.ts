@@ -7,7 +7,8 @@ import { afterHuman, FINAL_STAGES, RUNNING_STAGES } from '../../common/factory/t
 import type { FactoryJob, FactoryLevel, HumanAction, WorkItem } from '../../common/factory/types';
 import { jobId } from '../../common/factory/work-item';
 import type { EngineCtx, Moved } from './engine-core';
-import { apply, folderSettings, guard, interruptKey, jobKey, messageOf, removeTree, rounds } from './engine-core';
+import { apply, guard, interruptKey, jobKey, messageOf, removeTree, rounds } from './engine-core';
+import { baseBranchFor } from './engine-folders';
 import { mergeLockProblem } from './engine-settings';
 import { publicText } from './engine-text';
 import type { Done } from './engine-types';
@@ -35,7 +36,7 @@ function newJob(
   ctx: EngineCtx,
   projectId: string,
   item: WorkItem,
-  where: { folder: string; level: FactoryLevel },
+  where: { folder: string; level: FactoryLevel; baseBranch: string },
 ): FactoryJob {
   const { store, now } = ctx.deps;
   const settings = store.settings(projectId);
@@ -54,7 +55,7 @@ function newJob(
     surfaces: [],
     reviewers: {},
     reviews: {},
-    baseBranch: folderSettings(settings, where.folder).baseBranch,
+    baseBranch: where.baseBranch,
     dependsOn: [],
     costUsd: 0,
     createdAt: at,
@@ -119,12 +120,15 @@ async function enqueueKeys(ctx: EngineCtx, request: Request): Promise<Enqueued> 
   const level = request.opts.level ?? deps.store.settings(projectId).level;
   const chosen = await collect(ctx, request);
   if ('error' in chosen) return chosen;
-  const jobs = chosen.map(({ item, folder }) => {
-    const job = newJob(ctx, projectId, item, { folder, level });
+  const jobs: string[] = [];
+  for (const { item, folder } of chosen) {
+    // Each job starts from the base branch its folder has now: the one that is set, else the one found in the repository.
+    const baseBranch = await baseBranchFor(ctx, deps.store.settings(projectId), folder);
+    const job = newJob(ctx, projectId, item, { folder, level, baseBranch });
     deps.store.saveJob(job);
     deps.store.addEvent(projectId, job.id, 'queued', { key: item.key, level });
-    return job.id;
-  });
+    jobs.push(job.id);
+  }
   deps.emit(projectId);
   ctx.wake();
   return { ok: true, jobs };

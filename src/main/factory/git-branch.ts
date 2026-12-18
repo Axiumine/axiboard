@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // git-branch.ts: the git commands that make the engine's steps safe to run twice and after a restart: where a ref points,
-// which branch a worktree has, a worktree on a branch that already exists, and every branch and tag of the remote. They are part of the factory's git
+// which branch a worktree has, the base branch of a repository, a worktree on a branch that already exists, and every branch and tag of the remote. They are part of the factory's git
 // operations (git-ops.ts spreads them in); a command that fails where the caller expects no failure throws with git's words.
 
 /** Runs `git <args>` in `cwd` and says how it ended; it never rejects for a non-zero code. */
@@ -26,6 +26,16 @@ async function resolveRef(git: Git, dir: string, ref: string): Promise<string | 
 async function worktreeBranch(git: Git, dir: string): Promise<string | null> {
   const result = await git(['symbolic-ref', '--short', '--quiet', 'HEAD'], dir);
   return result.code === 0 ? result.stdout.trim() || null : null;
+}
+
+/**
+ * The base branch of the repository at `dir`: the branch origin/HEAD points to, else the branch checked out there, else main
+ * (a repository with no commit, or a detached HEAD and no remote).
+ */
+async function defaultBranch(git: Git, dir: string): Promise<string> {
+  const head = await git(['symbolic-ref', '--short', '--quiet', 'refs/remotes/origin/HEAD'], dir);
+  const remote = head.code === 0 ? head.stdout.trim().replace(/^origin\//, '') : '';
+  return remote === '' ? ((await worktreeBranch(git, dir)) ?? 'main') : remote;
 }
 
 /** A worktree at `path` on a branch that exists already; a worktree whose folder is gone is forgotten first. */
@@ -55,6 +65,7 @@ function createBranchOps(git: Git) {
     remoteRefs: (repoDir: string) => remoteRefs(git, repoDir),
     resolveRef: (dir: string, ref: string) => resolveRef(git, dir, ref),
     worktreeBranch: (dir: string) => worktreeBranch(git, dir),
+    defaultBranch: (dir: string) => defaultBranch(git, dir),
     attachWorktree: (existing: ExistingBranch) => attachWorktree(git, existing),
   };
 }

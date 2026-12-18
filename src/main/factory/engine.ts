@@ -9,6 +9,7 @@ import { ask } from './ask';
 import { act, enqueue, haltAll, openSession, setPaused, stopAll } from './engine-actions';
 import type { EngineCtx } from './engine-core';
 import { createCtx, freshPreflight, jobKey, startOfDay } from './engine-core';
+import { folderViews } from './engine-folders';
 import { buildReport, mergedCount } from './engine-report';
 import { setAutonomy } from './engine-autonomy';
 import { consent, revoke, saveSettings, seen, trustBot } from './engine-settings';
@@ -36,6 +37,8 @@ function stateOf(ctx: EngineCtx, projectId: string): FactoryState {
     mergedCount: mergedCount(jobs),
     ...(room?.waiting === true ? { waitingFor: 'resources' as const } : {}),
     ...(room?.resources === undefined ? {} : { resources: room.resources }),
+    defaultFolder: ctx.deps.defaultFolder(projectId),
+    folders: folderViews(ctx, projectId),
     ...(report === null ? {} : { report }),
   };
 }

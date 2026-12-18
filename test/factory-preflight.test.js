@@ -3,6 +3,9 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 const { preflight } = require(srcPaths.file('src/main/factory/preflight'));
 
@@ -13,7 +16,7 @@ function settings(over = {}, folder = { checkCommand: 'npm test' }) {
 }
 
 /** Fakes for the GitHub calls; a value that is an Error is thrown. */
-function setup({ repo = 'acme/app', meta, protection = true, claude = '/bin/claude', sign = true, failing = [], own = null } = {}) {
+function setup({ repo = 'acme/app', meta, protection = true, claude = '/bin/claude', sign = true, failing = [], own = null, base = 'main' } = {}) {
   const calls = [];
   const answer = (value) => {
     if (value instanceof Error) throw value;
@@ -37,7 +40,7 @@ function setup({ repo = 'acme/app', meta, protection = true, claude = '/bin/clau
     calls.push(['canSign', folder]);
     return answer(sign);
   };
-  return { calls, deps: { github, repoOf: async () => repo, findClaude: () => claude, canSign, ownRepo: own } };
+  return { calls, deps: { github, repoOf: async () => repo, defaultBranch: async (folder) => { calls.push(['defaultBranch', folder]); return base; }, findClaude: () => claude, canSign, ownRepo: own } };
 }
 
 const run = (s, deps) => preflight({ projectId: 'p', folder: FOLDER, settings: s }, deps);
@@ -57,12 +60,35 @@ test('a protected base on GitHub with everything in place is ok up to merge', as
   assert.match(byKey(result, 'protection').text, /requires pull requests/);
 });
 
-test('the base branch defaults to main and a missing folder entry has no check command', async () => {
-  const { deps, calls } = setup();
+test('a base branch that is not set is the one of the repository, and a missing folder entry has no check command', async () => {
+  const { deps, calls } = setup({ base: 'master' });
   const result = await run(settings({ folders: {} }), deps);
-  assert.deepEqual(calls[1], ['baseProtection', 'acme/app', 'main']);
+  assert.deepEqual(calls.slice(0, 2), [['defaultBranch', FOLDER], ['repoMeta', 'acme/app']]);
+  assert.deepEqual(calls.find((call) => call[0] === 'baseProtection'), ['baseProtection', 'acme/app', 'master']);
   assert.equal(byKey(result, 'check').ok, false);
+  assert.match(byKey(result, 'check').text, /No check command was found in this folder and none is set/);
   assert.equal(result.ok, false);
+});
+
+test('a base branch that is set is not looked for in the repository', async () => {
+  const { deps, calls } = setup({ base: 'master' });
+  await run(settings({}, { checkCommand: 'npm test', baseBranch: 'trunk' }), deps);
+  assert.equal(calls.some((call) => call[0] === 'defaultBranch'), false);
+});
+
+test('a check command found in the repository is used and says so', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'preflight-check-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'Cargo.toml'), '[package]\n');
+    const { deps } = setup({ repo: null });
+    const found = await preflight({ projectId: 'p', folder: dir, settings: { folders: {} } }, deps);
+    assert.deepEqual(byKey(found, 'check'), { key: 'check', ok: true, text: 'The checks run with: cargo test (found in the repository)' });
+    assert.equal(found.ok, true);
+    const set = await preflight({ projectId: 'p', folder: dir, settings: { folders: { [dir]: { checkCommand: 'make ci' } } } }, deps);
+    assert.equal(byKey(set, 'check').text, 'The checks run with: make ci');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('an unprotected base without consent gives no level and says to confirm in the settings', async () => {
@@ -146,7 +172,7 @@ test('a folder without a GitHub remote is local, ends at a branch and needs only
       { key: 'claude', ok: true, text: 'Claude Code found at /bin/claude.' },
     ],
   });
-  assert.deepEqual(calls, [['canSign', FOLDER]]);
+  assert.deepEqual(calls, [['defaultBranch', FOLDER], ['canSign', FOLDER]]);
 });
 
 test('a local folder is not ok without a check command or without claude', async () => {

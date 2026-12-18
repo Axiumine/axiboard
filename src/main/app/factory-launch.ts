@@ -11,6 +11,7 @@ import { defaultFolderSettings, effectiveProtectedPaths } from '../../common/fac
 import type { FactoryJob, FactorySettings, FolderSettings } from '../../common/factory/types';
 import { baseRefFor } from '../factory/engine-core';
 import type { EngineDeps } from '../factory/engine-types';
+import { effectiveCheck } from '../factory/folder-detect';
 import { runGate, runOwnOutput } from '../factory/gate';
 import type { createGitOps } from '../factory/git-ops';
 import type { Launch } from '../shell-run';
@@ -101,13 +102,13 @@ function worktreeOf(job: FactoryJob): string {
   return job.worktree;
 }
 
-/** The check command of the job's folder over its worktree: the folder's settings say what runs, never the branch. */
+/** The check command of the job's folder over its worktree: the folder's settings say what runs (or, with none set, the repository of the folder), never the branch. */
 export function createGateRunner(deps: RunDeps): EngineDeps['runGate'] {
   return async (job, _purpose, opts) => {
     const folder = folderOf(deps.store.settings(job.projectId), job.folder);
     const worktree = worktreeOf(job);
     const { launch, env } = await deps.launchFor(job.projectId, worktree);
-    const spec = { worktree, baseRef: await baseRefFor(deps, job), command: folder.checkCommand, timeoutMs: COMMAND_TIMEOUT_MS, protectedPaths: effectiveProtectedPaths(folder), launch, env, ...opts };
+    const spec = { worktree, baseRef: await baseRefFor(deps, job), command: effectiveCheck(folder.checkCommand, job.folder).command, timeoutMs: COMMAND_TIMEOUT_MS, protectedPaths: effectiveProtectedPaths(folder), launch, env, ...opts };
     return runGate(spec, { run: deps.io.runShell, gitOps: deps.gitOps, now: () => deps.io.now().getTime(), protectedChanges });
   };
 }

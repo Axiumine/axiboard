@@ -77,6 +77,8 @@ function projectsOf(deps: FactoryWiringDeps, store: FactoryStore): ProjectsOf {
   return {
     projectIds: () => deps.listProjects().map((project) => project.id),
     projectName: (projectId) => deps.listProjects().find((project) => project.id === projectId)?.name ?? null,
+    // Never asked: the user's own choice when there is one, else the project folder when it is a repository (projectGitFolders
+    // lists it first), else the first git folder.
     defaultFolder(projectId) {
       const chosen = store.settings(projectId).defaultFolder;
       if (chosen !== undefined && chosen !== '') return chosen;
@@ -178,7 +180,7 @@ function readersOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project
       now: () => io.now().getTime(),
       stored: { load: (key) => store.quotaReading(key), save: (key, good) => store.saveQuotaReading(key, good) },
     }),
-    preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, findClaude: parts.findClaude, canSign, ownRepo: ownRepoOf(appRoot) }),
+    preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, defaultBranch: (folder) => parts.gitOps.defaultBranch(folder), findClaude: parts.findClaude, canSign, ownRepo: ownRepoOf(appRoot) }),
   };
 }
 

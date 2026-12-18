@@ -9,7 +9,7 @@ import { flag, num, rec, str } from './issues-common';
 import type { Viewer } from './issues-notes';
 import type { ProjectTarget } from './remote';
 
-export const VIEWER_TTL_MS = 5 * 60_000;
+const VIEWER_TTL_MS = 5 * 60_000;
 
 const known = new Map<string, { viewer: Viewer | null; at: number }>();
 

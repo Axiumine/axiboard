@@ -41,8 +41,8 @@ export const SORTS: readonly IssueSort[] = [
   { key: 'title-asc', label: 'Title', orderBy: 'title', direction: 'asc' },
 ];
 
-export const MAX_TEXT = 200;
-export const MAX_LABELS = 20;
+const MAX_TEXT = 200;
+const MAX_LABELS = 20;
 export const PAGE_SIZE = 30;
 
 const STATES: readonly string[] = ['opened', 'closed', 'all'];

@@ -16,7 +16,7 @@ const MAX_TEMPLATES = 20;
 const MAX_TEMPLATE_BYTES = 65536;
 const TEMPLATES_DIR = '.gitlab/issue_templates';
 
-export const KINDS = ['labels', 'users', 'milestones'] as const;
+const KINDS = ['labels', 'users', 'milestones'] as const;
 type Kind = (typeof KINDS)[number];
 
 const isKind = (value: unknown): value is Kind => (KINDS as readonly unknown[]).includes(value);

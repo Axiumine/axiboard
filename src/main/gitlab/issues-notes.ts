@@ -53,7 +53,7 @@ export interface TimelineEvent {
 }
 
 /** The role of a maintainer: who may edit and delete what others wrote. */
-export const MAINTAINER = 40;
+const MAINTAINER = 40;
 
 /** Awards grouped by emoji, in the order each first came; the viewer's own ones marked. */
 export function reactionsOf(awards: unknown, viewer: Viewer | null): Reaction[] {

@@ -53,7 +53,7 @@ export async function currentUser(host: string): Promise<string | null> {
 }
 
 /** The remotes the view can offer, as the tab names them. */
-export function remotesOf(target: ProjectTarget): { name: string; slug: string }[] {
+function remotesOf(target: ProjectTarget): { name: string; slug: string }[] {
   return target.remotes.map(remote => ({ name: remote.name, slug: remote.slug }));
 }
 

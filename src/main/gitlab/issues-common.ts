@@ -23,7 +23,7 @@ export const NOT_FOUND: Failure = { error: 'GitLab does not know this issue, or 
 export const badRequest = (error: string): Failure => ({ error, code: 'bad-request' });
 
 /** How long the hosts glab is signed in to are trusted without asking glab again. */
-export const HOSTS_TTL_MS = 60_000;
+const HOSTS_TTL_MS = 60_000;
 
 let hostsAt = 0;
 let hosts: Set<string> = new Set();

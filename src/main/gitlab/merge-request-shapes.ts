@@ -90,7 +90,7 @@ export function personOf(node: unknown, base: string): Person {
   };
 }
 
-export const peopleOf = (list: unknown, base: string): Person[] => rows(list).map(node => personOf(node, base));
+const peopleOf = (list: unknown, base: string): Person[] => rows(list).map(node => personOf(node, base));
 
 /** A label as the list gives it with its details (an object), or as the merge request gives it (a name). */
 export function labelOf(item: unknown): Label {

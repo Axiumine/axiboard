@@ -19,7 +19,7 @@ import type { Node } from '../gql-read';
 export const MAX_PAGES = 5;
 const MAX_JOB_PAGES = 3;
 
-export const PARTS = ['overview', 'commits', 'changes', 'pipelines', 'jobs'] as const;
+const PARTS = ['overview', 'commits', 'changes', 'pipelines', 'jobs'] as const;
 type Part = (typeof PARTS)[number];
 
 export interface DetailOptions {
@@ -35,7 +35,7 @@ const isPart = (value: unknown): value is Part => (PARTS as readonly unknown[]).
 const mrEndpoint = (target: Target, iid: number, rest = ''): string => projectEndpoint(target, `/merge_requests/${iid}${rest}`);
 
 /** Every entry of a list GitLab pages (a hundred at a time), up to `maxPages` pages. */
-export async function readPages(target: Target, endpoint: string, maxPages = MAX_PAGES): Promise<{ items: Node[]; truncated: boolean } | GlabError> {
+async function readPages(target: Target, endpoint: string, maxPages = MAX_PAGES): Promise<{ items: Node[]; truncated: boolean } | GlabError> {
   const items: Node[] = [];
   let page = 1;
   for (;;) {

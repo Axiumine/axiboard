@@ -13,10 +13,10 @@ import { bool, dig, rows, str } from '../gql-read';
 import type { Node } from '../gql-read';
 import { isBranchName } from '../pull-request-edits';
 
-export const TEMPLATES_DIR = '.gitlab/merge_request_templates';
+const TEMPLATES_DIR = '.gitlab/merge_request_templates';
 const PICK_SIZE = 50;
 
-export const KINDS = ['labels', 'users', 'milestones', 'branches', 'templates', 'template'] as const;
+const KINDS = ['labels', 'users', 'milestones', 'branches', 'templates', 'template'] as const;
 type Kind = (typeof KINDS)[number];
 
 export interface CandidateOptions {

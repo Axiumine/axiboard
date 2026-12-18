@@ -14,7 +14,7 @@ import type { Message, TimelineEvent, Viewer } from './issues-notes';
 import { viewerFor } from './issues-viewer';
 import type { ProjectTarget } from './remote';
 
-export const NOTES_PAGE = 30;
+const NOTES_PAGE = 30;
 const AWARD_BATCH = 6;
 const MAX_RELATED = 20;
 

@@ -70,7 +70,7 @@ const update = (fields: Record<string, Check>, body: (p: Fields) => Record<strin
  * Each kind: `fields` (name → check), `optional` field names, the request (`method`, `endpoint`, `body`) and `done`,
  * the sentence shown afterwards.
  */
-export const KINDS: Record<string, Kind> = {
+const KINDS: Record<string, Kind> = {
   create: {
     fields: { title: isTitle, body: isBody, labels: listOf(isLabel), assigneeIds: ids, milestoneId: isId, confidential: isBool, dueDate: isDate },
     optional: ['body', 'labels', 'assigneeIds', 'milestoneId', 'confidential', 'dueDate'],
@@ -112,7 +112,7 @@ export function checkParams(params: unknown) {
 }
 
 /** GitLab's refusals worth putting in plainer words; the rest are shown as GitLab words them. */
-export function editFailure(failure: Failure): Failure {
+function editFailure(failure: Failure): Failure {
   if (failure.code === 'not-found') return { ...NOT_FOUND, error: 'GitLab no longer has it: it may have been deleted meanwhile. Refresh to see the issue as it is now.' };
   if (failure.code === 'forbidden') {
     // The account's role may have changed since it was read: it is read again.

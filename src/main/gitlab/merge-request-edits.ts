@@ -89,7 +89,7 @@ const MERGE_OPTIONAL = ['squash', 'removeSourceBranch', 'whenPipelineSucceeds', 
  * Each kind: `fields` (name → check), `optional` field names, the `request` it makes and `done`, the sentence shown
  * afterwards ('' shows nothing).
  */
-export const KINDS: Record<string, Kind> = {
+const KINDS: Record<string, Kind> = {
   comment: {
     fields: { iid: isId, body: isText },
     request: p => ({ method: 'POST', path: mr(p, '/notes'), body: { body: p.body } }),
@@ -249,7 +249,7 @@ const REFUSALS: [test: RegExp, error: string, code: string][] = [
 ];
 
 /** GitLab's refusals worth putting in plainer words; the rest are shown as glab words them. */
-export function editFailure(failure: GlabError): GlabError | { error: string; code: string } {
+function editFailure(failure: GlabError): GlabError | { error: string; code: string } {
   const refusal = REFUSALS.find(([test]) => test.test(failure.error));
   return refusal ? { error: refusal[1], code: refusal[2] } : failure;
 }

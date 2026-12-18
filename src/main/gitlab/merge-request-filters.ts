@@ -6,13 +6,13 @@
 
 import { isBranchName, listOf, oneOf } from '../pull-request-edits';
 
-export const STATES = ['opened', 'merged', 'closed', 'all'] as const;
+const STATES = ['opened', 'merged', 'closed', 'all'] as const;
 export type MrState = (typeof STATES)[number];
 
 export type SortKey = 'created-desc' | 'created-asc' | 'updated-desc' | 'updated-asc';
 
 /** The sorts the view offers, by key: GitLab's order_by and sort. */
-export const SORTS: Record<SortKey, [orderBy: string, sort: string]> = {
+const SORTS: Record<SortKey, [orderBy: string, sort: string]> = {
   'created-desc': ['created_at', 'desc'],
   'created-asc': ['created_at', 'asc'],
   'updated-desc': ['updated_at', 'desc'],
@@ -34,7 +34,7 @@ export interface Filters {
   sort?: SortKey;
 }
 
-export const MAX_LABELS = 20;
+const MAX_LABELS = 20;
 const USERNAME = /^[A-Za-z0-9_.-]{1,255}$/;
 const SPECIAL = new Set(['None', 'Any']);
 

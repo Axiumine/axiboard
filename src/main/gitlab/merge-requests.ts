@@ -18,7 +18,7 @@ import { targetFor, targetSummary } from './mr-target';
 import { dig, nodes, str } from '../gql-read';
 import type { Node } from '../gql-read';
 
-export const PAGE_SIZE = 30;
+const PAGE_SIZE = 30;
 
 const COUNTED = ['opened', 'merged', 'closed'] as const;
 

@@ -52,3 +52,12 @@ test('values are escaped so they cannot leave the endpoint, and a scope is read 
   assert.equal(filter.validText('ok'), true);
   assert.equal(filter.validText('a\u0000b'), false);
 });
+
+test('the words of "no value" and "any value", and the sorts a view offers, are fixed', () => {
+  assert.equal(filter.NONE, 'None');
+  assert.equal(filter.ANY, 'Any');
+  assert.equal(filter.DEFAULT_SORT, 'created-desc');
+  assert.ok(filter.SORTS.some((sort) => sort.key === filter.DEFAULT_SORT), 'the default sort is one of them');
+  assert.equal(new Set(filter.SORTS.map((sort) => sort.key)).size, filter.SORTS.length, 'each sort has a key of its own');
+  assert.ok(filter.SORTS.every((sort) => ['asc', 'desc'].includes(sort.direction)));
+});

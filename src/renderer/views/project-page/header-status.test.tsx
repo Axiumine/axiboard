@@ -13,6 +13,7 @@ interface Helpers {
   stateDot(state: string, extra: string): string;
   groupState(sessions: unknown[]): string;
   projectSessionsAll(project: unknown): unknown[];
+  findTreeProject(id: string): unknown;
   updateProjectStatusDots(): void;
 }
 
@@ -26,6 +27,7 @@ const h = vi.hoisted(() => {
       stateDot: (state: string, extra: string) => helpers.stateDot(state, extra),
       groupState: (sessions: unknown[]) => helpers.groupState(sessions),
       projectSessionsAll: (project: unknown) => helpers.projectSessionsAll(project),
+      findTreeProject: (id: string) => helpers.findTreeProject(id),
       taskPseudoProject: () => ({ projectPaths: [] }),
       scheduleButtonHtml: () => '',
       sessionTabState: () => '',
@@ -48,12 +50,13 @@ import { ProjectHeader } from './ProjectHeader';
 import type { ShellProject } from './shell-state';
 
 const alpha: PProject = { id: 'p1', name: 'Alpha', root: '/demo/alpha', sessions: [{ sessionId: 's1' }], tracks: [] };
+const tree: { projects: PProject[] } = { projects: [alpha] };
 const running = new Set<string>();
 const busy = new Map<string, boolean>();
 
 function makeEnv(): HelpersEnv {
   return {
-    cachedProjectTree: { projects: [alpha] }, cachedProjectTreeAll: { projects: [alpha] }, showArchived: false, searchMatchIds: null,
+    cachedProjectTree: tree, cachedProjectTreeAll: tree, showArchived: false, searchMatchIds: null,
     projectsUi: { navigationByProject: new Map(), selectedProjectId: 'p1', snoozedKey: 'none', archivedOpen: {} },
     sessionMap: new Map(), tasksByPath: new Map(), attentionSessions: new Set(), responseReadySessions: new Set(), sessionBusyState: busy,
     sessionSubagentState: undefined, isSessionRunning: (id: string) => running.has(id), sessionEventTime: () => 0,
@@ -64,17 +67,18 @@ function makeEnv(): HelpersEnv {
 
 const hover = { hideSessionHoverPreview: vi.fn(), attachSessionHoverPreview: vi.fn() };
 const project: ShellProject = alpha;
-const stateNow = (): string => h.helpers.groupState(h.helpers.projectSessionsAll(alpha));
+const stateNow = (of: ShellProject): string => h.helpers.groupState(h.helpers.projectSessionsAll(of));
 
 /** The page's draw: renderOverview computes the state and gives it to the header. */
-function header(): ReactElement {
-  return <ProjectHeader project={project} tabName="overview" tabSession={null} showSessionTab={false} running={0} state={stateNow()} tabsScroll={0} />;
+function header(of: ShellProject = project): ReactElement {
+  return <ProjectHeader project={of} tabName="overview" tabSession={null} showSessionTab={false} running={0} state={stateNow(of)} tabsScroll={0} />;
 }
 
 let view: ReturnType<typeof render>;
 const dots = (): string[] => [...view.container.querySelectorAll('.ws-title-status .proj-dot')].map(dot => [...dot.classList].sort((a, b) => a.localeCompare(b)).join(' '));
 
 beforeEach(() => {
+  tree.projects = [alpha];
   running.clear();
   busy.clear();
   Object.assign(h.helpers, createProjectHelpers(makeEnv(), {} as never, hover as never));
@@ -120,6 +124,32 @@ describe('the project header\'s status dot when the sessions change under it', (
     expect(dots()).toEqual(['idle proj-dot proj-dot--lg']);
     view.rerender(header());
     expect(dots()).toEqual(['idle proj-dot proj-dot--lg']);
+  });
+
+  test('a session that arrives with a new load of the tree, while the header stays, shows its dot', () => {
+    running.clear();
+    const drawnFrom: PProject = { ...alpha, sessions: [] };
+    view.rerender(header(drawnFrom));
+    expect(dots()).toEqual([]);
+    tree.projects = [{ ...alpha, sessions: [{ sessionId: 's1' }, { sessionId: 's2' }] }];
+    running.add('s2');
+    busy.set('s2', true);
+    act(() => { h.helpers.updateProjectStatusDots(); });
+    expect(dots()).toEqual(['proj-dot proj-dot--lg running']);
+    expect(() => view.rerender(header(drawnFrom))).not.toThrow();
+    expect(dots()).toEqual(['proj-dot proj-dot--lg running']);
+  });
+
+  test('a project that is not in the tree (a task\'s) follows its own sessions', () => {
+    running.clear();
+    const task: PProject = { id: 'task:t1', name: 'Task', root: '/demo/task', sessions: [], tracks: [] };
+    view.rerender(header(task));
+    expect(dots()).toEqual([]);
+    task.sessions = [{ sessionId: 's3' }];
+    running.add('s3');
+    busy.set('s3', true);
+    act(() => { h.helpers.updateProjectStatusDots(); });
+    expect(dots()).toEqual(['proj-dot proj-dot--lg running']);
   });
 
   test('the page drawn again with no change in between keeps the dot it was given', () => {

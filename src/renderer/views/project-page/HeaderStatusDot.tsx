@@ -18,6 +18,7 @@ import type { ShellProject } from './shell-state';
 export function HeaderStatusDot({ project, state }: Readonly<{ project: ShellProject; state: string }>): ReactElement {
   const version = useSessionStatusVersion();
   const mounted = useRef(version);
-  const shown = version === mounted.current ? state : call.groupState(call.projectSessionsAll(project));
+  // The tree is loaded again with new objects while the header stays: ask the project as the tree has it now.
+  const shown = version === mounted.current ? state : call.groupState(call.projectSessionsAll(call.findTreeProject(project.id) ?? project));
   return <>{shown ? htmlElements(call.stateDot(shown, 'proj-dot--lg')) : null}</>;
 }

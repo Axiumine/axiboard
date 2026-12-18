@@ -2672,7 +2672,7 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 11
+      "count": 10
     },
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
       "count": 1

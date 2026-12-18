@@ -53,6 +53,7 @@
   "handle focus-session-window",
   "handle force-stop-owner",
   "handle forget-claude-folder",
+  "handle forget-session-launch",
   "handle get-actions-caches",
   "handle get-actions-deployments",
   "handle get-actions-dispatch-form",

@@ -50,7 +50,7 @@ import {
 } from './state';
 import type { AppProject, AppSession } from './state';
 
-const api = { stopSession: vi.fn(), getActiveSessions: vi.fn() };
+const api = { stopSession: vi.fn(), getActiveSessions: vi.fn(), forgetSessionLaunch: vi.fn() };
 
 /** An element with a class, and the elements it holds. */
 function child(tag: string, className: string, ...inside: Node[]): HTMLElement {
@@ -125,6 +125,17 @@ describe('dismissing a row', () => {
     expect(responseReadySessions.has('a')).toBe(false);
     expect(doubles.refreshSidebar).toHaveBeenCalled();
     expect(doubles.setActiveSession).not.toHaveBeenCalled();
+  });
+
+  it('tells main to let go of what the session was started with, and goes on when main cannot be asked', async () => {
+    sessionMap().set('f', { sessionId: 'f', type: 'claude' });
+    api.forgetSessionLaunch.mockRejectedValueOnce(new Error('channel closed'));
+    running.dismissSession('f');
+    await vi.waitFor(() => expect(api.forgetSessionLaunch).toHaveBeenCalledWith('f'));
+    expect(sessionMap().has('f')).toBe(false);
+    api.forgetSessionLaunch.mockImplementationOnce(() => { throw new Error('no such member'); });
+    expect(() => running.dismissSession('g')).not.toThrow();
+    await vi.waitFor(() => expect(api.forgetSessionLaunch).toHaveBeenLastCalledWith('g'));
   });
 
   it('closes the terminal that is open, and clears the header when the row was the active one', () => {

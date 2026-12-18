@@ -6,6 +6,7 @@
 // window, which asks the main window to start the sessions it shows, keeps it for the ones it asked for. A window that
 // was handed a session another way (a pop-out), or has no row for it, asks main for the launch it kept (open-session.ts, launchOf).
 import * as SessionConfig from '../../../../shared/src/session-config';
+import { startedOptions } from '../../../common/started-launch';
 import { encodeProjectPath } from '../../ui/utils';
 import type { AppSession, PendingLaunch } from './state';
 import { pendingSessions, sessionMap } from './state';
@@ -34,11 +35,7 @@ export function launchOptionsOf(project: LaunchProject, sessionOptions?: Rec | n
  * starts a session (its plan item, its schedule), is already recorded, so it is not asked a second time.
  */
 export function startedLaunch(options: Rec | null): PendingLaunch {
-  if (!options) return { options, started: true };
-  const again = { ...options };
-  delete again.planItem;
-  delete again.scheduleId;
-  return { options: Object.keys(again).length ? again : null, started: true };
+  return { options: startedOptions(options), started: true };
 }
 
 /**

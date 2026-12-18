@@ -261,10 +261,10 @@ async function launchKeptByMain(sessionId: string): Promise<{ options: Rec | nul
  * worktree), and the newest is the one asked for: a window that did not start the session has no other (a pop-out, a
  * session moved here, a project window, a row that the lists took away, the main window after a reload), and one that
  * did has a row that another window may have left behind (a session started again there with other options, and
- * brought back here). The row here is brought up to date with it. The row is the launch when main has none (a session
- * that herdr-core kept across a restart of the app), and when it never started: main has no record of a start that did
- * not go through. Else the storage of the launches, which leaves out the options of one launch only. None for a
- * session with a transcript or a terminal, and for one that was never launched from the app.
+ * brought back here). The row here is brought up to date with it. Main keeps them in its database, so a restart of the
+ * app does not lose them. The row is the launch when it never started: main has no record of a start that did not go
+ * through. Else the storage of the launches, which leaves out the options of one launch only. None for a session with
+ * a transcript or a terminal, and for one that was never launched from the app.
  */
 export async function launchOf(session: AppSession): Promise<PendingLaunch | undefined> {
   const pending = pendingSessions.get(session.sessionId);

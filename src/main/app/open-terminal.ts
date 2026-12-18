@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A session's launch: open-terminal, the handler a window, a phone, a
-// schedule and another session start or reattach a session through, and the
-// session's PTY, in herdr-core or in node-pty. Moved from main.js unchanged.
-// main.js's state is read through `get` when a session starts: once when a
-// launch begins, and again for main.js's lets that a launch reads after it
-// waited (the main window and the tools' server). main.js keeps a
-// spawnSessionPty function that hands over to this one, so a test may still
-// replace it on its vm, and register() is called where main.js registered
-// the handler.
+// A session's launch: open-terminal, the handler a window, a phone, a schedule and another session start or reattach a
+// session through, and the session's PTY, in herdr-core or in node-pty. Moved from main.js unchanged. main.js's state
+// is read through `get` when a session starts: once when a launch begins, and again for main.js's lets that a launch
+// reads after it waited (the main window and the tools' server). main.js keeps a spawnSessionPty function that hands
+// over to this one, so a test may still replace it on its vm, and register() is called where main.js registered the
+// handler.
 
 import { claudeFolderPath, otherAccountFolder } from '../claude-accounts';
 import type { ClaudeAccounts } from '../claude-accounts';
@@ -20,6 +17,7 @@ import type { HcEngine, HcPty } from '../hc-engine';
 import type * as SessionLaunchModule from '../session-launch';
 import type * as ShellProfilesModule from '../shell-profiles';
 import type { TerminalActivity } from '../terminal-activity';
+import { sessionLaunches } from './session-launches';
 
 /** What a session's PTY is started with: node-pty's options, of which herdr-core takes the size, the folder and the environment. */
 export interface SessionPtyOptions {
@@ -306,7 +304,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
     // starts and the agent can edit the repos. New sessions say which project
     // in their options; resumed ones are looked up by their assignment.
     let projectEnv: Record<string, string> = {};
-    sessionOptions = withForkProject(sessionOptions, isPlainTerminal);
+    sessionOptions = withForkProject(startFresh && !isNew ? sessionLaunches.startWith(sessionId, sessionOptions) : sessionOptions, isPlainTerminal);
     if (!isPlainTerminal) {
       const launchProjectId = sessionOptions?.projectId || getMeta(sessionId)?.projectId || null;
       if (launchProjectId) {

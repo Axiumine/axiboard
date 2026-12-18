@@ -109,6 +109,7 @@ test('open-terminal drops the window\'s launch first and records the link after 
   assert.ok(record > body.indexOf('activeSessions.set(sessionId, session)'), 'after the session is registered');
   assert.equal(body.slice(0, body.indexOf('\n});\n')).includes('projects.recordSessionLaunch'), false, 'only through the helper');
   // The fork's project and track are settled before the launch assignment is recorded under the id the session runs with.
-  const filing = body.indexOf('sessionOptions = withForkProject(sessionOptions, isPlainTerminal);');
+  const filing = body.indexOf('sessionOptions = withForkProject(startFresh && !isNew ? sessionLaunches.startWith(sessionId, sessionOptions) : sessionOptions, isPlainTerminal);');
   assert.ok(filing > 0 && filing < body.indexOf('projects.recordLaunchAssignment(sessionId, sessionOptions)'));
+  assert.ok(filing > body.indexOf('const startFresh = shouldStartFresh('), 'the launch kept is taken by a start that is new in place of a resume, with its fork project settled after');
 });

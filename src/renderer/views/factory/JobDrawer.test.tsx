@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { AutonomySelect } from './AutonomySelect';
 import { JobDrawer } from './JobDrawer';
 import { installApi, makeItem, makeJob } from './factory.scenarios';
 
@@ -72,6 +73,21 @@ describe('JobDrawer', () => {
     screen.getByRole('button', { name: 'Close' }).dispatchEvent(handled);
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('Escape in the list of the autonomy beside the drawer closes the list and leaves the drawer open; the next Escape closes the drawer', async () => {
+    const onClose = vi.fn();
+    render(<><AutonomySelect value="assisted" mergeLock={null} onPick={() => undefined} /><JobDrawer projectId="p1" job={makeJob()} onClose={onClose} /></>);
+    await screen.findByRole('button', { name: 'spec.md' });
+    const combobox = screen.getByRole('combobox', { name: 'Autonomy' });
+    fireEvent.click(combobox);
+    expect(await screen.findByRole('listbox', { name: 'Autonomy' })).toBeInTheDocument();
+    await new Promise(resolve => setTimeout(resolve, 5));
+    fireEvent.keyDown(combobox, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('listbox', { name: 'Autonomy' })).toBeNull());
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(combobox, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

@@ -71,6 +71,10 @@ export function AutonomySelect({ value, mergeLock, onPick }: Readonly<SelectProp
     } else if (event.key === 'Enter' && open) {
       event.preventDefault();
       choose(active);
+    } else if (event.key === 'Escape' && open) {
+      // Handled: Escape closes one layer, so the drawer beside the list stays open (it checks defaultPrevented).
+      event.preventDefault();
+      setOpen(false);
     } else if (event.key === 'Tab') {
       setOpen(false);
     }

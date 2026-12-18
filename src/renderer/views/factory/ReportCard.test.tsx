@@ -65,14 +65,15 @@ describe('ReportCard', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
   });
 
-  test('Switch to Supervised is only for a project that merges alone, and saves level pr', async () => {
+  test('the step down to L2 is only for a project that merges alone, and goes through the autonomy action that takes the merge from open jobs', async () => {
     const { rerender } = render(<ReportCard projectId="p1" report={full} level="spec" jobs={[]} onDone={onDone} />);
-    expect(screen.queryByRole('button', { name: 'Switch to Supervised' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Switch to/ })).toBeNull();
     rerender(<ReportCard projectId="p1" report={full} level="pr" jobs={[]} onDone={onDone} />);
-    expect(screen.queryByRole('button', { name: 'Switch to Supervised' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Switch to/ })).toBeNull();
     rerender(<ReportCard projectId="p1" report={full} level="merge" jobs={[]} onDone={onDone} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to Supervised' }));
-    await waitFor(() => expect(saveFactorySettings).toHaveBeenCalledWith('p1', { level: 'pr' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to L2 To the pull request' }));
+    await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'autonomy', to: 'pr' }));
+    expect(saveFactorySettings).not.toHaveBeenCalled();
   });
 
   test('a refusal shows its error', async () => {

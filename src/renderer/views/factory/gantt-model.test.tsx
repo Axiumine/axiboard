@@ -98,6 +98,36 @@ describe('ganttModel', () => {
     expect(fresh.ticks.map(tick => tick.label)).toEqual(['1m ago', 'under 1m ago', 'under 1m ago', 'under 1m ago', 'now']);
   });
 
+  test('the axis is a window of the last day: a job finished weeks ago is not drawn and does not shrink the stages of today to specks', () => {
+    const day = 24 * 60;
+    const old = makeJob({ id: 'old', stage: 'merged', createdAt: at(30 * day), endedAt: at(29 * day), updatedAt: at(29 * day) });
+    const run = makeJob({ id: 'run', stage: 'build', createdAt: at(20), stages: [{ stage: 'build', startedAt: at(20) }] });
+    const model = ganttModel([old, run], NOW);
+    expect(model.rows.map(row => row.job.id)).toEqual(['run']);
+    const bar = model.rows[0].bars[0];
+    expect(bar.span).toBeGreaterThan(0.9);
+    expect(model.ticks[0].label).toBe('20m ago');
+  });
+
+  test('a job that began long ago and is still open is drawn, from the start of the window', () => {
+    const day = 24 * 60;
+    const stuck = makeJob({ id: 'stuck', stage: 'needs-human', createdAt: at(10 * day), stages: [{ stage: 'queued', startedAt: at(10 * day), endedAt: at(9 * day) }, { stage: 'needs-human', startedAt: at(9 * day) }] });
+    const model = ganttModel([stuck, makeJob({ id: 'run', stage: 'build', createdAt: at(60) })], NOW);
+    expect(model.rows.map(row => row.job.id)).toEqual(['run', 'stuck']);
+    const bars = model.rows[1]?.bars.filter(bar => bar.kind !== 'planned') ?? [];
+    expect(bars.map(bar => bar.stage)).toEqual(['needs-human']);
+    expect(bars[0]).toMatchObject({ from: 0, span: 1 });
+    expect(model.ticks[0].label).toBe('1d ago');
+  });
+
+  test('only the ten newest jobs finished within the window are drawn, open jobs always', () => {
+    const finished = Array.from({ length: 12 }, (_, n) => makeJob({ id: `d${n}`, seq: n + 1, stage: 'merged', createdAt: at(300 - n), endedAt: at(200 - n), updatedAt: at(200 - n) }));
+    const rows = ganttModel([...finished, makeJob({ id: 'open', seq: 99, stage: 'queued', createdAt: at(5) })], NOW).rows;
+    expect(rows).toHaveLength(11);
+    expect(rows[0]?.job.id).toBe('open');
+    expect(rows.map(row => row.job.id)).not.toContain('d0');
+  });
+
   test('a clock behind the job does not give a negative bar', () => {
     const row = firstRow([makeJob({ stage: 'build', createdAt: new Date(NOW + 60000).toISOString() })]);
     expect(row.bars[0]?.span).toBe(0);

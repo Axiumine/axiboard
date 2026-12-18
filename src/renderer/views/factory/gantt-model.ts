@@ -15,6 +15,10 @@ export const PLANNED_SLOTS = PIPELINE.length - 1;
 /** The axis is at least this long, so the first minute of the first job does not fill the whole width. */
 const MIN_AXIS_MS = 60 * 1000;
 const TICKS = 4;
+/** The axis never reaches back further than this, and a finished job is drawn only if it ended within it: jobs are never pruned, and weeks of history would shrink today's stages to specks. */
+const WINDOW_MS = 24 * 60 * 60 * 1000;
+/** The most finished jobs drawn (the newest); the jobs that are not over are all drawn. */
+const FINISHED_SHOWN = 10;
 
 export type BarKind = 'done' | 'running' | 'planned';
 
@@ -86,9 +90,13 @@ export function plannedStages(job: FactoryJobView): readonly FactoryStage[] {
   return at === null ? [] : PIPELINE.slice(PIPELINE.indexOf(at) + 1);
 }
 
-function realBars(job: FactoryJobView, now: number, start: number, total: number): GanttBar[] {
-  return spansOf(job).map((span, index) => {
-    const from = time(span.startedAt);
+function realBars(job: FactoryJobView, now: number, axis: { start: number; total: number }): GanttBar[] {
+  const { start, total } = axis;
+  // A bar that ended before the window is not drawn, one that began before it starts at its edge (its title keeps the whole time).
+  const inWindow = spansOf(job).map((span, index) => ({ span, index })).filter(({ span }) => endOf(job, span, now) >= start);
+  return inWindow.map(({ span, index }) => {
+    const whole = time(span.startedAt);
+    const from = Math.max(whole, start);
     const to = Math.max(endOf(job, span, now), from);
     const running = span.endedAt === undefined && !isOver(job);
     return {
@@ -99,7 +107,7 @@ function realBars(job: FactoryJobView, now: number, start: number, total: number
       from: (from - start) / total,
       span: (to - from) / total,
       slot: 0,
-      title: `${STAGE_LABELS[span.stage]}: ${formatDuration(to - from)}${running ? ' so far' : ''}`,
+      title: `${STAGE_LABELS[span.stage]}: ${formatDuration(to - whole)}${running ? ' so far' : ''}`,
     };
   });
 }
@@ -115,12 +123,19 @@ function byRecency(a: FactoryJobView, b: FactoryJobView): number {
   return Number(isOver(a)) - Number(isOver(b)) || time(b.createdAt) - time(a.createdAt) || b.seq - a.seq;
 }
 
-/** When the first job was created, or `now` when none was. */
-function axisStart(jobs: readonly FactoryJobView[], now: number): number {
-  return Math.min(now, ...jobs.map(job => time(job.createdAt)));
+/** The jobs the view draws: every one that is not over, and the newest finished ones that ended within the window. */
+function shownJobs(jobs: readonly FactoryJobView[], now: number): FactoryJobView[] {
+  const endedAt = (job: FactoryJobView): number => time(job.endedAt ?? job.updatedAt);
+  const finished = jobs.filter(job => isOver(job) && now - endedAt(job) <= WINDOW_MS).sort((a, b) => endedAt(b) - endedAt(a)).slice(0, FINISHED_SHOWN);
+  return [...jobs.filter(job => !isOver(job)), ...finished];
 }
 
-/** The marks of the axis: from the oldest job to now. */
+/** When the first job drawn was created, but not before the window starts; `now` when there is none. */
+function axisStart(jobs: readonly FactoryJobView[], now: number): number {
+  return Math.max(now - WINDOW_MS, Math.min(now, ...jobs.map(job => time(job.createdAt))));
+}
+
+/** The marks of the axis: from the start of the window to now. */
 function ticksOf(total: number): GanttTick[] {
   return Array.from({ length: TICKS + 1 }, (_, i) => ({
     at: i / TICKS,
@@ -130,12 +145,13 @@ function ticksOf(total: number): GanttTick[] {
 
 /** The rows and the axis of the Gantt view, drawn at `now`. */
 export function ganttModel(jobs: readonly FactoryJobView[], now: number): GanttModel {
-  const start = axisStart(jobs, now);
+  const shown = shownJobs(jobs, now);
+  const start = axisStart(shown, now);
   const total = Math.max(now - start, MIN_AXIS_MS);
-  const rows = [...jobs].sort(byRecency).map(job => ({
+  const rows = shown.toSorted(byRecency).map(job => ({
     job,
     running: !isOver(job),
-    bars: [...realBars(job, now, start, total), ...plannedBars(job)],
+    bars: [...realBars(job, now, { start, total }), ...plannedBars(job)],
   }));
   return { rows, ticks: ticksOf(total) };
 }

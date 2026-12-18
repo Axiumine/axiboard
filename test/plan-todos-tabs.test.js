@@ -33,13 +33,15 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
   // The tab tables, now views/projects/ui-state.ts.
   const { PROJECT_WORKSPACE_TABS, PLAN_TABS } = require(srcPaths.file('src/renderer/views/projects/ui-state.ts'));
   const nav = { tabs: PROJECT_WORKSPACE_TABS, planTabs: PLAN_TABS };
-  assert.deepEqual([...nav.tabs], ['overview', 'session', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...nav.tabs], ['overview', 'session', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings']);
   assert.deepEqual([...nav.planTabs], ['plan', 'todos']);
 
   // The tab strip is the ScrollingTabs of ProjectHeader.tsx: one tab('name', ...) per tab.
   const strip = between(header, '<ScrollingTabs className="ws-tabs"', '</ScrollingTabs>');
   assert.ok(strip.indexOf("tab('plan'") < strip.indexOf("tab('todos'"), 'the tab strip has Plan, then Todos');
   assert.ok(strip.indexOf("tab('todos'") < strip.indexOf("tab('files'"));
+  assert.ok(strip.indexOf("tab('git'") < strip.indexOf("tab('factory'"), 'Factory comes after Git');
+  assert.ok(strip.indexOf("tab('factory'") < strip.indexOf("tab('knowledge'"), 'and right before Node Knowledge');
   assert.ok(strip.indexOf("tab('knowledge'") < strip.indexOf("tab('env'"), 'Env comes after Node Knowledge');
   assert.ok(strip.indexOf("tab('env'") < strip.indexOf("tab('settings'"), 'and right before Settings');
 });
@@ -47,7 +49,8 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
 test('each tab opens in a window of its own, Todos as well', () => {
   const loaded = load(rendererScript({ modules: [`views/project-page/project-window`], names: ['PROJECT_WINDOW_TAB_LABELS', 'PROJECT_WINDOW_TAB_ORDER'] }));
   const windows = { labels: loaded.PROJECT_WINDOW_TAB_LABELS, order: loaded.PROJECT_WINDOW_TAB_ORDER };
-  assert.deepEqual([...windows.order], ['overview', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...windows.order], ['overview', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings']);
+  assert.equal(windows.labels.factory, 'Factory');
   assert.equal(windows.labels.env, 'Preload');
   assert.equal(windows.labels.plan, 'Plan');
   assert.equal(windows.labels.todos, 'Todos');

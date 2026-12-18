@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { FactoryState } from '../../../common/factory/types';
+import type { PProject } from '../projects/types';
+import { makeJob } from './factory.scenarios';
+import { FactoryTab } from './FactoryTab';
+import { installApi, restoreApi, stateOf } from './panels.scenarios';
+
+const consent = vi.hoisted(() => vi.fn());
+const picker = vi.hoisted(() => vi.fn());
+vi.mock('./ConsentDialog', () => ({ showConsentDialog: consent }));
+vi.mock('./QueuePicker', () => ({ showQueuePicker: picker }));
+
+const project = { id: 'p1', name: 'Shop', root: '/work', sessions: [], folders: [{ path: '/work/app' }, { path: '/work/docs' }] } as PProject;
+
+type Listener = (projectId: string) => void;
+let listener: Listener | null = null;
+let body: HTMLElement;
+
+const enabled = (over: Partial<FactoryState> = {}, settings = {}): FactoryState => stateOf(over, { enabled: true, ...settings });
+
+function setup(answers: unknown[]) {
+  const getFactoryState = vi.fn();
+  for (const answer of answers) getFactoryState.mockResolvedValueOnce(answer);
+  getFactoryState.mockResolvedValue(answers.at(-1));
+  const api = {
+    getFactoryState,
+    onFactoryChanged: vi.fn((callback: Listener) => { listener = callback; return () => { listener = null; }; }),
+    readFactoryJobFile: vi.fn().mockResolvedValue({ names: [], text: null }),
+    getProjectGitStatus: vi.fn().mockResolvedValue({ ok: true, byPath: { '/work/app': { git: true }, '/work/docs': { git: false } } }),
+  };
+  installApi(api);
+  const view = render(<FactoryTab project={project} body={body} />);
+  return { api, view };
+}
+
+const issueLabel = (): string => screen.getByLabelText<HTMLInputElement>('Issue label').value;
+const changed = (projectId: string): void => { act(() => { listener?.(projectId); }); };
+
+beforeEach(() => {
+  body = document.createElement('div');
+  document.body.append(body);
+});
+
+afterEach(() => {
+  restoreApi();
+  listener = null;
+  body.remove();
+  vi.clearAllMocks();
+});
+
+describe('before the factory is enabled', () => {
+  test('says what the factory does, and its button opens the consent dialog', async () => {
+    setup([stateOf()]);
+    expect(screen.getByText('Loading the factory...')).toBeTruthy();
+    expect(await screen.findByText(/from intake to a pull request, alone/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Enable the factory...'));
+    expect(consent).toHaveBeenCalledWith({ projectId: 'p1', projectName: 'Shop', what: 'enable' });
+    expect(screen.queryByText('Run the queue')).toBeNull();
+  });
+});
+
+describe('when the state cannot be read', () => {
+  test('an error answer shows the error, and Try again loads the state again', async () => {
+    const { api } = setup([{ error: 'The engine is down' }, enabled()]);
+    expect(await screen.findByText(/The engine is down/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Try again'));
+    expect(screen.getByText('Loading the factory...')).toBeTruthy();
+    expect(await screen.findByText('Run the queue')).toBeTruthy();
+    expect(api.getFactoryState).toHaveBeenCalledTimes(2);
+  });
+
+  test('a call that throws shows its message', async () => {
+    const { api } = setup([{ error: 'x' }]);
+    api.getFactoryState.mockReset();
+    api.getFactoryState.mockRejectedValue(new Error('No answer'));
+    fireEvent.click(await screen.findByText('Try again'));
+    expect(await screen.findByText(/No answer/)).toBeTruthy();
+  });
+
+  test('an empty answer (a window that answers nothing) shows an error too', async () => {
+    setup([undefined]);
+    expect(await screen.findByText(/did not answer/)).toBeTruthy();
+  });
+
+  test('a window without the factory says so', async () => {
+    installApi({});
+    render(<FactoryTab project={project} body={body} />);
+    expect(await screen.findByText(/not available here/)).toBeTruthy();
+  });
+});
+
+describe('the enabled factory', () => {
+  test('shows the run bar, the autopilot and the board', async () => {
+    setup([enabled({ jobs: [makeJob({ item: { key: 'todo:1', source: 'todo', id: '1', title: 'Export CSV', body: '', provenance: { trusted: true } } })] })]);
+    expect(await screen.findByText('Run the queue')).toBeTruthy();
+    expect(screen.getByText('Autopilot')).toBeTruthy();
+    expect(screen.getByText('Export CSV')).toBeTruthy();
+    expect(screen.queryByText('Needs you')).toBeNull();
+  });
+
+  test('the run bar opens the queue picker with the marks and the level, and the consent dialog for merging', async () => {
+    setup([enabled({ marks: ['todo:1'] }, { level: 'spec' })]);
+    fireEvent.click(await screen.findByText('Run the queue'));
+    fireEvent.click(screen.getByText('Run one item...'));
+    expect(picker.mock.calls).toEqual([
+      [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec' }],
+      [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec' }],
+    ]);
+    fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'merge' } });
+    expect(consent).toHaveBeenCalledWith({ projectId: 'p1', projectName: 'Shop', what: 'merge' });
+  });
+
+  test('the body carries the tab class while it is shown', () => {
+    const { view } = setup([enabled()]);
+    expect(body.classList.contains('fx-body')).toBe(true);
+    view.unmount();
+    expect(body.classList.contains('fx-body')).toBe(false);
+  });
+});
+
+describe('a change of the factory', () => {
+  test('reads the state again for this project only', async () => {
+    const { api } = setup([enabled(), enabled({ jobs: [makeJob()] })]);
+    await screen.findByText('Run the queue');
+    changed('other');
+    expect(api.getFactoryState).toHaveBeenCalledTimes(1);
+    changed('p1');
+    expect(await screen.findByText('Export CSV')).toBeTruthy();
+    expect(api.getFactoryState).toHaveBeenCalledTimes(2);
+  });
+
+  test('keeps the open job by id across a reload, and closes it', async () => {
+    setup([enabled({ jobs: [makeJob()] }), enabled({ jobs: [makeJob({ stage: 'review' })] })]);
+    fireEvent.click(await screen.findByText('Export CSV'));
+    expect(screen.getByRole('complementary')).toBeTruthy();
+    changed('p1');
+    await waitFor(() => expect(screen.getAllByText('Review').length).toBeGreaterThan(1));
+    expect(screen.getByRole('complementary')).toBeTruthy();
+    fireEvent.click(screen.getByText('Close'));
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  test('the drawer goes when its job is gone', async () => {
+    setup([enabled({ jobs: [makeJob()] }), enabled()]);
+    fireEvent.click(await screen.findByText('Export CSV'));
+    changed('p1');
+    await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
+  });
+
+  test('a job that needs the user is in the inbox, and Open opens its drawer', async () => {
+    setup([enabled({ jobs: [makeJob({ stage: 'needs-info', question: 'Include archived?' })] })]);
+    expect(await screen.findByText('Include archived?')).toBeTruthy();
+    fireEvent.click(screen.getByText('Open'));
+    expect(screen.getByRole('complementary')).toBeTruthy();
+  });
+});
+
+describe('the settings', () => {
+  test('the toggle shows the panel for the git folders, and hides it again', async () => {
+    const { api } = setup([enabled()]);
+    fireEvent.click(await screen.findByText('Settings'));
+    expect(screen.getByText('Loading the folders...')).toBeTruthy();
+    expect(await screen.findByLabelText('Issue label')).toBeTruthy();
+    expect(api.getProjectGitStatus).toHaveBeenCalledWith('p1', {});
+    expect(screen.getByRole('heading', { name: '/work/app' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: '/work/docs' })).toBeNull();
+    fireEvent.click(screen.getByText('Settings'));
+    expect(screen.queryByLabelText('Issue label')).toBeNull();
+  });
+
+  test('starts again from the stored settings when they change', async () => {
+    setup([enabled({}, { issueLabel: 'factory' }), enabled({}, { issueLabel: 'robot' })]);
+    fireEvent.click(await screen.findByText('Settings'));
+    const field = await screen.findByLabelText('Issue label');
+    fireEvent.change(field, { target: { value: 'typed' } });
+    expect(issueLabel()).toBe('typed');
+    changed('p1');
+    await waitFor(() => expect(issueLabel()).toBe('robot'));
+  });
+
+  test('keeps the panel while the same settings come again', async () => {
+    setup([enabled({}, { issueLabel: 'factory' })]);
+    fireEvent.click(await screen.findByText('Settings'));
+    fireEvent.change(await screen.findByLabelText('Issue label'), { target: { value: 'typed' } });
+    changed('p1');
+    await screen.findByText('Run the queue');
+    expect(issueLabel()).toBe('typed');
+  });
+});

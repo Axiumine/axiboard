@@ -443,7 +443,7 @@
     "src/renderer/views/project-page/PlanRows.tsx::function::PhaseRowBody": 53,
     "src/renderer/views/project-page/PlanRows.tsx::params::editInRow": 7,
     "src/renderer/views/project-page/PlanRows.tsx::params::tick": 5,
-    "src/renderer/views/project-page/ProjectHeader.tsx::function::ProjectHeader": 87,
+    "src/renderer/views/project-page/ProjectHeader.tsx::function::ProjectHeader": 78,
     "src/renderer/views/project-page/ProjectSettings.tsx::function::ProjectSettings": 80,
     "src/renderer/views/project-page/SideCards.tsx::function::AddedFilesCard": 75,
     "src/renderer/views/project-page/TrackCard.tsx::function::TrackCardParts": 60,

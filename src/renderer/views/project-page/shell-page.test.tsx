@@ -40,6 +40,7 @@ vi.mock('../project-files/files-tab', () => spies.table('drawWithFilesViewFromMa
 vi.mock('../git-workspace/workspace', () => spies.table('renderProjectGitWorkspace', 'projectGitView'));
 vi.mock('../knowledge/state', () => spies.table('renderKnowledgeTab'));
 vi.mock('../project-env/env-island', () => spies.table('renderEnvTab'));
+vi.mock('../factory/factory-island', () => spies.table('renderFactoryTab'));
 vi.mock('../project-env/island', () => ({ repoWebLinks: () => spies.table('repoWebLinkHtml', 'bindRepoWebLinks') }));
 vi.mock('../git-graph/compare/compare', () => spies.table('gitGraphRenderCompareView'));
 vi.mock('../git-graph/file-view', () => spies.table('gitGraphRenderFileWindow'));

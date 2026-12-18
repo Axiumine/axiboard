@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Factory tab of a project page: the run bar, the autopilot, what needs the user and the board of jobs, with a
+// side panel for the job the user opened and the project's settings. Until the user turned the factory on, it says
+// what the factory does and asks for the consent.
+import { useCallback, useEffect, useState } from 'react';
+import type { ReactElement } from 'react';
+import type { FactoryState } from '../../../common/factory/types';
+import type { PProject } from '../projects/types';
+import { AutopilotPanel } from './AutopilotPanel';
+import { Board } from './Board';
+import { showConsentDialog } from './ConsentDialog';
+import { useGitFolders } from './git-folders';
+import { JobDrawer } from './JobDrawer';
+import { NeedsYou } from './NeedsYou';
+import { showQueuePicker } from './QueuePicker';
+import { RunBar } from './RunBar';
+import { SettingsPanel } from './SettingsPanel';
+import { useFactoryState } from './use-factory-state';
+
+type Mode = 'queue' | 'one';
+
+function Intro({ project }: Readonly<{ project: PProject }>): ReactElement {
+  return (
+    <section className="fx-intro">
+      <h3 className="fx-title">Software factory</h3>
+      <p className="fx-intro-text">
+        The factory takes a piece of work (a plan item, a todo or a GitHub issue) from intake to a pull request, alone: it writes the spec,
+        builds the change in a worktree, runs your checks, has it reviewed and goes as far as the level you choose.
+      </p>
+      <p className="fx-intro-text">Nothing runs until you enable it, and you can pause or stop it at any time.</p>
+      <div>
+        <button type="button" className="fx-btn fx-btn-primary" onClick={() => showConsentDialog({ projectId: project.id, projectName: project.name, what: 'enable' })}>
+          Enable the factory...
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function Settings({ project, state }: Readonly<{ project: PProject; state: FactoryState }>): ReactElement {
+  const folders = useGitFolders(project);
+  if (folders === null) return <div className="fx-note">Loading the folders...</div>;
+  const key = JSON.stringify([state.settings, folders]);
+  return <SettingsPanel key={key} projectId={project.id} projectName={project.name} settings={state.settings} folders={folders} />;
+}
+
+function Enabled({ project, state }: Readonly<{ project: PProject; state: FactoryState }>): ReactElement {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const onClose = useCallback(() => setSelectedId(null), []);
+  const onOpen = useCallback((job: { id: string }) => setSelectedId(job.id), []);
+  const selected = state.jobs.find(job => job.id === selectedId);
+  const { settings } = state;
+  const pick = (mode: Mode): void => showQueuePicker({ projectId: project.id, mode, marks: state.marks, level: settings.level });
+  const consent = (what: 'merge' | 'autopilot' | 'unprotected'): void => showConsentDialog({ projectId: project.id, projectName: project.name, what });
+  return (
+    <div className="fx-layout">
+      <div className="fx-main">
+        <div className="fx-toolbar">
+          <h3 className="fx-title">Software factory</h3>
+          <button type="button" className="fx-btn" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>Settings</button>
+        </div>
+        <RunBar projectId={project.id} state={state} onPick={pick} onConsent={consent} />
+        <AutopilotPanel projectId={project.id} projectName={project.name} settings={settings} />
+        {settingsOpen ? <Settings project={project} state={state} /> : null}
+        <NeedsYou projectId={project.id} jobs={state.jobs} onOpen={onOpen} />
+        <Board jobs={state.jobs} onOpen={onOpen} />
+      </div>
+      {selected ? <JobDrawer projectId={project.id} job={selected} onClose={onClose} /> : null}
+    </div>
+  );
+}
+
+export function FactoryTab({ project, body }: Readonly<{ project: PProject; body: HTMLElement }>): ReactElement {
+  const { state, error, retry } = useFactoryState(project.id);
+  // The body is the page's: the sheet styles it (a full-width column) while this tab is in it.
+  useEffect(() => {
+    body.classList.add('fx-body');
+    return () => body.classList.remove('fx-body');
+  }, [body]);
+  let content: ReactElement;
+  if (error !== null) {
+    content = (
+      <div className="fx-note fx-error" role="alert">
+        {error} <button type="button" className="fx-link-btn" onClick={retry}>Try again</button>
+      </div>
+    );
+  } else if (state === null) {
+    content = <div className="fx-note">Loading the factory...</div>;
+  } else {
+    content = state.settings.enabled ? <Enabled project={project} state={state} /> : <Intro project={project} />;
+  }
+  return <div className="fx-tab-root">{content}</div>;
+}

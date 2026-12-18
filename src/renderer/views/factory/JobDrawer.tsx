@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The side panel of one job: where it is, its files, and what the user can do to it.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryJobView, FactoryStage } from '../../../common/factory/types';
+import { useGlobalEvent } from '../sidebar/owner-document';
 import { Composer } from './Composer';
 import { useFactoryActions } from './job-actions';
 import { JobFiles } from './JobFiles';
@@ -55,13 +56,9 @@ function Actions({ projectId, job }: Readonly<{ projectId: string; job: FactoryJ
 }
 
 export function JobDrawer({ projectId, job, onClose }: Readonly<JobDrawerProps>): ReactElement {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useGlobalEvent('document', 'keydown', (event) => {
+    if ((event as KeyboardEvent).key === 'Escape') onClose();
+  });
   return (
     <aside className="fx-drawer" aria-label={job.item.title}>
       <header className="fx-drawer-top">

@@ -88,7 +88,7 @@ describe('JobDrawer', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Why reject it?' }), { target: { value: 'Duplicate' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Reject' }).at(-1) as HTMLElement);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reject' }).at(1) as HTMLElement);
     await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
     expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'job', jobId: '001-export-csv', action: { op: 'reject', reason: 'Duplicate' } });
   });
@@ -110,7 +110,7 @@ describe('JobDrawer', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Already stopped.'));
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'No' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Reject' }).at(-1) as HTMLElement);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reject' }).at(1) as HTMLElement);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not now.'));
     expect(screen.getByRole('textbox')).toBeInTheDocument();
   });

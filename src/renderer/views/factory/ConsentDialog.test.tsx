@@ -27,7 +27,7 @@ describe('what the user agrees to', () => {
     expect(screen.getByRole('dialog', { name: 'Turn on the factory — Demo' })).toBeInTheDocument();
     expect(screen.getByText(/without asking for permission prompts/)).toBeInTheDocument();
     expect(screen.getByText(/strong deterrent, not a sandbox/)).toBeInTheDocument();
-    expect(screen.getByText(/cannot read the usual credential files/)).toBeInTheDocument();
+    expect(screen.getByText(/never the usual credential files/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Project name')).toBeNull();
     expect(agree().disabled).toBe(false);
   });

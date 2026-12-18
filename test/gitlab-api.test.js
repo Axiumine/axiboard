@@ -69,8 +69,8 @@ test('glab failing, glab missing and an answer that cannot be read are failures 
 test('a host that reads as an option or has a path, and an endpoint that leaves the host, are not sent', async () => {
   const calls = fake(() => ok('{}'));
   const refused = { error: 'This is not a request the app sends to GitLab.', code: 'glab-failed' };
-  for (const host of ['-evil', 'evil.com/x', 'a b', '', 'host:port', 'x'.repeat(300), null]) assert.deepEqual(await api.restGet({ host }, 'user'), refused, String(host));
-  for (const endpoint of ['-X', 'a/../b', '//evil.com/x', 'https://evil.com/x', 'user name', 'a;b', '', null, `a${'b'.repeat(2100)}`]) assert.deepEqual(await api.restGet(TARGET, endpoint), refused, String(endpoint));
+  for (const host of ['-evil', 'evil.com/x', 'a b', '', 'host:port', 'host:1:2', 'host:123456', 'x'.repeat(300), null]) assert.deepEqual(await api.restGet({ host }, 'user'), refused, String(host));
+  for (const endpoint of ['-X', 'a/../b', '//evil.com/x', 'https://evil.com/x', 'x:/y', 'user name', 'a;b', '', null, `a${'b'.repeat(2100)}`]) assert.deepEqual(await api.restGet(TARGET, endpoint), refused, String(endpoint));
   assert.deepEqual(await api.rest(TARGET, 'TRACE', 'user'), refused);
   assert.deepEqual(await api.graphql('-evil', 'query { x }'), refused);
   assert.equal(calls.length, 0);

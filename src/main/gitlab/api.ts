@@ -54,9 +54,9 @@ function badRequest(): GlabError {
 /** Whether `host` is a plain host name (with a port when it has one), never something that reads as an option. */
 export function validHost(host: unknown): host is string {
   if (typeof host !== 'string' || host.length > 253) return false;
-  const parts = host.split(':');
-  const portOk = parts.length === 1 || (parts.length === 2 && PORT.test(parts[1] ?? ''));
-  return portOk && HOST_NAME.test(parts[0] ?? '');
+  const colon = host.indexOf(':');
+  const name = colon < 0 ? host : host.slice(0, colon);
+  return HOST_NAME.test(name) && (colon < 0 || PORT.test(host.slice(colon + 1)));
 }
 
 /** Whether `endpoint` stays on the host: a relative path of safe characters, with no `..` and no second host. */

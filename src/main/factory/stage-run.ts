@@ -96,6 +96,8 @@ interface ContextExtras {
   feedback?: string[];
   answers?: string[];
   role?: ReviewerRole;
+  /** The diff the reviewers read was cut (the approver is told). */
+  diffCut?: boolean;
 }
 
 /** The context of the prompts for a job: no key with an undefined value. */
@@ -114,6 +116,7 @@ function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextExtras =
     ...(extras.feedback?.length ? { feedback: extras.feedback } : {}),
     ...(extras.answers?.length ? { answers: extras.answers } : {}),
     ...(extras.role === undefined ? {} : { role: extras.role }),
+    ...(extras.diffCut === true ? { diffCut: true } : {}),
   };
 }
 

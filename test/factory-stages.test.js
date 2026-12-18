@@ -429,3 +429,39 @@ test('the approval writes decision.md and carries the question of an escalation'
   assert.match(files.read('p1', '007-add-filter', 'decision.md') ?? '', /^ESCALATE\nKIND: product\n/);
   assert.deepEqual((await stages.approve(job)).outcome, { stage: 'approve', decision: 'ESCALATE' });
 });
+
+test('9: the spec of a job with feedback from the review of the spec is written again with that feedback, and a first spec has none', async () => {
+  const first = setup({ answers: [ok(SPEC)] });
+  await first.stages.spec(makeJob({ round: 0 }));
+  assert.ok(!first.specs[0].prompt.includes('Feedback from the user'));
+
+  const { stages, files, specs, dir } = setup({ answers: [ok(SPEC)] });
+  files.write('p1', '007-add-filter', 'feedback-1.md', 'also handle archived phases\n');
+  await stages.spec(makeJob({ round: 0 }));
+  assert.match(specs[0].prompt, /Feedback from the user on the spec you wrote before/);
+  assert.ok(specs[0].prompt.includes(`- ${dir}/feedback-1.md`));
+  assert.ok(specs[0].prompt.includes(`${dir}/spec.md: write it again`));
+});
+
+test('16: the approver is told when the diff of the round was cut, and only then', async () => {
+  const cut = setup({ answers: [ok(APPROVE)] });
+  cut.files.write('p1', '007-add-filter', 'round-2/diff.patch', 'diff --git a b\n[diff cut at 409600 bytes]\n');
+  await cut.stages.approve(makeJob({ stage: 'approve', round: 2 }));
+  assert.match(cut.specs[0].prompt, /## The diff was cut/);
+  assert.match(cut.specs[0].prompt, /ESCALATE and say what was not seen/);
+
+  const whole = setup({ answers: [ok(APPROVE), ok(APPROVE)] });
+  await whole.stages.approve(makeJob({ stage: 'approve', round: 2 }));
+  whole.files.write('p1', '007-add-filter', 'round-2/diff.patch', 'diff --git a b\n');
+  await whole.stages.approve(makeJob({ stage: 'approve', round: 2 }));
+  assert.ok(whole.specs.every((spec) => !spec.prompt.includes('The diff was cut')));
+});
+
+test('23: a reviewer that starts after the review was killed is killed as it registers, and the others are killed as before', async () => {
+  const killed = [];
+  const answers = (spec) => { spec.onKill(() => killed.push(spec.model)); return ok(REVIEW); };
+  const { stages } = setup({ answers });
+  // The person stopped the job before the reviewers started: the hook kills at once, with no reviewer registered.
+  await stages.review(makeJob({ reviewers: { code: 'sonnet', ui: 'haiku' } }), { onKill: (kill) => kill() });
+  assert.deepEqual(killed.sort(), ['haiku', 'sonnet']);
+});

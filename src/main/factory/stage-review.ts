@@ -68,16 +68,24 @@ function collect(settled: PromiseSettledResult<Reviewed>[]): ReviewResult {
   };
 }
 
+/** The kill functions of the reviewers, which register as they start: one that registers after the group was killed is killed at once. */
+function killGroup(): { add: (kill: () => void) => void; killAll: () => void } {
+  const kills: (() => void)[] = [];
+  let killed = false;
+  return {
+    add: (kill) => { if (killed) kill(); else kills.push(kill); },
+    killAll: () => { killed = true; for (const kill of kills) kill(); },
+  };
+}
+
 /** The review of the round: the diff of the branch against its base, then the reviewers side by side. */
 async function runReview(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<ReviewResult> {
   const worktree = worktreeOf(job);
   const diff = await deps.gitOps.diff(worktree, await deps.baseRef(job), DIFF_CAP_BYTES);
   deps.files.write(job.projectId, job.id, `round-${job.round}/diff.patch`, diff);
-  const kills: (() => void)[] = [];
-  hook.onKill?.(() => { for (const kill of kills) kill(); });
-  const settled = await Promise.allSettled(
-    routed(job).map((reviewer) => reviewOne(deps, job, reviewer, { onKill: (kill) => { kills.push(kill); } })),
-  );
+  const group = killGroup();
+  hook.onKill?.(group.killAll);
+  const settled = await Promise.allSettled(routed(job).map((reviewer) => reviewOne(deps, job, reviewer, { onKill: group.add })));
   return collect(settled);
 }
 

@@ -8,6 +8,7 @@
 import type { ApproveOutput, BuildOutput, IntakeOutput, ReviewOutput, SpecOutput } from '../../common/factory/outputs';
 import { decisionFile, intakeFile, specFile } from '../../common/factory/stage-files';
 import type { FactoryJob, FactorySettings, ReviewerRole, StageOutcome } from '../../common/factory/types';
+import { diffWasCut } from './diff-cut';
 import { approvePrompt, buildPrompt, intakePrompt, specPrompt } from './prompts';
 import { APPROVE_SCHEMA, BUILD_SCHEMA, INTAKE_SCHEMA, SPEC_SCHEMA } from './schemas';
 import { buildDocument, feedbackFor, latestFeedback } from './stage-build';
@@ -59,10 +60,12 @@ async function intake(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<
   return { outcome: intakeOutcome(run.output), output: run.output, costUsd: run.costUsd };
 }
 
+/** The spec: written from the item and intake, or written again with what a person said at its review (the latest feedback). */
 async function spec(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<StageResult<SpecOutput>> {
+  const feedback = latestFeedback(deps.files.list(job.projectId, job.id));
   const run = await judge<SpecOutput>(deps, job, {
     name: 'spec',
-    cwd: worktreeOf(job), prompt: specPrompt(promptContext(deps, job)), schema: SPEC_SCHEMA,
+    cwd: worktreeOf(job), prompt: specPrompt(promptContext(deps, job, { feedback })), schema: SPEC_SCHEMA,
   }, hook);
   deps.files.write(job.projectId, job.id, 'spec.md', specFile(run.output, job.item));
   return { outcome: { stage: 'spec' }, output: run.output, costUsd: run.costUsd };
@@ -94,9 +97,10 @@ async function build(deps: StageDeps, job: FactoryJob, input: BuildInput, hook: 
 
 async function approve(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<StageResult<ApproveOutput>> {
   const feedback = latestFeedback(deps.files.list(job.projectId, job.id));
+  const diffCut = diffWasCut(deps.files.read(job.projectId, job.id, `round-${job.round}/diff.patch`));
   const run = await judge<ApproveOutput>(deps, job, {
     name: 'approve',
-    cwd: worktreeOf(job), prompt: approvePrompt(promptContext(deps, job, { feedback })), schema: APPROVE_SCHEMA,
+    cwd: worktreeOf(job), prompt: approvePrompt(promptContext(deps, job, { feedback, diffCut })), schema: APPROVE_SCHEMA,
   }, hook);
   deps.files.write(job.projectId, job.id, 'decision.md', decisionFile(run.output));
   return { outcome: approveOutcome(run.output), output: run.output, costUsd: run.costUsd };

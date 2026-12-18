@@ -29,6 +29,8 @@ interface PromptContext {
   answers?: string[];
   /** The lens of a reviewer. */
   role?: ReviewerRole;
+  /** The diff the reviewers read was cut: the approver is told. */
+  diffCut?: boolean;
 }
 
 const section = (title: string, body: string[]): string => `## ${title}\n${body.join('\n')}`;
@@ -138,6 +140,9 @@ const LENS: Record<ReviewerRole, { name: string; looks: string[] }> = {
   },
 };
 
+const DIFF_CUT =
+  'diff.patch ends with a "[diff cut" line: the change is bigger than the part the reviewers and you can read in it, and what is after the cut was never reviewed. Read the changed files in the worktree. APPROVE only if you have seen everything that changed; otherwise ESCALATE and say what was not seen. A cut diff never merges on its own.';
+
 const APPROVE_ESCALATE = bullets([
   'money, access or identity: payments, auth, permissions, storage or database security rules;',
   'deploy, CI or hosting configuration;',
@@ -189,9 +194,19 @@ function specPrompt(ctx: PromptContext): string {
         'The code the work touches, in the worktree. Use absolute paths under it.',
       ]),
     ),
+    ...specFeedback(ctx),
     section('Write the spec', SPEC_RULES),
     section('Rules', bullets([READ_ONLY, ONLY_THE_ANSWER])),
   ]);
+}
+
+/** What a person said at the review of the spec: the spec is written again, with it taken in. */
+function specFeedback(ctx: PromptContext): string[] {
+  return userFiles(
+    ctx,
+    `Feedback from the user on the spec you wrote before (${ctx.jobDir}/spec.md: write it again so that it takes this in; it comes before intake and the item wherever they disagree)`,
+    ctx.feedback,
+  );
 }
 
 function buildPrompt(ctx: PromptContext): string {
@@ -267,6 +282,7 @@ function approvePrompt(ctx: PromptContext): string {
       ]),
     ),
     ...userFiles(ctx, 'Feedback from the user (the change must address it)', ctx.feedback),
+    ...(ctx.diffCut === true ? [section('The diff was cut', bullets([DIFF_CUT]))] : []),
     section('APPROVE only if all of these hold', bullets([
       'Every acceptance criterion of the spec is met, with evidence in build.md that convinces you. Spot-check at least one criterion yourself in the code.',
       `The gate passed on the final round (${dir}/checks.md), every review of that round passed, and no note in them describes a real problem.`,

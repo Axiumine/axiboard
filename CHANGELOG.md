@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Opening a file in its default application no longer ends in the popup "Error invoking remote method 'open-file-externally': reply was never sent" on Linux: when the system does not say within 10 seconds whether it opened the file (`xdg-open` that does not exit), the file is taken as opened, and the log names the file.
 - A new session that could not start is started again with the options it was launched with (its project, model, permissions, the session it forks and its plan item), also when it ended before it wrote anything, instead of the folder's defaults.
 - "Resume with config…" opens with the options the session was launched with. A session that ended before it wrote anything resumes with its whole launch (its first prompt, the session it forks, its worktree) in any window, also after it was moved to a session window, after the app restarts, and when it ends just as its window closes.
 - The messages of a session whose command line tool ended at once can be opened again: the view no longer says that it could not be drawn.

@@ -26,6 +26,7 @@ function filesWorld(over = {}) {
     resolveDocumentLink: log('resolveDocumentLink', 'link'),
     openFileExternally: async (...args) => { calls.push(['openFileExternally', args.slice(0, 2)]); return { opened: true }; },
     shell: { tag: 'shell' },
+    log: { warn: (...args) => { calls.push(['warn', args]); } },
     BrowserWindow: { fromWebContents: () => ({ id: 'sender-window', isDestroyed: () => false, popup: 1 }) },
     ShareMenu: class { constructor(options) { this.options = options; } popup(options) { calls.push(['popup', this.options, options.window.id]); } },
     shareFile: (filePath, options) => { calls.push(['shareFile', filePath]); options.share('/shared/a.txt'); return { shared: true }; },
@@ -102,6 +103,10 @@ test('a file opens in its app, and a failure is answered as an error', async () 
   assert.deepEqual(calls, [['openFileExternally', ['/f', '/root']]]);
   const failing = filesWorld({ deps: { openFileExternally: async () => { throw new Error('no app'); } } });
   assert.deepEqual(await failing.ipc.invoke('open-file-externally', '/f', '/root'), { ok: false, error: 'no app' });
+  assert.deepEqual(failing.calls, [['warn', ['[open-file-externally] could not open', '/f', 'no app']]]);
+  const slow = filesWorld({ deps: { openFileExternally: async () => ({ filePath: '/f', unconfirmed: true }) } });
+  assert.deepEqual(await slow.ipc.invoke('open-file-externally', '/f', '/root'), { ok: true, filePath: '/f', unconfirmed: true });
+  assert.deepEqual(slow.calls, [['warn', ['[open-file-externally] the system did not say whether it opened the file in time:', '/f']]]);
 });
 
 test('sharing needs macOS: elsewhere it answers that, on macOS the share menu pops up over the window', async () => {

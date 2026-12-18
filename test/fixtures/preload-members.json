@@ -63,6 +63,7 @@
   "focusSidebarWindow": "function",
   "forceStopOwner": "function",
   "forgetClaudeFolder": "function",
+  "forgetSessionLaunch": "function",
   "getActionsCaches": "function",
   "getActionsDeployments": "function",
   "getActionsDispatchForm": "function",

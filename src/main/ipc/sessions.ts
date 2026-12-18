@@ -17,7 +17,8 @@ import type { BrowserWindow, IpcMainEvent } from 'electron';
 import type { MessageWindowDb, MessageWindowOptions, MessageWindowRow, MessageWindows } from '../message-windows';
 import type { TranscriptEntry } from '../transcript-reader';
 import type { TranscriptReads } from '../transcript-reads';
-import { sessionLaunches } from '../app/session-launches';
+import type Database from 'better-sqlite3';
+import { register as registerSessionLaunches } from './session-launches';
 
 /** A session in main.js's activeSessions, as these handlers read it. */
 interface ActiveSession {
@@ -45,6 +46,7 @@ export interface SessionsDeps {
     searchSessionIds(query: string, sessionIds: string[]): unknown;
     searchSessionBodyIds(query: string): unknown;
     getMessageWindows(sessionIds?: string[]): Array<MessageWindowRow & { sessionId: string }>;
+    database: Database.Database;
   };
   frontSessionId: string | null;
   getCachedSession(sessionId: string): CachedSession | null | undefined;
@@ -217,8 +219,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // Busy, waiting-for-the-user and starting, for every live PTY at once.
   ipcMain.handle('get-session-states', () => ctx.sessionStates(ctx.activeSessions));
 
-  // What a new session was started with, until it has a transcript (session-launches.ts): a window that did not start it asks.
-  ipcMain.handle('get-session-launch', (_event: unknown, sessionId: unknown) => sessionLaunches.of(sessionId, ctx.getCachedSession));
+  registerSessionLaunches(ipcMain, ctx); // what a new session was started with (ipc/session-launches.ts)
 
   ipcMain.on('session-notices', (_event: unknown, notices: unknown) => {
     const { sessionAlerts, sessionNotices } = ctx;

@@ -63,6 +63,7 @@
   "focusSidebarWindow": "invoke sidebar-window-focus",
   "forceStopOwner": "invoke force-stop-owner",
   "forgetClaudeFolder": "invoke forget-claude-folder",
+  "forgetSessionLaunch": "invoke forget-session-launch",
   "getActionsCaches": "invoke get-actions-caches",
   "getActionsDeployments": "invoke get-actions-deployments",
   "getActionsDispatchForm": "invoke get-actions-dispatch-form",

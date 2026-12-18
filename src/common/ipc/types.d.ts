@@ -94,6 +94,7 @@ export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, Short
   archiveSession(id?: unknown, archived?: unknown): Promise<unknown>;
   openTerminal(id?: unknown, projectPath?: unknown, isNew?: unknown, sessionOptions?: unknown): Promise<unknown>;
   getSessionLaunch(sessionId?: unknown): Promise<unknown>;
+  forgetSessionLaunch(sessionId?: unknown): Promise<unknown>;
   search(type?: unknown, query?: unknown, titleOnly?: unknown): Promise<unknown>;
   searchSessionIds(query?: unknown, sessionIds?: unknown): Promise<unknown>;
   searchSessions(query?: unknown, options?: unknown): Promise<unknown>;

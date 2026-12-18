@@ -47,6 +47,8 @@ export function isDismissibleSession(sessionId: string): boolean {
 export function dismissSession(sessionId: string): void {
   const session = sessionMap().get(sessionId);
   pendingSessions.delete(sessionId);
+  // Main keeps what the session was started with, its first prompt: it is not needed once the row is gone. Not waited for.
+  void Promise.resolve().then(() => window.api.forgetSessionLaunch(sessionId)).catch(() => { /* main cannot be asked: nothing to forget */ });
   sessionMap().delete(sessionId);
   for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
     for (const proj of projList) {

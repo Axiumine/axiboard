@@ -7,6 +7,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { recorder } = require('../testing/ipc-recorder');
+const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const load = (name) => require(srcPaths.file(name));
 const { sessionLaunches } = load('app/session-launches');
@@ -25,6 +26,7 @@ function sessionsRig(over = {}) {
       searchSessionIds: (query, ids) => ({ ids: [query, ids] }),
       searchSessionBodyIds: (query) => ({ body: query }),
       getMessageWindows: (ids) => ids.map((sessionId) => ({ sessionId, raw: `raw-${sessionId}` })),
+      database: memoryDatabase(),
     },
     frontSessionId: null,
     getCachedSession: (id) => rows.get(id),
@@ -262,6 +264,28 @@ test('get-session-launch gives a window what main kept of the start of a session
   assert.equal(rec.invoke('get-session-launch', 'never-started'), null);
   assert.equal(rec.invoke('get-session-launch', 's1'), null, 'it has a transcript: a row in the cache');
   assert.equal(rec.invoke('get-session-launch', 7), null);
+});
+
+test('the launches kept in the database come back as the handlers are registered; a database that fails is logged and costs nothing', () => {
+  const database = memoryDatabase();
+  const { createLaunchStore } = load('app/session-launch-store');
+  createLaunchStore(database, { error: () => {} }).save('back-1', { initialPrompt: 'the first prompt', forkFrom: 'src' });
+  const { rec, log } = sessionsRig({ dbModule: { ...sessionsRig().ctx.dbModule, database } });
+  assert.deepEqual(rec.invoke('get-session-launch', 'back-1'), { options: { initialPrompt: 'the first prompt', forkFrom: 'src' } });
+  assert.deepEqual(log, []);
+  rec.invoke('forget-session-launch', 'back-1');
+  assert.deepEqual(database.prepare('SELECT sessionId FROM session_launches').all(), [], 'and goes from the database');
+  const failing = sessionsRig({ dbModule: { ...sessionsRig().ctx.dbModule, database: undefined } });
+  assert.deepEqual(failing.log.map(entry => entry.slice(0, 2)), [['error', '[session-launches] they are not kept across a restart']]);
+  assert.equal(failing.rec.invoke('get-session-launch', 'back-1'), null);
+});
+
+test('forget-session-launch lets go of what main kept of the start of a session whose row the user dismissed', () => {
+  const { rec } = sessionsRig();
+  sessionLaunches.remember('dismissed-1', { initialPrompt: 'go' });
+  assert.equal(rec.invoke('forget-session-launch', 'dismissed-1'), undefined);
+  assert.equal(rec.invoke('get-session-launch', 'dismissed-1'), null);
+  assert.equal(rec.invoke('forget-session-launch', 7), undefined);
 });
 
 test('session-notices are published and handed to the alerts', () => {

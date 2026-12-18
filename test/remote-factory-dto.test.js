@@ -36,7 +36,7 @@ test('the phone\'s job has the fields the desktop makes, and no other', () => {
 
 test('what a phone may not read stays out of its job', () => {
   const left = Object.entries(JOB_FIELDS).filter(([, made]) => made.length === 0).map(([key]) => key).sort();
-  assert.deepEqual(left, ['baseBranch', 'branch', 'builderSessionId', 'createdAt', 'dependsOn', 'folder', 'projectId', 'reviewers', 'startedAt', 'surfaces', 'worktree']);
+  assert.deepEqual(left, ['baseBranch', 'branch', 'builderSessionId', 'createdAt', 'dependsOn', 'folder', 'projectId', 'reviewers', 'startedAt', 'surfaces', 'touches', 'worktree']);
 });
 
 test('the report and the quota are the same on both sides', () => {

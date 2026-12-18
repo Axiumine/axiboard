@@ -33,6 +33,7 @@ const JOB_FIELDS: Record<keyof FactoryJobView, readonly (keyof FactoryJobDto)[]>
   worktree: [],
   parentJobId: ['parentJobId'],
   dependsOn: [],
+  touches: [],
   pr: ['prNumber', 'prUrl'],
   builderSessionId: [],
   question: ['question'],

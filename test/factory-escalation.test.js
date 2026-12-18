@@ -148,6 +148,38 @@ test('mandatoryEscalations: sensitive words in any segment, plural or inside a n
   }
 });
 
+test('mandatoryEscalations: camelCase and PascalCase names are split into words, and the longer words count', () => {
+  const sensitive =
+    'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).';
+  for (const path of [
+    'src/components/LoginForm.tsx',
+    'src/AuthProvider.tsx',
+    'src/renderer/PaymentSheet.tsx',
+    'src/BillingPage.tsx',
+    'src/main/remoteAuth.ts',
+    'src/secretStore.ts',
+    'src/authentication.ts',
+    'src/oauth.ts',
+    'src/AUTHProvider.ts',
+    'src/getAuthToken.ts',
+    'src/jwt-verify.ts',
+    'src/Keychain.ts',
+    'src/user/passwordReset.ts',
+    'src/authorization/index.ts',
+  ]) {
+    assert.deepEqual(reasons([path]), [sensitive], path);
+  }
+  assert.deepEqual(reasons(['src/Author.ts', 'src/loginform.ts', 'src/AuthorCard.tsx', 'src/sessionList.ts']), []);
+});
+
+test('mandatoryEscalations: the package manager and submodule configuration, at the root or below', () => {
+  const reason = 'The package manager or submodule configuration changed (.npmrc, .yarnrc, .gitmodules).';
+  for (const path of ['.npmrc', 'companion/.npmrc', '.gitmodules', '.yarnrc.yml', 'web/.yarnrc', '.pnpmfile.cjs']) {
+    assert.deepEqual(reasons([path]), [reason], path);
+  }
+  assert.deepEqual(reasons(['docs/npmrc.md']), []);
+});
+
 test('mandatoryEscalations: the package.json dependencies flag alone is a reason, scripts are not', () => {
   assert.deepEqual(reasons(['src/a.ts'], { dependencies: true, scripts: false }), ['Dependencies changed.']);
   assert.deepEqual(reasons(['src/a.ts'], { dependencies: false, scripts: true }), []);

@@ -95,13 +95,28 @@ const SENSITIVE_WORDS: ReadonlySet<string> = new Set([
   'permission',
   'credential',
   'secret',
+  'authentication',
+  'authorization',
+  'oauth',
+  'token',
+  'jwt',
+  'password',
+  'passwd',
+  'keychain',
 ]);
+// `session` is left out on purpose: it names the agent sessions of an app such as this one, in a third of its files.
 
-/** A segment names a sensitive area when one of its words does: auth, auth-guard.ts, secrets. */
-function isSensitive(path: string): boolean {
+/** The words of a path: split at what is not a letter or a digit and at the humps of camelCase and PascalCase (AuthProvider, remoteAuth, OAuthToken), in lower case. */
+function wordsOf(path: string): string[] {
   return path
+    .replace(/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/g, ' ')
     .toLowerCase()
-    .split(/[^a-z0-9]+/)
+    .split(/[^a-z0-9]+/);
+}
+
+/** A segment names a sensitive area when one of its words does: auth, auth-guard.ts, secrets, LoginForm.tsx. */
+function isSensitive(path: string): boolean {
+  return wordsOf(path)
     .some((word) => SENSITIVE_WORDS.has(word) || SENSITIVE_WORDS.has(word.replace(/s$/, '')));
 }
 
@@ -125,6 +140,10 @@ const RULES: readonly Rule[] = [
       '**/Gemfile.lock',
       '**/composer.lock',
     ),
+  },
+  {
+    reason: 'The package manager or submodule configuration changed (.npmrc, .yarnrc, .gitmodules).',
+    matches: byGlobs('**/.npmrc', '**/.yarnrc', '**/.yarnrc.yml', '**/.pnpmfile.cjs', '**/.gitmodules'),
   },
   {
     reason: 'A database migration changed.',

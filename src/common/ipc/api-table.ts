@@ -90,6 +90,7 @@ export const API_TABLE = {
   renameSession: { kind: 'invoke', channel: 'rename-session', args: ['id', 'name'] },
   archiveSession: { kind: 'invoke', channel: 'archive-session', args: ['id', 'archived'] },
   openTerminal: { kind: 'invoke', channel: 'open-terminal', args: ['id', 'projectPath', 'isNew', 'sessionOptions'] },
+  getSessionLaunch: { kind: 'invoke', channel: 'get-session-launch', args: ['sessionId'] },
   search: { kind: 'invoke', channel: 'search', args: ['type', 'query', 'titleOnly'] },
   searchSessionIds: { kind: 'invoke', channel: 'search-session-ids', args: ['query', 'sessionIds'] },
   searchSessions: { kind: 'invoke', channel: 'search-sessions', args: ['query', 'options'] },

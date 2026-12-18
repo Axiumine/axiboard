@@ -176,7 +176,7 @@ export interface OpenTerminalDeps {
   reattachSession(sessionId: string, session: LaunchedSession | undefined, sender: unknown): OpenResult;
   launchedSessionError(sessionOptions: LaunchOptions | null | undefined): string | null;
   launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string): unknown;
-  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null }): void;
+  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null }): void;
   endFailedStart(sessionId: string, session: LaunchedSession, error: unknown): OpenResult;
   mainWindow: unknown;
   sessionsReady: PromiseLike<unknown> | null;
@@ -250,7 +250,7 @@ export interface OpenTerminalDeps {
 }
 
 export function register(ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown }, get: () => OpenTerminalDeps): void {
-  ipcMain.handle('open-terminal', async (_event: IpcEvent | null | undefined, sessionId: string, projectPath: string, isNew: boolean, sessionOptions: LaunchOptions | null | undefined) => {
+  ipcMain.handle('open-terminal', async (_event: IpcEvent | null | undefined, sessionId: string, projectPath: string, isNew: boolean, asked: LaunchOptions | null | undefined) => {
     const {
       withoutWindowLaunch, mainWindow, sessionsReady, shouldBlockArchivedSession, getMeta, activeSessions, reattachSession, fs,
       getCachedSession, shouldStartFresh, log, withForkProject, projects, DEFAULT_HARNESS, getHarness, BrowserWindow,
@@ -261,7 +261,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
       withoutToken, createTerminalActivity, process, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep,
       wireSessionPty, endFailedStart, recordLaunchLink, accounts, accountWatch, claudeAccountPrefix, claudeConversationPrefix,
     } = get();
-    sessionOptions = withoutWindowLaunch(_event, sessionOptions);
+    let sessionOptions = withoutWindowLaunch(_event, asked); // `asked` stays as the window gave it, for recordLaunchLink
     if (!mainWindow) return { ok: false, error: 'no window' };
     await sessionsReady;
 
@@ -752,8 +752,8 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
         log.error('[schedule] could not record the run', err);
       }
     }
-    // Started by another session: which one, and its squad.
-    recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions });
+    // Started by another session: which one, and its squad. And what the window asked for it, for a window that asks again.
+    recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked });
     // A resumed project session is a project session too, for the plan watcher.
     if (!isPlainTerminal && !session.projectId) {
       const meta = getMeta(session.realSessionId || sessionId);

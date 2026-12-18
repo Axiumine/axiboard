@@ -149,6 +149,7 @@
   "getScheduleContext": "invoke get-schedule-context",
   "getSendTargets": "invoke get-send-targets",
   "getSessionLastMessage": "invoke get-session-last-message",
+  "getSessionLaunch": "invoke get-session-launch",
   "getSessionPreviews": "invoke get-session-previews",
   "getSessionStates": "invoke get-session-states",
   "getSetting": "invoke get-setting",

@@ -57,7 +57,7 @@ import { launchSettingsOf } from '../../app/shell/launch-record';
 import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
 import type { AppSession } from '../../app/shell/state';
 
-const api = { openTerminal: vi.fn() };
+const api = { openTerminal: vi.fn(), getSessionLaunch: vi.fn() };
 const project = { projectPath: '/work/p', projectId: 'proj1', trackId: 'tr1' };
 const asked = { model: 'sonnet', effort: 'high', permissionMode: 'plan', runtime: 'claude' };
 /** What main was asked to start it with: the options, with the project and the track it is filed in. */
@@ -71,7 +71,9 @@ function adopted(sessionId: string): AppSession {
 }
 
 beforeEach(() => {
-  for (const fn of [...Object.values(doubles), api.openTerminal]) fn.mockReset();
+  for (const fn of [...Object.values(doubles), ...Object.values(api)]) fn.mockReset();
+  // Main kept no launch, unless a test says it did.
+  api.getSessionLaunch.mockResolvedValue(null);
   doubles.createTerminalEntry.mockReturnValue({ terminal: { write: vi.fn() }, closed: false });
   // What the folder's defaults would say instead: a resume that reads them is the bug.
   doubles.resolveDefaultSessionOptions.mockResolvedValue({ model: '', effort: '', permissionMode: null });
@@ -145,9 +147,61 @@ test('a session the main window popped out here, ended before its transcript, is
   expect(doubles.resolveDefaultSessionOptions).not.toHaveBeenCalled();
 });
 
-test('Resume with config opens, for a session the main window popped out here, with what its launch chose', () => {
+test('Resume with config opens, for a session the main window popped out here, with what its launch chose', async () => {
   const session = poppedOut('popped');
-  expect(launchSettingsOf(launchOf(session), 'claude')).toEqual({ model: 'sonnet', effort: 'high', permissionMode: 'plan' });
+  expect(launchSettingsOf(await launchOf(session), 'claude')).toEqual({ model: 'sonnet', effort: 'high', permissionMode: 'plan' });
+});
+
+/** What main kept of the start that spawned it: the options as the main window asked for them, with what only that launch has. */
+const whole = { ...launch, initialPrompt: 'go', forkFrom: 'src-session', worktree: true, worktreeName: 'wt', planItem: { itemText: 'x' }, scheduleId: 'sch1' };
+
+test('a session the main window popped out here, ended before its transcript, is resumed here with its whole launch: first prompt, fork source, worktree', async () => {
+  const session = poppedOut('popped');
+  api.getSessionLaunch.mockResolvedValue({ options: whole });
+  api.openTerminal.mockResolvedValue({ ok: true });
+  await openSession(session);
+  expect(api.getSessionLaunch).toHaveBeenCalledWith('popped');
+  // Not as a new session by this window's say (main finds it has no transcript); what main records once is not asked again.
+  expect(api.openTerminal).toHaveBeenCalledWith('popped', '/work/p', false, { ...launch, initialPrompt: 'go', forkFrom: 'src-session', worktree: true, worktreeName: 'wt' });
+  expect(doubles.resolveDefaultSessionOptions).not.toHaveBeenCalled();
+});
+
+test('Resume with config here opens with the whole launch, and what is picked in it wins', async () => {
+  const session = poppedOut('popped');
+  api.getSessionLaunch.mockResolvedValue({ options: { ...whole, model: 'opus' } });
+  expect(launchSettingsOf(await launchOf(session), 'claude')).toMatchObject({ model: 'opus', effort: 'high', permissionMode: 'plan' });
+  api.openTerminal.mockResolvedValue({ ok: true });
+  await openSession(session, { permissionMode: 'acceptEdits' });
+  expect(api.openTerminal).toHaveBeenCalledWith('popped', '/work/p', false, expect.objectContaining({ model: 'opus', initialPrompt: 'go', forkFrom: 'src-session', permissionMode: 'acceptEdits' }));
+});
+
+test('a session main kept no launch of is resumed from the storage of the launches, and so is one that main could not be asked about', async () => {
+  const session = poppedOut('popped');
+  api.openTerminal.mockResolvedValue({ ok: true });
+  await openSession(session);
+  expect(api.openTerminal).toHaveBeenLastCalledWith('popped', '/work/p', false, launch);
+
+  api.getSessionLaunch.mockRejectedValue(new Error('channel closed'));
+  await openSession(session);
+  expect(api.openTerminal).toHaveBeenLastCalledWith('popped', '/work/p', false, launch);
+});
+
+test('a session with a transcript, or whose launch never started here, does not ask main for a launch; one that started here is told the newest by main', async () => {
+  const unstarted = poppedOut('unstarted');
+  pendingSessions.set('unstarted', { session: unstarted, projectPath: '/work/p', launch: { options: { model: 'opus' } } });
+  expect(await launchOf(unstarted)).toEqual({ options: { model: 'opus' } });
+  const written = poppedOut('written');
+  written.messageCount = 4;
+  expect(await launchOf(written)).toBeUndefined();
+  expect(api.getSessionLaunch).not.toHaveBeenCalled();
+
+  // Its row, from the first start here, is behind a restart that another window made: main has the last launch.
+  const own = poppedOut('own');
+  pendingSessions.set('own', { session: own, projectPath: '/work/p', launch: { options: { model: 'opus' }, started: true } });
+  expect(await launchOf(own)).toEqual({ options: { model: 'opus' }, started: true });
+  api.getSessionLaunch.mockResolvedValue({ options: { model: 'sonnet', initialPrompt: 'go' } });
+  expect(await launchOf(own)).toEqual({ options: { model: 'sonnet', initialPrompt: 'go' }, started: true });
+  expect(api.getSessionLaunch).toHaveBeenCalledWith('own');
 });
 
 test('a session that the app never launched has no launch here, and is resumed with the defaults of its folder', async () => {
@@ -155,7 +209,7 @@ test('a session that the app never launched has no launch here, and is resumed w
   api.openTerminal.mockResolvedValue({ ok: true });
   await openSession(session);
   expect(api.openTerminal).toHaveBeenCalledWith('old', '/work/p', false, { model: '', effort: '', permissionMode: null, runtime: 'claude' });
-  expect(launchSettingsOf(launchOf(session), 'claude')).toBeUndefined();
+  expect(launchSettingsOf(await launchOf(session), 'claude')).toBeUndefined();
 });
 
 test('a session with a transcript is resumed with the defaults of its folder, whatever its start left in the storage', async () => {

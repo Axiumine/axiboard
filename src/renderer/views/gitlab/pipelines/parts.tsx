@@ -72,7 +72,9 @@ export function Pager({ page, nextPage, onPage }: Readonly<{ page: number; nextP
     <div className="act-pager">
       <button type="button" className="ws-btn ws-btn--sm" data-act="page-prev" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
       <span>Page {page}</span>
-      <button type="button" className="ws-btn ws-btn--sm" data-act="page-next" disabled={nextPage === null} onClick={() => onPage(nextPage ?? page)}>Next</button>
+      {nextPage === null
+        ? <button type="button" className="ws-btn ws-btn--sm" data-act="page-next" disabled>Next</button>
+        : <button type="button" className="ws-btn ws-btn--sm" data-act="page-next" onClick={() => onPage(nextPage)}>Next</button>}
     </div>
   );
 }

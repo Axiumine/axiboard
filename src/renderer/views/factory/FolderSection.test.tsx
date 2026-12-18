@@ -144,3 +144,9 @@ test('the checkbox is ticked when the folder has the graph on', () => {
   setup(result(), undefined, { ...folderDraftOf(settingsOf(), FOLDER), worktreeGraph: true });
   expect(screen.getByLabelText<HTMLInputElement>("Code graph of each job's worktree (uses disk space)").checked).toBe(true);
 });
+
+test('the hint of the code graph says that only the stages on Claude Code use it', () => {
+  setup(result());
+  expect(screen.getByText(/the stages of each job that run on Claude Code a graph of the code/)).toBeInTheDocument();
+  expect(screen.getByText(/Stages on Codex or OpenCode do not use it/)).toBeInTheDocument();
+});

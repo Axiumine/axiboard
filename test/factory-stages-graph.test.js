@@ -23,7 +23,7 @@ const INTAKE = { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false,
 const REVIEW = { verdict: 'PASS', summary: SUMMARY, findings: [], notes: [] };
 const ok = (structured) => ({ ok: true, structured, costUsd: 0.1, sessionId: 's', denials: [], durationMs: 1, error: null, timedOut: false, cancelled: false, provider: 'claude' });
 const JOB = {
-  id: '007-add-filter', projectId: 'p1', seq: 7, item: { key: 'issue:12', source: 'issue', id: '12', title: 'Add a filter', body: 'b', url: 'u', provenance: { trusted: true } },
+  id: '007-add-filter', projectId: 'p1', seq: 7, item: { key: 'todo:12', source: 'todo', id: '12', title: 'Add a filter', body: 'b', url: 'u', provenance: { trusted: true } },
   folder: '/repos/app', stage: 'intake', level: 'pr', round: 1, roundLimit: 3, surfaces: [], reviewers: { code: 'sonnet' }, reviews: {},
   baseBranch: 'main', branch: 'job/007-add-filter', worktree: '/trees/007', dependsOn: [], costUsd: 0,
   createdAt: '2026-12-18T00:00:00.000Z', updatedAt: '2026-12-18T00:00:00.000Z',
@@ -57,6 +57,10 @@ function setup(graph, settings = defaultFactorySettings()) {
   };
   return { stages: createStageRunner(deps), specs, asked };
 }
+
+/** The same job, from an issue: text written by anyone, which can end in a public pull request. */
+const ISSUE = { ...JOB, item: { ...JOB.item, key: 'issue:12', source: 'issue', provenance: { trusted: true, author: 'someone' } } };
+const WITHHELD = 'The code graph is not given to this run';
 
 const FOUND = { name: 'app-main', indexedAt: '2026-12-18T09:30:00Z', stale: false, scope: 'folder', binary: '/bin/cbm', folder: '/repos/app' };
 
@@ -121,4 +125,42 @@ test('a builder on Codex is told to use its own tools too, and a build that stay
   const claude = setup(FOUND);
   await claude.stages.build(JOB, { sessionId: 's', resume: false });
   assert.deepEqual(claude.specs[0].graph, FOUND);
+});
+
+test('the judges of a job from an issue get no graph at all: it is not asked for, no server starts, and the prompt says to use Read, Grep and Glob', async () => {
+  const { stages, specs, asked } = setup(FOUND);
+  await stages.intake(ISSUE);
+  await stages.spec(ISSUE);
+  await stages.review(ISSUE);
+  await stages.approve(ISSUE);
+  assert.deepEqual(specs.map((spec) => spec.graph), [null, null, null, null]);
+  assert.deepEqual(asked, []);
+  for (const spec of specs) {
+    assert.ok(spec.prompt.includes(WITHHELD), spec.prompt);
+    assert.ok(spec.prompt.includes('Read, Grep and Glob'));
+    assert.ok(!spec.prompt.includes('app-main') && !spec.prompt.includes('mcp__codebase-memory-mcp'));
+    const args = claudeArgs(spec);
+    assert.ok(!args.includes('--mcp-config') && !args.join(' ').includes('codebase-memory'));
+  }
+});
+
+test('the judges of a job from the plan or the todos, written by the user, keep the graph, and so does the builder of a job from an issue', async () => {
+  const { stages, specs } = setup(FOUND);
+  await stages.intake(JOB);
+  assert.deepEqual(specs[0].graph, FOUND);
+  assert.ok(!specs[0].prompt.includes(WITHHELD));
+  const plan = { ...JOB, item: { ...JOB.item, key: 'plan:3', source: 'plan' } };
+  await stages.spec(plan);
+  assert.deepEqual(specs[1].graph, FOUND);
+  const builder = setup(FOUND);
+  await builder.stages.build(ISSUE, { sessionId: 's', resume: false });
+  assert.deepEqual(builder.specs[0].graph, FOUND);
+  assert.ok(builder.specs[0].prompt.includes('project "app-main"'));
+});
+
+test('a judge of an issue on another provider is told to use its own tools, as any other run of that provider', async () => {
+  const settings = { ...defaultFactorySettings(), ...AGREED, providers: { intake: 'codex' } };
+  const { stages, specs } = setup(FOUND, settings);
+  await stages.intake(ISSUE);
+  assert.ok(specs[0].prompt.includes(OWN_TOOLS));
 });

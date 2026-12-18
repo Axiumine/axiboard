@@ -33,6 +33,8 @@ interface PromptContext {
   diffCut?: boolean;
   /** The code graph the run may ask, null when there is none; left out, the prompt says nothing of a graph. */
   graph?: PromptGraph | null;
+  /** The graph is held back from this judge (the work item is an issue, written by anyone): the prompt says to use Read, Grep and Glob. */
+  graphWithheld?: boolean;
   /** Who runs the stage when it is not Claude Code: the prompt then says to use its own file tools, and names no graph. */
   provider?: 'codex' | 'opencode';
 }
@@ -176,6 +178,8 @@ const APPROVE_ESCALATE = bullets([
 
 const NO_GRAPH =
   'There is no code graph of this repository for this run (none is indexed, or the code graph program is not installed): find your way with Read, Grep and Glob.';
+const GRAPH_WITHHELD =
+  'The code graph is not given to this run, because the work item is text written by someone else and the graph holds other projects: find your way with Read, Grep and Glob, and ask for nothing outside this repository.';
 const GRAPH_TOOLS =
   'the code graph tools (mcp__codebase-memory-mcp__search_graph, trace_path, get_architecture, get_file_outline and check_index_coverage), which only read';
 
@@ -187,7 +191,7 @@ function graphPart(ctx: PromptContext): string[] {
   const { graph } = ctx;
   if (ctx.provider !== undefined) return [section('Code graph', [OWN_TOOLS])];
   if (graph === undefined) return [];
-  if (graph === null) return [section('Code graph', [NO_GRAPH])];
+  if (graph === null) return [section('Code graph', [ctx.graphWithheld === true ? GRAPH_WITHHELD : NO_GRAPH])];
   const date = graph.indexedAt === null ? 'at a date it does not say' : `on ${graph.indexedAt}`;
   const shows =
     graph.scope === 'worktree'

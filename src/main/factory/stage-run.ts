@@ -128,6 +128,18 @@ interface ContextExtras {
   diffCut?: boolean;
   /** Who runs the stage: only Claude Code is given the code graph, a run on another provider is told to use its own file tools. */
   provider?: StageProvider;
+  /** The stage is the builder: the only one that keeps the code graph when the job's item is an issue. */
+  builder?: boolean;
+}
+
+/**
+ * Whether a stage is given no graph at all, whatever the settings say: a judge of a job whose item is an issue. The graph server
+ * shows the symbols and paths of every project indexed on this computer, and an issue is text written by anyone, which can end
+ * in a public pull request: a judge that was talked into asking for another project could carry what it learned into its answer.
+ * The items of the plan and the todos are written by the user, and the builder (which never reads the item, only the spec) is unchanged.
+ */
+function graphWithheld(job: FactoryJob, mode: AgentStageSpec['mode']): boolean {
+  return mode === 'judge' && job.item.source === 'issue';
 }
 
 /** Who runs a stage of a job, by the settings (Claude Code when the project did not agree to another provider). */
@@ -144,8 +156,10 @@ async function graphOf(deps: StageDeps, job: FactoryJob): Promise<JobGraph | nul
  * The graph keys of a prompt context: left out when the runner cannot look at graphs, so the prompts say nothing of one. Only
  * Claude Code has a graph server (Codex and OpenCode have none yet): a run on another provider says so instead.
  */
-async function graphKey(deps: StageDeps, job: FactoryJob, provider: StageProvider | undefined): Promise<{ graph?: JobGraph | null; provider?: Exclude<StageProvider, 'claude'> }> {
+async function graphKey(deps: StageDeps, job: FactoryJob, extras: Pick<ContextExtras, 'provider' | 'builder'>): Promise<{ graph?: JobGraph | null; graphWithheld?: true; provider?: Exclude<StageProvider, 'claude'> }> {
+  const { provider } = extras;
   if (provider !== undefined && !capabilitiesOf(provider).graph) return { provider: provider as Exclude<StageProvider, 'claude'> };
+  if (graphWithheld(job, extras.builder === true ? 'builder' : 'judge')) return { graph: null, graphWithheld: true };
   return deps.graph === undefined ? {} : { graph: await graphOf(deps, job) };
 }
 
@@ -153,7 +167,7 @@ async function graphKey(deps: StageDeps, job: FactoryJob, provider: StageProvide
 async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextExtras = {}): Promise<PromptContext> {
   const folder = folderSettings(deps.settings(job.projectId), job);
   return {
-    ...(await graphKey(deps, job, extras.provider)),
+    ...(await graphKey(deps, job, extras)),
     jobDir: deps.jobDir(job.projectId, job.id),
     folder: job.folder,
     ...(job.worktree === undefined ? {} : { worktree: job.worktree }),
@@ -197,7 +211,7 @@ async function runOrRetry(deps: StageDeps, spec: AgentStageSpec, projectId: stri
 async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, hook: RunHook = {}): Promise<StageRun<T>> {
   const { launch, env } = await deps.launchFor(job.projectId, plan.cwd);
   const jobDir = deps.jobDir(job.projectId, job.id);
-  const graph = capabilitiesOf(plan.provider).graph ? await graphOf(deps, job) : null;
+  const graph = capabilitiesOf(plan.provider).graph && !graphWithheld(job, plan.mode) ? await graphOf(deps, job) : null;
   const spec: AgentStageSpec = {
     mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph, model: plan.model, effort: plan.effort, provider: plan.provider,
     jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: plan.budgetUsd, addDirs: [jobDir],

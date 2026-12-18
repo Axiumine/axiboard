@@ -85,7 +85,7 @@ async function build(deps: StageDeps, job: FactoryJob, input: BuildInput, hook: 
   const agent = input.agent ?? stageProvider(settings, 'build', settings.models.build);
   const run = await runStage<BuildOutput>(deps, job, {
     name: 'build', log: 'build.log', mode: 'builder', cwd: worktreeOf(job),
-    prompt: buildPrompt(await promptContext(deps, job, { feedback, provider: agent.provider })),
+    prompt: buildPrompt(await promptContext(deps, job, { feedback, provider: agent.provider, builder: true })),
     provider: agent.provider, model: agent.model, effort: 'high', schema: BUILD_SCHEMA,
     budgetUsd: settings.budgets.buildUsd, timeoutMs: BUILD_TIMEOUT_MS,
     ...sessionOf(input),

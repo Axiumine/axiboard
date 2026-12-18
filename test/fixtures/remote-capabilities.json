@@ -115,6 +115,18 @@
   "params": 3,
   "kind": "channel"
  },
+ "edit-gitlab-issue": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "edit-gitlab-merge-request": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "edit-gitlab-pipelines": {
+  "params": 3,
+  "kind": "channel"
+ },
  "edit-plan-item": {
   "params": 5,
   "kind": "local"
@@ -273,6 +285,50 @@
  },
  "get-git-graph-user-details": {
   "params": 2,
+  "kind": "channel"
+ },
+ "get-gitlab-issue": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-issue-candidates": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-issues": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-job": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-job-log": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-merge-request": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-merge-request-candidates": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-merge-requests": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-pipeline": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-pipelines": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-status": {
+  "params": 3,
   "kind": "channel"
  },
  "get-global-settings": {

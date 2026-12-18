@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// stage-review.ts: the review stage: the diff of the change, then every routed reviewer in parallel, each with a review file.
+
+import type { ReviewOutput } from '../../common/factory/outputs';
+import { reviewFile } from '../../common/factory/stage-files';
+import type { FactoryJob, ModelAlias, ReviewerRole, StageOutcome } from '../../common/factory/types';
+import { reviewPrompt } from './prompts';
+import { REVIEW_SCHEMA } from './schemas';
+import { latestFeedback } from './stage-build';
+import { JUDGE_TIMEOUT_MS, costOf, promptContext, runStage, worktreeOf } from './stage-run';
+import type { RunHook, StageDeps } from './stage-run';
+
+/** The diff the reviewers read is cut here. */
+const DIFF_CAP_BYTES = 400 * 1024;
+
+type Reviews = Partial<Record<ReviewerRole, ReviewOutput>>;
+
+interface ReviewResult {
+  outcome: StageOutcome;
+  outputs: Reviews;
+  costUsd: number;
+}
+
+/** The routed reviewers of the job, with their models. */
+function routed(job: FactoryJob): [ReviewerRole, ModelAlias][] {
+  return (Object.keys(job.reviewers) as ReviewerRole[]).flatMap((role) => {
+    const model = job.reviewers[role];
+    return model === undefined ? [] : [[role, model] as [ReviewerRole, ModelAlias]];
+  });
+}
+
+interface Reviewed {
+  role: ReviewerRole;
+  output: ReviewOutput;
+  costUsd: number;
+}
+
+/** One reviewer: runs it and writes its review file. */
+async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [ReviewerRole, ModelAlias], hook: RunHook): Promise<Reviewed> {
+  const feedback = latestFeedback(deps.files.list(job.projectId, job.id));
+  const run = await runStage<ReviewOutput>(deps, job, {
+    name: `review-${role}`,
+    log: `round-${job.round}/review-${role}.log`,
+    mode: 'judge',
+    cwd: worktreeOf(job),
+    prompt: reviewPrompt(promptContext(deps, job, { feedback, role })),
+    model,
+    effort: 'medium',
+    schema: REVIEW_SCHEMA,
+    budgetUsd: deps.settings(job.projectId).budgets.judgeUsd,
+    timeoutMs: JUDGE_TIMEOUT_MS,
+  }, hook);
+  deps.files.write(job.projectId, job.id, `round-${job.round}/review-${role}.md`, reviewFile(role, run.output));
+  return { role, output: run.output, costUsd: run.costUsd };
+}
+
+/** The reviews that came back, or the first failure among the reviewers, with the cost of every run in it. */
+function collect(settled: PromiseSettledResult<Reviewed>[]): ReviewResult {
+  const costUsd = settled.reduce((sum, run) => sum + (run.status === 'fulfilled' ? run.value.costUsd : costOf(run.reason)), 0);
+  const failed = settled.find((run): run is PromiseRejectedResult => run.status === 'rejected');
+  if (failed) throw Object.assign(failed.reason instanceof Error ? failed.reason : new Error(String(failed.reason)), { costUsd });
+  const reviews = (settled as PromiseFulfilledResult<Reviewed>[]).map((run) => run.value);
+  return {
+    outcome: { stage: 'review', changes: reviews.filter((review) => review.output.verdict === 'CHANGES').map((review) => review.role) },
+    outputs: Object.fromEntries(reviews.map((review) => [review.role, review.output])),
+    costUsd,
+  };
+}
+
+/** The review of the round: the diff of the branch against its base, then the reviewers side by side. */
+async function runReview(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<ReviewResult> {
+  const worktree = worktreeOf(job);
+  const diff = await deps.gitOps.diff(worktree, job.baseBranch, DIFF_CAP_BYTES);
+  deps.files.write(job.projectId, job.id, `round-${job.round}/diff.patch`, diff);
+  const kills: (() => void)[] = [];
+  hook.onKill?.(() => { for (const kill of kills) kill(); });
+  const settled = await Promise.allSettled(
+    routed(job).map((reviewer) => reviewOne(deps, job, reviewer, { onKill: (kill) => { kills.push(kill); } })),
+  );
+  return collect(settled);
+}
+
+export { runReview };

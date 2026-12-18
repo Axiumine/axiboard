@@ -16,7 +16,7 @@
     "pack": "node scripts/pack.mjs"
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@types/ws": "8.18.2",
     "electron": "45.7.0",
     "electron-builder": "26.18.0",

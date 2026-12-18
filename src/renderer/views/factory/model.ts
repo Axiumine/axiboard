@@ -40,6 +40,24 @@ export function needsYou(jobs: readonly FactoryJobView[]): FactoryJobView[] {
   return jobs.filter(job => job.stage === 'needs-info' || job.stage === 'needs-human').sort((a, b) => time(a.updatedAt) - time(b.updatedAt));
 }
 
+/** The jobs whose pull request (or branch) waits for the user's review, the oldest first. */
+export function prReady(jobs: readonly FactoryJobView[]): FactoryJobView[] {
+  return jobs.filter(job => job.stage === 'pr-ready').sort((a, b) => time(a.updatedAt) - time(b.updatedAt));
+}
+
+/** Whether the user can send feedback for another build: a job that waits for them and still has its worktree. */
+export function canFeedback(job: FactoryJobView): boolean {
+  return job.worktree !== undefined && (job.stage === 'pr-ready' || job.stage === 'needs-human');
+}
+
+/** The merged jobs a project needs before it may run several jobs at once or merge alone. */
+export const MERGES_NEEDED = 10;
+
+/** The hint under a setting that waits for MERGES_NEEDED merged jobs, or null once it is open. */
+export function mergeHint(mergedCount: number): string | null {
+  return mergedCount < MERGES_NEEDED ? `After ${MERGES_NEEDED} merged jobs (now ${mergedCount}).` : null;
+}
+
 /** A cost in dollars: '$0.42', '<$0.01', '$0'. */
 export function formatCost(usd: number): string {
   if (usd <= 0) return '$0';

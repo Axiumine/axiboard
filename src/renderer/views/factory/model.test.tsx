@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { BOARD_COLUMNS, columnsOf, formatAge, formatCost, needsYou, reviewChips } from './model';
+import { BOARD_COLUMNS, MERGES_NEEDED, canFeedback, columnsOf, formatAge, formatCost, mergeHint, needsYou, prReady, reviewChips } from './model';
 import { NOW, makeJob } from './factory.scenarios';
 
 describe('the board columns', () => {
@@ -62,5 +62,36 @@ describe('reviewChips', () => {
     const job = makeJob({ reviewers: { ui: 'sonnet', code: 'opus', security: 'opus' }, reviews: { code: 'PASS', ui: 'CHANGES' } });
     expect(reviewChips(job)).toEqual([{ role: 'code', state: 'PASS' }, { role: 'security', state: 'pending' }, { role: 'ui', state: 'CHANGES' }]);
     expect(reviewChips(makeJob())).toEqual([]);
+  });
+});
+
+describe('prReady', () => {
+  test('keeps the jobs whose pull request waits, the oldest first', () => {
+    const jobs = [
+      makeJob({ id: 'new', stage: 'pr-ready', updatedAt: '2026-12-18T11:00:00.000Z' }),
+      makeJob({ id: 'merging', stage: 'merging' }),
+      makeJob({ id: 'old', stage: 'pr-ready', updatedAt: '2026-12-18T08:00:00.000Z' }),
+    ];
+    expect(prReady(jobs).map(job => job.id)).toEqual(['old', 'new']);
+  });
+});
+
+describe('canFeedback', () => {
+  test('is for a job that waits for the user and still has its worktree', () => {
+    expect(canFeedback(makeJob({ stage: 'pr-ready', worktree: '/wt' }))).toBe(true);
+    expect(canFeedback(makeJob({ stage: 'needs-human', worktree: '/wt' }))).toBe(true);
+    expect(canFeedback(makeJob({ stage: 'pr-ready' }))).toBe(false);
+    expect(canFeedback(makeJob({ stage: 'build', worktree: '/wt' }))).toBe(false);
+    expect(canFeedback(makeJob({ stage: 'needs-info', worktree: '/wt' }))).toBe(false);
+  });
+});
+
+describe('mergeHint', () => {
+  test('says how far the project is until it has merged enough jobs', () => {
+    expect(MERGES_NEEDED).toBe(10);
+    expect(mergeHint(0)).toBe('After 10 merged jobs (now 0).');
+    expect(mergeHint(9)).toBe('After 10 merged jobs (now 9).');
+    expect(mergeHint(10)).toBeNull();
+    expect(mergeHint(25)).toBeNull();
   });
 });

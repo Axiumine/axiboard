@@ -2,45 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The files a job's stages wrote (the spec, the reviews, the gate's log, the patch):
 // their names, and the text of the one the user picks.
-import { useEffect, useMemo, useState } from 'react';
-import type { MouseEvent, ReactElement } from 'react';
+import { useState } from 'react';
+import type { ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
-import { pageMarked } from '../../app/page-vendors';
-import { sanitizeMarkdownHtml } from '../../ui/markdown-html';
-import { factoryApi } from './api';
-
-type FileAnswer = { names: string[]; text: string | null } | { error: string };
-
-/** What readFactoryJobFile answered for `name`; null while it is on its way. */
-function useJobFile(projectId: string, jobId: string, name: string | null, stamp: string): FileAnswer | null {
-  const [got, setGot] = useState<{ name: string | null; answer: FileAnswer } | null>(null);
-  useEffect(() => {
-    if (name === null) return undefined;
-    let live = true;
-    const done = (answer: FileAnswer): void => { if (live) setGot({ name, answer }); };
-    factoryApi().readFactoryJobFile(projectId, jobId, name).then(done, (error: unknown) => done({ error: error instanceof Error ? error.message : String(error) }));
-    return () => { live = false; };
-  }, [projectId, jobId, name, stamp]);
-  return got !== null && got.name === name ? got.answer : null;
-}
-
-/** A link in the text opens in the browser; nothing navigates the app's window. */
-function onLinkClick(event: MouseEvent<HTMLElement>): void {
-  const link = (event.target as Element).closest('a');
-  if (!link) return;
-  event.preventDefault();
-  const href = link.getAttribute('href') ?? '';
-  if (/^(?:https?:|mailto:)/i.test(href)) void window.api.openExternal(href);
-}
-
-function Markdown({ text }: Readonly<{ text: string }>): ReactElement {
-  const html = useMemo(() => {
-    const marked = pageMarked() as { parse(source: string): string } | null;
-    return marked ? sanitizeMarkdownHtml(marked.parse(text)) : null;
-  }, [text]);
-  if (html === null) return <pre className="fx-file-text">{text}</pre>;
-  return <article className="fx-file-markdown markdown-body" onClick={onLinkClick} dangerouslySetInnerHTML={{ __html: html }} />;
-}
+import { Markdown } from './Markdown';
+import { useJobFile } from './use-job-file';
+import type { FileAnswer } from './use-job-file';
 
 function FileView({ name, answer }: Readonly<{ name: string; answer: FileAnswer | null }>): ReactElement {
   if (answer === null) return <div className="fx-file-note">Loading…</div>;

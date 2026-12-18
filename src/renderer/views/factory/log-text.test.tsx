@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { describe, expect, test } from 'vitest';
+import { liveLogName, logTail } from './log-text';
+
+describe('liveLogName', () => {
+  const names = ['intake.log', 'spec.log', 'build.log', 'round-1/review-code.log', 'round-1/review-security.log', 'round-2/review-code.log', 'approve.log', 'spec.md'];
+
+  test('a stage that writes no log has none to follow', () => {
+    expect(liveLogName(names, 'queued', 1)).toBeNull();
+    expect(liveLogName(names, 'pr-ready', 1)).toBeNull();
+  });
+
+  test('follows the newest log the job has reached', () => {
+    expect(liveLogName(names, 'intake', 1)).toBe('intake.log');
+    expect(liveLogName(names, 'spec', 1)).toBe('spec.log');
+    expect(liveLogName(names, 'build', 1)).toBe('build.log');
+    expect(liveLogName(names, 'gate', 1)).toBe('build.log');
+    expect(liveLogName(names, 'review', 1)).toBe('round-1/review-security.log');
+    expect(liveLogName(names, 'review', 2)).toBe('round-2/review-code.log');
+    expect(liveLogName(names, 'approve', 2)).toBe('approve.log');
+    expect(liveLogName(names, 'merging', 2)).toBe('approve.log');
+  });
+
+  test('never one of a stage the job has not reached, nor of another round', () => {
+    expect(liveLogName(names, 'build', 3)).toBe('build.log');
+    expect(liveLogName(names, 'review', 3)).toBe('build.log');
+    expect(liveLogName(['approve.log', 'intake.log'], 'build', 2)).toBe('intake.log');
+  });
+
+  test('none when no log is there yet', () => {
+    expect(liveLogName(['item.md'], 'build', 1)).toBeNull();
+    expect(liveLogName([], 'intake', 1)).toBeNull();
+  });
+});
+
+describe('logTail', () => {
+  const event = (value: unknown): string => JSON.stringify(value);
+
+  test('turns the stream into its text, its tool calls and its result', () => {
+    const text = [
+      event({ type: 'system', subtype: 'init' }),
+      event({ type: 'assistant', message: { content: [{ type: 'text', text: 'Reading the code.\nThen editing.' }, { type: 'tool_use', name: 'Read', input: { file_path: 'a.ts' } }, { type: 'thinking' }, 'odd'] } }),
+      event({ type: 'user', message: { content: [] } }),
+      event({ type: 'result', result: 'Done.' }),
+    ].join('\n');
+    expect(logTail(text)).toEqual(['Reading the code.', 'Then editing.', '> Read {"file_path":"a.ts"}', 'Result: Done.']);
+  });
+
+  test('a line that is not an event is shown as it is, and a blank one is dropped', () => {
+    expect(logTail('npm ci\n\n  \n[1,2]\n"text"\nnot { json')).toEqual(['npm ci', '[1,2]', '"text"', 'not { json']);
+  });
+
+  test('events with no shape of ours say nothing', () => {
+    const text = [
+      event({ type: 'assistant' }),
+      event({ type: 'assistant', message: 'x' }),
+      event({ type: 'assistant', message: { content: 'x' } }),
+      event({ type: 'result', result: 5 }),
+      event({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash' }] } }),
+    ].join('\n');
+    expect(logTail(text)).toEqual(['> Bash']);
+  });
+
+  test('a long line is cut', () => {
+    const [line] = logTail('x'.repeat(500));
+    expect(line).toBe(`${'x'.repeat(400)}…`);
+    const [call = ''] = logTail(event({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'y'.repeat(500) } }] } }));
+    expect(call.endsWith('…')).toBe(true);
+    expect(call).toHaveLength(201);
+    expect(logTail(event({ type: 'result', result: 'z'.repeat(500) }))[0]).toBe(`Result: ${'z'.repeat(400)}…`);
+  });
+
+  test('keeps the last lines only, and reads only the end of a huge log', () => {
+    const lines = Array.from({ length: 1000 }, (_unused, index) => `line ${index}`);
+    const tail = logTail(lines.join('\n'));
+    expect(tail).toHaveLength(200);
+    expect(tail[0]).toBe('line 800');
+    expect(tail.at(-1)).toBe('line 999');
+    expect(logTail(lines.join('\n'), 3)).toEqual(['line 997', 'line 998', 'line 999']);
+    expect(logTail('')).toEqual([]);
+  });
+});

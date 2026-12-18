@@ -114,4 +114,27 @@ describe('JobDrawer', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not now.'));
     expect(screen.getByRole('textbox')).toBeInTheDocument();
   });
+
+  test('Feedback is offered to a job that waits for the user and has its worktree', async () => {
+    const { rerender } = render(<JobDrawer projectId="p1" job={makeJob({ stage: 'pr-ready' })} onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    expect(screen.queryByRole('button', { name: 'Feedback' })).toBeNull();
+    rerender(<JobDrawer projectId="p1" job={makeJob({ stage: 'pr-ready', worktree: '/work/wt' })} onClose={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'What should change?' }), { target: { value: 'Rename it' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+    expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'job', jobId: '001-export-csv', action: { op: 'feedback', text: 'Rename it' } });
+  });
+
+  test('shows the live log while a stage runs, and nothing when the job is idle', async () => {
+    const { rerender } = render(<JobDrawer projectId="p1" job={makeJob({ active: true })} onClose={() => undefined} />);
+    expect(screen.getByRole('region', { name: 'Live log' })).toBeInTheDocument();
+    rerender(<JobDrawer projectId="p1" job={makeJob({ active: false })} onClose={() => undefined} />);
+    expect(screen.queryByRole('region', { name: 'Live log' })).toBeNull();
+    await screen.findByRole('button', { name: 'spec.md' });
+  });
 });

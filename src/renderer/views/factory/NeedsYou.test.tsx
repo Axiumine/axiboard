@@ -1,20 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { NeedsYou } from './NeedsYou';
 import { installApi, makeJob } from './factory.scenarios';
 
 const factoryAction = vi.fn();
+const readFactoryJobFile = vi.fn();
 let restore: () => void;
 
 beforeEach(() => {
   factoryAction.mockReset().mockResolvedValue({ ok: true });
-  restore = installApi({ factoryAction });
+  readFactoryJobFile.mockReset().mockResolvedValue({ names: ['spec.md'], text: '# The spec\n\nDo it.' });
+  restore = installApi({ factoryAction, readFactoryJobFile });
 });
 afterEach(() => restore());
 
 const info = makeJob({ id: 'info', stage: 'needs-info', question: 'Include archived phases?', updatedAt: '2026-12-18T08:00:00.000Z' });
+const WORKTREE = '/work/wt/001';
 const human = (patch = {}) => makeJob({ id: 'human', stage: 'needs-human', question: 'Look at this.', humanReason: 'escalation', updatedAt: '2026-12-18T09:00:00.000Z', ...patch });
 
 function buttons(): string[] {
@@ -48,8 +51,10 @@ describe('NeedsYou', () => {
     const { rerender } = render(<NeedsYou projectId="p1" jobs={[info]} onOpen={() => undefined} />);
     expect(buttons()).toEqual(['Answer', 'Reject', 'Open']);
     rerender(<NeedsYou projectId="p1" jobs={[human({ humanReason: 'spec-review' })]} onOpen={() => undefined} />);
-    expect(buttons()).toEqual(['Approve spec', 'Feedback', 'Reject', 'Open']);
+    expect(buttons()).toEqual(['Show the spec', 'Approve spec', 'Ask for changes', 'Reject', 'Open']);
     rerender(<NeedsYou projectId="p1" jobs={[human({ humanReason: 'error' })]} onOpen={() => undefined} />);
+    expect(buttons()).toEqual(['Retry', 'Reject', 'Open']);
+    rerender(<NeedsYou projectId="p1" jobs={[human({ humanReason: 'error', worktree: WORKTREE })]} onOpen={() => undefined} />);
     expect(buttons()).toEqual(['Retry', 'Feedback', 'Reject', 'Open']);
     expect(screen.queryByRole('link')).toBeNull();
     rerender(<NeedsYou projectId="p1" jobs={[human({ pr: { number: 12, url: 'https://example.test/pr/12' } })]} onOpen={() => undefined} />);
@@ -77,7 +82,7 @@ describe('NeedsYou', () => {
   });
 
   test('Feedback and Reject send their text; Cancel closes the box', async () => {
-    render(<NeedsYou projectId="p1" jobs={[human()]} onOpen={() => undefined} />);
+    render(<NeedsYou projectId="p1" jobs={[human({ worktree: WORKTREE })]} onOpen={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -124,5 +129,86 @@ describe('NeedsYou', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No connection.');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('offline'));
+  });
+
+  test('Ask for changes sends the text as feedback', async () => {
+    render(<NeedsYou projectId="p1" jobs={[human({ humanReason: 'spec-review' })]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for changes' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'What should change in the spec?' }), { target: { value: 'Add a CSV header' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send changes' }));
+    await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'job', jobId: 'human', action: { op: 'feedback', text: 'Add a CSV header' } }));
+  });
+});
+
+describe('the spec of a job that waits for its approval', () => {
+  const review = human({ humanReason: 'spec-review' });
+
+  test('is read only when it is opened, shown as Markdown, and hides again', async () => {
+    (window as unknown as { marked?: unknown }).marked = { parse: () => '<h1>The spec</h1>' };
+    const { container } = render(<NeedsYou projectId="p1" jobs={[review]} onOpen={() => undefined} />);
+    expect(readFactoryJobFile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the spec' }));
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector('.fx-spec-preview')).not.toBeNull());
+    expect(readFactoryJobFile).toHaveBeenCalledWith('p1', 'human', 'spec.md');
+    expect(container.querySelector('.fx-spec-preview')?.textContent).toContain('The spec');
+    expect(screen.getByRole('button', { name: 'Hide the spec' }).getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the spec' }));
+    expect(container.querySelector('.fx-spec-preview')).toBeNull();
+    Reflect.deleteProperty(window, 'marked');
+  });
+
+  test('says when the file is not there, or could not be read', async () => {
+    readFactoryJobFile.mockResolvedValueOnce({ names: [], text: null }).mockResolvedValueOnce({ error: 'No such job.' });
+    const { unmount } = render(<NeedsYou projectId="p1" jobs={[review]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the spec' }));
+    expect(await screen.findByText('The spec is not there.')).toBeInTheDocument();
+    unmount();
+    render(<NeedsYou projectId="p1" jobs={[review]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the spec' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No such job.');
+  });
+
+  test('is plain text when the Markdown reader is not there', async () => {
+    render(<NeedsYou projectId="p1" jobs={[review]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the spec' }));
+    expect(await screen.findByText(/# The spec/)).toBeInTheDocument();
+  });
+});
+
+describe('the pull requests that are ready', () => {
+  const ready = (patch = {}) => makeJob({ id: 'ready', stage: 'pr-ready', pr: { number: 9, url: 'https://example.test/pr/9' }, updatedAt: '2026-12-18T07:00:00.000Z', ...patch });
+
+  test('are a part of their own, after the inbox, with their link', () => {
+    const { container } = render(<NeedsYou projectId="p1" jobs={[ready(), info]} onOpen={() => undefined} />);
+    const parts = [...container.querySelectorAll('section')].map(section => section.getAttribute('aria-label'));
+    expect(parts).toEqual(['Needs you', 'Pull requests ready']);
+    const row = container.querySelector('.fx-ready .fx-row') as HTMLElement;
+    expect(row.querySelector('.fx-row-reason')?.textContent).toBe('Ready for review');
+    expect(row.querySelector('.fx-row-question')?.textContent).toBe('Ready for your review and merge.');
+    expect(within(row).getByRole('link', { name: 'Open PR' })).toHaveAttribute('href', 'https://example.test/pr/9');
+  });
+
+  test('offer Feedback only when the job still has its worktree', () => {
+    const { rerender } = render(<NeedsYou projectId="p1" jobs={[ready()]} onOpen={() => undefined} />);
+    expect(buttons()).toEqual(['Reject', 'Open']);
+    rerender(<NeedsYou projectId="p1" jobs={[ready({ worktree: WORKTREE })]} onOpen={() => undefined} />);
+    expect(buttons()).toEqual(['Feedback', 'Reject', 'Open']);
+  });
+
+  test('Feedback and Reject send their text', async () => {
+    render(<NeedsYou projectId="p1" jobs={[ready({ worktree: WORKTREE })]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Rename it' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Not wanted' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(factoryAction).toHaveBeenCalledTimes(2));
+    expect(factoryAction.mock.calls).toEqual([
+      ['p1', { op: 'job', jobId: 'ready', action: { op: 'feedback', text: 'Rename it' } }],
+      ['p1', { op: 'job', jobId: 'ready', action: { op: 'reject', reason: 'Not wanted' } }],
+    ]);
   });
 });

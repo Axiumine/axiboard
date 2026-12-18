@@ -9,7 +9,8 @@ import { Composer } from './Composer';
 import { useFactoryActions } from './job-actions';
 import { JobFiles } from './JobFiles';
 import { LEVEL_LABELS, STAGE_LABELS } from './labels';
-import { formatCost } from './model';
+import { LiveLog } from './LiveLog';
+import { canFeedback, formatCost } from './model';
 
 export interface JobDrawerProps {
   readonly projectId: string;
@@ -32,24 +33,30 @@ function Facts({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   );
 }
 
+const COMPOSERS = {
+  reject: { label: 'Why reject it?', submit: 'Reject' },
+  feedback: { label: 'What should change?', submit: 'Send feedback' },
+} as const;
+
 function Actions({ projectId, job }: Readonly<{ projectId: string; job: FactoryJobView }>): ReactElement {
-  const [rejecting, setRejecting] = useState(false);
+  const [mode, setMode] = useState<keyof typeof COMPOSERS | null>(null);
   const { busy, error, run, runJob } = useFactoryActions(projectId);
   const open = !FINAL_STAGES.includes(job.stage);
   const retry = (job.stage === 'needs-human' && job.humanReason === 'error') || job.stage === 'stopped';
   const button = (label: string, act: () => void): ReactElement => <button type="button" className="fx-btn" disabled={busy} onClick={act}>{label}</button>;
-  const reject = async (reason: string): Promise<void> => {
-    if (await runJob(job.id, { op: 'reject', reason })) setRejecting(false);
+  const send = async (text: string): Promise<void> => {
+    if (mode !== null && await runJob(job.id, mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text })) setMode(null);
   };
   return (
     <section className="fx-drawer-actions" aria-label="Actions">
       <div className="fx-row-actions">
         {open && button('Stop', () => { void runJob(job.id, { op: 'stop' }); })}
         {retry && button('Retry', () => { void runJob(job.id, { op: 'retry' }); })}
-        {open && button('Reject', () => setRejecting(true))}
+        {canFeedback(job) && button('Feedback', () => setMode('feedback'))}
+        {open && button('Reject', () => setMode('reject'))}
         {job.builderSessionId && button('Open session', () => { void run({ op: 'open-session', jobId: job.id }); })}
       </div>
-      {rejecting && <Composer label="Why reject it?" submitLabel="Reject" busy={busy} onSubmit={reason => { void reject(reason); }} onCancel={() => setRejecting(false)} />}
+      {mode !== null && <Composer key={mode} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit} busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)} />}
       {error && <div className="fx-error" role="alert">{error}</div>}
     </section>
   );
@@ -67,6 +74,7 @@ export function JobDrawer({ projectId, job, onClose }: Readonly<JobDrawerProps>)
       </header>
       <Facts job={job} />
       <Actions projectId={projectId} job={job} />
+      <LiveLog projectId={projectId} job={job} />
       <JobFiles projectId={projectId} job={job} />
     </aside>
   );

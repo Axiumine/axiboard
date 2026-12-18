@@ -3,15 +3,21 @@
 // The settings of a project's software factory: the defaults, and the one place
 // that turns whatever was stored (or sent by a page) into a complete, clamped
 // FactorySettings. Pure: no I/O.
-import type { FactoryLevel, FactorySettings, FolderSettings, ModelAlias } from './types';
+import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ModelAlias } from './types';
 
 const LEVELS: readonly FactoryLevel[] = ['spec', 'pr', 'merge'];
+const AUTONOMIES: readonly FactoryAutonomy[] = ['manual', 'assisted', 'pr', 'merge'];
 const MODELS: readonly ModelAlias[] = ['haiku', 'sonnet', 'opus', 'fable'];
 const COMMIT_STYLES: readonly FolderSettings['commitStyle'][] = ['conventional', 'free'];
 /** The most a dollar cap of one run may be, whatever is stored. */
 const MAX_JUDGE_USD = 20;
 const MAX_BUILD_USD = 100;
 const MODEL_STAGES = ['intake', 'spec', 'build', 'approve'] as const;
+/** The highest concurrency ceiling a user may set, and the ceiling when none is set. */
+const MAX_CONCURRENCY_LIMIT = 32;
+const DEFAULT_MAX_CONCURRENCY = 8;
+const MAX_FREE_MEMORY_MB = 1_048_576;
+const DEFAULT_RESOURCES = { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 };
 
 type Raw = Record<string, unknown>;
 
@@ -34,6 +40,11 @@ function whole(value: unknown, [min, max]: readonly [number, number], fallback: 
 /** A positive number up to `max`; anything else is the fallback. */
 function dollars(value: unknown, max: number, fallback: number): number {
   return typeof value === 'number' && value > 0 ? Math.min(max, value) : fallback;
+}
+
+/** A number between `min` and `max` (decimals kept); anything else is the fallback. */
+function ranged(value: unknown, [min, max]: readonly [number, number], fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }
 
 function texts(value: unknown, fallback: readonly string[]): string[] {
@@ -80,6 +91,44 @@ export function effectiveProtectedPaths(folder: Pick<FolderSettings, 'protectedP
   return [...new Set([...defaultFolderSettings().protectedPaths, ...folder.protectedPaths])];
 }
 
+/** What each level of autonomy is for the two settings that follow from it. */
+const AUTONOMY_SETTINGS: Record<FactoryAutonomy, { level: FactoryLevel; autopilot: boolean }> = {
+  manual: { level: 'spec', autopilot: false },
+  assisted: { level: 'pr', autopilot: false },
+  pr: { level: 'pr', autopilot: true },
+  merge: { level: 'merge', autopilot: true },
+};
+
+const AUTONOMY_RANK: Record<FactoryAutonomy, number> = { manual: 0, assisted: 1, pr: 2, merge: 3 };
+
+/** Whether `to` is a step up from `from`. */
+export function raisesAutonomy(from: FactoryAutonomy, to: FactoryAutonomy): boolean {
+  return AUTONOMY_RANK[to] > AUTONOMY_RANK[from];
+}
+
+/** The autonomy that stored settings of before the four levels stand for (`level` and `autopilot` only). */
+function autonomyOf(level: FactoryLevel, autopilot: boolean): FactoryAutonomy {
+  if (level === 'spec') return 'manual';
+  if (level === 'merge') return 'merge';
+  return autopilot ? 'pr' : 'assisted';
+}
+
+/** The autonomy of a set of settings: the one it names, else the one its level and autopilot stand for. */
+export function autonomyOfSettings(settings: Pick<FactorySettings, 'autonomy' | 'level' | 'autopilot'>): FactoryAutonomy {
+  return settings.autonomy ?? autonomyOf(settings.level, settings.autopilot);
+}
+
+/** What the machine must have for a new stage to start beside a running one. */
+export function resourceLimits(settings: Pick<FactorySettings, 'resources'>): NonNullable<FactorySettings['resources']> {
+  return settings.resources ?? DEFAULT_RESOURCES;
+}
+
+/** The consent the autopilot stands on: its own, or the typed consent of merging alone, which implies it. */
+export function autopilotConsent(settings: Pick<FactorySettings, 'autopilotConsentAt' | 'mergeConsentAt' | 'autonomy'>): string | undefined {
+  return settings.autopilotConsentAt ?? (settings.autonomy === 'merge' ? settings.mergeConsentAt : undefined);
+}
+
+/** The defaults; `autonomy` is not set: it follows from `level` and `autopilot`, and `normalizeFactorySettings` writes it. */
 export function defaultFactorySettings(): FactorySettings {
   return {
     enabled: false,
@@ -88,13 +137,16 @@ export function defaultFactorySettings(): FactorySettings {
     folders: {},
     issueLabel: 'factory',
     trustedBots: [],
-    concurrency: 1,
+    concurrency: 3,
+    maxConcurrency: DEFAULT_MAX_CONCURRENCY,
+    resources: { ...DEFAULT_RESOURCES },
+    gantt: true,
     maxRounds: 3,
     dailyJobs: 5,
     quotaPausePercent: 80,
     runWithoutQuota: false,
     hours: null,
-    models: { intake: 'opus', spec: 'opus', build: 'opus', approve: 'opus' },
+    models: { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' },
     budgets: { judgeUsd: 2, buildUsd: 10 },
   };
 }
@@ -134,6 +186,14 @@ function normalizeModels(raw: unknown, base: FactorySettings['models']): Factory
   return models;
 }
 
+function normalizeResources(raw: unknown): NonNullable<FactorySettings['resources']> {
+  const given: Raw = isRecord(raw) ? raw : {};
+  return {
+    maxLoadPerCpu: ranged(given.maxLoadPerCpu, [0.1, 4], DEFAULT_RESOURCES.maxLoadPerCpu),
+    minFreeMemoryMb: whole(given.minFreeMemoryMb, [0, MAX_FREE_MEMORY_MB], DEFAULT_RESOURCES.minFreeMemoryMb),
+  };
+}
+
 function normalizeBudgets(raw: unknown, base: FactorySettings['budgets']): FactorySettings['budgets'] {
   const given: Raw = isRecord(raw) ? raw : {};
   return {
@@ -162,15 +222,21 @@ function normalizeOptionals(given: Raw): Partial<FactorySettings> {
 export function normalizeFactorySettings(raw: unknown): FactorySettings {
   const base = defaultFactorySettings();
   const given: Raw = isRecord(raw) ? raw : {};
+  const level = pick(given.level, LEVELS, base.level);
+  const autonomy = pick(given.autonomy, AUTONOMIES, autonomyOf(level, given.autopilot === true));
+  const maxConcurrency = whole(given.maxConcurrency, [1, MAX_CONCURRENCY_LIMIT], DEFAULT_MAX_CONCURRENCY);
   return {
     ...normalizeOptionals(given),
     enabled: given.enabled === true,
-    level: pick(given.level, LEVELS, base.level),
-    autopilot: given.autopilot === true,
+    autonomy,
+    ...AUTONOMY_SETTINGS[autonomy],
     folders: normalizeFolders(given.folders),
     issueLabel: filled(given.issueLabel, base.issueLabel),
     trustedBots: texts(given.trustedBots, base.trustedBots),
-    concurrency: whole(given.concurrency, [1, 3], base.concurrency),
+    concurrency: whole(given.concurrency, [1, maxConcurrency], Math.min(base.concurrency, maxConcurrency)),
+    maxConcurrency,
+    resources: normalizeResources(given.resources),
+    gantt: given.gantt !== false,
     maxRounds: whole(given.maxRounds, [1, 5], base.maxRounds),
     dailyJobs: whole(given.dailyJobs, [1, 50], base.dailyJobs),
     quotaPausePercent: whole(given.quotaPausePercent, [10, 100], base.quotaPausePercent),

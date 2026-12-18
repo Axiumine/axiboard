@@ -13,6 +13,7 @@ import type {
 } from '../../common/factory/outputs';
 import type {
   FactoryAskAnswer,
+  FactoryAutonomy,
   FactoryJob,
   FactoryLevel,
   FactorySettings,
@@ -117,11 +118,23 @@ interface EngineDeps {
   newId: () => string;
   /** Waits `ms` milliseconds (the pull request poll before a merge); a timer when the wiring gives none. */
   sleep?: (ms: number) => Promise<void>;
+  /** The load and the free memory of the computer; without it no stage waits for the machine. */
+  machine?: () => MachineReading;
   timers?: { setInterval: typeof setInterval; clearInterval: typeof clearInterval };
   log: (message: string) => void;
 }
 
 type Done = { ok: true } | { error: string };
+
+/** What a change of the level of autonomy did: the levels it went between, and the jobs `runNow` queued. */
+type AutonomyAnswer = { ok: true; autonomy: { from: FactoryAutonomy; to: FactoryAutonomy }; jobs: string[] } | { error: string };
+
+/** The machine the factory runs on, as it is now: the load of the last minute, the cores, the memory a program could take. */
+interface MachineReading {
+  load: number;
+  cpus: number;
+  freeMb: number;
+}
 
 interface FactoryEngine {
   start(): void;
@@ -143,6 +156,10 @@ interface FactoryEngine {
     what: 'enable' | 'autopilot' | 'merge' | 'unprotected',
     typed?: string,
   ): Done;
+  /** Sets the level of autonomy (see engine-autonomy.ts). */
+  setAutonomy(projectId: string, to: FactoryAutonomy, opts?: { typed?: string; runNow?: boolean }): Promise<AutonomyAnswer>;
+  /** Adds a bot's login to the ones whose label starts an issue by itself. */
+  trustBot(projectId: string, login: string): Done;
   /** Takes a consent back: its timestamp goes, and what stood on it is switched off. */
   revoke(projectId: string, what: 'enable' | 'autopilot' | 'merge' | 'unprotected'): Done;
   /** The user looked at the tab: the report starts again from now. */
@@ -157,11 +174,13 @@ interface FactoryEngine {
 }
 
 export type {
+  AutonomyAnswer,
   Done,
   EngineDeps,
   FactoryEngine,
   GitOps,
   Github,
+  MachineReading,
   Notice,
   PreflightResult,
   Sources,

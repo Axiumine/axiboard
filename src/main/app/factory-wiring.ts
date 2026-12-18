@@ -17,6 +17,7 @@ import type { EngineDeps, FactoryEngine } from '../factory/engine-types';
 import { createGitOps } from '../factory/git-ops';
 import { runGit } from '../factory/git-run';
 import { createGithub } from '../factory/github';
+import { systemMachine } from '../factory/machine';
 import { registerFactory } from '../factory/ipc';
 import { createJobFiles } from '../factory/job-files';
 import { preflight } from '../factory/preflight';
@@ -27,11 +28,11 @@ import { createStageRunner } from '../factory/stages';
 import { FactoryStore } from '../factory/store';
 import { runClaudeStage } from '../factory/claude-runner';
 import { appRoot } from '../app-paths';
-import { fetchUsage } from '../claude-auth';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { repoArg, run as runGh, targetFor } from '../pull-requests';
 import { bindRemoteFactory } from '../remote-factory';
 import { runThroughShell } from '../shell-run';
+import { claudeUsage } from '../usage-cache';
 import { appendLog, configDirOf, createClaudeFinder, createGateRunner, createLaunchFor, createSetup } from './factory-launch';
 import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
 
@@ -43,7 +44,9 @@ const REAL_IO: FactoryIo = {
   gh: runGh,
   targetFor,
   repoArg,
-  fetchUsage,
+  // The status bar's cache (usage-cache.ts): the endpoint is asked once for each account every minute, whoever asks.
+  fetchUsage: claudeUsage.raw,
+  machine: systemMachine,
   runShell: runThroughShell,
   findBinary,
   env: process.env,
@@ -197,6 +200,7 @@ function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, proj
     emit: (projectId) => deps.emit(CHANNEL, projectId),
     openSession: openSessionOf(deps),
     runClaude: runClaudeOf(parts, io),
+    machine: io.machine,
     worktreesRoot: path.join(deps.dataDir, 'factory', 'worktrees'),
     now: io.now,
     newId: io.newId,

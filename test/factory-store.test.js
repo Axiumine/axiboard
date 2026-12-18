@@ -116,20 +116,22 @@ test('an event whose JSON is broken reads as null data', () => {
 
 test('settings are the defaults until saved, and normalized both ways', () => {
   const { db, store } = setup();
-  assert.deepEqual(store.settings(P), defaultFactorySettings());
-  const settings = { ...defaultFactorySettings(), enabled: true, concurrency: 2, hours: { from: 8, to: 20 } };
+  const normalized = { ...defaultFactorySettings(), autonomy: 'assisted' };
+  assert.deepEqual(store.settings(P), normalized);
+  const settings = { ...normalized, enabled: true, concurrency: 2, hours: { from: 8, to: 20 } };
   store.saveSettings(P, settings);
   assert.deepEqual(store.settings(P), settings);
-  assert.deepEqual(store.settings('project-2'), defaultFactorySettings());
+  assert.deepEqual(store.settings('project-2'), normalized);
   store.saveSettings(P, { ...settings, concurrency: 99, stray: true });
-  assert.equal(store.settings(P).concurrency, 3);
+  assert.equal(store.settings(P).concurrency, 8);
   assert.equal('stray' in JSON.parse(db.prepare('SELECT data FROM factory_settings').get().data), false);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM factory_settings').get().n, 1);
   db.prepare("UPDATE factory_settings SET data = '{broken'").run();
-  assert.deepEqual(store.settings(P), defaultFactorySettings());
+  assert.deepEqual(store.settings(P), normalized);
   db.prepare('UPDATE factory_settings SET data = ?').run(JSON.stringify({ level: 'merge', concurrency: 40, junk: 1 }));
   assert.equal(store.settings(P).level, 'merge');
-  assert.equal(store.settings(P).concurrency, 3);
+  assert.equal(store.settings(P).autonomy, 'merge', 'settings stored before the four levels get the autonomy their level stands for');
+  assert.equal(store.settings(P).concurrency, 8);
 });
 
 test('marks are sorted, per project, and set or cleared', () => {

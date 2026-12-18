@@ -88,6 +88,7 @@ function rig(t, over = {}) {
     },
     findBinary: (name) => (name === 'claude' && !over.noClaude ? '/opt/bin/claude' : null),
     env: { PATH: '/usr/bin' }, home: '/home/me', now: () => new Date(clock), newId: () => 'session-new',
+    machine: over.machine ?? (() => ({ load: 0.5, cpus: 4, freeMb: 8000 })),
   };
   const ipc = fakeIpc();
   const factory = buildFactory(ipc.ipcMain, deps, io);
@@ -296,6 +297,48 @@ test('a change of a project\'s plan wakes the engine; other events, and other ar
   assert.equal(r.seen.usage, before);
   r.sinks[0]('project-plan-changed', ['p1']);
   await until(() => r.seen.usage > before, 'a tick after the plan changed');
+});
+
+test('the engine is given the machine the app reads: its state carries the reading, and a busy one holds the second stage back', async (t) => {
+  const r = rig(t, { machine: () => ({ load: 9, cpus: 4, freeMb: 8000 }) });
+  await enable(r);
+  await r.factory.start();
+  await until(() => r.seen.usage >= 1, 'the first tick');
+  r.factory.stop();
+  const state = await r.ipc.invoke('get-factory-state', 'p1');
+  assert.deepEqual(state.resources, { load: 9, cpus: 4, freeMb: 8000 });
+  assert.equal(state.settings.concurrency, 3);
+  assert.equal(state.settings.models.build, 'sonnet');
+});
+
+test('the quota gate and the status bar read the usage through one cache: the endpoint is asked once for the account', async (t) => {
+  const asked = [];
+  const authPath = require.resolve(paths.file('src/main/claude-auth'));
+  const real = require(authPath);
+  const stub = { ...real, fetchUsage: async (dir) => { asked.push(dir ?? null); return { five_hour: { utilization: 5, resets_at: null }, seven_day: { utilization: 10, resets_at: null } }; } };
+  const ids = ['src/main/usage-cache', 'src/main/app/factory-wiring'].map((id) => require.resolve(paths.file(id)));
+  const kept = [authPath, ...ids].map((id) => [id, require.cache[id]]);
+  t.after(() => { for (const [id, module] of kept) { if (module === undefined) delete require.cache[id]; else require.cache[id] = module; } });
+  require.cache[authPath] = { ...require.cache[authPath], exports: stub };
+  for (const id of ids) delete require.cache[id];
+  const { claudeUsage } = require(ids[0]);
+  const fresh = require(ids[1]);
+  const r = rig(t);
+  const factory = fresh.createFactory(fakeIpc().ipcMain, r.deps);
+  assert.equal((await r.ipc.invoke('save-factory-settings', 'p1', SETTINGS)).ok, true);
+  await r.ipc.invoke('factory-action', 'p1', { op: 'consent', what: 'enable' });
+  const bar = await claudeUsage.transformed('/home/me/.claude-work');
+  assert.equal(bar.session, 5);
+  assert.equal(asked.length, 1);
+  factory.start();
+  let quota = null;
+  for (let i = 0; i < 500 && quota === null; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    quota = (await r.ipc.invoke('get-factory-state', 'p1')).quota;
+  }
+  factory.stop();
+  assert.equal(quota?.sessionPercent, 5, 'the quota gate read the usage');
+  assert.equal(asked.length, 1, 'what the status bar had asked for');
 });
 
 test('start and stop go to the engine', (t) => {

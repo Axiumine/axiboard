@@ -29,6 +29,8 @@ function setup() {
     preflight: rec('preflight', async () => ({ ok: true })),
     openSession: rec('openSession', async () => ({ ok: true })),
     revoke: rec('revoke', () => ({ ok: true })),
+    setAutonomy: rec('setAutonomy', async (id, to) => ({ ok: true, autonomy: { from: 'assisted', to }, jobs: [] })),
+    trustBot: rec('trustBot', () => ({ ok: true })),
     seen: rec('seen'),
     ask: rec('ask', async (id, text) => ({ answer: `re: ${text}`, proposal: null })),
   };
@@ -181,6 +183,33 @@ test('factory-action revoke takes one of the four consents back, and seen says t
     assert.deepEqual(await ipc.invoke('factory-action', 'p1', bad), WRONG_ACTION);
   }
   assert.equal(calls.length, 5);
+});
+
+test('factory-action autonomy: one of the four levels, the typed name and run now when given', async () => {
+  const { ipc, calls } = setup();
+  assert.deepEqual(await ipc.invoke('factory-action', 'p1', { op: 'autonomy', to: 'pr' }), { ok: true, autonomy: { from: 'assisted', to: 'pr' }, jobs: [] });
+  await ipc.invoke('factory-action', 'p1', { op: 'autonomy', to: 'merge', typed: 'My project', runNow: true, extra: 'dropped' });
+  await ipc.invoke('factory-action', 'p1', { op: 'autonomy', to: 'manual', runNow: false });
+  await ipc.invoke('factory-action', 'p1', { op: 'autonomy', to: 'assisted', typed: '' });
+  assert.deepEqual(calls, [
+    ['setAutonomy', 'p1', 'pr', {}], ['setAutonomy', 'p1', 'merge', { typed: 'My project', runNow: true }],
+    ['setAutonomy', 'p1', 'manual', { runNow: false }], ['setAutonomy', 'p1', 'assisted', { typed: '' }],
+  ]);
+  for (const bad of [{ op: 'autonomy' }, { op: 'autonomy', to: 'spec' }, { op: 'autonomy', to: 'everything' }, { op: 'autonomy', to: 3 },
+    { op: 'autonomy', to: 'pr', typed: 4 }, { op: 'autonomy', to: 'pr', runNow: 'yes' }, { op: 'autonomy', to: 'pr', runNow: 1 }]) {
+    assert.deepEqual(await ipc.invoke('factory-action', 'p1', bad), WRONG_ACTION, JSON.stringify(bad));
+  }
+  assert.equal(calls.length, 4);
+});
+
+test('factory-action trust-bot: the login of a bot, as text', async () => {
+  const { ipc, calls } = setup();
+  assert.deepEqual(await ipc.invoke('factory-action', 'p1', { op: 'trust-bot', login: 'sentry-io[bot]', extra: 1 }), { ok: true });
+  assert.deepEqual(calls, [['trustBot', 'p1', 'sentry-io[bot]']]);
+  for (const bad of [{ op: 'trust-bot' }, { op: 'trust-bot', login: '' }, { op: 'trust-bot', login: '  ' }, { op: 'trust-bot', login: 4 }, { op: 'trust-bot', login: ['a'] }]) {
+    assert.deepEqual(await ipc.invoke('factory-action', 'p1', bad), WRONG_ACTION);
+  }
+  assert.equal(calls.length, 1);
 });
 
 test('ask-factory passes a question of reasonable size to the engine and nothing else', async () => {

@@ -16,7 +16,7 @@ import type {
 } from '../../common/factory/types';
 import { trackBreaker } from './engine-breaker';
 import { publicText } from './engine-text';
-import type { EngineDeps, Notice, PreflightResult, StageOpts } from './engine-types';
+import type { EngineDeps, MachineReading, Notice, PreflightResult, StageOpts } from './engine-types';
 
 const PREFLIGHT_MS = 10 * 60 * 1000;
 
@@ -44,6 +44,8 @@ interface EngineCtx {
   /** Raised when a person stops or rejects a job: the results of an older run are dropped. */
   epochs: Map<string, number>;
   quotas: Map<string, QuotaView>;
+  /** What each project's last tick read of the machine, and whether it held a stage back for it. */
+  rooms: Map<string, { waiting: boolean; resources?: MachineReading }>;
   preflights: Map<string, { at: number; result: PreflightResult }>;
   reconciled: Map<string, number>;
   /** Asks for a tick soon (the engine sets it once its ticker exists). */
@@ -90,6 +92,7 @@ function createCtx(deps: EngineDeps): EngineCtx {
     kills: new Map(),
     epochs: new Map(),
     quotas: new Map(),
+    rooms: new Map(),
     preflights: new Map(),
     reconciled: new Map(),
     wake: () => undefined,

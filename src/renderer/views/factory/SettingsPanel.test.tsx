@@ -78,7 +78,7 @@ describe('Save', () => {
     await screen.findByText('Saved');
     const patch = api.saveFactorySettings.mock.calls[0]?.[1] as Partial<FactorySettings>;
     expect(patch).toMatchObject({
-      models: { intake: 'opus', spec: 'fable', build: 'opus', approve: 'opus' },
+      models: { intake: 'opus', spec: 'fable', build: 'sonnet', approve: 'opus' },
       budgets: { judgeUsd: 3, buildUsd: 20 },
       hours: { from: 8, to: 19 },
       defaultFolder: A,

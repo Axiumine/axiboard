@@ -270,3 +270,11 @@ test('an answer that is JSON but empty of content (false) maps to an empty objec
   const { fetchAndTransformUsage } = load(noKeychain);
   assert.deepEqual(await fetchAndTransformUsage(), {});
 });
+
+test('transformUsageAnswer shows an answer of the usage endpoint as the status bar reads it, without asking', () => {
+  const { transformUsageAnswer } = load(noKeychain);
+  assert.deepEqual(transformUsageAnswer(null), { _error: true, message: 'Could not fetch usage (no token or API error)' });
+  assert.deepEqual(transformUsageAnswer({ _rateLimited: true, retryAfterSeconds: 9 }), { _rateLimited: true, retryAfterSeconds: 9 });
+  assert.equal(transformUsageAnswer({ five_hour: { utilization: 42.7, resets_at: null } }).session, 42);
+  assert.equal(execCalls.length, 0, 'nothing was asked of the keychain');
+});

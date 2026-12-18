@@ -7,7 +7,12 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 
 const { matchesGlob } = require(paths.file('src/common/factory/escalation'));
-const { defaultFactorySettings, defaultFolderSettings, effectiveProtectedPaths, normalizeFactorySettings } = require(paths.file('src/common/factory/settings'));
+const {
+  autonomyOfSettings, autopilotConsent, defaultFactorySettings, defaultFolderSettings, effectiveProtectedPaths, normalizeFactorySettings, raisesAutonomy, resourceLimits,
+} = require(paths.file('src/common/factory/settings'));
+
+/** What normalizing nothing gives: the defaults, with the autonomy their level and autopilot stand for. */
+const normalizedDefaults = () => ({ ...defaultFactorySettings(), autonomy: 'assisted' });
 
 test('the defaults are the contract', () => {
   const settings = defaultFactorySettings();
@@ -17,13 +22,17 @@ test('the defaults are the contract', () => {
   assert.equal(settings.paused, undefined);
   assert.equal(settings.issueLabel, 'factory');
   assert.deepEqual(settings.trustedBots, []);
-  assert.equal(settings.concurrency, 1);
+  assert.equal(settings.autonomy, undefined, 'the autonomy follows from the level and the autopilot: normalizing writes it');
+  assert.equal(settings.concurrency, 3);
+  assert.equal(settings.maxConcurrency, 8);
+  assert.deepEqual(settings.resources, { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 });
+  assert.equal(settings.gantt, true);
   assert.equal(settings.maxRounds, 3);
   assert.equal(settings.dailyJobs, 5);
   assert.equal(settings.quotaPausePercent, 80);
   assert.equal(settings.runWithoutQuota, false);
   assert.equal(settings.hours, null);
-  assert.deepEqual(settings.models, { intake: 'opus', spec: 'opus', build: 'opus', approve: 'opus' });
+  assert.deepEqual(settings.models, { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' });
   assert.deepEqual(settings.budgets, { judgeUsd: 2, buildUsd: 10 });
   assert.deepEqual(settings.folders, {});
   const folder = defaultFolderSettings();
@@ -71,7 +80,7 @@ test('every call of the defaults is a fresh object', () => {
 
 test('anything that is not an object gives the defaults', () => {
   for (const raw of [null, undefined, 3, 'text', true, [], [1]]) {
-    assert.deepEqual(normalizeFactorySettings(raw), defaultFactorySettings());
+    assert.deepEqual(normalizeFactorySettings(raw), normalizedDefaults());
   }
 });
 
@@ -79,6 +88,7 @@ test('a complete valid value is kept as it is', () => {
   const full = {
     enabled: true,
     enabledAt: '2026-12-01T10:00:00.000Z',
+    autonomy: 'merge',
     level: 'merge',
     mergeConsentAt: '2026-12-02T10:00:00.000Z',
     unprotectedConsentAt: '2026-12-03T10:00:00.000Z',
@@ -90,6 +100,9 @@ test('a complete valid value is kept as it is', () => {
     issueLabel: 'bot',
     trustedBots: ['sentry[bot]'],
     concurrency: 2,
+    maxConcurrency: 12,
+    resources: { maxLoadPerCpu: 1.5, minFreeMemoryMb: 2048 },
+    gantt: false,
     maxRounds: 4,
     dailyJobs: 9,
     quotaPausePercent: 60,
@@ -111,7 +124,7 @@ test('unknown keys are dropped at every level', () => {
   });
   assert.equal('extra' in settings, false);
   assert.deepEqual(Object.keys(settings.folders['/a']).sort(), ['baseBranch', 'checkCommand', 'commitStyle', 'protectedPaths', 'setupCommand']);
-  assert.deepEqual(settings.models, { intake: 'haiku', spec: 'opus', build: 'opus', approve: 'opus' });
+  assert.deepEqual(settings.models, { intake: 'haiku', spec: 'opus', build: 'sonnet', approve: 'opus' });
   assert.deepEqual(settings.budgets, { judgeUsd: 1, buildUsd: 10 });
   assert.deepEqual(settings.hours, { from: 1, to: 2 });
 });
@@ -120,17 +133,79 @@ test('values of the wrong type fall back to the defaults', () => {
   const settings = normalizeFactorySettings({
     enabled: 'yes', autopilot: 1, runWithoutQuota: 'true', level: 'everything', issueLabel: '  ', trustedBots: 'bot',
     concurrency: '2', maxRounds: null, dailyJobs: {}, quotaPausePercent: NaN, hours: 'night', models: 'opus', budgets: [], folders: [],
+    autonomy: 'everything', maxConcurrency: 'many', resources: 'all', gantt: 'no',
   });
-  assert.deepEqual(settings, defaultFactorySettings());
+  assert.deepEqual(settings, normalizedDefaults());
+  assert.equal(normalizeFactorySettings({ gantt: 0 }).gantt, true, 'only a literal false switches the Gantt view off');
 });
 
 test('the numbers are rounded and clamped', () => {
   const low = normalizeFactorySettings({ concurrency: 0, maxRounds: -3, dailyJobs: 0.2, quotaPausePercent: 1 });
   assert.deepEqual([low.concurrency, low.maxRounds, low.dailyJobs, low.quotaPausePercent], [1, 1, 1, 10]);
   const high = normalizeFactorySettings({ concurrency: 9, maxRounds: 99, dailyJobs: 500, quotaPausePercent: 400 });
-  assert.deepEqual([high.concurrency, high.maxRounds, high.dailyJobs, high.quotaPausePercent], [3, 5, 50, 100]);
+  assert.deepEqual([high.concurrency, high.maxRounds, high.dailyJobs, high.quotaPausePercent], [8, 5, 50, 100]);
   const fraction = normalizeFactorySettings({ concurrency: 1.6, dailyJobs: Infinity });
   assert.deepEqual([fraction.concurrency, fraction.dailyJobs], [2, 5]);
+});
+
+test('the concurrency is between 1 and the user\'s own ceiling, which is between 1 and 32', () => {
+  assert.deepEqual(normalizeFactorySettings({}).concurrency, 3);
+  assert.deepEqual(normalizeFactorySettings({ concurrency: 20 }).concurrency, 8, 'the default ceiling is 8');
+  const raised = normalizeFactorySettings({ maxConcurrency: 20, concurrency: 20 });
+  assert.deepEqual([raised.maxConcurrency, raised.concurrency], [20, 20]);
+  assert.equal(normalizeFactorySettings({ maxConcurrency: 99 }).maxConcurrency, 32);
+  assert.equal(normalizeFactorySettings({ maxConcurrency: 0 }).maxConcurrency, 1);
+  const lowered = normalizeFactorySettings({ maxConcurrency: 2, concurrency: 6 });
+  assert.deepEqual([lowered.maxConcurrency, lowered.concurrency], [2, 2], 'a ceiling under the concurrency takes it down');
+  assert.equal(normalizeFactorySettings({ maxConcurrency: 2 }).concurrency, 2, 'so does one under the default concurrency');
+  assert.equal(normalizeFactorySettings({ maxConcurrency: 1, concurrency: 1 }).concurrency, 1);
+});
+
+test('the resource limits keep their decimals inside their range, and a limit that is not a number is the default', () => {
+  const resources = (value) => normalizeFactorySettings({ resources: value }).resources;
+  assert.deepEqual(resources({ maxLoadPerCpu: 1.25, minFreeMemoryMb: 512.4 }), { maxLoadPerCpu: 1.25, minFreeMemoryMb: 512 });
+  assert.deepEqual(resources({ maxLoadPerCpu: 0, minFreeMemoryMb: -5 }), { maxLoadPerCpu: 0.1, minFreeMemoryMb: 0 });
+  assert.deepEqual(resources({ maxLoadPerCpu: 90, minFreeMemoryMb: 1e12 }), { maxLoadPerCpu: 4, minFreeMemoryMb: 1_048_576 });
+  assert.deepEqual(resources({ maxLoadPerCpu: '1', minFreeMemoryMb: NaN }), { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 });
+  assert.deepEqual(resources(null), { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 });
+  assert.deepEqual(resourceLimits({ resources: { maxLoadPerCpu: 2, minFreeMemoryMb: 8 } }), { maxLoadPerCpu: 2, minFreeMemoryMb: 8 });
+  assert.deepEqual(resourceLimits({}), { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 });
+});
+
+test('the autonomy decides the level and the autopilot', () => {
+  const of = (raw) => { const { autonomy, level, autopilot } = normalizeFactorySettings(raw); return [autonomy, level, autopilot]; };
+  assert.deepEqual(of({ autonomy: 'manual' }), ['manual', 'spec', false]);
+  assert.deepEqual(of({ autonomy: 'assisted' }), ['assisted', 'pr', false]);
+  assert.deepEqual(of({ autonomy: 'pr' }), ['pr', 'pr', true]);
+  assert.deepEqual(of({ autonomy: 'merge' }), ['merge', 'merge', true]);
+  assert.deepEqual(of({ autonomy: 'manual', level: 'merge', autopilot: true }), ['manual', 'spec', false], 'the autonomy wins over a level and autopilot that disagree');
+});
+
+test('settings stored before the four levels get the autonomy their level and autopilot stand for', () => {
+  const of = (level, autopilot) => normalizeFactorySettings({ level, autopilot }).autonomy;
+  assert.equal(of('spec', false), 'manual');
+  assert.equal(of('spec', true), 'manual', 'the autopilot does not start the jobs that stop at the spec');
+  assert.equal(of('pr', false), 'assisted');
+  assert.equal(of('pr', true), 'pr');
+  assert.equal(of('merge', false), 'merge');
+  assert.equal(of('merge', true), 'merge');
+  assert.equal(normalizeFactorySettings({ autonomy: 'nope', level: 'merge' }).autonomy, 'merge', 'a name that is not a level is left out');
+  assert.equal(autonomyOfSettings({ autonomy: 'pr', level: 'spec', autopilot: false }), 'pr');
+  assert.equal(autonomyOfSettings({ level: 'pr', autopilot: true }), 'pr');
+  assert.equal(autonomyOfSettings({ level: 'spec', autopilot: true }), 'manual');
+});
+
+test('a step up is only a higher level', () => {
+  assert.equal(raisesAutonomy('manual', 'assisted'), true);
+  assert.equal(raisesAutonomy('assisted', 'merge'), true);
+  assert.equal(raisesAutonomy('pr', 'pr'), false);
+  assert.equal(raisesAutonomy('merge', 'pr'), false);
+});
+
+test('merging alone stands on the consent of the autopilot or, failing it, on its own', () => {
+  assert.equal(autopilotConsent({ autonomy: 'pr', autopilotConsentAt: 'a', mergeConsentAt: 'm' }), 'a');
+  assert.equal(autopilotConsent({ autonomy: 'merge', mergeConsentAt: 'm' }), 'm');
+  assert.equal(autopilotConsent({ autonomy: 'pr', mergeConsentAt: 'm' }), undefined, 'the typed consent of merging is not one for the autopilot at a lower level');
 });
 
 test('the budgets are positive and capped', () => {
@@ -142,6 +217,8 @@ test('the budgets are positive and capped', () => {
 test('the models are only the four aliases', () => {
   const models = normalizeFactorySettings({ models: { intake: 'gpt', spec: 'Sonnet', build: 'fable', approve: 3 } }).models;
   assert.deepEqual(models, { intake: 'opus', spec: 'opus', build: 'fable', approve: 'opus' });
+  assert.deepEqual(normalizeFactorySettings({}).models, { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' }, 'opus judges, sonnet builds');
+  assert.deepEqual(normalizeFactorySettings({ models: { build: 'opus', intake: 'haiku' } }).models, { intake: 'haiku', spec: 'opus', build: 'opus', approve: 'opus' }, 'what was saved stays');
 });
 
 test('hours are null or two whole hours from 0 to 23', () => {
@@ -188,7 +265,7 @@ test('the consent timestamps and the default folder are kept only when valid', (
   const invalid = normalizeFactorySettings({
     enabledAt: 'yesterday', mergeConsentAt: 12, unprotectedConsentAt: '2026-13-45T00:00:00Z', autopilotConsentAt: '', defaultFolder: 'relative',
   });
-  assert.deepEqual(invalid, defaultFactorySettings());
+  assert.deepEqual(invalid, normalizedDefaults());
   assert.equal(normalizeFactorySettings({ defaultFolder: 4 }).defaultFolder, undefined);
   assert.equal('enabledAt' in invalid, false);
 });

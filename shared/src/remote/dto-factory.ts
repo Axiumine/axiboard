@@ -12,6 +12,9 @@ export type FactoryStageDto =
 
 export type FactoryLevelDto = 'spec' | 'pr' | 'merge';
 
+/** How far the factory goes alone: manual (stops after the spec), assisted (to the pull request, you start), pr (starts by itself, to the pull request), merge (the full autopilot). */
+export type FactoryAutonomyDto = 'manual' | 'assisted' | 'pr' | 'merge';
+
 export type FactoryHumanReasonDto =
   | 'spec-review' | 'blocked' | 'gate' | 'rounds' | 'escalation' | 'merge' | 'error' | 'dependency' | 'safety';
 
@@ -74,8 +77,12 @@ export type FactoryStateDto = {
   /** The user turned the factory on for this project, on the computer. */
   enabled: boolean;
   level: FactoryLevelDto;
+  /** The level of autonomy; a phone may only lower it. */
+  autonomy?: FactoryAutonomyDto;
   /** No new stage starts. */
   paused: boolean;
+  /** No new stage starts because the computer is busy (CPU or memory). */
+  waitingFor?: 'resources';
   /** The autopilot picks up plan items and todos by itself; it is switched on the computer only. */
   autopilot: boolean;
   running: number;
@@ -88,12 +95,14 @@ export type FactoryStateDto = {
   report?: FactoryReportDto;
 };
 
-/** What the phone may ask of the factory: never a consent, a setting or the autopilot switch. */
+/** What the phone may ask of the factory: never a consent, a setting or a higher level of autonomy. */
 export type FactoryRemoteAction =
   | { op: 'job'; jobId: string; action: FactoryJobActionDto; /** The stage the phone saw: refused when the job has moved on. */ stage?: FactoryStageDto }
   | { op: 'pause'; on: boolean }
   | { op: 'stop-all' }
   | { op: 'mark'; key: string; on: boolean }
+  /** Lowers the level of autonomy; raising it is the computer's decision. */
+  | { op: 'autonomy'; to: 'manual' | 'assisted' }
   /** Never 'merge': merging alone is the computer's decision. */
   | { op: 'enqueue'; keys: string[]; level?: 'spec' | 'pr' };
 

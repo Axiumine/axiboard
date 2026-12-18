@@ -18,7 +18,7 @@ test('the pause, the last look and the count of failed jobs are kept when they a
 
 test('they are left out when they say nothing: not paused, never looked, no failed job', () => {
   for (const given of [{}, { paused: false, seenAt: 'yesterday', failedInARow: 0 }, { paused: 'yes', seenAt: 5, failedInARow: 'many' }, { failedInARow: -3 }]) {
-    assert.deepEqual(normalizeFactorySettings(given), defaultFactorySettings(), JSON.stringify(given));
+    assert.deepEqual(normalizeFactorySettings(given), { ...defaultFactorySettings(), autonomy: 'assisted' }, JSON.stringify(given));
   }
 });
 

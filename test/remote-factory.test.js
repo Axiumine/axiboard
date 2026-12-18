@@ -18,12 +18,13 @@ const job = (over = {}) => ({
 function setup(t) {
   const calls = [];
   const record = (name, answer) => (...args) => { calls.push([name, ...args]); return answer; };
-  const state = { projectId: 'p1', settings: { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5, folders: { '/x': { checkCommand: 'rm -rf /' } } }, paused: false, running: 0, startedToday: 0, quota: null, marks: [], jobs: [job()] };
+  const state = { projectId: 'p1', settings: { enabled: true, level: 'pr', autonomy: 'assisted', autopilot: false, concurrency: 1, dailyJobs: 5, folders: { '/x': { checkCommand: 'rm -rf /' } } }, paused: false, running: 0, startedToday: 0, quota: null, marks: [], jobs: [job()] };
   const engine = {
     state: (projectId) => { calls.push(['state', projectId]); return state; },
     enqueue: async (...args) => { calls.push(['enqueue', ...args]); return { ok: true, jobs: ['2-x'] }; },
     act: async (...args) => { calls.push(['act', ...args]); return { ok: true }; },
     pause: record('pause'), stopAll: record('stopAll'), setMark: record('setMark'),
+    setAutonomy: async (...args) => { calls.push(['setAutonomy', ...args]); return state.autonomyAnswer ?? { ok: true, autonomy: { from: 'assisted', to: args[1] }, jobs: [] }; },
   };
   const unbind = bindRemoteFactory({ engine, projectIds: () => ['p1'] });
   t.after(unbind);
@@ -95,6 +96,32 @@ test('30: work a phone queues never merges alone: the level of the project is ca
     state.settings.level = level;
     assert.deepEqual(await queued({ op: 'enqueue', keys: ['todo:1'], ...(asked === undefined ? {} : { level: asked }) }), { level: expected }, `${level} ${asked}`);
   }
+});
+
+test('a phone lowers the level of autonomy and never raises it', async (t) => {
+  const { api, calls, state } = setup(t);
+  const set = async (autonomy, to) => {
+    state.settings.autonomy = autonomy;
+    calls.length = 0;
+    const reply = await api.call('factory-action', ['p1', { op: 'autonomy', to }]);
+    return [reply, calls.filter(([name]) => name === 'setAutonomy')];
+  };
+  assert.deepEqual(await set('merge', 'assisted'), [{ result: { ok: true } }, [['setAutonomy', 'p1', 'assisted', {}]]]);
+  assert.deepEqual(await set('pr', 'manual'), [{ result: { ok: true } }, [['setAutonomy', 'p1', 'manual', {}]]]);
+  assert.deepEqual(await set('assisted', 'manual'), [{ result: { ok: true } }, [['setAutonomy', 'p1', 'manual', {}]]]);
+  assert.deepEqual(await set('assisted', 'assisted'), [{ result: { ok: true } }, [['setAutonomy', 'p1', 'assisted', {}]]], 'the level it already is: nothing is raised');
+  assert.deepEqual(await set('manual', 'assisted'), [{ result: { error: 'Raising the autonomy is done on the computer.' } }, []]);
+  state.autonomyAnswer = { error: 'nope' };
+  assert.deepEqual(await set('pr', 'manual'), [{ result: { error: 'nope' } }, [['setAutonomy', 'p1', 'manual', {}]]]);
+});
+
+test('a phone names no level above the first two, and no other field of the op', async (t) => {
+  const { api, calls } = setup(t);
+  for (const bad of [{ op: 'autonomy', to: 'pr' }, { op: 'autonomy', to: 'merge' }, { op: 'autonomy', to: 'spec' }, { op: 'autonomy' }, { op: 'autonomy', to: 'manual', typed: 'Proj' },
+    { op: 'autonomy', to: 'manual', runNow: true }, { op: 'trust-bot', login: 'x[bot]' }]) {
+    assert.equal((await api.call('factory-action', ['p1', bad])).error, 'Wrong parameter 2 for factory-action', JSON.stringify(bad));
+  }
+  assert.deepEqual(calls, []);
 });
 
 test('a consent, a setting, the autopilot, a merge alone and anything else the tab can do are refused before the engine', async (t) => {

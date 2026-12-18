@@ -13,7 +13,7 @@ describe('the draft of the settings', () => {
   test('a settings with no hours, no default folder and no folder block gets the defaults', () => {
     const draft = draftOf(settingsOf(), [A]);
     expect(draft).toMatchObject({
-      defaultFolder: '', issueLabel: 'factory', trustedBots: '', concurrency: '1', anyHours: true, hoursFrom: '9', hoursTo: '18', judgeUsd: '2', buildUsd: '10',
+      defaultFolder: '', issueLabel: 'factory', trustedBots: '', concurrency: '3', anyHours: true, hoursFrom: '9', hoursTo: '18', judgeUsd: '2', buildUsd: '10',
     });
     expect(draft.folders[A]).toMatchObject({ baseBranch: 'main' });
     expect(draft.folders[A]).toEqual(folderDraftOf(settingsOf(), A));
@@ -41,8 +41,8 @@ describe('the patch', () => {
 
   test('the text and number fields that changed', () => {
     expect(patch({ defaultFolder: B, issueLabel: ' bots ', trustedBots: 'a, b ,, c' })).toEqual({ defaultFolder: B, issueLabel: 'bots', trustedBots: ['a', 'b', 'c'] });
-    expect(patch({ concurrency: '3', maxRounds: '5', dailyJobs: '9', quotaPausePercent: '50', runWithoutQuota: true }))
-      .toEqual({ concurrency: 3, maxRounds: 5, dailyJobs: 9, quotaPausePercent: 50, runWithoutQuota: true });
+    expect(patch({ concurrency: '2', maxRounds: '5', dailyJobs: '9', quotaPausePercent: '50', runWithoutQuota: true }))
+      .toEqual({ concurrency: 2, maxRounds: 5, dailyJobs: 9, quotaPausePercent: 50, runWithoutQuota: true });
   });
 
   test('a blank or a word in a number box, and a blank label, change nothing', () => {
@@ -50,7 +50,7 @@ describe('the patch', () => {
   });
 
   test('the models and the budgets', () => {
-    expect(patch({ models: { ...base.models, build: 'sonnet' } })).toEqual({ models: { ...settings.models, build: 'sonnet' } });
+    expect(patch({ models: { ...base.models, build: 'opus' } })).toEqual({ models: { ...settings.models, build: 'opus' } });
     expect(patch({ judgeUsd: '3.5', buildUsd: '12' })).toEqual({ budgets: { judgeUsd: 3.5, buildUsd: 12 } });
     expect(patch({ judgeUsd: '', buildUsd: '12' })).toEqual({});
     expect(patch({ judgeUsd: '3', buildUsd: 'x' })).toEqual({});

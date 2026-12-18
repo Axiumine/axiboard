@@ -10,7 +10,8 @@ import { act, enqueue, haltAll, openSession, setPaused, stopAll } from './engine
 import type { EngineCtx } from './engine-core';
 import { createCtx, freshPreflight, jobKey, startOfDay } from './engine-core';
 import { buildReport, mergedCount } from './engine-report';
-import { consent, revoke, saveSettings, seen } from './engine-settings';
+import { setAutonomy } from './engine-autonomy';
+import { consent, revoke, saveSettings, seen, trustBot } from './engine-settings';
 import { createTicker, tickAll } from './engine-tick';
 import type { EngineDeps, FactoryEngine } from './engine-types';
 
@@ -22,6 +23,7 @@ function stateOf(ctx: EngineCtx, projectId: string): FactoryState {
   const settings = store.settings(projectId);
   const report = buildReport(ctx.deps, settings, jobs);
   const views: FactoryJobView[] = jobs.map((job) => ({ ...job, active: ctx.inflight.has(jobKey(job)) }));
+  const room = ctx.rooms.get(projectId);
   return {
     projectId,
     settings,
@@ -32,6 +34,8 @@ function stateOf(ctx: EngineCtx, projectId: string): FactoryState {
     running: jobs.filter((job) => RUNNING_STAGES.has(job.stage)).length,
     startedToday: store.startedSince(projectId, startOfDay(now())),
     mergedCount: mergedCount(jobs),
+    ...(room?.waiting === true ? { waitingFor: 'resources' as const } : {}),
+    ...(room?.resources === undefined ? {} : { resources: room.resources }),
     ...(report === null ? {} : { report }),
   };
 }
@@ -78,6 +82,8 @@ function createFactoryEngine(deps: EngineDeps): FactoryEngine {
     },
     consent: (projectId, what, typed) => consent(ctx, projectId, what, typed),
     revoke: (projectId, what) => revoke(ctx, projectId, what),
+    setAutonomy: (projectId, to, opts) => setAutonomy(ctx, projectId, to, opts),
+    trustBot: (projectId, login) => trustBot(ctx, projectId, login),
     seen: (projectId) => seen(ctx, projectId),
     ask: (projectId, text) => ask(ctx, projectId, text),
     saveSettings: (projectId, patch) => saveSettings(ctx, projectId, patch),

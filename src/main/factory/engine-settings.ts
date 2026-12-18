@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The consents and the settings of a project's factory: the user gives a consent, takes it back, changes the settings
 // and says they looked at the tab. Each returns `{ ok }` or `{ error }` with a reason in plain words; none throws.
-import { normalizeFactorySettings } from '../../common/factory/settings';
+import { autonomyOfSettings, autopilotConsent, normalizeFactorySettings, raisesAutonomy } from '../../common/factory/settings';
 import { FINAL_STAGES } from '../../common/factory/transitions';
-import type { FactorySettings } from '../../common/factory/types';
+import type { FactoryAutonomy, FactorySettings } from '../../common/factory/types';
 import type { EngineCtx } from './engine-core';
 import { interruptKey, jobKey } from './engine-core';
 import { mergedCount } from './engine-report';
@@ -13,24 +13,36 @@ import type { Done } from './engine-types';
 /** Set by the engine alone (`consent`, the pause, `seen`, the breaker): never by a patch of the settings. */
 const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'seenAt', 'failedInARow'];
 
-/** Merged jobs a project needs before it may work on more than one job at a time or merge alone. */
+/** Merged jobs a project needs before it may merge alone. */
 const MERGES_NEEDED = 10;
 
-const CONSENT_PATCH: Partial<Record<string, (at: string) => Partial<FactorySettings>>> = {
+/** The longest login of GitHub (an app's has `[bot]` after it). */
+const MAX_LOGIN = 39;
+const BOT_SUFFIX = '[bot]';
+
+const CONSENT_PATCH: Partial<Record<string, (at: string, settings: FactorySettings) => Partial<FactorySettings>>> = {
   enable: (at) => ({ enabled: true, enabledAt: at }),
-  autopilot: (at) => ({ autopilot: true, autopilotConsentAt: at }),
+  // The autopilot starts from the level that goes to the pull request: a lower one is raised to it, a higher one stays.
+  autopilot: (at, settings) => ({
+    autopilotConsentAt: at,
+    autonomy: raisesAutonomy(autonomyOfSettings(settings), 'pr') ? 'pr' : autonomyOfSettings(settings),
+  }),
   merge: (at) => ({ mergeConsentAt: at }),
   unprotected: (at) => ({ unprotectedConsentAt: at }),
 };
 
+/** The level of autonomy `settings` have, or `most` when theirs is higher. */
+function cappedAt(settings: FactorySettings, most: FactoryAutonomy): FactoryAutonomy {
+  const current = autonomyOfSettings(settings);
+  return raisesAutonomy(most, current) ? most : current;
+}
+
 /** What taking a consent back does to the settings: its timestamp goes, and what stood on it is switched off. */
 const REVOKE: Partial<Record<string, (settings: FactorySettings) => FactorySettings>> = {
   enable: (settings) => ({ ...without(settings, 'enabledAt'), enabled: false }),
-  autopilot: (settings) => ({ ...without(settings, 'autopilotConsentAt'), autopilot: false }),
-  merge: (settings) => ({
-    ...without(settings, 'mergeConsentAt'),
-    level: settings.level === 'merge' ? 'pr' : settings.level,
-  }),
+  // No autopilot without its consent: the level goes back to the one where the person starts the jobs.
+  autopilot: (settings) => ({ ...without(settings, 'autopilotConsentAt'), autonomy: cappedAt(settings, 'assisted') }),
+  merge: (settings) => ({ ...without(settings, 'mergeConsentAt'), autonomy: cappedAt(settings, 'pr') }),
   unprotected: (settings) => without(settings, 'unprotectedConsentAt'),
 };
 
@@ -53,7 +65,8 @@ function consent(ctx: EngineCtx, projectId: string, what: string, typed?: string
   if (TYPED.has(what) && (name === null || typed !== name)) {
     return { error: 'Type the name of the project to confirm.' };
   }
-  store.saveSettings(projectId, { ...store.settings(projectId), ...make(now().toISOString()) });
+  const settings = store.settings(projectId);
+  store.saveSettings(projectId, { ...settings, ...make(now().toISOString(), settings) });
   forgetPreflights(ctx, projectId);
   emit(projectId);
   ctx.wake();
@@ -75,7 +88,8 @@ function stopMerging(ctx: EngineCtx, projectId: string): void {
 
 /** The folders' preflights are read again at the next use: what a consent allowed (or took back) is not remembered. */
 function forgetPreflights(ctx: EngineCtx, projectId: string): void {
-  for (const key of ctx.preflights.keys()) if (key.startsWith(`${projectId}\0`)) ctx.preflights.delete(key);
+  const mine = [...ctx.preflights.keys()].filter((key) => key.startsWith(`${projectId}\0`));
+  for (const key of mine) ctx.preflights.delete(key);
 }
 
 /** Takes a consent back: the timestamp goes, so giving the consent again is a new decision. */
@@ -83,8 +97,9 @@ function revoke(ctx: EngineCtx, projectId: string, what: string): Done {
   const { store, emit } = ctx.deps;
   const make = REVOKE[what];
   if (make === undefined) return { error: `There is no consent called ${what}.` };
-  store.saveSettings(projectId, make(store.settings(projectId)));
-  if (what === 'merge') stopMerging(ctx, projectId);
+  const before = store.settings(projectId);
+  store.saveSettings(projectId, make(before));
+  if (what === 'merge' || autonomyOfSettings(before) === 'merge') stopMerging(ctx, projectId);
   forgetPreflights(ctx, projectId);
   emit(projectId);
   ctx.wake();
@@ -103,14 +118,14 @@ function settingsProblem(settings: FactorySettings): string | null {
   if (settings.level === 'merge' && settings.mergeConsentAt === undefined) {
     return 'Merging alone needs your typed consent.';
   }
-  if (settings.autopilot && settings.autopilotConsentAt === undefined) {
+  if (settings.autopilot && autopilotConsent(settings) === undefined) {
     return 'The autopilot needs your consent.';
   }
   if (settings.enabled && settings.enabledAt === undefined) return 'The factory needs your consent to be enabled.';
   return null;
 }
 
-/** Whether the project has merged the jobs it needs to run more than one at a time or to merge alone. */
+/** Whether the project has merged the jobs it needs to merge alone. */
 function earned(ctx: EngineCtx, projectId: string): boolean {
   return mergedCount(ctx.deps.store.listJobs(projectId)) >= MERGES_NEEDED;
 }
@@ -120,14 +135,24 @@ function mergeLockProblem(ctx: EngineCtx, projectId: string): string | null {
   return earned(ctx, projectId) ? null : `Wait for ${MERGES_NEEDED} merged jobs before merging alone.`;
 }
 
-/** What is raised before the project has earned it: more than one job at a time, merging alone. */
+/** What is raised before the project has earned it: merging alone. */
 function thresholdProblem(ctx: EngineCtx, projectId: string, before: FactorySettings, after: FactorySettings): string | null {
-  const raisesConcurrency = after.concurrency > 1 && after.concurrency > before.concurrency;
-  const raisesLevel = after.level === 'merge' && before.level !== 'merge';
-  if (raisesConcurrency && !earned(ctx, projectId)) {
-    return `Wait for ${MERGES_NEEDED} merged jobs before running more than one job at a time.`;
+  return after.level === 'merge' && before.level !== 'merge' ? mergeLockProblem(ctx, projectId) : null;
+}
+
+/**
+ * The settings a patch makes. The level of autonomy decides `level` and `autopilot`: a patch that names it wins, and one that
+ * names only `level` or `autopilot` (a page that does not know the autonomy yet) changes the autonomy through them.
+ */
+function patched(before: FactorySettings, given: [string, unknown][]): FactorySettings {
+  const keys = given.map(([key]) => key);
+  const merged: Record<string, unknown> = { ...before, ...Object.fromEntries(given) };
+  if (!keys.includes('autonomy') && (keys.includes('level') || keys.includes('autopilot'))) {
+    delete merged.autonomy;
+    // An autopilot switched off cannot stay at the level that merges by itself: the person starts the jobs again.
+    if (given.some(([key, value]) => key === 'autopilot' && value === false) && merged.level === 'merge') merged.level = 'pr';
   }
-  return raisesLevel ? mergeLockProblem(ctx, projectId) : null;
+  return normalizeFactorySettings(merged);
 }
 
 function saveSettings(
@@ -138,7 +163,7 @@ function saveSettings(
   const { store, emit } = ctx.deps;
   const before = store.settings(projectId);
   const given = isRecord(patch) ? Object.entries(patch).filter(([key]) => !OWN_KEYS.includes(key)) : [];
-  const settings = normalizeFactorySettings({ ...before, ...Object.fromEntries(given) });
+  const settings = patched(before, given);
   const problem = settingsProblem(settings) ?? thresholdProblem(ctx, projectId, before, settings);
   if (problem !== null) return { error: problem };
   store.saveSettings(projectId, settings);
@@ -147,4 +172,25 @@ function saveSettings(
   return { ok: true, settings };
 }
 
-export { consent, mergeLockProblem, revoke, saveSettings, seen };
+/** Whether `login` is one of GitHub: letters, digits and dashes, none at either end, with `[bot]` after it for an app. */
+function isLogin(login: string): boolean {
+  const name = login.endsWith(BOT_SUFFIX) ? login.slice(0, -BOT_SUFFIX.length) : login;
+  return name.length > 0 && name.length <= MAX_LOGIN && /^[A-Za-z0-9-]+$/.test(name) && !name.startsWith('-') && !name.endsWith('-');
+}
+
+/**
+ * A bot whose label may start an issue by itself (a production error): its login is added to the trusted ones, once. The
+ * login is the exact one GitHub shows on the issue (a bot's ends in `[bot]`); anything else is refused.
+ */
+function trustBot(ctx: EngineCtx, projectId: string, login: string): Done {
+  const { store, emit } = ctx.deps;
+  if (!isLogin(login)) return { error: 'This is not the login of a GitHub account or bot.' };
+  const settings = store.settings(projectId);
+  if (settings.trustedBots.includes(login)) return { ok: true };
+  store.saveSettings(projectId, { ...settings, trustedBots: [...settings.trustedBots, login] });
+  emit(projectId);
+  ctx.wake();
+  return { ok: true };
+}
+
+export { consent, forgetPreflights, mergeLockProblem, revoke, saveSettings, seen, stopMerging, trustBot, without };

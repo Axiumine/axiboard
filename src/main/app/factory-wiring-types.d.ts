@@ -5,6 +5,7 @@
 import type Database from 'better-sqlite3';
 import type { Sink } from '../broadcast';
 import type { ClaudeAccounts } from '../claude-accounts';
+import type { MachineReading } from '../factory/engine-types';
 import type { GitOutput } from '../factory/git-run';
 import type { createGithub } from '../factory/github';
 import type { Wrappers } from '../ipc/handler-types';
@@ -50,6 +51,8 @@ export interface FactoryIo {
   repoArg: typeof repoArg;
   /** claude-auth.ts fetchUsage. */
   fetchUsage: (configDir: string | null) => Promise<unknown>;
+  /** The load and the free memory of the computer (factory/machine.ts). */
+  machine: () => MachineReading;
   /** shell-run.ts runThroughShell. */
   runShell: (spec: ShellRun) => Promise<ShellResult>;
   findBinary: (name: string, options: { pathEnv: string }) => string | null;

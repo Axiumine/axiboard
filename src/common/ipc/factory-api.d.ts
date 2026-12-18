@@ -19,7 +19,8 @@ export type FactoryActionRequest =
   | { op: 'seen' }
   | { op: 'open-session'; jobId: string };
 
-export type FactoryAnswer = { ok: true; jobs?: string[] } | { error: string };
+/** `autonomy`: the levels a change of autonomy went between. */
+export type FactoryAnswer = { ok: true; jobs?: string[]; autonomy?: { from: FactoryAutonomy; to: FactoryAutonomy } } | { error: string };
 
 /** Whether a folder can take factory jobs, and how far they may go. */
 export interface FactoryPreflight {

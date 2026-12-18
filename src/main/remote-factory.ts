@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A project's software factory for a paired phone: its state (get-factory-state), what a person does to it
 // (factory-action) and Ask the factory (ask-factory, answered by the Factory tab's own handler). A phone may answer
-// a job, send feedback, approve a spec, retry, reject or stop it, queue work, mark it, pause the factory and stop
-// everything. It may never give or take back a consent (typed on the computer), change a setting (a setting can be a
-// shell command), switch the autopilot, queue work to merge alone, open a session or read a job's files: those
-// ops are not in the list, and a request that names one is refused before the engine is called.
+// a job, send feedback, approve a spec, retry, reject or stop it, queue work, mark it, pause the factory, stop
+// everything and lower the level of autonomy. It may never give or take back a consent (typed on the computer), change a
+// setting (a setting can be a shell command), raise the autonomy, trust a bot, queue work to merge alone, open a session or
+// read a job's files: those ops are not in the list, and a request that names one is refused before the engine is called.
 // The engine is handed over when the factory is built (bindRemoteFactory, factory-wiring.ts); the methods
 // answer { error } before that. Phones hear 'factory-changed' with the project's id.
 
@@ -13,19 +13,21 @@ import { allow, allowEvent, type Check } from './remote-api';
 import { fields, isBool, isPlainObject, isString, isText, oneOf, optional, arrayOf } from './remote-checks';
 import { toStateDto } from './remote-factory-dto';
 import { ACTION_LIMITS } from '../common/factory/action-limits';
+import { autonomyOfSettings, raisesAutonomy } from '../common/factory/settings';
 import type { FactoryLevel } from '../common/factory/types';
 import type { FactoryEngine } from './factory/engine-types';
 import type { FactoryActionAnswer, FactoryRemoteAction, FactoryStateDto } from '../../shared/src/remote/dto-factory';
 
 /** What the phone's methods use of the engine, and the projects it may name. */
 interface RemoteFactoryDeps {
-  engine: Pick<FactoryEngine, 'state' | 'enqueue' | 'act' | 'pause' | 'stopAll' | 'setMark'>;
+  engine: Pick<FactoryEngine, 'state' | 'enqueue' | 'act' | 'pause' | 'stopAll' | 'setMark' | 'setAutonomy'>;
   projectIds(): string[];
 }
 
 const NOT_RUNNING = { error: 'The factory is not running on this computer.' };
 const NO_PROJECT = { error: 'There is no such project.' };
 const MOVED_ON = { error: 'This job moved on since you looked: refresh and look again.' };
+const RAISE_ON_COMPUTER = { error: 'Raising the autonomy is done on the computer.' };
 
 const STAGES = ['queued', 'intake', 'needs-info', 'spec', 'build', 'gate', 'review', 'approve', 'merging', 'pr-ready', 'needs-human', 'merged', 'rejected', 'stopped'];
 
@@ -47,12 +49,14 @@ const isJobAction = byOp(new Map<string, Check>([
   ['stop', noArguments('stop')],
 ]));
 
-// Never consent, revoke, seen, open-session: nothing here names them, and an op that is not here is refused.
+// Never consent, revoke, trust-bot, seen, open-session: nothing here names them, and an op that is not here is refused.
 const isAction = byOp(new Map<string, Check>([
   ['job', fields({ op: oneOf('job'), jobId: isId, action: isJobAction, stage: optional(oneOf(...STAGES)) }, ['op', 'jobId', 'action'])],
   ['pause', fields({ op: oneOf('pause'), on: isBool }, ['op', 'on'])],
   ['stop-all', noArguments('stop-all')],
   ['mark', fields({ op: oneOf('mark'), key: isKey, on: isBool }, ['op', 'key', 'on'])],
+  // Down only: the check below refuses a step up, and the level `merge` or `pr` is not a value a phone may name.
+  ['autonomy', fields({ op: oneOf('autonomy'), to: oneOf('manual', 'assisted') }, ['op', 'to'])],
   ['enqueue', fields({ op: oneOf('enqueue'), keys: arrayOf(isKey, ACTION_LIMITS.keys), level: optional(oneOf('spec', 'pr')) }, ['op', 'keys'])],
 ]));
 
@@ -83,6 +87,13 @@ function phoneLevel(projectLevel: FactoryLevel, asked: FactoryLevel | null | und
   return projectLevel === 'merge' ? 'pr' : projectLevel;
 }
 
+/** Lowers the level of autonomy; a phone never raises it (that asks for consent, typed on the computer). */
+async function lowerAutonomy(engine: RemoteFactoryDeps['engine'], projectId: string, to: 'manual' | 'assisted'): Promise<FactoryActionAnswer> {
+  if (raisesAutonomy(autonomyOfSettings(engine.state(projectId).settings), to)) return RAISE_ON_COMPUTER;
+  const answer = await engine.setAutonomy(projectId, to, {});
+  return 'error' in answer ? answer : { ok: true };
+}
+
 async function perform({ engine }: RemoteFactoryDeps, projectId: string, action: FactoryRemoteAction): Promise<FactoryActionAnswer> {
   switch (action.op) {
     case 'job':
@@ -98,6 +109,8 @@ async function perform({ engine }: RemoteFactoryDeps, projectId: string, action:
     case 'stop-all':
       engine.stopAll(projectId);
       return { ok: true };
+    case 'autonomy':
+      return lowerAutonomy(engine, projectId, action.to);
   }
 }
 

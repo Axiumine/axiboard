@@ -6,7 +6,7 @@
 import path from 'node:path';
 import type { FactoryActionRequest, FactoryAnswer } from '../../common/ipc/factory-api';
 import { ACTION_LIMITS } from '../../common/factory/action-limits';
-import type { FactoryLevel, FactorySource, HumanAction } from '../../common/factory/types';
+import type { FactoryAutonomy, FactoryLevel, FactorySource, HumanAction } from '../../common/factory/types';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { FactoryEngine } from './engine';
 import type { JobFiles } from './job-files';
@@ -22,6 +22,7 @@ type Raw = Record<string, unknown>;
 
 const SOURCES: readonly string[] = ['plan', 'todo', 'issue'];
 const LEVELS: readonly string[] = ['spec', 'pr', 'merge'];
+const AUTONOMIES: readonly string[] = ['manual', 'assisted', 'pr', 'merge'];
 const CONSENTS: readonly string[] = ['enable', 'autopilot', 'merge', 'unprotected'];
 const WRONG_ACTION: Bad = { error: 'This is not an action of the factory.' };
 
@@ -90,6 +91,14 @@ function consentOf(raw: Raw): FactoryActionRequest | null {
   return typed === undefined ? consent : { ...consent, typed };
 }
 
+/** The level of autonomy to set: one of the four, the name typed for merging alone (optional) and whether to run the queue now (optional). */
+function autonomyOf(raw: Raw): FactoryActionRequest | null {
+  const { to, typed, runNow } = raw;
+  if (typeof to !== 'string' || !AUTONOMIES.includes(to)) return null;
+  if ((typed !== undefined && typeof typed !== 'string') || (runNow !== undefined && typeof runNow !== 'boolean')) return null;
+  return { op: 'autonomy', to: to as FactoryAutonomy, ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) };
+}
+
 /** One parser for each op: the request, built only from the fields checked, or null. */
 const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Object.entries({
   enqueue: enqueueOf,
@@ -99,6 +108,8 @@ const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Objec
   mark: (raw) => (isText(raw.key) && typeof raw.on === 'boolean' ? { op: 'mark', key: raw.key, on: raw.on } : null),
   consent: consentOf,
   revoke: revokeOf,
+  autonomy: autonomyOf,
+  'trust-bot': (raw) => (isText(raw.login) ? { op: 'trust-bot', login: raw.login } : null),
   seen: () => ({ op: 'seen' }),
   'open-session': (raw) => (isText(raw.jobId) ? { op: 'open-session', jobId: raw.jobId } : null),
 }));
@@ -121,9 +132,9 @@ const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, pro
   revoke: (engine, projectId, { what }) => engine.revoke(projectId, what),
   'open-session': (engine, projectId, { jobId }) => engine.openSession(projectId, jobId),
   seen: (engine, projectId) => { engine.seen(projectId); return { ok: true }; },
-  // The levels of autonomy and trusting a bot come with the engine's next part.
-  autonomy: () => ({ error: 'Not available yet.' }),
-  'trust-bot': () => ({ error: 'Not available yet.' }),
+  autonomy: (engine, projectId, { to, typed, runNow }) =>
+    engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),
+  'trust-bot': (engine, projectId, { login }) => engine.trustBot(projectId, login),
   pause: (engine, projectId, { on }) => { engine.pause(projectId, on); return { ok: true }; },
   mark: (engine, projectId, { key, on }) => { engine.setMark(projectId, key, on); return { ok: true }; },
   'stop-all': (engine, projectId) => { engine.stopAll(projectId); return { ok: true }; },

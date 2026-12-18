@@ -57,8 +57,8 @@ test('the state a phone reads has the keys of FactoryStateDto, and a job made fr
   };
   assert.deepEqual(Object.keys(toJobDto(full)).sort(), keysOf(phone, 'FactoryJobDto'));
   const state = toStateDto({
-    projectId: 'p', settings: { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [full], marks: [],
-    quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null }, running: 1, startedToday: 1, mergedCount: 2,
+    projectId: 'p', settings: { enabled: true, level: 'pr', autonomy: 'pr', autopilot: true, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [full], marks: [],
+    quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null }, running: 1, startedToday: 1, mergedCount: 2, waitingFor: 'resources',
     report: { since: 's', merged: [], prReady: [], needsYou: [], stopped: [], decided: [] },
   });
   assert.deepEqual(Object.keys(state).sort(), keysOf(phone, 'FactoryStateDto'));
@@ -72,6 +72,16 @@ test('a job\'s texts are cut, and the computer\'s folders are taken out of its e
   assert.equal(dto.error.length, 600);
   assert.ok(!('error' in toJobDto({ ...base, folder: '/repo' })));
   assert.equal(toJobDto({ ...base, folder: '/repo', error: 'plain' }).error, 'plain');
+});
+
+test('the phone reads the level of autonomy and that the factory waits for the computer, and only when they are there', () => {
+  const state = { projectId: 'p', settings: { enabled: true, level: 'pr', autonomy: 'assisted', autopilot: false, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [], marks: [], quota: null, running: 0, startedToday: 0 };
+  const plain = toStateDto(state);
+  assert.equal(plain.autonomy, 'assisted');
+  assert.equal('waitingFor' in plain, false);
+  assert.equal(toStateDto({ ...state, waitingFor: 'resources' }).waitingFor, 'resources');
+  assert.equal('autonomy' in toStateDto({ ...state, settings: { ...state.settings, autonomy: undefined } }), false);
+  assert.notEqual(plain.rev, toStateDto({ ...state, waitingFor: 'resources' }).rev);
 });
 
 test('the revision changes when the state does, and not otherwise', () => {

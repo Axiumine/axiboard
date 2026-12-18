@@ -261,23 +261,6 @@
       ],
       "calls": [
         {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "a1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "claude"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -306,14 +289,9 @@
           "args": [
             "/work/alpha"
           ]
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
         }
       ],
       "terminal": [
-        "term#1 created",
         "term#1 focus"
       ],
       "windowCloses": [],
@@ -340,7 +318,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -414,7 +394,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 13
     },
     {
       "step": "output from b1",
@@ -432,7 +412,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "b1 busy",
@@ -729,7 +709,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -794,7 +776,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "b1 runs a subagent",
@@ -1081,7 +1063,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -1148,7 +1132,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "b1 done: unread",
@@ -1456,7 +1440,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -1538,7 +1524,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "a2 needs the user",
@@ -1861,7 +1847,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -1948,7 +1936,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "a notification of the active session",
@@ -1985,7 +1973,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "the window hidden: the active session finishing is unread too",
@@ -2313,7 +2301,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -2404,7 +2394,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "a phone looks at a2",
@@ -2742,7 +2732,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -2829,7 +2821,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "the phone marked b1 read",
@@ -3126,7 +3118,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -3209,7 +3203,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "the phone marked a2 unread",
@@ -3508,7 +3502,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -3595,7 +3591,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "markUnread on a1",
@@ -3895,7 +3891,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -3984,7 +3982,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     },
     {
       "step": "cleared",
@@ -4301,7 +4299,9 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "a2",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -4384,7 +4384,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 15
     }
   ]
 }

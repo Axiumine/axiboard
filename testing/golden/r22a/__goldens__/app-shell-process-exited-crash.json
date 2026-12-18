@@ -316,23 +316,6 @@
       ],
       "calls": [
         {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "a1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "claude"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -365,14 +348,9 @@
         {
           "method": "getActiveSessions",
           "args": []
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
         }
       ],
       "terminal": [
-        "term#1 created",
         "term#1 focus",
         "term#1 write \"\\r\\n\\u001b[33m── session exited (code 1) ──\\u001b[0m\\r\\n\""
       ],

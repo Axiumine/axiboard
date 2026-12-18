@@ -95,6 +95,30 @@
         "      </div>",
         "    </div>",
         "  </div>",
+        "  <div class=\"terminal-container\" style=\"background-color: rgb(26, 26, 46)\">",
+        "    <div class=\"xterm\">",
+        "      <div class=\"xterm-screen\"></div>",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-find-host\">",
+        "      <div class=\"cm-find-bar find-widget terminal-search-bar\" style=\"display: none\">",
+        "        <div class=\"cm-find-rows\">",
+        "          <div class=\"cm-find-row\">",
+        "            <span class=\"cm-find-box\">",
+        "              <input aria-label=\"Find in terminal\" autocomplete=\"off\" class=\"cm-find-input terminal-search-input\" placeholder=\"Find\" spellcheck=\"false\" title=\"Find (↑↓ for history)\" type=\"text\" value=\"\" @value=\"\">",
+        "              <button aria-label=\"Match Case\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"matchCase\" title=\"Match Case (Alt+C)\" type=\"button\"></button>",
+        "              <button aria-label=\"Match Whole Word\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"wholeWord\" title=\"Match Whole Word (Alt+W)\" type=\"button\"></button>",
+        "              <button aria-label=\"Use Regular Expression\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"isRegex\" title=\"Use Regular Expression (Alt+R)\" type=\"button\"></button>",
+        "            </span>",
+        "            <span aria-live=\"polite\" class=\"terminal-search-count\"></span>",
+        "            <button aria-label=\"Previous Match\" class=\"terminal-search-prev\" title=\"Previous Match (Shift+Enter, Shift+F3)\" type=\"button\">▲</button>",
+        "            <button aria-label=\"Next Match\" class=\"terminal-search-next\" title=\"Next Match (Enter, F3)\" type=\"button\">▼</button>",
+        "            <button aria-label=\"Close\" class=\"terminal-search-close\" title=\"Close (Escape)\" type=\"button\">×</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
         "</div>"
       ],
       "placeholderHtml": [
@@ -361,23 +385,6 @@
       ],
       "calls": [
         {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "a1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "claude"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -406,14 +413,9 @@
           "args": [
             "/work/alpha"
           ]
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
         }
       ],
       "terminal": [
-        "term#1 created",
         "term#1 focus"
       ],
       "windowCloses": [],
@@ -439,7 +441,8 @@
           "b1"
         ],
         "openSessions": [
-          "a1"
+          "a1",
+          "b1"
         ],
         "pendingSessions": [],
         "sessionMap": [
@@ -513,7 +516,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 12
     },
     {
       "step": "the poll after it",
@@ -536,6 +539,14 @@
         {
           "method": "resizeTerminal",
           "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
             "a1",
             100,
             30
@@ -547,9 +558,9 @@
         }
       ],
       "terminal": [
-        "term#2 created",
-        "term#2 write \" \"",
-        "term#2 disposed"
+        "term#3 created",
+        "term#3 write \" \"",
+        "term#3 disposed"
       ],
       "windowCloses": [],
       "dialogs": [],

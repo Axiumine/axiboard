@@ -41,7 +41,11 @@
           "b1",
           "g1"
         ],
-        "openSessions": [],
+        "openSessions": [
+          "a1",
+          "b1",
+          "g1"
+        ],
         "pendingSessions": [],
         "sessionMap": [
           "a1",
@@ -110,7 +114,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 12
     }
   ]
 }

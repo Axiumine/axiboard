@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     refreshSidebar: vi.fn(), loadProjects: vi.fn(() => Promise.resolve()), restorePersistedTerminalProcesses: vi.fn(() => Promise.resolve()),
     showSession: vi.fn(), selectSession: vi.fn(() => Promise.resolve()), openRawTerminalSession: vi.fn(), tellTerminalFailed: vi.fn(), loadFiles: vi.fn(() => Promise.resolve()),
     launchNewSession: vi.fn(), openSession: vi.fn(), rememberedTab: vi.fn(() => 'sessions'),
+    attachRunningSessions: vi.fn(() => Promise.resolve()), afterActiveSessionsPoll: vi.fn(),
   },
 }));
 
@@ -32,6 +33,8 @@ vi.mock('../../terminal/terminal-manager', () => ({ showSession: mocks.fns.showS
 vi.mock('../../views/stopped-session/stopped-session', () => ({ selectSession: mocks.fns.selectSession }));
 vi.mock('../../views/dialogs/session-launch', () => ({ openRawTerminalSession: mocks.fns.openRawTerminalSession, tellTerminalFailed: mocks.fns.tellTerminalFailed }));
 vi.mock('../../views/files/files-view', () => ({ loadFiles: mocks.fns.loadFiles }));
+vi.mock('./attach-running', () => ({ attachRunningSessions: mocks.fns.attachRunningSessions }));
+vi.mock('./running', () => ({ afterActiveSessionsPoll: mocks.fns.afterActiveSessionsPoll }));
 vi.mock('./open-session', () => ({ launchNewSession: mocks.fns.launchNewSession, openSession: mocks.fns.openSession }));
 vi.mock('../page-vendors', () => ({ pageEditor: () => (mocks.editor.value ? { cmEditorPrefs: { sync: mocks.editorSync } } : null) }));
 
@@ -182,6 +185,22 @@ describe('the start, once the projects are read', () => {
     expect(mocks.fns.showGridView).not.toHaveBeenCalled();
   });
 
+  test('the running sessions get a terminal before the grid, and each poll after it attaches the ones it finds', async () => {
+    app.gridViewActive = true;
+    const order: string[] = [];
+    mocks.fns.attachRunningSessions.mockImplementation(() => { order.push('attach'); return Promise.resolve(); });
+    mocks.fns.showGridView.mockImplementation(() => { order.push('grid'); });
+    startInit();
+    await flush();
+    expect(order).toEqual(['attach', 'grid']);
+    expect(mocks.fns.afterActiveSessionsPoll).toHaveBeenCalledTimes(1);
+    const listener = mocks.fns.afterActiveSessionsPoll.mock.calls[0]?.[0] as unknown as (ids: string[]) => void;
+    listener(['a', 'b']);
+    expect(mocks.fns.attachRunningSessions).toHaveBeenLastCalledWith(['a', 'b']);
+    mocks.fns.attachRunningSessions.mockImplementation(() => Promise.resolve());
+    mocks.fns.showGridView.mockReset();
+  });
+
   test('the tab it is on already is not clicked, and a tab that has no button is not an error', async () => {
     startInit();
     await flush();
@@ -242,6 +261,16 @@ describe('a step of the restore that fails', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  test('running sessions that cannot be attached are reported, and the grid and the Overview are still restored', async () => {
+    app.gridViewActive = true;
+    mocks.fns.attachRunningSessions.mockImplementationOnce(() => Promise.reject(new Error('no attach')));
+    startInit();
+    await flush();
+    failed('running sessions');
+    expect(mocks.fns.showGridView).toHaveBeenCalledTimes(1);
+    expect(mocks.fns.onAppRestored).toHaveBeenCalledTimes(1);
   });
 
   test('a terminal that cannot be opened is reported, and the grid, the active session and the Overview are still restored', async () => {

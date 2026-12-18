@@ -368,7 +368,10 @@
           "a1",
           "b1"
         ],
-        "openSessions": [],
+        "openSessions": [
+          "a1",
+          "b1"
+        ],
         "pendingSessions": [],
         "sessionMap": [
           "a1",
@@ -435,7 +438,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 11
     },
     {
       "step": "after the first idle poll (running sessions poll fast)",
@@ -446,6 +449,22 @@
         {
           "method": "listDrafts",
           "args": []
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
         },
         {
           "method": "getActiveSessions",
@@ -505,9 +524,9 @@
         }
       ],
       "terminal": [
-        "term#1 created",
-        "term#1 write \" \"",
-        "term#1 disposed"
+        "term#3 created",
+        "term#3 write \" \"",
+        "term#3 disposed"
       ],
       "windowCloses": [],
       "dialogs": [],

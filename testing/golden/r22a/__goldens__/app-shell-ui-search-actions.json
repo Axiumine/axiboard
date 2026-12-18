@@ -162,6 +162,22 @@
           "args": []
         },
         {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a2",
+            100,
+            30
+          ]
+        },
+        {
           "method": "search",
           "args": [
             "session",
@@ -171,9 +187,9 @@
         }
       ],
       "terminal": [
-        "term#1 created",
-        "term#1 write \" \"",
-        "term#1 disposed"
+        "term#3 created",
+        "term#3 write \" \"",
+        "term#3 disposed"
       ],
       "windowCloses": [],
       "dialogs": [],
@@ -202,7 +218,10 @@
           "a1",
           "a2"
         ],
-        "openSessions": [],
+        "openSessions": [
+          "a1",
+          "a2"
+        ],
         "pendingSessions": [],
         "sessionMap": [
           "a1",
@@ -424,7 +443,10 @@
           "a1",
           "a2"
         ],
-        "openSessions": [],
+        "openSessions": [
+          "a1",
+          "a2"
+        ],
         "pendingSessions": [],
         "sessionMap": [
           "a1",
@@ -668,7 +690,10 @@
           "a1",
           "a2"
         ],
-        "openSessions": [],
+        "openSessions": [
+          "a1",
+          "a2"
+        ],
         "pendingSessions": [],
         "sessionMap": [
           "a1",

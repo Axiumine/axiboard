@@ -272,10 +272,10 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
       return { ok: false, error: 'Session is archived. Unarchive it before resuming.' };
     }
 
-    // Reattach to existing session
-    if (activeSessions.has(sessionId)) {
-      return reattachSession(sessionId, activeSessions.get(sessionId), _event?.sender || null);
-    }
+    // Reattach to existing session; a window that only shows a running one (reattachOnly) never starts one that ended
+    const live = activeSessions.get(sessionId);
+    if (live) return reattachSession(sessionId, live, _event?.sender || null);
+    if (sessionOptions?.reattachOnly === true) return { ok: false, error: 'not running' };
     const openBefore = new Set(activeSessions.values()); // for reattachIfOpened, below
 
     // Spawn new PTY

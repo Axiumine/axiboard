@@ -15,23 +15,6 @@
       },
       "calls": [
         {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "a1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "claude"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -77,27 +60,6 @@
           ]
         },
         {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "b1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "codex"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "b1"
@@ -135,16 +97,10 @@
               "force": false
             }
           ]
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
         }
       ],
       "terminal": [
-        "term#1 created",
         "term#1 focus",
-        "term#2 created",
         "term#2 focus"
       ],
       "windowCloses": [],
@@ -233,7 +189,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "attached: Cmd+Shift+K in the main window (the Commands palette)",
@@ -278,7 +234,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "attached: Cmd+Shift+K again in the main window",
@@ -309,7 +265,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "attached: Cmd+Shift+P in the main window (the Improve prompt window)",
@@ -337,7 +293,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "attached: Cmd+Shift+P again in the main window",
@@ -365,7 +321,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "attached: Ctrl+S (Save Page is cancelled), Cmd+S in the main window",
@@ -394,7 +350,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "attached: Ctrl+F (the transcript's find; jsdom has no Mac platform, so Ctrl) and Cmd+F in the main window",
@@ -425,7 +381,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "attached: Cmd+Shift+F, H, E in the main window (the Files search: no Files tab on screen)",
@@ -457,7 +413,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "attached: Cmd+Alt+Arrows in the main window (the tile view's keys: no split on screen)",
@@ -488,7 +444,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "the sidebar is in its own window",
@@ -518,7 +474,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Shift+K in the main window (the Commands palette)",
@@ -563,7 +519,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Shift+K again in the main window",
@@ -594,7 +550,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Shift+P in the main window (the Improve prompt window)",
@@ -622,7 +578,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Shift+P again in the main window",
@@ -650,7 +606,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Ctrl+S (Save Page is cancelled), Cmd+S in the main window",
@@ -679,7 +635,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Ctrl+F (the transcript's find; jsdom has no Mac platform, so Ctrl) and Cmd+F in the main window",
@@ -710,7 +666,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Shift+F, H, E in the main window (the Files search: no Files tab on screen)",
@@ -742,7 +698,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Alt+Arrows in the main window (the tile view's keys: no split on screen)",
@@ -773,7 +729,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Shift+K in the sidebar's window (the Commands palette)",
@@ -804,7 +760,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Shift+K again in the sidebar's window",
@@ -835,7 +791,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Shift+P in the sidebar's window (the Improve prompt window)",
@@ -863,7 +819,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Shift+P again in the sidebar's window",
@@ -891,7 +847,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Ctrl+S (Save Page is cancelled), Cmd+S in the sidebar's window",
@@ -920,7 +876,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Ctrl+F (the transcript's find; jsdom has no Mac platform, so Ctrl) and Cmd+F in the sidebar's window",
@@ -949,7 +905,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Shift+F, H, E in the sidebar's window (the Files search: no Files tab on screen)",
@@ -979,7 +935,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "detached: Cmd+Alt+Arrows in the sidebar's window (the tile view's keys: no split on screen)",
@@ -1008,7 +964,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     }
   ]
 }

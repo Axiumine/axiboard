@@ -275,3 +275,25 @@ test('stopping the offer takes the consent back, puts the stages on Claude Code 
   assert.deepEqual((await state(r)).providers.opencode, { available: false, version: null });
   assert.deepEqual(await r.ipc.invoke('factory-models', 'openrouter', {}), { error: 'OpenCode is not offered in any project.' });
 });
+
+const CLAUDE_LIMIT = JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: "You've hit your limit \u00b7 resets 12pm", total_cost_usd: 0.02, session_id: 's' });
+
+test('Claude Code that stops on its usage limit pauses Claude Code until the time it says, with no failed job, and goes on by itself when that time has passed', async (t) => {
+  const r = rig(t, { runs: [CLAUDE_LIMIT, ...Object.values(OUTPUTS)] });
+  await enable(r, SETTINGS);
+  await action(r, { op: 'enqueue', keys: ['todo:t1'] });
+  await until(() => r.sent.length > 0, 'the notice');
+  const paused = await state(r);
+  assert.equal(paused.providerPause.claude.until, '2026-12-18T12:00:00.000Z');
+  assert.match(paused.providerPause.claude.reason, /^Quota used up: The intake stage failed: .*hit your limit/);
+  assert.equal(jobsOf(r)[0].stage, 'intake');
+  assert.equal(r.store.settings('p1').failedInARow, undefined, 'the breaker did not hear of it');
+  assert.match(r.sent[0][0].body ?? JSON.stringify(r.sent[0]), /Claude Code is paused: its quota is used up/);
+  await quiet();
+  assert.equal(r.shell.filter((spec) => spec.cli === 'claude').length, 1, 'no new run while the pause lasts');
+  r.advance(2 * 60 * 60 * 1000 + 1000);
+  assert.equal((await state(r)).providerPause, undefined, 'the pause is over');
+  await action(r, { op: 'pause', on: false });
+  await until(() => jobsOf(r).some((one) => one.stage === 'pr-ready'), 'pr-ready');
+  assert.equal((await state(r)).providerPause, undefined, 'the pause lifted by itself');
+});

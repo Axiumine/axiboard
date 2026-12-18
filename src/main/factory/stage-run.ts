@@ -84,6 +84,8 @@ const BUILD_TIMEOUT_MS = 60 * 60 * 1000;
 interface FailedRun {
   errorKind?: AgentErrorKind;
   provider?: StageProvider;
+  /** When a used-up limit ends (ISO), if the run said. */
+  resetsAt?: string;
 }
 
 /** An Error that says why a stage failed, and what the run cost. */
@@ -93,8 +95,8 @@ function stageError(message: string, costUsd: number, failed: FailedRun = {}): E
 
 /** The kind of failure an error of a stage carries, and the provider that failed. */
 function failedRunOf(error: unknown): FailedRun {
-  const { errorKind, provider } = (error ?? {}) as FailedRun;
-  return { ...(errorKind === undefined ? {} : { errorKind }), ...(provider === undefined ? {} : { provider }) };
+  const { errorKind, provider, resetsAt } = (error ?? {}) as FailedRun;
+  return { ...(errorKind === undefined ? {} : { errorKind }), ...(provider === undefined ? {} : { provider }), ...(resetsAt === undefined ? {} : { resetsAt }) };
 }
 
 /** The costUsd of an error a stage threw, 0 when it did not say. */
@@ -186,7 +188,11 @@ async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextEx
 
 /** The structured answer of a finished run, or the reason it cannot be used. */
 function answerOf(plan: StagePlan, result: AgentStageResult): Record<string, unknown> {
-  const failed: FailedRun = { provider: result.provider, ...(result.errorKind === undefined ? {} : { errorKind: result.errorKind }) };
+  const failed: FailedRun = {
+    provider: result.provider,
+    ...(result.errorKind === undefined ? {} : { errorKind: result.errorKind }),
+    ...(result.resetsAt === undefined ? {} : { resetsAt: result.resetsAt }),
+  };
   if (!result.ok || result.structured === null) {
     throw stageError(`The ${plan.name} stage failed: ${result.error ?? 'it gave no structured answer'}`, result.costUsd, failed);
   }

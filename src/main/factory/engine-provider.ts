@@ -95,17 +95,37 @@ function reasonOf(kind: 'quota' | 'auth', message: string): string {
   return `${head}: ${message}`.slice(0, REASON_CHARS);
 }
 
+/** What stopped a provider: why, in its own words, and when it ends (in milliseconds) if it said. */
+interface Outage {
+  kind: 'quota' | 'auth';
+  message: string;
+  end?: number;
+}
+
+/**
+ * When a used-up limit ends: the time the run said, else the one the project's Claude quota reading says its window resets (for
+ * Claude Code, whose quota is read). A time that is not ahead is none, and none is later than the longest pause. Undefined when
+ * nothing says.
+ */
+function limitEnd(ctx: EngineCtx, projectId: string, provider: StageProvider, resetsAt: string | undefined): number | undefined {
+  const now = ctx.deps.now().getTime();
+  const reading = provider === 'claude' ? ctx.quotas.get(projectId)?.resetsAt : undefined;
+  const ahead = [resetsAt, reading].map((text) => Date.parse(text ?? '')).find((at) => at > now);
+  return ahead === undefined ? undefined : Math.min(ahead, now + MAX_PAUSE_MS);
+}
+
 /**
  * Pauses the provider; true when it is the first failure of this outage (a person is told once). Stages that run together
  * report one outage together: while the pause lasts, a failure is the same outage and changes nothing. Only a failure after
- * the pause was over counts as a strike and doubles the next one.
+ * the pause was over counts as a strike and doubles the next one, unless the outage says when it ends.
  */
-function startPause(ctx: EngineCtx, provider: StageProvider, kind: 'quota' | 'auth', message: string): boolean {
+function startPause(ctx: EngineCtx, provider: StageProvider, outage: Outage): boolean {
   const before = ctx.providerPauses.get(provider);
   if (activePause(ctx, provider) !== undefined) return false;
   const strikes = before === undefined ? 0 : before.strikes + 1;
-  const wait = Math.min(MAX_PAUSE_MS, FIRST_PAUSE_MS[kind] * 2 ** strikes);
-  ctx.providerPauses.set(provider, { reason: reasonOf(kind, message), until: new Date(ctx.deps.now().getTime() + wait).toISOString(), strikes });
+  const now = ctx.deps.now().getTime();
+  const until = outage.end ?? now + Math.min(MAX_PAUSE_MS, FIRST_PAUSE_MS[outage.kind] * 2 ** strikes);
+  ctx.providerPauses.set(provider, { reason: reasonOf(outage.kind, outage.message), until: new Date(until).toISOString(), strikes });
   return before === undefined;
 }
 
@@ -124,11 +144,12 @@ const WAITS: Record<'quota' | 'auth', string> = {
  * paused, the job stays where it is and starts again when the pause is over. True when the error was one of these.
  */
 async function pauseOnError(run: Run, job: FactoryJob, err: unknown): Promise<boolean> {
-  const { errorKind, provider } = failedRunOf(err);
+  const { errorKind, provider, resetsAt } = failedRunOf(err);
   if (provider === undefined || (errorKind !== 'quota' && errorKind !== 'auth')) return false;
   const { deps } = run.ctx;
   const message = messageOf(err);
-  const first = startPause(run.ctx, provider, errorKind, message);
+  const end = errorKind === 'quota' ? limitEnd(run.ctx, job.projectId, provider, resetsAt) : undefined;
+  const first = startPause(run.ctx, provider, { kind: errorKind, message, ...(end === undefined ? {} : { end }) });
   await commit(run, job, { kind: 'provider-paused', cost: costOf(err), silent: true, data: { provider, reason: errorKind, message } });
   if (first) deps.notify(job.projectId, job, 'paused', `${PROVIDER_NAMES[provider]} is paused: ${WAITS[errorKind]}. Its jobs wait and start again by themselves.`);
   deps.emit(job.projectId);

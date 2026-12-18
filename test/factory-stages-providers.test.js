@@ -214,3 +214,11 @@ test('a provider that still has its consent is tried again as before, and Claude
   await claude.stages.intake(job());
   assert.equal(claude.specs.length, 2);
 });
+
+test('a Claude Code run that stopped on a usage limit carries its kind and the time the limit ends, and is not tried again', async () => {
+  const resetsAt = '2026-12-18T15:00:00.000Z';
+  const { stages, specs } = setup({ answers: [failed('claude', "You've hit your limit", { errorKind: 'quota', resetsAt }), ok('claude', INTAKE)] });
+  const error = await stages.intake(job()).then(() => null, (err) => err);
+  assert.deepEqual([error.errorKind, error.provider, error.resetsAt], ['quota', 'claude', resetsAt]);
+  assert.equal(specs.length, 1);
+});

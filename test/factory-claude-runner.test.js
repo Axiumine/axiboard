@@ -170,3 +170,30 @@ test('a stdout with no JSON line leaves the log empty and the run still has no r
   assert.deepEqual(log, []);
   assert.equal(out.ok, false);
 });
+
+const LIMIT = { type: 'result', subtype: 'success', is_error: true, result: "You've hit your limit \u00b7 resets 3pm", structured_output: null, total_cost_usd: 0.01 };
+
+test('a run that stops on a usage limit says quota, with the time the limit ends when the CLI gives it', async () => {
+  const { run } = fakeRun({ stdout: line(LIMIT) });
+  const out = await runClaudeStage(SPEC, { run, binary: 'claude', now: () => Date.parse('2026-12-18T10:00:00.000Z') });
+  assert.equal(out.ok, false);
+  assert.equal(out.errorKind, 'quota');
+  assert.equal(out.resetsAt, '2026-12-18T15:00:00.000Z');
+  assert.match(out.error, /hit your limit/);
+});
+
+test('a missing login, a rate limit and an overloaded service are told apart, from the result or from stderr', async () => {
+  const kind = async (shell) => (await runClaudeStage(SPEC, { run: fakeRun(shell).run, binary: 'claude' })).errorKind;
+  assert.equal(await kind({ stdout: line({ ...LIMIT, result: 'Invalid API key \u00b7 Please run /login' }) }), 'auth');
+  assert.equal(await kind({ stdout: line({ ...LIMIT, result: 'API Error: 429 rate_limit_error' }) }), 'rate');
+  assert.equal(await kind({ stdout: line({ ...LIMIT, result: 'API Error: 529 overloaded_error' }) }), 'transient');
+  assert.equal(await kind({ code: 1, stdout: '', stderr: 'Not logged in \u00b7 Please run /login' }), 'auth');
+  assert.equal(await kind({ stdout: line({ ...LIMIT, result: 'it failed' }) }), undefined);
+});
+
+test('a timeout, a cancel and a good answer carry no kind, whatever their text says', async () => {
+  const timedOut = await runClaudeStage(SPEC, { run: fakeRun({ stdout: line(LIMIT), timedOut: true }).run, binary: 'claude' });
+  const cancelled = await runClaudeStage(SPEC, { run: fakeRun({ stdout: line(LIMIT), cancelled: true }).run, binary: 'claude' });
+  const good = await runClaudeStage(SPEC, { run: fakeRun({ stdout: line(RESULT), stderr: 'usage limit reached' }).run, binary: 'claude' });
+  for (const out of [timedOut, cancelled, good]) assert.equal('errorKind' in out, false);
+});

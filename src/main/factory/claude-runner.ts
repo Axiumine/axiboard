@@ -9,6 +9,8 @@
 import type { ShellRun, ShellResult } from '../shell-run';
 import { claudeArgs } from './claude-args';
 import type { ClaudeStageSpec } from './claude-args';
+import { claudeFailure } from './claude-errors';
+import type { ClaudeFailure } from './claude-errors';
 import { createLogFilter, isDict, num, stderrTail } from './stage-stream';
 import type { Dict } from './stage-stream';
 
@@ -18,6 +20,8 @@ interface ClaudeRunnerDeps {
   binary: string;
   /** Appends text to a file (the stage's live log). */
   appendLog?: (file: string, text: string) => void;
+  /** The time in milliseconds (the time a limit ends is read against it); the clock when left out. */
+  now?: () => number;
 }
 
 /** What a stage run comes down to. */
@@ -34,6 +38,10 @@ interface ClaudeStageResult {
   error: string | null;
   timedOut: boolean;
   cancelled: boolean;
+  /** Why the run failed when the CLI's own words say (a used-up limit, a login, a rate limit, a busy service); left out otherwise. */
+  errorKind?: ClaudeFailure['errorKind'];
+  /** When a used-up limit ends (ISO), when the CLI says. */
+  resetsAt?: string;
 }
 
 /** The line as a result object, or null for anything else (not JSON, another type of line). */
@@ -102,11 +110,17 @@ function shellRun(spec: ClaudeStageSpec, deps: ClaudeRunnerDeps, onStdout: (chun
   };
 }
 
+/** What the CLI's words say of a run that did not give its answer: nothing for a timeout or a cancel, which are not the provider's. */
+function failureOf(shell: ShellResult, result: Dict | null, now: number): Partial<ClaudeFailure> {
+  if (shell.timedOut || shell.cancelled) return {};
+  return claudeFailure({ result, stdout: shell.stdout, stderr: shell.stderr, now }) ?? {};
+}
+
 /** What the run comes down to, from the shell's answer and the result line it printed, if any. */
-function summarize(shell: ShellResult, result: Dict | null, timeoutMs: number): ClaudeStageResult {
+function summarize(shell: ShellResult, result: Dict | null, run: { timeoutMs: number; now: number }): ClaudeStageResult {
   const flags = { timedOut: shell.timedOut, cancelled: shell.cancelled };
   if (!result) {
-    return { ok: false, structured: null, costUsd: 0, sessionId: null, denials: [], durationMs: 0, error: failure(shell, null, timeoutMs), ...flags };
+    return { ok: false, structured: null, costUsd: 0, sessionId: null, denials: [], durationMs: 0, error: failure(shell, null, run.timeoutMs), ...failureOf(shell, null, run.now), ...flags };
   }
   const structured = isDict(result.structured_output) ? result.structured_output : null;
   const ok = result.is_error !== true && structured !== null;
@@ -117,7 +131,8 @@ function summarize(shell: ShellResult, result: Dict | null, timeoutMs: number): 
     sessionId: typeof result.session_id === 'string' ? result.session_id : null,
     denials: denialsOf(result),
     durationMs: num(result.duration_ms),
-    error: ok ? null : failure(shell, result, timeoutMs),
+    error: ok ? null : failure(shell, result, run.timeoutMs),
+    ...(ok ? {} : failureOf(shell, result, run.now)),
     ...flags,
   };
 }
@@ -141,7 +156,7 @@ async function runClaudeStage(spec: ClaudeStageSpec, deps: ClaudeRunnerDeps): Pr
   }));
   const fromStream = createResultReader();
   fromStream.push(shell.stdout);
-  return summarize(shell, live.result() || fromStream.result(), spec.timeoutMs);
+  return summarize(shell, live.result() || fromStream.result(), { timeoutMs: spec.timeoutMs, now: (deps.now ?? Date.now)() });
 }
 
 export { runClaudeStage };

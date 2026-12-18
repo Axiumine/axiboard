@@ -243,7 +243,7 @@ function agentRunnerOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): St
     writeFile, readFile, realpath, appendLog,
   };
   return createAgentRunner({
-    claude: async (spec) => ({ ...(await runClaudeStage(spec, { run: io.runShell, binary: parts.findClaude() ?? 'claude', appendLog })), provider: 'claude' as const }),
+    claude: async (spec) => ({ ...(await runClaudeStage(spec, { run: io.runShell, binary: parts.findClaude() ?? 'claude', appendLog, now: () => io.now().getTime() })), provider: 'claude' as const }),
     codex: async (spec) => {
       // The first probe is waited for: a stage that starts with the app must not read "checking" and fail.
       const status = await parts.codex.ready();

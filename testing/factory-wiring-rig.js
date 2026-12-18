@@ -109,7 +109,8 @@ function rig(t, over = {}) {
       }
       const next = runs.shift();
       if (next === 'fail') return FAILED;
-      const line = resultLine(next);
+      // A string that is JSON is the CLI's own result line, as it printed it.
+      const line = typeof next === 'string' && next.startsWith('{') ? `${next}\n` : resultLine(next);
       spec.onStdout?.(line);
       return { code: 0, stdout: line, stderr: '', timedOut: false, cancelled: false };
     },

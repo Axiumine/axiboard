@@ -10,6 +10,12 @@ import type { Project } from '../src/renderer/views/project-files/files-tab.driv
 
 export { APP, FEATURE, ROOT, makeProject } from '../src/renderer/views/project-files/files-tab.drive';
 
+// loadTab imports the tab afresh for each test, in its beforeEach. The first import also compiles the tab's modules, about
+// two seconds alone and more than the ten seconds a hook has on a loaded computer: they are compiled here, once, when the
+// test file loads. Each import after it only runs them again, which takes a few tens of milliseconds.
+await import('../src/renderer/views/project-files/files-tab');
+await import('../src/renderer/views/project-files/files-tab-world');
+
 /** What a viewer panel of the tab is made with (the callbacks it has are the ones the tab gave it). */
 export interface PanelOptions {
   onSave?(filePath: string, content: string, options?: unknown): Promise<{ ok: boolean }>;

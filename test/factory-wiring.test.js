@@ -313,7 +313,10 @@ test('Ask the factory runs one judge call through the shell and account of the p
   const r = rig(t, { runs: [answer] });
   await enable(r);
   const asked = await r.ipc.invoke('ask-factory', 'p1', 'what is going on?');
-  assert.deepEqual(asked, { answer: 'One job needs you.', proposal: { label: 'Stop everything', action: { op: 'stop-all' } } });
+  assert.deepEqual(asked, {
+    answer: 'One job needs you.',
+    proposal: { label: 'Stop everything', action: { op: 'stop-all' }, description: 'Stop every open job of the project: their running stages are killed, and the factory is paused.' },
+  });
   const [run] = r.shell.filter((spec) => spec.binary !== 'sh');
   assert.equal(run.cwd, '/repo');
   assert.equal(run.binary, '/opt/bin/claude');

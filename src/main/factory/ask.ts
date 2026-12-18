@@ -3,10 +3,13 @@
 // Ask the factory: the user writes a sentence, one headless judge reads a summary of the factory and answers, and may
 // propose one action. The engine checks the proposal (known jobs, known work items, a move the job allows) and hands it
 // back as a request the user confirms; nothing here runs it. The judge reads only, and what it is told (job titles, the
-// user's words) goes in as quoted data.
+// user's words) goes in as quoted data. What the user reads before confirming (`description`) is written by the engine
+// from the validated action (ask-describe.ts), never from the label the judge gave: a job title written by a stranger
+// could make the judge name one action and propose another.
 import { ACTION_LIMITS } from '../../common/factory/action-limits';
 import type { FactoryActionRequest } from '../../common/ipc/factory-api';
-import type { FactoryAskAnswer, FactoryJob, FactorySettings, HumanAction } from '../../common/factory/types';
+import type { FactoryAskAnswer, FactoryJob, FactorySettings, HumanAction, WorkItem } from '../../common/factory/types';
+import { PAUSE, STOP_ALL, describeEnqueue, describeJobAction } from './ask-describe';
 import { humanMove, missingItem } from './engine-actions';
 import type { EngineCtx } from './engine-core';
 import { messageOf } from './engine-core';
@@ -92,7 +95,7 @@ function askPrompt(summary: string, question: string): string {
   ].join('\n');
 }
 
-type Offer = { request: FactoryActionRequest } | { error: string };
+type Offer = { request: FactoryActionRequest; description: string } | { error: string };
 
 /** Why the words of a proposal are more than a phone may send, or null. */
 function tooLong(raw: Dict): string | null {
@@ -127,7 +130,7 @@ function jobRequest(ctx: EngineCtx, projectId: string, raw: Dict): Offer {
   const human = humanOf(raw);
   if ('error' in human) return human;
   const move = humanMove(ctx, job, human.action);
-  return 'error' in move ? move : { request: { op: 'job', jobId: job.id, action: human.action } };
+  return 'error' in move ? move : { request: { op: 'job', jobId: job.id, action: human.action }, description: describeJobAction(job, human.action) };
 }
 
 async function enqueueRequest(ctx: EngineCtx, projectId: string, raw: Dict): Promise<Offer> {
@@ -139,10 +142,13 @@ async function enqueueRequest(ctx: EngineCtx, projectId: string, raw: Dict): Pro
   if (keys.length > ACTION_LIMITS.keys || keys.some((key: string) => key.length > ACTION_LIMITS.key)) {
     return { error: 'There are too many work items to queue at once.' };
   }
+  const items: WorkItem[] = [];
   for (const key of keys) {
-    if ((await ctx.deps.sources.get(projectId, key)) === null) return { error: missingItem(key) };
+    const item = await ctx.deps.sources.get(projectId, key);
+    if (item === null) return { error: missingItem(key) };
+    items.push(item);
   }
-  return { request: { op: 'enqueue', keys } };
+  return { request: { op: 'enqueue', keys }, description: describeEnqueue(items) };
 }
 
 /** The request a proposal stands for, or the reason it cannot be offered. */
@@ -153,9 +159,9 @@ async function requestOf(ctx: EngineCtx, projectId: string, raw: Dict): Promise<
     case 'job':
       return jobRequest(ctx, projectId, raw);
     case 'pause':
-      return { request: { op: 'pause', on: true } };
+      return { request: { op: 'pause', on: true }, description: PAUSE };
     case 'stop-all':
-      return { request: { op: 'stop-all' } };
+      return { request: { op: 'stop-all' }, description: STOP_ALL };
     default:
       return { error: "The action is not one of the factory's." };
   }
@@ -169,7 +175,7 @@ async function checked(ctx: EngineCtx, projectId: string, structured: Dict): Pro
   if (raw === null) return { answer, proposal: null };
   const offer = await requestOf(ctx, projectId, raw);
   if ('error' in offer) return { answer: `${answer} (I could not offer that action: ${offer.error})`, proposal: null };
-  return { answer, proposal: { label: text(raw.label) ?? 'Run this action', action: offer.request } };
+  return { answer, proposal: { label: text(raw.label) ?? 'Run this action', action: offer.request, description: offer.description } };
 }
 
 /** The judge's reading of the question, or the reason there is none. */

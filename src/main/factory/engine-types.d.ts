@@ -32,8 +32,7 @@ import type { JobFiles } from './job-files';
 import type { FactoryStore } from './store';
 
 type GitOps = ReturnType<typeof createGitOps>;
-/** What the engine asks of github.ts. `closePr` is added to github.ts in parallel: when it is there, this is `ReturnType<typeof createGithub>`. */
-type Github = ReturnType<typeof createGithub> & { closePr?: (repo: string, n: number) => Promise<void> };
+type Github = ReturnType<typeof createGithub>;
 
 /** The last argument of every stage: the runner hands over a function that kills the running stage. */
 interface StageOpts {
@@ -93,7 +92,8 @@ interface EngineDeps {
   github: Github;
   /** owner/repo of the folder's origin, null without a GitHub remote (local mode). */
   repoOf: (folder: string) => Promise<string | null>;
-  runGate: (job: FactoryJob, purpose: 'round' | 'merge') => Promise<{ report: GateReport; log: string }>;
+  /** The check command in the job's worktree; `onKill` hears of the function that stops it. */
+  runGate: (job: FactoryJob, purpose: 'round' | 'merge', opts?: StageOpts) => Promise<{ report: GateReport; log: string }>;
   quota: { check: (projectId: string) => Promise<QuotaView> };
   preflight: (projectId: string, folder: string) => Promise<PreflightResult>;
   projectIds: () => string[];
@@ -109,12 +109,14 @@ interface EngineDeps {
   openSession: (job: FactoryJob) => Promise<{ ok: true } | { error: string }>;
   /** One headless Claude run outside any job (Ask the factory): runClaudeStage, in the project's shell profile and account. */
   runClaude: (projectId: string, spec: Omit<ClaudeStageSpec, 'env' | 'launch'>) => ReturnType<typeof runClaudeStage>;
-  /** The folder's setup command, run in a new worktree. */
-  setupWorktree: (job: FactoryJob) => Promise<{ ok: true } | { error: string }>;
+  /** The folder's setup command, run in a new worktree; `onKill` hears of the function that stops it. */
+  setupWorktree: (job: FactoryJob, opts?: StageOpts) => Promise<{ ok: true } | { error: string }>;
   worktreesRoot: string;
   now: () => Date;
   /** A new session id (UUID). */
   newId: () => string;
+  /** Waits `ms` milliseconds (the pull request poll before a merge); a timer when the wiring gives none. */
+  sleep?: (ms: number) => Promise<void>;
   timers?: { setInterval: typeof setInterval; clearInterval: typeof clearInterval };
   log: (message: string) => void;
 }

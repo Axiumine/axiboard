@@ -6,6 +6,8 @@
 // and carries its stderr. The few commands whose code is an answer (merge-base --is-ancestor, a merge, git show of a file
 // that may not be there) read the code themselves.
 
+import { createBranchOps } from './git-branch';
+
 /** Runs `git <args>` in `cwd` and says how it ended; it never rejects for a non-zero code. */
 type Git = (args: string[], cwd: string) => Promise<{ code: number; stdout: string; stderr: string }>;
 
@@ -158,6 +160,7 @@ function createGitOps(git: Git) {
     isAncestor: (dir: string, a: string, b: string) => isAncestor(git, dir, a, b),
     merge: (dir: string, ref: string) => merge(git, dir, ref),
     packageChanges: (dir: string, baseRef: string) => packageChanges(git, dir, baseRef),
+    ...createBranchOps(git),
   };
 }
 

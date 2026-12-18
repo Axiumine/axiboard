@@ -24,6 +24,8 @@ interface GateSpec {
   protectedPaths: string[];
   launch: Exclude<ShellRun['launch'], undefined>;
   env: NodeJS.ProcessEnv;
+  /** Hears of the function that stops the command (a person stopped the job). */
+  onKill?: NonNullable<ShellRun['onKill']>;
 }
 
 interface GateDeps {
@@ -41,6 +43,7 @@ async function runCommand(spec: GateSpec, run: GateDeps['run']): Promise<{ code:
   if (spec.command.trim() === '') return { code: 1, log: `${NO_COMMAND}\n` };
   const result = await run({
     cli: 'claude', binary: 'sh', args: ['-c', spec.command], cwd: spec.worktree, env: spec.env, timeoutMs: spec.timeoutMs, launch: spec.launch,
+    ...(spec.onKill === undefined ? {} : { onKill: spec.onKill }),
   });
   const note = result.timedOut ? `\nThe check command did not end within ${Math.round(spec.timeoutMs / 1000)} s and was stopped.\n` : '';
   return { code: result.code, log: `${result.stdout}${result.stderr}${note}` };

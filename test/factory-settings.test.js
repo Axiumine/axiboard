@@ -14,7 +14,7 @@ test('the defaults are the contract', () => {
   assert.equal(settings.enabled, false);
   assert.equal(settings.level, 'pr');
   assert.equal(settings.autopilot, false);
-  assert.equal(settings.paused, false);
+  assert.equal(settings.paused, undefined);
   assert.equal(settings.issueLabel, 'factory');
   assert.deepEqual(settings.trustedBots, []);
   assert.equal(settings.concurrency, 1);
@@ -50,7 +50,7 @@ test('the default protected paths cover what judges a branch and what keeps the 
 
 test('paused is kept only when it is true', () => {
   assert.equal(normalizeFactorySettings({ paused: true }).paused, true);
-  for (const paused of [false, 'true', 1, null]) assert.equal(normalizeFactorySettings({ paused }).paused, false);
+  for (const paused of [false, 'true', 1, null]) assert.equal('paused' in normalizeFactorySettings({ paused }), false);
 });
 
 test('every call of the defaults is a fresh object', () => {

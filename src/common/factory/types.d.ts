@@ -111,6 +111,8 @@ export interface FactoryJob {
   parentJobId?: string;
   /** Work item keys the intake said this job depends on. */
   dependsOn: string[];
+  /** Paths the spec expects the job to change: jobs whose paths overlap are built one after the other. */
+  touches?: string[];
   pr?: { number: number; url: string };
   /** The builder's Claude session, resumed each round. */
   builderSessionId?: string;

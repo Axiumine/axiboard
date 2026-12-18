@@ -9,7 +9,6 @@ import path from 'node:path';
 import { protectedChanges } from '../../common/factory/escalation';
 import { defaultFolderSettings } from '../../common/factory/settings';
 import type { FactoryJob, FactorySettings, FolderSettings } from '../../common/factory/types';
-import type { GateReport } from '../../common/factory/outputs';
 import { baseRefFor } from '../factory/engine-core';
 import type { EngineDeps } from '../factory/engine-types';
 import { runGate } from '../factory/gate';
@@ -103,12 +102,12 @@ function worktreeOf(job: FactoryJob): string {
 }
 
 /** The check command of the job's folder over its worktree: the folder's settings say what runs, never the branch. */
-export function createGateRunner(deps: RunDeps): (job: FactoryJob) => Promise<{ report: GateReport; log: string }> {
-  return async (job) => {
+export function createGateRunner(deps: RunDeps): EngineDeps['runGate'] {
+  return async (job, _purpose, opts) => {
     const folder = folderOf(deps.store.settings(job.projectId), job.folder);
     const worktree = worktreeOf(job);
     const { launch, env } = await deps.launchFor(job.projectId, worktree);
-    const spec = { worktree, baseRef: await baseRefFor(deps, job), command: folder.checkCommand, timeoutMs: COMMAND_TIMEOUT_MS, protectedPaths: folder.protectedPaths, launch, env };
+    const spec = { worktree, baseRef: await baseRefFor(deps, job), command: folder.checkCommand, timeoutMs: COMMAND_TIMEOUT_MS, protectedPaths: folder.protectedPaths, launch, env, ...opts };
     return runGate(spec, { run: deps.io.runShell, gitOps: deps.gitOps, now: () => deps.io.now().getTime(), protectedChanges });
   };
 }
@@ -117,13 +116,13 @@ export function createGateRunner(deps: RunDeps): (job: FactoryJob) => Promise<{ 
 const tailOf = (text: string): string => text.trim().slice(-TAIL_CHARS);
 
 /** The folder's setup command, run once in a new worktree; no command is a success. */
-export function createSetup(deps: RunDeps): (job: FactoryJob) => Promise<{ ok: true } | { error: string }> {
-  return async (job) => {
+export function createSetup(deps: RunDeps): EngineDeps['setupWorktree'] {
+  return async (job, opts) => {
     const command = folderOf(deps.store.settings(job.projectId), job.folder).setupCommand.trim();
     if (command === '') return { ok: true };
     const worktree = worktreeOf(job);
     const { launch, env } = await deps.launchFor(job.projectId, worktree);
-    const result = await deps.io.runShell({ cli: 'claude', binary: 'sh', args: ['-c', command], cwd: worktree, env, timeoutMs: COMMAND_TIMEOUT_MS, launch });
+    const result = await deps.io.runShell({ cli: 'claude', binary: 'sh', args: ['-c', command], cwd: worktree, env, timeoutMs: COMMAND_TIMEOUT_MS, launch, ...opts });
     if (result.code === 0) return { ok: true };
     const how = result.timedOut ? 'did not end in time' : `failed (exit code ${result.code})`;
     const printed = tailOf(result.stdout + result.stderr);

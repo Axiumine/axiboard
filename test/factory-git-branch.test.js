@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// git-branch.ts: where a ref points, which branch a worktree has and a worktree on a branch that exists, against a scripted
+// git and, for the worktree, a real repository.
+const srcPaths = require('../testing/paths');
+const { test, after } = require('node:test');
+const assert = require('node:assert/strict');
+const cp = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const { createBranchOps } = require(srcPaths.file('src/main/factory/git-branch.ts'));
+const { createGitOps } = require(srcPaths.file('src/main/factory/git-ops.ts'));
+
+const roots = [];
+after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
+
+/** A scripted git: answers come from `answers` in order, every call is recorded. */
+function scripted(...answers) {
+  const calls = [];
+  const git = async (args, cwd) => {
+    calls.push([args, cwd]);
+    return { code: 0, stdout: '', stderr: '', ...answers[calls.length - 1] };
+  };
+  return { ops: createBranchOps(git), calls };
+}
+
+test('resolveRef gives the commit of a ref, null when the ref is not there, and throws for any other failure', async () => {
+  const { ops, calls } = scripted({ stdout: `${'a'.repeat(40)}\n` }, { code: 1 }, { code: 128, stderr: 'fatal: not a git repository\n' });
+  assert.equal(await ops.resolveRef('/repo', 'refs/heads/job/1'), 'a'.repeat(40));
+  assert.deepEqual(calls[0], [['rev-parse', '--verify', '--quiet', 'refs/heads/job/1'], '/repo']);
+  assert.equal(await ops.resolveRef('/repo', 'refs/heads/none'), null);
+  await assert.rejects(ops.resolveRef('/nowhere', 'HEAD'), /git rev-parse --verify --quiet HEAD failed \(128\): fatal: not a git repository/);
+});
+
+test('worktreeBranch gives the branch of a worktree, and null for a detached HEAD, an empty answer or a folder that is no worktree', async () => {
+  const { ops, calls } = scripted({ stdout: 'job/1\n' }, { code: 1 }, { stdout: '\n' }, { code: -1, stderr: 'spawn ENOENT' });
+  assert.equal(await ops.worktreeBranch('/wt'), 'job/1');
+  assert.deepEqual(calls[0], [['symbolic-ref', '--short', '--quiet', 'HEAD'], '/wt']);
+  assert.equal(await ops.worktreeBranch('/wt'), null);
+  assert.equal(await ops.worktreeBranch('/wt'), null);
+  assert.equal(await ops.worktreeBranch('/gone'), null);
+});
+
+test('attachWorktree forgets the worktrees whose folder is gone, then adds one on the branch, and throws with git\'s words', async () => {
+  const { ops, calls } = scripted({}, {}, {}, { code: 128, stderr: 'fatal: already checked out\n' });
+  await ops.attachWorktree({ repoDir: '/repo', path: '/wt', branch: 'job/1' });
+  assert.deepEqual(calls, [[['worktree', 'prune'], '/repo'], [['worktree', 'add', '/wt', 'job/1'], '/repo']]);
+  await assert.rejects(ops.attachWorktree({ repoDir: '/repo', path: '/wt', branch: 'job/1' }), /git worktree add \/wt job\/1 failed \(128\): fatal: already checked out/);
+});
+
+/** Real git, never throwing for a non-zero code. */
+function realGit(args, cwd) {
+  return new Promise((resolve) => {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- the tests run the git on PATH, in a temporary repository
+    cp.execFile('git', args, { cwd, env: { PATH: process.env.PATH, HOME: os.tmpdir(), GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_SYSTEM: os.devNull, GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@example.invalid' } }, (err, stdout, stderr) => {
+      resolve({ code: typeof err?.code === 'number' ? err.code : Number(Boolean(err)), stdout, stderr });
+    });
+  });
+}
+
+test('with real git, the worktree of a branch comes back after its folder was lost, and createGitOps offers the three commands', async () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-git-branch-')));
+  roots.push(root);
+  const repo = path.join(root, 'repo');
+  fs.mkdirSync(repo);
+  const ops = createGitOps(realGit);
+  await realGit(['init', '-q', '-b', 'main'], repo);
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'one\n');
+  await realGit(['add', '-A'], repo);
+  await realGit(['commit', '-q', '-m', 'first'], repo);
+  const wt = path.join(root, 'wt');
+  assert.equal(await ops.resolveRef(repo, 'refs/heads/job/1'), null);
+  await ops.addWorktree({ repoDir: repo, path: wt, branch: 'job/1', startPoint: 'main' });
+  assert.equal(await ops.worktreeBranch(wt), 'job/1');
+  assert.equal(await ops.resolveRef(wt, 'refs/heads/job/1'), await ops.head(wt));
+  assert.equal(await ops.worktreeBranch(path.join(root, 'nothing')), null);
+  fs.rmSync(wt, { recursive: true, force: true });
+  await ops.attachWorktree({ repoDir: repo, path: wt, branch: 'job/1' });
+  assert.equal(await ops.worktreeBranch(wt), 'job/1');
+});

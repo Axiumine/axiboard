@@ -159,6 +159,21 @@ test('the gate fails on a protected path, and on a folder with no settings it ha
   assert.match(none.log, /No check command is set/);
 });
 
+test('the gate and the setup hand the function that stops them to the shell run, and the gate\'s purpose does not change what runs', async () => {
+  const stops = [];
+  const onKill = (kill) => stops.push(kill);
+  const { deps, ran } = runDeps();
+  await createGateRunner(deps)(JOB, 'merge', { onKill });
+  await createSetup(deps)(JOB, { onKill });
+  assert.equal(ran.length, 2);
+  assert.equal(ran[0].onKill, onKill);
+  assert.equal(ran[1].onKill, onKill);
+  await createGateRunner(deps)(JOB, 'round');
+  await createSetup(deps)(JOB);
+  assert.equal('onKill' in ran[2], false);
+  assert.equal('onKill' in ran[3], false);
+});
+
 test('the gate of a job with no worktree is an error', async () => {
   const { deps } = runDeps();
   await assert.rejects(createGateRunner(deps)({ ...JOB, worktree: undefined }), /no worktree yet/);

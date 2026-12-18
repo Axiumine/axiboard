@@ -95,3 +95,13 @@ test('an empty command fails the gate without running anything', async () => {
     assert.equal(report.commit, 'abc123');
   }
 });
+
+test('the command is run with the function that stops it when the caller gives one, and without it otherwise', async () => {
+  const onKill = () => undefined;
+  const { spec, deps, runs } = setup();
+  await runGate({ ...spec, onKill }, deps);
+  assert.equal(runs[0].onKill, onKill);
+  const plain = setup();
+  await runGate(plain.spec, plain.deps);
+  assert.equal('onKill' in plain.runs[0], false);
+});

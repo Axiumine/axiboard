@@ -5,7 +5,6 @@
 // window and notifies a person when the new stage needs one.
 import { baseRefOf, openParent } from '../../common/factory/base-ref';
 import { afterHuman, afterOutcome, FINAL_STAGES } from '../../common/factory/transitions';
-import { attributionProblems } from '../../common/factory/attribution';
 import { defaultFolderSettings } from '../../common/factory/settings';
 import type {
   FactoryJob,
@@ -16,6 +15,7 @@ import type {
   QuotaView,
 } from '../../common/factory/types';
 import { trackBreaker } from './engine-breaker';
+import { publicText } from './engine-text';
 import type { EngineDeps, Notice, PreflightResult, StageOpts } from './engine-types';
 
 const PREFLIGHT_MS = 10 * 60 * 1000;
@@ -181,11 +181,6 @@ function startOfDay(now: Date): string {
   return day.toISOString();
 }
 
-/** Text that goes out in the user's name: `text`, unless it says an assistant wrote it. */
-function outgoing(text: string, fallback: string): string {
-  return attributionProblems(text).length === 0 ? text : fallback;
-}
-
 function killOpts(run: Run): StageOpts {
   return { onKill: (kill) => run.ctx.kills.set(run.key, kill) };
 }
@@ -243,25 +238,37 @@ function apply(ctx: EngineCtx, job: FactoryJob, change: Change): FactoryJob {
   return next;
 }
 
+/** Whether a person stopped or rejected the job since this run began. */
+function outdated(run: Run): boolean {
+  return (run.ctx.epochs.get(run.key) ?? 0) !== run.epoch;
+}
+
 /** The result of a step: refused when a person stopped or rejected the job since the step began. */
 async function commit(run: Run, job: FactoryJob, change: Change): Promise<FactoryJob> {
-  if ((run.ctx.epochs.get(run.key) ?? 0) !== run.epoch) throw new Abandoned();
+  if (outdated(run)) throw new Abandoned();
   const next = apply(run.ctx, job, change);
-  if (change.t !== undefined) await announce(run.ctx, next);
+  if (change.t !== undefined) await announce(run, next);
   return next;
 }
 
-/** On the pull request: the question of a job that needs a person, the readiness of one that is done. */
-async function announce(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+const NEEDS_A_PERSON = 'This change needs a person to look at it.';
+
+/**
+ * On the pull request: the question of a job that needs a person, the readiness of one that is done. A job a person
+ * stopped or rejected meanwhile posts nothing. The question goes out as a short excerpt without the paths of this
+ * computer (the inbox keeps the full text, so raw git or gh errors never reach the public page), or as a fixed sentence.
+ */
+async function announce(run: Run, job: FactoryJob): Promise<void> {
+  const { ctx } = run;
   const { deps } = ctx;
   if (job.pr === undefined || (job.stage !== 'needs-human' && job.stage !== 'pr-ready')) return;
   const { number } = job.pr;
   await guard(ctx, `pull request ${number}`, async () => {
+    if (outdated(run)) return;
     const repo = await deps.repoOf(job.folder);
-    if (repo === null) return;
+    if (repo === null || outdated(run)) return;
     if (job.stage === 'pr-ready') return deps.github.markReady(repo, number);
-    const question = outgoing(String(job.question), 'This change needs a person to look at it.');
-    return deps.github.commentIssue(repo, number, question);
+    return deps.github.commentIssue(repo, number, publicText(String(job.question)) || NEEDS_A_PERSON);
   });
 }
 
@@ -318,7 +325,6 @@ export {
   moveTo,
   needsHuman,
   outcomeMove,
-  outgoing,
   rejectClosed,
   removeTree,
   rounds,

@@ -30,16 +30,16 @@ function offered(declared: RunForm['variables'], typed: Row[]): Row[] {
 
 function VariableRow({ row, onChange, onRemove }: Readonly<{ row: Row; onChange: (next: Row) => void; onRemove: () => void }>): ReactElement {
   return (
-    <div className="act-field act-variable-row" data-variable={row.key}>
+    <div className="act-field act-variable-row" data-variable={row.key} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
       <input type="text" className="gg-dialog-input" placeholder="Name" aria-label="Variable name" value={row.key} spellCheck={false} onChange={e => onChange({ ...row, key: e.target.value })} />
       {row.options.length ? (
-        <select className="git-remote-select" aria-label={`Value of ${row.key}`} value={row.value} onChange={e => onChange({ ...row, value: e.target.value })}>
+        <select className="ws-select" aria-label={`Value of ${row.key}`} value={row.value} onChange={e => onChange({ ...row, value: e.target.value })}>
           {row.options.map(option => <option key={option} value={option}>{option}</option>)}
         </select>
       ) : (
         <input type="text" className="gg-dialog-input" placeholder="Value" aria-label={`Value of ${row.key || 'the variable'}`} value={row.value} spellCheck={false} onChange={e => onChange({ ...row, value: e.target.value })} />
       )}
-      <select className="git-remote-select" aria-label={`Type of ${row.key || 'the variable'}`} value={row.type} onChange={e => onChange({ ...row, type: e.target.value === 'file' ? 'file' : 'env_var' })}>
+      <select className="ws-select" aria-label={`Type of ${row.key || 'the variable'}`} value={row.type} onChange={e => onChange({ ...row, type: e.target.value === 'file' ? 'file' : 'env_var' })}>
         <option value="env_var">Variable</option>
         <option value="file">File</option>
       </select>
@@ -85,6 +85,7 @@ export function RunDialog({ store }: Readonly<{ store: PipelinesStore }>): React
 
   return (
     <ConfirmDialog title="Run pipeline" primaryLabel="Run pipeline" focusSelector="#gitlab-run-ref" onSubmit={submit} onCancel={() => store.openDialog(null)}>
+      <div className="act-form">
       <div className="act-field">
         <label htmlFor="gitlab-run-ref">Branch or tag</label>
         <input id="gitlab-run-ref" type="text" className="gg-dialog-input" list="gitlab-run-refs" autoComplete="off" spellCheck={false} value={ref} onChange={e => typeRef(e.target.value)} onBlur={() => { if (ref.trim()) void read('', ref.trim()); }} />
@@ -94,6 +95,7 @@ export function RunDialog({ store }: Readonly<{ store: PipelinesStore }>): React
       <div className="act-section-head"><h3>Variables</h3><span className="act-subtle">Used for this pipeline only.</span></div>
       {rows.map((row, i) => <VariableRow key={i} row={row} onChange={next => change(i, next)} onRemove={() => setRows(rows.filter((_, at) => at !== i))} />)}
       <button type="button" className="act-link" data-act="add-variable" onClick={() => setRows([...rows, rowOf()])}>Add a variable</button>
+      </div>
     </ConfirmDialog>
   );
 }

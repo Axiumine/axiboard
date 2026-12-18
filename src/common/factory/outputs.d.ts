@@ -89,7 +89,7 @@ export interface GateReport {
   exitCode: number;
   seconds: number;
   commit: string;
-  /** Existing files under the protected paths the branch changed or removed. */
+  /** Files under the protected paths the branch touched: changed, removed or added, a rename counted at both paths. */
   protected: string[];
   /** The branch changed the scripts of package.json. */
   scriptsChanged: boolean;

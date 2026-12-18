@@ -101,7 +101,7 @@ interface PreflightResult {
   local: boolean;
   maxLevel: FactoryLevel | null;
   repo: string | null;
-  items: { key: string; ok: boolean; text: string }[];
+  items: { key: string; ok: boolean; text: string; blocking?: boolean }[];
 }
 
 type Notice = 'needs-info' | 'needs-human' | 'pr-ready' | 'merged' | 'rejected' | 'paused';

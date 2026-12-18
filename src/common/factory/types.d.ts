@@ -41,7 +41,7 @@ export type FactoryLevel = 'spec' | 'pr' | 'merge';
  */
 export type FactoryAutonomy = 'manual' | 'assisted' | 'pr' | 'merge';
 
-/** Who runs a stage: Claude Code (the default), Codex, or OpenCode (OpenRouter and the other providers it reaches). */
+/** Who runs a stage: Claude Code (the default), Codex, or OpenCode (with OpenRouter's models: `openrouter/<id>`, and no other provider). */
 export type StageProvider = 'claude' | 'codex' | 'opencode';
 
 /** The stages a provider and a model are chosen for; review stands for every reviewer. */
@@ -92,7 +92,7 @@ export interface StageRunRecord {
   at: string;
 }
 
-/** Why a provider takes no new stage, and until when (not set: until the user changes something). */
+/** Why a provider takes no new stage, and until when. The engine always sets `until`; the chip still reads a pause that has none. A person who changes the consent lifts a pause sooner. */
 export interface ProviderPause {
   reason: string;
   until?: string;
@@ -275,14 +275,17 @@ export interface FactorySettings {
   gantt?: boolean;
   maxRounds: number;
   dailyJobs: number;
-  /** Pause when the 5-hour window is at least this full (percent). */
+  /** Pause when the 5-hour window is at least this full (percent). The week's window pauses at 95%, fixed (quota.ts). */
   quotaPausePercent: number;
   /** Run even when the quota cannot be read. */
   runWithoutQuota: boolean;
   /** Hours the autopilot may start work, local time, [from, to). Null: any time. */
   hours: { from: number; to: number } | null;
   models: { intake: ModelAlias; spec: ModelAlias; build: ModelAlias; approve: ModelAlias };
-  /** Dollar caps of one run of a stage (API-equivalent; claude -p --max-budget-usd). */
+  /**
+   * Dollar caps of one run of a stage (API-equivalent). Claude Code takes it as `--max-budget-usd`, and an OpenCode run is stopped
+   * when its cost passes it. Codex has no cap: its cost is not priced here (always $0), so a Codex run is held by its time limit.
+   */
   budgets: { judgeUsd: number; buildUsd: number };
 }
 

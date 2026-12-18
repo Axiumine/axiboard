@@ -10,7 +10,11 @@ import type { runClaudeStage } from './claude-runner';
 
 type ClaudeStageResult = Awaited<ReturnType<typeof runClaudeStage>>;
 
-/** Why a run failed: quota and auth pause the provider instead of counting as a failed job; rate and transient may be tried again. */
+/**
+ * Why a run failed: quota and auth pause the provider instead of counting as a failed job; rate and transient may be tried again.
+ * Only the runners of Codex and OpenCode say it: Claude Code's runner sets none (its quota is read before a stage), so a failed run of
+ * Claude Code is a failed job, and it is not tried again.
+ */
 export type AgentErrorKind = 'quota' | 'rate' | 'auth' | 'transient' | 'timeout' | 'other';
 
 /** What Claude's runner takes, plus who runs the stage. */

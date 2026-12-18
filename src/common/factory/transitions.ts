@@ -73,7 +73,7 @@ function canMove(from: FactoryStage, to: FactoryStage): boolean {
   if (from === 'stopped') return !FINAL_STAGES.has(to);
   // A merged pull request ends any open job, and a person can stop any open job.
   if (to === 'merged' || to === 'stopped') return !FINAL_STAGES.has(from);
-  // Rejection: the intake's own verdict, or a person's, from a waiting stage.
+  // Rejection: the intake's own verdict, or a waiting job's. A person may reject any open job, a running one too (afterHuman, leave): that does not come here.
   if (to === 'rejected') return from === 'intake' || WAITING_STAGES.has(from);
   return MOVES[from].includes(to);
 }

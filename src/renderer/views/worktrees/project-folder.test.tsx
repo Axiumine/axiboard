@@ -20,8 +20,8 @@ test('the project folder\'s main worktree: shown in the Git tab, nothing to atta
   expect(wtFolderFor(project, wt)).toEqual({ path: ROOT });
   const items = wtRowMenuItems(project, repo, wt);
   const names = labels(items as { label?: string }[]);
-  expect(names).toContain('Show in the Git tab');
-  const show = (items as { label?: string; disabled?: boolean }[]).find(item => item.label === 'Show in the Git tab');
+  expect(names).toContain('Show in the GitHub tab');
+  const show = (items as { label?: string; disabled?: boolean }[]).find(item => item.label === 'Show in the GitHub tab');
   expect(show?.disabled).toBe(false);
   for (const gone of ['Attach to project', 'Detach from project', 'Move…', 'Remove…', 'Lock…']) expect(names).not.toContain(gone);
   expect(wtBadges(wt).map(badge => badge.text)).toContain('Project folder');

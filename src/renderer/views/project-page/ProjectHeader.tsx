@@ -131,7 +131,7 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
         {tab('plan', 'ws-tab', 'The phases of the plan, with the sessions that worked on them', <>Plan <span className="ws-tab-meta" id="ws-tab-plan-meta"></span></>)}
         {tab('todos', 'ws-tab', 'The todos, with the sessions that worked on them', <>Todos <span className="ws-tab-meta" id="ws-tab-todos-meta"></span></>)}
         {tab('files', 'ws-tab', 'The project folder: the brief and anything else the project keeps', 'Files')}
-        {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, the pull requests and GitHub Actions', 'Git')}
+        {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, and on GitHub the pull requests, issues and Actions', 'GitHub')}
         {tab('knowledge', 'ws-tab', 'The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more', 'Node Knowledge')}
         {tab('env', 'ws-tab', 'The local.sh of the project folder and of each attached folder, which a session sources before it starts', 'Preload')}
         {tab('settings', 'ws-tab', undefined, 'Settings')}

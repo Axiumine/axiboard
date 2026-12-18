@@ -28,12 +28,12 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.snap('from the project page', { items: plain(await menu(d, 'projectMenuItems', shop, { fromPage: true })) });
       d.snap('a snoozed and finished project', { items: plain(await menu(d, 'projectMenuItems', { ...project(d, 'p4'), status: 'done' })) });
       d.snap('a snoozed one', { items: plain(await menu(d, 'projectMenuItems', project(d, 'p4'))) });
-      for (const labels of [['Open overview'], ['New track…'], ['New squad…'], ['Note'], ['Rename…'], ['Attach folder…'], ['New scheduled task…'], ['Files'], ['Git'], ['Settings'], ['Open project folder'], ['Unstar project'], ['Stop all'], ['Mark as done'], ['Remove project…'], ['New session', 'Claude'], ['New session', 'Terminal'], ['New session', 'Codex, configure…']]) {
+      for (const labels of [['Open overview'], ['New track…'], ['New squad…'], ['Note'], ['Rename…'], ['Attach folder…'], ['New scheduled task…'], ['Files'], ['GitHub'], ['Settings'], ['Open project folder'], ['Unstar project'], ['Stop all'], ['Mark as done'], ['Remove project…'], ['New session', 'Claude'], ['New session', 'Terminal'], ['New session', 'Codex, configure…']]) {
         await pressItem(items, ...labels);
         await d.settle();
         d.snap(`click: ${labels.join(' > ')}`);
       }
-      const tab = (items as Json[]).find(i => i.label === 'Git') as Json;
+      const tab = (items as Json[]).find(i => i.label === 'GitHub') as Json;
       await (tab.side as Clickable).onClick();
       d.snap('the button at the right of the Git row opens it in a window of its own');
     },

@@ -285,7 +285,7 @@ export function createWorld(document: Document): World {
     sessionMap: new Map(),
     responseReadySessions: new Set(),
     projectsUi: defaultProjectsUi(),
-    PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', knowledge: 'Node Knowledge', env: 'Env', settings: 'Settings' },
+    PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'GitHub', knowledge: 'Node Knowledge', env: 'Env', settings: 'Settings' },
     PICONS,
     running: new Set(['a1', 'c15']),
     files: {},

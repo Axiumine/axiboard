@@ -222,7 +222,7 @@ export function gitGraphFocusPending(project: GgProject, state: GgState, body: G
 
 /**
  * The Uncommitted Changes of a repository asked for from elsewhere (a
- * worktree's "Show in the Git tab"): its row opened once it is loaded. A
+ * worktree's "Show in the GitHub tab"): its row opened once it is loaded. A
  * working tree with nothing to commit has no such row: nothing opens.
  */
 export function gitGraphOpenPendingUncommitted(project: GgProject, state: GgState, body: GgBody): void {

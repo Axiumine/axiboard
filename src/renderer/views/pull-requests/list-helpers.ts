@@ -250,3 +250,11 @@ export function prMultiSummaryText(entries: readonly Pick<MultiEntry, 'data'>[])
   const waiting = entries.some(entry => entry.data.loading) ? ' · reading…' : '';
   return `${entries.length} repositories · ${open} open${drafts ? `, ${drafts} draft${drafts === 1 ? '' : 's'}` : ''}${waiting}`;
 }
+
+/** The tools of an address: before Merge, and on an issue's row. */
+export interface LinkLive {
+  copyUrl: () => void;
+  openHere: () => void;
+  openWindow: () => void;
+  openBrowser: () => void;
+}

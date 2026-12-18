@@ -211,6 +211,11 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('git-graph-action-progress', (_event, payload) => callback(payload));
   },
   // Pull Requests tab (pull-requests.js)
+  getIssues: (id, folderPath, opts) => ipcRenderer.invoke('get-issues', id, folderPath, opts),
+  getIssue: (id, folderPath, opts) => ipcRenderer.invoke('get-issue', id, folderPath, opts),
+  getIssueCandidates: (id, folderPath, opts) => ipcRenderer.invoke('get-issue-candidates', id, folderPath, opts),
+  getIssueTemplates: (id, folderPath, opts) => ipcRenderer.invoke('get-issue-templates', id, folderPath, opts),
+  editIssue: (id, folderPath, params) => ipcRenderer.invoke('edit-issue', id, folderPath, params),
   getPullRequests: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-requests', id, folderPath, opts),
   getPullRequestsPage: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-requests-page', id, folderPath, opts),
   getPullRequestFiles: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-request-files', id, folderPath, opts),

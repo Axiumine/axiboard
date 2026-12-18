@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A project's GitHub tab has an Issues view that works as GitHub's Issues tab: the list with GitHub's own search (`is:open label:bug`), the Author, Labels, Milestones, Assignees and Sort filters and the open and closed counts; an issue's page with its description, timeline, comments, reactions and sidebar; and New issue, with the repository's templates. You can create issues, edit the title and the text, comment, close (as completed or as not planned) and reopen, change labels, assignees and milestone, lock, pin and delete, as far as your account may. A Start button on each issue, as on a todo, starts a session on it, and the issue shows how many sessions started on it.
+
+### Changed
+
+- The project's Git tab is now called GitHub.
+
 ## [1.17.1] - 2026-12-17
 
 ### Fixed

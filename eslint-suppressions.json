@@ -10862,9 +10862,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    },
     "complexity": {
       "count": 7
     },

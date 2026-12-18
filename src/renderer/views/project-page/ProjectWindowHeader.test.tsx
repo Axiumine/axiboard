@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
 vi.mock('./shell-page', () => ({ call: h.call }));
 vi.mock('./shell-calls', () => ({ own: h.own }));
 vi.mock('./project-window', () => ({
-  PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' },
+  PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'GitHub', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' },
   PROJECT_WINDOW_TAB_ORDER: ['overview', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings'],
   projectWindow: () => h.win,
 }));

@@ -5,7 +5,7 @@
 import type { KeyboardEvent, ReactElement } from 'react';
 import { relative } from '../../pull-requests/commits-checks-helpers';
 import { pageDeps } from '../page-deps';
-import type { PlanLink } from '../page-deps';
+import type { GitlabLink } from '../page-deps';
 import { issueKey } from './model';
 import type { Issue } from './model';
 import { ConfidentialMark, IssueTools, Label, Svg, stateMark } from './parts';
@@ -31,7 +31,7 @@ function Meta({ issue }: Readonly<{ issue: Issue }>): ReactElement {
   );
 }
 
-export function IssueRow({ source, issue, links, onOpen }: Readonly<{ source: IssueSource; issue: Issue; links: PlanLink[]; onOpen: () => void }>): ReactElement {
+export function IssueRow({ source, issue, links, onOpen }: Readonly<{ source: IssueSource; issue: Issue; links: GitlabLink[]; onOpen: () => void }>): ReactElement {
   const mark = stateMark({ state: issue.state, stateReason: null });
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
@@ -52,7 +52,7 @@ export function IssueRow({ source, issue, links, onOpen }: Readonly<{ source: Is
         </div>
         {/* A click on a tool or on the badge does not open the issue. */}
         <div className="pr-actions" onClick={event => event.stopPropagation()}>
-          <pageDeps.Badge links={links} kind="gitlab-issues" itemText={issueKey(source.target.path, issue.number)} />
+          <pageDeps.SessionBadge links={links} kind="gitlab-issues" text={issueKey(source.target.path, issue.number)} />
           <IssueTools source={source} issue={issue} />
         </div>
       </div>

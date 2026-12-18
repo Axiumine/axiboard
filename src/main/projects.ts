@@ -2787,7 +2787,7 @@ function planTools() {
 /** Remember which session started or finished an item. */
 function recordPlanLink(projectId: string, kind: string, itemText: unknown, sessionId: string | null | undefined, linkKind: string) {
   if (!db.getProject(projectId) || !itemText || !sessionId) return false;
-  db.insertPlanLink({ projectId, file: ['todos', 'issues', 'gitlab-issues'].includes(kind) ? kind : 'plan', itemText: String(itemText), sessionId, kind: linkKind, at: new Date().toISOString() });
+  db.insertPlanLink({ projectId, file: ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues'].includes(kind) ? kind : 'plan', itemText: String(itemText), sessionId, kind: linkKind, at: new Date().toISOString() });
   return true;
 }
 

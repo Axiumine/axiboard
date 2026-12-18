@@ -18,7 +18,7 @@ export interface GitlabRepository {
 }
 
 /** A session that started on an item of the tab, as get-project-plan lists it. */
-export interface PlanLink {
+export interface GitlabLink {
   file: string;
   itemText: string;
   sessionId: string;
@@ -29,11 +29,13 @@ export interface PlanLink {
 export interface GitlabPageDeps {
   repoPaths: (project: GitlabProject) => string[];
   loadRepositories: (project: GitlabProject, holder: { repositories: GitlabRepository[] | null }) => Promise<void>;
-  /** The Start menu of an item: one row per CLI and per track, the session filed under `kind` and the item's text. */
-  startMenu: (project: GitlabProject, kind: string, item: { itemText: string; prompt: string }, anchor: Element) => void;
+  /** The sessions' badge and the Start menu come with the views that use them. */
   openHere: (url: string, title: string) => void;
-  /** The "N sessions" badge of an item. */
-  Badge: (props: Readonly<{ links: PlanLink[]; kind: string; itemText: string }>) => ReactElement | null;
+  Badge: (props: Readonly<{ text: string }>) => ReactElement | null;
+  /** The todos' Start menu: one row per CLI and per track, the session filed under `item` in the plan file `kind`. */
+  startMenu: (project: GitlabProject, kind: string, item: { itemText: string; prompt: string }, anchor: Element) => void;
+  /** The "N sessions" badge of the item `text` filed under `kind`. */
+  SessionBadge: (props: Readonly<{ links: GitlabLink[]; kind: string; text: string }>) => ReactElement | null;
 }
 
 const absent = (): never => { throw new Error('The GitLab tab is not set up'); };
@@ -41,7 +43,8 @@ const absent = (): never => { throw new Error('The GitLab tab is not set up'); }
 export const pageDeps: GitlabPageDeps = {
   repoPaths: absent,
   loadRepositories: absent,
-  startMenu: absent,
   openHere: absent,
   Badge: () => null,
+  startMenu: absent,
+  SessionBadge: () => null,
 };

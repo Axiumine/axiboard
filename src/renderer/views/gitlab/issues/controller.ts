@@ -5,7 +5,7 @@
 // issue's own page and its changes are in issue-controller.ts.
 import { withState } from '../../../../common/gitlab-issue-filter';
 import type { GitlabIssueFilter, StateFilter } from '../../../../common/gitlab-issue-filter';
-import type { GitlabProject, PlanLink } from '../page-deps';
+import type { GitlabProject, GitlabLink } from '../page-deps';
 import { ask } from './api';
 import { loadIssue, openNewIssue } from './issue-controller';
 import { issueDetail, issuesData, issuesDataFor, resetIssuesState } from './model';
@@ -14,9 +14,9 @@ import type { IssueDetail, IssuesAnswer, IssuesData, IssuesTarget, Notice, Page 
 /** Showing the view again reads the list once it is older than this. */
 export const ISSUES_STALE_MS = 60_000;
 
-async function readLinks(projectId: string): Promise<PlanLink[]> {
+async function readLinks(projectId: string): Promise<GitlabLink[]> {
   try {
-    const plan = await window.api.getProjectPlan(projectId) as { links?: PlanLink[] } | null;
+    const plan = await window.api.getProjectPlan(projectId) as { links?: GitlabLink[] } | null;
     return (plan?.links ?? []).filter(link => link.file === 'gitlab-issues');
   } catch {
     return [];

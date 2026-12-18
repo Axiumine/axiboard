@@ -15,8 +15,8 @@ export function installGitlabIsland(): void {
   Object.assign(pageDeps, {
     repoPaths: project => prRepoPaths(project as never),
     loadRepositories: (project, holder) => prLoadRepositories(project as never, holder as never),
-    startMenu: (project, kind, item, anchor) => showStartItemMenu(project as never, kind, item.itemText, item.prompt, anchor),
     openHere: (url, title) => { openWebPagePanel({ url, title }); },
-    Badge: ({ links, kind, itemText }) => createElement(LinkedBadge, { data: { links } as unknown as PlanData, kind, text: itemText }),
+    startMenu: (project, kind, item, anchor) => showStartItemMenu(project as never, kind, item.itemText, item.prompt, anchor),
+    SessionBadge: ({ links, kind, text }) => createElement(LinkedBadge, { data: { links } as unknown as PlanData, kind, text }),
   } satisfies Partial<typeof pageDeps>);
 }

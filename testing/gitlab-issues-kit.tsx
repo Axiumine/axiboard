@@ -83,7 +83,7 @@ export function setUpWorld(): World {
   Object.assign(pageDeps, {
     repoPaths: () => repositories.map(repo => repo.path),
     loadRepositories: (_project: unknown, holder: { repositories: GitlabRepository[] | null }) => { holder.repositories = repositories; return Promise.resolve(); },
-    Badge: ({ itemText }: { itemText: string }) => <span className="badge">{itemText}</span>,
+    SessionBadge: ({ text }: { text: string }) => <span className="badge">{text}</span>,
     ...deps,
   });
   return { api, deps, repositories };

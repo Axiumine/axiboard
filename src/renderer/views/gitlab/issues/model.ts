@@ -5,7 +5,7 @@
 // from an issue (its Start prompt, the name its sessions are filed under).
 import { defaultFilter } from '../../../../common/gitlab-issue-filter';
 import type { GitlabIssueFilter } from '../../../../common/gitlab-issue-filter';
-import type { PlanLink } from '../page-deps';
+import type { GitlabLink } from '../page-deps';
 
 export type IssueState = 'OPEN' | 'CLOSED';
 
@@ -179,7 +179,7 @@ export interface IssuesData {
   draft: NewIssueDraft | null;
   notice: Notice | null;
   /** The sessions started on issues, as the project's plan lists them. */
-  links: PlanLink[];
+  links: GitlabLink[];
 }
 
 export function issuesData(): IssuesData {

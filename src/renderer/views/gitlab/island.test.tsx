@@ -27,7 +27,7 @@ test('each need of the tab goes to the module that has it', async () => {
   expect(calls.showStartItemMenu).toHaveBeenCalledWith(project, 'gitlab-issues', 'a/b#1', 'go', anchor);
   pageDeps.openHere('https://x.test/', 'X');
   expect(calls.openWebPagePanel).toHaveBeenCalledWith({ url: 'https://x.test/', title: 'X' });
-  const badge = pageDeps.Badge({ links: [], kind: 'gitlab-issues', itemText: 'a/b#1' }) as ReactElement;
+  const badge = pageDeps.SessionBadge({ links: [], kind: 'gitlab-issues', text: 'a/b#1' }) as ReactElement;
   expect(badge.props).toEqual({ data: { links: [] }, kind: 'gitlab-issues', text: 'a/b#1' });
 });
 
@@ -39,5 +39,6 @@ test('a tab that was not set up says so, and has no badge', async () => {
   expect(() => fresh.pageDeps.loadRepositories(project, { repositories: null })).toThrow('The GitLab tab is not set up');
   expect(() => fresh.pageDeps.startMenu(project, 'gitlab-issues', { itemText: 'x', prompt: 'y' }, document.createElement('i'))).toThrow('The GitLab tab is not set up');
   expect(() => fresh.pageDeps.openHere('https://x.test/', 'X')).toThrow('The GitLab tab is not set up');
-  expect(fresh.pageDeps.Badge({ links: [], kind: 'gitlab-issues', itemText: 'x' })).toBeNull();
+  expect(fresh.pageDeps.Badge({ text: 'x' })).toBeNull();
+  expect(fresh.pageDeps.SessionBadge({ links: [], kind: 'gitlab-issues', text: 'x' })).toBeNull();
 });

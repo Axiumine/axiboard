@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { JobDrawer } from './JobDrawer';
+import { installApi, makeItem, makeJob } from './factory.scenarios';
+
+const factoryAction = vi.fn();
+const readFactoryJobFile = vi.fn();
+let restore: () => void;
+
+beforeEach(() => {
+  factoryAction.mockReset().mockResolvedValue({ ok: true });
+  readFactoryJobFile.mockReset().mockResolvedValue({ names: ['spec.md'], text: null });
+  restore = installApi({ factoryAction, readFactoryJobFile });
+});
+afterEach(() => restore());
+
+const names = (): string[] => screen.getAllByRole('button').map(button => button.textContent).filter(text => text !== 'Close' && text !== 'spec.md');
+
+describe('JobDrawer', () => {
+  test('shows the job: title, stage, level, folder, cost, and no branch or PR when it has none', async () => {
+    const { container } = render(<JobDrawer projectId="p1" job={makeJob({ costUsd: 1.5, item: makeItem({ title: 'Export CSV' }) })} onClose={() => undefined} />);
+    expect(screen.getByRole('heading', { name: 'Export CSV' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Export CSV', { selector: 'aside' })).toBeInTheDocument();
+    expect([...container.querySelectorAll('dt')].map(term => term.textContent)).toEqual(['Stage', 'Level', 'Folder', 'Cost']);
+    expect([...container.querySelectorAll('dd')].map(value => value.textContent)).toEqual(['Build', 'To the pull request', '/work/app', '$1.50']);
+    await screen.findByRole('button', { name: 'spec.md' });
+  });
+
+  test('shows the branch and the PR link when it has them', async () => {
+    const job = makeJob({ branch: 'factory/001', pr: { number: 7, url: 'https://example.test/pr/7' } });
+    const { container } = render(<JobDrawer projectId="p1" job={job} onClose={() => undefined} />);
+    expect([...container.querySelectorAll('dt')].map(term => term.textContent)).toEqual(['Stage', 'Level', 'Folder', 'Branch', 'Pull request', 'Cost']);
+    const link = screen.getByRole('link', { name: 'PR #7' });
+    expect(link).toHaveAttribute('href', 'https://example.test/pr/7');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+    await screen.findByRole('button', { name: 'spec.md' });
+  });
+
+  test('Escape and the Close button close it; the key listener goes with the panel', async () => {
+    const onClose = vi.fn();
+    const view = render(<JobDrawer projectId="p1" job={makeJob()} onClose={onClose} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    fireEvent.keyDown(document, { key: 'a' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    view.unmount();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  test('a running job can be stopped or rejected, not retried', async () => {
+    render(<JobDrawer projectId="p1" job={makeJob({ stage: 'review' })} onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    expect(names()).toEqual(['Stop', 'Reject']);
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'job', jobId: '001-export-csv', action: { op: 'stop' } }));
+  });
+
+  test('retry is for a job that failed to run, or one that was stopped', async () => {
+    const view = render(<JobDrawer projectId="p1" job={makeJob({ stage: 'needs-human', humanReason: 'error' })} onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    expect(names()).toEqual(['Stop', 'Retry', 'Reject']);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'job', jobId: '001-export-csv', action: { op: 'retry' } }));
+    view.rerender(<JobDrawer projectId="p1" job={makeJob({ stage: 'needs-human', humanReason: 'gate' })} onClose={() => undefined} />);
+    expect(names()).toEqual(['Stop', 'Reject']);
+    view.rerender(<JobDrawer projectId="p1" job={makeJob({ stage: 'stopped' })} onClose={() => undefined} />);
+    expect(names()).toEqual(['Retry']);
+  });
+
+  test('a finished job has nothing to stop or reject', async () => {
+    render(<JobDrawer projectId="p1" job={makeJob({ stage: 'merged' })} onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    expect(names()).toEqual([]);
+  });
+
+  test('Reject asks a reason, sends it, and closes the box; Cancel closes it too', async () => {
+    render(<JobDrawer projectId="p1" job={makeJob()} onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Why reject it?' }), { target: { value: 'Duplicate' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reject' })[1]);
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+    expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'job', jobId: '001-export-csv', action: { op: 'reject', reason: 'Duplicate' } });
+  });
+
+  test('Open session shows when the builder has one, and asks the engine', async () => {
+    const { rerender } = render(<JobDrawer projectId="p1" job={makeJob()} onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    expect(screen.queryByRole('button', { name: 'Open session' })).toBeNull();
+    rerender(<JobDrawer projectId="p1" job={makeJob({ builderSessionId: 'abc' })} onClose={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open session' }));
+    await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'open-session', jobId: '001-export-csv' }));
+  });
+
+  test('an error of the engine shows in the panel and the box stays open', async () => {
+    factoryAction.mockResolvedValueOnce({ error: 'Already stopped.' }).mockResolvedValueOnce({ error: 'Not now.' });
+    render(<JobDrawer projectId="p1" job={makeJob({ builderSessionId: 'abc' })} onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Already stopped.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'No' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reject' })[1]);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not now.'));
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+  });
+});

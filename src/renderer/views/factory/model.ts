@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Factory tab's pure helpers: which board column a job is in, who needs the
+// user, and the short texts of a card.
+import type { FactoryJobView, FactoryStage, ReviewerRole, ReviewState } from '../../../common/factory/types';
+
+export interface BoardColumn {
+  key: string;
+  label: string;
+  stages: readonly FactoryStage[];
+}
+
+/** The board's columns, left to right. needs-info and needs-human are in the inbox, not here. */
+export const BOARD_COLUMNS: readonly BoardColumn[] = [
+  { key: 'queued', label: 'Queued', stages: ['queued'] },
+  { key: 'intake', label: 'Intake', stages: ['intake'] },
+  { key: 'spec', label: 'Spec', stages: ['spec'] },
+  { key: 'build', label: 'Build', stages: ['build', 'gate'] },
+  { key: 'review', label: 'Review', stages: ['review', 'approve'] },
+  { key: 'pr', label: 'PR ready', stages: ['pr-ready', 'merging'] },
+  { key: 'done', label: 'Done', stages: ['merged', 'rejected', 'stopped'] },
+];
+
+export interface ColumnJobs extends BoardColumn {
+  jobs: FactoryJobView[];
+}
+
+const time = (iso: string): number => Date.parse(iso);
+
+/** The jobs of each column, the last updated first. */
+export function columnsOf(jobs: readonly FactoryJobView[]): ColumnJobs[] {
+  return BOARD_COLUMNS.map(column => ({
+    ...column,
+    jobs: jobs.filter(job => column.stages.includes(job.stage)).sort((a, b) => time(b.updatedAt) - time(a.updatedAt)),
+  }));
+}
+
+/** The jobs that wait for the user (a question or a decision), the oldest first. */
+export function needsYou(jobs: readonly FactoryJobView[]): FactoryJobView[] {
+  return jobs.filter(job => job.stage === 'needs-info' || job.stage === 'needs-human').sort((a, b) => time(a.updatedAt) - time(b.updatedAt));
+}
+
+/** A cost in dollars: '$0.42', '<$0.01', '$0'. */
+export function formatCost(usd: number): string {
+  if (usd <= 0) return '$0';
+  return usd < 0.01 ? '<$0.01' : `$${usd.toFixed(2)}`;
+}
+
+/** How long ago: 'just now', '5m', '2h', '3d'. */
+export function formatAge(iso: string, now: number | Date): string {
+  const minutes = Math.floor((new Date(now).getTime() - time(iso)) / 60000);
+  if (!Number.isFinite(minutes) || minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
+}
+
+const REVIEW_ORDER: readonly ReviewerRole[] = ['code', 'security', 'ux', 'ui'];
+
+/** The verdict of each routed reviewer, in the order code, security, ux, ui. */
+export function reviewChips(job: FactoryJobView): { role: ReviewerRole; state: ReviewState }[] {
+  return REVIEW_ORDER.filter(role => job.reviewers[role] !== undefined).map(role => ({ role, state: job.reviews[role] ?? 'pending' }));
+}

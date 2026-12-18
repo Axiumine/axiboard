@@ -3521,19 +3521,13 @@
   },
   "src/main/prompt-improver.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 5
+      "count": 1
     },
     "@typescript-eslint/no-require-imports": {
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 2
     },
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
       "count": 1

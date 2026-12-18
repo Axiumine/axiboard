@@ -9,13 +9,15 @@
 import { wasIntentionalExit } from '../../common/session-exit';
 import { unfinishedEscape } from '../cli-state';
 import { readSignals, type SignalDeps, type SignalHarness, type SignalSession } from './session-signals';
-import { sessionLaunches } from './session-launches';
+import { launchEngineOf, sessionLaunches } from './session-launches';
 import { attempt } from './steps';
 
 interface WiredSession extends SignalSession {
   pty: {
     onData(listener: (data: string) => void): void;
     onExit(listener: (exit: ExitInfo) => void): void;
+    /** Only herdr-core's PTY has it. */
+    relabel?: unknown;
   };
   exited?: boolean;
   activity?: { feedData(data: string): boolean | null } | null;
@@ -89,11 +91,19 @@ interface Ended {
 /**
  * A session that is over for good, which the user ended or that ended by itself, or whose process the quit ended, has
  * no row to start it again (the window drops it, and the app starts with none): its launch, with its first prompt,
- * goes, unless another live session has its id now. One that died, or that herdr-core may still run (`lost`), keeps it.
+ * goes, unless another live session has its id now. One that died, or that herdr-core may still run (`lost`), keeps it,
+ * and so does that of a session of herdr-core when the process the quit ended was one that ran inside the app (the
+ * launch tells it apart, session-launches.ts, endedWithApp).
  */
-function letGoOfLaunch({ sessionId, exit: { exitCode, signal, lost }, deps, isAnothers }: Ended, realId: string, stopRequested: boolean): void {
-  if (lost || !(deps.appIsQuitting || wasIntentionalExit({ exitCode, signal, userStopped: stopRequested }))) return;
-  for (const id of [realId, sessionId]) if (!isAnothers(id)) sessionLaunches.forget(id);
+function letGoOfLaunch({ sessionId, session, exit: { exitCode, signal, lost }, deps, isAnothers }: Ended, realId: string, stopRequested: boolean): void {
+  if (lost) return;
+  const quitting = deps.appIsQuitting;
+  if (!quitting && !wasIntentionalExit({ exitCode, signal, userStopped: stopRequested })) return;
+  for (const id of [realId, sessionId]) {
+    if (isAnothers(id)) continue;
+    if (quitting) sessionLaunches.endedWithApp(id, launchEngineOf(session.pty));
+    else sessionLaunches.forget(id);
+  }
 }
 
 /** What follows the end of a session's PTY: its tools and IDE server, the window told, and the session forgotten. */

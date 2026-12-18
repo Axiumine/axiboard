@@ -183,7 +183,7 @@ All runners take an `AgentStageSpec` and give an `AgentStageResult` (`agent-stag
 | A builder may | everything in its worktree; `git push`, `gh`, `git remote` denied | write in its worktree and the parts of the git folder a commit in a linked worktree needs; no network; it cannot read the logins of other tools in the home folder (`.ssh`, `.aws`, `.claude`, `.docker`, `.kube`, `.config/gcloud`, OpenCode's, `.git-credentials`...), but the app's own data folder, where its worktree is, is not denied | not offered: the settings drop it and the runner refuses it |
 | Structured answer | `--json-schema`, checked again by the engine | an output schema; Codex does not check it, the engine does | JSON in the last message, checked by the engine; one repair round in the same session |
 | Spending cap | `--max-budget-usd` | none: the budget setting is not enforced | the engine stops the run when the summed cost passes the budget |
-| Cost | billed amount | tokens are read; the dollar cost is 0 (no price list is wired in), so it is not measured | summed from the stream, always marked as an estimate |
+| Cost | billed amount | tokens are read; no dollar cost is known (no price list is wired in), so the run is marked `costNotMeasured` and shows as "not measured" with its tokens, never as $0 | summed from the stream, always marked as an estimate |
 | Quota | the 5-hour window (80% by default) and the week (95%) | ChatGPT login: its windows through the same gate; API key: nothing to read, only an error pauses it | the OpenRouter key's limit and free requests, and limits a run reports |
 | Stops on a quota or login error | the provider is paused (until the reset time when the CLI or the quota reading has it) | the provider is paused | the provider is paused |
 | Code graph | yes (a judge only gets the tools that return names and paths, and none at all when the job's item is an issue) | no | no |
@@ -191,7 +191,7 @@ All runners take an `AgentStageSpec` and give an `AgentStageResult` (`agent-stag
 
 Known limits:
 
-- Codex runs stages on macOS only: its sandbox was tried there and nowhere else (`codexMissing` in `preflight-probes.ts`). Its dollar cost is not measured, and its runs ignore the budget setting.
+- Codex runs stages on macOS only: its sandbox was tried there and nowhere else (`codexMissing` in `preflight-probes.ts`). Its dollar cost is not measured (a run says `costNotMeasured`, with its tokens: the runs table, the job's total and the card say "not measured", and a job that also has measured runs says "$1.20 + not measured"; `costUsd` is 0 only as a placeholder and is never shown as a measured $0, on the phone too), and its runs ignore the budget setting, which says so beside the budgets.
 - OpenCode runs judges only, and only on OpenRouter models. Its builder is not done. The OpenRouter key is never sent back.
 - Claude Code's kinds of failure are read from the CLI's words (`claude-errors.ts`), which are not a stable interface: a text it does not know is no kind, and the job fails as before (and the breaker counts it). Its quota is also read before each stage.
 - Only Claude Code sessions open in a terminal from a job.

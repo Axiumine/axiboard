@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Factory tab's pure helpers: which board column a job is in, who needs the
 // user, and the short texts of a card.
-import type { FactoryJobView, FactoryStage, ReviewerRole, ReviewState } from '../../../common/factory/types';
+import type { FactoryJobView, FactoryStage, ReviewerRole, ReviewState, StageRunRecord } from '../../../common/factory/types';
 import { STAGE_LABELS } from './labels';
 
 export interface BoardColumn {
@@ -104,6 +104,36 @@ export function mergeHint(mergedCount: number): string | null {
 export function formatCost(usd: number): string {
   if (usd <= 0) return '$0';
   return usd < 0.01 ? '<$0.01' : `$${usd.toFixed(2)}`;
+}
+
+/** A count of tokens: '999', '1.2k', '12k', '2.5M'. */
+export function formatTokens(count: number): string {
+  if (count < 1000) return String(count);
+  const [unit, letter] = count < 1_000_000 ? [1000, 'k'] : [1_000_000, 'M'];
+  return `${Number((count / unit).toFixed(1))}${letter}`;
+}
+
+/** `1.2k in, 300 out`. */
+const tokensText = ({ input, output }: { input: number; output: number }): string => `${formatTokens(input)} in, ${formatTokens(output)} out`;
+
+/** The tokens of the runs that are not measured, added up; undefined when none of them said. */
+function unmeasuredTokens(runs: readonly StageRunRecord[]): { input: number; output: number } | undefined {
+  const known = runs.flatMap(run => (run.costNotMeasured === true && run.tokens !== undefined ? [run.tokens] : []));
+  if (known.length === 0) return undefined;
+  return { input: known.reduce((sum, one) => sum + one.input, 0), output: known.reduce((sum, one) => sum + one.output, 0) };
+}
+
+/** What a run of a provider that reports no cost costs: not measured, with its tokens when they are known. Never $0. */
+export function notMeasuredText(tokens: { input: number; output: number } | undefined): string {
+  return tokens === undefined ? 'not measured' : `not measured (${tokensText(tokens)})`;
+}
+
+/** A job's total: its measured dollars, and "not measured" for the runs of a provider that reports no cost (never $0 for them). */
+export function jobCostText(job: Pick<FactoryJobView, 'costUsd' | 'runs'>): string {
+  const runs = job.runs ?? [];
+  if (!runs.some(run => run.costNotMeasured === true)) return formatCost(job.costUsd);
+  const rest = notMeasuredText(unmeasuredTokens(runs));
+  return job.costUsd > 0 ? `${formatCost(job.costUsd)} + ${rest}` : rest;
 }
 
 /** How long ago: 'just now', '5m', '2h', '3d'. */

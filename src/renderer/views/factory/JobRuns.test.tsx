@@ -23,6 +23,14 @@ describe('the runs of a job', () => {
     expect(screen.getByRole('region', { name: 'Runs' })).toBeInTheDocument();
   });
 
+  test('say not measured, never $0, for a run of a provider that reports no cost, with its tokens when they are known', () => {
+    expect(runCostText(run({ provider: 'codex', costUsd: 0, costNotMeasured: true }))).toBe('not measured');
+    expect(runCostText(run({ provider: 'codex', costUsd: 0, costNotMeasured: true, tokens: { input: 1200, output: 300 } }))).toBe('not measured (1.2k in, 300 out)');
+    render(<JobRuns job={withRuns([run({ stage: 'build', provider: 'codex', model: 'gpt-5.5', costUsd: 0, costNotMeasured: true, tokens: { input: 2_500_000, output: 12_000 } })])} />);
+    expect(screen.getByRole('cell', { name: 'not measured (2.5M in, 12k out)' })).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('$0');
+  });
+
   test('say estimate for a cost that was worked out, not billed', () => {
     expect(runCostText(run({ costEstimated: true }))).toBe('$0.42 (estimate)');
     expect(runCostText(run({ costEstimated: false }))).toBe('$0.42');

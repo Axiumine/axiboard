@@ -6,6 +6,12 @@ import { JobCard } from './JobCard';
 import { makeItem, makeJob } from './factory.scenarios';
 
 describe('JobCard', () => {
+  test('a job whose runs are not measured says so instead of $0', () => {
+    const job = makeJob({ runs: [{ stage: 'build', provider: 'codex', model: 'm', costUsd: 0, costNotMeasured: true, at: '2026-12-18T10:00:00.000Z' }] });
+    const { container } = render(<JobCard job={job} onOpen={() => undefined} />);
+    expect(container.querySelector('.fx-card-cost')?.textContent).toBe('not measured');
+  });
+
   test('a plain job: title, source, stage, cost and age, with no chips, risk or round', () => {
     const { container } = render(<JobCard job={makeJob()} onOpen={() => undefined} />);
     expect(container.querySelector('.fx-card-title')?.textContent).toBe('Export CSV');

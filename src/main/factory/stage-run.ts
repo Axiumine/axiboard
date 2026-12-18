@@ -213,6 +213,12 @@ async function runOrRetry(deps: StageDeps, spec: AgentStageSpec, projectId: stri
   return { ...second, costUsd: first.costUsd + second.costUsd };
 }
 
+/** What the run record says of a run whose cost the provider does not report: that it is not measured, and the tokens when it read them. */
+function notMeasured(result: AgentStageResult): Pick<StageRunInfo, 'costNotMeasured' | 'tokens'> {
+  if (result.costNotMeasured !== true) return {};
+  return { costNotMeasured: true, ...(result.usage === undefined ? {} : { tokens: { input: result.usage.input, output: result.usage.output } }) };
+}
+
 /** Runs one stage and checks its answer against the schema it was given. */
 async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, hook: RunHook = {}): Promise<StageRun<T>> {
   const { launch, env } = await deps.launchFor(job.projectId, plan.cwd);
@@ -230,6 +236,7 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, ho
   const model = plan.model === '' ? 'default' : plan.model;
   const run: StageRunInfo = {
     stage: plan.name, provider: plan.provider, model, costUsd: result.costUsd, ...(result.costEstimated === true ? { costEstimated: true } : {}),
+    ...notMeasured(result),
   };
   return { output, costUsd: result.costUsd, sessionId: result.sessionId, run };
 }

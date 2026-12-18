@@ -242,6 +242,20 @@ describe('what ran the job', () => {
     await screen.findByRole('button', { name: 'spec.md' });
   });
 
+  test('the total and the runs of a Codex run say not measured, with its tokens, and never $0', async () => {
+    const job = makeJob({
+      costUsd: 0.5,
+      runs: [
+        { stage: 'spec', provider: 'claude', model: 'opus', costUsd: 0.5, at: '2026-12-18T10:00:00.000Z' },
+        { stage: 'build', provider: 'codex', model: 'default', costUsd: 0, costNotMeasured: true, tokens: { input: 1200, output: 300 }, at: '2026-12-18T11:00:00.000Z' },
+      ],
+    });
+    const { container } = render(<JobDrawer projectId="p1" job={job} onClose={() => undefined} />);
+    expect(container.querySelector('dl')?.textContent).toContain('$0.50 + not measured (1.2k in, 300 out)');
+    expect(screen.getAllByRole('row').slice(1).map(row => row.querySelectorAll('td')[3].textContent)).toEqual(['$0.50', 'not measured (1.2k in, 300 out)']);
+    await screen.findByRole('button', { name: 'spec.md' });
+  });
+
   test('a builder on Claude Code opens its session and shows no provider', async () => {
     render(<JobDrawer projectId="p1" job={makeJob({ builderSessionId: 's1', builderProvider: 'claude' })} onClose={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Open session' }));

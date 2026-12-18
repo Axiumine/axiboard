@@ -89,6 +89,10 @@ export interface StageRunRecord {
   costUsd: number;
   /** The cost is worked out from the tokens and a price list, not what the provider billed. */
   costEstimated?: boolean;
+  /** The provider reports no cost and no price list gives one (Codex): `costUsd` is 0 as a placeholder, never to be shown as a measured $0. */
+  costNotMeasured?: true;
+  /** The tokens of a run that is not measured, when they were read. */
+  tokens?: { input: number; output: number };
   at: string;
 }
 

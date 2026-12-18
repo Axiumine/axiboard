@@ -222,3 +222,14 @@ test('a Claude Code run that stopped on a usage limit carries its kind and the t
   assert.deepEqual([error.errorKind, error.provider, error.resetsAt], ['quota', 'claude', resetsAt]);
   assert.equal(specs.length, 1);
 });
+
+test('a run whose cost is not measured says so, with the tokens when it has them; a measured run, an estimate or no tokens say nothing of it', async () => {
+  const usage = { input: 1200, cachedInput: 200, output: 300, reasoning: 10 };
+  const settings = consenting({ intake: 'codex' });
+  const unmeasured = setup({ answers: [ok('codex', INTAKE, { costUsd: 0, costNotMeasured: true, usage })], settings });
+  assert.deepEqual((await unmeasured.stages.intake(job())).runs, [{ stage: 'intake', provider: 'codex', model: 'default', costUsd: 0, costNotMeasured: true, tokens: { input: 1200, output: 300 } }]);
+  const noTokens = setup({ answers: [ok('codex', INTAKE, { costUsd: 0, costNotMeasured: true })], settings });
+  assert.deepEqual((await noTokens.stages.intake(job())).runs, [{ stage: 'intake', provider: 'codex', model: 'default', costUsd: 0, costNotMeasured: true }]);
+  const billed = setup({ answers: [ok('claude', INTAKE, { costUsd: 0.4, usage })] });
+  assert.deepEqual((await billed.stages.intake(job())).runs, [{ stage: 'intake', provider: 'claude', model: 'opus', costUsd: 0.4 }]);
+});

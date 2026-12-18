@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, formatAge, formatCost, isLocalReady, localMergeHint, mergeHint, needsYou, prReady, readyGroupLabel, reviewChips, stageLabelOf } from './model';
+import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, formatAge, formatCost, formatTokens, isLocalReady, jobCostText, localMergeHint, mergeHint, needsYou, prReady, readyGroupLabel, reviewChips, stageLabelOf } from './model';
 import { NOW, makeItem, makeJob } from './factory.scenarios';
 
 describe('the board columns', () => {
@@ -39,6 +39,32 @@ describe('formatCost', () => {
     expect(formatCost(12)).toBe('$12.00');
     expect(formatCost(0.004)).toBe('<$0.01');
     expect(formatCost(0)).toBe('$0');
+  });
+});
+
+describe('formatTokens', () => {
+  test('plain below a thousand, then thousands and millions with one decimal that is dropped when it is zero', () => {
+    expect([0, 999, 1000, 1200, 12_000, 999_999, 2_500_000, 3_000_000].map(formatTokens)).toEqual(['0', '999', '1k', '1.2k', '12k', '1000k', '2.5M', '3M']);
+  });
+});
+
+describe('jobCostText', () => {
+  const codex = (over = {}) => ({ stage: 'build', provider: 'codex' as const, model: 'm', costUsd: 0, costNotMeasured: true as const, at: '2026-12-18T10:00:00.000Z', ...over });
+  const claude = { stage: 'spec', provider: 'claude' as const, model: 'opus', costUsd: 0.5, at: '2026-12-18T10:00:00.000Z' };
+
+  test('is the measured dollars when every run is measured, and a job with no runs says $0 as before', () => {
+    expect(jobCostText({ costUsd: 1.5 })).toBe('$1.50');
+    expect(jobCostText({ costUsd: 0.5, runs: [claude] })).toBe('$0.50');
+    expect(jobCostText({ costUsd: 0, runs: [] })).toBe('$0');
+  });
+
+  test('says not measured, with the tokens, when only the runs of a provider that reports no cost cost anything, and never $0 for them', () => {
+    expect(jobCostText({ costUsd: 0, runs: [codex()] })).toBe('not measured');
+    expect(jobCostText({ costUsd: 0, runs: [codex({ tokens: { input: 1000, output: 100 } }), codex({ tokens: { input: 500, output: 50 } }), codex()] })).toBe('not measured (1.5k in, 150 out)');
+  });
+
+  test('adds what was measured to what was not', () => {
+    expect(jobCostText({ costUsd: 0.5, runs: [claude, codex({ tokens: { input: 10, output: 5 } })] })).toBe('$0.50 + not measured (10 in, 5 out)');
   });
 });
 

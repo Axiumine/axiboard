@@ -4,7 +4,7 @@
 import type { KeyboardEvent, ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
 import { SOURCE_LABELS } from './labels';
-import { formatAge, formatCost, reviewChips, stageLabelOf } from './model';
+import { formatAge, jobCostText, reviewChips, stageLabelOf } from './model';
 
 export interface JobCardProps {
   readonly job: FactoryJobView;
@@ -49,7 +49,7 @@ function CardChips({ job }: Readonly<{ job: FactoryJobView }>): ReactElement | n
 function CardFoot({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   return (
     <div className="fx-card-foot">
-      <span className="fx-card-cost">{formatCost(job.costUsd)}</span>
+      <span className="fx-card-cost">{jobCostText(job)}</span>
       <span className="fx-card-age">{formatAge(job.updatedAt, Date.now())}</span>
       {job.pr && <a className="fx-card-pr" href={job.pr.url} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()}>PR #{job.pr.number}</a>}
       {job.active && <span className="fx-card-active-mark">Active</span>}

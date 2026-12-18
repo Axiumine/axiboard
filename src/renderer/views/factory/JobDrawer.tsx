@@ -11,7 +11,7 @@ import { JobRuns } from './JobRuns';
 import { LEVEL_LABELS, PROVIDER_LABELS } from './labels';
 import { LiveLog } from './LiveLog';
 import { LocalMergeNote } from './LocalMergeNote';
-import { FINAL_STAGES, canFeedback, formatCost, isLocalReady, stageLabelOf } from './model';
+import { FINAL_STAGES, canFeedback, isLocalReady, jobCostText, stageLabelOf } from './model';
 import { useTabState } from './tab-state';
 
 export interface JobDrawerProps {
@@ -28,7 +28,7 @@ function Facts({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
       <dt>Folder</dt><dd className="fx-fact-path">{job.folder}</dd>
       {job.branch && <><dt>Branch</dt><dd className="fx-fact-path">{job.branch}</dd></>}
       {job.pr && <><dt>Pull request</dt><dd><a href={job.pr.url} target="_blank" rel="noreferrer">PR #{job.pr.number}</a></dd></>}
-      <dt>Cost</dt><dd>{formatCost(job.costUsd)}</dd>
+      <dt>Cost</dt><dd>{jobCostText(job)}</dd>
     </dl>
   );
 }

@@ -42,6 +42,14 @@ describe('the fields', () => {
     expect(screen.getByText('Automatic').hasAttribute('disabled')).toBe(false);
   });
 
+  test('the budgets say where they hold and that Codex has no dollar cap per run, its cost being not measured', () => {
+    setup();
+    const hint = screen.getByText(/The most a run of a stage may cost/);
+    expect(hint).toHaveTextContent(/Codex has no dollar cap per run/);
+    expect(hint).toHaveTextContent(/not measured/);
+    expect(hint).not.toHaveTextContent(/OpenCode/);
+  });
+
   test('without a default folder the automatic one is chosen, and names the folder the engine found', () => {
     setup(settingsOf(), [A, B], {}, { defaultFolder: A });
     expect(screen.getByLabelText<HTMLSelectElement>('Default folder').value).toBe('');

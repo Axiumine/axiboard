@@ -30,6 +30,8 @@ export interface AgentStageResult extends Omit<ClaudeStageResult, 'errorKind'> {
   errorKind?: AgentErrorKind;
   /** The cost is worked out from the tokens and a price list, not what the provider billed. */
   costEstimated?: boolean;
+  /** The run has a cost the provider does not report and no price list gives (Codex): `costUsd` is then 0 as a placeholder, never a measured zero. */
+  costNotMeasured?: true;
 }
 
 export type StageRunner = (spec: AgentStageSpec) => Promise<AgentStageResult>;

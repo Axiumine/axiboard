@@ -124,7 +124,7 @@ export function CostFields({ draft, onChange, settings, providers }: Readonly<Co
       <Field label="Models" hint="Who runs each phase, and on which model, with what the phase is for.">
         <StageRows draft={draft} onChange={onChange} settings={settings} providers={providers} />
       </Field>
-      <Field label="Budgets" hint="The most a run of a stage may cost, in dollars, on Claude Code and OpenCode. A Codex run has no cap of its own: it is not priced here, and only its time limit holds it.">
+      <Field label="Budgets" hint="The most a run of a stage may cost, in dollars, where the provider reports a cost. Codex has no dollar cap per run: it reports no cost, so its runs show as not measured, and only its time limit holds a run.">
         <label className="fx-model"><span>Judge</span><NumberBox label="Judge budget" value={draft.judgeUsd} min={0} max={20} onChange={judgeUsd => onChange({ judgeUsd })} /></label>
         <label className="fx-model"><span>Build</span><NumberBox label="Build budget" value={draft.buildUsd} min={0} max={100} onChange={buildUsd => onChange({ buildUsd })} /></label>
       </Field>

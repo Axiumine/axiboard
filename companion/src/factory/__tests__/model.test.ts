@@ -121,6 +121,16 @@ describe('texts', () => {
     expect(jobLine(job({ stage: 'queued', round: 0, costUsd: 0, updatedAt: '2026-12-18T12:00:00Z' }), NOW)).toBe('Queued · $0 · just now');
   });
 
+  it('says not measured, never $0, for the runs of a provider that reports no cost, with the tokens when known', () => {
+    const codex = (over = {}) => ({ stage: 'build', provider: 'codex' as const, model: 'm', costUsd: 0, costNotMeasured: true as const, at: '2026-12-18T10:00:00Z', ...over });
+    const claude = { stage: 'spec', provider: 'claude' as const, model: 'opus', costUsd: 0.5, at: '2026-12-18T10:00:00Z' };
+    const at = { updatedAt: '2026-12-18T11:00:00Z' };
+    expect(jobLine(job({ costUsd: 0, runs: [codex()], ...at }), NOW)).toBe('Build · round 1 of 3 · not measured · 1h');
+    expect(jobLine(job({ costUsd: 0, runs: [codex({ tokens: { input: 1500, output: 120 } })], ...at }), NOW)).toBe('Build · round 1 of 3 · not measured (1.5k in, 120 out) · 1h');
+    expect(jobLine(job({ costUsd: 0.5, runs: [claude, codex({ tokens: { input: 2_500_000, output: 999 } })], ...at }), NOW)).toBe('Build · round 1 of 3 · $0.50 + not measured (2.5M in, 999 out) · 1h');
+    expect(jobLine(job({ costUsd: 0.5, runs: [claude], ...at }), NOW)).toBe('Build · round 1 of 3 · $0.50 · 1h');
+  });
+
   it('says what a job asks: the reason, the question, or the error when there is no question', () => {
     expect(askOf({ humanReason: 'spec-review', question: 'Which table?' })).toEqual(['Approve the spec', 'Which table?']);
     expect(askOf({ humanReason: 'error', error: 'git failed' })).toEqual(['A stage failed to run', 'git failed']);

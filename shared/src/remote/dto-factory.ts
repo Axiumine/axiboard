@@ -27,6 +27,10 @@ export type FactoryRunDto = {
   model: string;
   costUsd: number;
   costEstimated?: boolean;
+  /** The provider reports no cost (Codex): `costUsd` is 0 as a placeholder, to be shown as "not measured". */
+  costNotMeasured?: true;
+  /** The tokens of a run that is not measured, when they were read. */
+  tokens?: { input: number; output: number };
   at: string;
 };
 

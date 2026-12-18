@@ -48,7 +48,7 @@ test('a good judge run: the schema is written, the shell gets codex, its argv an
   const kill = () => {};
   const out = await runCodexStage({ ...SPEC, onKill: kill }, deps);
   assert.deepEqual(out, {
-    ok: true, structured: { decision: 'ACCEPT' }, costUsd: 0, sessionId: 'thread-1', denials: [], durationMs: out.durationMs, error: null,
+    ok: true, structured: { decision: 'ACCEPT' }, costUsd: 0, costNotMeasured: true, sessionId: 'thread-1', denials: [], durationMs: out.durationMs, error: null,
     timedOut: false, cancelled: false, provider: 'codex', usage: { input: 1000, cachedInput: 200, output: 50, reasoning: 10 },
   });
   assert.deepEqual(calls.written, [['/jobs/p1/001/schemas/intake.json', '{"type":"object"}'], ['/jobs/p1/001/intake.last.txt', '']]);
@@ -171,11 +171,12 @@ test('the cost is worked out from the tokens when the price list has the model, 
   assert.equal(priced.costUsd, (800 * 2 + 200 * 0.5 + 50 * 10) / 1_000_000);
   assert.equal(priced.costEstimated, true);
   const unpriced = await runCodexStage({ ...SPEC, model: 'other' }, setup({ chunks: events(), prices }).deps);
-  assert.deepEqual([unpriced.costUsd, 'costEstimated' in unpriced], [0, false]);
+  assert.deepEqual([unpriced.costUsd, 'costEstimated' in unpriced, unpriced.costNotMeasured], [0, false, true]);
+  assert.equal('costNotMeasured' in priced, false, 'a cost worked out is measured as an estimate');
   const noList = await runCodexStage(SPEC, setup({ chunks: events() }).deps);
-  assert.equal(noList.costUsd, 0);
+  assert.deepEqual([noList.costUsd, noList.costNotMeasured], [0, true]);
   const noUsage = await runCodexStage(SPEC, setup({ chunks: [line({ type: 'thread.started', thread_id: 't' })], prices, shell: { code: 1 } }).deps);
-  assert.deepEqual([noUsage.costUsd, 'usage' in noUsage], [0, false]);
+  assert.deepEqual([noUsage.costUsd, 'usage' in noUsage, noUsage.costNotMeasured], [0, false, true]);
   const heavyCache = await runCodexStage(SPEC, setup({
     chunks: [line({ type: 'item.completed', item: { type: 'agent_message', text: '{}' } }), line({ type: 'turn.completed', usage: { input_tokens: 10, cached_input_tokens: 50, output_tokens: 0 } })],
     prices: { 'gpt-x': { inputUsd: 1, cachedInputUsd: 1, outputUsd: 1 } },

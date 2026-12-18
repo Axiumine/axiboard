@@ -296,6 +296,10 @@ test('a stage given to Codex runs codex through the shell, its run is on the job
   assert.deepEqual(job.runs.slice(0, 2).map((run) => [run.stage, run.provider, run.model]), [['intake', 'codex', 'gpt-x'], ['spec', 'claude', 'opus']]);
   assert.equal(r.seen.codexUsage >= 1, true);
   assert.equal((await state()).providerQuota.codex.sessionPercent, 10);
+  // Codex reports tokens and no dollars: the run says its cost is not measured, with the tokens, and the Claude Code run beside it does not.
+  const [intake, spec] = job.runs;
+  assert.deepEqual([intake.costUsd, intake.costNotMeasured, intake.tokens], [0, true, { input: 100, output: 20 }]);
+  assert.equal('costNotMeasured' in spec, false);
 });
 
 test('a codex that is no longer where it was found is run by name, through the user\'s own shell', async (t) => {

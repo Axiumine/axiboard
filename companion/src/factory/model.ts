@@ -7,6 +7,7 @@ import type {
   FactoryLevelDto,
   FactoryRemoteAction,
   FactoryReportDto,
+  FactoryRunDto,
   FactoryStageDto,
   FactoryStateDto,
 } from '@axiboard/shared/remote/dto-factory';
@@ -145,6 +146,29 @@ export function formatCost(usd: number): string {
   return usd < 0.01 ? '<$0.01' : `$${usd.toFixed(2)}`;
 }
 
+/** A count of tokens: '999', '1.2k', '12k', '2.5M'. */
+function formatTokens(count: number): string {
+  if (count < 1000) return String(count);
+  const [unit, letter] = count < 1_000_000 ? [1000, 'k'] : [1_000_000, 'M'];
+  return `${Number((count / unit).toFixed(1))}${letter}`;
+}
+
+/** What the runs of a provider that reports no cost (Codex) add up to: 'not measured', with the tokens the runs read. */
+function notMeasuredText(runs: readonly FactoryRunDto[]): string {
+  const known = runs.flatMap((run) => (run.costNotMeasured === true && run.tokens !== undefined ? [run.tokens] : []));
+  if (known.length === 0) return 'not measured';
+  const input = known.reduce((sum, one) => sum + one.input, 0);
+  const output = known.reduce((sum, one) => sum + one.output, 0);
+  return `not measured (${formatTokens(input)} in, ${formatTokens(output)} out)`;
+}
+
+/** A job's cost: its measured dollars, and "not measured" for the runs of a provider that reports no cost (never $0 for them). */
+function costText(job: Pick<FactoryJobDto, 'costUsd' | 'runs'>): string {
+  const runs = job.runs ?? [];
+  if (!runs.some((run) => run.costNotMeasured === true)) return formatCost(job.costUsd);
+  return job.costUsd > 0 ? `${formatCost(job.costUsd)} + ${notMeasuredText(runs)}` : notMeasuredText(runs);
+}
+
 /** How long ago: 'just now', '5m', '2h', '3d'. */
 export function formatAge(iso: string, now: number): string {
   const minutes = Math.floor((now - time(iso)) / 60000);
@@ -158,7 +182,7 @@ export function formatAge(iso: string, now: number): string {
 export function jobLine(job: FactoryJobDto, now: number): string {
   const parts = [STAGE_LABELS[job.stage]];
   if (job.round > 0) parts.push(`round ${job.round} of ${job.roundLimit}`);
-  parts.push(formatCost(job.costUsd), formatAge(job.updatedAt, now));
+  parts.push(costText(job), formatAge(job.updatedAt, now));
   return parts.join(' · ');
 }
 

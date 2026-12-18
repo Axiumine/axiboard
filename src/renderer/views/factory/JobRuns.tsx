@@ -4,15 +4,16 @@
 import type { ReactElement } from 'react';
 import type { FactoryJob, StageRunRecord } from '../../../common/factory/types';
 import { PROVIDER_LABELS } from './labels';
-import { formatCost } from './model';
+import { formatCost, notMeasuredText } from './model';
 
 /** The runs a job holds, none for a job that has not got the field yet. */
 export function runsOf(job: FactoryJob): readonly StageRunRecord[] {
   return job.runs ?? [];
 }
 
-/** A run's cost: '$0.42', and 'estimate' beside it when it was worked out and not billed. */
-export function runCostText(run: Pick<StageRunRecord, 'costUsd' | 'costEstimated'>): string {
+/** A run's cost: '$0.42', 'estimate' beside it when it was worked out and not billed, and 'not measured' (never $0) for a provider that reports none. */
+export function runCostText(run: Pick<StageRunRecord, 'costUsd' | 'costEstimated' | 'costNotMeasured' | 'tokens'>): string {
+  if (run.costNotMeasured === true) return notMeasuredText(run.tokens);
   return run.costEstimated === true ? `${formatCost(run.costUsd)} (estimate)` : formatCost(run.costUsd);
 }
 

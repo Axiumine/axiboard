@@ -102,10 +102,10 @@ function kindOf(shell: ShellResult, error: string): AgentErrorKind | undefined {
   return shell.cancelled ? undefined : errorKindOf(error);
 }
 
-/** What a run that ended costs: the dollars from the price list (an estimate), or nothing known. */
-function costFields(spec: AgentStageSpec, deps: CodexRunnerDeps, read: CodexRead): Pick<AgentStageResult, 'costUsd' | 'costEstimated'> {
+/** What a run that ended costs: the dollars from the price list (an estimate), or nothing known: then it says so, and the cost is 0 only as a placeholder. */
+function costFields(spec: AgentStageSpec, deps: CodexRunnerDeps, read: CodexRead): Pick<AgentStageResult, 'costUsd' | 'costEstimated' | 'costNotMeasured'> {
   const cost = estimate(spec.model, read.usage, deps.prices ?? {});
-  return cost === null ? { costUsd: 0 } : { costUsd: cost, costEstimated: true };
+  return cost === null ? { costUsd: 0, costNotMeasured: true } : { costUsd: cost, costEstimated: true };
 }
 
 /** What a run came to, as the CLI and the shell told it. */

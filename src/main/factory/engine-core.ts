@@ -3,6 +3,7 @@
 // The ground the factory engine stands on: the state it keeps in memory, and the one way a job changes. Every change
 // of a job goes through `apply`: it re-reads the job, refuses a stale one, saves the new job, logs an event, tells the
 // window and notifies a person when the new stage needs one.
+import { baseRefOf, openParent } from '../../common/factory/base-ref';
 import { afterHuman, afterOutcome, FINAL_STAGES } from '../../common/factory/transitions';
 import { attributionProblems } from '../../common/factory/attribution';
 import { defaultFolderSettings } from '../../common/factory/settings';
@@ -148,15 +149,13 @@ function folderOf(ctx: EngineCtx, job: FactoryJob): FolderSettings {
 
 /** The job this one is stacked on, while that job is open. */
 function stackedParent(ctx: EngineCtx, job: FactoryJob): FactoryJob | undefined {
-  if (job.parentJobId === undefined) return undefined;
-  const parent = ctx.deps.store.getJob(job.projectId, job.parentJobId);
-  return parent === null || FINAL_STAGES.has(parent.stage) ? undefined : parent;
+  return openParent(job.parentJobId === undefined ? null : ctx.deps.store.getJob(job.projectId, job.parentJobId));
 }
 
 /** What the job's change is measured from: its parent's branch, or the base, on the remote when there is one. */
-async function baseRefOf(ctx: EngineCtx, job: FactoryJob): Promise<string> {
-  const from = stackedParent(ctx, job)?.branch ?? job.baseBranch;
-  return (await ctx.deps.repoOf(job.folder)) === null ? from : `origin/${from}`;
+async function baseRefFor(deps: { store: Pick<EngineDeps['store'], 'getJob'>; repoOf: EngineDeps['repoOf'] }, job: FactoryJob): Promise<string> {
+  const parent = job.parentJobId === undefined ? null : deps.store.getJob(job.projectId, job.parentJobId);
+  return baseRefOf(job, parent, (await deps.repoOf(job.folder)) !== null);
 }
 
 /** The worktree of a job that has reached its build. */
@@ -283,7 +282,7 @@ export {
   Abandoned,
   accepted,
   apply,
-  baseRefOf,
+  baseRefFor,
   cachedPreflight,
   commit,
   createCtx,

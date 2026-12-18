@@ -10,7 +10,7 @@ import type { FactoryJob, FactoryLevel } from '../../common/factory/types';
 import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
-  baseRefOf,
+  baseRefFor,
   cachedPreflight,
   commit,
   guard,
@@ -145,7 +145,7 @@ async function levelFor(ctx: EngineCtx, job: FactoryJob): Promise<FactoryLevel> 
 /** The rules of the engine that send a change to a person whatever the approver said. */
 async function mandatoryReasons(ctx: EngineCtx, job: FactoryJob): Promise<string[]> {
   const worktree = treeOf(job);
-  const base = await baseRefOf(ctx, job);
+  const base = await baseRefFor(ctx.deps, job);
   const { gitOps } = ctx.deps;
   const [changes, pkg] = await Promise.all([gitOps.changes(worktree, base), gitOps.packageChanges(worktree, base)]);
   return mandatoryEscalations(changes, pkg);

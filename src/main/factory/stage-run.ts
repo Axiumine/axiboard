@@ -24,8 +24,10 @@ interface StageDeps {
   runClaude(spec: ClaudeStageSpec): Promise<ClaudeStageResult>;
   gitOps: ReturnType<typeof createGitOps>;
   settings(projectId: string): FactorySettings;
-  /** The shell profile, the env files and CLAUDE_CONFIG_DIR of the project. */
-  launchFor(projectId: string): { launch: Launch | null; env: Record<string, string> };
+  /** The shell profile, the env files and CLAUDE_CONFIG_DIR of the project, for a run in `cwd`. */
+  launchFor(projectId: string, cwd: string): Promise<{ launch: Launch | null; env: Record<string, string> }>;
+  /** What the job's change is measured from (its parent's branch or the base, on the remote when there is one). */
+  baseRef(job: FactoryJob): Promise<string>;
   jobDir(projectId: string, jobId: string): string;
   openItems(projectId: string, jobId: string): { key: string; title: string }[];
 }
@@ -127,7 +129,7 @@ function answerOf(plan: StagePlan, result: ClaudeStageResult): Record<string, un
 
 /** Runs one stage and checks its answer against the schema it was given. */
 async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, hook: RunHook = {}): Promise<StageRun<T>> {
-  const { launch, env } = deps.launchFor(job.projectId);
+  const { launch, env } = await deps.launchFor(job.projectId, plan.cwd);
   const jobDir = deps.jobDir(job.projectId, job.id);
   const spec: ClaudeStageSpec = {
     mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, model: plan.model, effort: plan.effort,

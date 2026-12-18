@@ -68,6 +68,7 @@ function setup({ answers = [], settings, diff = 'DIFF TEXT' } = {}) {
   const files = createJobFiles(root);
   const specs = [];
   const diffs = [];
+  const launches = [];
   const queue = typeof answers === 'function' ? [] : [...answers];
   const deps = {
     files,
@@ -79,11 +80,12 @@ function setup({ answers = [], settings, diff = 'DIFF TEXT' } = {}) {
     },
     gitOps: { diff: async (...args) => { diffs.push(args); return diff; } },
     settings: () => settings ?? defaultFactorySettings(),
-    launchFor: () => ({ launch: { shell: '/bin/zsh' }, env: { CLAUDE_CONFIG_DIR: '/cfg' } }),
+    launchFor: async (projectId, cwd) => { launches.push([projectId, cwd]); return { launch: { shell: '/bin/zsh' }, env: { CLAUDE_CONFIG_DIR: '/cfg' } }; },
+    baseRef: async (job) => `origin/${job.baseBranch}`,
     jobDir: (projectId, jobId) => files.dir(projectId, jobId),
     openItems: () => [{ key: 'plan:3', title: 'Another thing' }],
   };
-  return { stages: createStageRunner(deps), files, specs, diffs, deps, dir: files.dir('p1', '007-add-filter') };
+  return { stages: createStageRunner(deps), files, specs, diffs, launches, deps, dir: files.dir('p1', '007-add-filter') };
 }
 
 async function rejection(promise) {
@@ -96,8 +98,9 @@ async function rejection(promise) {
 }
 
 test('the intake writes item.md, runs a judge in the folder and writes intake.md', async () => {
-  const { stages, files, specs, dir } = setup({ answers: [ok(INTAKE)] });
+  const { stages, files, specs, launches, dir } = setup({ answers: [ok(INTAKE)] });
   const result = await stages.intake(makeJob());
+  assert.deepEqual(launches, [['p1', '/repos/app']]);
   assert.deepEqual(result, { outcome: { stage: 'intake', decision: 'ACCEPT' }, output: INTAKE, costUsd: 0.5 });
   const item = files.read('p1', '007-add-filter', 'item.md');
   assert.equal(item, [
@@ -331,7 +334,7 @@ test('the review writes the diff, runs every routed reviewer and writes a file f
   const { stages, files, specs, diffs, dir } = setup({ answers, settings });
   const job = makeJob({ stage: 'review', round: 2, reviewers: { code: 'sonnet', security: 'opus', ux: undefined } });
   const result = await stages.review(job);
-  assert.deepEqual(diffs, [['/trees/007', 'main', 400 * 1024]]);
+  assert.deepEqual(diffs, [['/trees/007', 'origin/main', 400 * 1024]]);
   assert.equal(files.read('p1', '007-add-filter', 'round-2/diff.patch'), 'DIFF TEXT');
   assert.deepEqual(result.outcome, { stage: 'review', changes: ['security'] });
   assert.deepEqual(result.outputs, { code: REVIEW, security: CHANGES });

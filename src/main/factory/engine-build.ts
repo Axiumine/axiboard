@@ -8,7 +8,7 @@ import { checksFile } from '../../common/factory/stage-files';
 import type { FactoryJob } from '../../common/factory/types';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
-  baseRefOf,
+  baseRefFor,
   commit,
   folderOf,
   killOpts,
@@ -37,7 +37,7 @@ async function buildProblems(ctx: EngineCtx, job: FactoryJob): Promise<string[]>
   const { gitOps } = ctx.deps;
   const worktree = treeOf(job);
   const style = folderOf(ctx, job).commitStyle;
-  const messages = await gitOps.commitMessages(worktree, await baseRefOf(ctx, job));
+  const messages = await gitOps.commitMessages(worktree, await baseRefFor(ctx.deps, job));
   const problems = messages.flatMap((message) =>
     commitProblems(message, style).map((problem) => `${subject(message)}: ${problem}`),
   );

@@ -133,6 +133,33 @@ test('open-terminal hands the options as the window gave them, before the folder
   assert.equal(options.projectId, undefined);
 });
 
+test('the launch is kept with the engine its process runs in: only one in herdr-core can outlive the app', () => {
+  const { recordLaunchLink } = createLaunchHelpers(() => ({ projects: { recordSessionLaunch: () => true }, log: { error: () => {} } }));
+  const none = () => null;
+  recordLaunchLink('engine-hc', { startFresh: true, isPlainTerminal: false, asked: { initialPrompt: 'go' }, engine: 'hc' });
+  recordLaunchLink('engine-in', { startFresh: true, isPlainTerminal: false, asked: { initialPrompt: 'go' }, engine: 'inside' });
+  recordLaunchLink('engine-unknown', { startFresh: true, isPlainTerminal: false, asked: { initialPrompt: 'go' } });
+  shared.settle(new Map(), null, none);
+  assert.notEqual(shared.of('engine-hc', none), null, 'herdr-core cannot be asked: its session may run');
+  assert.equal(shared.of('engine-in', none), null, 'it ended with the app');
+  assert.notEqual(shared.of('engine-unknown', none), null);
+  shared.settle(new Map(), [], none);
+  assert.equal(shared.of('engine-hc', none), null, 'herdr-core runs and does not list it');
+  assert.equal(shared.of('engine-unknown', none), null);
+});
+
+test('open-terminal hands over the engine of the process: herdr-core\'s can be relabelled, node-pty\'s cannot', async () => {
+  const seen = [];
+  let spawned = { pid: 1 };
+  const { launch } = fixture({
+    deps: { recordLaunchLink: (id, link) => seen.push([id, link.engine]), spawnSessionPty: () => spawned },
+  });
+  assert.equal((await launch('engine-1', true, { initialPrompt: 'go' })).ok, true);
+  spawned = { pid: 2, relabel() {} };
+  assert.equal((await launch('engine-2', true, { initialPrompt: 'go' })).ok, true);
+  assert.deepEqual(seen, [['engine-1', 'inside'], ['engine-2', 'hc']]);
+});
+
 test('what main asks of its cache of the transcripts decides which launches the cap lets go', () => {
   const written = new Set();
   const { recordLaunchLink } = createLaunchHelpers(() => ({
@@ -206,7 +233,7 @@ test('the newest SESSION_LAUNCHES_MAX stay in the database too, also when an old
   assert.equal(count(), SESSION_LAUNCHES_MAX);
   assert.equal(first.of('s0', row), null);
   const store = createLaunchStore(db, { error: () => {} });
-  for (let i = 0; i < 5; i++) store.save(`more${i}`, { i });
+  for (let i = 0; i < 5; i++) store.save(`more${i}`, { i }, null);
   assert.equal(count(), SESSION_LAUNCHES_MAX + 5);
   const second = run(db);
   assert.equal(count(), SESSION_LAUNCHES_MAX);

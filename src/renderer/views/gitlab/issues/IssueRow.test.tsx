@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// One issue of the list: its mark, meta, labels, what opens it, and its tools and Start button.
+import { fireEvent, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { PATH, PROJECT, TARGET, issue, label, person, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
+import { IssueRow } from './IssueRow';
+import type { Issue } from './model';
+
+beforeEach(() => { setUpWorld(); });
+afterEach(tearDownWorld);
+
+const source = { project: PROJECT, repoPath: PATH, target: TARGET };
+
+function draw(item: Issue, onOpen = vi.fn()) {
+  const view = render(<IssueRow source={source} issue={item} links={[]} onOpen={onOpen} />);
+  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, onOpen, $, row: $('.pr-row'), text: (): string => $('.pr-meta').textContent };
+}
+
+describe('what the row says', () => {
+  test.each([
+    [issue(1), 'pr-state--open', 'opened '],
+    [issue(1, { state: 'CLOSED', closedAt: '2026-01-05T00:00:00Z' }), 'pr-state--merged', 'closed '],
+  ])('the mark and the words of %#', (item, tone, words) => {
+    const { $, text } = draw(item);
+    expect($('.pr-state').className).toContain(tone);
+    expect(text()).toContain(`ann · ${words}`);
+  });
+
+  test('the number, the title, the labels and the confidential mark', () => {
+    const { $, container } = draw(issue(4, { confidential: true, labels: [label('bug'), label('type::feature', 'a8d695')] }));
+    expect($('.pr-number').textContent).toBe('#4');
+    expect($('.pr-title').textContent).toBe('Issue 4');
+    expect($('.iss-item').getAttribute('data-issue')).toBe('4');
+    expect($('.iss-confidential').textContent).toBe('Confidential');
+    expect([...container.querySelectorAll('.pr-label')].map(item => item.textContent)).toEqual(['bug', 'type::feature']);
+  });
+
+  test('a milestone, comments, merge requests, a due date and assignees are told when there are some', () => {
+    const none = draw(issue(1));
+    expect(none.text()).toMatch(/^#1ann · opened /);
+    expect(none.text()).not.toMatch(/milestone|comment|merge|due|assigned/);
+    expect(none.container.querySelector('.iss-confidential')).toBeNull();
+    none.unmount();
+    const one = draw(issue(1, { comments: 1, mergeRequests: 1, dueDate: '2027-02-01', milestone: { id: '5', number: 2, title: 'v2' }, assignees: [person('bob'), person('cy')] }));
+    for (const part of ['milestone v2', '1 comment', '1 merge request', 'due 2027-02-01', 'assigned to bob, cy']) expect(one.text()).toContain(part);
+    one.unmount();
+    expect(draw(issue(1, { comments: 3, mergeRequests: 2 })).text()).toContain('3 comments');
+  });
+});
+
+describe('opening it', () => {
+  test('a click on the row opens it; Enter and Space on the row do, other keys and keys inside do not', () => {
+    const { row, onOpen } = draw(issue(1));
+    fireEvent.click(row);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(row, { key: 'Enter' });
+    fireEvent.keyDown(row, { key: ' ' });
+    expect(onOpen).toHaveBeenCalledTimes(3);
+    fireEvent.keyDown(row, { key: 'a' });
+    expect(onOpen).toHaveBeenCalledTimes(3);
+  });
+
+  test('a click on the tools or the badge does not open it; Start asks for the menu', () => {
+    const { $, onOpen, container } = draw(issue(1));
+    fireEvent.click($('.pr-actions'));
+    fireEvent.click(container.querySelector('[data-act="copy-url"]') as HTMLElement);
+    fireEvent.keyDown(container.querySelector('.ws-item-start') as HTMLElement, { key: 'Enter' });
+    expect(onOpen).not.toHaveBeenCalled();
+    expect($('.badge').textContent).toBe('acme/widgets#1');
+  });
+});

@@ -136,7 +136,7 @@ describe('the new issue page', () => {
     ctl.data.draft = null;
     world.api.getGitlabIssueTemplates.mockResolvedValue({});
     await openNewIssue(ctl);
-    expect(ctl.data.draft?.templatesError).toBe('Could not read the templates.');
+    expect((ctl.data as { draft: { templatesError: string } | null }).draft?.templatesError).toBe('Could not read the templates.');
   });
 
   test('a draft that was dropped while the templates were read is left alone', async () => {

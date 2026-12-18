@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+const srcPaths = require('../testing/paths');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { createGithub } = require(srcPaths.file('src/main/factory/github'));
+
+const REPO = 'acme/widgets';
+const OID = 'a'.repeat(40);
+
+/** A gh stand-in: `answers` is a list of [code, stdout, stderr] taken in order, and every call is recorded. */
+function setup(...answers) {
+  const calls = [];
+  const run = async (args, opts = {}) => {
+    calls.push({ args, opts });
+    const [code = 0, stdout = '', stderr = ''] = answers[calls.length - 1] ?? [];
+    return { code, stdout, stderr };
+  };
+  return { gh: createGithub(run), calls };
+}
+
+const json = (value) => [0, JSON.stringify(value)];
+
+test('listLabeledIssues asks gh for the open labeled issues and keeps the author login', async () => {
+  const { gh, calls } = setup(json([
+    { number: 4, title: 'T', body: 'B', url: 'u', author: { login: 'ann' }, labels: [], createdAt: 'd' },
+    { number: 5, title: 'T2', body: '', url: 'u2', author: null, labels: [], createdAt: 'd2' },
+  ]));
+  const issues = await gh.listLabeledIssues(REPO, 'factory');
+  assert.deepEqual(calls[0].args, ['issue', 'list', '-R', REPO, '--label', 'factory', '--state', 'open', '--limit', '100', '--json', 'number,title,body,url,author,labels,createdAt']);
+  assert.equal(calls[0].opts.timeoutMs, 30_000);
+  assert.deepEqual(issues, [
+    { number: 4, title: 'T', body: 'B', url: 'u', author: 'ann', createdAt: 'd' },
+    { number: 5, title: 'T2', body: '', url: 'u2', author: '', createdAt: 'd2' },
+  ]);
+});
+
+test('issue gives the issue with its comments', async () => {
+  const { gh, calls } = setup(json({
+    number: 7, title: 'T', body: 'B', url: 'u', author: { login: 'ann' }, state: 'OPEN',
+    comments: [{ author: { login: 'bob' }, body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER', id: 1 }, { author: null, body: 'x', createdAt: 'c2', authorAssociation: 'NONE' }],
+  }));
+  const got = await gh.issue('git.example.com/acme/widgets', 7);
+  assert.deepEqual(calls[0].args, ['issue', 'view', '7', '-R', 'git.example.com/acme/widgets', '--json', 'number,title,body,url,author,state,comments']);
+  assert.deepEqual(got, {
+    number: 7, title: 'T', body: 'B', url: 'u', author: 'ann', state: 'OPEN',
+    comments: [{ author: 'bob', body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER' }, { author: '', body: 'x', createdAt: 'c2', authorAssociation: 'NONE' }],
+  });
+});
+
+test('labelActor gives the actor of the last matching labeled event across pages', async () => {
+  const page1 = [{ event: 'labeled', label: { name: 'factory' }, actor: { login: 'old', type: 'User' } }, { event: 'commented' }, { event: 'labeled', label: { name: 'bug' }, actor: { login: 'x', type: 'User' } }];
+  const page2 = [{ event: 'labeled', label: { name: 'factory' }, actor: { login: 'bot[bot]', type: 'Bot' } }, { event: 'unlabeled' }, { event: 'labeled' }];
+  const { gh, calls } = setup(json([page1, page2]));
+  assert.deepEqual(await gh.labelActor(REPO, 9, 'factory'), { login: 'bot[bot]', type: 'Bot' });
+  assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/issues/9/timeline', '--paginate', '--slurp']);
+});
+
+test('labelActor is null when the label was never put on, and names the host', async () => {
+  const { gh, calls } = setup(json([[{ event: 'closed' }]]));
+  assert.equal(await gh.labelActor('git.example.com/acme/widgets', 9, 'factory'), null);
+  assert.deepEqual(calls[0].args.slice(-2), ['--hostname', 'git.example.com']);
+});
+
+test('canWrite is true for admin, maintain and write, false for read, a 404, an error or a bad login', async () => {
+  for (const [permission, expected] of [['admin', true], ['maintain', true], ['write', true], ['triage', false], ['read', false]]) {
+    const { gh, calls } = setup(json({ permission }));
+    assert.equal(await gh.canWrite(REPO, 'ann'), expected, permission);
+    assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/collaborators/ann/permission']);
+  }
+  const missing = setup([1, '', 'gh: Not Found (HTTP 404)']);
+  assert.equal(await missing.gh.canWrite(REPO, 'stranger'), false);
+  const bot = setup(json({ permission: 'write' }));
+  assert.equal(await bot.gh.canWrite('git.example.com/acme/widgets', 'dependabot[bot]'), true);
+  assert.deepEqual(bot.calls[0].args, ['api', 'repos/acme/widgets/collaborators/dependabot%5Bbot%5D/permission', '--hostname', 'git.example.com']);
+  const bad = setup();
+  assert.equal(await bad.gh.canWrite(REPO, 'a/../b'), false);
+  assert.equal(bad.calls.length, 0);
+});
+
+test('commentIssue sends the body on stdin', async () => {
+  const { gh, calls } = setup([0, 'https://github.com/acme/widgets/issues/3#issuecomment-1']);
+  assert.equal(await gh.commentIssue(REPO, 3, 'Hello\nworld'), undefined);
+  assert.deepEqual(calls[0].args, ['issue', 'comment', '3', '-R', REPO, '--body-file', '-']);
+  assert.equal(calls[0].opts.input, 'Hello\nworld');
+});
+
+test('createDraftPr passes every text as one argument, the body on stdin, and parses the URL', async () => {
+  const { gh, calls } = setup([0, 'Creating draft pull request...\nhttps://github.com/acme/widgets/pull/42\n']);
+  const made = await gh.createDraftPr(REPO, { base: 'main', head: 'job/x y; rm', title: 'Add "things"', body: 'Body text' });
+  assert.deepEqual(made, { number: 42, url: 'https://github.com/acme/widgets/pull/42' });
+  assert.deepEqual(calls[0].args, ['pr', 'create', '-R', REPO, '--draft', '--base', 'main', '--head', 'job/x y; rm', '--title', 'Add "things"', '--body-file', '-']);
+  assert.equal(calls[0].opts.input, 'Body text');
+  assert.equal(calls[0].opts.timeoutMs, 120_000);
+});
+
+test('createDraftPr fails when gh prints no URL', async () => {
+  const { gh } = setup([0, 'done\n']);
+  await assert.rejects(gh.createDraftPr(REPO, { base: 'main', head: 'h', title: 't', body: 'b' }), /no pull request URL: done/);
+});
+
+test('prView gives the fields the factory reads', async () => {
+  const view = { number: 8, url: 'u', state: 'OPEN', isDraft: true, headRefOid: OID, baseRefName: 'main', mergeable: 'MERGEABLE', extra: 1 };
+  const { gh, calls } = setup(json(view));
+  const { extra, ...expected } = view;
+  assert.equal(extra, 1);
+  assert.deepEqual(await gh.prView(REPO, 8), expected);
+  assert.deepEqual(calls[0].args, ['pr', 'view', '8', '-R', REPO, '--json', 'number,url,state,isDraft,headRefOid,baseRefName,mergeable']);
+});
+
+test('markReady and editBase run their gh commands', async () => {
+  const { gh, calls } = setup([0], [0]);
+  await gh.markReady(REPO, 8);
+  await gh.editBase(REPO, 8, 'main');
+  assert.deepEqual(calls[0].args, ['pr', 'ready', '8', '-R', REPO]);
+  assert.deepEqual(calls[1].args, ['pr', 'edit', '8', '-R', REPO, '--base', 'main']);
+});
+
+test('mergePr merges only the head commit given and needs 40 hex characters', async () => {
+  const { gh, calls } = setup([0]);
+  await gh.mergePr(REPO, 8, OID);
+  assert.deepEqual(calls[0].args, ['pr', 'merge', '8', '-R', REPO, '--merge', '--match-head-commit', OID]);
+  assert.equal(calls[0].opts.timeoutMs, 120_000);
+  await assert.rejects(gh.mergePr(REPO, 8, 'abc123'), /Not a commit id/);
+  await assert.rejects(gh.mergePr(REPO, 8, `${OID}0`), /Not a commit id/);
+  assert.equal(calls.length, 1);
+});
+
+test('baseProtection is true on a protected branch without asking for rulesets', async () => {
+  const { gh, calls } = setup(json({ required_pull_request_reviews: { required_approving_review_count: 1 } }));
+  assert.equal(await gh.baseProtection(REPO, 'release/1.x'), true);
+  assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/branches/release/1.x/protection']);
+  assert.equal(calls.length, 1);
+});
+
+test('baseProtection falls back to the rulesets on a 404 or an empty answer', async () => {
+  const rule = setup([1, '', 'gh: Branch not protected (HTTP 404)'], json([{ type: 'deletion' }, { type: 'pull_request' }]));
+  assert.equal(await rule.gh.baseProtection('git.example.com/acme/widgets', 'main'), true);
+  assert.deepEqual(rule.calls[1].args, ['api', 'repos/acme/widgets/rules/branches/main', '--hostname', 'git.example.com']);
+  const empty = setup(json({}), json([{ type: 'deletion' }]));
+  assert.equal(await empty.gh.baseProtection(REPO, 'main'), false);
+  const notList = setup(json({}), json({}));
+  assert.equal(await notList.gh.baseProtection(REPO, 'main'), false);
+});
+
+test('baseProtection is false when neither exists and an error otherwise', async () => {
+  const none = setup([1, '', 'HTTP 404'], [1, '', 'gh: Not Found (HTTP 404)']);
+  assert.equal(await none.gh.baseProtection(REPO, 'main'), false);
+  const forbidden = setup([1, '', 'gh: Upgrade to GitHub Pro (HTTP 403)']);
+  await assert.rejects(forbidden.gh.baseProtection(REPO, 'main'), /gh api repos.*failed: gh: Upgrade to GitHub Pro \(HTTP 403\)/);
+  const rulesFail = setup([1, '', 'HTTP 404'], [1, '', 'gh: Server Error (HTTP 500)']);
+  await assert.rejects(rulesFail.gh.baseProtection(REPO, 'main'), /HTTP 500/);
+  for (const bad of ['', '-x', 'a b', 'a\u0001b']) await assert.rejects(none.gh.baseProtection(REPO, bad), /Not a branch name/);
+});
+
+test('repoMeta reads the repository and whether the viewer can write', async () => {
+  for (const [viewerPermission, expected] of [['ADMIN', true], ['MAINTAIN', true], ['WRITE', true], ['TRIAGE', false], ['READ', false]]) {
+    const { gh, calls } = setup(json({ nameWithOwner: 'acme/widgets', mergeCommitAllowed: true, viewerPermission }));
+    assert.deepEqual(await gh.repoMeta(REPO), { nameWithOwner: 'acme/widgets', mergeCommitAllowed: true, canWrite: expected });
+    assert.deepEqual(calls[0].args, ['repo', 'view', REPO, '--json', 'nameWithOwner,mergeCommitAllowed,viewerPermission']);
+  }
+});
+
+test('a failing gh throws an Error with its stderr, or its stdout, or its exit code', async () => {
+  const a = setup([1, '', '  gh: Could not resolve to a Repository \n']);
+  await assert.rejects(a.gh.repoMeta(REPO), { message: 'gh repo view failed: gh: Could not resolve to a Repository' });
+  const b = setup([1, 'stdout words', '']);
+  await assert.rejects(b.gh.markReady(REPO, 1), { message: 'gh pr ready failed: stdout words' });
+  const c = setup([2, '', ''], [null, '', '']);
+  await assert.rejects(c.gh.markReady(REPO, 1), { message: 'gh pr ready failed: exit code 2' });
+  await assert.rejects(c.gh.markReady(REPO, 1), { message: 'gh pr ready failed: exit code null' });
+});
+
+test('gh output that is not JSON is an error', async () => {
+  const { gh } = setup([0, 'not json']);
+  await assert.rejects(gh.prView(REPO, 1), /no valid JSON for the pull request/);
+});
+
+test('a bad repository or number is refused before gh is called', async () => {
+  const { gh, calls } = setup();
+  for (const repo of ['widgets', 'a/b/c/d', 'acme/wid gets', 'acme/', '../x/y']) {
+    await assert.rejects(gh.repoMeta(repo), /Not a repository/, repo);
+  }
+  for (const n of [0, -1, 1.5, NaN]) await assert.rejects(gh.markReady(REPO, n), /Not an issue or pull request number/);
+  assert.equal(calls.length, 0);
+});

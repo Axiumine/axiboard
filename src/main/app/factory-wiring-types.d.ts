@@ -6,7 +6,10 @@ import type Database from 'better-sqlite3';
 import type { Sink } from '../broadcast';
 import type { ClaudeAccounts } from '../claude-accounts';
 import type { MachineReading } from '../factory/engine-types';
+import type { SafeStorageLike } from './factory-opencode';
 import type { GitOutput } from '../factory/git-run';
+import type { GraphDeps } from '../factory/graph';
+import type { ModelsDeps } from '../factory/openrouter-models';
 import type { createGithub } from '../factory/github';
 import type { Wrappers } from '../ipc/handler-types';
 import type { NotificationCenterLike } from '../notification-center-types';
@@ -40,6 +43,13 @@ export interface FactoryWiringDeps {
   /** The environment of a session's terminal (main.ts cleanPtyEnv). */
   cleanPtyEnv: Record<string, string | undefined>;
   isTokenVar: (name: string) => boolean;
+  /** The app's settings (db.getSetting, db.setSetting): the OpenRouter key is kept in them, encrypted. */
+  getSetting: (key: string) => unknown;
+  setSetting: (key: string, value: unknown) => void;
+  /** The app's one session with codebase-memory-mcp (cbm-client.ts): the factory asks it for the graphs of its worktrees. */
+  cbm: { call: GraphDeps['client']['call']; refresh: () => { path: string; ok: boolean } | null };
+  /** knowledge.ts: the name and the state of the graph the Node Knowledge tab keeps for a folder. */
+  knowledge: { settingsFor: (projectId: string) => { names: Partial<Record<string, string>>; indexed: Partial<Record<string, true>> } };
 }
 
 /** What the factory reaches outside the process through. */
@@ -69,4 +79,13 @@ export interface FactoryIo {
   home: string;
   now: () => Date;
   newId: () => string;
+  /** The global fetch: OpenRouter's model list and the quota of its key. */
+  fetch: ModelsDeps['fetch'];
+  /** Electron's safeStorage, got when it is first used (a lazy require of electron). */
+  safeStorage: () => SafeStorageLike;
+  /** What the code graph asks of the disk. */
+  statfs: GraphDeps['statfs'];
+  exists: GraphDeps['exists'];
+  realpath: GraphDeps['realpath'];
+  sleep: GraphDeps['sleep'];
 }

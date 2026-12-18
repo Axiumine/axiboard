@@ -13,7 +13,7 @@ const COMMIT_STYLES: readonly FolderSettings['commitStyle'][] = ['conventional',
 const MAX_JUDGE_USD = 20;
 const MAX_BUILD_USD = 100;
 const MODEL_STAGES = ['intake', 'spec', 'build', 'approve'] as const;
-const PROVIDER_STAGES: readonly ProviderStage[] = ['intake', 'spec', 'build', 'review', 'approve'];
+export const PROVIDER_STAGES: readonly ProviderStage[] = ['intake', 'spec', 'build', 'review', 'approve'];
 const PROVIDERS: readonly StageProvider[] = ['claude', 'codex', 'opencode'];
 const CONSENT_PROVIDERS = ['codex', 'opencode'] as const;
 /** The longest model name kept (OpenRouter's ids are far shorter). */

@@ -150,6 +150,7 @@ export interface CbmLocatorModule {
 export interface CbmClient {
   [method: string]: unknown;
   stop(): unknown; call: import('./graph-usage-types').CbmCaller['call'];
+  refresh(options?: { fresh?: boolean }): { path: string; ok: boolean } | null;
 }
 
 /** cbm-client.ts. */

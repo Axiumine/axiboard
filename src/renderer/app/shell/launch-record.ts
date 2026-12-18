@@ -4,7 +4,7 @@
 // row has no transcript: a session that never got going is started again as that launch (open-session.ts), and the
 // Resume with config form opens with what the launch chose. The window that starts a session keeps it; a session
 // window, which asks the main window to start the sessions it shows, keeps it for the ones it asked for. A window that
-// was handed a session another way (a pop-out) finds the launch in the storage of the launches (open-session.ts, launchOf).
+// was handed a session another way (a pop-out), or has no row for it, asks main for the launch it kept (open-session.ts, launchOf).
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { encodeProjectPath } from '../../ui/utils';
 import type { AppSession, PendingLaunch } from './state';

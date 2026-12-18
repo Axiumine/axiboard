@@ -108,6 +108,8 @@ contextBridge.exposeInMainWorld('api', {
   renameSession: (id, name) => ipcRenderer.invoke('rename-session', id, name),
   archiveSession: (id, archived) => ipcRenderer.invoke('archive-session', id, archived),
   openTerminal: (id, projectPath, isNew, sessionOptions) => ipcRenderer.invoke('open-terminal', id, projectPath, isNew, sessionOptions),
+  // What a new session was started with, kept by main until it has a transcript (src/main/app/session-launches.ts).
+  getSessionLaunch: (sessionId) => ipcRenderer.invoke('get-session-launch', sessionId),
   search: (type, query, titleOnly) => ipcRenderer.invoke('search', type, query, titleOnly),
   searchSessionIds: (query, sessionIds) => ipcRenderer.invoke('search-session-ids', query, sessionIds),
   searchSessions: (query, options) => ipcRenderer.invoke('search-sessions', query, options),

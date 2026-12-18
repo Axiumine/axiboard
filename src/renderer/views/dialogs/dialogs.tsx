@@ -128,7 +128,7 @@ export async function showResumeSessionDialog(
   const sessionName = session.name || session.aiTitle || session.summary || session.sessionId.slice(0, 8);
   const uid = nextFormUid();
   // A session that has not written a transcript yet opens with what its launch chose, so that what is not changed stays as launched.
-  const model = new FormModel({ runtime, defaults: effective, overrides: launchSettingsOf(launchOf(session), runtime), resume: true });
+  const model = new FormModel({ runtime, defaults: effective, overrides: launchSettingsOf(await launchOf(session), runtime), resume: true });
   openInBody(close => (
     <SessionDialog
       heading={`Resume ${runtimeLabel(runtime)} Session — ${sessionName}`}

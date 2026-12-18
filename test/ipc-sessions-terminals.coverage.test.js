@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 const { recorder } = require('../testing/ipc-recorder');
 
 const load = (name) => require(srcPaths.file(name));
+const { sessionLaunches } = load('app/session-launches');
 
 function sessionsRig(over = {}) {
   const rec = recorder();
@@ -251,6 +252,16 @@ test('the reading channels answer the message of a read that failed', async () =
 test('get-session-states reports the states of every live PTY', () => {
   const activeSessions = new Map([['a', { pty: {} }], ['b', { pty: {} }]]);
   assert.deepEqual(sessionsRig({ activeSessions }).rec.invoke('get-session-states'), { count: 2 });
+});
+
+test('get-session-launch gives a window what main kept of the start of a session, or none', () => {
+  const { rec } = sessionsRig();
+  sessionLaunches.remember('started-1', { initialPrompt: 'go', launch: { parent: 'boss' } });
+  sessionLaunches.remember('s1', { initialPrompt: 'go' });
+  assert.deepEqual(rec.invoke('get-session-launch', 'started-1'), { options: { initialPrompt: 'go' } });
+  assert.equal(rec.invoke('get-session-launch', 'never-started'), null);
+  assert.equal(rec.invoke('get-session-launch', 's1'), null, 'it has a transcript: a row in the cache');
+  assert.equal(rec.invoke('get-session-launch', 7), null);
 });
 
 test('session-notices are published and handed to the alerts', () => {

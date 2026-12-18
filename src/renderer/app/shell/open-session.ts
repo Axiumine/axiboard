@@ -250,16 +250,24 @@ async function resumeOptionsOf(session: AppSession, customOptions?: Rec | null):
   return options;
 }
 
+/** The launch main kept of a session it spawned (get-session-launch): its options, whole. Undefined when it kept none, or could not be asked. */
+async function launchKeptByMain(sessionId: string): Promise<{ options: Rec | null } | undefined> {
+  try { return ((await window.api.getSessionLaunch(sessionId)) as { options: Rec | null } | null) || undefined; } catch { return undefined; }
+}
+
 /**
- * What `session` was started with, for as long as it has no transcript: the launch on its row here, else the one the
- * storage of the launches keeps for it, which a window that did not start it has (a pop-out, a session moved here, a
- * row that the lists took away). That storage leaves out the options of one launch only (the first prompt, the fork
- * source, the worktree): they stay on the row of the window that started the session. None for a session with a
- * transcript or a terminal, and for one that was never launched from the app.
+ * What `session` was started with, for as long as it has no transcript: the launch on its row here, else the one main
+ * kept when it spawned the session, whole (the first prompt, the fork source, the worktree), which a window that did
+ * not start it has (a pop-out, a session moved here, a project window, a row that the lists took away, the main window
+ * after a reload), else the storage of the launches, which leaves out the options of one launch only: main has no
+ * launch for a session that herdr-core kept across a restart of the app. None for a session with a transcript or a
+ * terminal, and for one that was never launched from the app.
  */
-export function launchOf(session: AppSession): PendingLaunch | undefined {
+export async function launchOf(session: AppSession): Promise<PendingLaunch | undefined> {
   const own = pendingSessions.get(session.sessionId)?.launch;
   if (own || session.messageCount || session.type === 'terminal') return own;
+  const kept = await launchKeptByMain(session.sessionId);
+  if (kept) return startedLaunch(kept.options);
   const spec = readLaunchSpecs()[session.sessionId] as LaunchSpec | undefined;
   return spec ? startedLaunch(spec.options) : undefined;
 }
@@ -338,8 +346,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
 
   // Open terminal in main process
   const pending = pendingSessions.get(sessionId) as (PendingSession & { exited?: boolean }) | undefined;
-  const launch = launchOf(session);
-  const result = await answerOfStart(() => openTerminalOf(session, launch, customOptions));
+  const result = await answerOfStart(async () => openTerminalOf(session, await launchOf(session), customOptions));
   endTerminalReplay(entry, result);
   if (!result.ok) {
     startFailed(sessionId, entry, result, { show: how?.showFailure !== false, onFailed: undefined });

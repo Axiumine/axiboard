@@ -138,6 +138,7 @@
   "handle get-schedule-context",
   "handle get-send-targets",
   "handle get-session-last-message",
+  "handle get-session-launch",
   "handle get-session-previews",
   "handle get-session-states",
   "handle get-setting",

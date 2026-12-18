@@ -7,6 +7,7 @@
 // they run, so it may be declared after these are made.
 
 import type * as PathModule from 'path';
+import { sessionLaunches } from './session-launches';
 
 /** What open-terminal is given for a session; only what these read. */
 interface LaunchOptions {
@@ -67,13 +68,12 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
     return { ...sessionOptions, projectId: source.projectId, trackId: source.trackId || null };
   }
 
-  /** Record who launched a new session. Needs no project; a failure is logged and the session still starts. */
-  function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null }): void {
+  /** Record who launched a new session, and keep what its window asked for it, whole (`asked`, session-launches.ts). A failure is logged and the session still starts. */
+  function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null }): void {
     const { projects, log } = get();
+    if (startFresh && !isPlainTerminal) sessionLaunches.remember(sessionId, asked);
     if (!startFresh || isPlainTerminal || !sessionOptions?.launch) return;
-    try { projects.recordSessionLaunch(sessionId, sessionOptions.launch); } catch (err) {
-      log.error('[session-control] could not record the launch', err);
-    }
+    try { projects.recordSessionLaunch(sessionId, sessionOptions.launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
   }
 
   /**

@@ -149,6 +149,7 @@
   "getScheduleContext": "function",
   "getSendTargets": "function",
   "getSessionLastMessage": "function",
+  "getSessionLaunch": "function",
   "getSessionPreviews": "function",
   "getSessionStates": "function",
   "getSetting": "function",

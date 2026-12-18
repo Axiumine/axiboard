@@ -4,10 +4,10 @@
 // the launch chose, so that what the user does not change goes on as launched. The form and the dialog are the real ones.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-/** What each session was started with (open-session.ts's launchOf says it: its row's launch, or the storage of the launches). */
+/** What each session was started with (open-session.ts's launchOf says it, asking main: its row's launch, main's, or the storage of the launches). */
 const launches = vi.hoisted(() => new Map<string, unknown>());
 
-vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn(), openSession: vi.fn(), launchOf: (session: { sessionId: string }) => launches.get(session.sessionId) }));
+vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn(), openSession: vi.fn(), launchOf: (session: { sessionId: string }) => Promise.resolve(launches.get(session.sessionId)) }));
 vi.mock('../../app/shell/projects', () => ({ loadProjects: vi.fn() }));
 
 import { showResumeSessionDialog } from './dialogs';

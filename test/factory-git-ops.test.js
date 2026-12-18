@@ -324,7 +324,7 @@ test('a failing git call throws with the command and its stderr', async () => {
   await assert.rejects(ops.head('/d'), (err) => err instanceof Error && err.message === 'git rev-parse HEAD failed (128): fatal: nope');
   await assert.rejects(ops.fetch('/r', ['main']), /git fetch origin main failed/);
   await assert.rejects(ops.push('/d', 'b'), /git push -u origin b failed/);
-  await assert.rejects(ops.changes('/d', 'main'), /git diff --name-status -z main\.\.\.HEAD failed/);
+  await assert.rejects(ops.changes('/d', 'main'), /git diff --name-status -z --ignore-submodules=none main\.\.\.HEAD failed/);
   assert.deepEqual(calls[0], { args: ['rev-parse', 'HEAD'], cwd: '/d' });
   // a remove that fails stops before the branch delete
   await assert.rejects(ops.removeWorktree('/r', '/w', { deleteBranch: 'b' }), /worktree remove/);
@@ -429,4 +429,41 @@ test('initSubmodules checks the submodules out in a new worktree, which starts w
   // run again: nothing changes
   await ops.initSubmodules(wt);
   await assert.rejects(createGitOps(realGit).initSubmodules(path.join(root, 'no-such-worktree')));
+});
+
+test('a moved submodule is seen whatever the configuration says about hiding submodule changes', async () => {
+  for (const hide of ['the configuration', 'the .gitmodules file']) {
+    const { repo, ops } = makeRepoWithSubmodule();
+    if (hide === 'the configuration') sh(repo, 'config', 'diff.ignoreSubmodules', 'all');
+    else {
+      sh(repo, 'config', '-f', '.gitmodules', 'submodule.vendor/lib.ignore', 'all');
+      commit(repo, 'hide the submodule');
+    }
+    sh(repo, 'checkout', '-q', '-b', 'job/hidden');
+    shFile(path.join(repo, 'vendor/lib'), 'pull', '-q', 'origin', 'main');
+    // `git add` does not stage it either, with the submodule hidden: the pointer is written into the index
+    const moved = sh(path.join(repo, 'vendor/lib'), 'rev-parse', 'HEAD').trim();
+    sh(repo, 'update-index', '--cacheinfo', `160000,${moved},vendor/lib`);
+    sh(repo, 'commit', '-q', '-m', 'move the submodule');
+    assert.deepEqual(await ops.submoduleChanges(repo, 'main'), ['vendor/lib'], hide);
+    assert.deepEqual(await ops.changes(repo, 'main'), [{ status: 'M', path: 'vendor/lib' }], hide);
+    assert.match(await ops.diff(repo, 'main', 100_000), /Subproject commit/, hide);
+  }
+});
+
+test('the messages of the commits are the messages, with log.showSignature on and signed commits', { skip: !fs.existsSync('/usr/bin/ssh-keygen') && 'ssh-keygen is not here' }, async () => {
+  const { root, repo, ops } = makeRepo();
+  const key = path.join(root, 'key');
+  cp.execFileSync('/usr/bin/ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'a@a', '-f', key]);
+  const publicKey = fs.readFileSync(`${key}.pub`, 'utf8');
+  fs.writeFileSync(path.join(root, 'signers'), `a@a ${publicKey}`);
+  sh(repo, 'config', 'gpg.format', 'ssh');
+  sh(repo, 'config', 'user.signingkey', `${key}.pub`);
+  sh(repo, 'config', 'gpg.ssh.allowedSignersFile', path.join(root, 'signers'));
+  sh(repo, 'config', 'commit.gpgsign', 'true');
+  sh(repo, 'config', 'log.showSignature', 'true');
+  sh(repo, 'checkout', '-q', '-b', 'job/signed');
+  write(repo, 'a.txt', 'signed\n');
+  commit(repo, 'feat(a): thing');
+  assert.deepEqual(await ops.commitMessages(repo, 'main'), ['feat(a): thing']);
 });

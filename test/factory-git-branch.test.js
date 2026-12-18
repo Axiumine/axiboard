@@ -116,20 +116,33 @@ test('with real git, remoteRefs sees a branch, a lightweight tag and an annotate
 });
 
 test('defaultBranch is the branch origin/HEAD points to without its remote, else the checked out branch, else main', async () => {
+  const oid = { stdout: `${'a'.repeat(40)}\n` };
   const { ops, calls } = scripted(
-    { stdout: 'origin/master\n' },
-    { stdout: 'origin/release/2\n' },
+    { stdout: 'origin/master\n' }, oid,
+    { stdout: 'origin/release/2\n' }, oid,
     { code: 128, stderr: 'fatal: ref refs/remotes/origin/HEAD is not a symbolic ref\n' }, { stdout: 'trunk\n' },
     { stdout: '\n' }, { stdout: 'wip\n' },
     { code: 128 }, { code: 1 },
   );
   assert.equal(await ops.defaultBranch('/repo'), 'master');
   assert.deepEqual(calls[0], [['symbolic-ref', '--short', '--quiet', 'refs/remotes/origin/HEAD'], '/repo']);
+  assert.deepEqual(calls[1], [['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/master'], '/repo'], 'the branch it names must exist');
   assert.equal(await ops.defaultBranch('/repo'), 'release/2');
   assert.equal(await ops.defaultBranch('/repo'), 'trunk');
-  assert.deepEqual(calls[3], [['symbolic-ref', '--short', '--quiet', 'HEAD'], '/repo']);
+  assert.deepEqual(calls[5], [['symbolic-ref', '--short', '--quiet', 'HEAD'], '/repo']);
   assert.equal(await ops.defaultBranch('/repo'), 'wip');
   assert.equal(await ops.defaultBranch('/repo'), 'main');
+});
+
+test('defaultBranch does not trust an origin/HEAD whose branch is gone: the remote says its own, else the checked out branch', async () => {
+  const stale = [{ stdout: 'origin/master\n' }, { code: 1 }];
+  const asked = scripted(...stale, { stdout: 'ref: refs/heads/main\tHEAD\n0123abcd\tHEAD\n' });
+  assert.equal(await asked.ops.defaultBranch('/repo'), 'main');
+  assert.deepEqual(asked.calls[2], [['ls-remote', '--symref', 'origin', 'HEAD'], '/repo']);
+  const offline = scripted(...stale, { code: 128, stderr: 'fatal: unable to access\n' }, { stdout: 'trunk\n' });
+  assert.equal(await offline.ops.defaultBranch('/repo'), 'trunk');
+  const unreadable = scripted(...stale, { stdout: 'nothing useful\n' }, { code: 1 });
+  assert.equal(await unreadable.ops.defaultBranch('/repo'), 'main');
 });
 
 test('with real git, the base branch is the one of origin/HEAD, else the checked out one, else main', async () => {
@@ -152,6 +165,12 @@ test('with real git, the base branch is the one of origin/HEAD, else the checked
   await realGit(['checkout', '-q', '-b', 'feature'], repo);
   await realGit(['remote', 'set-head', 'origin', 'master'], repo);
   assert.equal(await ops.defaultBranch(repo), 'master');
+  // the remote renamed its default branch and the clone pruned: origin/HEAD still names the branch that is gone
+  await realGit(['branch', '-m', 'master', 'main'], origin);
+  await realGit(['symbolic-ref', 'HEAD', 'refs/heads/main'], origin);
+  await realGit(['fetch', '-q', '--prune', 'origin'], repo);
+  assert.equal((await realGit(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], repo)).stdout.trim(), 'origin/master', 'the stale head is still there');
+  assert.equal(await ops.defaultBranch(repo), 'main');
   // without origin/HEAD, the checked out branch
   await realGit(['remote', 'set-head', 'origin', '-d'], repo);
   assert.equal(await ops.defaultBranch(repo), 'feature');

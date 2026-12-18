@@ -62,6 +62,12 @@ function parseNameStatus(output: string): FileChange[] {
   return changes;
 }
 
+/**
+ * Every diff the factory reads shows submodules whatever the configuration says: `diff.ignoreSubmodules` of the person, or
+ * `ignore = all` in a .gitmodules file, would hide a pointer that moved, and with it the escalation to a person.
+ */
+const SHOW_SUBMODULES = '--ignore-submodules=none';
+
 function parseJson(text: string): Record<string, unknown> | null {
   try {
     const value: unknown = JSON.parse(text);
@@ -121,7 +127,7 @@ const isPackageFile = (file: string): boolean => file === 'package.json' || file
 
 /** The package.json files a branch touched (a rename counts at both paths), and the root one whatever it did. */
 async function packageFiles(git: Git, dir: string, baseRef: string): Promise<string[]> {
-  const names = await must(git, ['diff', '--name-only', '--no-renames', '-z', `${baseRef}...HEAD`], dir);
+  const names = await must(git, ['diff', '--name-only', '--no-renames', '-z', SHOW_SUBMODULES, `${baseRef}...HEAD`], dir);
   return [...new Set(['package.json', ...names.split('\0').filter(isPackageFile)])];
 }
 
@@ -156,12 +162,13 @@ async function packageChanges(git: Git, dir: string, baseRef: string): Promise<P
 /** The mode git gives a submodule in `git diff --raw`. */
 const SUBMODULE_MODE = '160000';
 
+
 /**
  * The submodules whose commit the branch moved (or that it added or removed): the paths of the entries of
  * `git diff --raw -z` whose old or new mode is 160000, which a change of a file never has.
  */
 async function submoduleChanges(git: Git, dir: string, baseRef: string): Promise<string[]> {
-  const parts = (await must(git, ['diff', '--raw', '--no-renames', '-z', `${baseRef}...HEAD`], dir)).split('\0');
+  const parts = (await must(git, ['diff', '--raw', '--no-renames', '-z', SHOW_SUBMODULES, `${baseRef}...HEAD`], dir)).split('\0');
   const moved: string[] = [];
   // An entry is `:<old mode> <new mode> <old id> <new id> <status>`, then, after a NUL, its path.
   while (parts.length > 1) {
@@ -179,14 +186,14 @@ async function initSubmodules(git: Git, dir: string): Promise<void> {
 
 /** The diff of the branch against its base, cut at `maxBytes` with a last line that says so. */
 async function diff(git: Git, dir: string, baseRef: string, maxBytes: number): Promise<string> {
-  const full = Buffer.from(await must(git, ['diff', `${baseRef}...HEAD`], dir));
+  const full = Buffer.from(await must(git, ['diff', SHOW_SUBMODULES, `${baseRef}...HEAD`], dir));
   if (full.length <= maxBytes) return full.toString();
   return `${full.subarray(0, maxBytes).toString()}\n[diff cut at ${maxBytes} bytes]\n`;
 }
 
-/** The full messages of the commits of `base..HEAD`, oldest first. */
+/** The full messages of the commits of `base..HEAD`, oldest first (without the signature lines a `log.showSignature` of the person would add). */
 async function commitMessages(git: Git, dir: string, baseRef: string): Promise<string[]> {
-  const out = await must(git, ['log', '--reverse', '--format=%B%x00', `${baseRef}..HEAD`], dir);
+  const out = await must(git, ['log', '--reverse', '--no-show-signature', '--format=%B%x00', `${baseRef}..HEAD`], dir);
   return out.split('\0').map(message => message.trim()).filter(Boolean);
 }
 
@@ -206,7 +213,7 @@ function createGitOps(git: Git) {
     },
     removeWorktree: (repoDir: string, path: string, { deleteBranch }: { deleteBranch?: string } = {}) => removeWorktree(git, repoDir, path, deleteBranch),
     head: async (dir: string): Promise<string> => (await must(git, ['rev-parse', 'HEAD'], dir)).trim(),
-    changes: async (dir: string, baseRef: string): Promise<FileChange[]> => parseNameStatus(await must(git, ['diff', '--name-status', '-z', `${baseRef}...HEAD`], dir)),
+    changes: async (dir: string, baseRef: string): Promise<FileChange[]> => parseNameStatus(await must(git, ['diff', '--name-status', '-z', SHOW_SUBMODULES, `${baseRef}...HEAD`], dir)),
     diff: (dir: string, baseRef: string, maxBytes: number) => diff(git, dir, baseRef, maxBytes),
     commitMessages: (dir: string, baseRef: string) => commitMessages(git, dir, baseRef),
     isClean: async (dir: string): Promise<boolean> => (await must(git, ['status', '--porcelain'], dir)).trim() === '',

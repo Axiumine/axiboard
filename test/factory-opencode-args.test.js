@@ -5,14 +5,14 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { judgeRules, modelProblem, opencodeArgs, opencodeConfig, opencodeEnv } = require(srcPaths.file('factory/opencode-args'));
+const { agentPermission, judgeRules, modelProblem, opencodeArgs, opencodeConfig, opencodeEnv } = require(srcPaths.file('factory/opencode-args'));
 
 const CLEAN = { links: [], secrets: [], tooBig: false };
-const RUN = { model: 'openrouter/z-ai/glm-5.3:free', sessionId: 'ses_abc', dbFile: '/scratch/opencode.db' };
+const RUN = { model: 'openrouter/z-ai/glm-5.3:free', sessionId: 'ses_abc', dbFile: '/scratch/opencode.db', dir: '/scratch' };
 
 test('the command: a private server, JSON events, the model and the session, no prompt (it goes to stdin)', () => {
   assert.deepEqual(opencodeArgs(RUN), [
-    'run', '--standalone', '--format', 'json', '--archived', '--title', 'factory stage', '-m', 'openrouter/z-ai/glm-5.3:free', '--session', 'ses_abc',
+    'run', '--standalone', '--format', 'json', '--archived', '--title', 'factory stage', '--agent', 'build', '-m', 'openrouter/z-ai/glm-5.3:free', '--session', 'ses_abc',
   ]);
 });
 
@@ -68,10 +68,35 @@ test('with a secret-like file in the folder, grep is left off: it has no path to
   assert.ok(rules.some((rule) => rule.action === 'glob'));
 });
 
-test('the config text is the rules and nothing else: no key, no provider, no model', () => {
+test('the config text is the rules twice (the top level and the agent that runs) and the snapshots off: no key, no provider, no model', () => {
   const config = JSON.parse(opencodeConfig(['/jobs/j1'], CLEAN));
-  assert.deepEqual(Object.keys(config), ['permissions']);
+  assert.deepEqual(Object.keys(config), ['permissions', 'agent', 'snapshot']);
   assert.deepEqual(config.permissions, judgeRules(['/jobs/j1'], CLEAN));
+  assert.deepEqual(Object.keys(config.agent), ['build']);
+  assert.deepEqual(config.agent.build, { permission: agentPermission(judgeRules(['/jobs/j1'], CLEAN)) });
+  assert.equal(config.snapshot, false);
+});
+
+test('the rules of the agent: everything denied first, then each action with its own patterns in the same order', () => {
+  const rules = judgeRules(['/jobs/j1'], { ...CLEAN, links: ['link.txt'] });
+  const permission = agentPermission(rules);
+  assert.equal(Object.keys(permission)[0], '*');
+  assert.equal(permission['*'], 'deny');
+  assert.equal(permission.glob, 'allow');
+  assert.equal(permission.grep, 'allow');
+  assert.deepEqual(permission.external_directory, { '/jobs/j1/**': 'allow' });
+  const read = Object.entries(permission.read);
+  assert.deepEqual(read.slice(0, 2), [['*', 'allow'], ['link.txt', 'deny']]);
+  assert.deepEqual(read.at(-1), ['*credentials.json', 'deny']);
+  assert.equal(permission.shell, undefined);
+  assert.equal(permission.edit, undefined);
+});
+
+test('a rule that is the whole of an action (any resource) is a plain word; a later rule of the same action decides', () => {
+  assert.deepEqual(agentPermission([
+    { action: '*', resource: '*', effect: 'deny' }, { action: 'read', resource: '*', effect: 'allow' },
+    { action: 'read', resource: 'a', effect: 'deny' }, { action: 'read', resource: '*', effect: 'deny' },
+  ]), { '*': 'deny', read: { a: 'deny', '*': 'deny' } });
 });
 
 test('the environment: the app\'s own without any credential, plus the config, a database of the run, the project config off and the key', () => {
@@ -83,6 +108,7 @@ test('the environment: the app\'s own without any credential, plus the config, a
   assert.deepEqual(env, {
     PATH: '/bin', HOME: '/home/u', LANG: 'en_US.UTF-8',
     OPENCODE_CONFIG_CONTENT: '{"permissions":[]}', OPENCODE_DB: '/scratch/opencode.db', OPENCODE_DISABLE_PROJECT_CONFIG: '1',
+    XDG_CONFIG_HOME: '/scratch/config', XDG_DATA_HOME: '/scratch/data',
     OPENCODE_DISABLE_AUTOUPDATE: '1', OPENROUTER_API_KEY: 'sk-or-v1-KEY',
   });
   assert.equal(base.GH_TOKEN, 'a');

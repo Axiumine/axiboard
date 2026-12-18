@@ -62,7 +62,7 @@ test('a good run: the structured answer, the cost and tokens added up, the provi
   assert.deepEqual(calls[0], { inspected: ['/work', ['/jobs/j1']] });
   const [shell] = shellCalls(calls);
   assert.equal(shell.binary, '/usr/bin/opencode');
-  assert.deepEqual(shell.args, ['run', '--standalone', '--format', 'json', '--archived', '--title', 'factory stage', '-m', 'openrouter/z-ai/glm-5.3:free', '--session', 'ses_abc123']);
+  assert.deepEqual(shell.args, ['run', '--standalone', '--format', 'json', '--archived', '--title', 'factory stage', '--agent', 'build', '-m', 'openrouter/z-ai/glm-5.3:free', '--session', 'ses_abc123']);
   assert.ok(shell.stdin.startsWith('JUDGE THIS\n\nAnswer with one JSON object and nothing else'));
   assert.ok(shell.stdin.endsWith(SPEC.jsonSchema));
   assert.equal(shell.cwd, '/work');
@@ -70,6 +70,8 @@ test('a good run: the structured answer, the cost and tokens added up, the provi
   assert.equal(shell.timeoutMs, 600_000);
   assert.equal(shell.env.OPENROUTER_API_KEY, SENTINEL);
   assert.equal(shell.env.OPENCODE_DB, '/scratch/run1/opencode.db');
+  assert.equal(shell.env.XDG_CONFIG_HOME, '/scratch/run1/config');
+  assert.equal(shell.env.XDG_DATA_HOME, '/scratch/run1/data');
   assert.equal(shell.env.OPENCODE_DISABLE_PROJECT_CONFIG, '1');
   assert.equal(shell.env.GH_TOKEN, undefined);
   assert.equal(shell.env.PATH, '/bin');

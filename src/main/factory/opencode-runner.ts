@@ -231,7 +231,7 @@ const TOO_BIG = 'The folder is too big to check for links that leave it, so Open
 /** The context of a run in a folder that was scanned. */
 function contextOf(spec: AgentStageSpec, deps: OpenCodeRunnerDeps, found: { key: string; folder: FolderScan; dir: string }): Context {
   const { key, folder, dir } = found;
-  const run: OpenCodeRun = { model: spec.model, sessionId: `ses_${deps.newId()}`, dbFile: `${dir}/opencode.db` };
+  const run: OpenCodeRun = { model: spec.model, sessionId: `ses_${deps.newId()}`, dbFile: `${dir}/opencode.db`, dir };
   const env = opencodeEnv(spec.env, run, opencodeConfig(spec.addDirs, folder), key);
   return { spec, deps, run, env, key, startedAt: deps.now(), schema: JSON.parse(spec.jsonSchema) as Dict };
 }

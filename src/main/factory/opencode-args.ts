@@ -11,6 +11,13 @@
 // take OPENCODE_CONFIG_CONTENT, and OPENCODE_DISABLE_PROJECT_CONFIG stops the repository's opencode.json, MCP servers and
 // plugins from loading (without it a plugin in the repository ran its code). The title is given so OpenCode makes no second call
 // to the provider to name the session. The key of the provider is only in the environment of the run.
+//
+// The user's own OpenCode config is another source of rules, and a later source wins (verified with `opencode debug agents` and a
+// global config that allows the shell and edits for the build agent): the top-level `permissions` of this config sort before the
+// agent layer of the user's file, so they lose to it. The same rules therefore go in the agent layer too (`agent.build.permission`,
+// the object form) and the run names that agent; XDG_CONFIG_HOME and XDG_DATA_HOME point into the run's folder, so no global
+// config, agent file, MCP server or plugin of the user is read, and nothing (the snapshots included, which are also off) is kept
+// outside the folder that is removed after the run.
 
 import type { FolderScan } from './opencode-folder';
 
@@ -34,6 +41,8 @@ interface OpenCodeRun {
   sessionId: string;
   /** A database file of this run alone: the sessions of the factory never touch the user's own. */
   dbFile: string;
+  /** The folder made for this run: its config and data folders are in it. */
+  dir: string;
 }
 
 interface Rule {
@@ -78,13 +87,33 @@ function judgeRules(addDirs: string[], folder: FolderScan): Rule[] {
   ];
 }
 
-/** The text of OPENCODE_CONFIG_CONTENT: the judge's rules and nothing else (no key, no provider settings). */
+type AgentPermission = Record<string, 'allow' | 'deny' | Record<string, 'allow' | 'deny'>>;
+
+/** The rules in the object form of an agent's `permission`: each action with its patterns, in the order of their last rule. */
+function agentPermission(rules: Rule[]): AgentPermission {
+  const byAction = new Map<string, Map<string, Rule['effect']>>();
+  for (const { action, resource, effect } of rules) {
+    const patterns = byAction.get(action) ?? new Map<string, Rule['effect']>();
+    patterns.delete(resource);
+    patterns.set(resource, effect);
+    byAction.set(action, patterns);
+  }
+  const permission: AgentPermission = {};
+  for (const [action, patterns] of byAction) {
+    const only = patterns.size === 1 ? patterns.get('*') : undefined;
+    permission[action] = only ?? Object.fromEntries(patterns);
+  }
+  return permission;
+}
+
+/** The text of OPENCODE_CONFIG_CONTENT: the judge's rules, twice (see the header), and no snapshots; no key, no provider settings. */
 function opencodeConfig(addDirs: string[], folder: FolderScan): string {
-  return JSON.stringify({ permissions: judgeRules(addDirs, folder) });
+  const rules = judgeRules(addDirs, folder);
+  return JSON.stringify({ permissions: rules, agent: { build: { permission: agentPermission(rules) } }, snapshot: false });
 }
 
 function opencodeArgs(run: OpenCodeRun): string[] {
-  return ['run', '--standalone', '--format', 'json', '--archived', '--title', 'factory stage', '-m', run.model, '--session', run.sessionId];
+  return ['run', '--standalone', '--format', 'json', '--archived', '--title', 'factory stage', '--agent', 'build', '-m', run.model, '--session', run.sessionId];
 }
 
 /** The environment of a run: the app's own, without any credential, plus the config, the database and the key of OpenRouter. */
@@ -95,11 +124,13 @@ function opencodeEnv(base: NodeJS.ProcessEnv, run: OpenCodeRun, config: string, 
     ...env,
     OPENCODE_CONFIG_CONTENT: config,
     OPENCODE_DB: run.dbFile,
+    XDG_CONFIG_HOME: `${run.dir}/config`,
+    XDG_DATA_HOME: `${run.dir}/data`,
     OPENCODE_DISABLE_PROJECT_CONFIG: '1',
     OPENCODE_DISABLE_AUTOUPDATE: '1',
     OPENROUTER_API_KEY: key,
   };
 }
 
-export { judgeRules, modelProblem, opencodeArgs, opencodeConfig, opencodeEnv };
+export { agentPermission, judgeRules, modelProblem, opencodeArgs, opencodeConfig, opencodeEnv };
 export type { OpenCodeRun, Rule };

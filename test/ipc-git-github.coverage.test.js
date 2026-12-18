@@ -237,6 +237,99 @@ for (const [channel, method] of Object.entries(GITHUB_METHODS)) {
   });
 }
 
+/** The Issues handlers over a fake git and gh: `asked` holds what requireGitFolder was given, `listed` the folders git was asked about. */
+function issuesWorld({ attached = '/attached', remotes = [{ name: 'origin', url: 'git@github.com:acme/widgets.git' }] } = {}) {
+  const asked = [];
+  const listed = [];
+  const sent = [];
+  require(srcPaths.file('pull-requests')).init({
+    git: { remoteList: async dir => { listed.push(dir); return remotes; }, configListIncludes: async () => [] },
+    runGh: async (args, opts) => {
+      const input = JSON.parse(opts.input);
+      sent.push(input);
+      const data = /search\(query: \$q/.test(input.query)
+        ? { repository: { id: 'R_1', nameWithOwner: 'acme/widgets', hasIssuesEnabled: true }, list: { issueCount: 0, nodes: [] }, open: { issueCount: 0 }, closed: { issueCount: 0 } }
+        : { repository: { id: 'R_1', hasIssuesEnabled: true, issueTemplates: [{ name: 'Bug' }], milestones: { totalCount: 0, nodes: [] }, issue: { id: 'I_3', timelineItems: {} } }, done: {} };
+      return { code: 0, stderr: '', stdout: JSON.stringify({ data }) };
+    },
+  });
+  const ipc = fakeIpc();
+  github.register(ipc.ipcMain, wrappers, () => ({
+    projects: {
+      requireGitFolder: (id, folder) => {
+        asked.push([id, folder]);
+        if (!attached) throw new Error('Not a folder of this project');
+        return { path: attached };
+      },
+    },
+  }));
+  return { ipc, asked, listed, sent };
+}
+
+test('get-issues lists the issues of an attached folder, with the query or the default', async () => {
+  const { ipc, asked, listed, sent } = issuesWorld();
+  const page = await ipc.invoke('get-issues', 1, '/f', { query: 'is:closed label:bug' });
+  assert.deepEqual([page.ok, page.query, page.nameWithOwner, page.remote], [true, 'is:closed label:bug', 'acme/widgets', 'origin']);
+  assert.equal(sent[0].variables.q, 'repo:acme/widgets is:issue is:closed label:bug');
+  assert.equal((await ipc.invoke('get-issues', 1)).query, 'is:open');
+  assert.equal((await ipc.invoke('get-issues', 2, '/g', null)).query, 'is:open');
+  assert.deepEqual(asked, [[1, '/f'], [1, ''], [2, '/g']]);
+  assert.deepEqual(listed, ['/attached', '/attached', '/attached']);
+});
+
+test('get-issue reads one issue of an attached folder', async () => {
+  const { ipc, asked, listed, sent } = issuesWorld();
+  const answer = await ipc.invoke('get-issue', 1, '/f', { number: 3, after: 't1' });
+  assert.deepEqual([answer.ok, answer.number, answer.timeline.items], [true, 3, []]);
+  assert.deepEqual([sent[0].variables.number, sent[0].variables.after, sent[0].variables.full], [3, 't1', false]);
+  assert.deepEqual(await ipc.invoke('get-issue', 1), { error: 'Not an issue number', code: 'bad-request' });
+  assert.deepEqual(asked, [[1, '/f'], [1, '']]);
+  assert.deepEqual(listed, ['/attached']);
+});
+
+test('get-issue-candidates and get-issue-templates read what an attached folder\'s repository offers', async () => {
+  const { ipc, asked, sent } = issuesWorld();
+  assert.deepEqual(await ipc.invoke('get-issue-candidates', 1, '/f', { kind: 'milestones', query: 'v' }), { ok: true, kind: 'milestones', items: [], totalCount: 0 });
+  assert.equal(sent[0].variables.query, 'v');
+  assert.equal((await ipc.invoke('get-issue-candidates', 1)).code, 'bad-request');
+  assert.deepEqual(await ipc.invoke('get-issue-templates', 1, '/f', { remote: 'origin' }), {
+    ok: true, repoId: 'R_1', templates: [{ name: 'Bug', title: '', about: '', body: '' }],
+  });
+  assert.equal((await ipc.invoke('get-issue-templates', 1)).ok, true);
+  assert.deepEqual(asked, [[1, '/f'], [1, ''], [1, '/f'], [1, '']]);
+});
+
+test('edit-issue changes an issue of an attached folder, and no params is a bad request', async () => {
+  const { ipc, asked, sent } = issuesWorld();
+  const pinned = await ipc.invoke('edit-issue', 1, '/f', { kind: 'pin', issueId: 'I_3' });
+  assert.deepEqual([pinned.ok, pinned.kind, pinned.message, pinned.result.done], [true, 'pin', 'Issue pinned.', {}]);
+  assert.deepEqual(sent[0].variables, { issueId: 'I_3' });
+  assert.deepEqual(await ipc.invoke('edit-issue', 1), { error: 'Unknown issue change: undefined', code: 'bad-request' });
+  assert.deepEqual(await ipc.invoke('edit-issue', 1, '/f', null), { error: 'Unknown issue change: undefined', code: 'bad-request' });
+  assert.deepEqual(asked, [[1, '/f'], [1, ''], [1, '/f']]);
+  assert.equal(sent.length, 1);
+});
+
+test('a folder that is not a string is the empty path, and a folder not attached stops the handler before gh', async () => {
+  const world = issuesWorld();
+  for (const channel of ['get-issues', 'get-issue', 'get-issue-candidates', 'get-issue-templates', 'edit-issue']) {
+    await world.ipc.invoke(channel, 1, 7, {});
+    await world.ipc.invoke(channel, 1, { path: '/f' }, {});
+  }
+  assert.deepEqual(world.asked.map(([, folder]) => folder), Array(10).fill(''));
+  const refused = issuesWorld({ attached: null });
+  for (const channel of ['get-issues', 'get-issue', 'get-issue-candidates', 'get-issue-templates', 'edit-issue']) {
+    await assert.rejects(() => refused.ipc.invoke(channel, 1, '/other', {}), /Not a folder of this project/, channel);
+  }
+  assert.deepEqual([refused.listed, refused.sent], [[], []]);
+});
+
+test('an attached folder with no GitHub remote answers no-github-remote', async () => {
+  const { ipc } = issuesWorld({ remotes: [] });
+  assert.equal((await ipc.invoke('get-issues', 1, '/f', {})).code, 'no-github-remote');
+  assert.equal((await ipc.invoke('get-issue-templates', 1, '/f', {})).code, 'no-github-remote');
+});
+
 test('an artifact is downloaded into the folder the dialog returns, and shown there', async () => {
   const { ipc, calls, dialogs, shown } = githubWorld({ picked: { canceled: false, filePaths: ['/dl'] } });
   const answer = await ipc.invoke('save-actions-artifact', 1, '/f', { name: 'build', remote: 'origin', runId: 9 });

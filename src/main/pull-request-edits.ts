@@ -76,16 +76,16 @@ export const UPDATE_METHODS = ['MERGE', 'REBASE'];
 
 // --- Checks of the fields ---
 
-const isNodeId: Check = v => typeof v === 'string' && /^[A-Za-z0-9_=+/-]{1,200}$/.test(v);
-const isTitle: Check = v => typeof v === 'string' && v.trim().length > 0 && v.length <= MAX_TITLE && !/[\r\n]/.test(v);
-const isBody = (v: unknown): v is string => typeof v === 'string' && v.length <= MAX_BODY;
-const isText: Check = v => isBody(v) && v.trim().length > 0;
+export const isNodeId: Check = v => typeof v === 'string' && /^[A-Za-z0-9_=+/-]{1,200}$/.test(v);
+export const isTitle: Check = v => typeof v === 'string' && v.trim().length > 0 && v.length <= MAX_TITLE && !/[\r\n]/.test(v);
+export const isBody = (v: unknown): v is string => typeof v === 'string' && v.length <= MAX_BODY;
+export const isText: Check = v => isBody(v) && v.trim().length > 0;
 const isHash: Check = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
 const isPath: Check = v => typeof v === 'string' && v.length > 0 && v.length <= 4096 && !v.includes('\0');
-const isBool: Check = v => typeof v === 'boolean';
+export const isBool: Check = v => typeof v === 'boolean';
 const isJobId: Check = v => Number.isSafeInteger(v) && (v as number) > 0;
-const oneOf = (...values: string[]): Check => v => values.includes(v as string);
-const listOf = (check: Check): Check => v => Array.isArray(v) && v.length <= MAX_LIST && v.every(check);
+export const oneOf = (...values: string[]): Check => v => values.includes(v as string);
+export const listOf = (check: Check): Check => v => Array.isArray(v) && v.length <= MAX_LIST && v.every(check);
 // A GitHub login (a bot's ends in [bot]) and a team's slug.
 const isLogin: Check = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot])?$/.test(v);
 const isTeamSlug: Check = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(v);

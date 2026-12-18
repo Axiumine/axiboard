@@ -184,6 +184,11 @@ export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, Short
   confirmGitGraphAvatarsGitLabHost(id?: unknown, folderPath?: unknown, host?: unknown): Promise<unknown>;
   onGitGraphRepoChanged(callback: (folderPath: unknown, info: unknown) => void): Unsubscribe;
   onGitGraphActionProgress(callback: (payload: unknown) => void): Unsubscribe;
+  getIssues(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getIssue(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getIssueCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getIssueTemplates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  editIssue(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
   getPullRequests(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getPullRequestsPage(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getPullRequestFiles(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;

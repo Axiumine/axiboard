@@ -177,3 +177,47 @@ test('every stage that reads is told where it may read and that what it writes i
     includesAll(fn(CONTEXT), ['only in your working folder and the job folder', 'never copy a secret, a token, a password']);
   }
 });
+
+const GRAPH = { name: 'app-main', indexedAt: '2026-12-18T09:30:00Z', stale: false, scope: 'folder' };
+const EVERY_PROMPT = [prompts.intakePrompt, prompts.specPrompt, prompts.buildPrompt, prompts.reviewPrompt, prompts.approvePrompt];
+
+test('a prompt with no word of the graph says nothing about one', () => {
+  for (const fn of EVERY_PROMPT) assert.ok(!fn(CONTEXT).includes('Code graph'));
+});
+
+test('a run without a graph is told to read with Read, Grep and Glob', () => {
+  for (const fn of EVERY_PROMPT) {
+    const text = fn(withContext({ graph: null }));
+    includesAll(text, ['## Code graph', 'There is no code graph of this repository', 'Read, Grep and Glob']);
+    assert.ok(!text.includes('mcp__codebase-memory-mcp'));
+  }
+});
+
+test('every stage with a graph names it, its date, its tools, and says it shows the code before the job', () => {
+  for (const fn of EVERY_PROMPT) {
+    const text = fn(withContext({ graph: GRAPH }));
+    includesAll(text, [
+      '## Code graph', 'project "app-main"', 'indexed on 2026-12-18T09:30:00Z', 'the code before this job\'s change', 'mcp__codebase-memory-mcp__search_graph',
+      'trace_path', 'Never try to index, delete or edit a graph',
+    ]);
+    assert.ok(!text.includes('older than'));
+  }
+});
+
+test('a graph older than the base branch is said to be, and a date CBM does not give is said too', () => {
+  const stale = prompts.specPrompt(withContext({ graph: { ...GRAPH, stale: true } }));
+  includesAll(stale, ['It is older than the latest commit of the base branch: for newer code, read the files.']);
+  const undated = prompts.specPrompt(withContext({ graph: { ...GRAPH, indexedAt: null } }));
+  includesAll(undated, ['indexed at a date it does not say']);
+});
+
+test('the graph of a worktree is said to show the worktree as its setup left it', () => {
+  const text = prompts.buildPrompt(withContext({ graph: { ...GRAPH, name: 'app-wt-job-1', scope: 'worktree' } }));
+  includesAll(text, ['project "app-wt-job-1"', 'the worktree of this job as its setup left it, before any change the builder made']);
+});
+
+test('the graph section comes after what the stage reads, and the builder prompt still never names item.md', () => {
+  const text = prompts.buildPrompt(withContext({ graph: GRAPH }));
+  assert.ok(text.indexOf('## Read first') < text.indexOf('## Code graph'));
+  assert.ok(!text.includes('item.md'));
+});

@@ -48,7 +48,7 @@ async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [Revie
     log: `round-${job.round}/review-${role}.log`,
     mode: 'judge',
     cwd: worktreeOf(job),
-    prompt: reviewPrompt(promptContext(deps, job, { feedback, role })),
+    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role })),
     ...stageProvider(deps.settings(job.projectId), 'review', model),
     effort: 'medium',
     schema: REVIEW_SCHEMA,

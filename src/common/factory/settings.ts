@@ -89,6 +89,7 @@ export function defaultFolderSettings(): FolderSettings {
       '.dependency-cruiser.cjs',
     ],
     commitStyle: 'free',
+    worktreeGraph: false,
   };
 }
 
@@ -171,6 +172,7 @@ function normalizeFolder(raw: unknown): FolderSettings {
     baseBranch: isText(given.baseBranch) ? given.baseBranch.trim() : base.baseBranch,
     protectedPaths: texts(given.protectedPaths, base.protectedPaths),
     commitStyle: pick(given.commitStyle, COMMIT_STYLES, base.commitStyle),
+    worktreeGraph: given.worktreeGraph === true,
   };
 }
 

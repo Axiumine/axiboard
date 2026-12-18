@@ -28,6 +28,7 @@ import type {
   WorkItem,
 } from '../../common/factory/types';
 import type { AgentStageResult, AgentStageSpec } from './agent-stage';
+import type { FactoryGraph } from './graph';
 import type { createGitOps } from './git-ops';
 import type { createGithub } from './github';
 import type { JobFiles } from './job-files';
@@ -137,6 +138,8 @@ interface EngineDeps {
   /** The folder's setup command, run in a new worktree; `onKill` hears of the function that stops it. */
   setupWorktree: (job: FactoryJob, opts?: StageOpts) => Promise<{ ok: true } | { error: string }>;
   worktreesRoot: string;
+  /** The code graph: a removed worktree's graphs go, and a folder may ask for a graph of each job's worktree (graph.ts). */
+  graph?: Pick<FactoryGraph, 'forget' | 'indexWorktree'>;
   now: () => Date;
   /** A new session id (UUID). */
   newId: () => string;

@@ -40,6 +40,7 @@ test('the defaults are the contract', () => {
   assert.equal(folder.commitStyle, 'free');
   assert.equal(folder.checkCommand, '');
   assert.equal(folder.setupCommand, '');
+  assert.equal(folder.worktreeGraph, false, 'the code graph of a worktree is off until a folder asks for it');
   assert.ok(folder.protectedPaths.includes('.github/**'));
   assert.ok(folder.protectedPaths.includes('shared/src/remote-protocol.ts'));
 });
@@ -96,7 +97,7 @@ test('a complete valid value is kept as it is', () => {
     autopilotConsentAt: '2026-12-04T10:00:00.000Z',
     paused: true,
     defaultFolder: '/work/app',
-    folders: { '/work/app': { checkCommand: 'npm test', setupCommand: 'npm ci', baseBranch: 'develop', protectedPaths: ['a/**'], commitStyle: 'conventional' } },
+    folders: { '/work/app': { checkCommand: 'npm test', setupCommand: 'npm ci', baseBranch: 'develop', protectedPaths: ['a/**'], commitStyle: 'conventional', worktreeGraph: true } },
     issueLabel: 'bot',
     trustedBots: ['sentry[bot]'],
     concurrency: 2,
@@ -123,7 +124,7 @@ test('unknown keys are dropped at every level', () => {
     hours: { from: 1, to: 2, extra: 3 },
   });
   assert.equal('extra' in settings, false);
-  assert.deepEqual(Object.keys(settings.folders['/a']).sort(), ['baseBranch', 'checkCommand', 'commitStyle', 'protectedPaths', 'setupCommand']);
+  assert.deepEqual(Object.keys(settings.folders['/a']).sort(), ['baseBranch', 'checkCommand', 'commitStyle', 'protectedPaths', 'setupCommand', 'worktreeGraph']);
   assert.deepEqual(settings.models, { intake: 'haiku', spec: 'opus', build: 'sonnet', approve: 'opus' });
   assert.deepEqual(settings.budgets, { judgeUsd: 1, buildUsd: 10 });
   assert.deepEqual(settings.hours, { from: 1, to: 2 });
@@ -264,6 +265,13 @@ test('a folder keeps its valid parts and defaults the rest', () => {
   assert.deepEqual(folders['/b'].protectedPaths, ['a/**', 'b']);
   assert.equal(folders['/b'].commitStyle, 'conventional');
   assert.deepEqual(folders['/c'].protectedPaths, []);
+});
+
+test('a folder asks for the code graph of its worktrees only with true', () => {
+  const { folders } = normalizeFactorySettings({
+    folders: { '/a': { worktreeGraph: true }, '/b': { worktreeGraph: 'yes' }, '/c': { worktreeGraph: false }, '/d': {} },
+  });
+  assert.deepEqual([folders['/a'].worktreeGraph, folders['/b'].worktreeGraph, folders['/c'].worktreeGraph, folders['/d'].worktreeGraph], [true, false, false, false]);
 });
 
 test('the trusted bots keep only non-empty text', () => {

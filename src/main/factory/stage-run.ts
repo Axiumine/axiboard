@@ -11,6 +11,7 @@ import type { Launch } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
 import type { StageRunInfo } from './engine-types';
 import { effectiveCheck } from './folder-detect';
+import type { FactoryGraph, JobGraph } from './graph';
 import type { createGitOps } from './git-ops';
 import type { JobFiles } from './job-files';
 import type { intakePrompt } from './prompts';
@@ -32,6 +33,8 @@ interface StageDeps {
   baseRef(job: FactoryJob): Promise<string>;
   jobDir(projectId: string, jobId: string): string;
   openItems(projectId: string, jobId: string): { key: string; title: string }[];
+  /** The code graph of the job's runs (graph.ts); without it no run starts an MCP server. */
+  graph?: Pick<FactoryGraph, 'forJob'>;
 }
 
 /** What every stage method takes last: a way to hear of the kill function of the run, to stop it. */
@@ -123,10 +126,21 @@ interface ContextExtras {
   diffCut?: boolean;
 }
 
+/** The code graph the runs of a job read; null when there is none, or when the runner was given no way to look. */
+async function graphOf(deps: StageDeps, job: FactoryJob): Promise<JobGraph | null> {
+  return (await deps.graph?.forJob(job, await deps.baseRef(job))) ?? null;
+}
+
+/** The graph key of a prompt context: left out when the runner cannot look at graphs, so the prompts say nothing of one. */
+async function graphKey(deps: StageDeps, job: FactoryJob): Promise<{ graph?: JobGraph | null }> {
+  return deps.graph === undefined ? {} : { graph: await graphOf(deps, job) };
+}
+
 /** The context of the prompts for a job: no key with an undefined value. */
-function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextExtras = {}): PromptContext {
+async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextExtras = {}): Promise<PromptContext> {
   const folder = folderSettings(deps.settings(job.projectId), job);
   return {
+    ...(await graphKey(deps, job)),
     jobDir: deps.jobDir(job.projectId, job.id),
     folder: job.folder,
     ...(job.worktree === undefined ? {} : { worktree: job.worktree }),
@@ -168,8 +182,9 @@ async function runOrRetry(deps: StageDeps, spec: AgentStageSpec): Promise<AgentS
 async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, hook: RunHook = {}): Promise<StageRun<T>> {
   const { launch, env } = await deps.launchFor(job.projectId, plan.cwd);
   const jobDir = deps.jobDir(job.projectId, job.id);
+  const graph = await graphOf(deps, job);
   const spec: AgentStageSpec = {
-    mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, model: plan.model, effort: plan.effort, provider: plan.provider,
+    mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph, model: plan.model, effort: plan.effort, provider: plan.provider,
     jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: plan.budgetUsd, addDirs: [jobDir],
     ...plan.session, env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
     ...(hook.onKill === undefined ? {} : { onKill: hook.onKill }),

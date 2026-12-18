@@ -231,6 +231,8 @@ export interface FolderSettings {
   protectedPaths: string[];
   /** 'conventional': commit messages must be `<type>(<scope>): <subject>`. */
   commitStyle: 'conventional' | 'free';
+  /** Index each job's worktree as a code graph (CBM) after its setup and delete it with the worktree. Off: the judges read the main folder's graph. */
+  worktreeGraph: boolean;
 }
 
 export interface FactorySettings {

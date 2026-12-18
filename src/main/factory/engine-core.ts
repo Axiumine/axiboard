@@ -349,6 +349,9 @@ async function removeTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
     const { branchError } = await ctx.deps.gitOps.removeWorktree(job.folder, worktree, { deleteBranch: branch });
     if (branchError !== null) ctx.deps.log(`factory: branch ${branch}: ${branchError}`);
   });
+  // The graphs CBM made of it go too (the ones the factory asked for, and the ones CBM's own auto_index made).
+  const { graph } = ctx.deps;
+  if (graph !== undefined) await guard(ctx, `forget the code graph of ${worktree}`, async () => { await graph.forget(worktree); });
 }
 
 /** A job whose pull request was closed without a merge is rejected: its worktree goes. */

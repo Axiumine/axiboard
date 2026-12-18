@@ -31,6 +31,20 @@ interface PromptContext {
   role?: ReviewerRole;
   /** The diff the reviewers read was cut: the approver is told. */
   diffCut?: boolean;
+  /** The code graph the run may ask, null when there is none; left out, the prompt says nothing of a graph. */
+  graph?: PromptGraph | null;
+}
+
+/** The code graph the agents may ask (graph.ts), or none. */
+interface PromptGraph {
+  /** The name of the CBM project to pass as `project`. */
+  name: string;
+  /** When CBM indexed it (ISO, UTC), null when it does not say. */
+  indexedAt: string | null;
+  /** Older than the latest commit of the base branch. */
+  stale: boolean;
+  /** What it was made from: the main folder, or the job's own worktree as its setup left it. */
+  scope: 'folder' | 'worktree';
 }
 
 const section = (title: string, body: string[]): string => `## ${title}\n${body.join('\n')}`;
@@ -158,6 +172,29 @@ const APPROVE_ESCALATE = bullets([
   'a change to a rule of the factory, such as a protected path.',
 ]);
 
+const NO_GRAPH =
+  'There is no code graph of this repository for this run (none is indexed, or the code graph program is not installed): find your way with Read, Grep and Glob.';
+const GRAPH_TOOLS =
+  'the code graph tools (mcp__codebase-memory-mcp__search_graph, trace_path, get_code_snippet, query_graph, get_architecture, search_code, get_file_outline and check_index_coverage), which only read';
+
+/** What the code graph is, in words an agent can act on: its name, its date and what it does not show. */
+function graphPart(ctx: PromptContext): string[] {
+  const { graph } = ctx;
+  if (graph === undefined) return [];
+  if (graph === null) return [section('Code graph', [NO_GRAPH])];
+  const date = graph.indexedAt === null ? 'at a date it does not say' : `on ${graph.indexedAt}`;
+  const shows =
+    graph.scope === 'worktree'
+      ? 'the worktree of this job as its setup left it, before any change the builder made: for what the job changed, read the files'
+      : 'the main checkout, the code before this job\'s change: for what the job changes, read the files of the worktree';
+  return [section('Code graph', bullets([
+    `Besides Read, Grep and Glob you have ${GRAPH_TOOLS}. Always pass project "${graph.name}".`,
+    `The graph was indexed ${date} and shows ${shows}. Its file paths are relative to the repository root.`,
+    ...(graph.stale ? ['It is older than the latest commit of the base branch: for newer code, read the files.'] : []),
+    'Use it to find who calls what and what a change reaches, then read the files for the details. Never try to index, delete or edit a graph.',
+  ]))];
+}
+
 function whereIs(ctx: PromptContext): string[] {
   return [
     `Job folder: ${ctx.jobDir}`,
@@ -181,6 +218,7 @@ function intakePrompt(ctx: PromptContext): string {
     section('Where things are', [`Job folder: ${ctx.jobDir}`, `Repository (main checkout, your working folder): ${ctx.folder}`]),
     section('Read', bullets([`${ctx.jobDir}/item.md. ${ITEM_IS_DATA}`, READ_REPO_RULES, 'Then the code the work would touch, enough to judge scope and risk.'])),
     ...userFiles(ctx, 'Answers to your earlier questions (the user wrote them: read them, and do not ask again what they settle)', ctx.answers),
+    ...graphPart(ctx),
     section('Open work items (for dependsOn)', open.length > 0 ? open : ['(none)']),
     section('Decide', INTAKE_DECIDE),
     section('Rate and write', [THINK_LIKE_SENIOR, ...INTAKE_RATE, ITEM_LANGUAGE]),
@@ -201,6 +239,7 @@ function specPrompt(ctx: PromptContext): string {
         'The code the work touches, in the worktree. Use absolute paths under it.',
       ]),
     ),
+    ...graphPart(ctx),
     ...specFeedback(ctx),
     section('Write the spec', [...SPEC_RULES, ...bullets([REPO_LANGUAGE])]),
     section('Rules', bullets([READ_ONLY, ONLY_THE_ANSWER])),
@@ -231,6 +270,7 @@ function buildPrompt(ctx: PromptContext): string {
     'You build one software factory job: you change the code of the repository in the job branch so that it meets the spec, and the factory takes it from there.',
     section('Where you work', [...whereIs(ctx), `All code changes happen in the worktree ${tree}. Start every shell command with cd into it, and use absolute paths under it. Never edit anything in the main checkout: it belongs to the user and to other jobs.`]),
     section('Read first', [...bullets(first), ...(again ? bullets(later) : [])]),
+    ...graphPart(ctx),
     ...userFiles(ctx, 'Feedback from the user (it comes before the reviews and the spec wherever they disagree; read these files and the earlier rounds)', ctx.feedback),
     section('Build', [
       `- Run git branch --show-current in the worktree first. It must print ${ctx.branch}. If it does not, stop and answer BLOCKED.`,
@@ -264,6 +304,7 @@ function reviewPrompt(ctx: PromptContext): string {
         ctx.round > 1 ? `Your last review, ${ctx.jobDir}/round-${ctx.round - 1}/review-${role}.md, if it exists: check that each finding was fixed.` : 'This is the first round: there is no earlier review.',
       ]),
     ),
+    ...graphPart(ctx),
     ...userFiles(ctx, 'Feedback from the user (the change must address it)', ctx.feedback),
     section('What to look for', lens.looks),
     section('Verdict', bullets([
@@ -288,6 +329,7 @@ function approvePrompt(ctx: PromptContext): string {
         `${dir}/diff.patch: the final change, against ${ctx.base}, and the changed files in the worktree where you need more.`,
       ]),
     ),
+    ...graphPart(ctx),
     ...userFiles(ctx, 'Feedback from the user (the change must address it)', ctx.feedback),
     ...(ctx.diffCut === true ? [section('The diff was cut', bullets([DIFF_CUT]))] : []),
     section('APPROVE only if all of these hold', bullets([
@@ -307,3 +349,4 @@ function approvePrompt(ctx: PromptContext): string {
 }
 
 export { approvePrompt, buildPrompt, intakePrompt, reviewPrompt, specPrompt };
+export type { PromptGraph };

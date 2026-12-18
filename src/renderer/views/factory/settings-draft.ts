@@ -12,6 +12,7 @@ export interface FolderDraft {
   setupCommand: string;
   baseBranch: string;
   commitStyle: FolderSettings['commitStyle'];
+  worktreeGraph: boolean;
   /** One glob a line. */
   protectedPaths: string;
 }

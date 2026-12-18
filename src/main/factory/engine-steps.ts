@@ -15,6 +15,7 @@ import {
   cachedPreflight,
   commit,
   currentJob,
+  folderOf,
   guard,
   killOpts,
   moveTo,
@@ -131,6 +132,17 @@ async function setUpTree(run: Run, job: FactoryJob): Promise<void> {
   }
 }
 
+/** The code graph of a new worktree, when its folder asks for one and there is room: a failure is logged and the job goes on without it. */
+async function indexTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  const { graph } = ctx.deps;
+  if (graph === undefined || !folderOf(ctx, job).worktreeGraph) return;
+  const maxLive = ctx.deps.store.settings(job.projectId).concurrency;
+  await guard(ctx, `code graph of ${job.id}`, async () => {
+    const result = await graph.indexWorktree(job, { maxLive });
+    if (!result.indexed) ctx.deps.log(`factory: no code graph for the worktree of ${job.id}: ${result.reason}`);
+  });
+}
+
 /** The worktree of the job on its branch: the one that is there, the branch's own worktree again, or a new branch. */
 async function ensureTree(ctx: EngineCtx, job: FactoryJob, tree: { dir: string; branch: string; from: string }): Promise<void> {
   const { deps } = ctx;
@@ -166,7 +178,10 @@ async function createWorktree(run: Run, job: FactoryJob): Promise<FactoryJob> {
   await ensureTree(ctx, job, { dir, branch, from });
   await initSubmodules(ctx, dir);
   const saved = await commit(run, job, { kind: 'worktree', patch: { worktree: dir, branch }, data: { branch } });
-  if (!setupDone(ctx, saved)) await setUpTree(run, saved);
+  if (!setupDone(ctx, saved)) {
+    await setUpTree(run, saved);
+    await indexTree(ctx, saved);
+  }
   return saved;
 }
 

@@ -32,6 +32,35 @@ export type FactoryStage =
 /** How far the factory goes alone: stop after the spec, at the pull request, or merge. */
 export type FactoryLevel = 'spec' | 'pr' | 'merge';
 
+/**
+ * The four levels of autonomy the Factory tab offers (one choice, confirmed in a dialog):
+ * manual (L0: you start each job, it stops after the spec), assisted (L1: you start each job, it goes
+ * to the pull request), pr (L2: it also starts marked items and labeled issues by itself, and stops at
+ * the pull request), merge (L3, the full autopilot: starts by itself and merges what it approves).
+ * The level and the autopilot of the settings follow from it.
+ */
+export type FactoryAutonomy = 'manual' | 'assisted' | 'pr' | 'merge';
+
+/** When a job was in a stage: the Gantt view draws these. */
+export interface StageSpan {
+  stage: FactoryStage;
+  startedAt: string;
+  endedAt?: string;
+}
+
+/** A repository folder of the project as the factory uses it, with what it found by itself. */
+export interface FolderView {
+  path: string;
+  baseBranch: string;
+  /** The base branch was found in the repository (origin/HEAD or the checked out branch), not set. */
+  baseAuto: boolean;
+  /** The check command, or '' when none was set and none was found. */
+  checkCommand: string;
+  checkAuto: boolean;
+  /** The repository has submodules (.gitmodules). */
+  submodules: boolean;
+}
+
 export type FactoryRisk = 'low' | 'medium' | 'high';
 export type FactorySurface = 'ui' | 'security';
 export type ReviewerRole = 'code' | 'security' | 'ux' | 'ui';
@@ -122,6 +151,8 @@ export interface FactoryJob {
   /** The last error, for a stage that failed to run. */
   error?: string;
   costUsd: number;
+  /** Every stage the job went through, with its start and end. */
+  stages?: StageSpan[];
   createdAt: string;
   /** When the job left the queue for its first stage (the daily cap counts these). */
   startedAt?: string;
@@ -145,6 +176,8 @@ export interface FactorySettings {
   /** The user enabled the factory for this project (the consent dialog). */
   enabled: boolean;
   enabledAt?: string;
+  /** The level of autonomy; level and autopilot below follow from it. */
+  autonomy?: FactoryAutonomy;
   level: FactoryLevel;
   /** Typed consent for merging alone (level 'merge'). */
   mergeConsentAt?: string;
@@ -165,6 +198,12 @@ export interface FactorySettings {
   /** Bot logins whose label starts an issue by itself (production errors). */
   trustedBots: string[];
   concurrency: number;
+  /** The highest concurrency the field accepts (the user's own ceiling). */
+  maxConcurrency?: number;
+  /** A new stage starts, beside running ones, only while the machine has room. */
+  resources?: { maxLoadPerCpu: number; minFreeMemoryMb: number };
+  /** The Gantt view is offered beside the board. */
+  gantt?: boolean;
   maxRounds: number;
   dailyJobs: number;
   /** Pause when the 5-hour window is at least this full (percent). */
@@ -227,6 +266,14 @@ export interface FactoryState {
   startedToday: number;
   /** Jobs of this project merged so far (concurrency above 1 and merging alone wait for 10). */
   mergedCount?: number;
+  /** No new stage starts because the machine is busy (CPU or memory over the thresholds). */
+  waitingFor?: 'resources';
+  /** The machine's load and free memory, as the engine last read them. */
+  resources?: { load: number; cpus: number; freeMb: number };
+  /** The folder a job works on when its item names none (found by itself unless set). */
+  defaultFolder?: string | null;
+  /** The project's repository folders, with their base branch and check command. */
+  folders?: FolderView[];
   /** What happened since the user last looked at the tab, or null when nothing did. */
   report?: FactoryReport;
 }

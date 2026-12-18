@@ -121,6 +121,9 @@ const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, pro
   revoke: (engine, projectId, { what }) => engine.revoke(projectId, what),
   'open-session': (engine, projectId, { jobId }) => engine.openSession(projectId, jobId),
   seen: (engine, projectId) => { engine.seen(projectId); return { ok: true }; },
+  // The levels of autonomy and trusting a bot come with the engine's next part.
+  autonomy: () => ({ error: 'Not available yet.' }),
+  'trust-bot': () => ({ error: 'Not available yet.' }),
   pause: (engine, projectId, { on }) => { engine.pause(projectId, on); return { ok: true }; },
   mark: (engine, projectId, { key, on }) => { engine.setMark(projectId, key, on); return { ok: true }; },
   'stop-all': (engine, projectId) => { engine.stopAll(projectId); return { ok: true }; },

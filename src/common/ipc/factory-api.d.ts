@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import type { FactoryAskAnswer, FactoryLevel, FactorySettings, FactorySource, FactoryState, HumanAction, WorkItem } from '../factory/types';
+import type { FactoryAskAnswer, FactoryAutonomy, FactoryLevel, FactorySettings, FactorySource, FactoryState, HumanAction, WorkItem } from '../factory/types';
 
 /** What the Factory tab asks of the engine (src/main/factory/ipc.ts). */
 export type FactoryActionRequest =
@@ -11,6 +11,10 @@ export type FactoryActionRequest =
   | { op: 'mark'; key: string; on: boolean }
   | { op: 'consent'; what: 'enable' | 'autopilot' | 'merge' | 'unprotected'; typed?: string }
   | { op: 'revoke'; what: 'enable' | 'autopilot' | 'merge' | 'unprotected' }
+  /** The level of autonomy, confirmed in its dialog (the project's name typed for merge); runNow runs the queue at once. */
+  | { op: 'autonomy'; to: FactoryAutonomy; typed?: string; runNow?: boolean }
+  /** A bot whose label may start an issue by itself, learned from an issue it labeled. */
+  | { op: 'trust-bot'; login: string }
   /** The user looked at the tab: the report starts again from now. */
   | { op: 'seen' }
   | { op: 'open-session'; jobId: string };

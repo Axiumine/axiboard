@@ -352,3 +352,11 @@ test('unknown answers in a row are only lost track of after ten, and a known one
   const rig = createRig({ graphs: [MAIN], over: indexing(answers) });
   assert.equal((await rig.graph.indexWorktree(JOB, { maxLive: 3 })).indexed, true);
 });
+
+test('a wait that is cancelled ends at the next look: nothing more is asked of CBM and the answer says the job was stopped', async () => {
+  const rig = createRig({ graphs: [MAIN], over: indexing([{ state: 'running' }, { state: 'running' }, { state: 'succeeded' }]) });
+  let looks = 0;
+  const result = await rig.graph.indexWorktree(JOB, { maxLive: 3, cancelled: () => { looks += 1; return looks > 1; } });
+  assert.deepEqual(result, { indexed: false, reason: 'the job was stopped' });
+  assert.equal(indexCalls(rig).length, 2, 'the start and one look');
+});

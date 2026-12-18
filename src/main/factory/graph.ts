@@ -227,32 +227,35 @@ function indexError(state: string, answer: unknown): Error {
   return new Error(`codebase-memory-mcp ${state} the indexing${reason}`);
 }
 
-/** Waits for the CBM job that indexes `repoArgs` to end; throws when it fails, is lost or takes too long. */
-async function waitForIndex(deps: GraphDeps, repoArgs: Dict): Promise<void> {
+/**
+ * Waits for the CBM job that indexes `repoArgs` to end; throws when it fails, is lost or takes too long. False when `cancelled`
+ * says the wait is not wanted any more (the job was stopped): CBM goes on with what it started, and the caller forgets it.
+ */
+async function waitForIndex(deps: GraphDeps, repoArgs: Dict, cancelled: () => boolean): Promise<boolean> {
   const started = deps.now();
   let unknown = 0;
   for (;;) {
     await deps.sleep(POLL_MS);
+    if (cancelled()) return false;
     if (deps.now() - started > INDEX_MAX_MS) throw new Error('codebase-memory-mcp did not finish within half an hour');
     const answer = await deps.client.call('index_repository', { ...repoArgs, status: true }, { job: true });
     const state = knownState(answer);
-    if (state === 'succeeded') return;
+    if (state === 'succeeded') return true;
     if (state !== null && JOB_DONE.has(state)) throw indexError(state, answer);
     unknown = state === null ? unknown + 1 : 0;
     if (unknown >= POLL_UNKNOWN_MAX) throw new Error('codebase-memory-mcp lost track of the indexing');
   }
 }
 
-/** Indexes the job's worktree under its own name, and waits until CBM is done. */
-async function indexTree(deps: GraphDeps, job: FactoryJob, worktree: string): Promise<string> {
+/** Indexes the job's worktree under its own name, and waits until CBM is done; null when the wait was cancelled. */
+async function indexTree(deps: GraphDeps, job: FactoryJob, worktree: string, cancelled: () => boolean): Promise<string | null> {
   const known = deps.graphOf(job.projectId, job.folder);
   const base = known?.name ?? (path.basename(job.folder).replace(/[^A-Za-z0-9._-]/g, '-') || 'repo');
   const name = worktreeGraphName(base, job.id);
   const repoArgs = { repo_path: worktree, name };
   // CBM set to ignore worktrees still takes one asked for by name.
   await deps.client.call('index_repository', { ...repoArgs, index_worktree: true, async: true });
-  await waitForIndex(deps, repoArgs);
-  return name;
+  return (await waitForIndex(deps, repoArgs, cancelled)) ? name : null;
 }
 
 /** The code graph of the factory over `deps`. */
@@ -268,11 +271,13 @@ function createFactoryGraph(deps: GraphDeps) {
       return deleteGone(deps, (root) => rootsOf(deps).some((parent) => path.join(parent, relative) === root));
     },
     /** Indexes the job's worktree when there is room; says why not otherwise. A failure of CBM throws. */
-    async indexWorktree(job: FactoryJob, opts: { maxLive: number }): Promise<WorktreeGraph> {
+    async indexWorktree(job: FactoryJob, opts: { maxLive: number; cancelled?: () => boolean }): Promise<WorktreeGraph> {
       const { worktree } = job;
       if (worktree === undefined) return { indexed: false, reason: 'the job has no worktree' };
       const reason = await whyNot(deps, job, opts.maxLive);
-      return reason === null ? { indexed: true, name: await indexTree(deps, job, worktree) } : { indexed: false, reason };
+      if (reason !== null) return { indexed: false, reason };
+      const name = await indexTree(deps, job, worktree, opts.cancelled ?? (() => false));
+      return name === null ? { indexed: false, reason: 'the job was stopped' } : { indexed: true, name };
     },
   };
 }

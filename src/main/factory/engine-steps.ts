@@ -20,6 +20,7 @@ import {
   killOpts,
   moveTo,
   outcomeMove,
+  outdated,
   removeTree,
   stackedParent,
   treeOf,
@@ -133,14 +134,21 @@ async function setUpTree(run: Run, job: FactoryJob): Promise<void> {
 }
 
 /** The code graph of a new worktree, when its folder asks for one and there is room: a failure is logged and the job goes on without it. */
-async function indexTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+async function indexTree(run: Run, job: FactoryJob): Promise<void> {
+  const { ctx } = run;
   const { graph } = ctx.deps;
   if (graph === undefined || !folderOf(ctx, job).worktreeGraph) return;
   const maxLive = ctx.deps.store.settings(job.projectId).concurrency;
   await guard(ctx, `code graph of ${job.id}`, async () => {
-    const result = await graph.indexWorktree(job, { maxLive });
+    const result = await graph.indexWorktree(job, { maxLive, cancelled: () => outdated(run) });
     if (!result.indexed) ctx.deps.log(`factory: no code graph for the worktree of ${job.id}: ${result.reason}`);
   });
+  // A job stopped or rejected meanwhile: the graph CBM went on to make has no worktree to belong to (a rejection removed the
+  // worktree and forgot the graph before it existed), so it is forgotten again, and the step ends.
+  if (outdated(run)) {
+    if (job.worktree !== undefined) await guard(ctx, `forget the code graph of ${job.worktree}`, async () => { await graph.forget(job.worktree as string); });
+    alive(run);
+  }
 }
 
 /** The worktree of the job on its branch: the one that is there, the branch's own worktree again, or a new branch. */
@@ -190,7 +198,7 @@ async function createWorktree(run: Run, job: FactoryJob): Promise<FactoryJob> {
   const saved = await commit(run, job, { kind: 'worktree', patch: { worktree: dir, branch }, data: { branch } });
   if (!setupDone(ctx, saved)) {
     await setUpTree(run, saved);
-    await indexTree(ctx, saved);
+    await indexTree(run, saved);
   }
   return saved;
 }

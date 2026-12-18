@@ -63,7 +63,9 @@ test('a folder that asks for it has the worktree of each job indexed after its s
   assert.ok(calls.indexOf('graph.indexWorktree') < calls.indexOf('stage:spec'), 'the spec is judged with the graph there');
   const [, id, opts, worktree] = h.names('graph.indexWorktree')[0];
   assert.equal(id, '001-job');
-  assert.deepEqual(opts, { maxLive: 2 });
+  assert.equal(opts.maxLive, 2);
+  assert.equal(typeof opts.cancelled, 'function', 'the engine can stop the wait');
+  assert.equal(opts.cancelled(), false);
   assert.equal(worktree, h.get('001-job').worktree, 'the job names its worktree by then');
   assert.equal(h.names('graph.indexWorktree').length, 1, 'once for the job');
   h.cleanup();
@@ -119,5 +121,49 @@ test('a job that is run again after its setup was done does not index its worktr
   assert.equal(h.names('graph.indexWorktree').length, 1);
   await h.settle();
   assert.equal(h.names('graph.indexWorktree').length, 1);
+  h.cleanup();
+});
+
+test('a job stopped while its worktree is indexed stops the wait at once, and the graph made so far goes', async () => {
+  const h = createRig();
+  let polls = 0;
+  h.deps.graph = fakeGraph(h, {
+    indexWorktree: async (job, opts) => {
+      for (;;) {
+        polls += 1;
+        if (opts.cancelled()) return { indexed: false, reason: 'the job was stopped' };
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    },
+  });
+  h.enable({ ...withGraph({ worktreeGraph: true }) });
+  h.job();
+  const ticking = h.engine.tick();
+  while (polls < 3) await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.engine.state(h.P).jobs[0].active, true);
+  assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'stop' }), { ok: true });
+  await ticking;
+  for (let i = 0; i < 20 && h.engine.state(h.P).jobs[0].active; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.engine.state(h.P).jobs[0].active, false, 'the step is over: a retry can start');
+  assert.equal(h.stage('001-job'), 'stopped');
+  assert.ok(h.names('graph.forget').length >= 1, 'what CBM indexed is forgotten');
+  assert.equal(h.names('stage:spec').length, 0, 'no stage ran on the job');
+  h.cleanup();
+});
+
+test('a job rejected while its worktree is indexed does not keep the graph that finishes after it', async () => {
+  const h = createRig();
+  const done = h.gate();
+  h.deps.graph = fakeGraph(h, { indexWorktree: async () => { await done.promise; return { indexed: true, name: 'g' }; } });
+  h.enable({ ...withGraph({ worktreeGraph: true }) });
+  h.job();
+  await h.engine.tick();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'no' }), { ok: true });
+  const before = h.names('graph.forget').length;
+  done.release();
+  await h.settle();
+  assert.ok(h.names('graph.forget').length > before, 'forgotten again after the indexing ended');
+  assert.equal(h.stage('001-job'), 'rejected');
   h.cleanup();
 });

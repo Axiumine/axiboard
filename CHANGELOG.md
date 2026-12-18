@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A new session that could not start is started again with the options it was launched with (its project, model, permissions, the session it forks and its plan item), also when it ended before it wrote anything, instead of the folder's defaults.
-- "Resume with config…" opens with the options the session was launched with, and a session that ended before it wrote anything resumes with them in a session window too.
+- "Resume with config…" opens with the options the session was launched with. A session that ended before it wrote anything resumes with its whole launch (its first prompt, the session it forks, its worktree) in any window, also after it was moved to a session window.
 - The messages of a session whose command line tool ended at once can be opened again: the view no longer says that it could not be drawn.
 - A terminal or a session that a project window or a session window asked for, and that could not start, is shown there as failed at once, with its reason, instead of staying as running or making the session window wait 20 seconds.
 - In a checkout with too many new files to list them one by one, Discard and Discard All no longer fail as a whole: the changes are discarded, and the new folders that cannot be listed are left as they are, as the question says. On the phone too.

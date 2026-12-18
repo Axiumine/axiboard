@@ -188,3 +188,56 @@ test('while the file it used is the one of a process that runs, and no file came
     read.mock.restore();
   }
 });
+
+// Writes a file's time as the registry's writer would have moved it, whatever the clock's step.
+let ticks = 0;
+function touch(dir, name) {
+  const when = new Date(Date.now() + ++ticks * 5000);
+  fs.utimesSync(path.join(dir, 'sessions', name), when, when);
+}
+
+test('another file of a process that runs with the same id, written since, is looked at: the newest wins although no file came or went', () => {
+  const dir = account([
+    ['90.json', entry('twins', 'idle', { updatedAt: 1000 })],
+    ['91.json', entry('twins', 'idle', { pid: runner.pid, updatedAt: 900 })],
+  ]);
+  assert.deepEqual(liveStatus(dir, 'twins'), { busy: false, waiting: false });
+  put(dir, '91.json', entry('twins', 'waiting', { pid: runner.pid, waitingFor: 'input needed', updatedAt: 2000 }));
+  touch(dir, '91.json');
+  assert.equal(liveStatus(dir, 'twins').waiting, true);
+  // The file it uses now is the other one: the one it left is a peer, and the same holds the other way.
+  put(dir, '90.json', entry('twins', 'busy', { updatedAt: 3000 }));
+  touch(dir, '90.json');
+  assert.deepEqual(liveStatus(dir, 'twins'), { busy: true, waiting: false });
+});
+
+test('a peer that did not change costs no read of it, and one written older is looked at once and leaves the cached file in place', () => {
+  const dir = account([
+    ['92.json', entry('peers', 'busy', { updatedAt: 2000 })],
+    ['93.json', entry('peers', 'idle', { pid: runner.pid, updatedAt: 1000 })],
+  ]);
+  assert.equal(liveStatus(dir, 'peers').busy, true);
+  const read = mock.method(fs, 'readFileSync');
+  const names = () => read.mock.calls.map(call => path.basename(call.arguments[0]));
+  try {
+    for (let i = 0; i < 3; i++) assert.equal(liveStatus(dir, 'peers').busy, true);
+    assert.deepEqual(names(), ['92.json', '92.json', '92.json']);
+    put(dir, '93.json', entry('peers', 'waiting', { pid: runner.pid, waitingFor: 'input needed', updatedAt: 1500 }));
+    touch(dir, '93.json');
+    read.mock.resetCalls();
+    assert.equal(liveStatus(dir, 'peers').busy, true);
+    assert.deepEqual(names(), ['92.json', '93.json']);
+    read.mock.resetCalls();
+    assert.equal(liveStatus(dir, 'peers').busy, true);
+    assert.deepEqual(names(), ['92.json']);
+  } finally {
+    read.mock.restore();
+  }
+});
+
+test('a name of the registry that is not a file that can be read (a link to nothing) is left out, and the session is still found', () => {
+  const dir = account([['94.json', entry('linked', 'busy')]]);
+  fs.symlinkSync(path.join(dir, 'nothing'), path.join(dir, 'sessions', '95.json'));
+  assert.equal(liveStatus(dir, 'linked').busy, true);
+  assert.equal(liveStatus(dir, 'other'), null);
+});

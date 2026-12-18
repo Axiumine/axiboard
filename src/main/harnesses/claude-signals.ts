@@ -8,7 +8,7 @@
 // not answer in time keeps the marks, and then what waits for the user (a question, a permission, a plan) says nothing
 // in the terminal but an idle title: Claude's own registry of the sessions that run (liveStatus) says that it waits.
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { decodeField, statusFields } from './status-record';
@@ -101,8 +101,17 @@ function configDirOf(account: string | undefined): string {
   return (!account && process.env.CLAUDE_CONFIG_DIR) || join(homedir(), '.claude');
 }
 
-/** The registry's file of each session read so far, with the files of the folder then, so that the folder is not read at every look. */
-const registryFiles = new Map<string, { file: string; listing: string }>();
+/**
+ * The registry's file of each session read so far, with the files of the folder then, so that the folder is not read at
+ * every look, and the other files of a process that runs with the same session id (`peers`, each with its stamp): the
+ * look at one that was written since is what tells that it may now be the newest.
+ */
+interface KnownFile {
+  file: string;
+  listing: string;
+  peers: Map<string, string>;
+}
+const registryFiles = new Map<string, KnownFile>();
 
 interface RegistryEntry {
   pid?: unknown;
@@ -121,6 +130,22 @@ function runs(pid: unknown): boolean {
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === 'EPERM';
   }
+}
+
+/** When a file was written and how long it is (stat is cheaper than a read and a parse); empty when it is not there. */
+function stampOf(file: string): string {
+  try {
+    const { mtimeMs, size } = statSync(file);
+    return `${mtimeMs}:${size}`;
+  } catch {
+    return '';
+  }
+}
+
+/** Whether a file of another live process of the session was written, or went, since it was looked at. */
+function peersMoved(known: KnownFile): boolean {
+  for (const [file, stamp] of known.peers) if (stampOf(file) !== stamp) return true;
+  return false;
 }
 
 /** One file of the registry, or null when it is not there, is half written, is another session's, or is left by a process that is gone. */
@@ -142,16 +167,26 @@ function registryNames(dir: string): string[] {
   }
 }
 
-/** The file of a session: the one that was updated last, when a process that is still there, or a pid that another program has taken, leaves another with its id. */
-function findEntry(dir: string, names: string[], sessionId: string): { file: string; entry: RegistryEntry } | null {
-  let found: { file: string; entry: RegistryEntry } | null = null;
-  const stamp = (entry: RegistryEntry): number => (typeof entry.updatedAt === 'number' ? entry.updatedAt : 0);
+interface LiveFile {
+  file: string;
+  entry: RegistryEntry;
+  stamp: string;
+}
+
+/** The file of a session: the one that was updated last, when a process that is still there, or a pid that another program has taken, leaves another with its id. The others of a process that runs are its peers. */
+function findEntry(dir: string, names: string[], sessionId: string): { file: string; entry: RegistryEntry; peers: Map<string, string> } | null {
+  const live: LiveFile[] = [];
   for (const name of names) {
     const file = join(dir, name);
+    const stamp = stampOf(file); // before the read: a write between the two shows at the next look
     const entry = readEntry(file, sessionId);
-    if (entry && (!found || stamp(entry) > stamp(found.entry))) found = { file, entry };
+    if (entry) live.push({ file, entry, stamp });
   }
-  return found;
+  const updated = (one: LiveFile): number => (typeof one.entry.updatedAt === 'number' ? one.entry.updatedAt : 0);
+  const newest = live.reduce<LiveFile | undefined>((best, one) => (best && updated(best) >= updated(one) ? best : one), undefined);
+  if (!newest) return null;
+  const peers = new Map(live.filter(one => one !== newest).map(one => [one.file, one.stamp]));
+  return { file: newest.file, entry: newest.entry, peers };
 }
 
 /**
@@ -170,11 +205,11 @@ export function liveStatus(account: string | undefined, sessionId: string): Live
   const names = registryNames(dir);
   const listing = names.join('\0');
   const known = registryFiles.get(key);
-  // The file it used is the one of a process that runs, and no file has come or gone since: that is all it looks at. Else the folder is read again, and the newest file of a process that runs wins.
-  let entry = known?.listing === listing ? readEntry(known.file, sessionId) : null;
+  // The file it used is the one of a process that runs, no file has come or gone, and no other file of a live process of the session was written since: that is all it looks at. Else the folder is read again, and the newest file of a process that runs wins.
+  let entry = known && known.listing === listing && !peersMoved(known) ? readEntry(known.file, sessionId) : null;
   if (!entry) {
     const found = findEntry(dir, names, sessionId);
-    if (found) registryFiles.set(key, { file: found.file, listing });
+    if (found) registryFiles.set(key, { file: found.file, listing, peers: found.peers });
     else registryFiles.delete(key);
     entry = found?.entry ?? null;
   }

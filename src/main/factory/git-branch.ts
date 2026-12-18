@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // git-branch.ts: the git commands that make the engine's steps safe to run twice and after a restart: where a ref points,
-// which branch a worktree has, and a worktree on a branch that already exists. They are part of the factory's git
+// which branch a worktree has, a worktree on a branch that already exists, and every branch and tag of the remote. They are part of the factory's git
 // operations (git-ops.ts spreads them in); a command that fails where the caller expects no failure throws with git's words.
 
 /** Runs `git <args>` in `cwd` and says how it ended; it never rejects for a non-zero code. */
@@ -36,8 +36,23 @@ async function attachWorktree(git: Git, { repoDir, path, branch }: ExistingBranc
   if (result.code !== 0) throw new Error(`git ${args.join(' ')} failed (${result.code}): ${result.stderr.trim()}`);
 }
 
+/** The commit of every branch and tag of the remote, by ref name (`refs/heads/main`); an annotated tag is at the commit it points to. */
+async function remoteRefs(git: Git, repoDir: string): Promise<Record<string, string>> {
+  const args = ['ls-remote', '--heads', '--tags', 'origin'];
+  const result = await git(args, repoDir);
+  if (result.code !== 0) throw new Error(`git ${args.join(' ')} failed (${result.code}): ${result.stderr.trim()}`);
+  const refs: Record<string, string> = {};
+  for (const line of result.stdout.split('\n')) {
+    const [oid = '', ref = ''] = line.trim().split('\t');
+    // The peeled line of an annotated tag (`refs/tags/v1^{}`) comes after the tag's own line and wins.
+    if (oid !== '' && ref !== '') refs[ref.replace(/\^\{\}$/, '')] = oid;
+  }
+  return refs;
+}
+
 function createBranchOps(git: Git) {
   return {
+    remoteRefs: (repoDir: string) => remoteRefs(git, repoDir),
     resolveRef: (dir: string, ref: string) => resolveRef(git, dir, ref),
     worktreeBranch: (dir: string) => worktreeBranch(git, dir),
     attachWorktree: (existing: ExistingBranch) => attachWorktree(git, existing),

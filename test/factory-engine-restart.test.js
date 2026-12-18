@@ -287,7 +287,7 @@ test('a builder that answers BLOCKED after pushing to the base branch stops the 
   const h = createRig();
   h.enable();
   const heads = ['r1', 'r2'];
-  h.deps.gitOps.remoteHead = async () => heads.shift();
+  h.deps.gitOps.remoteRefs = async () => ({ 'refs/heads/main': heads.shift() });
   h.deps.gitOps.isAncestor = async () => true;
   h.deps.stages.impl.build = async (job, input) => ({
     outcome: { stage: 'build', status: 'BLOCKED', blocked: 'No.' }, output: { status: 'BLOCKED' }, costUsd: 3, sessionId: input.sessionId,
@@ -297,7 +297,7 @@ test('a builder that answers BLOCKED after pushing to the base branch stops the 
   const job = h.get('001-job');
   assert.equal(job.humanReason, 'safety');
   assert.equal(job.costUsd, 3);
-  assert.deepEqual(h.logs(), ['factory: 001-job: the base branch on the remote received a commit of the job branch']);
+  assert.deepEqual(h.logs(), ['factory: 001-job: the remote received a commit of the job branch outside its branch']);
   h.cleanup();
 });
 
@@ -306,7 +306,7 @@ test('a builder that fails or is killed after pushing to the base branch also st
     const h = createRig();
     h.enable();
     const heads = ['r1', 'r2'];
-    h.deps.gitOps.remoteHead = async () => heads.shift();
+    h.deps.gitOps.remoteRefs = async () => ({ 'refs/heads/main': heads.shift() });
     h.deps.gitOps.isAncestor = async () => true;
     h.deps.stages.impl.build = async () => { throw Object.assign(new Error('timed out'), cost === undefined ? {} : { costUsd: cost }); };
     h.job(READY_JOB);
@@ -330,7 +330,7 @@ test('a build that was stopped is not reported by its end', async () => {
   const h = createRig();
   h.enable();
   const heads = ['r1', 'r2'];
-  h.deps.gitOps.remoteHead = async () => heads.shift();
+  h.deps.gitOps.remoteRefs = async () => ({ 'refs/heads/main': heads.shift() });
   h.deps.gitOps.isAncestor = async () => true;
   const hold = latch(h);
   h.deps.stages.impl.build = async () => { hold.enter(); await hold.promise; throw new Error('killed'); };

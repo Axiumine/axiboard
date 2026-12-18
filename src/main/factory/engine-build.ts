@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The build and the gate of a job. After the builder says READY the engine looks at what it left (a clean tree, commit
-// messages in the folder's format, a base branch that did not move); the gate runs the folder's checks and, when they
+// messages in the folder's format, no push outside the job branch); the gate runs the folder's checks and, when they
 // pass on GitHub, the engine pushes the branch and opens the draft pull request. The builder never pushes. Every step can
 // run again after a crash or a stop: a session id, a worktree and a pull request are saved as soon as they exist.
 import { attributionProblems, commitProblems } from '../../common/factory/attribution';
@@ -31,7 +31,7 @@ interface Verdict {
 }
 
 const SAFETY_QUESTION =
-  'The base branch on the remote changed while the builder ran, and the change is part of the job branch. Check what was pushed before anything else runs.';
+  'A branch or a tag on the remote changed while the builder ran, and it holds a commit of the job branch. Check what was pushed before anything else runs.';
 
 /** The first line of a commit message. */
 function subject(message: string): string {
@@ -70,13 +70,20 @@ async function failedRound(ctx: EngineCtx, job: FactoryJob, problems: string[]):
   return { t: outcomeMove(ctx, { ...job, stage: 'gate' }, { stage: 'gate', pass: false }), patch: { gate: 'FAIL' } };
 }
 
-/** The base branch on the remote moved to a commit the job branch holds: the builder pushed. */
-async function pushedToBase(ctx: EngineCtx, job: FactoryJob, before: string | null): Promise<boolean> {
+/** The branches and tags of the remote that point elsewhere than before (ref and commit), the job branch itself left out. */
+function movedRefs(before: Record<string, string>, after: Record<string, string>, own: string): [string, string][] {
+  return Object.entries(after).filter(([ref, oid]) => ref !== own && before[ref] !== oid);
+}
+
+/** A branch or a tag of the remote (the job branch apart) moved while the builder ran, to a commit the job branch holds: the builder pushed. */
+async function pushedOffBranch(ctx: EngineCtx, job: FactoryJob, before: Record<string, string>): Promise<boolean> {
   const { gitOps } = ctx.deps;
-  const after = await gitOps.remoteHead(job.folder, job.baseBranch);
-  if (after === null || after === before) return false;
-  await gitOps.fetch(job.folder, [job.baseBranch]);
-  return gitOps.isAncestor(treeOf(job), after, 'HEAD');
+  const after = await gitOps.remoteRefs(job.folder);
+  const moved = movedRefs(before, after, `refs/heads/${branchOf(job)}`);
+  if (moved.length === 0) return false;
+  await gitOps.fetch(job.folder, moved.map(([ref]) => ref));
+  const held = await Promise.all(moved.map(([, oid]) => gitOps.isAncestor(treeOf(job), oid, 'HEAD')));
+  return held.some(Boolean);
 }
 
 /** The branch of the job: the one it names, or the one its id gives. */
@@ -136,10 +143,10 @@ async function runBuilder(
   }
 }
 
-/** The builder pushed to the base branch (whatever its answer was): the job waits for a person. */
+/** The builder pushed outside the job branch (whatever its answer was): the job waits for a person. */
 async function reportPush(run: Run, job: FactoryJob, built: { res: Built } | { failure: unknown }): Promise<void> {
   const cost = 'res' in built ? built.res.costUsd : costOf(built.failure);
-  run.ctx.deps.log(`factory: ${job.id}: the base branch on the remote received a commit of the job branch`);
+  run.ctx.deps.log(`factory: ${job.id}: the remote received a commit of the job branch outside its branch`);
   await commit(run, job, { kind: 'build', t: needsHuman(job, 'safety', SAFETY_QUESTION), cost, data: { status: 'PUSHED' } });
 }
 
@@ -158,9 +165,9 @@ async function buildStep(run: Run, job: FactoryJob): Promise<void> {
   if (await heldBeforeBuild(run, job)) return;
   const session = await beginSession(run, job);
   const onRemote = (await deps.repoOf(job.folder)) !== null;
-  const before = onRemote ? await deps.gitOps.remoteHead(job.folder, job.baseBranch) : undefined;
+  const before = onRemote ? await deps.gitOps.remoteRefs(job.folder) : undefined;
   const built = await runBuilder(run, session);
-  if (before !== undefined && (await pushedToBase(ctx, job, before))) return reportPush(run, session.job, built);
+  if (before !== undefined && (await pushedOffBranch(ctx, job, before))) return reportPush(run, session.job, built);
   if ('failure' in built) throw built.failure;
   const { res } = built;
   const verdict = res.output.status === 'READY' ? await inspect(ctx, job) : null;

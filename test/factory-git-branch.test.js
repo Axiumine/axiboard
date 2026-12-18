@@ -80,3 +80,37 @@ test('with real git, the worktree of a branch comes back after its folder was lo
   await ops.attachWorktree({ repoDir: repo, path: wt, branch: 'job/1' });
   assert.equal(await ops.worktreeBranch(wt), 'job/1');
 });
+
+test('remoteRefs lists every branch and tag of the remote with its commit, an annotated tag at the commit it points to', async () => {
+  const sha = (n) => String(n).repeat(40);
+  const { ops, calls } = scripted({
+    stdout: `${sha(1)}\trefs/heads/main\n${sha(2)}\trefs/heads/job/1\n${sha(3)}\trefs/tags/v1\n${sha(4)}\trefs/tags/v2\n${sha(5)}\trefs/tags/v2^{}\n\n`,
+  });
+  assert.deepEqual(await ops.remoteRefs('/repo'), {
+    'refs/heads/main': sha(1), 'refs/heads/job/1': sha(2), 'refs/tags/v1': sha(3), 'refs/tags/v2': sha(5),
+  });
+  assert.deepEqual(calls[0], [['ls-remote', '--heads', '--tags', 'origin'], '/repo']);
+  assert.deepEqual(await scripted({ stdout: '' }).ops.remoteRefs('/repo'), {});
+  await assert.rejects(scripted({ code: 128, stderr: 'fatal: unable to access\n' }).ops.remoteRefs('/repo'), /git ls-remote --heads --tags origin failed \(128\): fatal: unable to access/);
+});
+
+test('with real git, remoteRefs sees a branch, a lightweight tag and an annotated tag, and not the refs of pull requests', async () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-remote-refs-')));
+  roots.push(root);
+  const remote = path.join(root, 'remote.git');
+  const repo = path.join(root, 'repo');
+  fs.mkdirSync(repo);
+  await realGit(['init', '-q', '--bare', '-b', 'main', remote], root);
+  const ops = createGitOps(realGit);
+  await realGit(['init', '-q', '-b', 'main'], repo);
+  await realGit(['remote', 'add', 'origin', remote], repo);
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'one\n');
+  await realGit(['add', '-A'], repo);
+  await realGit(['commit', '-q', '-m', 'first'], repo);
+  const head = await ops.head(repo);
+  await realGit(['tag', 'light'], repo);
+  await realGit(['tag', '-a', 'noted', '-m', 'noted'], repo);
+  await realGit(['push', '-q', 'origin', 'main', 'light', 'noted'], repo);
+  await realGit(['update-ref', 'refs/pull/1/head', head], remote);
+  assert.deepEqual(await ops.remoteRefs(repo), { 'refs/heads/main': head, 'refs/tags/light': head, 'refs/tags/noted': head });
+});

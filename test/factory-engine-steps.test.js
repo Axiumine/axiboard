@@ -57,7 +57,7 @@ test('local mode builds to a ready branch: no remote, no push, no pull request, 
   assert.deepEqual(h.names('push'), []);
   assert.deepEqual(h.names('createDraftPr'), []);
   assert.deepEqual(h.names('markReady'), []);
-  assert.deepEqual(h.names('remoteHead'), []);
+  assert.deepEqual(h.names('remoteRefs'), []);
   assert.equal(h.names('addWorktree')[0][1].startPoint, 'main');
   assert.deepEqual(h.notices(), ['pr-ready|Branch ready: Item t1']);
   h.cleanup();

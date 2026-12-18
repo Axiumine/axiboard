@@ -53,20 +53,27 @@ test('a build the builder cannot do waits for a person', async () => {
   h.cleanup();
 });
 
+/** A remote whose base branch is at each of `heads` in turn (null: gone), and `extra` besides. */
+function remoteAt(heads, extra = {}) {
+  return async () => {
+    const head = heads.shift();
+    return { ...(head === null ? {} : { 'refs/heads/main': head }), ...extra };
+  };
+}
+
 test('a builder that moved the base branch on the remote to a commit of the job branch stops the job', async () => {
   const h = createRig();
   h.enable();
-  const heads = ['r1', 'r2'];
-  h.deps.gitOps.remoteHead = async () => heads.shift();
+  h.deps.gitOps.remoteRefs = remoteAt(['r1', 'r2']);
   h.deps.gitOps.isAncestor = async (dir, a, b) => { h.calls.push(['isAncestor', dir, a, b]); return true; };
   h.job(READY_JOB);
   await h.settle();
   const job = h.get('001-job');
   assert.equal(job.stage, 'needs-human');
   assert.equal(job.humanReason, 'safety');
-  assert.match(job.question, /base branch on the remote changed/);
+  assert.match(job.question, /A branch or a tag on the remote changed/);
   assert.deepEqual(h.names('isAncestor'), [['isAncestor', '/wt/job', 'r2', 'HEAD']]);
-  assert.deepEqual(h.names('fetch'), [['fetch', '/repo', ['main']]]);
+  assert.deepEqual(h.names('fetch'), [['fetch', '/repo', ['refs/heads/main']]]);
   h.cleanup();
 });
 
@@ -74,7 +81,7 @@ test('a base branch that moved for other reasons, or did not move, is no safety 
   for (const [heads, looked] of [[['r1', 'r2'], 1], [['r1', 'r1'], 0], [['r1', null], 0]]) {
     const h = createRig();
     h.enable();
-    h.deps.gitOps.remoteHead = async () => heads.shift();
+    h.deps.gitOps.remoteRefs = remoteAt(heads);
     h.job(READY_JOB);
     await h.settle();
     assert.equal(h.stage('001-job'), 'pr-ready');

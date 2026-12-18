@@ -77,6 +77,7 @@ function buildDeps(over, calls, clock) {
     isClean: asyncRec('isClean', true),
     push: asyncRec('push', undefined),
     remoteHead: asyncRec('remoteHead', 'r1'),
+    remoteRefs: asyncRec('remoteRefs', { 'refs/heads/main': 'r1' }),
     isAncestor: asyncRec('isAncestor', false),
     merge: asyncRec('merge', { ok: true }),
     // A job's branch, asked in a repository, exists once a worktree was added for it; any other ref (a base, a tip in a worktree) is at HEAD.

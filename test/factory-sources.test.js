@@ -217,21 +217,47 @@ test('canWrite is asked once per login in one reading', async () => {
   assert.equal(count(calls, 'canWrite'), 2);
 });
 
-test('the issues of a project are kept for two minutes, for the list and for the trusted ones', async () => {
+test('the list of labeled issues is kept for a minute, and what was read of each issue for two', async () => {
   const { sources, calls, time } = setup({ issues: { 1: gh({ number: 1 }), 2: gh({ number: 2 }) }, actors: { 1: 'eve', 2: 'bob' }, writers: ['bob'] });
   const first = await sources.trustedIssues('p');
   assert.deepEqual(first.map((w) => w.key), ['issue:2']);
   assert.equal(count(calls, 'issue'), 2);
   first.pop();
-  time.t += 119_000;
+  time.t += 59_000;
   assert.deepEqual((await sources.list('p', 'issue')).map((w) => w.key), ['issue:1', 'issue:2'], 'what a caller does to its list does not reach what is kept');
   assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:2']);
   assert.equal(count(calls, 'list'), 1);
   assert.equal(count(calls, 'issue'), 2);
   time.t += 2_000;
+  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:2']);
+  assert.equal(count(calls, 'list'), 2, 'the list is read again after a minute');
+  assert.equal(count(calls, 'issue'), 2, 'and the issues it names, read a minute ago, are not');
+  time.t += 60_000;
   await sources.trustedIssues('p');
+  assert.equal(count(calls, 'list'), 3);
+  assert.equal(count(calls, 'issue'), 4, 'an issue read two minutes ago is read again');
+});
+
+test('a newly labeled issue is seen within a minute and read in full, the others are not read again', async () => {
+  const issues = { 1: gh({ number: 1 }) };
+  const { sources, calls, time } = setup({ issues, actors: { 1: 'bob', 2: 'bob' }, writers: ['bob'] });
+  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:1']);
+  issues[2] = gh({ number: 2 });
+  time.t += 60_000;
+  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:1', 'issue:2']);
   assert.equal(count(calls, 'list'), 2);
-  assert.equal(count(calls, 'issue'), 4);
+  assert.equal(count(calls, 'issue'), 2, 'issue 1 once, issue 2 once');
+});
+
+test('a get of one issue keeps its entry fresh for the next read of the list', async () => {
+  const { sources, calls, time } = setup({ issues: { 1: gh({ number: 1 }) }, actors: { 1: 'bob' }, writers: ['bob'] });
+  await sources.list('p', 'issue');
+  time.t += 100_000;
+  await sources.get('p', 'issue:1');
+  assert.equal(count(calls, 'issue'), 2);
+  time.t += 30_000;
+  await sources.list('p', 'issue');
+  assert.equal(count(calls, 'issue'), 2, 'read 30 seconds ago by the get: not read again');
 });
 
 test('the issues are kept per project, and a changed label reads them again', async () => {

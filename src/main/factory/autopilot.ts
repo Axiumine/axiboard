@@ -7,8 +7,8 @@ import { enqueue, missingItem } from './engine-actions';
 import type { EngineCtx } from './engine-core';
 import { messageOf, startOfDay } from './engine-core';
 
-/** The labeled issues are read at most this often: each read costs GitHub calls for every issue. */
-const ISSUES_MS = 2 * 60 * 1000;
+/** The labeled issues are read at most this often: a newly labeled issue is seen within about this time and a tick. */
+const ISSUES_MS = 60 * 1000;
 
 /** Whether the local hour is in [from, to); a window that ends before it starts runs through midnight. */
 function insideHours(hours: FactorySettings['hours'], now: Date): boolean {
@@ -17,18 +17,22 @@ function insideHours(hours: FactorySettings['hours'], now: Date): boolean {
   return hours.from <= hours.to ? hour >= hours.from && hour < hours.to : hour >= hours.from || hour < hours.to;
 }
 
-/** The labeled issues the autopilot may start, read at most every 2 minutes; GitHub being out of reach leaves only the marks. */
-async function trustedKeys(ctx: EngineCtx, projectId: string): Promise<string[]> {
-  const at = ctx.deps.now().getTime();
+/**
+ * The labeled issues the autopilot may start, read at most every minute; GitHub being out of reach leaves only the marks.
+ * A read from before the autopilot was switched on (`consentAt`) is not used: the first look is at once.
+ */
+async function trustedKeys(ctx: EngineCtx, projectId: string, consentAt: string): Promise<string[]> {
   const last = ctx.issuePolls.get(projectId);
-  if (last !== undefined && at - last.at < ISSUES_MS) return last.keys;
+  const asked = ctx.deps.now().getTime();
+  if (last !== undefined && asked - last.at < ISSUES_MS && last.at >= Date.parse(consentAt)) return last.keys;
   let keys: string[] = [];
   try {
     keys = (await ctx.deps.sources.trustedIssues(projectId)).map((item) => item.key);
   } catch (err) {
     ctx.deps.log(`factory: issues of ${projectId}: ${messageOf(err)}`);
   }
-  ctx.issuePolls.set(projectId, { at, keys });
+  // The time of the read is when it ended, so the issue list of the sources, kept from its own end, is always older.
+  ctx.issuePolls.set(projectId, { at: ctx.deps.now().getTime(), keys });
   return keys;
 }
 
@@ -45,7 +49,8 @@ function ignoredFor(ctx: EngineCtx, projectId: string, marks: string[]): Set<str
 /** Queues what is marked or labeled and has no job yet (a rejected or stopped one does not come back by itself). */
 async function autopilot(ctx: EngineCtx, projectId: string, settings: FactorySettings): Promise<void> {
   const { store, now, log } = ctx.deps;
-  if (!settings.autopilot || settings.autopilotConsentAt === undefined) return;
+  const { autopilotConsentAt: consentAt } = settings;
+  if (!settings.autopilot || consentAt === undefined) return;
   if (!insideHours(settings.hours, now())) return;
   const jobs = store.listJobs(projectId);
   const waiting = jobs.filter((job) => job.stage === 'queued' && job.startedAt === undefined).length;
@@ -54,7 +59,7 @@ async function autopilot(ctx: EngineCtx, projectId: string, settings: FactorySet
   const known = new Set(jobs.map((job) => job.item.key));
   const marks = store.marks(projectId);
   const ignored = ignoredFor(ctx, projectId, marks);
-  const keys = [...new Set([...marks, ...(await trustedKeys(ctx, projectId))])];
+  const keys = [...new Set([...marks, ...(await trustedKeys(ctx, projectId, consentAt))])];
   for (const key of keys.filter((candidate) => !known.has(candidate) && !ignored.has(candidate)).slice(0, room)) {
     const result = await enqueue(ctx, projectId, [key]);
     if ('error' in result) {

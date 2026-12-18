@@ -12,9 +12,11 @@
 // last `labeled` event is not trusted until it is labeled again, and the author's comments created or edited at or after
 // that event are left out. The comments of users who can write are kept: they are as trusted as the label.
 //
-// Reading an issue costs several gh calls, and the autopilot asks on every tick, so the issues of a project are kept for
-// two minutes (the listing and what it holds, one read at a time). `get` of one issue always reads that issue again and
-// replaces only its entry in what is kept.
+// Reading an issue costs several gh calls, and the autopilot asks on every tick, so the list of labeled issues of a project
+// is kept for a minute (one read at a time), which is how soon a newly labeled issue is seen. What was read of each issue
+// (its text, its comments and whether its labeler is trusted) is kept for two minutes, so the list is read again every
+// minute for one call and only a new issue costs the rest. `get` of one issue always reads that issue again and replaces
+// only its entry in what is kept.
 import { parseWorkItemKey, workItemKey } from '../../common/factory/work-item';
 import type { FactorySettings, FactorySource, WorkItem } from '../../common/factory/types';
 import type { PhaseView, PlanItemView } from '../plan-store';
@@ -36,15 +38,26 @@ interface SourcesDeps {
   now?: () => number;
 }
 
-/** How long the issues of a project are kept. */
-const ISSUES_TTL_MS = 120_000;
+/** How long the list of labeled issues of a project is kept: a new issue is seen within this time. */
+const LIST_TTL_MS = 60_000;
+/** How long what was read of one issue (with the trust reads) is kept. */
+const ISSUE_TTL_MS = 120_000;
 
-/** The issues read for a project: when, for which label, and what they gave. */
+/** An issue as it was read, and when. */
+interface ReadIssue {
+  item: WorkItem;
+  at: number;
+}
+
+/** The issues read for a project: when the list was read, for which label, and what each issue gave and when. */
 interface IssueCacheEntry {
   at: number;
   label: string;
-  items: WorkItem[];
+  issues: ReadIssue[];
 }
+
+/** What an earlier read of the project's issues leaves to the next one: the issues that are still fresh, by number. */
+type Kept = Map<number, ReadIssue>;
 
 /** Whether a login may write to the repository; answered once per login for one call. */
 type CanWrite = (login: string) => Promise<boolean>;
@@ -154,13 +167,27 @@ async function issueContext(deps: SourcesDeps, projectId: string): Promise<Issue
   return { github: deps.github, repo, settings: deps.settings(projectId), canWrite };
 }
 
-async function readIssues(deps: SourcesDeps, projectId: string): Promise<WorkItem[]> {
+/** The issues of the earlier read that are younger than ISSUE_TTL_MS, by number (none when the label changed). */
+function freshIssues(hit: IssueCacheEntry | undefined, label: string, at: number): Kept {
+  const kept: Kept = new Map();
+  if (hit === undefined || hit.label !== label) return kept;
+  for (const issue of hit.issues) if (at - issue.at < ISSUE_TTL_MS) kept.set(Number(issue.item.id), issue);
+  return kept;
+}
+
+/** The list of labeled issues is read; an issue that was read lately keeps what was read, a new one is read in full. */
+async function readIssues(deps: SourcesDeps, projectId: string, earlier: Kept, now: () => number): Promise<ReadIssue[]> {
   const ctx = await issueContext(deps, projectId);
   if (ctx === null) return [];
-  const work: WorkItem[] = [];
+  const work: ReadIssue[] = [];
   for (const listed of await ctx.github.listLabeledIssues(ctx.repo, ctx.settings.issueLabel)) {
+    const before = earlier.get(listed.number);
+    if (before !== undefined) {
+      work.push(before);
+      continue;
+    }
     const item = await issueItem(ctx, listed.number);
-    if (item) work.push(item);
+    if (item) work.push({ item, at: now() });
   }
   return work;
 }
@@ -172,10 +199,10 @@ async function readIssue(deps: SourcesDeps, projectId: string, id: string): Prom
   return ctx === null ? null : issueItem(ctx, number);
 }
 
-/** `items` with the entry of `key` replaced by `item` (dropped when the issue is no longer open); the other entries stay. */
-function replaced(items: WorkItem[], key: string, item: WorkItem | null): WorkItem[] {
-  const entry = item === null ? [] : [item];
-  return items.flatMap((one) => (one.key === key ? entry : [one]));
+/** An issue read again replaces its entry in what is kept (it is dropped when the issue is no longer open) and starts its age again. */
+function keepIssue(hit: IssueCacheEntry, key: string, item: WorkItem | null, at: number): void {
+  const entry = item === null ? [] : [{ item, at }];
+  hit.issues = hit.issues.flatMap((one) => (one.item.key === key ? entry : [one]));
 }
 
 function readPlanItems(deps: SourcesDeps, projectId: string, source: 'plan' | 'todo'): WorkItem[] {
@@ -189,18 +216,18 @@ export function createSources(deps: SourcesDeps) {
   const kept = new Map<string, IssueCacheEntry>();
   const reading = new Map<string, Promise<WorkItem[]>>();
 
-  /** The issues of a project: kept for two minutes, read once at a time. */
+  /** The issues of a project: the list kept for a minute, each issue read for two, read once at a time. */
   function listIssues(projectId: string): Promise<WorkItem[]> {
     const label = deps.settings(projectId).issueLabel;
     const hit = kept.get(projectId);
-    if (hit && hit.label === label && now() - hit.at < ISSUES_TTL_MS) return Promise.resolve([...hit.items]);
+    if (hit && hit.label === label && now() - hit.at < LIST_TTL_MS) return Promise.resolve(hit.issues.map((one) => one.item));
     const slot = `${projectId}\0${label}`;
     const pending = reading.get(slot);
     if (pending) return pending.then((items) => [...items]);
-    const started = readIssues(deps, projectId)
-      .then((items) => {
-        kept.set(projectId, { at: now(), label, items });
-        return [...items];
+    const started = readIssues(deps, projectId, freshIssues(hit, label, now()), now)
+      .then((read) => {
+        kept.set(projectId, { at: now(), label, issues: read });
+        return read.map((one) => one.item);
       })
       .finally(() => reading.delete(slot));
     reading.set(slot, started);
@@ -215,7 +242,7 @@ export function createSources(deps: SourcesDeps) {
   async function getIssue(projectId: string, key: string, id: string): Promise<WorkItem | null> {
     const item = await readIssue(deps, projectId, id);
     const hit = kept.get(projectId);
-    if (hit) hit.items = replaced(hit.items, key, item);
+    if (hit) keepIssue(hit, key, item, now());
     return item;
   }
 

@@ -59,7 +59,7 @@ test('the folder of a request wins over the folder of the item and the default, 
   h.cleanup();
 });
 
-test('the autopilot reads the labeled issues at most every two minutes, and keeps what it read in between', async () => {
+test('the autopilot reads the labeled issues at most every minute, and keeps what it read in between', async () => {
   const h = createRig();
   h.enable({ autopilot: true, autopilotConsentAt: CONSENT_AT, dailyJobs: 10 });
   h.item('issue:7');
@@ -69,7 +69,7 @@ test('the autopilot reads the labeled issues at most every two minutes, and keep
   await h.settle();
   assert.equal(reads, 1, 'many ticks make one read');
   assert.deepEqual(keys(h), ['issue:7']);
-  h.clock.t += 119_000;
+  h.clock.t += 59_000;
   await h.settle();
   assert.equal(reads, 1);
   h.clock.t += 2_000;
@@ -79,7 +79,26 @@ test('the autopilot reads the labeled issues at most every two minutes, and keep
   h.cleanup();
 });
 
-test('a read of the issues that failed is not repeated before the two minutes are over either', async () => {
+test('switching the autopilot on reads the issues at once, even when they were read a few seconds before', async () => {
+  const h = createRig();
+  h.enable({ autopilot: true, autopilotConsentAt: CONSENT_AT, dailyJobs: 10 });
+  h.item('issue:7');
+  let reads = 0;
+  h.deps.sources.trustedIssues = async () => { reads += 1; return reads === 1 ? [] : [h.items.get('issue:7')]; };
+  await h.settle();
+  assert.equal(reads, 1);
+  h.clock.t += 10_000;
+  await h.settle();
+  assert.equal(reads, 1, 'still the first read');
+  h.engine.revoke(h.P, 'autopilot');
+  assert.deepEqual(h.engine.consent(h.P, 'autopilot'), { ok: true });
+  await h.settle();
+  assert.equal(reads, 2, 'the new consent is newer than the read');
+  assert.deepEqual(keys(h), ['issue:7']);
+  h.cleanup();
+});
+
+test('a read of the issues that failed is not repeated before the minute is over either', async () => {
   const h = createRig();
   h.enable({ autopilot: true, autopilotConsentAt: CONSENT_AT });
   let reads = 0;

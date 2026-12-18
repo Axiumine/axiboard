@@ -76,6 +76,47 @@ test('the job names its worktree before the setup command runs, and the setup ca
   h.cleanup();
 });
 
+test('a setup a stop interrupted runs again on retry, and a setup that ended leaves a marker so it never runs twice', async () => {
+  const h = createRig();
+  h.enable();
+  const hold = latch(h);
+  const dir = path.join(h.deps.worktreesRoot, 'p1', '001-job');
+  const marker = () => h.deps.files.read('p1', '001-job', 'setup.json');
+  let runs = 0;
+  h.deps.setupWorktree = async (job, opts) => {
+    runs += 1;
+    if (runs > 1) return { ok: true };
+    opts.onKill(() => undefined);
+    hold.enter();
+    await hold.promise;
+    return { error: 'The setup command was stopped.' };
+  };
+  h.job({ stage: 'spec' });
+  await h.engine.tick();
+  await hold.entered;
+  await h.engine.act(h.P, '001-job', { op: 'stop' });
+  hold.release();
+  await h.settle();
+  assert.equal(h.stage('001-job'), 'stopped');
+  assert.equal(marker(), null, 'a setup that did not end leaves no marker');
+  await h.engine.act(h.P, '001-job', { op: 'retry' });
+  await h.settle();
+  assert.equal(runs, 2, 'the retry runs the setup again');
+  assert.equal(marker(), `${JSON.stringify({ worktree: dir })}\n`);
+  assert.equal(h.stage('001-job'), 'pr-ready');
+  h.cleanup();
+});
+
+test('a spec step with a marker of another worktree runs the setup again', async () => {
+  const h = createRig();
+  h.enable();
+  h.deps.files.write('p1', '001-job', 'setup.json', `${JSON.stringify({ worktree: '/elsewhere' })}\n`);
+  h.job({ stage: 'spec' });
+  await h.settle();
+  assert.equal(h.names('setupWorktree').length, 1);
+  h.cleanup();
+});
+
 test('a setup that fails removes the worktree and the job no longer names it, so a retry makes it again', async () => {
   const h = createRig();
   h.enable();

@@ -384,10 +384,13 @@ test('a stage is killed through the function it handed over, and what the killed
 test('a spec that failed after the worktree was made runs again in the same worktree', async () => {
   const h = createRig();
   h.enable();
-  h.job({ stage: 'spec', worktree: '/wt/job', branch: 'job/001-job' });
+  const dir = path.join(h.deps.worktreesRoot, 'p1', '001-job');
+  h.deps.files.write('p1', '001-job', 'setup.json', `${JSON.stringify({ worktree: dir })}\n`);
+  h.job({ stage: 'spec', worktree: dir, branch: 'job/001-job' });
   await h.settle();
   assert.equal(h.stage('001-job'), 'pr-ready');
   assert.deepEqual(h.names('addWorktree'), []);
+  assert.deepEqual(h.names('setupWorktree'), [], 'its setup ran to the end before');
   h.cleanup();
 });
 

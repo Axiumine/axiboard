@@ -90,12 +90,30 @@ async function requireReady(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   throw new Error(`The folder is not ready for the factory: ${failing.join(' ')}`);
 }
 
-/** The setup command in the new worktree; when it fails the worktree is removed again and the job no longer names it. */
+const SETUP_MARKER = 'setup.json';
+
+/** The worktree directory of a job. */
+function treeDir(ctx: EngineCtx, job: FactoryJob): string {
+  return path.join(ctx.deps.worktreesRoot, job.projectId, job.id);
+}
+
+/** What the marker of a finished setup says: the worktree it ran in. */
+function markerText(dir: string): string {
+  return `${JSON.stringify({ worktree: dir })}\n`;
+}
+
+/** Whether the setup command ran to its end in this job's worktree: a setup that a stop interrupted runs again on retry. */
+function setupDone(ctx: EngineCtx, job: FactoryJob): boolean {
+  return ctx.deps.files.read(job.projectId, job.id, SETUP_MARKER) === markerText(treeDir(ctx, job));
+}
+
+/** The setup command in the new worktree, then its marker; when it fails the worktree is removed again and the job no longer names it. */
 async function setUpTree(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   try {
     const result = await ctx.deps.setupWorktree(job, killOpts(run));
     if ('error' in result) throw new Error(result.error);
+    ctx.deps.files.write(job.projectId, job.id, SETUP_MARKER, markerText(treeDir(ctx, job)));
   } catch (err) {
     // A stopped or rejected job keeps its worktree: a person who rejects it has it removed.
     alive(run);
@@ -128,19 +146,19 @@ async function createWorktree(run: Run, job: FactoryJob): Promise<FactoryJob> {
   await requireReady(ctx, job);
   const repo = await deps.repoOf(job.folder);
   const from = stackedParent(ctx, job)?.branch ?? job.baseBranch;
-  const dir = path.join(deps.worktreesRoot, job.projectId, job.id);
+  const dir = treeDir(ctx, job);
   const branch = `job/${job.id}`;
   fs.mkdirSync(path.dirname(dir), { recursive: true });
   if (repo !== null) await deps.gitOps.fetch(job.folder, [...new Set([job.baseBranch, from])]);
   await ensureTree(ctx, job, { dir, branch, from });
   const saved = await commit(run, job, { kind: 'worktree', patch: { worktree: dir, branch }, data: { branch } });
-  await setUpTree(run, saved);
+  if (!setupDone(ctx, saved)) await setUpTree(run, saved);
   return saved;
 }
 
 async function specStep(run: Run, job: FactoryJob): Promise<void> {
   if (await dependencyGone(run, job)) return;
-  const ready = job.worktree === undefined ? await createWorktree(run, job) : job;
+  const ready = job.worktree === undefined || !setupDone(run.ctx, job) ? await createWorktree(run, job) : job;
   const { outcome, output, costUsd } = await run.ctx.deps.stages.spec(ready, killOpts(run));
   const { touches } = output;
   const t = holdForOverlap(run.ctx, { ...ready, touches }, outcomeMove(run.ctx, ready, outcome));

@@ -88,9 +88,18 @@ test('a builder\'s first round: its worktree is the folder, a profile writes the
     + '"/repos/app/.git/worktrees/001"="write", "/repos/app/.git/objects"="write", "/repos/app/.git/refs/heads/job"="write", '
     + '"/repos/app/.git/logs/refs/heads/job"="write", "/repos/app/.git/packed-refs"="write", "/repos/app/.git/packed-refs.lock"="write", '
     + '"/home/me/.ssh"="none", "/home/me/.ssh/signing"="read", "/home/me/.aws"="none", "/home/me/.config/gh"="none", '
-    + '"/home/me/.netrc"="none", "/home/me/.gnupg"="none", "/home/me/.npmrc"="none", "/home/me/.codex"="none"}',
+    + '"/home/me/.netrc"="none", "/home/me/.gnupg"="none", "/home/me/.npmrc"="none", '
+    + '"/home/me/.claude"="none", "/home/me/.claude.json"="none", "/home/me/.git-credentials"="none", "/home/me/.docker"="none", "/home/me/.kube"="none", '
+    + '"/home/me/.config/gcloud"="none", "/home/me/.local/share/opencode"="none", "/home/me/.config/opencode"="none", "/home/me/.codex"="none"}',
   );
   assert.equal(JOB_BRANCH_PREFIX, 'job');
+});
+
+test('a builder cannot read the places where the other agents and tools keep their logins, as a judge on Claude Code cannot either', () => {
+  const found = overrides(codexArgs({ ...SPEC, mode: 'builder', cwd: '/trees/001' }, { ...CTX, layout: LAYOUT }))['permissions.builder.filesystem'];
+  for (const name of ['.claude', '.claude.json', '.git-credentials', '.docker', '.kube', '.config/gcloud', '.local/share/opencode', '.config/opencode', '.ssh', '.aws', '.codex']) {
+    assert.ok(found.includes(`"/home/me/${name}"="none"`), name);
+  }
 });
 
 test('a builder with no signing key file reads no key, and one with no git folders writes none', () => {

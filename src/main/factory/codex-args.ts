@@ -79,11 +79,17 @@ function gitWrites(layout: GitLayout): [string, string][] {
   ].map((folder) => [folder, 'write']);
 }
 
+/** Where credentials live in the home folder: tools, clouds and the other coding agents (a prompt-injected spec could commit what it reads). */
+const HOME_SECRETS = [
+  '.aws', '.config/gh', '.netrc', '.gnupg', '.npmrc',
+  '.claude', '.claude.json', '.git-credentials', '.docker', '.kube', '.config/gcloud', '.local/share/opencode', '.config/opencode',
+];
+
 /** Where credentials live: the builder may not read them (a signing key file is read again after its folder is denied). */
 function deniedReads(ctx: CodexContext): [string, string][] {
   const denied = (name: string): [string, string] => [`${ctx.home}/${name}`, 'none'];
   const key: [string, string][] = ctx.layout?.signingKey ? [[ctx.layout.signingKey, 'read']] : [];
-  return [denied('.ssh'), ...key, ...['.aws', '.config/gh', '.netrc', '.gnupg', '.npmrc'].map(denied), [ctx.codexHome, 'none']];
+  return [denied('.ssh'), ...key, ...HOME_SECRETS.map(denied), [ctx.codexHome, 'none']];
 }
 
 /** The access of a builder: everything readable, its worktree and temporary folder writable, the git writes of a commit. */

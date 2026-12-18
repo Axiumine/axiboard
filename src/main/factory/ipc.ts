@@ -132,6 +132,9 @@ const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, pro
   revoke: (engine, projectId, { what }) => engine.revoke(projectId, what),
   'open-session': (engine, projectId, { jobId }) => engine.openSession(projectId, jobId),
   seen: (engine, projectId) => { engine.seen(projectId); return { ok: true }; },
+  // Codex and OpenCode as stage providers come with the engine's next part.
+  'provider-consent': () => ({ error: 'Not available yet.' }),
+  'provider-key': () => ({ error: 'Not available yet.' }),
   autonomy: (engine, projectId, { to, typed, runNow }) =>
     engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),
   'trust-bot': (engine, projectId, { login }) => engine.trustBot(projectId, login),
@@ -194,7 +197,7 @@ function preflight(deps: FactoryIpcDeps, projectId: unknown, folder: unknown) {
   return isText(folder) && path.isAbsolute(folder) ? deps.engine.preflight(id, folder) : { error: 'Say which folder, by its full path.' };
 }
 
-/** Registers the seven handlers of the Factory tab; `get` hands over the engine when one asks. */
+/** Registers the eight handlers of the Factory tab; `get` hands over the engine when one asks. */
 export function registerFactory(ipcMain: Pick<IpcMainLike, 'handle'>, wrappers: Pick<Wrappers, 'guarded'>, get: () => FactoryIpcDeps): void {
   const { guarded } = wrappers;
   ipcMain.handle('get-factory-state', guarded((projectId: unknown) => {
@@ -208,4 +211,6 @@ export function registerFactory(ipcMain: Pick<IpcMainLike, 'handle'>, wrappers: 
   ipcMain.handle('read-factory-job-file', guarded((projectId: unknown, jobId: unknown, name: unknown) => jobFile(get(), projectId, jobId, name)));
   ipcMain.handle('ask-factory', guarded((projectId: unknown, text: unknown) => askFactory(get(), projectId, text)));
   ipcMain.handle('factory-preflight', guarded((projectId: unknown, folder: unknown) => preflight(get(), projectId, folder)));
+  // OpenRouter's model list comes with the engine's next part.
+  ipcMain.handle('factory-models', guarded(() => ({ error: 'Not available yet.' })));
 }

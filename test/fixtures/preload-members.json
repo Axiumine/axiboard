@@ -59,6 +59,7 @@
   "exportInstallers": "function",
   "exportPlanFiles": "function",
   "factoryAction": "function",
+  "factoryModels": "function",
   "factoryPreflight": "function",
   "findFolderRepositories": "function",
   "focusProjectWindow": "function",

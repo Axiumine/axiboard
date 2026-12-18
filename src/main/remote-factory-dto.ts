@@ -34,6 +34,7 @@ const JOB_FIELDS: Record<keyof FactoryJobView, readonly (keyof FactoryJobDto)[]>
   parentJobId: ['parentJobId'],
   dependsOn: [],
   touches: [],
+  builderProvider: [],
   stages: [],
   pr: ['prNumber', 'prUrl'],
   builderSessionId: [],

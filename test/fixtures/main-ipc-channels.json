@@ -50,6 +50,7 @@
   "handle export-installers",
   "handle export-plan-files",
   "handle factory-action",
+  "handle factory-models",
   "handle factory-preflight",
   "handle find-folder-repositories",
   "handle focus-project-window",

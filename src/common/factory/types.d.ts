@@ -41,6 +41,46 @@ export type FactoryLevel = 'spec' | 'pr' | 'merge';
  */
 export type FactoryAutonomy = 'manual' | 'assisted' | 'pr' | 'merge';
 
+/** Who runs a stage: Claude Code (the default), Codex, or OpenCode (OpenRouter and the other providers it reaches). */
+export type StageProvider = 'claude' | 'codex' | 'opencode';
+
+/** The stages a provider and a model are chosen for; review stands for every reviewer. */
+export type ProviderStage = 'intake' | 'spec' | 'build' | 'review' | 'approve';
+
+/** A model a provider offers (OpenRouter's list), as the settings show it. */
+export interface ProviderModel {
+  /** The id OpenCode takes after `openrouter/`. */
+  id: string;
+  name: string;
+  /** Free to use (an id ending in `:free`, every price 0). */
+  free: boolean;
+  contextLength: number | null;
+  /** Dollars per million tokens in and out; null when the price is not a plain number. */
+  promptUsd: number | null;
+  completionUsd: number | null;
+  /** It can call tools: a stage needs it to read files and to give its answer. */
+  tools: boolean;
+  structuredOutputs: boolean;
+  /** It goes away on this date (ISO), when the provider says so. */
+  expiresAt?: string;
+}
+
+/** What this computer has for each provider other than Claude Code, as the settings show it. */
+export interface ProviderStatus {
+  codex: {
+    available: boolean;
+    version: string | null;
+    /** How Codex is logged in: a ChatGPT plan (its quota can be read) or an API key (billed per token, no quota to read). */
+    auth: 'chatgpt' | 'apikey' | null;
+    /** Codex can run stages here (a version with permission profiles, on macOS); `why` says what is missing. */
+    supported: boolean;
+    why?: string;
+  };
+  opencode: { available: boolean; version: string | null };
+  /** An OpenRouter key is saved in the app (never the key itself). */
+  openrouterKey: boolean;
+}
+
 /** When a job was in a stage: the Gantt view draws these. */
 export interface StageSpan {
   stage: FactoryStage;
@@ -143,8 +183,10 @@ export interface FactoryJob {
   /** Paths the spec expects the job to change: jobs whose paths overlap are built one after the other. */
   touches?: string[];
   pr?: { number: number; url: string };
-  /** The builder's Claude session, resumed each round. */
+  /** The builder's session, resumed each round. */
   builderSessionId?: string;
+  /** Who runs the builder's session (claude when not set): a session is never resumed on another provider. */
+  builderProvider?: StageProvider;
   /** What the user must answer or decide (needs-info, needs-human). */
   question?: string;
   humanReason?: HumanReason;
@@ -185,6 +227,12 @@ export interface FactorySettings {
   unprotectedConsentAt?: string;
   autopilot: boolean;
   autopilotConsentAt?: string;
+  /** Who runs each stage; a stage left out runs on Claude Code. */
+  providers?: Partial<Record<ProviderStage, StageProvider>>;
+  /** The model of each stage that runs on Codex or OpenCode (for OpenCode: provider/model, such as openrouter/<id>). */
+  providerModels?: Partial<Record<ProviderStage, string>>;
+  /** Consent that this project's code may go to the provider (Codex: OpenAI; OpenCode: the provider of each model). */
+  providerConsents?: Partial<Record<'codex' | 'opencode', string>>;
   /** Paused by the user or by the breaker: no new stage starts (kept across restarts). */
   paused?: boolean;
   /** When the user last looked at the tab: the report covers what happened after it. */
@@ -266,6 +314,8 @@ export interface FactoryState {
   startedToday: number;
   /** Jobs of this project merged so far (merging alone waits for 10). */
   mergedCount?: number;
+  /** The providers other than Claude Code on this computer. */
+  providers?: ProviderStatus;
   /** No new stage starts because the machine is busy (CPU or memory over the thresholds). */
   waitingFor?: 'resources';
   /** The machine's load and free memory, as the engine last read them. */

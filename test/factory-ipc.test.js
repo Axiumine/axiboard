@@ -42,10 +42,15 @@ function setup() {
 
 const CHANNELS = ['get-factory-state', 'get-factory-work-items', 'factory-action', 'save-factory-settings', 'read-factory-job-file', 'factory-preflight', 'ask-factory'];
 
-test('it registers the seven channels of the tab and no other', () => {
+test('it registers the eight channels of the tab and no other', () => {
   const { ipc } = setup();
-  assert.deepEqual([...ipc.handlers.keys()].sort(), [...CHANNELS].sort());
+  assert.deepEqual([...ipc.handlers.keys()].sort(), [...CHANNELS, 'factory-models'].sort());
   assert.equal(ipc.listeners.size, 0);
+});
+
+test('the model list and the provider ops answer that they are not there yet', async () => {
+  const { ipc } = setup();
+  assert.deepEqual(await ipc.invoke('factory-models', 'openrouter', {}), { error: 'Not available yet.' });
 });
 
 test('every channel answers an unknown project with an error and calls nothing', async () => {

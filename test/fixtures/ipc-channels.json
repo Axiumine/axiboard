@@ -59,6 +59,7 @@
   "exportInstallers": "invoke export-installers",
   "exportPlanFiles": "invoke export-plan-files",
   "factoryAction": "invoke factory-action",
+  "factoryModels": "invoke factory-models",
   "factoryPreflight": "invoke factory-preflight",
   "findFolderRepositories": "invoke find-folder-repositories",
   "focusProjectWindow": "invoke focus-project-window",

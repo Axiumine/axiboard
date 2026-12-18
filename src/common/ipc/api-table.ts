@@ -426,6 +426,7 @@ export const API_TABLE = {
   readFactoryJobFile: { kind: 'invoke', channel: 'read-factory-job-file', args: ['projectId', 'jobId', 'name'] },
   factoryPreflight: { kind: 'invoke', channel: 'factory-preflight', args: ['projectId', 'folder'] },
   askFactory: { kind: 'invoke', channel: 'ask-factory', args: ['projectId', 'text'] },
+  factoryModels: { kind: 'invoke', channel: 'factory-models', args: ['provider', 'options'] },
   onFactoryChanged: { kind: 'on', channel: 'factory-changed', args: ['projectId'] },
   // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
   /* c8 ignore next */

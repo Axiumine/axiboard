@@ -4,7 +4,7 @@
 // engine and the templates the page reports, hiding a folder, and what the page lets go of when it is replaced.
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { body, dropPage, flip, flushAll, followers, q, qi, qs, resetPage, setValue, stubs, w } from './settings.scenarios';
+import { body, drawOnce, dropPage, flip, flushAll, followers, q, qi, qs, resetPage, setValue, stubs, w } from './settings.scenarios';
 import type { Api } from './settings.scenarios';
 
 vi.mock('../project-page/routing', async () => (await import('./settings.scenarios')).factories.routing());
@@ -30,6 +30,11 @@ async function open(scope = 'global', path?: string): Promise<SettingsController
 const settle = (): Promise<void> => act(async () => { await flushAll(); });
 const box = (field: string): HTMLInputElement => qi(`.use-global-cb[data-field="${field}"]`);
 const patches = (): unknown[] => (api.patchSetting?.mock.calls ?? []).map((call): unknown => call[1]);
+
+// Slow, not racy: each test draws the whole page, about 60 ms on an idle computer and more than five seconds with the whole
+// suite beside it on a loaded one. The first page is drawn here, as the file loads (drawOnce); the work is the same.
+vi.setConfig({ testTimeout: 30_000 });
+await drawOnce(open, () => { controller?.dispose(); controller = undefined; });
 
 test('a folder\'s page: the controls it overrides are on, the others follow the global value and are off', async () => {
   await open('project', '/home/u/demo');
@@ -121,64 +126,50 @@ test('the IDE emulation notice, and a follower event that arrives after the page
   act(() => { on.settings({ settings: { visibleSessionCount: 3 }, changed: ['visibleSessionCount'] }); });
 });
 
-test('the templates folder: its path shows and opens; without one nothing opens; if main fails the page goes on', async () => {
+// Each case of the templates folder and of the engine draws a page of its own, in a test of its own: a test that drew
+// them all took more than five seconds on a loaded computer.
+test('the templates folder: its path shows and opens', async () => {
   await open();
   expect(q('#sv-templates-dir').textContent).toBe('/templates');
   q('#sv-open-templates').click();
   expect(api.openPath).toHaveBeenCalledWith('/templates');
-  controller?.dispose();
+});
 
+test('the templates folder: without one nothing opens', async () => {
   api.listTemplates?.mockResolvedValue({});
-  api.openPath?.mockClear();
   await open();
   expect(q('#sv-templates-dir').textContent).toBe('');
   q('#sv-open-templates').click();
   expect(api.openPath).not.toHaveBeenCalled();
-  controller?.dispose();
+});
 
+test('the templates folder: when main answers nothing, nothing opens', async () => {
   api.listTemplates?.mockResolvedValue(null);
   await open();
   q('#sv-open-templates').click();
-  controller?.dispose();
+  expect(api.openPath).not.toHaveBeenCalled();
+});
 
+test('the templates folder: if main fails the page goes on', async () => {
   api.listTemplates?.mockRejectedValue(new Error('no'));
   await open();
   expect(q('#sv-open-templates')).not.toBeNull();
 });
 
-test('the terminal engine, as main says it runs', async () => {
-  await open();
-  expect(q('#sv-terminal-engine-status').textContent).toBe('Now: herdr-core 0.5.0 (the copy inside the app), session "ax".');
-  controller?.dispose();
+const engines: [string, (given: Api) => void, string][] = [
+  ['herdr-core in the app', () => {}, 'Now: herdr-core 0.5.0 (the copy inside the app), session "ax".'],
+  ['herdr-core on the computer', (given) => { given.getTerminalEngine?.mockResolvedValue({ engine: 'hc', version: '0.6.0', source: 'path', path: '/usr/bin/hc', session: 's' }); }, 'Now: herdr-core 0.6.0 (/usr/bin/hc), session "s".'],
+  ['inside, with the reason', (given) => { given.getTerminalEngine?.mockResolvedValue({ engine: 'inside', reason: 'herdr-core is not installed.' }); }, 'Now: inside Axiboard. herdr-core is not installed.'],
+  ['inside, without a reason', (given) => { given.getTerminalEngine?.mockResolvedValue({ engine: 'inside' }); }, 'Now: inside Axiboard. '],
+  ['no answer', (given) => { given.getTerminalEngine?.mockResolvedValue(null); }, 'Now: inside Axiboard. '],
+  ['a call that fails', (given) => { given.getTerminalEngine?.mockRejectedValue(new Error('no')); }, ''],
+  ['no call to ask', (given) => { delete given.getTerminalEngine; }, ''],
+];
 
-  api.getTerminalEngine?.mockResolvedValue({ engine: 'hc', version: '0.6.0', source: 'path', path: '/usr/bin/hc', session: 's' });
+test.each(engines)('the terminal engine, as main says it runs: %s', async (_case, given, shown) => {
+  given(api);
   await open();
-  expect(q('#sv-terminal-engine-status').textContent).toBe('Now: herdr-core 0.6.0 (/usr/bin/hc), session "s".');
-  controller?.dispose();
-
-  api.getTerminalEngine?.mockResolvedValue({ engine: 'inside', reason: 'herdr-core is not installed.' });
-  await open();
-  expect(q('#sv-terminal-engine-status').textContent).toBe('Now: inside Axiboard. herdr-core is not installed.');
-  controller?.dispose();
-
-  api.getTerminalEngine?.mockResolvedValue({ engine: 'inside' });
-  await open();
-  expect(q('#sv-terminal-engine-status').textContent).toBe('Now: inside Axiboard. ');
-  controller?.dispose();
-
-  api.getTerminalEngine?.mockResolvedValue(null);
-  await open();
-  expect(q('#sv-terminal-engine-status').textContent).toBe('Now: inside Axiboard. ');
-  controller?.dispose();
-
-  api.getTerminalEngine?.mockRejectedValue(new Error('no'));
-  await open();
-  expect(q('#sv-terminal-engine-status').textContent).toBe('');
-  controller?.dispose();
-
-  delete api.getTerminalEngine;
-  await open();
-  expect(q('#sv-terminal-engine-status').textContent).toBe('');
+  expect(q('#sv-terminal-engine-status').textContent).toBe(shown);
 });
 
 test('the buttons: the source code opens the repository, Licenses… opens the dialog, Close closes the page', async () => {

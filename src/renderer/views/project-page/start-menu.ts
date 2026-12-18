@@ -29,10 +29,11 @@ export function startItemRows(project: ShellProject, track: PTrack | null, promp
 /**
  * "Build with the factory": the row of the item the menu opened from. The key is the one of the factory
  * mark beside the Start button, which a row draws only while the project's factory is on and no job
- * works on the item.
+ * works on the item, or the one the Start button itself carries (an issue of the Issues view has no mark:
+ * it says only that the factory could build it).
  */
 function factoryRows(project: ShellProject, anchor: Element): Array<Record<string, unknown>> {
-  const key = anchor.parentElement?.querySelector('[data-factory-key]')?.getAttribute('data-factory-key');
+  const key = anchor.getAttribute('data-factory-key') ?? anchor.parentElement?.querySelector('[data-factory-key]')?.getAttribute('data-factory-key');
   if (!key) return [];
   return [{ label: 'Build with the factory', icon: ICONS.sparkle(13), onClick: () => actOnFactory(project.id, { op: 'enqueue', keys: [key] }) }, { sep: true }];
 }

@@ -15,6 +15,8 @@ export interface FactoryProject {
   /** Work item keys marked for the factory. */
   marks: Set<string>;
   jobs: FactoryJobView[];
+  /** The folder whose repository the factory reads its issues from, and where a job works when the item names no folder. */
+  defaultFolder: string | null;
 }
 
 interface Entry {
@@ -50,7 +52,7 @@ async function read(projectId: string): Promise<FactoryProject | null> {
   try {
     const state = await factoryApi().getFactoryState(projectId);
     if ('error' in state) return null;
-    return { enabled: state.settings.enabled, marks: new Set(state.marks), jobs: state.jobs };
+    return { enabled: state.settings.enabled, marks: new Set(state.marks), jobs: state.jobs, defaultFolder: state.defaultFolder ?? null };
   } catch {
     return null;
   }

@@ -98,6 +98,18 @@ describe('Build with the factory', () => {
     expect(factory.actOnFactory).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:i1'] });
   });
 
+  test('is there for a Start button that carries the key itself (an issue of the Issues view), as work item issue:<number>', async () => {
+    own.startItemRows.mockReturnValue([]);
+    factory.actOnFactory.mockClear();
+    const start = rowWith();
+    start.setAttribute('data-factory-key', 'issue:7');
+    showStartItemMenu(project, 'issues', 'owner/repo#7', 'prompt', start);
+    const items = itemsOf();
+    expect(items[0]?.label).toBe('Build with the factory');
+    await items[0]?.onClick?.();
+    expect(factory.actOnFactory).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['issue:7'] });
+  });
+
   test('is not there when the row has no mark (the factory is off, a job works on the item), or the anchor has no parent', () => {
     own.startItemRows.mockReturnValue([]);
     showStartItemMenu({ id: 'p3' } as unknown as ShellProject, 'todos', 'Call', 'p', rowWith());

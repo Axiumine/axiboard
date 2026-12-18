@@ -9,7 +9,7 @@ import { stageLabelOf } from './model';
 import { actOnFactory, useFactoryProject } from './marks';
 import type { FactoryProject } from './marks';
 
-const FINAL: readonly FactoryStage[] = ['merged', 'rejected', 'stopped'];
+export const FINAL: readonly FactoryStage[] = ['merged', 'rejected', 'stopped'];
 
 interface MarkProps {
   projectId: string;

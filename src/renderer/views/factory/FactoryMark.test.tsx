@@ -14,7 +14,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const project = (over: Partial<FactoryProject> = {}): FactoryProject => ({ enabled: true, marks: new Set(), jobs: [], ...over });
+const project = (over: Partial<FactoryProject> = {}): FactoryProject => ({ enabled: true, marks: new Set(), jobs: [], defaultFolder: null, ...over });
 
 describe('FactoryMark', () => {
   test('a job ready with no pull request is called Branch ready on the row', () => {

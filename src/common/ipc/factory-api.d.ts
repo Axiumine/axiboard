@@ -24,7 +24,8 @@ export interface FactoryPreflight {
   local: boolean;
   maxLevel: FactoryLevel | null;
   repo: string | null;
-  items: { key: string; ok: boolean; text: string }[];
+  /** `blocking: false` marks a note: when it is not ok it does not hold the folder back (the default is blocking). */
+  items: { key: string; ok: boolean; text: string; blocking?: boolean }[];
 }
 
 /** The part of window.api for the software factory (types.ts has the rest). */

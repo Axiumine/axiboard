@@ -20,11 +20,13 @@ import { createGithub } from '../factory/github';
 import { registerFactory } from '../factory/ipc';
 import { createJobFiles } from '../factory/job-files';
 import { preflight } from '../factory/preflight';
+import { createSigningProbe, ownRepoOf } from '../factory/preflight-probes';
 import { createQuotaGate } from '../factory/quota';
 import { createSources } from '../factory/sources';
 import { createStageRunner } from '../factory/stages';
 import { FactoryStore } from '../factory/store';
 import { runClaudeStage } from '../factory/claude-runner';
+import { appRoot } from '../app-paths';
 import { fetchUsage } from '../claude-auth';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { repoArg, run as runGh, targetFor } from '../pull-requests';
@@ -148,10 +150,11 @@ function stagesOf(parts: Parts, io: FactoryIo): EngineDeps['stages'] {
 /** What reads the world: the plan and the issues, the usage window and the preflight of a folder. */
 function readersOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project: ProjectsOf): Pick<EngineDeps, 'sources' | 'quota' | 'preflight'> {
   const { store, github, repoOf: remoteOf } = parts;
+  const canSign = createSigningProbe({ git: io.git, home: io.home });
   return {
     sources: createSources({ readPlan: (id) => deps.projects.planTools().read(id), github, repoOf: remoteOf, settings: (id) => store.settings(id), defaultFolder: project.defaultFolder }),
     quota: createQuotaGate({ fetchUsage: io.fetchUsage, configDirOf: (id) => configDirOf(deps, id), settings: (id) => store.settings(id), now: () => io.now().getTime() }),
-    preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, findClaude: parts.findClaude }),
+    preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, findClaude: parts.findClaude, canSign, ownRepo: ownRepoOf(appRoot) }),
   };
 }
 

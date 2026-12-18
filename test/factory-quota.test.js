@@ -112,3 +112,27 @@ test('an error after a good reading is unreadable, and a later 429 still has the
   clock.t += 60_000;
   assert.equal((await gate.check('p')).sessionPercent, 30);
 });
+
+test('a 429 reuses the last good reading only while it is at most 15 minutes old', async () => {
+  const limited = { _rateLimited: true, retryAfterSeconds: 30 };
+  const { gate, clock } = setup({ answers: [usage(30, 5), limited, limited, limited] });
+  await gate.check('p');
+  clock.t += 15 * 60_000;
+  assert.equal((await gate.check('p')).sessionPercent, 30, 'exactly 15 minutes old still stands in');
+  clock.t += 60_000;
+  assert.equal((await gate.check('p')).pausedBy, 'unreadable', 'older than that: no reading');
+  clock.t += 60_000;
+  assert.equal((await gate.check('p')).pausedBy, 'unreadable', 'being refused again does not make the old reading young');
+});
+
+test('a fresh reading after a long 429 starts the age again', async () => {
+  const limited = { _rateLimited: true, retryAfterSeconds: 30 };
+  const { gate, clock } = setup({ answers: [usage(30, 5), limited, usage(40, 5), limited] });
+  await gate.check('p');
+  clock.t += 20 * 60_000;
+  assert.equal((await gate.check('p')).pausedBy, 'unreadable');
+  clock.t += 60_000;
+  assert.equal((await gate.check('p')).sessionPercent, 40);
+  clock.t += 10 * 60_000;
+  assert.equal((await gate.check('p')).sessionPercent, 40);
+});

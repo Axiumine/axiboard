@@ -13,7 +13,7 @@ function settings(over = {}, folder = { checkCommand: 'npm test' }) {
 }
 
 /** Fakes for the GitHub calls; a value that is an Error is thrown. */
-function setup({ repo = 'acme/app', meta, protection = true, claude = '/bin/claude' } = {}) {
+function setup({ repo = 'acme/app', meta, protection = true, claude = '/bin/claude', sign = true, failing = [], own = null } = {}) {
   const calls = [];
   const answer = (value) => {
     if (value instanceof Error) throw value;
@@ -28,8 +28,16 @@ function setup({ repo = 'acme/app', meta, protection = true, claude = '/bin/clau
       calls.push(['baseProtection', r, base]);
       return answer(protection);
     },
+    failingChecks: async (r, base) => {
+      calls.push(['failingChecks', r, base]);
+      return answer(failing);
+    },
   };
-  return { calls, deps: { github, repoOf: async () => repo, findClaude: () => claude } };
+  const canSign = async (folder) => {
+    calls.push(['canSign', folder]);
+    return answer(sign);
+  };
+  return { calls, deps: { github, repoOf: async () => repo, findClaude: () => claude, canSign, ownRepo: own } };
 }
 
 const run = (s, deps) => preflight({ projectId: 'p', folder: FOLDER, settings: s }, deps);
@@ -42,9 +50,11 @@ test('a protected base on GitHub with everything in place is ok up to merge', as
   assert.equal(result.local, false);
   assert.equal(result.maxLevel, 'merge');
   assert.equal(result.repo, 'acme/app');
-  assert.deepEqual(result.items.map((i) => i.key), ['gh', 'write', 'merge-commits', 'protection', 'check', 'claude']);
+  assert.deepEqual(result.items.map((i) => i.key), ['gh', 'write', 'merge-commits', 'protection', 'signing', 'base-checks', 'check', 'claude']);
   assert.ok(result.items.every((i) => i.ok));
   assert.deepEqual(calls[1], ['baseProtection', 'acme/app', 'trunk']);
+  assert.deepEqual(calls.slice(2), [['canSign', FOLDER], ['failingChecks', 'acme/app', 'trunk']]);
+  assert.match(byKey(result, 'protection').text, /requires pull requests/);
 });
 
 test('the base branch defaults to main and a missing folder entry has no check command', async () => {
@@ -117,11 +127,12 @@ test('a folder without a GitHub remote is local, ends at a branch and needs only
     repo: null,
     items: [
       { key: 'remote', ok: true, text: result.items[0].text },
+      { key: 'signing', ok: true, text: result.items[1].text },
       { key: 'check', ok: true, text: 'The checks run with: npm test' },
       { key: 'claude', ok: true, text: 'Claude Code found at /bin/claude.' },
     ],
   });
-  assert.deepEqual(calls, []);
+  assert.deepEqual(calls, [['canSign', FOLDER]]);
 });
 
 test('a local folder is not ok without a check command or without claude', async () => {
@@ -130,4 +141,62 @@ test('a local folder is not ok without a check command or without claude', async
   assert.equal(noCheck.local, true);
   const noClaude = await run(settings(), setup({ repo: null, claude: null }).deps);
   assert.equal(noClaude.ok, false);
+});
+
+test('a key that cannot sign without a prompt is blocking, on GitHub and in a local folder', async () => {
+  for (const repo of ['acme/app', null]) {
+    const result = await run(settings(), setup({ repo, sign: false }).deps);
+    assert.equal(result.ok, false);
+    assert.equal(byKey(result, 'signing').ok, false);
+    assert.equal(byKey(result, 'signing').blocking, undefined);
+    assert.match(byKey(result, 'signing').text, /unlock it/);
+  }
+});
+
+test('a signing probe that throws is not checked and blocks', async () => {
+  const github = await run(settings(), setup({ sign: new Error('ssh-keygen is missing') }).deps);
+  assert.equal(github.ok, false);
+  assert.match(byKey(github, 'signing').text, /Not checked.*ssh-keygen is missing/);
+  const local = await run(settings(), setup({ repo: null, sign: new Error('x') }).deps);
+  assert.equal(byKey(local, 'signing').ok, false);
+});
+
+test('a failing check on the base is a note that does not block', async () => {
+  const result = await run(settings(), setup({ failing: ['lint', 'tests'] }).deps);
+  assert.equal(result.ok, true);
+  assert.equal(result.maxLevel, 'merge');
+  assert.deepEqual(byKey(result, 'base-checks'), { key: 'base-checks', ok: false, blocking: false, text: byKey(result, 'base-checks').text });
+  assert.match(byKey(result, 'base-checks').text, /main has failing checks \(lint, tests\)/);
+  const green = byKey(await run(settings(), setup().deps), 'base-checks');
+  assert.deepEqual([green.ok, green.blocking], [true, false]);
+  assert.match(green.text, /no failing check/);
+});
+
+test('checks of the base that gh cannot read are not checked and do not block', async () => {
+  const result = await run(settings(), setup({ failing: new Error('HTTP 502') }).deps);
+  assert.equal(result.ok, true);
+  assert.equal(byKey(result, 'base-checks').blocking, false);
+  assert.match(byKey(result, 'base-checks').text, /Not checked.*HTTP 502/);
+});
+
+test("Axiboard's own repository never goes past a pull request", async () => {
+  const merge = await run(settings(), setup({ own: 'Acme/App' }).deps);
+  assert.equal(merge.maxLevel, 'pr');
+  assert.equal(merge.ok, true);
+  assert.deepEqual(byKey(merge, 'own-repo'), { key: 'own-repo', ok: true, text: "Merging alone is off for Axiboard's own repository in this version." });
+  const onHost = await run(settings(), setup({ repo: 'git.example.com/acme/app', own: 'acme/app' }).deps);
+  assert.equal(onHost.maxLevel, 'pr');
+  const risk = await run(settings({ unprotectedConsentAt: '2026-12-18T10:00:00.000Z' }), setup({ protection: false, own: 'acme/app' }).deps);
+  assert.equal(risk.maxLevel, 'pr');
+  const stopped = await run(settings(), setup({ protection: false, own: 'acme/app' }).deps);
+  assert.equal(stopped.maxLevel, null);
+  assert.equal(stopped.ok, false);
+});
+
+test('another repository, or an unknown own repository, keeps the level', async () => {
+  for (const own of ['acme/other', null]) {
+    const result = await run(settings(), setup({ own }).deps);
+    assert.equal(result.maxLevel, 'merge');
+    assert.equal(byKey(result, 'own-repo'), undefined);
+  }
 });

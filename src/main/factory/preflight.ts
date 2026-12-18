@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // preflight.ts — what must be true before the software factory works on a folder, as a list the settings page shows:
 // GitHub answers and lets us write, merge commits are allowed, the base branch is protected (or the user accepted the
-// risk), a check command is set and Claude is installed. It also says how far the factory may go: a folder with no GitHub
-// remote ends at a ready branch.
+// risk), commits can be signed without a prompt, a check command is set and Claude is installed, and, as a note that never
+// blocks, whether the latest commit of the base has a failing check. It also says how far the factory may go: a folder with
+// no GitHub remote ends at a ready branch, and Axiboard's own repository never goes past a pull request in this version.
 import { defaultFolderSettings } from '../../common/factory/settings';
 import type { FactoryLevel, FactorySettings, FolderSettings } from '../../common/factory/types';
 import type { createGithub } from './github';
@@ -21,12 +22,18 @@ interface PreflightDeps {
   /** owner/repo of the folder's origin, null without a GitHub remote. */
   repoOf(folder: string): Promise<string | null>;
   findClaude(): string | null;
+  /** Whether a commit in the folder can be signed with no prompt (true too when signing is off, or when it cannot be told). */
+  canSign(folder: string): Promise<boolean>;
+  /** owner/repo of Axiboard itself, null when unknown. */
+  ownRepo: string | null;
 }
 
 interface PreflightItem {
   key: string;
   ok: boolean;
   text: string;
+  /** False for a note: it does not hold the folder back when it is not ok. */
+  blocking?: boolean;
 }
 
 interface PreflightResult {
@@ -38,6 +45,9 @@ interface PreflightResult {
 }
 
 const item = (key: string, ok: boolean, text: string): PreflightItem => ({ key, ok, text });
+const note = (key: string, ok: boolean, text: string): PreflightItem => ({ key, ok, text, blocking: false });
+/** Whether the items let the folder go on: every one that blocks is ok. */
+const allClear = (items: PreflightItem[]): boolean => items.every((one) => one.ok || one.blocking === false);
 
 /** The folder's settings, the defaults for a folder with none. */
 const folderOf = (input: PreflightInput): FolderSettings => ({ ...defaultFolderSettings(), ...input.settings.folders[input.folder] });
@@ -78,25 +88,64 @@ async function protectionOf(input: PreflightInput, github: Github, repo: string)
   } catch (err) {
     return { entry: item('protection', false, `Not checked: gh could not read the protection of ${base} (${messageOf(err)}).`), maxLevel: null };
   }
-  if (protectedBase) return { entry: item('protection', true, `${base} is protected: the factory can merge.`), maxLevel: 'merge' };
+  if (protectedBase) return { entry: item('protection', true, `${base} requires pull requests: the factory can merge.`), maxLevel: 'merge' };
   if (input.settings.unprotectedConsentAt === undefined) {
     return { entry: item('protection', false, `${base} has no protection: confirm the risk in the Factory settings to let jobs go as far as a pull request.`), maxLevel: null };
   }
   return { entry: item('protection', true, `${base} has no protection: you accepted the risk, so jobs stop at a pull request.`), maxLevel: 'pr' };
 }
 
-async function githubPreflight(input: PreflightInput, deps: PreflightDeps, repo: string): Promise<PreflightResult> {
-  const meta = await metaItems(deps.github, repo);
-  const { entry, maxLevel } = await protectionOf(input, deps.github, repo);
-  const check = checkItem(folderOf(input).checkCommand);
-  const items = [...meta, entry, check, claudeItem(deps.findClaude())];
-  return { ok: maxLevel !== null && items.every((one) => one.ok), local: false, maxLevel, repo, items };
+async function signingItem(folder: string, deps: PreflightDeps): Promise<PreflightItem> {
+  try {
+    return (await deps.canSign(folder))
+      ? item('signing', true, 'Commit signing is off, or it works without a prompt as far as the factory can tell.')
+      : item('signing', false, 'Commits are signed here, but the key asks for a passphrase or is not loaded: unlock it (ssh-add, or your GPG agent) so the factory can commit.');
+  } catch (err) {
+    return item('signing', false, `Not checked: the signing key could not be tried (${messageOf(err)}).`);
+  }
 }
 
-function localPreflight(input: PreflightInput, deps: PreflightDeps): PreflightResult {
+/** A failing check on the latest commit of the base is worth knowing, and never stops a job. */
+async function baseChecksItem(github: Github, repo: string, base: string): Promise<PreflightItem> {
+  try {
+    const failing = await github.failingChecks(repo, base);
+    return failing.length === 0
+      ? note('base-checks', true, `The latest commit of ${base} has no failing check.`)
+      : note('base-checks', false, `The latest commit of ${base} has failing checks (${failing.join(', ')}): jobs start from a base that is already red.`);
+  } catch (err) {
+    return note('base-checks', false, `Not checked: gh could not read the checks of ${base} (${messageOf(err)}).`);
+  }
+}
+
+/** The last two parts of `host/owner/repo` or `owner/repo`, lower case: what two names of one repository share. */
+const nameOf = (repo: string): string => repo.split('/').slice(-2).join('/').toLowerCase();
+
+/** The cap of Axiboard's own repository: it never merges alone in this version. */
+function ownRepoCap(repo: string, own: string | null, maxLevel: FactoryLevel | null): { entries: PreflightItem[]; maxLevel: FactoryLevel | null } {
+  if (own === null || nameOf(repo) !== nameOf(own)) return { entries: [], maxLevel };
+  return {
+    entries: [item('own-repo', true, "Merging alone is off for Axiboard's own repository in this version.")],
+    maxLevel: maxLevel === 'merge' ? 'pr' : maxLevel,
+  };
+}
+
+async function githubPreflight(input: PreflightInput, deps: PreflightDeps, repo: string): Promise<PreflightResult> {
+  const { baseBranch } = folderOf(input);
+  const meta = await metaItems(deps.github, repo);
+  const protection = await protectionOf(input, deps.github, repo);
+  const own = ownRepoCap(repo, deps.ownRepo, protection.maxLevel);
   const check = checkItem(folderOf(input).checkCommand);
-  const items = [item('remote', true, 'This folder has no GitHub remote: a job ends at a branch ready to merge.'), check, claudeItem(deps.findClaude())];
-  return { ok: items.every((one) => one.ok), local: true, maxLevel: 'pr', repo: null, items };
+  const signing = await signingItem(input.folder, deps);
+  const baseChecks = await baseChecksItem(deps.github, repo, baseBranch);
+  const items = [...meta, protection.entry, ...own.entries, signing, baseChecks, check, claudeItem(deps.findClaude())];
+  return { ok: own.maxLevel !== null && allClear(items), local: false, maxLevel: own.maxLevel, repo, items };
+}
+
+async function localPreflight(input: PreflightInput, deps: PreflightDeps): Promise<PreflightResult> {
+  const check = checkItem(folderOf(input).checkCommand);
+  const signing = await signingItem(input.folder, deps);
+  const items = [item('remote', true, 'This folder has no GitHub remote: a job ends at a branch ready to merge.'), signing, check, claudeItem(deps.findClaude())];
+  return { ok: allClear(items), local: true, maxLevel: 'pr', repo: null, items };
 }
 
 export async function preflight(input: PreflightInput, deps: PreflightDeps): Promise<PreflightResult> {

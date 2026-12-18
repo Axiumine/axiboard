@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// issues-common.ts — what the GitLab Issues modules share: the project a folder is, the shapes GitLab's REST answers
+// are read into (people, labels, milestones), and the plain failures. GitLab's field names are left here: the view
+// is given the shapes of its own.
+
+import { glabHosts, knownHosts } from './hosts';
+import { resolveProject } from './remote';
+import type { ProjectTarget } from './remote';
+
+/** A failure in words the view can show as they are. */
+export interface Failure {
+  error: string;
+  code: string;
+}
+
+export interface Person { id: string; login: string; name: string; avatar: string | null }
+export interface Label { id: string; name: string; color: string; textColor: string; description: string; scoped: boolean }
+export interface Milestone { id: string; number: number; title: string; dueOn: string | null; state: string }
+
+export const NOT_FOUND: Failure = { error: 'GitLab does not know this issue, or your account cannot see it.', code: 'not-found' };
+
+export const badRequest = (error: string): Failure => ({ error, code: 'bad-request' });
+
+/** How long the hosts glab is signed in to are trusted without asking glab again. */
+export const HOSTS_TTL_MS = 60_000;
+
+let hostsAt = 0;
+let hosts: Set<string> = new Set();
+
+/** Forget the hosts read so far (tests). */
+export function forgetHosts(): void {
+  hostsAt = 0;
+  hosts = new Set();
+}
+
+async function trustedHosts(): Promise<Set<string>> {
+  if (Date.now() - hostsAt < HOSTS_TTL_MS) return hosts;
+  const listed = await glabHosts();
+  hosts = listed.ok ? knownHosts(listed.hosts) : new Set();
+  hostsAt = Date.now();
+  return hosts;
+}
+
+/** The GitLab project of a folder, for the remote asked for (null: the default one), or why there is none. */
+export async function targetFor(dir: string, remote: string | null): Promise<{ target: ProjectTarget; failure?: undefined } | { failure: Failure; target?: undefined }> {
+  const resolved = await resolveProject(dir, { remoteName: remote, trusted: await trustedHosts() });
+  if (resolved.failure) {
+    // A host the user has just signed in to is known the next time it is asked for.
+    forgetHosts();
+    return { failure: { error: resolved.failure.error, code: resolved.failure.code } };
+  }
+  return { target: resolved.target };
+}
+
+/** What every answer says of the project it is about: the remote used, the ones there are, its name. */
+export function summary(target: ProjectTarget) {
+  return { remote: target.remote, remotes: target.remotes.map(({ name, slug }) => ({ name, slug })), host: target.host, nameWithOwner: target.path };
+}
+
+export type Json = Record<string, unknown>;
+
+export const rec = (value: unknown): Json | null => (typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Json : null);
+/** An object, or an empty one for what is none: GitLab's lists are read item by item without a check of each. */
+export const obj = (value: unknown): Json => rec(value) ?? {};
+export const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+export const str = (value: unknown): string => (typeof value === 'string' ? value : '');
+export const num = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+export const flag = (value: unknown): boolean => value === true;
+export const text = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
+
+/** An address from GitLab made whole: `/uploads/…` is on the host. Only http and https stay. */
+export function absolute(host: string, url: unknown): string | null {
+  const given = text(url);
+  if (!given) return null;
+  const whole = given.startsWith('/') && !given.startsWith('//') ? `https://${host}${given}` : given;
+  return /^https?:\/\//i.test(whole) ? whole : null;
+}
+
+export function personOf(host: string, value: unknown): Person {
+  const user = rec(value) ?? {};
+  return { id: String(num(user.id)), login: str(user.username) || 'ghost', name: str(user.name), avatar: absolute(host, user.avatar_url) };
+}
+
+/** A label from a list with details (an object) or from a plain one (its name); the colour comes without its `#`. */
+export function labelOf(value: unknown): Label {
+  const label = rec(value);
+  const name = label ? str(label.name) : str(value);
+  const color = label ? str(label.color).replace(/^#/, '') : '';
+  const textColor = label ? str(label.text_color).replace(/^#/, '') : '';
+  return { id: name, name, color, textColor, description: label ? str(label.description) : '', scoped: name.includes('::') };
+}
+
+export function milestoneOf(value: unknown): Milestone | null {
+  const milestone = rec(value);
+  const title = milestone ? str(milestone.title) : '';
+  if (!milestone || !title) return null;
+  return { id: String(num(milestone.id)), number: num(milestone.iid), title, dueOn: text(milestone.due_date), state: str(milestone.state) || 'active' };
+}
+
+/** A whole number from a caller, 1 or more. */
+export function validNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2_000_000_000 ? value : null;
+}

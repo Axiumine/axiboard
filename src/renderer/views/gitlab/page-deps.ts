@@ -17,12 +17,25 @@ export interface GitlabRepository {
   [field: string]: unknown;
 }
 
+/** A session that started on an item of the tab, as get-project-plan lists it. */
+export interface GitlabLink {
+  file: string;
+  itemText: string;
+  sessionId: string;
+  kind: string;
+  at: string;
+}
+
 export interface GitlabPageDeps {
   repoPaths: (project: GitlabProject) => string[];
   loadRepositories: (project: GitlabProject, holder: { repositories: GitlabRepository[] | null }) => Promise<void>;
   /** The sessions' badge and the Start menu come with the views that use them. */
   openHere: (url: string, title: string) => void;
   Badge: (props: Readonly<{ text: string }>) => ReactElement | null;
+  /** The todos' Start menu: one row per CLI and per track, the session filed under `item` in the plan file `kind`. */
+  startMenu: (project: GitlabProject, kind: string, item: { itemText: string; prompt: string }, anchor: Element) => void;
+  /** The "N sessions" badge of the item `text` filed under `kind`. */
+  SessionBadge: (props: Readonly<{ links: GitlabLink[]; kind: string; text: string }>) => ReactElement | null;
 }
 
 const absent = (): never => { throw new Error('The GitLab tab is not set up'); };
@@ -32,4 +45,6 @@ export const pageDeps: GitlabPageDeps = {
   loadRepositories: absent,
   openHere: absent,
   Badge: () => null,
+  startMenu: absent,
+  SessionBadge: () => null,
 };

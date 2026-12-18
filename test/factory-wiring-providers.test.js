@@ -51,7 +51,7 @@ test('OpenCode on this computer: its program, its version once read, and whether
   assert.equal(Buffer.from(kept, 'base64').toString(), `sealed:${KEY}`);
   assert.deepEqual(await action(r, { op: 'provider-key', provider: 'openrouter', key: null }), { ok: true });
   assert.equal((await state(r)).providers.openrouterKey, false);
-  assert.deepEqual(await action(r, { op: 'provider-key', provider: 'openrouter', key: 'short' }), { error: 'Write the OpenRouter key in full.' });
+  assert.deepEqual(await action(r, { op: 'provider-key', provider: 'openrouter', key: 'short' }), { error: 'That is not an OpenRouter key: write it in full, 16 to 300 characters with no spaces.' });
 });
 
 test('OpenCode is not on this computer: the settings say so and no key is saved', async (t) => {

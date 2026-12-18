@@ -98,9 +98,14 @@ function forgetProviderQuotas(ctx: EngineCtx, projectId: string): Partial<Record
   return {};
 }
 
+/** What a person has to do about a provider that answers "auth": OpenCode has no login, only the OpenRouter key. */
+function authHead(provider: StageProvider): string {
+  return provider === 'opencode' ? 'Check the OpenRouter key' : 'Sign in again';
+}
+
 /** The words of a pause: why the provider takes nothing for now. */
-function reasonOf(kind: 'quota' | 'auth', message: string): string {
-  const head = kind === 'quota' ? 'Quota used up' : 'Sign in again';
+function reasonOf(provider: StageProvider, kind: 'quota' | 'auth', message: string): string {
+  const head = kind === 'quota' ? 'Quota used up' : authHead(provider);
   return `${head}: ${message}`.slice(0, REASON_CHARS);
 }
 
@@ -135,7 +140,7 @@ function startPause(ctx: EngineCtx, target: { provider: StageProvider; projectId
   const strikes = before === undefined ? 0 : before.strikes + 1;
   const now = ctx.deps.now().getTime();
   const until = outage.end ?? now + Math.min(MAX_PAUSE_MS, FIRST_PAUSE_MS[outage.kind] * 2 ** strikes);
-  ctx.providerPauses.set(key, { reason: reasonOf(outage.kind, outage.message), until: new Date(until).toISOString(), strikes });
+  ctx.providerPauses.set(key, { reason: reasonOf(target.provider, outage.kind, outage.message), until: new Date(until).toISOString(), strikes });
   return before === undefined;
 }
 
@@ -144,10 +149,11 @@ function clearPause(ctx: EngineCtx, provider: StageProvider, projectId: string):
   if (ctx.providerPauses.delete(pauseKey(provider, projectId))) ctx.deps.emit(projectId);
 }
 
-const WAITS: Record<'quota' | 'auth', string> = {
-  quota: 'its quota is used up',
-  auth: 'it needs you to sign in again',
-};
+/** Why a provider waits, for the notice of its first pause. */
+function waitsFor(provider: StageProvider, kind: 'quota' | 'auth'): string {
+  if (kind === 'quota') return 'its quota is used up';
+  return provider === 'opencode' ? 'its OpenRouter key is missing or was refused' : 'it needs you to sign in again';
+}
 
 /**
  * A stage that failed because its provider has no quota left or needs a new login does not fail the job: the provider is
@@ -161,7 +167,7 @@ async function pauseOnError(run: Run, job: FactoryJob, err: unknown): Promise<bo
   const end = errorKind === 'quota' ? limitEnd(run.ctx, job.projectId, provider, resetsAt) : undefined;
   const first = startPause(run.ctx, { provider, projectId: job.projectId }, { kind: errorKind, message, ...(end === undefined ? {} : { end }) });
   await commit(run, job, { kind: 'provider-paused', cost: costOf(err), silent: true, data: { provider, reason: errorKind, message } });
-  if (first) deps.notify(job.projectId, job, 'paused', `${PROVIDER_NAMES[provider]} is paused: ${WAITS[errorKind]}. Its jobs wait and start again by themselves.`);
+  if (first) deps.notify(job.projectId, job, 'paused', `${PROVIDER_NAMES[provider]} is paused: ${waitsFor(provider, errorKind)}. Its jobs wait and start again by themselves.`);
   deps.emit(job.projectId);
   return true;
 }

@@ -81,7 +81,7 @@ test('a key that is not one is refused, and so is one that cannot be encrypted; 
   const { service, store, cleanup } = setup();
   try {
     for (const bad of ['', '   ', 'short', 'has space in it 0123456789', `${KEY}\nsecond`, 'é'.repeat(20), 'x'.repeat(301)]) {
-      assert.deepEqual(service.setKey(bad), { error: 'Write the OpenRouter key in full.' }, bad);
+      assert.deepEqual(service.setKey(bad), { error: 'That is not an OpenRouter key: write it in full, 16 to 300 characters with no spaces.' }, bad);
     }
     assert.equal(store.factoryOpenrouterKey, undefined);
   } finally { cleanup(); }

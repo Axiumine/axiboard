@@ -59,7 +59,7 @@ const KEY_SHAPE = /^[\x21-\x7e]{16,300}$/;
 const HOME_BINS = ['.opencode/bin', '.local/bin', '.bun/bin', '.npm-global/bin', '.volta/bin'];
 const VERSION_MS = 10 * 60 * 1000;
 const VERSION_TIMEOUT_MS = 5000;
-const NO_KEY: FactoryAnswer = { error: 'Write the OpenRouter key in full.' };
+const NO_KEY: FactoryAnswer = { error: 'That is not an OpenRouter key: write it in full, 16 to 300 characters with no spaces.' };
 const NOT_OFFERED = { error: 'OpenCode is not offered in any project.' };
 /** What the settings show while OpenCode is off: nothing is looked for, probed or decrypted. */
 const OFF_STATUS: Pick<ProviderStatus, 'opencode' | 'openrouterKey'> = { opencode: { available: false, version: null }, openrouterKey: false };

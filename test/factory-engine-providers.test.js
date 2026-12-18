@@ -122,6 +122,16 @@ test('a login that is gone pauses the provider shorter, and when the pause is ov
   h.cleanup();
 });
 
+test('OpenCode without a key, or with one OpenRouter refuses, is paused with words about the key, not about signing in', async () => {
+  const h = rig({}, { opencodeOffered: true, providers: { intake: 'opencode' }, providerConsents: { opencode: AT } });
+  h.deps.stages.impl.intake = async () => { throw Object.assign(new Error('The intake stage failed: Save an OpenRouter key in the factory settings first.'), { errorKind: 'auth', provider: 'opencode' }); };
+  h.job({ seq: 1 });
+  await h.settle();
+  assert.equal(h.engine.state(h.P).providerPause.opencode.reason, 'Check the OpenRouter key: The intake stage failed: Save an OpenRouter key in the factory settings first.');
+  assert.deepEqual(h.notices(), ['paused|OpenCode is paused: its OpenRouter key is missing or was refused. Its jobs wait and start again by themselves.']);
+  h.cleanup();
+});
+
 test('a pause never lasts more than six hours', async () => {
   const h = rig({}, onCodex('intake'));
   h.deps.stages.impl.intake = async () => { throw stageFailure('quota', 0); };

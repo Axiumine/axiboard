@@ -10,11 +10,16 @@
 // probe cannot tell (no signing key named, a key it cannot read, another format such as x509) answers true: the factory
 // does not block a folder on a guess.
 //
+// Codex. A stage can run on Codex when it is installed, signed in, new enough to have permission profiles (0.177) and the
+// computer is a Mac: the sandbox that keeps a judge from reading credentials and a builder inside its worktree was proved
+// there only. `codexStatus` says which of these is missing, in words the settings show.
+//
 // Own repository. Axiboard never merges its own repository alone in this version; `ownRepoOf` reads the repository of the
 // app's package.json (its `repository` field, else its `homepage`) as owner/repo.
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import type { ProviderStatus } from '../../common/factory/types';
 
 interface RunOutput {
   code: number;
@@ -121,5 +126,43 @@ function ownRepoOf(appRoot: string, readText: (file: string) => string = (file) 
   }
 }
 
-export { createSigningProbe, execProgram, ownRepoOf, repoFromPackage };
+/** The oldest Codex with the permission profiles the factory's judges and builders run in. */
+const CODEX_MIN_VERSION = [0, 177, 0] as const;
+const CODEX_MIN_TEXT = '0.177';
+
+/** The version a program printed (`codex-cli 0.177.4`), as numbers; null when there is none. */
+function versionNumbers(text: string): number[] | null {
+  const found = /(\d{1,9})\.(\d{1,9})\.(\d{1,9})/.exec(text);
+  return found === null ? null : [Number(found[1]), Number(found[2]), Number(found[3])];
+}
+
+/** Whether `version` is `min` or newer. */
+function atLeast(version: readonly number[], min: readonly number[]): boolean {
+  const [major = 0, minor = 0, patch = 0] = version;
+  const [wantMajor = 0, wantMinor = 0, wantPatch = 0] = min;
+  if (major !== wantMajor) return major > wantMajor;
+  return minor !== wantMinor ? minor > wantMinor : patch >= wantPatch;
+}
+
+/** What is missing for Codex to run stages here (in words), or null when nothing is. */
+function codexMissing(found: { version: number[]; auth: 'chatgpt' | 'apikey' | null; platform: string }): string | null {
+  if (found.platform !== 'darwin') return 'Codex runs stages on macOS only for now: its sandbox is not tried elsewhere.';
+  if (!atLeast(found.version, CODEX_MIN_VERSION)) return `Codex ${found.version.join('.')} is older than ${CODEX_MIN_TEXT}: update it (it needs permission profiles).`;
+  return found.auth === null ? 'Codex is not signed in: run codex login.' : null;
+}
+
+/** What this computer has of Codex (ProviderStatus['codex']); the program is asked its version, the login is read from the files of Codex. */
+async function codexStatus(deps: { find: () => string | null; exec?: Exec; authMode: () => 'chatgpt' | 'apikey' | null; platform: string }): Promise<ProviderStatus['codex']> {
+  const binary = deps.find();
+  const none = { available: false, version: null, auth: null, supported: false } as const;
+  if (binary === null) return { ...none, why: 'Codex is not installed.' };
+  const answer = await (deps.exec ?? execProgram)(binary, ['--version']);
+  const version = answer.code === 0 ? versionNumbers(answer.stdout) : null;
+  if (version === null) return { ...none, why: 'Codex did not tell its version.' };
+  const auth = deps.authMode();
+  const why = codexMissing({ version, auth, platform: deps.platform });
+  return { available: true, version: version.join('.'), auth, supported: why === null, ...(why === null ? {} : { why }) };
+}
+
+export { codexStatus, createSigningProbe, execProgram, ownRepoOf, repoFromPackage };
 export type { Exec };

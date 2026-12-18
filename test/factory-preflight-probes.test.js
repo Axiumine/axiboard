@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const { createSigningProbe, execProgram, ownRepoOf, repoFromPackage } = require(srcPaths.file('src/main/factory/preflight-probes'));
+const { codexStatus, createSigningProbe, execProgram, ownRepoOf, repoFromPackage } = require(srcPaths.file('src/main/factory/preflight-probes'));
 
 const FOLDER = '/work/app';
 const OK = { code: 0, stdout: '', stderr: '' };
@@ -132,4 +132,46 @@ test('ownRepoOf reads the package.json of the app root, and is null when it cann
   assert.equal(ownRepoOf('/app', () => { throw new Error('ENOENT'); }), null);
   assert.equal(ownRepoOf(path.resolve(__dirname, '..')), 'Axiumine/axiboard');
   assert.equal(ownRepoOf('/nonexistent/axiboard-root'), null);
+});
+
+/** What a computer has of Codex: the program found (or not), what `--version` prints, the login and the system. */
+function codexOf({ find = () => '/opt/homebrew/bin/codex', answer = { code: 0, stdout: 'codex-cli 0.177.4\n', stderr: '' }, auth = 'chatgpt', platform = 'darwin' } = {}) {
+  const calls = [];
+  const exec = async (file, args) => { calls.push([file, args]); return answer; };
+  return { status: codexStatus({ find, exec, authMode: () => auth, platform }), calls };
+}
+
+test('Codex is ready on a Mac with a version that has permission profiles and a login, either kind', async () => {
+  const { status, calls } = codexOf();
+  assert.deepEqual(await status, { available: true, version: '0.177.4', auth: 'chatgpt', supported: true });
+  assert.deepEqual(calls, [['/opt/homebrew/bin/codex', ['--version']]]);
+  assert.deepEqual(await codexOf({ auth: 'apikey' }).status, { available: true, version: '0.177.4', auth: 'apikey', supported: true });
+  assert.equal((await codexOf({ answer: { code: 0, stdout: 'codex-cli 1.0.0', stderr: '' } }).status).supported, true);
+  assert.equal((await codexOf({ answer: { code: 0, stdout: 'codex-cli 0.178.0', stderr: '' } }).status).supported, true);
+  assert.equal((await codexOf({ answer: { code: 0, stdout: 'codex-cli 0.177.0', stderr: '' } }).status).supported, true);
+});
+
+test('what is missing is said: not installed, no version, an older one, another system, no login', async () => {
+  assert.deepEqual(await codexOf({ find: () => null }).status, { available: false, version: null, auth: null, supported: false, why: 'Codex is not installed.' });
+  const silent = await codexOf({ answer: { code: 1, stdout: '', stderr: 'boom' } }).status;
+  assert.deepEqual([silent.available, silent.version, silent.supported, silent.why], [false, null, false, 'Codex did not tell its version.']);
+  assert.equal((await codexOf({ answer: { code: 0, stdout: 'no number here', stderr: '' } }).status).why, 'Codex did not tell its version.');
+  for (const old of ['0.176.9', '0.99.0']) {
+    const found = await codexOf({ answer: { code: 0, stdout: `codex-cli ${old}`, stderr: '' } }).status;
+    assert.equal(found.supported, false, old);
+  }
+  const older = await codexOf({ answer: { code: 0, stdout: 'codex-cli 0.170.2', stderr: '' } }).status;
+  assert.deepEqual([older.available, older.version, older.supported, older.why], [true, '0.170.2', false, 'Codex 0.170.2 is older than 0.177: update it (it needs permission profiles).']);
+  const linux = await codexOf({ platform: 'linux' }).status;
+  assert.deepEqual([linux.available, linux.supported, linux.why], [true, false, 'Codex runs stages on macOS only for now: its sandbox is not tried elsewhere.']);
+  const out = await codexOf({ auth: null }).status;
+  assert.deepEqual([out.auth, out.supported, out.why], [null, false, 'Codex is not signed in: run codex login.']);
+});
+
+test('without an exec the program is really run (a name that is not there is not installed)', async () => {
+  const found = await codexStatus({ find: () => process.execPath, authMode: () => 'chatgpt', platform: 'darwin' });
+  assert.equal(found.available, true, 'node answers --version with a number');
+  assert.equal(found.supported, true);
+  const missing = await codexStatus({ find: () => '/no/such/codex', authMode: () => 'chatgpt', platform: 'darwin' });
+  assert.equal(missing.available, false);
 });

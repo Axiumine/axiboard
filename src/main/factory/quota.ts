@@ -6,9 +6,9 @@
 // minutes old: an older one is no reading, and no reading pauses the factory (fail closed). The last good reading is kept in
 // the factory store too, so a new process (the app was restarted) has a stand-in before its first answer. After a 429 the
 // endpoint is not asked again until its retry-after has passed (at most 15 minutes).
-import type { FactorySettings, QuotaView } from '../../common/factory/types';
+import type { FactorySettings, QuotaView, StageProvider } from '../../common/factory/types';
 
-interface QuotaDeps {
+export interface QuotaDeps {
   /** claude-auth.ts fetchUsage */
   fetchUsage(configDir: string | null): Promise<unknown>;
   configDirOf(projectId: string): string | null;
@@ -170,4 +170,22 @@ export function createQuotaGate(deps: QuotaDeps) {
   }
 
   return { check };
+}
+
+/** What a provider that has no usage to read says: it does not pause the factory by itself. */
+const NOT_MEASURED: QuotaView = { sessionPercent: null, weekPercent: null, resetsAt: null, pausedBy: null };
+
+/** A source of the usage of one provider's account. */
+interface QuotaSource {
+  check(projectId: string): Promise<QuotaView>;
+}
+
+/**
+ * One quota source for each provider: the usage window a stage waits for is the one of the provider it runs on (Claude Code's
+ * when no provider is named). A provider with no source reads nothing and never pauses by itself: an error of its own does.
+ */
+export function createQuotaSources(sources: Partial<Record<StageProvider, QuotaSource>>): { check(projectId: string, provider?: StageProvider): Promise<QuotaView> } {
+  return {
+    check: (projectId, provider = 'claude') => sources[provider]?.check(projectId) ?? Promise.resolve(NOT_MEASURED),
+  };
 }

@@ -283,3 +283,19 @@ test('a retry-after longer than 15 minutes holds the next ask back for 15 minute
   odd.clock.t += 60_000;
   assert.equal((await odd.gate.check('p')).sessionPercent, 30);
 });
+
+test('one source for each provider: the usage a stage waits for is the one of the provider it runs on', async () => {
+  const { createQuotaSources } = require(srcPaths.file('src/main/factory/quota'));
+  const view = (percent) => ({ sessionPercent: percent, weekPercent: null, resetsAt: null, pausedBy: null });
+  const asked = [];
+  const sources = createQuotaSources({
+    claude: { check: async (id) => { asked.push(['claude', id]); return view(1); } },
+    codex: { check: async (id) => { asked.push(['codex', id]); return view(2); } },
+  });
+  assert.equal((await sources.check('p')).sessionPercent, 1);
+  assert.equal((await sources.check('p', 'claude')).sessionPercent, 1);
+  assert.equal((await sources.check('p', 'codex')).sessionPercent, 2);
+  assert.deepEqual(asked, [['claude', 'p'], ['claude', 'p'], ['codex', 'p']]);
+  assert.deepEqual(await sources.check('p', 'opencode'), { sessionPercent: null, weekPercent: null, resetsAt: null, pausedBy: null }, 'no source: never paused by itself');
+  assert.equal((await createQuotaSources({}).check('p')).pausedBy, null);
+});

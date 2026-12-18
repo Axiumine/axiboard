@@ -178,6 +178,54 @@ describe('the tab\'s actions, as the controller calls them', () => {
     return { ctl, project, api };
   };
 
+  test('New pull request opens its dialog for the first repository shown; creating it says so and reads the list again', async () => {
+    const made = { ok: true, message: 'Pull request #12 created.', number: 12 };
+    const { ctl, project, api } = fake([REPO_A]);
+    api.getPullRequestBranches.mockResolvedValue({ ok: true, branches: ['main', 'feat'], defaultBranch: 'main' });
+    api.editPullRequest.mockResolvedValue(made);
+    ctl.actions.openNew();
+    expect(ctl.state.dialogOpen).toBe(true);
+    expect(document.querySelector('.pr-dialog-branches')?.textContent).toBe(REPO_A);
+    ctl.actions.openNew();
+    expect(document.querySelectorAll('.gg-dialog-overlay')).toHaveLength(1);
+    await settle();
+    expect(api.getPullRequestBranches).toHaveBeenCalledWith(project.id, REPO_A, { query: null });
+    const fill = (id: string, value: string): void => { act(() => { fireEvent.input(document.getElementById(id) as HTMLInputElement, { target: { value } }); }); };
+    fill('pr-new-head', 'feat');
+    fill('pr-new-title', 'Add x');
+    const loaded = api.getPullRequests.mock.calls.length;
+    await click(document.querySelector('.gg-dialog-primary') as Element);
+    expect(api.editPullRequest).toHaveBeenCalledWith(project.id, REPO_A, { kind: 'create', base: 'main', head: 'feat', title: 'Add x', body: '', draft: false });
+    expect(ctl.state.dialogOpen).toBe(false);
+    expect(ctl.state.notice).toEqual({ kind: 'ok', text: 'Pull request #12 created.' });
+    expect(api.getPullRequests.mock.calls.length).toBeGreaterThan(loaded);
+    expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
+  });
+
+  test('New pull request, answered without a sentence, says it in its own; Cancel leaves the tab as it was; with no repository it does nothing', async () => {
+    const { ctl, api } = fake([REPO_A]);
+    api.getPullRequestBranches.mockResolvedValue({ ok: true, branches: ['main'], defaultBranch: 'main' });
+    api.editPullRequest.mockResolvedValue({ ok: true });
+    ctl.actions.openNew();
+    await click(document.querySelector('.gg-dialog-cancel') as Element);
+    expect(ctl.state.dialogOpen).toBe(false);
+    expect(ctl.state.notice).toBeNull();
+    expect(api.editPullRequest).not.toHaveBeenCalled();
+    ctl.actions.openNew();
+    await settle();
+    for (const [id, value] of [['pr-new-head', 'feat'], ['pr-new-title', 'Add x']] as const) {
+      act(() => { fireEvent.input(document.getElementById(id) as HTMLInputElement, { target: { value } }); });
+    }
+    await click(document.querySelector('.gg-dialog-primary') as Element);
+    expect(ctl.state.notice).toEqual({ kind: 'ok', text: 'Pull request created.' });
+    ctl.state.repositories = [];
+    ctl.state.selectedRepo = null;
+    ctl.state.selectedRepos = [];
+    ctl.actions.openNew();
+    expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
+    expect(ctl.state.dialogOpen).toBe(false);
+  });
+
   test('Try again reads the repository the error is about, else the one selected; with none it does nothing', () => {
     const { ctl, project, api } = fake();
     ctl.list = { kind: 'error', repoPath: REPO_B, data: prRepoData() };

@@ -269,7 +269,7 @@ test('get-session-launch gives a window what main kept of the start of a session
 test('the launches kept in the database come back as the handlers are registered; a database that fails is logged and costs nothing', () => {
   const database = memoryDatabase();
   const { createLaunchStore } = load('app/session-launch-store');
-  createLaunchStore(database, { error: () => {} }).save('back-1', { initialPrompt: 'the first prompt', forkFrom: 'src' });
+  createLaunchStore(database, { error: () => {} }).save('back-1', { initialPrompt: 'the first prompt', forkFrom: 'src' }, 'hc');
   const { rec, log } = sessionsRig({ dbModule: { ...sessionsRig().ctx.dbModule, database } });
   assert.deepEqual(rec.invoke('get-session-launch', 'back-1'), { options: { initialPrompt: 'the first prompt', forkFrom: 'src' } });
   assert.deepEqual(log, []);

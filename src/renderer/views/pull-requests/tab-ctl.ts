@@ -41,6 +41,8 @@ export interface TabActions {
   openPeople(button: HTMLElement): void;
   openPrompt(button: HTMLElement): void;
   openRemotes(button: HTMLElement): void;
+  /** New pull request…: its dialog, for the first repository shown. */
+  openNew(): void;
   pickRemote(repoPath: string, remote: string): void;
   pickOnly(repo: Repository): void;
   toggleRepo(repo: Repository): boolean;

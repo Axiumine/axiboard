@@ -21,7 +21,7 @@ test('a command that ends well answers code 0 with both outputs', async () => {
   const { run, calls } = exec([null, 'out\n', 'warning\n']);
   assert.deepEqual(await createGitRunner(run)(['status'], '/repo'), { code: 0, stdout: 'out\n', stderr: 'warning\n' });
   assert.equal(calls[0].cwd, '/repo');
-  assert.deepEqual(calls[0].args, ['status']);
+  assert.deepEqual(calls[0].args, ['-c', 'color.ui=never', 'status']);
   assert.ok(calls[0].options.maxBuffer >= 16 * 1024 * 1024);
 });
 
@@ -43,6 +43,33 @@ test('runGit runs the real git: it resolves for a command that fails', async () 
     assert.equal(typeof result.stderr, 'string');
     assert.equal((await runGit(['--version'], dir)).code, 0);
   } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('every command runs with colour off, whatever the global git config says', async () => {
+  const { run, calls } = exec([null, '', '']);
+  await createGitRunner(run)(['diff', '--name-status'], '/repo');
+  assert.deepEqual(calls[0].args.slice(0, 2), ['-c', 'color.ui=never']);
+  assert.deepEqual(calls[0].args.slice(2), ['diff', '--name-status']);
+});
+
+test('runGit prints no escape code even when the config of the user asks for colour always', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-git-run-'));
+  const env = { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'color.ui', GIT_CONFIG_VALUE_0: 'always' };
+  const before = { ...process.env };
+  Object.assign(process.env, env);
+  try {
+    await runGit(['init', '-q'], dir);
+    fs.writeFileSync(path.join(dir, 'a.txt'), 'one\n');
+    await runGit(['add', 'a.txt'], dir);
+    await runGit(['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'one'], dir);
+    fs.writeFileSync(path.join(dir, 'a.txt'), 'two\n');
+    const { stdout } = await runGit(['diff'], dir);
+    assert.match(stdout, /\+two/);
+    assert.equal(stdout.includes('\u001b'), false);
+  } finally {
+    for (const key of Object.keys(env)) if (!(key in before)) delete process.env[key];
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

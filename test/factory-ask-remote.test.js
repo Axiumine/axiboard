@@ -18,7 +18,7 @@ const KEYS = Array.from({ length: ACTION_LIMITS.keys }, (_, i) => `todo:${String
 /** Every kind of proposal the engine can offer, each with the job it needs. */
 const SCENARIOS = [
   ['answer', { op: 'job', jobId: '001-job', action: 'answer', text: 'a'.repeat(ACTION_LIMITS.text) }, { stage: 'needs-info', question: 'q' }],
-  ['feedback', { op: 'job', jobId: '001-job', action: 'feedback', text: 'f'.repeat(ACTION_LIMITS.text) }, { stage: 'needs-human', humanReason: 'gate', question: 'q', worktree: '/wt', branch: 'b' }],
+  ['feedback', { op: 'job', jobId: '001-job', action: 'feedback', text: 'f'.repeat(ACTION_LIMITS.text) }, { stage: 'needs-human', humanReason: 'gate', question: 'q', worktree: '/wt', branch: 'b', round: 1 }],
   ['approve-spec', { op: 'job', jobId: '001-job', action: 'approve-spec' }, { stage: 'needs-human', humanReason: 'spec-review', question: 'q' }],
   ['retry', { op: 'job', jobId: '001-job', action: 'retry' }, { stage: 'needs-human', humanReason: 'error', question: 'q', resumeStage: 'build' }],
   ['reject', { op: 'job', jobId: '001-job', action: 'reject', text: 'r'.repeat(ACTION_LIMITS.reason) }, { stage: 'needs-human', humanReason: 'gate', question: 'q' }],
@@ -43,7 +43,7 @@ async function offered(proposal, job) {
 test('every proposal the factory can offer is an action a paired phone may send, and reaches the engine as it is', async (t) => {
   const calls = [];
   const engine = {
-    state: () => ({ jobs: [] }),
+    state: () => ({ jobs: [], settings: { level: 'pr' } }),
     enqueue: async (...args) => { calls.push(['enqueue', ...args]); return { ok: true }; },
     act: async (...args) => { calls.push(['act', ...args]); return { ok: true }; },
     pause: (...args) => { calls.push(['pause', ...args]); },

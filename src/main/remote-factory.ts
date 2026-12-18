@@ -13,6 +13,7 @@ import { allow, allowEvent, type Check } from './remote-api';
 import { fields, isBool, isPlainObject, isString, isText, oneOf, optional, arrayOf } from './remote-checks';
 import { toStateDto } from './remote-factory-dto';
 import { ACTION_LIMITS } from '../common/factory/action-limits';
+import type { FactoryLevel } from '../common/factory/types';
 import type { FactoryEngine } from './factory/engine-types';
 import type { FactoryActionAnswer, FactoryRemoteAction, FactoryStateDto } from '../../shared/src/remote/dto-factory';
 
@@ -76,12 +77,18 @@ function depsFor(projectId: string): RemoteFactoryDeps | Bad {
 /** The job's stage on the computer now, or undefined for a job it does not know. */
 const stageOf = (deps: RemoteFactoryDeps, projectId: string, jobId: string) => deps.engine.state(projectId).jobs.find(job => job.id === jobId)?.stage;
 
+/** The level of work a phone queues: the one it names, else the project's, but never merging alone (that is typed on the computer). */
+function phoneLevel(projectLevel: FactoryLevel, asked: FactoryLevel | null | undefined): FactoryLevel {
+  if (asked) return asked;
+  return projectLevel === 'merge' ? 'pr' : projectLevel;
+}
+
 async function perform({ engine }: RemoteFactoryDeps, projectId: string, action: FactoryRemoteAction): Promise<FactoryActionAnswer> {
   switch (action.op) {
     case 'job':
       return engine.act(projectId, action.jobId, action.action);
     case 'enqueue':
-      return engine.enqueue(projectId, action.keys, action.level ? { level: action.level } : {});
+      return engine.enqueue(projectId, action.keys, { level: phoneLevel(engine.state(projectId).settings.level, action.level) });
     case 'pause':
       engine.pause(projectId, action.on);
       return { ok: true };

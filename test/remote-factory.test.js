@@ -68,9 +68,9 @@ test('every action a phone may take reaches the engine', async (t) => {
     [{ op: 'job', jobId: 'j', action: { op: 'approve-spec' } }, ['act', 'p1', 'j', { op: 'approve-spec' }]],
     [{ op: 'job', jobId: 'j', action: { op: 'retry' } }, ['act', 'p1', 'j', { op: 'retry' }]],
     [{ op: 'job', jobId: 'j', action: { op: 'stop' } }, ['act', 'p1', 'j', { op: 'stop' }]],
-    [{ op: 'enqueue', keys: ['todo:1'] }, ['enqueue', 'p1', ['todo:1'], {}]],
+    [{ op: 'enqueue', keys: ['todo:1'] }, ['enqueue', 'p1', ['todo:1'], { level: 'pr' }]],
     [{ op: 'enqueue', keys: ['todo:1'], level: 'spec' }, ['enqueue', 'p1', ['todo:1'], { level: 'spec' }]],
-    [{ op: 'enqueue', keys: ['todo:1'], level: null }, ['enqueue', 'p1', ['todo:1'], {}]],
+    [{ op: 'enqueue', keys: ['todo:1'], level: null }, ['enqueue', 'p1', ['todo:1'], { level: 'pr' }]],
     [{ op: 'pause', on: true }, ['pause', 'p1', true]],
     [{ op: 'mark', key: 'todo:1', on: false }, ['setMark', 'p1', 'todo:1', false]],
     [{ op: 'stop-all' }, ['stopAll', 'p1']],
@@ -79,9 +79,22 @@ test('every action a phone may take reaches the engine', async (t) => {
     calls.length = 0;
     const reply = await api.call('factory-action', ['p1', action]);
     assert.equal(reply.error, undefined, JSON.stringify(action));
-    assert.deepEqual(calls, [call], JSON.stringify(action));
+    assert.deepEqual(calls.filter(([name]) => name !== 'state'), [call], JSON.stringify(action));
   }
   assert.deepEqual(await api.call('factory-action', ['p1', { op: 'pause', on: true }]), { result: { ok: true } });
+});
+
+test('30: work a phone queues never merges alone: the level of the project is capped at a pull request', async (t) => {
+  const { api, calls, state } = setup(t);
+  const queued = async (action) => {
+    calls.length = 0;
+    await api.call('factory-action', ['p1', action]);
+    return calls.find(([name]) => name === 'enqueue')[3];
+  };
+  for (const [level, asked, expected] of [['merge', undefined, 'pr'], ['merge', null, 'pr'], ['merge', 'spec', 'spec'], ['spec', undefined, 'spec'], ['pr', undefined, 'pr']]) {
+    state.settings.level = level;
+    assert.deepEqual(await queued({ op: 'enqueue', keys: ['todo:1'], ...(asked === undefined ? {} : { level: asked }) }), { level: expected }, `${level} ${asked}`);
+  }
 });
 
 test('a consent, a setting, the autopilot, a merge alone and anything else the tab can do are refused before the engine', async (t) => {

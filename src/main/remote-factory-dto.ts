@@ -58,11 +58,11 @@ function compact(value: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined));
 }
 
-/** An error text without the computer's folders, and not longer than a phone needs. */
-function plainError(text: string, job: FactoryJobView): string {
+/** A text (an error, a question: git and gh errors reach both) without the computer's folders, cut to `max` characters. */
+function plainText(text: string, job: FactoryJobView, max: number): string {
   let plain = text;
   for (const dir of [job.worktree, job.folder]) if (dir) plain = plain.split(dir).join('<folder>');
-  return plain.slice(0, MAX_ERROR);
+  return plain.slice(0, max);
 }
 
 function toJobDto(job: FactoryJobView): FactoryJobDto {
@@ -83,9 +83,9 @@ function toJobDto(job: FactoryJobView): FactoryJobDto {
     prNumber: job.pr?.number,
     prUrl: job.pr?.url,
     parentJobId: job.parentJobId,
-    question: job.question?.slice(0, MAX_QUESTION),
+    question: job.question === undefined ? undefined : plainText(job.question, job, MAX_QUESTION),
     humanReason: job.humanReason,
-    error: job.error === undefined ? undefined : plainError(job.error, job),
+    error: job.error === undefined ? undefined : plainText(job.error, job, MAX_ERROR),
     costUsd: job.costUsd,
     active: job.active,
     updatedAt: job.updatedAt,

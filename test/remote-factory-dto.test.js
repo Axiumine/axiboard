@@ -80,3 +80,13 @@ test('the revision changes when the state does, and not otherwise', () => {
   assert.notEqual(toStateDto(state(0)).rev, toStateDto(state(1)).rev);
   assert.match(toStateDto(state(0)).rev, /^[0-9a-f]{12}$/);
 });
+
+test('31: the folders of the computer are taken out of the question as they are out of the error, and it is still cut at 4000', () => {
+  const base = { id: 'j', seq: 1, item: { source: 'todo', title: 'T' }, stage: 'needs-human', level: 'pr', round: 0, roundLimit: 1, reviews: {}, costUsd: 0, updatedAt: 'u', active: false, folder: '/home/me/repo', worktree: '/data/factory/worktrees/p/j' };
+  const question = 'fatal: could not create /data/factory/worktrees/p/j/.git in /home/me/repo/x';
+  const dto = toJobDto({ ...base, humanReason: 'error', question, error: question });
+  assert.equal(dto.question, 'fatal: could not create <folder>/.git in <folder>/x');
+  assert.equal(dto.question, dto.error);
+  assert.equal(toJobDto({ ...base, question: `${'q'.repeat(3990)} /home/me/repo ${'z'.repeat(100)}` }).question.length, 4000);
+  assert.ok(!('question' in toJobDto(base)));
+});

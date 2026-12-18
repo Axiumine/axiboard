@@ -600,6 +600,15 @@ contextBridge.exposeInMainWorld('api', {
   onFileChanged: (callback) => {
     ipcRenderer.on('file-changed', (_event, filePath) => callback(filePath));
   },
+  getFactoryState: (projectId) => ipcRenderer.invoke('get-factory-state', projectId),
+  getFactoryWorkItems: (projectId, source) => ipcRenderer.invoke('get-factory-work-items', projectId, source),
+  factoryAction: (projectId, action) => ipcRenderer.invoke('factory-action', projectId, action),
+  saveFactorySettings: (projectId, patch) => ipcRenderer.invoke('save-factory-settings', projectId, patch),
+  readFactoryJobFile: (projectId, jobId, name) => ipcRenderer.invoke('read-factory-job-file', projectId, jobId, name),
+  factoryPreflight: (projectId, folder) => ipcRenderer.invoke('factory-preflight', projectId, folder),
+  onFactoryChanged: (callback) => {
+    ipcRenderer.on('factory-changed', (_event, projectId) => callback(projectId));
+  },
   onOpenedFilesChanged: (callback) => {
     ipcRenderer.on('opened-files-changed', () => callback());
   },

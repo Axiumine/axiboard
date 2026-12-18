@@ -418,6 +418,14 @@ export const API_TABLE = {
   onFileChanged: { kind: 'on', channel: 'file-changed', args: ['filePath'] },
   // A file opened with Axiboard from the system went into the opened files (app/open-with.ts).
   onOpenedFilesChanged: { kind: 'on', channel: 'opened-files-changed', args: [] },
+  // The software factory (src/main/factory/ipc.ts, src/common/ipc/factory-api.d.ts).
+  getFactoryState: { kind: 'invoke', channel: 'get-factory-state', args: ['projectId'] },
+  getFactoryWorkItems: { kind: 'invoke', channel: 'get-factory-work-items', args: ['projectId', 'source'] },
+  factoryAction: { kind: 'invoke', channel: 'factory-action', args: ['projectId', 'action'] },
+  saveFactorySettings: { kind: 'invoke', channel: 'save-factory-settings', args: ['projectId', 'patch'] },
+  readFactoryJobFile: { kind: 'invoke', channel: 'read-factory-job-file', args: ['projectId', 'jobId', 'name'] },
+  factoryPreflight: { kind: 'invoke', channel: 'factory-preflight', args: ['projectId', 'folder'] },
+  onFactoryChanged: { kind: 'on', channel: 'factory-changed', args: ['projectId'] },
   // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
   /* c8 ignore next */
 } as const satisfies Record<string, IpcMember>;

@@ -61,3 +61,19 @@ test('every proposal the factory can offer is an action a paired phone may send,
     assert.equal(calls.length, 1, name);
   }
 });
+
+test('the proposal that reaches the phone carries the description the engine wrote, which the phone shows and confirms in place of the judge\'s label', async (t) => {
+  const h = createRig({ runAgent: async () => reply({ label: 'Pause', op: 'job', jobId: '001-job', action: 'reject' }) });
+  h.enable();
+  h.job({ stage: 'needs-human', humanReason: 'gate', question: 'q' });
+  t.after(() => h.cleanup());
+  const engine = { state: () => ({ jobs: [], settings: { level: 'pr' } }) };
+  t.after(bindRemoteFactory({ engine, projectIds: () => ['p1'] }));
+  const api = createRemoteApi({ getHandler: (channel) => (channel === 'ask-factory' ? { fn: (event, projectId, text) => h.engine.ask(projectId, text) } : null) });
+  const answer = await api.call('ask-factory', ['p1', 'What now?']);
+  assert.equal(answer.error, undefined);
+  const { proposal } = answer.result;
+  assert.equal(proposal.label, 'Pause', 'the judge\'s label is only a label');
+  assert.match(proposal.description, /Reject/i, 'the engine says what the action does');
+  assert.deepEqual([proposal.action.op, proposal.action.jobId], ['job', '001-job']);
+});

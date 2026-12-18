@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, T
 import { usePullRefresh } from '@/components/PullRefresh';
 import { TextPrompt } from '@/components/TextPrompt';
 import {
-  ACTION_LABELS, STOP_ALL, actionsOf, askOf, autopilotLine, canStopAll, groupsOf, inboxOf, jobLine, pauseRequest, reportLines, requestFor, stateLine, takesText,
+  ACTION_LABELS, STOP_ALL, actionsOf, askOf, autopilotLine, canStopAll, groupsOf, inboxOf, jobLine, pauseRequest, proposalConfirmation, reportLines, requestFor, stateLine, takesText,
   LEVEL_LABELS, type JobAction,
 } from '@/factory/model';
 import { askFactory, factoryAction, useAskSupported, useFactorySupported, useFactoryState } from '@/factory/queries';
@@ -98,6 +98,14 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
     { text: 'Cancel', style: 'cancel' },
     { text: 'Stop all', style: 'destructive', onPress: () => { send(STOP_ALL); } },
   ]);
+  // The judge's label is only a label: the user reads and confirms what the engine says the action does.
+  const confirmProposal = (proposal: NonNullable<FactoryAskAnswerDto['proposal']>) => {
+    const { title, message } = proposalConfirmation(proposal);
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Run it', onPress: () => { send(proposal.action as FactoryRemoteAction); setAsked(null); } },
+    ]);
+  };
   const ask = async (text: string) => {
     setBusy(true);
     try {
@@ -136,8 +144,9 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
           {asked ? (
             <Section title="Answer">
               <Text style={styles.answer}>{asked.answer}</Text>
+              {asked.proposal ? <Text style={styles.answer}>{asked.proposal.description}</Text> : null}
               <View style={styles.actions}>
-                {asked.proposal ? <Button label={asked.proposal.label} disabled={busy} onPress={() => { send(asked.proposal?.action as FactoryRemoteAction); setAsked(null); }} /> : null}
+                {asked.proposal ? <Button label="Do it" disabled={busy} onPress={() => confirmProposal(asked.proposal as NonNullable<FactoryAskAnswerDto['proposal']>)} /> : null}
                 <Button label="Dismiss" onPress={() => setAsked(null)} />
               </View>
             </Section>

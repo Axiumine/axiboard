@@ -28,6 +28,7 @@ const NOT_RUNNING = { error: 'The factory is not running on this computer.' };
 const NO_PROJECT = { error: 'There is no such project.' };
 const MOVED_ON = { error: 'This job moved on since you looked: refresh and look again.' };
 const RAISE_ON_COMPUTER = { error: 'Raising the autonomy is done on the computer.' };
+const MARK_ON_COMPUTER = { error: 'Work that is marked here merges alone: mark it on the computer.' };
 
 const STAGES = ['queued', 'intake', 'needs-info', 'spec', 'build', 'gate', 'review', 'approve', 'merging', 'pr-ready', 'needs-human', 'merged', 'rejected', 'stopped'];
 
@@ -106,6 +107,8 @@ async function perform({ engine }: RemoteFactoryDeps, projectId: string, action:
       engine.pause(projectId, action.on);
       return { ok: true };
     case 'mark':
+      // The autopilot queues a mark at the project's level: at the level that merges alone, a mark from a phone would be work that does.
+      if (action.on && engine.state(projectId).settings.level === 'merge') return MARK_ON_COMPUTER;
       engine.setMark(projectId, action.key, action.on);
       return { ok: true };
     case 'stop-all':

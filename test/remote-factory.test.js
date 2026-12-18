@@ -99,6 +99,20 @@ test('30: work a phone queues never merges alone: the level of the project is ca
   }
 });
 
+test('a phone marks no work at the level that merges alone: the autopilot would queue it at that level, with nobody to look at it', async (t) => {
+  const { api, calls, state } = setup(t);
+  const mark = async (level, on) => {
+    state.settings.level = level;
+    calls.length = 0;
+    const reply = await api.call('factory-action', ['p1', { op: 'mark', key: 'todo:5', on }]);
+    return [reply, calls.filter(([name]) => name === 'setMark')];
+  };
+  assert.deepEqual(await mark('pr', true), [{ result: { ok: true } }, [['setMark', 'p1', 'todo:5', true]]]);
+  assert.deepEqual(await mark('spec', true), [{ result: { ok: true } }, [['setMark', 'p1', 'todo:5', true]]]);
+  assert.deepEqual(await mark('merge', true), [{ result: { error: 'Work that is marked here merges alone: mark it on the computer.' } }, []]);
+  assert.deepEqual(await mark('merge', false), [{ result: { ok: true } }, [['setMark', 'p1', 'todo:5', false]]], 'a mark can always be taken back');
+});
+
 test('a phone lowers the level of autonomy and never raises it', async (t) => {
   const { api, calls, state } = setup(t);
   const set = async (autonomy, to) => {

@@ -43,7 +43,7 @@ function cutAtWord(text: string, max: number): string {
 /** A path of this computer: `/a/b` (two segments or more), `~/a` or `C:\a`. A URL or a word with a slash is not one. */
 function isAbsolutePath(word: string): boolean {
   if (word.startsWith('~/')) return word.length > 2;
-  if (/^[A-Za-z]:\\./.test(word)) return true;
+  if (/^[A-Za-z]:[\\/]./.test(word)) return true;
   return word.startsWith('/') && word.split('/').filter(Boolean).length >= 2;
 }
 
@@ -73,9 +73,14 @@ function publicText(text: string): string {
   return attributionProblems(excerpt).length === 0 ? excerpt : '';
 }
 
+/** `text` with every path of this computer replaced by `[path]` and nothing else changed: no cut, line breaks kept (what a phone reads). */
+function withoutPaths(text: string): string {
+  return text.split('\n').map((line) => line.replace(/\S+/g, hidePath)).join('\n');
+}
+
 /** A pull request title: one line, no emoji, at most 100 characters; empty when nothing is left. */
 function cleanTitle(title: string): string {
   return cut(title.replace(EMOJI, '').replace(/\s+/g, ' ').trim(), TITLE_CHARS);
 }
 
-export { cleanTitle, publicText };
+export { cleanTitle, publicText, withoutPaths };

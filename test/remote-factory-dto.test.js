@@ -102,3 +102,30 @@ test('31: the folders of the computer are taken out of the question as they are 
   assert.equal(toJobDto({ ...base, question: `${'q'.repeat(3990)} /home/me/repo ${'z'.repeat(100)}` }).question.length, 4000);
   assert.ok(!('question' in toJobDto(base)));
 });
+
+test('32: a Windows folder, as git prints it with forward slashes, and any other path of the computer, are taken out of every text a phone reads', () => {
+  const base = { id: 'j', seq: 1, item: { source: 'todo', title: 'T' }, stage: 'needs-human', level: 'pr', round: 0, roundLimit: 1, reviews: {}, costUsd: 0, updatedAt: 'u', active: false, folder: 'C:\\Users\\me\\repo', worktree: 'C:\\Users\\me\\.axiboard\\factory\\worktrees\\p\\j' };
+  const text = "fatal: cannot lock 'C:/Users/me/.axiboard/factory/worktrees/p/j/.git/index' in C:/Users/me/repo and /home/me/.codex/auth.json";
+  const dto = toJobDto({ ...base, question: text, error: text });
+  for (const field of ['question', 'error']) {
+    assert.ok(!dto[field].includes('Users'), dto[field]);
+    assert.ok(!dto[field].includes('/home/me'), dto[field]);
+    assert.ok(dto[field].startsWith("fatal: cannot lock '<folder>/.git/index' in <folder> and [path]"), dto[field]);
+  }
+  assert.equal(toJobDto({ ...base, error: 'see https://example.test/a/b and a/b' }).error, 'see https://example.test/a/b and a/b', 'a URL and a relative path are not hidden');
+});
+
+test('33: the reason of a provider pause and the why of a stopped job in the report lose the paths of the computer too', () => {
+  const state = {
+    projectId: 'p', settings: { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [], marks: [], quota: null, running: 0, startedToday: 0,
+    providerPause: { codex: { reason: 'Sign in again: cannot read /Users/me/.codex/auth.json', until: 'later' } },
+    report: { since: 's', merged: [{ jobId: 'a', title: 'A' }], prReady: [], needsYou: [], decided: [], stopped: [{ jobId: 'b', title: 'B', why: 'It failed in /home/me/repo/src.' }] },
+  };
+  const dto = toStateDto(state);
+  assert.equal(dto.providerPause.codex.reason, 'Sign in again: cannot read [path]');
+  assert.equal(dto.providerPause.codex.until, 'later');
+  assert.equal(dto.report.stopped[0].why, 'It failed in [path].');
+  assert.deepEqual(dto.report.merged, [{ jobId: 'a', title: 'A' }]);
+  assert.equal(JSON.stringify(dto).includes('/home/me'), false);
+  assert.equal(toStateDto({ ...state, providerPause: undefined, report: undefined }).providerPause, undefined);
+});

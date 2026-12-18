@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import type {
+  FactoryAskAnswerDto,
   FactoryHumanReasonDto,
   FactoryJobDto,
   FactoryLevelDto,
@@ -168,6 +169,11 @@ export function askOf(job: Pick<FactoryJobDto, 'humanReason' | 'question' | 'err
   if (job.question) lines.push(job.question);
   if (job.error && !job.question) lines.push(job.error);
   return lines;
+}
+
+/** What the user confirms before a proposal of Ask the factory is sent: the engine's description of the action, never the judge's label. */
+export function proposalConfirmation(proposal: NonNullable<FactoryAskAnswerDto['proposal']>): { title: string; message: string } {
+  return { title: 'Run this action?', message: proposal.description };
 }
 
 /** The factory's own state, in a line: off, paused, or how many jobs run. */

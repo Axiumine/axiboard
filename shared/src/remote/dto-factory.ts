@@ -134,5 +134,9 @@ export type FactoryJobActionDto =
 
 export type FactoryActionAnswer = { ok: true; jobs?: string[] } | { error: string };
 
-/** What Ask the factory answers: words, and at most one action to confirm. */
-export type FactoryAskAnswerDto = { answer: string; proposal: { label: string; action: unknown } | null };
+/**
+ * What Ask the factory answers: words, and at most one action to confirm. The `label` is the judge's own words, written after
+ * reading texts that strangers wrote: it is only a label. The `description` is written by the engine from the action itself, and
+ * it is what the user must read and confirm before the action is sent.
+ */
+export type FactoryAskAnswerDto = { answer: string; proposal: { label: string; description: string; action: unknown } | null };

@@ -6,6 +6,7 @@
 // becomes; the types make the table complete, and test/remote-factory-dto.test.js checks it against both files.
 import { createHash } from 'node:crypto';
 import type { FactoryJobView, FactoryState } from '../common/factory/types';
+import { withoutPaths } from './factory/engine-text';
 import type { FactoryJobDto, FactoryStateDto } from '../../shared/src/remote/dto-factory';
 
 const MAX_QUESTION = 4000;
@@ -61,11 +62,28 @@ function compact(value: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined));
 }
 
-/** A text (an error, a question: git and gh errors reach both) without the computer's folders, cut to `max` characters. */
+/** A folder as git prints it on any system: with the slashes it was given, with forward slashes and with backslashes. */
+const spellings = (dir: string): string[] => [...new Set([dir, dir.replaceAll('\\', '/'), dir.replaceAll('/', '\\')])];
+
+/**
+ * A text (an error, a question: git and gh errors reach both) without the computer's folders, cut to `max` characters: the
+ * job's own folders become `<folder>`, whatever the slashes, and any other path of the computer becomes `[path]`.
+ */
 function plainText(text: string, job: FactoryJobView, max: number): string {
   let plain = text;
-  for (const dir of [job.worktree, job.folder]) if (dir) plain = plain.split(dir).join('<folder>');
-  return plain.slice(0, max);
+  for (const dir of [job.worktree, job.folder]) if (dir) for (const form of spellings(dir)) plain = plain.split(form).join('<folder>');
+  return withoutPaths(plain).slice(0, max);
+}
+
+/** What the engine reports of a provider's pause, with no path in the reason (it is the provider's own error text). */
+function pauseOf(pause: FactoryState['providerPause']): FactoryState['providerPause'] {
+  if (pause === undefined) return undefined;
+  return Object.fromEntries(Object.entries(pause).map(([provider, one]) => [provider, { ...one, reason: withoutPaths(one.reason) }]));
+}
+
+/** The report with no path in the why of a stopped job (it is the job's question). */
+function reportOf(report: FactoryState['report']): FactoryState['report'] {
+  return report === undefined ? undefined : { ...report, stopped: report.stopped.map((entry) => ({ ...entry, why: withoutPaths(entry.why) })) };
 }
 
 function toJobDto(job: FactoryJobView): FactoryJobDto {
@@ -113,10 +131,10 @@ function toStateDto(state: FactoryState): FactoryStateDto {
     startedToday: state.startedToday,
     dailyJobs: settings.dailyJobs,
     mergedCount: state.mergedCount,
-    providerPause: state.providerPause,
+    providerPause: pauseOf(state.providerPause),
     quota: state.quota,
     jobs: state.jobs.map(toJobDto),
-    report: state.report,
+    report: reportOf(state.report),
   }) as Omit<FactoryStateDto, 'rev'>;
   const rev = createHash('sha1').update(JSON.stringify(body)).digest('hex').slice(0, 12);
   return { ...body, rev };

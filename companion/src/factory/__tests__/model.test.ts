@@ -5,7 +5,7 @@ import { describe, expect, it } from '@jest/globals';
 import type { FactoryJobDto } from '@axiboard/shared/remote/dto-factory';
 import {
   ACTION_LABELS, DONE_SHOWN, JOB_GROUPS, REASON_LABELS, STAGE_LABELS, STOP_ALL, actionsOf, askOf, autopilotLine, canStopAll, formatAge, formatCost, groupsOf, inboxOf, jobLine,
-  pauseRequest, reportLines, requestFor, stateLine, takesText,
+  pauseRequest, proposalConfirmation, reportLines, requestFor, stateLine, takesText,
 } from '../model';
 
 const job = (over: Partial<FactoryJobDto> = {}): FactoryJobDto => ({
@@ -152,5 +152,13 @@ describe('texts', () => {
       since: 's', merged: [entry('A'), entry('B')], prReady: [entry('C')], needsYou: [entry('D')],
       stopped: [{ ...entry('E'), why: 'stopped' }], decided: [{ ...entry('F'), decision: 'APPROVE' }],
     })).toEqual(['Merged: A, B', 'PR ready: C', 'Needs you: D', 'Stopped: E', 'Decided alone: F']);
+  });
+});
+
+describe('proposalConfirmation', () => {
+  it('confirms what the engine wrote of the action, not the label of the judge that read strangers\' texts', () => {
+    const proposal = { label: 'Pause', description: 'Reject the job "Add the thing" and close its pull request.', action: { op: 'job' } };
+    expect(proposalConfirmation(proposal)).toEqual({ title: 'Run this action?', message: 'Reject the job "Add the thing" and close its pull request.' });
+    expect(proposalConfirmation(proposal).message).not.toContain('Pause');
   });
 });

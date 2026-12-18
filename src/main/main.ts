@@ -1826,7 +1826,7 @@ function effectiveShellProfileId(projectPath: string | null | undefined) {
 
 // The helpers open-terminal uses for a session's launch (app/open-terminal-launch.ts).
 // main.js's state is read when they run.
-const launchHelpers = require('./app/open-terminal-launch').createLaunchHelpers(() => ({ getMeta, projects, log, hcEngine, activeSessions, sessionWindows, getCachedSession }));
+const launchHelpers: ReturnType<typeof import('./app/open-terminal-launch').createLaunchHelpers> = require('./app/open-terminal-launch').createLaunchHelpers(() => ({ getMeta, projects, log, hcEngine, activeSessions, sessionWindows, getCachedSession }));
 const { withoutWindowLaunch, withForkProject, recordLaunchLink, endFailedStart, reattachSession } = launchHelpers;
 function launchedSessionError(sessionOptions: LaunchErrorOptions) {
   return launchHelpers.launchedSessionError(sessionOptions);
@@ -2024,10 +2024,10 @@ app.on('second-instance', (_event: Electron.Event, argv: string[], workingDirect
 
 function startTerminals() {
   sessionsReady = startTerminalEngine();
-  // Once the kept sessions are picked up, the bridge's servers of sessions that ended go.
+  // Once the kept sessions are picked up, the bridge's servers of sessions that ended go, and so do the launches of sessions with no process left.
   // (An engine that does not start says so where it starts.)
   void sessionsReady.then(
-    () => reconcileMcpServers().catch((err) => log.error('[ide-bridge] could not reconcile', err)),
+    () => { launchHelpers.settleLaunches(keptSessionIds); return reconcileMcpServers().catch((err) => log.error('[ide-bridge] could not reconcile', err)); },
     () => {},
   );
 }

@@ -8,8 +8,9 @@
 // again with its first prompt, its fork source and its worktree, not only with what the storage of the launches keeps
 // (views/split/session-split.ts leaves the options of one launch out). They are kept in the database as well
 // (session-launch-store.ts), so that they survive a restart of the app, and they are let go as soon as they are not
-// asked for any more: the session has a transcript, or the user dismissed its row (forget-session-launch). It keeps
-// the newest SESSION_LAUNCHES_MAX; past that, the oldest go.
+// asked for any more: the session has a transcript, the user dismissed its row (forget-session-launch), its id changed
+// (ipc/session-launches.ts), its process ended for good (wire-session-pty.ts), or the app started again with no process
+// of it left (settle). It keeps the newest SESSION_LAUNCHES_MAX; past that, the oldest go.
 
 import { startedOptions } from '../../common/started-launch';
 import type { LaunchStore } from './session-launch-store';
@@ -94,6 +95,21 @@ class SessionLaunches {
   /** The user removed the row of the session: its launch is not asked for again. */
   forget(sessionId: unknown): void {
     if (typeof sessionId === 'string') this.#drop(sessionId);
+  }
+
+  /**
+   * As the app starts, once the sessions herdr-core kept are picked up (`open` has them): the launch of a session that
+   * is not running, was not kept by herdr-core either (`kept` has the ids it lists, none when no herdr-core runs: it is off,
+   * not installed, or did not start, and then its sessions are out of reach) and
+   * has no transcript is let go. Its process is gone for good and no row can start it again: the app that ran it was
+   * closed, or it was removed, or its id changed. With `kept` null, herdr-core runs but its list could not be read,
+   * and nothing says which sessions it still runs: all stay.
+   */
+  settle(open: ReadonlyMap<string, { realSessionId?: string | null }>, kept: readonly string[] | null, cached: (sessionId: string) => unknown): void {
+    if (!kept) return;
+    const running = new Set(kept);
+    for (const [id, session] of open) running.add(id).add(session.realSessionId ?? id);
+    for (const id of [...this.#kept.keys()]) if (!running.has(id) || cached(id)) this.#drop(id);
   }
 
   /**

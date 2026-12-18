@@ -19,6 +19,8 @@ interface LaunchOptions {
 }
 
 interface StartedSession {
+  /** The id a session of Codex's or a fork's took when its transcript turned up. */
+  realSessionId?: string | null;
   stopRequested?: boolean;
   rendererAttached?: boolean;
   firstResize?: boolean;
@@ -37,9 +39,21 @@ export interface LaunchHelpersDeps {
   projects: { recordSessionLaunch(sessionId: string, launch: unknown): unknown };
   log: Log;
   hcEngine: { isConnected(): boolean; reconnectIfLost(): void } | null;
-  activeSessions: Map<string, unknown>;
+  activeSessions: Map<string, StartedSession>;
   sessionWindows: { reattach(key: string, session: StartedSession, sender: unknown): void };
   getCachedSession: (sessionId: string) => unknown;
+}
+
+/**
+ * Once the sessions herdr-core kept are picked up, as the app starts: the launches of the sessions with no process left
+ * go (session-launches.ts, settle). `kept` has the ids of what herdr-core may have been running when the app started
+ * (hc-adopt.ts, recordedIds), or is null when they are not all known. Without herdr-core there are none kept; with it
+ * and its list unknown, all stay.
+ */
+function settleLaunches({ activeSessions, hcEngine, getCachedSession, log }: LaunchHelpersDeps, kept: string[] | null): void {
+  try {
+    sessionLaunches.settle(activeSessions, hcEngine ? kept : [], getCachedSession);
+  } catch (err) { log.error('[session-launches] could not let go of the launches of ended sessions', (err as Error).message); }
 }
 
 export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
@@ -117,7 +131,7 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
     return { ok: true, reattached: true, mcpActive: !!session.mcpServer, ideLost: !!session.ideLost };
   }
 
-  return { withoutWindowLaunch, withForkProject, recordLaunchLink, launchedSessionError, endFailedStart, reattachSession };
+  return { withoutWindowLaunch, withForkProject, recordLaunchLink, launchedSessionError, endFailedStart, reattachSession, settleLaunches: (kept: string[] | null) => settleLaunches(get(), kept) };
 }
 
 export interface GuardRulesDeps {

@@ -15,6 +15,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The project's Git tab is now called GitHub.
 
+### Fixed
+
+- A new session that could not start is started again with the options it was launched with (its project, model, permissions, the session it forks and its plan item), also when it ended before it wrote anything, instead of the folder's defaults.
+- "Resume with config…" opens with the options the session was launched with. A session that ended before it wrote anything resumes with its whole launch (its first prompt, the session it forks, its worktree) in any window, also after it was moved to a session window, after the app restarts, and when it ends just as its window closes.
+- The messages of a session whose command line tool ended at once can be opened again: the view no longer says that it could not be drawn.
+- A terminal or a session that a project window or a session window asked for, and that could not start, is shown there as failed at once, with its reason, instead of staying as running or making the session window wait 20 seconds.
+- In a checkout with too many new files to list them one by one, Discard and Discard All no longer fail as a whole: the changes are discarded, and the new folders that cannot be listed are left as they are, as the question says. On the phone too.
+- A question or a plan that Claude Code waits for you to approve is shown as waiting for you also when its terminal gets no status records (the built-in terminal engine, or herdr-core answering late), from Claude Code's own list of its running sessions.
+
+## [1.17.2] - 2026-12-18
+
+### Changed
+
+- The packages the app is built with are newer: the Mac app is signed with `@electron/osx-sign` 2 (its signature is the same as before), and CodeMirror's YAML packages and the build tools have their latest patch versions.
+
 ## [1.17.1] - 2026-12-17
 
 ### Fixed

@@ -67,7 +67,12 @@ contextBridge.exposeInMainWorld('api', {
   openGitChangesWindow: (projectId, repoPath) => ipcRenderer.invoke('open-git-changes-window', projectId, repoPath),
   runInMainWindow: (name, args) => ipcRenderer.invoke('project-window-run', name, args),
   onProjectWindowRun: (callback) => {
-    ipcRenderer.on('project-window-run', (_event, name, args) => callback(name, args));
+    ipcRenderer.on('project-window-run', (_event, name, args, windowId) => callback(name, args, windowId));
+  },
+  // A start the main window ran for this window, and could not do: the window hears why (src/main/ipc/windows.ts).
+  relayedStartFailed: (windowId, startId, error) => ipcRenderer.invoke('relayed-start-failed', windowId, startId, error),
+  onRelayedStartFailed: (callback) => {
+    ipcRenderer.on('relayed-start-failed', (_event, startId, error) => callback(startId, error));
   },
   // A session in a window of its own (session-windows.js). ownerKind is 'main',
   // 'window' or 'returning' (its window closed: the main window takes it back);
@@ -103,6 +108,9 @@ contextBridge.exposeInMainWorld('api', {
   renameSession: (id, name) => ipcRenderer.invoke('rename-session', id, name),
   archiveSession: (id, archived) => ipcRenderer.invoke('archive-session', id, archived),
   openTerminal: (id, projectPath, isNew, sessionOptions) => ipcRenderer.invoke('open-terminal', id, projectPath, isNew, sessionOptions),
+  // What a new session was started with, kept by main until it has a transcript (src/main/app/session-launches.ts).
+  getSessionLaunch: (sessionId) => ipcRenderer.invoke('get-session-launch', sessionId),
+  forgetSessionLaunch: (sessionId) => ipcRenderer.invoke('forget-session-launch', sessionId),
   search: (type, query, titleOnly) => ipcRenderer.invoke('search', type, query, titleOnly),
   searchSessionIds: (query, sessionIds) => ipcRenderer.invoke('search-session-ids', query, sessionIds),
   searchSessions: (query, options) => ipcRenderer.invoke('search-sessions', query, options),

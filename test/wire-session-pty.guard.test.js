@@ -33,7 +33,7 @@ test('a chunk of output that makes the app fail is logged, throws nothing, and t
   const w = wire({ over: { terminalFanout: { feed: () => { feeds += 1; if (feeds === 1) throw new Error('fanout broke'); } } } });
   assert.doesNotThrow(() => w.listeners.data('first'));
   assert.equal(w.errors.length, 1);
-  assert.match(w.errors[0], /\[session\] reading its output failed.*fanout broke/);
+  assert.match(w.errors[0], /\[session] reading its output failed.*fanout broke/);
   w.listeners.data('second');
   assert.deepEqual(w.session.outputBuffer, ['first', 'second']);
   assert.equal(w.errors.length, 1);
@@ -83,5 +83,5 @@ test('an end that cannot even read the app state is logged, not thrown', () => {
   }).wireSessionPty('s1', session, null);
   assert.doesNotThrow(() => session.exit({ exitCode: 0 }));
   assert.equal(reads, 1);
-  assert.match(errors[0], /\[session\] ending its session failed.*state gone/);
+  assert.match(errors[0], /\[session] ending its session failed.*state gone/);
 });

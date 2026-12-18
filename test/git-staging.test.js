@@ -205,7 +205,7 @@ test('discardFiles puts tracked files back and keeps what is staged', { skip }, 
     fs.writeFileSync(path.join(repo, 'c.txt'), 'staged then changed\n');
     const { trash, calls } = fakeTrash();
     const result = await git.discardFiles(repo, ['a.txt', 'b.txt', 'c.txt'], { trash });
-    assert.deepEqual({ ...result, failed: [...result.failed] }, { restored: 3, trashed: 0, failed: [] });
+    assert.deepEqual({ ...result, failed: [...result.failed], left: [...result.left] }, { restored: 3, trashed: 0, failed: [], left: [] });
     assert.equal(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8'), 'a\n');
     assert.equal(fs.readFileSync(path.join(repo, 'b.txt'), 'utf8'), 'b\n');
     assert.equal(fs.readFileSync(path.join(repo, 'c.txt'), 'utf8'), 'staged\n');

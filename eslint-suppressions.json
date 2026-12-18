@@ -2092,7 +2092,7 @@
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/hashing": {
       "count": 2
@@ -2672,7 +2672,7 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 11
+      "count": 10
     },
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
       "count": 1
@@ -2931,9 +2931,6 @@
     }
   },
   "src/main/main.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
@@ -2956,19 +2953,19 @@
       "count": 2
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 57
+      "count": 51
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 72
+      "count": 71
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
       "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 66
+      "count": 65
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 8
+      "count": 7
     },
     "@typescript-eslint/unbound-method": {
       "count": 43
@@ -4830,9 +4827,6 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 4
     },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-call": {
       "count": 1
     },
@@ -4885,13 +4879,13 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
+      "count": 1
     },
     "complexity": {
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     }
   },
   "src/renderer/app/shell/projects.ts": {
@@ -7401,7 +7395,7 @@
   },
   "src/renderer/views/git-changes/changes-store.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 12
+      "count": 10
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 2

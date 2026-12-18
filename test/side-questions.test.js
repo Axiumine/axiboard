@@ -13,6 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const paths = require('../testing/paths');
+const { memoryDatabase } = require('../testing/memory-sqlite');
 const { sideQuestionReader } = require(paths.file('src/main/side-questions'));
 const sessions = require(paths.file('src/main/ipc/sessions'));
 
@@ -83,6 +84,8 @@ test('the tail and the later reads of a session carry its side questions', async
   const message = { type: 'user', message: { content: 'hi' } };
   sessions.register({ handle: (name, fn) => { handlers[name] = fn; }, on: () => {} }, {
     getCachedSession: (id) => (id === 's1' ? { runtime: 'claude' } : null),
+    dbModule: { database: memoryDatabase() },
+    log: { error: () => {} },
     transcripts: {
       since: async () => ({ entries: [message], cursor: 9, reset: false }),
       tail: async () => ({ entries: [message], before: 0, earlier: 0, cursor: 9 }),

@@ -11,16 +11,14 @@
 // boot branch (app/shell/init.ts) calls startSessionWindow and returns, and the gates beside each
 // PROJECT_WINDOW skip what only the main window does.
 //
-// The main window has the lists and starts the sessions: launchNewSession, and
-// openRawTerminalSession for a terminal that is not running yet, are relayed to
-// it (session-window-run). It starts the session without showing it, then
-// hands it over (move-session-to-window), and this window adopts it by
-// reattaching it. Only then does the relayed call resolve, so a split here
-// (splitSession) places its new pane as it does in the main window. A session
-// another window takes leaves this one, and the window closes once its last
-// session has ended. The window's title is the session's name, its pin keeps
-// it above the others (tool-window.js), and the session on its screen counts
-// as seen in the main window (setSessionWindowViewing).
+// The main window has the lists and starts the sessions: launchNewSession, and openRawTerminalSession for a terminal
+// that is not running yet, are relayed to it (session-window-run). It starts the session without showing it, then hands
+// it over (move-session-to-window), and this window adopts it by reattaching it. Only then does the relayed call
+// resolve, so a split here (splitSession) places its new pane as it does in the main window, and the session has its
+// launch on a row here too (launch-record.ts), so that Resume here starts it as it was started. A session another
+// window takes leaves this one, and the window closes once its last session has ended. The window's title is the
+// session's name, its pin keeps it above the others (tool-window.js), and the session on its screen counts as seen in
+// the main window (setSessionWindowViewing).
 //
 // Every window, the main one too: a terminal that reattaches a live session
 // gets the session's buffer replayed, and xterm would answer again every
@@ -55,7 +53,8 @@
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { setSessionWindowInfo } from '../../app/shell/window-mode';
 import { openSession, wrapLaunchNewSession } from '../../app/shell/open-session';
-import { wrapOpenRawTerminalSession } from '../dialogs/session-launch';
+import { recordRelayedLaunch } from '../../app/shell/launch-record';
+import { startFailedElsewhere, wrapOpenRawTerminalSession } from '../dialogs/session-launch';
 import type { LaunchNewSessionFn } from '../../app/shell/open-session';
 import { destroySession, flushTerminalBuffer, persistedTerminalSessions, showSession, wrapShowSession } from '../../terminal/terminal-manager';
 import { wrapNavigateSession } from '../grid/grid-view';
@@ -95,6 +94,7 @@ interface SessionState {
 
 interface Relay {
   id: string | null;
+  token?: string | null;
   timer: ReturnType<typeof setTimeout> | 0;
   settle: (value: string | null) => void;
 }
@@ -235,10 +235,11 @@ export function currentSessionId(id: string): string {
 
 // A start the main window was asked for and never handed over.
 export const SESSION_WINDOW_RELAY_MS = 20000;
-// Starts relayed to the main window, oldest first: { id (a terminal's, known up front) or null, settle(id or null) }.
+// Starts relayed to the main window, oldest first: { id (a terminal's, known up front) or null, token (a launch's, see launchFromSessionWindow), settle(id or null) }.
 export const sessionWindowRelays: Relay[] = [];
 // Ids being adopted: their showSession is left to whoever asked for them.
 export const sessionWindowQuiet = new Set<string>();
+let launchesRelayed = 0; // each launch relayed carries a token (relayId) of its own, which main hands back when its start fails
 
 /**
  * A session as this window can open it: what the lists know, else main's own
@@ -328,10 +329,11 @@ export function installSessionWindowChrome(): void {
 }
 
 /** A start asked of the main window: the id of the session it hands over, once adopted here, or null. */
-export function relayToMainWindow(name: string, args: unknown[], id: string | null = null): Promise<string | null> {
+export function relayToMainWindow(name: string, args: unknown[], id: string | null = null, token: string | null = null): Promise<string | null> {
   return new Promise(resolve => {
     const relay: Relay = {
       id,
+      token,
       timer: 0,
       settle: value => {
         const at = sessionWindowRelays.indexOf(relay);
@@ -360,13 +362,15 @@ export function relayToMainWindow(name: string, args: unknown[], id: string | nu
   });
 }
 
-/** launchNewSession here: the main window starts it, then it is shown here unless `focus` is false. */
+/** launchNewSession here: the main window starts it, then it is shown here unless `focus` is false. Its launch is kept here too, for Resume. */
 export async function launchFromSessionWindow(
   project: unknown,
   sessionOptions: unknown,
   { focus = true, ...rest }: { focus?: boolean } & Record<string, unknown> = {},
 ): Promise<string | undefined> {
-  const id = await calls.relayToMainWindow('launchNewSession', [project, sessionOptions || null, { ...rest, focus: false }]);
+  const token = `launch-${++launchesRelayed}`;
+  const id = await calls.relayToMainWindow('launchNewSession', [project, sessionOptions || null, { ...rest, focus: false, relayId: token }], null, token);
+  if (id) recordRelayedLaunch(id, project as Parameters<typeof recordRelayedLaunch>[1], sessionOptions as Parameters<typeof recordRelayedLaunch>[2]);
   if (id && focus) showSessionNow(id);
   return id || undefined;
 }
@@ -413,6 +417,12 @@ export async function adoptMovedSession(movedId: string): Promise<void> {
   const adopted = !!replayEntries().get(id) && !replayEntries().get(id)?.closed;
   if (relay) relay.settle(adopted ? id : null);
   else if (adopted && app.activeSessionId) placeTileSplit(app.activeSessionId, id);
+}
+
+/** relayed-start-failed: what this window asked of the main window did not start. The start with that terminal id or token ends at once, the others go on waiting; the reason is shown. */
+export function relayedStartFailed(startId: string | null, error: string): void {
+  startFailedElsewhere(startId, error);
+  sessionWindowRelays.find(relay => !!startId && (relay.id === startId || relay.token === startId))?.settle(null);
 }
 
 /** Another window took a session shown here (the main window opened it): it leaves this window. */
@@ -481,6 +491,7 @@ export function installSessionWindow(): void {
   document.addEventListener('DOMContentLoaded', () => onSessionWindowPageReady(), { once: true });
   window.api.onMoveSessionToWindow(id => calls.adoptMovedSession(id as string)
     .catch(err => console.warn('[session window] Could not adopt the session', id, err)));
+  window.api.onRelayedStartFailed((startId, error) => relayedStartFailed(startId as string | null, error as string));
   window.api.onSessionOwnerChanged((id, _kind, mine) => { if (!mine) calls.leaveSessionWindow(id as string); });
   // One of its sessions ended: once the shell (ipc.ts) has dealt with it, a window left with none closes.
   window.api.onProcessExited(id => {

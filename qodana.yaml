@@ -56,6 +56,7 @@ exclude:
       - src/renderer/views/chat/chat-find.coverage-a.test.tsx
       - src/renderer/views/files/file-panel.coverage-c.test.tsx
       - src/renderer/views/git-graph/data-b.coverage.test.tsx
+      - src/renderer/views/git-graph/unread-history.test.tsx
       - src/renderer/views/grid/grid-view.coverage-a.test.tsx
       - src/renderer/views/grid/grid-view.coverage-b.test.tsx
       - src/renderer/views/overview/panel.coverage-a.test.tsx
@@ -81,6 +82,7 @@ exclude:
       - src/renderer/views/tiles/tile-view.events.test.tsx
       - src/renderer/views/tiles/tile-view.focus.test.tsx
       - src/renderer/views/viewer/viewer-panel.drafts.test.tsx
+      - src/renderer/views/web/WebPage.coverage.test.tsx
       - src/renderer/views/worktrees/worktrees-action-dialogs.golden.test.tsx
       - src/renderer/views/worktrees/worktrees-actions.golden.test.tsx
       - src/renderer/views/worktrees/worktrees-create-dialog.coverage.test.tsx

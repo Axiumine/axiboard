@@ -78,9 +78,11 @@ async function isFree(port) {
   return listens;
 }
 
-/** A free port with the two after it, below those the system gives to the other tests that run now. */
+// A port of its own for each test process, inside the system's own range (32768 to 60999 on Linux): a runner's firewall
+// may refuse every other loopback port.
+/** A free port with the two after it. */
 async function freePort() {
-  for (let base = 20000 + (process.pid % 9000); ; base += 3) {
+  for (let base = 40000 + (process.pid % 9000); ; base += 3) {
     if (await isFree(base) && await isFree(base + 1) && await isFree(base + 2)) return base;
   }
 }

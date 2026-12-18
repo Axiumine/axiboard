@@ -10,6 +10,7 @@ import { ICONS, PICONS } from '../../ui/icons';
 import { ScrollingTabs } from '../../ui/ScrollingTabs';
 import { call } from './shell-page';
 import { FolderChip } from './folder-git';
+import { HeaderStatusDot } from './HeaderStatusDot';
 import { htmlElements } from './html-elements';
 import { PROJECT_WINDOW_TAB_LABELS } from './project-window';
 import { own } from './shell-calls';
@@ -68,7 +69,7 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
           <div className="ws-title-line">
             <span className="ws-title">{project.name}</span>
             {htmlElements(call.projectStatusChip(project))}
-            <span className="ws-title-status">{state ? htmlElements(call.stateDot(state, 'proj-dot--lg')) : null}</span>
+            <span className="ws-title-status"><HeaderStatusDot project={project} state={state} /></span>
             <span className="ws-flex"></span>
             <div className="ws-actions">
               <button type="button" className="ws-btn" id="ws-note" title="The project's notes (note.md), in a panel over the app" onClick={() => call.openProjectNote(project)}>

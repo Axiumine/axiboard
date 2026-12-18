@@ -113,7 +113,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
   let whenReady = null;
   let server = null;
   let unkept = [];
-  const app = { steps, errors, events, engine, store, atWindow: null, atEngineStart: () => {}, closeAnyway: false };
+  const app = { steps, errors, events, engine, store, settled: [], atWindow: null, atEngineStart: () => {}, closeAnyway: false };
   app.opencode = { removedOld: 0, closed: 0 }; // what opencode-tools.js is told
 
   const db = {
@@ -203,7 +203,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     knowledge: { startWatching: nothing, stopWatching: nothing }, cbmClient: { stop: nothing },
     lspManager: { stopAll: nothing }, shutdownAllMcp: nothing, taskManager: { shutdown: nothing }, installerRunner: { stopAll: nothing },
     startIdeBridge: nothing, reconcileMcpServers: async () => {},
-    stopProjectsWatcher: nothing, hcEngine: null,
+    stopProjectsWatcher: nothing, hcEngine: null, launchHelpers: { settleLaunches: kept => { app.settled.push(kept); } }, // the launches of sessions with no process left go (session-launches.ts, settle)
   });
   vm.runInContext([
     cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth('),
@@ -283,13 +283,13 @@ test('the server starts only once the kept sessions are known, and the window al
   app.promise().then(() => { isReady = true; });
   assert.equal(app.atWindow, app.promise());
   for (let i = 0; i < 5; i++) await soon();
-  assert.deepEqual([isReady, app.url(), app.steps], [false, '', ['engine', 'window']]);
+  assert.deepEqual([isReady, app.url(), app.steps, app.settled], [false, '', ['engine', 'window'], []]);
 
   app.engine.resolve();
   await app.ready();
   assert.match(app.url(), /^http:\/\/127\.0\.0\.1:\d+\/mcp$/);
   assert.deepEqual(app.steps.slice(2, 3), [['start', 0]]);
-  assert.deepEqual(app.errors, []);
+  assert.deepEqual([app.errors, app.settled], [[], [null]], 'the launches are settled once, with the ids herdr-core kept: unknown here');
 });
 
 test('the first start saves its port and deletes nothing', async (t) => {

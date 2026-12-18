@@ -17,6 +17,8 @@ import type { BrowserWindow, IpcMainEvent } from 'electron';
 import type { MessageWindowDb, MessageWindowOptions, MessageWindowRow, MessageWindows } from '../message-windows';
 import type { TranscriptEntry } from '../transcript-reader';
 import type { TranscriptReads } from '../transcript-reads';
+import type Database from 'better-sqlite3';
+import { register as registerSessionLaunches } from './session-launches';
 
 /** A session in main.js's activeSessions, as these handlers read it. */
 interface ActiveSession {
@@ -44,6 +46,7 @@ export interface SessionsDeps {
     searchSessionIds(query: string, sessionIds: string[]): unknown;
     searchSessionBodyIds(query: string): unknown;
     getMessageWindows(sessionIds?: string[]): Array<MessageWindowRow & { sessionId: string }>;
+    database: Database.Database;
   };
   frontSessionId: string | null;
   getCachedSession(sessionId: string): CachedSession | null | undefined;
@@ -92,10 +95,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     return dbModule.searchSessionIds(query, sessionIds);
   });
 
-  ipcMain.handle('search', (_event: unknown, type: unknown, query: unknown, titleOnly: unknown) => {
-    const { searchByType } = ctx;
-    return searchByType(type, query, 50, !!titleOnly);
-  });
+  ipcMain.handle('search', (_event: unknown, type: unknown, query: unknown, titleOnly: unknown) => ctx.searchByType(type, query, 50, !!titleOnly));
 
   ipcMain.handle('search-sessions', (_event: unknown, query: unknown, options: (MessageWindowOptions & { which?: unknown }) | null | undefined) => {
     const { dbModule, messageWindows } = ctx;
@@ -218,6 +218,8 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
 
   // Busy, waiting-for-the-user and starting, for every live PTY at once.
   ipcMain.handle('get-session-states', () => ctx.sessionStates(ctx.activeSessions));
+
+  registerSessionLaunches(ipcMain, ctx); // what a new session was started with (ipc/session-launches.ts)
 
   ipcMain.on('session-notices', (_event: unknown, notices: unknown) => {
     const { sessionAlerts, sessionNotices } = ctx;

@@ -106,3 +106,60 @@ test('the edit note says what the editor compares with', () => {
   assert.match(A.editNote(mod), /^Marked is what differs/);
   assert.match(A.editNote(null), /^Marked is what differs/);
 });
+
+const build = change('build/', '??');
+const LEFT_ONE = '1 folder with too many new files to list is left as it is.';
+
+test('with the short list a Discard leaves the new folders shown as one entry, and says how many', () => {
+  const all = [mod, fresh, build, change('src/sub/', '??'), change('other/', '??')];
+  const paths = (list) => list.map(item => item.path);
+  // A list that names every file takes a folder entry (a repository inside) whole, as before.
+  assert.deepEqual(paths(A.discardTargets(all, null)), ['src/a.ts', 'src/new.ts', 'build/', 'src/sub/', 'other/']);
+  assert.deepEqual(A.discardLeft(all, null), []);
+  assert.deepEqual(paths(A.discardTargets(all, null, true)), ['src/a.ts', 'src/new.ts']);
+  assert.deepEqual(paths(A.discardLeft(all, null, true)), ['build/', 'src/sub/', 'other/']);
+  assert.deepEqual(paths(A.discardTargets(all, { path: 'src', dir: true }, true)), ['src/a.ts', 'src/new.ts']);
+  assert.deepEqual(paths(A.discardLeft(all, { path: 'src', dir: true }, true)), ['src/sub/']);
+  // Only folders: nothing to discard, and the folder row is not offered it.
+  assert.deepEqual(A.discardTargets(all, { path: 'build/', dir: false }, true), []);
+  assert.deepEqual(paths(A.discardLeft(all, { path: 'build', dir: true }, true)), ['build/']);
+  assert.deepEqual(A.discardTargets(null, null, true), []);
+  assert.deepEqual(A.discardLeft(null, null, true), []);
+  // A tracked change under a folder's name and a staged-only folder entry are not new folders.
+  assert.deepEqual(A.discardLeft([change('dir/', ' M'), change('x/', 'A ')], null, true), []);
+});
+
+test('leftNote says in plain words how many folders are left as they are', () => {
+  assert.equal(A.leftNote(1), LEFT_ONE);
+  assert.equal(A.leftNote(3), '3 folders with too many new files to list are left as they are.');
+});
+
+test('the question before a Discard ends with the folders it leaves', () => {
+  assert.deepEqual(A.discardQuestion([mod], null, { left: 1 }), {
+    title: 'Discard the changes in “a.ts”?',
+    detail: `It goes back to its last staged or committed version. This cannot be undone. ${LEFT_ONE}`,
+    confirm: 'Discard Changes',
+  });
+  assert.equal(A.discardQuestion([fresh], null, { left: 2 }).detail, 'It is not tracked by Git, so discarding it moves it to the Trash. 2 folders with too many new files to list are left as they are.');
+  assert.equal(A.discardQuestion([mod, fresh], 'src', { left: 1 }).detail, `1 file goes back to the last staged or committed version; this cannot be undone. 1 untracked file goes to the Trash. ${LEFT_ONE}`);
+  assert.equal(A.discardQuestion([mod, fresh], 'src', { left: 0 }).detail, A.discardQuestion([mod, fresh], 'src').detail);
+});
+
+test('a Discard plan is the paths to send, the folders left and the question, or nothing when there is nothing to discard', () => {
+  const all = [mod, fresh, build, staged];
+  const plan = A.discardPlan(all, { path: 'src', dir: true }, true);
+  assert.deepEqual(plan.paths, ['src/a.ts', 'src/new.ts']);
+  assert.equal(plan.left, 0);
+  assert.equal(plan.question.title, 'Discard the changes in 2 files in “src”?');
+  const everything = A.discardPlan(all, null, true, 'Recycle Bin');
+  assert.deepEqual(everything.paths, ['src/a.ts', 'src/new.ts']);
+  assert.equal(everything.left, 1);
+  assert.equal(everything.question.title, 'Discard the changes in 2 files?');
+  assert.equal(everything.question.detail, `1 file goes back to the last staged or committed version; this cannot be undone. 1 untracked file goes to the Recycle Bin. ${LEFT_ONE}`);
+  assert.deepEqual(A.discardPlan(all, null).paths, ['src/a.ts', 'src/new.ts', 'build/']);
+  assert.equal(A.discardPlan(all, null).left, 0);
+  assert.equal(A.discardPlan([build], null, true), null);
+  assert.equal(A.discardPlan([build, staged], { path: 'build', dir: true }, true), null);
+  assert.equal(A.discardPlan(null, null), null);
+  assert.equal(A.discardPlan([mod], { path: 'src', dir: true }).question.title, 'Discard the changes in 1 file in “src”?');
+});

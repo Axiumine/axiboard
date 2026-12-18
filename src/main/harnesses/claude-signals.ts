@@ -4,10 +4,16 @@
 //
 // Busy or idle comes from two signals: the mark in front of the title, and the progress report (OSC 9;4), which every
 // harness shares (wire-session-pty.ts). Since 2.1.352 a terminal that says it reads status records (OSC 7501), as
-// herdr-core does, gets titles without a mark, and the records tell what the user is asked for.
+// herdr-core does, gets titles without a mark, and the records tell what the user is asked for. A terminal that does
+// not answer in time keeps the marks, and then what waits for the user (a question, a permission, a plan) says nothing
+// in the terminal but an idle title: Claude's own registry of the sessions that run (liveStatus) says that it waits.
 
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { decodeField, statusFields } from './status-record';
-import type { StatusReport } from '../cli-state';
+import { DEFAULT_ACCOUNT } from '../claude-accounts';
+import type { LiveStatus, StatusReport } from '../cli-state';
 
 const textOf = (said: unknown): string => (typeof said === 'string' ? said : '');
 
@@ -87,4 +93,126 @@ export function parseStatusReport(payload: unknown): StatusReport | null {
 /** Claude's own record has no id. */
 export function statusId(): null {
   return null;
+}
+
+/** The folder of a Claude account (claude-accounts.ts): its id is the folder, 'default' is ~/.claude; one that is not known yet is the app's own. */
+function configDirOf(account: string | undefined): string {
+  if (account && account !== DEFAULT_ACCOUNT) return account;
+  return (!account && process.env.CLAUDE_CONFIG_DIR) || join(homedir(), '.claude');
+}
+
+/**
+ * The registry's file of each session read so far, with the files of the folder then, so that the folder is not read at
+ * every look, and the other files of a process that runs with the same session id (`peers`, each with its stamp): the
+ * look at one that was written since is what tells that it may now be the newest.
+ */
+interface KnownFile {
+  file: string;
+  listing: string;
+  peers: Map<string, string>;
+}
+const registryFiles = new Map<string, KnownFile>();
+
+interface RegistryEntry {
+  pid?: unknown;
+  sessionId?: unknown;
+  status?: unknown;
+  waitingFor?: unknown;
+  updatedAt?: unknown;
+}
+
+/** Whether a process runs. Signal 0 only asks (on Windows too); EPERM is a process of another user, which runs; a pid that is not a pid (0 would reach the whole group) is no process. */
+function runs(pid: unknown): boolean {
+  if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/** When a file was written and how long it is (stat is cheaper than a read and a parse); empty when it is not there. */
+function stampOf(file: string): string {
+  try {
+    const { mtimeMs, size } = statSync(file);
+    return `${mtimeMs}:${size}`;
+  } catch {
+    return '';
+  }
+}
+
+/** Whether a file of another live process of the session was written, or went, since it was looked at. */
+function peersMoved(known: KnownFile): boolean {
+  for (const [file, stamp] of known.peers) if (stampOf(file) !== stamp) return true;
+  return false;
+}
+
+/** One file of the registry, or null when it is not there, is half written, is another session's, or is left by a process that is gone. */
+function readEntry(file: string, sessionId: string): RegistryEntry | null {
+  try {
+    const entry = JSON.parse(readFileSync(file, 'utf8')) as RegistryEntry | null;
+    return entry?.sessionId === sessionId && typeof entry.status === 'string' && runs(entry.pid) ? entry : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The files of the registry (not the `.key` ones beside them), or none when there is no folder: Claude Code is older, or has not run. */
+function registryNames(dir: string): string[] {
+  try {
+    return readdirSync(dir).filter(name => name.endsWith('.json'));
+  } catch {
+    return [];
+  }
+}
+
+interface LiveFile {
+  file: string;
+  entry: RegistryEntry;
+  stamp: string;
+}
+
+/** The file of a session: the one that was updated last, when a process that is still there, or a pid that another program has taken, leaves another with its id. The others of a process that runs are its peers. */
+function findEntry(dir: string, names: string[], sessionId: string): { file: string; entry: RegistryEntry; peers: Map<string, string> } | null {
+  const live: LiveFile[] = [];
+  for (const name of names) {
+    const file = join(dir, name);
+    const stamp = stampOf(file); // before the read: a write between the two shows at the next look
+    const entry = readEntry(file, sessionId);
+    if (entry) live.push({ file, entry, stamp });
+  }
+  const updated = (one: LiveFile): number => (typeof one.entry.updatedAt === 'number' ? one.entry.updatedAt : 0);
+  const newest = live.reduce<LiveFile | undefined>((best, one) => (best && updated(best) >= updated(one) ? best : one), undefined);
+  if (!newest) return null;
+  const peers = new Map(live.filter(one => one !== newest).map(one => [one.file, one.stamp]));
+  return { file: newest.file, entry: newest.entry, peers };
+}
+
+/**
+ * What Claude Code says of one of its sessions in its own registry (`sessions/<pid>.json` in the account's folder; its
+ * `status` and `waitingFor` are what `claude agents --json` documents): whether it works, and whether it waits for the
+ * user to answer something it asked. It does not go through the terminal, so it is there when the terminal did not
+ * answer the query of the status records, and it is written when the state changes: before the title, or a few
+ * milliseconds after it. `waitingFor` is "input needed" for a question of Claude's or of an MCP server's,
+ * "permission prompt" for a permission and for the approval of a plan, "sandbox request" and "worker request": each one
+ * is asked of the user. A "dialog open" is one that the user opened (/model, /config...): it asks nothing.
+ * Null when there is no file for the session, or only a file of a process that is gone.
+ */
+export function liveStatus(account: string | undefined, sessionId: string): LiveStatus | null {
+  const dir = join(configDirOf(account), 'sessions');
+  const key = `${dir}\0${sessionId}`;
+  const names = registryNames(dir);
+  const listing = names.join('\0');
+  const known = registryFiles.get(key);
+  // The file it used is the one of a process that runs, no file has come or gone, and no other file of a live process of the session was written since: that is all it looks at. Else the folder is read again, and the newest file of a process that runs wins.
+  let entry = known && known.listing === listing && !peersMoved(known) ? readEntry(known.file, sessionId) : null;
+  if (!entry) {
+    const found = findEntry(dir, names, sessionId);
+    if (found) registryFiles.set(key, { file: found.file, listing, peers: found.peers });
+    else registryFiles.delete(key);
+    entry = found?.entry ?? null;
+  }
+  if (!entry) return null;
+  return { busy: entry.status === 'busy', waiting: entry.status === 'waiting' && entry.waitingFor !== 'dialog open' };
 }

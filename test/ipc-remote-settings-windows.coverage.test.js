@@ -279,11 +279,14 @@ test('get-effective-settings asks for the settings of a project', () => {
 // --- windows ---
 
 function fakeWin(id, { destroyed = false, onTop = false } = {}) {
-  return { id, isDestroyed: () => destroyed, isAlwaysOnTop: () => onTop, webContents: { id, send: (...args) => fakeWin.sent.push([id, ...args]) } };
+  return { id, isDestroyed: () => destroyed, isAlwaysOnTop: () => onTop, webContents: { id, isDestroyed: () => destroyed, send: (...args) => fakeWin.sent.push([id, ...args]) } };
 }
 fakeWin.sent = [];
 
+windowsRig.contents = new Map();
+
 function windowsRig(over = {}) {
+  windowsRig.contents.clear();
   const rec = recorder();
   const log = [];
   const projectWindows = new Map();
@@ -297,7 +300,12 @@ function windowsRig(over = {}) {
     PROJECT_WINDOW_TABS: new Set(['files', 'git', 'note']),
     projectWindows,
     rememberOpenWindows: () => log.push('remember'),
-    sessionWindows: Object.fromEntries(['open', 'focus', 'close', 'run', 'move', 'viewing'].map((name) => [name, (...args) => { log.push([name, ...args]); return name; }])),
+    sessionWindows: {
+      ...Object.fromEntries(['open', 'focus', 'close', 'run', 'move', 'viewing'].map((name) => [name, (...args) => { log.push([name, ...args]); return name; }])),
+      isSessionWindow: (contents) => contents.id === 3,
+    },
+    // Every window the test made, by the id of its contents.
+    webContents: { fromId: (id) => windowsRig.contents.get(id) },
     windowPin: { setWindowOnTop: (event, on) => ['pin', on] },
     ...over,
   };
@@ -384,11 +392,45 @@ test('project-window-run lets a project window have the main window run somethin
   const event = { sender: child.webContents };
   assert.equal(rec.invokeWith('project-window-run', event, 'open-session', ['s1']), true);
   assert.deepEqual(log, [['forward', 'main']]);
-  assert.deepEqual(fakeWin.sent.splice(0), [['main', 'project-window-run', 'open-session', ['s1']]]);
+  // The main window is told which window asked, to answer it when the start fails.
+  assert.deepEqual(fakeWin.sent.splice(0), [['main', 'project-window-run', 'open-session', ['s1'], 'child']]);
   assert.equal(rec.invokeWith('project-window-run', { sender: { id: 'stranger' } }, 'open-session', []), false);
   assert.equal(rec.invokeWith('project-window-run', event, 'unlisted', []), false);
   assert.equal(rec.invokeWith('project-window-run', event, 'open-session', 'not-a-list'), false);
   assert.equal(log.length, 1);
+});
+
+test('relayed-start-failed tells the project window or the session window that asked, and only when the main window says it', () => {
+  const [MAIN, PROJECT, SESSION, STRANGER, GONE, MISSING] = [1, 2, 3, 4, 5, 6];
+  const main = fakeWin(MAIN);
+  const { rec, projectWindows } = windowsRig({ mainWindow: main });
+  const project = fakeWin(PROJECT);
+  projectWindows.set('p1\nfiles', project);
+  for (const win of [main, project, fakeWin(SESSION), fakeWin(STRANGER), fakeWin(GONE, { destroyed: true })]) windowsRig.contents.set(win.id, win.webContents);
+  const fromMain = { sender: main.webContents };
+  fakeWin.sent.length = 0;
+  assert.equal(rec.invokeWith('relayed-start-failed', fromMain, PROJECT, 't1', 'no shell'), true);
+  assert.equal(rec.invokeWith('relayed-start-failed', fromMain, SESSION, null, 'claude not found'), true);
+  assert.equal(rec.invokeWith('relayed-start-failed', fromMain, PROJECT, '', 42), true);
+  assert.deepEqual(fakeWin.sent.splice(0), [
+    [PROJECT, 'relayed-start-failed', 't1', 'no shell'],
+    [SESSION, 'relayed-start-failed', null, 'claude not found'],
+    [PROJECT, 'relayed-start-failed', null, ''],
+  ]);
+  // Not the main window asking, a window that is neither of the two kinds, or one that is gone, unknown or not an id.
+  assert.equal(rec.invokeWith('relayed-start-failed', { sender: project.webContents }, PROJECT, 't1', 'x'), false);
+  assert.equal(rec.invokeWith('relayed-start-failed', fromMain, STRANGER, 't1', 'x'), false);
+  assert.equal(rec.invokeWith('relayed-start-failed', fromMain, GONE, 't1', 'x'), false);
+  assert.equal(rec.invokeWith('relayed-start-failed', fromMain, MISSING, 't1', 'x'), false);
+  assert.equal(rec.invokeWith('relayed-start-failed', fromMain, String(PROJECT), 't1', 'x'), false);
+  assert.deepEqual(fakeWin.sent, []);
+});
+
+test('relayed-start-failed is for the live main window alone', () => {
+  for (const mainWindow of [null, fakeWin(1, { destroyed: true })]) {
+    const { rec } = windowsRig({ mainWindow });
+    assert.equal(rec.invokeWith('relayed-start-failed', { sender: { id: 1 } }, 2, 't1', 'x'), false);
+  }
 });
 
 test('project-window-run does nothing without a live main window', () => {

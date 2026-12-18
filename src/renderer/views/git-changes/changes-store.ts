@@ -15,7 +15,7 @@ import {
 import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item } from './changes-model';
 import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-mode';
 import type { GitEditSession } from './edit-mode';
-import { canDiscardRow, ignoreAsking, ignoreLabel, isFolderEntry } from './folder-entry';
+import { canDiscardTarget, ignoreAsking, ignoreLabel, isFolderEntry } from './folder-entry';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { editorGlobal } from '../../editor/factories';
 import { gitTabState } from '../git-workspace/workspace';
@@ -286,29 +286,33 @@ async function confirmLegacy(question: ChangeActions.Question): Promise<boolean>
   return !!(await pageDeps.gitChangesConfirm(question));
 }
 
-/** Run one call of the list's row menu with the list held busy, then read the repositories again. */
-async function runRowAction(store: GitTabStore, call: () => Promise<unknown>, failure: string): Promise<void> {
+/** What a row's action answered, to tell: its error, what could not go to the Trash, and `note`; '' when there is nothing to tell. */
+function resultNotice(result: ActionResult | undefined, failure: string, note: string): string {
+  if (!result || result.error || result.ok === false) return result?.error || failure;
+  const failed = result.failed?.length ? `These could not be moved to the ${gitTrashName()}:\n${result.failed.map(item => `${item.path}: ${item.error}`).join('\n')}` : '';
+  return [failed, note].filter(Boolean).join('\n');
+}
+
+/** Run one call of the list's row menu with the list held busy, then read the repositories again; `note` is told once it went through. */
+async function runRowAction(store: GitTabStore, call: () => Promise<unknown>, failure: string, note = ''): Promise<void> {
   const state = tabState(store.project.id);
   if (state.busy) return;
   setBusy(store, state, true);
   let result: ActionResult | undefined;
   try { result = (await call()) as ActionResult; } catch (err) { result = { error: (err as Error).message }; }
   setBusy(store, state, false);
-  if (!result || result.error || result.ok === false) alertOnTarget(result?.error || failure);
-  else if (result.failed?.length) alertOnTarget(`These could not be moved to the ${gitTrashName()}:\n${result.failed.map(item => `${item.path}: ${item.error}`).join('\n')}`);
+  const notice = resultNotice(result, failure, note);
+  if (notice) alertOnTarget(notice);
   await refreshRepositories(store);
 }
 
 /** Discard the "Changes" side of a file or folder row (target null: all of it), after asking. */
 export async function gitDiscard(store: GitTabStore, repo: GitRepo, target: ChangeTarget | null): Promise<void> {
-  const state = tabState(store.project.id);
-  const targets = ChangeActions.discardTargets(repo.changes, target);
-  if (!targets.length || state.busy) return;
-  const name = target?.dir ? target.path.split('/').pop() : null;
-  if (!(await confirmLegacy(ChangeActions.discardQuestion(targets, name ?? null, { trash: gitTrashName() })))) return;
-  // The files the question counted, not whatever the folder holds by the time main runs.
-  const paths = targets.map(change => change.path);
-  await runRowAction(store, () => window.api.discardProjectGitFiles(store.project.id, repo.path, paths), 'Git could not discard these changes.');
+  const plan = ChangeActions.discardPlan(repo.changes, target, repo.untrackedFolded, gitTrashName());
+  if (!plan || tabState(store.project.id).busy) return;
+  if (!(await confirmLegacy(plan.question))) return;
+  const { paths, left } = plan;
+  await runRowAction(store, () => window.api.discardProjectGitFiles(store.project.id, repo.path, paths), 'Git could not discard these changes.', left ? ChangeActions.leftNote(left) : '');
 }
 
 /** Add a file or folder to .gitignore; with `untrack`, ask first and take it out of Git too. A folder main sees shown as one row is asked about. */
@@ -335,7 +339,7 @@ export function rowMenuItems(store: GitTabStore, repo: GitRepo, side: 'merge' | 
       onClick: () => { void gitStageFiles(store, repo, inside, stage); },
     });
   }
-  if (side === 'unstaged' && gitCanDiscard() && canDiscardRow(repo, target.path) && ChangeActions.discardTargets(repo.changes, target).length) {
+  if (side === 'unstaged' && gitCanDiscard() && canDiscardTarget(repo, target)) {
     items.push({ label: 'Discard Changes…', icon: icons.discard, danger: true, onClick: () => { void gitDiscard(store, repo, target); } });
   }
   const options = gitCanIgnore() && side !== 'merge' ? ChangeActions.ignoreOptions(repo.changes, target) : { ignore: false, untrack: false };

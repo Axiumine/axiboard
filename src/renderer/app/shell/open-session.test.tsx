@@ -21,6 +21,7 @@ const doubles = vi.hoisted(() => ({
   updateTerminalHeader: vi.fn(),
   loadProjects: vi.fn(),
   rememberLaunchSpec: vi.fn(),
+  readLaunchSpecs: vi.fn(),
   alertOnTarget: vi.fn(),
   confirmOnTarget: vi.fn(),
   listenOnBothWindows: vi.fn(),
@@ -43,7 +44,7 @@ vi.mock('../../views/session-window/session-window', () => ({ endTerminalReplay:
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: doubles.refreshSidebar }));
 vi.mock('./running', () => ({ pollActiveSessions: doubles.pollActiveSessions, updateTerminalHeader: doubles.updateTerminalHeader }));
 vi.mock('./projects', () => ({ loadProjects: doubles.loadProjects }));
-vi.mock('../../views/split/session-split', () => ({ rememberLaunchSpec: doubles.rememberLaunchSpec }));
+vi.mock('../../views/split/session-split', () => ({ rememberLaunchSpec: doubles.rememberLaunchSpec, readLaunchSpecs: doubles.readLaunchSpecs }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: doubles.alertOnTarget, confirmOnTarget: doubles.confirmOnTarget }));
 vi.mock('../../views/sidebar/page-lookups', async importOriginal => ({
@@ -78,6 +79,7 @@ beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset();
   doubles.pollActiveSessions.mockResolvedValue(undefined);
   doubles.loadProjects.mockResolvedValue(undefined);
+  doubles.readLaunchSpecs.mockReturnValue({});
   (window as unknown as { api: unknown }).api = api;
   for (const id of Object.values(ELEMENT_IDS)) {
     const node = document.createElement('div');

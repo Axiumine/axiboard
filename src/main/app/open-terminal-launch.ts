@@ -8,6 +8,7 @@
 
 import type * as PathModule from 'path';
 import { sessionLaunches } from './session-launches';
+import type { LaunchEngine } from './session-launch-store';
 
 /** What open-terminal is given for a session; only what these read. */
 interface LaunchOptions {
@@ -47,12 +48,12 @@ export interface LaunchHelpersDeps {
 /**
  * Once the sessions herdr-core kept are picked up, as the app starts: the launches of the sessions with no process left
  * go (session-launches.ts, settle). `kept` has the ids of what herdr-core may have been running when the app started
- * (hc-adopt.ts, recordedIds), or is null when they are not all known. Without herdr-core there are none kept; with it
- * and its list unknown, all stay.
+ * (hc-adopt.ts, recordedIds), or is null when they are not all known. Without herdr-core running, or with its list
+ * unknown, it cannot be asked: the launches of its sessions stay, and those of sessions that ran inside the app go.
  */
 function settleLaunches({ activeSessions, hcEngine, getCachedSession, log }: LaunchHelpersDeps, kept: string[] | null): void {
   try {
-    sessionLaunches.settle(activeSessions, hcEngine ? kept : [], getCachedSession);
+    sessionLaunches.settle(activeSessions, hcEngine ? kept : null, getCachedSession);
   } catch (err) { log.error('[session-launches] could not let go of the launches of ended sessions', (err as Error).message); }
 }
 
@@ -83,10 +84,10 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
     return { ...sessionOptions, projectId: source.projectId, trackId: source.trackId || null };
   }
 
-  /** Record who launched a new session, and keep what its window asked for it, whole (`asked`, session-launches.ts). A failure is logged and the session still starts. */
-  function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null }): void {
+  /** Record who launched a new session, and keep what its window asked for it, whole (`asked`, session-launches.ts), with the engine its process runs in. A failure is logged and the session still starts. */
+  function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked, engine }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: LaunchEngine }): void {
     const { projects, log, getCachedSession } = get();
-    if (startFresh && !isPlainTerminal) sessionLaunches.remember(sessionId, asked, getCachedSession);
+    if (startFresh && !isPlainTerminal) sessionLaunches.remember(sessionId, asked, getCachedSession, engine);
     if (!startFresh || isPlainTerminal || !sessionOptions?.launch) return;
     try { projects.recordSessionLaunch(sessionId, sessionOptions.launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
   }

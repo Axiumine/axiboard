@@ -141,8 +141,15 @@ function restart(open, kept) {
   return [again, stored(db)];
 }
 
+/** A launch of a session whose process ran in `engine`, kept with the options its first prompt makes. */
+const start = (id, engine) => launches.remember(id, { initialPrompt: id }, none, engine);
+
 test('a restart lets go of the launches of the sessions that have no process any more, in the database too', () => {
-  for (const id of ['gone', 'running', 'running-new', 'hc-kept', 'unlisted']) launches.remember(id, { initialPrompt: id });
+  start('gone', 'inside');
+  start('running', 'inside');
+  start('running-new', 'hc');
+  start('hc-kept', 'hc');
+  start('unlisted', 'hc');
   const [again, left] = restart([['running', {}], ['temp', { realSessionId: 'running-new' }]], ['hc-kept']);
   assert.deepEqual(left, ['running', 'running-new', 'hc-kept']);
   assert.equal(again.of('gone', none), null);
@@ -150,15 +157,52 @@ test('a restart lets go of the launches of the sessions that have no process any
   assert.deepEqual(again.of('hc-kept', none), { options: { initialPrompt: 'hc-kept' } });
 });
 
-test('with no herdr-core running, no session of before lives: every launch goes', () => {
-  launches.remember('a', { initialPrompt: 'a' });
-  launches.remember('b', null);
+test('with no herdr-core to ask, the launches of its sessions stay and those of the sessions that ran inside the app go', () => {
+  start('in-hc', 'hc');
+  start('inside', 'inside');
+  launches.remember('plain', null, none, 'hc');
+  const [again, left] = restart([], null);
+  assert.deepEqual(left, ['in-hc', 'plain']);
+  assert.deepEqual(again.of('in-hc', none), { options: { initialPrompt: 'in-hc' } });
+  assert.equal(again.of('inside', none), null);
+});
+
+test('a launch of herdr-core that stayed is let go once a herdr-core that can be asked does not list its session', () => {
+  start('in-hc', 'hc');
+  assert.deepEqual(restart([], null)[1], ['in-hc'], 'herdr-core failed to start');
+  assert.deepEqual(restart([], null)[1], ['in-hc'], 'and again');
+  assert.deepEqual(restart([], ['other'])[1], [], 'it runs, and its list does not have the session');
+});
+
+test('a launch of herdr-core that stayed is what a session picked up again, and ended before its transcript, is started with', () => {
+  start('in-hc', 'hc');
+  restart([], null);
+  const [again] = restart([], ['in-hc']);
+  assert.deepEqual(again.startWith('in-hc', null), { initialPrompt: 'in-hc' });
+});
+
+test('a launch kept by an app that did not keep the engine is let go as soon as herdr-core can be asked, and stays while it cannot', () => {
+  launches.remember('older', { initialPrompt: 'older' });
+  assert.deepEqual(restart([], null)[1], ['older']);
+  assert.deepEqual(restart([], ['older'])[1], ['older']);
   assert.deepEqual(restart([], [])[1], []);
 });
 
-test('with herdr-core running but its sessions not known, nothing is let go', () => {
-  launches.remember('a', { initialPrompt: 'a' });
-  assert.deepEqual(restart([], null)[1], ['a']);
+test('a session of herdr-core that its window starts again inside the app is gone with the app', () => {
+  start('moved', 'hc');
+  launches.remember('moved', null, none, 'inside');
+  assert.deepEqual(launches.of('moved', none), { options: { initialPrompt: 'moved' } }, 'the options are the first start');
+  assert.deepEqual(restart([], null)[1], []);
+  // The engine is the same: nothing is written again.
+  start('same', 'hc');
+  launches.remember('same', null, none, 'hc');
+  assert.deepEqual(restart([], null)[1], ['same']);
+});
+
+test('the launch of a session with a transcript goes whether or not herdr-core can be asked', () => {
+  launches.remember('written-hc', { initialPrompt: 'gone' }, none, 'hc');
+  launches.remember('written-in', { initialPrompt: 'gone' }, none, 'inside');
+  assert.deepEqual(restart([['written-hc', {}]], null)[1], []);
 });
 
 test('a running session that has a transcript by now has no launch either', () => {
@@ -169,7 +213,7 @@ test('a running session that has a transcript by now has no launch either', () =
 
 const { createLaunchHelpers } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
 
-test('settleLaunches gives the launches the sessions that run, those herdr-core lists, and none when no herdr-core runs', () => {
+test('settleLaunches gives the launches the sessions that run, those herdr-core lists, and no list when herdr-core cannot be asked', () => {
   const errors = [];
   const seen = [];
   const real = sessionLaunches.settle;
@@ -180,7 +224,7 @@ test('settleLaunches gives the launches the sessions that run, those herdr-core 
     createLaunchHelpers(() => ({ ...deps, hcEngine: { isConnected: () => true } })).settleLaunches(['k1']);
     createLaunchHelpers(() => ({ ...deps, hcEngine: { isConnected: () => true } })).settleLaunches(null);
     createLaunchHelpers(() => ({ ...deps, hcEngine: null })).settleLaunches(null);
-    assert.deepEqual(seen.map(([open, kept, cachedFn]) => [open === activeSessions, kept, cachedFn === none]), [[true, ['k1'], true], [true, null, true], [true, [], true]]);
+    assert.deepEqual(seen.map(([open, kept, cachedFn]) => [open === activeSessions, kept, cachedFn === none]), [[true, ['k1'], true], [true, null, true], [true, null, true]]);
     assert.deepEqual(errors, []);
     // A cache that cannot be read is logged, without the launch, and the start goes on.
     sessionLaunches.remember('settle-1', { initialPrompt: 'a secret prompt' });
@@ -190,6 +234,17 @@ test('settleLaunches gives the launches the sessions that run, those herdr-core 
   } finally {
     sessionLaunches.settle = real;
   }
+});
+
+test('settleLaunches with no herdr-core (off, not installed, failed to start) keeps the launch of a session herdr-core may hold', () => {
+  const deps = { activeSessions: new Map(), getCachedSession: none, log: quiet };
+  sessionLaunches.remember('settle-hc', { initialPrompt: 'first' }, none, 'hc');
+  sessionLaunches.remember('settle-in', { initialPrompt: 'first' }, none, 'inside');
+  createLaunchHelpers(() => ({ ...deps, hcEngine: null })).settleLaunches(null);
+  assert.deepEqual(stored(database), ['settle-hc']);
+  // herdr-core runs the next time, and the session is not in its list: it is gone.
+  createLaunchHelpers(() => ({ ...deps, hcEngine: { isConnected: () => true } })).settleLaunches([]);
+  assert.deepEqual(stored(database), []);
 });
 
 test('main settles the launches once the sessions herdr-core kept are picked up, with what it keeps', () => {

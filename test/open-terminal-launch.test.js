@@ -105,7 +105,7 @@ test('open-terminal drops the window\'s launch first and records the link after 
   assert.ok(strip > 0);
   assert.ok(strip < body.indexOf('!mainWindow'), 'before anything else');
   assert.ok(strip < body.indexOf('const isPlainTerminal'), 'before the options are read');
-  const record = body.indexOf('recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked });');
+  const record = body.indexOf("recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked, engine: ptyProcess.relabel ? 'hc' : 'inside' });");
   assert.ok(record > body.indexOf('activeSessions.set(sessionId, session)'), 'after the session is registered');
   assert.equal(body.slice(0, body.indexOf('\n});\n')).includes('projects.recordSessionLaunch'), false, 'only through the helper');
   // The fork's project and track are settled before the launch assignment is recorded under the id the session runs with.

@@ -174,7 +174,7 @@ export interface OpenTerminalDeps {
   reattachSession(sessionId: string, session: LaunchedSession | undefined, sender: unknown): OpenResult;
   launchedSessionError(sessionOptions: LaunchOptions | null | undefined): string | null;
   launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string): unknown;
-  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null }): void;
+  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: 'hc' | 'inside' }): void;
   endFailedStart(sessionId: string, session: LaunchedSession, error: unknown): OpenResult;
   mainWindow: unknown;
   sessionsReady: PromiseLike<unknown> | null;
@@ -750,8 +750,8 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
         log.error('[schedule] could not record the run', err);
       }
     }
-    // Started by another session: which one, and its squad. And what the window asked for it, for a window that asks again.
-    recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked });
+    // Started by another session: which one, and its squad. And what the window asked for it, and the engine of its process (only herdr-core's outlives the app).
+    recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked, engine: ptyProcess.relabel ? 'hc' : 'inside' });
     // A resumed project session is a project session too, for the plan watcher.
     if (!isPlainTerminal && !session.projectId) {
       const meta = getMeta(session.realSessionId || sessionId);

@@ -10,12 +10,20 @@
 // (session-launch-store.ts), so that they survive a restart of the app, and they are let go as soon as they are not
 // asked for any more: the session has a transcript, the user dismissed its row (forget-session-launch), its id changed
 // (ipc/session-launches.ts), its process ended for good (wire-session-pty.ts), or the app started again with no process
-// of it left (settle). It keeps the newest SESSION_LAUNCHES_MAX; past that, the oldest go.
+// of it left (settle). It keeps the newest SESSION_LAUNCHES_MAX; past that, the oldest go. Each launch knows the engine
+// its process ran in (herdr-core or inside the app), because that says whether the process can still be running when
+// the app starts again.
 
 import { startedOptions } from '../../common/started-launch';
-import type { LaunchStore } from './session-launch-store';
+import type { LaunchEngine, LaunchStore } from './session-launch-store';
 
 type Options = Record<string, unknown>;
+
+/** A kept launch: the options, and the engine of the process (null: not known, a launch kept by an older app). */
+interface Kept {
+  options: Options | null;
+  engine: LaunchEngine | null;
+}
 
 /** What a window is given: the options of the start that spawned the session (null when it was given none). */
 export interface SessionLaunch {
@@ -26,7 +34,7 @@ export interface SessionLaunch {
 export const SESSION_LAUNCHES_MAX = 200;
 
 class SessionLaunches {
-  readonly #kept = new Map<string, Options | null>();
+  readonly #kept = new Map<string, Kept>();
   #store: LaunchStore | null = null;
 
   /** A launch is no longer asked for: it goes, here and in the database. */
@@ -51,17 +59,20 @@ class SessionLaunches {
    * A session was spawned as a new one with `options`, as the window asked for it. The `launch` of a session that
    * another one started is not kept: it holds what only main may set (session-control.js), and is already recorded.
    * A start that gives no options leaves a launch kept before as it is: a window that brings the session back to
-   * itself starts it with none, and that is not a new choice. `cached` says which sessions have a transcript.
+   * itself starts it with none, and that is not a new choice (the engine of its new process is: a session of herdr-core
+   * that its window starts again inside the app is gone with the app). `cached` says which sessions have a transcript.
    */
-  remember(sessionId: string, options: Options | null | undefined, cached: (sessionId: string) => unknown = () => null): void {
+  remember(sessionId: string, options: Options | null | undefined, cached: (sessionId: string) => unknown = () => null, engine: LaunchEngine | null = null): void {
     const rest = { ...options };
     delete rest.launch;
     const given = Object.keys(rest).length > 0;
-    if (!given && this.#kept.has(sessionId)) return;
+    const before = this.#kept.get(sessionId);
+    if (!given && before && before.engine === engine) return;
     // Set again, it is the newest.
+    const kept = { options: given ? rest : before?.options ?? null, engine };
     this.#kept.delete(sessionId);
-    this.#kept.set(sessionId, given ? rest : null);
-    this.#store?.save(sessionId, given ? rest : null);
+    this.#kept.set(sessionId, kept);
+    this.#store?.save(sessionId, kept.options, engine);
     this.#settle(cached, sessionId);
     this.#trim();
   }
@@ -78,7 +89,7 @@ class SessionLaunches {
       this.#drop(sessionId);
       return null;
     }
-    return { options: this.#kept.get(sessionId) ?? null };
+    return { options: this.#kept.get(sessionId)?.options ?? null };
   }
 
   /**
@@ -89,7 +100,7 @@ class SessionLaunches {
    */
   startWith<T extends Options>(sessionId: string, options: T | null | undefined): T | null | undefined {
     if (Object.keys(options ?? {}).length) return options;
-    return (startedOptions(this.#kept.get(sessionId)) as T | null) ?? options;
+    return (startedOptions(this.#kept.get(sessionId)?.options) as T | null) ?? options;
   }
 
   /** The user removed the row of the session: its launch is not asked for again. */
@@ -99,17 +110,19 @@ class SessionLaunches {
 
   /**
    * As the app starts, once the sessions herdr-core kept are picked up (`open` has them): the launch of a session that
-   * is not running, was not kept by herdr-core either (`kept` has the ids it lists, none when no herdr-core runs: it is off,
-   * not installed, or did not start, and then its sessions are out of reach) and
-   * has no transcript is let go. Its process is gone for good and no row can start it again: the app that ran it was
-   * closed, or it was removed, or its id changed. With `kept` null, herdr-core runs but its list could not be read,
-   * and nothing says which sessions it still runs: all stay.
+   * is not running and has no transcript is let go when its process is surely gone, and no row can start it again: the
+   * app that ran it was closed, or it was removed, or its id changed. That is surely so for a session that ran inside
+   * the app (it ended with it), and for one of herdr-core that a running herdr-core does not list (`kept` has the ids
+   * it lists). `kept` is null when herdr-core cannot be asked (it is off, not installed, did not start, or its list
+   * could not be read): its sessions may be running and be picked up at a later start, so their launches stay, and so
+   * do those of an unknown engine (a launch kept by an older app).
    */
   settle(open: ReadonlyMap<string, { realSessionId?: string | null }>, kept: readonly string[] | null, cached: (sessionId: string) => unknown): void {
-    if (!kept) return;
     const running = new Set(kept);
     for (const [id, session] of open) running.add(id).add(session.realSessionId ?? id);
-    for (const id of [...this.#kept.keys()]) if (!running.has(id) || cached(id)) this.#drop(id);
+    for (const [id, launch] of [...this.#kept]) {
+      if (cached(id) || (!running.has(id) && (kept || launch.engine === 'inside'))) this.#drop(id);
+    }
   }
 
   /**
@@ -118,7 +131,7 @@ class SessionLaunches {
    */
   keepIn(store: LaunchStore, cached: (sessionId: string) => unknown): void {
     this.#store = store;
-    for (const [id, options] of store.load()) this.#kept.set(id, options);
+    for (const [id, options, engine] of store.load()) this.#kept.set(id, { options, engine });
     this.#settle(cached);
     this.#trim();
   }

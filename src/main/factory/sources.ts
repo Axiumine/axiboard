@@ -7,6 +7,11 @@
 // author's and those of users who can write to the repository) and whether the autopilot may start it by itself (the
 // person who put the label on can write, or is one of the trusted bots).
 //
+// The label vouches for the text as it was when it went on, not for what the author writes afterwards. So an issue whose
+// body was edited (GraphQL `lastEditedAt`) or whose title was changed (a `renamed` event of the timeline) at or after the
+// last `labeled` event is not trusted until it is labeled again, and the author's comments created or edited at or after
+// that event are left out. The comments of users who can write are kept: they are as trusted as the label.
+//
 // Reading an issue costs several gh calls, and the autopilot asks on every tick, so the issues of a project are kept for
 // two minutes (the listing and what it holds, one read at a time). `get` of one issue always reads that issue again and
 // replaces only its entry in what is kept.
@@ -79,19 +84,36 @@ function todoItems(todos: PlanItemView[]): WorkItem[] {
     .map((todo) => ({ key: workItemKey('todo', todo.id), source: 'todo', id: todo.id, title: todo.text, body: todo.text, provenance: { trusted: true } }));
 }
 
-/** The comments of the issue's author and of users who can write, each quoted; the others are left out. */
-async function trustedComments(issue: GhIssue, canWrite: CanWrite): Promise<string[]> {
+/** Whether `time` is at or after `label`; a time that cannot be read counts as after, so that it is never trusted. */
+function notBefore(time: string, label: string): boolean {
+  const [at, from] = [Date.parse(time), Date.parse(label)];
+  return Number.isNaN(at) || Number.isNaN(from) || at >= from;
+}
+
+/** Whether a comment of the issue's author was written, and left alone, before the label went on (always, when there is no label). */
+function beforeLabel(comment: GhIssue['comments'][number], labelAt: string | null): boolean {
+  if (labelAt === null) return true;
+  return !notBefore(comment.createdAt, labelAt) && (comment.editedAt === null || !notBefore(comment.editedAt, labelAt));
+}
+
+/** The comments of the issue's author that the label covers and of users who can write, each quoted; the others are left out. */
+async function trustedComments(issue: GhIssue, labelAt: string | null, canWrite: CanWrite): Promise<string[]> {
   const kept: string[] = [];
   for (const comment of issue.comments) {
-    const mine = comment.author !== '' && comment.author === issue.author;
+    const mine = comment.author !== '' && comment.author === issue.author && beforeLabel(comment, labelAt);
     if (mine || (comment.author !== '' && (await canWrite(comment.author)))) kept.push(quoted(comment.author, comment.body));
   }
   return kept;
 }
 
+/** Whether the title or the body was changed at or after the label went on. */
+function changedAfterLabel(issue: GhIssue, actor: NonNullable<Awaited<ReturnType<Github['labelActor']>>>): boolean {
+  const { at, renamedAt } = actor;
+  return (issue.bodyEditedAt !== null && notBefore(issue.bodyEditedAt, at)) || (renamedAt !== null && notBefore(renamedAt, at));
+}
+
 /** Whether who put the label on may start the job by itself. */
-async function labelerTrusted(actor: string | null, trustedBots: string[], canWrite: CanWrite): Promise<boolean> {
-  if (actor === null) return false;
+async function labelerTrusted(actor: string, trustedBots: string[], canWrite: CanWrite): Promise<boolean> {
   return trustedBots.includes(actor) || (await canWrite(actor));
 }
 
@@ -108,8 +130,8 @@ async function issueItem(ctx: IssueContext, number: number): Promise<WorkItem | 
   const issue = await github.issue(repo, number);
   if (issue.state !== 'OPEN') return null;
   const actor = await github.labelActor(repo, number, settings.issueLabel);
-  const comments = await trustedComments(issue, canWrite);
-  const trusted = await labelerTrusted(actor?.login ?? null, settings.trustedBots, canWrite);
+  const comments = await trustedComments(issue, actor?.at ?? null, canWrite);
+  const trusted = actor !== null && !changedAfterLabel(issue, actor) && (await labelerTrusted(actor.login, settings.trustedBots, canWrite));
   const provenance: WorkItem['provenance'] = { trusted };
   if (issue.author !== '') provenance.author = issue.author;
   if (issue.authorAssociation) provenance.authorAssociation = issue.authorAssociation;

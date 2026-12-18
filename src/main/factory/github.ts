@@ -25,6 +25,11 @@
 // the author's association (OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, NONE...) come
 // from the REST API, whose `author_association` carries it.
 //
+// What an issue's text was when the label went on: GitHub gives no history of the body, so the issue says only
+// when it was last edited. `issue` reads that with GraphQL (`lastEditedAt` of the body and of every comment, which
+// REST and `gh issue view` do not give; `updated_at` is no use, a label or a comment moves it too), and `labelActor`
+// gives the time of the label and of the last rename of the issue (a title is written by anyone as well).
+//
 // `baseProtection` is true only when the branch requires pull requests: a classic
 // protection with `required_pull_request_reviews`, or a ruleset with a `pull_request`
 // rule. A protection that only requires status checks, or blocks deletion, is not
@@ -50,6 +55,8 @@ interface DraftPrParams {
 interface Target {
   /** The repository as gh takes it after -R. */
   repo: string;
+  /** The owner of the repository. */
+  owner: string;
   /** `repos/owner/name`, the start of every gh api path. */
   apiBase: string;
   /** `--hostname host` for gh api, or nothing for github.com. */
@@ -64,13 +71,15 @@ const OID = /^[0-9a-f]{40}$/i;
 const PR_URL = /https?:\/\/\S+?\/pull\/(\d+)/;
 const WRITE_ROLES = ['admin', 'maintain', 'write'];
 const REPO_WRITE_ROLES = ['ADMIN', 'MAINTAIN', 'WRITE'];
+/** The edit time of a comment that GitHub did not list: later than any label. */
+const UNKNOWN_EDIT = '9999-12-31T23:59:59Z';
 const PR_FIELDS = 'number,url,state,isDraft,headRefOid,baseRefName,mergeable';
 
 function target(repo: string): Target {
   const parts = repo.split('/');
   if (parts.length < 2 || parts.length > 3 || !parts.every((p) => NAME.test(p) && p !== '.' && p !== '..')) throw new Error(`Not a repository: "${repo}" (use owner/repo or host/owner/repo).`);
   const host = parts.length === 3 ? parts[0] : undefined;
-  return { repo, apiBase: `repos/${parts.slice(-2).join('/')}`, hostArgs: host === undefined ? [] : ['--hostname', host] };
+  return { repo, owner: parts.at(-2) as string, apiBase: `repos/${parts.slice(-2).join('/')}`, hostArgs: host === undefined ? [] : ['--hostname', host] };
 }
 
 function number(n: number): string {
@@ -133,17 +142,32 @@ async function listLabeledIssues(run: RunGh, repo: string, label: string) {
   return rows.filter((r) => r.pull_request === undefined).map(issueRow);
 }
 
+const EDITS_QUERY = `query($owner:String!,$name:String!,$number:Int!,$endCursor:String){repository(owner:$owner,name:$name){issue(number:$number){lastEditedAt comments(first:100,after:$endCursor){nodes{id lastEditedAt} pageInfo{hasNextPage endCursor}}}}}`;
+
+/** When the body of the issue and each of its comments was last edited (null: never), by GraphQL. */
+async function issueEdits(run: RunGh, t: Target, n: number): Promise<{ bodyEditedAt: string | null; commentEdits: Map<string, string | null> }> {
+  const [owner, name] = t.apiBase.split('/').slice(-2) as [string, string];
+  const args = ['api', 'graphql', '--paginate', '--slurp', ...t.hostArgs, '-f', `query=${EDITS_QUERY}`, '-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `number=${number(n)}`];
+  const pages = parse(await ok(run, args), 'the issue edits') as { data: { repository: { issue: { lastEditedAt: string | null; comments: { nodes: { id: string; lastEditedAt: string | null }[] } } } } }[];
+  const edits = new Map(pages.flatMap((page) => page.data.repository.issue.comments.nodes.map((c): [string, string | null] => [c.id, c.lastEditedAt])));
+  return { bodyEditedAt: pages.map((page) => page.data.repository.issue.lastEditedAt).find((at) => at !== null) ?? null, commentEdits: edits };
+}
+
 async function issue(run: RunGh, repo: string, n: number) {
   const t = target(repo);
   const view = ['issue', 'view', number(n), '-R', t.repo, '--json', 'number,title,body,url,author,state,comments'];
-  const [viewed, rest] = await Promise.all([ok(run, view), ok(run, ['api', `${t.apiBase}/issues/${number(n)}`, ...t.hostArgs])]);
+  const [viewed, rest, edits] = await Promise.all([ok(run, view), ok(run, ['api', `${t.apiBase}/issues/${number(n)}`, ...t.hostArgs]), issueEdits(run, t, n)]);
   const r = parse(viewed, 'the issue') as Json;
   const association = (parse(rest, 'the issue') as Json).author_association as string;
-  const comments = (r.comments as Json[]).map((c) => ({ author: login(c.author), body: c.body as string, createdAt: c.createdAt as string, authorAssociation: c.authorAssociation as string }));
-  return { number: r.number as number, title: r.title as string, body: r.body as string, url: r.url as string, author: login(r.author), authorAssociation: association, state: r.state as string, comments };
+  // A comment the edits do not list (one more page than GitHub gave) counts as edited just now: it is not trusted.
+  const comments = (r.comments as Json[]).map((c) => {
+    const edited = edits.commentEdits.get(c.id as string);
+    return { author: login(c.author), body: c.body as string, createdAt: c.createdAt as string, authorAssociation: c.authorAssociation as string, editedAt: edited === undefined ? UNKNOWN_EDIT : edited };
+  });
+  return { number: r.number as number, title: r.title as string, body: r.body as string, url: r.url as string, author: login(r.author), authorAssociation: association, state: r.state as string, bodyEditedAt: edits.bodyEditedAt, comments };
 }
 
-/** Who put `label` on the issue last, from its timeline; null when nobody did. */
+/** Who put `label` on the issue last, from its timeline, and when (with the time of the last rename of the issue, null when none); null when nobody did. */
 async function labelActor(run: RunGh, repo: string, n: number, label: string) {
   const t = target(repo);
   const args = ['api', `${t.apiBase}/issues/${number(n)}/timeline`, '--paginate', '--slurp', ...t.hostArgs];
@@ -152,8 +176,9 @@ async function labelActor(run: RunGh, repo: string, n: number, label: string) {
   const last = events.at(-1);
   if (!last) return null;
   const actor = last.actor as { login: string; type: string } | null;
+  const renamedAt = pages.flat().filter((e) => e.event === 'renamed').map((e) => e.created_at as string).at(-1) ?? null;
   // A deleted account has no actor: nobody can be trusted for that label.
-  return actor ? { login: actor.login, type: actor.type } : null;
+  return actor ? { login: actor.login, type: actor.type, at: last.created_at as string, renamedAt } : null;
 }
 
 /** Whether `user` may write to the repository; any gh failure (a 404 for a stranger) is false. */
@@ -177,11 +202,17 @@ async function createDraftPr(run: RunGh, repo: string, params: DraftPrParams) {
   return { number: Number(found[1]), url: found[0] };
 }
 
-/** The open pull request whose head is `head` (a branch name), or null: a crash between creating and saving it must not create it twice. */
+/**
+ * The open pull request whose head is `head` (a branch name) in the repository itself, or null: a crash between creating
+ * and saving it must not create it twice. `--head` matches the branch name on a fork too, and a stranger can guess
+ * `job/<seq>-<slug>`, so a pull request from another owner's repository is never ours.
+ */
 async function findOpenPr(run: RunGh, repo: string, head: string): Promise<{ number: number; url: string } | null> {
-  const args = ['pr', 'list', '-R', target(repo).repo, '--head', branchName(head), '--state', 'open', '--json', 'number,url', '--limit', '1'];
+  const t = target(repo);
+  const owner = t.owner.toLowerCase();
+  const args = ['pr', 'list', '-R', t.repo, '--head', branchName(head), '--state', 'open', '--json', 'number,url,headRepositoryOwner', '--limit', '100'];
   const rows = parse(await ok(run, args), 'the pull request list') as Json[];
-  const found = rows.at(0);
+  const found = rows.find((row) => login(row.headRepositoryOwner).toLowerCase() === owner);
   return found ? { number: found.number as number, url: found.url as string } : null;
 }
 

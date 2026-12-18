@@ -37,26 +37,51 @@ test('listLabeledIssues reads the open labeled issues through the API, with the 
   ]);
 });
 
-test('issue gives the issue with its comments and the association of its author', async () => {
+/** The GraphQL answer of the edit times: one page per list of comments. */
+const edits = (...pages) => json(pages.map(({ body = null, comments = [] }) => ({ data: { repository: { issue: { lastEditedAt: body, comments: { nodes: comments } } } } })));
+
+test('issue gives the issue with its comments, the association of its author and when the texts were last edited', async () => {
   const { gh, calls } = setup(json({
     number: 7, title: 'T', body: 'B', url: 'u', author: { login: 'ann' }, state: 'OPEN',
-    comments: [{ author: { login: 'bob' }, body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER', id: 1 }, { author: null, body: 'x', createdAt: 'c2', authorAssociation: 'NONE' }],
-  }), json({ number: 7, author_association: 'CONTRIBUTOR' }));
+    comments: [
+      { author: { login: 'bob' }, body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER', id: 'IC_1' },
+      { author: null, body: 'x', createdAt: 'c2', authorAssociation: 'NONE', id: 'IC_2' },
+      { author: { login: 'eve' }, body: 'late', createdAt: 'c3', authorAssociation: 'NONE', id: 'IC_beyond' },
+    ],
+  }), json({ number: 7, author_association: 'CONTRIBUTOR' }), edits({ body: '2026-01-02T00:00:00Z', comments: [{ id: 'IC_1', lastEditedAt: null }] }, { comments: [{ id: 'IC_2', lastEditedAt: '2026-01-03T00:00:00Z' }] }));
   const got = await gh.issue('git.example.com/acme/widgets', 7);
   assert.deepEqual(calls[0].args, ['issue', 'view', '7', '-R', 'git.example.com/acme/widgets', '--json', 'number,title,body,url,author,state,comments']);
   assert.deepEqual(calls[1].args, ['api', 'repos/acme/widgets/issues/7', '--hostname', 'git.example.com']);
+  assert.deepEqual(calls[2].args.slice(0, 6), ['api', 'graphql', '--paginate', '--slurp', '--hostname', 'git.example.com']);
+  assert.ok(calls[2].args.includes('owner=acme') && calls[2].args.includes('name=widgets') && calls[2].args.includes('number=7'));
+  assert.match(calls[2].args.find((a) => a.startsWith('query=')), /lastEditedAt/);
   assert.deepEqual(got, {
-    number: 7, title: 'T', body: 'B', url: 'u', author: 'ann', authorAssociation: 'CONTRIBUTOR', state: 'OPEN',
-    comments: [{ author: 'bob', body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER' }, { author: '', body: 'x', createdAt: 'c2', authorAssociation: 'NONE' }],
+    number: 7, title: 'T', body: 'B', url: 'u', author: 'ann', authorAssociation: 'CONTRIBUTOR', state: 'OPEN', bodyEditedAt: '2026-01-02T00:00:00Z',
+    comments: [
+      { author: 'bob', body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER', editedAt: null },
+      { author: '', body: 'x', createdAt: 'c2', authorAssociation: 'NONE', editedAt: '2026-01-03T00:00:00Z' },
+      { author: 'eve', body: 'late', createdAt: 'c3', authorAssociation: 'NONE', editedAt: '9999-12-31T23:59:59Z' },
+    ],
   });
 });
 
+test('issue says a body that was never edited has no edit time', async () => {
+  const { gh } = setup(json({ number: 7, title: 'T', body: 'B', url: 'u', author: { login: 'ann' }, state: 'OPEN', comments: [] }), json({ author_association: 'NONE' }), edits({}));
+  assert.equal((await gh.issue(REPO, 7)).bodyEditedAt, null);
+});
+
 test('labelActor gives the actor of the last matching labeled event across pages', async () => {
-  const page1 = [{ event: 'labeled', label: { name: 'factory' }, actor: { login: 'old', type: 'User' } }, { event: 'commented' }, { event: 'labeled', label: { name: 'bug' }, actor: { login: 'x', type: 'User' } }];
-  const page2 = [{ event: 'labeled', label: { name: 'factory' }, actor: { login: 'bot[bot]', type: 'Bot' } }, { event: 'unlabeled' }, { event: 'labeled' }];
+  const page1 = [{ event: 'labeled', label: { name: 'factory' }, actor: { login: 'old', type: 'User' }, created_at: 't1' }, { event: 'commented' }, { event: 'labeled', label: { name: 'bug' }, actor: { login: 'x', type: 'User' } }];
+  const page2 = [{ event: 'labeled', label: { name: 'factory' }, actor: { login: 'bot[bot]', type: 'Bot' }, created_at: 't2' }, { event: 'unlabeled' }, { event: 'labeled' }];
   const { gh, calls } = setup(json([page1, page2]));
-  assert.deepEqual(await gh.labelActor(REPO, 9, 'factory'), { login: 'bot[bot]', type: 'Bot' });
+  assert.deepEqual(await gh.labelActor(REPO, 9, 'factory'), { login: 'bot[bot]', type: 'Bot', at: 't2', renamedAt: null });
   assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/issues/9/timeline', '--paginate', '--slurp']);
+});
+
+test('labelActor also gives the time of the last rename of the issue', async () => {
+  const labeled = { event: 'labeled', label: { name: 'factory' }, actor: { login: 'maya', type: 'User' }, created_at: '2026-01-01T00:00:00Z' };
+  const { gh } = setup(json([[labeled, { event: 'renamed', created_at: '2026-01-02T00:00:00Z' }], [{ event: 'renamed', created_at: '2026-01-03T00:00:00Z' }]]));
+  assert.deepEqual(await gh.labelActor(REPO, 9, 'factory'), { login: 'maya', type: 'User', at: '2026-01-01T00:00:00Z', renamedAt: '2026-01-03T00:00:00Z' });
 });
 
 test('labelActor is null when the last actor is gone (a deleted account)', async () => {
@@ -116,14 +141,23 @@ test('prView gives the fields the factory reads', async () => {
   assert.deepEqual(calls[0].args, ['pr', 'view', '8', '-R', REPO, '--json', 'number,url,state,isDraft,headRefOid,baseRefName,mergeable']);
 });
 
-test('findOpenPr gives the open pull request of a head branch, or null', async () => {
-  const found = setup(json([{ number: 12, url: 'https://github.com/acme/widgets/pull/12', extra: true }]));
+test('findOpenPr gives the open pull request of a head branch of the repository itself, or null', async () => {
+  const mine = { number: 12, url: 'https://github.com/acme/widgets/pull/12', headRepositoryOwner: { login: 'acme' }, extra: true };
+  const found = setup(json([mine]));
   assert.deepEqual(await found.gh.findOpenPr(REPO, 'job/003-x'), { number: 12, url: 'https://github.com/acme/widgets/pull/12' });
-  assert.deepEqual(found.calls[0].args, ['pr', 'list', '-R', REPO, '--head', 'job/003-x', '--state', 'open', '--json', 'number,url', '--limit', '1']);
+  assert.deepEqual(found.calls[0].args, ['pr', 'list', '-R', REPO, '--head', 'job/003-x', '--state', 'open', '--json', 'number,url,headRepositoryOwner', '--limit', '100']);
   const none = setup(json([]));
   assert.equal(await none.gh.findOpenPr(REPO, 'job/x'), null);
   await assert.rejects(none.gh.findOpenPr(REPO, '-x'), /Not a branch name/);
   assert.equal(none.calls.length, 1);
+});
+
+test('findOpenPr never takes the pull request of a fork that uses the same branch name', async () => {
+  const fork = { number: 99, url: 'https://github.com/acme/widgets/pull/99', headRepositoryOwner: { login: 'stranger' } };
+  const gone = { number: 98, url: 'https://github.com/acme/widgets/pull/98', headRepositoryOwner: null };
+  const mine = { number: 12, url: 'https://github.com/acme/widgets/pull/12', headRepositoryOwner: { login: 'ACME' } };
+  assert.equal(await setup(json([fork, gone])).gh.findOpenPr(REPO, 'job/003-x'), null);
+  assert.deepEqual(await setup(json([fork, gone, mine])).gh.findOpenPr('git.example.com/acme/widgets', 'job/003-x'), { number: 12, url: mine.url });
 });
 
 test('closePr closes the pull request by number', async () => {

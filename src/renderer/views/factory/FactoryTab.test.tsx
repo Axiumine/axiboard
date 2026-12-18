@@ -22,7 +22,9 @@ let body: HTMLElement;
 
 const enabled = (over: Partial<FactoryState> = {}, settings = {}): FactoryState => stateOf(over, { enabled: true, ...settings });
 
-function setup(answers: unknown[]) {
+const GIT = { ok: true, byPath: { '/work/app': { git: true }, '/work/docs': { git: false } } };
+
+function setup(answers: unknown[], git: Promise<unknown> = Promise.resolve(GIT)) {
   const getFactoryState = vi.fn();
   for (const answer of answers) getFactoryState.mockResolvedValueOnce(answer);
   getFactoryState.mockResolvedValue(answers.at(-1));
@@ -30,7 +32,7 @@ function setup(answers: unknown[]) {
     getFactoryState,
     onFactoryChanged: vi.fn((callback: Listener) => { listener = callback; return () => { listener = null; }; }),
     readFactoryJobFile: vi.fn().mockResolvedValue({ names: [], text: null }),
-    getProjectGitStatus: vi.fn().mockResolvedValue({ ok: true, byPath: { '/work/app': { git: true }, '/work/docs': { git: false } } }),
+    getProjectGitStatus: vi.fn().mockReturnValue(git),
   };
   installApi(api);
   const view = render(<FactoryTab project={project} body={body} />);
@@ -103,14 +105,18 @@ describe('the enabled factory', () => {
   });
 
   test('the run bar opens the queue picker with the marks and the level, and the consent dialog for merging', async () => {
-    const { api } = setup([enabled({ marks: ['todo:1'], mergedCount: 4 }, { level: 'spec' })]);
+    let known: ((answer: unknown) => void) | undefined;
+    const git = new Promise<unknown>((resolve) => { known = resolve; });
+    const { api } = setup([enabled({ marks: ['todo:1'], mergedCount: 4 }, { level: 'spec' })], git);
     fireEvent.click(await screen.findByText('Run the queue'));
     await waitFor(() => expect(api.getProjectGitStatus).toHaveBeenCalled());
+    known?.(GIT);
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByText('Run one item...'));
-    // The folders of the first call depend on whether git had answered by then: only the second is certain.
-    expect(picker.mock.calls[0]?.[0]).toMatchObject({ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', mergedCount: 4 });
-    expect(picker.mock.calls[1]).toEqual([{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], mergedCount: 4 }]);
+    expect(picker.mock.calls).toEqual([
+      [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], mergedCount: 4 }],
+      [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], mergedCount: 4 }],
+    ]);
     fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'merge' } });
     expect(consent).toHaveBeenCalledWith({ projectId: 'p1', projectName: 'Shop', what: 'merge' });
   });

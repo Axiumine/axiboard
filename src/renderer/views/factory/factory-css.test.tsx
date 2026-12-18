@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { PLANNED_SLOTS } from './gantt-model';
 
 /** The text of a stylesheet without its comments. */
 function withoutComments(css: string): string {
@@ -32,5 +33,25 @@ describe('the class of the preflight glyphs', () => {
   test('has a rule of its own and nothing that hides it', () => {
     expect(rulesOf(factory, '.fx-pf-mark')).toHaveLength(1);
     expect(rulesOf(style, '.fx-pf-mark')).toEqual([]);
+  });
+});
+
+describe('the width of the Gantt track', () => {
+  const factory = sheet('factory.css');
+  /** The value a rule gives a property: the text between `property:` and the next `;`. */
+  const declared = (selector: string, property: string): string => {
+    const body = rulesOf(factory, selector).find(one => one.includes(`${property}:`)) ?? '';
+    const from = body.indexOf(`${property}:`) + property.length + 1;
+    return body.slice(from, body.indexOf(';', from)).trim();
+  };
+
+  test('the real bars never get a negative width: what the planned slots leave is at least a minimum', () => {
+    expect(declared('.fx-gantt-track', '--fx-real')).toBe('max(var(--fx-min-real), calc(100% - var(--fx-slots) * var(--fx-slot)))');
+  });
+
+  test('the track is never narrower than that minimum plus every planned slot a job can have', () => {
+    expect(declared('.fx-gantt', '--fx-max-slots')).toBe(String(PLANNED_SLOTS));
+    expect(declared('.fx-gantt-row', 'grid-template-columns')).toBe('var(--fx-name) minmax(calc(var(--fx-min-real) + var(--fx-max-slots) * var(--fx-slot)), 1fr)');
+    expect(declared('.fx-gantt-row', 'min-width')).toBe('calc(var(--fx-name) + var(--fx-min-real) + var(--fx-max-slots) * var(--fx-slot) + 40px)');
   });
 });

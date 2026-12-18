@@ -258,9 +258,9 @@
 .fx-view-switch { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border-radius: 8px; background: var(--axc-plain-ffffff05); border: 1px solid var(--axc-border-ffffff0f); }
 .fx-view-switch .fx-btn { border-color: transparent; background: none; }
 .fx-view-switch .fx-btn[aria-pressed="true"] { background: rgb(from var(--accent) r g b / 0.16); color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
-.fx-gantt { --fx-slot: 64px; --fx-name: 190px; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
+.fx-gantt { --fx-slot: 64px; --fx-name: 190px; --fx-min-real: 160px; --fx-max-slots: 7; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
 .fx-gantt-empty { padding: 18px; font-size: 12.5px; color: var(--axc-plain-7a7a90); border: 1px dashed var(--axc-border-ffffff1a-2); border-radius: 10px; }
-.fx-gantt-axis, .fx-gantt-row { display: grid; grid-template-columns: var(--fx-name) minmax(420px, 1fr); align-items: center; gap: 10px; min-width: 640px; }
+.fx-gantt-axis, .fx-gantt-row { display: grid; grid-template-columns: var(--fx-name) minmax(calc(var(--fx-min-real) + var(--fx-max-slots) * var(--fx-slot)), 1fr); align-items: center; gap: 10px; min-width: calc(var(--fx-name) + var(--fx-min-real) + var(--fx-max-slots) * var(--fx-slot) + 40px); }
 .fx-gantt-head { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--axc-plain-9090a8); }
 .fx-gantt-row {
   padding: 6px 8px; border-radius: 8px; text-align: left; font: inherit; cursor: pointer; color: var(--axc-plain-e0e0f0);
@@ -272,7 +272,7 @@
 .fx-gantt-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .fx-gantt-title { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-gantt-stage { font-size: 11px; color: var(--axc-plain-a8a8bc); }
-.fx-gantt-track { --fx-real: calc(100% - var(--fx-slots) * var(--fx-slot)); position: relative; display: block; height: 24px; }
+.fx-gantt-track { --fx-real: max(var(--fx-min-real), calc(100% - var(--fx-slots) * var(--fx-slot))); position: relative; display: block; height: 24px; }
 .fx-gantt-axis .fx-gantt-track { height: 16px; }
 .fx-gantt-tick { position: absolute; top: 0; left: calc(var(--fx-real) * var(--fx-from)); font-size: 10px; font-variant-numeric: tabular-nums; color: var(--axc-plain-7a7a90); white-space: nowrap; }
 .fx-gantt-tick:last-child { transform: translateX(-100%); }

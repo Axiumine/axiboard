@@ -10,6 +10,7 @@ import { jobId } from '../../common/factory/work-item';
 import type { EngineCtx, Moved } from './engine-core';
 import { apply, folderSettings, guard, jobKey, messageOf, removeTree, rounds } from './engine-core';
 import type { Done } from './engine-types';
+import { holdForOverlap } from './engine-wait';
 
 type Enqueued = { ok: true; jobs: string[] } | { error: string };
 
@@ -171,7 +172,8 @@ function humanMove(ctx: EngineCtx, job: FactoryJob, action: HumanAction): { t: M
   const t = afterHuman(job, action, rounds(ctx, job.projectId));
   if ('refused' in t) return { error: t.refused };
   if (action.op === 'feedback' && job.worktree === undefined) return { error: NOTHING_BUILT };
-  return { t };
+  // The first build round reached through the person's approval of the spec waits like one reached straight from the spec.
+  return { t: action.op === 'approve-spec' ? holdForOverlap(ctx, job, t) : t };
 }
 
 /** What follows a rejection: the pull request is closed, the worktree and the branch go. */

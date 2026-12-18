@@ -264,3 +264,25 @@ test('a job that waits for the building stages and never named paths goes on', a
   await tick();
   assert.equal(h.stage('002-job'), 'build');
 });
+
+test('a spec a person approves waits for the job that changes the same paths, and goes straight on when no job does', async () => {
+  const h = rig();
+  const hold = h.gate();
+  h.deps.stages.impl.review = async () => { await hold.promise; return { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 }; };
+  h.job({ seq: 1, item: h.item('todo:a'), stage: 'review', round: 1, worktree: '/wt/1', branch: 'job/001-job', touches: ['src/a/b.ts'] });
+  const spec = { stage: 'needs-human', humanReason: 'spec-review', question: 'Review the spec.', round: 1, roundLimit: 3 };
+  h.job({ seq: 2, item: h.item('todo:b'), worktree: '/wt/2', branch: 'job/002-job', touches: ['src/a'], ...spec });
+  h.job({ seq: 3, item: h.item('todo:c'), worktree: '/wt/3', branch: 'job/003-job', touches: ['docs'], ...spec });
+  assert.deepEqual(await h.engine.act(h.P, '002-job', { op: 'approve-spec' }), { ok: true });
+  const waiting = h.get('002-job');
+  assert.deepEqual([waiting.stage, waiting.resumeStage, waiting.round], ['queued', 'build', 1]);
+  assert.deepEqual(await h.engine.act(h.P, '003-job', { op: 'approve-spec' }), { ok: true });
+  assert.equal(h.stage('003-job'), 'build', 'its paths are free');
+  await h.engine.tick();
+  await tick();
+  assert.equal(h.stage('002-job'), 'queued');
+  hold.release();
+  await h.settle();
+  assert.deepEqual(['001-job', '002-job', '003-job'].map((id) => h.stage(id)), ['pr-ready', 'pr-ready', 'pr-ready']);
+  h.cleanup();
+});

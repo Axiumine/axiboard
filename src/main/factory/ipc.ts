@@ -5,6 +5,7 @@
 // phone) and is checked by hand here; a wrong one gets `{ error }`, never an exception reaching the engine.
 import path from 'node:path';
 import type { FactoryActionRequest, FactoryAnswer } from '../../common/ipc/factory-api';
+import { ACTION_LIMITS } from '../../common/factory/action-limits';
 import type { FactoryLevel, FactorySource, HumanAction } from '../../common/factory/types';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { FactoryEngine } from './engine';
@@ -23,8 +24,6 @@ const SOURCES: readonly string[] = ['plan', 'todo', 'issue'];
 const LEVELS: readonly string[] = ['spec', 'pr', 'merge'];
 const CONSENTS: readonly string[] = ['enable', 'autopilot', 'merge', 'unprotected'];
 const WRONG_ACTION: Bad = { error: 'This is not an action of the factory.' };
-/** The most a question to the factory may be (characters). */
-const ASK_CHARS = 2000;
 
 const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
@@ -145,7 +144,7 @@ async function askFactory(deps: FactoryIpcDeps, projectId: unknown, text: unknow
   if (isBad(found)) return found;
   const { id } = found;
   if (!isText(text)) return { error: 'Write what you want to ask.' };
-  if (text.length > ASK_CHARS) return { error: `Keep the question under ${ASK_CHARS} characters.` };
+  if (text.length > ACTION_LIMITS.question) return { error: `Keep the question under ${ACTION_LIMITS.question} characters.` };
   return deps.engine.ask(id, text);
 }
 

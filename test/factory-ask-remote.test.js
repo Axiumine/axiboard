@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Ask the factory and the phone line up: every action the engine offers as a proposal, even at the largest size, is one a
+// paired phone is allowed to send (src/main/remote-factory.ts), and what the phone may send reaches the engine as it is.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const srcPaths = require('../testing/paths');
+const { createRig } = require('../testing/factory-engine-rig');
+
+const { createRemoteApi } = require(srcPaths.file('remote-api'));
+const { bindRemoteFactory } = require(srcPaths.file('remote-factory'));
+const { ACTION_LIMITS } = require(srcPaths.file('src/common/factory/action-limits'));
+
+const reply = (proposal) => ({ ok: true, structured: { answer: 'Fine.', proposal: { label: 'Do it', ...proposal } }, costUsd: 0, sessionId: null, denials: [], durationMs: 1, error: null, timedOut: false, cancelled: false });
+
+const KEYS = Array.from({ length: ACTION_LIMITS.keys }, (_, i) => `todo:${String(i).padStart(2, '0')}${'k'.repeat(ACTION_LIMITS.key - 7)}`);
+
+/** Every kind of proposal the engine can offer, each with the job it needs. */
+const SCENARIOS = [
+  ['answer', { op: 'job', jobId: '001-job', action: 'answer', text: 'a'.repeat(ACTION_LIMITS.text) }, { stage: 'needs-info', question: 'q' }],
+  ['feedback', { op: 'job', jobId: '001-job', action: 'feedback', text: 'f'.repeat(ACTION_LIMITS.text) }, { stage: 'needs-human', humanReason: 'gate', question: 'q', worktree: '/wt', branch: 'b' }],
+  ['approve-spec', { op: 'job', jobId: '001-job', action: 'approve-spec' }, { stage: 'needs-human', humanReason: 'spec-review', question: 'q' }],
+  ['retry', { op: 'job', jobId: '001-job', action: 'retry' }, { stage: 'needs-human', humanReason: 'error', question: 'q', resumeStage: 'build' }],
+  ['reject', { op: 'job', jobId: '001-job', action: 'reject', text: 'r'.repeat(ACTION_LIMITS.reason) }, { stage: 'needs-human', humanReason: 'gate', question: 'q' }],
+  ['reject with no reason', { op: 'job', jobId: '001-job', action: 'reject' }, { stage: 'needs-human', humanReason: 'gate', question: 'q' }],
+  ['stop', { op: 'job', jobId: '001-job', action: 'stop' }, { stage: 'build', round: 1 }],
+  ['enqueue', { op: 'enqueue', keys: KEYS }, {}],
+  ['pause', { op: 'pause' }, {}],
+  ['stop-all', { op: 'stop-all' }, {}],
+];
+
+/** What the engine offers for a proposal of the judge. */
+async function offered(proposal, job) {
+  const h = createRig({ runClaude: async () => reply(proposal) });
+  h.enable();
+  for (const key of KEYS) h.item(key);
+  h.job(job);
+  const answer = await h.engine.ask(h.P, 'do it');
+  h.cleanup();
+  return answer;
+}
+
+test('every proposal the factory can offer is an action a paired phone may send, and reaches the engine as it is', async (t) => {
+  const calls = [];
+  const engine = {
+    state: () => ({ jobs: [] }),
+    enqueue: async (...args) => { calls.push(['enqueue', ...args]); return { ok: true }; },
+    act: async (...args) => { calls.push(['act', ...args]); return { ok: true }; },
+    pause: (...args) => { calls.push(['pause', ...args]); },
+    stopAll: (...args) => { calls.push(['stopAll', ...args]); },
+    setMark: () => undefined,
+  };
+  t.after(bindRemoteFactory({ engine, projectIds: () => ['p1'] }));
+  const api = createRemoteApi({ getHandler: () => null });
+  for (const [name, proposal, job] of SCENARIOS) {
+    const { proposal: made } = await offered(proposal, job);
+    assert.ok(made, `${name}: the factory offers it`);
+    calls.length = 0;
+    const sent = await api.call('factory-action', ['p1', made.action]);
+    assert.equal(sent.error, undefined, `${name}: the phone may send it`);
+    assert.equal(calls.length, 1, name);
+  }
+});

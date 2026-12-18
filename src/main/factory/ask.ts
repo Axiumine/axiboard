@@ -4,6 +4,7 @@
 // propose one action. The engine checks the proposal (known jobs, known work items, a move the job allows) and hands it
 // back as a request the user confirms; nothing here runs it. The judge reads only, and what it is told (job titles, the
 // user's words) goes in as quoted data.
+import { ACTION_LIMITS } from '../../common/factory/action-limits';
 import type { FactoryActionRequest } from '../../common/ipc/factory-api';
 import type { FactoryAskAnswer, FactoryJob, FactorySettings, HumanAction } from '../../common/factory/types';
 import { humanMove, missingItem } from './engine-actions';
@@ -93,6 +94,13 @@ function askPrompt(summary: string, question: string): string {
 
 type Offer = { request: FactoryActionRequest } | { error: string };
 
+/** Why the words of a proposal are more than a phone may send, or null. */
+function tooLong(raw: Dict): string | null {
+  const limit = raw.action === 'reject' ? ACTION_LIMITS.reason : ACTION_LIMITS.text;
+  const words = text(raw.text);
+  return words !== undefined && words.length > limit ? `The text of the ${String(raw.action)} is longer than ${limit} characters.` : null;
+}
+
 /** The human action a proposal names, or why it is not one. */
 function humanOf(raw: Dict): { action: HumanAction } | { error: string } {
   const words = text(raw.text);
@@ -114,6 +122,8 @@ function humanOf(raw: Dict): { action: HumanAction } | { error: string } {
 function jobRequest(ctx: EngineCtx, projectId: string, raw: Dict): Offer {
   const job = typeof raw.jobId === 'string' ? ctx.deps.store.getJob(projectId, raw.jobId) : null;
   if (job === null) return { error: 'There is no such job.' };
+  const long = tooLong(raw);
+  if (long !== null) return { error: long };
   const human = humanOf(raw);
   if ('error' in human) return human;
   const move = humanMove(ctx, job, human.action);
@@ -124,6 +134,10 @@ async function enqueueRequest(ctx: EngineCtx, projectId: string, raw: Dict): Pro
   const keys = Array.isArray(raw.keys) ? raw.keys : [];
   if (keys.length === 0 || !keys.every((key): key is string => typeof key === 'string' && key !== '')) {
     return { error: 'There is no work item to queue.' };
+  }
+  // A phone may send only so much: a proposal that is more could not be confirmed there.
+  if (keys.length > ACTION_LIMITS.keys || keys.some((key: string) => key.length > ACTION_LIMITS.key)) {
+    return { error: 'There are too many work items to queue at once.' };
   }
   for (const key of keys) {
     if ((await ctx.deps.sources.get(projectId, key)) === null) return { error: missingItem(key) };

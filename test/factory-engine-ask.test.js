@@ -121,6 +121,10 @@ test('a proposal the engine cannot stand behind is dropped, and the answer says 
     [{ op: 'enqueue', keys: ['todo:a', 3] }, 'There is no work item to queue.'],
     [{ op: 'enqueue', keys: ['todo:a', ''] }, 'There is no work item to queue.'],
     [{ op: 'enqueue', keys: ['todo:a', 'todo:ghost'] }, 'There is no work item todo:ghost.'],
+    [{ op: 'job', jobId: '001-job', action: 'feedback', text: 'x'.repeat(10001) }, 'The text of the feedback is longer than 10000 characters.'],
+    [{ op: 'job', jobId: '001-job', action: 'reject', text: 'x'.repeat(2001) }, 'The text of the reject is longer than 2000 characters.'],
+    [{ op: 'enqueue', keys: new Array(51).fill('todo:a') }, 'There are too many work items to queue at once.'],
+    [{ op: 'enqueue', keys: ['todo:a', `todo:${'k'.repeat(300)}`] }, 'There are too many work items to queue at once.'],
     [{ op: 'format-disk' }, 'The action is not one of the factory\'s.'],
   ];
   for (const [proposal, why] of bad) {

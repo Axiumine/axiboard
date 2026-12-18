@@ -12,6 +12,7 @@
 import { allow, allowEvent, type Check } from './remote-api';
 import { fields, isBool, isPlainObject, isString, isText, oneOf, optional, arrayOf } from './remote-checks';
 import { toStateDto } from './remote-factory-dto';
+import { ACTION_LIMITS } from '../common/factory/action-limits';
 import type { FactoryEngine } from './factory/engine-types';
 import type { FactoryActionAnswer, FactoryRemoteAction, FactoryStateDto } from '../../shared/src/remote/dto-factory';
 
@@ -28,7 +29,7 @@ const MOVED_ON = { error: 'This job moved on since you looked: refresh and look 
 const STAGES = ['queued', 'intake', 'needs-info', 'spec', 'build', 'gate', 'review', 'approve', 'merging', 'pr-ready', 'needs-human', 'merged', 'rejected', 'stopped'];
 
 const isId = isString(200);
-const isKey = isString(300);
+const isKey = isString(ACTION_LIMITS.key);
 const nonBlank = (max: number): Check => v => typeof v === 'string' && v.trim() !== '' && v.length <= max;
 
 /** A check that picks the one of `checks` named by the value's `op`; an op not in the list is refused. */
@@ -37,9 +38,9 @@ const byOp = (checks: Map<string, Check>): Check => v => isPlainObject(v) && typ
 const noArguments = (op: string): Check => fields({ op: oneOf(op) }, ['op']);
 
 const isJobAction = byOp(new Map<string, Check>([
-  ['answer', fields({ op: oneOf('answer'), text: nonBlank(10000) }, ['op', 'text'])],
-  ['feedback', fields({ op: oneOf('feedback'), text: nonBlank(10000) }, ['op', 'text'])],
-  ['reject', fields({ op: oneOf('reject'), reason: isText(2000) }, ['op', 'reason'])],
+  ['answer', fields({ op: oneOf('answer'), text: nonBlank(ACTION_LIMITS.text) }, ['op', 'text'])],
+  ['feedback', fields({ op: oneOf('feedback'), text: nonBlank(ACTION_LIMITS.text) }, ['op', 'text'])],
+  ['reject', fields({ op: oneOf('reject'), reason: isText(ACTION_LIMITS.reason) }, ['op', 'reason'])],
   ['approve-spec', noArguments('approve-spec')],
   ['retry', noArguments('retry')],
   ['stop', noArguments('stop')],
@@ -51,7 +52,7 @@ const isAction = byOp(new Map<string, Check>([
   ['pause', fields({ op: oneOf('pause'), on: isBool }, ['op', 'on'])],
   ['stop-all', noArguments('stop-all')],
   ['mark', fields({ op: oneOf('mark'), key: isKey, on: isBool }, ['op', 'key', 'on'])],
-  ['enqueue', fields({ op: oneOf('enqueue'), keys: arrayOf(isKey, 50), level: optional(oneOf('spec', 'pr')) }, ['op', 'keys'])],
+  ['enqueue', fields({ op: oneOf('enqueue'), keys: arrayOf(isKey, ACTION_LIMITS.keys), level: optional(oneOf('spec', 'pr')) }, ['op', 'keys'])],
 ]));
 
 let bound: RemoteFactoryDeps | null = null;
@@ -114,7 +115,7 @@ function getFactoryState(_client: unknown, projectId: string): FactoryStateDto |
 allow('get-factory-state', [isId], { run: getFactoryState });
 allow('factory-action', [isId, isAction], { run: factoryAction });
 // Answered by the Factory tab's own handler (IPC 'ask-factory'): it only proposes, and a proposal runs through factory-action.
-allow('ask-factory', [isId, nonBlank(2000)]);
+allow('ask-factory', [isId, nonBlank(ACTION_LIMITS.question)]);
 allowEvent('factory-changed');
 
 export { bindRemoteFactory };

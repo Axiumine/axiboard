@@ -36,8 +36,9 @@ export interface FilesDeps {
   resolvePendingDiff(sessionId: unknown, diffId: unknown, action: unknown, editedContent: unknown): unknown;
   resolveTerminalFiles(references: unknown, context: unknown): unknown;
   resolveDocumentLink(reference: unknown, fromFile: unknown): unknown;
-  openFileExternally(filePath: unknown, projectRoot: unknown, shell: Shell): Promise<Done>;
+  openFileExternally(filePath: unknown, projectRoot: unknown, shell: Shell): Promise<Done & { unconfirmed?: true }>;
   shell: Shell;
+  log: { warn(...args: unknown[]): void };
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
   ShareMenu: new (options: { filePaths: string[] }) => { popup(options: { window: BrowserWindow | null }): void };
   shareFile(filePath: unknown, options: { share(file: string): void }): Done;
@@ -73,6 +74,21 @@ export interface FilesDeps {
   readProjectFile(projectPath: unknown, relativePath: unknown, options?: { withVersion?: boolean }): Done;
 }
 
+/** Opens a file in its default application. The log names the file when the system does not answer or refuses. */
+function openFileExternallyHandler(get: () => FilesDeps) {
+  return async (_event: unknown, filePath: unknown, projectRoot: unknown) => {
+    const { openFileExternally, shell, log } = get();
+    try {
+      const opened = await openFileExternally(filePath, projectRoot, shell);
+      if (opened.unconfirmed) log.warn('[open-file-externally] the system did not say whether it opened the file in time:', filePath);
+      return { ok: true, ...opened };
+    } catch (err) {
+      log.warn('[open-file-externally] could not open', filePath, (err as Error).message);
+      return { ok: false, error: (err as Error).message };
+    }
+  };
+}
+
 export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   ipcMain.handle('mcp-diff-response', (_event: unknown, sessionId: unknown, diffId: unknown, action: unknown, editedContent: unknown) =>
     get().resolvePendingDiff(sessionId, diffId, action, editedContent));
@@ -80,14 +96,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   ipcMain.handle('resolve-terminal-files', (_event: unknown, references: unknown, context: unknown) => get().resolveTerminalFiles(references, context));
   ipcMain.handle('resolve-document-link', (_event: unknown, reference: unknown, fromFile: unknown) => get().resolveDocumentLink(reference, fromFile));
 
-  ipcMain.handle('open-file-externally', async (_event: unknown, filePath: unknown, projectRoot: unknown) => {
-    const { openFileExternally, shell } = get();
-    try {
-      return { ok: true, ...await openFileExternally(filePath, projectRoot, shell) };
-    } catch (err) {
-      return { ok: false, error: (err as Error).message };
-    }
-  });
+  ipcMain.handle('open-file-externally', openFileExternallyHandler(get));
 
   // Share a viewer panel's file through the macOS share menu (AirDrop, Mail,
   // Messages and any app with a share extension). Other systems have no such menu.

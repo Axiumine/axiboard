@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// How the factory runs programs out of sight (src/main/app/factory-launch.ts): the launch and the environment of a
+// project's folder, the gate, the setup of a worktree, where `claude` is and the log of a stage.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const paths = require('../testing/paths');
+
+const { appendLog, configDirOf, createClaudeFinder, createGateRunner, createLaunchFor, createSetup } = require(paths.file('src/main/app/factory-launch'));
+const { defaultFactorySettings, defaultFolderSettings } = require(paths.file('src/common/factory/settings'));
+
+const warned = [];
+
+/** The deps of createLaunchFor, over scripted answers. */
+function launchDeps(over = {}) {
+  const accounts = new Map([['default', null], ['/home/me/.claude-work', '/home/me/.claude-work']]);
+  return {
+    projects: {
+      claudeAccountOf: (projectId) => ({ work: '/home/me/.claude-work', stale: '/gone' })[projectId] ?? null,
+      envFilesFor: async (projectId, cwd) => [`${cwd}/.axiboard.env`],
+      launchContext: () => ({ addDirs: ['/other'], env: { CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD: '1', AXIBOARD_MCP_TOKEN: 'secret', GONE: undefined } }),
+    },
+    claudeAccounts: { ids: () => [...accounts.keys()], has: (id) => accounts.has(id), configDir: (id) => accounts.get(id) ?? null },
+    shell: {
+      resolveShell: (id) => (id === 'auto' ? { path: '/bin/zsh', args: ['-l'] } : { path: id === 'wsl' ? 'wsl.exe' : '/bin/bash' }),
+      isWslShell: (shell) => shell === 'wsl.exe',
+      claudeAccountPrefix: (shell, configDir) => `[${shell} ${configDir}] `,
+      effectiveShellProfileId: (folder) => (folder === '/wsl' ? 'wsl' : 'bash'),
+    },
+    cleanPtyEnv: { PATH: '/usr/bin', HOME: '/home/me', UNSET: undefined, AXIBOARD_MCP_TOKEN: 'leak' },
+    isTokenVar: (name) => name.endsWith('_TOKEN'),
+    log: { warn: (...args) => warned.push(args) },
+    ...over,
+  };
+}
+
+test('the launch of a folder is the shell, the env files, the project variables and the account of its sessions', async () => {
+  const launched = await createLaunchFor(launchDeps())('work', '/repo');
+  assert.deepEqual(launched.launch, { shell: '/bin/bash', extraArgs: [], envFiles: ['/repo/.axiboard.env'], accountPrefix: '[/bin/bash /home/me/.claude-work] ' });
+  assert.deepEqual(launched.env, {
+    PATH: '/usr/bin', HOME: '/home/me', CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD: '1', CLAUDE_CONFIG_DIR: '/home/me/.claude-work',
+  });
+});
+
+test('a project with no account of its own, or one the app lost, runs with no prefix and no CLAUDE_CONFIG_DIR', async () => {
+  for (const projectId of ['plain', 'stale']) {
+    const { launch, env } = await createLaunchFor(launchDeps())(projectId, '/repo');
+    assert.equal(launch.accountPrefix, '', projectId);
+    assert.equal('CLAUDE_CONFIG_DIR' in env, false, projectId);
+  }
+});
+
+test('with a single Claude account there is no prefix, though the project names it', async () => {
+  const deps = launchDeps();
+  deps.claudeAccounts.ids = () => ['/home/me/.claude-work'];
+  const { launch, env } = await createLaunchFor(deps)('work', '/repo');
+  assert.equal(launch.accountPrefix, '');
+  assert.equal(env.CLAUDE_CONFIG_DIR, '/home/me/.claude-work');
+});
+
+test('the default account has no folder to set: no CLAUDE_CONFIG_DIR, and the prefix unsets it', async () => {
+  const deps = launchDeps();
+  deps.projects.claudeAccountOf = () => 'default';
+  const { launch, env } = await createLaunchFor(deps)('p', '/repo');
+  assert.equal(launch.accountPrefix, '[/bin/bash null] ');
+  assert.equal('CLAUDE_CONFIG_DIR' in env, false);
+});
+
+test('a project with no extra folders gets no project variables', async () => {
+  const deps = launchDeps();
+  deps.projects.launchContext = () => ({ addDirs: [], env: {} });
+  assert.deepEqual((await createLaunchFor(deps)('plain', '/repo')).env, { PATH: '/usr/bin', HOME: '/home/me' });
+  deps.projects.launchContext = () => null;
+  assert.deepEqual((await createLaunchFor(deps)('plain', '/repo')).env, { PATH: '/usr/bin', HOME: '/home/me' });
+});
+
+test('a shell inside WSL cannot run out of sight: the computer\'s own takes its place, with its arguments', async () => {
+  const { launch } = await createLaunchFor(launchDeps())('plain', '/wsl');
+  assert.equal(launch.shell, '/bin/zsh');
+  assert.deepEqual(launch.extraArgs, ['-l']);
+});
+
+test('the env files that cannot be read are left out and logged, the run goes on', async () => {
+  warned.length = 0;
+  const deps = launchDeps();
+  deps.projects.envFilesFor = async () => { throw new Error('disk gone'); };
+  const { launch, env } = await createLaunchFor(deps)('work', '/repo');
+  assert.deepEqual(launch.envFiles, []);
+  assert.equal(env.CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD, undefined);
+  assert.deepEqual(warned, [['[factory] environment files', 'disk gone']]);
+});
+
+test('configDirOf is the folder of the project\'s account, null for the default one or none', () => {
+  const deps = launchDeps();
+  assert.equal(configDirOf(deps, 'work'), '/home/me/.claude-work');
+  assert.equal(configDirOf(deps, 'plain'), null);
+  assert.equal(configDirOf(deps, 'stale'), null);
+});
+
+const JOB = {
+  id: '001-a', projectId: 'p1', folder: '/repo', baseBranch: 'main', worktree: '/trees/001', branch: 'job/001-a', stage: 'gate',
+};
+
+/** The deps of the gate and the setup: scripted shell, git and settings. */
+function runDeps(folderSettings = {}, over = {}) {
+  const ran = [];
+  const settings = { ...defaultFactorySettings(), folders: { '/repo': { ...defaultFolderSettings(), checkCommand: 'npm test', setupCommand: 'npm ci', protectedPaths: ['.github/**'], ...folderSettings } } };
+  const answers = { code: 0, stdout: 'all good\n', stderr: '', timedOut: false, cancelled: false };
+  const git = { changes: [], gitCalls: [] };
+  const deps = {
+    store: { settings: () => settings, getJob: () => null },
+    repoOf: async () => 'o/r',
+    gitOps: {
+      head: async () => 'c'.repeat(40),
+      changes: async (dir, base) => { git.gitCalls.push(['changes', dir, base]); return git.changes; },
+      packageChanges: async (dir, base) => { git.gitCalls.push(['packageChanges', dir, base]); return { dependencies: false, scripts: false }; },
+    },
+    launchFor: async (projectId, cwd) => ({ launch: { shell: '/bin/zsh' }, env: { CWD: cwd, PROJECT: projectId } }),
+    io: { runShell: async (spec) => { ran.push(spec); return { ...answers, ...over }; }, now: () => new Date(1_700_000_000_000 + ran.length * 2500) },
+  };
+  return { deps, ran, git };
+}
+
+test('the gate runs the folder\'s check command in the worktree, with the folder\'s launch, and measures from the base on the remote', async () => {
+  const { deps, ran, git } = runDeps();
+  const { report, log } = await createGateRunner(deps)(JOB);
+  assert.equal(ran.length, 1);
+  assert.deepEqual(ran[0], {
+    cli: 'claude', binary: 'sh', args: ['-c', 'npm test'], cwd: '/trees/001', env: { CWD: '/trees/001', PROJECT: 'p1' },
+    timeoutMs: 30 * 60 * 1000, launch: { shell: '/bin/zsh' },
+  });
+  assert.equal(report.pass, true);
+  assert.equal(report.commit, 'c'.repeat(40));
+  assert.equal(log, 'all good\n');
+  assert.deepEqual(git.gitCalls, [['changes', '/trees/001', 'origin/main'], ['packageChanges', '/trees/001', 'origin/main']]);
+});
+
+test('the gate of a folder with no GitHub remote measures from the local base, and a stacked job from its parent', async () => {
+  const { deps, git } = runDeps();
+  deps.repoOf = async () => null;
+  await createGateRunner(deps)(JOB);
+  assert.equal(git.gitCalls[0][2], 'main');
+  deps.store.getJob = () => ({ stage: 'pr-ready', branch: 'job/000-parent' });
+  await createGateRunner(deps)({ ...JOB, parentJobId: '000-parent' });
+  assert.equal(git.gitCalls[2][2], 'job/000-parent');
+});
+
+test('the gate fails on a protected path, and on a folder with no settings it has the defaults (no command: it fails)', async () => {
+  const { deps, git } = runDeps();
+  git.changes = [{ status: 'M', path: '.github/workflows/ci.yml' }];
+  const { report } = await createGateRunner(deps)(JOB);
+  assert.equal(report.pass, false);
+  assert.deepEqual(report.protected, ['.github/workflows/ci.yml']);
+  const none = await createGateRunner(deps)({ ...JOB, folder: '/elsewhere' });
+  assert.equal(none.report.pass, false);
+  assert.match(none.log, /No check command is set/);
+});
+
+test('the gate of a job with no worktree is an error', async () => {
+  const { deps } = runDeps();
+  await assert.rejects(createGateRunner(deps)({ ...JOB, worktree: undefined }), /no worktree yet/);
+});
+
+test('the setup runs the folder\'s command in the new worktree; no command is a success without a run', async () => {
+  const { deps, ran } = runDeps();
+  assert.deepEqual(await createSetup(deps)(JOB), { ok: true });
+  assert.deepEqual(ran.map((spec) => [spec.args, spec.cwd, spec.timeoutMs]), [[['-c', 'npm ci'], '/trees/001', 30 * 60 * 1000]]);
+  const none = runDeps({ setupCommand: '  ' });
+  assert.deepEqual(await createSetup(none.deps)(JOB), { ok: true });
+  assert.deepEqual(none.ran, []);
+  assert.deepEqual(await createSetup(none.deps)({ ...JOB, folder: '/elsewhere' }), { ok: true });
+});
+
+test('a setup that fails says how and what it printed; one that runs too long says so', async () => {
+  const failed = runDeps({}, { code: 2, stdout: 'x'.repeat(2000) + 'npm ERR! no network\n', stderr: 'boom\n' });
+  const error = await createSetup(failed.deps)(JOB);
+  assert.match(error.error, /^The setup command failed \(exit code 2\): x+npm ERR! no network\nboom$/);
+  assert.ok(error.error.length < 700);
+  const slow = runDeps({}, { code: -1, timedOut: true });
+  assert.deepEqual(await createSetup(slow.deps)(JOB), { error: 'The setup command did not end in time: all good' });
+});
+
+test('a setup in a job with no worktree is an error', async () => {
+  const { deps } = runDeps();
+  await assert.rejects(createSetup(deps)({ ...JOB, worktree: undefined }), /no worktree yet/);
+});
+
+test('claude is looked for on the PATH of the app, then in the folders of a user\'s own install, under every name it has', () => {
+  const seen = [];
+  const find = (existing) => createClaudeFinder({
+    env: { PATH: '/usr/bin:/bin' }, home: '/home/me',
+    findBinary: (name, { pathEnv }) => { seen.push([name, pathEnv]); return existing(name); },
+  });
+  assert.equal(find((name) => (name === 'claude' ? '/usr/bin/claude' : null))(), '/usr/bin/claude');
+  assert.equal(seen[0][0], 'claude');
+  assert.equal(seen[0][1], ['/usr/bin:/bin', ...['.local/bin', '.claude/local', '.npm-global/bin', '.bun/bin', '.volta/bin'].map((dir) => path.join('/home/me', dir))].join(path.delimiter));
+  assert.equal(find((name) => (name === 'claude.cmd' ? 'C:\\claude.cmd' : null))(), 'C:\\claude.cmd');
+  assert.equal(find(() => null)(), null);
+});
+
+test('with no PATH at all, claude is still looked for in the user\'s own folders', () => {
+  let looked = '';
+  const finder = createClaudeFinder({ env: {}, home: '/home/me', findBinary: (name, { pathEnv }) => { looked = pathEnv; return null; } });
+  assert.equal(finder(), null);
+  assert.ok(looked.startsWith(path.join('/home/me', '.local/bin')));
+});
+
+test('appendLog makes the folder and adds to the file; a log that cannot be written does not throw', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-factory-log-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'deep', 'er', 'build.log');
+  appendLog(file, 'one\n');
+  appendLog(file, 'two\n');
+  assert.equal(fs.readFileSync(file, 'utf8'), 'one\ntwo\n');
+  fs.writeFileSync(path.join(dir, 'a-file'), '');
+  assert.doesNotThrow(() => appendLog(path.join(dir, 'a-file', 'x.log'), 'lost'));
+});

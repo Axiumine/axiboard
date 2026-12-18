@@ -36,7 +36,6 @@ export type FactoryRisk = 'low' | 'medium' | 'high';
 export type FactorySurface = 'ui' | 'security';
 export type ReviewerRole = 'code' | 'security' | 'ux' | 'ui';
 export type ModelAlias = 'haiku' | 'sonnet' | 'opus' | 'fable';
-export type FactoryEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 /** Why a job waits for the user in needs-human. */
 export type HumanReason =

@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// How the software factory runs a program out of sight, for a project and a folder: the shell, the environment files, the
+// project's variables and Claude account of a session started there (as app/cli-run-context.ts does for the prompt
+// improver), then what runs through it: the check command of the gate, the setup command of a worktree and the `claude`
+// of a stage. Everything main.ts has is read through the deps; nothing here imports Electron.
+import fs from 'node:fs';
+import path from 'node:path';
+import { protectedChanges } from '../../common/factory/escalation';
+import { defaultFolderSettings } from '../../common/factory/settings';
+import type { FactoryJob, FactorySettings, FolderSettings } from '../../common/factory/types';
+import type { GateReport } from '../../common/factory/outputs';
+import { baseRefFor } from '../factory/engine-core';
+import type { EngineDeps } from '../factory/engine-types';
+import { runGate } from '../factory/gate';
+import type { createGitOps } from '../factory/git-ops';
+import type { Launch } from '../shell-run';
+import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
+
+export type LaunchDeps = Pick<FactoryWiringDeps, 'projects' | 'claudeAccounts' | 'shell' | 'cleanPtyEnv' | 'isTokenVar' | 'log'>;
+
+export interface Launched {
+  launch: Launch | null;
+  env: Record<string, string>;
+}
+
+/** The check command and the setup command may run this long. */
+const COMMAND_TIMEOUT_MS = 30 * 60 * 1000;
+const TAIL_CHARS = 600;
+/** The places a user's own `claude` may be, when the app's PATH does not hold them (an app opened from the Finder). */
+const HOME_BINS = ['.local/bin', '.claude/local', '.npm-global/bin', '.bun/bin', '.volta/bin'];
+const CLAUDE_NAMES = ['claude', 'claude.exe', 'claude.cmd'];
+
+/** The account the project's Claude sessions run under, when it is one the app knows. */
+function accountOf(deps: LaunchDeps, projectId: string): string | null {
+  const id = deps.projects.claudeAccountOf(projectId);
+  return id !== null && deps.claudeAccounts.has(id) ? id : null;
+}
+
+/** The CLAUDE_CONFIG_DIR of the project's account: null for the default account, or when the project has none. */
+export function configDirOf(deps: LaunchDeps, projectId: string): string | null {
+  const id = accountOf(deps, projectId);
+  return id === null ? null : deps.claudeAccounts.configDir(id);
+}
+
+/** The environment files and the variables of the project in a folder; what cannot be read is left out. */
+async function projectEnvironment(deps: LaunchDeps, projectId: string, cwd: string): Promise<{ files: string[]; variables: Record<string, string | undefined> }> {
+  try {
+    const files = await deps.projects.envFilesFor(projectId, cwd);
+    const context = deps.projects.launchContext(projectId, cwd);
+    return { files, variables: context !== null && context.addDirs.length > 0 ? context.env : {} };
+  } catch (err) {
+    deps.log.warn('[factory] environment files', (err as Error).message);
+    return { files: [], variables: {} };
+  }
+}
+
+/** The shell a session of the folder has. One inside WSL cannot be run out of sight: the computer's own, then. */
+function shellOf({ shell }: LaunchDeps, cwd: string): { path: string; args: string[] } {
+  const chosen = shell.resolveShell(shell.effectiveShellProfileId(cwd));
+  const { path: shellPath, args = [] } = shell.isWslShell(chosen.path) ? shell.resolveShell('auto') : chosen;
+  return { path: shellPath, args: [...args] };
+}
+
+/** The variables that are set, without the ones that hold a token. */
+function plainVariables(deps: LaunchDeps, variables: Record<string, string | undefined>): Record<string, string> {
+  const entries = Object.entries(variables).filter((entry): entry is [string, string] => entry[1] !== undefined && !deps.isTokenVar(entry[0]));
+  return Object.fromEntries(entries);
+}
+
+/** The launch and the environment of a run for the project in `cwd`: like a session of that folder, with the project's account. */
+export function createLaunchFor(deps: LaunchDeps): (projectId: string, cwd: string) => Promise<Launched> {
+  return async (projectId, cwd) => {
+    const { files, variables } = await projectEnvironment(deps, projectId, cwd);
+    const shell = shellOf(deps, cwd);
+    const account = accountOf(deps, projectId);
+    const configDir = configDirOf(deps, projectId);
+    const accountPrefix = account !== null && deps.claudeAccounts.ids().length > 1 ? deps.shell.claudeAccountPrefix(shell.path, configDir) : '';
+    return {
+      launch: { shell: shell.path, extraArgs: shell.args, envFiles: files, accountPrefix },
+      env: { ...plainVariables(deps, deps.cleanPtyEnv), ...plainVariables(deps, variables), ...(configDir === null ? {} : { CLAUDE_CONFIG_DIR: configDir }) },
+    };
+  };
+}
+
+/** The folder's settings, the defaults for a folder with none. */
+function folderOf(settings: FactorySettings, folder: string): FolderSettings {
+  return settings.folders[folder] ?? defaultFolderSettings();
+}
+
+/** What runs a command in a job's worktree. */
+export interface RunDeps {
+  store: Pick<EngineDeps['store'], 'settings' | 'getJob'>;
+  repoOf: EngineDeps['repoOf'];
+  gitOps: ReturnType<typeof createGitOps>;
+  launchFor: (projectId: string, cwd: string) => Promise<Launched>;
+  io: Pick<FactoryIo, 'runShell' | 'now'>;
+}
+
+function worktreeOf(job: FactoryJob): string {
+  if (job.worktree === undefined) throw new Error('The job has no worktree yet.');
+  return job.worktree;
+}
+
+/** The check command of the job's folder over its worktree: the folder's settings say what runs, never the branch. */
+export function createGateRunner(deps: RunDeps): (job: FactoryJob) => Promise<{ report: GateReport; log: string }> {
+  return async (job) => {
+    const folder = folderOf(deps.store.settings(job.projectId), job.folder);
+    const worktree = worktreeOf(job);
+    const { launch, env } = await deps.launchFor(job.projectId, worktree);
+    const spec = { worktree, baseRef: await baseRefFor(deps, job), command: folder.checkCommand, timeoutMs: COMMAND_TIMEOUT_MS, protectedPaths: folder.protectedPaths, launch, env };
+    return runGate(spec, { run: deps.io.runShell, gitOps: deps.gitOps, now: () => deps.io.now().getTime(), protectedChanges });
+  };
+}
+
+/** The last words of what a command printed. */
+const tailOf = (text: string): string => text.trim().slice(-TAIL_CHARS);
+
+/** The folder's setup command, run once in a new worktree; no command is a success. */
+export function createSetup(deps: RunDeps): (job: FactoryJob) => Promise<{ ok: true } | { error: string }> {
+  return async (job) => {
+    const command = folderOf(deps.store.settings(job.projectId), job.folder).setupCommand.trim();
+    if (command === '') return { ok: true };
+    const worktree = worktreeOf(job);
+    const { launch, env } = await deps.launchFor(job.projectId, worktree);
+    const result = await deps.io.runShell({ cli: 'claude', binary: 'sh', args: ['-c', command], cwd: worktree, env, timeoutMs: COMMAND_TIMEOUT_MS, launch });
+    if (result.code === 0) return { ok: true };
+    const how = result.timedOut ? 'did not end in time' : `failed (exit code ${result.code})`;
+    const printed = tailOf(result.stdout + result.stderr);
+    return { error: `The setup command ${how}: ${printed}` };
+  };
+}
+
+/** Where `claude` is, or null: the app's PATH, then the folders a user's own install goes to. */
+export function createClaudeFinder(io: Pick<FactoryIo, 'findBinary' | 'env' | 'home'>): () => string | null {
+  return () => {
+    const dirs = [io.env.PATH ?? '', ...HOME_BINS.map((bin) => path.join(io.home, bin))];
+    const pathEnv = dirs.filter((dir) => dir !== '').join(path.delimiter);
+    return CLAUDE_NAMES.map((name) => io.findBinary(name, { pathEnv })).find((found) => found !== null) ?? null;
+  };
+}
+
+/** Adds text to a stage's live log, making its folder; a log that cannot be written is not a reason to stop the stage. */
+export function appendLog(file: string, text: string): void {
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.appendFileSync(file, text);
+  } catch {
+    // The log only lets a person watch the run.
+  }
+}

@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The types of factory-wiring.ts: what main.ts hands over (its own state, by name) and the outside world the factory
+// reaches through (git, gh, the usage endpoint, the shell), which the tests replace.
+import type Database from 'better-sqlite3';
+import type { Sink } from '../broadcast';
+import type { ClaudeAccounts } from '../claude-accounts';
+import type { GitOutput } from '../factory/git-run';
+import type { createGithub } from '../factory/github';
+import type { Wrappers } from '../ipc/handler-types';
+import type { NotificationCenterLike } from '../notification-center-types';
+import type * as Projects from '../projects';
+import type { targetFor, repoArg } from '../pull-requests';
+import type { createSessionLauncher } from '../remote-launch';
+import type * as ShellProfiles from '../shell-profiles';
+import type { ShellResult, ShellRun } from '../shell-run';
+
+/** What main.ts has when the factory is built; it is read when the factory runs, never before. */
+export interface FactoryWiringDeps {
+  /** The app's data folder: the factory keeps its job files and worktrees under `factory/`. */
+  dataDir: string;
+  db: Database.Database;
+  listProjects: () => { id: string; name: string }[];
+  log: { warn: (...args: unknown[]) => void };
+  emit: (channel: string, ...args: unknown[]) => void;
+  addSink: (sink: Sink) => unknown;
+  wrappers: Pick<Wrappers, 'guarded'>;
+  projects: Pick<
+    typeof Projects,
+    'planTools' | 'projectGitFolders' | 'claudeAccountOf' | 'envFilesFor' | 'launchContext'
+  >;
+  claudeAccounts: Pick<ClaudeAccounts, 'ids' | 'has' | 'configDir'>;
+  /** The notification centre: `send` is what an agent's notify_user calls. */
+  notifications: Pick<NotificationCenterLike, 'send'>;
+  sessionLauncher: Pick<ReturnType<typeof createSessionLauncher>, 'launch'>;
+  shell: Pick<typeof ShellProfiles, 'resolveShell' | 'isWslShell' | 'claudeAccountPrefix'> & {
+    effectiveShellProfileId: (folder: string) => string;
+  };
+  /** The environment of a session's terminal (main.ts cleanPtyEnv). */
+  cleanPtyEnv: Record<string, string | undefined>;
+  isTokenVar: (name: string) => boolean;
+}
+
+/** What the factory reaches outside the process through. */
+export interface FactoryIo {
+  git: (args: string[], cwd: string) => Promise<GitOutput>;
+  /** pull-requests.ts run. */
+  gh: Parameters<typeof createGithub>[0];
+  targetFor: typeof targetFor;
+  repoArg: typeof repoArg;
+  /** claude-auth.ts fetchUsage. */
+  fetchUsage: (configDir: string | null) => Promise<unknown>;
+  /** shell-run.ts runThroughShell. */
+  runShell: (spec: ShellRun) => Promise<ShellResult>;
+  findBinary: (name: string, options: { pathEnv: string }) => string | null;
+  /** The variables of this process (PATH tells where `claude` is). */
+  env: NodeJS.ProcessEnv;
+  home: string;
+  now: () => Date;
+  newId: () => string;
+}

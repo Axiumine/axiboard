@@ -128,7 +128,7 @@
     "src/main/knowledge.ts::nesting::status": 5,
     "src/main/lsp/manager.ts::function::createLspManager": 294,
     "src/main/lsp/project-servers.ts::function::createProjectServers": 107,
-    "src/main/main.ts::file::-": 2134,
+    "src/main/main.ts::file::-": 2133,
     "src/main/main.ts::function::createWindow": 156,
     "src/main/main.ts::params::'create-project-entry'": 5,
     "src/main/main.ts::params::'get-file-timeline-diff'": 6,

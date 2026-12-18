@@ -79,5 +79,5 @@ function createFactoryEngine(deps: EngineDeps): FactoryEngine {
   };
 }
 
-export type { EngineDeps, FactoryEngine } from './engine-types';
+export type { FactoryEngine } from './engine-types';
 export { createFactoryEngine };

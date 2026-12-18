@@ -64,6 +64,8 @@ function rig(t, over = {}) {
     git: async (args, cwd) => {
       seen.git.push([args, cwd]);
       const [command] = args;
+      // A job's branch is never in the base branch here: a ready job waits for the person.
+      if (command === 'merge-base') return { code: 1, stdout: '', stderr: '' };
       if (command === 'log') return { code: 0, stdout: 'feat(thing): add the thing\0', stderr: '' };
       // The branch of a job does not exist in the repository until its worktree is added.
       if (command === 'rev-parse' && cwd === '/repo' && String(args[3]).startsWith('refs/heads/job/')) return { code: 1, stdout: '', stderr: '' };

@@ -303,11 +303,18 @@ describe('closing', () => {
   });
 });
 
+/** A work item of PLAN by position, known to be there. */
+function planItem(index: number): WorkItem {
+  const item = PLAN.find((_entry, at) => at === index);
+  if (!item) throw new Error(`PLAN has no item ${index}`);
+  return item;
+}
+
 describe('an item that already has a job', () => {
   test('shows the stage of a job that is not over, and its row cannot be picked; a finished job blocks nothing', async () => {
     const jobs = [
-      makeJob({ id: 'a', stage: 'build', item: PLAN[0] }),
-      makeJob({ id: 'b', stage: 'merged', item: PLAN[1] }),
+      makeJob({ id: 'a', stage: 'build', item: planItem(0) }),
+      makeJob({ id: 'b', stage: 'merged', item: planItem(1) }),
     ];
     open({ jobs });
     await screen.findByText('Add export button');
@@ -322,7 +329,7 @@ describe('an item that already has a job', () => {
   });
 
   test('a marked item with a running job starts unpicked, and is not enqueued', async () => {
-    const api = open({ marks: ['plan:a', 'plan:b'], jobs: [makeJob({ stage: 'spec', item: PLAN[0] })] });
+    const api = open({ marks: ['plan:a', 'plan:b'], jobs: [makeJob({ stage: 'spec', item: planItem(0) })] });
     await screen.findByText('Dark theme');
     expect(screen.getByLabelText<HTMLInputElement>(/Add export button/).checked).toBe(false);
     fireEvent.click(run('Run 1'));

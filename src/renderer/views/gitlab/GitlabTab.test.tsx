@@ -120,10 +120,10 @@ describe('a project that is ready', () => {
   });
 
   test('has no remote picker for one remote, and one for several', async () => {
-    expect((await draw()).container.querySelector('.git-remote-select')).toBeNull();
+    expect((await draw()).container.querySelector('.session-filter-select')).toBeNull();
     world.api.getGitlabStatus.mockResolvedValue(ready({ remotes: [{ name: 'origin', host: 'gitlab.com', slug: 'acme/widgets' }, { name: 'upstream', host: 'gitlab.com', slug: 'org/widgets' }] }));
     const { $, ctl } = await draw();
-    const select = $('.git-remote-select') as HTMLSelectElement;
+    const select = $('.session-filter-select') as HTMLSelectElement;
     expect([...select.options].map(option => option.textContent)).toEqual(['origin (acme/widgets)', 'upstream (org/widgets)']);
     fireEvent.change(select, { target: { value: 'upstream' } });
     await flush();

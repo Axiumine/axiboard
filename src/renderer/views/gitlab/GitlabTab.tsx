@@ -44,7 +44,7 @@ function Bar({ ctl, target }: Readonly<{ ctl: GitlabController; target: GitlabTa
         ))}
       </div>
       {target.remotes.length > 1 && repo ? (
-        <select className="git-remote-select" aria-label="Remote" value={target.remote} onChange={e => ctl.pickRemote(repo.path, e.target.value)}>
+        <select className="session-filter-select" aria-label="Remote" value={target.remote} onChange={e => ctl.pickRemote(repo.path, e.target.value)}>
           {target.remotes.map(remote => <option key={remote.name} value={remote.name}>{`${remote.name} (${remote.slug})`}</option>)}
         </select>
       ) : null}

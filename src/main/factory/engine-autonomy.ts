@@ -8,7 +8,7 @@ import { autonomyOfSettings, raisesAutonomy } from '../../common/factory/setting
 import type { FactoryAutonomy, FactorySettings } from '../../common/factory/types';
 import { enqueue } from './engine-actions';
 import type { EngineCtx } from './engine-core';
-import { forgetPreflights, mergeLockProblem, stopMerging, without } from './engine-settings';
+import { forgetPreflights, lowerJobs, lowerSettings, mergeLockProblem, usesAutopilot } from './engine-settings';
 import type { AutonomyAnswer } from './engine-types';
 
 interface AutonomyOpts {
@@ -26,18 +26,13 @@ function problemWith(ctx: EngineCtx, projectId: string, move: { from: FactoryAut
   return mergeLockProblem(ctx, projectId);
 }
 
-/** The levels where the factory starts work by itself. */
-const usesAutopilot = (level: FactoryAutonomy): boolean => level === 'pr' || level === 'merge';
-
 /** The settings at the new level: a step up records the consents it stands on, a step down drops the ones it no longer uses. */
 function movedTo(settings: FactorySettings, from: FactoryAutonomy, to: FactoryAutonomy, at: string): FactorySettings {
   if (raisesAutonomy(from, to)) {
     const autopilot = usesAutopilot(to) && !usesAutopilot(from) ? { autopilotConsentAt: at } : {};
     return { ...settings, ...autopilot, ...(to === 'merge' ? { mergeConsentAt: at } : {}), autonomy: to };
   }
-  let lower: FactorySettings = { ...settings, autonomy: to };
-  if (!usesAutopilot(to)) lower = without(lower, 'autopilotConsentAt');
-  return without(lower, 'mergeConsentAt');
+  return lowerSettings(settings, { ...settings, autonomy: to });
 }
 
 /** Queues what is marked, one key at a time (a mark whose item is gone must not hold back the others). */
@@ -63,7 +58,7 @@ async function setAutonomy(ctx: EngineCtx, projectId: string, to: FactoryAutonom
   if (refused !== null) return { error: refused };
   if (to !== from) {
     store.saveSettings(projectId, movedTo(before, from, to, now().toISOString()));
-    if (from === 'merge') stopMerging(ctx, projectId);
+    if (!raisesAutonomy(from, to)) lowerJobs(ctx, projectId, { from, to });
     forgetPreflights(ctx, projectId);
     emit(projectId);
     ctx.wake();

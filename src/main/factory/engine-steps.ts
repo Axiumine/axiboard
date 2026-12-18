@@ -190,7 +190,9 @@ async function specStep(run: Run, job: FactoryJob): Promise<void> {
   const ready = job.worktree === undefined || !setupDone(run.ctx, job) ? await createWorktree(run, job) : job;
   const { outcome, output, costUsd } = await run.ctx.deps.stages.spec(ready, killOpts(run));
   const { touches } = output;
-  const t = holdForOverlap(run.ctx, { ...ready, touches }, outcomeMove(run.ctx, ready, outcome));
+  // Where the spec leads depends on the level the job has now: a person may have lowered it while the spec was written.
+  const level = currentJob(run.ctx, ready).level;
+  const t = holdForOverlap(run.ctx, { ...ready, touches }, outcomeMove(run.ctx, { ...ready, level }, outcome));
   await commit(run, ready, { kind: 'spec', t, patch: { touches }, cost: costUsd });
 }
 

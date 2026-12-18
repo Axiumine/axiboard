@@ -215,10 +215,16 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   ctx.quotas.set(projectId, claude);
   const used = otherProviders(settings);
   const quota: QuotaViews = { claude, others: used.length === 0 ? forgetProviderQuotas(ctx, projectId) : await readProviderQuotas(ctx, projectId, used) };
+  // Read again: the reads above took time, and a person may have paused, stopped everything or lowered the autonomy meanwhile.
+  const live = store.settings(projectId);
+  if (!live.enabled || live.paused === true) {
+    ctx.rooms.delete(projectId);
+    return;
+  }
   const machine = readMachine(ctx);
-  const gates: Gates = { quota, busy: isBusy(machine, settings), held: false };
-  startSteps(ctx, projectId, settings, gates);
-  advanceQueue(ctx, projectId, settings, gates);
+  const gates: Gates = { quota, busy: isBusy(machine, live), held: false };
+  startSteps(ctx, projectId, live, gates);
+  advanceQueue(ctx, projectId, live, gates);
   const waited = ctx.rooms.get(projectId)?.waiting === true;
   ctx.rooms.set(projectId, { waiting: gates.held, ...(machine === undefined ? {} : { resources: machine }) });
   // The tab shows that the factory waits for the machine: it hears when that starts and when it ends.

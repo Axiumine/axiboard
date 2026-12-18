@@ -87,6 +87,42 @@ function stopMerging(ctx: EngineCtx, projectId: string): void {
   }
 }
 
+/** The stages a job passes through before its spec is done: a job still there goes on to the pull request or stops after the spec by the level it has. */
+const BEFORE_SPEC_DONE: ReadonlySet<string> = new Set(['queued', 'intake', 'needs-info', 'spec']);
+
+/** The open jobs that have not finished their spec stop after it: the first level, which no job goes past on its own. */
+function stopAfterSpec(ctx: EngineCtx, projectId: string): void {
+  const { store, now } = ctx.deps;
+  for (const job of store.listJobs(projectId)) {
+    if (job.level === 'spec' || FINAL_STAGES.has(job.stage) || !BEFORE_SPEC_DONE.has(job.resumeStage ?? job.stage)) continue;
+    store.saveJob({ ...job, level: 'spec', updatedAt: now().toISOString() });
+  }
+}
+
+/** What the open jobs lose when the autonomy goes from `from` down to `to`: the merge, and at the first level the way to the pull request. */
+function lowerJobs(ctx: EngineCtx, projectId: string, move: { from: FactoryAutonomy; to: FactoryAutonomy }): void {
+  if (move.from === 'merge') stopMerging(ctx, projectId);
+  if (move.to === 'manual') stopAfterSpec(ctx, projectId);
+}
+
+/** The levels where the factory starts work by itself. */
+const usesAutopilot = (level: FactoryAutonomy): boolean => level === 'pr' || level === 'merge';
+
+/**
+ * The settings after the autonomy went down (`after` already has the lower one): the typed consent goes, and so does the
+ * autopilot's when the level no longer uses it. A level that does use it keeps the consent it stood on, which was the typed one
+ * when merging alone had no consent of its own: a step down never leaves the autopilot on without one.
+ */
+function lowerSettings(before: FactorySettings, after: FactorySettings): FactorySettings {
+  let lower = after;
+  if (!usesAutopilot(autonomyOfSettings(after))) lower = without(lower, 'autopilotConsentAt');
+  else if (lower.autopilotConsentAt === undefined) {
+    const kept = autopilotConsent(before);
+    if (kept !== undefined) lower = { ...lower, autopilotConsentAt: kept };
+  }
+  return without(lower, 'mergeConsentAt');
+}
+
 /** The folders' preflights are read again at the next use: what a consent allowed (or took back) is not remembered. */
 function forgetPreflights(ctx: EngineCtx, projectId: string): void {
   const mine = [...ctx.preflights.keys()].filter((key) => key.startsWith(`${projectId}\0`));
@@ -99,8 +135,10 @@ function revoke(ctx: EngineCtx, projectId: string, what: string): Done {
   const make = REVOKE[what];
   if (make === undefined) return { error: `There is no consent called ${what}.` };
   const before = store.settings(projectId);
-  store.saveSettings(projectId, make(before));
-  if (what === 'merge' || autonomyOfSettings(before) === 'merge') stopMerging(ctx, projectId);
+  const after = make(before);
+  store.saveSettings(projectId, after);
+  lowerJobs(ctx, projectId, { from: autonomyOfSettings(before), to: autonomyOfSettings(after) });
+  if (what === 'merge') stopMerging(ctx, projectId);
   forgetPreflights(ctx, projectId);
   emit(projectId);
   ctx.wake();
@@ -197,10 +235,14 @@ function saveSettings(
   const { store, emit } = ctx.deps;
   const before = store.settings(projectId);
   const given = isRecord(patch) ? Object.entries(patch).filter(([key]) => !OWN_KEYS.includes(key)) : [];
-  const settings = patched(before, given);
+  const asked = patched(before, given);
+  const move = { from: autonomyOfSettings(before), to: autonomyOfSettings(asked) };
+  const lowering = raisesAutonomy(move.to, move.from);
+  const settings = lowering ? lowerSettings(before, asked) : asked;
   const problem = settingsProblem(settings) ?? thresholdProblem(ctx, projectId, before, settings);
   if (problem !== null) return { error: problem };
   store.saveSettings(projectId, settings);
+  if (lowering) lowerJobs(ctx, projectId, move);
   emit(projectId);
   ctx.wake();
   return { ok: true, settings };
@@ -227,4 +269,4 @@ function trustBot(ctx: EngineCtx, projectId: string, login: string): Done {
   return { ok: true };
 }
 
-export { consent, forgetPreflights, mergeLockProblem, providerConsent, revoke, saveSettings, seen, stopMerging, trustBot, without };
+export { consent, forgetPreflights, lowerJobs, lowerSettings, mergeLockProblem, providerConsent, revoke, saveSettings, seen, stopMerging, trustBot, usesAutopilot, without };

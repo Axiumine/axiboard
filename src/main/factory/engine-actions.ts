@@ -18,6 +18,8 @@ type Enqueued = { ok: true; jobs: string[] } | { error: string };
 
 interface EnqueueOpts {
   level?: FactoryLevel;
+  /** The autopilot's: refuse an issue that is not trusted when it is read again (it was changed after it was labeled). */
+  requireTrusted?: boolean;
   /** The folder every job works in: it wins over the folder of the item and the project's default. */
   folder?: string;
 }
@@ -72,6 +74,11 @@ function missingItem(key: string): string {
   return `There is no work item ${key}.`;
 }
 
+/** The error of an issue the autopilot may not start: a person has to. */
+function untrustedItem(key: string): string {
+  return `${key} is not trusted any more: it was changed after it was labeled. A person has to start it.`;
+}
+
 /** Why the level a request names is refused: no merge consent, above the project's autonomy, or merge still locked. */
 function levelProblem(ctx: EngineCtx, projectId: string, settings: FactorySettings, level: FactoryLevel | undefined): string | null {
   if ((level ?? settings.level) === 'merge' && settings.mergeConsentAt === undefined) {
@@ -116,6 +123,7 @@ async function collect(ctx: EngineCtx, request: Request): Promise<{ item: WorkIt
     request.taken.push(mine);
     const item = await deps.sources.get(projectId, key);
     if (item === null) return { error: missingItem(key) };
+    if (opts.requireTrusted === true && !item.provenance.trusted) return { error: untrustedItem(key) };
     const folder = opts.folder ?? item.folder ?? deps.defaultFolder(projectId);
     if (folder === null) return { error: `No folder is set for ${key}.` };
     chosen.push({ item, folder });

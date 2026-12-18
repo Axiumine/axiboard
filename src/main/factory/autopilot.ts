@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The autopilot: with the user's consent, inside the hours they allow, the factory queues by itself the work items they
 // marked and the labeled issues of people who may start work. It queues each item once, within the daily cap.
+import { autopilotConsent } from '../../common/factory/settings';
 import type { FactorySettings } from '../../common/factory/types';
 import { enqueue, missingItem } from './engine-actions';
 import type { EngineCtx } from './engine-core';
@@ -46,10 +47,18 @@ function ignoredFor(ctx: EngineCtx, projectId: string, marks: string[]): Set<str
   return fresh.keys;
 }
 
+/** Whether the autopilot may queue work now, by the settings as they are (a person may have paused, lowered the autonomy or taken the consent back). */
+function mayQueue(ctx: EngineCtx, projectId: string): boolean {
+  const { store, now } = ctx.deps;
+  const settings = store.settings(projectId);
+  const on = settings.enabled && settings.paused !== true && settings.autopilot && autopilotConsent(settings) !== undefined;
+  return on && insideHours(settings.hours, now());
+}
+
 /** Queues what is marked or labeled and has no job yet (a rejected or stopped one does not come back by itself). */
 async function autopilot(ctx: EngineCtx, projectId: string, settings: FactorySettings): Promise<void> {
   const { store, now, log } = ctx.deps;
-  const { autopilotConsentAt: consentAt } = settings;
+  const consentAt = autopilotConsent(settings);
   if (!settings.autopilot || consentAt === undefined) return;
   if (!insideHours(settings.hours, now())) return;
   const jobs = store.listJobs(projectId);
@@ -61,7 +70,10 @@ async function autopilot(ctx: EngineCtx, projectId: string, settings: FactorySet
   const ignored = ignoredFor(ctx, projectId, marks);
   const keys = [...new Set([...marks, ...(await trustedKeys(ctx, projectId, consentAt))])];
   for (const key of keys.filter((candidate) => !known.has(candidate) && !ignored.has(candidate)).slice(0, room)) {
-    const result = await enqueue(ctx, projectId, [key]);
+    // The reads above took time: what the person decided meanwhile counts, before each job.
+    if (!mayQueue(ctx, projectId)) return;
+    // A mark is a person's own choice; a labeled issue must still be trusted when it is read again to be queued.
+    const result = await enqueue(ctx, projectId, [key], marks.includes(key) ? {} : { requireTrusted: true });
     if ('error' in result) {
       log(`factory: autopilot ${key}: ${result.error}`);
       if (result.error === missingItem(key)) ignored.add(key);

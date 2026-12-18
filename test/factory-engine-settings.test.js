@@ -54,6 +54,9 @@ test('merging alone waits for 10 merged jobs, and more than one job at a time do
   assert.deepEqual(h.engine.saveSettings(h.P, { level: 'merge' }), { error: 'Wait for 10 merged jobs before merging alone.' });
   assert.deepEqual(h.engine.saveSettings(h.P, { autonomy: 'merge' }), { error: 'Wait for 10 merged jobs before merging alone.' });
   assert.equal(h.engine.saveSettings(h.P, { concurrency: 1, level: 'spec' }).ok, true);
+  // A lower level takes the typed consent away, as the dialog's step down does: it is given again to go back up.
+  assert.deepEqual(h.engine.saveSettings(h.P, { level: 'merge' }), { error: 'Merging alone needs your typed consent.' });
+  assert.deepEqual(h.engine.consent(h.P, 'merge', 'Proj'), { ok: true });
   for (let i = 1; i <= 9; i += 1) h.job({ seq: i, stage: 'merged' });
   h.job({ seq: 10, stage: 'rejected' });
   assert.equal('error' in h.engine.saveSettings(h.P, { level: 'merge' }), true, 'nine merged jobs are not ten');
@@ -77,13 +80,19 @@ test('a page that knows only the level and the autopilot changes the autonomy th
   assert.equal(autonomy({ autopilot: true }), 'pr');
   assert.equal(autonomy({ level: 'spec' }), 'manual', 'the autopilot does not start the jobs that stop at the spec');
   assert.equal(autonomy({ level: 'pr', autopilot: false }), 'assisted');
+  // The lower levels took the consents away (a step down does), so the next one up asks for them again.
+  assert.deepEqual(h.engine.consent(h.P, 'autopilot'), { ok: true });
+  h.engine.saveSettings(h.P, { autonomy: 'assisted' });
+  h.engine.consent(h.P, 'autopilot');
   assert.equal(autonomy({ autonomy: 'pr', level: 'spec', autopilot: false }), 'pr', 'a patch that names the autonomy has it decide the other two');
   const saved = h.engine.state(h.P).settings;
   assert.deepEqual([saved.level, saved.autopilot], ['pr', true]);
   for (let seq = 1; seq <= 10; seq += 1) h.job({ seq, stage: 'merged' });
   h.enable({ autonomy: 'merge', autopilotConsentAt: CONSENT_AT, mergeConsentAt: CONSENT_AT });
   assert.equal(autonomy({ autopilot: false }), 'assisted', 'the autopilot switched off from merging alone: the person starts the jobs');
-  assert.equal(autonomy({ level: 'merge', autopilot: true }), 'merge', 'and the level that merges is still there to go back to, with its consent');
+  assert.deepEqual(h.engine.saveSettings(h.P, { level: 'merge', autopilot: true }), { error: 'Merging alone needs your typed consent.' }, 'the typed consent went with the step down');
+  h.engine.consent(h.P, 'merge', 'Proj');
+  assert.equal(autonomy({ level: 'merge', autopilot: true }), 'merge', 'and the level that merges is there to go back to once it is given again');
   h.cleanup();
 });
 

@@ -203,16 +203,23 @@ async function reconcileJob(ctx: EngineCtx, job: FactoryJob, pr: { number: numbe
   else if (state === 'CLOSED') await rejectClosed(ctx, job);
 }
 
-/** Looks, at most every 5 minutes for a job, whether people merged its pull request. */
+/** A job of a folder with no GitHub remote ends when the person merged its branch into the base branch. */
+async function reconcileLocal(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  if (job.branch === undefined || (await ctx.deps.repoOf(job.folder)) !== null) return;
+  if (await ctx.deps.gitOps.isAncestor(job.folder, `refs/heads/${job.branch}`, `refs/heads/${job.baseBranch}`)) await finishMerged(ctx, job);
+}
+
+/** Looks, at most every 5 minutes for a job, whether people merged its pull request, or its branch when there is no pull request. */
 async function reconcile(ctx: EngineCtx, projectId: string): Promise<void> {
   const now = ctx.deps.now().getTime();
   for (const job of ctx.deps.store.listJobs(projectId)) {
     const key = jobKey(job);
     const { pr } = job;
     const due = now - (ctx.reconciled.get(key) ?? 0) >= RECONCILE_MS;
-    if (pr === undefined || FINAL_STAGES.has(job.stage) || ctx.inflight.has(key) || !due) continue;
+    const local = pr === undefined && job.stage === 'pr-ready';
+    if ((pr === undefined && !local) || FINAL_STAGES.has(job.stage) || ctx.inflight.has(key) || !due) continue;
     ctx.reconciled.set(key, now);
-    await guard(ctx, `pull request of ${job.id}`, () => reconcileJob(ctx, job, pr));
+    await guard(ctx, `pull request of ${job.id}`, () => (pr === undefined ? reconcileLocal(ctx, job) : reconcileJob(ctx, job, pr)));
   }
 }
 

@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 
-const { cleanTitle, publicText } = require(paths.file('src/main/factory/engine-text'));
+const { cleanTitle, publicList, publicText, questionComment } = require(paths.file('src/main/factory/engine-text'));
 const { alive, pause } = require(paths.file('src/main/factory/engine-guard'));
 const { Abandoned } = require(paths.file('src/main/factory/engine-core'));
 
@@ -82,4 +82,17 @@ test('pause resolves after the time given', async () => {
   const before = Date.now();
   await pause(5);
   assert.ok(Date.now() - before >= 3);
+});
+
+test('a list keeps the items that fit whole in 300 characters (two of these), skips empty ones and ones that name an assistant, and cuts only a first item that is too long', () => {
+  const item = (n) => `- Item ${n} ${'word '.repeat(20)}`.trim();
+  assert.equal(publicList([item(1), '  ', 'Written by Claude', item(2), item(3), item(4), item(5)]), [item(1), item(2)].join('\n'));
+  assert.equal(publicList([]), '');
+  const [cut] = publicList(['long '.repeat(100)]).split('\n');
+  assert.ok(cut.endsWith('\u2026') && [...cut].length <= 300);
+});
+
+test('the question comment is a fixed sentence and the question as an excerpt, or a fixed ask when nothing may go out', () => {
+  assert.equal(questionComment('Is /Users/me/a.ts the file?'), 'More information is needed before this can be built:\n\nIs [path] the file?');
+  assert.equal(questionComment(''), 'More information is needed before this can be built. Could you add details?');
 });

@@ -22,7 +22,7 @@ import {
   treeOf,
 } from './engine-core';
 import { alive } from './engine-guard';
-import { cleanTitle, publicText } from './engine-text';
+import { cleanTitle, publicList } from './engine-text';
 import type { EngineDeps } from './engine-types';
 import { dependencyGone, mergeParent } from './engine-wait';
 
@@ -211,13 +211,25 @@ async function buildStep(run: Run, job: FactoryJob): Promise<void> {
   });
 }
 
-/** The summary bullets and the title of spec.md. */
+/** The lines of a section of spec.md (`## Requirements`), without the heading. */
+function sectionLines(text: string, heading: string): string[] {
+  const section = text.split('\n## ').find((part) => part.startsWith(`${heading}\n`));
+  return section === undefined ? [] : section.split('\n').slice(1);
+}
+
+/**
+ * The title of spec.md and what the change does, as bullets: its requirements (what must be true when it is done), else the
+ * bullets of its summary (what the spec step noted).
+ */
 function specText(spec: string | null): { title: string | undefined; bullets: string[] } {
   const text = spec ?? '';
-  const summary = text.split('\n## ').find((section) => section.startsWith('Summary\n')) ?? '';
+  const requirements = sectionLines(text, 'Requirements')
+    .map((line) => /^\d+\. (.+)$/.exec(line)?.[1])
+    .filter((requirement): requirement is string => requirement !== undefined)
+    .map((requirement) => `- ${requirement}`);
   return {
     title: /^TITLE: (.+)$/m.exec(text)?.[1],
-    bullets: summary.split('\n').filter((line) => line.startsWith('- ')),
+    bullets: requirements.length > 0 ? requirements : sectionLines(text, 'Summary').filter((line) => line.startsWith('- ')),
   };
 }
 
@@ -233,7 +245,7 @@ function pullRequestTitle(job: FactoryJob, specTitle: string | undefined): strin
 function pullRequestText(ctx: EngineCtx, job: FactoryJob): { title: string; body: string } {
   const spec = specText(ctx.deps.files.read(job.projectId, job.id, 'spec.md'));
   const parentPr = stackedParent(ctx, job)?.pr?.number;
-  const excerpt = publicText(spec.bullets.join('\n'));
+  const excerpt = publicList(spec.bullets);
   const lines = [
     excerpt === '' ? '' : `What changes:\n${excerpt}`,
     ...(job.item.source === 'issue' ? [`Closes #${job.item.id}`] : []),

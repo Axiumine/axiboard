@@ -377,33 +377,47 @@ test('the body of a pull request is sentences of the engine and an excerpt of th
   h.job({ stage: 'spec' });
   await h.settle();
   const { body } = h.names('createDraftPr')[0][2];
-  assert.match(body, /^What changes:\n- Edits \[path\]\n- long long/);
+  assert.equal(body, 'What changes:\n- Edits [path]', 'an item that does not fit whole is left out');
   assert.ok(!body.includes('/Users'));
-  assert.ok([...body].length <= 300 + 'What changes:\n'.length);
   h.cleanup();
 });
 
-test('the excerpt in the body of a pull request ends after a whole word or sentence, never inside one', async () => {
-  const bullets = [
-    '- Add multiply(a, b) to the calculator module and export it with the other operations.',
-    '- Cover multiply with tests for positive numbers, negative numbers and zero, as the other operations are.',
-    '- Update the README usage section so that multiply is listed next to add and subtract in its examples.',
-    '- Leave the documentation of the other operations and the continuous integration configuration exactly as they are today.',
-  ];
+test('a first item longer than the excerpt is cut at a word; the requirements of the spec, not its summary, say what changes', async () => {
   const h = createRig();
   h.enable();
   h.deps.stages.impl.spec = async (job) => {
-    h.deps.files.write(h.P, job.id, 'spec.md', `TITLE: T\n\n## Summary\n\n${bullets.join('\n')}\n\n## Context\n\nNone.\n`);
+    h.deps.files.write(h.P, job.id, 'spec.md', `TITLE: T\n\n## Summary\n\n- Intake mentions only add, although multiply is in the file.\n\n## Requirements\n\n1. ${'long '.repeat(100)}\n2. Second\n\n## Context\n\nNone.\n`);
     return { outcome: { stage: 'spec' }, output: { touches: [] }, costUsd: 0 };
   };
   h.job({ stage: 'spec' });
   await h.settle();
   const { body } = h.names('createDraftPr')[0][2];
-  const excerpt = body.replace(/^What changes:\n/, '');
-  assert.ok(excerpt.endsWith('\u2026'));
-  assert.ok([...excerpt].length <= 300);
-  const last = excerpt.replace(/\u2026$/, '').split('\n').at(-1);
-  assert.ok(bullets.some((bullet) => bullet.startsWith(last) && (bullet === last || bullet[last.length] === ' ')), last);
+  assert.match(body, /^What changes:\n- long long .*long\u2026$/);
+  assert.ok([...body].length <= 300 + 'What changes:\n'.length);
+  assert.ok(!body.includes('Intake'));
+  h.cleanup();
+});
+
+test('the excerpt in the body of a pull request holds whole requirements, as many as fit, never one cut in the middle', async () => {
+  const requirements = [
+    'Add multiply(a, b) to the calculator module and export it with the other operations.',
+    'Cover multiply with tests for positive numbers, negative numbers and zero, as the other operations are.',
+    'Update the README usage section so that multiply is listed next to add and subtract in its examples.',
+    'Leave the documentation of the other operations and the continuous integration configuration exactly as they are today.',
+  ];
+  const h = createRig();
+  h.enable();
+  h.deps.stages.impl.spec = async (job) => {
+    const numbered = requirements.map((requirement, index) => `${index + 1}. ${requirement}`).join('\n');
+    h.deps.files.write(h.P, job.id, 'spec.md', `TITLE: T\n\n## Summary\n\n- noted\n\n## Requirements\n\n${numbered}\n\n## Context\n\nNone.\n`);
+    return { outcome: { stage: 'spec' }, output: { touches: [] }, costUsd: 0 };
+  };
+  h.job({ stage: 'spec' });
+  await h.settle();
+  const { body } = h.names('createDraftPr')[0][2];
+  const lines = body.replace(/^What changes:\n/, '').split('\n');
+  assert.deepEqual(lines, requirements.slice(0, 3).map((requirement) => `- ${requirement}`));
+  assert.ok(lines.join('\n').length <= 300);
   h.cleanup();
 });
 

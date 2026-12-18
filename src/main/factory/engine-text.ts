@@ -73,6 +73,22 @@ function publicText(text: string): string {
   return attributionProblems(excerpt).length === 0 ? excerpt : '';
 }
 
+/**
+ * A list of what an agent wrote, as lines that may go out: the items that fit in 300 characters in all, each whole (a long
+ * first item is cut at a word, like any excerpt), none that names an assistant. A reader never sees an item cut in the middle.
+ */
+function publicList(items: readonly string[]): string {
+  const kept: string[] = [];
+  let used = 0;
+  for (const item of items) {
+    const line = publicText(item);
+    if (line === '' || (kept.length > 0 && used + line.length + 1 > EXCERPT_CHARS)) continue;
+    kept.push(line);
+    used += line.length + 1;
+  }
+  return kept.join('\n');
+}
+
 /** `text` with every path of this computer replaced by `[path]` and nothing else changed: no cut, line breaks kept (what a phone reads). */
 function withoutPaths(text: string): string {
   return text.split('\n').map((line) => line.replace(/\S+/g, hidePath)).join('\n');
@@ -92,4 +108,4 @@ function questionComment(question: string): string {
   return excerpt === '' ? ASK_FALLBACK : `${ASK_INTRO}\n\n${excerpt}`;
 }
 
-export { cleanTitle, publicText, questionComment, withoutPaths };
+export { cleanTitle, publicList, publicText, questionComment, withoutPaths };

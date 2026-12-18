@@ -11,16 +11,14 @@
 // boot branch (app/shell/init.ts) calls startSessionWindow and returns, and the gates beside each
 // PROJECT_WINDOW skip what only the main window does.
 //
-// The main window has the lists and starts the sessions: launchNewSession, and
-// openRawTerminalSession for a terminal that is not running yet, are relayed to
-// it (session-window-run). It starts the session without showing it, then
-// hands it over (move-session-to-window), and this window adopts it by
-// reattaching it. Only then does the relayed call resolve, so a split here
-// (splitSession) places its new pane as it does in the main window. A session
-// another window takes leaves this one, and the window closes once its last
-// session has ended. The window's title is the session's name, its pin keeps
-// it above the others (tool-window.js), and the session on its screen counts
-// as seen in the main window (setSessionWindowViewing).
+// The main window has the lists and starts the sessions: launchNewSession, and openRawTerminalSession for a terminal
+// that is not running yet, are relayed to it (session-window-run). It starts the session without showing it, then hands
+// it over (move-session-to-window), and this window adopts it by reattaching it. Only then does the relayed call
+// resolve, so a split here (splitSession) places its new pane as it does in the main window, and the session has its
+// launch on a row here too (launch-record.ts), so that Resume here starts it as it was started. A session another
+// window takes leaves this one, and the window closes once its last session has ended. The window's title is the
+// session's name, its pin keeps it above the others (tool-window.js), and the session on its screen counts as seen in
+// the main window (setSessionWindowViewing).
 //
 // Every window, the main one too: a terminal that reattaches a live session
 // gets the session's buffer replayed, and xterm would answer again every
@@ -55,6 +53,7 @@
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { setSessionWindowInfo } from '../../app/shell/window-mode';
 import { openSession, wrapLaunchNewSession } from '../../app/shell/open-session';
+import { recordRelayedLaunch } from '../../app/shell/launch-record';
 import { startFailedElsewhere, wrapOpenRawTerminalSession } from '../dialogs/session-launch';
 import type { LaunchNewSessionFn } from '../../app/shell/open-session';
 import { destroySession, flushTerminalBuffer, persistedTerminalSessions, showSession, wrapShowSession } from '../../terminal/terminal-manager';
@@ -363,7 +362,7 @@ export function relayToMainWindow(name: string, args: unknown[], id: string | nu
   });
 }
 
-/** launchNewSession here: the main window starts it, then it is shown here unless `focus` is false. */
+/** launchNewSession here: the main window starts it, then it is shown here unless `focus` is false. Its launch is kept here too, for Resume. */
 export async function launchFromSessionWindow(
   project: unknown,
   sessionOptions: unknown,
@@ -371,6 +370,7 @@ export async function launchFromSessionWindow(
 ): Promise<string | undefined> {
   const token = `launch-${++launchesRelayed}`;
   const id = await calls.relayToMainWindow('launchNewSession', [project, sessionOptions || null, { ...rest, focus: false, relayId: token }], null, token);
+  if (id) recordRelayedLaunch(id, project as Parameters<typeof recordRelayedLaunch>[1], sessionOptions as Parameters<typeof recordRelayedLaunch>[2]);
   if (id && focus) showSessionNow(id);
   return id || undefined;
 }

@@ -31,16 +31,11 @@ import { withReveal } from '../../views/sidebar/reveal';
 import { replaceable } from './replaceable';
 import { answerOfStart, sayStartFailed } from './answer-of-start';
 import type { StartedTerminal } from './answer-of-start';
+import { launchOptionsOf, startedLaunch } from './launch-record';
+import type { LaunchProject } from './launch-record';
 import { throttled } from '../throttle';
 
 type Rec = Record<string, unknown>;
-
-/** The project a session is launched from (the fields this module reads). */
-interface LaunchProject {
-  projectPath: string;
-  projectId?: unknown;
-  trackId?: unknown;
-}
 
 /** An openSessions entry made by createTerminalEntry (the fields this module reads). */
 interface TerminalEntry {
@@ -123,10 +118,8 @@ async function launchNewSessionNow(
 
   // Launched from a project (or one of its tracks): main files the session
   // there when it spawns, and the Projects tab shows it right away.
-  const options: Rec = { ...(sessionOptions || {}) };
+  const options = launchOptionsOf(project, sessionOptions);
   if (project.projectId) {
-    options.projectId = project.projectId;
-    if (project.trackId) options.trackId = project.trackId;
     session.projectId = project.projectId;
     session.trackId = project.trackId || null;
   }
@@ -273,18 +266,6 @@ async function openTerminalOf(session: AppSession, launch: PendingLaunch | undef
  */
 function relaunchOptions(launched: Rec | null, picked?: Rec | null): Rec | null {
   return picked ? { ...launched, ...picked } : launched;
-}
-
-/**
- * The launch of a session that main has spawned, for a start that is asked again: what main records once, when it
- * starts a session (its plan item, its schedule), is already recorded, so it is not asked a second time.
- */
-function startedLaunch(options: Rec | null): PendingLaunch {
-  if (!options) return { options, started: true };
-  const again = { ...options };
-  delete again.planItem;
-  delete again.scheduleId;
-  return { options: Object.keys(again).length ? again : null, started: true };
 }
 
 /**

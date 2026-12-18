@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A session started from a session window is started by the main window and handed over. When its CLI ends before it
+// writes a transcript, Resume in this window starts it again with the options of its launch, as in the main window: not
+// with the defaults of its folder. The real session-window and open-session run together; their collaborators are doubles.
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+
+const doubles = vi.hoisted(() => {
+  history.replaceState(null, '', '/?sessionWindow=s1');
+  return {
+    createTerminalEntry: vi.fn(),
+    showSession: vi.fn(),
+    resolveDefaultSessionOptions: vi.fn(),
+    endTerminalReplay: vi.fn(),
+  };
+});
+
+vi.mock('../../terminal/terminal-manager', () => ({
+  createTerminalEntry: doubles.createTerminalEntry,
+  destroySession: vi.fn(),
+  fitAndScroll: vi.fn(),
+  safeFit: vi.fn(),
+  showSession: doubles.showSession,
+  flushTerminalBuffer: vi.fn(),
+  persistedTerminalSessions: () => [],
+  wrapShowSession: vi.fn(),
+}));
+vi.mock('../../views/files/file-panel', () => ({ setSessionMcpActive: vi.fn() }));
+vi.mock('../dialogs/session-launch', () => ({
+  openRawTerminalSession: vi.fn(),
+  resolveDefaultSessionOptions: doubles.resolveDefaultSessionOptions,
+  wrapOpenRawTerminalSession: vi.fn(),
+  startFailedElsewhere: vi.fn(),
+}));
+vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ injectPendingIntoTree: vi.fn() }) }));
+vi.mock('../../app/shell/sidebar-controls', () => ({ refreshSidebar: vi.fn() }));
+vi.mock('../../app/shell/running', () => ({ pollActiveSessions: vi.fn(), updateTerminalHeader: vi.fn() }));
+vi.mock('../../app/shell/projects', () => ({ loadProjects: vi.fn() }));
+vi.mock('../split/session-split', () => ({ rememberLaunchSpec: vi.fn() }));
+vi.mock('../sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
+vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn(), confirmOnTarget: vi.fn() }));
+vi.mock('../grid/grid-view', () => ({ wrapNavigateSession: vi.fn() }));
+vi.mock('../../ui/tool-window', () => ({ setupWindowPin: vi.fn() }));
+vi.mock('../tiles/tile-view', () => ({
+  placeTileSplit: vi.fn(),
+  removeFromSplit: vi.fn(),
+  tileCurrentId: (id: string) => id,
+  tileStore: () => ({ all: () => [], drop: vi.fn() }),
+  tileViewState: () => ({ tileState: undefined }),
+}));
+
+import * as sw from './session-window';
+import { openSession } from '../../app/shell/open-session';
+import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
+import type { AppSession } from '../../app/shell/state';
+
+const api = { openTerminal: vi.fn() };
+const project = { projectPath: '/work/p', projectId: 'proj1', trackId: 'tr1' };
+const asked = { model: 'sonnet', effort: 'high', permissionMode: 'plan', runtime: 'claude' };
+/** What main was asked to start it with: the options, with the project and the track it is filed in. */
+const launch = { ...asked, projectId: 'proj1', trackId: 'tr1' };
+
+/** The session as this window has it once it adopted it (sessionToOpen): in the session map, with no transcript. */
+function adopted(sessionId: string): AppSession {
+  const session = { sessionId, summary: 'New session', projectPath: '/work/p', runtime: 'claude', archived: 0 } as unknown as AppSession;
+  sessionMap().set(sessionId, session);
+  return session;
+}
+
+beforeEach(() => {
+  for (const fn of [...Object.values(doubles), api.openTerminal]) fn.mockReset();
+  doubles.createTerminalEntry.mockReturnValue({ terminal: { write: vi.fn() }, closed: false });
+  // What the folder's defaults would say instead: a resume that reads them is the bug.
+  doubles.resolveDefaultSessionOptions.mockResolvedValue({ model: '', effort: '', permissionMode: null });
+  app.cachedProjects = [];
+  app.cachedAllProjects = [];
+  (window as unknown as { api: unknown }).api = api;
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  openSessions.clear();
+  pendingSessions.clear();
+  sessionMap().clear();
+  delete (window as unknown as { api?: unknown }).api;
+});
+
+test('a session started from the session window, ended before its transcript, is resumed here with its launch', async () => {
+  vi.spyOn(sw.sessionWindowPage.calls, 'relayToMainWindow').mockImplementation(() => { adopted('new'); return Promise.resolve('new'); });
+  expect(await sw.launchFromSessionWindow(project, asked, { focus: false })).toBe('new');
+
+  api.openTerminal.mockResolvedValue({ ok: true });
+  await openSession(sessionMap().get('new') as AppSession);
+  expect(api.openTerminal).toHaveBeenCalledOnce();
+  expect(api.openTerminal).toHaveBeenCalledWith('new', '/work/p', false, launch);
+  expect(doubles.resolveDefaultSessionOptions).not.toHaveBeenCalled();
+  expect(doubles.showSession).toHaveBeenCalledWith('new');
+});
+
+test('Resume with options here keeps what the launch chose that the options picked do not say', async () => {
+  vi.spyOn(sw.sessionWindowPage.calls, 'relayToMainWindow').mockImplementation(() => { adopted('new'); return Promise.resolve('new'); });
+  await sw.launchFromSessionWindow(project, { ...asked, planItem: { itemText: 'x' }, initialPrompt: 'go' });
+
+  api.openTerminal.mockResolvedValue({ ok: true });
+  await openSession(sessionMap().get('new') as AppSession, { permissionMode: 'acceptEdits' });
+  // The plan item is main's to record once, and it did: it is not asked again. The prompt and the rest are.
+  expect(api.openTerminal).toHaveBeenCalledWith('new', '/work/p', false, { ...launch, initialPrompt: 'go', permissionMode: 'acceptEdits' });
+});
+
+test('a session of a start that did not come back has no launch here, and is resumed with the defaults of its folder', async () => {
+  vi.spyOn(sw.sessionWindowPage.calls, 'relayToMainWindow').mockResolvedValue(null);
+  expect(await sw.launchFromSessionWindow(project, asked)).toBeUndefined();
+  expect(pendingSessions.size).toBe(0);
+
+  const session = adopted('other');
+  api.openTerminal.mockResolvedValue({ ok: true });
+  await openSession(session);
+  expect(api.openTerminal).toHaveBeenCalledWith('other', '/work/p', false, { model: '', effort: '', permissionMode: null, runtime: 'claude' });
+});

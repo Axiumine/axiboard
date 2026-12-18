@@ -101,6 +101,15 @@ export function scheduleActiveSessionsPoll(): void {
   rearm('active-sessions', delay, pollActiveSessions);
 }
 
+/** What runs after each poll, with the ids it found (attach-running.ts, from the start of the main window). */
+const afterPollListeners = new Set<(ids: string[]) => void>();
+
+/** Runs `listener` after every poll of the running sessions; returns the way to stop it. */
+export function afterActiveSessionsPoll(listener: (ids: string[]) => void): () => void {
+  afterPollListeners.add(listener);
+  return () => { afterPollListeners.delete(listener); };
+}
+
 export async function pollActiveSessions(): Promise<void> {
   try {
     const ids = await window.api.getActiveSessions() as string[];
@@ -115,6 +124,7 @@ export async function pollActiveSessions(): Promise<void> {
     updateRunningIndicators();
     updateTerminalHeader();
     syncStoppedSession();
+    for (const listener of afterPollListeners) listener(ids);
   } catch {}
   scheduleActiveSessionsPoll();
 }

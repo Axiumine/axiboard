@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// git-ops.ts — the git commands the software factory needs, over an injected `git` (the wiring builds it from git-exec.ts).
+//
+// A command that fails (a non-zero code where the caller does not expect one) throws an Error that names the git command
+// and carries its stderr. The few commands whose code is an answer (merge-base --is-ancestor, a merge, git show of a file
+// that may not be there) read the code themselves.
+
+/** Runs `git <args>` in `cwd` and says how it ended; it never rejects for a non-zero code. */
+type Git = (args: string[], cwd: string) => Promise<{ code: number; stdout: string; stderr: string }>;
+
+/** One changed file of a branch: its status letter (A, M, D, R, C, T) and its path (the old one for a rename or a copy). */
+export interface FileChange {
+  status: string;
+  path: string;
+}
+
+/** Where the dependencies or the scripts of package.json differ between two commits. */
+export interface PackageChanges {
+  dependencies: boolean;
+  scripts: boolean;
+}
+
+type MergeResult = { ok: true } | { ok: false; conflict: string };
+
+const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** A map of package.json in a form that compares equal when the map does, whatever the order of its keys. */
+function fingerprint(value: unknown): string {
+  const entries = Object.entries(isRecord(value) ? value : {});
+  return JSON.stringify(entries.toSorted(([a], [b]) => a.localeCompare(b)));
+}
+
+/** The parts of `git diff --name-status -z` output as changes: a rename or a copy carries two paths, and the old one counts. */
+function parseNameStatus(output: string): FileChange[] {
+  const parts = output.split('\0');
+  parts.pop(); // what follows the last NUL
+  const changes: FileChange[] = [];
+  while (parts.length > 0) {
+    const [code = '', path = ''] = parts.splice(0, 2);
+    const status = code.charAt(0);
+    if (status === 'R' || status === 'C') parts.shift();
+    changes.push({ status, path });
+  }
+  return changes;
+}
+
+function parseJson(text: string): Record<string, unknown> | null {
+  try {
+    const value: unknown = JSON.parse(text);
+    return isRecord(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function failure(args: string[], result: { code: number; stderr: string }): Error {
+  return new Error(`git ${args.join(' ')} failed (${result.code}): ${result.stderr.trim()}`);
+}
+
+/** Runs git and returns its stdout; a failure throws with the command and git's stderr. */
+async function must(git: Git, args: string[], cwd: string): Promise<string> {
+  const result = await git(args, cwd);
+  if (result.code !== 0) throw failure(args, result);
+  return result.stdout;
+}
+
+/** A branch of the remote is at this commit, or the remote has no such branch. */
+async function remoteHead(git: Git, repoDir: string, branch: string): Promise<string | null> {
+  const out = await must(git, ['ls-remote', 'origin', `refs/heads/${branch}`], repoDir);
+  return out.trim().split('\t')[0] || null;
+}
+
+/** Removes a worktree and, when asked, its branch; a branch that cannot be deleted is reported, not thrown. */
+async function removeWorktree(git: Git, repoDir: string, path: string, deleteBranch: string | undefined): Promise<{ branchError: string | null }> {
+  await must(git, ['worktree', 'remove', '--force', path], repoDir);
+  if (deleteBranch === undefined) return { branchError: null };
+  const result = await git(['branch', '-D', deleteBranch], repoDir);
+  return { branchError: result.code === 0 ? null : result.stderr.trim() || `git branch -D ${deleteBranch} failed` };
+}
+
+async function isAncestor(git: Git, dir: string, a: string, b: string): Promise<boolean> {
+  const args = ['merge-base', '--is-ancestor', a, b];
+  const result = await git(args, dir);
+  if (result.code === 0) return true;
+  if (result.code === 1) return false;
+  throw failure(args, result);
+}
+
+/** Merges `ref` into the checkout; on a conflict (or any failure) the merge is aborted and git's words come back. */
+async function merge(git: Git, dir: string, ref: string): Promise<MergeResult> {
+  const result = await git(['merge', '--no-edit', ref], dir);
+  if (result.code === 0) return { ok: true };
+  await git(['merge', '--abort'], dir);
+  return { ok: false, conflict: `${result.stdout}${result.stderr}`.trim() };
+}
+
+async function packageFileAt(git: Git, dir: string, ref: string): Promise<Record<string, unknown> | null> {
+  const result = await git(['show', `${ref}:package.json`], dir);
+  return result.code === 0 ? parseJson(result.stdout) : null;
+}
+
+/** Whether the dependencies or the scripts of package.json differ between `baseRef` and HEAD. */
+async function packageChanges(git: Git, dir: string, baseRef: string): Promise<PackageChanges> {
+  const [before, after] = await Promise.all([packageFileAt(git, dir, baseRef), packageFileAt(git, dir, 'HEAD')]);
+  const scripts = before !== null && after !== null && fingerprint(before.scripts) !== fingerprint(after.scripts);
+  const dependencies = (before !== null || after !== null)
+    && DEPENDENCY_FIELDS.some(field => fingerprint(before?.[field]) !== fingerprint(after?.[field]));
+  return { dependencies, scripts };
+}
+
+/** The diff of the branch against its base, cut at `maxBytes` with a last line that says so. */
+async function diff(git: Git, dir: string, baseRef: string, maxBytes: number): Promise<string> {
+  const full = Buffer.from(await must(git, ['diff', `${baseRef}...HEAD`], dir));
+  if (full.length <= maxBytes) return full.toString();
+  return `${full.subarray(0, maxBytes).toString()}\n[diff cut at ${maxBytes} bytes]\n`;
+}
+
+/** The full messages of the commits of `base..HEAD`, oldest first. */
+async function commitMessages(git: Git, dir: string, baseRef: string): Promise<string[]> {
+  const out = await must(git, ['log', '--reverse', '--format=%B%x00', `${baseRef}..HEAD`], dir);
+  return out.split('\0').map(message => message.trim()).filter(Boolean);
+}
+
+interface NewWorktree {
+  repoDir: string;
+  path: string;
+  branch: string;
+  startPoint: string;
+}
+
+/** The git commands of the factory over `git`, the one the wiring builds from git-exec.ts. */
+function createGitOps(git: Git) {
+  return {
+    fetch: async (repoDir: string, refs: string[]): Promise<void> => { await must(git, ['fetch', 'origin', ...refs], repoDir); },
+    addWorktree: async ({ repoDir, path, branch, startPoint }: NewWorktree): Promise<void> => {
+      await must(git, ['worktree', 'add', '-b', branch, path, startPoint], repoDir);
+    },
+    removeWorktree: (repoDir: string, path: string, { deleteBranch }: { deleteBranch?: string } = {}) => removeWorktree(git, repoDir, path, deleteBranch),
+    head: async (dir: string): Promise<string> => (await must(git, ['rev-parse', 'HEAD'], dir)).trim(),
+    changes: async (dir: string, baseRef: string): Promise<FileChange[]> => parseNameStatus(await must(git, ['diff', '--name-status', '-z', `${baseRef}...HEAD`], dir)),
+    diff: (dir: string, baseRef: string, maxBytes: number) => diff(git, dir, baseRef, maxBytes),
+    commitMessages: (dir: string, baseRef: string) => commitMessages(git, dir, baseRef),
+    isClean: async (dir: string): Promise<boolean> => (await must(git, ['status', '--porcelain'], dir)).trim() === '',
+    push: async (dir: string, branch: string): Promise<void> => { await must(git, ['push', '-u', 'origin', branch], dir); },
+    remoteHead: (repoDir: string, branch: string) => remoteHead(git, repoDir, branch),
+    isAncestor: (dir: string, a: string, b: string) => isAncestor(git, dir, a, b),
+    merge: (dir: string, ref: string) => merge(git, dir, ref),
+    packageChanges: (dir: string, baseRef: string) => packageChanges(git, dir, baseRef),
+  };
+}
+
+export { createGitOps };

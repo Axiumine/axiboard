@@ -152,6 +152,12 @@ function withoutProvider(settings: FactorySettings, provider: StageProvider): Pa
   return Object.fromEntries(kept);
 }
 
+/** The models left when the stages that ran on OpenCode in `before` lose theirs: a model chosen for OpenCode means nothing elsewhere. */
+function modelsWithout(before: FactorySettings, models: FactorySettings['providerModels']): Pick<FactorySettings, 'providerModels'> {
+  const kept = Object.entries(models ?? {}).filter(([stage]) => before.providers?.[stage as ProviderStage] !== 'opencode');
+  return kept.length === 0 ? {} : { providerModels: Object.fromEntries(kept) };
+}
+
 /** Why the provider may not be given the project's code, or null: Codex where it cannot run stages, OpenCode while the project does not offer it. */
 function providerProblem(ctx: EngineCtx, settings: FactorySettings, provider: 'codex' | 'opencode'): string | null {
   if (provider === 'codex') return codexProblem(ctx.deps.providerStatus?.().codex);
@@ -199,8 +205,10 @@ function offerOpencode(ctx: EngineCtx, projectId: string, on: boolean): Done {
   if (on) {
     store.saveSettings(projectId, { ...store.settings(projectId), opencodeOffered: true });
   } else {
+    const before = store.settings(projectId);
     providerConsent(ctx, projectId, 'opencode', false);
-    store.saveSettings(projectId, without(store.settings(projectId), 'opencodeOffered'));
+    const { providerModels, ...rest } = without(store.settings(projectId), 'opencodeOffered');
+    store.saveSettings(projectId, { ...rest, ...modelsWithout(before, providerModels) });
   }
   emit(projectId);
   ctx.wake();

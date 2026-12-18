@@ -50,9 +50,14 @@ export type RunGlab = (args: string[], opts?: GlabRunOptions) => Promise<GlabRes
 export type GlabErrorCode = 'glab-missing' | 'glab-auth' | 'forbidden' | 'not-found' | 'rate-limited' | 'network' | 'glab-failed';
 
 /** An error result, in words the view can show as they are. */
-export interface GlabError {
+export interface ErrorShape {
   ok?: false;
   error: string;
+  code: string;
+}
+
+/** What glabFailure and thrownFailure give back: an error with one of glab's own codes. */
+export interface GlabError extends ErrorShape {
   code: GlabErrorCode;
 }
 

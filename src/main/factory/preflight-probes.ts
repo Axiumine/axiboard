@@ -42,6 +42,8 @@ const execProgram: Exec = (file, args, opts = {}) =>
       if (err === null) resolve({ code: 0, stdout, stderr });
       else resolve({ code: typeof err.code === 'number' ? err.code : NO_CODE, stdout, stderr: stderr === '' ? err.message : stderr });
     });
+    // A program that ends before it reads its input breaks the pipe: unheard, that error would end the main process.
+    child.stdin?.on('error', () => {});
     child.stdin?.end(opts.input ?? '');
   });
 

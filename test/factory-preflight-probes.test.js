@@ -175,3 +175,9 @@ test('without an exec the program is really run (a name that is not there is not
   const missing = await codexStatus({ find: () => '/no/such/codex', authMode: () => 'chatgpt', platform: 'darwin' });
   assert.equal(missing.available, false);
 });
+
+test('a program that ends before it reads its input gives its exit code, and the broken pipe is nobody else\'s error', async () => {
+  const result = await execProgram(process.execPath, ['-e', 'process.stdin.destroy(); process.exit(3)'], { input: 'x'.repeat(4_000_000) });
+  assert.equal(result.code, 3);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+});

@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { STATE_COLORS, STATE_LABELS } from '@/components/SessionRow';
+import { TerminalView } from '@/components/TerminalView';
+import { cliLabel, relativeTime, sessionTitle, type RowState, type Session } from '@/sessions/model';
+import { CARD_HEIGHT } from '@/sessions/overview-layout';
+import { chrome, colors, spacing } from '@/theme';
+
+type Props = {
+  session: Session;
+  /** What it is doing; a closed session is idle. */
+  state: RowState;
+  /** Whether it has a live process: its terminal is in the card. */
+  live: boolean;
+  width: number;
+  /** The terminal shows: the card is on screen and the page is under its limit. */
+  attach: boolean;
+  folder: string;
+  project?: string;
+  /** Its last message, in a closed card. */
+  preview?: string | null;
+  /** The closed sessions of its conversation it stands for. */
+  earlier: number;
+  onOpen: (session: Session) => void;
+  onMaximize: (session: Session) => void;
+  onMore: (session: Session) => void;
+  onResume?: (session: Session) => void;
+};
+
+function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={label}>
+      <Ionicons name={icon} size={16} color={colors.textDim} />
+    </Pressable>
+  );
+}
+
+/**
+ * One session of the Session Overview page, as on the desktop: its header (state
+ * dot, name, project and folder, then Maximize, Open in project and ⋯), its
+ * live terminal, and its state and age. A session that is not running is a
+ * light card with its last message and Resume.
+ */
+export const OverviewCard = memo(function OverviewCard({
+  session, state, live, width, attach, folder, project, preview, earlier, onOpen, onMaximize, onMore, onResume,
+}: Props) {
+  const title = sessionTitle(session);
+  const where = [project, folder].filter(Boolean).join(' · ');
+  const dot = state === 'idle' ? (live ? colors.running : colors.textFaint) : STATE_COLORS[state];
+  const footer = [STATE_LABELS[state] || (live ? 'running' : 'not running'), cliLabel(session), relativeTime(session.modified || session.created)];
+  if (earlier) footer.push(`+ ${earlier} earlier`);
+  return (
+    <View style={[styles.card, { width }, state === 'attention' && styles.attention]} accessibilityLabel={`${title}, ${footer.join(', ')}`}>
+      <View style={styles.header}>
+        <View style={[styles.dot, { backgroundColor: dot }]} />
+        <View style={styles.titles}>
+          <Text style={styles.title} numberOfLines={1}>{title}</Text>
+          {where ? <Text style={styles.where} numberOfLines={1}>{where}</Text> : null}
+        </View>
+        {live ? <CardButton icon="expand-outline" label={`Maximize ${title}`} onPress={() => onMaximize(session)} /> : null}
+        <CardButton icon="open-outline" label={`Open ${title} in its project`} onPress={() => onOpen(session)} />
+        <CardButton icon="ellipsis-horizontal" label={`More for ${title}`} onPress={() => onMore(session)} />
+      </View>
+      <View style={styles.body}>
+        {live && attach ? (
+          <TerminalView sessionId={session.sessionId} cwd={session.projectPath} card />
+        ) : live ? (
+          <Text style={styles.away}>Scroll to this card to show its terminal.</Text>
+        ) : (
+          <View style={styles.closed}>
+            {preview ? <Text style={styles.preview} numberOfLines={6}>{preview}</Text> : <Text style={styles.away}>Not running.</Text>}
+            {onResume ? (
+              <Pressable onPress={() => onResume(session)} style={({ pressed }) => [styles.resume, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Resume ${title}`}>
+                <Text style={styles.resumeText}>Resume</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
+      </View>
+      <View style={styles.footer}>
+        <Text style={[styles.footerText, state === 'attention' && { color: colors.attention }]} numberOfLines={1}>{footer.join(' · ')}</Text>
+      </View>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  card: { height: CARD_HEIGHT, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, overflow: 'hidden' },
+  attention: { borderColor: colors.attention },
+  header: { height: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingStart: spacing.md, paddingEnd: spacing.xs, backgroundColor: colors.surface },
+  dot: { width: 9, height: 9, borderRadius: 5, marginEnd: spacing.xs },
+  titles: { flex: 1, minWidth: 0 },
+  title: { color: colors.text, fontSize: 13, fontWeight: '700', lineHeight: 17 },
+  where: { color: colors.textFaint, fontSize: 11, lineHeight: 14 },
+  button: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  pressed: { backgroundColor: chrome.list.pressed ?? colors.raised },
+  body: { flex: 1 },
+  away: { color: colors.textFaint, fontSize: 13, textAlign: 'center', padding: spacing.lg },
+  closed: { flex: 1, padding: spacing.md, gap: spacing.md },
+  preview: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
+  resume: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 16, borderWidth: 1, borderColor: colors.accent },
+  resumeText: { color: colors.accent, fontSize: 13, fontWeight: '600' },
+  footer: { height: 26, justifyContent: 'center', paddingHorizontal: spacing.md, backgroundColor: colors.surface },
+  footerText: { color: colors.textFaint, fontSize: 11 },
+});

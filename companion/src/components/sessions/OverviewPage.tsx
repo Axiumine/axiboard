@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, SectionList, StyleSheet, Text, View, type LayoutChangeEvent, type SectionListProps } from 'react-native';
+
+import { usePullRefresh } from '@/components/PullRefresh';
+import { SessionActions } from '@/components/SessionActions';
+import type { SheetOption } from '@/components/Sheet';
+import { TerminalView } from '@/components/TerminalView';
+import { SIDE_BACKGROUND } from '@/computer/look';
+import { rowState, sessionTitle, type Session } from '@/sessions/model';
+import { attachedIds, cardWidth, CARD_GAP, columnsFor, rowsOf } from '@/sessions/overview-layout';
+import { previewText, useSessionPreviews } from '@/sessions/previews';
+import { useSessionListModel } from '@/sessions/useSessionListModel';
+import { emptyLabel, filterChips, folderOf, projectOf, type Card, type ListGroup } from '@/sessions/view';
+import { defaults, includesClosed } from '@axiboard/shared/session-view-model';
+import { colors, spacing } from '@/theme';
+import { GroupHeader, GroupMenu } from './Groups';
+import { ListControls } from './ListControls';
+import { OverviewCard } from './OverviewCard';
+
+type Item =
+  | { kind: 'row'; key: string; cards: Card[] }
+  | { kind: 'older'; groupKey: string; count: number };
+
+type Section = { key: string; group: ListGroup; data: Item[] };
+type OnViewable = NonNullable<SectionListProps<Item, Section>['onViewableItemsChanged']>;
+
+const keyOf = (item: Item) => (item.kind === 'row' ? item.key : `older:${item.groupKey}`);
+const VIEWABILITY = { itemVisiblePercentThreshold: 10 };
+
+const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
+  const next = new Set(set);
+  if (!next.delete(key)) next.add(key);
+  return next;
+};
+
+/**
+ * The desktop's Session Overview on a wide screen: every open session as a
+ * card with its live terminal, the closed ones (when asked for) as light cards,
+ * under the same search, filters, sort and groups as the Sessions list, which
+ * shares its choices. With `projectId` it is that project's cards. A card's
+ * Maximize gives its terminal the whole page.
+ */
+export function OverviewPage({ projectId, onShowSession }: { projectId?: string; onShowSession?: () => void }) {
+  const model = useSessionListModel(projectId);
+  const { update, online, data, applied, search, list, inProject, open, resume, setExpanded, resort } = model;
+  const { projects, live, notices, reviewing } = data.facts;
+
+  const [width, setWidth] = useState(0);
+  const columns = columnsFor(width - 2 * spacing.lg);
+  const size = cardWidth(width - 2 * spacing.lg, columns);
+  const onLayout = useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
+
+  const grouped = applied.group.by !== 'none';
+  const sections = useMemo<Section[]>(() => {
+    const collapsed = new Set(grouped ? applied.group.collapsed : []);
+    return list.groups.map((group) => {
+      const rows: Item[] = rowsOf(group.cards, columns).map((cards) => ({ kind: 'row', key: cards.map((c) => c.id).join('|'), cards }));
+      if (group.older.length) rows.push({ kind: 'older', groupKey: group.key, count: group.older.length });
+      return { key: group.key, group, data: collapsed.has(group.key) ? [] : rows };
+    });
+  }, [list.groups, grouped, applied.group.collapsed, columns]);
+
+  // The live cards in page order, and the ones on screen: only those show their terminal.
+  const order = useMemo(() => sections.flatMap((s) => s.data.flatMap((item) => (item.kind === 'row' ? item.cards.filter((c) => c.live).map((c) => c.id) : []))), [sections]);
+  const [inView, setInView] = useState<ReadonlySet<string>>(() => new Set());
+  // One function for the list's life: React Native refuses a new one later.
+  const [onViewable] = useState((): OnViewable => ({ viewableItems }) => {
+    const ids = new Set<string>();
+    for (const token of viewableItems) {
+      const item = token.item as Item | undefined;
+      if (item?.kind === 'row') for (const card of item.cards) if (card.live) ids.add(card.id);
+    }
+    setInView((before) => (before.size === ids.size && [...ids].every((id) => before.has(id)) ? before : ids));
+  });
+  const attached = useMemo(() => attachedIds(order, inView), [order, inView]);
+
+  const closedCards = useMemo(() => sections.flatMap((s) => s.data.flatMap((item) => (item.kind === 'row' ? item.cards.filter((c) => !c.live).map((c) => c.session) : []))), [sections]);
+  const previews = useSessionPreviews(closedCards);
+
+  const [selected, setSelected] = useState<Session | null>(null);
+  const [groupMenu, setGroupMenu] = useState<ListGroup | null>(null);
+  const [maximized, setMaximized] = useState<Session | null>(null);
+  const showActions = useCallback((session: Session) => setSelected(session), []);
+  const press = useCallback((session: Session) => open(session), [open]);
+  const maximize = useCallback((session: Session) => setMaximized(session), []);
+  const resumable = useCallback((session: Session) => { void resume(session); }, [resume]);
+
+  const pull = usePullRefresh(async () => {
+    await data.refetch();
+    resort();
+  });
+
+  const renderItem = useCallback(({ item }: { item: Item }) => {
+    if (item.kind === 'older') {
+      return (
+        <Pressable
+          onPress={() => setExpanded((set) => new Set(set).add(item.groupKey))}
+          style={({ pressed }) => [styles.older, pressed && styles.pressed]}
+          accessibilityRole="button"
+        >
+          <Text style={styles.olderText}>{`+ ${item.count} older`}</Text>
+        </Pressable>
+      );
+    }
+    return (
+      <View style={styles.row}>
+        {item.cards.map((card) => {
+          const session = card.session;
+          const folder = folderOf(session, projects).label;
+          const project = projectOf(session, projects)?.name;
+          return (
+            <OverviewCard
+              key={card.id}
+              session={session}
+              state={reviewing?.has(session.sessionId) ? 'attention' : rowState(session.sessionId, live[session.sessionId], notices)}
+              live={card.live}
+              width={size}
+              attach={attached.has(card.id)}
+              folder={folder}
+              project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
+              preview={card.live ? null : previewText(previews, session)}
+              earlier={card.earlier.length}
+              onOpen={press}
+              onMaximize={maximize}
+              onMore={showActions}
+              onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
+            />
+          );
+        })}
+      </View>
+    );
+  }, [projects, reviewing, live, notices, size, attached, inProject, applied.group.by, previews, press, maximize, showActions, resumable, setExpanded]);
+
+  const chips = filterChips(applied.filters, projects);
+  const running = selected ? !!live[selected.sessionId] && !live[selected.sessionId].exited : false;
+  const rowOptions: SheetOption[] = [];
+  if (selected && !running && selected.type !== 'terminal') rowOptions.push({ label: 'Resume', onPress: () => { void resume(selected); } });
+  if (selected && search.searching) rowOptions.push({ label: 'Leave out of this search', onPress: () => search.leaveOut(selected.sessionId) });
+  const background = projectId ? colors.background : SIDE_BACKGROUND;
+
+  if (maximized) {
+    return (
+      <View style={styles.fill}>
+        <View style={styles.maximizedBar}>
+          <Text style={styles.maximizedTitle} numberOfLines={1}>{sessionTitle(maximized)}</Text>
+          <Pressable onPress={() => setMaximized(null)} style={({ pressed }) => [styles.restore, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Back to the cards">
+            <Ionicons name="contract-outline" size={16} color={colors.textDim} />
+            <Text style={styles.restoreText}>Restore</Text>
+          </Pressable>
+        </View>
+        <TerminalView sessionId={maximized.sessionId} cwd={maximized.projectPath} />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.fill} onLayout={onLayout}>
+      <ListControls model={model} onShowSession={onShowSession} />
+      <SectionList
+        sections={sections}
+        keyExtractor={keyOf}
+        renderItem={renderItem}
+        renderSectionHeader={({ section }) => (grouped ? (
+          <GroupHeader
+            group={section.group}
+            background={background}
+            collapsed={applied.group.collapsed.includes(section.group.key)}
+            onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), section.group.key)] } })}
+            onMenu={() => setGroupMenu(section.group)}
+          />
+        ) : null)}
+        stickySectionHeadersEnabled
+        contentContainerStyle={styles.content}
+        onViewableItemsChanged={onViewable}
+        viewabilityConfig={VIEWABILITY}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={pull}
+        ListEmptyComponent={
+          <View style={styles.emptyBox}>
+            <Text style={styles.empty}>
+              {!online ? '' : data.loading || !data.ready ? 'Loading sessions…' : emptyLabel(applied, search.searching)}
+            </Text>
+            {online && data.ready && !search.searching && !includesClosed(applied) ? (
+              <Pressable onPress={() => update({ includeClosed: true })} style={styles.emptyAction} accessibilityRole="button">
+                <Text style={styles.emptyActionText}>Include closed</Text>
+              </Pressable>
+            ) : null}
+            {online && data.ready && !search.searching && chips.length ? (
+              <Pressable onPress={() => update({ filters: defaults().filters })} style={styles.emptyAction} accessibilityRole="button">
+                <Text style={styles.emptyActionText}>Reset filters</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        }
+      />
+      <SessionActions session={selected} onClose={() => setSelected(null)} extra={rowOptions} />
+      <GroupMenu group={groupMenu} sessions={data.sessions} inProject={inProject} onClose={() => setGroupMenu(null)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+  row: { flexDirection: 'row', gap: CARD_GAP, marginBottom: CARD_GAP },
+  pressed: { backgroundColor: colors.raised },
+  older: { paddingVertical: spacing.md },
+  olderText: { color: colors.accent, fontSize: 13 },
+  maximizedBar: { height: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  maximizedTitle: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
+  restore: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
+  restoreText: { color: colors.textDim, fontSize: 13 },
+  emptyBox: { alignItems: 'center', padding: spacing.xl, gap: spacing.md },
+  empty: { color: colors.textFaint, textAlign: 'center' },
+  emptyAction: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 18, borderWidth: 1, borderColor: colors.border },
+  emptyActionText: { color: colors.accent, fontSize: 14 },
+});

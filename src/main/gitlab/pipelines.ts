@@ -17,6 +17,7 @@ import type { Target } from './api';
 export interface PipelineRow {
   id: number;
   iid: number | null;
+  projectId: number | null;
   sha: string;
   ref: string;
   tag: boolean;
@@ -67,6 +68,7 @@ export function normalizePipeline(raw: unknown): PipelineRow | null {
   return {
     id,
     iid: num(p.iid),
+    projectId: num(p.project_id),
     sha: str(p.sha),
     ref,
     tag: flag(p.tag),

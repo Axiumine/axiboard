@@ -205,3 +205,22 @@ test('shared/ and companion/ in one job, and a change of the sharedRef pin, send
   assert.equal(pin.stage, 'needs-human');
   assert.equal(pin.question, 'This change needs a person: The pin of shared/ (sharedRef) changes.');
 });
+
+test('an issue is built in the folder of the repository it was read from: another folder is refused, the same one or none is not', async () => {
+  const h = createRig();
+  h.enable();
+  h.deps.projectFolders = () => ['/repo', '/other'];
+  h.item('issue:12', { folder: '/repo' });
+  h.item('todo:a');
+  const refused = await h.engine.enqueue(h.P, ['issue:12'], { folder: '/other', level: 'spec' });
+  assert.match(refused.error, /^issue:12 belongs to the repository of the project's default folder/);
+  assert.deepEqual(h.engine.state(h.P).jobs, [], 'nothing was queued');
+  assert.equal((await h.engine.enqueue(h.P, ['issue:12'], { folder: '/repo', level: 'spec' })).ok, true);
+  h.deps.store.saveJob({ ...h.get('001-item-12'), stage: 'rejected' });
+  assert.equal((await h.engine.enqueue(h.P, ['issue:12'], { level: 'spec' })).ok, true);
+  const mixed = await h.engine.enqueue(h.P, ['todo:a'], { folder: '/other', level: 'spec' });
+  assert.equal(mixed.ok, true, 'a todo may go to any folder of the project');
+  assert.equal(h.get(mixed.jobs[0]).folder, '/other');
+  assert.equal(h.engine.state(h.P).jobs.filter((job) => job.item.key === 'issue:12').every((job) => job.folder === '/repo'), true);
+  h.cleanup();
+});

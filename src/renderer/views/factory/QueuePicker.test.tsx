@@ -228,6 +228,25 @@ describe('the folder', () => {
   });
 });
 
+describe('the folder of an issue', () => {
+  test('a folder chosen for a run that has an issue is said not to apply to it, and the default folder says nothing', async () => {
+    open({ marks: ['issue:14', 'plan:a'], folders: ['/work/app', '/work/docs'] });
+    await screen.findByText('Dark theme');
+    expect(screen.queryByText(/An issue is built in the folder of its repository/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Folder'), { target: { value: '/work/docs' } });
+    expect(await screen.findByText(/An issue is built in the folder of its repository/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Folder'), { target: { value: '' } });
+    expect(screen.queryByText(/An issue is built in the folder of its repository/)).toBeNull();
+  });
+
+  test('a chosen folder with no issue in the run says nothing', async () => {
+    open({ marks: ['plan:a'], folders: ['/work/app', '/work/docs'] });
+    await screen.findByText('Dark theme');
+    fireEvent.change(screen.getByLabelText('Folder'), { target: { value: '/work/docs' } });
+    expect(screen.queryByText(/An issue is built in the folder of its repository/)).toBeNull();
+  });
+});
+
 describe('the order', () => {
   const order = (): string[] => within(screen.getByRole('list', { name: 'Run order' })).getAllByRole('listitem').map(row => row.querySelector('.fx-order-title')?.textContent ?? '');
 

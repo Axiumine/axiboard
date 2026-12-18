@@ -49,12 +49,16 @@ interface ReadIssue {
   at: number;
 }
 
-/** The issues read for a project: when the list was read, for which label, and what each issue gave and when. */
+/** The issues read for a project: when the list was read, for which label and trusted bots, and what each issue gave and when. */
 interface IssueCacheEntry {
   at: number;
-  label: string;
+  /** The label and the trusted bots the issues were read with: `trusted` of each issue stands on them. */
+  signature: string;
   issues: ReadIssue[];
 }
+
+/** What a kept read stands on: another label, or another list of trusted bots, makes every kept issue wrong. */
+const signatureOf = (settings: Pick<FactorySettings, 'issueLabel' | 'trustedBots'>): string => JSON.stringify([settings.issueLabel, settings.trustedBots]);
 
 /** What an earlier read of the project's issues leaves to the next one: the issues that are still fresh, by number. */
 type Kept = Map<number, ReadIssue>;
@@ -134,12 +138,14 @@ async function labelerTrusted(actor: string, trustedBots: string[], canWrite: Ca
 interface IssueContext {
   github: Github;
   repo: string;
+  /** The folder the repository was read from: the issues belong to it, and a job on one works there. */
+  folder: string;
   settings: FactorySettings;
   canWrite: CanWrite;
 }
 
 async function issueItem(ctx: IssueContext, number: number): Promise<WorkItem | null> {
-  const { github, repo, settings, canWrite } = ctx;
+  const { github, repo, folder, settings, canWrite } = ctx;
   const issue = await github.issue(repo, number);
   if (issue.state !== 'OPEN') return null;
   const actor = await github.labelActor(repo, number, settings.issueLabel);
@@ -150,27 +156,27 @@ async function issueItem(ctx: IssueContext, number: number): Promise<WorkItem | 
   if (issue.authorAssociation) provenance.authorAssociation = issue.authorAssociation;
   if (actor) provenance.labeledBy = actor.login;
   const body = [quoted(issue.author, issue.body), ...comments].join('\n\n');
-  return { key: workItemKey('issue', String(number)), source: 'issue', id: String(number), title: issue.title, body, url: issue.url, provenance };
+  return { key: workItemKey('issue', String(number)), source: 'issue', id: String(number), title: issue.title, body, url: issue.url, folder, provenance };
 }
 
 /** The issue context of a project, or null when its default folder has no GitHub repository. */
 async function issueContext(deps: SourcesDeps, projectId: string): Promise<IssueContext | null> {
   const folder = deps.defaultFolder(projectId);
   const repo = folder === null ? null : await deps.repoOf(folder);
-  if (repo === null) return null;
+  if (folder === null || repo === null) return null;
   const answers = new Map<string, Promise<boolean>>();
   const canWrite: CanWrite = (login) => {
     const known = answers.get(login) ?? deps.github.canWrite(repo, login);
     answers.set(login, known);
     return known;
   };
-  return { github: deps.github, repo, settings: deps.settings(projectId), canWrite };
+  return { github: deps.github, repo, folder, settings: deps.settings(projectId), canWrite };
 }
 
-/** The issues of the earlier read that are younger than ISSUE_TTL_MS, by number (none when the label changed). */
-function freshIssues(hit: IssueCacheEntry | undefined, label: string, at: number): Kept {
+/** The issues of the earlier read that are younger than ISSUE_TTL_MS, by number (none when the label or the trusted bots changed). */
+function freshIssues(hit: IssueCacheEntry | undefined, signature: string, at: number): Kept {
   const kept: Kept = new Map();
-  if (hit === undefined || hit.label !== label) return kept;
+  if (hit === undefined || hit.signature !== signature) return kept;
   for (const issue of hit.issues) if (at - issue.at < ISSUE_TTL_MS) kept.set(Number(issue.item.id), issue);
   return kept;
 }
@@ -218,15 +224,15 @@ export function createSources(deps: SourcesDeps) {
 
   /** The issues of a project: the list kept for a minute, each issue read for two, read once at a time. */
   function listIssues(projectId: string): Promise<WorkItem[]> {
-    const label = deps.settings(projectId).issueLabel;
+    const signature = signatureOf(deps.settings(projectId));
     const hit = kept.get(projectId);
-    if (hit && hit.label === label && now() - hit.at < LIST_TTL_MS) return Promise.resolve(hit.issues.map((one) => one.item));
-    const slot = `${projectId}\0${label}`;
+    if (hit && hit.signature === signature && now() - hit.at < LIST_TTL_MS) return Promise.resolve(hit.issues.map((one) => one.item));
+    const slot = `${projectId}\0${signature}`;
     const pending = reading.get(slot);
     if (pending) return pending.then((items) => [...items]);
-    const started = readIssues(deps, projectId, freshIssues(hit, label, now()), now)
+    const started = readIssues(deps, projectId, freshIssues(hit, signature, now()), now)
       .then((read) => {
-        kept.set(projectId, { at: now(), label, issues: read });
+        kept.set(projectId, { at: now(), signature, issues: read });
         return read.map((one) => one.item);
       })
       .finally(() => reading.delete(slot));

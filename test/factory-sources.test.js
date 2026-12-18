@@ -130,6 +130,7 @@ test('issue: the body and the comments of the author and of writers are quoted w
     id: '7',
     title: 'Broken export',
     url: 'https://x/7',
+    folder: '/work/app',
     body: 'ann wrote:\n> It fails.\n> Badly.\n\nann wrote:\n> More detail\n\nbob wrote:\n> Maintainer note\n> line 2',
     provenance: { author: 'ann', authorAssociation: 'CONTRIBUTOR', labeledBy: 'bob', trusted: true },
   });
@@ -338,4 +339,26 @@ test('get gives one issue, or null when it is not open', async () => {
   assert.equal(work.provenance.trusted, true);
   assert.deepEqual(calls.find((c) => c[0] === 'labelActor'), ['labelActor', 'acme/app', 7, 'factory']);
   assert.equal(await sources.get('p', 'issue:8'), null);
+});
+
+test('trusting a bot, or taking its trust back, is seen at once: the issues that were kept were judged by the bots of their time', async () => {
+  const settings = { issueLabel: 'factory', trustedBots: [] };
+  const { sources, calls } = setup({ issues: { 1: gh({ number: 1 }) }, actors: { 1: 'sentry[bot]' }, settings });
+  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), []);
+  assert.equal((await sources.list('p', 'issue'))[0].provenance.trusted, false);
+  settings.trustedBots = ['sentry[bot]'];
+  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:1']);
+  assert.equal((await sources.list('p', 'issue'))[0].provenance.trusted, true);
+  settings.trustedBots = [];
+  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), []);
+  assert.equal(count(calls, 'issue'), 3, 'each change of the bots reads the issue again');
+  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), []);
+  assert.equal(count(calls, 'issue'), 3, 'and nothing else does');
+});
+
+test('an issue carries the default folder of the project: its repository is read there, and a job on it works there', async () => {
+  const { sources } = setup({ issues: { 7: gh() }, actors: { 7: 'bob' }, writers: ['bob'], folder: '/work/app' });
+  assert.equal((await sources.list('p', 'issue'))[0].folder, '/work/app');
+  assert.equal((await sources.get('p', 'issue:7')).folder, '/work/app');
+  assert.equal((await sources.get('p', 'plan:ph1')).folder, undefined, 'a plan item names no folder');
 });

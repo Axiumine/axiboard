@@ -61,6 +61,12 @@ function FolderSelect({ folders, value, onChange }: Readonly<{ folders: readonly
   );
 }
 
+/** A folder chosen for a run that has an issue in it: the issue ignores it, so it is refused. */
+function IssueFolderHint({ folder, keys }: Readonly<{ folder: string; keys: readonly string[] }>): ReactElement | null {
+  if (folder === '' || !keys.some(key => key.startsWith('issue:'))) return null;
+  return <div className="fx-hint">An issue is built in the folder of its repository (the default folder): choose the default folder to run it.</div>;
+}
+
 /** `picked` with `key` ticked or unticked; a radio holds only the one picked. */
 function toggled(picked: ReadonlySet<string>, key: string, radio: boolean): Set<string> {
   const next = new Set(radio ? [] : picked);
@@ -106,6 +112,7 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, job
       <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={new Set(keys)} busy={withJob} onPick={pick} onRetry={() => load(tab, true)} onTrust={(login) => { void trust(login); }} />
       {!radio && keys.length > 1 ? <QueueOrder keys={keys} titleOf={key => titleOf(lists, key)} onMove={(key, delta) => setOrder(moveKey(keys, key, delta))} /> : null}
       <FolderSelect folders={folders} value={folder} onChange={setFolder} />
+      <IssueFolderHint folder={folder} keys={keys} />
       <label className="fx-level-field">
         <span>Level for this run</span>
         <LevelSelect value={level} label="Level for this run" highest={projectLevel} mergeLocked={lock !== null} onChange={setLevel} />

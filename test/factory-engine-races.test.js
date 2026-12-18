@@ -83,3 +83,23 @@ test('a level lowered to the first level while a spec runs makes the job stop af
   assert.equal(h.get('001-job').humanReason, 'spec-review');
   h.cleanup();
 });
+
+test('trusting a bot, or changing the label, makes the autopilot read the labeled issues again at once, and nothing else does', async () => {
+  const h = createRig();
+  h.enable(PILOT);
+  let reads = 0;
+  h.deps.sources.trustedIssues = async () => { reads += 1; return []; };
+  await h.engine.tick();
+  await h.engine.tick();
+  assert.equal(reads, 1, 'kept for a minute');
+  h.engine.saveSettings(h.P, { dailyJobs: 4 });
+  await h.engine.tick();
+  assert.equal(reads, 1, 'a setting that is no judge of an issue changes nothing');
+  assert.deepEqual(h.engine.trustBot(h.P, 'sentry[bot]'), { ok: true });
+  await h.engine.tick();
+  assert.equal(reads, 2);
+  h.engine.saveSettings(h.P, { issueLabel: 'ship' });
+  await h.engine.tick();
+  assert.equal(reads, 3);
+  h.cleanup();
+});

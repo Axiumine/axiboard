@@ -252,6 +252,7 @@ function saveSettings(
   const problem = settingsProblem(settings) ?? thresholdProblem(ctx, projectId, before, settings);
   if (problem !== null) return { error: problem };
   store.saveSettings(projectId, settings);
+  if (settings.issueLabel !== before.issueLabel || JSON.stringify(settings.trustedBots) !== JSON.stringify(before.trustedBots)) ctx.issuePolls.delete(projectId);
   if (lowering) lowerJobs(ctx, projectId, move);
   emit(projectId);
   ctx.wake();
@@ -274,6 +275,8 @@ function trustBot(ctx: EngineCtx, projectId: string, login: string): Done {
   const settings = store.settings(projectId);
   if (settings.trustedBots.includes(login)) return { ok: true };
   store.saveSettings(projectId, { ...settings, trustedBots: [...settings.trustedBots, login] });
+  // The labeled issues the autopilot has read were judged by the bots of that time.
+  ctx.issuePolls.delete(projectId);
   emit(projectId);
   ctx.wake();
   return { ok: true };

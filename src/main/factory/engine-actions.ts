@@ -74,6 +74,11 @@ function missingItem(key: string): string {
   return `There is no work item ${key}.`;
 }
 
+/** The error of an issue sent to a folder other than the one of its repository: its comments and its `Closes #n` would land on another issue. */
+function foreignFolder(key: string): string {
+  return `${key} belongs to the repository of the project's default folder: it can only be built there.`;
+}
+
 /** The error of an issue the autopilot may not start: a person has to. */
 function untrustedItem(key: string): string {
   return `${key} is not trusted any more: it was changed after it was labeled. A person has to start it.`;
@@ -104,6 +109,17 @@ function enqueueProblem(ctx: EngineCtx, { projectId, opts }: Request): string | 
   return null;
 }
 
+/**
+ * The folder a work item is built in: the request's, else the item's own, else the project's default. An issue is the exception:
+ * its repository was read from one folder, so it is built there, and a request for another one is refused.
+ */
+function folderFor(ctx: EngineCtx, projectId: string, item: WorkItem, opts: EnqueueOpts): { folder: string } | { error: string } {
+  const own = item.folder ?? ctx.deps.defaultFolder(projectId);
+  if (item.source === 'issue' && opts.folder !== undefined && item.folder !== undefined && opts.folder !== item.folder) return { error: foreignFolder(item.key) };
+  const folder = item.source === 'issue' ? own : (opts.folder ?? own);
+  return folder === null ? { error: `No folder is set for ${item.key}.` } : { folder };
+}
+
 /** The work items to queue, each with its folder; a key that has an open job, or that another request is queueing, is left out. */
 async function collect(ctx: EngineCtx, request: Request): Promise<{ item: WorkItem; folder: string }[] | { error: string }> {
   const { deps, enqueuing } = ctx;
@@ -124,9 +140,9 @@ async function collect(ctx: EngineCtx, request: Request): Promise<{ item: WorkIt
     const item = await deps.sources.get(projectId, key);
     if (item === null) return { error: missingItem(key) };
     if (opts.requireTrusted === true && !item.provenance.trusted) return { error: untrustedItem(key) };
-    const folder = opts.folder ?? item.folder ?? deps.defaultFolder(projectId);
-    if (folder === null) return { error: `No folder is set for ${key}.` };
-    chosen.push({ item, folder });
+    const where = folderFor(ctx, projectId, item, opts);
+    if ('error' in where) return where;
+    chosen.push({ item, folder: where.folder });
   }
   return chosen;
 }

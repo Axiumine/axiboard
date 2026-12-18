@@ -17,6 +17,13 @@ afterEach(() => {
 const project = (over: Partial<FactoryProject> = {}): FactoryProject => ({ enabled: true, marks: new Set(), jobs: [], ...over });
 
 describe('FactoryMark', () => {
+  test('a job ready with no pull request is called Branch ready on the row', () => {
+    const jobs = [makeJob({ stage: 'pr-ready', item: makeItem({ key: 'todo:1' }) })];
+    const { container } = render(<FactoryMark projectId="p1" itemKey="todo:1" factory={project({ jobs })} />);
+    expect(container.querySelector('.fx-mark-chip')?.textContent).toBe('Branch ready');
+    expect(container.querySelector('.fx-mark-chip')?.getAttribute('title')).toBe('The factory works on this: Branch ready');
+  });
+
   test('renders nothing while the factory is unknown or off', () => {
     const { container, rerender } = render(<FactoryMark projectId="p1" itemKey="todo:1" factory={null} />);
     expect(container.innerHTML).toBe('');

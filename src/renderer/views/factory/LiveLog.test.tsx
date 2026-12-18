@@ -38,8 +38,9 @@ describe('LiveLog', () => {
     answer(null);
     render(<LiveLog projectId="p1" job={running()} />);
     expect(screen.getByRole('region', { name: 'Live log' })).toBeInTheDocument();
-    await tick(0);
     expect(screen.getByText('Waiting for output…')).toBeInTheDocument();
+    await tick(0);
+    expect(screen.getByText('No output yet.')).toBeInTheDocument();
     expect(readFactoryJobFile).toHaveBeenNthCalledWith(1, 'p1', '001-export-csv', '');
     expect(readFactoryJobFile).toHaveBeenNthCalledWith(2, 'p1', '001-export-csv', 'build.log');
     answer('first line\nsecond line');
@@ -48,6 +49,27 @@ describe('LiveLog', () => {
     answer('first line\nsecond line\nthird line');
     await tick(LOG_POLL_MS);
     expect(document.querySelector('.fx-live-log')?.textContent).toBe('first line\nsecond line\nthird line');
+  });
+
+  test('says there is no output yet when the log has no lines, or the stage has no log file, and does not clear a text it had', async () => {
+    answer('');
+    const view = render(<LiveLog projectId="p1" job={running()} />);
+    await tick(0);
+    expect(screen.getByText('No output yet.')).toBeInTheDocument();
+    answer('{"type":"system"}\n\n');
+    await tick(LOG_POLL_MS);
+    expect(screen.getByText('No output yet.')).toBeInTheDocument();
+    answer('now there is some');
+    await tick(LOG_POLL_MS);
+    expect(screen.queryByText('No output yet.')).toBeNull();
+    answer(null, ['spec.md']);
+    await tick(LOG_POLL_MS);
+    expect(document.querySelector('.fx-live-log')?.textContent).toBe('now there is some');
+    view.unmount();
+    answer(null, ['spec.md']);
+    render(<LiveLog projectId="p1" job={running()} />);
+    await tick(0);
+    expect(screen.getByText('No output yet.')).toBeInTheDocument();
   });
 
   test('shows only the last 200 lines', async () => {

@@ -3,8 +3,8 @@
 // A job on the board: what it is, where it is, how its checks and reviews stand.
 import type { KeyboardEvent, ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
-import { SOURCE_LABELS, STAGE_LABELS } from './labels';
-import { formatAge, formatCost, reviewChips } from './model';
+import { SOURCE_LABELS } from './labels';
+import { formatAge, formatCost, reviewChips, stageLabelOf } from './model';
 
 export interface JobCardProps {
   readonly job: FactoryJobView;
@@ -16,11 +16,23 @@ function CardMeta({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   return (
     <div className="fx-card-meta">
       <span className="fx-card-source">{SOURCE_LABELS[item.source]}{item.source === 'issue' ? ` #${item.id}` : ''}</span>
-      <span className="fx-card-stage">{STAGE_LABELS[job.stage]}</span>
+      <span className="fx-card-stage">{stageLabelOf(job)}</span>
       {job.risk && <span className={`fx-card-risk fx-risk-${job.risk}`}>Risk {job.risk}</span>}
       {job.round >= 1 && <span className="fx-card-round">Round {job.round}/{job.roundLimit}</span>}
     </div>
   );
+}
+
+/** Why a job was rejected, on one line (the whole reason is in the title and the drawer). */
+const REASON_MAX = 100;
+const clipReason = (reason: string): string => {
+  const line = reason.replace(/\s+/g, ' ').trim();
+  return line.length > REASON_MAX ? `${line.slice(0, REASON_MAX - 1)}…` : line;
+};
+
+function CardReason({ job }: Readonly<{ job: FactoryJobView }>): ReactElement | null {
+  if (job.stage !== 'rejected' || !job.question) return null;
+  return <div className="fx-card-meta fx-card-reason" title={job.question}>{clipReason(job.question)}</div>;
 }
 
 function CardChips({ job }: Readonly<{ job: FactoryJobView }>): ReactElement | null {
@@ -56,6 +68,7 @@ export function JobCard({ job, onOpen }: Readonly<JobCardProps>): ReactElement {
     <div className={`fx-card${job.active ? ' fx-card-active' : ''}`} role="button" tabIndex={0} data-job={job.id} onClick={() => onOpen(job)} onKeyDown={onKeyDown}>
       <div className="fx-card-title">{job.item.title}</div>
       <CardMeta job={job} />
+      <CardReason job={job} />
       <CardChips job={job} />
       <CardFoot job={job} />
     </div>

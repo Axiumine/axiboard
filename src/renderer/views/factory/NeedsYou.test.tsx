@@ -243,6 +243,22 @@ describe('the pull requests that are ready', () => {
   });
 });
 
+describe('the box a row opens', () => {
+  test('Answer, Feedback and Reject each open it with the focus in it', () => {
+    const { rerender } = render(<NeedsYou projectId="p1" jobs={[makeJob({ id: 'q', stage: 'needs-info', question: 'Which one?' })]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Answer' }));
+    expect(screen.getByRole('textbox', { name: 'Your answer' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    rerender(<NeedsYou projectId="p1" jobs={[makeJob({ id: 'r', stage: 'needs-human', humanReason: 'gate', worktree: '/wt' })]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    expect(screen.getByRole('textbox', { name: 'Why reject it?' })).toHaveFocus();
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
+    expect(screen.getByRole('textbox', { name: 'What should change?' })).toHaveFocus();
+  });
+});
+
 describe('a job with no pull request (a folder without GitHub)', () => {
   const local = (patch = {}) => makeJob({ id: 'local', stage: 'pr-ready', branch: 'job/local', baseBranch: 'main', folder: '/work/app', updatedAt: '2026-12-18T07:00:00.000Z', ...patch });
   const writeText = vi.fn();
@@ -256,6 +272,7 @@ describe('a job with no pull request (a folder without GitHub)', () => {
     const { container } = render(<NeedsYou projectId="p1" jobs={[local()]} onOpen={() => undefined} />);
     expect(container.querySelector('section')?.getAttribute('aria-label')).toBe('Ready for you');
     expect(screen.queryByText('Pull requests ready')).toBeNull();
+    expect(container.querySelector('.fx-row-reason')?.textContent).toBe('Branch ready');
     expect(container.querySelector('.fx-row')).toHaveTextContent('Branch ready: merge job/local into main yourself (for example git merge job/local in the folder); the factory closes the job within 5 minutes after that.');
     expect(screen.queryByText('Ready for your review and merge.')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Open PR' })).toBeNull();

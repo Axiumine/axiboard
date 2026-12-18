@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, formatAge, formatCost, isLocalReady, localMergeHint, mergeHint, needsYou, prReady, reviewChips } from './model';
+import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, formatAge, formatCost, isLocalReady, localMergeHint, mergeHint, needsYou, prReady, readyGroupLabel, reviewChips, stageLabelOf } from './model';
 import { NOW, makeItem, makeJob } from './factory.scenarios';
 
 describe('the board columns', () => {
@@ -122,5 +122,26 @@ describe('the local merge', () => {
       command: 'git -C /work/app merge --no-ff job/003-x',
     });
     expect(localMergeHint(makeJob({ id: '004-y', stage: 'pr-ready' })).command).toBe('git -C /work/app merge --no-ff job/004-y');
+  });
+
+  test('a ready job with no pull request is called Branch ready; any other keeps the name of its stage', () => {
+    expect(stageLabelOf(makeJob({ stage: 'pr-ready' }))).toBe('Branch ready');
+    expect(stageLabelOf(makeJob({ stage: 'pr-ready', pr: { number: 1, url: 'https://example.test/pr/1' } }))).toBe('PR ready');
+    expect(stageLabelOf(makeJob({ stage: 'merged' }))).toBe('Merged');
+  });
+
+  test('a group of ready jobs is of pull requests only when each has one', () => {
+    const withPr = makeJob({ stage: 'pr-ready', pr: { number: 1, url: 'https://example.test/pr/1' } });
+    expect(readyGroupLabel([withPr])).toBe('Pull requests ready');
+    expect(readyGroupLabel([withPr, makeJob({ id: 'b', stage: 'pr-ready' })])).toBe('Ready for you');
+  });
+
+  test('the column of ready jobs is Branch ready when all of its jobs wait for a merge by hand, and PR ready otherwise', () => {
+    const label = (jobs: ReturnType<typeof makeJob>[]): string | undefined => columnsOf(jobs).find(column => column.key === 'pr')?.label;
+    const withPr = makeJob({ id: 'a', stage: 'pr-ready', pr: { number: 1, url: 'https://example.test/pr/1' } });
+    expect(label([])).toBe('PR ready');
+    expect(label([makeJob({ id: 'b', stage: 'pr-ready' })])).toBe('Branch ready');
+    expect(label([withPr, makeJob({ id: 'b', stage: 'pr-ready' })])).toBe('PR ready');
+    expect(label([withPr])).toBe('PR ready');
   });
 });

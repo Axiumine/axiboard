@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "While you were away": what the factory did since the user last looked at the tab, with the decisions it took alone.
 import type { ReactElement } from 'react';
-import type { FactoryLevel, FactoryReport } from '../../../common/factory/types';
+import type { FactoryJobView, FactoryLevel, FactoryReport } from '../../../common/factory/types';
 import { factoryApi } from './api';
+import { readyGroupLabel } from './model';
 import { useFactoryRequest } from './use-request';
 
 export interface ReportCardProps {
@@ -11,6 +12,8 @@ export interface ReportCardProps {
   readonly report: FactoryReport;
   /** The project's level: Switch to Supervised is for a project that merges alone. */
   readonly level: FactoryLevel;
+  /** The jobs now: a job with no pull request (a folder without GitHub) is not listed as one. */
+  readonly jobs: readonly FactoryJobView[];
   /** The user said they got it: the card goes away. */
   readonly onDone: () => void;
 }
@@ -38,7 +41,7 @@ function Group({ label, rows }: Readonly<{ label: string; rows: readonly Row[] }
   );
 }
 
-export function ReportCard({ projectId, report, level, onDone }: Readonly<ReportCardProps>): ReactElement {
+export function ReportCard({ projectId, report, level, jobs, onDone }: Readonly<ReportCardProps>): ReactElement {
   const { error, busy, run } = useFactoryRequest();
   const seen = (): void => { void run(() => factoryApi().factoryAction(projectId, { op: 'seen' })).then((ok) => { if (ok) onDone(); }); };
   const supervise = (): void => { void run(() => factoryApi().saveFactorySettings(projectId, { level: 'pr' })); };
@@ -46,7 +49,7 @@ export function ReportCard({ projectId, report, level, onDone }: Readonly<Report
     <section className="fx-report" aria-label="While you were away">
       <h3 className="fx-section-head">While you were away</h3>
       <Group label="Merged" rows={report.merged} />
-      <Group label="Pull requests ready" rows={report.prReady} />
+      <Group label={readyGroupLabel(report.prReady.flatMap(row => jobs.filter(job => job.id === row.jobId)))} rows={report.prReady} />
       <Group label="Needs you" rows={report.needsYou} />
       <Group label="Stopped" rows={report.stopped.map(({ jobId, title, why }) => ({ jobId, title, note: why }))} />
       <Group label="Decided alone" rows={report.decided.map(({ jobId, title, decision }) => ({ jobId, title, note: decision }))} />

@@ -14,6 +14,8 @@ const consent = vi.hoisted(() => vi.fn());
 const picker = vi.hoisted(() => vi.fn());
 vi.mock('./ConsentDialog', () => ({ showConsentDialog: consent }));
 vi.mock('./QueuePicker', () => ({ showQueuePicker: picker }));
+const inFront = vi.hoisted(() => vi.fn());
+vi.mock('./page-deps', () => ({ factoryInFront: inFront }));
 
 const project = { id: 'p1', name: 'Shop', root: '/work', sessions: [], folders: [{ path: '/work/app' }, { path: '/work/docs' }] } as PProject;
 
@@ -46,6 +48,7 @@ const issueLabel = (): string => screen.getByLabelText<HTMLInputElement>('Issue 
 const changed = (projectId: string): void => { act(() => { listener?.(projectId); }); };
 
 beforeEach(() => {
+  inFront.mockReset().mockReturnValue(true);
   body = document.createElement('div');
   document.body.append(body);
 });
@@ -301,6 +304,22 @@ describe('what the tab adds to the board', () => {
     expect(api.factoryAction).toHaveBeenCalledTimes(2);
   });
 
+  test('a tab left behind another marks nothing seen, and does when it comes in front again', async () => {
+    const report = { since: '2026-12-18T08:00:00.000Z', merged: [{ jobId: 'a', title: 'Export CSV' }], prReady: [], needsYou: [], stopped: [], decided: [] };
+    inFront.mockReturnValue(false);
+    const { api } = setup([enabled({ report }), enabled({ report })]);
+    expect(await screen.findByText('While you were away')).toBeTruthy();
+    changed('p1');
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(inFront).toHaveBeenCalledWith('p1', body);
+    expect(api.factoryAction).not.toHaveBeenCalled();
+    inFront.mockReturnValue(true);
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await Promise.resolve(); });
+    await waitFor(() => expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'seen' }));
+    expect(api.factoryAction).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Export CSV')).toBeTruthy();
+  });
+
   test('a report that arrives while the card was dismissed does not come back, and a failed seen call is ignored', async () => {
     const report = { since: '2026-12-18T08:00:00.000Z', merged: [{ jobId: 'a', title: 'Export CSV' }], prReady: [], needsYou: [], stopped: [], decided: [] };
     const { api } = setup([enabled({ report }), enabled({ report: { ...report, merged: [{ jobId: 'z', title: 'Later job' }] } })], Promise.resolve(GIT), vi.fn().mockRejectedValue(new Error('down')));
@@ -328,6 +347,14 @@ describe('what the tab adds to the board', () => {
     setup([enabled({ report: { ...report, merged: [{ jobId: 'n', title: 'Newer job' }] } })]);
     expect(await screen.findByText('Newer job')).toBeTruthy();
     expect(screen.queryByText('Export CSV')).toBeNull();
+  });
+
+  test('the report names the jobs of a folder without GitHub as ready for you, not as pull requests', async () => {
+    const report = { since: '2026-12-18T08:00:00.000Z', merged: [], prReady: [{ jobId: makeJob().id, title: 'Export CSV' }], needsYou: [], stopped: [], decided: [] };
+    setup([enabled({ report, jobs: [makeJob({ stage: 'pr-ready' })] })]);
+    expect(await screen.findByText('While you were away')).toBeTruthy();
+    const report$ = screen.getByRole('region', { name: 'While you were away' });
+    expect(report$.querySelector('.fx-report-head')?.textContent).toBe('Ready for you 1');
   });
 
   test('no report, no card; Ask the factory is always there', async () => {

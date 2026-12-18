@@ -7,10 +7,10 @@ import { useGlobalEvent } from '../sidebar/owner-document';
 import { Composer, forgetComposer } from './Composer';
 import { useFactoryActions } from './job-actions';
 import { JobFiles } from './JobFiles';
-import { LEVEL_LABELS, STAGE_LABELS } from './labels';
+import { LEVEL_LABELS } from './labels';
 import { LiveLog } from './LiveLog';
 import { LocalMergeNote } from './LocalMergeNote';
-import { FINAL_STAGES, canFeedback, formatCost, isLocalReady } from './model';
+import { FINAL_STAGES, canFeedback, formatCost, isLocalReady, stageLabelOf } from './model';
 import { useTabState } from './tab-state';
 
 export interface JobDrawerProps {
@@ -22,7 +22,7 @@ export interface JobDrawerProps {
 function Facts({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   return (
     <dl className="fx-facts">
-      <dt>Stage</dt><dd>{STAGE_LABELS[job.stage]}</dd>
+      <dt>Stage</dt><dd>{stageLabelOf(job)}</dd>
       <dt>Level</dt><dd>{LEVEL_LABELS[job.level]}</dd>
       <dt>Folder</dt><dd className="fx-fact-path">{job.folder}</dd>
       {job.branch && <><dt>Branch</dt><dd className="fx-fact-path">{job.branch}</dd></>}
@@ -82,6 +82,7 @@ export function JobDrawer({ projectId, job, onClose }: Readonly<JobDrawerProps>)
         <h3 className="fx-drawer-title">{job.item.title}</h3>
         <button type="button" className="fx-btn fx-drawer-close" onClick={onClose}>Close</button>
       </header>
+      {job.stage === 'rejected' && job.question ? <div className="fx-drawer-reason fx-hint">Rejected: {job.question}</div> : null}
       <Facts job={job} />
       {isLocalReady(job) ? <LocalMergeNote job={job} /> : null}
       <Actions projectId={projectId} job={job} />

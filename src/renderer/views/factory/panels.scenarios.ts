@@ -26,6 +26,8 @@ const holder = window as unknown as { api?: unknown };
 /** Put a fake window.api in place: the calls given, and nothing else. Call restoreApi() after the test. */
 export function installApi(calls: Calls): Required<Calls> {
   holder.api = calls;
+  // jsdom has no scrollIntoView, which a composer calls when it opens.
+  Element.prototype.scrollIntoView = vi.fn();
   return calls as Required<Calls>;
 }
 

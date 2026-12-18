@@ -3,6 +3,7 @@
 // The Factory tab's pure helpers: which board column a job is in, who needs the
 // user, and the short texts of a card.
 import type { FactoryJobView, FactoryStage, ReviewerRole, ReviewState } from '../../../common/factory/types';
+import { STAGE_LABELS } from './labels';
 
 export interface BoardColumn {
   key: string;
@@ -29,10 +30,12 @@ const time = (iso: string): number => Date.parse(iso);
 
 /** The jobs of each column, the last updated first. */
 export function columnsOf(jobs: readonly FactoryJobView[]): ColumnJobs[] {
-  return BOARD_COLUMNS.map(column => ({
-    ...column,
-    jobs: jobs.filter(job => column.stages.includes(job.stage)).sort((a, b) => time(b.updatedAt) - time(a.updatedAt)),
-  }));
+  return BOARD_COLUMNS.map((column) => {
+    const inColumn = jobs.filter(job => column.stages.includes(job.stage)).sort((a, b) => time(b.updatedAt) - time(a.updatedAt));
+    // The column of the jobs that are ready is about branches when all of its jobs wait for a merge by hand.
+    const local = inColumn.length > 0 && inColumn.every(isLocalReady);
+    return { ...column, label: local ? LOCAL_READY_LABEL : column.label, jobs: inColumn };
+  });
 }
 
 /** The jobs that wait for the user (a question or a decision), the oldest first. */
@@ -60,6 +63,19 @@ export function busyKeys(jobs: readonly FactoryJobView[]): ReadonlyMap<string, F
 /** A job that waits for a merge by hand: ready, with no pull request (a folder without GitHub). */
 export function isLocalReady(job: FactoryJobView): boolean {
   return job.stage === 'pr-ready' && job.pr === undefined;
+}
+
+/** What a job that waits for a merge by hand is called, where a pull request would be named. */
+export const LOCAL_READY_LABEL = 'Branch ready';
+
+/** The stage of a job as the user reads it: a job with no pull request is not "PR ready". */
+export function stageLabelOf(job: FactoryJobView): string {
+  return isLocalReady(job) ? LOCAL_READY_LABEL : STAGE_LABELS[job.stage];
+}
+
+/** The title of a group of jobs that wait for the user's review: pull requests, or "Ready for you" when one of them has none. */
+export function readyGroupLabel(jobs: readonly FactoryJobView[]): string {
+  return jobs.every(job => job.pr !== undefined) ? 'Pull requests ready' : 'Ready for you';
 }
 
 /** What to tell the user about a job of a folder without GitHub: where its branch is and what to run. */

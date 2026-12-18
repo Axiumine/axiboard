@@ -1,10 +1,34 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { Composer, forgetComposer } from './Composer';
 
+const scrollIntoView = vi.fn();
+beforeEach(() => {
+  scrollIntoView.mockReset();
+  Element.prototype.scrollIntoView = scrollIntoView;
+});
+
 describe('Composer', () => {
+  test('a box the user opens takes the focus and scrolls into view; one drawn again with their words in it does not', () => {
+    const props = { projectId: 'p1', slot: 'row:focus:reject', label: 'Why reject it?', submitLabel: 'Reject', busy: false, onSubmit: () => undefined, onCancel: () => undefined };
+    const first = render(<Composer {...props} />);
+    expect(screen.getByRole('textbox', { name: 'Why reject it?' })).toHaveFocus();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'half typed' } });
+    first.unmount();
+    scrollIntoView.mockClear();
+    const other = document.createElement('input');
+    document.body.append(other);
+    other.focus();
+    render(<Composer {...props} />);
+    expect(other).toHaveFocus();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    other.remove();
+    forgetComposer('p1', 'row:focus:reject');
+  });
+
   test('sends the trimmed text, only when there is some and it is not busy; Cancel calls back', () => {
     const onSubmit = vi.fn();
     const onCancel = vi.fn();

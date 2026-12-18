@@ -131,6 +131,14 @@ describe('JobDrawer', () => {
     expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'job', jobId: '001-export-csv', action: { op: 'reject', reason: 'Duplicate' } });
   });
 
+  test('Reject opens its box with the focus in it, scrolled into view', async () => {
+    render(<JobDrawer projectId="p1" job={makeJob()} onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    expect(screen.getByRole('textbox', { name: 'Why reject it?' })).toHaveFocus();
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
   test('Open session shows when the builder has one, and asks the engine', async () => {
     const { rerender } = render(<JobDrawer projectId="p1" job={makeJob()} onClose={() => undefined} />);
     await screen.findByRole('button', { name: 'spec.md' });
@@ -177,11 +185,25 @@ describe('JobDrawer', () => {
   });
 });
 
+describe('JobDrawer, a rejected job', () => {
+  test('says why in its header: Rejected and the reason; a job that is not rejected, or has no reason, says nothing', async () => {
+    const { container, rerender } = render(<JobDrawer projectId="p1" job={makeJob({ stage: 'rejected', question: 'Out of scope for this project.' })} onClose={() => undefined} />);
+    expect(container.querySelector('.fx-drawer-reason')?.textContent).toBe('Rejected: Out of scope for this project.');
+    expect(container.querySelector('.fx-drawer-top')?.nextElementSibling).toBe(container.querySelector('.fx-drawer-reason'));
+    rerender(<JobDrawer projectId="p1" job={makeJob({ stage: 'rejected' })} onClose={() => undefined} />);
+    expect(container.querySelector('.fx-drawer-reason')).toBeNull();
+    rerender(<JobDrawer projectId="p1" job={makeJob({ stage: 'stopped', question: 'A question' })} onClose={() => undefined} />);
+    expect(container.querySelector('.fx-drawer-reason')).toBeNull();
+    await screen.findByRole('button', { name: 'spec.md' });
+  });
+});
+
 describe('JobDrawer, a job waiting for a merge by hand', () => {
   test('tells how to merge the branch, with the command to copy; a job with a pull request does not', async () => {
     const { rerender } = render(<JobDrawer projectId="p1" job={makeJob({ stage: 'pr-ready', branch: 'job/001-export-csv' })} onClose={() => undefined} />);
     expect(screen.getByText(/Branch ready: merge job\/001-export-csv into main yourself/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy command' })).toBeInTheDocument();
+    expect(document.querySelector('.fx-facts dd')?.textContent).toBe('Branch ready');
     rerender(<JobDrawer projectId="p1" job={makeJob({ stage: 'pr-ready', pr: { number: 4, url: 'https://example.test/pr/4' } })} onClose={() => undefined} />);
     expect(screen.queryByText(/Branch ready/)).toBeNull();
     await screen.findByRole('button', { name: 'spec.md' });

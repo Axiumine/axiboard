@@ -9,11 +9,27 @@ import { liveLogName, logTail } from './log-text';
 
 export const LOG_POLL_MS = 3000;
 
-/** The end of the log the job's stage writes; null until the first read. Reads only while `active`. */
+type Got = { key: string; text: string } | null;
+
+/**
+ * One read of the log of the job's stage: what to keep, `undefined` to leave what is kept (a read that cannot be made, or one
+ * that came after the view went), or the empty text when there is no log file yet or none with a line (which the view tells
+ * from a read that has not come back).
+ */
+async function readLog(projectId: string, job: Pick<FactoryJobView, 'id' | 'stage' | 'round'>, isLive: () => boolean): Promise<string | undefined> {
+  const listed = await factoryApi().readFactoryJobFile(projectId, job.id, '');
+  if (!isLive() || 'error' in listed) return undefined;
+  const name = liveLogName(listed.names, job.stage, job.round);
+  const file = name === null ? null : await factoryApi().readFactoryJobFile(projectId, job.id, name);
+  if (!isLive() || (file !== null && 'error' in file)) return undefined;
+  return file === null || file.text === null ? '' : logTail(file.text).join('\n');
+}
+
+/** The end of the log the job's stage writes (empty when it has no lines); null until the first read. Reads only while `active`. */
 function useLiveLog(projectId: string, job: FactoryJobView): string | null {
   const { id, stage, round, active } = job;
   const key = `${id}:${stage}:${round}`;
-  const [got, setGot] = useState<{ key: string; text: string } | null>(null);
+  const [got, setGot] = useState<Got>(null);
   useEffect(() => {
     if (!active) return undefined;
     let live = true;
@@ -22,10 +38,10 @@ function useLiveLog(projectId: string, job: FactoryJobView): string | null {
       if (reading) return;
       reading = true;
       try {
-        const listed = await factoryApi().readFactoryJobFile(projectId, id, '');
-        const name = 'error' in listed ? null : liveLogName(listed.names, stage, round);
-        const file = name === null ? null : await factoryApi().readFactoryJobFile(projectId, id, name);
-        if (live && file !== null && !('error' in file) && file.text !== null) setGot({ key, text: logTail(file.text).join('\n') });
+        const text = await readLog(projectId, { id, stage, round }, () => live);
+        // An empty text does not take away the text of an earlier read of this stage.
+        if (text === '') setGot(before => (before?.key === key ? before : { key, text }));
+        else if (text !== undefined) setGot({ key, text });
       } catch {
         // The next read tries again.
       } finally {
@@ -51,7 +67,7 @@ export function LiveLog({ projectId, job }: Readonly<{ projectId: string; job: F
   return (
     <section className="fx-live" aria-label="Live log">
       <h4 className="fx-drawer-head">Live log</h4>
-      <pre className="fx-live-log" ref={pre} tabIndex={0}>{text ?? 'Waiting for output…'}</pre>
+      <pre className="fx-live-log" ref={pre} tabIndex={0}>{text === '' ? 'No output yet.' : text ?? 'Waiting for output…'}</pre>
     </section>
   );
 }

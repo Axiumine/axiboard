@@ -64,4 +64,25 @@ describe('JobCard', () => {
     fireEvent.keyDown(link, { key: 'Enter' });
     expect(onOpen).not.toHaveBeenCalled();
   });
+
+  test('a rejected job shows its reason on one line, cut, with the whole of it as the title; other jobs show none', () => {
+    const long = `${'resource-abusing software '.repeat(8)}is out of scope.\nNothing to do.`;
+    const { container } = render(<JobCard job={makeJob({ stage: 'rejected', question: long })} onOpen={() => undefined} />);
+    const reason = container.querySelector('.fx-card-reason') as HTMLElement;
+    expect(reason.textContent).toHaveLength(100);
+    expect(reason.textContent.endsWith('…')).toBe(true);
+    expect(reason.textContent).not.toContain('\n');
+    expect(reason.getAttribute('title')).toBe(long);
+    const short = render(<JobCard job={makeJob({ stage: 'rejected', question: 'Out of scope.' })} onOpen={() => undefined} />);
+    expect(short.container.querySelector('.fx-card-reason')?.textContent).toBe('Out of scope.');
+    expect(render(<JobCard job={makeJob({ stage: 'rejected' })} onOpen={() => undefined} />).container.querySelector('.fx-card-reason')).toBeNull();
+    expect(render(<JobCard job={makeJob({ stage: 'build', question: 'Why?' })} onOpen={() => undefined} />).container.querySelector('.fx-card-reason')).toBeNull();
+  });
+
+  test('a job ready with no pull request says Branch ready, not PR ready', () => {
+    const local = render(<JobCard job={makeJob({ stage: 'pr-ready' })} onOpen={() => undefined} />);
+    expect(local.container.querySelector('.fx-card-stage')?.textContent).toBe('Branch ready');
+    const remote = render(<JobCard job={makeJob({ stage: 'pr-ready', pr: { number: 2, url: 'https://example.test/pr/2' } })} onOpen={() => undefined} />);
+    expect(remote.container.querySelector('.fx-card-stage')?.textContent).toBe('PR ready');
+  });
 });

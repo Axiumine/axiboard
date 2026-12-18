@@ -10,7 +10,7 @@ import { useFactoryActions } from './job-actions';
 import { REASON_LABELS, SOURCE_LABELS } from './labels';
 import { Markdown } from './Markdown';
 import { LocalMergeNote } from './LocalMergeNote';
-import { canFeedback, isLocalReady, needsYou, prReady } from './model';
+import { canFeedback, isLocalReady, needsYou, prReady, readyGroupLabel, stageLabelOf } from './model';
 import { useTabState } from './tab-state';
 import { useJobFile } from './use-job-file';
 
@@ -39,7 +39,7 @@ function actionOf(mode: Mode, text: string): HumanAction {
 
 function reasonOf(job: FactoryJobView): string {
   if (job.stage === 'needs-info') return 'Question';
-  if (job.stage === 'pr-ready') return 'Ready for review';
+  if (job.stage === 'pr-ready') return isLocalReady(job) ? stageLabelOf(job) : 'Ready for review';
   return job.humanReason ? REASON_LABELS[job.humanReason] : 'Needs you';
 }
 
@@ -137,7 +137,7 @@ export function NeedsYou({ projectId, jobs, onOpen }: Readonly<NeedsYouProps>): 
   return (
     <>
       <Part label="Needs you" className="fx-needs" jobs={needsYou(jobs)} projectId={projectId} onOpen={onOpen} />
-      <Part label={ready.every(job => job.pr !== undefined) ? 'Pull requests ready' : 'Ready for you'} className="fx-needs fx-ready" jobs={ready} projectId={projectId} onOpen={onOpen} />
+      <Part label={readyGroupLabel(ready)} className="fx-needs fx-ready" jobs={ready} projectId={projectId} onOpen={onOpen} />
     </>
   );
 }

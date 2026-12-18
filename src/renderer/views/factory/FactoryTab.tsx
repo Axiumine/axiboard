@@ -48,12 +48,12 @@ function Settings({ project, state, folders }: Readonly<{ project: PProject; sta
   return <SettingsPanel projectId={project.id} projectName={project.name} settings={state.settings} folders={folders} mergedCount={state.mergedCount ?? 0} />;
 }
 
-function Enabled({ project, state }: Readonly<{ project: PProject; state: FactoryState }>): ReactElement {
+function Enabled({ project, state, body }: Readonly<{ project: PProject; state: FactoryState; body: HTMLElement }>): ReactElement {
   // What the user opened stays when the page draws the tab again.
   const [selectedId, setSelectedId] = useTabState<string | null>(project.id, 'drawer', null);
   const [settingsOpen, setSettingsOpen] = useTabState(project.id, 'settings-open', false);
   const folders = useGitFolders(project);
-  const snapshot = useReportSnapshot(project.id, state.report);
+  const snapshot = useReportSnapshot(project.id, state.report, body);
   // A pull request's banner may have asked for a job to be open.
   useEffect(() => {
     const wanted = wantedJob(project.id);
@@ -73,7 +73,7 @@ function Enabled({ project, state }: Readonly<{ project: PProject; state: Factor
           <h3 className="fx-title">Software factory</h3>
           <button type="button" className="fx-btn" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>Settings</button>
         </div>
-        {snapshot.report ? <ReportCard projectId={project.id} report={snapshot.report} level={settings.level} onDone={snapshot.hide} /> : null}
+        {snapshot.report ? <ReportCard projectId={project.id} report={snapshot.report} level={settings.level} jobs={state.jobs} onDone={snapshot.hide} /> : null}
         <RunBar projectId={project.id} state={state} onPick={pick} onConsent={consent} />
         <AskFactory projectId={project.id} />
         <AutopilotPanel projectId={project.id} projectName={project.name} settings={settings} />
@@ -103,7 +103,7 @@ export function FactoryTab({ project, body }: Readonly<{ project: PProject; body
   } else if (state === null) {
     content = <div className="fx-note">Loading the factory...</div>;
   } else {
-    content = state.settings.enabled ? <Enabled project={project} state={state} /> : <Intro project={project} />;
+    content = state.settings.enabled ? <Enabled project={project} state={state} body={body} /> : <Intro project={project} />;
   }
   return <div className="fx-tab-root">{content}</div>;
 }

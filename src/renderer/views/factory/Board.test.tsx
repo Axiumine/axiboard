@@ -28,6 +28,12 @@ describe('Board', () => {
     expect(container.querySelectorAll('.fx-card')).toHaveLength(3);
   });
 
+  test('the ready column is called Branch ready when its jobs have no pull request', () => {
+    const { container } = render(<Board jobs={[makeJob({ id: 'a', stage: 'pr-ready' })]} onOpen={() => undefined} />);
+    expect([...container.querySelectorAll('.fx-column-name')].map(name => name.textContent)).toContain('Branch ready');
+    expect(screen.getByRole('region', { name: 'Branch ready' })).toBeInTheDocument();
+  });
+
   test('a card opens its job', () => {
     const onOpen = vi.fn();
     const job = makeJob({ id: 'a', stage: 'review' });

@@ -23,5 +23,7 @@ export function installApi(api: Record<string, unknown>): () => void {
   const target = window as unknown as { api: unknown };
   const before = target.api;
   target.api = { openExternal: vi.fn(), ...api };
+  // jsdom has no scrollIntoView, which a composer calls when it opens.
+  Element.prototype.scrollIntoView = vi.fn();
   return () => { target.api = before; };
 }

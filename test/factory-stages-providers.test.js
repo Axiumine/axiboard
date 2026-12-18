@@ -189,3 +189,28 @@ test('with no sleep given the wait is a timer', async (t) => {
   await running;
   assert.equal(specs.length, 2);
 });
+
+test('a consent taken back while a rate limit is waited out stops the second run: the code is not sent again', async () => {
+  const settings = consenting({ intake: 'codex' });
+  const { stages, specs } = setup({
+    answers: () => {
+      delete settings.providerConsents.codex;
+      return failed('codex', 'busy', { errorKind: 'rate', costUsd: 0.1 });
+    },
+    settings,
+  });
+  const error = await stages.intake(job()).then(() => null, (err) => err);
+  assert.equal(specs.length, 1, 'no second run on a provider that has no consent any more');
+  assert.match(error.message, /busy/);
+  assert.equal(error.costUsd, 0.1);
+});
+
+test('a provider that still has its consent is tried again as before, and Claude Code needs none', async () => {
+  const settings = consenting({ intake: 'codex' });
+  const again = setup({ answers: [failed('codex', 'busy', { errorKind: 'rate' }), ok('codex', INTAKE)], settings });
+  await again.stages.intake(job());
+  assert.equal(again.specs.length, 2);
+  const claude = setup({ answers: [failed('claude', 'busy', { errorKind: 'transient' }), ok('claude', INTAKE)] });
+  await claude.stages.intake(job());
+  assert.equal(claude.specs.length, 2);
+});

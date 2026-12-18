@@ -7,6 +7,7 @@ import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryAutonomy, FactorySettings, ProviderStage, StageProvider } from '../../common/factory/types';
 import type { EngineCtx } from './engine-core';
 import { interruptKey, jobKey } from './engine-core';
+import { providerOfStage } from './engine-provider';
 import { mergedCount } from './engine-report';
 import { codexProblem } from './provider-status';
 import type { Done } from './engine-types';
@@ -156,9 +157,17 @@ function providerProblem(ctx: EngineCtx, provider: 'codex' | 'opencode'): string
   return provider === 'codex' ? codexProblem(ctx.deps.providerStatus?.().codex) : null;
 }
 
+/** Kills the stages that run on `provider` for this project, by the settings they were started with: their answers are thrown away and they run again, on Claude Code. */
+function interruptProviderStages(ctx: EngineCtx, settings: FactorySettings, projectId: string, provider: StageProvider): void {
+  for (const job of ctx.deps.store.listJobs(projectId)) {
+    const key = jobKey(job);
+    if (ctx.inflight.has(key) && providerOfStage(settings, job.stage) === provider) interruptKey(ctx, key);
+  }
+}
+
 /**
  * The project's consent that its code goes to a provider other than Claude Code (Codex: only where Codex can run stages).
- * Taking it back puts every stage of that provider on Claude Code again. Either way the provider's pause is lifted: the person
+ * Taking it back puts every stage of that provider on Claude Code again, and kills the ones that run there now. Either way the provider's pause is lifted: the person
  * has looked at it.
  */
 function providerConsent(ctx: EngineCtx, projectId: string, provider: 'codex' | 'opencode', on: boolean): Done {
@@ -171,6 +180,7 @@ function providerConsent(ctx: EngineCtx, projectId: string, provider: 'codex' | 
     store.saveSettings(projectId, { ...settings, providerConsents: { ...others, [provider]: given ?? now().toISOString() } });
   } else {
     store.saveSettings(projectId, { ...settings, providerConsents: others, providers: withoutProvider(settings, provider) });
+    interruptProviderStages(ctx, settings, projectId, provider);
   }
   ctx.providerPauses.delete(provider);
   emit(projectId);

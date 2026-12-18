@@ -181,11 +181,13 @@ function answerOf(plan: StagePlan, result: AgentStageResult): Record<string, unk
 }
 
 /** A run, and one more after a wait when it failed for a rate limit or a passing fault of the provider; both runs are paid for. */
-async function runOrRetry(deps: StageDeps, spec: AgentStageSpec): Promise<AgentStageResult> {
+async function runOrRetry(deps: StageDeps, spec: AgentStageSpec, projectId: string): Promise<AgentStageResult> {
   const first = await deps.runAgent(spec);
   const wait = first.ok || first.errorKind === undefined ? undefined : RETRY_WAIT_MS[first.errorKind];
   if (wait === undefined) return first;
   await (deps.sleep ?? ((ms) => new Promise<void>((resolve) => { setTimeout(resolve, ms); })))(wait);
+  // The consent may have been taken back during the wait: the code does not go to a provider that has none now.
+  if (spec.provider !== 'claude' && deps.settings(projectId).providerConsents?.[spec.provider] === undefined) return first;
   const second = await deps.runAgent(spec);
   return { ...second, costUsd: first.costUsd + second.costUsd };
 }
@@ -202,7 +204,7 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, ho
     ...(hook.onKill === undefined ? {} : { onKill: hook.onKill }),
     ...(hook.onSession === undefined ? {} : { onSession: hook.onSession }),
   };
-  const result = await runOrRetry(deps, spec);
+  const result = await runOrRetry(deps, spec, job.projectId);
   const output = answerOf(plan, result) as T;
   const model = plan.model === '' ? 'default' : plan.model;
   const run: StageRunInfo = {

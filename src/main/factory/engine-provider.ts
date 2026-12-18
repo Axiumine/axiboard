@@ -95,9 +95,14 @@ function reasonOf(kind: 'quota' | 'auth', message: string): string {
   return `${head}: ${message}`.slice(0, REASON_CHARS);
 }
 
-/** Pauses the provider; true when it is the first failure of this outage (a person is told once). */
+/**
+ * Pauses the provider; true when it is the first failure of this outage (a person is told once). Stages that run together
+ * report one outage together: while the pause lasts, a failure is the same outage and changes nothing. Only a failure after
+ * the pause was over counts as a strike and doubles the next one.
+ */
 function startPause(ctx: EngineCtx, provider: StageProvider, kind: 'quota' | 'auth', message: string): boolean {
   const before = ctx.providerPauses.get(provider);
+  if (activePause(ctx, provider) !== undefined) return false;
   const strikes = before === undefined ? 0 : before.strikes + 1;
   const wait = Math.min(MAX_PAUSE_MS, FIRST_PAUSE_MS[kind] * 2 ** strikes);
   ctx.providerPauses.set(provider, { reason: reasonOf(kind, message), until: new Date(ctx.deps.now().getTime() + wait).toISOString(), strikes });

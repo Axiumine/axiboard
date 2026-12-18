@@ -7,6 +7,8 @@
 // TSX_TSCONFIG_PATH points tsx at testing/tsconfig.node-tests.json.
 // AXIBOARD_GUARD_FROM_SOURCE makes the root agent-guard.js stub run
 // src/main/agent-guard instead of the built out/main/agent-guard.js.
+// --test-timeout and --test-force-exit (testing/node-test-flags.mjs): a test that never ends fails, and a file that
+// leaves a handle open exits; a flag given here comes later and wins.
 // --no-sparkplug (passed on to every test file's process): with V8's baseline
 // compiler, a GC while a large classic bundle runs in a vm context sometimes
 // crashes the process (SIGSEGV in ClearStaleLeftTrimmedPointerVisitor, from
@@ -21,6 +23,7 @@ import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildClassic } from './build-classic.mjs';
+import { TEST_FLAGS } from './node-test-flags.mjs';
 import { TEST_ENV } from './test-locale.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,7 +44,7 @@ buildClassic();
 const args = process.argv.slice(2);
 const flags = args.filter((a) => a.startsWith('--'));
 const files = args.filter((a) => !a.startsWith('--'));
-const result = spawnSync(process.execPath, ['--no-sparkplug', '--test', ...flags, ...(files.length ? files : ['test/**/*.test.js'])], {
+const result = spawnSync(process.execPath, ['--no-sparkplug', '--test', ...TEST_FLAGS, ...flags, ...(files.length ? files : ['test/**/*.test.js'])], {
   cwd: root,
   env,
   stdio: 'inherit',

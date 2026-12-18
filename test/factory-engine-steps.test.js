@@ -139,7 +139,7 @@ test('intake rejecting an item ends the job and tells the person', async () => {
   h.enable();
   h.deps.stages.impl.intake = async () => ({
     outcome: { stage: 'intake', decision: 'REJECT' },
-    output: { decision: 'REJECT', risk: 'low', surfaces: [], dependsOn: ['todo:x'] },
+    output: { decision: 'REJECT', risk: 'low', surfaces: [], dependsOn: ['todo:x'], why: 'Resource-abusing software has nothing to do with the scope of this project.' },
     costUsd: 0.2,
   });
   h.job();
@@ -147,8 +147,28 @@ test('intake rejecting an item ends the job and tells the person', async () => {
   const job = h.get('001-job');
   assert.equal(job.stage, 'rejected');
   assert.ok(job.endedAt);
+  assert.equal(job.question, 'Resource-abusing software has nothing to do with the scope of this project.', 'the reason of intake stays on the job');
   assert.deepEqual(h.notices(), ['rejected|Rejected: Item t1']);
   h.cleanup();
+});
+
+test('the reason of a rejection is cut to 300 characters, loses the paths of the computer and is left out when empty or naming an assistant', async () => {
+  const cases = [
+    [`${'long '.repeat(100)}end`, (question) => assert.ok(question.length <= 300 && question.endsWith('…'))],
+    ['See /Users/someone/project/file.ts for it.', (question) => assert.equal(question, 'See [path] for it.')],
+    ['', (question) => assert.equal(question, undefined)],
+    ['Written by Claude, an AI assistant.', (question) => assert.equal(question, undefined)],
+  ];
+  for (const [why, check] of cases) {
+    const h = createRig();
+    h.enable();
+    h.deps.stages.impl.intake = async () => ({ outcome: { stage: 'intake', decision: 'REJECT' }, output: { decision: 'REJECT', risk: 'low', surfaces: [], dependsOn: [], why }, costUsd: 0 });
+    h.job();
+    await h.settle();
+    assert.equal(h.get('001-job').stage, 'rejected');
+    check(h.get('001-job').question);
+    h.cleanup();
+  }
 });
 
 test('an accepted job that depends on a job still being built waits for it', async () => {

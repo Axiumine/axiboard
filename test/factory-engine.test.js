@@ -204,7 +204,7 @@ test('the daily cap lets dailyJobs jobs start a day; a job created before midnig
   const h = createRig();
   h.enable({ concurrency: 3, dailyJobs: 1 });
   const hold = h.gate();
-  h.deps.stages.impl.intake = async () => ({ outcome: { stage: 'intake', decision: 'REJECT' }, output: { decision: 'REJECT', risk: 'low', surfaces: [], dependsOn: [] }, costUsd: 0 });
+  h.deps.stages.impl.intake = async () => ({ outcome: { stage: 'intake', decision: 'REJECT' }, output: { decision: 'REJECT', risk: 'low', surfaces: [], dependsOn: [], why: 'w' }, costUsd: 0 });
   h.job({ seq: 1 });
   h.job({ seq: 2 });
   await h.settle();
@@ -233,7 +233,7 @@ test('a job that waits for its parent goes on when the parent has a pull request
   merged.enable();
   const done = merged.job({ seq: 1, stage: 'merged' });
   merged.job({ seq: 2, resumeStage: 'intake', parentJobId: done.id });
-  merged.deps.stages.impl.intake = async () => ({ outcome: { stage: 'intake', decision: 'REJECT' }, output: { risk: 'low', surfaces: [], dependsOn: [] }, costUsd: 0 });
+  merged.deps.stages.impl.intake = async () => ({ outcome: { stage: 'intake', decision: 'REJECT' }, output: { risk: 'low', surfaces: [], dependsOn: [], why: 'w' }, costUsd: 0 });
   await merged.settle();
   assert.equal(merged.stage('002-job'), 'rejected');
   merged.cleanup();

@@ -8,7 +8,7 @@ const { createRig } = require('../testing/factory-engine-rig');
 
 const DAY = 24 * 3600 * 1000;
 const stages = (h) => h.engine.state(h.P).jobs.map((job) => job.stage);
-const reject = async () => ({ outcome: { stage: 'intake', decision: 'REJECT' }, output: { decision: 'REJECT', risk: 'low', surfaces: [], dependsOn: [] }, costUsd: 0 });
+const reject = async () => ({ outcome: { stage: 'intake', decision: 'REJECT' }, output: { decision: 'REJECT', risk: 'low', surfaces: [], dependsOn: [], why: 'w' }, costUsd: 0 });
 
 test('a job leaving the queue is stamped with the moment it started, and the stamp stays', async () => {
   const h = createRig();

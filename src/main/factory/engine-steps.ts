@@ -68,6 +68,11 @@ async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   const { output, outcome, costUsd } = await ctx.deps.stages.intake(job, killOpts(run));
   let t = outcomeMove(ctx, job, outcome);
+  // A rejection keeps the intake's reason on the job, so the card and the drawer can say why.
+  if (outcome.stage === 'intake' && outcome.decision === 'REJECT') {
+    const why = publicText(output.why);
+    if (why !== '') t = { ...t, question: why };
+  }
   let patch: Partial<FactoryJob> = {
     risk: output.risk,
     surfaces: output.surfaces,

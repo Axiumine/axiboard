@@ -193,6 +193,16 @@ test('a run without a graph is told to read with Read, Grep and Glob', () => {
   }
 });
 
+test('a run on Codex or OpenCode is told to use its own file tools, whatever graph the context holds', () => {
+  for (const provider of ['codex', 'opencode']) {
+    for (const fn of EVERY_PROMPT) {
+      const text = fn(withContext({ graph: GRAPH, provider }));
+      includesAll(text, ['## Code graph', 'There is no code graph for this run: find your way with your own file tools']);
+      assert.ok(!text.includes('app-main') && !text.includes('mcp__codebase-memory-mcp'));
+    }
+  }
+});
+
 test('every stage with a graph names it, its date, its tools, and says it shows the code before the job', () => {
   for (const fn of EVERY_PROMPT) {
     const text = fn(withContext({ graph: GRAPH }));

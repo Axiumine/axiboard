@@ -10,7 +10,7 @@ import type { StageRunInfo } from './engine-types';
 import { reviewPrompt } from './prompts';
 import { REVIEW_SCHEMA } from './schemas';
 import { latestFeedback } from './stage-build';
-import { JUDGE_TIMEOUT_MS, costOf, promptContext, runStage, worktreeOf } from './stage-run';
+import { JUDGE_TIMEOUT_MS, costOf, promptContext, providerOf, runStage, worktreeOf } from './stage-run';
 import type { RunHook, StageDeps } from './stage-run';
 
 /** The diff the reviewers read is cut here. */
@@ -48,7 +48,7 @@ async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [Revie
     log: `round-${job.round}/review-${role}.log`,
     mode: 'judge',
     cwd: worktreeOf(job),
-    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role })),
+    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review') })),
     ...stageProvider(deps.settings(job.projectId), 'review', model),
     effort: 'medium',
     schema: REVIEW_SCHEMA,

@@ -13,6 +13,7 @@ const { createStageRunner } = require(srcPaths.file('src/main/factory/stages'));
 const { createJobFiles } = require(srcPaths.file('src/main/factory/job-files'));
 const { defaultFactorySettings } = require(srcPaths.file('src/common/factory/settings'));
 const { claudeArgs } = require(srcPaths.file('src/main/factory/claude-args'));
+const { OUTPUTS } = require('../testing/factory-wiring-rig');
 
 const roots = [];
 after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
@@ -20,7 +21,7 @@ after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: 
 const SUMMARY = ['one'];
 const INTAKE = { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 's', why: 'w', questions: [], dependsOn: [] };
 const REVIEW = { verdict: 'PASS', summary: SUMMARY, findings: [], notes: [] };
-const ok = (structured) => ({ ok: true, structured, costUsd: 0.1, sessionId: 's', denials: [], durationMs: 1, error: null, timedOut: false, cancelled: false });
+const ok = (structured) => ({ ok: true, structured, costUsd: 0.1, sessionId: 's', denials: [], durationMs: 1, error: null, timedOut: false, cancelled: false, provider: 'claude' });
 const JOB = {
   id: '007-add-filter', projectId: 'p1', seq: 7, item: { key: 'issue:12', source: 'issue', id: '12', title: 'Add a filter', body: 'b', url: 'u', provenance: { trusted: true } },
   folder: '/repos/app', stage: 'intake', level: 'pr', round: 1, roundLimit: 3, surfaces: [], reviewers: { code: 'sonnet' }, reviews: {},
@@ -28,7 +29,16 @@ const JOB = {
   createdAt: '2026-12-18T00:00:00.000Z', updatedAt: '2026-12-18T00:00:00.000Z',
 };
 
-function setup(graph) {
+/** The answer that fits the schema of the stage the spec is for. */
+function answerFor(spec) {
+  const fields = Object.keys(JSON.parse(spec.jsonSchema).properties);
+  if (fields.includes('rescoped')) return INTAKE;
+  if (fields.includes('touches')) return OUTPUTS.spec;
+  if (fields.includes('blocked')) return OUTPUTS.build;
+  return fields.includes('verdict') ? REVIEW : OUTPUTS.approve;
+}
+
+function setup(graph, settings = defaultFactorySettings()) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-stages-graph-'));
   roots.push(root);
   const files = createJobFiles(root);
@@ -36,9 +46,9 @@ function setup(graph) {
   const asked = [];
   const deps = {
     files,
-    runClaude: async (spec) => { specs.push(spec); return ok(spec.mode === 'judge' && spec.prompt.includes('code reviewer') ? REVIEW : INTAKE); },
+    runAgent: async (spec) => { specs.push(spec); return ok(answerFor(spec)); },
     gitOps: { diff: async () => 'DIFF' },
-    settings: () => defaultFactorySettings(),
+    settings: () => settings,
     launchFor: async () => ({ launch: null, env: {} }),
     baseRef: async (job) => `origin/${job.baseBranch}`,
     jobDir: (projectId, jobId) => files.dir(projectId, jobId),
@@ -85,4 +95,30 @@ test('every reviewer of a round reads the graph too', async () => {
   assert.equal(specs.length, 1);
   assert.deepEqual(specs[0].graph, FOUND);
   assert.ok(specs[0].prompt.includes('## Code graph'));
+});
+
+const AGREED = { providerConsents: { codex: '2026-12-18T08:00:00.000Z', opencode: '2026-12-18T08:00:00.000Z' } };
+const OWN_TOOLS = 'There is no code graph for this run: find your way with your own file tools';
+
+test('a stage on Codex or OpenCode is given no graph: no server, the graph is not even asked for, and the prompt says to use its own tools', async () => {
+  const settings = { ...defaultFactorySettings(), ...AGREED, providers: { intake: 'codex', spec: 'opencode', review: 'codex', approve: 'opencode' } };
+  const { stages, specs, asked } = setup(FOUND, settings);
+  await stages.intake(JOB);
+  await stages.spec(JOB);
+  await stages.review(JOB);
+  await stages.approve(JOB);
+  assert.deepEqual(specs.map((spec) => [spec.provider, spec.graph]), [['codex', null], ['opencode', null], ['codex', null], ['opencode', null]]);
+  assert.equal(specs.every((spec) => spec.prompt.includes(OWN_TOOLS) && !spec.prompt.includes('app-main')), true);
+  assert.deepEqual(asked, []);
+  assert.equal(specs.some((spec) => claudeArgs(spec).includes('--mcp-config')), false);
+});
+
+test('a builder on Codex is told to use its own tools too, and a build that stays on Claude Code keeps the graph', async () => {
+  const { stages, specs } = setup(FOUND, { ...defaultFactorySettings(), ...AGREED, providers: { build: 'codex' } });
+  await stages.build(JOB, { sessionId: 's', resume: false });
+  assert.deepEqual([specs[0].provider, specs[0].graph], ['codex', null]);
+  assert.ok(specs[0].prompt.includes(OWN_TOOLS));
+  const claude = setup(FOUND);
+  await claude.stages.build(JOB, { sessionId: 's', resume: false });
+  assert.deepEqual(claude.specs[0].graph, FOUND);
 });

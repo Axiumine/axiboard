@@ -16,7 +16,7 @@ import { APPROVE_SCHEMA, BUILD_SCHEMA, INTAKE_SCHEMA, SPEC_SCHEMA } from './sche
 import { buildDocument, feedbackFor, latestFeedback } from './stage-build';
 import { itemFile } from './stage-item';
 import { runReview } from './stage-review';
-import { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, numbered, promptContext, runStage, worktreeOf } from './stage-run';
+import { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, numbered, promptContext, providerOf, runStage, worktreeOf } from './stage-run';
 import type { RunHook, StageDeps, StagePlan } from './stage-run';
 
 type StageResult<T> = { outcome: StageOutcome; output: T; costUsd: number; runs: StageRunInfo[] };
@@ -56,7 +56,7 @@ async function intake(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<
   const answers = numbered(deps.files.list(job.projectId, job.id), ANSWER);
   const run = await judge<IntakeOutput>(deps, job, {
     name: 'intake',
-    cwd: job.folder, prompt: intakePrompt(await promptContext(deps, job, { answers })), schema: INTAKE_SCHEMA,
+    cwd: job.folder, prompt: intakePrompt(await promptContext(deps, job, { answers, provider: providerOf(deps, job, 'intake') })), schema: INTAKE_SCHEMA,
   }, hook);
   deps.files.write(job.projectId, job.id, 'intake.md', intakeFile(run.output, job.item));
   return { outcome: intakeOutcome(run.output), output: run.output, costUsd: run.costUsd, runs: [run.run] };
@@ -67,7 +67,7 @@ async function spec(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<St
   const feedback = latestFeedback(deps.files.list(job.projectId, job.id));
   const run = await judge<SpecOutput>(deps, job, {
     name: 'spec',
-    cwd: worktreeOf(job), prompt: specPrompt(await promptContext(deps, job, { feedback })), schema: SPEC_SCHEMA,
+    cwd: worktreeOf(job), prompt: specPrompt(await promptContext(deps, job, { feedback, provider: providerOf(deps, job, 'spec') })), schema: SPEC_SCHEMA,
   }, hook);
   deps.files.write(job.projectId, job.id, 'spec.md', specFile(run.output, job.item));
   return { outcome: { stage: 'spec' }, output: run.output, costUsd: run.costUsd, runs: [run.run] };
@@ -85,7 +85,7 @@ async function build(deps: StageDeps, job: FactoryJob, input: BuildInput, hook: 
   const agent = input.agent ?? stageProvider(settings, 'build', settings.models.build);
   const run = await runStage<BuildOutput>(deps, job, {
     name: 'build', log: 'build.log', mode: 'builder', cwd: worktreeOf(job),
-    prompt: buildPrompt(await promptContext(deps, job, { feedback })),
+    prompt: buildPrompt(await promptContext(deps, job, { feedback, provider: agent.provider })),
     provider: agent.provider, model: agent.model, effort: 'high', schema: BUILD_SCHEMA,
     budgetUsd: settings.budgets.buildUsd, timeoutMs: BUILD_TIMEOUT_MS,
     ...sessionOf(input),
@@ -103,7 +103,7 @@ async function approve(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise
   const diffCut = diffWasCut(deps.files.read(job.projectId, job.id, `round-${job.round}/diff.patch`));
   const run = await judge<ApproveOutput>(deps, job, {
     name: 'approve',
-    cwd: worktreeOf(job), prompt: approvePrompt(await promptContext(deps, job, { feedback, diffCut })), schema: APPROVE_SCHEMA,
+    cwd: worktreeOf(job), prompt: approvePrompt(await promptContext(deps, job, { feedback, diffCut, provider: providerOf(deps, job, 'approve') })), schema: APPROVE_SCHEMA,
   }, hook);
   deps.files.write(job.projectId, job.id, 'decision.md', decisionFile(run.output));
   return { outcome: approveOutcome(run.output), output: run.output, costUsd: run.costUsd, runs: [run.run] };

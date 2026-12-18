@@ -33,6 +33,8 @@ interface PromptContext {
   diffCut?: boolean;
   /** The code graph the run may ask, null when there is none; left out, the prompt says nothing of a graph. */
   graph?: PromptGraph | null;
+  /** Who runs the stage when it is not Claude Code: the prompt then says to use its own file tools, and names no graph. */
+  provider?: 'codex' | 'opencode';
 }
 
 /** The code graph the agents may ask (graph.ts), or none. */
@@ -177,9 +179,13 @@ const NO_GRAPH =
 const GRAPH_TOOLS =
   'the code graph tools (mcp__codebase-memory-mcp__search_graph, trace_path, get_code_snippet, query_graph, get_architecture, search_code, get_file_outline and check_index_coverage), which only read';
 
+const OWN_TOOLS =
+  'There is no code graph for this run: find your way with your own file tools (read the files, list folders, search the text) and nothing else.';
+
 /** What the code graph is, in words an agent can act on: its name, its date and what it does not show. */
 function graphPart(ctx: PromptContext): string[] {
   const { graph } = ctx;
+  if (ctx.provider !== undefined) return [section('Code graph', [OWN_TOOLS])];
   if (graph === undefined) return [];
   if (graph === null) return [section('Code graph', [NO_GRAPH])];
   const date = graph.indexedAt === null ? 'at a date it does not say' : `on ${graph.indexedAt}`;

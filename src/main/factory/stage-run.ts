@@ -5,10 +5,11 @@
 // that says why not (and carries what the run cost in its costUsd).
 
 import path from 'path';
-import type { FactoryJob, FactorySettings, FolderSettings, ReviewerRole, StageProvider } from '../../common/factory/types';
+import type { FactoryJob, FactorySettings, FolderSettings, ProviderStage, ReviewerRole, StageProvider } from '../../common/factory/types';
 import { defaultFolderSettings } from '../../common/factory/settings';
 import type { Launch } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
+import { stageProvider } from './agent-run';
 import type { StageRunInfo } from './engine-types';
 import { effectiveCheck } from './folder-detect';
 import type { FactoryGraph, JobGraph } from './graph';
@@ -124,6 +125,13 @@ interface ContextExtras {
   role?: ReviewerRole;
   /** The diff the reviewers read was cut (the approver is told). */
   diffCut?: boolean;
+  /** Who runs the stage: only Claude Code is given the code graph, a run on another provider is told to use its own file tools. */
+  provider?: StageProvider;
+}
+
+/** Who runs a stage of a job, by the settings (Claude Code when the project did not agree to another provider). */
+function providerOf(deps: StageDeps, job: FactoryJob, stage: ProviderStage): StageProvider {
+  return stageProvider(deps.settings(job.projectId), stage, '').provider;
 }
 
 /** The code graph the runs of a job read; null when there is none, or when the runner was given no way to look. */
@@ -131,8 +139,12 @@ async function graphOf(deps: StageDeps, job: FactoryJob): Promise<JobGraph | nul
   return (await deps.graph?.forJob(job, await deps.baseRef(job))) ?? null;
 }
 
-/** The graph key of a prompt context: left out when the runner cannot look at graphs, so the prompts say nothing of one. */
-async function graphKey(deps: StageDeps, job: FactoryJob): Promise<{ graph?: JobGraph | null }> {
+/**
+ * The graph keys of a prompt context: left out when the runner cannot look at graphs, so the prompts say nothing of one. Only
+ * Claude Code has a graph server (Codex and OpenCode have none yet): a run on another provider says so instead.
+ */
+async function graphKey(deps: StageDeps, job: FactoryJob, provider: StageProvider | undefined): Promise<{ graph?: JobGraph | null; provider?: Exclude<StageProvider, 'claude'> }> {
+  if (provider !== undefined && provider !== 'claude') return { provider };
   return deps.graph === undefined ? {} : { graph: await graphOf(deps, job) };
 }
 
@@ -140,7 +152,7 @@ async function graphKey(deps: StageDeps, job: FactoryJob): Promise<{ graph?: Job
 async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextExtras = {}): Promise<PromptContext> {
   const folder = folderSettings(deps.settings(job.projectId), job);
   return {
-    ...(await graphKey(deps, job)),
+    ...(await graphKey(deps, job, extras.provider)),
     jobDir: deps.jobDir(job.projectId, job.id),
     folder: job.folder,
     ...(job.worktree === undefined ? {} : { worktree: job.worktree }),
@@ -182,7 +194,7 @@ async function runOrRetry(deps: StageDeps, spec: AgentStageSpec): Promise<AgentS
 async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, hook: RunHook = {}): Promise<StageRun<T>> {
   const { launch, env } = await deps.launchFor(job.projectId, plan.cwd);
   const jobDir = deps.jobDir(job.projectId, job.id);
-  const graph = await graphOf(deps, job);
+  const graph = plan.provider === 'claude' ? await graphOf(deps, job) : null;
   const spec: AgentStageSpec = {
     mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph, model: plan.model, effort: plan.effort, provider: plan.provider,
     jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: plan.budgetUsd, addDirs: [jobDir],
@@ -199,5 +211,5 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, ho
   return { output, costUsd: result.costUsd, sessionId: result.sessionId, run };
 }
 
-export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, failedRunOf, numbered, promptContext, runStage, stageError, worktreeOf };
+export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, failedRunOf, numbered, promptContext, providerOf, runStage, stageError, worktreeOf };
 export type { FailedRun, RunHook, StageDeps, StagePlan, StageRun };

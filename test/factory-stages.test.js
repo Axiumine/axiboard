@@ -41,10 +41,10 @@ const APPROVE = {
 };
 
 const ok = (structured, extra = {}) => ({
-  ok: true, structured, costUsd: 0.5, sessionId: 'claude-sess', denials: [], durationMs: 10, error: null, timedOut: false, cancelled: false, ...extra,
+  ok: true, structured, costUsd: 0.5, sessionId: 'claude-sess', denials: [], durationMs: 10, error: null, timedOut: false, cancelled: false, provider: 'claude', ...extra,
 });
 const failed = (error, costUsd = 0.25) => ({
-  ok: false, structured: null, costUsd, sessionId: null, denials: [], durationMs: 0, error, timedOut: false, cancelled: false,
+  ok: false, structured: null, costUsd, sessionId: null, denials: [], durationMs: 0, error, timedOut: false, cancelled: false, provider: 'claude',
 });
 
 function makeJob(extra = {}) {
@@ -72,7 +72,7 @@ function setup({ answers = [], settings, diff = 'DIFF TEXT' } = {}) {
   const queue = typeof answers === 'function' ? [] : [...answers];
   const deps = {
     files,
-    runClaude: async (spec) => {
+    runAgent: async (spec) => {
       specs.push(spec);
       const next = typeof answers === 'function' ? answers(spec) : queue.shift();
       if (next instanceof Error || typeof next === 'string') throw next;
@@ -101,7 +101,7 @@ test('the intake writes item.md, runs a judge in the folder and writes intake.md
   const { stages, files, specs, launches, dir } = setup({ answers: [ok(INTAKE)] });
   const result = await stages.intake(makeJob());
   assert.deepEqual(launches, [['p1', '/repos/app']]);
-  assert.deepEqual(result, { outcome: { stage: 'intake', decision: 'ACCEPT' }, output: INTAKE, costUsd: 0.5 });
+  assert.deepEqual(result, { outcome: { stage: 'intake', decision: 'ACCEPT' }, output: INTAKE, costUsd: 0.5, runs: [{ stage: 'intake', provider: 'claude', model: 'opus', costUsd: 0.5 }] });
   const item = files.read('p1', '007-add-filter', 'item.md');
   assert.equal(item, [
     'ITEM: Add a filter', 'SOURCE: issue', 'KEY: issue:12', 'URL: https://example.invalid/12',
@@ -233,7 +233,7 @@ test('a hook for the kill function goes through to the run', async () => {
 test('the spec runs a judge in the worktree and writes spec.md', async () => {
   const { stages, files, specs, dir } = setup({ answers: [ok(SPEC)] });
   const result = await stages.spec(makeJob({ stage: 'spec' }));
-  assert.deepEqual(result, { outcome: { stage: 'spec' }, output: SPEC, costUsd: 0.5 });
+  assert.deepEqual(result, { outcome: { stage: 'spec' }, output: SPEC, costUsd: 0.5, runs: [{ stage: 'spec', provider: 'claude', model: 'opus', costUsd: 0.5 }] });
   assert.match(files.read('p1', '007-add-filter', 'spec.md') ?? '', /^STATUS: READY\nTITLE: Filter bar\nITEM: Add a filter\n/);
   assert.equal(specs[0].cwd, '/trees/007');
   assert.equal(specs[0].mode, 'judge');
@@ -369,7 +369,7 @@ test('the review cuts the reviewers in as many runs as there are routed roles, w
 test('a review with no reviewer writes the diff and runs nothing', async () => {
   const { stages, specs, files } = setup();
   const result = await stages.review(makeJob({ reviewers: {} }));
-  assert.deepEqual(result, { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 });
+  assert.deepEqual(result, { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0, runs: [] });
   assert.equal(specs.length, 0);
   assert.equal(files.read('p1', '007-add-filter', 'round-1/diff.patch'), 'DIFF TEXT');
 });
@@ -416,7 +416,7 @@ test('the approval writes decision.md and carries the question of an escalation'
   files.write('p1', '007-add-filter', 'feedback-1.md', 'x\n');
   const job = makeJob({ stage: 'approve', round: 2 });
   const approved = await stages.approve(job);
-  assert.deepEqual(approved, { outcome: { stage: 'approve', decision: 'APPROVE' }, output: APPROVE, costUsd: 0.5 });
+  assert.deepEqual(approved, { outcome: { stage: 'approve', decision: 'APPROVE' }, output: APPROVE, costUsd: 0.5, runs: [{ stage: 'approve', provider: 'claude', model: 'opus', costUsd: 0.5 }] });
   assert.match(files.read('p1', '007-add-filter', 'decision.md') ?? '', /^APPROVE\n\n## Summary/);
   assert.equal(specs[0].cwd, '/trees/007');
   assert.equal(specs[0].mode, 'judge');

@@ -4,14 +4,15 @@
 // and says they looked at the tab. Each returns `{ ok }` or `{ error }` with a reason in plain words; none throws.
 import { autonomyOfSettings, autopilotConsent, normalizeFactorySettings, raisesAutonomy } from '../../common/factory/settings';
 import { FINAL_STAGES } from '../../common/factory/transitions';
-import type { FactoryAutonomy, FactorySettings } from '../../common/factory/types';
+import type { FactoryAutonomy, FactorySettings, ProviderStage, StageProvider } from '../../common/factory/types';
 import type { EngineCtx } from './engine-core';
 import { interruptKey, jobKey } from './engine-core';
 import { mergedCount } from './engine-report';
+import { codexProblem } from './provider-status';
 import type { Done } from './engine-types';
 
 /** Set by the engine alone (`consent`, the pause, `seen`, the breaker): never by a patch of the settings. */
-const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'seenAt', 'failedInARow'];
+const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'seenAt', 'failedInARow', 'providerConsents'];
 
 /** Merged jobs a project needs before it may merge alone. */
 const MERGES_NEEDED = 10;
@@ -106,6 +107,39 @@ function revoke(ctx: EngineCtx, projectId: string, what: string): Done {
   return { ok: true };
 }
 
+/** The stages the settings give to `provider`, taken off: they run on Claude Code again. */
+function withoutProvider(settings: FactorySettings, provider: StageProvider): Partial<Record<ProviderStage, StageProvider>> {
+  const kept = Object.entries(settings.providers ?? {}).filter(([, chosen]) => chosen !== provider);
+  return Object.fromEntries(kept);
+}
+
+/** Why Codex may not be given the project's code on this computer, or null. */
+function providerProblem(ctx: EngineCtx, provider: 'codex' | 'opencode'): string | null {
+  return provider === 'codex' ? codexProblem(ctx.deps.providerStatus?.().codex) : null;
+}
+
+/**
+ * The project's consent that its code goes to a provider other than Claude Code (Codex: only where Codex can run stages).
+ * Taking it back puts every stage of that provider on Claude Code again. Either way the provider's pause is lifted: the person
+ * has looked at it.
+ */
+function providerConsent(ctx: EngineCtx, projectId: string, provider: 'codex' | 'opencode', on: boolean): Done {
+  const { store, now, emit } = ctx.deps;
+  const settings = store.settings(projectId);
+  const { [provider]: given, ...others } = settings.providerConsents ?? {};
+  if (on) {
+    const problem = providerProblem(ctx, provider);
+    if (problem !== null) return { error: problem };
+    store.saveSettings(projectId, { ...settings, providerConsents: { ...others, [provider]: given ?? now().toISOString() } });
+  } else {
+    store.saveSettings(projectId, { ...settings, providerConsents: others, providers: withoutProvider(settings, provider) });
+  }
+  ctx.providerPauses.delete(provider);
+  emit(projectId);
+  ctx.wake();
+  return { ok: true };
+}
+
 /** The user looked at the tab: the report starts again from now. */
 function seen(ctx: EngineCtx, projectId: string): void {
   const { store, now, emit } = ctx.deps;
@@ -193,4 +227,4 @@ function trustBot(ctx: EngineCtx, projectId: string, login: string): Done {
   return { ok: true };
 }
 
-export { consent, forgetPreflights, mergeLockProblem, revoke, saveSettings, seen, stopMerging, trustBot, without };
+export { consent, forgetPreflights, mergeLockProblem, providerConsent, revoke, saveSettings, seen, stopMerging, trustBot, without };

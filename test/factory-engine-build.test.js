@@ -25,7 +25,8 @@ test('the build resumes the builder session in the next round', async () => {
   };
   h.job({ stage: 'build', round: 1, worktree: '/wt/job', branch: 'job/001-job' });
   await h.settle();
-  assert.deepEqual(inputs, [{ sessionId: 'session-1', resume: false }, { sessionId: 'session-1', resume: true }]);
+  const agent = { provider: 'claude', model: 'sonnet' };
+  assert.deepEqual(inputs, [{ sessionId: 'session-1', resume: false, agent }, { sessionId: 'session-1', resume: true, agent }]);
   assert.equal(h.get('001-job').round, 2);
   assert.equal(h.stage('001-job'), 'pr-ready');
   assert.equal(h.names('createDraftPr').length, 1, 'the pull request is made once');

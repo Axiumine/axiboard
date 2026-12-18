@@ -9,6 +9,7 @@ import path from 'node:path';
 import { protectedChanges } from '../../common/factory/escalation';
 import { defaultFolderSettings, effectiveProtectedPaths } from '../../common/factory/settings';
 import type { FactoryJob, FactorySettings, FolderSettings } from '../../common/factory/types';
+import type { GitLayout } from '../factory/codex-args';
 import { baseRefFor } from '../factory/engine-core';
 import type { EngineDeps } from '../factory/engine-types';
 import { effectiveCheck } from '../factory/folder-detect';
@@ -30,6 +31,9 @@ const TAIL_CHARS = 600;
 /** The places a user's own `claude` may be, when the app's PATH does not hold them (an app opened from the Finder). */
 const HOME_BINS = ['.local/bin', '.claude/local', '.npm-global/bin', '.bun/bin', '.volta/bin'];
 const CLAUDE_NAMES = ['claude', 'claude.exe', 'claude.cmd'];
+const CODEX_NAMES = ['codex', 'codex.exe', 'codex.cmd'];
+/** Where a Codex may be besides the user's own folders: Homebrew, and the usual prefix of a package manager. */
+const CODEX_SYSTEM_BINS = ['/opt/homebrew/bin', '/usr/local/bin'];
 
 /** The account the project's Claude sessions run under, when it is one the app knows. */
 function accountOf(deps: LaunchDeps, projectId: string): string | null {
@@ -138,6 +142,81 @@ export function createClaudeFinder(io: Pick<FactoryIo, 'findBinary' | 'env' | 'h
     const pathEnv = dirs.filter((dir) => dir !== '').join(path.delimiter);
     return CLAUDE_NAMES.map((name) => io.findBinary(name, { pathEnv })).find((found) => found !== null) ?? null;
   };
+}
+
+/** The `bin` folder of each node version nvm has installed (a codex put there by `npm i -g`); none when nvm is not there. */
+function nvmBins(home: string, readDir: (dir: string) => string[]): string[] {
+  const versions = path.join(home, '.nvm', 'versions', 'node');
+  try {
+    return readDir(versions).map((version) => path.join(versions, version, 'bin'));
+  } catch {
+    return [];
+  }
+}
+
+/** Where `codex` is, or null: the app's PATH, then the folders a user's own install goes to. */
+export function createCodexFinder(io: Pick<FactoryIo, 'findBinary' | 'env' | 'home'>, readDir: (dir: string) => string[] = (dir) => fs.readdirSync(dir)): () => string | null {
+  return () => {
+    const own = HOME_BINS.map((bin) => path.join(io.home, bin));
+    const dirs = [io.env.PATH ?? '', ...own, ...CODEX_SYSTEM_BINS, ...nvmBins(io.home, readDir)];
+    const pathEnv = dirs.filter((dir) => dir !== '').join(path.delimiter);
+    return CODEX_NAMES.map((name) => io.findBinary(name, { pathEnv })).find((found) => found !== null) ?? null;
+  };
+}
+
+/** The signing key of a repository when it is a file (`~/` is the home folder); '' for a key written in the configuration or kept by an agent. */
+function signingKeyFile(configured: string, home: string): string {
+  const key = configured.startsWith('~/') ? path.join(home, configured.slice(2)) : configured;
+  return path.isAbsolute(key) ? key : '';
+}
+
+/**
+ * Where the git data of a builder's worktree is: the repository's git folder, the worktree's own, and the signing key a commit
+ * needs. Null when the folder is not a git worktree.
+ */
+export function createGitLayoutOf(io: Pick<FactoryIo, 'git' | 'home'>): (worktree: string) => Promise<GitLayout | null> {
+  return async (worktree) => {
+    const dirs = await io.git(['rev-parse', '--path-format=absolute', '--git-common-dir', '--git-dir'], worktree);
+    const [commonDir, gitDir] = dirs.stdout.split('\n').map((line) => line.trim());
+    if (dirs.code !== 0 || !commonDir || !gitDir) return null;
+    const key = await io.git(['config', '--get', 'user.signingkey'], worktree);
+    return { commonDir, gitDir, signingKey: key.code === 0 ? signingKeyFile(key.stdout.trim(), io.home) : '' };
+  };
+}
+
+/**
+ * The variables of the project that a Codex run's commands get, besides the core of the environment: what the run's environment
+ * has that a session's terminal does not (the project's own variables and env files), without tokens.
+ */
+export function createCodexEnvOf(deps: Pick<LaunchDeps, 'cleanPtyEnv' | 'isTokenVar'>): (env: NodeJS.ProcessEnv) => Record<string, string> {
+  return (env) => {
+    const own = Object.entries(env).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
+    return Object.fromEntries(own.filter(([name, value]) => deps.cleanPtyEnv[name] !== value && !name.startsWith('CLAUDE_') && !deps.isTokenVar(name)));
+  };
+}
+
+/** Writes a file, making its folder (the schema of a Codex stage). */
+export function writeFile(file: string, text: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+}
+
+/** The text of a file, or null when it cannot be read. */
+export function readFile(file: string): string | null {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+/** Where a path really is, the path itself when it cannot be told. */
+export function realpath(file: string): string {
+  try {
+    return fs.realpathSync(file);
+  } catch {
+    return file;
+  }
 }
 
 /** Adds text to a stage's live log, making its folder; a log that cannot be written is not a reason to stop the stage. */

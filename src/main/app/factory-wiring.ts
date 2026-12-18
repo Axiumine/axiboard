@@ -9,7 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import type { PlanOp } from '../plan-store';
 import { FINAL_STAGES } from '../../common/factory/transitions';
-import type { FactoryJob } from '../../common/factory/types';
+import type { FactoryJob, ProviderStatus } from '../../common/factory/types';
+import { codexHome, fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
 import { findBinary } from '../find-binary';
 import { baseRefFor } from '../factory/engine-core';
 import { createFactoryEngine } from '../factory/engine';
@@ -21,19 +22,24 @@ import { systemMachine } from '../factory/machine';
 import { registerFactory } from '../factory/ipc';
 import { createJobFiles } from '../factory/job-files';
 import { preflight } from '../factory/preflight';
-import { createSigningProbe, ownRepoOf } from '../factory/preflight-probes';
-import { createQuotaGate } from '../factory/quota';
+import { codexStatus, createSigningProbe, ownRepoOf } from '../factory/preflight-probes';
+import { codexProblem, createCodexStatus } from '../factory/provider-status';
+import { createCodexQuotaGate } from '../factory/codex-quota';
+import { createQuotaGate, createQuotaSources } from '../factory/quota';
 import { createSources } from '../factory/sources';
 import { createStageRunner } from '../factory/stages';
 import { FactoryStore } from '../factory/store';
+import { createAgentRunner } from '../factory/agent-run';
+import type { StageRunner } from '../factory/agent-stage';
 import { runClaudeStage } from '../factory/claude-runner';
+import { codexRefused, runCodexStage } from '../factory/codex-runner';
 import { appRoot } from '../app-paths';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { repoArg, run as runGh, targetFor } from '../pull-requests';
 import { bindRemoteFactory } from '../remote-factory';
 import { runThroughShell } from '../shell-run';
 import { claudeUsage } from '../usage-cache';
-import { appendLog, configDirOf, createClaudeFinder, createGateRunner, createLaunchFor, createSetup } from './factory-launch';
+import { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSetup, readFile, realpath, writeFile } from './factory-launch';
 import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
 
 const CHANNEL = 'factory-changed';
@@ -46,6 +52,10 @@ const REAL_IO: FactoryIo = {
   repoArg,
   // The status bar's cache (usage-cache.ts): the endpoint is asked once for each account every minute, whoever asks.
   fetchUsage: claudeUsage.raw,
+  fetchCodexUsage,
+  codexAuthMode: getAuthMode,
+  codexHome,
+  platform: process.platform,
   machine: systemMachine,
   runShell: runThroughShell,
   findBinary,
@@ -126,9 +136,13 @@ interface Parts {
   repoOf: EngineDeps['repoOf'];
   launchFor: ReturnType<typeof createLaunchFor>;
   findClaude: () => string | null;
+  findCodex: () => string | null;
+  /** What this computer has of Codex, read in the background (provider-status.ts). */
+  codex: ReturnType<typeof createCodexStatus>;
 }
 
-function partsOf(deps: FactoryWiringDeps, io: FactoryIo): Parts {
+function partsOf(deps: FactoryWiringDeps, io: FactoryIo, projectIds: () => string[]): Parts {
+  const findCodex = createCodexFinder(io);
   return {
     store: new FactoryStore(deps.db, { now: io.now }),
     files: createJobFiles(path.join(deps.dataDir, 'factory', 'jobs')),
@@ -137,15 +151,37 @@ function partsOf(deps: FactoryWiringDeps, io: FactoryIo): Parts {
     repoOf: (folder) => repoOf(io, folder),
     launchFor: createLaunchFor(deps),
     findClaude: createClaudeFinder(io),
+    findCodex,
+    codex: createCodexStatus({
+      probe: () => codexStatus({ find: findCodex, authMode: io.codexAuthMode, platform: io.platform }),
+      now: () => io.now().getTime(),
+      onChange: () => projectIds().forEach((projectId) => deps.emit(CHANNEL, projectId)),
+      log: (message) => deps.log.warn('[factory]', message),
+    }),
   };
 }
 
+/** Claude Code and Codex behind one runner; a stage that names a provider this computer cannot run fails in plain words. */
+function agentRunnerOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): StageRunner {
+  const codexDeps = {
+    run: io.runShell, home: io.home, codexHome: io.codexHome(), gitLayoutOf: createGitLayoutOf(io), commandEnvOf: createCodexEnvOf(deps),
+    writeFile, readFile, realpath, appendLog,
+  };
+  return createAgentRunner({
+    claude: async (spec) => ({ ...(await runClaudeStage(spec, { run: io.runShell, binary: parts.findClaude() ?? 'claude', appendLog })), provider: 'claude' as const }),
+    codex: async (spec) => {
+      const problem = codexProblem(parts.codex.get());
+      return problem === null ? runCodexStage(spec, { ...codexDeps, binary: parts.findCodex() ?? 'codex' }) : codexRefused(problem);
+    },
+  });
+}
+
 /** The runner of the stages: `claude` through the user's shell, in the folders and worktrees of the jobs. */
-function stagesOf(parts: Parts, io: FactoryIo): EngineDeps['stages'] {
+function stagesOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): EngineDeps['stages'] {
   const { store, files } = parts;
   return createStageRunner({
     files,
-    runClaude: (spec) => runClaudeStage(spec, { run: io.runShell, binary: parts.findClaude() ?? 'claude', appendLog }),
+    runAgent: agentRunnerOf(deps, parts, io),
     gitOps: parts.gitOps,
     settings: (projectId) => store.settings(projectId),
     launchFor: parts.launchFor,
@@ -160,10 +196,11 @@ function stagesOf(parts: Parts, io: FactoryIo): EngineDeps['stages'] {
 }
 
 /** One headless run outside any job (Ask the factory), in the project's shell profile and account. */
-function runClaudeOf(parts: Parts, io: FactoryIo): EngineDeps['runClaude'] {
+function runAgentOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): EngineDeps['runAgent'] {
+  const runner = agentRunnerOf(deps, parts, io);
   return async (projectId, spec) => {
     const { launch, env } = await parts.launchFor(projectId, spec.cwd);
-    return runClaudeStage({ ...spec, env, launch }, { run: io.runShell, binary: parts.findClaude() ?? 'claude', appendLog });
+    return runner({ ...spec, env, launch });
   };
 }
 
@@ -171,17 +208,29 @@ function runClaudeOf(parts: Parts, io: FactoryIo): EngineDeps['runClaude'] {
 function readersOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project: ProjectsOf): Pick<EngineDeps, 'sources' | 'quota' | 'preflight'> {
   const { store, github, repoOf: remoteOf } = parts;
   const canSign = createSigningProbe({ git: io.git, home: io.home });
+  const stored = { load: (key: string) => store.quotaReading(key), save: (key: string, good: unknown) => store.saveQuotaReading(key, good) };
   return {
     sources: createSources({ readPlan: (id) => deps.projects.planTools().read(id), github, repoOf: remoteOf, settings: (id) => store.settings(id), defaultFolder: project.defaultFolder }),
-    quota: createQuotaGate({
-      fetchUsage: io.fetchUsage,
-      configDirOf: (id) => configDirOf(deps, id),
-      settings: (id) => store.settings(id),
-      now: () => io.now().getTime(),
-      stored: { load: (key) => store.quotaReading(key), save: (key, good) => store.saveQuotaReading(key, good) },
+    quota: createQuotaSources({
+      claude: createQuotaGate({
+        fetchUsage: io.fetchUsage,
+        configDirOf: (id) => configDirOf(deps, id),
+        settings: (id) => store.settings(id),
+        now: () => io.now().getTime(),
+        stored,
+      }),
+      codex: createCodexQuotaGate({ fetchUsage: io.fetchCodexUsage, authMode: io.codexAuthMode, settings: (id) => store.settings(id), now: () => io.now().getTime(), stored }),
     }),
     preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, defaultBranch: (folder) => parts.gitOps.defaultBranch(folder), findClaude: parts.findClaude, canSign, ownRepo: ownRepoOf(appRoot) }),
   };
+}
+
+/**
+ * What the engine shows of the providers other than Claude Code. INTEGRATOR: the OpenCode part (its program and version, and
+ * whether an OpenRouter key is saved: src/main/app/factory-opencode.ts) replaces the two values that say there is none.
+ */
+function providerStatusOf(parts: Parts): () => ProviderStatus {
+  return () => ({ codex: parts.codex.get(), opencode: { available: false, version: null }, openrouterKey: false });
 }
 
 function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project: ProjectsOf): EngineDeps {
@@ -189,7 +238,7 @@ function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, proj
   return {
     store: parts.store,
     files: parts.files,
-    stages: stagesOf(parts, io),
+    stages: stagesOf(deps, parts, io),
     gitOps: parts.gitOps,
     github: parts.github,
     repoOf: parts.repoOf,
@@ -201,7 +250,8 @@ function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, proj
     notify: notifyOf(deps, project.projectName),
     emit: (projectId) => deps.emit(CHANNEL, projectId),
     openSession: openSessionOf(deps),
-    runClaude: runClaudeOf(parts, io),
+    runAgent: runAgentOf(deps, parts, io),
+    providerStatus: providerStatusOf(parts),
     machine: io.machine,
     worktreesRoot: path.join(deps.dataDir, 'factory', 'worktrees'),
     now: io.now,
@@ -220,7 +270,7 @@ function followPlans(deps: FactoryWiringDeps, engine: FactoryEngine): void {
 
 /** The factory over `io`: the tests give it their own. */
 export function buildFactory(ipcMain: Pick<IpcMainLike, 'handle'>, deps: FactoryWiringDeps, io: FactoryIo): { start: () => void; stop: () => void } {
-  const parts = partsOf(deps, io);
+  const parts = partsOf(deps, io, () => deps.listProjects().map((project) => project.id));
   const project = projectsOf(deps, parts.store);
   const engine = createFactoryEngine(engineDepsOf(deps, parts, io, project));
   registerFactory(ipcMain, deps.wrappers, () => ({ engine, files: parts.files, projectIds: project.projectIds }));

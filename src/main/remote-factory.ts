@@ -3,7 +3,7 @@
 // A project's software factory for a paired phone: its state (get-factory-state), what a person does to it
 // (factory-action) and Ask the factory (ask-factory, answered by the Factory tab's own handler). A phone may answer
 // a job, send feedback, approve a spec, retry, reject or stop it, queue work, mark it, pause the factory, stop
-// everything and lower the level of autonomy. It may never give or take back a consent (typed on the computer), change a
+// everything, lower the level of autonomy and take back the consent that the project's code goes to Codex or OpenCode. It may never give a consent (typed on the computer), change a
 // setting (a setting can be a shell command), raise the autonomy, trust a bot, queue work to merge alone, open a session or
 // read a job's files: those ops are not in the list, and a request that names one is refused before the engine is called.
 // The engine is handed over when the factory is built (bindRemoteFactory, factory-wiring.ts); the methods
@@ -20,7 +20,7 @@ import type { FactoryActionAnswer, FactoryRemoteAction, FactoryStateDto } from '
 
 /** What the phone's methods use of the engine, and the projects it may name. */
 interface RemoteFactoryDeps {
-  engine: Pick<FactoryEngine, 'state' | 'enqueue' | 'act' | 'pause' | 'stopAll' | 'setMark' | 'setAutonomy'>;
+  engine: Pick<FactoryEngine, 'state' | 'enqueue' | 'act' | 'pause' | 'stopAll' | 'setMark' | 'setAutonomy' | 'providerConsent'>;
   projectIds(): string[];
 }
 
@@ -49,7 +49,7 @@ const isJobAction = byOp(new Map<string, Check>([
   ['stop', noArguments('stop')],
 ]));
 
-// Never consent, revoke, trust-bot, seen, open-session: nothing here names them, and an op that is not here is refused.
+// Never consent, revoke, trust-bot, seen, open-session, or provider-consent on: nothing here names them, and an op that is not here is refused.
 const isAction = byOp(new Map<string, Check>([
   ['job', fields({ op: oneOf('job'), jobId: isId, action: isJobAction, stage: optional(oneOf(...STAGES)) }, ['op', 'jobId', 'action'])],
   ['pause', fields({ op: oneOf('pause'), on: isBool }, ['op', 'on'])],
@@ -58,6 +58,8 @@ const isAction = byOp(new Map<string, Check>([
   // Down only: the check below refuses a step up, and the level `merge` or `pr` is not a value a phone may name.
   ['autonomy', fields({ op: oneOf('autonomy'), to: oneOf('manual', 'assisted') }, ['op', 'to'])],
   ['enqueue', fields({ op: oneOf('enqueue'), keys: arrayOf(isKey, ACTION_LIMITS.keys), level: optional(oneOf('spec', 'pr')) }, ['op', 'keys'])],
+  // Taking the consent back only: giving it is typed on the computer.
+  ['provider-consent', fields({ op: oneOf('provider-consent'), provider: oneOf('codex', 'opencode'), on: oneOf(false) }, ['op', 'provider', 'on'])],
 ]));
 
 let bound: RemoteFactoryDeps | null = null;
@@ -111,6 +113,8 @@ async function perform({ engine }: RemoteFactoryDeps, projectId: string, action:
       return { ok: true };
     case 'autonomy':
       return lowerAutonomy(engine, projectId, action.to);
+    case 'provider-consent':
+      return engine.providerConsent(projectId, action.provider, false);
   }
 }
 

@@ -99,6 +99,12 @@ function autonomyOf(raw: Raw): FactoryActionRequest | null {
   return { op: 'autonomy', to: to as FactoryAutonomy, ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) };
 }
 
+/** Whether the project's code may go to Codex or OpenCode: the provider and on or off. */
+function providerConsentOf(raw: Raw): FactoryActionRequest | null {
+  const { provider, on } = raw;
+  return (provider === 'codex' || provider === 'opencode') && typeof on === 'boolean' ? { op: 'provider-consent', provider, on } : null;
+}
+
 /** One parser for each op: the request, built only from the fields checked, or null. */
 const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Object.entries({
   enqueue: enqueueOf,
@@ -108,6 +114,7 @@ const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Objec
   mark: (raw) => (isText(raw.key) && typeof raw.on === 'boolean' ? { op: 'mark', key: raw.key, on: raw.on } : null),
   consent: consentOf,
   revoke: revokeOf,
+  'provider-consent': providerConsentOf,
   autonomy: autonomyOf,
   'trust-bot': (raw) => (isText(raw.login) ? { op: 'trust-bot', login: raw.login } : null),
   seen: () => ({ op: 'seen' }),
@@ -133,7 +140,7 @@ const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, pro
   'open-session': (engine, projectId, { jobId }) => engine.openSession(projectId, jobId),
   seen: (engine, projectId) => { engine.seen(projectId); return { ok: true }; },
   // Codex and OpenCode as stage providers come with the engine's next part.
-  'provider-consent': () => ({ error: 'Not available yet.' }),
+  'provider-consent': (engine, projectId, { provider, on }) => engine.providerConsent(projectId, provider, on),
   'provider-key': () => ({ error: 'Not available yet.' }),
   autonomy: (engine, projectId, { to, typed, runNow }) =>
     engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),

@@ -172,7 +172,8 @@ test('the session id of the builder is saved before the builder starts, and a re
   };
   h.job(READY_JOB);
   await h.settle();
-  assert.deepEqual(inputs, [{ sessionId: 'session-1', resume: false, saved: 'session-1' }]);
+  const agent = { provider: 'claude', model: 'sonnet' };
+  assert.deepEqual(inputs, [{ sessionId: 'session-1', resume: false, agent, saved: 'session-1' }]);
   assert.equal(h.get('001-job').builderSessionId, 'session-1');
   assert.equal(h.get('001-job').stage, 'needs-human');
   await h.engine.act(h.P, '001-job', { op: 'retry' });
@@ -181,7 +182,7 @@ test('the session id of the builder is saved before the builder starts, and a re
   h.deps.files.write(h.P, '001-job', 'build.log', '{"type":"system"}\n');
   await h.engine.act(h.P, '001-job', { op: 'retry' });
   await h.settle();
-  assert.deepEqual(inputs.at(-1), { sessionId: 'session-1', resume: true, saved: 'session-1' }, 'the log says the session started');
+  assert.deepEqual(inputs.at(-1), { sessionId: 'session-1', resume: true, agent, saved: 'session-1' }, 'the log says the session started');
   assert.equal(h.names('stage:build').length, 3);
   h.cleanup();
 });

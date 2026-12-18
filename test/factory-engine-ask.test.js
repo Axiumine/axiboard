@@ -11,7 +11,7 @@ const reply = (structured, extra = {}) => ({ ok: true, structured, costUsd: 0.01
 /** A rig whose judge answers `structured`, with the specs it was run with in `h.runs`. */
 function asking(structured, over = {}) {
   const runs = [];
-  const h = createRig({ runClaude: async (projectId, spec) => { runs.push([projectId, spec]); return typeof structured === 'function' ? structured(spec) : reply(structured); }, ...over });
+  const h = createRig({ runAgent: async (projectId, spec) => { runs.push([projectId, spec]); return typeof structured === 'function' ? structured(spec) : reply(structured); }, ...over });
   h.enable();
   h.runs = runs;
   return h;

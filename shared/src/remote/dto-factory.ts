@@ -18,6 +18,18 @@ export type FactoryAutonomyDto = 'manual' | 'assisted' | 'pr' | 'merge';
 export type FactoryHumanReasonDto =
   | 'spec-review' | 'blocked' | 'gate' | 'rounds' | 'escalation' | 'merge' | 'error' | 'dependency' | 'safety';
 
+export type FactoryProviderDto = 'claude' | 'codex' | 'opencode';
+
+/** One run of a stage. */
+export type FactoryRunDto = {
+  stage: string;
+  provider: FactoryProviderDto;
+  model: string;
+  costUsd: number;
+  costEstimated?: boolean;
+  at: string;
+};
+
 /** One job, as a card of the phone's list. */
 export type FactoryJobDto = {
   id: string;
@@ -44,6 +56,8 @@ export type FactoryJobDto = {
   /** The last error of a stage that failed to run, without the computer's folders. */
   error?: string;
   costUsd: number;
+  /** Who ran each stage, on which model, and what it cost (an estimate when worked out from tokens). */
+  runs?: FactoryRunDto[];
   /** A stage of the job is running now. */
   active: boolean;
   updatedAt: string;
@@ -90,6 +104,8 @@ export type FactoryStateDto = {
   startedToday: number;
   dailyJobs: number;
   mergedCount?: number;
+  /** A provider that takes no new stage for now (its quota is used up, or it needs a login), and until when. */
+  providerPause?: Partial<Record<FactoryProviderDto, { reason: string; until?: string }>>;
   quota: FactoryQuotaDto | null;
   jobs: FactoryJobDto[];
   report?: FactoryReportDto;
@@ -104,7 +120,9 @@ export type FactoryRemoteAction =
   /** Lowers the level of autonomy; raising it is the computer's decision. */
   | { op: 'autonomy'; to: 'manual' | 'assisted' }
   /** Never 'merge': merging alone is the computer's decision. */
-  | { op: 'enqueue'; keys: string[]; level?: 'spec' | 'pr' };
+  | { op: 'enqueue'; keys: string[]; level?: 'spec' | 'pr' }
+  /** Takes back the project's consent that its code goes to Codex or OpenCode; giving it is the computer's decision. */
+  | { op: 'provider-consent'; provider: 'codex' | 'opencode'; on: false };
 
 export type FactoryJobActionDto =
   | { op: 'answer'; text: string }

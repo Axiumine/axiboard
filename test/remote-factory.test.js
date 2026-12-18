@@ -25,6 +25,7 @@ function setup(t) {
     act: async (...args) => { calls.push(['act', ...args]); return { ok: true }; },
     pause: record('pause'), stopAll: record('stopAll'), setMark: record('setMark'),
     setAutonomy: async (...args) => { calls.push(['setAutonomy', ...args]); return state.autonomyAnswer ?? { ok: true, autonomy: { from: 'assisted', to: args[1] }, jobs: [] }; },
+    providerConsent: (...args) => { calls.push(['providerConsent', ...args]); return { ok: true }; },
   };
   const unbind = bindRemoteFactory({ engine, projectIds: () => ['p1'] });
   t.after(unbind);
@@ -119,6 +120,18 @@ test('a phone names no level above the first two, and no other field of the op',
   const { api, calls } = setup(t);
   for (const bad of [{ op: 'autonomy', to: 'pr' }, { op: 'autonomy', to: 'merge' }, { op: 'autonomy', to: 'spec' }, { op: 'autonomy' }, { op: 'autonomy', to: 'manual', typed: 'Proj' },
     { op: 'autonomy', to: 'manual', runNow: true }, { op: 'trust-bot', login: 'x[bot]' }]) {
+    assert.equal((await api.call('factory-action', ['p1', bad])).error, 'Wrong parameter 2 for factory-action', JSON.stringify(bad));
+  }
+  assert.deepEqual(calls, []);
+});
+
+test('a phone may take back the consent that the code goes to Codex or OpenCode, and never give it', async (t) => {
+  const { api, calls } = setup(t);
+  assert.deepEqual(await api.call('factory-action', ['p1', { op: 'provider-consent', provider: 'codex', on: false }]), { result: { ok: true } });
+  assert.deepEqual(await api.call('factory-action', ['p1', { op: 'provider-consent', provider: 'opencode', on: false }]), { result: { ok: true } });
+  assert.deepEqual(calls.filter(([name]) => name === 'providerConsent'), [['providerConsent', 'p1', 'codex', false], ['providerConsent', 'p1', 'opencode', false]]);
+  calls.length = 0;
+  for (const bad of [{ op: 'provider-consent', provider: 'codex', on: true }, { op: 'provider-consent', provider: 'claude', on: false }, { op: 'provider-consent', provider: 'codex' }, { op: 'provider-consent', on: false }]) {
     assert.equal((await api.call('factory-action', ['p1', bad])).error, 'Wrong parameter 2 for factory-action', JSON.stringify(bad));
   }
   assert.deepEqual(calls, []);

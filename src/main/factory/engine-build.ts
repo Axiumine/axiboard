@@ -6,7 +6,8 @@
 // run again after a crash or a stop: a session id, a worktree and a pull request are saved as soon as they exist.
 import { attributionProblems, commitProblems } from '../../common/factory/attribution';
 import { checksFile } from '../../common/factory/stage-files';
-import type { FactoryJob } from '../../common/factory/types';
+import type { FactoryJob, StageProvider } from '../../common/factory/types';
+import { stageProvider } from './agent-run';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
   apply,
@@ -16,6 +17,7 @@ import {
   killOpts,
   needsHuman,
   outcomeMove,
+  outdated,
   stackedParent,
   treeOf,
 } from './engine-core';
@@ -118,26 +120,50 @@ function costOf(err: unknown): number {
 
 type Built = Awaited<ReturnType<EngineDeps['stages']['build']>>;
 
-/** The builder's session: its id is saved before it starts, and it is resumed only when it has run. */
-async function beginSession(run: Run, job: FactoryJob): Promise<{ job: FactoryJob; sessionId: string; resume: boolean }> {
+/** The builder's conversation and who runs it. */
+interface BuilderSession {
+  job: FactoryJob;
+  /** The conversation to start or resume; none yet for a provider that names its own (Codex). */
+  sessionId: string | undefined;
+  resume: boolean;
+  agent: { provider: StageProvider; model: string };
+}
+
+/**
+ * The builder's session. Claude Code's id is chosen and saved before the run, and resumed only when it has run; Codex names its
+ * thread once it starts (it is saved then, see saveThread), and a thread that exists is resumed. A job whose builder is now
+ * another provider than the one that held the conversation starts a new one: a session is never resumed across providers.
+ */
+async function beginSession(run: Run, job: FactoryJob): Promise<BuilderSession> {
   const { deps } = run.ctx;
-  if (job.builderSessionId === undefined) {
-    const sessionId = deps.newId();
-    const saved = await commit(run, job, { kind: 'session', patch: { builderSessionId: sessionId } });
-    return { job: saved, sessionId, resume: false };
+  const settings = deps.store.settings(job.projectId);
+  const agent = stageProvider(settings, 'build', settings.models.build);
+  if (job.builderSessionId !== undefined && (job.builderProvider ?? 'claude') === agent.provider) {
+    const ran = agent.provider !== 'claude' || job.round > 1 || deps.files.read(job.projectId, job.id, 'build.log') !== null;
+    return { job, sessionId: job.builderSessionId, resume: ran, agent };
   }
-  const ran = job.round > 1 || deps.files.read(job.projectId, job.id, 'build.log') !== null;
-  return { job, sessionId: job.builderSessionId, resume: ran };
+  if (agent.provider === 'claude') {
+    const sessionId = deps.newId();
+    const saved = await commit(run, job, { kind: 'session', patch: { builderSessionId: sessionId, builderProvider: 'claude' } });
+    return { job: saved, sessionId, resume: false, agent };
+  }
+  const saved = await commit(run, job, { kind: 'session', patch: { builderProvider: agent.provider }, drop: ['builderSessionId'] });
+  return { job: saved, sessionId: undefined, resume: false, agent };
+}
+
+/** The conversation a provider named as it started: saved on the job at once, so a restart can resume it. */
+function saveThread(run: Run, session: BuilderSession): (id: string) => void {
+  return (id) => {
+    if (outdated(run)) return;
+    apply(run.ctx, session.job, { kind: 'session', patch: { builderSessionId: id, builderProvider: session.agent.provider }, silent: true });
+  };
 }
 
 /** The builder's run, or what made it fail: the engine looks at the remote after either. */
-async function runBuilder(
-  run: Run,
-  session: { job: FactoryJob; sessionId: string; resume: boolean },
-): Promise<{ res: Built } | { failure: unknown }> {
+async function runBuilder(run: Run, session: BuilderSession): Promise<{ res: Built } | { failure: unknown }> {
   try {
-    const input = { sessionId: session.sessionId, resume: session.resume };
-    return { res: await run.ctx.deps.stages.build(session.job, input, killOpts(run)) };
+    const input = { ...(session.sessionId === undefined ? {} : { sessionId: session.sessionId }), resume: session.resume, agent: session.agent };
+    return { res: await run.ctx.deps.stages.build(session.job, input, { ...killOpts(run), onSession: saveThread(run, session) }) };
   } catch (failure) {
     return { failure };
   }
@@ -159,6 +185,11 @@ async function heldBeforeBuild(run: Run, job: FactoryJob): Promise<boolean> {
   return true;
 }
 
+/** What a finished build saves on the job: the thread the provider names (when it names one), who built, and what the engine found. */
+function builtPatch(session: BuilderSession, res: Built, verdict: Verdict | null): Partial<FactoryJob> {
+  return { ...(res.sessionId === null ? {} : { builderSessionId: res.sessionId }), builderProvider: session.agent.provider, ...verdict?.patch };
+}
+
 async function buildStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   const { deps } = ctx;
@@ -174,7 +205,7 @@ async function buildStep(run: Run, job: FactoryJob): Promise<void> {
   await commit(run, session.job, {
     kind: 'build',
     t: verdict?.t ?? outcomeMove(ctx, job, res.outcome),
-    patch: { builderSessionId: res.sessionId, ...verdict?.patch },
+    patch: builtPatch(session, res, verdict),
     cost: res.costUsd,
     data: { status: res.output.status },
   });

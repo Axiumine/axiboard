@@ -297,3 +297,35 @@ test('a base branch that is empty stays empty (automatic), and one that is set i
   assert.deepEqual(['/a', '/b', '/d', '/e'].map((folder) => folders[folder].baseBranch), ['', '', '', '']);
   assert.equal(folders['/c'].baseBranch, 'develop');
 });
+
+test('who runs each stage: the three providers, and never OpenCode for the build; a stage left out stays on Claude Code', () => {
+  const given = { providers: { intake: 'codex', spec: 'opencode', build: 'opencode', review: 'claude', approve: 'gemini', extra: 'codex' } };
+  assert.deepEqual(normalizeFactorySettings(given).providers, { intake: 'codex', spec: 'opencode', review: 'claude' });
+  assert.deepEqual(normalizeFactorySettings({ providers: { build: 'codex' } }).providers, { build: 'codex' });
+  for (const providers of [{}, { build: 'opencode' }, { intake: 'nobody' }, 'codex', null, [], 3]) {
+    assert.ok(!('providers' in normalizeFactorySettings({ providers })), JSON.stringify(providers));
+  }
+});
+
+test('the model of a stage that runs on Codex or OpenCode: a text of up to 200 characters, trimmed', () => {
+  const long = 'x'.repeat(201);
+  const models = normalizeFactorySettings({ providerModels: { intake: ' gpt-x ', spec: 'openrouter/z-ai/glm-5.3:free', build: long, review: '  ', approve: 5, other: 'x' } }).providerModels;
+  assert.deepEqual(models, { intake: 'gpt-x', spec: 'openrouter/z-ai/glm-5.3:free' });
+  assert.deepEqual(normalizeFactorySettings({ providerModels: { approve: 'x'.repeat(200) } }).providerModels, { approve: 'x'.repeat(200) });
+  for (const providerModels of [{}, { build: long }, 'x', null, []]) assert.ok(!('providerModels' in normalizeFactorySettings({ providerModels })));
+});
+
+test('the project\'s consent to send its code to a provider: an ISO date for Codex or OpenCode, nothing else', () => {
+  const at = '2026-12-18T10:00:00.000Z';
+  assert.deepEqual(normalizeFactorySettings({ providerConsents: { codex: at, opencode: at, claude: at } }).providerConsents, { codex: at, opencode: at });
+  assert.deepEqual(normalizeFactorySettings({ providerConsents: { codex: 'yesterday', opencode: at } }).providerConsents, { opencode: at });
+  for (const providerConsents of [{}, { codex: true }, { codex: 5 }, 'x', null, []]) assert.ok(!('providerConsents' in normalizeFactorySettings({ providerConsents })));
+});
+
+test('settings stored before the providers existed stay as they are', () => {
+  const old = normalizeFactorySettings({ enabled: true, models: { build: 'opus' } });
+  assert.ok(!('providers' in old) && !('providerModels' in old) && !('providerConsents' in old));
+  assert.deepEqual(normalizeFactorySettings(old), old);
+  const chosen = normalizeFactorySettings({ providers: { review: 'codex' }, providerModels: { review: 'm' }, providerConsents: { codex: '2026-12-18T10:00:00.000Z' } });
+  assert.deepEqual(normalizeFactorySettings(chosen), chosen);
+});

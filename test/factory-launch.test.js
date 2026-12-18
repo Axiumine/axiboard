@@ -10,7 +10,7 @@ const path = require('node:path');
 const paths = require('../testing/paths');
 const { markerOf, shellAnswer } = require('../testing/factory-shell');
 
-const { appendLog, configDirOf, createClaudeFinder, createGateRunner, createLaunchFor, createSetup } = require(paths.file('src/main/app/factory-launch'));
+const { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSetup, readFile, realpath, writeFile } = require(paths.file('src/main/app/factory-launch'));
 const { defaultFactorySettings, defaultFolderSettings } = require(paths.file('src/common/factory/settings'));
 
 const warned = [];
@@ -274,4 +274,83 @@ test('appendLog makes the folder and adds to the file; a log that cannot be writ
   assert.equal(fs.readFileSync(file, 'utf8'), 'one\ntwo\n');
   fs.writeFileSync(path.join(dir, 'a-file'), '');
   assert.doesNotThrow(() => appendLog(path.join(dir, 'a-file', 'x.log'), 'lost'));
+});
+
+test('codex is looked for on the PATH of the app, then in the folders of a user\'s own install, Homebrew and every nvm node', () => {
+  const seen = [];
+  const find = (existing, readDir = () => ['v22.1.0', 'v24.24.0']) => createCodexFinder({
+    env: { PATH: '/usr/bin' }, home: '/home/me',
+    findBinary: (name, { pathEnv }) => { seen.push([name, pathEnv]); return existing(name); },
+  }, readDir);
+  assert.equal(find((name) => (name === 'codex' ? '/usr/bin/codex' : null))(), '/usr/bin/codex');
+  const dirs = seen[0][1].split(path.delimiter);
+  assert.deepEqual(dirs.slice(0, 2), ['/usr/bin', path.join('/home/me', '.local/bin')]);
+  for (const dir of ['/opt/homebrew/bin', '/usr/local/bin', path.join('/home/me', '.nvm/versions/node/v22.1.0/bin'), path.join('/home/me', '.nvm/versions/node/v24.24.0/bin')]) assert.ok(dirs.includes(dir), dir);
+  assert.equal(find((name) => (name === 'codex.exe' ? 'C:\\codex.exe' : null))(), 'C:\\codex.exe');
+  assert.equal(find(() => null)(), null);
+  const noNvm = [];
+  createCodexFinder({ env: {}, home: '/home/me', findBinary: (name, { pathEnv }) => { noNvm.push(pathEnv); return null; } }, () => { throw new Error('no nvm'); })();
+  assert.ok(!noNvm[0].includes('.nvm') && noNvm[0].includes('/opt/homebrew/bin'));
+});
+
+test('the nvm folders are read from the disk by default, and none there is no problem', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-codex-find-'));
+  const looked = [];
+  const finder = () => createCodexFinder({ env: {}, home, findBinary: (name, { pathEnv }) => { looked.push(pathEnv); return null; } })();
+  finder();
+  assert.ok(!looked[0].includes('.nvm'));
+  fs.mkdirSync(path.join(home, '.nvm', 'versions', 'node', 'v20.0.0'), { recursive: true });
+  finder();
+  assert.ok(looked.at(-1).includes(path.join(home, '.nvm', 'versions', 'node', 'v20.0.0', 'bin')));
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+/** A git that answers `rev-parse` and `config` as scripted. */
+function layoutGit({ revParse = { code: 0, stdout: '/repo/.git\n/repo/.git/worktrees/001\n', stderr: '' }, key = { code: 0, stdout: '/home/me/.ssh/signing\n', stderr: '' } } = {}) {
+  const calls = [];
+  const git = async (args, cwd) => { calls.push([args, cwd]); return args[0] === 'rev-parse' ? revParse : key; };
+  return { calls, layout: createGitLayoutOf({ git, home: '/home/me' }) };
+}
+
+test('the git folders of a worktree: the repository\'s, the worktree\'s own, and the file of the signing key', async () => {
+  const { calls, layout } = layoutGit();
+  assert.deepEqual(await layout('/trees/001'), { commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/001', signingKey: '/home/me/.ssh/signing' });
+  assert.deepEqual(calls, [
+    [['rev-parse', '--path-format=absolute', '--git-common-dir', '--git-dir'], '/trees/001'],
+    [['config', '--get', 'user.signingkey'], '/trees/001'],
+  ]);
+});
+
+test('a signing key kept in the configuration, by an agent, or not set is no file to read; ~ is the home folder', async () => {
+  const key = (stdout, code = 0) => layoutGit({ key: { code, stdout, stderr: '' } }).layout('/t').then((found) => found.signingKey);
+  assert.equal(await key('~/.ssh/id_signing\n'), path.join('/home/me', '.ssh/id_signing'));
+  assert.equal(await key('ssh-ed25519 AAAA key'), '');
+  assert.equal(await key('key::ssh-ed25519 AAAA'), '');
+  assert.equal(await key('', 1), '');
+});
+
+test('a folder that is not a git worktree has no layout', async () => {
+  for (const revParse of [{ code: 128, stdout: '', stderr: 'fatal' }, { code: 0, stdout: '', stderr: '' }, { code: 0, stdout: '/only/one\n', stderr: '' }]) {
+    assert.equal(await layoutGit({ revParse }).layout('/t'), null);
+  }
+});
+
+test('what a Codex run\'s commands get: the variables of the project, not the ones every terminal has, and no token or Claude variable', () => {
+  const codexEnv = createCodexEnvOf({ cleanPtyEnv: { PATH: '/usr/bin', HOME: '/home/me', LANG: 'C' }, isTokenVar: (name) => name.endsWith('_TOKEN') });
+  assert.deepEqual(codexEnv({
+    PATH: '/usr/bin', HOME: '/home/me', LANG: 'en', DATABASE_URL: 'postgres://x', GH_TOKEN: 'secret', CLAUDE_CONFIG_DIR: '/c', GONE: undefined, EXTRA: 'a',
+  }), { LANG: 'en', DATABASE_URL: 'postgres://x', EXTRA: 'a' });
+  assert.deepEqual(codexEnv({}), {});
+});
+
+test('writeFile makes the folder, readFile gives the text or null, realpath follows a link or gives the path back', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-factory-files-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'a', 'b', 'schema.json');
+  writeFile(file, '{}');
+  assert.equal(readFile(file), '{}');
+  assert.equal(readFile(path.join(dir, 'missing')), null);
+  fs.symlinkSync(file, path.join(dir, 'link'));
+  assert.equal(realpath(path.join(dir, 'link')), fs.realpathSync(file));
+  assert.equal(realpath(path.join(dir, 'missing')), path.join(dir, 'missing'));
 });

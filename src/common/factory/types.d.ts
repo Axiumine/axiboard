@@ -81,6 +81,23 @@ export interface ProviderStatus {
   openrouterKey: boolean;
 }
 
+/** One run of a stage: who ran it, on which model, and what it cost. */
+export interface StageRunRecord {
+  stage: string;
+  provider: StageProvider;
+  model: string;
+  costUsd: number;
+  /** The cost is worked out from the tokens and a price list, not what the provider billed. */
+  costEstimated?: boolean;
+  at: string;
+}
+
+/** Why a provider takes no new stage, and until when (not set: until the user changes something). */
+export interface ProviderPause {
+  reason: string;
+  until?: string;
+}
+
 /** When a job was in a stage: the Gantt view draws these. */
 export interface StageSpan {
   stage: FactoryStage;
@@ -187,6 +204,8 @@ export interface FactoryJob {
   builderSessionId?: string;
   /** Who runs the builder's session (claude when not set): a session is never resumed on another provider. */
   builderProvider?: StageProvider;
+  /** Who ran each stage of the job, with which model and at what cost, in the order they ran. */
+  runs?: StageRunRecord[];
   /** What the user must answer or decide (needs-info, needs-human). */
   question?: string;
   humanReason?: HumanReason;
@@ -316,6 +335,10 @@ export interface FactoryState {
   mergedCount?: number;
   /** The providers other than Claude Code on this computer. */
   providers?: ProviderStatus;
+  /** A provider that takes no new stage after a quota or login error (its jobs wait; Claude Code's quota is `quota`). */
+  providerPause?: Partial<Record<StageProvider, ProviderPause>>;
+  /** What the quota of a provider other than Claude Code reads, when it has one to read. */
+  providerQuota?: Partial<Record<StageProvider, QuotaView>>;
   /** No new stage starts because the machine is busy (CPU or memory over the thresholds). */
   waitingFor?: 'resources';
   /** The machine's load and free memory, as the engine last read them. */

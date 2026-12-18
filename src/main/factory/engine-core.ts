@@ -13,7 +13,9 @@ import type {
   FolderSettings,
   FolderView,
   HumanReason,
+  ProviderPause,
   QuotaView,
+  StageProvider,
   StageSpan,
 } from '../../common/factory/types';
 import { trackBreaker } from './engine-breaker';
@@ -26,7 +28,7 @@ const PREFLIGHT_MS = 10 * 60 * 1000;
 const CLEARED = ['question', 'humanReason', 'resumeStage', 'error', 'endedAt'] as const;
 
 type Moved = Exclude<ReturnType<typeof afterHuman>, { refused: string }>;
-type Droppable = 'worktree' | 'branch' | 'parentJobId';
+type Droppable = 'worktree' | 'branch' | 'parentJobId' | 'builderSessionId';
 
 /** The views of a project's folders, and what they were read from (engine-folders.ts). */
 interface FolderViews {
@@ -55,6 +57,10 @@ interface EngineCtx {
   /** Raised when a person stops or rejects a job: the results of an older run are dropped. */
   epochs: Map<string, number>;
   quotas: Map<string, QuotaView>;
+  /** What the quota of each provider other than Claude Code read for each project, when its stages need one (engine-provider.ts). */
+  providerQuotas: Map<string, Partial<Record<StageProvider, QuotaView>>>;
+  /** The providers that take no new stage after a quota or login error (engine-provider.ts); cleared when one of their stages succeeds. */
+  providerPauses: Map<StageProvider, Required<ProviderPause> & { strikes: number }>;
   /** What each project's last tick read of the machine, and whether it held a stage back for it. */
   rooms: Map<string, { waiting: boolean; resources?: MachineReading }>;
   preflights: Map<string, { at: number; result: PreflightResult }>;
@@ -105,6 +111,8 @@ function createCtx(deps: EngineDeps): EngineCtx {
     kills: new Map(),
     epochs: new Map(),
     quotas: new Map(),
+    providerQuotas: new Map(),
+    providerPauses: new Map(),
     rooms: new Map(),
     preflights: new Map(),
     reconciled: new Map(),
@@ -374,6 +382,7 @@ export {
   moveTo,
   needsHuman,
   outcomeMove,
+  outdated,
   rejectClosed,
   removeTree,
   rounds,

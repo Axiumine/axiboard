@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The providers behind the stages: who runs the stage a job is in, whether that provider can take a stage now, and what the
+// engine does when it cannot. A provider other than Claude Code that answers "quota used up" or "sign in again" is paused for
+// a while (longer each time it fails again), and the jobs of its stages wait where they are: that is no failed job, so the
+// breaker does not count it. One of its stages that succeeds lifts the pause.
+import type { FactoryJob, FactorySettings, FactoryStage, FactoryState, ProviderPause, ProviderStage, QuotaView, StageProvider } from '../../common/factory/types';
+import { PROVIDER_NAMES, stageProvider } from './agent-run';
+import type { EngineCtx, Run } from './engine-core';
+import { commit, messageOf } from './engine-core';
+import { costOf, failedRunOf } from './stage-run';
+
+const MINUTE_MS = 60_000;
+/** How long a provider is paused the first time, by the reason; each new failure doubles it, up to MAX_PAUSE_MS. */
+const FIRST_PAUSE_MS = { quota: 30 * MINUTE_MS, auth: 10 * MINUTE_MS };
+const MAX_PAUSE_MS = 6 * 60 * MINUTE_MS;
+const REASON_CHARS = 200;
+
+/** The stages of a job that a provider is chosen for. */
+const PROVIDER_STAGE_OF: Partial<Record<FactoryStage, ProviderStage>> = {
+  intake: 'intake', spec: 'spec', build: 'build', review: 'review', approve: 'approve',
+};
+const PROVIDER_STAGES = Object.values(PROVIDER_STAGE_OF);
+
+/** What the quota of each provider says now: Claude Code's, and the others'. */
+interface QuotaViews {
+  claude: QuotaView;
+  others: Partial<Record<StageProvider, QuotaView>>;
+}
+
+/** Who runs the stage a job is in, by the settings; Claude Code for a stage no provider is chosen for. */
+function providerOfStage(settings: FactorySettings, stage: FactoryStage): StageProvider {
+  const chosen = PROVIDER_STAGE_OF[stage];
+  return chosen === undefined ? 'claude' : stageProvider(settings, chosen, '').provider;
+}
+
+/** The pause of a provider while it lasts; undefined when there is none or it is over (its record stays, to double the next one). */
+function activePause(ctx: EngineCtx, provider: StageProvider): ProviderPause | undefined {
+  const pause = ctx.providerPauses.get(provider);
+  if (pause === undefined || pause.until <= ctx.deps.now().toISOString()) return undefined;
+  return { reason: pause.reason, until: pause.until };
+}
+
+/** The pauses that last now, as the tab shows them; undefined when there is none. */
+function pausesView(ctx: EngineCtx): Partial<Record<StageProvider, ProviderPause>> | undefined {
+  const active = (Object.keys(PROVIDER_NAMES) as StageProvider[]).flatMap((provider) => {
+    const pause = activePause(ctx, provider);
+    return pause === undefined ? [] : [[provider, pause] as const];
+  });
+  return active.length === 0 ? undefined : Object.fromEntries(active);
+}
+
+/** What the state of a project says of the providers other than Claude Code: what this computer has, the pauses, the quotas. */
+function providerFields(ctx: EngineCtx, projectId: string): Pick<FactoryState, 'providers' | 'providerPause' | 'providerQuota'> {
+  const providers = ctx.deps.providerStatus?.();
+  const providerPause = pausesView(ctx);
+  const providerQuota = ctx.providerQuotas.get(projectId);
+  return {
+    ...(providers === undefined ? {} : { providers }),
+    ...(providerPause === undefined ? {} : { providerPause }),
+    ...(providerQuota === undefined ? {} : { providerQuota }),
+  };
+}
+
+/** Whether the provider takes no new stage: its quota is used up or unreadable, or it was paused after an error. */
+function providerBlocked(ctx: EngineCtx, views: QuotaViews, provider: StageProvider): boolean {
+  const view = provider === 'claude' ? views.claude : views.others[provider];
+  return (view !== undefined && view.pausedBy !== null) || activePause(ctx, provider) !== undefined;
+}
+
+/** The providers other than Claude Code that the stages of the settings run on. */
+function otherProviders(settings: FactorySettings): StageProvider[] {
+  const used = new Set(PROVIDER_STAGES.map((stage) => stageProvider(settings, stage, '').provider));
+  used.delete('claude');
+  return [...used];
+}
+
+/** What the quota of each of those providers says (Claude Code's is read by the tick itself). */
+async function readProviderQuotas(ctx: EngineCtx, projectId: string, providers: StageProvider[]): Promise<Partial<Record<StageProvider, QuotaView>>> {
+  const views: Partial<Record<StageProvider, QuotaView>> = {};
+  for (const provider of providers) views[provider] = await ctx.deps.quota.check(projectId, provider);
+  ctx.providerQuotas.set(projectId, views);
+  return views;
+}
+
+/** No stage runs on another provider: there is no other quota to show. */
+function forgetProviderQuotas(ctx: EngineCtx, projectId: string): Partial<Record<StageProvider, QuotaView>> {
+  ctx.providerQuotas.delete(projectId);
+  return {};
+}
+
+/** The words of a pause: why the provider takes nothing for now. */
+function reasonOf(kind: 'quota' | 'auth', message: string): string {
+  const head = kind === 'quota' ? 'Quota used up' : 'Sign in again';
+  return `${head}: ${message}`.slice(0, REASON_CHARS);
+}
+
+/** Pauses the provider; true when it is the first failure of this outage (a person is told once). */
+function startPause(ctx: EngineCtx, provider: StageProvider, kind: 'quota' | 'auth', message: string): boolean {
+  const before = ctx.providerPauses.get(provider);
+  const strikes = before === undefined ? 0 : before.strikes + 1;
+  const wait = Math.min(MAX_PAUSE_MS, FIRST_PAUSE_MS[kind] * 2 ** strikes);
+  ctx.providerPauses.set(provider, { reason: reasonOf(kind, message), until: new Date(ctx.deps.now().getTime() + wait).toISOString(), strikes });
+  return before === undefined;
+}
+
+/** A provider that answered well is no longer paused. */
+function clearPause(ctx: EngineCtx, provider: StageProvider, projectId: string): void {
+  if (ctx.providerPauses.delete(provider)) ctx.deps.emit(projectId);
+}
+
+const WAITS: Record<'quota' | 'auth', string> = {
+  quota: 'its quota is used up',
+  auth: 'it needs you to sign in again',
+};
+
+/**
+ * A stage that failed because its provider has no quota left or needs a new login does not fail the job: the provider is
+ * paused, the job stays where it is and starts again when the pause is over. True when the error was one of these.
+ */
+async function pauseOnError(run: Run, job: FactoryJob, err: unknown): Promise<boolean> {
+  const { errorKind, provider } = failedRunOf(err);
+  if (provider === undefined || (errorKind !== 'quota' && errorKind !== 'auth')) return false;
+  const { deps } = run.ctx;
+  const message = messageOf(err);
+  const first = startPause(run.ctx, provider, errorKind, message);
+  await commit(run, job, { kind: 'provider-paused', cost: costOf(err), silent: true, data: { provider, reason: errorKind, message } });
+  if (first) deps.notify(job.projectId, job, 'paused', `${PROVIDER_NAMES[provider]} is paused: ${WAITS[errorKind]}. Its jobs wait and start again by themselves.`);
+  deps.emit(job.projectId);
+  return true;
+}
+
+export { clearPause, forgetProviderQuotas, otherProviders, pauseOnError, providerBlocked, providerFields, providerOfStage, readProviderQuotas };
+export type { QuotaViews };

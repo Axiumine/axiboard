@@ -31,7 +31,7 @@ const SCENARIOS = [
 
 /** What the engine offers for a proposal of the judge. */
 async function offered(proposal, job) {
-  const h = createRig({ runClaude: async () => reply(proposal) });
+  const h = createRig({ runAgent: async () => reply(proposal) });
   h.enable();
   for (const key of KEYS) h.item(key);
   h.job(job);

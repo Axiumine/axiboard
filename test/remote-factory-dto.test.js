@@ -54,11 +54,13 @@ test('the state a phone reads has the keys of FactoryStateDto, and a job made fr
     folder: '/f', stage: 'build', resumeStage: 'gate', level: 'pr', round: 1, roundLimit: 3, risk: 'low', surfaces: [], reviewers: {}, reviews: { code: 'PASS' }, gate: 'PASS',
     baseBranch: 'main', branch: 'job/j', worktree: '/w', parentJobId: 'q', dependsOn: [], pr: { number: 4, url: 'https://x/pull/4' }, builderSessionId: 's',
     question: 'Q?', humanReason: 'error', error: 'failed in /w and /f', costUsd: 1, createdAt: 'a', startedAt: 'b', updatedAt: 'c', endedAt: 'd', active: true,
+    runs: [{ stage: 'build', provider: 'codex', model: 'gpt-x', costUsd: 0.1, costEstimated: true, at: 'e' }],
   };
   assert.deepEqual(Object.keys(toJobDto(full)).sort(), keysOf(phone, 'FactoryJobDto'));
   const state = toStateDto({
     projectId: 'p', settings: { enabled: true, level: 'pr', autonomy: 'pr', autopilot: true, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [full], marks: [],
     quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null }, running: 1, startedToday: 1, mergedCount: 2, waitingFor: 'resources',
+    providerPause: { codex: { reason: 'Quota used up', until: 'later' } },
     report: { since: 's', merged: [], prReady: [], needsYou: [], stopped: [], decided: [] },
   });
   assert.deepEqual(Object.keys(state).sort(), keysOf(phone, 'FactoryStateDto'));

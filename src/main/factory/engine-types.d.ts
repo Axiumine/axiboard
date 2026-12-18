@@ -21,12 +21,13 @@ import type {
   FactoryState,
   HumanAction,
   QuotaView,
+  ProviderStatus,
   ReviewerRole,
   StageOutcome,
+  StageProvider,
   WorkItem,
 } from '../../common/factory/types';
-import type { ClaudeStageSpec } from './claude-args';
-import type { runClaudeStage } from './claude-runner';
+import type { AgentStageResult, AgentStageSpec } from './agent-stage';
 import type { createGitOps } from './git-ops';
 import type { createGithub } from './github';
 import type { JobFiles } from './job-files';
@@ -38,23 +39,42 @@ type Github = ReturnType<typeof createGithub>;
 /** The last argument of every stage: the runner hands over a function that kills the running stage. */
 interface StageOpts {
   onKill?: (kill: () => void) => void;
+  /** The builder's conversation, named by the provider once it starts (Codex): the engine saves it at once. */
+  onSession?: (id: string) => void;
+}
+
+/** One run of a stage: who ran it, on which model, and what it cost (an estimate when it is worked out from the tokens). */
+interface StageRunInfo {
+  stage: string;
+  provider: StageProvider;
+  model: string;
+  costUsd: number;
+  costEstimated?: boolean;
 }
 
 interface StageResult<T> {
   outcome: StageOutcome;
   output: T;
   costUsd: number;
+  /** The runs the stage made; the engine writes them on the job. */
+  runs?: StageRunInfo[];
+}
+
+/** What the engine tells the builder stage about its conversation and its provider. */
+interface BuildInput {
+  /** The conversation: one the engine chose (Claude Code), the one to resume, or none yet (Codex names its own). */
+  sessionId?: string;
+  resume: boolean;
+  feedback?: string;
+  /** Who builds, and on which model; the settings say when it is not given. */
+  agent?: { provider: StageProvider; model: string };
 }
 
 /** createStageRunner of stages.ts. */
 interface StageRunner {
   intake(job: FactoryJob, opts?: StageOpts): Promise<StageResult<IntakeOutput>>;
   spec(job: FactoryJob, opts?: StageOpts): Promise<StageResult<SpecOutput>>;
-  build(
-    job: FactoryJob,
-    input: { sessionId: string; resume: boolean; feedback?: string },
-    opts?: StageOpts,
-  ): Promise<StageResult<BuildOutput> & { sessionId: string }>;
+  build(job: FactoryJob, input: BuildInput, opts?: StageOpts): Promise<StageResult<BuildOutput> & { sessionId: string | null }>;
   review(
     job: FactoryJob,
     opts?: StageOpts,
@@ -62,6 +82,7 @@ interface StageRunner {
     outcome: StageOutcome;
     outputs: Partial<Record<ReviewerRole, ReviewOutput>>;
     costUsd: number;
+    runs?: StageRunInfo[];
   }>;
   approve(job: FactoryJob, opts?: StageOpts): Promise<StageResult<ApproveOutput>>;
 }
@@ -95,7 +116,10 @@ interface EngineDeps {
   repoOf: (folder: string) => Promise<string | null>;
   /** The check command in the job's worktree; `onKill` hears of the function that stops it. */
   runGate: (job: FactoryJob, purpose: 'round' | 'merge', opts?: StageOpts) => Promise<{ report: GateReport; log: string }>;
-  quota: { check: (projectId: string) => Promise<QuotaView> };
+  /** The usage window of the account a provider runs under (Claude Code when no provider is named). */
+  quota: { check: (projectId: string, provider?: StageProvider) => Promise<QuotaView> };
+  /** The providers other than Claude Code on this computer, as last read (it must not wait: it is read in the background). */
+  providerStatus?: () => ProviderStatus;
   preflight: (projectId: string, folder: string) => Promise<PreflightResult>;
   projectIds: () => string[];
   projectName: (projectId: string) => string | null;
@@ -108,8 +132,8 @@ interface EngineDeps {
   /** 'factory-changed'. */
   emit: (projectId: string) => void;
   openSession: (job: FactoryJob) => Promise<{ ok: true } | { error: string }>;
-  /** One headless Claude run outside any job (Ask the factory): runClaudeStage, in the project's shell profile and account. */
-  runClaude: (projectId: string, spec: Omit<ClaudeStageSpec, 'env' | 'launch'>) => ReturnType<typeof runClaudeStage>;
+  /** One headless run outside any job (Ask the factory, on Claude Code), in the project's shell profile and account. */
+  runAgent: (projectId: string, spec: Omit<AgentStageSpec, 'env' | 'launch'>) => Promise<AgentStageResult>;
   /** The folder's setup command, run in a new worktree; `onKill` hears of the function that stops it. */
   setupWorktree: (job: FactoryJob, opts?: StageOpts) => Promise<{ ok: true } | { error: string }>;
   worktreesRoot: string;
@@ -162,6 +186,8 @@ interface FactoryEngine {
   trustBot(projectId: string, login: string): Done;
   /** Takes a consent back: its timestamp goes, and what stood on it is switched off. */
   revoke(projectId: string, what: 'enable' | 'autopilot' | 'merge' | 'unprotected'): Done;
+  /** The project's consent that its code goes to Codex or OpenCode; taking it back puts the stages of that provider on Claude Code. */
+  providerConsent(projectId: string, provider: 'codex' | 'opencode', on: boolean): Done;
   /** The user looked at the tab: the report starts again from now. */
   seen(projectId: string): void;
   /** Ask the factory: an answer, and at most one action to confirm (never run here). */
@@ -175,6 +201,7 @@ interface FactoryEngine {
 
 export type {
   AutonomyAnswer,
+  BuildInput,
   Done,
   EngineDeps,
   FactoryEngine,
@@ -186,5 +213,6 @@ export type {
   Sources,
   StageOpts,
   StageResult,
+  StageRunInfo,
   StageRunner,
 };

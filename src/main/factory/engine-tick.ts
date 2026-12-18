@@ -5,7 +5,7 @@
 // job); when it ends it asks for another tick, so a job goes from stage to stage without waiting for the clock.
 import { resourceLimits } from '../../common/factory/settings';
 import { afterError, canMove, RUNNING_STAGES } from '../../common/factory/transitions';
-import type { FactoryJob, FactorySettings, FactoryStage, QuotaView } from '../../common/factory/types';
+import type { FactoryJob, FactorySettings, FactoryStage } from '../../common/factory/types';
 import { autopilot } from './autopilot';
 import { buildStep, gateStep } from './engine-build';
 import type { EngineCtx, Run } from './engine-core';
@@ -22,6 +22,8 @@ import {
   startOfDay,
 } from './engine-core';
 import { mergingStep, reconcile, sweepStacked } from './engine-finish';
+import { forgetProviderQuotas, otherProviders, pauseOnError, providerBlocked, providerOfStage, readProviderQuotas } from './engine-provider';
+import type { QuotaViews } from './engine-provider';
 import { approveStep, intakeStep, reviewStep, specStep } from './engine-steps';
 import type { MachineReading } from './engine-types';
 import { waitVerdict } from './engine-wait';
@@ -41,9 +43,9 @@ const STEPS = {
 /** The stages that spend the user's quota: the gate and the merge run without it. */
 const AGENT_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>(['intake', 'spec', 'build', 'review', 'approve']);
 
-/** What one tick of a project goes by: the quota, whether the machine is busy, and whether that held a stage back. */
+/** What one tick of a project goes by: the quotas, whether the machine is busy, and whether that held a stage back. */
 interface Gates {
-  quota: QuotaView;
+  quota: QuotaViews;
   busy: boolean;
   held: boolean;
 }
@@ -65,6 +67,8 @@ function costOf(err: unknown): number {
 /** A stage that failed to run: the job waits for a person, who can retry it. */
 async function failStep(run: Run, job: FactoryJob, err: unknown): Promise<void> {
   if (err instanceof Abandoned) return;
+  // A provider that has no quota left or needs a new login is paused: the job waits for it, and fails nothing.
+  if (await pauseOnError(run, job, err)) return;
   const message = messageOf(err);
   await commit(run, job, {
     kind: 'error',
@@ -109,7 +113,7 @@ function startSteps(ctx: EngineCtx, projectId: string, settings: FactorySettings
   let running = holding.filter((job) => ctx.inflight.has(jobKey(job))).length;
   for (const job of holding) {
     if (running >= settings.concurrency) return;
-    const waitsForQuota = gates.quota.pausedBy !== null && AGENT_STAGES.has(job.stage);
+    const waitsForQuota = AGENT_STAGES.has(job.stage) && providerBlocked(ctx, gates.quota, providerOfStage(settings, job.stage));
     if (ctx.inflight.has(jobKey(job)) || waitsForQuota) continue;
     // The first stage always starts (a busy machine must not stop the factory for good); the next ones wait for room.
     if (running > 0 && gates.busy) {
@@ -159,7 +163,7 @@ function advanceQueue(ctx: EngineCtx, projectId: string, settings: FactorySettin
     free: settings.concurrency - jobs.filter((job) => RUNNING_STAGES.has(job.stage)).length,
     started: startedCount(jobs, ctx.deps.now()),
     dailyJobs: settings.dailyJobs,
-    paused: gates.quota.pausedBy !== null,
+    paused: providerBlocked(ctx, gates.quota, providerOfStage(settings, 'intake')),
   };
   // A busy machine takes no new stage beside a running one: the jobs wait in the queue (the first one always moves).
   if (gates.busy && jobs.some((job) => ctx.inflight.has(jobKey(job)))) {
@@ -207,8 +211,10 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
     return;
   }
   await autopilot(ctx, projectId, settings);
-  const quota = await ctx.deps.quota.check(projectId);
-  ctx.quotas.set(projectId, quota);
+  const claude = await ctx.deps.quota.check(projectId);
+  ctx.quotas.set(projectId, claude);
+  const used = otherProviders(settings);
+  const quota: QuotaViews = { claude, others: used.length === 0 ? forgetProviderQuotas(ctx, projectId) : await readProviderQuotas(ctx, projectId, used) };
   const machine = readMachine(ctx);
   const gates: Gates = { quota, busy: isBusy(machine, settings), held: false };
   startSteps(ctx, projectId, settings, gates);

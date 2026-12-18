@@ -3,7 +3,7 @@
 // The settings of a project's software factory: the defaults, and the one place
 // that turns whatever was stored (or sent by a page) into a complete, clamped
 // FactorySettings. Pure: no I/O.
-import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ModelAlias } from './types';
+import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ModelAlias, ProviderStage, StageProvider } from './types';
 
 const LEVELS: readonly FactoryLevel[] = ['spec', 'pr', 'merge'];
 const AUTONOMIES: readonly FactoryAutonomy[] = ['manual', 'assisted', 'pr', 'merge'];
@@ -13,6 +13,11 @@ const COMMIT_STYLES: readonly FolderSettings['commitStyle'][] = ['conventional',
 const MAX_JUDGE_USD = 20;
 const MAX_BUILD_USD = 100;
 const MODEL_STAGES = ['intake', 'spec', 'build', 'approve'] as const;
+const PROVIDER_STAGES: readonly ProviderStage[] = ['intake', 'spec', 'build', 'review', 'approve'];
+const PROVIDERS: readonly StageProvider[] = ['claude', 'codex', 'opencode'];
+const CONSENT_PROVIDERS = ['codex', 'opencode'] as const;
+/** The longest model name kept (OpenRouter's ids are far shorter). */
+const MAX_PROVIDER_MODEL_CHARS = 200;
 /** The highest concurrency ceiling a user may set, and the ceiling when none is set. */
 const MAX_CONCURRENCY_LIMIT = 32;
 export const DEFAULT_MAX_CONCURRENCY = 8;
@@ -208,6 +213,51 @@ function normalizeBudgets(raw: unknown, base: FactorySettings['budgets']): Facto
   };
 }
 
+/** Who runs each stage: only the known providers, and never OpenCode for the build (its builder waits for its own spike). */
+function normalizeProviders(raw: unknown): FactorySettings['providers'] {
+  if (!isRecord(raw)) return undefined;
+  const providers: Partial<Record<ProviderStage, StageProvider>> = {};
+  for (const stage of PROVIDER_STAGES) {
+    const chosen = PROVIDERS.find((known) => known === raw[stage]);
+    if (chosen !== undefined && !(stage === 'build' && chosen === 'opencode')) providers[stage] = chosen;
+  }
+  return Object.keys(providers).length > 0 ? providers : undefined;
+}
+
+/** The model of each stage that runs on Codex or OpenCode: a text of up to 200 characters. */
+function normalizeProviderModels(raw: unknown): FactorySettings['providerModels'] {
+  if (!isRecord(raw)) return undefined;
+  const models: Partial<Record<ProviderStage, string>> = {};
+  for (const stage of PROVIDER_STAGES) {
+    const model = raw[stage];
+    if (isText(model) && model.trim() !== '' && model.length <= MAX_PROVIDER_MODEL_CHARS) models[stage] = model.trim();
+  }
+  return Object.keys(models).length > 0 ? models : undefined;
+}
+
+/** When the project agreed that its code may go to Codex or OpenCode. */
+function normalizeProviderConsents(raw: unknown): FactorySettings['providerConsents'] {
+  if (!isRecord(raw)) return undefined;
+  const consents: Partial<Record<'codex' | 'opencode', string>> = {};
+  for (const provider of CONSENT_PROVIDERS) {
+    const at = raw[provider];
+    if (isIso(at)) consents[provider] = at;
+  }
+  return Object.keys(consents).length > 0 ? consents : undefined;
+}
+
+/** The choice of provider for each stage, as it is stored: a key is set only when it holds something. */
+function normalizeProviderChoice(given: Raw): Partial<FactorySettings> {
+  const providers = normalizeProviders(given.providers);
+  const providerModels = normalizeProviderModels(given.providerModels);
+  const providerConsents = normalizeProviderConsents(given.providerConsents);
+  return {
+    ...(providers === undefined ? {} : { providers }),
+    ...(providerModels === undefined ? {} : { providerModels }),
+    ...(providerConsents === undefined ? {} : { providerConsents }),
+  };
+}
+
 /** The consent timestamps, the default folder, the pause, the last look and the breaker's count: set only when the stored value is valid. */
 function normalizeOptionals(given: Raw): Partial<FactorySettings> {
   const optional: Partial<FactorySettings> = {};
@@ -233,6 +283,7 @@ export function normalizeFactorySettings(raw: unknown): FactorySettings {
   const maxConcurrency = whole(given.maxConcurrency, [1, MAX_CONCURRENCY_LIMIT], DEFAULT_MAX_CONCURRENCY);
   return {
     ...normalizeOptionals(given),
+    ...normalizeProviderChoice(given),
     enabled: given.enabled === true,
     autonomy,
     ...AUTONOMY_SETTINGS[autonomy],

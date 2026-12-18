@@ -27,6 +27,11 @@ const OUTPUTS = {
 const SHA = 'a'.repeat(40);
 const BUILDER = 'builder-run-1';
 const resultLine = (structured) => `${JSON.stringify({ type: 'result', is_error: false, structured_output: structured, total_cost_usd: 0.1, session_id: BUILDER, duration_ms: 5 })}\n`;
+const codexEvents = (structured) => [
+  { type: 'thread.started', thread_id: 'codex-thread-1' },
+  { type: 'item.completed', item: { type: 'agent_message', text: JSON.stringify(structured) } },
+  { type: 'turn.completed', usage: { input_tokens: 100, cached_input_tokens: 10, output_tokens: 20, reasoning_output_tokens: 5 } },
+].map((event) => `${JSON.stringify(event)}\n`).join('');
 const FAILED = { code: 1, stdout: '', stderr: 'boom\n', timedOut: false, cancelled: false };
 const GITHUB = { host: 'github.com', owner: 'o', repo: 'r' };
 const MERGED = { stdout: JSON.stringify({ number: 5, url: 'https://github.test/o/r/pull/5', state: 'MERGED', isDraft: false, headRefOid: SHA, baseRefName: 'main', mergeable: 'UNKNOWN' }), stderr: '', code: 0 };
@@ -36,7 +41,7 @@ function rig(t, over = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-factory-wiring-'));
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const db = memoryDatabase();
-  const seen = { emitted: [], warned: [], sent: [], launched: [], applied: [], shell: [], git: [], gh: [], usage: 0, sinks: [] };
+  const seen = { emitted: [], warned: [], sent: [], launched: [], applied: [], shell: [], git: [], gh: [], usage: 0, codexUsage: 0, sinks: [] };
   const projects = [{ id: 'p1', name: 'Alpha' }, { id: 'p2', name: 'Beta' }];
   const runs = [...(over.runs ?? Object.values(OUTPUTS))];
   const deps = {
@@ -80,13 +85,22 @@ function rig(t, over = {}) {
     runShell: async (spec) => {
       seen.shell.push(spec);
       if (spec.binary === 'sh') return shellAnswer(spec, { stdout: 'checks ok\n' });
+      if (spec.cli === 'codex') {
+        const text = codexEvents(over.codexRuns.shift());
+        spec.onStdout?.(text);
+        return { code: 0, stdout: text, stderr: '', timedOut: false, cancelled: false };
+      }
       const next = runs.shift();
       if (next === 'fail') return FAILED;
       const line = resultLine(next);
       spec.onStdout?.(line);
       return { code: 0, stdout: line, stderr: '', timedOut: false, cancelled: false };
     },
-    findBinary: (name) => (name === 'claude' && !over.noClaude ? '/opt/bin/claude' : null),
+    findBinary: (name) => ({ claude: over.noClaude ? null : '/opt/bin/claude', codex: over.codex ?? null })[name] ?? null,
+    fetchCodexUsage: async () => { seen.codexUsage += 1; return over.codexUsage ?? null; },
+    codexAuthMode: () => over.codexAuth ?? 'chatgpt',
+    codexHome: () => '/home/me/.codex',
+    platform: over.platform ?? 'darwin',
     env: { PATH: '/usr/bin' }, home: '/home/me', now: () => new Date(clock), newId: () => 'session-new',
     machine: over.machine ?? (() => ({ load: 0.5, cpus: 4, freeMb: 8000 })),
   };
@@ -99,6 +113,15 @@ function rig(t, over = {}) {
 async function until(done, what) {
   for (let i = 0; i < 3000; i += 1) {
     if (done()) return;
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  assert.fail(`never reached: ${what}`);
+}
+
+/** `until` for a condition that has to ask. */
+async function untilAsync(done, what) {
+  for (let i = 0; i < 3000; i += 1) {
+    if (await done()) return;
     await new Promise((resolve) => setTimeout(resolve, 2));
   }
   assert.fail(`never reached: ${what}`);
@@ -138,9 +161,9 @@ function savePrReady(r) {
   });
 }
 
-test('the seven channels of the tab are registered, and the engine answers them', async (t) => {
+test('the eight channels of the tab are registered, and the engine answers them', async (t) => {
   const r = rig(t);
-  assert.deepEqual([...r.ipc.handlers.keys()].sort(), ['ask-factory', 'factory-action', 'factory-preflight', 'get-factory-state', 'get-factory-work-items', 'read-factory-job-file', 'save-factory-settings']);
+  assert.deepEqual([...r.ipc.handlers.keys()].sort(), ['ask-factory', 'factory-action', 'factory-models', 'factory-preflight', 'get-factory-state', 'get-factory-work-items', 'read-factory-job-file', 'save-factory-settings']);
   const state = await r.ipc.invoke('get-factory-state', 'p1');
   assert.equal(state.projectId, 'p1');
   assert.equal(state.settings.enabled, false);
@@ -354,7 +377,7 @@ test('createFactory is the same, over the app\'s own git, gh, usage and shell', 
   const r = rig(t);
   const ipc = fakeIpc();
   const factory = createFactory(ipc.ipcMain, r.deps);
-  assert.equal(ipc.handlers.size, 7);
+  assert.equal(ipc.handlers.size, 8);
   factory.start();
   factory.stop();
 });
@@ -395,4 +418,56 @@ test('Ask the factory runs claude by name when none was found on the computer', 
   await enable(r);
   assert.deepEqual(await r.ipc.invoke('ask-factory', 'p1', 'how is it?'), { answer: 'Fine.', proposal: null });
   assert.equal(r.shell.filter((spec) => spec.binary !== 'sh')[0].binary, 'claude');
+});
+
+const CODEX_ON = { providers: { intake: 'codex' }, providerModels: { intake: 'gpt-x' } };
+const USAGE = { rate_limit: { primary_window: { used_percent: 10, limit_window_seconds: 5 * 3600 }, secondary_window: null } };
+
+test('a stage given to Codex runs codex through the shell, its run is on the job, and Codex\'s own usage paces it', async (t) => {
+  const r = rig(t, { codex: process.execPath, codexRuns: [OUTPUTS.intake], runs: Object.values(OUTPUTS).slice(1), codexUsage: USAGE });
+  await enable(r, { ...SETTINGS, ...CODEX_ON });
+  const state = async () => r.ipc.invoke('get-factory-state', 'p1');
+  await untilAsync(async () => (await state()).providers?.codex.supported === true, 'the probe of Codex');
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'provider-consent', provider: 'codex', on: true }), { ok: true });
+  await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] });
+  await until(() => jobsOf(r).some((one) => one.stage === 'pr-ready'), 'pr-ready');
+  const [job] = jobsOf(r);
+  const [codex] = r.shell.filter((spec) => spec.cli === 'codex');
+  assert.equal(codex.binary, process.execPath);
+  assert.deepEqual(codex.args.slice(0, 5), ['exec', '--json', '--ignore-user-config', '-m', 'gpt-x']);
+  assert.ok(codex.args.includes('permissions.judge.network.enabled=false'));
+  assert.match(codex.stdin, /You are the intake step/);
+  assert.equal(fs.readFileSync(path.join(r.dataDir, 'factory', 'jobs', 'p1', job.id, 'schemas', 'intake.json'), 'utf8').startsWith('{'), true);
+  assert.deepEqual(job.runs.slice(0, 2).map((run) => [run.stage, run.provider, run.model]), [['intake', 'codex', 'gpt-x'], ['spec', 'claude', 'opus']]);
+  assert.equal(r.seen.codexUsage >= 1, true);
+  assert.equal((await state()).providerQuota.codex.sessionPercent, 10);
+});
+
+test('a codex that is no longer where it was found is run by name, through the user\'s own shell', async (t) => {
+  const r = rig(t, { codex: process.execPath, codexRuns: [OUTPUTS.intake, OUTPUTS.intake], runs: Object.values(OUTPUTS).slice(1), codexUsage: USAGE });
+  await enable(r, { ...SETTINGS, ...CODEX_ON });
+  const state = async () => r.ipc.invoke('get-factory-state', 'p1');
+  await untilAsync(async () => (await state()).providers?.codex.supported === true, 'the probe of Codex');
+  await r.ipc.invoke('factory-action', 'p1', { op: 'provider-consent', provider: 'codex', on: true });
+  r.io.findBinary = () => null;
+  await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] });
+  await until(() => r.shell.some((spec) => spec.cli === 'codex'), 'a run of codex');
+  assert.equal(r.shell.find((spec) => spec.cli === 'codex').binary, 'codex');
+});
+
+test('Codex where it cannot run stages is not given the project\'s code, and a stage left on it by the settings fails in plain words', async (t) => {
+  const r = rig(t, { platform: 'linux', codex: process.execPath, codexAuth: 'apikey' });
+  await enable(r, SETTINGS);
+  const state = async () => r.ipc.invoke('get-factory-state', 'p1');
+  await untilAsync(async () => (await state()).providers?.codex.available === true, 'the probe of Codex');
+  const { codex } = (await state()).providers;
+  assert.deepEqual([codex.supported, codex.auth, codex.why], [false, 'apikey', 'Codex runs stages on macOS only for now: its sandbox is not tried elsewhere.']);
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'provider-consent', provider: 'codex', on: true }), { error: `Codex cannot run stages on this computer: ${codex.why}` });
+  // A setting saved before the computer changed.
+  r.store.saveSettings('p1', { ...r.store.settings('p1'), ...CODEX_ON, providerConsents: { codex: '2026-12-18T09:00:00.000Z' } });
+  await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] });
+  await until(() => stageOf(r) === 'needs-human', 'needs-human');
+  assert.match(jobsOf(r)[0].error, /The intake stage failed: Codex cannot run stages on this computer: Codex runs stages on macOS only/);
+  assert.equal(r.shell.filter((spec) => spec.cli === 'codex').length, 0);
+  assert.equal(r.seen.codexUsage, 0, 'an API key has no usage to read');
 });

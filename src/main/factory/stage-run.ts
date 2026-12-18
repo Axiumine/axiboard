@@ -5,24 +5,25 @@
 // that says why not (and carries what the run cost in its costUsd).
 
 import path from 'path';
-import type { FactoryJob, FactorySettings, FolderSettings, ReviewerRole } from '../../common/factory/types';
+import type { FactoryJob, FactorySettings, FolderSettings, ReviewerRole, StageProvider } from '../../common/factory/types';
 import { defaultFolderSettings } from '../../common/factory/settings';
 import type { Launch } from '../shell-run';
-import type { ClaudeStageSpec } from './claude-args';
-import type { runClaudeStage } from './claude-runner';
+import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
+import type { StageRunInfo } from './engine-types';
 import { effectiveCheck } from './folder-detect';
 import type { createGitOps } from './git-ops';
 import type { JobFiles } from './job-files';
 import type { intakePrompt } from './prompts';
 import { schemaProblem } from './stage-validate';
 
-type ClaudeStageResult = Awaited<ReturnType<typeof runClaudeStage>>;
 type PromptContext = Parameters<typeof intakePrompt>[0];
 
 interface StageDeps {
   files: JobFiles;
-  /** runClaudeStage bound to its deps. */
-  runClaude(spec: ClaudeStageSpec): Promise<ClaudeStageResult>;
+  /** One runner for every provider (agent-run.ts), bound to its deps. */
+  runAgent(spec: AgentStageSpec): Promise<AgentStageResult>;
+  /** Waits `ms` milliseconds before a run is tried again; a timer when the wiring gives none. */
+  sleep?: (ms: number) => Promise<void>;
   gitOps: ReturnType<typeof createGitOps>;
   settings(projectId: string): FactorySettings;
   /** The shell profile, the env files and CLAUDE_CONFIG_DIR of the project, for a run in `cwd`. */
@@ -36,6 +37,8 @@ interface StageDeps {
 /** What every stage method takes last: a way to hear of the kill function of the run, to stop it. */
 interface RunHook {
   onKill?: (kill: () => void) => void;
+  /** A provider that names its conversation once it starts (Codex) says it here, as soon as it does. */
+  onSession?: (id: string) => void;
 }
 
 /** One headless run: what it is, where it runs and what it is told. */
@@ -44,9 +47,11 @@ interface StagePlan {
   name: string;
   /** The live log, relative to the job folder. */
   log: string;
-  mode: ClaudeStageSpec['mode'];
+  mode: AgentStageSpec['mode'];
   cwd: string;
   prompt: string;
+  /** Who runs the stage, and on which model (empty: the provider's own default). */
+  provider: StageProvider;
   model: string;
   effort: string;
   schema: Record<string, unknown>;
@@ -60,14 +65,31 @@ interface StageRun<T> {
   output: T;
   costUsd: number;
   sessionId: string | null;
+  /** Who ran it, on which model, and what it cost. */
+  run: StageRunInfo;
 }
+
+/** How long to wait before a run that hit a rate limit, or a passing fault of the provider, is tried again. */
+const RETRY_WAIT_MS: Partial<Record<AgentErrorKind, number>> = { rate: 60_000, transient: 20_000 };
 
 const JUDGE_TIMEOUT_MS = 20 * 60 * 1000;
 const BUILD_TIMEOUT_MS = 60 * 60 * 1000;
 
+/** What an Error of a failed stage says besides its message: the kind of failure and who ran it. */
+interface FailedRun {
+  errorKind?: AgentErrorKind;
+  provider?: StageProvider;
+}
+
 /** An Error that says why a stage failed, and what the run cost. */
-function stageError(message: string, costUsd: number): Error {
-  return Object.assign(new Error(message), { costUsd });
+function stageError(message: string, costUsd: number, failed: FailedRun = {}): Error {
+  return Object.assign(new Error(message), { costUsd }, failed);
+}
+
+/** The kind of failure an error of a stage carries, and the provider that failed. */
+function failedRunOf(error: unknown): FailedRun {
+  const { errorKind, provider } = (error ?? {}) as FailedRun;
+  return { ...(errorKind === undefined ? {} : { errorKind }), ...(provider === undefined ? {} : { provider }) };
 }
 
 /** The costUsd of an error a stage threw, 0 when it did not say. */
@@ -122,29 +144,45 @@ function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextExtras =
 }
 
 /** The structured answer of a finished run, or the reason it cannot be used. */
-function answerOf(plan: StagePlan, result: ClaudeStageResult): Record<string, unknown> {
+function answerOf(plan: StagePlan, result: AgentStageResult): Record<string, unknown> {
+  const failed: FailedRun = { provider: result.provider, ...(result.errorKind === undefined ? {} : { errorKind: result.errorKind }) };
   if (!result.ok || result.structured === null) {
-    throw stageError(`The ${plan.name} stage failed: ${result.error ?? 'it gave no structured answer'}`, result.costUsd);
+    throw stageError(`The ${plan.name} stage failed: ${result.error ?? 'it gave no structured answer'}`, result.costUsd, failed);
   }
   const problem = schemaProblem(result.structured, plan.schema);
-  if (problem !== null) throw stageError(`The ${plan.name} stage gave an answer that is not valid: ${problem}.`, result.costUsd);
+  if (problem !== null) throw stageError(`The ${plan.name} stage gave an answer that is not valid: ${problem}.`, result.costUsd, failed);
   return result.structured;
+}
+
+/** A run, and one more after a wait when it failed for a rate limit or a passing fault of the provider; both runs are paid for. */
+async function runOrRetry(deps: StageDeps, spec: AgentStageSpec): Promise<AgentStageResult> {
+  const first = await deps.runAgent(spec);
+  const wait = first.ok || first.errorKind === undefined ? undefined : RETRY_WAIT_MS[first.errorKind];
+  if (wait === undefined) return first;
+  await (deps.sleep ?? ((ms) => new Promise<void>((resolve) => { setTimeout(resolve, ms); })))(wait);
+  const second = await deps.runAgent(spec);
+  return { ...second, costUsd: first.costUsd + second.costUsd };
 }
 
 /** Runs one stage and checks its answer against the schema it was given. */
 async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, hook: RunHook = {}): Promise<StageRun<T>> {
   const { launch, env } = await deps.launchFor(job.projectId, plan.cwd);
   const jobDir = deps.jobDir(job.projectId, job.id);
-  const spec: ClaudeStageSpec = {
-    mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, model: plan.model, effort: plan.effort,
+  const spec: AgentStageSpec = {
+    mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, model: plan.model, effort: plan.effort, provider: plan.provider,
     jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: plan.budgetUsd, addDirs: [jobDir],
     ...plan.session, env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
     ...(hook.onKill === undefined ? {} : { onKill: hook.onKill }),
+    ...(hook.onSession === undefined ? {} : { onSession: hook.onSession }),
   };
-  const result = await deps.runClaude(spec);
+  const result = await runOrRetry(deps, spec);
   const output = answerOf(plan, result) as T;
-  return { output, costUsd: result.costUsd, sessionId: result.sessionId };
+  const model = plan.model === '' ? 'default' : plan.model;
+  const run: StageRunInfo = {
+    stage: plan.name, provider: plan.provider, model, costUsd: result.costUsd, ...(result.costEstimated === true ? { costEstimated: true } : {}),
+  };
+  return { output, costUsd: result.costUsd, sessionId: result.sessionId, run };
 }
 
-export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, numbered, promptContext, runStage, worktreeOf };
-export type { RunHook, StageDeps, StagePlan, StageRun };
+export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, failedRunOf, numbered, promptContext, runStage, stageError, worktreeOf };
+export type { FailedRun, RunHook, StageDeps, StagePlan, StageRun };

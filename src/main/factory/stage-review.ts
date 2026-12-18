@@ -5,6 +5,8 @@
 import type { ReviewOutput } from '../../common/factory/outputs';
 import { reviewFile } from '../../common/factory/stage-files';
 import type { FactoryJob, ModelAlias, ReviewerRole, StageOutcome } from '../../common/factory/types';
+import { stageProvider } from './agent-run';
+import type { StageRunInfo } from './engine-types';
 import { reviewPrompt } from './prompts';
 import { REVIEW_SCHEMA } from './schemas';
 import { latestFeedback } from './stage-build';
@@ -20,6 +22,7 @@ interface ReviewResult {
   outcome: StageOutcome;
   outputs: Reviews;
   costUsd: number;
+  runs: StageRunInfo[];
 }
 
 /** The routed reviewers of the job, with their models. */
@@ -34,6 +37,7 @@ interface Reviewed {
   role: ReviewerRole;
   output: ReviewOutput;
   costUsd: number;
+  run: StageRunInfo;
 }
 
 /** One reviewer: runs it and writes its review file. */
@@ -45,14 +49,14 @@ async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [Revie
     mode: 'judge',
     cwd: worktreeOf(job),
     prompt: reviewPrompt(promptContext(deps, job, { feedback, role })),
-    model,
+    ...stageProvider(deps.settings(job.projectId), 'review', model),
     effort: 'medium',
     schema: REVIEW_SCHEMA,
     budgetUsd: deps.settings(job.projectId).budgets.judgeUsd,
     timeoutMs: JUDGE_TIMEOUT_MS,
   }, hook);
   deps.files.write(job.projectId, job.id, `round-${job.round}/review-${role}.md`, reviewFile(role, run.output));
-  return { role, output: run.output, costUsd: run.costUsd };
+  return { role, output: run.output, costUsd: run.costUsd, run: run.run };
 }
 
 /** The reviews that came back, or the first failure among the reviewers, with the cost of every run in it. */
@@ -65,6 +69,7 @@ function collect(settled: PromiseSettledResult<Reviewed>[]): ReviewResult {
     outcome: { stage: 'review', changes: reviews.filter((review) => review.output.verdict === 'CHANGES').map((review) => review.role) },
     outputs: Object.fromEntries(reviews.map((review) => [review.role, review.output])),
     costUsd,
+    runs: reviews.map((review) => review.run),
   };
 }
 

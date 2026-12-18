@@ -51,6 +51,14 @@ export interface FactoryIo {
   repoArg: typeof repoArg;
   /** claude-auth.ts fetchUsage. */
   fetchUsage: (configDir: string | null) => Promise<unknown>;
+  /** codex-auth.ts fetchUsage: the usage of the ChatGPT account Codex is logged in with (null when it cannot be read). */
+  fetchCodexUsage: () => Promise<unknown>;
+  /** codex-auth.ts getAuthMode: how Codex is logged in. */
+  codexAuthMode: () => 'chatgpt' | 'apikey' | null;
+  /** The folder Codex keeps its login and its sessions in (codex-auth.ts codexHome). */
+  codexHome: () => string;
+  /** process.platform: Codex runs stages on macOS only for now. */
+  platform: string;
   /** The load and the free memory of the computer (factory/machine.ts). */
   machine: () => MachineReading;
   /** shell-run.ts runThroughShell. */

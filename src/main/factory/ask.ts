@@ -226,7 +226,9 @@ async function checked(ctx: EngineCtx, projectId: string, structured: Dict): Pro
 async function askJudge(ctx: EngineCtx, projectId: string, cwd: string, question: string): Promise<FactoryAskAnswer | { error: string }> {
   const { deps } = ctx;
   const settings = deps.store.settings(projectId);
-  const result = await deps.runClaude(projectId, {
+  // Ask the factory runs on Claude Code whatever the stages are set to: it reads the whole factory's state.
+  const result = await deps.runAgent(projectId, {
+    provider: 'claude',
     mode: 'judge',
     cwd,
     prompt: askPrompt(summaryOf(ctx, settings, deps.store.listJobs(projectId)), question),

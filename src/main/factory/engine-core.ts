@@ -181,8 +181,14 @@ function startOfDay(now: Date): string {
   return day.toISOString();
 }
 
+/** What a stage is given to say how it can be stopped: a stage that hands over its kill after a person stopped the run is killed at once. */
 function killOpts(run: Run): StageOpts {
-  return { onKill: (kill) => run.ctx.kills.set(run.key, kill) };
+  return {
+    onKill: (kill) => {
+      if (outdated(run)) kill();
+      else run.ctx.kills.set(run.key, kill);
+    },
+  };
 }
 
 const NOTICES: Partial<Record<FactoryStage, (job: FactoryJob) => [Notice, string]>> = {

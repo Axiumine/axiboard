@@ -117,6 +117,29 @@ test('a spec step with a marker of another worktree runs the setup again', async
   h.cleanup();
 });
 
+test('a stage that hands over its kill function after a person stopped the run is killed at once', async () => {
+  const h = createRig();
+  h.enable();
+  const hold = latch(h);
+  const killed = [];
+  h.deps.stages.impl.intake = async (job, opts) => {
+    hold.enter();
+    await hold.promise;
+    opts.onKill(() => killed.push('late'));
+    return { outcome: { stage: 'intake', decision: 'ACCEPT' }, output: { decision: 'ACCEPT', risk: 'low', surfaces: [], dependsOn: [] }, costUsd: 0 };
+  };
+  h.job({ stage: 'intake' });
+  await h.engine.tick();
+  await hold.entered;
+  await h.engine.act(h.P, '001-job', { op: 'stop' });
+  assert.deepEqual(killed, [], 'nothing was registered to kill yet');
+  hold.release();
+  await h.settle();
+  assert.deepEqual(killed, ['late'], 'the process that spawned after the stop is killed as it appears');
+  assert.equal(h.stage('001-job'), 'stopped');
+  h.cleanup();
+});
+
 test('a setup that fails removes the worktree and the job no longer names it, so a retry makes it again', async () => {
   const h = createRig();
   h.enable();

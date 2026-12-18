@@ -10,6 +10,7 @@ import { showAutonomyDialog } from './AutonomyDialog';
 import { AutonomySelect } from './AutonomySelect';
 import { autonomyInfo } from './labels';
 import { mergeHint } from './model';
+import { ProviderPauseChips } from './ProviderPauseChips';
 import { useFactoryRequest } from './use-request';
 import type { FactoryRequest } from './use-request';
 
@@ -88,6 +89,7 @@ export function RunBar({ projectId, projectName, state, onPick }: Readonly<RunBa
       <div className="fx-runbar">
         <Buttons projectId={projectId} state={state} onPick={onPick} request={request} />
         <PausedChips state={state} />
+        <ProviderPauseChips state={state} />
         <span className="fx-slots">Slots {state.running}/{settings.concurrency}</span>
         <label className="fx-level-field">
           <span>Autonomy</span>

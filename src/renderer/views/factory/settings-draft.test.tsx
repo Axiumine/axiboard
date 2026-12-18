@@ -168,3 +168,37 @@ describe('rebase', () => {
     expect(Object.keys(rebase(form, draftOf(was, [B])).draft.folders)).toEqual([B]);
   });
 });
+
+describe('the providers of the stages', () => {
+  test('are read from the settings, none when the settings hold none', () => {
+    expect(draftOf(settingsOf(), [A])).toMatchObject({ providers: {}, providerModels: {} });
+    const draft = draftOf(settingsOf({ providers: { spec: 'codex' }, providerModels: { spec: 'gpt-5.5' } }), [A]);
+    expect(draft).toMatchObject({ providers: { spec: 'codex' }, providerModels: { spec: 'gpt-5.5' } });
+  });
+
+  test('make a patch only when they changed, whatever the order the stages were set in', () => {
+    const saved = draftOf(settingsOf({ providers: { spec: 'codex', intake: 'codex' } }), [A]);
+    expect(settingsPatch(saved, { ...saved, providers: { intake: 'codex', spec: 'codex' } }, settingsOf())).toEqual({});
+    expect(settingsPatch(saved, { ...saved, providers: { spec: 'codex' }, providerModels: { spec: 'gpt-5.5' } }, settingsOf())).toEqual({
+      providers: { spec: 'codex' }, providerModels: { spec: 'gpt-5.5' },
+    });
+  });
+
+  test('a stage taken back to Claude Code leaves the others', () => {
+    const saved = draftOf(settingsOf({ providers: { spec: 'codex', build: 'codex' } }), [A]);
+    expect(settingsPatch(saved, { ...saved, providers: { build: 'codex' } }, settingsOf())).toEqual({ providers: { build: 'codex' } });
+  });
+});
+
+describe('the code graph of a folder', () => {
+  test('is part of the folder block when the settings hold it, and is saved when it changes', () => {
+    const held = { ...defaultFolderSettings(), worktreeGraph: true };
+    const settings = settingsOf({ folders: { [A]: held } });
+    const saved = draftOf(settings, [A]);
+    expect(saved.folders).toMatchObject({ [A]: { worktreeGraph: true } });
+    expect(draftOf(settingsOf(), [A]).folders).not.toHaveProperty([A, 'worktreeGraph']);
+    const off = { ...saved, folders: { [A]: { ...folderDraftOf(settings, A), worktreeGraph: false } } };
+    expect(settingsPatch(saved, off, settings)).toMatchObject({ folders: { [A]: { worktreeGraph: false } } });
+    expect(settingsPatch(saved, saved, settings)).toEqual({});
+  });
+});

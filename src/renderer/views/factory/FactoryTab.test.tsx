@@ -206,6 +206,14 @@ describe('the settings', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Base branch').placeholder).toBe('trunk');
   });
 
+  test('hands the panel what this computer has of each provider', async () => {
+    const providers = { codex: { available: true, version: '0.9.1', auth: 'chatgpt', supported: true }, opencode: { available: false, version: null }, openrouterKey: true };
+    setup([enabled({ providers } as Partial<FactoryState>)]);
+    fireEvent.click(await screen.findByText('Settings'));
+    expect(await screen.findByText('Codex 0.9.1, logged in with a ChatGPT plan.')).toBeTruthy();
+    expect(screen.getByText('Not installed on this computer.')).toBeTruthy();
+  });
+
   test('says the folders are loading until they are known', async () => {
     const { api } = setup([enabled()]);
     api.getProjectGitStatus.mockReturnValue(new Promise(() => undefined));

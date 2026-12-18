@@ -4,11 +4,12 @@
 // consents, and the switch that turns the factory off. The level of autonomy is in the run bar, not here.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import type { FactorySettings, FolderView } from '../../../common/factory/types';
+import type { FactorySettings, FolderView, ProviderStatus } from '../../../common/factory/types';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { showConsentDialog } from './ConsentDialog';
 import { FolderSection } from './FolderSection';
+import { ProviderSection } from './ProviderSection';
 import { CostFields, HoursField, LimitFields, ViewField, WhereFields } from './SettingsFields';
 import { draftOf, folderBlock, rebase, settingsPatch } from './settings-draft';
 import type { Draft, FolderDraft, Form } from './settings-draft';
@@ -25,6 +26,9 @@ interface SettingsProps {
   defaultFolder?: string | null;
   /** What the engine found in each folder: its base branch and check command. */
   folderViews?: readonly FolderView[];
+  /** What this computer has of Codex and OpenCode (state.providers); undefined until the engine says. */
+  // eslint-disable-next-line sonarjs/no-redundant-optional -- exactOptionalPropertyTypes: the tab passes state.providers, which may be undefined
+  providers?: ProviderStatus | undefined;
 }
 
 type Consent = 'merge' | 'unprotected' | 'autopilot';
@@ -63,7 +67,7 @@ function Consents({ projectId, projectName, settings }: Readonly<Pick<SettingsPr
   );
 }
 
-export function SettingsPanel({ projectId, projectName, settings, folders, defaultFolder = null, folderViews = [] }: Readonly<SettingsProps>): ReactElement {
+export function SettingsPanel({ projectId, projectName, settings, folders, defaultFolder = null, folderViews = [], providers }: Readonly<SettingsProps>): ReactElement {
   // The form outlives the tab's root, and follows the stored settings for what the user did not touch.
   const [held, setHeld] = useTabState<Form | null>(projectId, 'settings-form', null);
   const fresh = draftOf(settings, folders, folderViews);
@@ -102,7 +106,8 @@ export function SettingsPanel({ projectId, projectName, settings, folders, defau
       <LimitFields draft={draft} onChange={change} />
       <HoursField draft={draft} onChange={change} />
       <ViewField draft={draft} onChange={change} />
-      <CostFields draft={draft} onChange={change} />
+      <ProviderSection projectId={projectId} projectName={projectName} settings={settings} providers={providers} />
+      <CostFields draft={draft} onChange={change} settings={settings} providers={providers} />
       <div className="fx-settings-actions">
         <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={() => { void save(); }}>Save</button>
         {done ? <span className="fx-saved" role="status">Saved</span> : null}

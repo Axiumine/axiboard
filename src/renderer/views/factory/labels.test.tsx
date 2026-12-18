@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { AUTONOMY_LEVELS, MODEL_DEFAULTS, PHASE_HELP, autonomyInfo, autonomyLabel } from './labels';
+import { AUTONOMY_LEVELS, MODEL_DEFAULTS, PHASE_HELP, PROVIDER_LABELS, PROVIDER_ORDER, PROVIDER_STAGES, STAGE_HELP, autonomyInfo, autonomyLabel } from './labels';
 import { AUTOPILOT_POINTS, CONSENT_TEXT, MERGE_POINTS, autonomyChange } from './consent-text';
 
 describe('the levels of autonomy', () => {
@@ -18,6 +18,19 @@ describe('the phases', () => {
     expect(PHASE_HELP.intake).toMatch(/one question/);
     expect(PHASE_HELP.approve).toMatch(/chosen by the risk/);
     expect(MODEL_DEFAULTS).toEqual({ intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' });
+  });
+});
+
+describe('the stages that have a provider', () => {
+  test('are five, review included, each with what it is for', () => {
+    expect(PROVIDER_STAGES).toEqual(['intake', 'spec', 'build', 'review', 'approve']);
+    expect(PROVIDER_STAGES.every(stage => STAGE_HELP[stage].length > 20)).toBe(true);
+    expect(STAGE_HELP.build).toBe(PHASE_HELP.build);
+    expect(STAGE_HELP.review).toMatch(/every reviewer/);
+  });
+
+  test('name their providers, Claude Code first', () => {
+    expect(PROVIDER_ORDER.map(provider => PROVIDER_LABELS[provider])).toEqual(['Claude Code', 'Codex', 'OpenCode']);
   });
 });
 

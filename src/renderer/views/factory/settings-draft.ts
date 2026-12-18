@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The settings form as text the user edits (a draft), and the patch it makes: only the fields the user changed.
 import { defaultFolderSettings, maxConcurrencyOf } from '../../../common/factory/settings';
-import type { FactorySettings, FolderSettings, FolderView } from '../../../common/factory/types';
+import type { FactorySettings, FolderSettings, FolderView, ProviderStage, StageProvider } from '../../../common/factory/types';
+import { PROVIDER_STAGES } from './labels';
 
 /** The concurrency above which the form warns that more jobs at once use more quota and more of the computer. */
 export const CONCURRENCY_WARNING = 3;
@@ -15,6 +16,8 @@ export interface FolderDraft {
   worktreeGraph: boolean;
   /** One glob a line. */
   protectedPaths: string;
+  /** A code graph of each job's worktree (another part of the factory adds it to FolderSettings). */
+  worktreeGraph?: boolean;
 }
 
 export interface Draft {
@@ -37,6 +40,10 @@ export interface Draft {
   hoursFrom: string;
   hoursTo: string;
   models: FactorySettings['models'];
+  /** Who runs each stage: a stage left out runs on Claude Code. */
+  providers: Partial<Record<ProviderStage, StageProvider>>;
+  /** The model of each stage that runs on Codex or OpenCode. */
+  providerModels: Partial<Record<ProviderStage, string>>;
   judgeUsd: string;
   buildUsd: string;
   folders: Record<string, FolderDraft>;
@@ -61,6 +68,11 @@ export function folderBlock(draft: Draft, settings: FactorySettings, folder: str
   return draft.folders[folder] ?? folderDraftOf(settings, folder, view);
 }
 
+/** Who runs each stage and on which model, none for a settings that holds none. */
+function providerDraftOf(settings: FactorySettings): Pick<Draft, 'providers' | 'providerModels'> {
+  return { providers: settings.providers ?? {}, providerModels: settings.providerModels ?? {} };
+}
+
 /** The form for `settings`, with a block for each of `folders` (the project's git folders, `views` what the factory found in them). */
 export function draftOf(settings: FactorySettings, folders: readonly string[], views: readonly FolderView[] = []): Draft {
   return {
@@ -80,6 +92,7 @@ export function draftOf(settings: FactorySettings, folders: readonly string[], v
     hoursFrom: String(settings.hours?.from ?? 9),
     hoursTo: String(settings.hours?.to ?? 18),
     models: settings.models,
+    ...providerDraftOf(settings),
     judgeUsd: String(settings.budgets.judgeUsd),
     buildUsd: String(settings.budgets.buildUsd),
     folders: Object.fromEntries(folders.map(folder => [folder, folderDraftOf(settings, folder, views.find(view => view.path === folder))])),
@@ -112,6 +125,11 @@ function budgetsValue(draft: Draft): FactorySettings['budgets'] | undefined {
   return judgeUsd === undefined || buildUsd === undefined ? undefined : { judgeUsd, buildUsd };
 }
 
+/** A record of the stages in the order the settings list them, so that two with the same content compare equal. */
+function inStageOrder<T>(record: Partial<Record<ProviderStage, T>>): Partial<Record<ProviderStage, T>> {
+  return Object.fromEntries(PROVIDER_STAGES.flatMap(stage => (record[stage] === undefined ? [] : [[stage, record[stage]]])));
+}
+
 /** What a draft says, field by field; a field with nothing usable in it says nothing. */
 function valuesOf(draft: Draft): Partial<Record<keyof FactorySettings, unknown>> {
   const values: Partial<Record<keyof FactorySettings, unknown>> = {
@@ -127,6 +145,8 @@ function valuesOf(draft: Draft): Partial<Record<keyof FactorySettings, unknown>>
     runWithoutQuota: draft.runWithoutQuota,
     hours: hoursValue(draft),
     models: draft.models,
+    providers: inStageOrder(draft.providers),
+    providerModels: inStageOrder(draft.providerModels),
     budgets: budgetsValue(draft),
   };
   return values;

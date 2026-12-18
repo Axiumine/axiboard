@@ -209,3 +209,44 @@ describe('JobDrawer, a job waiting for a merge by hand', () => {
     await screen.findByRole('button', { name: 'spec.md' });
   });
 });
+
+describe('what ran the job', () => {
+  const withRuns = (job: ReturnType<typeof makeJob>) => ({
+    ...job,
+    runs: [
+      { stage: 'spec', provider: 'claude', model: 'opus', costUsd: 0.5, at: '2026-12-18T10:00:00.000Z' },
+      { stage: 'build', provider: 'codex', model: 'gpt-5.5', costUsd: 1.25, costEstimated: true, at: '2026-12-18T11:00:00.000Z' },
+    ],
+  });
+
+  test('lists the runs with their provider, model and cost, and says estimate where it is one', async () => {
+    render(<JobDrawer projectId="p1" job={withRuns(makeJob())} onClose={() => undefined} />);
+    const rows = screen.getAllByRole('row').slice(1).map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent));
+    expect(rows).toEqual([['spec', 'Claude Code', 'opus', '$0.50'], ['build', 'Codex', 'gpt-5.5', '$1.25 (estimate)']]);
+    await screen.findByRole('button', { name: 'spec.md' });
+  });
+
+  test('a builder on Claude Code opens its session and shows no provider', async () => {
+    render(<JobDrawer projectId="p1" job={makeJob({ builderSessionId: 's1', builderProvider: 'claude' })} onClose={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open session' }));
+    await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'open-session', jobId: '001-export-csv' }));
+    expect(screen.queryByText(/Built on/)).toBeNull();
+  });
+
+  test('a builder on another provider says so beside the session button, which opens Claude Code sessions only', async () => {
+    render(<JobDrawer projectId="p1" job={makeJob({ builderSessionId: 's1', builderProvider: 'codex' })} onClose={() => undefined} />);
+    expect(screen.getByText('Built on Codex')).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Open session' });
+    expect(button).toBeDisabled();
+    expect(button.title).toBe('Opens Claude Code sessions only');
+    await screen.findByRole('button', { name: 'spec.md' });
+    expect(factoryAction).not.toHaveBeenCalled();
+  });
+
+  test('a builder on another provider with no session still says so', () => {
+    render(<JobDrawer projectId="p1" job={makeJob({ builderProvider: 'opencode' })} onClose={() => undefined} />);
+    expect(screen.getByText('Built on OpenCode')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open session' })).toBeNull();
+  });
+});
+

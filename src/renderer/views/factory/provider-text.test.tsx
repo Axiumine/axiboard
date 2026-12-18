@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { describe, expect, test } from 'vitest';
+import { PROVIDER_CONSENT, codexLine, opencodeLine } from './provider-text';
+import { statusOf } from './provider.scenarios';
+
+describe('what the user agrees to', () => {
+  test('Codex: the code goes to OpenAI, and taking it back sends the stages to Claude Code', () => {
+    const text = PROVIDER_CONSENT.codex;
+    expect(text.points.join(' ')).toMatch(/to OpenAI/);
+    expect(text.points.join(' ')).toMatch(/billed per token/);
+    expect(text.revokeQuestion).toMatch(/go back to Claude Code/);
+  });
+
+  test('OpenCode: the code goes to the provider of each model, and free models have no data guarantee', () => {
+    const text = PROVIDER_CONSENT.opencode;
+    expect(text.points.join(' ')).toMatch(/provider of each model/);
+    expect(text.points.join(' ')).toMatch(/data policy is not guaranteed.*about 50 free requests a day/);
+    expect(text.allow).toBe('Offer OpenCode...');
+    expect(text.revokeQuestion).toMatch(/go back to Claude Code/);
+  });
+});
+
+describe('what Codex is here', () => {
+  test('is not known before the computer was read, nor when it is not installed', () => {
+    expect(codexLine(undefined)).toMatch(/Not read/);
+    expect(codexLine(statusOf({ codex: { available: false, version: null, auth: null, supported: false } }))).toBe('Not installed on this computer.');
+  });
+
+  test('says how it is logged in: a plan, or a key that is billed per token', () => {
+    expect(codexLine(statusOf())).toBe('Codex 0.9.1, logged in with a ChatGPT plan.');
+    expect(codexLine(statusOf({ codex: { available: true, version: '0.9.1', auth: 'apikey', supported: true } }))).toBe(
+      'Codex 0.9.1, logged in with an API key: billed per token, quota not measured.',
+    );
+    expect(codexLine(statusOf({ codex: { available: true, version: null, auth: null, supported: true } }))).toBe('Codex, not logged in.');
+  });
+
+  test('says why it cannot run stages here', () => {
+    expect(codexLine(statusOf({ codex: { available: true, version: '0.1.0', auth: null, supported: false, why: 'Needs a newer Codex' } }))).toBe('Codex 0.1.0: Needs a newer Codex');
+    expect(codexLine(statusOf({ codex: { available: true, version: null, auth: null, supported: false } }))).toBe('Codex: it cannot run stages here.');
+  });
+});
+
+describe('what OpenCode is here', () => {
+  test('is not known, not installed, or installed with or without its version', () => {
+    expect(opencodeLine(undefined)).toMatch(/Not read/);
+    expect(opencodeLine(statusOf({ opencode: { available: false, version: null } }))).toBe('Not installed on this computer.');
+    expect(opencodeLine(statusOf())).toBe('OpenCode 1.2.3');
+    expect(opencodeLine(statusOf({ opencode: { available: true, version: null } }))).toBe('OpenCode is installed.');
+  });
+});

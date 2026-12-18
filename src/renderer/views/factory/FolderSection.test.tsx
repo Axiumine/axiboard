@@ -131,3 +131,16 @@ describe('what the factory found in the folder', () => {
     expect(screen.getByText(/The branch jobs start from.*Empty means automatic\./)).toBeInTheDocument();
   });
 });
+
+test('the code graph of each job\'s worktree is a checkbox that reports its change', () => {
+  const { onChange } = setup(result());
+  const box = screen.getByLabelText<HTMLInputElement>("Code graph of each job's worktree (uses disk space)");
+  expect(box.checked).toBe(false);
+  fireEvent.click(box);
+  expect(onChange).toHaveBeenCalledWith({ worktreeGraph: true });
+});
+
+test('the checkbox is ticked when the folder has the graph on', () => {
+  setup(result(), undefined, { ...folderDraftOf(settingsOf(), FOLDER), worktreeGraph: true });
+  expect(screen.getByLabelText<HTMLInputElement>("Code graph of each job's worktree (uses disk space)").checked).toBe(true);
+});

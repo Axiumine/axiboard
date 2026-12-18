@@ -3,9 +3,9 @@
 // The project-wide settings of the factory: where jobs go, which issues count, and the limits it keeps to.
 import type { ReactElement } from 'react';
 import { DEFAULT_MAX_CONCURRENCY } from '../../../common/factory/settings';
-import type { FactorySettings, ModelAlias } from '../../../common/factory/types';
+import type { FactorySettings, ProviderStatus } from '../../../common/factory/types';
 import { Field } from './Field';
-import { MODEL_DEFAULTS, PHASE_HELP } from './labels';
+import { StageRows } from './StageRows';
 import { CONCURRENCY_WARNING } from './settings-draft';
 import type { Draft } from './settings-draft';
 
@@ -13,9 +13,6 @@ interface FieldsProps {
   draft: Draft;
   onChange: (patch: Partial<Draft>) => void;
 }
-
-const MODELS: readonly ModelAlias[] = ['haiku', 'sonnet', 'opus', 'fable'];
-const STAGES: readonly (keyof FactorySettings['models'])[] = ['intake', 'spec', 'build', 'approve'];
 
 interface NumberBoxProps {
   label: string;
@@ -116,24 +113,16 @@ export function HoursField({ draft, onChange }: Readonly<FieldsProps>): ReactEle
   );
 }
 
-export function CostFields({ draft, onChange }: Readonly<FieldsProps>): ReactElement {
+interface CostProps extends FieldsProps {
+  settings: FactorySettings;
+  providers: ProviderStatus | undefined;
+}
+
+export function CostFields({ draft, onChange, settings, providers }: Readonly<CostProps>): ReactElement {
   return (
     <>
-      <Field label="Models" hint="The model each phase runs on, with what the phase is for.">
-        <div className="fx-models">
-          {STAGES.map(stage => (
-            <label key={stage} className="fx-model" title={PHASE_HELP[stage]}>
-              <span>{stage}</span>
-              <select
-                className="settings-select" aria-label={`Model for ${stage}`} aria-describedby={`fx-help-${stage}`} value={draft.models[stage]}
-                onChange={event => onChange({ models: { ...draft.models, [stage]: event.target.value as ModelAlias } })}
-              >
-                {MODELS.map(model => <option key={model} value={model}>{model === MODEL_DEFAULTS[stage] ? `${model} (default)` : model}</option>)}
-              </select>
-              <span id={`fx-help-${stage}`} className="settings-description fx-model-help">{PHASE_HELP[stage]}</span>
-            </label>
-          ))}
-        </div>
+      <Field label="Models" hint="Who runs each phase, and on which model, with what the phase is for.">
+        <StageRows draft={draft} onChange={onChange} settings={settings} providers={providers} />
       </Field>
       <Field label="Budgets" hint="The most a run of a stage may cost, in dollars.">
         <label className="fx-model"><span>Judge</span><NumberBox label="Judge budget" value={draft.judgeUsd} min={0} max={20} onChange={judgeUsd => onChange({ judgeUsd })} /></label>

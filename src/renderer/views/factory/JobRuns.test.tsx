@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { render, screen } from '@testing-library/react';
+import { describe, expect, test } from 'vitest';
+import { makeJob } from './factory.scenarios';
+import { JobRuns, runCostText, runsOf } from './JobRuns';
+import type { JobRun } from './JobRuns';
+
+const run = (over: Partial<JobRun> = {}): JobRun => ({ stage: 'spec', provider: 'claude', model: 'opus', costUsd: 0.42, at: '2026-12-18T10:00:00.000Z', ...over });
+const withRuns = (runs: JobRun[]) => ({ ...makeJob(), runs });
+
+describe('the runs of a job', () => {
+  test('are none for a job that holds none', () => {
+    expect(runsOf(makeJob())).toEqual([]);
+    const { container } = render(<JobRuns job={makeJob()} />);
+    expect(container.innerHTML).toBe('');
+  });
+
+  test('list the stage, provider, model and cost of each', () => {
+    render(<JobRuns job={withRuns([run(), run({ stage: 'build', provider: 'codex', model: 'gpt-5.5', costUsd: 0.004, at: '2026-12-18T11:00:00.000Z' })])} />);
+    const rows = screen.getAllByRole('row').slice(1).map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent));
+    expect(rows).toEqual([['spec', 'Claude Code', 'opus', '$0.42'], ['build', 'Codex', 'gpt-5.5', '<$0.01']]);
+    expect(screen.getByRole('region', { name: 'Runs' })).toBeInTheDocument();
+  });
+
+  test('say estimate for a cost that was worked out, not billed', () => {
+    expect(runCostText(run({ costEstimated: true }))).toBe('$0.42 (estimate)');
+    expect(runCostText(run({ costEstimated: false }))).toBe('$0.42');
+    expect(runCostText(run({ costUsd: 0, costEstimated: true }))).toBe('$0 (estimate)');
+  });
+});

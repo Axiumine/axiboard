@@ -217,3 +217,10 @@ describe('the autonomy', () => {
     expect(screen.getByText('Works only while Axiboard is open.')).toBeInTheDocument();
   });
 });
+
+describe('a provider that is paused', () => {
+  test('has its chip in the bar', () => {
+    setup({ ...stateOf({ mergedCount: 10 }), providerPause: { codex: { reason: 'quota used up' } } } as FactoryState);
+    expect(screen.getByText('Codex paused: quota used up')).toBeInTheDocument();
+  });
+});

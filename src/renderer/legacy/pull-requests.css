@@ -839,3 +839,37 @@ mark.pr-hit { padding: 0 1px; border-radius: 2px; background: var(--axc-plain-fa
   .pr-commit-body { padding-left: 12px; }
   .pr-msg--compact .pr-msg-body { padding-left: 12px; }
 }
+
+/* The Issues view: the Pull Requests' rows, conversation and sidebar, with GitHub's own list controls and state. */
+.iss-row { grid-template-columns: 18px minmax(0, 1fr) auto; }
+.iss-icon { display: inline-flex; }
+.iss-item .ws-item-start { margin-left: 0; }
+.iss-item > .pr-row:hover .ws-item-start,
+.iss-item .ws-item-start:focus-visible { opacity: 1; }
+.iss-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.iss-search { flex: 1 1 260px; max-width: 460px; }
+.iss-state-tabs { display: flex; gap: 16px; padding: 4px 2px; }
+.iss-state-tab { display: inline-flex; align-items: center; gap: 5px; padding: 2px 0; border: 0; background: none; color: var(--axc-plain-8a8aa2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.iss-state-tab.on { color: var(--axc-plain-e6e6f2); }
+.iss-state { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 650; }
+.iss-state--open { color: var(--axc-plain-8fd29c); background: var(--axc-plain-4abe601c); }
+.iss-state--merged { color: var(--axc-plain-c9a8f6); background: var(--axc-plain-b48cf033); }
+.iss-state--draft { color: var(--axc-plain-9a9ab0); background: var(--axc-plain-ffffff0f); }
+.iss-page { gap: 12px; }
+.iss-page-top { display: flex; align-items: center; gap: 10px; }
+.iss-header { display: flex; flex-direction: column; gap: 8px; }
+.iss-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; color: var(--axc-plain-e6e6f2); font-size: 18px; font-weight: 650; }
+.iss-title-edit { align-items: center; }
+.iss-title-edit input { flex: 1 1 320px; }
+.iss-header-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; }
+.iss-header-tools { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.iss-header-tools .ws-item-start { opacity: 1; }
+.iss-templates { display: flex; flex-direction: column; gap: 8px; }
+.iss-template { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--axc-border-ffffff0f); border-radius: 8px; }
+.iss-new-title { width: 100%; box-sizing: border-box; }
+.iss-admin { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.iss-admin .pr-link-btn { font-size: 12px; }
+.iss-danger { color: var(--axc-plain-ec8a9e); }
+.iss-milestone { color: var(--axc-plain-c8c8dc); }
+.iss-locked { padding: 6px 0; }
+.iss-more { align-self: center; }

@@ -96,7 +96,7 @@ export function CreateDialogBody({ repos, current, settings = {}, homeDir = '' }
         <button type="button" className="ws-btn ws-btn--sm" id="wt-c-browse" title="Pick the folder to put the worktree in">Choose…</button>
       </div>
       <div className="add-project-hint wt-hint">From the folder template in Worktree settings. Change it freely.</div>
-      <WtCheck id="wt-c-attach" label="Attach to the project" help="Listed with the project's folders and in the Git tab, and added to new sessions of the project." />
+      <WtCheck id="wt-c-attach" label="Attach to the project" help="Listed with the project's folders and in the GitHub tab, and added to new sessions of the project." />
       <div id="wt-c-env" />
       {settings.copyPatterns?.length ? <div className="add-project-hint wt-hint">Also copies what matches <span className="mono">{settings.copyPatterns.join(', ')}</span>.</div> : null}
       {settings.postCreateCmd ? <WtCheck id="wt-c-post" checked label={<>Then run <code>{settings.postCreateCmd}</code></>} help="In the new worktree, before anything opens there." /> : null}

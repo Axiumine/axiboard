@@ -10,6 +10,9 @@
 
 import type { BrowserWindow, Dialog, Shell, WebContents } from 'electron';
 import { githubStar } from '../github-star';
+import * as issueDetail from '../issue-detail';
+import * as issueEdits from '../issue-edits';
+import * as issues from '../issues';
 import type { IpcMainLike, Wrappers } from './handler-types';
 
 type Method = (...args: unknown[]) => unknown;
@@ -35,6 +38,7 @@ export interface GithubDeps {
     | 'renderProjectPullRequestMarkdown' | 'runProjectPullRequestAction',
     Method
   > & {
+    requireGitFolder(id: unknown, folderPath: string): { path: string };
     downloadProjectActionsArtifact(id: unknown, folderPath: string, opts: object): Promise<Saved | null | undefined>;
     saveProjectActionsLog(id: unknown, folderPath: string, opts: object): Promise<Saved | null | undefined>;
   };
@@ -80,6 +84,13 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('get-pull-request-texts', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestTexts(id, String(folderPath || ''), opts || {})));
   // Every other change to a pull request (pull-request-edits.js).
   ipcMain.handle('edit-pull-request', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectPullRequest(id, String(folderPath || ''), params || {})));
+  // --- IPC: Issues view (issues.ts, issue-detail.ts, issue-edits.ts), after the same attached-folder check ---
+  const folderOf = (id: unknown, folderPath: unknown): string => get().projects.requireGitFolder(id, typeof folderPath === 'string' ? folderPath : '').path;
+  ipcMain.handle('get-issues', guarded((id: unknown, folderPath: unknown, opts: unknown) => issues.list(folderOf(id, folderPath), opts || {})));
+  ipcMain.handle('get-issue', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.detail(folderOf(id, folderPath), opts || {})));
+  ipcMain.handle('get-issue-candidates', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.candidates(folderOf(id, folderPath), opts || {})));
+  ipcMain.handle('get-issue-templates', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.templates(folderOf(id, folderPath), opts || {})));
+  ipcMain.handle('edit-issue', guarded((id: unknown, folderPath: unknown, params: unknown) => issueEdits.edit(folderOf(id, folderPath), params || {})));
   // --- IPC: Actions tab (actions.js, through the GitHub CLI) ---
   ipcMain.handle('get-actions-workflows', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsWorkflows(id, String(folderPath || ''), opts || {})));
   ipcMain.handle('get-actions-runs', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRuns(id, String(folderPath || ''), opts || {})));

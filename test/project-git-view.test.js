@@ -322,7 +322,7 @@ test('a collapsed folder that hides the selected file is highlighted in its plac
   await tab.env.unmount();
 });
 
-test('the Git tab switches between History, Worktrees, Pull Requests and Actions, in that order; Changes are History\'s', () => {
+test('the Git tab switches between History, Worktrees, Pull Requests, Issues and Actions, in that order; Changes are History\'s', () => {
   const ctx = loadContext();
   assert.equal(ctx.projectGitView('p1'), 'history', 'a project opens on History');
   ctx.setProjectGitView('p1', 'worktrees');
@@ -335,7 +335,7 @@ test('the Git tab switches between History, Worktrees, Pull Requests and Actions
   assert.equal(ctx.projectGitView('p1'), 'history', 'a Changes left from before opens History');
   const html = ctx.gitWorkspaceNavHtml('worktrees');
   const labels = [...html.matchAll(/data-git-view="(\w+)"[^>]*>([^<]+)</g)].map(m => [m[1], m[2]]);
-  assert.deepEqual(labels, [['history', 'History'], ['worktrees', 'Worktrees'], ['pulls', 'Pull Requests'], ['actions', 'Actions']]);
+  assert.deepEqual(labels, [['history', 'History'], ['worktrees', 'Worktrees'], ['pulls', 'Pull Requests'], ['issues', 'Issues'], ['actions', 'Actions']]);
   assert.match(html, /id="git-workspace-worktrees-tab" class="git-workspace-nav-btn active"/);
   ctx.setProjectGitView('p1', 'pulls');
   assert.equal(ctx.projectGitView('p1'), 'pulls');

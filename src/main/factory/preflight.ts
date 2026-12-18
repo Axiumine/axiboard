@@ -38,7 +38,7 @@ interface PreflightItem {
   blocking?: boolean;
 }
 
-interface PreflightResult {
+export interface PreflightResult {
   ok: boolean;
   local: boolean;
   maxLevel: FactoryLevel | null;

@@ -31,6 +31,7 @@ import type { AgentStageResult, AgentStageSpec } from './agent-stage';
 import type { FactoryGraph } from './graph';
 import type { createGitOps } from './git-ops';
 import type { createGithub } from './github';
+import type { PreflightResult } from './preflight';
 import type { JobFiles } from './job-files';
 import type { FactoryStore } from './store';
 
@@ -97,15 +98,6 @@ interface Sources {
   list(projectId: string, source: FactorySource): Promise<WorkItem[]>;
   get(projectId: string, key: string): Promise<WorkItem | null>;
   trustedIssues(projectId: string): Promise<WorkItem[]>;
-}
-
-/** preflight of preflight.ts. */
-interface PreflightResult {
-  ok: boolean;
-  local: boolean;
-  maxLevel: FactoryLevel | null;
-  repo: string | null;
-  items: { key: string; ok: boolean; text: string; blocking?: boolean }[];
 }
 
 type Notice = 'needs-info' | 'needs-human' | 'pr-ready' | 'merged' | 'rejected' | 'paused';

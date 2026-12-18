@@ -119,6 +119,11 @@ export default function RootLayout() {
             <Stack.Screen name="actions/runners" options={{ title: 'Runners' }} />
             <Stack.Screen name="actions/deployments" options={{ title: 'Deployments' }} />
             <Stack.Screen name="actions/file" options={{ title: 'Workflow file' }} />
+            <Stack.Screen name="gitlab/mr/[iid]" options={{ title: 'Merge request' }} />
+            <Stack.Screen name="gitlab/issue/[number]" options={{ title: 'Issue' }} />
+            <Stack.Screen name="gitlab/pipeline/[id]" options={{ title: 'Pipeline' }} />
+            <Stack.Screen name="gitlab/job/[id]" options={{ title: 'Job' }} />
+            <Stack.Screen name="gitlab/write" options={{ title: 'Comment' }} />
           </Stack>
           <SidebarDivider />
         </WithDownloadBar>

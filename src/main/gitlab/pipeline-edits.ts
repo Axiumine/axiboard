@@ -148,7 +148,7 @@ const KINDS: Record<string, Kind> = {
 };
 
 /** The fields of a change once checked, or { error }: only the kind's own fields (and `remote`, `kind`). */
-function checkParams(params: unknown): { error: string } | { spec: Kind; fields: Fields } {
+export function checkParams(params: unknown): { error: string } | { spec: Kind; fields: Fields } {
   return checkChangeParams<Kind, Fields>(KINDS, params, 'Unknown Pipelines change');
 }
 

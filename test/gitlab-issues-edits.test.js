@@ -98,3 +98,14 @@ test('an issue created on the project answers with its number', async () => {
   assert.deepEqual([answer.ok, answer.result.iid], [true, 9]);
   assert.equal(calls[0].args.includes('--input'), true);
 });
+
+test('a refusal for lack of a role makes the next page read the account again', async () => {
+  const calls = kit.setUp([['PUT /issues/8', kit.refusal(403, '403 Forbidden')], ['GET user', kit.answer({ id: 10, username: 'ann' })], ['GET /$', kit.answer({ id: 1 })], ['GET /issues?iids', kit.answer([kit.issue()])], ['GET /issues/8/', kit.answer([])]]);
+  const detail = require(srcPaths.file('src/main/gitlab/issues-detail'));
+  await detail.detail(kit.DIR, { number: 8 });
+  await detail.detail(kit.DIR, { number: 8 });
+  assert.equal(calls.filter(call => call.endpoint === 'user').length, 1);
+  await edits.edit(kit.DIR, { kind: 'close', number: 8 });
+  await detail.detail(kit.DIR, { number: 8 });
+  assert.equal(calls.filter(call => call.endpoint === 'user').length, 2);
+});

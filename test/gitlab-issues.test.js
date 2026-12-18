@@ -120,3 +120,16 @@ test('what GitLab gives is read into shapes of the view, and what it leaves out 
   assert.deepEqual([1, 2_000_000_001, 0, 1.5, '1'].map(common.validNumber), [1, null, null, null, null]);
   assert.deepEqual(issues.rowOf('h', null).title, '');
 });
+
+test('when no project is found the hosts are asked for again next time: a host signed in to meanwhile counts', async () => {
+  let asked = 0;
+  kit.setUp([], [{ name: 'origin', url: 'git@example.org:acme/widgets.git' }]);
+  const glab = require(srcPaths.file('src/main/gitlab/glab'));
+  glab.init({ runGlab: async (args) => {
+    if (args[0] === 'auth') { asked++; return { stdout: JSON.stringify({ hosts: [] }), stderr: '', code: 0 }; }
+    return kit.refusal(404, '404 Not Found');
+  } });
+  await issues.list(kit.DIR);
+  await issues.list(kit.DIR);
+  assert.equal(asked, 2);
+});

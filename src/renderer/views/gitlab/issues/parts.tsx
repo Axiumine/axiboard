@@ -21,7 +21,7 @@ export const REACTIONS: readonly [name: string, emoji: string, words: string][] 
 /** The emoji of an award, or its name between colons when it is not one of the menu's. */
 export const emojiOf = (name: string): string => REACTIONS.find(([known]) => known === name)?.[1] ?? `:${name}:`;
 
-export const ConfidentialMark = (): ReactElement => <span className="iss-confidential" title="Only the project's members can see this issue">Confidential</span>;
+export const ConfidentialMark = (): ReactElement => <span className="pr-assoc iss-confidential" title="Only the project's members can see this issue">Confidential</span>;
 
 /** Where an issue is: the project, the repository's folder and the GitLab project. */
 export interface IssueSource {

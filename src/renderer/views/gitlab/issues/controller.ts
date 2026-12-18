@@ -86,7 +86,8 @@ export class IssuesController {
   async open(target: IssuesTarget): Promise<void> {
     const { data } = this;
     // Another remote is another project: what was read is of the other one.
-    if (!sameTarget(data.target, target)) Object.assign(data, issuesData(), { target, links: data.links });
+    // The count of reads goes on, so a read of the other one that is still on its way is dropped when it arrives.
+    if (!sameTarget(data.target, target)) Object.assign(data, issuesData(), { target, links: data.links, request: data.request + 1 });
     void readLinks(this.project.id).then((links) => { data.links = links; this.bump(); });
     await this.loadShown();
   }

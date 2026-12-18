@@ -45,7 +45,11 @@ async function trustedHosts(): Promise<Set<string>> {
 /** The GitLab project of a folder, for the remote asked for (null: the default one), or why there is none. */
 export async function targetFor(dir: string, remote: string | null): Promise<{ target: ProjectTarget; failure?: undefined } | { failure: Failure; target?: undefined }> {
   const resolved = await resolveProject(dir, { remoteName: remote, trusted: await trustedHosts() });
-  if (resolved.failure) return { failure: { error: resolved.failure.error, code: resolved.failure.code } };
+  if (resolved.failure) {
+    // A host the user has just signed in to is known the next time it is asked for.
+    forgetHosts();
+    return { failure: { error: resolved.failure.error, code: resolved.failure.code } };
+  }
   return { target: resolved.target };
 }
 

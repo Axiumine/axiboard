@@ -67,6 +67,18 @@ describe('opening the view', () => {
     expect(ctl.data.links).toEqual([]);
   });
 
+  test('a read of the remote that was left, still on its way, is dropped when it arrives', async () => {
+    const ctl = new IssuesController(PROJECT, PATH);
+    let release: (value: unknown) => void = () => {};
+    world.api.getGitlabIssues.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    const slow = ctl.open(TARGET);
+    world.api.getGitlabIssues.mockResolvedValueOnce(page([issue(9)]));
+    await ctl.open({ ...TARGET, remote: 'fork', path: 'ann/widgets' });
+    release(page([issue(1)]));
+    await slow;
+    expect(ctl.data.items.map(item => item.number)).toEqual([9]);
+  });
+
   test('a plan that cannot be read, or has no links, is no sessions', async () => {
     world.api.getProjectPlan.mockResolvedValue(null);
     const ctl = new IssuesController(PROJECT, PATH);

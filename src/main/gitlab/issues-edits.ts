@@ -14,6 +14,7 @@ import type { Method } from './api';
 import { projectEndpoint } from './api';
 import { NOT_FOUND, badRequest, summary, targetFor } from './issues-common';
 import type { Failure, Json } from './issues-common';
+import { forgetViewers } from './issues-viewer';
 
 type Check = (value: unknown) => boolean;
 
@@ -113,7 +114,11 @@ export function checkParams(params: unknown) {
 /** GitLab's refusals worth putting in plainer words; the rest are shown as GitLab words them. */
 export function editFailure(failure: Failure): Failure {
   if (failure.code === 'not-found') return { ...NOT_FOUND, error: 'GitLab no longer has it: it may have been deleted meanwhile. Refresh to see the issue as it is now.' };
-  if (failure.code === 'forbidden') return { ...failure, error: 'GitLab did not allow this: your role in the project may not cover it.' };
+  if (failure.code === 'forbidden') {
+    // The account's role may have changed since it was read: it is read again.
+    forgetViewers();
+    return { ...failure, error: 'GitLab did not allow this: your role in the project may not cover it.' };
+  }
   return failure;
 }
 

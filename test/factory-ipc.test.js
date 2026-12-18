@@ -28,6 +28,9 @@ function setup() {
     readFile: rec('readFile', (id, job, name) => (name === 'spec.md' ? 'TEXT' : null)),
     preflight: rec('preflight', async () => ({ ok: true })),
     openSession: rec('openSession', async () => ({ ok: true })),
+    revoke: rec('revoke', () => ({ ok: true })),
+    seen: rec('seen'),
+    ask: rec('ask', async (id, text) => ({ answer: `re: ${text}`, proposal: null })),
   };
   const files = { list: rec('list', () => ['item.md', 'spec.md']) };
   const ipc = fakeIpc();
@@ -35,9 +38,9 @@ function setup() {
   return { ipc, calls, files };
 }
 
-const CHANNELS = ['get-factory-state', 'get-factory-work-items', 'factory-action', 'save-factory-settings', 'read-factory-job-file', 'factory-preflight'];
+const CHANNELS = ['get-factory-state', 'get-factory-work-items', 'factory-action', 'save-factory-settings', 'read-factory-job-file', 'factory-preflight', 'ask-factory'];
 
-test('it registers the six channels of the tab and no other', () => {
+test('it registers the seven channels of the tab and no other', () => {
   const { ipc } = setup();
   assert.deepEqual([...ipc.handlers.keys()].sort(), [...CHANNELS].sort());
   assert.equal(ipc.listeners.size, 0);
@@ -47,7 +50,7 @@ test('every channel answers an unknown project with an error and calls nothing',
   const { ipc, calls } = setup();
   const args = {
     'get-factory-state': [], 'get-factory-work-items': ['plan'], 'factory-action': [{ op: 'stop-all' }],
-    'save-factory-settings': [{}], 'read-factory-job-file': ['001-a', ''], 'factory-preflight': ['/repo'],
+    'save-factory-settings': [{}], 'read-factory-job-file': ['001-a', ''], 'factory-preflight': ['/repo'], 'ask-factory': ['what now?'],
   };
   for (const channel of CHANNELS) {
     for (const project of ['nope', '', '  ', 7, null, undefined, { id: 'p1' }]) {
@@ -104,16 +107,22 @@ test('factory-preflight takes the full path of a folder', async () => {
   assert.equal(calls.length, 1);
 });
 
-test('factory-action enqueue: the keys, and a level when there is one', async () => {
+test('factory-action enqueue: the keys, a level and a folder when there are ones', async () => {
   const { ipc, calls } = setup();
   assert.deepEqual(await ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['plan:1', 'todo:2'] }), { ok: true, jobs: ['001-a'] });
   await ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['plan:1'], level: 'merge', extra: 'dropped' });
-  assert.deepEqual(calls, [['enqueue', 'p1', ['plan:1', 'todo:2'], {}], ['enqueue', 'p1', ['plan:1'], { level: 'merge' }]]);
+  await ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['plan:2'], folder: '/repo/b' });
+  await ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['plan:3'], level: 'spec', folder: '/repo/c' });
+  assert.deepEqual(calls, [
+    ['enqueue', 'p1', ['plan:1', 'todo:2'], {}], ['enqueue', 'p1', ['plan:1'], { level: 'merge' }],
+    ['enqueue', 'p1', ['plan:2'], { folder: '/repo/b' }], ['enqueue', 'p1', ['plan:3'], { level: 'spec', folder: '/repo/c' }],
+  ]);
   for (const bad of [{ op: 'enqueue' }, { op: 'enqueue', keys: 'plan:1' }, { op: 'enqueue', keys: [1] }, { op: 'enqueue', keys: [''] },
-    { op: 'enqueue', keys: ['plan:1'], level: 'all' }, { op: 'enqueue', keys: ['plan:1'], level: 3 }]) {
+    { op: 'enqueue', keys: ['plan:1'], level: 'all' }, { op: 'enqueue', keys: ['plan:1'], level: 3 },
+    { op: 'enqueue', keys: ['plan:1'], folder: 'repo' }, { op: 'enqueue', keys: ['plan:1'], folder: '' }, { op: 'enqueue', keys: ['plan:1'], folder: 4 }]) {
     assert.deepEqual(await ipc.invoke('factory-action', 'p1', bad), WRONG_ACTION);
   }
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 4);
 });
 
 test('factory-action job: each of the six human actions, built from the checked fields only', async () => {
@@ -159,6 +168,31 @@ test('factory-action consent: the four consents, with the typed name when given'
   for (const bad of [{ op: 'consent' }, { op: 'consent', what: 'everything' }, { op: 'consent', what: 5 }, { op: 'consent', what: 'merge', typed: 4 }]) {
     assert.deepEqual(await ipc.invoke('factory-action', 'p1', bad), WRONG_ACTION);
   }
+});
+
+test('factory-action revoke takes one of the four consents back, and seen says the user looked', async () => {
+  const { ipc, calls } = setup();
+  for (const what of ['enable', 'autopilot', 'merge', 'unprotected']) assert.deepEqual(await ipc.invoke('factory-action', 'p1', { op: 'revoke', what, extra: 1 }), { ok: true });
+  assert.deepEqual(await ipc.invoke('factory-action', 'p1', { op: 'seen', extra: 1 }), { ok: true });
+  assert.deepEqual(calls, [
+    ['revoke', 'p1', 'enable'], ['revoke', 'p1', 'autopilot'], ['revoke', 'p1', 'merge'], ['revoke', 'p1', 'unprotected'], ['seen', 'p1'],
+  ]);
+  for (const bad of [{ op: 'revoke' }, { op: 'revoke', what: 'everything' }, { op: 'revoke', what: 5 }]) {
+    assert.deepEqual(await ipc.invoke('factory-action', 'p1', bad), WRONG_ACTION);
+  }
+  assert.equal(calls.length, 5);
+});
+
+test('ask-factory passes a question of reasonable size to the engine and nothing else', async () => {
+  const { ipc, calls } = setup();
+  assert.deepEqual(await ipc.invoke('ask-factory', 'p1', 'what is stuck?'), { answer: 're: what is stuck?', proposal: null });
+  assert.deepEqual(calls, [['ask', 'p1', 'what is stuck?']]);
+  for (const text of ['', '   ', 5, undefined, null, ['x']]) {
+    assert.deepEqual(await ipc.invoke('ask-factory', 'p1', text), { error: 'Write what you want to ask.' });
+  }
+  assert.deepEqual(await ipc.invoke('ask-factory', 'p1', 'x'.repeat(2001)), { error: 'Keep the question under 2000 characters.' });
+  assert.equal((await ipc.invoke('ask-factory', 'p1', 'x'.repeat(2000))).answer.length, 2004);
+  assert.equal(calls.length, 2);
 });
 
 test('factory-action refuses what is not an action, and names that are not parsers', async () => {

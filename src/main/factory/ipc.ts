@@ -23,6 +23,8 @@ const SOURCES: readonly string[] = ['plan', 'todo', 'issue'];
 const LEVELS: readonly string[] = ['spec', 'pr', 'merge'];
 const CONSENTS: readonly string[] = ['enable', 'autopilot', 'merge', 'unprotected'];
 const WRONG_ACTION: Bad = { error: 'This is not an action of the factory.' };
+/** The most a question to the factory may be (characters). */
+const ASK_CHARS = 2000;
 
 const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
@@ -52,66 +54,81 @@ function humanOf(raw: unknown): HumanAction | null {
   }
 }
 
-function enqueueOf(raw: Raw): Handled | null {
-  const { keys, level } = raw;
-  if (!Array.isArray(keys) || !keys.every(isText)) return null;
-  if (level === undefined) return { op: 'enqueue', keys };
-  return typeof level === 'string' && LEVELS.includes(level) ? { op: 'enqueue', keys, level: level as FactoryLevel } : null;
+/** The level of an enqueue request: nothing, or one of the three; null for anything else. */
+function levelOf(level: unknown): { level?: FactoryLevel } | null {
+  if (level === undefined) return {};
+  return typeof level === 'string' && LEVELS.includes(level) ? { level: level as FactoryLevel } : null;
 }
 
-/** The requests this module answers (revoke and seen come with the engine's next part). */
-type Handled = Exclude<FactoryActionRequest, { op: 'revoke' | 'seen' }>;
+/** The folder of an enqueue request: nothing, or a full path; null for anything else. */
+function folderOf(folder: unknown): { folder?: string } | null {
+  if (folder === undefined) return {};
+  return isText(folder) && path.isAbsolute(folder) ? { folder } : null;
+}
 
-function jobOf(raw: Raw): Handled | null {
+function enqueueOf(raw: Raw): FactoryActionRequest | null {
+  const { keys } = raw;
+  const level = levelOf(raw.level);
+  const folder = folderOf(raw.folder);
+  if (!Array.isArray(keys) || !keys.every(isText) || level === null || folder === null) return null;
+  return { op: 'enqueue', keys, ...level, ...folder };
+}
+
+function jobOf(raw: Raw): FactoryActionRequest | null {
   const action = humanOf(raw.action);
   return isText(raw.jobId) && action !== null ? { op: 'job', jobId: raw.jobId, action } : null;
 }
 
-function consentOf(raw: Raw): Handled | null {
+function revokeOf(raw: Raw): FactoryActionRequest | null {
+  const { what } = raw;
+  return typeof what === 'string' && CONSENTS.includes(what) ? ({ op: 'revoke', what } as FactoryActionRequest) : null;
+}
+
+function consentOf(raw: Raw): FactoryActionRequest | null {
   const { what, typed } = raw;
   if (typeof what !== 'string' || !CONSENTS.includes(what) || (typed !== undefined && typeof typed !== 'string')) return null;
-  const consent = { op: 'consent', what } as Extract<Handled, { op: 'consent' }>;
+  const consent = { op: 'consent', what } as Extract<FactoryActionRequest, { op: 'consent' }>;
   return typed === undefined ? consent : { ...consent, typed };
 }
 
 /** One parser for each op: the request, built only from the fields checked, or null. */
-const PARSERS = new Map<string, (raw: Raw) => Handled | null>(Object.entries({
+const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Object.entries({
   enqueue: enqueueOf,
   job: jobOf,
   pause: (raw) => (typeof raw.on === 'boolean' ? { op: 'pause', on: raw.on } : null),
   'stop-all': () => ({ op: 'stop-all' }),
   mark: (raw) => (isText(raw.key) && typeof raw.on === 'boolean' ? { op: 'mark', key: raw.key, on: raw.on } : null),
   consent: consentOf,
+  revoke: revokeOf,
+  seen: () => ({ op: 'seen' }),
   'open-session': (raw) => (isText(raw.jobId) ? { op: 'open-session', jobId: raw.jobId } : null),
 }));
 
 /** The request a page sent, or null when it is not one. */
-function requestOf(action: unknown): Handled | null {
+function requestOf(action: unknown): FactoryActionRequest | null {
   if (!isRaw(action) || typeof action.op !== 'string') return null;
   return PARSERS.get(action.op)?.(action) ?? null;
 }
 
-/** Does what the request says; the ones that only change the engine's own state answer `{ ok: true }`. */
-async function perform(engine: FactoryEngine, projectId: string, request: Handled): Promise<FactoryAnswer> {
-  switch (request.op) {
-    case 'enqueue':
-      return engine.enqueue(projectId, request.keys, request.level === undefined ? {} : { level: request.level });
-    case 'job':
-      return engine.act(projectId, request.jobId, request.action);
-    case 'consent':
-      return engine.consent(projectId, request.what, request.typed);
-    case 'open-session':
-      return engine.openSession(projectId, request.jobId);
-    case 'pause':
-      engine.pause(projectId, request.on);
-      return { ok: true };
-    case 'mark':
-      engine.setMark(projectId, request.key, request.on);
-      return { ok: true };
-    case 'stop-all':
-      engine.stopAll(projectId);
-      return { ok: true };
-  }
+type Request<Op extends FactoryActionRequest['op']> = Extract<FactoryActionRequest, { op: Op }>;
+type Perform = (engine: FactoryEngine, projectId: string, request: FactoryActionRequest) => FactoryAnswer | Promise<FactoryAnswer>;
+
+/** What each request does to the engine; the ones that only change its own state answer `{ ok: true }`. */
+const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, projectId: string, request: Request<Op>) => FactoryAnswer | Promise<FactoryAnswer> } = {
+  enqueue: (engine, projectId, { keys, level, folder }) =>
+    engine.enqueue(projectId, keys, { ...(level === undefined ? {} : { level }), ...(folder === undefined ? {} : { folder }) }),
+  job: (engine, projectId, { jobId, action }) => engine.act(projectId, jobId, action),
+  consent: (engine, projectId, { what, typed }) => engine.consent(projectId, what, typed),
+  revoke: (engine, projectId, { what }) => engine.revoke(projectId, what),
+  'open-session': (engine, projectId, { jobId }) => engine.openSession(projectId, jobId),
+  seen: (engine, projectId) => { engine.seen(projectId); return { ok: true }; },
+  pause: (engine, projectId, { on }) => { engine.pause(projectId, on); return { ok: true }; },
+  mark: (engine, projectId, { key, on }) => { engine.setMark(projectId, key, on); return { ok: true }; },
+  'stop-all': (engine, projectId) => { engine.stopAll(projectId); return { ok: true }; },
+};
+
+async function perform(engine: FactoryEngine, projectId: string, request: FactoryActionRequest): Promise<FactoryAnswer> {
+  return (PERFORM[request.op] as Perform)(engine, projectId, request);
 }
 
 async function factoryAction(deps: FactoryIpcDeps, projectId: unknown, action: unknown): Promise<FactoryAnswer> {
@@ -120,6 +137,16 @@ async function factoryAction(deps: FactoryIpcDeps, projectId: unknown, action: u
   const { id } = found;
   const request = requestOf(action);
   return request === null ? WRONG_ACTION : perform(deps.engine, id, request);
+}
+
+/** The question to the factory, once the project and the text are known to be right. */
+async function askFactory(deps: FactoryIpcDeps, projectId: unknown, text: unknown) {
+  const found = projectOf(deps, projectId);
+  if (isBad(found)) return found;
+  const { id } = found;
+  if (!isText(text)) return { error: 'Write what you want to ask.' };
+  if (text.length > ASK_CHARS) return { error: `Keep the question under ${ASK_CHARS} characters.` };
+  return deps.engine.ask(id, text);
 }
 
 async function workItems(deps: FactoryIpcDeps, projectId: unknown, source: unknown) {
@@ -154,7 +181,7 @@ function preflight(deps: FactoryIpcDeps, projectId: unknown, folder: unknown) {
   return isText(folder) && path.isAbsolute(folder) ? deps.engine.preflight(id, folder) : { error: 'Say which folder, by its full path.' };
 }
 
-/** Registers the six handlers of the Factory tab; `get` hands over the engine when one asks. */
+/** Registers the seven handlers of the Factory tab; `get` hands over the engine when one asks. */
 export function registerFactory(ipcMain: Pick<IpcMainLike, 'handle'>, wrappers: Pick<Wrappers, 'guarded'>, get: () => FactoryIpcDeps): void {
   const { guarded } = wrappers;
   ipcMain.handle('get-factory-state', guarded((projectId: unknown) => {
@@ -166,5 +193,6 @@ export function registerFactory(ipcMain: Pick<IpcMainLike, 'handle'>, wrappers: 
   ipcMain.handle('factory-action', guarded((projectId: unknown, action: unknown) => factoryAction(get(), projectId, action)));
   ipcMain.handle('save-factory-settings', guarded((projectId: unknown, patch: unknown) => saveSettings(get(), projectId, patch)));
   ipcMain.handle('read-factory-job-file', guarded((projectId: unknown, jobId: unknown, name: unknown) => jobFile(get(), projectId, jobId, name)));
+  ipcMain.handle('ask-factory', guarded((projectId: unknown, text: unknown) => askFactory(get(), projectId, text)));
   ipcMain.handle('factory-preflight', guarded((projectId: unknown, folder: unknown) => preflight(get(), projectId, folder)));
 }

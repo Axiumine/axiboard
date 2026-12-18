@@ -12,6 +12,7 @@ import type {
   SpecOutput,
 } from '../../common/factory/outputs';
 import type {
+  FactoryAskAnswer,
   FactoryJob,
   FactoryLevel,
   FactorySettings,
@@ -23,13 +24,16 @@ import type {
   StageOutcome,
   WorkItem,
 } from '../../common/factory/types';
+import type { ClaudeStageSpec } from './claude-args';
+import type { runClaudeStage } from './claude-runner';
 import type { createGitOps } from './git-ops';
 import type { createGithub } from './github';
 import type { JobFiles } from './job-files';
 import type { FactoryStore } from './store';
 
 type GitOps = ReturnType<typeof createGitOps>;
-type Github = ReturnType<typeof createGithub>;
+/** What the engine asks of github.ts. `closePr` is added to github.ts in parallel: when it is there, this is `ReturnType<typeof createGithub>`. */
+type Github = ReturnType<typeof createGithub> & { closePr?: (repo: string, n: number) => Promise<void> };
 
 /** The last argument of every stage: the runner hands over a function that kills the running stage. */
 interface StageOpts {
@@ -78,7 +82,7 @@ interface PreflightResult {
   items: { key: string; ok: boolean; text: string }[];
 }
 
-type Notice = 'needs-info' | 'needs-human' | 'pr-ready' | 'merged' | 'rejected';
+type Notice = 'needs-info' | 'needs-human' | 'pr-ready' | 'merged' | 'rejected' | 'paused';
 
 interface EngineDeps {
   store: FactoryStore;
@@ -95,12 +99,16 @@ interface EngineDeps {
   projectIds: () => string[];
   projectName: (projectId: string) => string | null;
   defaultFolder: (projectId: string) => string | null;
+  /** The folders (absolute paths) of the project's repositories. */
+  projectFolders: (projectId: string) => string[];
   /** projects.planTools().applyOps with by = 'factory'. */
   planOps: (projectId: string, ops: unknown[]) => { ok: true } | { error: string };
   notify: (projectId: string, job: FactoryJob, kind: Notice, text: string) => void;
   /** 'factory-changed'. */
   emit: (projectId: string) => void;
   openSession: (job: FactoryJob) => Promise<{ ok: true } | { error: string }>;
+  /** One headless Claude run outside any job (Ask the factory): runClaudeStage, in the project's shell profile and account. */
+  runClaude: (projectId: string, spec: Omit<ClaudeStageSpec, 'env' | 'launch'>) => ReturnType<typeof runClaudeStage>;
   /** The folder's setup command, run in a new worktree. */
   setupWorktree: (job: FactoryJob) => Promise<{ ok: true } | { error: string }>;
   worktreesRoot: string;
@@ -122,7 +130,7 @@ interface FactoryEngine {
   enqueue(
     projectId: string,
     keys: string[],
-    opts?: { level?: FactoryLevel },
+    opts?: { level?: FactoryLevel; folder?: string },
   ): Promise<{ ok: true; jobs: string[] } | { error: string }>;
   act(projectId: string, jobId: string, action: HumanAction): Promise<Done>;
   pause(projectId: string, on: boolean): void;
@@ -133,6 +141,12 @@ interface FactoryEngine {
     what: 'enable' | 'autopilot' | 'merge' | 'unprotected',
     typed?: string,
   ): Done;
+  /** Takes a consent back: its timestamp goes, and what stood on it is switched off. */
+  revoke(projectId: string, what: 'enable' | 'autopilot' | 'merge' | 'unprotected'): Done;
+  /** The user looked at the tab: the report starts again from now. */
+  seen(projectId: string): void;
+  /** Ask the factory: an answer, and at most one action to confirm (never run here). */
+  ask(projectId: string, text: string): Promise<FactoryAskAnswer | { error: string }>;
   saveSettings(projectId: string, patch: unknown): { ok: true; settings: FactorySettings } | { error: string };
   readFile(projectId: string, jobId: string, name: string): string | null;
   preflight(projectId: string, folder: string): Promise<PreflightResult>;

@@ -132,9 +132,9 @@ function savePrReady(r) {
   });
 }
 
-test('the six channels of the tab are registered, and the engine answers them', async (t) => {
+test('the seven channels of the tab are registered, and the engine answers them', async (t) => {
   const r = rig(t);
-  assert.deepEqual([...r.ipc.handlers.keys()].sort(), ['factory-action', 'factory-preflight', 'get-factory-state', 'get-factory-work-items', 'read-factory-job-file', 'save-factory-settings']);
+  assert.deepEqual([...r.ipc.handlers.keys()].sort(), ['ask-factory', 'factory-action', 'factory-preflight', 'get-factory-state', 'get-factory-work-items', 'read-factory-job-file', 'save-factory-settings']);
   const state = await r.ipc.invoke('get-factory-state', 'p1');
   assert.equal(state.projectId, 'p1');
   assert.equal(state.settings.enabled, false);
@@ -301,7 +301,42 @@ test('createFactory is the same, over the app\'s own git, gh, usage and shell', 
   const r = rig(t);
   const ipc = fakeIpc();
   const factory = createFactory(ipc.ipcMain, r.deps);
-  assert.equal(ipc.handlers.size, 6);
+  assert.equal(ipc.handlers.size, 7);
   factory.start();
   factory.stop();
+});
+
+test('Ask the factory runs one judge call through the shell and account of the project, and hands the proposal back', async (t) => {
+  const answer = { answer: 'One job needs you.', proposal: { label: 'Stop everything', op: 'stop-all' } };
+  const r = rig(t, { runs: [answer] });
+  await enable(r);
+  const asked = await r.ipc.invoke('ask-factory', 'p1', 'what is going on?');
+  assert.deepEqual(asked, { answer: 'One job needs you.', proposal: { label: 'Stop everything', action: { op: 'stop-all' } } });
+  const [run] = r.shell.filter((spec) => spec.binary !== 'sh');
+  assert.equal(run.cwd, '/repo');
+  assert.equal(run.binary, '/opt/bin/claude');
+  assert.ok(run.args.includes('sonnet') && run.args.includes('low'));
+  assert.equal(run.env.CLAUDE_CONFIG_DIR, '/home/me/.claude-work');
+  assert.match(run.stdin, /"what is going on\?"/);
+  assert.deepEqual(await r.ipc.invoke('ask-factory', 'nope', 'x'), { error: 'There is no such project.' });
+});
+
+test('work can be queued in a folder the project has, and in no other', async (t) => {
+  const r = rig(t);
+  await enable(r);
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/elsewhere' }), { error: 'That folder is not one of the project\'s folders.' });
+  const queued = await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/second' });
+  assert.equal(queued.ok, true);
+  assert.equal(jobsOf(r)[0].folder, '/second');
+  r.deps.projects.projectGitFolders = () => { throw new Error('no folders'); };
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/second' }), { error: 'That folder is not one of the project\'s folders.' });
+  r.factory.stop();
+  await quiet();
+});
+
+test('Ask the factory runs claude by name when none was found on the computer', async (t) => {
+  const r = rig(t, { noClaude: true, runs: [{ answer: 'Fine.', proposal: null }] });
+  await enable(r);
+  assert.deepEqual(await r.ipc.invoke('ask-factory', 'p1', 'how is it?'), { answer: 'Fine.', proposal: null });
+  assert.equal(r.shell.filter((spec) => spec.binary !== 'sh')[0].binary, 'claude');
 });

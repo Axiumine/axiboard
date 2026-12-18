@@ -146,12 +146,13 @@ test('marks are sorted, per project, and set or cleared', () => {
   assert.deepEqual(store.marks('project-2'), ['todo:9']);
 });
 
-test('jobs started since a moment are counted by their creation time', () => {
+test('jobs started since a moment are counted by the time they left the queue', () => {
   const { db, store } = setup();
-  store.saveJob(job(1));
-  store.saveJob(job(2));
-  store.saveJob(job(3, { createdAt: '2026-12-19T00:00:00.000Z' }));
-  store.saveJob({ ...job(1), id: 'other', projectId: 'project-2' });
+  store.saveJob(job(1, { startedAt: '2026-12-18T10:00:01.000Z' }));
+  store.saveJob(job(2, { startedAt: '2026-12-18T10:00:02.000Z' }));
+  store.saveJob(job(3, { startedAt: '2026-12-19T00:00:00.000Z' }));
+  store.saveJob(job(4, { createdAt: '2026-12-20T00:00:00.000Z' }));
+  store.saveJob({ ...job(1, { startedAt: '2026-12-18T10:00:01.000Z' }), id: 'other', projectId: 'project-2' });
   db.prepare("UPDATE factory_jobs SET data = '{broken' WHERE seq = 2").run();
   assert.equal(store.startedSince(P, '2026-12-18T00:00:00.000Z'), 2);
   assert.equal(store.startedSince(P, '2026-12-18T10:00:01.000Z'), 2);

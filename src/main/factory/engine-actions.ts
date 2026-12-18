@@ -1,34 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What a person does through the tab: queue work, answer or redirect a job, stop everything, give the consents and
-// change the settings. Each returns `{ ok }` or `{ error }` with a reason in plain words; none throws.
+// What a person does through the tab to jobs: queue work, answer or redirect a job, reject or stop it, stop everything.
+// Each returns `{ ok }` or `{ error }` with a reason in plain words; none throws. The consents and the settings are in
+// engine-settings.ts.
 import { attributionProblems } from '../../common/factory/attribution';
-import { normalizeFactorySettings } from '../../common/factory/settings';
 import { afterHuman, FINAL_STAGES } from '../../common/factory/transitions';
-import type {
-  FactoryJob,
-  FactoryLevel,
-  FactorySettings,
-  HumanAction,
-  WorkItem,
-} from '../../common/factory/types';
+import type { FactoryJob, FactoryLevel, HumanAction, WorkItem } from '../../common/factory/types';
 import { jobId } from '../../common/factory/work-item';
-import type { EngineCtx } from './engine-core';
-import { Abandoned, apply, folderSettings, guard, jobKey, messageOf, removeTree, rounds } from './engine-core';
+import type { EngineCtx, Moved } from './engine-core';
+import { apply, folderSettings, guard, jobKey, messageOf, removeTree, rounds } from './engine-core';
 import type { Done } from './engine-types';
 
-/** The consent timestamps are set by `consent` alone, never by a patch of the settings. */
-const CONSENT_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt'];
+type Enqueued = { ok: true; jobs: string[] } | { error: string };
 
-const CONSENT_PATCH: Partial<Record<string, (at: string) => Partial<FactorySettings>>> = {
-  enable: (at) => ({ enabled: true, enabledAt: at }),
-  autopilot: (at) => ({ autopilot: true, autopilotConsentAt: at }),
-  merge: (at) => ({ mergeConsentAt: at }),
-  unprotected: (at) => ({ unprotectedConsentAt: at }),
-};
+interface EnqueueOpts {
+  level?: FactoryLevel;
+  /** The folder every job works in: it wins over the folder of the item and the project's default. */
+  folder?: string;
+}
 
-/** The consents that ask the person to type the project's name. */
-const TYPED: ReadonlySet<string> = new Set(['merge', 'unprotected']);
+/** One request to queue work: the keys it took, so that it lets go of them and no others. */
+interface Request {
+  projectId: string;
+  keys: string[];
+  opts: EnqueueOpts;
+  taken: string[];
+}
+
+const NOTHING_BUILT = 'Nothing was built yet: use Retry or Reject.';
 
 function newJob(
   ctx: EngineCtx,
@@ -61,19 +60,28 @@ function newJob(
   };
 }
 
-async function enqueueKeys(
-  ctx: EngineCtx,
-  projectId: string,
-  keys: string[],
-  wanted: FactoryLevel | undefined,
-): Promise<{ ok: true; jobs: string[] } | { error: string }> {
-  const { deps } = ctx;
-  const settings = deps.store.settings(projectId);
-  if (!settings.enabled) return { error: 'The factory is not enabled for this project.' };
-  const level = wanted ?? settings.level;
-  if (level === 'merge' && settings.mergeConsentAt === undefined) {
-    return { error: 'Merging alone needs your typed consent in the Factory settings.' };
+/** The error of a key no source knows (the autopilot gives up on a mark that says it). */
+function missingItem(key: string): string {
+  return `There is no work item ${key}.`;
+}
+
+/** Why a request to queue work is refused before anything is read, or null. */
+function enqueueProblem(ctx: EngineCtx, { projectId, opts }: Request): string | null {
+  const settings = ctx.deps.store.settings(projectId);
+  if (!settings.enabled) return 'The factory is not enabled for this project.';
+  if ((opts.level ?? settings.level) === 'merge' && settings.mergeConsentAt === undefined) {
+    return 'Merging alone needs your typed consent in the Factory settings.';
   }
+  if (opts.folder !== undefined && !ctx.deps.projectFolders(projectId).includes(opts.folder)) {
+    return "That folder is not one of the project's folders.";
+  }
+  return null;
+}
+
+/** The work items to queue, each with its folder; a key that has an open job, or that another request is queueing, is left out. */
+async function collect(ctx: EngineCtx, request: Request): Promise<{ item: WorkItem; folder: string }[] | { error: string }> {
+  const { deps, enqueuing } = ctx;
+  const { projectId, opts } = request;
   const open = new Set(
     deps.store
       .listJobs(projectId)
@@ -81,15 +89,29 @@ async function enqueueKeys(
       .map((job) => job.item.key),
   );
   const chosen: { item: WorkItem; folder: string }[] = [];
-  for (const key of keys) {
-    if (open.has(key)) continue;
+  for (const key of request.keys) {
+    const mine = `${projectId}\0${key}`;
+    if (open.has(key) || enqueuing.has(mine)) continue;
     open.add(key);
+    enqueuing.add(mine);
+    request.taken.push(mine);
     const item = await deps.sources.get(projectId, key);
-    if (item === null) return { error: `There is no work item ${key}.` };
-    const folder = item.folder ?? deps.defaultFolder(projectId);
+    if (item === null) return { error: missingItem(key) };
+    const folder = opts.folder ?? item.folder ?? deps.defaultFolder(projectId);
     if (folder === null) return { error: `No folder is set for ${key}.` };
     chosen.push({ item, folder });
   }
+  return chosen;
+}
+
+async function enqueueKeys(ctx: EngineCtx, request: Request): Promise<Enqueued> {
+  const { deps } = ctx;
+  const { projectId } = request;
+  const problem = enqueueProblem(ctx, request);
+  if (problem !== null) return { error: problem };
+  const level = request.opts.level ?? deps.store.settings(projectId).level;
+  const chosen = await collect(ctx, request);
+  if ('error' in chosen) return chosen;
   const jobs = chosen.map(({ item, folder }) => {
     const job = newJob(ctx, projectId, item, { folder, level });
     deps.store.saveJob(job);
@@ -101,17 +123,15 @@ async function enqueueKeys(
   return { ok: true, jobs };
 }
 
-/** Queues the work items as jobs; one that has an open job already is left out. */
-async function enqueue(
-  ctx: EngineCtx,
-  projectId: string,
-  keys: string[],
-  opts: { level?: FactoryLevel } = {},
-): Promise<{ ok: true; jobs: string[] } | { error: string }> {
+/** Queues the work items as jobs; one that has an open job already, or that another request is queueing now, is left out. */
+async function enqueue(ctx: EngineCtx, projectId: string, keys: string[], opts: EnqueueOpts = {}): Promise<Enqueued> {
+  const request: Request = { projectId, keys, opts, taken: [] };
   try {
-    return await enqueueKeys(ctx, projectId, keys, opts.level);
+    return await enqueueKeys(ctx, request);
   } catch (err) {
     return { error: messageOf(err) };
+  } finally {
+    for (const mine of request.taken) ctx.enqueuing.delete(mine);
   }
 }
 
@@ -125,101 +145,98 @@ async function answerOnIssue(ctx: EngineCtx, job: FactoryJob, text: string): Pro
 }
 
 /** The words of a person go to a file the next stage reads (answer-1.md, feedback-2.md). */
-async function recordText(ctx: EngineCtx, job: FactoryJob, action: HumanAction): Promise<void> {
+function recordText(ctx: EngineCtx, job: FactoryJob, action: HumanAction): void {
   if (action.op !== 'answer' && action.op !== 'feedback') return;
   const { files } = ctx.deps;
   const earlier = files.list(job.projectId, job.id).filter((name) => name.startsWith(`${action.op}-`));
   files.write(job.projectId, job.id, `${action.op}-${earlier.length + 1}.md`, `${action.text.trim()}\n`);
-  if (action.op === 'answer') await answerOnIssue(ctx, job, action.text);
 }
 
-/** Kills the stage that runs for the job, and drops what the run still reports. */
-function interrupt(ctx: EngineCtx, job: FactoryJob): void {
-  const key = jobKey(job);
+/** Kills the stage that runs for the job key, and drops what the run still reports. */
+function interruptKey(ctx: EngineCtx, key: string): void {
   ctx.epochs.set(key, (ctx.epochs.get(key) ?? 0) + 1);
   ctx.kills.get(key)?.();
   ctx.kills.delete(key);
 }
 
-/** A person's action on a job. */
+const interrupt = (ctx: EngineCtx, job: FactoryJob): void => interruptKey(ctx, jobKey(job));
+
+/** Kills every stage that runs, whatever the job: the engine stops (the app quits) and the jobs keep their stage. */
+function haltAll(ctx: EngineCtx): void {
+  for (const key of ctx.inflight.keys()) interruptKey(ctx, key);
+}
+
+/** The move a person's action makes, or why it cannot be made on this job now. */
+function humanMove(ctx: EngineCtx, job: FactoryJob, action: HumanAction): { t: Moved } | { error: string } {
+  const t = afterHuman(job, action, rounds(ctx, job.projectId));
+  if ('refused' in t) return { error: t.refused };
+  if (action.op === 'feedback' && job.worktree === undefined) return { error: NOTHING_BUILT };
+  return { t };
+}
+
+/** What follows a rejection: the pull request is closed, the worktree and the branch go. */
+async function afterReject(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  const { pr } = job;
+  const { deps } = ctx;
+  if (pr !== undefined) {
+    await guard(ctx, `close pull request ${pr.number}`, async () => {
+      const repo = await deps.repoOf(job.folder);
+      if (repo !== null) await deps.github.closePr?.(repo, pr.number);
+    });
+  }
+  await removeTree(ctx, job);
+}
+
+/** The move of a person's action is made, then its words are recorded; when they cannot be, the job is as it was. */
+function actOn(ctx: EngineCtx, job: FactoryJob, action: HumanAction, t: Moved): void {
+  const rejected = action.op === 'reject';
+  apply(ctx, job, { kind: 'human', t, data: { op: action.op }, drop: rejected ? ['worktree'] : [], silent: rejected });
+  try {
+    recordText(ctx, job, action);
+  } catch (err) {
+    ctx.deps.store.saveJob(job);
+    ctx.deps.emit(job.projectId);
+    throw err;
+  }
+  interrupt(ctx, job);
+}
+
+/** A person's action on a job: the move is made first, so an action that is stale writes and posts nothing. */
 async function act(ctx: EngineCtx, projectId: string, id: string, action: HumanAction): Promise<Done> {
   const job = ctx.deps.store.getJob(projectId, id);
   if (job === null) return { error: 'There is no such job.' };
-  const t = afterHuman(job, action, rounds(ctx, projectId));
-  if ('refused' in t) return { error: t.refused };
-  const rejected = action.op === 'reject';
+  const move = humanMove(ctx, job, action);
+  if ('error' in move) return move;
   try {
-    await recordText(ctx, job, action);
-    apply(ctx, job, {
-      kind: 'human',
-      t,
-      data: { op: action.op },
-      drop: rejected ? ['worktree'] : [],
-      silent: rejected,
-    });
-    interrupt(ctx, job);
-    if (rejected) await removeTree(ctx, job);
+    actOn(ctx, job, action, move.t);
   } catch (err) {
-    return { error: err instanceof Abandoned ? 'The job changed in the meantime.' : messageOf(err) };
+    return { error: messageOf(err) };
   }
+  if (action.op === 'answer') await answerOnIssue(ctx, job, action.text);
+  if (action.op === 'reject') await afterReject(ctx, job);
   ctx.wake();
   return { ok: true };
 }
 
-/** Stops every open job of the project. */
+/** The kill switch: every open job of the project stops, every running stage is killed, and the project is paused. */
 function stopAll(ctx: EngineCtx, projectId: string): void {
-  for (const job of ctx.deps.store.listJobs(projectId)) {
-    const t = afterHuman(job, { op: 'stop' }, rounds(ctx, projectId));
-    if ('refused' in t) continue;
-    apply(ctx, job, { kind: 'human', t, data: { op: 'stop' } });
+  const { store, emit } = ctx.deps;
+  for (const job of store.listJobs(projectId)) {
+    const move = humanMove(ctx, job, { op: 'stop' });
+    if ('error' in move) continue;
+    apply(ctx, job, { kind: 'human', t: move.t, data: { op: 'stop' } });
     interrupt(ctx, job);
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function consent(ctx: EngineCtx, projectId: string, what: string, typed?: string): Done {
-  const { store, now, projectName, emit } = ctx.deps;
-  const make = CONSENT_PATCH[what];
-  if (make === undefined) return { error: `There is no consent called ${what}.` };
-  const name = projectName(projectId);
-  if (TYPED.has(what) && (name === null || typed !== name)) {
-    return { error: 'Type the name of the project to confirm.' };
-  }
-  store.saveSettings(projectId, { ...store.settings(projectId), ...make(now().toISOString()) });
+  store.saveSettings(projectId, { ...store.settings(projectId), paused: true });
   emit(projectId);
-  ctx.wake();
-  return { ok: true };
 }
 
-/** What a set of settings may not be without the user's consent. */
-function settingsProblem(settings: FactorySettings): string | null {
-  if (settings.level === 'merge' && settings.mergeConsentAt === undefined) {
-    return 'Merging alone needs your typed consent.';
-  }
-  if (settings.autopilot && settings.autopilotConsentAt === undefined) {
-    return 'The autopilot needs your consent.';
-  }
-  if (settings.enabled && settings.enabledAt === undefined) return 'The factory needs your consent to be enabled.';
-  return null;
-}
-
-function saveSettings(
-  ctx: EngineCtx,
-  projectId: string,
-  patch: unknown,
-): { ok: true; settings: FactorySettings } | { error: string } {
+/** Pauses the project (no new stage starts), or lets it go on; kept across restarts. */
+function setPaused(ctx: EngineCtx, projectId: string, on: boolean): void {
   const { store, emit } = ctx.deps;
-  const given = isRecord(patch) ? Object.entries(patch).filter(([key]) => !CONSENT_KEYS.includes(key)) : [];
-  const settings = normalizeFactorySettings({ ...store.settings(projectId), ...Object.fromEntries(given) });
-  const problem = settingsProblem(settings);
-  if (problem !== null) return { error: problem };
-  store.saveSettings(projectId, settings);
+  store.saveSettings(projectId, { ...store.settings(projectId), paused: on });
   emit(projectId);
   ctx.wake();
-  return { ok: true, settings };
 }
 
 async function openSession(ctx: EngineCtx, projectId: string, id: string): Promise<Done> {
@@ -230,4 +247,4 @@ async function openSession(ctx: EngineCtx, projectId: string, id: string): Promi
   return ctx.deps.openSession(job);
 }
 
-export { act, consent, enqueue, openSession, saveSettings, stopAll };
+export { act, enqueue, haltAll, humanMove, missingItem, openSession, setPaused, stopAll };

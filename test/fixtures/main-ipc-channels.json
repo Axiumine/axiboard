@@ -8,6 +8,7 @@
   "handle apply-plan-ops",
   "handle apply-prompt-improvement",
   "handle archive-session",
+  "handle ask-factory",
   "handle attach-project-folder",
   "handle browse-folder",
   "handle browse-folders",

@@ -19,7 +19,7 @@ const fakeTimers = () => {
   return timers;
 };
 
-test('start runs a tick at once and every 30 seconds, and stop clears the timer only', async () => {
+test('start runs a tick at once and every 30 seconds, and stop clears the timer and ends the ticks until the next start', async () => {
   const timers = fakeTimers();
   const h = createRig({ timers });
   h.enable();
@@ -35,7 +35,10 @@ test('start runs a tick at once and every 30 seconds, and stop clears the timer 
   const before = h.names('quota').length;
   timers.fn();
   await h.settle();
-  assert.ok(h.names('quota').length > before, 'the timer function ticks');
+  assert.equal(h.names('quota').length, before, 'a stopped engine does not tick');
+  h.engine.start();
+  await h.settle();
+  assert.ok(h.names('quota').length > before, 'a started one does again');
   h.cleanup();
 });
 

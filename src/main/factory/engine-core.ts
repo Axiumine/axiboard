@@ -15,6 +15,7 @@ import type {
   HumanReason,
   QuotaView,
 } from '../../common/factory/types';
+import { trackBreaker } from './engine-breaker';
 import type { EngineDeps, Notice, PreflightResult, StageOpts } from './engine-types';
 
 const PREFLIGHT_MS = 10 * 60 * 1000;
@@ -28,7 +29,14 @@ type Droppable = 'worktree' | 'branch' | 'parentJobId';
 /** What the engine keeps in memory between ticks. */
 interface EngineCtx {
   deps: EngineDeps;
-  paused: Set<string>;
+  /** The engine was stopped (the app quits): no step starts, and no result of a running one is kept. */
+  closed: boolean;
+  /** The keys being queued now (a second request for one is left out). */
+  enqueuing: Set<string>;
+  /** The labeled issues the autopilot read last, and when. */
+  issuePolls: Map<string, { at: number; keys: string[] }>;
+  /** The keys the autopilot gave up on (their work item is gone), until the marks change. */
+  ignored: Map<string, { marks: string; keys: Set<string> }>;
   /** The step of each job that runs now. */
   inflight: Map<string, Promise<void>>;
   /** Kills the stage that runs for a job. */
@@ -74,7 +82,10 @@ class Abandoned extends Error {
 function createCtx(deps: EngineDeps): EngineCtx {
   return {
     deps,
-    paused: new Set(),
+    closed: false,
+    enqueuing: new Set(),
+    issuePolls: new Map(),
+    ignored: new Map(),
     inflight: new Map(),
     kills: new Map(),
     epochs: new Map(),
@@ -228,6 +239,7 @@ function apply(ctx: EngineCtx, job: FactoryJob, change: Change): FactoryJob {
   });
   emit(next.projectId);
   if (change.silent !== true) notice(ctx, current, next);
+  trackBreaker(ctx.deps, current, next);
   return next;
 }
 
@@ -277,6 +289,16 @@ async function removeTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   });
 }
 
+/** A job whose pull request was closed without a merge is rejected: its worktree goes. */
+async function rejectClosed(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  apply(ctx, job, {
+    kind: 'closed',
+    t: { ...moveTo(job, 'rejected'), question: 'The pull request was closed.' },
+    drop: ['worktree'],
+  });
+  await removeTree(ctx, job);
+}
+
 export type { Change, Droppable, EngineCtx, Moved, Run };
 export {
   Abandoned,
@@ -297,6 +319,7 @@ export {
   needsHuman,
   outcomeMove,
   outgoing,
+  rejectClosed,
   removeTree,
   rounds,
   stackedParent,

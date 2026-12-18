@@ -76,6 +76,7 @@ async function runStep(run: Run, job: FactoryJob): Promise<void> {
 }
 
 function startStep(ctx: EngineCtx, job: FactoryJob): void {
+  if (ctx.closed) return;
   const key = jobKey(job);
   const run: Run = { ctx, key, epoch: ctx.epochs.get(key) ?? 0 };
   ctx.inflight.set(
@@ -117,17 +118,16 @@ function moveWaiting(ctx: EngineCtx, job: FactoryJob, slots: Slots): boolean {
 /** A new job starts when a slot is free, the daily cap and the quota allow it. */
 function moveNew(ctx: EngineCtx, job: FactoryJob, slots: Slots): boolean {
   if (slots.free <= 0 || slots.started >= slots.dailyJobs || slots.paused) return false;
-  apply(ctx, job, { kind: 'start', t: moveTo(job, 'intake') });
+  apply(ctx, job, { kind: 'start', t: moveTo(job, 'intake'), patch: { startedAt: ctx.deps.now().toISOString() } });
   slots.free -= 1;
   slots.started += 1;
   return true;
 }
 
-/** Jobs of the day that started: a job still in queued with no parent to wait for has not. */
+/** Jobs that left the queue today: the day's cap counts them, whoever queued them. */
 function startedCount(jobs: FactoryJob[], now: Date): number {
   const since = startOfDay(now);
-  return jobs.filter((job) => job.createdAt >= since && !(job.stage === 'queued' && job.resumeStage === undefined))
-    .length;
+  return jobs.filter((job) => job.startedAt !== undefined && job.startedAt >= since).length;
 }
 
 /** Queued jobs, oldest first, move into the free slots. */
@@ -148,11 +148,13 @@ function advanceQueue(ctx: EngineCtx, projectId: string, settings: FactorySettin
 }
 
 async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
-  const settings = ctx.deps.store.settings(projectId);
-  if (!settings.enabled) return;
+  const { store } = ctx.deps;
+  if (!store.settings(projectId).enabled || ctx.closed) return;
   await reconcile(ctx, projectId);
   await sweepStacked(ctx, projectId);
-  if (ctx.paused.has(projectId)) return;
+  // Read again: the user may have paused while the pull requests were being looked at.
+  const settings = store.settings(projectId);
+  if (settings.paused === true) return;
   await autopilot(ctx, projectId, settings);
   const quota = await ctx.deps.quota.check(projectId);
   ctx.quotas.set(projectId, quota);

@@ -146,8 +146,8 @@ export class FactoryStore {
     else this.#stmts.unmark.run(projectId, key);
   }
 
-  /** How many jobs were created at or after `iso`. */
+  /** How many jobs left the queue (`startedAt`) at or after `iso`; a job that never left it is not counted. */
   startedSince(projectId: string, iso: string): number {
-    return this.listJobs(projectId).filter(job => job.createdAt >= iso).length;
+    return this.listJobs(projectId).filter(job => job.startedAt !== undefined && job.startedAt >= iso).length;
   }
 }

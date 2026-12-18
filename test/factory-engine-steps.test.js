@@ -315,7 +315,8 @@ test('a stage that fails to run, with any kind of error, waits for a person and 
   assert.equal(second.costUsd, 0);
   assert.equal(third.costUsd, 0);
   assert.equal(h.engine.state(h.P).jobs.some(j => j.active), false);
-  assert.ok(h.notices().every(n => n.startsWith('needs-human|Needs your decision: ')));
+  // Three failed jobs in a row also trip the breaker, which says so once.
+  assert.ok(h.notices().filter(n => !n.startsWith('paused|')).every(n => n.startsWith('needs-human|Needs your decision: ')));
   h.cleanup();
 });
 

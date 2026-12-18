@@ -58,7 +58,16 @@ async function repoOf(io: FactoryIo, folder: string): Promise<string | null> {
 }
 
 /** The projects as the engine asks about them. */
-type ProjectsOf = Pick<EngineDeps, 'projectIds' | 'projectName' | 'defaultFolder'>;
+type ProjectsOf = Pick<EngineDeps, 'projectIds' | 'projectName' | 'defaultFolder' | 'projectFolders'>;
+
+/** The paths of the project's git folders; none when they cannot be read. */
+function gitFolders(deps: FactoryWiringDeps, projectId: string): string[] {
+  try {
+    return deps.projects.projectGitFolders(projectId).map((folder) => folder.path);
+  } catch {
+    return [];
+  }
+}
 
 function projectsOf(deps: FactoryWiringDeps, store: FactoryStore): ProjectsOf {
   return {
@@ -67,12 +76,9 @@ function projectsOf(deps: FactoryWiringDeps, store: FactoryStore): ProjectsOf {
     defaultFolder(projectId) {
       const chosen = store.settings(projectId).defaultFolder;
       if (chosen !== undefined && chosen !== '') return chosen;
-      try {
-        return deps.projects.projectGitFolders(projectId)[0]?.path ?? null;
-      } catch {
-        return null;
-      }
+      return gitFolders(deps, projectId)[0] ?? null;
     },
+    projectFolders: (projectId) => gitFolders(deps, projectId),
   };
 }
 
@@ -147,6 +153,14 @@ function stagesOf(parts: Parts, io: FactoryIo): EngineDeps['stages'] {
   });
 }
 
+/** One headless run outside any job (Ask the factory), in the project's shell profile and account. */
+function runClaudeOf(parts: Parts, io: FactoryIo): EngineDeps['runClaude'] {
+  return async (projectId, spec) => {
+    const { launch, env } = await parts.launchFor(projectId, spec.cwd);
+    return runClaudeStage({ ...spec, env, launch }, { run: io.runShell, binary: parts.findClaude() ?? 'claude', appendLog });
+  };
+}
+
 /** What reads the world: the plan and the issues, the usage window and the preflight of a folder. */
 function readersOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project: ProjectsOf): Pick<EngineDeps, 'sources' | 'quota' | 'preflight'> {
   const { store, github, repoOf: remoteOf } = parts;
@@ -175,6 +189,7 @@ function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, proj
     notify: notifyOf(deps, project.projectName),
     emit: (projectId) => deps.emit(CHANNEL, projectId),
     openSession: openSessionOf(deps),
+    runClaude: runClaudeOf(parts, io),
     worktreesRoot: path.join(deps.dataDir, 'factory', 'worktrees'),
     now: io.now,
     newId: io.newId,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a person does to the factory engine (src/main/factory/engine-actions.ts and autopilot.ts): queueing work,
-// answering and redirecting jobs, the consents, the settings, and the autopilot that queues work by itself.
+// answering and redirecting jobs, the consents, and the autopilot that queues work by itself.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createRig } = require('../testing/factory-engine-rig');
@@ -127,24 +127,53 @@ test('feedback on a ready pull request builds again in a new round, with its own
 test('a refused action, an unknown job and a failure while acting come back as errors', async () => {
   const h = createRig();
   h.enable();
-  h.job({ stage: 'pr-ready' });
+  h.job({ stage: 'pr-ready', worktree: '/wt', branch: 'job/001-job' });
   assert.deepEqual(await h.engine.act(h.P, 'nope', { op: 'stop' }), { error: 'There is no such job.' });
   assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'answer', text: 'x' }), { error: 'There is no question to answer in pr-ready.' });
   h.deps.files.write = () => { throw new Error('disk full'); };
   assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'feedback', text: 'x' }), { error: 'disk full' });
-  assert.equal(h.stage('001-job'), 'pr-ready');
+  assert.equal(h.stage('001-job'), 'pr-ready', 'a job whose words could not be saved stays as it was');
   h.cleanup();
 
-  const moved = createRig();
-  moved.enable();
-  moved.job({ stage: 'pr-ready' });
-  const write = moved.deps.files.write;
-  moved.deps.files.write = (...args) => {
-    write(...args);
-    moved.deps.store.saveJob({ ...moved.get('001-job'), stage: 'merged' });
-  };
-  assert.deepEqual(await moved.engine.act(moved.P, '001-job', { op: 'feedback', text: 'x' }), { error: 'The job changed in the meantime.' });
-  moved.cleanup();
+  const failing = createRig();
+  failing.enable();
+  failing.job({ stage: 'needs-human', humanReason: 'gate', question: 'q', worktree: '/wt', branch: 'job/001-job' });
+  const save = failing.deps.store.saveJob.bind(failing.deps.store);
+  failing.deps.store.saveJob = () => { throw new Error('database is locked'); };
+  assert.deepEqual(await failing.engine.act(failing.P, '001-job', { op: 'feedback', text: 'x' }), { error: 'database is locked' });
+  failing.deps.store.saveJob = save;
+  assert.deepEqual(failing.deps.files.list(failing.P, '001-job'), [], 'an action that was not made writes nothing');
+  failing.cleanup();
+});
+
+test('feedback is refused for a job that was never built, and a stale action writes and posts nothing', async () => {
+  const h = createRig();
+  h.enable();
+  h.job({ seq: 1, stage: 'needs-human', humanReason: 'dependency', question: 'q' });
+  h.job({ seq: 2, stage: 'needs-info', question: 'q', item: h.item('issue:9') });
+  assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'feedback', text: 'x' }), { error: 'Nothing was built yet: use Retry or Reject.' });
+  assert.equal(h.stage('001-job'), 'needs-human');
+  assert.deepEqual(h.deps.files.list(h.P, '001-job'), []);
+  assert.deepEqual(await h.engine.act(h.P, '002-job', { op: 'feedback', text: 'x' }), { error: 'Feedback does not fit a job in needs-info.' });
+  assert.deepEqual(await h.engine.act(h.P, '002-job', { op: 'stop' }), { ok: true });
+  assert.deepEqual(await h.engine.act(h.P, '002-job', { op: 'answer', text: 'late answer' }), { error: 'There is no question to answer in stopped.' });
+  assert.deepEqual(h.deps.files.list(h.P, '002-job'), [], 'the stale answer is not written');
+  assert.deepEqual(h.names('commentIssue'), [], 'and not posted');
+  h.cleanup();
+});
+
+test('the move is made before the words are written: a job being answered already left needs-info when the file appears', async () => {
+  const h = createRig();
+  h.enable();
+  h.deps.stages.impl.intake = async () => { throw new Error('stop at intake'); };
+  h.job({ stage: 'needs-info', question: 'q' });
+  const write = h.deps.files.write;
+  const seen = [];
+  h.deps.files.write = (...args) => { seen.push(h.stage('001-job')); write(...args); };
+  await h.engine.act(h.P, '001-job', { op: 'answer', text: 'a' });
+  assert.deepEqual(seen, ['intake']);
+  await h.settle();
+  h.cleanup();
 });
 
 test('rejecting a job removes its worktree and its branch and tells nobody; stopping keeps them and can be undone', async () => {
@@ -170,6 +199,58 @@ test('rejecting a job removes its worktree and its branch and tells nobody; stop
   h.cleanup();
 });
 
+test('stop then retry brings back the question and the reason the job waited with', async () => {
+  const h = createRig();
+  h.enable();
+  h.deps.stages.impl.spec = async () => { throw new Error('stop at spec'); };
+  h.job({ seq: 1, stage: 'needs-human', humanReason: 'spec-review', question: 'Review the spec.', round: 1 });
+  h.job({ seq: 2, stage: 'needs-info', question: 'Which page?' });
+  for (const id of ['001-job', '002-job']) assert.deepEqual(await h.engine.act(h.P, id, { op: 'stop' }), { ok: true });
+  assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'retry' }), { ok: true });
+  const first = h.get('001-job');
+  assert.deepEqual([first.stage, first.humanReason, first.question], ['needs-human', 'spec-review', 'Review the spec.']);
+  assert.deepEqual(h.notices(), ['needs-human|Needs your decision: Review the spec.']);
+  await h.engine.act(h.P, '002-job', { op: 'retry' });
+  assert.deepEqual([h.stage('002-job'), h.get('002-job').question], ['needs-info', 'Which page?']);
+  assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'approve-spec' }), { ok: true });
+  await h.settle();
+  h.cleanup();
+});
+
+test('rejecting a job closes its pull request when it has one, and a refused close is only logged', async () => {
+  const h = createRig();
+  h.enable();
+  const closed = [];
+  h.deps.github.closePr = async (repo, number) => { closed.push([repo, number]); };
+  h.job({ seq: 1, stage: 'pr-ready', worktree: '/wt/a', branch: 'job/001-job', pr: { number: 7, url: 'u' } });
+  h.job({ seq: 2, stage: 'needs-human', humanReason: 'blocked', question: 'q' });
+  await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'no' });
+  await h.engine.act(h.P, '002-job', { op: 'reject', reason: 'no' });
+  assert.deepEqual(closed, [['o/r', 7]]);
+  assert.equal(h.names('removeWorktree').length, 1);
+  h.job({ seq: 3, stage: 'pr-ready', pr: { number: 8, url: 'u' } });
+  h.deps.github.closePr = async () => { throw new Error('gh is down'); };
+  assert.deepEqual(await h.engine.act(h.P, '003-job', { op: 'reject', reason: 'no' }), { ok: true });
+  assert.equal(h.stage('003-job'), 'rejected');
+  assert.ok(h.logs().includes('factory: close pull request 8: gh is down'));
+  h.state.repo = null;
+  h.job({ seq: 4, stage: 'pr-ready', pr: { number: 9, url: 'u' } });
+  h.deps.github.closePr = async () => { closed.push('never'); };
+  await h.engine.act(h.P, '004-job', { op: 'reject', reason: 'no' });
+  assert.equal(closed.includes('never'), false, 'no remote, nothing to close');
+  h.cleanup();
+});
+
+test('rejecting a job whose github module cannot close a pull request still rejects it', async () => {
+  const h = createRig();
+  h.enable();
+  h.job({ stage: 'pr-ready', pr: { number: 7, url: 'u' } });
+  assert.equal(h.deps.github.closePr, undefined);
+  assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'no' }), { ok: true });
+  assert.equal(h.stage('001-job'), 'rejected');
+  h.cleanup();
+});
+
 test('stop-all stops every open job and kills what runs', async () => {
   const h = createRig();
   h.enable({ concurrency: 2 });
@@ -185,6 +266,8 @@ test('stop-all stops every open job and kills what runs', async () => {
   h.engine.stopAll(h.P);
   assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.stage), ['stopped', 'stopped', 'merged']);
   assert.equal(killed, 1);
+  assert.equal(h.engine.state(h.P).paused, true, 'the kill switch also pauses, and the pause is saved');
+  assert.equal(h.get('001-job').stage, 'stopped');
   gate.release();
   await h.settle();
   assert.equal(h.stage('001-job'), 'stopped');
@@ -221,30 +304,6 @@ test('merging alone and an unprotected base need the name of the project typed',
   const nameless = createRig({ projectName: () => null });
   assert.deepEqual(nameless.engine.consent(nameless.P, 'merge', 'null'), { error: 'Type the name of the project to confirm.' });
   nameless.cleanup();
-});
-
-test('saveSettings merges a patch, clamps it and never lets it set a consent', () => {
-  const h = createRig();
-  const saved = h.engine.saveSettings(h.P, { concurrency: 9, issueLabel: 'ship', mergeConsentAt: CONSENT_AT, enabledAt: CONSENT_AT, extra: 1 });
-  assert.equal(saved.ok, true);
-  assert.equal(saved.settings.concurrency, 3);
-  assert.equal(saved.settings.issueLabel, 'ship');
-  assert.equal(saved.settings.mergeConsentAt, undefined);
-  assert.equal(saved.settings.enabledAt, undefined);
-  assert.equal(h.engine.state(h.P).settings.issueLabel, 'ship');
-  assert.equal(h.engine.saveSettings(h.P, null).ok, true);
-  assert.equal(h.engine.saveSettings(h.P, [1]).settings.issueLabel, 'ship');
-  assert.deepEqual(h.engine.saveSettings(h.P, { level: 'merge' }), { error: 'Merging alone needs your typed consent.' });
-  assert.deepEqual(h.engine.saveSettings(h.P, { autopilot: true }), { error: 'The autopilot needs your consent.' });
-  assert.deepEqual(h.engine.saveSettings(h.P, { enabled: true }), { error: 'The factory needs your consent to be enabled.' });
-  assert.equal(h.engine.state(h.P).settings.level, 'pr');
-  h.engine.consent(h.P, 'enable');
-  h.engine.consent(h.P, 'autopilot');
-  h.engine.consent(h.P, 'merge', 'Proj');
-  const again = h.engine.saveSettings(h.P, { level: 'merge', autopilot: true, enabled: true });
-  assert.equal(again.ok, true);
-  assert.equal(again.settings.level, 'merge');
-  h.cleanup();
 });
 
 test('a session opens for a job that has a builder session and no build running', async () => {
@@ -294,7 +353,7 @@ test('the autopilot queues what is marked and what trusted issues ask for, once 
   const h = createRig();
   h.enable({ autopilot: true, autopilotConsentAt: CONSENT_AT, dailyJobs: 3, concurrency: 3 });
   for (const key of ['todo:a', 'todo:b', 'issue:7', 'issue:8', 'todo:old', 'todo:gone']) h.item(key);
-  h.job({ item: h.items.get('todo:old'), stage: 'rejected' });
+  h.job({ item: h.items.get('todo:old'), stage: 'rejected', startedAt: new Date(h.clock.t).toISOString() });
   h.state.trusted = [h.items.get('issue:7'), h.items.get('issue:8')];
   h.engine.setMark(h.P, 'todo:a', true);
   h.engine.setMark(h.P, 'todo:b', true);
@@ -338,7 +397,7 @@ test('the autopilot does nothing without its consent, off the hours or with the 
   }
   const full = createRig();
   full.enable({ autopilot: true, autopilotConsentAt: CONSENT_AT, dailyJobs: 1 });
-  full.job({ item: full.item('todo:first'), stage: 'rejected' });
+  full.job({ item: full.item('todo:first'), stage: 'rejected', startedAt: new Date(full.clock.t).toISOString() });
   full.item('todo:a');
   full.engine.setMark(full.P, 'todo:a', true);
   await full.settle();
@@ -361,3 +420,4 @@ test('the autopilot logs an issue source that fails and a work item it cannot qu
   ]);
   h.cleanup();
 });
+

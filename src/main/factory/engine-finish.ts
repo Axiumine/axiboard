@@ -5,7 +5,7 @@
 import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob } from '../../common/factory/types';
 import type { EngineCtx, Run } from './engine-core';
-import { apply, commit, guard, jobKey, moveTo, needsHuman, outcomeMove, removeTree, treeOf } from './engine-core';
+import { apply, commit, guard, jobKey, moveTo, needsHuman, outcomeMove, rejectClosed, removeTree, treeOf } from './engine-core';
 
 const RECONCILE_MS = 5 * 60 * 1000;
 const CONFLICT_CHARS = 400;
@@ -103,7 +103,10 @@ async function mergingStep(run: Run, job: FactoryJob): Promise<void> {
 
 async function reconcileJob(ctx: EngineCtx, job: FactoryJob, pr: { number: number }): Promise<void> {
   const repo = await ctx.deps.repoOf(job.folder);
-  if (repo !== null && (await mergedOnGithub(ctx, repo, pr.number))) await finishMerged(ctx, job);
+  if (repo === null) return;
+  const { state } = await ctx.deps.github.prView(repo, pr.number);
+  if (state === 'MERGED') await finishMerged(ctx, job);
+  else if (state === 'CLOSED') await rejectClosed(ctx, job);
 }
 
 /** Looks, at most every 5 minutes for a job, whether people merged its pull request. */

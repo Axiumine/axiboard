@@ -27,12 +27,12 @@ function opencodeReason(stage: ProviderStage, status: ProviderStatus | undefined
 
 const NO_CONSENT: Readonly<Record<'codex' | 'opencode', string>> = {
   codex: 'Allow Codex for this project first, in the Providers section',
-  opencode: 'Offer OpenCode to this project first, in the Providers section',
+  opencode: 'Allow OpenCode for this project first, in the Providers section',
 };
 
-/** The three providers for `stage`, each with the reason it is not offered. */
+/** The providers for `stage`, each with the reason it is not offered; OpenCode is not even listed until the project offers it. */
 export function providerChoices(stage: ProviderStage, settings: FactorySettings, status: ProviderStatus | undefined): ProviderChoice[] {
-  return PROVIDER_ORDER.map((provider): ProviderChoice => {
+  return PROVIDER_ORDER.filter((provider) => provider !== 'opencode' || settings.opencodeOffered === true).map((provider): ProviderChoice => {
     if (provider === 'claude') return { provider };
     const missing = provider === 'codex' ? codexReason(status) : opencodeReason(stage, status);
     const reason = missing ?? (settings.providerConsents?.[provider] ? undefined : NO_CONSENT[provider]);

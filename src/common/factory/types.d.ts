@@ -248,6 +248,11 @@ export interface FactorySettings {
   unprotectedConsentAt?: string;
   autopilot: boolean;
   autopilotConsentAt?: string;
+  /**
+   * The project offers OpenCode (experimental). Off unless true: while no project offers it the app starts no `opencode` process,
+   * reads no model list and shows nothing of OpenCode but its switch. Set by the engine alone, never by a patch or the phone.
+   */
+  opencodeOffered?: boolean;
   /** Who runs each stage; a stage left out runs on Claude Code. */
   providers?: Partial<Record<ProviderStage, StageProvider>>;
   /** The model of each stage that runs on Codex or OpenCode (for OpenCode: provider/model, such as openrouter/<id>). */

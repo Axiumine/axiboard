@@ -106,3 +106,21 @@ test('three stages that report the same outage together are one strike: the paus
   assert.equal(h.engine.state(h.P).providerPause.codex.until, new Date(h.clock.t + 60 * MIN).toISOString(), 'a failure after the pause doubles it');
   h.cleanup();
 });
+
+test('stopping the offer of OpenCode takes its consent back the same way: the stage that runs there is killed, and every stage of it goes to Claude Code', async () => {
+  const h = rig({ opencodeOffered: true, providers: { intake: 'opencode', spec: 'codex' }, providerModels: { intake: 'openrouter/x/y:free' }, providerConsents: { opencode: AT, codex: AT } });
+  h.job({ seq: 1, stage: 'intake' });
+  const gate = h.gate();
+  const killed = [];
+  h.deps.stages.impl.intake = async (job, opts) => { opts.onKill(() => killed.push(job.id)); await gate.promise; return REJECT; };
+  const ticking = h.engine.tick();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(h.engine.offerOpencode(h.P, false), { ok: true });
+  assert.deepEqual(killed, ['001-job']);
+  const { settings } = h.engine.state(h.P);
+  assert.deepEqual([settings.opencodeOffered, settings.providers, settings.providerConsents], [undefined, { spec: 'codex' }, { codex: AT }]);
+  gate.release();
+  await ticking;
+  await h.settle();
+  h.cleanup();
+});

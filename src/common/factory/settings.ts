@@ -228,44 +228,52 @@ function normalizeBudgets(raw: unknown, base: FactorySettings['budgets']): Facto
 }
 
 /** Who runs each stage: only the known providers, and for the build only one that can commit (OpenCode's builder waits for its own spike). */
-function normalizeProviders(raw: unknown): FactorySettings['providers'] {
+function normalizeProviders(raw: unknown, offered: boolean): FactorySettings['providers'] {
   if (!isRecord(raw)) return undefined;
   const providers: Partial<Record<ProviderStage, StageProvider>> = {};
   for (const stage of PROVIDER_STAGES) {
     const chosen = PROVIDERS.find((known) => known === raw[stage]);
-    if (chosen !== undefined && !(stage === 'build' && !capabilitiesOf(chosen).canCommit)) providers[stage] = chosen;
+    if (chosen === undefined || (chosen === 'opencode' && !offered)) continue;
+    if (!(stage === 'build' && !capabilitiesOf(chosen).canCommit)) providers[stage] = chosen;
   }
   return Object.keys(providers).length > 0 ? providers : undefined;
 }
 
-/** The model of each stage that runs on Codex or OpenCode: a text of up to 200 characters. */
-function normalizeProviderModels(raw: unknown): FactorySettings['providerModels'] {
+/** The model of each stage that runs on Codex or OpenCode: a text of up to 200 characters; a model chosen for OpenCode goes with it when it is not offered. */
+function normalizeProviderModels(raw: unknown, given: Raw, offered: boolean): FactorySettings['providerModels'] {
   if (!isRecord(raw)) return undefined;
+  const chosen = isRecord(given.providers) ? given.providers : {};
   const models: Partial<Record<ProviderStage, string>> = {};
   for (const stage of PROVIDER_STAGES) {
     const model = raw[stage];
+    if (!offered && chosen[stage] === 'opencode') continue;
     if (isText(model) && model.trim() !== '' && model.length <= MAX_PROVIDER_MODEL_CHARS) models[stage] = model.trim();
   }
   return Object.keys(models).length > 0 ? models : undefined;
 }
 
 /** When the project agreed that its code may go to Codex or OpenCode. */
-function normalizeProviderConsents(raw: unknown): FactorySettings['providerConsents'] {
+function normalizeProviderConsents(raw: unknown, offered: boolean): FactorySettings['providerConsents'] {
   if (!isRecord(raw)) return undefined;
   const consents: Partial<Record<'codex' | 'opencode', string>> = {};
   for (const provider of CONSENT_PROVIDERS) {
     const at = raw[provider];
-    if (isIso(at)) consents[provider] = at;
+    if (isIso(at) && (provider !== 'opencode' || offered)) consents[provider] = at;
   }
   return Object.keys(consents).length > 0 ? consents : undefined;
 }
 
-/** The choice of provider for each stage, as it is stored: a key is set only when it holds something. */
+/**
+ * The choice of provider for each stage, as it is stored: a key is set only when it holds something. OpenCode is off unless the
+ * project offers it (`opencodeOffered`): with it off, no stage, model or consent of OpenCode is kept.
+ */
 function normalizeProviderChoice(given: Raw): Partial<FactorySettings> {
-  const providers = normalizeProviders(given.providers);
-  const providerModels = normalizeProviderModels(given.providerModels);
-  const providerConsents = normalizeProviderConsents(given.providerConsents);
+  const offered = given.opencodeOffered === true;
+  const providers = normalizeProviders(given.providers, offered);
+  const providerModels = normalizeProviderModels(given.providerModels, given, offered);
+  const providerConsents = normalizeProviderConsents(given.providerConsents, offered);
   return {
+    ...(offered ? { opencodeOffered: true } : {}),
     ...(providers === undefined ? {} : { providers }),
     ...(providerModels === undefined ? {} : { providerModels }),
     ...(providerConsents === undefined ? {} : { providerConsents }),

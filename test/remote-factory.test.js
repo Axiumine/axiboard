@@ -155,6 +155,7 @@ test('a consent, a setting, the autopilot, a merge alone and anything else the t
   const { api, calls } = setup(t);
   const refused = [
     { op: 'consent', what: 'merge', typed: 'x' }, { op: 'consent', what: 'enable' }, { op: 'revoke', what: 'merge' },
+    { op: 'opencode-offered', on: true }, { op: 'opencode-offered', on: false }, { op: 'provider-key', provider: 'openrouter', key: null },
     { op: 'seen' }, { op: 'open-session', jobId: 'j' }, { op: 'save-settings', patch: { autopilot: true } },
     { op: 'enqueue', keys: ['todo:1'], level: 'merge' }, { op: 'enqueue', keys: [] .concat(new Array(51).fill('k')) },
     { op: 'enqueue', keys: [''] }, { op: 'enqueue' }, { op: 'enqueue', keys: ['k'], extra: 1 },

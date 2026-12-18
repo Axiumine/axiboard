@@ -109,7 +109,7 @@ Consents are timestamps in the settings. Each is set by the engine alone: a patc
 | `autopilotConsentAt` | stepping up to L2 or L3 (or `consent autopilot`) | L2 and L3. L3's own consent implies it. |
 | `mergeConsentAt` | stepping up to L3, with the project's name typed | L3. |
 | `unprotectedConsentAt` | a typed consent | working to a pull request on a base branch that has no protection. |
-| `providerConsents.codex`, `.opencode` | the provider's dialog | any stage on that provider. |
+| `providerConsents.codex`, `.opencode` | the provider's dialog | any stage on that provider. OpenCode's needs `opencodeOffered` first. |
 
 Going to L3 also needs 10 jobs of the project merged (`MERGES_NEEDED`), for the project's level and for a run that names `merge` alike. Going down never asks, whatever road it takes: the dialog's step (`setAutonomy`), a save of the settings that lowers the level or switches the autopilot off (`saveSettings`), or taking a consent back (`revoke`). The typed merge consent goes, and the autopilot's goes when the new level does not use it; a step down from L3 that had only the typed consent leaves the autopilot's consent in its place (`lowerSettings`), so the settings still save. Open jobs follow (`lowerJobs`): the ones that were to merge fall back to a pull request (`stopMerging`), and at L0 the ones that have not finished their spec (queued, intake, needs-info, spec) stop after it. Jobs already building keep their level, and a spec that is being written when the level goes down is read at the new one. A phone can only lower the level (to L0 or L1), queue work up to `pr`, mark work only while the project is below L3 (the autopilot would queue a mark at the project's level), and revoke a provider consent; it never gives a consent, raises the level, trusts a bot or changes a setting.
 
@@ -169,7 +169,7 @@ Each tick (every 30 seconds, and at every change) the engine does, for each enab
 
 ## Providers
 
-Each stage (intake, spec, build, review, approve; `review` stands for every reviewer) can run on Claude Code, Codex or OpenCode, with a model (`providers`, `providerModels`). A provider other than Claude Code is used only when the project consented to it; without the consent the stage runs on Claude Code on its own model (`stageProvider` in `agent-run.ts`). Taking a consent back puts its stages on Claude Code again, kills the stages that run on that provider (they run again on Claude Code), and stops the second try that a rate limit would have made. A builder's conversation is never resumed on another provider.
+Each stage (intake, spec, build, review, approve; `review` stands for every reviewer) can run on Claude Code, Codex or, when the project offers it (`opencodeOffered`, off by default), OpenCode, with a model (`providers`, `providerModels`). A provider other than Claude Code is used only when the project consented to it; without the consent the stage runs on Claude Code on its own model (`stageProvider` in `agent-run.ts`). Taking a consent back puts its stages on Claude Code again, kills the stages that run on that provider (they run again on Claude Code), and stops the second try that a rate limit would have made. A builder's conversation is never resumed on another provider.
 
 All runners take an `AgentStageSpec` and give an `AgentStageResult` (`agent-stage.d.ts`), so the stages and the engine never ask who ran. `createAgentRunner` picks the runner; a provider the computer cannot run fails in plain words.
 
@@ -195,7 +195,7 @@ Known limits:
 - OpenCode runs judges only, and only on OpenRouter models. Its builder is not done. The OpenRouter key is never sent back.
 - Claude Code's run reports no kind of failure, so a quota or login error of Claude Code fails the job instead of pausing the provider; its quota is read before each stage instead.
 - Only Claude Code sessions open in a terminal from a job.
-- OpenCode has no switch of its own: its field, the OpenRouter key and a throttled `opencode --version` (when `opencode` is installed) are there whether or not a stage uses it. The requirement was a default-off setting; where that switch lives is a product decision that is still open.
+- OpenCode is experimental and **off by default**: the project setting `opencodeOffered` (the checkbox *Offer OpenCode (experimental)* in the Providers section, the engine action `opencode-offered`) turns it on. While no project offers it the app starts no `opencode` process (not even `--version`), reads no key, asks OpenRouter for nothing (no model list, no quota) and the interface shows nothing of OpenCode but the checkbox: no entry in a stage's provider list, no key field, no model picker. Settings that name OpenCode without the offer are normalized to Claude Code (`normalizeFactorySettings` drops the stages, models and consent), and the consent cannot be given before the offer. Turning the offer off takes the consent back through the same path as revoking it (`providerConsent(..., false)`: its stages go to Claude Code, the ones running are killed, the provider's pause is lifted), then removes the flag. A settings patch cannot write the flag (`OWN_KEYS`), and the phone has no op for it: it is turned on on the computer only. The service in `app/factory-opencode.ts` takes `offered()` (any project offers it) and answers nothing while it is false.
 
 **Adding a provider.**
 

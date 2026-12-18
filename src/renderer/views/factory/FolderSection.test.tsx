@@ -148,5 +148,5 @@ test('the checkbox is ticked when the folder has the graph on', () => {
 test('the hint of the code graph says that only the stages on Claude Code use it', () => {
   setup(result());
   expect(screen.getByText(/the stages of each job that run on Claude Code a graph of the code/)).toBeInTheDocument();
-  expect(screen.getByText(/Stages on Codex or OpenCode do not use it/)).toBeInTheDocument();
+  expect(screen.getByText(/Stages on another provider do not use it/)).toBeInTheDocument();
 });

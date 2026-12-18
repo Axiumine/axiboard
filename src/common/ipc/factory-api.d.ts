@@ -13,6 +13,8 @@ export type FactoryActionRequest =
   | { op: 'revoke'; what: 'enable' | 'autopilot' | 'merge' | 'unprotected' }
   /** Consent that the project's code may go to Codex (OpenAI) or through OpenCode to the provider of each model; revoking puts its stages back on Claude Code. */
   | { op: 'provider-consent'; provider: 'codex' | 'opencode'; on: boolean }
+  /** The project offers OpenCode (experimental), or stops: off until turned on, and turning it off takes its consent back and puts its stages on Claude Code. Never from a phone. */
+  | { op: 'opencode-offered'; on: boolean }
   /** The OpenRouter key, kept encrypted in the app for every project (null forgets it); it is never sent back. */
   | { op: 'provider-key'; provider: 'openrouter'; key: string | null }
   /** The level of autonomy, confirmed in its dialog (the project's name typed for merge); runNow runs the queue at once. */

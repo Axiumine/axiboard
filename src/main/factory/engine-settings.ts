@@ -13,7 +13,7 @@ import { codexProblem } from './provider-status';
 import type { Done } from './engine-types';
 
 /** Set by the engine alone (`consent`, the pause, `seen`, the breaker): never by a patch of the settings. */
-const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'seenAt', 'failedInARow', 'providerConsents'];
+const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'seenAt', 'failedInARow', 'providerConsents', 'opencodeOffered'];
 
 /** Merged jobs a project needs before it may merge alone. */
 const MERGES_NEEDED = 10;
@@ -152,9 +152,10 @@ function withoutProvider(settings: FactorySettings, provider: StageProvider): Pa
   return Object.fromEntries(kept);
 }
 
-/** Why Codex may not be given the project's code on this computer, or null. */
-function providerProblem(ctx: EngineCtx, provider: 'codex' | 'opencode'): string | null {
-  return provider === 'codex' ? codexProblem(ctx.deps.providerStatus?.().codex) : null;
+/** Why the provider may not be given the project's code, or null: Codex where it cannot run stages, OpenCode while the project does not offer it. */
+function providerProblem(ctx: EngineCtx, settings: FactorySettings, provider: 'codex' | 'opencode'): string | null {
+  if (provider === 'codex') return codexProblem(ctx.deps.providerStatus?.().codex);
+  return settings.opencodeOffered === true ? null : 'Turn on "Offer OpenCode (experimental)" for this project first.';
 }
 
 /** Kills the stages that run on `provider` for this project, by the settings they were started with: their answers are thrown away and they run again, on Claude Code. */
@@ -175,7 +176,7 @@ function providerConsent(ctx: EngineCtx, projectId: string, provider: 'codex' | 
   const settings = store.settings(projectId);
   const { [provider]: given, ...others } = settings.providerConsents ?? {};
   if (on) {
-    const problem = providerProblem(ctx, provider);
+    const problem = providerProblem(ctx, settings, provider);
     if (problem !== null) return { error: problem };
     store.saveSettings(projectId, { ...settings, providerConsents: { ...others, [provider]: given ?? now().toISOString() } });
   } else {
@@ -183,6 +184,24 @@ function providerConsent(ctx: EngineCtx, projectId: string, provider: 'codex' | 
     interruptProviderStages(ctx, settings, projectId, provider);
   }
   ctx.providerPauses.delete(provider);
+  emit(projectId);
+  ctx.wake();
+  return { ok: true };
+}
+
+/**
+ * Whether the project offers OpenCode (experimental), off until it is turned on. Turning it on gives no consent. Turning it off
+ * takes the consent back first, by the path of any other consent: its stages go to Claude Code, the ones that run now are killed
+ * and the pause is lifted. Nothing of OpenCode stays in the settings.
+ */
+function offerOpencode(ctx: EngineCtx, projectId: string, on: boolean): Done {
+  const { store, emit } = ctx.deps;
+  if (on) {
+    store.saveSettings(projectId, { ...store.settings(projectId), opencodeOffered: true });
+  } else {
+    providerConsent(ctx, projectId, 'opencode', false);
+    store.saveSettings(projectId, without(store.settings(projectId), 'opencodeOffered'));
+  }
   emit(projectId);
   ctx.wake();
   return { ok: true };
@@ -282,4 +301,4 @@ function trustBot(ctx: EngineCtx, projectId: string, login: string): Done {
   return { ok: true };
 }
 
-export { consent, forgetPreflights, lowerJobs, lowerSettings, mergeLockProblem, providerConsent, revoke, saveSettings, seen, stopMerging, trustBot, usesAutopilot, without };
+export { consent, forgetPreflights, lowerJobs, lowerSettings, mergeLockProblem, offerOpencode, providerConsent, revoke, saveSettings, seen, stopMerging, trustBot, usesAutopilot, without };

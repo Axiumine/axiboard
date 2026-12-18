@@ -347,7 +347,7 @@ test('Ask the factory runs on Claude Code, whatever the stages are set to', asyn
 });
 
 test('consent that the code goes to Codex: given where Codex can run stages, kept as it was first given, and taken back with the stages that stood on it', () => {
-  const h = rig({}, { providers: { intake: 'codex', spec: 'opencode', build: 'codex', review: 'claude' }, providerModels: { intake: 'gpt-x' } });
+  const h = rig({}, { opencodeOffered: true, providers: { intake: 'codex', spec: 'opencode', build: 'codex', review: 'claude' }, providerModels: { intake: 'gpt-x' } });
   assert.deepEqual(h.engine.providerConsent(h.P, 'codex', true), { ok: true });
   const first = h.engine.state(h.P).settings.providerConsents.codex;
   assert.equal(first, '2026-12-18T10:00:00.000Z');
@@ -372,6 +372,8 @@ test('Codex is not consented to where it cannot run stages, and the reason is to
   const missing = { ...STATUS, codex: { available: true, version: '0.170.0', auth: 'chatgpt', supported: false, why: 'Codex 0.170.0 is older than 0.177.' } };
   const h = rig({ providerStatus: () => missing });
   assert.deepEqual(h.engine.providerConsent(h.P, 'codex', true), { error: 'Codex cannot run stages on this computer: Codex 0.170.0 is older than 0.177.' });
+  assert.deepEqual(h.engine.providerConsent(h.P, 'opencode', true), { error: 'Turn on "Offer OpenCode (experimental)" for this project first.' }, 'OpenCode is off unless the project offers it');
+  assert.deepEqual(h.engine.offerOpencode(h.P, true), { ok: true });
   assert.deepEqual(h.engine.providerConsent(h.P, 'opencode', true), { ok: true }, 'OpenCode has its own checks');
   const unknown = createRig();
   unknown.enable();
@@ -411,4 +413,24 @@ test('only the stages of an agent have a provider: the gate and the merge run on
   const { providerOfStage } = require('../src/main/factory/engine-provider');
   const settings = { providers: { build: 'codex', review: 'codex' }, providerConsents: { codex: AT } };
   assert.deepEqual(['intake', 'build', 'review', 'gate', 'merging', 'queued'].map((stage) => providerOfStage(settings, stage)), ['claude', 'codex', 'codex', 'claude', 'claude', 'claude']);
+});
+
+test('OpenCode is off in a project until it is offered, and offering it gives no consent', () => {
+  const h = rig();
+  assert.equal(h.engine.state(h.P).settings.opencodeOffered, undefined);
+  assert.deepEqual(h.engine.offerOpencode(h.P, true), { ok: true });
+  const { settings } = h.engine.state(h.P);
+  assert.equal(settings.opencodeOffered, true);
+  assert.equal(settings.providerConsents, undefined, 'the consent that the code goes to a provider is a separate decision');
+  assert.deepEqual(h.engine.offerOpencode(h.P, true), { ok: true });
+  h.cleanup();
+});
+
+test('a patch of the settings cannot offer OpenCode, and a stage on OpenCode needs the offer', () => {
+  const h = rig();
+  h.engine.saveSettings(h.P, { opencodeOffered: true, providers: { intake: 'opencode' } });
+  const { settings } = h.engine.state(h.P);
+  assert.equal(settings.opencodeOffered, undefined);
+  assert.equal(settings.providers, undefined);
+  h.cleanup();
 });

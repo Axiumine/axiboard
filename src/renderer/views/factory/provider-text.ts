@@ -33,7 +33,7 @@ export const PROVIDER_CONSENT: Readonly<Record<ConsentProvider, ProviderConsentT
     revokeQuestion: `Stop sending this project's code to Codex? ${BACK_TO_CLAUDE}`,
   },
   opencode: {
-    title: 'Offer OpenCode',
+    title: 'Send code through OpenCode',
     intro: "Stages you set to OpenCode run through the OpenCode CLI on this computer, on the model you choose. What they read goes to that model's provider.",
     points: [
       'Where the code goes: to the provider of each model you choose (for an OpenRouter model, OpenRouter and the company that serves it), under that provider\'s terms.',
@@ -41,9 +41,9 @@ export const PROVIDER_CONSENT: Readonly<Record<ConsentProvider, ProviderConsentT
       'Which stages: only the ones you set to OpenCode in the settings. The builder is not offered yet. Every other stage stays on Claude Code.',
       `You can take this back at any time. ${BACK_TO_CLAUDE}`,
     ],
-    allow: 'Offer OpenCode...',
-    revoke: 'Stop offering OpenCode',
-    revokeQuestion: `Stop offering OpenCode to this project? ${BACK_TO_CLAUDE}`,
+    allow: 'Allow OpenCode...',
+    revoke: 'Revoke OpenCode',
+    revokeQuestion: `Stop sending this project's code through OpenCode? ${BACK_TO_CLAUDE}`,
   },
 };
 
@@ -58,6 +58,13 @@ export function codexLine(status: ProviderStatus | undefined): string {
   if (codex.auth === 'apikey') return `${version}, logged in with an API key: billed per token, quota not measured.`;
   return `${version}, not logged in.`;
 }
+
+/** What the switch that offers OpenCode says: off by default, and what turning it off does. */
+export const OFFER_OPENCODE = {
+  label: 'Offer OpenCode (experimental)',
+  hint: 'Off by default. While it is off in every project the app does not run OpenCode, does not ask OpenRouter for anything and shows nothing else of it. Turning it off takes back the consent below, and the stages that ran on OpenCode go back to Claude Code.',
+  offQuestion: `Stop offering OpenCode in this project? ${BACK_TO_CLAUDE}`,
+} as const;
 
 /** What OpenCode is on this computer. */
 export function opencodeLine(status: ProviderStatus | undefined): string {

@@ -113,7 +113,7 @@ export function FolderSection({ projectId, folder, draft, view, onChange }: Read
       <Field label="Protected paths" hint="One per line. Added to the built-in list, which always applies. A job may not change them.">
         <textarea className="settings-input" rows={4} aria-label="Protected paths" value={draft.protectedPaths} onChange={event => onChange({ protectedPaths: event.target.value })} />
       </Field>
-      <Field label="Code graph" hint="Gives the stages of each job that run on Claude Code a graph of the code in their worktree, which they search instead of reading files at random. Stages on Codex or OpenCode do not use it: they read the files.">
+      <Field label="Code graph" hint="Gives the stages of each job that run on Claude Code a graph of the code in their worktree, which they search instead of reading files at random. Stages on another provider do not use it: they read the files.">
         <label className="fx-check-field">
           <input type="checkbox" checked={draft.worktreeGraph} onChange={event => onChange({ worktreeGraph: event.target.checked })} />
           <span>Code graph of each job&apos;s worktree (uses disk space)</span>

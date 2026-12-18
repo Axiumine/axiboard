@@ -15,12 +15,58 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup(settings: FactorySettings = settingsOf(), providers: ProviderStatus | 'unknown' = statusOf(), factoryAction = vi.fn().mockResolvedValue({ ok: true }), quota?: FactoryState['providerQuota']) {
+/** Settings of a project that offers OpenCode, which is off until it does. */
+const offered = (over: Partial<FactorySettings> = {}): FactorySettings => settingsOf({ opencodeOffered: true, ...over });
+
+function setup(settings: FactorySettings = offered(), providers: ProviderStatus | 'unknown' = statusOf(), factoryAction = vi.fn().mockResolvedValue({ ok: true }), quota?: FactoryState['providerQuota']) {
   installApi({ factoryAction });
   const view = render(<ProviderSection projectId="p1" projectName="Demo" settings={settings} providers={providers === 'unknown' ? undefined : providers} quota={quota} />);
   const again = (next: ProviderStatus | undefined): void => view.rerender(<ProviderSection projectId="p1" projectName="Demo" settings={settings} providers={next} />);
   return { factoryAction, again };
 }
+
+describe('the switch that offers OpenCode', () => {
+  const box = (): HTMLInputElement => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Offer OpenCode (experimental)' });
+
+  test('is off by default, and then nothing else of OpenCode is in the section', () => {
+    setup(settingsOf());
+    expect(box().checked).toBe(false);
+    expect(screen.getByText(/Turning it off takes back the consent below/)).toBeInTheDocument();
+    for (const gone of [/OpenCode 1\.2\.3/, /Allow OpenCode/, /OpenRouter key/, /Save key/, /Not installed/]) expect(screen.queryByText(gone)).toBeNull();
+    expect(screen.queryByLabelText('OpenRouter key')).toBeNull();
+    expect(document.querySelectorAll('input')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Allow Codex...' })).toBeInTheDocument();
+  });
+
+  test('turning it on sends the offer, and shows OpenCode once the project says it is offered', async () => {
+    const { factoryAction } = setup(settingsOf());
+    fireEvent.click(box());
+    await vi.waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'opencode-offered', on: true }));
+  });
+
+  test('turning it off asks only when OpenCode is in use, says the stages go back to Claude Code, and then sends on: false', async () => {
+    const idle = setup(offered());
+    fireEvent.click(box());
+    await vi.waitFor(() => expect(idle.factoryAction).toHaveBeenCalledWith('p1', { op: 'opencode-offered', on: false }));
+    document.body.innerHTML = '';
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const used = setup(offered({ providers: { spec: 'opencode' } }));
+    fireEvent.click(box());
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/go back to Claude Code/));
+    expect(used.factoryAction).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    fireEvent.click(box());
+    await vi.waitFor(() => expect(used.factoryAction).toHaveBeenCalledWith('p1', { op: 'opencode-offered', on: false }));
+  });
+
+  test('a consent already given counts as use, and a refusal shows its error', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    setup(offered({ providerConsents: { opencode: '2026-12-18T10:00:00.000Z' } }), statusOf(), vi.fn().mockResolvedValue({ error: 'Could not save' }));
+    fireEvent.click(box());
+    expect(confirm).toHaveBeenCalled();
+    expect(await screen.findByText('Could not save')).toBeInTheDocument();
+  });
+});
 
 describe('Codex', () => {
   test('says its version and how it is logged in, and offers the consent', () => {
@@ -30,21 +76,21 @@ describe('Codex', () => {
   });
 
   test('an API key is billed per token and its quota is not measured', () => {
-    setup(settingsOf(), statusOf({ codex: { available: true, version: '0.9.1', auth: 'apikey', supported: true } }));
+    setup(offered(), statusOf({ codex: { available: true, version: '0.9.1', auth: 'apikey', supported: true } }));
     expect(screen.getByText(/API key: billed per token, quota not measured/)).toBeInTheDocument();
   });
 
   test('when it cannot run stages here it says why and cannot be allowed', () => {
-    setup(settingsOf(), statusOf({ codex: { available: true, version: '0.1.0', auth: null, supported: false, why: 'Needs a newer Codex' } }));
+    setup(offered(), statusOf({ codex: { available: true, version: '0.1.0', auth: null, supported: false, why: 'Needs a newer Codex' } }));
     expect(screen.getByText('Codex 0.1.0: Needs a newer Codex')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Allow Codex...' })).toBeDisabled();
   });
 
   test('nothing can be allowed before the computer was read', () => {
-    setup(settingsOf(), 'unknown');
+    setup(offered(), 'unknown');
     expect(screen.getAllByText('Not read from this computer yet.')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Allow Codex...' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Offer OpenCode...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Allow OpenCode...' })).toBeDisabled();
   });
 
   test('Allow opens the dialog that says where the code goes, and I agree sends the consent', async () => {
@@ -57,16 +103,16 @@ describe('Codex', () => {
 });
 
 describe('OpenCode', () => {
-  test('says its version, and Offer OpenCode opens its dialog', () => {
+  test('says its version, and Allow opens its dialog', () => {
     setup();
     expect(screen.getByText('OpenCode 1.2.3')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Offer OpenCode...' }));
-    expect(screen.getByRole('dialog', { name: 'Offer OpenCode — Demo' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Allow OpenCode...' }));
+    expect(screen.getByRole('dialog', { name: 'Send code through OpenCode — Demo' })).toBeInTheDocument();
   });
 
   test('is not offered when it is not installed', () => {
-    setup(settingsOf(), statusOf({ opencode: { available: false, version: null } }));
-    expect(screen.getByRole('button', { name: 'Offer OpenCode...' })).toBeDisabled();
+    setup(offered(), statusOf({ opencode: { available: false, version: null } }));
+    expect(screen.getByRole('button', { name: 'Allow OpenCode...' })).toBeDisabled();
   });
 });
 
@@ -81,8 +127,8 @@ describe('taking a consent back', () => {
     confirm.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Revoke Codex' }));
     await vi.waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'provider-consent', provider: 'codex', on: false }));
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Stop offering OpenCode' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Stop offering OpenCode' }));
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Revoke OpenCode' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke OpenCode' }));
     await vi.waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'provider-consent', provider: 'opencode', on: false }));
   });
 
@@ -117,7 +163,7 @@ describe('the OpenRouter key', () => {
   });
 
   test('a saved key is shown as Saved, and Forget sends null', async () => {
-    const { factoryAction, again } = setup(settingsOf(), statusOf({ openrouterKey: true }));
+    const { factoryAction, again } = setup(offered(), statusOf({ openrouterKey: true }));
     expect(screen.getByText('Saved')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Forget key' }));
     await vi.waitFor(() => expect(screen.queryByText('Saved')).toBeNull());
@@ -130,7 +176,7 @@ describe('the OpenRouter key', () => {
   });
 
   test('a refusal keeps what was typed and shows its error', async () => {
-    setup(settingsOf(), statusOf(), vi.fn().mockResolvedValue({ error: 'The key was refused' }));
+    setup(offered(), statusOf(), vi.fn().mockResolvedValue({ error: 'The key was refused' }));
     fireEvent.change(key(), { target: { value: 'abc' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save key' }));
     expect(await screen.findByText('The key was refused')).toBeInTheDocument();
@@ -143,18 +189,18 @@ describe('the quota of a provider', () => {
   const view = { sessionPercent: 12.4, weekPercent: null, resetsAt: null, pausedBy: null };
 
   test('is said beside the provider it is of, and nowhere else', () => {
-    setup(settingsOf(), statusOf(), undefined, { codex: view });
+    setup(offered(), statusOf(), undefined, { codex: view });
     expect(screen.getAllByText('Quota 5h 12% · week ?')).toHaveLength(1);
     expect(document.querySelectorAll('.fx-provider-quota')).toHaveLength(1);
   });
 
   test('says that OpenCode is paused, and until when OpenRouter says', () => {
-    setup(settingsOf(), statusOf(), undefined, { opencode: { ...view, sessionPercent: null, resetsAt: '2026-12-19T00:00:00.000Z', pausedBy: 'quota' } });
+    setup(offered(), statusOf(), undefined, { opencode: { ...view, sessionPercent: null, resetsAt: '2026-12-19T00:00:00.000Z', pausedBy: 'quota' } });
     expect(screen.getByText(/^Paused: quota used up until /)).toBeInTheDocument();
   });
 
   test('says nothing when there is no reading, or nothing to read', () => {
-    setup(settingsOf(), statusOf(), undefined, { codex: { ...view, sessionPercent: null } });
+    setup(offered(), statusOf(), undefined, { codex: { ...view, sessionPercent: null } });
     expect(document.querySelectorAll('.fx-provider-quota')).toHaveLength(0);
   });
 });

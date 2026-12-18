@@ -50,7 +50,7 @@ const isJobAction = byOp(new Map<string, Check>([
   ['stop', noArguments('stop')],
 ]));
 
-// Never consent, revoke, trust-bot, seen, open-session, or provider-consent on: nothing here names them, and an op that is not here is refused.
+// Never consent, revoke, trust-bot, seen, open-session, provider-consent on or opencode-offered (OpenCode is turned on at the computer): nothing here names them, and an op that is not here is refused.
 const isAction = byOp(new Map<string, Check>([
   ['job', fields({ op: oneOf('job'), jobId: isId, action: isJobAction, stage: optional(oneOf(...STAGES)) }, ['op', 'jobId', 'action'])],
   ['pause', fields({ op: oneOf('pause'), on: isBool }, ['op', 'on'])],

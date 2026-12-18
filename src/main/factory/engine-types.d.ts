@@ -191,6 +191,8 @@ interface FactoryEngine {
   revoke(projectId: string, what: 'enable' | 'autopilot' | 'merge' | 'unprotected'): Done;
   /** The project's consent that its code goes to Codex or OpenCode; taking it back puts the stages of that provider on Claude Code. */
   providerConsent(projectId: string, provider: 'codex' | 'opencode', on: boolean): Done;
+  /** Whether the project offers OpenCode (experimental; off until turned on). Turning it off takes its consent back and puts its stages on Claude Code. */
+  offerOpencode(projectId: string, on: boolean): Done;
   /** The user looked at the tab: the report starts again from now. */
   seen(projectId: string): void;
   /** Ask the factory: an answer, and at most one action to confirm (never run here). */

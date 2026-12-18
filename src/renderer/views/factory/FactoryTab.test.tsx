@@ -208,7 +208,7 @@ describe('the settings', () => {
 
   test('hands the panel what this computer has of each provider', async () => {
     const providers = { codex: { available: true, version: '0.9.1', auth: 'chatgpt', supported: true }, opencode: { available: false, version: null }, openrouterKey: true };
-    setup([enabled({ providers } as Partial<FactoryState>)]);
+    setup([enabled({ providers } as Partial<FactoryState>, { opencodeOffered: true })]);
     fireEvent.click(await screen.findByText('Settings'));
     expect(await screen.findByText('Codex 0.9.1, logged in with a ChatGPT plan.')).toBeTruthy();
     expect(screen.getByText('Not installed on this computer.')).toBeTruthy();

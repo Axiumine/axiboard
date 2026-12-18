@@ -163,9 +163,10 @@ interface Parts {
 }
 
 /** OpenCode as the app has it: its key in the app's settings, its program on the computer, OpenRouter through the global fetch. */
-function opencodeOf(deps: FactoryWiringDeps, io: FactoryIo, limit: Parts['limit']): Parts['opencode'] {
+function opencodeOf(deps: FactoryWiringDeps, io: FactoryIo, extra: { limit: Parts['limit']; offered: () => boolean }): Parts['opencode'] {
   return createOpenCodeService({
     dataDir: deps.dataDir,
+    offered: extra.offered,
     getSetting: deps.getSetting,
     setSetting: deps.setSetting,
     safeStorage: io.safeStorage,
@@ -178,7 +179,7 @@ function opencodeOf(deps: FactoryWiringDeps, io: FactoryIo, limit: Parts['limit'
     newId: io.newId,
     appendLog,
     log: deps.log,
-    onLimit: limit.set,
+    onLimit: extra.limit.set,
   });
 }
 
@@ -211,11 +212,14 @@ function graphOf(deps: FactoryWiringDeps, io: FactoryIo): Parts['graph'] {
 function partsOf(deps: FactoryWiringDeps, io: FactoryIo, projectIds: () => string[]): Parts {
   const findCodex = createCodexFinder(io);
   const limit = createLimitHold(() => io.now().getTime());
+  const store = new FactoryStore(deps.db, { now: io.now });
+  // OpenCode is off unless a project offers it: while none does, the app starts no `opencode` and asks OpenRouter for nothing.
+  const offered = (): boolean => projectIds().some((projectId) => store.settings(projectId).opencodeOffered === true);
   return {
     limit,
-    opencode: opencodeOf(deps, io, limit),
+    opencode: opencodeOf(deps, io, { limit, offered }),
     graph: graphOf(deps, io),
-    store: new FactoryStore(deps.db, { now: io.now }),
+    store,
     files: createJobFiles(path.join(deps.dataDir, 'factory', 'jobs')),
     gitOps: createGitOps(io.git),
     github: createGithub(io.gh),

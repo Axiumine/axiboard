@@ -15,7 +15,7 @@ test('every provider says what it can do: Claude Code everything, Codex everythi
 });
 
 test('a provider that cannot commit is never kept as the builder of the settings, and judges stay', () => {
-  const settings = normalizeFactorySettings({ providers: { build: 'opencode', intake: 'opencode', review: 'codex', spec: 'claude' } });
+  const settings = normalizeFactorySettings({ opencodeOffered: true, providers: { build: 'opencode', intake: 'opencode', review: 'codex', spec: 'claude' } });
   assert.deepEqual(settings.providers, { intake: 'opencode', review: 'codex', spec: 'claude' });
   assert.deepEqual(normalizeFactorySettings({ providers: { build: 'codex' } }).providers, { build: 'codex' });
 });

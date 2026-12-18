@@ -9,7 +9,7 @@ import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { Field } from './Field';
 import { showProviderConsentDialog } from './ProviderConsentDialog';
-import { PROVIDER_CONSENT, codexLine, opencodeLine, providerQuotaLine } from './provider-text';
+import { OFFER_OPENCODE, PROVIDER_CONSENT, codexLine, opencodeLine, providerQuotaLine } from './provider-text';
 import type { ConsentProvider } from './provider-text';
 import { useFactoryRequest } from './use-request';
 import type { FactoryRequest } from './use-request';
@@ -80,6 +80,41 @@ function QuotaLine({ view }: Readonly<{ view: QuotaView | undefined }>): ReactEl
   return line === null ? null : <span className="fx-provider-line fx-provider-quota">{line}</span>;
 }
 
+/** Whether the project's settings put a stage on OpenCode or hold its consent: turning the offer off then changes something. */
+function usesOpenCode({ providers, providerConsents }: FactorySettings): boolean {
+  return providerConsents?.opencode !== undefined || Object.values(providers ?? {}).includes('opencode');
+}
+
+/** The one switch of OpenCode: off by default, and while it is off nothing else of OpenCode shows. */
+function OfferSwitch({ projectId, settings, request }: Readonly<{ projectId: string; settings: FactorySettings; request: FactoryRequest }>): ReactElement {
+  const change = (on: boolean): void => {
+    if (!on && usesOpenCode(settings) && !confirmOnTarget(OFFER_OPENCODE.offQuestion)) return;
+    void request.run(() => factoryApi().factoryAction(projectId, { op: 'opencode-offered', on }));
+  };
+  return (
+    <Field label="Experimental" hint={OFFER_OPENCODE.hint}>
+      <label className="fx-check-field">
+        <input type="checkbox" checked={settings.opencodeOffered === true} disabled={request.busy} onChange={event => change(event.target.checked)} />
+        <span>{OFFER_OPENCODE.label}</span>
+      </label>
+    </Field>
+  );
+}
+
+/** What OpenCode adds to the section once the project offers it: its program, its consent and the OpenRouter key. */
+function OpenCodeFields(props: Readonly<SectionProps & { request: FactoryRequest }>): ReactElement {
+  return (
+    <>
+      <Field label="OpenCode" hint="Runs stages on the models of OpenRouter and other providers. What it reads goes to the provider of the model.">
+        <span className="fx-provider-line">{opencodeLine(props.providers)}</span>
+        <QuotaLine view={props.quota?.opencode} />
+        <ConsentButton {...props} provider="opencode" />
+      </Field>
+      <OpenRouterKey projectId={props.projectId} saved={props.providers?.openrouterKey === true} />
+    </>
+  );
+}
+
 export function ProviderSection(props: Readonly<SectionProps>): ReactElement {
   const request = useFactoryRequest();
   return (
@@ -90,12 +125,8 @@ export function ProviderSection(props: Readonly<SectionProps>): ReactElement {
         <QuotaLine view={props.quota?.codex} />
         <ConsentButton {...props} provider="codex" request={request} />
       </Field>
-      <Field label="OpenCode" hint="Runs stages on the models of OpenRouter and other providers. What it reads goes to the provider of the model.">
-        <span className="fx-provider-line">{opencodeLine(props.providers)}</span>
-        <QuotaLine view={props.quota?.opencode} />
-        <ConsentButton {...props} provider="opencode" request={request} />
-      </Field>
-      <OpenRouterKey projectId={props.projectId} saved={props.providers?.openrouterKey === true} />
+      <OfferSwitch projectId={props.projectId} settings={props.settings} request={request} />
+      {props.settings.opencodeOffered === true ? <OpenCodeFields {...props} request={request} /> : null}
       {request.error === null ? null : <div className="fx-error" role="alert">{request.error}</div>}
     </section>
   );

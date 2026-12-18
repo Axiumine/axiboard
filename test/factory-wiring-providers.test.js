@@ -22,11 +22,14 @@ const openrouterCalls = (r) => r.fetched.filter(([url]) => url.includes('openrou
 const cliRuns = (r, cli) => r.shell.filter((spec) => spec.cli === cli);
 const USAGE = { rate_limit: { primary_window: { used_percent: 10, limit_window_seconds: 5 * 3600 }, secondary_window: null } };
 const WHEN = '2026-12-18T09:00:00.000Z';
+/** The project offers OpenCode (it is off until it does). */
+const offer = async (r) => assert.deepEqual(await action(r, { op: 'opencode-offered', on: true }), { ok: true });
 const LIMIT = { type: 'error', error: { type: 'provider.free-limit', message: 'free limit', retryAfterMs: 3_600_000 } };
 
 /** A rig where OpenCode is installed (the version program answers with a version), the key is saved and the project agreed to OpenCode. */
 async function opencodeRig(t, over = {}) {
   const r = rig(t, { opencode: process.execPath, opencodeRuns: [OUTPUTS.intake], runs: others, ...over });
+  await offer(r);
   await enable(r, { ...SETTINGS, ...OPENCODE_ON });
   assert.deepEqual(await action(r, { op: 'provider-key', provider: 'openrouter', key: KEY }), { ok: true });
   assert.deepEqual(await action(r, { op: 'provider-consent', provider: 'opencode', on: true }), { ok: true });
@@ -35,6 +38,7 @@ async function opencodeRig(t, over = {}) {
 
 test('OpenCode on this computer: its program, its version once read, and whether a key is saved, never the key', async (t) => {
   const r = rig(t, { opencode: process.execPath });
+  await offer(r);
   const first = await state(r);
   assert.deepEqual([first.providers.opencode.available, first.providers.openrouterKey], [true, false]);
   await untilAsync(async () => (await state(r)).providers.opencode.version !== null, 'the version of OpenCode');
@@ -58,6 +62,7 @@ test('OpenCode is not on this computer: the settings say so and no key is saved'
 
 test('the key cannot be kept where the computer has no keychain', async (t) => {
   const r = rig(t, { keychain: false });
+  await offer(r);
   assert.deepEqual(await action(r, { op: 'provider-key', provider: 'openrouter', key: KEY }), { error: 'This computer cannot keep the key encrypted, so it is not saved.' });
   assert.equal(r.keptSettings.size, 0);
 });
@@ -66,6 +71,7 @@ test('the model list of OpenRouter comes through the global fetch, on the reques
   const model = { id: 'z-ai/glm-test:free', name: 'GLM test', context_length: 1000, pricing: { prompt: '0', completion: '0' }, supported_parameters: ['tools', 'structured_outputs'] };
   const r = rig(t, { fetch: () => ({ ok: true, status: 200, json: async () => ({ data: [model] }) }) });
   assert.deepEqual(r.fetched, [], 'nothing leaves at start-up');
+  await offer(r);
   const answer = await r.ipc.invoke('factory-models', 'openrouter', { refresh: true });
   assert.equal(answer.models.some((one) => one.id === 'z-ai/glm-test:free' && one.free), true);
   assert.equal(r.fetched[0][0], 'https://openrouter.ai/api/v1/models');
@@ -117,6 +123,7 @@ test('the spending limit of the key, read from OpenRouter, keeps the stages of O
 
 test('with no consent no opencode or codex process starts and no request leaves for openrouter.ai: the stages run on Claude Code', async (t) => {
   const r = rig(t, { opencode: process.execPath, codex: process.execPath, runs: Object.values(OUTPUTS), keychain: true });
+  await offer(r);
   await enable(r, { ...SETTINGS, providers: { intake: 'opencode', spec: 'codex', review: 'opencode' }, providerModels: { intake: FREE, spec: 'gpt-x' } });
   assert.deepEqual(await action(r, { op: 'provider-key', provider: 'openrouter', key: KEY }), { ok: true });
   await action(r, { op: 'enqueue', keys: ['todo:t1'] });
@@ -130,6 +137,7 @@ test('with no consent no opencode or codex process starts and no request leaves 
 
 test('a patch of the settings replaces the providers and their models whole, so a stage can go back to Claude Code, and never writes a consent', async (t) => {
   const r = rig(t);
+  await offer(r);
   await enable(r, SETTINGS);
   const save = async (patch) => (await r.ipc.invoke('save-factory-settings', 'p1', patch)).settings;
   const two = await save({ providers: { intake: 'codex', spec: 'opencode' }, providerModels: { intake: 'a', spec: 'b' } });
@@ -240,4 +248,30 @@ test('the first stage on Codex after the app started waits for the probe of Code
   await until(() => cliRuns(r, 'codex').length > 0, 'a run of codex');
   await until(() => jobsOf(r).some((one) => one.stage === 'pr-ready'), 'pr-ready');
   assert.equal(jobsOf(r).some((one) => /Checking Codex/.test(one.error ?? '')), false);
+});
+
+test('OpenCode is off until a project offers it: no opencode process, no program or version shown, no request to openrouter.ai, no model list, no key saved', async (t) => {
+  const r = rig(t, { opencode: process.execPath, keychain: true, runs: Object.values(OUTPUTS) });
+  const shown = (await state(r)).providers;
+  assert.deepEqual([shown.opencode, shown.openrouterKey], [{ available: false, version: null }, false]);
+  assert.deepEqual(await r.ipc.invoke('factory-models', 'openrouter', { refresh: true }), { error: 'OpenCode is not offered in any project.' });
+  assert.deepEqual(await action(r, { op: 'provider-key', provider: 'openrouter', key: KEY }), { error: 'OpenCode is not offered in any project.' });
+  assert.deepEqual(await action(r, { op: 'provider-consent', provider: 'opencode', on: true }), { error: 'Turn on "Offer OpenCode (experimental)" for this project first.' });
+  await enable(r, { ...SETTINGS, ...OPENCODE_ON });
+  assert.equal(r.store.settings('p1').providers, undefined, 'a stage cannot be given to OpenCode while it is off');
+  await action(r, { op: 'enqueue', keys: ['todo:t1'] });
+  await until(() => jobsOf(r).some((one) => one.stage === 'pr-ready'), 'pr-ready');
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.deepEqual([cliRuns(r, 'opencode'), openrouterCalls(r), r.fetched], [[], [], []]);
+  assert.equal(r.keptSettings.size, 0);
+});
+
+test('stopping the offer takes the consent back, puts the stages on Claude Code and stops every use of OpenCode again', async (t) => {
+  const r = await opencodeRig(t);
+  assert.equal(r.store.settings('p1').providers.intake, 'opencode');
+  assert.deepEqual(await action(r, { op: 'opencode-offered', on: false }), { ok: true });
+  const settings = r.store.settings('p1');
+  assert.deepEqual([settings.opencodeOffered, settings.providers, settings.providerConsents], [undefined, undefined, undefined]);
+  assert.deepEqual((await state(r)).providers.opencode, { available: false, version: null });
+  assert.deepEqual(await r.ipc.invoke('factory-models', 'openrouter', {}), { error: 'OpenCode is not offered in any project.' });
 });

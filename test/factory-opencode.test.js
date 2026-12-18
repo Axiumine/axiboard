@@ -30,7 +30,7 @@ function fakeStorage({ available = true, broken = false } = {}) {
   };
 }
 
-function setup({ storage = fakeStorage(), settings = {}, fetchAnswers = [], binaries = { opencode: '/opt/bin/opencode' }, version = async () => '2.4.3', shell, onLimit, env = { PATH: '/usr/bin:/bin', GH_TOKEN: 'x' } } = {}) {
+function setup({ storage = fakeStorage(), settings = {}, fetchAnswers = [], binaries = { opencode: '/opt/bin/opencode' }, version = async () => '2.4.3', shell, onLimit, offered = () => true, env = { PATH: '/usr/bin:/bin', GH_TOKEN: 'x' } } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'factory-opencode-'));
   const store = { ...settings };
   const warnings = [];
@@ -39,6 +39,7 @@ function setup({ storage = fakeStorage(), settings = {}, fetchAnswers = [], bina
   const logs = [];
   const service = createOpenCodeService({
     dataDir,
+    offered,
     getSetting: (key) => store[key],
     setSetting: (key, value) => { store[key] = value; },
     safeStorage: () => storage,
@@ -221,5 +222,29 @@ test('the quota: the saved key is asked what is left, and only OpenCode is pause
     service.setKey(KEY);
     assert.equal((await service.pause(false)).reason, 'The OpenRouter key has reached its spending limit.');
     assert.equal(fetchCalls[0].init.headers.authorization, `Bearer ${KEY}`);
+  } finally { cleanup(); }
+});
+
+test('while no project offers OpenCode nothing of it runs: no program is looked for or probed, no key is read, no request leaves, and no key is saved', async () => {
+  let on = false;
+  const probes = [];
+  const { service, store, shellCalls, fetchCalls, cleanup } = setup({
+    offered: () => on, settings: { factoryOpenrouterKey: Buffer.from('enc:x').toString('base64') }, version: async (binary) => { probes.push(binary); return '2.4.3'; },
+    fetchAnswers: [{ ok: true, status: 200, json: async () => ({ data: FIXTURE.data, total_count: FIXTURE.data.length }) }],
+  });
+  try {
+    assert.deepEqual(service.status(), { opencode: { available: false, version: null }, openrouterKey: false });
+    assert.deepEqual(await service.models({}), { error: 'OpenCode is not offered in any project.' });
+    assert.deepEqual(await service.pause(true), null);
+    assert.deepEqual(service.setKey(KEY), { error: 'OpenCode is not offered in any project.' });
+    assert.equal(store.factoryOpenrouterKey, Buffer.from('enc:x').toString('base64'));
+    assert.deepEqual(service.setKey(null), { ok: true }, 'a saved key can always be forgotten');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual([probes, shellCalls, fetchCalls], [[], [], []]);
+    on = true;
+    assert.equal(service.status().opencode.available, true);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(probes, ['/opt/bin/opencode']);
+    assert.ok('models' in (await service.models({})));
   } finally { cleanup(); }
 });

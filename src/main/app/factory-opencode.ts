@@ -31,6 +31,8 @@ interface SafeStorageLike {
 interface OpenCodeServiceDeps {
   /** The app's data folder. */
   dataDir: string;
+  /** Whether any project offers OpenCode (experimental, off by default): while none does, nothing here starts a process, reads a key or makes a request. */
+  offered: () => boolean;
   getSetting: (key: string) => unknown;
   setSetting: (key: string, value: unknown) => void;
   /** Electron's safeStorage, got when it is first needed (a lazy require of electron where the app wires it). */
@@ -58,6 +60,9 @@ const HOME_BINS = ['.opencode/bin', '.local/bin', '.bun/bin', '.npm-global/bin',
 const VERSION_MS = 10 * 60 * 1000;
 const VERSION_TIMEOUT_MS = 5000;
 const NO_KEY: FactoryAnswer = { error: 'Write the OpenRouter key in full.' };
+const NOT_OFFERED = { error: 'OpenCode is not offered in any project.' };
+/** What the settings show while OpenCode is off: nothing is looked for, probed or decrypted. */
+const OFF_STATUS: Pick<ProviderStatus, 'opencode' | 'openrouterKey'> = { opencode: { available: false, version: null }, openrouterKey: false };
 
 /** The version a program prints for `--version` (its first x.y.z), or null. */
 function probeVersion(binary: string, env: NodeJS.ProcessEnv): Promise<string | null> {
@@ -152,6 +157,7 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
 
   /** What the settings show about OpenCode on this computer; the version fills in a moment after the first call. */
   function status(): Pick<ProviderStatus, 'opencode' | 'openrouterKey'> {
+    if (!deps.offered()) return OFF_STATUS;
     const binary = findOpenCode(deps);
     if (binary !== null) versions.refresh(binary);
     return { opencode: { available: binary !== null, version: binary === null ? null : versions.current() }, openrouterKey: key.read() !== null };
@@ -159,11 +165,12 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
 
   return {
     runner,
-    models: (options: { refresh?: boolean }): Promise<FactoryModels | { error: string }> => models.list(options),
-    setKey: key.set,
+    models: (options: { refresh?: boolean }): Promise<FactoryModels | { error: string }> => (deps.offered() ? models.list(options) : Promise.resolve(NOT_OFFERED)),
+    /** A key is saved only while a project offers OpenCode; forgetting one is always allowed. */
+    setKey: (value: string | null): FactoryAnswer => (value !== null && !deps.offered() ? NOT_OFFERED : key.set(value)),
     status,
     /** Why OpenCode should not start a stage on this model now (the key's spending limit, or the free requests of the day), or null. */
-    pause: (usesFreeModel: boolean): Promise<OpenRouterPause | null> => quota.pause(usesFreeModel),
+    pause: (usesFreeModel: boolean): Promise<OpenRouterPause | null> => (deps.offered() ? quota.pause(usesFreeModel) : Promise.resolve(null)),
   };
 }
 

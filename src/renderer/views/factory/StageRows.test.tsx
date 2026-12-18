@@ -38,6 +38,13 @@ describe('the rows', () => {
     expect(within(provider('spec')).getAllByRole('option').map(option => option.textContent)).toEqual(['Claude Code', 'Codex', 'OpenCode']);
   });
 
+  test('OpenCode is not in the list of any stage while the project does not offer it', () => {
+    setup(consentedSettings({ opencodeOffered: false }));
+    for (const stage of ['intake', 'spec', 'build', 'review', 'approve']) {
+      expect(within(provider(stage)).getAllByRole('option').map(option => option.textContent)).toEqual(['Claude Code', 'Codex']);
+    }
+  });
+
   test('review has no Claude model of its own: each reviewer keeps its model', () => {
     setup();
     expect(screen.queryByLabelText('Model for review')).toBeNull();
@@ -46,11 +53,11 @@ describe('the rows', () => {
   });
 
   test('a provider that is not offered is disabled, with the reason as its title', () => {
-    setup(settingsOf(), statusOf({ codex: { available: true, version: '0.1.0', auth: null, supported: false, why: 'Needs a newer Codex' } }));
+    setup(settingsOf({ opencodeOffered: true }), statusOf({ codex: { available: true, version: '0.1.0', auth: null, supported: false, why: 'Needs a newer Codex' } }));
     const options = within(provider('spec')).getAllByRole<HTMLOptionElement>('option');
     expect(options.map(option => option.disabled)).toEqual([false, true, true]);
     expect(options[1]?.title).toBe('Needs a newer Codex');
-    expect(options[2]?.title).toMatch(/Offer OpenCode to this project first/);
+    expect(options[2]?.title).toMatch(/Allow OpenCode for this project first/);
   });
 
   test('the build never offers OpenCode, whatever the project agreed to', () => {

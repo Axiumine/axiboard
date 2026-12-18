@@ -114,6 +114,11 @@ function providerConsentOf(raw: Raw): FactoryActionRequest | null {
   return (provider === 'codex' || provider === 'opencode') && typeof on === 'boolean' ? { op: 'provider-consent', provider, on } : null;
 }
 
+/** Whether the project offers OpenCode (experimental): on or off, nothing else. */
+function opencodeOfferedOf(raw: Raw): FactoryActionRequest | null {
+  return typeof raw.on === 'boolean' ? { op: 'opencode-offered', on: raw.on } : null;
+}
+
 /** The OpenRouter key to save, or null (forget it) for `key: null`; anything else is no request. */
 function providerKeyOf(raw: Raw): FactoryActionRequest | null {
   const { provider, key } = raw;
@@ -131,6 +136,7 @@ const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Objec
   revoke: revokeOf,
   'provider-consent': providerConsentOf,
   'provider-key': providerKeyOf,
+  'opencode-offered': opencodeOfferedOf,
   autonomy: autonomyOf,
   'trust-bot': (raw) => (isText(raw.login) ? { op: 'trust-bot', login: raw.login } : null),
   seen: () => ({ op: 'seen' }),
@@ -156,6 +162,7 @@ const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, pro
   'open-session': (engine, projectId, { jobId }) => engine.openSession(projectId, jobId),
   seen: (engine, projectId) => { engine.seen(projectId); return { ok: true }; },
   'provider-consent': (engine, projectId, { provider, on }) => engine.providerConsent(projectId, provider, on),
+  'opencode-offered': (engine, projectId, { on }) => engine.offerOpencode(projectId, on),
   'provider-key': (_engine, _projectId, { key }, deps) => deps.openrouter?.setKey(key) ?? NO_OPENROUTER,
   autonomy: (engine, projectId, { to, typed, runNow }) =>
     engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),

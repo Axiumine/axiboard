@@ -16,7 +16,7 @@ describe('what the user agrees to', () => {
     const text = PROVIDER_CONSENT.opencode;
     expect(text.points.join(' ')).toMatch(/provider of each model/);
     expect(text.points.join(' ')).toMatch(/data policy is not guaranteed.*about 50 free requests a day/);
-    expect(text.allow).toBe('Offer OpenCode...');
+    expect(text.allow).toBe('Allow OpenCode...');
     expect(text.revokeQuestion).toMatch(/go back to Claude Code/);
   });
 });

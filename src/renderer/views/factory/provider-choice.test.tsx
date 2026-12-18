@@ -14,9 +14,15 @@ describe('the providers a stage may be set to', () => {
   });
 
   test('a provider the project did not agree to says where to agree', () => {
-    const none = reasons('spec', settingsOf());
+    const none = reasons('spec', settingsOf({ opencodeOffered: true }));
     expect(none.codex).toMatch(/Allow Codex for this project first/);
-    expect(none.opencode).toMatch(/Offer OpenCode to this project first/);
+    expect(none.opencode).toMatch(/Allow OpenCode for this project first/);
+  });
+
+  test('OpenCode is not listed at all until the project offers it', () => {
+    expect(Object.keys(reasons('spec', settingsOf()))).toEqual(['claude', 'codex']);
+    expect(Object.keys(reasons('review', consentedSettings({ opencodeOffered: false })))).toEqual(['claude', 'codex']);
+    expect(Object.keys(reasons('spec', settingsOf({ opencodeOffered: true })))).toEqual(['claude', 'codex', 'opencode']);
   });
 
   test('nothing but Claude Code is offered before the computer was read', () => {

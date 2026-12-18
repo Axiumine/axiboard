@@ -33,7 +33,7 @@ describe('the dialog', () => {
 
   test('OpenCode says it goes to the provider of each model, and that free models have no guarantee', () => {
     open('opencode');
-    expect(screen.getByRole('dialog', { name: 'Offer OpenCode — Demo' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Send code through OpenCode — Demo' })).toBeInTheDocument();
     expect(screen.getByText(/provider of each model you choose/)).toBeInTheDocument();
     expect(screen.getByText(/data policy is not guaranteed/)).toBeInTheDocument();
   });

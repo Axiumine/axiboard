@@ -74,6 +74,20 @@ test('an unprotected base without consent gives no level and says to confirm in 
   assert.equal(byKey(result, 'protection').ok, false);
 });
 
+test('a base that the plan cannot protect says so, and the consent lets jobs go up to a pull request', async () => {
+  const { deps } = setup({ protection: null });
+  const without = await run(settings(), deps);
+  assert.equal(without.ok, false);
+  assert.equal(without.maxLevel, null);
+  assert.equal(byKey(without, 'protection').ok, false);
+  assert.match(byKey(without, 'protection').text, /cannot be protected on this GitHub plan.*confirm the risk in the Factory settings/);
+  const consented = await run(settings({ unprotectedConsentAt: '2026-12-18T10:00:00.000Z' }), deps);
+  assert.equal(consented.ok, true);
+  assert.equal(consented.maxLevel, 'pr');
+  assert.equal(byKey(consented, 'protection').ok, true);
+  assert.match(byKey(consented, 'protection').text, /cannot be protected on this GitHub plan.*you accepted the risk, so jobs stop at a pull request/);
+});
+
 test('an unprotected base with consent goes up to a pull request', async () => {
   const { deps } = setup({ protection: false });
   const result = await run(settings({ unprotectedConsentAt: '2026-12-18T10:00:00.000Z' }), deps);

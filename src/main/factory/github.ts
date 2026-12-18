@@ -238,22 +238,39 @@ async function mergePr(run: RunGh, repo: string, n: number, headOid: string): Pr
   await ok(run, ['pr', 'merge', number(n), '-R', target(repo).repo, '--merge', '--match-head-commit', headOid], { timeoutMs: WRITE_MS });
 }
 
-/** A gh api answer that may be a 404: its JSON, or null for the 404, or an error. */
+/**
+ * GitHub's answer to the protection and rules endpoints of a private repository on a free plan: HTTP 403 "Upgrade to GitHub
+ * Pro or make this repository public to enable this feature". Any other 403 (a token without the right) is an error.
+ */
+function planLimit(out: GhOutput): boolean {
+  return /\b403\b/.test(out.stderr) && /Upgrade to GitHub|make this repository public/i.test(out.stderr);
+}
+
+/** What `apiOrNull` gives for the plan limit: this branch cannot be protected at all. */
+const PLAN_LIMIT = Symbol('plan limit');
+
+/** A gh api answer that may be a 404 or the plan limit: its JSON, or null for the 404, or PLAN_LIMIT, or an error. */
 async function apiOrNull(run: RunGh, args: string[], what: string): Promise<unknown> {
   const out = await exec(run, args);
   if (out.code === 0) return parse(out.stdout, what);
   if (notFound(out)) return null;
+  if (planLimit(out)) return PLAN_LIMIT;
   throw failure(args, out);
 }
 
-/** True when the branch requires pull requests (classic protection or a ruleset); a 404, or any other protection, is false. */
-async function baseProtection(run: RunGh, repo: string, branch: string): Promise<boolean> {
+/**
+ * True when the branch requires pull requests (classic protection or a ruleset); false for a 404, or any other protection;
+ * null when GitHub says the plan has no protection for this repository (a private one on a free plan): the branch cannot
+ * be protected, so it counts as unprotected, and the preflight says why.
+ */
+async function baseProtection(run: RunGh, repo: string, branch: string): Promise<boolean | null> {
   const t = target(repo);
   const path = `${t.apiBase}/branches/${branchPath(branch)}`;
   const protection = await apiOrNull(run, ['api', `${path}/protection`, ...t.hostArgs], 'the branch protection');
-  if ((protection as Json | null)?.required_pull_request_reviews) return true;
+  if (protection !== PLAN_LIMIT && (protection as Json | null)?.required_pull_request_reviews) return true;
   const rules = await apiOrNull(run, ['api', `${t.apiBase}/rules/branches/${branchPath(branch)}`, ...t.hostArgs], 'the branch rules');
-  return Array.isArray(rules) && rules.some((r: Json) => r.type === 'pull_request');
+  if (Array.isArray(rules) && rules.some((r: Json) => r.type === 'pull_request')) return true;
+  return protection === PLAN_LIMIT || rules === PLAN_LIMIT ? null : false;
 }
 
 /** The names of the check runs of the latest commit of `branch` that ended in failure. */

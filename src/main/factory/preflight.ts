@@ -82,17 +82,19 @@ async function metaItems(github: Github, repo: string): Promise<PreflightItem[]>
 /** The protection of the base branch, and the level it allows. */
 async function protectionOf(input: PreflightInput, github: Github, repo: string): Promise<{ entry: PreflightItem; maxLevel: FactoryLevel | null }> {
   const { baseBranch: base } = folderOf(input);
-  let protectedBase: boolean;
+  let protectedBase: boolean | null;
   try {
     protectedBase = await github.baseProtection(repo, base);
   } catch (err) {
     return { entry: item('protection', false, `Not checked: gh could not read the protection of ${base} (${messageOf(err)}).`), maxLevel: null };
   }
-  if (protectedBase) return { entry: item('protection', true, `${base} requires pull requests: the factory can merge.`), maxLevel: 'merge' };
+  if (protectedBase === true) return { entry: item('protection', true, `${base} requires pull requests: the factory can merge.`), maxLevel: 'merge' };
+  // null: GitHub offers no protection to this repository on its plan (a private one on a free plan), so none can be set.
+  const has = protectedBase === null ? `${base} cannot be protected on this GitHub plan (branch protection needs a paid plan or a public repository)` : `${base} has no protection`;
   if (input.settings.unprotectedConsentAt === undefined) {
-    return { entry: item('protection', false, `${base} has no protection: confirm the risk in the Factory settings to let jobs go as far as a pull request.`), maxLevel: null };
+    return { entry: item('protection', false, `${has}: confirm the risk in the Factory settings to let jobs go as far as a pull request.`), maxLevel: null };
   }
-  return { entry: item('protection', true, `${base} has no protection: you accepted the risk, so jobs stop at a pull request.`), maxLevel: 'pr' };
+  return { entry: item('protection', true, `${has}: you accepted the risk, so jobs stop at a pull request.`), maxLevel: 'pr' };
 }
 
 async function signingItem(folder: string, deps: PreflightDeps): Promise<PreflightItem> {

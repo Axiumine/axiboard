@@ -210,11 +210,29 @@ test('baseProtection falls back to the rulesets on a 404, or on a protection tha
 test('baseProtection is false when neither exists and an error otherwise', async () => {
   const none = setup([1, '', 'HTTP 404'], [1, '', 'gh: Not Found (HTTP 404)']);
   assert.equal(await none.gh.baseProtection(REPO, 'main'), false);
-  const forbidden = setup([1, '', 'gh: Upgrade to GitHub Pro (HTTP 403)']);
-  await assert.rejects(forbidden.gh.baseProtection(REPO, 'main'), /gh api repos.*failed: gh: Upgrade to GitHub Pro \(HTTP 403\)/);
+  const forbidden = setup([1, '', 'gh: Resource not accessible by personal access token (HTTP 403)']);
+  await assert.rejects(forbidden.gh.baseProtection(REPO, 'main'), /gh api repos.*failed: gh: Resource not accessible by personal access token \(HTTP 403\)/);
+  const rulesForbidden = setup([1, '', 'HTTP 404'], [1, '', 'gh: Must have admin rights to Repository. (HTTP 403)']);
+  await assert.rejects(rulesForbidden.gh.baseProtection(REPO, 'main'), /HTTP 403/);
+  const upgrade404 = setup([1, '', 'gh: Upgrade to GitHub Pro (HTTP 500)']);
+  await assert.rejects(upgrade404.gh.baseProtection(REPO, 'main'), /HTTP 500/);
   const rulesFail = setup([1, '', 'HTTP 404'], [1, '', 'gh: Server Error (HTTP 500)']);
   await assert.rejects(rulesFail.gh.baseProtection(REPO, 'main'), /HTTP 500/);
   for (const bad of ['', '-x', 'a b', 'a\u0001b']) await assert.rejects(none.gh.baseProtection(REPO, bad), /Not a branch name/);
+});
+
+const PLAN_LIMIT = 'gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)';
+
+test('baseProtection is null when GitHub says the plan has no protection for a private repository', async () => {
+  const both = setup([1, '', PLAN_LIMIT], [1, '', PLAN_LIMIT]);
+  assert.equal(await both.gh.baseProtection(REPO, 'main'), null);
+  assert.equal(both.calls.length, 2);
+  const onlyProtection = setup([1, '', PLAN_LIMIT], json([{ type: 'deletion' }]));
+  assert.equal(await onlyProtection.gh.baseProtection(REPO, 'main'), null);
+  const onlyRules = setup([1, '', 'HTTP 404'], [1, '', PLAN_LIMIT]);
+  assert.equal(await onlyRules.gh.baseProtection(REPO, 'main'), null);
+  const ruleStands = setup([1, '', PLAN_LIMIT], json([{ type: 'pull_request' }]));
+  assert.equal(await ruleStands.gh.baseProtection(REPO, 'main'), true);
 });
 
 test('failingChecks names the check runs of the base that failed', async () => {

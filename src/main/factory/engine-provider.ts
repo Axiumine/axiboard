@@ -34,17 +34,25 @@ function providerOfStage(settings: FactorySettings, stage: FactoryStage): StageP
   return chosen === undefined ? 'claude' : stageProvider(settings, chosen, '').provider;
 }
 
+/**
+ * What a pause is kept under: Codex and OpenCode have one login for the whole app, so one pause; Claude Code runs on the account of
+ * each project (the projects may have different ones), so a limit of one project's account pauses that project only.
+ */
+function pauseKey(provider: StageProvider, projectId: string): string {
+  return provider === 'claude' ? `claude\0${projectId}` : provider;
+}
+
 /** The pause of a provider while it lasts; undefined when there is none or it is over (its record stays, to double the next one). */
-function activePause(ctx: EngineCtx, provider: StageProvider): ProviderPause | undefined {
-  const pause = ctx.providerPauses.get(provider);
+function activePause(ctx: EngineCtx, provider: StageProvider, projectId: string): ProviderPause | undefined {
+  const pause = ctx.providerPauses.get(pauseKey(provider, projectId));
   if (pause === undefined || pause.until <= ctx.deps.now().toISOString()) return undefined;
   return { reason: pause.reason, until: pause.until };
 }
 
 /** The pauses that last now, as the tab shows them; undefined when there is none. */
-function pausesView(ctx: EngineCtx): Partial<Record<StageProvider, ProviderPause>> | undefined {
+function pausesView(ctx: EngineCtx, projectId: string): Partial<Record<StageProvider, ProviderPause>> | undefined {
   const active = (Object.keys(PROVIDER_NAMES) as StageProvider[]).flatMap((provider) => {
-    const pause = activePause(ctx, provider);
+    const pause = activePause(ctx, provider, projectId);
     return pause === undefined ? [] : [[provider, pause] as const];
   });
   return active.length === 0 ? undefined : Object.fromEntries(active);
@@ -53,7 +61,7 @@ function pausesView(ctx: EngineCtx): Partial<Record<StageProvider, ProviderPause
 /** What the state of a project says of the providers other than Claude Code: what this computer has, the pauses, the quotas. */
 function providerFields(ctx: EngineCtx, projectId: string): Pick<FactoryState, 'providers' | 'providerPause' | 'providerQuota'> {
   const providers = ctx.deps.providerStatus?.();
-  const providerPause = pausesView(ctx);
+  const providerPause = pausesView(ctx, projectId);
   const providerQuota = ctx.providerQuotas.get(projectId);
   return {
     ...(providers === undefined ? {} : { providers }),
@@ -63,9 +71,10 @@ function providerFields(ctx: EngineCtx, projectId: string): Pick<FactoryState, '
 }
 
 /** Whether the provider takes no new stage: its quota is used up or unreadable, or it was paused after an error. */
-function providerBlocked(ctx: EngineCtx, views: QuotaViews, provider: StageProvider): boolean {
+function providerBlocked(ctx: EngineCtx, views: QuotaViews, target: { provider: StageProvider; projectId: string }): boolean {
+  const { provider } = target;
   const view = provider === 'claude' ? views.claude : views.others[provider];
-  return (view !== undefined && view.pausedBy !== null) || activePause(ctx, provider) !== undefined;
+  return (view !== undefined && view.pausedBy !== null) || activePause(ctx, provider, target.projectId) !== undefined;
 }
 
 /** The providers other than Claude Code that the stages of the settings run on. */
@@ -119,19 +128,20 @@ function limitEnd(ctx: EngineCtx, projectId: string, provider: StageProvider, re
  * report one outage together: while the pause lasts, a failure is the same outage and changes nothing. Only a failure after
  * the pause was over counts as a strike and doubles the next one, unless the outage says when it ends.
  */
-function startPause(ctx: EngineCtx, provider: StageProvider, outage: Outage): boolean {
-  const before = ctx.providerPauses.get(provider);
-  if (activePause(ctx, provider) !== undefined) return false;
+function startPause(ctx: EngineCtx, target: { provider: StageProvider; projectId: string }, outage: Outage): boolean {
+  const key = pauseKey(target.provider, target.projectId);
+  const before = ctx.providerPauses.get(key);
+  if (activePause(ctx, target.provider, target.projectId) !== undefined) return false;
   const strikes = before === undefined ? 0 : before.strikes + 1;
   const now = ctx.deps.now().getTime();
   const until = outage.end ?? now + Math.min(MAX_PAUSE_MS, FIRST_PAUSE_MS[outage.kind] * 2 ** strikes);
-  ctx.providerPauses.set(provider, { reason: reasonOf(outage.kind, outage.message), until: new Date(until).toISOString(), strikes });
+  ctx.providerPauses.set(key, { reason: reasonOf(outage.kind, outage.message), until: new Date(until).toISOString(), strikes });
   return before === undefined;
 }
 
 /** A provider that answered well is no longer paused. */
 function clearPause(ctx: EngineCtx, provider: StageProvider, projectId: string): void {
-  if (ctx.providerPauses.delete(provider)) ctx.deps.emit(projectId);
+  if (ctx.providerPauses.delete(pauseKey(provider, projectId))) ctx.deps.emit(projectId);
 }
 
 const WAITS: Record<'quota' | 'auth', string> = {
@@ -149,7 +159,7 @@ async function pauseOnError(run: Run, job: FactoryJob, err: unknown): Promise<bo
   const { deps } = run.ctx;
   const message = messageOf(err);
   const end = errorKind === 'quota' ? limitEnd(run.ctx, job.projectId, provider, resetsAt) : undefined;
-  const first = startPause(run.ctx, provider, { kind: errorKind, message, ...(end === undefined ? {} : { end }) });
+  const first = startPause(run.ctx, { provider, projectId: job.projectId }, { kind: errorKind, message, ...(end === undefined ? {} : { end }) });
   await commit(run, job, { kind: 'provider-paused', cost: costOf(err), silent: true, data: { provider, reason: errorKind, message } });
   if (first) deps.notify(job.projectId, job, 'paused', `${PROVIDER_NAMES[provider]} is paused: ${WAITS[errorKind]}. Its jobs wait and start again by themselves.`);
   deps.emit(job.projectId);

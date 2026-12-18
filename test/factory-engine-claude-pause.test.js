@@ -87,3 +87,23 @@ test('a login of Claude Code that is gone pauses it shorter, and the usual wait 
   assert.equal(h.engine.state(h.P).providerPause.claude.until, new Date(h.clock.t + 20 * MIN).toISOString());
   h.cleanup();
 });
+
+test('a project has its own Claude Code account: the pause of one project holds the others\' jobs no more, and it is not shown there', async () => {
+  const h = rig({ projectIds: () => ['p1', 'p2'] });
+  const settings = h.enable();
+  h.store.saveSettings('p2', settings);
+  const reject = { outcome: { stage: 'intake', decision: 'REJECT' }, output: { decision: 'REJECT', risk: 'low', surfaces: [], dependsOn: [], why: 'w' }, costUsd: 0, runs: [{ stage: 'intake', provider: 'claude', model: 'opus', costUsd: 0 }] };
+  h.deps.stages.impl.intake = async (job) => {
+    if (job.projectId === 'p1') throw claudeFailure('quota', { resetsAt: new Date(h.clock.t + 90 * MIN).toISOString() });
+    return reject;
+  };
+  h.job({ seq: 1 });
+  const at = new Date(h.clock.t).toISOString();
+  h.store.saveJob({ ...h.get('001-job'), id: '001-other', projectId: 'p2', createdAt: at, updatedAt: at });
+  await h.settle();
+  assert.equal(h.stage('001-job'), 'intake', 'the paused project waits');
+  assert.equal(h.store.getJob('p2', '001-other').stage, 'rejected', 'the other project goes on');
+  assert.ok(h.engine.state('p1').providerPause.claude);
+  assert.equal(h.engine.state('p2').providerPause, undefined, 'the other project is not shown a pause that is not its own');
+  h.cleanup();
+});

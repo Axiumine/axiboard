@@ -59,8 +59,8 @@ interface EngineCtx {
   quotas: Map<string, QuotaView>;
   /** What the quota of each provider other than Claude Code read for each project, when its stages need one (engine-provider.ts). */
   providerQuotas: Map<string, Partial<Record<StageProvider, QuotaView>>>;
-  /** The providers that take no new stage after a quota or login error (engine-provider.ts); cleared when one of their stages succeeds. */
-  providerPauses: Map<StageProvider, Required<ProviderPause> & { strikes: number }>;
+  /** The providers that take no new stage after a quota or login error, by `pauseKey` (engine-provider.ts: Claude Code's by project); cleared when one of their stages succeeds. */
+  providerPauses: Map<string, Required<ProviderPause> & { strikes: number }>;
   /** What each project's last tick read of the machine, and whether it held a stage back for it. */
   rooms: Map<string, { waiting: boolean; resources?: MachineReading }>;
   preflights: Map<string, { at: number; result: PreflightResult }>;

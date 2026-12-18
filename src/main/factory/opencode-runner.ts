@@ -13,6 +13,7 @@
 
 import type { ShellResult, ShellRun } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
+import { capabilitiesOf } from '../../common/factory/capabilities';
 import { opencodeArgs, opencodeConfig, opencodeEnv, modelProblem } from './opencode-args';
 import type { OpenCodeRun } from './opencode-args';
 import { classifyError, createOpenCodeReader } from './opencode-events';
@@ -220,7 +221,7 @@ async function judge(context: Context): Promise<AgentStageResult> {
 
 /** What stops a stage before any run: a builder, a model or a key that cannot be used. */
 function refusal(spec: AgentStageSpec, key: string | null): { error: string; kind: AgentErrorKind } | null {
-  if (spec.mode !== 'judge') return { error: 'OpenCode runs the judges only; a builder stays on Claude Code.', kind: 'other' };
+  if (spec.mode !== 'judge' && !capabilitiesOf('opencode').canCommit) return { error: 'OpenCode runs the judges only; a builder stays on Claude Code.', kind: 'other' };
   const problem = modelProblem(spec.model);
   if (problem !== null) return { error: problem, kind: 'other' };
   return key === null ? { error: 'Save an OpenRouter key in the factory settings first.', kind: 'auth' } : null;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Which providers a stage may be set to: one that is on this computer and that the project agreed to, and for the build only the ones that can build.
+import { capabilitiesOf } from '../../../common/factory/capabilities';
 import type { FactorySettings, ProviderStage, ProviderStatus, StageProvider } from '../../../common/factory/types';
 import { PROVIDER_ORDER } from './labels';
 
@@ -19,7 +20,7 @@ function codexReason(status: ProviderStatus | undefined): string | undefined {
 
 /** Why OpenCode cannot run `stage`, or undefined when it can. */
 function opencodeReason(stage: ProviderStage, status: ProviderStatus | undefined): string | undefined {
-  if (stage === 'build') return 'The OpenCode builder is not ready yet';
+  if (stage === 'build' && !capabilitiesOf('opencode').canCommit) return 'The OpenCode builder is not ready yet';
   if (status === undefined) return 'Not read from this computer yet';
   return status.opencode.available ? undefined : 'OpenCode is not installed on this computer';
 }

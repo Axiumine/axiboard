@@ -3,6 +3,7 @@
 // The settings of a project's software factory: the defaults, and the one place
 // that turns whatever was stored (or sent by a page) into a complete, clamped
 // FactorySettings. Pure: no I/O.
+import { capabilitiesOf } from './capabilities';
 import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ModelAlias, ProviderStage, StageProvider } from './types';
 
 const LEVELS: readonly FactoryLevel[] = ['spec', 'pr', 'merge'];
@@ -226,13 +227,13 @@ function normalizeBudgets(raw: unknown, base: FactorySettings['budgets']): Facto
   };
 }
 
-/** Who runs each stage: only the known providers, and never OpenCode for the build (its builder waits for its own spike). */
+/** Who runs each stage: only the known providers, and for the build only one that can commit (OpenCode's builder waits for its own spike). */
 function normalizeProviders(raw: unknown): FactorySettings['providers'] {
   if (!isRecord(raw)) return undefined;
   const providers: Partial<Record<ProviderStage, StageProvider>> = {};
   for (const stage of PROVIDER_STAGES) {
     const chosen = PROVIDERS.find((known) => known === raw[stage]);
-    if (chosen !== undefined && !(stage === 'build' && chosen === 'opencode')) providers[stage] = chosen;
+    if (chosen !== undefined && !(stage === 'build' && !capabilitiesOf(chosen).canCommit)) providers[stage] = chosen;
   }
   return Object.keys(providers).length > 0 ? providers : undefined;
 }

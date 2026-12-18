@@ -6,6 +6,7 @@
 
 import path from 'path';
 import type { FactoryJob, FactorySettings, FolderSettings, ProviderStage, ReviewerRole, StageProvider } from '../../common/factory/types';
+import { capabilitiesOf } from '../../common/factory/capabilities';
 import { defaultFolderSettings } from '../../common/factory/settings';
 import type { Launch } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
@@ -144,7 +145,7 @@ async function graphOf(deps: StageDeps, job: FactoryJob): Promise<JobGraph | nul
  * Claude Code has a graph server (Codex and OpenCode have none yet): a run on another provider says so instead.
  */
 async function graphKey(deps: StageDeps, job: FactoryJob, provider: StageProvider | undefined): Promise<{ graph?: JobGraph | null; provider?: Exclude<StageProvider, 'claude'> }> {
-  if (provider !== undefined && provider !== 'claude') return { provider };
+  if (provider !== undefined && !capabilitiesOf(provider).graph) return { provider: provider as Exclude<StageProvider, 'claude'> };
   return deps.graph === undefined ? {} : { graph: await graphOf(deps, job) };
 }
 
@@ -196,7 +197,7 @@ async function runOrRetry(deps: StageDeps, spec: AgentStageSpec, projectId: stri
 async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, hook: RunHook = {}): Promise<StageRun<T>> {
   const { launch, env } = await deps.launchFor(job.projectId, plan.cwd);
   const jobDir = deps.jobDir(job.projectId, job.id);
-  const graph = plan.provider === 'claude' ? await graphOf(deps, job) : null;
+  const graph = capabilitiesOf(plan.provider).graph ? await graphOf(deps, job) : null;
   const spec: AgentStageSpec = {
     mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph, model: plan.model, effort: plan.effort, provider: plan.provider,
     jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: plan.budgetUsd, addDirs: [jobDir],

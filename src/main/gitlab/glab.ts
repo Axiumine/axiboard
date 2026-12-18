@@ -87,7 +87,10 @@ export const GLAB_MISSING = 'The GitLab CLI (glab) is needed for the GitLab tab.
 let run: RunGlab = defaultRunGlab;
 let find: (name: string) => string | null = findBinary;
 
-/** Replace the runner and the finder of programs (tests); with nothing, put the real ones back. */
+/**
+ * Replace the runner and the finder of programs (tests); with nothing, put the real ones back.
+ * @public the seam of the tests, which load this module by a computed path
+ */
 export function init(ctx: InitContext = {}): void {
   run = ctx.runGlab || defaultRunGlab;
   find = ctx.findBinary || findBinary;

@@ -91,7 +91,7 @@ function cacheRoot() {
 function checksumFor(text, asset) {
   for (const line of String(text).split('\n')) {
     const m = /^([0-9a-f]{64})\s+\*?(\S+)\s*$/i.exec(line.trim());
-    if (m && m[2] === asset) return m[1].toLowerCase();
+    if (m && m[2] === asset) return String(m[1]).toLowerCase();
   }
   return null;
 }

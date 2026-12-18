@@ -18,6 +18,13 @@ import type { IssuesController } from './controller';
 import type { Message } from './model';
 import { REACTIONS } from './parts';
 
+/** The item at `index`, which the test knows is there. */
+function nth<T>(list: ArrayLike<T>, index: number): T {
+  const item = list[index];
+  if (item === undefined) throw new Error(`no item ${index}`);
+  return item;
+}
+
 let world: World;
 let ctl: IssuesController;
 beforeEach(() => {
@@ -114,10 +121,10 @@ describe('the reactions', () => {
   test('a click on a chip gives the reaction or takes it back', async () => {
     const { container } = draw(note({ reactions }));
     const chips = container.querySelectorAll<HTMLButtonElement>('.pr-reaction');
-    fireEvent.click(chips[1]);
+    fireEvent.click(nth(chips, 1));
     await flush();
     expect(sent()).toMatchObject({ kind: 'react', name: 'eyes', noteId: 101 });
-    fireEvent.click(chips[0]);
+    fireEvent.click(nth(chips, 0));
     await flush();
     expect(sent()).toMatchObject({ kind: 'unreact', awardId: 5, noteId: 101 });
   });
@@ -194,7 +201,7 @@ describe('the menu of more', () => {
     await press('More');
     expect(menu().map(menuText)).toEqual(['Copy link']);
     draw(head({ can: { update: false } }).message, { can: { update: false } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[1]);
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'More' }), 1));
     expect(menu().map(menuText)).toEqual(['Copy link']);
   });
 });

@@ -68,7 +68,10 @@ const SSH_ALIAS = /^gitlab\.com-.+$/;
 
 let git: GitApi | null = null;
 
-/** Replace ../git (tests); with nothing, the real one is read when it is first needed. */
+/**
+ * Replace ../git (tests); with nothing, the real one is read when it is first needed.
+ * @public the seam of the tests, which load this module by a computed path
+ */
 export function init(ctx: { git?: GitApi | null } = {}): void {
   git = ctx.git || null;
 }

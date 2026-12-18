@@ -36,7 +36,7 @@ function choose(anchor: Element, entries: Entry[], current: string, apply: (valu
 /** The entries, with the current value among them even when the list the server gave does not hold it. */
 function withCurrent(entries: Entry[], current: string): Entry[] {
   const special = [NONE, ANY].includes(current);
-  return !current || special || entries.some(entry => entry.value === current) ? entries : [entries[0], { value: current, label: current }, ...entries.slice(1)];
+  return !current || special || entries.some(entry => entry.value === current) ? entries : [...entries.slice(0, 1), { value: current, label: current }, ...entries.slice(1)];
 }
 
 const set = (ctl: IssuesController, change: Partial<GitlabIssueFilter>): void => { ctl.setFilter({ ...ctl.data.filter, ...change }); };

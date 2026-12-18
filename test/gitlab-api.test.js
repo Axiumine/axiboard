@@ -106,25 +106,3 @@ test('a GraphQL error, glab failing and an answer that cannot be read are failur
   fake(() => { throw new Error('glab did not answer within 30 s'); });
   assert.equal((await api.graphql('gitlab.com', 'query { x }')).error, 'glab did not answer within 30 s');
 });
-
-test('the version of the server is read, and null when it cannot be', async () => {
-  fake(() => withHeaders('{"version":"17.9.1-ee","revision":"abc"}'));
-  assert.equal(await api.serverVersion('gitlab.com'), '17.9.1-ee');
-  fake(() => withHeaders('{"version":17}'));
-  assert.equal(await api.serverVersion('gitlab.com'), null);
-  fake(() => withHeaders('null'));
-  assert.equal(await api.serverVersion('gitlab.com'), null);
-  fake(() => ({ stdout: '', stderr: 'glab: 401 Unauthorized (HTTP 401)', code: 1 }));
-  assert.equal(await api.serverVersion('gitlab.com'), null);
-});
-
-test('a version is compared with major and minor, and one that cannot be read is never enough', () => {
-  assert.equal(api.versionAtLeast('17.9.1-ee', 17, 9), true);
-  assert.equal(api.versionAtLeast('17.10.0', 17, 9), true);
-  assert.equal(api.versionAtLeast('17.8.9', 17, 9), false);
-  assert.equal(api.versionAtLeast('18.0.0', 17, 9), true);
-  assert.equal(api.versionAtLeast('16.11.0', 17), false);
-  assert.equal(api.versionAtLeast('17.0.0', 17), true);
-  assert.equal(api.versionAtLeast('nightly', 1), false);
-  assert.equal(api.versionAtLeast(null, 1), false);
-});

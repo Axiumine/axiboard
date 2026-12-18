@@ -165,18 +165,3 @@ export async function graphql<T = unknown>(host: string, query: string, variable
   const result = await run(['api', 'graphql', '--hostname', host, '--input', '-'], JSON.stringify({ query, variables }), timeoutMs);
   return isFailure(result) ? result : readGraphql<T>(result, host);
 }
-
-/** The version of the GitLab at `host` ("17.9.1-ee"), or null when it cannot be read. */
-export async function serverVersion(host: string): Promise<string | null> {
-  const answer = await restGet<{ version?: unknown } | null>({ host }, 'version');
-  return !isFailure(answer) && typeof answer.json?.version === 'string' ? answer.json.version : null;
-}
-
-/** Whether the version "17.9.1-ee" is at least `major.minor`; false for a version that cannot be read. */
-export function versionAtLeast(version: string | null, major: number, minor = 0): boolean {
-  const m = /^(\d+)\.(\d+)/.exec(version ?? '');
-  if (!m) return false;
-  const haveMajor = Number(m[1]);
-  const haveMinor = Number(m[2]);
-  return haveMajor > major || (haveMajor === major && haveMinor >= minor);
-}

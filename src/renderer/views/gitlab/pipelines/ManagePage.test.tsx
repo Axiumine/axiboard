@@ -5,7 +5,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import {
-  ann, flush, makeStore, pick, renderLive, setUpApi, tearDownApi,
+  ann, flush, makeStore, nth, pick, renderLive, setUpApi, tearDownApi,
 } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import { ManagePage } from './ManagePage';
@@ -73,16 +73,16 @@ describe('schedules', () => {
   test('a schedule says what it is, when it runs next and the pipeline it last ran; the last pipeline opens', async () => {
     const view = await draw('schedules', [schedule(1), schedule(2, { active: false, owner: null, lastPipeline: null, ref: 'v1', nextRunAt: null, timezone: 'Europe/Rome' })]);
     const rows = [...view.container.querySelectorAll('.act-table .act-tr:not(.act-th)')];
-    expect(rows[0]?.textContent).toContain('Schedule 1');
-    expect(rows[0]?.textContent).toContain('main');
-    expect(rows[0]?.textContent).toContain('Owner: Ann Lee');
-    expect(rows[0]?.textContent).not.toContain('inactive');
-    expect(rows[1]?.textContent).toContain('inactive');
-    expect(rows[1]?.textContent).toContain('Owner: nobody');
-    expect(rows[1]?.textContent).toContain('not planned');
-    expect(rows[1]?.textContent).toContain('none yet');
-    expect(pick(rows[1] as HTMLElement, '.act-mono').getAttribute('title')).toBe('Europe/Rome');
-    fireEvent.click(pick(rows[0], '[data-act="open-pipeline"]'));
+    expect(nth(rows, 0).textContent).toContain('Schedule 1');
+    expect(nth(rows, 0).textContent).toContain('main');
+    expect(nth(rows, 0).textContent).toContain('Owner: Ann Lee');
+    expect(nth(rows, 0).textContent).not.toContain('inactive');
+    expect(nth(rows, 1).textContent).toContain('inactive');
+    expect(nth(rows, 1).textContent).toContain('Owner: nobody');
+    expect(nth(rows, 1).textContent).toContain('not planned');
+    expect(nth(rows, 1).textContent).toContain('none yet');
+    expect(pick(nth(rows, 1), '.act-mono').getAttribute('title')).toBe('Europe/Rome');
+    fireEvent.click(pick(nth(rows, 0), '[data-act="open-pipeline"]'));
     expect(store.page).toEqual({ kind: 'pipeline', id: 77 });
   });
 
@@ -155,12 +155,12 @@ describe('environments', () => {
     ]);
     const cards = [...view.container.querySelectorAll<HTMLElement>('.act-env-card')];
     expect(cards.map(card => card.querySelector('.act-subtle')?.textContent)).toEqual(['Last deployment: v2', 'No deployment yet', 'Stopped']);
-    expect(cards[0]?.textContent).toContain('production');
-    fireEvent.click(pick(cards[0], '[data-act="open-environment"]'));
+    expect(nth(cards, 0).textContent).toContain('production');
+    fireEvent.click(pick(nth(cards, 0), '[data-act="open-environment"]'));
     expect(api.openExternal).toHaveBeenCalledWith('https://example.com');
-    expect(cards[1]?.querySelector('[data-act="open-environment"]')).toBeNull();
-    expect(cards[2]?.querySelector('[data-act="environment-stop"]')).toBeNull();
-    fireEvent.click(pick(cards[1], '[data-act="environment-stop"]'));
+    expect(nth(cards, 1).querySelector('[data-act="open-environment"]')).toBeNull();
+    expect(nth(cards, 2).querySelector('[data-act="environment-stop"]')).toBeNull();
+    fireEvent.click(pick(nth(cards, 1), '[data-act="environment-stop"]'));
     expect(store.dialog).toMatchObject({ kind: 'confirm', title: 'Stop environment?', params: { kind: 'environment-stop', environmentId: 2 } });
   });
 
@@ -174,15 +174,15 @@ describe('deployments', () => {
   test('a deployment says where, what, which job and pipeline, who and when; the links open the pages', async () => {
     const view = await draw('deployments', [deployment(1), deployment(2, { jobId: null, pipelineId: null, user: null, jobName: null }), deployment(3, { jobName: null, updatedAt: null })]);
     const rows = [...view.container.querySelectorAll<HTMLElement>('.act-table .act-tr:not(.act-th)')];
-    expect(rows[0]?.textContent).toContain('production');
-    expect(rows[0]?.textContent).toContain('aaaaaaaa');
-    expect(rows[0]?.textContent).toContain('Ann Lee');
-    expect(rows[1]?.textContent).toContain('none');
-    expect(rows[1]?.querySelector('[data-act="open-pipeline"]')).toBeNull();
-    expect(pick(rows[2], '[data-act="open-job"]').textContent).toBe('#101');
-    fireEvent.click(pick(rows[0], '[data-act="open-job"]'));
+    expect(nth(rows, 0).textContent).toContain('production');
+    expect(nth(rows, 0).textContent).toContain('aaaaaaaa');
+    expect(nth(rows, 0).textContent).toContain('Ann Lee');
+    expect(nth(rows, 1).textContent).toContain('none');
+    expect(nth(rows, 1).querySelector('[data-act="open-pipeline"]')).toBeNull();
+    expect(pick(nth(rows, 2), '[data-act="open-job"]').textContent).toBe('#101');
+    fireEvent.click(pick(nth(rows, 0), '[data-act="open-job"]'));
     expect(store.page).toEqual({ kind: 'job', id: 101 });
-    fireEvent.click(pick(rows[0], '[data-act="open-pipeline"]'));
+    fireEvent.click(pick(nth(rows, 0), '[data-act="open-pipeline"]'));
     expect(store.page).toEqual({ kind: 'pipeline', id: 77 });
   });
 

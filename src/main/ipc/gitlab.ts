@@ -6,12 +6,10 @@
 
 import { projectStatus } from '../gitlab/status';
 import { folderChecker, remoteOf } from './gitlab-common';
-import type { GitlabDeps } from './gitlab-common';
 import { register as registerPipelines } from './gitlab-pipelines';
 import type { PipelinesDeps } from './gitlab-pipelines';
 import type { IpcMainLike, Wrappers } from './handler-types';
 
-export type { GitlabDeps };
 export { remoteOf };
 
 export function register(ipcMain: IpcMainLike, wrappers: Pick<Wrappers, 'guarded' | 'guardedEvent'>, get: () => PipelinesDeps): void {

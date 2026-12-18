@@ -87,9 +87,11 @@ describe('buttons', () => {
     fireEvent.click(screen.getByText('Delete'));
     expect(store.dialog).toMatchObject({ kind: 'confirm', title: 'Delete pipeline?', danger: true, params: { kind: 'delete-pipeline', pipelineId: 2005 } });
     const after = (store.dialog as { after?: () => void }).after;
+    api.getGitlabPipelines.mockClear();
     store.go({ kind: 'job', id: 1 });
     after?.();
     expect(store.page).toEqual({ kind: 'pipeline', id: 2005 });
+    expect(api.getGitlabPipelines).toHaveBeenCalledTimes(1);
   });
 
   test('a finished pipeline whose failures are allowed has nothing to retry, and the buttons wait while a change runs', async () => {

@@ -4,7 +4,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import {
-  BASE, flush, listOf, makeStore, pick, pipeline, renderLive, setUpApi, tearDownApi,
+  BASE, flush, listOf, makeStore, nth, pick, pipeline, renderLive, setUpApi, tearDownApi,
 } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import { ListPage } from './ListPage';
@@ -64,7 +64,8 @@ describe('states', () => {
 describe('rows', () => {
   test('a row says what ran, for whom, how long, and a merge request pipeline links to its merge request', async () => {
     const view = await draw();
-    const [first, second, third] = [...view.container.querySelectorAll<HTMLElement>('.act-run')];
+    const rows = [...view.container.querySelectorAll<HTMLElement>('.act-run')];
+    const [first, second, third] = [nth(rows, 0), nth(rows, 1), nth(rows, 2)];
     expect(third.querySelector('.act-run-title')?.textContent).toBe('Pipeline #2003');
     expect(third.querySelector('.act-run-when')?.textContent).toContain('not started');
     expect(first.querySelector('.act-run-title')?.textContent).toBe('Pipeline #1001');
@@ -75,7 +76,7 @@ describe('rows', () => {
     expect(second.querySelector('.act-branch')?.textContent).toBe('!12');
     expect(second.querySelector('.act-run-meta')?.textContent).not.toContain('started by');
     expect(first.querySelector('[data-act="open-mr"]')).toBeNull();
-    fireEvent.click(second.querySelector('[data-act="open-mr"]') as HTMLElement);
+    fireEvent.click(pick(second, '[data-act="open-mr"]'));
     expect(api.openExternal).toHaveBeenCalledWith(`${BASE}/-/merge_requests/12`);
     expect(store.page).toEqual({ kind: 'list' });
   });

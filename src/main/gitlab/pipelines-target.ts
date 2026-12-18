@@ -24,11 +24,6 @@ async function trustedHosts(): Promise<Set<string> | Failed> {
   return hosts;
 }
 
-/** Forget the hosts kept (tests). */
-export function resetTargets(): void {
-  hostsKept.clear();
-}
-
 /** The project of the folder `dir` on the remote asked for (or the usual one), or why there is none. */
 export async function targetFor(dir: string, remote: string | null): Promise<{ target: ProjectTarget; failure?: undefined } | { failure: Failed; target?: undefined }> {
   const trusted = await trustedHosts();

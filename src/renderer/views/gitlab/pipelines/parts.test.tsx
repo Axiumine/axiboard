@@ -3,7 +3,7 @@
 // The small pieces the pages share: states, the failure block, the head of a page, the pager, links that open on GitLab.
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { ann, setUpApi, tearDownApi } from '../../../../../testing/pipelines-kit';
+import { ann, nth, setUpApi, tearDownApi } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import {
   Dotted, ErrorBlock, Loading, OpenOnGitlab, PageHead, Pager, Status, Who, openOutside,
@@ -17,7 +17,7 @@ describe('what a read shows', () => {
   test('a state has its icon and words, and the loading line says what is read', () => {
     const { container } = render(<><Status status="failed" /><Status status="failed" allowFailure /><Loading text="Reading x…" /></>);
     const icons = container.querySelectorAll('.act-state');
-    expect([icons[0].getAttribute('aria-label'), icons[1].getAttribute('aria-label')]).toEqual(['failed', 'failed, and allowed to fail']);
+    expect([nth([...icons], 0).getAttribute('aria-label'), nth([...icons], 1).getAttribute('aria-label')]).toEqual(['failed', 'failed, and allowed to fail']);
     expect(container.querySelector('.git-loading')?.textContent).toBe('Reading x…');
   });
 

@@ -30,9 +30,12 @@ const JOBS = [job(103, ['deploy', 'ship', 'manual']), job(101, ['build', 'compil
 const NO_DOWNSTREAM = job(106, ['deploy', 'trigger-later', 'created'], { downstream_pipeline: null });
 const BRIDGE = job(105, ['deploy', 'trigger-docs', 'running'], { downstream_pipeline: { id: 900, project_id: 8, status: 'running', ref: 'main', sha: 'b'.repeat(40), web_url: 'https://gitlab.com/acme/docs/-/pipelines/900' }, artifacts: [], artifacts_file: undefined, runner: null });
 
+const STAGES = { stdout: JSON.stringify({ data: { project: { pipeline: { stages: { nodes: [{ name: 'build' }, { name: 'test' }, { name: 'deploy' }, { name: 'never-run' }] } } } } }), stderr: '', code: 0 };
+
 function gitlab(extra = {}) {
   return fake.install((endpoint) => {
     if (extra[endpoint]) return extra[endpoint];
+    if (endpoint === 'graphql') return STAGES;
     if (endpoint === '/pipelines/77') return fake.json(PIPELINE);
     if (endpoint.startsWith('/pipelines/77/jobs')) return fake.json(JOBS);
     if (endpoint.startsWith('/pipelines/77/bridges')) return fake.json([BRIDGE, NO_DOWNSTREAM, { nope: 1 }]);
@@ -61,6 +64,23 @@ test('a pipeline comes with its jobs in their stages in the order they were made
   assert.equal(result.stages[2].jobs[2].downstream, null, 'a bridge that started nothing yet');
   assert.equal(bridge.hasArchive, false);
   assert.deepEqual(result.summary, { total: 10, success: 7, failed: 2, skipped: 1, error: 0, time: 1.5 });
+});
+
+test('the stages follow the order the pipeline has them, and the order their jobs were made in when GitLab will not say', async () => {
+  const names = result => result.stages.map(stage => stage.name);
+  const calls = gitlab({ graphql: { stdout: JSON.stringify({ data: { project: { pipeline: { stages: { nodes: [{ name: 'deploy' }, { name: 'build' }, {}] } } } } }), stderr: '', code: 0 } });
+  assert.deepEqual(names(await detail.detail('/code/widgets', { pipelineId: 77 })), ['deploy', 'build', 'test'], 'what the pipeline lists first, then the rest by their jobs');
+  const asked = JSON.parse(calls.find(c => c.args[1] === 'graphql').input);
+  assert.deepEqual(asked.variables, { path: 'acme/widgets', iid: '12' });
+  gitlab({ graphql: fake.failure(403, '403 Forbidden') });
+  assert.deepEqual(names(await detail.detail('/code/widgets', { pipelineId: 77 })), ['build', 'test', 'deploy']);
+  for (const data of [{ project: null }, { project: { pipeline: null } }, { project: { pipeline: { stages: null } } }, {}]) {
+    gitlab({ graphql: { stdout: JSON.stringify({ data }), stderr: '', code: 0 } });
+    assert.deepEqual(names(await detail.detail('/code/widgets', { pipelineId: 77 })), ['build', 'test', 'deploy'], JSON.stringify(data));
+  }
+  const noIid = gitlab({ '/pipelines/77': fake.json({ ...PIPELINE, iid: null }) });
+  assert.deepEqual(names(await detail.detail('/code/widgets', { pipelineId: 77 })), ['build', 'test', 'deploy']);
+  assert.equal(noIid.some(c => c.args[1] === 'graphql'), false, 'a pipeline with no iid is not asked about');
 });
 
 test('the value of a variable is sent only when the project does not hide it, and not at all when that cannot be told', async () => {

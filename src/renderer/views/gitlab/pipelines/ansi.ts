@@ -4,14 +4,16 @@
 // vanish, a carriage return overwrites what came before it on the line, and the section marks GitLab's runner writes
 // (`section_start:<time>:<name>[collapsed=true]` … `section_end:<time>:<name>`) become headers a view can fold.
 
+/* eslint-disable sonarjs/no-redundant-optional -- under exactOptionalPropertyTypes (npm run typecheck:strict) a reset assigns undefined, which the type must allow in words */
 export interface Style {
-  color?: string;
-  background?: string;
-  bold?: boolean;
-  dim?: boolean;
-  italic?: boolean;
-  underline?: boolean;
+  color?: string | undefined;
+  background?: string | undefined;
+  bold?: boolean | undefined;
+  dim?: boolean | undefined;
+  italic?: boolean | undefined;
+  underline?: boolean | undefined;
 }
+/* eslint-enable sonarjs/no-redundant-optional */
 
 export interface Span {
   text: string;
@@ -35,14 +37,16 @@ const BASIC = ['#3b3b4f', '#e0617a', '#59c46d', '#d9b45c', '#6f8be8', '#b07adf',
 
 const hex = (n: number): string => n.toString(16).padStart(2, '0');
 
+/** The strength of one colour of the 6x6x6 cube. */
+const level = (step: number): number => [0, 95, 135, 175, 215, 255].at(step) ?? 0;
+
 /** Colour number `n` of the 256-colour table: the 16, a 6x6x6 cube, then 24 greys. */
 export function xterm256(n: number): string | undefined {
   if (n < 0 || n > 255) return undefined;
   if (n < 16) return BASIC[n];
   if (n >= 232) return `#${hex(8 + (n - 232) * 10).repeat(3)}`;
-  const cube = [0, 95, 135, 175, 215, 255];
   const i = n - 16;
-  return `#${hex(cube[Math.floor(i / 36)])}${hex(cube[Math.floor(i / 6) % 6])}${hex(cube[i % 6])}`;
+  return `#${hex(level(Math.floor(i / 36)))}${hex(level(Math.floor(i / 6) % 6))}${hex(level(i % 6))}`;
 }
 
 /** The extended colour (38 or 48) that `codes` start at `at`: its colour and how many codes it took. */
@@ -75,7 +79,7 @@ function basic(code: number): Partial<Style> | undefined {
 
 /** The style after the code at `at`, and where the next code is. */
 function step(style: Style, codes: number[], at: number): { style: Style; next: number } {
-  const code = codes[at];
+  const code = codes.at(at) ?? 0;
   if (code === 0) return { style: {}, next: at + 1 };
   if (code === 38 || code === 48) {
     const { color, used } = extended(codes, at);
@@ -129,8 +133,8 @@ function partsOf(row: string): Part[] {
   let last = 0;
   for (const m of row.matchAll(MARK)) {
     if (m.index > last) parts.push({ kind: 'text', text: row.slice(last, m.index) });
-    const name = m[2];
-    parts.push(m[1] === 'start' ? { kind: 'start', name, collapsed: /[[,]collapsed=true[\],]/.test(m[3]) } : { kind: 'end', name });
+    const [, kind, name = '', options = ''] = m;
+    parts.push(kind === 'start' ? { kind: 'start', name, collapsed: /[[,]collapsed=true[\],]/.test(options) } : { kind: 'end', name });
     last = m.index + m[0].length;
   }
   if (last < row.length) parts.push({ kind: 'text', text: row.slice(last) });

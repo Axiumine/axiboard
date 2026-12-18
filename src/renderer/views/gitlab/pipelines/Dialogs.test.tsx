@@ -4,7 +4,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
-  flush, makeStore, pick, renderLive, setUpApi, tearDownApi,
+  flush, makeStore, nth, pick, renderLive, setUpApi, tearDownApi,
 } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import { Dialogs } from './Dialogs';
@@ -120,7 +120,7 @@ describe('Run pipeline', () => {
     expect(screen.getByLabelText('Type of CERT')).toHaveValue('file');
     fireEvent.click(screen.getByText('Add a variable'));
     expect(screen.getAllByLabelText('Variable name')).toHaveLength(2);
-    fireEvent.click(screen.getAllByLabelText('Remove the variable')[1]);
+    fireEvent.click(nth(screen.getAllByLabelText('Remove the variable'), 1));
     expect(screen.getAllByLabelText('Variable name')).toHaveLength(1);
     expect(screen.getByLabelText('Value of CERT')).toHaveValue('pem');
   });

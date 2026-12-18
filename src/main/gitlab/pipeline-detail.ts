@@ -6,7 +6,7 @@
 // The value of a variable is sent only when the project's own variable list says it is neither masked nor
 // protected; when that list cannot be read, no value is sent.
 
-import { projectEndpoint, restGet } from './api';
+import { graphql, projectEndpoint, restGet } from './api';
 import { normalizeJob } from './pipeline-job';
 import type { Downstream, JobRow } from './pipeline-job';
 import { normalizePipeline } from './pipelines';
@@ -57,15 +57,36 @@ export function stageStatus(jobs: JobRow[]): string {
   return STAGE_ORDER.find(state => states.includes(state)) ?? (states[0] ?? 'created');
 }
 
-/** The jobs in the stages of the pipeline, in the order the stages run (the order their jobs were made in). */
-function groupStages(jobs: JobRow[]): Stage[] {
+/**
+ * The jobs in the stages of the pipeline. `order` is the order of the stages as the pipeline has them; without it the
+ * stages follow the order their jobs were made in, which is the order they run in for most pipelines.
+ */
+function groupStages(jobs: JobRow[], order: readonly string[] = []): Stage[] {
   const stages = new Map<string, JobRow[]>();
   for (const job of [...jobs].sort((a, b) => a.id - b.id)) {
     const list = stages.get(job.stage) ?? [];
     list.push(job);
     stages.set(job.stage, list);
   }
-  return [...stages].map(([name, list]) => ({ name, status: stageStatus(list), jobs: list }));
+  const rank = (name: string): number => {
+    const at = order.indexOf(name);
+    return at < 0 ? order.length : at;
+  };
+  return [...stages].sort(([a], [b]) => rank(a) - rank(b)).map(([name, list]) => ({ name, status: stageStatus(list), jobs: list }));
+}
+
+const STAGES_QUERY = `query($path: ID!, $iid: ID!) { project(fullPath: $path) { pipeline(iid: $iid) { stages { nodes { name } } } } }`;
+
+interface StagesAnswer {
+  project?: { pipeline?: { stages?: { nodes?: { name?: unknown }[] } | null } | null } | null;
+}
+
+/** The names of the stages in the order the pipeline has them, or none when GitLab will not say. */
+async function readStageOrder(target: Target, iid: number | null): Promise<string[]> {
+  if (iid === null) return [];
+  const answer = await graphql<StagesAnswer>(target.host, STAGES_QUERY, { path: target.path, iid: String(iid) });
+  if (!answer.ok) return [];
+  return (answer.data.project?.pipeline?.stages?.nodes ?? []).map(node => str(node.name)).filter(Boolean);
 }
 
 function downstreamOf(raw: unknown): Downstream | null {
@@ -128,9 +149,9 @@ export async function detail(dir: string, opts: unknown = {}): Promise<PipelineD
   if (!answer.ok) return answer;
   const pipeline = normalizePipeline(answer.json);
   if (!pipeline) return { error: 'GitLab answered with something the app cannot read.', code: 'glab-failed' };
-  const [jobs, bridges, summary, variables] = await Promise.all([
-    readJobs(target, pipelineId, 'jobs'), readJobs(target, pipelineId, 'bridges'), readSummary(target, pipelineId), readVariables(target, pipelineId),
+  const [jobs, bridges, summary, variables, order] = await Promise.all([
+    readJobs(target, pipelineId, 'jobs'), readJobs(target, pipelineId, 'bridges'), readSummary(target, pipelineId), readVariables(target, pipelineId), readStageOrder(target, pipeline.iid),
   ]);
   if (!Array.isArray(jobs)) return jobs;
-  return { ok: true, pipeline, stages: groupStages([...jobs, ...(Array.isArray(bridges) ? bridges : [])]), summary, variables };
+  return { ok: true, pipeline, stages: groupStages([...jobs, ...(Array.isArray(bridges) ? bridges : [])], order), summary, variables };
 }

@@ -88,11 +88,11 @@ export async function readPages(host: string, endpoint: string, max: number): Pr
 /** `fn` over `items`, at most `limit` at a time, the answers in the order of the items. */
 export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array<R>(items.length);
-  let next = 0;
+  const queue = [...items.entries()];
   const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const at = next++;
-      out[at] = await fn(items[at]);
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [at, item] = next;
+      out[at] = await fn(item);
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
@@ -119,9 +119,5 @@ export class Remembered<V> {
     this.map.delete(key);
     this.map.set(key, { at: now, value });
     if (this.map.size > this.max) this.map.delete(this.map.keys().next().value as string);
-  }
-
-  clear(): void {
-    this.map.clear();
   }
 }

@@ -4,13 +4,25 @@
 // the way glab 1.140 does with `-i` (the status line, the headers, a blank line, the body), and a folder whose only
 // remote is acme/widgets on gitlab.com. The calls it got are returned as they come.
 'use strict';
+const { mock } = require('node:test');
 const srcPaths = require('./paths');
 
 const glab = require(srcPaths.file('src/main/gitlab/glab'));
 const remote = require(srcPaths.file('src/main/gitlab/remote'));
-const target = require(srcPaths.file('src/main/gitlab/pipelines-target'));
 
 const PROJECT = 'projects/acme%2Fwidgets';
+// What the modules keep for a while (the hosts glab knows, the pipelines read) goes stale as the clock says; a test starts from none.
+const STALE_MS = 7 * 60 * 60 * 1000;
+let clock = false;
+
+/** Make what the modules kept stale, by the clock of the test (Date is the test's own from here). */
+function expireKept() {
+  if (!clock) {
+    mock.timers.enable({ apis: ['Date'], now: Date.now() });
+    clock = true;
+  }
+  mock.timers.tick(STALE_MS);
+}
 const SIGNED_IN = { stdout: JSON.stringify({ hosts: [{ host: 'gitlab.com', state: 'success', token_source: 'keyring' }] }), stderr: '', code: 0 };
 
 /** A REST answer with a JSON body and the headers given. */
@@ -43,7 +55,7 @@ function install(answer, { remotes = [{ name: 'origin', url: 'git@gitlab.com:acm
     },
   });
   remote.init({ git: { remoteList: async () => remotes, configListIncludes: async () => [] } });
-  target.resetTargets();
+  expireKept();
   return calls;
 }
 
@@ -51,7 +63,8 @@ function install(answer, { remotes = [{ name: 'origin', url: 'git@gitlab.com:acm
 function uninstall() {
   glab.init({});
   remote.init({});
-  target.resetTargets();
+  mock.timers.reset();
+  clock = false;
 }
 
 module.exports = { install, uninstall, json, failure, SIGNED_IN, PROJECT };

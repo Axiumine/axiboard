@@ -45,12 +45,8 @@ const STATUSES = new Set(['created', 'waiting_for_resource', 'preparing', 'pendi
 const SOURCE = /^[a-z][a-z_]{0,59}$/;
 const USERNAME = /^[\w.-]{1,255}$/;
 const MR_REF = /^refs\/merge-requests\/(\d+)\/(?:head|merge)$/;
-const known = new Remembered<PipelineRow>(Number.POSITIVE_INFINITY, 400);
-
-/** Forget the pipelines read (tests). */
-export function resetPipelines(): void {
-  known.clear();
-}
+const KEPT_MS = 6 * 60 * 60 * 1000;
+const known = new Remembered<PipelineRow>(KEPT_MS, 400);
 
 /** The merge request a ref names (refs/merge-requests/12/head), or null. */
 export function mrOfRef(ref: string): number | null {

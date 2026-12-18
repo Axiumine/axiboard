@@ -4,7 +4,7 @@
 // on what GitLab 17 gave for a public project: the list's short form, the whole pipeline), its filters, the
 // pipelines kept once read, and the project a folder is.
 const srcPaths = require('../testing/paths');
-const { test, after, beforeEach } = require('node:test');
+const { test, after, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const fake = require('../testing/gitlab-fake');
 
@@ -12,7 +12,6 @@ const pipelines = require(srcPaths.file('src/main/gitlab/pipelines'));
 const common = require(srcPaths.file('src/main/gitlab/pipelines-common'));
 const targets = require(srcPaths.file('src/main/gitlab/pipelines-target'));
 after(() => fake.uninstall());
-beforeEach(() => pipelines.resetPipelines());
 
 const short = (id, extra = {}) => ({
   id, iid: id - 1000, project_id: 7, sha: `${id}`.repeat(10).slice(0, 40), ref: 'main', status: 'success', source: 'push',
@@ -94,6 +93,9 @@ test('the hosts glab knows are asked once a minute, and a remote the caller name
   assert.equal((await targets.targetFor('/code/w', 'up')).target.path, 'upstream/widgets');
   assert.equal((await targets.targetFor('/code/w', null)).target.path, 'acme/widgets');
   assert.equal(calls.filter(c => c.args[0] === 'auth').length, 1);
+  mock.timers.tick(61_000);
+  await targets.targetFor('/code/w', null);
+  assert.equal(calls.filter(c => c.args[0] === 'auth').length, 2, 'a minute later glab is asked again');
   const unreadable = fake.install(() => null, { hosts: { stdout: 'nope', stderr: '', code: 1 } });
   assert.equal((await targets.targetFor('/code/w', null)).target.host, 'gitlab.com', 'glab failing is no reason to stop');
   assert.equal(unreadable.length, 1);
@@ -136,6 +138,4 @@ test('pages are read until the last or the limit, a failure on the way is the an
   kept.set('b', 2, 0);
   kept.set('c', 3, 0);
   assert.deepEqual([kept.get('a', 10), kept.get('b', 10), kept.get('c', 10), kept.get('c', 100)], [undefined, 2, 3, undefined]);
-  kept.clear();
-  assert.equal(kept.get('b', 10), undefined);
 });

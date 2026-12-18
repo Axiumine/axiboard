@@ -104,3 +104,10 @@ export function put<T>(store: PipelinesStore, map: Map<number, Entry<T>>, id: nu
     store.bump();
   });
 }
+
+/** The item at `index` of a list, or a failure that says the list is too short. */
+export function nth<T>(list: readonly T[], index: number): T {
+  const item = list.at(index);
+  if (item === undefined) throw new Error(`The list has no item ${index}`);
+  return item;
+}

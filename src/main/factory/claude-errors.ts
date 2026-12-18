@@ -36,16 +36,18 @@ const MS_EPOCH = 1e11;
 const KINDS: readonly [ClaudeErrorKind, readonly RegExp[]][] = [
   ['quota', [
     /usage limit|out of (?:extra )?usage|credit balance is too low/i,
-    /(?<!rate[ _-]?)limit reached|hit your (?:usage |weekly |5-hour )?limit/i,
-    /insufficient[_ ]funds|billing|exceeded your (?:current )?quota/i,
+    /(?<!(?:rate|context|token|output)[ _-]?)limit reached|hit your (?:usage |weekly |5-hour )?limit/i,
+    /insufficient[_ ]funds|billing[_ ](?:error|issue|problem|details)|check your billing|exceeded your (?:current )?quota/i,
   ]],
   ['auth', [
-    /invalid api key|\/login|not logged in|oauth token.{0,20}expired/i,
-    /authentication[_ ]error|could not resolve authentication|\b401\b|unauthori[sz]ed/i,
+    // `/login` the command, not a folder or a file of that name in a path.
+    /invalid api key|(?<![\w.~/-])\/login(?![\w/-]|\.\w)|not logged in|oauth token.{0,20}expired/i,
+    // A status code is a word of its own: not a line number of a stack trace (`cli.js:401:15`), a port or a part of a path.
+    /authentication[_ ]error|could not resolve authentication|(?<![\w.:/#-])401(?![\w:-]|\.\d)|unauthori[sz]ed/i,
   ]],
-  ['rate', [/rate[_ -]?limit|too many requests|\b429\b/i]],
+  ['rate', [/rate[_ -]?limit|too many requests|(?<![\w.:/#-])429(?![\w:-]|\.\d)/i]],
   ['transient', [
-    /overloaded|\b(?:500|502|503|504|529)\b|api_error|internal server error|service unavailable/i,
+    /overloaded|(?<![\w.:/#-])(?:500|502|503|504|529)(?![\w:-]|\.\d)|api_error|internal server error|service unavailable/i,
     /bad gateway|gateway time-?out|econn(?:reset|refused)|etimedout|enotfound|fetch failed/i,
     /socket hang up|unable to connect|network error/i,
   ]],

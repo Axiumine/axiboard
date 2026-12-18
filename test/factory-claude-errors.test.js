@@ -59,6 +59,19 @@ test('a run with no result line is read from its stderr', () => {
   assert.equal(read({ stderr: 'something else entirely' }), null);
 });
 
+test('a path, a line number or a project name on stderr is not a limit, a login or a failing service', () => {
+  for (const stderr of [
+    "Error: ENOENT: no such file or directory, open '/work/billing-service/spec.md'",
+    'Error: boom\n    at run (/app/cli.js:401:15)\n    at main (/app/cli.js:529:3)\n    at x (/app/cli.js:429:9)',
+    "Error: cannot read '/srv/app/login/index.ts' and '/srv/app/login.ts'",
+    'Context limit reached',
+    'listening on localhost:500',
+  ]) assert.equal(read({ stderr }), null, stderr);
+  assert.equal(read({ stderr: 'Please run /login.' })?.errorKind, 'auth');
+  assert.equal(read({ stderr: 'API Error: 401.' })?.errorKind, 'auth');
+  assert.equal(read({ stderr: 'Error: billing error on this account' })?.errorKind, 'quota');
+});
+
 test('the subtype of an error result is read with its text', () => {
   assert.equal(read({ result: { type: 'result', is_error: true, subtype: 'error_during_execution', result: 'API Error: 529 overloaded' } })?.errorKind, 'transient');
   assert.equal(read({ result: { type: 'result', is_error: true, subtype: 7 } }), null);

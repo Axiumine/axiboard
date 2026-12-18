@@ -121,6 +121,12 @@ describe('the enabled factory', () => {
     expect(consent).toHaveBeenCalledWith({ projectId: 'p1', projectName: 'Shop', what: 'merge' });
   });
 
+  test('a state that does not count merged jobs opens the picker with none counted', async () => {
+    setup([enabled({}, { level: 'pr' })]);
+    fireEvent.click(await screen.findByText('Run the queue'));
+    expect(picker.mock.calls[0]?.[0]).toMatchObject({ mode: 'queue', mergedCount: 0 });
+  });
+
   test('the body carries the tab class while it is shown', () => {
     const { view } = setup([enabled()]);
     expect(body.classList.contains('fx-body')).toBe(true);

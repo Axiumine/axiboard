@@ -102,8 +102,8 @@ const PARAMS: { [K in keyof Filters]?: (value: NonNullable<Filters[K]>) => Pair[
   reviewer: value => userPairs('reviewer_username', value, 'reviewer_id'),
   labels: value => [['labels', value.map(encode).join(',')]],
   milestone: value => [['milestone', value]],
-  // GitLab names the filter wip (older) or draft: the one it does not know is left alone.
-  draft: value => [['wip', value], ['draft', value]],
+  // `wip` is the name every GitLab knows; sending `draft` as well is a 400 (they exclude each other).
+  draft: value => [['wip', value]],
   target: value => [['target_branch', value]],
   search: value => [['search', value], ['in', 'title,description']],
 };

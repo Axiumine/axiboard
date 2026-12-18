@@ -31,7 +31,7 @@ export interface Counts {
 
 const DECORATE_QUERY = `query($path: ID!, $iids: [String!]) {
   project(fullPath: $path) {
-    mergeRequests(iids: $iids, first: 100) { nodes { iid approved approvalsLeft headPipeline { status webPath } } }
+    mergeRequests(iids: $iids, first: 100) { nodes { iid approved approvalsLeft headPipeline { status } } }
   }
 }`;
 

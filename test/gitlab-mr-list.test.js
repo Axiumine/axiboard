@@ -34,7 +34,7 @@ test('the filters are checked, and make a query string with every value encoded'
   const all = { state: 'merged', page: 2, author: 'ann', assignee: 'None', reviewer: 'bob', labels: ['bug', 'a b'], milestone: '1.0', draft: 'no', target: 'main', search: "it's (a) test*!", sort: 'updated-asc' };
   assert.deepEqual(filters.readFilters(all), all);
   const query = filters.queryOf(all, { state: 'merged', page: 2, perPage: 30 });
-  assert.equal(query, '?scope=all&state=merged&order_by=updated_at&sort=asc&per_page=30&page=2&with_labels_details=true&author_username=ann&assignee_id=None&reviewer_username=bob&labels=bug,a%20b&milestone=1.0&wip=no&draft=no&target_branch=main&search=it%27s%20%28a%29%20test%2A%21&in=title%2Cdescription');
+  assert.equal(query, '?scope=all&state=merged&order_by=updated_at&sort=asc&per_page=30&page=2&with_labels_details=true&author_username=ann&assignee_id=None&reviewer_username=bob&labels=bug,a%20b&milestone=1.0&wip=no&target_branch=main&search=it%27s%20%28a%29%20test%2A%21&in=title%2Cdescription');
   assert.equal(filters.queryOf({}, { state: 'opened', page: 1, perPage: 1 }), '?scope=all&state=opened&order_by=created_at&sort=desc&per_page=1&page=1&with_labels_details=true');
   assert.match(filters.queryOf({ assignee: 'ann', reviewer: 'Any' }, { state: 'all', page: 1, perPage: 5 }), /assignee_username=ann&reviewer_id=Any/);
 });

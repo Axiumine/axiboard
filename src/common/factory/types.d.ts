@@ -246,5 +246,10 @@ export interface FactoryReport {
 export interface FactoryAskAnswer {
   answer: string;
   /** An action the user can run with one click after reading it; never run without that click. */
-  proposal: { label: string; action: unknown } | null;
+  proposal: {
+    label: string;
+    action: unknown;
+    /** What the action does, written by the engine from the action itself (never the model's words): what the user confirms. */
+    description: string;
+  } | null;
 }

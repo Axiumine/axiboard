@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { BOARD_COLUMNS, MERGES_NEEDED, canFeedback, columnsOf, formatAge, formatCost, mergeHint, needsYou, prReady, reviewChips } from './model';
-import { NOW, makeJob } from './factory.scenarios';
+import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, formatAge, formatCost, isLocalReady, localMergeHint, mergeHint, needsYou, prReady, reviewChips } from './model';
+import { NOW, makeItem, makeJob } from './factory.scenarios';
 
 describe('the board columns', () => {
   test('are in the order of the pipeline', () => {
@@ -93,5 +93,34 @@ describe('mergeHint', () => {
     expect(mergeHint(9)).toBe('After 10 merged jobs (now 9).');
     expect(mergeHint(10)).toBeNull();
     expect(mergeHint(25)).toBeNull();
+  });
+});
+
+describe('busyKeys', () => {
+  test('maps the work item of each job that is not over to its stage; a finished job blocks nothing', () => {
+    const jobs = [
+      makeJob({ id: 'a', stage: 'build', item: makeItem({ key: 'todo:1' }) }),
+      makeJob({ id: 'b', stage: 'needs-info', item: makeItem({ key: 'todo:1' }) }),
+      makeJob({ id: 'c', stage: 'pr-ready', item: makeItem({ key: 'plan:x' }) }),
+      ...FINAL_STAGES.map(stage => makeJob({ id: stage, stage, item: makeItem({ key: `issue:${stage}` }) })),
+    ];
+    expect([...busyKeys(jobs)]).toEqual([['todo:1', 'build'], ['plan:x', 'pr-ready']]);
+  });
+});
+
+describe('the local merge', () => {
+  test('a job is waiting for a merge by hand when it is ready and has no pull request', () => {
+    expect(isLocalReady(makeJob({ stage: 'pr-ready' }))).toBe(true);
+    expect(isLocalReady(makeJob({ stage: 'pr-ready', pr: { number: 1, url: 'https://example.test/pr/1' } }))).toBe(false);
+    expect(isLocalReady(makeJob({ stage: 'build' }))).toBe(false);
+  });
+
+  test('says where the branch is and what to run, with the branch the engine gives a job that has none recorded', () => {
+    const job = makeJob({ id: '003-x', stage: 'pr-ready', branch: 'job/003-x', baseBranch: 'develop', folder: '/work/app' });
+    expect(localMergeHint(job)).toEqual({
+      text: 'Branch ready: merge job/003-x into develop yourself (for example git merge job/003-x in the folder); the factory closes the job within 5 minutes after that.',
+      command: 'git -C /work/app merge --no-ff job/003-x',
+    });
+    expect(localMergeHint(makeJob({ id: '004-y', stage: 'pr-ready' })).command).toBe('git -C /work/app merge --no-ff job/004-y');
   });
 });

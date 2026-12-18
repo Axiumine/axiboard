@@ -17,6 +17,7 @@ import { NeedsYou } from './NeedsYou';
 import { forgetWantedJob, wantedJob } from './pending-job';
 import { showQueuePicker } from './QueuePicker';
 import { ReportCard } from './ReportCard';
+import { useReportSnapshot } from './report-snapshot';
 import { RunBar } from './RunBar';
 import { SettingsPanel } from './SettingsPanel';
 import { useTabState } from './tab-state';
@@ -52,6 +53,7 @@ function Enabled({ project, state }: Readonly<{ project: PProject; state: Factor
   const [selectedId, setSelectedId] = useTabState<string | null>(project.id, 'drawer', null);
   const [settingsOpen, setSettingsOpen] = useTabState(project.id, 'settings-open', false);
   const folders = useGitFolders(project);
+  const snapshot = useReportSnapshot(project.id, state.report);
   // A pull request's banner may have asked for a job to be open.
   useEffect(() => {
     const wanted = wantedJob(project.id);
@@ -62,7 +64,7 @@ function Enabled({ project, state }: Readonly<{ project: PProject; state: Factor
   const onOpen = useCallback((job: { id: string }) => setSelectedId(job.id), [setSelectedId]);
   const selected = state.jobs.find(job => job.id === selectedId);
   const { settings } = state;
-  const pick = (mode: Mode): void => showQueuePicker({ projectId: project.id, mode, marks: state.marks, level: settings.level, folders: folders ?? [], mergedCount: state.mergedCount ?? 0 });
+  const pick = (mode: Mode): void => showQueuePicker({ projectId: project.id, mode, marks: state.marks, level: settings.level, folders: folders ?? [], jobs: state.jobs, mergedCount: state.mergedCount ?? 0 });
   const consent = (what: 'merge' | 'autopilot' | 'unprotected'): void => showConsentDialog({ projectId: project.id, projectName: project.name, what });
   return (
     <div className="fx-layout">
@@ -71,7 +73,7 @@ function Enabled({ project, state }: Readonly<{ project: PProject; state: Factor
           <h3 className="fx-title">Software factory</h3>
           <button type="button" className="fx-btn" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>Settings</button>
         </div>
-        {state.report ? <ReportCard projectId={project.id} report={state.report} level={settings.level} /> : null}
+        {snapshot.report ? <ReportCard projectId={project.id} report={snapshot.report} level={settings.level} onDone={snapshot.hide} /> : null}
         <RunBar projectId={project.id} state={state} onPick={pick} onConsent={consent} />
         <AskFactory projectId={project.id} />
         <AutopilotPanel projectId={project.id} projectName={project.name} settings={settings} />

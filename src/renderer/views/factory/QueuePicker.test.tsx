@@ -3,6 +3,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { WorkItem } from '../../../common/factory/types';
+import { makeJob } from './factory.scenarios';
 import { installApi, itemOf, restoreApi } from './panels.scenarios';
 import { showQueuePicker } from './QueuePicker';
 import type { QueuePickerOptions } from './QueuePicker';
@@ -28,7 +29,7 @@ function open(options: Partial<QueuePickerOptions> = {}, lists: Record<string, W
     getFactoryWorkItems: vi.fn((_id: string, source: string) => Promise.resolve(lists[source] ?? ({ plan: PLAN, todo: TODOS, issue: ISSUES } as Record<string, WorkItem[]>)[source])),
     factoryAction: vi.fn().mockResolvedValue({ ok: true }),
   });
-  showQueuePicker({ projectId: 'p1', mode: 'queue', marks: [], level: 'pr', folders: [], mergedCount: 10, ...options });
+  showQueuePicker({ projectId: 'p1', mode: 'queue', marks: [], level: 'pr', folders: [], jobs: [], mergedCount: 10, ...options });
   return api;
 }
 
@@ -111,7 +112,7 @@ describe('picking', () => {
     open({ marks: ['plan:b'] });
     await screen.findByText('Dark theme');
     expect(screen.getByLabelText<HTMLInputElement>('Dark theme').checked).toBe(true);
-    expect(screen.getByLabelText<HTMLInputElement>('Add export button').checked).toBe(false);
+    expect(screen.getByLabelText<HTMLInputElement>(/Add export button/).checked).toBe(false);
     expect(run('Run 1').disabled).toBe(false);
   });
 
@@ -267,11 +268,11 @@ describe('one item', () => {
     const api = open({ mode: 'one', marks: ['plan:a', 'plan:b'] });
     await screen.findByText('Dark theme');
     expect(screen.getByRole('dialog', { name: 'Run one item' })).toBeInTheDocument();
-    expect(screen.getByLabelText<HTMLInputElement>('Add export button').type).toBe('radio');
-    expect(screen.getByLabelText<HTMLInputElement>('Add export button').checked).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>(/Add export button/).type).toBe('radio');
+    expect(screen.getByLabelText<HTMLInputElement>(/Add export button/).checked).toBe(true);
     expect(screen.getByLabelText<HTMLInputElement>('Dark theme').checked).toBe(false);
     fireEvent.click(screen.getByLabelText('Dark theme'));
-    expect(screen.getByLabelText<HTMLInputElement>('Add export button').checked).toBe(false);
+    expect(screen.getByLabelText<HTMLInputElement>(/Add export button/).checked).toBe(false);
     fireEvent.click(screen.getByLabelText('Dark theme'));
     expect(screen.getByLabelText<HTMLInputElement>('Dark theme').checked).toBe(true);
     fireEvent.click(run('Run'));
@@ -299,5 +300,32 @@ describe('closing', () => {
     await screen.findByText('Dark theme');
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
     expect(api.factoryAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('an item that already has a job', () => {
+  test('shows the stage of a job that is not over, and its row cannot be picked; a finished job blocks nothing', async () => {
+    const jobs = [
+      makeJob({ id: 'a', stage: 'build', item: PLAN[0] }),
+      makeJob({ id: 'b', stage: 'merged', item: PLAN[1] }),
+    ];
+    open({ jobs });
+    await screen.findByText('Add export button');
+    const blocked = screen.getByLabelText<HTMLInputElement>(/Add export button/);
+    expect(blocked.disabled).toBe(true);
+    expect(within(blocked.closest('label') as HTMLElement).getByText('Build')).toBeInTheDocument();
+    const free = screen.getByLabelText<HTMLInputElement>('Dark theme');
+    expect(free.disabled).toBe(false);
+    expect(within(free.closest('label') as HTMLElement).queryByText('Merged')).toBeNull();
+    fireEvent.click(blocked);
+    expect(run('Run 0').disabled).toBe(true);
+  });
+
+  test('a marked item with a running job starts unpicked, and is not enqueued', async () => {
+    const api = open({ marks: ['plan:a', 'plan:b'], jobs: [makeJob({ stage: 'spec', item: PLAN[0] })] });
+    await screen.findByText('Dark theme');
+    expect(screen.getByLabelText<HTMLInputElement>(/Add export button/).checked).toBe(false);
+    fireEvent.click(run('Run 1'));
+    await waitFor(() => expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:b'], level: 'pr' }));
   });
 });

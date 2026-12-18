@@ -9,7 +9,8 @@ import { Composer, forgetComposer } from './Composer';
 import { useFactoryActions } from './job-actions';
 import { REASON_LABELS, SOURCE_LABELS } from './labels';
 import { Markdown } from './Markdown';
-import { canFeedback, needsYou, prReady } from './model';
+import { LocalMergeNote } from './LocalMergeNote';
+import { canFeedback, isLocalReady, needsYou, prReady } from './model';
 import { useTabState } from './tab-state';
 import { useJobFile } from './use-job-file';
 
@@ -108,7 +109,7 @@ function NeedsYouRow({ projectId, job, onOpen }: Readonly<{ projectId: string; j
         <span className="fx-row-title">{job.item.title}</span>
         <span className="fx-row-reason">{reasonOf(job)}</span>
       </div>
-      <div className="fx-row-question">{questionOf(job)}</div>
+      {isLocalReady(job) ? <LocalMergeNote job={job} /> : <div className="fx-row-question">{questionOf(job)}</div>}
       {isSpecReview(job) && <SpecPreview projectId={projectId} job={job} />}
       {mode
         ? <Composer key={mode} projectId={projectId} slot={`row:${job.id}:${mode}`} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit} {...help} busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)} />
@@ -131,10 +132,12 @@ function Part({ label, className, jobs, projectId, onOpen }: Readonly<{ label: s
 }
 
 export function NeedsYou({ projectId, jobs, onOpen }: Readonly<NeedsYouProps>): ReactElement {
+  // A job with no pull request waits for a merge by hand: the part is not about pull requests then.
+  const ready = prReady(jobs);
   return (
     <>
       <Part label="Needs you" className="fx-needs" jobs={needsYou(jobs)} projectId={projectId} onOpen={onOpen} />
-      <Part label="Pull requests ready" className="fx-needs fx-ready" jobs={prReady(jobs)} projectId={projectId} onOpen={onOpen} />
+      <Part label={ready.every(job => job.pr !== undefined) ? 'Pull requests ready' : 'Ready for you'} className="fx-needs fx-ready" jobs={ready} projectId={projectId} onOpen={onOpen} />
     </>
   );
 }

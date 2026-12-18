@@ -40,6 +40,12 @@ describe('the tab label', () => {
     expect(await screen.findByText('3')).toBeTruthy();
   });
 
+  test('counts the jobs that are ready for the user too: a pull request or a branch to merge', async () => {
+    const ready = [makeJob({ id: 'a', stage: 'pr-ready' }), makeJob({ id: 'b', stage: 'pr-ready', pr: { number: 2, url: 'https://example.test/pr/2' } })];
+    setup(stateOf({ jobs: [...waiting(1), ...ready] }));
+    expect(await screen.findByTitle('Jobs that need you')).toHaveTextContent('3');
+  });
+
   test('is Factory alone on an error answer or a failed call', async () => {
     const { getFactoryState, fire } = setup({ error: 'no' });
     await act(async () => { await Promise.resolve(); });

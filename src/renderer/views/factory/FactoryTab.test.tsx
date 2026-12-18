@@ -8,6 +8,7 @@ import { makeJob } from './factory.scenarios';
 import { FactoryTab } from './FactoryTab';
 import { forgetWantedJob, wantJob } from './pending-job';
 import { installApi, restoreApi, settingsOf, stateOf } from './panels.scenarios';
+import { resetTabState } from './tab-state';
 
 const consent = vi.hoisted(() => vi.fn());
 const picker = vi.hoisted(() => vi.fn());
@@ -24,7 +25,7 @@ const enabled = (over: Partial<FactoryState> = {}, settings = {}): FactoryState 
 
 const GIT = { ok: true, byPath: { '/work/app': { git: true }, '/work/docs': { git: false } } };
 
-function setup(answers: unknown[], git: Promise<unknown> = Promise.resolve(GIT)) {
+function setup(answers: unknown[], git: Promise<unknown> = Promise.resolve(GIT), factoryAction = vi.fn().mockResolvedValue({ ok: true })) {
   const getFactoryState = vi.fn();
   for (const answer of answers) getFactoryState.mockResolvedValueOnce(answer);
   getFactoryState.mockResolvedValue(answers.at(-1));
@@ -34,6 +35,7 @@ function setup(answers: unknown[], git: Promise<unknown> = Promise.resolve(GIT))
     readFactoryJobFile: vi.fn().mockResolvedValue({ names: [], text: null }),
     getProjectGitStatus: vi.fn().mockReturnValue(git),
     saveFactorySettings: vi.fn(),
+    factoryAction,
   };
   installApi(api);
   const view = render(<FactoryTab project={project} body={body} />);
@@ -49,6 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetTabState();
   restoreApi();
   listener = null;
   body.remove();
@@ -115,8 +118,8 @@ describe('the enabled factory', () => {
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByText('Run one item...'));
     expect(picker.mock.calls).toEqual([
-      [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], mergedCount: 4 }],
-      [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], mergedCount: 4 }],
+      [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], jobs: [], mergedCount: 4 }],
+      [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], jobs: [], mergedCount: 4 }],
     ]);
     fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'merge' } });
     expect(consent).toHaveBeenCalledWith({ projectId: 'p1', projectName: 'Shop', what: 'merge' });
@@ -272,7 +275,59 @@ describe('what the tab adds to the board', () => {
     const { api } = setup([enabled({ report })]);
     expect(await screen.findByText('While you were away')).toBeTruthy();
     expect(screen.getByText('Export CSV')).toBeTruthy();
-    expect(api).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    await waitFor(() => expect(screen.queryByText('While you were away')).toBeNull());
+    expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'seen' });
+  });
+
+  test('the report of the first load stays as it was while the user watches, and is marked seen at once and at each change', async () => {
+    const report = { since: '2026-12-18T08:00:00.000Z', merged: [{ jobId: 'a', title: 'Export CSV' }], prReady: [], needsYou: [], stopped: [], decided: [] };
+    const later = { ...report, merged: [{ jobId: 'z', title: 'Later job' }] };
+    const { api } = setup([enabled({ report }), enabled(), enabled({ report: later }), enabled()]);
+    expect(await screen.findByText('While you were away')).toBeTruthy();
+    await waitFor(() => expect(api.factoryAction).toHaveBeenCalledTimes(1));
+    expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'seen' });
+    changed('p1');
+    await screen.findByText('Run the queue');
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText('Export CSV')).toBeTruthy();
+    expect(api.factoryAction).toHaveBeenCalledTimes(1);
+    changed('p1');
+    await waitFor(() => expect(api.factoryAction).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('Later job')).toBeNull();
+    expect(screen.getByText('Export CSV')).toBeTruthy();
+    changed('p1');
+    await act(async () => { await Promise.resolve(); });
+    expect(api.factoryAction).toHaveBeenCalledTimes(2);
+  });
+
+  test('a report that arrives while the card was dismissed does not come back, and a failed seen call is ignored', async () => {
+    const report = { since: '2026-12-18T08:00:00.000Z', merged: [{ jobId: 'a', title: 'Export CSV' }], prReady: [], needsYou: [], stopped: [], decided: [] };
+    const { api } = setup([enabled({ report }), enabled({ report: { ...report, merged: [{ jobId: 'z', title: 'Later job' }] } })], Promise.resolve(GIT), vi.fn().mockRejectedValue(new Error('down')));
+    expect(await screen.findByText('Export CSV')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    await waitFor(() => expect(api.factoryAction).toHaveBeenCalled());
+    expect(screen.getByText('Export CSV')).toBeTruthy();
+    api.factoryAction.mockResolvedValue({ ok: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    await waitFor(() => expect(screen.queryByText('While you were away')).toBeNull());
+    changed('p1');
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.queryByText('While you were away')).toBeNull();
+    expect(screen.queryByText('Later job')).toBeNull();
+  });
+
+  test('the snapshot survives the page drawing the tab again, and a new report replaces it', async () => {
+    const report = { since: '2026-12-18T08:00:00.000Z', merged: [{ jobId: 'a', title: 'Export CSV' }], prReady: [], needsYou: [], stopped: [], decided: [] };
+    const { view } = setup([enabled({ report })]);
+    expect(await screen.findByText('Export CSV')).toBeTruthy();
+    view.unmount();
+    setup([enabled()]);
+    expect(await screen.findByText('Export CSV')).toBeTruthy();
+    document.body.innerHTML = '';
+    setup([enabled({ report: { ...report, merged: [{ jobId: 'n', title: 'Newer job' }] } })]);
+    expect(await screen.findByText('Newer job')).toBeTruthy();
+    expect(screen.queryByText('Export CSV')).toBeNull();
   });
 
   test('no report, no card; Ask the factory is always there', async () => {

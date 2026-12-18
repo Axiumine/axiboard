@@ -11,6 +11,8 @@ export interface ReportCardProps {
   readonly report: FactoryReport;
   /** The project's level: Switch to Supervised is for a project that merges alone. */
   readonly level: FactoryLevel;
+  /** The user said they got it: the card goes away. */
+  readonly onDone: () => void;
 }
 
 interface Row {
@@ -36,9 +38,9 @@ function Group({ label, rows }: Readonly<{ label: string; rows: readonly Row[] }
   );
 }
 
-export function ReportCard({ projectId, report, level }: Readonly<ReportCardProps>): ReactElement {
+export function ReportCard({ projectId, report, level, onDone }: Readonly<ReportCardProps>): ReactElement {
   const { error, busy, run } = useFactoryRequest();
-  const seen = (): void => { void run(() => factoryApi().factoryAction(projectId, { op: 'seen' })); };
+  const seen = (): void => { void run(() => factoryApi().factoryAction(projectId, { op: 'seen' })).then((ok) => { if (ok) onDone(); }); };
   const supervise = (): void => { void run(() => factoryApi().saveFactorySettings(projectId, { level: 'pr' })); };
   return (
     <section className="fx-report" aria-label="While you were away">

@@ -45,6 +45,32 @@ export function prReady(jobs: readonly FactoryJobView[]): FactoryJobView[] {
   return jobs.filter(job => job.stage === 'pr-ready').sort((a, b) => time(a.updatedAt) - time(b.updatedAt));
 }
 
+/** A job in one of these stages is over: it blocks nothing and its work item may run again. */
+export const FINAL_STAGES: readonly FactoryStage[] = ['merged', 'rejected', 'stopped'];
+
+/** The stage of the job each work item key is in now, for the jobs that are not over (a finished job does not block a new run). */
+export function busyKeys(jobs: readonly FactoryJobView[]): ReadonlyMap<string, FactoryStage> {
+  const busy = new Map<string, FactoryStage>();
+  for (const job of jobs) {
+    if (!FINAL_STAGES.includes(job.stage) && !busy.has(job.item.key)) busy.set(job.item.key, job.stage);
+  }
+  return busy;
+}
+
+/** A job that waits for a merge by hand: ready, with no pull request (a folder without GitHub). */
+export function isLocalReady(job: FactoryJobView): boolean {
+  return job.stage === 'pr-ready' && job.pr === undefined;
+}
+
+/** What to tell the user about a job of a folder without GitHub: where its branch is and what to run. */
+export function localMergeHint(job: FactoryJobView): { text: string; command: string } {
+  const branch = job.branch ?? `job/${job.id}`;
+  return {
+    text: `Branch ready: merge ${branch} into ${job.baseBranch} yourself (for example git merge ${branch} in the folder); the factory closes the job within 5 minutes after that.`,
+    command: `git -C ${job.folder} merge --no-ff ${branch}`,
+  };
+}
+
 /** Whether the user can send feedback for another build: a job that waits for them and still has its worktree. */
 export function canFeedback(job: FactoryJobView): boolean {
   return job.worktree !== undefined && (job.stage === 'pr-ready' || job.stage === 'needs-human');

@@ -4,12 +4,12 @@
 // where the user picks what the factory builds and how far it goes for this run.
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import type { FactoryLevel, FactorySource } from '../../../common/factory/types';
+import type { FactoryJobView, FactoryLevel, FactorySource } from '../../../common/factory/types';
 import { DialogActions, DialogFrame, ErrorLine, openDialog } from './dialog';
 import { factoryApi } from './api';
 import { SOURCE_LABELS } from './labels';
 import { LevelSelect } from './LevelSelect';
-import { mergeHint } from './model';
+import { busyKeys, mergeHint } from './model';
 import { QueueOrder } from './QueueOrder';
 import { QueueRows } from './QueueRows';
 import { SOURCES, inOrder, moveKey, orderedKeys, sourceOf, titleOf, useWorkLists } from './queue-lists';
@@ -24,6 +24,8 @@ export interface QueuePickerOptions {
   level: FactoryLevel;
   /** The project's git folders: a job may be sent to one of them. */
   folders: readonly string[];
+  /** The project's jobs: a work item that has one not over yet cannot be run again. */
+  jobs: readonly FactoryJobView[];
   /** Jobs of the project merged so far: merging alone waits for 10. */
   mergedCount: number;
 }
@@ -59,7 +61,7 @@ function FolderSelect({ folders, value, onChange }: Readonly<{ folders: readonly
   );
 }
 
-function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, mergedCount, onClose }: QueuePickerOptions & { onClose: () => void }): ReactElement {
+function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, jobs, mergedCount, onClose }: QueuePickerOptions & { onClose: () => void }): ReactElement {
   const radio = mode === 'one';
   const [tab, setTab] = useState<FactorySource>('plan');
   const [filter, setFilter] = useState('');
@@ -75,7 +77,8 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, mer
     marks.forEach((key) => { const source = sourceOf(key); if (source) load(source); });
   }, [marks, load]);
 
-  const shown = inOrder(orderedKeys(lists, picked), order);
+  const withJob = busyKeys(jobs);
+  const shown = inOrder(orderedKeys(lists, picked), order).filter(key => !withJob.has(key));
   const keys = radio ? shown.slice(0, 1) : shown;
   const lock = mergeHint(mergedCount);
   const ready = keys.length > 0 && !busy;
@@ -94,7 +97,7 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, mer
     <DialogFrame title={radio ? 'Run one item' : 'Run the queue'} onClose={onClose} onSubmit={() => { void start(); }}>
       <Tabs tab={tab} onTab={setTab} />
       <input className="settings-input fx-filter" type="text" aria-label="Filter" placeholder="Filter by title" value={filter} onChange={event => setFilter(event.target.value)} />
-      <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={new Set(keys)} onPick={pick} onRetry={() => load(tab, true)} />
+      <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={new Set(keys)} busy={withJob} onPick={pick} onRetry={() => load(tab, true)} />
       {!radio && keys.length > 1 ? <QueueOrder keys={keys} titleOf={key => titleOf(lists, key)} onMove={(key, delta) => setOrder(moveKey(keys, key, delta))} /> : null}
       <FolderSelect folders={folders} value={folder} onChange={setFolder} />
       <label className="fx-level-field">

@@ -176,3 +176,14 @@ describe('JobDrawer', () => {
     await screen.findByRole('button', { name: 'spec.md' });
   });
 });
+
+describe('JobDrawer, a job waiting for a merge by hand', () => {
+  test('tells how to merge the branch, with the command to copy; a job with a pull request does not', async () => {
+    const { rerender } = render(<JobDrawer projectId="p1" job={makeJob({ stage: 'pr-ready', branch: 'job/001-export-csv' })} onClose={() => undefined} />);
+    expect(screen.getByText(/Branch ready: merge job\/001-export-csv into main yourself/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy command' })).toBeInTheDocument();
+    rerender(<JobDrawer projectId="p1" job={makeJob({ stage: 'pr-ready', pr: { number: 4, url: 'https://example.test/pr/4' } })} onClose={() => undefined} />);
+    expect(screen.queryByText(/Branch ready/)).toBeNull();
+    await screen.findByRole('button', { name: 'spec.md' });
+  });
+});

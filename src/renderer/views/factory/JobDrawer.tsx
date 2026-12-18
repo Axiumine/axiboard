@@ -2,14 +2,15 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The side panel of one job: where it is, its files, and what the user can do to it.
 import type { ReactElement } from 'react';
-import type { FactoryJobView, FactoryStage } from '../../../common/factory/types';
+import type { FactoryJobView } from '../../../common/factory/types';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { Composer, forgetComposer } from './Composer';
 import { useFactoryActions } from './job-actions';
 import { JobFiles } from './JobFiles';
 import { LEVEL_LABELS, STAGE_LABELS } from './labels';
 import { LiveLog } from './LiveLog';
-import { canFeedback, formatCost } from './model';
+import { LocalMergeNote } from './LocalMergeNote';
+import { FINAL_STAGES, canFeedback, formatCost, isLocalReady } from './model';
 import { useTabState } from './tab-state';
 
 export interface JobDrawerProps {
@@ -17,8 +18,6 @@ export interface JobDrawerProps {
   readonly job: FactoryJobView;
   readonly onClose: () => void;
 }
-
-const FINAL_STAGES: readonly FactoryStage[] = ['merged', 'rejected', 'stopped'];
 
 function Facts({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   return (
@@ -84,6 +83,7 @@ export function JobDrawer({ projectId, job, onClose }: Readonly<JobDrawerProps>)
         <button type="button" className="fx-btn fx-drawer-close" onClick={onClose}>Close</button>
       </header>
       <Facts job={job} />
+      {isLocalReady(job) ? <LocalMergeNote job={job} /> : null}
       <Actions projectId={projectId} job={job} />
       <LiveLog projectId={projectId} job={job} />
       <JobFiles projectId={projectId} job={job} />

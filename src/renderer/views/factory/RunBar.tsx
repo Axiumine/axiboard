@@ -44,11 +44,14 @@ function Buttons({ projectId, state, onPick, request }: Pick<RunBarProps, 'proje
   );
 }
 
-function Quota({ quota }: Readonly<{ quota: QuotaView | null }>): ReactElement {
+/** Why no new stage starts: a chip for the user's pause, and one for the quota's. */
+function PausedChips({ paused, quota }: Readonly<{ paused: boolean; quota: QuotaView | null }>): ReactElement | null {
+  const byQuota = quota?.pausedBy ? PAUSED_BY[quota.pausedBy] : null;
+  if (!paused && byQuota === null) return null;
   return (
-    <span className="fx-quota">
-      <span>{quotaText(quota)}</span>
-      {quota?.pausedBy ? <span className="fx-paused">{PAUSED_BY[quota.pausedBy]}</span> : null}
+    <span className="fx-run-status">
+      {paused ? <span className="fx-paused fx-paused-chip">Paused</span> : null}
+      {byQuota === null ? null : <span className="fx-paused fx-paused-chip">{byQuota}</span>}
     </span>
   );
 }
@@ -67,17 +70,20 @@ export function RunBar({ projectId, state, onPick, onConsent }: Readonly<RunBarP
   };
 
   return (
-    <div className="fx-runbar">
-      <Buttons projectId={projectId} state={state} onPick={onPick} request={request} />
-      <span className="fx-slots">Slots {state.running}/{settings.concurrency}</span>
-      <label className="fx-level-field">
-        <span>Level</span>
-        <LevelSelect value={settings.level} label="Level" mergeLocked={lock !== null} onChange={pickLevel} />
-      </label>
-      {lock === null ? null : <span className="fx-hint">{lock}</span>}
-      <Quota quota={state.quota} />
-      <span className="fx-today">Today {state.startedToday}/{settings.dailyJobs} jobs</span>
-      {request.error === null ? null : <div className="fx-error" role="alert">{request.error}</div>}
-    </div>
+    <>
+      <div className="fx-runbar">
+        <Buttons projectId={projectId} state={state} onPick={onPick} request={request} />
+        <PausedChips paused={state.paused} quota={state.quota} />
+        <span className="fx-slots">Slots {state.running}/{settings.concurrency}</span>
+        <label className="fx-level-field">
+          <span>Level</span>
+          <LevelSelect value={settings.level} label="Level" mergeLocked={lock !== null} onChange={pickLevel} />
+        </label>
+        <span className="fx-quota">{quotaText(state.quota)}</span>
+        <span className="fx-today">Today {state.startedToday}/{settings.dailyJobs} jobs</span>
+        {request.error === null ? null : <div className="fx-error" role="alert">{request.error}</div>}
+      </div>
+      {lock === null ? null : <div className="fx-hint fx-runbar-note">{lock}</div>}
+    </>
   );
 }

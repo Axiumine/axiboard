@@ -94,9 +94,24 @@ describe('the figures', () => {
     };
     installApi({});
     expect(shows(stateOf())).toBe('Quota unknown');
-    expect(shows(stateOf({ quota: quota(null, null, 'unreadable') }))).toBe('Quota unknownPaused: quota unreadable');
+    expect(shows(stateOf({ quota: quota(null, null, 'unreadable') }))).toBe('Quota unknown');
     expect(shows(stateOf({ quota: quota(37.6, 12, null) }))).toBe('Quota 5h 38% · week 12%');
-    expect(shows(stateOf({ quota: quota(80, null, 'quota') }))).toBe('Quota 5h 80% · week ?Paused: quota');
+    expect(shows(stateOf({ quota: quota(80, null, 'quota') }))).toBe('Quota 5h 80% · week ?');
+  });
+
+  test('a paused factory shows a Paused chip, and the quota says why in its own chip', () => {
+    const quota = (pausedBy: 'quota' | 'unreadable' | null) => ({ sessionPercent: 80, weekPercent: null, resetsAt: null, pausedBy });
+    const chips = (state: FactoryState): string[] => {
+      document.body.innerHTML = '';
+      return [...render(<RunBar projectId="p1" state={state} onPick={vi.fn()} onConsent={vi.fn()} />).container.querySelectorAll('.fx-paused-chip')].map(chip => chip.textContent);
+    };
+    installApi({});
+    expect(chips(stateOf())).toEqual([]);
+    expect(chips(stateOf({ paused: true }))).toEqual(['Paused']);
+    expect(chips(stateOf({ quota: quota('quota') }))).toEqual(['Paused: quota']);
+    expect(chips(stateOf({ quota: quota('unreadable') }))).toEqual(['Paused: quota unreadable']);
+    expect(chips(stateOf({ paused: true, quota: quota('quota') }))).toEqual(['Paused', 'Paused: quota']);
+    expect(chips(stateOf({ paused: true, quota: quota(null) }))).toEqual(['Paused']);
   });
 });
 
@@ -129,6 +144,16 @@ describe('merging alone', () => {
     setup(stateOf({ mergedCount: 4 }));
     expect(mergeOption().disabled).toBe(true);
     expect(screen.getByText('After 10 merged jobs (now 4).')).toBeInTheDocument();
+  });
+
+  test('the hint is a note line under the run bar, not a part of the level control', () => {
+    const { container } = render(<RunBar projectId="p1" state={stateOf({ mergedCount: 4 })} onPick={vi.fn()} onConsent={vi.fn()} />);
+    const note = screen.getByText('After 10 merged jobs (now 4).');
+    expect(note.classList.contains('fx-runbar-note')).toBe(true);
+    expect(note.parentElement).toBe(container);
+    expect(note.previousElementSibling).toBe(container.querySelector('.fx-runbar'));
+    expect(container.querySelector('.fx-level-field')?.contains(note)).toBe(false);
+    expect(container.querySelector('.fx-runbar')?.contains(note)).toBe(false);
   });
 
   test('counts none when the state has no count', () => {

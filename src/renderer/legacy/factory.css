@@ -54,6 +54,8 @@
 .fx-slots, .fx-today, .fx-quota { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fx-quota { display: inline-flex; align-items: center; gap: 8px; }
 .fx-paused { color: var(--axc-plain-e8b04a); font-weight: 600; }
+.fx-run-status { display: inline-flex; align-items: center; gap: 6px; }
+.fx-paused-chip { padding: 2px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--axc-plain-e0a0301a); border: 1px solid var(--axc-border-e0a03066); }
 .fx-level-field { display: inline-flex; align-items: center; gap: 8px; }
 .fx-runbar .fx-error { flex-basis: 100%; }
 .fx-level { min-width: 190px; }
@@ -209,12 +211,17 @@
 .fx-rows > .fx-row:hover { background: var(--axc-plain-ffffff0b); }
 .fx-rows > .fx-row input { flex: 0 0 auto; margin: 0; accent-color: color-mix(in srgb, var(--accent) 74%, var(--axc-plain-a8a8a8)); }
 .fx-row-meta { flex: 0 0 auto; font-size: 11px; color: var(--axc-plain-7a7a90); }
+.fx-row-job { flex: 0 0 auto; margin-left: auto; font-size: 11px; font-weight: 600; color: var(--axc-plain-7a7a90); }
+.fx-rows > .fx-row:has(input:disabled) { cursor: default; opacity: 0.6; }
 .fx-row-warn { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--axc-plain-e8b04a); }
 .fx-rows-note { margin-bottom: 12px; padding: 14px 4px; font-size: 12.5px; color: var(--axc-plain-7a7a90); }
 .fx-overlay .fx-level-field { margin-bottom: 4px; }
 
 /* --- Additions: the report, ask the factory, the spec preview, the live log, the run order, the hints --- */
 .fx-hint { font-size: 11.5px; color: var(--axc-plain-7a7a90); }
+.fx-runbar-note { margin: -4px 4px 0; }
+.fx-local-merge { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 4px 0; font-size: 12.5px; color: var(--axc-plain-a8a8bc); }
+.fx-local-merge-text { flex: 1 1 280px; min-width: 0; line-height: 1.45; }
 .fx-autopilot-open { display: block; color: var(--axc-plain-e8b04a); }
 .fx-ready .fx-row-pr { font-size: 12px; }
 .fx-spec { display: flex; flex-direction: column; gap: 6px; }

@@ -242,3 +242,42 @@ describe('the pull requests that are ready', () => {
     ]);
   });
 });
+
+describe('a job with no pull request (a folder without GitHub)', () => {
+  const local = (patch = {}) => makeJob({ id: 'local', stage: 'pr-ready', branch: 'job/local', baseBranch: 'main', folder: '/work/app', updatedAt: '2026-12-18T07:00:00.000Z', ...patch });
+  const writeText = vi.fn();
+
+  beforeEach(() => {
+    writeText.mockReset().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  });
+
+  test('the part is Ready for you, and the row says what to merge, with a button that copies the command', async () => {
+    const { container } = render(<NeedsYou projectId="p1" jobs={[local()]} onOpen={() => undefined} />);
+    expect(container.querySelector('section')?.getAttribute('aria-label')).toBe('Ready for you');
+    expect(screen.queryByText('Pull requests ready')).toBeNull();
+    expect(container.querySelector('.fx-row')).toHaveTextContent('Branch ready: merge job/local into main yourself (for example git merge job/local in the folder); the factory closes the job within 5 minutes after that.');
+    expect(screen.queryByText('Ready for your review and merge.')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open PR' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy command' }));
+    expect(writeText).toHaveBeenCalledWith('git -C /work/app merge --no-ff job/local');
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+  });
+
+  test('a clipboard that refuses leaves the button as it was', async () => {
+    writeText.mockRejectedValue(new Error('denied'));
+    render(<NeedsYou projectId="p1" jobs={[local()]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy command' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Copy command' })).toBeInTheDocument();
+  });
+
+  test('a job with a pull request keeps its words and its link, in a part of pull requests', () => {
+    const withPr = local({ id: 'pr', pr: { number: 9, url: 'https://example.test/pr/9' } });
+    const { container } = render(<NeedsYou projectId="p1" jobs={[withPr]} onOpen={() => undefined} />);
+    expect(container.querySelector('section')?.getAttribute('aria-label')).toBe('Pull requests ready');
+    expect(screen.getByText('Ready for your review and merge.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open PR' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy command' })).toBeNull();
+  });
+});

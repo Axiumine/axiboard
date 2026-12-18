@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The software factory: a pipeline that takes a piece of work (a plan phase or
+// item, a todo, a GitHub issue) through intake, spec, build, gate, review and
+// approval, and ends in a pull request (or its merge). The main process drives
+// it (src/main/factory); these are the shapes main, the renderer and the phone
+// share. Only types here: the logic is in the modules beside this file.
+
+/** Where a piece of work comes from. */
+export type FactorySource = 'plan' | 'todo' | 'issue';
+
+/**
+ * Where a job is. Running stages hold a slot; waiting ones wait for a person or
+ * for another job; final ones are done.
+ */
+export type FactoryStage =
+  | 'queued' // waiting for a free slot, the quota or a job it depends on
+  | 'intake' // deciding whether and how much to build
+  | 'needs-info' // a question only the user can answer
+  | 'spec' // writing what to build and how to check it
+  | 'build' // the builder changes the code in the job's worktree
+  | 'gate' // the folder's check command, run by the engine
+  | 'review' // the routed reviewers read the change
+  | 'approve' // the approver: APPROVE or ESCALATE
+  | 'merging' // the engine syncs, gates again and merges
+  | 'pr-ready' // the pull request waits for the user's merge
+  | 'needs-human' // a decision only the user can take
+  | 'merged'
+  | 'rejected'
+  | 'stopped';
+
+/** How far the factory goes alone: stop after the spec, at the pull request, or merge. */
+export type FactoryLevel = 'spec' | 'pr' | 'merge';
+
+export type FactoryRisk = 'low' | 'medium' | 'high';
+export type FactorySurface = 'ui' | 'security';
+export type ReviewerRole = 'code' | 'security' | 'ux' | 'ui';
+export type ModelAlias = 'haiku' | 'sonnet' | 'opus' | 'fable';
+export type FactoryEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+
+/** Why a job waits for the user in needs-human. */
+export type HumanReason =
+  | 'spec-review' // level 'spec': the user approves the spec
+  | 'blocked' // the builder could not meet the spec
+  | 'gate' // the check command failed in the last round
+  | 'rounds' // reviewers still want changes after the last round
+  | 'escalation' // the approver or a rule of the engine asks for a person
+  | 'merge' // the merge failed (conflict, gate after sync, GitHub)
+  | 'error' // a stage failed to run (the CLI, git, gh)
+  | 'dependency' // the job it depends on was rejected or stopped
+  | 'safety'; // the engine saw something it does not allow (a push outside the job branch)
+
+/** One piece of work, the same shape whatever its source. */
+export interface WorkItem {
+  /** `<source>:<id>`, unique within a project. */
+  key: string;
+  source: FactorySource;
+  /** The plan entry id (phase or item), the todo id, or the issue number. */
+  id: string;
+  /** For a plan entry: a phase or one of its items. */
+  planKind?: 'phase' | 'item';
+  /** For a plan item: the id of its phase. */
+  phaseId?: string;
+  /** One line. */
+  title: string;
+  /** The text the stages read as quoted data (a phase's items, an issue's body and trusted comments). */
+  body: string;
+  url?: string;
+  /** The folder the work is for, when the source says it. */
+  folder?: string;
+  provenance: WorkProvenance;
+}
+
+export interface WorkProvenance {
+  /** Issues: who opened it. */
+  author?: string;
+  /** Issues: OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, NONE... */
+  authorAssociation?: string;
+  /** Issues: who put the label on. */
+  labeledBy?: string;
+  /** Whether the autopilot may start it by itself (plan and todos always; issues by who labeled them). */
+  trusted: boolean;
+}
+
+/** The verdicts of the reviewers of the current round. */
+export type ReviewState = 'pending' | 'PASS' | 'CHANGES';
+
+export interface FactoryJob {
+  /** `<seq>-<slug>`, unique within a project. */
+  id: string;
+  projectId: string;
+  seq: number;
+  item: WorkItem;
+  /** The repository folder the job works on (absolute). */
+  folder: string;
+  stage: FactoryStage;
+  /** The stage a stopped job was in, or the one an error happened in, to resume or retry. */
+  resumeStage?: FactoryStage;
+  level: FactoryLevel;
+  round: number;
+  roundLimit: number;
+  risk?: FactoryRisk;
+  surfaces: FactorySurface[];
+  reviewers: Partial<Record<ReviewerRole, ModelAlias>>;
+  reviews: Partial<Record<ReviewerRole, ReviewState>>;
+  gate?: 'PASS' | 'FAIL';
+  /** The base branch (main) and the job branch. */
+  baseBranch: string;
+  branch?: string;
+  worktree?: string;
+  /** Stacked jobs: the job this one builds on, while that one is not merged. */
+  parentJobId?: string;
+  /** Work item keys the intake said this job depends on. */
+  dependsOn: string[];
+  pr?: { number: number; url: string };
+  /** The builder's Claude session, resumed each round. */
+  builderSessionId?: string;
+  /** What the user must answer or decide (needs-info, needs-human). */
+  question?: string;
+  humanReason?: HumanReason;
+  /** The last error, for a stage that failed to run. */
+  error?: string;
+  costUsd: number;
+  createdAt: string;
+  updatedAt: string;
+  endedAt?: string;
+}
+
+export interface FolderSettings {
+  /** The checks: tests, lint, typecheck, build. Run in the worktree; exit 0 passes. */
+  checkCommand: string;
+  /** Run once in a new worktree before anything else (npm ci). */
+  setupCommand: string;
+  baseBranch: string;
+  /** Globs (* within a segment, ** across) a branch may not change. */
+  protectedPaths: string[];
+  /** 'conventional': commit messages must be `<type>(<scope>): <subject>`. */
+  commitStyle: 'conventional' | 'free';
+}
+
+export interface FactorySettings {
+  /** The user enabled the factory for this project (the consent dialog). */
+  enabled: boolean;
+  enabledAt?: string;
+  level: FactoryLevel;
+  /** Typed consent for merging alone (level 'merge'). */
+  mergeConsentAt?: string;
+  /** Typed consent for working to the pull request on a base branch without protection. */
+  unprotectedConsentAt?: string;
+  autopilot: boolean;
+  autopilotConsentAt?: string;
+  /** The folder a job works on when its source names none. */
+  defaultFolder?: string;
+  folders: Record<string, FolderSettings>;
+  issueLabel: string;
+  /** Bot logins whose label starts an issue by itself (production errors). */
+  trustedBots: string[];
+  concurrency: number;
+  maxRounds: number;
+  dailyJobs: number;
+  /** Pause when the 5-hour window is at least this full (percent). */
+  quotaPausePercent: number;
+  /** Run even when the quota cannot be read. */
+  runWithoutQuota: boolean;
+  /** Hours the autopilot may start work, local time, [from, to). Null: any time. */
+  hours: { from: number; to: number } | null;
+  models: { intake: ModelAlias; spec: ModelAlias; build: ModelAlias; approve: ModelAlias };
+  /** Dollar caps of one run of a stage (API-equivalent; claude -p --max-budget-usd). */
+  budgets: { judgeUsd: number; buildUsd: number };
+}
+
+/** What a stage run reports to the engine. */
+export type StageOutcome =
+  | { stage: 'intake'; decision: 'ACCEPT' | 'NEEDS-INFO' | 'REJECT'; question?: string }
+  | { stage: 'spec' }
+  | { stage: 'build'; status: 'READY' | 'BLOCKED'; blocked?: string }
+  | { stage: 'gate'; pass: boolean }
+  | { stage: 'review'; changes: ReviewerRole[] }
+  | { stage: 'approve'; decision: 'APPROVE' | 'ESCALATE'; question?: string }
+  | { stage: 'merging'; ok: boolean; error?: string };
+
+/** What the user does to a job. */
+export type HumanAction =
+  | { op: 'answer'; text: string } // needs-info
+  | { op: 'feedback'; text: string } // needs-human or pr-ready: another build with a new round budget
+  | { op: 'approve-spec' } // needs-human / spec-review
+  | { op: 'retry' } // needs-human / error, or stopped: run the stage again
+  | { op: 'reject'; reason: string }
+  | { op: 'stop' };
+
+/** The usage window the engine paces itself on. */
+export interface QuotaView {
+  /** Percent of the 5-hour window used, or null when unknown. */
+  sessionPercent: number | null;
+  weekPercent: number | null;
+  resetsAt: string | null;
+  /** Why no new stage starts, or null. */
+  pausedBy: 'quota' | 'unreadable' | null;
+}
+
+/** A job as the tab and the phone show it. */
+export interface FactoryJobView extends FactoryJob {
+  /** A stage of the job is running now. */
+  active: boolean;
+}
+
+/** The state of a project's factory, sent whole on every change. */
+export interface FactoryState {
+  projectId: string;
+  settings: FactorySettings;
+  /** The user paused the factory: no new stage starts. */
+  paused: boolean;
+  jobs: FactoryJobView[];
+  /** Work item keys marked for the factory. */
+  marks: string[];
+  quota: QuotaView | null;
+  running: number;
+  startedToday: number;
+}

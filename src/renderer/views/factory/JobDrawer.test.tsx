@@ -252,7 +252,7 @@ describe('what ran the job', () => {
     });
     const { container } = render(<JobDrawer projectId="p1" job={job} onClose={() => undefined} />);
     expect(container.querySelector('dl')?.textContent).toContain('$0.50 + not measured (1.2k in, 300 out)');
-    expect(screen.getAllByRole('row').slice(1).map(row => row.querySelectorAll('td')[3].textContent)).toEqual(['$0.50', 'not measured (1.2k in, 300 out)']);
+    expect(screen.getAllByRole('row').slice(1).map(row => [...row.querySelectorAll('td')].at(-1)?.textContent)).toEqual(['$0.50', 'not measured (1.2k in, 300 out)']);
     await screen.findByRole('button', { name: 'spec.md' });
   });
 

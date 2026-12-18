@@ -1,0 +1,306 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The ground the factory engine stands on: the state it keeps in memory, and the one way a job changes. Every change
+// of a job goes through `apply`: it re-reads the job, refuses a stale one, saves the new job, logs an event, tells the
+// window and notifies a person when the new stage needs one.
+import { afterHuman, afterOutcome, FINAL_STAGES } from '../../common/factory/transitions';
+import { attributionProblems } from '../../common/factory/attribution';
+import { defaultFolderSettings } from '../../common/factory/settings';
+import type {
+  FactoryJob,
+  FactorySettings,
+  FactoryStage,
+  FolderSettings,
+  HumanReason,
+  QuotaView,
+} from '../../common/factory/types';
+import type { EngineDeps, Notice, PreflightResult, StageOpts } from './engine-types';
+
+const PREFLIGHT_MS = 10 * 60 * 1000;
+
+/** The fields of a job a transition clears when it does not set them again. */
+const CLEARED = ['question', 'humanReason', 'resumeStage', 'error', 'endedAt'] as const;
+
+type Moved = Exclude<ReturnType<typeof afterHuman>, { refused: string }>;
+type Droppable = 'worktree' | 'branch' | 'parentJobId';
+
+/** What the engine keeps in memory between ticks. */
+interface EngineCtx {
+  deps: EngineDeps;
+  paused: Set<string>;
+  /** The step of each job that runs now. */
+  inflight: Map<string, Promise<void>>;
+  /** Kills the stage that runs for a job. */
+  kills: Map<string, () => void>;
+  /** Raised when a person stops or rejects a job: the results of an older run are dropped. */
+  epochs: Map<string, number>;
+  quotas: Map<string, QuotaView>;
+  preflights: Map<string, { at: number; result: PreflightResult }>;
+  reconciled: Map<string, number>;
+  /** Asks for a tick soon (the engine sets it once its ticker exists). */
+  wake: () => void;
+}
+
+/** One run of a step of a job. */
+interface Run {
+  ctx: EngineCtx;
+  key: string;
+  epoch: number;
+}
+
+/** What changes in a job. */
+interface Change {
+  /** The kind of the event it logs. */
+  kind: string;
+  data?: Record<string, unknown>;
+  /** The move to another stage (what a key it does not name clears). */
+  t?: Moved;
+  patch?: Partial<FactoryJob>;
+  /** Dollars the step spent. */
+  cost?: number;
+  drop?: Droppable[];
+  /** A move a person made needs no notice. */
+  silent?: boolean;
+}
+
+/** A result that is no longer wanted: the job moved on, or a person stopped the run. */
+class Abandoned extends Error {
+  constructor() {
+    super('The job moved on while this step ran.');
+  }
+}
+
+function createCtx(deps: EngineDeps): EngineCtx {
+  return {
+    deps,
+    paused: new Set(),
+    inflight: new Map(),
+    kills: new Map(),
+    epochs: new Map(),
+    quotas: new Map(),
+    preflights: new Map(),
+    reconciled: new Map(),
+    wake: () => undefined,
+  };
+}
+
+function jobKey(job: Pick<FactoryJob, 'projectId' | 'id'>): string {
+  return `${job.projectId}\0${job.id}`;
+}
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/** `fn`, and an error it throws is logged: for the work that must not stop the rest. */
+async function guard(ctx: EngineCtx, what: string, fn: () => Promise<void>): Promise<void> {
+  try {
+    await fn();
+  } catch (err) {
+    if (!(err instanceof Abandoned)) ctx.deps.log(`factory: ${what}: ${messageOf(err)}`);
+  }
+}
+
+/** The keys of `object` that have a value. */
+function defined<T extends object>(object: T): Partial<T> {
+  return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined)) as Partial<T>;
+}
+
+function moveTo(job: Pick<FactoryJob, 'round' | 'roundLimit'>, stage: FactoryStage): Moved {
+  return { stage, round: job.round, roundLimit: job.roundLimit };
+}
+
+function needsHuman(
+  job: Pick<FactoryJob, 'round' | 'roundLimit'>,
+  humanReason: HumanReason,
+  question: string,
+): Moved {
+  return { ...moveTo(job, 'needs-human'), humanReason, question };
+}
+
+/** The move of a transition, or an error that says why the move is refused. */
+function accepted(t: ReturnType<typeof afterHuman>): Moved {
+  if ('refused' in t) throw new Error(t.refused);
+  return t;
+}
+
+function rounds(ctx: EngineCtx, projectId: string): { maxRounds: number } {
+  return { maxRounds: ctx.deps.store.settings(projectId).maxRounds };
+}
+
+/** The move after a stage reported `outcome`. */
+function outcomeMove(
+  ctx: EngineCtx,
+  job: FactoryJob,
+  outcome: Parameters<typeof afterOutcome>[1],
+): Moved {
+  return accepted(afterOutcome(job, outcome, rounds(ctx, job.projectId)));
+}
+
+function folderSettings(settings: FactorySettings, folder: string): FolderSettings {
+  return settings.folders[folder] ?? defaultFolderSettings();
+}
+
+/** The folder settings of a job. */
+function folderOf(ctx: EngineCtx, job: FactoryJob): FolderSettings {
+  return folderSettings(ctx.deps.store.settings(job.projectId), job.folder);
+}
+
+/** The job this one is stacked on, while that job is open. */
+function stackedParent(ctx: EngineCtx, job: FactoryJob): FactoryJob | undefined {
+  if (job.parentJobId === undefined) return undefined;
+  const parent = ctx.deps.store.getJob(job.projectId, job.parentJobId);
+  return parent === null || FINAL_STAGES.has(parent.stage) ? undefined : parent;
+}
+
+/** What the job's change is measured from: its parent's branch, or the base, on the remote when there is one. */
+async function baseRefOf(ctx: EngineCtx, job: FactoryJob): Promise<string> {
+  const from = stackedParent(ctx, job)?.branch ?? job.baseBranch;
+  return (await ctx.deps.repoOf(job.folder)) === null ? from : `origin/${from}`;
+}
+
+/** The worktree of a job that has reached its build. */
+function treeOf(job: FactoryJob): string {
+  if (job.worktree === undefined) throw new Error('The job has no worktree yet.');
+  return job.worktree;
+}
+
+function startOfDay(now: Date): string {
+  const day = new Date(now);
+  day.setHours(0, 0, 0, 0);
+  return day.toISOString();
+}
+
+/** Text that goes out in the user's name: `text`, unless it says an assistant wrote it. */
+function outgoing(text: string, fallback: string): string {
+  return attributionProblems(text).length === 0 ? text : fallback;
+}
+
+function killOpts(run: Run): StageOpts {
+  return { onKill: (kill) => run.ctx.kills.set(run.key, kill) };
+}
+
+const NOTICES: Partial<Record<FactoryStage, (job: FactoryJob) => [Notice, string]>> = {
+  'needs-info': (job) => ['needs-info', `Needs your answer: ${String(job.question)}`],
+  'needs-human': (job) => ['needs-human', `Needs your decision: ${String(job.question)}`],
+  'pr-ready': (job) => [
+    'pr-ready',
+    `${job.pr === undefined ? 'Branch ready' : 'Pull request ready'}: ${job.item.title}`,
+  ],
+  merged: (job) => ['merged', `Merged: ${job.item.title}`],
+  rejected: (job) => ['rejected', `Rejected: ${job.item.title}`],
+};
+
+function notice(ctx: EngineCtx, before: FactoryJob, after: FactoryJob): void {
+  const make = NOTICES[after.stage];
+  if (make === undefined || before.stage === after.stage) return;
+  const [kind, text] = make(after);
+  ctx.deps.notify(after.projectId, after, kind, text);
+}
+
+/** `job` without the given keys. */
+function without(job: FactoryJob, keys: readonly string[]): FactoryJob {
+  return Object.fromEntries(Object.entries(job).filter(([key]) => !keys.includes(key))) as unknown as FactoryJob;
+}
+
+/** The job after `change`: the fields the move does not set again are cleared. */
+function changed(current: FactoryJob, change: Change, now: string): FactoryJob {
+  const { t } = change;
+  const next = without(current, [...(t === undefined ? [] : CLEARED), ...(change.drop ?? [])]);
+  Object.assign(next, change.patch, t === undefined ? {} : defined({ ...t }), {
+    costUsd: current.costUsd + (change.cost ?? 0),
+    updatedAt: now,
+  });
+  if (t !== undefined && FINAL_STAGES.has(t.stage)) next.endedAt = now;
+  return next;
+}
+
+/** Saves a change of `job`, which must still be in the stage the caller read it in; announces it. */
+function apply(ctx: EngineCtx, job: FactoryJob, change: Change): FactoryJob {
+  const { store, emit, now } = ctx.deps;
+  const current = store.getJob(job.projectId, job.id);
+  if (current?.stage !== job.stage) throw new Abandoned();
+  const next = changed(current, change, now().toISOString());
+  store.saveJob(next);
+  store.addEvent(next.projectId, next.id, change.kind, {
+    from: current.stage,
+    to: next.stage,
+    ...change.data,
+  });
+  emit(next.projectId);
+  if (change.silent !== true) notice(ctx, current, next);
+  return next;
+}
+
+/** The result of a step: refused when a person stopped or rejected the job since the step began. */
+async function commit(run: Run, job: FactoryJob, change: Change): Promise<FactoryJob> {
+  if ((run.ctx.epochs.get(run.key) ?? 0) !== run.epoch) throw new Abandoned();
+  const next = apply(run.ctx, job, change);
+  if (change.t !== undefined) await announce(run.ctx, next);
+  return next;
+}
+
+/** On the pull request: the question of a job that needs a person, the readiness of one that is done. */
+async function announce(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  const { deps } = ctx;
+  if (job.pr === undefined || (job.stage !== 'needs-human' && job.stage !== 'pr-ready')) return;
+  const { number } = job.pr;
+  await guard(ctx, `pull request ${number}`, async () => {
+    const repo = await deps.repoOf(job.folder);
+    if (repo === null) return;
+    if (job.stage === 'pr-ready') return deps.github.markReady(repo, number);
+    const question = outgoing(String(job.question), 'This change needs a person to look at it.');
+    return deps.github.commentIssue(repo, number, question);
+  });
+}
+
+/** The preflight of a folder, at most 10 minutes old. */
+async function cachedPreflight(ctx: EngineCtx, projectId: string, folder: string): Promise<PreflightResult> {
+  const key = `${projectId}\0${folder}`;
+  const hit = ctx.preflights.get(key);
+  if (hit !== undefined && ctx.deps.now().getTime() - hit.at < PREFLIGHT_MS) return hit.result;
+  return freshPreflight(ctx, projectId, folder);
+}
+
+async function freshPreflight(ctx: EngineCtx, projectId: string, folder: string): Promise<PreflightResult> {
+  const result = await ctx.deps.preflight(projectId, folder);
+  ctx.preflights.set(`${projectId}\0${folder}`, { at: ctx.deps.now().getTime(), result });
+  return result;
+}
+
+/** Removes the worktree of a job and its branch; a failure is logged. */
+async function removeTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  const { worktree, branch } = job;
+  if (worktree === undefined || branch === undefined) return;
+  await guard(ctx, `remove ${worktree}`, async () => {
+    const { branchError } = await ctx.deps.gitOps.removeWorktree(job.folder, worktree, { deleteBranch: branch });
+    if (branchError !== null) ctx.deps.log(`factory: branch ${branch}: ${branchError}`);
+  });
+}
+
+export type { Change, Droppable, EngineCtx, Moved, Run };
+export {
+  Abandoned,
+  accepted,
+  apply,
+  baseRefOf,
+  cachedPreflight,
+  commit,
+  createCtx,
+  folderOf,
+  folderSettings,
+  freshPreflight,
+  guard,
+  jobKey,
+  killOpts,
+  messageOf,
+  moveTo,
+  needsHuman,
+  outcomeMove,
+  outgoing,
+  removeTree,
+  rounds,
+  stackedParent,
+  startOfDay,
+  treeOf,
+};

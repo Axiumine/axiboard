@@ -49,7 +49,8 @@ type Transition =
 
 /** The moves of the normal flow, from each stage. The moves to merged, stopped and rejected are in canMove. */
 const MOVES: Readonly<Record<FactoryStage, readonly FactoryStage[]>> = {
-  queued: ['intake', 'needs-human'],
+  // A job that waited for its parent goes on in the stage it was in.
+  queued: ['intake', 'spec', 'needs-human'],
   intake: ['spec', 'needs-info', 'needs-human'],
   'needs-info': ['intake'],
   spec: ['build', 'needs-human'],
@@ -171,6 +172,18 @@ function afterOutcome(job: JobState, outcome: StageOutcome, ctx: Rounds): Transi
   }
 }
 
+/** The next state of a job after a stage failed to run: a person looks at the error, then retries the stage. */
+function afterError(job: Pick<FactoryJob, 'stage' | 'round' | 'roundLimit'>, message: string): Transition {
+  return {
+    stage: 'needs-human',
+    round: job.round,
+    roundLimit: job.roundLimit,
+    humanReason: 'error',
+    question: message,
+    resumeStage: job.stage,
+  };
+}
+
 /** A retry runs again the stage a job failed in, or the one it was stopped in. */
 function retry(job: JobState): Transition {
   const waitsOnError = job.stage === 'needs-human' && job.humanReason === 'error';
@@ -223,4 +236,4 @@ function afterHuman(job: JobState, action: HumanAction, ctx: Rounds): Transition
   }
 }
 
-export { RUNNING_STAGES, WAITING_STAGES, FINAL_STAGES, canMove, afterOutcome, afterHuman };
+export { RUNNING_STAGES, WAITING_STAGES, FINAL_STAGES, canMove, afterOutcome, afterHuman, afterError };

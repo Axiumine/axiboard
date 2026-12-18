@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The first steps of a job: intake, spec (with the worktree it needs) and, after the build, review and approval.
+// A step runs one stage, then moves the job on through `commit`; an error it throws becomes needs-human / error.
+import fs from 'fs';
+import path from 'path';
+import { mandatoryEscalations } from '../../common/factory/escalation';
+import { routeReviewers } from '../../common/factory/route';
+import type { FactoryJob, FactoryLevel } from '../../common/factory/types';
+import { FINAL_STAGES } from '../../common/factory/transitions';
+import type { EngineCtx, Moved, Run } from './engine-core';
+import {
+  baseRefOf,
+  cachedPreflight,
+  commit,
+  guard,
+  killOpts,
+  moveTo,
+  outcomeMove,
+  outgoing,
+  removeTree,
+  stackedParent,
+  treeOf,
+} from './engine-core';
+
+/** The open job, newest first, that one of the keys names: what an accepted job builds on. */
+function parentOf(ctx: EngineCtx, job: FactoryJob, keys: string[]): FactoryJob | undefined {
+  return ctx.deps.store
+    .listJobs(job.projectId)
+    .filter((other) => other.id !== job.id && !FINAL_STAGES.has(other.stage) && keys.includes(other.item.key))
+    .at(-1);
+}
+
+/** An accepted job that depends on a job still being built waits in queued; on one at pr-ready it is stacked on it. */
+function afterParent(job: FactoryJob, parent: FactoryJob, t: Moved): { t: Moved; patch: Partial<FactoryJob> } {
+  const waits = parent.stage !== 'pr-ready';
+  return {
+    t: waits ? { ...moveTo(job, 'queued'), resumeStage: t.stage } : t,
+    patch: { parentJobId: parent.id },
+  };
+}
+
+/** The questions of an issue, asked on the issue. */
+async function askOnIssue(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  if (job.item.source !== 'issue') return;
+  const { deps } = ctx;
+  await guard(ctx, `comment on issue ${job.item.id}`, async () => {
+    const repo = await deps.repoOf(job.folder);
+    if (repo === null) return;
+    const text = outgoing(
+      `More information is needed before this can be built:\n\n${String(job.question)}`,
+      'More information is needed before this can be built. Could you add details?',
+    );
+    await deps.github.commentIssue(repo, Number(job.item.id), text);
+  });
+}
+
+async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
+  const { ctx } = run;
+  const { output, outcome, costUsd } = await ctx.deps.stages.intake(job, killOpts(run));
+  let t = outcomeMove(ctx, job, outcome);
+  let patch: Partial<FactoryJob> = {
+    risk: output.risk,
+    surfaces: output.surfaces,
+    reviewers: routeReviewers(output.risk, output.surfaces),
+    dependsOn: output.dependsOn,
+  };
+  const parent = t.stage === 'spec' ? parentOf(ctx, job, output.dependsOn) : undefined;
+  if (parent !== undefined) {
+    const stacked = afterParent(job, parent, t);
+    t = stacked.t;
+    patch = { ...patch, ...stacked.patch };
+  }
+  const next = await commit(run, job, { kind: 'intake', t, patch, cost: costUsd, data: { decision: output.decision } });
+  if (next.stage === 'needs-info') await askOnIssue(ctx, next);
+}
+
+/** A folder must pass its preflight before a job takes a worktree in it. */
+async function requireReady(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  const result = await cachedPreflight(ctx, job.projectId, job.folder);
+  if (result.ok) return;
+  const failing = result.items.filter((item) => !item.ok).map((item) => item.text);
+  throw new Error(`The folder is not ready for the factory: ${failing.join(' ')}`);
+}
+
+/** The setup command in the new worktree; when it fails the worktree is removed again. */
+async function setUpTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  try {
+    const result = await ctx.deps.setupWorktree(job);
+    if ('error' in result) throw new Error(result.error);
+  } catch (err) {
+    await removeTree(ctx, job);
+    throw err;
+  }
+}
+
+/** A worktree on a new branch of the job: from the parent's branch, or the base, on the remote when there is one. */
+async function createWorktree(run: Run, job: FactoryJob): Promise<FactoryJob> {
+  const { ctx } = run;
+  const { deps } = ctx;
+  await requireReady(ctx, job);
+  const repo = await deps.repoOf(job.folder);
+  const parent = stackedParent(ctx, job)?.branch;
+  const from = parent ?? job.baseBranch;
+  const dir = path.join(deps.worktreesRoot, job.projectId, job.id);
+  const branch = `job/${job.id}`;
+  fs.mkdirSync(path.dirname(dir), { recursive: true });
+  if (repo !== null) await deps.gitOps.fetch(job.folder, [...new Set([job.baseBranch, from])]);
+  await deps.gitOps.addWorktree({
+    repoDir: job.folder,
+    path: dir,
+    branch,
+    startPoint: repo === null ? from : `origin/${from}`,
+  });
+  await setUpTree(ctx, { ...job, worktree: dir, branch });
+  return commit(run, job, { kind: 'worktree', patch: { worktree: dir, branch }, data: { branch } });
+}
+
+async function specStep(run: Run, job: FactoryJob): Promise<void> {
+  const ready = job.worktree === undefined ? await createWorktree(run, job) : job;
+  const { outcome, costUsd } = await run.ctx.deps.stages.spec(ready, killOpts(run));
+  await commit(run, ready, { kind: 'spec', t: outcomeMove(run.ctx, ready, outcome), cost: costUsd });
+}
+
+async function reviewStep(run: Run, job: FactoryJob): Promise<void> {
+  const { outcome, outputs, costUsd } = await run.ctx.deps.stages.review(job, killOpts(run));
+  const reviews = Object.fromEntries(Object.entries(outputs).map(([role, review]) => [role, review.verdict]));
+  await commit(run, job, {
+    kind: 'review',
+    t: outcomeMove(run.ctx, job, outcome),
+    patch: { reviews },
+    cost: costUsd,
+    data: { reviews },
+  });
+}
+
+/** The level a job is approved at: merging alone needs GitHub and a preflight that allows it. */
+async function levelFor(ctx: EngineCtx, job: FactoryJob): Promise<FactoryLevel> {
+  if (job.level !== 'merge') return job.level;
+  if ((await ctx.deps.repoOf(job.folder)) === null) return 'pr';
+  const preflight = await cachedPreflight(ctx, job.projectId, job.folder);
+  return preflight.maxLevel === 'merge' ? 'merge' : 'pr';
+}
+
+/** The rules of the engine that send a change to a person whatever the approver said. */
+async function mandatoryReasons(ctx: EngineCtx, job: FactoryJob): Promise<string[]> {
+  const worktree = treeOf(job);
+  const base = await baseRefOf(ctx, job);
+  const { gitOps } = ctx.deps;
+  const [changes, pkg] = await Promise.all([gitOps.changes(worktree, base), gitOps.packageChanges(worktree, base)]);
+  return mandatoryEscalations(changes, pkg);
+}
+
+async function approveStep(run: Run, job: FactoryJob): Promise<void> {
+  const { ctx } = run;
+  const { output, outcome, costUsd } = await ctx.deps.stages.approve(job, killOpts(run));
+  const reasons = output.decision === 'APPROVE' ? await mandatoryReasons(ctx, job) : [];
+  const verdict =
+    reasons.length === 0
+      ? outcome
+      : {
+          stage: 'approve' as const,
+          decision: 'ESCALATE' as const,
+          question: `This change needs a person: ${reasons.map((reason) => reason.replace(/\.$/, '')).join('; ')}.`,
+        };
+  const level = await levelFor(ctx, job);
+  const t = outcomeMove(ctx, { ...job, level }, verdict);
+  await commit(run, job, { kind: 'approve', t, cost: costUsd, data: { decision: reasons.length === 0 ? output.decision : 'ESCALATE' } });
+}
+
+export { approveStep, intakeStep, reviewStep, specStep };

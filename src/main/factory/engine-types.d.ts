@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The types of the factory engine: what it is given (EngineDeps) and what it offers (FactoryEngine). The stage
+// runner, the sources and the preflight are described here as structural interfaces, so the engine compiles and runs
+// against any module of that shape.
+import type {
+  ApproveOutput,
+  BuildOutput,
+  GateReport,
+  IntakeOutput,
+  ReviewOutput,
+  SpecOutput,
+} from '../../common/factory/outputs';
+import type {
+  FactoryJob,
+  FactoryLevel,
+  FactorySettings,
+  FactorySource,
+  FactoryState,
+  HumanAction,
+  QuotaView,
+  ReviewerRole,
+  StageOutcome,
+  WorkItem,
+} from '../../common/factory/types';
+import type { createGitOps } from './git-ops';
+import type { createGithub } from './github';
+import type { JobFiles } from './job-files';
+import type { FactoryStore } from './store';
+
+type GitOps = ReturnType<typeof createGitOps>;
+type Github = ReturnType<typeof createGithub>;
+
+/** The last argument of every stage: the runner hands over a function that kills the running stage. */
+interface StageOpts {
+  onKill?: (kill: () => void) => void;
+}
+
+interface StageResult<T> {
+  outcome: StageOutcome;
+  output: T;
+  costUsd: number;
+}
+
+/** createStageRunner of stages.ts. */
+interface StageRunner {
+  intake(job: FactoryJob, opts?: StageOpts): Promise<StageResult<IntakeOutput>>;
+  spec(job: FactoryJob, opts?: StageOpts): Promise<StageResult<SpecOutput>>;
+  build(
+    job: FactoryJob,
+    input: { sessionId: string; resume: boolean; feedback?: string },
+    opts?: StageOpts,
+  ): Promise<StageResult<BuildOutput> & { sessionId: string }>;
+  review(
+    job: FactoryJob,
+    opts?: StageOpts,
+  ): Promise<{
+    outcome: StageOutcome;
+    outputs: Partial<Record<ReviewerRole, ReviewOutput>>;
+    costUsd: number;
+  }>;
+  approve(job: FactoryJob, opts?: StageOpts): Promise<StageResult<ApproveOutput>>;
+}
+
+/** createSources of sources.ts. */
+interface Sources {
+  list(projectId: string, source: FactorySource): Promise<WorkItem[]>;
+  get(projectId: string, key: string): Promise<WorkItem | null>;
+  trustedIssues(projectId: string): Promise<WorkItem[]>;
+}
+
+/** preflight of preflight.ts. */
+interface PreflightResult {
+  ok: boolean;
+  local: boolean;
+  maxLevel: FactoryLevel | null;
+  repo: string | null;
+  items: { key: string; ok: boolean; text: string }[];
+}
+
+type Notice = 'needs-info' | 'needs-human' | 'pr-ready' | 'merged' | 'rejected';
+
+interface EngineDeps {
+  store: FactoryStore;
+  files: JobFiles;
+  sources: Sources;
+  stages: StageRunner;
+  gitOps: GitOps;
+  github: Github;
+  /** owner/repo of the folder's origin, null without a GitHub remote (local mode). */
+  repoOf: (folder: string) => Promise<string | null>;
+  runGate: (job: FactoryJob, purpose: 'round' | 'merge') => Promise<{ report: GateReport; log: string }>;
+  quota: { check: (projectId: string) => Promise<QuotaView> };
+  preflight: (projectId: string, folder: string) => Promise<PreflightResult>;
+  projectIds: () => string[];
+  projectName: (projectId: string) => string | null;
+  defaultFolder: (projectId: string) => string | null;
+  /** projects.planTools().applyOps with by = 'factory'. */
+  planOps: (projectId: string, ops: unknown[]) => { ok: true } | { error: string };
+  notify: (projectId: string, job: FactoryJob, kind: Notice, text: string) => void;
+  /** 'factory-changed'. */
+  emit: (projectId: string) => void;
+  openSession: (job: FactoryJob) => Promise<{ ok: true } | { error: string }>;
+  /** The folder's setup command, run in a new worktree. */
+  setupWorktree: (job: FactoryJob) => Promise<{ ok: true } | { error: string }>;
+  worktreesRoot: string;
+  now: () => Date;
+  /** A new session id (UUID). */
+  newId: () => string;
+  timers?: { setInterval: typeof setInterval; clearInterval: typeof clearInterval };
+  log: (message: string) => void;
+}
+
+type Done = { ok: true } | { error: string };
+
+interface FactoryEngine {
+  start(): void;
+  stop(): void;
+  tick(): Promise<void>;
+  state(projectId: string): FactoryState;
+  workItems(projectId: string, source: FactorySource): Promise<WorkItem[]>;
+  enqueue(
+    projectId: string,
+    keys: string[],
+    opts?: { level?: FactoryLevel },
+  ): Promise<{ ok: true; jobs: string[] } | { error: string }>;
+  act(projectId: string, jobId: string, action: HumanAction): Promise<Done>;
+  pause(projectId: string, on: boolean): void;
+  stopAll(projectId: string): void;
+  setMark(projectId: string, key: string, on: boolean): void;
+  consent(
+    projectId: string,
+    what: 'enable' | 'autopilot' | 'merge' | 'unprotected',
+    typed?: string,
+  ): Done;
+  saveSettings(projectId: string, patch: unknown): { ok: true; settings: FactorySettings } | { error: string };
+  readFile(projectId: string, jobId: string, name: string): string | null;
+  preflight(projectId: string, folder: string): Promise<PreflightResult>;
+  openSession(projectId: string, jobId: string): Promise<Done>;
+  onPlanChanged(projectId: string): void;
+}
+
+export type {
+  Done,
+  EngineDeps,
+  FactoryEngine,
+  GitOps,
+  Github,
+  Notice,
+  PreflightResult,
+  Sources,
+  StageOpts,
+  StageResult,
+  StageRunner,
+};

@@ -19,6 +19,7 @@ test('the stage sets split the fourteen stages', () => {
 test('canMove allows the normal flow and nothing else from a stage', () => {
   const ok = [
     ['queued', 'intake'],
+    ['queued', 'spec'],
     ['intake', 'spec'],
     ['intake', 'needs-info'],
     ['needs-info', 'intake'],
@@ -39,6 +40,7 @@ test('canMove allows the normal flow and nothing else from a stage', () => {
   for (const [from, to] of ok) assert.equal(T.canMove(from, to), true, `${from} -> ${to}`);
   const no = [
     ['queued', 'build'],
+    ['queued', 'gate'],
     ['intake', 'build'],
     ['spec', 'gate'],
     ['build', 'review'],
@@ -238,4 +240,25 @@ test('afterHuman never changes the job', () => {
   const copy = structuredClone(j);
   T.afterHuman(j, { op: 'feedback', text: 'x' }, CTX);
   assert.deepEqual(j, copy);
+});
+
+test('canMove: every running stage can hand a job to a person', () => {
+  for (const from of T.RUNNING_STAGES) assert.equal(T.canMove(from, 'needs-human'), true, from);
+});
+
+test('afterError: a stage that failed to run waits for a person, who can retry it', () => {
+  assert.deepEqual(T.afterError(job({ stage: 'spec', round: 2, roundLimit: 4 }), 'git failed'), {
+    stage: 'needs-human',
+    round: 2,
+    roundLimit: 4,
+    humanReason: 'error',
+    question: 'git failed',
+    resumeStage: 'spec',
+  });
+  const failed = T.afterError(job({ stage: 'gate' }), 'no space');
+  assert.deepEqual(human('needs-human', { op: 'retry' }, { humanReason: 'error', resumeStage: failed.resumeStage }), {
+    stage: 'gate',
+    round: 1,
+    roundLimit: 3,
+  });
 });

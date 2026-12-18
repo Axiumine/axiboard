@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Overview's side column: the Plan card (progress and the next phase), the Todos card (tick, edit, start, add),
 // Recent Files, the attached folders, and the files added to the project (drop, add, open).
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 interface Todo { line: number; text: string; done: boolean }
@@ -377,5 +377,21 @@ describe('the Added Files card', () => {
     await flush();
     expect(h.alert.mock.calls).toEqual([['Disk full'], ['Could not add the files.'], ['Offline']]);
     expect([textOf(drop, '.ws-added-drop-label'), drop.className, h.renderSide.mock.calls.length]).toEqual(['Drop files here', 'ws-added-drop', 0]);
+  });
+});
+
+describe('the factory mark of a side todo', () => {
+  test('a todo with an id has one, keyed todo:<id>; one without has none', async () => {
+    Object.assign(window as unknown as { api: object }, {
+      api: {
+        getFactoryState: vi.fn().mockResolvedValue({ settings: { enabled: true }, marks: [], jobs: [] }),
+        onFactoryChanged: vi.fn(),
+      },
+    });
+    h.todos = [todo(1, 'call'), todo(2, 'write')];
+    h.ids.set(1, 't1');
+    const root = drawCards();
+    await waitFor(() => expect(Array.from(root.querySelectorAll('.fx-mark')).map(mark => mark.getAttribute('data-factory-key'))).toEqual(['todo:t1']));
+    delete (window as unknown as { api?: unknown }).api;
   });
 });

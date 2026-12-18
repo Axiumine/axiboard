@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The menu behind a Start button of the Plan, Todos and side cards: one row per CLI that launches
 // with the item as its first prompt, filed under the item (and a chosen track).
-import { PICONS } from '../../ui/icons';
+import { ICONS, PICONS } from '../../ui/icons';
 import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel } from '../../ui/utils';
 import { call } from './shell-page';
 import { more } from './tabs-page';
 import type { PTrack } from './tabs-page';
 import { own } from './tabs-calls';
 import type { ShellProject } from './shell-state';
+import { actOnFactory } from '../factory/marks';
 
 export interface PlanItemRef { file: string; itemText: string }
 
@@ -25,9 +26,20 @@ export function startItemRows(project: ShellProject, track: PTrack | null, promp
   return LAUNCH_CLIS.map(cli => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => launch(cli) }));
 }
 
+/**
+ * "Build with the factory": the row of the item the menu opened from. The key is the one of the factory
+ * mark beside the Start button, which a row draws only while the project's factory is on and no job
+ * works on the item.
+ */
+function factoryRows(project: ShellProject, anchor: Element): Array<Record<string, unknown>> {
+  const key = anchor.parentElement?.querySelector('[data-factory-key]')?.getAttribute('data-factory-key');
+  if (!key) return [];
+  return [{ label: 'Build with the factory', icon: ICONS.sparkle(13), onClick: () => actOnFactory(project.id, { op: 'enqueue', keys: [key] }) }, { sep: true }];
+}
+
 export function showStartItemMenu(project: ShellProject, kind: string, itemText: string, prompt: string, anchor: Element): void {
   const planItem = { file: kind, itemText };
-  const items: Array<Record<string, unknown>> = [{ head: 'Start a session on this' }, ...own.startItemRows(project, null, prompt, planItem)];
+  const items: Array<Record<string, unknown>> = [...factoryRows(project, anchor), { head: 'Start a session on this' }, ...own.startItemRows(project, null, prompt, planItem)];
   const tracks = (project.tracks || []).filter(t => t.status !== 'done');
   if (tracks.length) {
     items.push({ sep: true }, { head: 'In a track' });

@@ -21,6 +21,7 @@ const doubles = vi.hoisted(() => ({
   updateTerminalHeader: vi.fn(),
   loadProjects: vi.fn(),
   rememberLaunchSpec: vi.fn(),
+  readLaunchSpecs: vi.fn(),
   alertOnTarget: vi.fn(),
   confirmOnTarget: vi.fn(),
   listenOnBothWindows: vi.fn(),
@@ -43,7 +44,7 @@ vi.mock('../../views/session-window/session-window', () => ({ endTerminalReplay:
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: doubles.refreshSidebar }));
 vi.mock('./running', () => ({ pollActiveSessions: doubles.pollActiveSessions, updateTerminalHeader: doubles.updateTerminalHeader }));
 vi.mock('./projects', () => ({ loadProjects: doubles.loadProjects }));
-vi.mock('../../views/split/session-split', () => ({ rememberLaunchSpec: doubles.rememberLaunchSpec }));
+vi.mock('../../views/split/session-split', () => ({ rememberLaunchSpec: doubles.rememberLaunchSpec, readLaunchSpecs: doubles.readLaunchSpecs }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: doubles.alertOnTarget, confirmOnTarget: doubles.confirmOnTarget }));
 vi.mock('../../views/sidebar/page-lookups', async importOriginal => ({
@@ -78,6 +79,7 @@ beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset();
   doubles.pollActiveSessions.mockResolvedValue(undefined);
   doubles.loadProjects.mockResolvedValue(undefined);
+  doubles.readLaunchSpecs.mockReturnValue({});
   (window as unknown as { api: unknown }).api = api;
   for (const id of Object.values(ELEMENT_IDS)) {
     const node = document.createElement('div');
@@ -239,6 +241,58 @@ describe('a new session that failed to start, started again', () => {
     await resumeFromViewer(session);
     expect(api.openTerminal).toHaveBeenLastCalledWith('found-1', '/p', false, { dangerouslySkipPermissions: true, runtime: 'codex' });
     expect(some(pendingSessions.get('found-1')).launch).toBeUndefined();
+  });
+
+  it('a session with no row here and no transcript is started again as the launch its start left in the storage of the launches', async () => {
+    const session = { sessionId: 'handed-1', summary: 'New session', projectPath: '/p', runtime: 'claude', messageCount: 0 } as unknown as AppSession;
+    sessionMap().set('handed-1', session);
+    const stored = { model: 'sonnet', effort: 'high', projectId: 'proj1', runtime: 'claude' };
+    doubles.readLaunchSpecs.mockReturnValue({ 'handed-1': { project: { projectPath: '/p', projectId: 'proj1', trackId: null }, options: stored, savedAt: 1 } });
+    doubles.createTerminalEntry.mockImplementation((made: { sessionId: string }) => {
+      const entry = entryDouble();
+      openSessions.set(made.sessionId, entry as never);
+      return entry;
+    });
+    api.openTerminal.mockResolvedValue({ ok: true });
+    await resumeFromViewer(session);
+    expect(api.openTerminal).toHaveBeenLastCalledWith('handed-1', '/p', false, stored);
+    // What Resume with options picks goes over it.
+    (some(openSessions.get('handed-1')) as { closed?: boolean }).closed = true;
+    await open.openSession(session, { permissionMode: 'acceptEdits' });
+    expect(api.openTerminal).toHaveBeenLastCalledWith('handed-1', '/p', false, { ...stored, permissionMode: 'acceptEdits' });
+    expect(doubles.resolveDefaultSessionOptions).not.toHaveBeenCalled();
+    expect(pendingSessions.has('handed-1')).toBe(false);
+  });
+
+  it('a session with a transcript is resumed with the defaults of its folder, whatever its start left in the storage', async () => {
+    const session = { sessionId: 'written-1', summary: 'Fix', projectPath: '/p', runtime: 'claude', messageCount: 5 } as unknown as AppSession;
+    sessionMap().set('written-1', session);
+    doubles.readLaunchSpecs.mockReturnValue({ 'written-1': { project: { projectPath: '/p', projectId: null, trackId: null }, options: { model: 'sonnet' }, savedAt: 1 } });
+    doubles.resolveDefaultSessionOptions.mockResolvedValue({ dangerouslySkipPermissions: true });
+    doubles.createTerminalEntry.mockReturnValue(entryDouble());
+    api.openTerminal.mockResolvedValueOnce({ ok: true });
+    await resumeFromViewer(session);
+    expect(api.openTerminal).toHaveBeenLastCalledWith('written-1', '/p', false, { dangerouslySkipPermissions: true, runtime: 'claude' });
+  });
+
+  it('what a session was started with is the launch on its row, whatever the storage of the launches says', () => {
+    const session = { sessionId: 'row-1', projectPath: '/p', messageCount: 3 } as unknown as AppSession;
+    doubles.readLaunchSpecs.mockReturnValue({ 'row-1': { project: { projectPath: '/p', projectId: null, trackId: null }, options: { model: 'sonnet' }, savedAt: 1 } });
+    pendingSessions.set('row-1', { session, projectPath: '/p', launch: { options: { model: 'opus' }, started: true } });
+    expect(open.launchOf(session)).toEqual({ options: { model: 'opus' }, started: true });
+    pendingSessions.set('row-1', { session, projectPath: '/p', launch: { options: null } });
+    expect(open.launchOf(session)).toEqual({ options: null });
+  });
+
+  it('what a session with no row was started with is the storage of the launches, without what main records once, and none for a terminal', () => {
+    const session = { sessionId: 'none-1', projectPath: '/p' } as unknown as AppSession;
+    doubles.readLaunchSpecs.mockReturnValue({ 'none-1': { project: { projectPath: '/p', projectId: null, trackId: null }, options: { model: 'sonnet', scheduleId: 'sch1' }, savedAt: 1 } });
+    expect(open.launchOf(session)).toEqual({ options: { model: 'sonnet' }, started: true });
+    expect(open.launchOf({ ...session, type: 'terminal' })).toBeUndefined();
+    doubles.readLaunchSpecs.mockReturnValue({ 'none-1': { project: { projectPath: '/p', projectId: null, trackId: null }, options: {}, savedAt: 1 } });
+    expect(open.launchOf(session)).toEqual({ options: null, started: true });
+    doubles.readLaunchSpecs.mockReturnValue({});
+    expect(open.launchOf(session)).toBeUndefined();
   });
 
   it('a launch that started first time keeps its launch, as one that started', async () => {

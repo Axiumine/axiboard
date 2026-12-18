@@ -236,7 +236,7 @@
     "src/renderer/app/shell/init.ts::function::startInit": 73,
     "src/renderer/app/shell/ipc.ts::function::startIpc": 200,
     "src/renderer/app/shell/ipc.ts::function::startIpc.window.api.onProcessExited()": 70,
-    "src/renderer/app/shell/open-session.ts::function::launchNewSessionNow": 69,
+    "src/renderer/app/shell/open-session.ts::function::launchNewSessionNow": 67,
     "src/renderer/app/shell/open-session.ts::function::openSessionNow": 51,
     "src/renderer/app/shell/projects.ts::function::loadProjects": 90,
     "src/renderer/app/shell/sidebar-controls.ts::function::startSidebarControls": 140,

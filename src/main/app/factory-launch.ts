@@ -11,7 +11,7 @@ import { defaultFolderSettings, effectiveProtectedPaths } from '../../common/fac
 import type { FactoryJob, FactorySettings, FolderSettings } from '../../common/factory/types';
 import { baseRefFor } from '../factory/engine-core';
 import type { EngineDeps } from '../factory/engine-types';
-import { runGate } from '../factory/gate';
+import { runGate, runOwnOutput } from '../factory/gate';
 import type { createGitOps } from '../factory/git-ops';
 import type { Launch } from '../shell-run';
 import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
@@ -122,10 +122,10 @@ export function createSetup(deps: RunDeps): EngineDeps['setupWorktree'] {
     if (command === '') return { ok: true };
     const worktree = worktreeOf(job);
     const { launch, env } = await deps.launchFor(job.projectId, worktree);
-    const result = await deps.io.runShell({ cli: 'claude', binary: 'sh', args: ['-c', command], cwd: worktree, env, timeoutMs: COMMAND_TIMEOUT_MS, launch, ...opts });
-    if (result.code === 0) return { ok: true };
+    const result = await runOwnOutput(deps.io.runShell, { cwd: worktree, env, timeoutMs: COMMAND_TIMEOUT_MS, launch, ...opts }, command);
+    if (result.code === 0 && result.started) return { ok: true };
     const how = result.timedOut ? 'did not end in time' : `failed (exit code ${result.code})`;
-    const printed = tailOf(result.stdout + result.stderr);
+    const printed = tailOf(result.started ? result.stdout + result.stderr : 'the shell did not run the command');
     return { error: `The setup command ${how}: ${printed}` };
   };
 }

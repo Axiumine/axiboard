@@ -11,6 +11,7 @@ const path = require('node:path');
 const paths = require('../testing/paths');
 const { fakeIpc, wrappers } = require('../testing/fake-ipc');
 const { memoryDatabase } = require('../testing/memory-sqlite');
+const { shellAnswer } = require('../testing/factory-shell');
 
 const { buildFactory, createFactory, openSessionOf } = require(paths.file('src/main/app/factory-wiring'));
 const { FactoryStore } = require(paths.file('src/main/factory/store'));
@@ -76,7 +77,7 @@ function rig(t, over = {}) {
     fetchUsage: async () => { seen.usage += 1; return { five_hour: { utilization: 5 }, seven_day: { utilization: 10 } }; },
     runShell: async (spec) => {
       seen.shell.push(spec);
-      if (spec.binary === 'sh') return { code: 0, stdout: 'checks ok\n', stderr: '', timedOut: false, cancelled: false };
+      if (spec.binary === 'sh') return shellAnswer(spec, { stdout: 'checks ok\n' });
       const next = runs.shift();
       if (next === 'fail') return FAILED;
       const line = resultLine(next);
@@ -169,7 +170,7 @@ test('a todo goes through intake, spec, build, gate, review and approval to a re
   assert.deepEqual(claude[0].launch.envFiles, ['/repo/.axiboard.env']);
   assert.equal(claude[0].launch.accountPrefix, 'export CLAUDE_CONFIG_DIR=x; ');
   assert.equal(claude[0].env.CLAUDE_CONFIG_DIR, '/home/me/.claude-work');
-  assert.deepEqual(r.shell.filter((spec) => spec.binary === 'sh').map((spec) => [spec.args[1], spec.cwd]), [['npm ci', worktree], ['npm test', worktree]]);
+  assert.deepEqual(r.shell.filter((spec) => spec.binary === 'sh').map((spec) => [spec.args[1].replace(/echo (axiboard-output-[0-9a-f-]+); echo \1 >&2; /, ''), spec.cwd]), [['npm ci', worktree], ['npm test', worktree]]);
   assert.match(fs.readFileSync(path.join(r.dataDir, 'factory', 'jobs', 'p1', job.id, 'intake.log'), 'utf8'), /"type":"result"/);
   assert.ok(r.seen.usage >= 1);
   assert.deepEqual(r.emitted.at(-1), ['factory-changed', 'p1']);

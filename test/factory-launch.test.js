@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const paths = require('../testing/paths');
+const { markerOf, shellAnswer } = require('../testing/factory-shell');
 
 const { appendLog, configDirOf, createClaudeFinder, createGateRunner, createLaunchFor, createSetup } = require(paths.file('src/main/app/factory-launch'));
 const { defaultFactorySettings, defaultFolderSettings } = require(paths.file('src/common/factory/settings'));
@@ -119,7 +120,7 @@ function runDeps(folderSettings = {}, over = {}) {
       packageChanges: async (dir, base) => { git.gitCalls.push(['packageChanges', dir, base]); return { dependencies: false, scripts: false }; },
     },
     launchFor: async (projectId, cwd) => ({ launch: { shell: '/bin/zsh' }, env: { CWD: cwd, PROJECT: projectId } }),
-    io: { runShell: async (spec) => { ran.push(spec); return { ...answers, ...over }; }, now: () => new Date(1_700_000_000_000 + ran.length * 2500) },
+    io: { runShell: async (spec) => { ran.push(spec); return shellAnswer(spec, { ...answers, ...over }); }, now: () => new Date(1_700_000_000_000 + ran.length * 2500) },
   };
   return { deps, ran, git };
 }
@@ -129,7 +130,7 @@ test('the gate runs the folder\'s check command in the worktree, with the folder
   const { report, log } = await createGateRunner(deps)(JOB);
   assert.equal(ran.length, 1);
   assert.deepEqual(ran[0], {
-    cli: 'claude', binary: 'sh', args: ['-c', 'npm test'], cwd: '/trees/001', env: { CWD: '/trees/001', PROJECT: 'p1' },
+    cli: 'claude', binary: 'sh', args: ['-c', `echo ${markerOf(ran[0])}; echo ${markerOf(ran[0])} >&2; npm test`], cwd: '/trees/001', env: { CWD: '/trees/001', PROJECT: 'p1' },
     timeoutMs: 30 * 60 * 1000, launch: { shell: '/bin/zsh' },
   });
   assert.equal(report.pass, true);
@@ -190,7 +191,7 @@ test('the gate of a job with no worktree is an error', async () => {
 test('the setup runs the folder\'s command in the new worktree; no command is a success without a run', async () => {
   const { deps, ran } = runDeps();
   assert.deepEqual(await createSetup(deps)(JOB), { ok: true });
-  assert.deepEqual(ran.map((spec) => [spec.args, spec.cwd, spec.timeoutMs]), [[['-c', 'npm ci'], '/trees/001', 30 * 60 * 1000]]);
+  assert.deepEqual(ran.map((spec) => [spec.args[1].replace(/axiboard-output-[0-9a-f-]+/g, 'M'), spec.cwd, spec.timeoutMs]), [['echo M; echo M >&2; npm ci', '/trees/001', 30 * 60 * 1000]]);
   const none = runDeps({ setupCommand: '  ' });
   assert.deepEqual(await createSetup(none.deps)(JOB), { ok: true });
   assert.deepEqual(none.ran, []);
@@ -204,6 +205,15 @@ test('a setup that fails says how and what it printed; one that runs too long sa
   assert.ok(error.error.length < 700);
   const slow = runDeps({}, { code: -1, timedOut: true });
   assert.deepEqual(await createSetup(slow.deps)(JOB), { error: 'The setup command did not end in time: all good' });
+});
+
+test('the setup\'s error and the gate\'s log keep the shell\'s banner out; a shell that never ran the setup is an error', async () => {
+  const failed = runDeps({}, { code: 2, stdout: 'npm ERR! no network\n' });
+  const error = await createSetup(failed.deps)(JOB);
+  assert.equal(error.error, 'The setup command failed (exit code 2): npm ERR! no network');
+  const silent = runDeps();
+  silent.deps.io.runShell = async () => ({ code: 0, stdout: 'Welcome to host-9\n10.1.2.3\n', stderr: '', timedOut: false, cancelled: false });
+  assert.deepEqual(await createSetup(silent.deps)(JOB), { error: 'The setup command failed (exit code 0): the shell did not run the command' });
 });
 
 test('a setup in a job with no worktree is an error', async () => {

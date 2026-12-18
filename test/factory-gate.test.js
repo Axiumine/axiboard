@@ -6,6 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { runGate } = require(srcPaths.file('src/main/factory/gate.ts'));
+const { markerOf, shellAnswer } = require('../testing/factory-shell');
 
 /** A gate with every dependency faked; `over` changes parts of it. */
 function setup(over = {}) {
@@ -16,7 +17,7 @@ function setup(over = {}) {
     protectedPaths: ['.github/**'], launch: { shell: '/bin/zsh' }, env: { A: '1' },
   };
   const deps = {
-    run: async (runSpec) => { runs.push(runSpec); return over.result ?? { code: 0, stdout: 'ok\n', stderr: '', timedOut: false, cancelled: false }; },
+    run: async (runSpec) => { runs.push(runSpec); return shellAnswer(runSpec, over.result ?? { code: 0, stdout: 'ok\n' }); },
     gitOps: {
       head: async () => 'abc123',
       changes: async () => over.changes ?? [{ status: 'M', path: 'src/a.ts' }],
@@ -34,7 +35,7 @@ test('a passing command with nothing protected and no script change passes', asy
   assert.deepEqual(report, { pass: true, exitCode: 0, seconds: 3.3, commit: 'abc123', protected: [], scriptsChanged: false, logTail: 'ok' });
   assert.equal(log, 'ok\n');
   assert.deepEqual(runs, [{
-    cli: 'claude', binary: 'sh', args: ['-c', 'npm run check'], cwd: '/wt', env: { A: '1' }, timeoutMs: 600_000, launch: { shell: '/bin/zsh' },
+    cli: 'claude', binary: 'sh', args: ['-c', `echo ${markerOf(runs[0])}; echo ${markerOf(runs[0])} >&2; npm run check`], cwd: '/wt', env: { A: '1' }, timeoutMs: 600_000, launch: { shell: '/bin/zsh' },
   }]);
   assert.deepEqual(deps.seen, { changes: [{ status: 'M', path: 'src/a.ts' }], globs: ['.github/**'] });
 });
@@ -104,4 +105,34 @@ test('the command is run with the function that stops it when the caller gives o
   const plain = setup();
   await runGate(plain.spec, plain.deps);
   assert.equal('onKill' in plain.runs[0], false);
+});
+
+test('the shell\'s startup banner is not in the log, the report or the tail: only what the command printed is kept', async () => {
+  const { spec, deps } = setup({ result: { code: 0, stdout: 'tests passed\n', stderr: 'a warning\n' } });
+  const { report, log } = await runGate(spec, deps);
+  assert.equal(log, 'tests passed\na warning\n');
+  assert.equal(report.logTail, 'tests passed\na warning');
+  assert.doesNotMatch(`${log}${report.logTail}`, /host-9|10\.1\.2\.3|axiboard-output/);
+});
+
+test('a marker line with a carriage return (a Windows shell) is found too', async () => {
+  const { spec, deps } = setup();
+  deps.run = async (runSpec) => {
+    const marker = markerOf(runSpec);
+    return { code: 0, stdout: `banner\r\n${marker}\r\nfine\r\n`, stderr: '', timedOut: false, cancelled: false };
+  };
+  const { log } = await runGate(spec, deps);
+  assert.equal(log, 'fine\r\n');
+});
+
+test('a shell that never ran the command fails the gate, with no banner in the log, even when it exits with 0', async () => {
+  for (const code of [0, 3, -1]) {
+    const { spec, deps } = setup();
+    deps.run = async () => ({ code, stdout: 'Welcome to host-9\n10.1.2.3\n', stderr: 'warn\n', timedOut: code === -1, cancelled: false });
+    const { report, log } = await runGate(spec, deps);
+    assert.equal(report.pass, false);
+    assert.equal(report.exitCode, code === 0 ? 1 : code);
+    assert.match(log, /^The shell did not run the command\./);
+    assert.doesNotMatch(log, /host-9|10\.1\.2\.3|warn/);
+  }
 });

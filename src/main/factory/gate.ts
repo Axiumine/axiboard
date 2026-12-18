@@ -6,12 +6,14 @@
 // branch changed a protected path, or when it changed the scripts of package.json (the branch could otherwise weaken the
 // command that judges it).
 
+import { randomUUID } from 'node:crypto';
 import type { GateReport } from '../../common/factory/outputs';
 import type { ShellResult, ShellRun } from '../shell-run';
 import type { createGitOps, FileChange } from './git-ops';
 
 const LOG_TAIL_LINES = 80;
 const NO_COMMAND = 'No check command is set for this folder.';
+const NOT_STARTED = 'The shell did not run the command.\n';
 
 type GateGitOps = Pick<ReturnType<typeof createGitOps>, 'head' | 'changes' | 'packageChanges'>;
 
@@ -38,14 +40,40 @@ interface GateDeps {
   protectedChanges: (changes: FileChange[], globs: string[]) => string[];
 }
 
+/** What a command run through the shell printed itself; `started` is false when the shell never got to the command. */
+interface OwnRun extends ShellResult {
+  started: boolean;
+}
+
+/** What follows the line `marker` in `output` (the line left out), or null when no line is the marker. */
+function afterMarker(output: string, marker: string): string | null {
+  const lines = output.split('\n');
+  const at = lines.findIndex((line) => line.trimEnd() === marker);
+  return at < 0 ? null : lines.slice(at + 1).join('\n');
+}
+
+/**
+ * Runs `command` with `sh -c` through the user's shell, and keeps only what the command printed. The shell's startup
+ * scripts print before it (a banner can name the machine and its IP addresses), so the command prints a line nobody else
+ * knows first, on both streams, and what comes before that line is dropped.
+ */
+async function runOwnOutput(run: GateDeps['run'], shellRun: Omit<ShellRun, 'cli' | 'binary' | 'args'>, command: string): Promise<OwnRun> {
+  const marker = `axiboard-output-${randomUUID()}`;
+  const result = await run({ ...shellRun, cli: 'claude', binary: 'sh', args: ['-c', `echo ${marker}; echo ${marker} >&2; ${command}`] });
+  const stdout = afterMarker(result.stdout, marker);
+  const stderr = afterMarker(result.stderr, marker);
+  return { ...result, stdout: stdout ?? '', stderr: stderr ?? '', started: stdout !== null || stderr !== null };
+}
+
 /** What the check command printed, and why it ended when it did not end by itself. */
 async function runCommand(spec: GateSpec, run: GateDeps['run']): Promise<{ code: number; log: string }> {
   if (spec.command.trim() === '') return { code: 1, log: `${NO_COMMAND}\n` };
-  const result = await run({
-    cli: 'claude', binary: 'sh', args: ['-c', spec.command], cwd: spec.worktree, env: spec.env, timeoutMs: spec.timeoutMs, launch: spec.launch,
+  const result = await runOwnOutput(run, {
+    cwd: spec.worktree, env: spec.env, timeoutMs: spec.timeoutMs, launch: spec.launch,
     ...(spec.onKill === undefined ? {} : { onKill: spec.onKill }),
-  });
+  }, spec.command);
   const note = result.timedOut ? `\nThe check command did not end within ${Math.round(spec.timeoutMs / 1000)} s and was stopped.\n` : '';
+  if (!result.started) return { code: result.code || 1, log: `${NOT_STARTED}${note}` };
   return { code: result.code, log: `${result.stdout}${result.stderr}${note}` };
 }
 
@@ -73,4 +101,4 @@ async function runGate(spec: GateSpec, deps: GateDeps): Promise<{ report: GateRe
   return { report, log };
 }
 
-export { runGate };
+export { runGate, runOwnOutput };

@@ -20,7 +20,7 @@ type Calls = Record<keyof TabActions, Mock>;
 function makeCtl(extra: Partial<PrTabState> = {}): { ctl: PrTabCtl; calls: Calls } {
   const state = { filter: ['open', 'draft'], people: [], search: '', notice: null, repos: new Map(), selectedRepos: [], ...extra } as unknown as PrTabState;
   const ctl = new PrTabCtl({ id: 'p1' }, state, document.createElement('div'));
-  const names = ['refresh', 'openFilter', 'openPeople', 'openPrompt', 'openRemotes', 'pickRemote', 'pickOnly', 'toggleRepo', 'search', 'closeNotice', 'pageMore', 'pageRetry', 'retry', 'textsRetry', 'rowLive', 'dataOf', 'remoteChoice'] as const;
+  const names = ['refresh', 'openFilter', 'openPeople', 'openPrompt', 'openRemotes', 'openNew', 'pickRemote', 'pickOnly', 'toggleRepo', 'search', 'closeNotice', 'pageMore', 'pageRetry', 'retry', 'textsRetry', 'rowLive', 'dataOf', 'remoteChoice'] as const;
   const calls = Object.fromEntries(names.map(name => [name, vi.fn()])) as Calls;
   calls.remoteChoice.mockReturnValue(null);
   ctl.actions = calls;
@@ -119,6 +119,15 @@ describe('the heading and its buttons', () => {
     }
     fireEvent.click(document.getElementById('pr-refresh') as HTMLElement);
     expect(calls.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test('New pull request is a button of the tab\'s buttons, and asks the tab for its dialog', () => {
+    const { calls } = open();
+    const button = document.getElementById('pr-new') as HTMLElement;
+    expect(button.textContent).toBe('New pull request');
+    expect(button.closest('.pr-top-actions')).not.toBeNull();
+    fireEvent.click(button);
+    expect(calls.openNew).toHaveBeenCalledTimes(1);
   });
 
   test('a change made in place redraws the labels, a page without icons draws none', () => {

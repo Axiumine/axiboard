@@ -235,9 +235,13 @@ function stoppedIn(job: JobState): FactoryStage {
   return (failed || waiting) && job.resumeStage !== undefined ? job.resumeStage : job.stage;
 }
 
-/** An open job (not merged, rejected or stopped) goes to `stage`; a stopped one keeps what it was asked. */
+/**
+ * An open job (not merged, rejected or stopped) goes to `stage`; a stopped one keeps what it was asked. A stopped job can
+ * still be rejected: it holds its worktree, which nothing else takes away.
+ */
 function leave(job: JobState, stage: 'rejected' | 'stopped'): Transition {
-  if (FINAL_STAGES.has(job.stage)) return refuse(`The job is already ${job.stage}.`);
+  const thrownAway = job.stage === 'stopped' && stage === 'rejected';
+  if (FINAL_STAGES.has(job.stage) && !thrownAway) return refuse(`The job is already ${job.stage}.`);
   return stage === 'stopped' ? { ...move(job, stage), resumeStage: stoppedIn(job), ...asked(job) } : move(job, stage);
 }
 

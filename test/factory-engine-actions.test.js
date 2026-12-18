@@ -214,6 +214,19 @@ test('rejecting a job removes its worktree and its branch and tells nobody; stop
   h.cleanup();
 });
 
+test('a stopped job can be thrown away: its pull request is closed, its worktree and its branch go', async () => {
+  const h = createRig();
+  h.enable();
+  h.job({ seq: 1, stage: 'stopped', resumeStage: 'pr-ready', pr: { number: 7, url: 'u' }, worktree: '/wt/a', branch: 'job/001-job' });
+  assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'not needed' }), { ok: true });
+  assert.equal(h.stage('001-job'), 'rejected');
+  assert.equal(h.get('001-job').worktree, undefined);
+  assert.equal(h.get('001-job').question, 'not needed');
+  assert.equal(h.names('closePr').length, 1);
+  assert.deepEqual(h.names('removeWorktree'), [['removeWorktree', '/repo', '/wt/a', { deleteBranch: 'job/001-job' }]]);
+  h.cleanup();
+});
+
 test('stop then retry brings back the question and the reason the job waited with', async () => {
   const h = createRig();
   h.enable();

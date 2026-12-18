@@ -107,7 +107,7 @@ export function actionsOf(job: Pick<FactoryJobDto, 'stage' | 'humanReason'>): Jo
     case 'pr-ready':
       return ['feedback'];
     case 'stopped':
-      return ['retry'];
+      return ['retry', 'reject'];
     default:
       return [];
   }

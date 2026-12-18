@@ -125,7 +125,7 @@ describe('JobDrawer', () => {
     view.rerender(<JobDrawer projectId="p1" job={makeJob({ stage: 'needs-human', humanReason: 'gate' })} onClose={() => undefined} />);
     expect(names()).toEqual(['Stop', 'Reject']);
     view.rerender(<JobDrawer projectId="p1" job={makeJob({ stage: 'stopped' })} onClose={() => undefined} />);
-    expect(names()).toEqual(['Retry']);
+    expect(names()).toEqual(['Retry', 'Reject']);
   });
 
   test('a finished job has nothing to stop or reject', async () => {

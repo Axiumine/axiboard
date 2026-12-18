@@ -209,15 +209,15 @@ test('retry: an error or a stop runs the stage again, anything else is refused',
   assert.match(human('stopped', { op: 'retry' }).refused, /does not say which stage/);
 });
 
-test('reject: any open job is rejected, a closed one is refused', () => {
-  for (const stage of [...T.RUNNING_STAGES, ...T.WAITING_STAGES]) {
+test('reject: any open job is rejected, and so is a stopped one (its worktree goes only this way); a closed one is refused', () => {
+  for (const stage of [...T.RUNNING_STAGES, ...T.WAITING_STAGES, 'stopped']) {
     assert.deepEqual(
       human(stage, { op: 'reject', reason: 'no' }),
       { stage: 'rejected', round: 1, roundLimit: 3 },
       stage,
     );
   }
-  for (const stage of T.FINAL_STAGES) {
+  for (const stage of ['merged', 'rejected']) {
     assert.deepEqual(human(stage, { op: 'reject', reason: 'no' }), { refused: `The job is already ${stage}.` });
   }
 });

@@ -65,7 +65,7 @@ describe('actionsOf', () => {
     expect(actionsOf({ stage: 'needs-human', humanReason: 'gate' })).toEqual(['feedback', 'reject']);
     expect(actionsOf({ stage: 'needs-human' })).toEqual(['feedback', 'reject']);
     expect(actionsOf({ stage: 'pr-ready' })).toEqual(['feedback']);
-    expect(actionsOf({ stage: 'stopped' })).toEqual(['retry']);
+    expect(actionsOf({ stage: 'stopped' })).toEqual(['retry', 'reject']);
     expect(actionsOf({ stage: 'build' })).toEqual([]);
     expect(actionsOf({ stage: 'merged' })).toEqual([]);
   });

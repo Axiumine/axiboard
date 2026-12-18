@@ -71,7 +71,7 @@ function Actions({ projectId, job }: Readonly<{ projectId: string; job: FactoryJ
         {open && button('Stop', () => { void runJob(job.id, { op: 'stop' }); })}
         {retry && button('Retry', () => { void runJob(job.id, { op: 'retry' }); })}
         {canFeedback(job) && button('Feedback', () => setMode('feedback'))}
-        {open && button('Reject', () => setMode('reject'))}
+        {(open || job.stage === 'stopped') && button('Reject', () => setMode('reject'))}
         <BuilderSession job={job} busy={busy} onOpen={() => { void run({ op: 'open-session', jobId: job.id }); }} />
       </div>
       {mode !== null && <Composer key={mode} projectId={projectId} slot={`drawer:${job.id}:${mode}`} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit} busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)} />}

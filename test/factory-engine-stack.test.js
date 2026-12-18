@@ -286,3 +286,47 @@ test('a spec a person approves waits for the job that changes the same paths, an
   assert.deepEqual(['001-job', '002-job', '003-job'].map((id) => h.stage(id)), ['pr-ready', 'pr-ready', 'pr-ready']);
   h.cleanup();
 });
+
+test('a job is stacked only on a job of its own folder: a dependency in another repository is not a parent', async () => {
+  const h = rig();
+  h.deps.projectFolders = () => ['/repo', '/other'];
+  parent(h, 1, { folder: '/other' });
+  h.deps.stages.impl.intake = ACCEPT(['todo:p1']);
+  h.job({ seq: 2, stage: 'intake', folder: '/repo' });
+  await h.engine.tick();
+  await tick();
+  const going = h.get('002-job');
+  assert.equal(going.parentJobId, undefined, 'its branch exists in the other repository only');
+  assert.notEqual(going.stage, 'queued');
+  assert.equal(h.names('fetch').every(([, folder, refs]) => folder !== '/repo' || !refs.some((ref) => ref.startsWith('job/'))), true);
+  h.cleanup();
+});
+
+test('a waiting job counts the open parents of its own folder only', async () => {
+  const h = rig();
+  h.deps.stages.impl.build = async () => { await new Promise(() => undefined); };
+  parent(h, 1, { folder: '/other', stage: 'build', round: 1 });
+  h.job({ seq: 2, stage: 'queued', resumeStage: 'spec', dependsOn: ['todo:p1'], folder: '/repo' });
+  await h.engine.tick();
+  await tick();
+  assert.notEqual(h.stage('002-job'), 'queued', 'nothing in its own repository to wait for');
+  h.cleanup();
+});
+
+test('jobs on the same paths in different repositories do not wait for each other', async () => {
+  const h = rig();
+  const hold = h.gate();
+  h.deps.stages.impl.review = async () => { await hold.promise; return { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 }; };
+  h.deps.stages.impl.spec = async () => ({ outcome: { stage: 'spec' }, output: { touches: ['src/a'] }, costUsd: 0 });
+  h.job({ seq: 1, item: h.item('todo:a'), stage: 'review', round: 1, worktree: '/wt/1', branch: 'job/001-job', touches: ['./src/a/b.ts'], folder: '/other' });
+  h.job({ seq: 2, item: h.item('todo:b'), stage: 'spec', round: 1, roundLimit: 3, worktree: '/wt/2', branch: 'job/002-job', folder: '/repo' });
+  await h.engine.tick();
+  await tick();
+  await h.engine.tick();
+  await tick();
+  assert.notEqual(h.stage('002-job'), 'queued', 'a different repository cannot conflict');
+  assert.equal(h.names('stage:build').length, 1);
+  hold.release();
+  await h.settle();
+  h.cleanup();
+});

@@ -259,11 +259,14 @@ function stagesOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): EngineD
     launchFor: parts.launchFor,
     baseRef: (job) => baseRefFor(parts, job),
     jobDir: (projectId, jobId) => files.dir(projectId, jobId),
-    openItems: (projectId, jobId) =>
-      store
+    // The intake may name a job as a dependency: only one of the job's own folder can be built on.
+    openItems: (projectId, jobId) => {
+      const folder = store.getJob(projectId, jobId)?.folder;
+      return store
         .listJobs(projectId)
-        .filter((job) => job.id !== jobId && !FINAL_STAGES.has(job.stage))
-        .map((job) => ({ key: job.item.key, title: job.item.title })),
+        .filter((job) => job.id !== jobId && !FINAL_STAGES.has(job.stage) && (folder === undefined || job.folder === folder))
+        .map((job) => ({ key: job.item.key, title: job.item.title }));
+    },
   });
 }
 

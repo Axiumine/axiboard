@@ -164,6 +164,14 @@ test('a worktree whose submodules cannot be checked out is removed, and the job 
   assert.equal(job.stage, 'needs-human');
   assert.equal(job.humanReason, 'error');
   assert.match(job.error, /no access/);
+  // The tree and its branch are removed at once, though no job names them yet: a reject would have nothing to find.
+  const [removal] = h.names('removeWorktree');
+  const [added] = h.names('addWorktree');
+  assert.equal(h.names('removeWorktree').length, 1);
+  assert.equal(removal[2], added[1].path);
+  assert.equal(removal[3].deleteBranch, added[1].branch);
+  assert.equal(job.worktree, undefined);
+  assert.equal(job.branch, undefined);
   h.cleanup();
 });
 

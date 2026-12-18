@@ -30,11 +30,11 @@ import { hasSubmodules } from './folder-detect';
 import { dependencyGone, holdForOverlap, stackableOn } from './engine-wait';
 import { publicText } from './engine-text';
 
-/** The open jobs that one of the keys names: what an accepted job builds on. */
+/** The open jobs of the job's own folder that one of the keys names: what an accepted job builds on (a branch of another repository is not there). */
 function parentsOf(ctx: EngineCtx, job: FactoryJob, keys: string[]): FactoryJob[] {
   return ctx.deps.store
     .listJobs(job.projectId)
-    .filter((other) => other.id !== job.id && !FINAL_STAGES.has(other.stage) && keys.includes(other.item.key));
+    .filter((other) => other.id !== job.id && other.folder === job.folder && !FINAL_STAGES.has(other.stage) && keys.includes(other.item.key));
 }
 
 /**
@@ -156,9 +156,19 @@ async function ensureTree(ctx: EngineCtx, job: FactoryJob, tree: { dir: string; 
   await deps.gitOps.addWorktree({ repoDir: job.folder, path: dir, branch, startPoint });
 }
 
-/** The submodules of a new worktree are checked out: a worktree of a repository with submodules starts with their folders empty. */
-async function initSubmodules(ctx: EngineCtx, dir: string): Promise<void> {
-  if (hasSubmodules(dir)) await ctx.deps.gitOps.initSubmodules(dir);
+/**
+ * The submodules of a new worktree are checked out: a worktree of a repository with submodules starts with their folders empty.
+ * The job does not name the worktree yet, so a failure removes it (and its branch) here: nobody else would find it.
+ */
+async function initSubmodules(run: Run, job: FactoryJob, tree: { dir: string; branch: string }): Promise<void> {
+  const { ctx } = run;
+  if (!hasSubmodules(tree.dir)) return;
+  try {
+    await ctx.deps.gitOps.initSubmodules(tree.dir);
+  } catch (err) {
+    await removeTree(ctx, { ...job, worktree: tree.dir, branch: tree.branch });
+    throw err;
+  }
 }
 
 /**
@@ -176,7 +186,7 @@ async function createWorktree(run: Run, job: FactoryJob): Promise<FactoryJob> {
   fs.mkdirSync(path.dirname(dir), { recursive: true });
   if (repo !== null) await deps.gitOps.fetch(job.folder, [...new Set([job.baseBranch, from])]);
   await ensureTree(ctx, job, { dir, branch, from });
-  await initSubmodules(ctx, dir);
+  await initSubmodules(run, job, { dir, branch });
   const saved = await commit(run, job, { kind: 'worktree', patch: { worktree: dir, branch }, data: { branch } });
   if (!setupDone(ctx, saved)) {
     await setUpTree(run, saved);

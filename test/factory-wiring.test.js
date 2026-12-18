@@ -42,7 +42,7 @@ test('a todo goes through intake, spec, build, gate, review and approval to a re
   assert.equal(job.builderSessionId, BUILDER);
   const worktree = path.join(r.dataDir, 'factory', 'worktrees', 'p1', job.id);
   assert.deepEqual(r.git.find(([args]) => args[0] === 'worktree'), [['worktree', 'add', '-b', `job/${job.id}`, worktree, 'main'], '/repo']);
-  assert.equal(r.git.find(([args]) => args[0] === 'diff' && args[1] === 'main...HEAD')?.[1], worktree);
+  assert.equal(r.git.find(([args]) => args[0] === 'diff' && args.at(-1) === 'main...HEAD')?.[1], worktree);
   const claude = r.shell.filter((spec) => spec.binary === '/opt/bin/claude');
   assert.equal(claude.length, 5);
   assert.equal(claude[0].cwd, '/repo');

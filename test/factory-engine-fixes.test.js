@@ -307,11 +307,11 @@ test('20: the answer to an issue is posted as a short excerpt without paths; one
   const h = createRig();
   h.enable();
   h.job({ seq: 1, stage: 'needs-info', question: 'Which page?', item: h.item('issue:5') });
-  const long = `See /Users/me/secret/notes.txt please. ${'x'.repeat(400)}`;
+  const long = `See /Users/me/secret/notes.txt please. ${'xx '.repeat(200)}`;
   await h.engine.act(h.P, '001-job', { op: 'answer', text: long });
   const [post] = h.names('commentIssue');
   assert.ok(!post[3].includes('/Users/me'));
-  assert.match(post[3], /^See \[path\] please\. x+…$/);
+  assert.match(post[3], /^See \[path\] please\. (xx )+xx…$/);
   assert.ok(post[3].length <= 300);
   h.job({ seq: 2, stage: 'needs-info', question: 'Which page?', item: h.item('issue:6') });
   await h.engine.act(h.P, '002-job', { op: 'answer', text: 'Written by Claude' });

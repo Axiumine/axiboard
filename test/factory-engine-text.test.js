@@ -47,6 +47,25 @@ test('an excerpt is at most 300 characters, the last an ellipsis', () => {
   assert.equal(publicText('y'.repeat(300)), 'y'.repeat(300));
 });
 
+test('an excerpt is cut at the end of a sentence, or else after a whole word, never inside a word', () => {
+  const sentence = 'Add the multiply function to the calculator module. ';
+  const text = sentence.repeat(7);
+  const cutAtSentence = publicText(text);
+  assert.ok(cutAtSentence.endsWith('module.\u2026'), cutAtSentence);
+  assert.ok([...cutAtSentence].length <= 300);
+  const words = publicText(`${'alpha beta gamma '.repeat(30)}`);
+  assert.ok([...words].length <= 300);
+  assert.match(words, /(alpha|beta|gamma)\u2026$/);
+  assert.equal(words.replace(/\u2026$/, '').split(' ').every((word) => ['alpha', 'beta', 'gamma'].includes(word)), true);
+  const early = `Short start. ${'word '.repeat(80)}`;
+  assert.match(publicText(early), /word\u2026$/, 'a sentence end in the first half does not shorten the excerpt');
+  assert.ok([...publicText(early)].length > 250);
+  const boundary = `${'a'.repeat(298)} tail`;
+  assert.equal(publicText(boundary), `${'a'.repeat(298)}\u2026`, 'the window ends exactly where a word ends');
+  assert.equal(publicText('z'.repeat(400)), `${'z'.repeat(299)}\u2026`, 'one word longer than the excerpt is cut inside');
+  assert.equal(publicText(`${'b'.repeat(299)}${' c'.repeat(30)}`).startsWith('b'), true);
+});
+
 test('an excerpt that says an assistant wrote something is dropped whole', () => {
   assert.equal(publicText('Written by Claude, generated with care'), '');
   assert.equal(publicText('A plain sentence.'), 'A plain sentence.');

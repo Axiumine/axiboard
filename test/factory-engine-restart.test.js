@@ -382,6 +382,30 @@ test('the body of a pull request is sentences of the engine and an excerpt of th
   h.cleanup();
 });
 
+test('the excerpt in the body of a pull request ends after a whole word or sentence, never inside one', async () => {
+  const bullets = [
+    '- Add multiply(a, b) to the calculator module and export it with the other operations.',
+    '- Cover multiply with tests for positive numbers, negative numbers and zero, as the other operations are.',
+    '- Update the README usage section so that multiply is listed next to add and subtract in its examples.',
+    '- Leave the documentation of the other operations and the continuous integration configuration exactly as they are today.',
+  ];
+  const h = createRig();
+  h.enable();
+  h.deps.stages.impl.spec = async (job) => {
+    h.deps.files.write(h.P, job.id, 'spec.md', `TITLE: T\n\n## Summary\n\n${bullets.join('\n')}\n\n## Context\n\nNone.\n`);
+    return { outcome: { stage: 'spec' }, output: { touches: [] }, costUsd: 0 };
+  };
+  h.job({ stage: 'spec' });
+  await h.settle();
+  const { body } = h.names('createDraftPr')[0][2];
+  const excerpt = body.replace(/^What changes:\n/, '');
+  assert.ok(excerpt.endsWith('\u2026'));
+  assert.ok([...excerpt].length <= 300);
+  const last = excerpt.replace(/\u2026$/, '').split('\n').at(-1);
+  assert.ok(bullets.some((bullet) => bullet.startsWith(last) && (bullet === last || bullet[last.length] === ' ')), last);
+  h.cleanup();
+});
+
 test('an issue is asked with a fixed sentence and a short excerpt, without the paths of the computer', async () => {
   const h = createRig();
   h.enable();

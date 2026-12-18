@@ -15,13 +15,14 @@ function setup() {
   const handlers = new Map();
   const checked = [];
   const guarded = (fn) => async (_event, ...args) => fn(...args);
+  const guardedEvent = (fn) => async (event, ...args) => fn(event, ...args);
   const requireGitFolder = (id, folderPath) => {
     checked.push([id, folderPath]);
     if (id === 'other') throw new Error('Not a folder of this project');
     return { path: folderPath || '/code/w' };
   };
   const projects = { requireGitFolder };
-  ipc.register({ handle: (channel, listener) => handlers.set(channel, listener) }, { guarded }, () => ({ projects }));
+  ipc.register({ handle: (channel, listener) => handlers.set(channel, listener) }, { guarded, guardedEvent }, () => ({ projects }));
   return { handlers, checked };
 }
 

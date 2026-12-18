@@ -116,7 +116,7 @@ describe('a project that is ready', () => {
     expect($('#gitlab-view .git-tab-title').textContent).toBe('Merge requests');
     fireEvent.click(container.querySelector('#gitlab-pipelines-tab') as HTMLElement);
     expect(container.querySelector('#gitlab-pipelines-tab')?.getAttribute('aria-selected')).toBe('true');
-    expect($('#gitlab-view .git-empty-title').textContent).toBe('Pipelines');
+    expect($('#gitlab-view #gitlab-pipelines')).not.toBeNull();
   });
 
   test('has no remote picker for one remote, and one for several', async () => {

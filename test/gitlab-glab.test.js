@@ -33,6 +33,9 @@ if (mode === 'echo') {
     process.stderr.write('a warning');
     process.exit(3);
   });
+} else if (mode === 'bytes') {
+  process.stdout.write(Buffer.from([0x50, 0x4b, 0x00, 0xff, 0xfe, 0x0a]));
+  if (process.argv[3] === 'fail') { process.stderr.write('glab: 404 Not Found (HTTP 404)'); process.exit(1); }
 } else if (mode === 'flood') {
   const chunk = Buffer.alloc(1024 * 1024, 97);
   const write = () => { for (let i = 0; i < 80; i++) if (!process.stdout.write(chunk)) return process.stdout.once('drain', write); };
@@ -56,6 +59,21 @@ test('the real runner starts glab with the args and the input, in a clean enviro
   assert.equal(fs.realpathSync(said.cwd), fs.realpathSync(os.tmpdir()));
   assert.deepEqual(result.glab, { path: process.env.AXIBOARD_GLAB, source: 'override' });
   assert.equal(JSON.parse((await glab.runGlab(['echo'])).stdout).input, '');
+});
+
+test('with `binary` the real runner also gives stdout as bytes, and as text only after a failure', async () => {
+  process.env.AXIBOARD_GLAB = writeFakeGlab();
+  glab.init({});
+  const done = await glab.runGlab(['bytes'], { binary: true });
+  assert.deepEqual([...done.data], [0x50, 0x4b, 0x00, 0xff, 0xfe, 0x0a]);
+  assert.deepEqual([done.stdout, done.code], ['', 0], 'a success is not read as text');
+  const failed = await glab.runGlab(['bytes', 'fail'], { binary: true });
+  assert.equal(failed.code, 1);
+  assert.equal(failed.stderr, 'glab: 404 Not Found (HTTP 404)');
+  assert.equal(failed.stdout.startsWith('PK'), true, 'a failure keeps the text, for the words of glabFailure');
+  const plain = await glab.runGlab(['bytes']);
+  assert.equal(plain.data, undefined, 'without the option there are no bytes');
+  assert.equal(plain.stdout.startsWith('PK'), true);
 });
 
 test('the real runner fails when glab answers with more than the app reads, or does not answer in time', async () => {

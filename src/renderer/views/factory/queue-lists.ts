@@ -42,3 +42,29 @@ export function orderedKeys(lists: Lists, picked: ReadonlySet<string>): string[]
   }).filter(key => picked.has(key));
   return [...shown, ...[...picked].filter(key => !shown.includes(key))];
 }
+
+/** `keys` with the ones the user ordered first, in their order, then the rest as they were. */
+export function inOrder(keys: readonly string[], order: readonly string[]): string[] {
+  const first = order.filter(key => keys.includes(key));
+  return [...first, ...keys.filter(key => !first.includes(key))];
+}
+
+/** `keys` with `key` moved `delta` places (-1 up, 1 down); the same order when it cannot move. */
+export function moveKey(keys: readonly string[], key: string, delta: -1 | 1): string[] {
+  const from = keys.indexOf(key);
+  const to = from + delta;
+  if (from < 0 || to < 0 || to >= keys.length) return [...keys];
+  const next = [...keys];
+  next.splice(from, 1);
+  next.splice(to, 0, key);
+  return next;
+}
+
+/** The title of the item with `key` in the lists read so far, or the key itself. */
+export function titleOf(lists: Lists, key: string): string {
+  for (const loaded of Object.values(lists)) {
+    const item = loaded.status === 'ready' ? loaded.items.find(one => one.key === key) : undefined;
+    if (item) return item.title;
+  }
+  return key;
+}

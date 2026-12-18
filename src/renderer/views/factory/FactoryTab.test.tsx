@@ -6,6 +6,7 @@ import type { FactoryState } from '../../../common/factory/types';
 import type { PProject } from '../projects/types';
 import { makeJob } from './factory.scenarios';
 import { FactoryTab } from './FactoryTab';
+import { forgetWantedJob, wantJob } from './pending-job';
 import { installApi, restoreApi, stateOf } from './panels.scenarios';
 
 const consent = vi.hoisted(() => vi.fn());
@@ -102,12 +103,14 @@ describe('the enabled factory', () => {
   });
 
   test('the run bar opens the queue picker with the marks and the level, and the consent dialog for merging', async () => {
-    setup([enabled({ marks: ['todo:1'] }, { level: 'spec' })]);
+    const { api } = setup([enabled({ marks: ['todo:1'], mergedCount: 4 }, { level: 'spec' })]);
     fireEvent.click(await screen.findByText('Run the queue'));
+    await waitFor(() => expect(api.getProjectGitStatus).toHaveBeenCalled());
+    await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByText('Run one item...'));
     expect(picker.mock.calls).toEqual([
-      [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec' }],
-      [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec' }],
+      [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], mergedCount: 4 }],
+      [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], mergedCount: 4 }],
     ]);
     fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'merge' } });
     expect(consent).toHaveBeenCalledWith({ projectId: 'p1', projectName: 'Shop', what: 'merge' });
@@ -160,15 +163,21 @@ describe('a change of the factory', () => {
 
 describe('the settings', () => {
   test('the toggle shows the panel for the git folders, and hides it again', async () => {
-    const { api } = setup([enabled()]);
+    const { api } = setup([enabled({ mergedCount: 12 })]);
     fireEvent.click(await screen.findByText('Settings'));
-    expect(screen.getByText('Loading the folders...')).toBeTruthy();
     expect(await screen.findByLabelText('Issue label')).toBeTruthy();
     expect(api.getProjectGitStatus).toHaveBeenCalledWith('p1', {});
     expect(screen.getByRole('heading', { name: '/work/app' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: '/work/docs' })).toBeNull();
     fireEvent.click(screen.getByText('Settings'));
     expect(screen.queryByLabelText('Issue label')).toBeNull();
+  });
+
+  test('says the folders are loading until they are known', async () => {
+    const { api } = setup([enabled()]);
+    api.getProjectGitStatus.mockReturnValue(new Promise(() => undefined));
+    fireEvent.click(await screen.findByText('Settings'));
+    expect(screen.getByText('Loading the folders...')).toBeTruthy();
   });
 
   test('starts again from the stored settings when they change', async () => {
@@ -188,5 +197,33 @@ describe('the settings', () => {
     changed('p1');
     await screen.findByText('Run the queue');
     expect(issueLabel()).toBe('typed');
+  });
+});
+
+describe('what the tab adds to the board', () => {
+  test('the report shows when the state has one, and Got it tells the engine', async () => {
+    const report = { since: '2026-12-18T08:00:00.000Z', merged: [{ jobId: 'a', title: 'Export CSV' }], prReady: [], needsYou: [], stopped: [], decided: [] };
+    const { api } = setup([enabled({ report })]);
+    expect(await screen.findByText('While you were away')).toBeTruthy();
+    expect(screen.getByText('Export CSV')).toBeTruthy();
+    expect(api).toBeTruthy();
+  });
+
+  test('no report, no card; Ask the factory is always there', async () => {
+    setup([enabled()]);
+    await screen.findByText('Run the queue');
+    expect(screen.queryByText('While you were away')).toBeNull();
+    expect(screen.getByPlaceholderText('Ask the factory...')).toBeTruthy();
+  });
+
+  test('a job a pull request asked for opens its panel at once, once', async () => {
+    wantJob('p1', makeJob().id);
+    const { view } = setup([enabled({ jobs: [makeJob()] })]);
+    expect(await screen.findByRole('complementary')).toBeTruthy();
+    view.unmount();
+    setup([enabled({ jobs: [makeJob()] })]);
+    await screen.findByText('Run the queue');
+    expect(screen.queryByRole('complementary')).toBeNull();
+    forgetWantedJob('p1');
   });
 });

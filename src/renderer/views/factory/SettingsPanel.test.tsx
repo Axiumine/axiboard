@@ -17,13 +17,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup(settings: FactorySettings = settingsOf(), folders = [A, B], calls: Parameters<typeof installApi>[0] = {}) {
+function setup(settings: FactorySettings = settingsOf(), folders = [A, B], calls: Parameters<typeof installApi>[0] = {}, mergedCount = 10) {
   const api = installApi({
     saveFactorySettings: vi.fn((_id: string, patch: Partial<FactorySettings>) => Promise.resolve({ ok: true, settings: { ...settings, ...patch } })),
     factoryAction: vi.fn().mockResolvedValue({ ok: true }),
     ...calls,
   });
-  const view = render(<SettingsPanel projectId="p1" projectName="Demo" settings={settings} folders={folders} />);
+  const view = render(<SettingsPanel projectId="p1" projectName="Demo" settings={settings} folders={folders} mergedCount={mergedCount} />);
   return { api, view };
 }
 
@@ -109,13 +109,28 @@ describe('Save', () => {
 
   test('a folder that appears after the form was made starts from the settings', async () => {
     const { api, view } = setup(settingsOf(), [A]);
-    view.rerender(<SettingsPanel projectId="p1" projectName="Demo" settings={settingsOf()} folders={[A, B]} />);
+    view.rerender(<SettingsPanel projectId="p1" projectName="Demo" settings={settingsOf()} folders={[A, B]} mergedCount={10} />);
     expect(screen.getAllByLabelText('Check command')).toHaveLength(2);
     fireEvent.change(screen.getAllByLabelText('Check command').pop() as HTMLElement, { target: { value: 'make' } });
     save();
     await waitFor(() => expect(api.saveFactorySettings).toHaveBeenCalled());
     const patch = api.saveFactorySettings.mock.calls[0]?.[1] as Partial<FactorySettings>;
     expect(patch.folders?.[B]?.checkCommand).toBe('make');
+  });
+});
+
+describe('concurrency', () => {
+  test('is shut before 10 merged jobs, with the hint', () => {
+    setup(settingsOf(), [A], {}, 3);
+    expect(screen.getByLabelText<HTMLInputElement>('Concurrency').disabled).toBe(true);
+    expect(screen.getByText(/After 10 merged jobs \(now 3\)\./)).toBeInTheDocument();
+  });
+
+  test('is open from 10 merged jobs', () => {
+    setup(settingsOf(), [A], {}, 10);
+    expect(screen.getByLabelText<HTMLInputElement>('Concurrency').disabled).toBe(false);
+    expect(screen.getByLabelText<HTMLInputElement>('Concurrency').max).toBe('3');
+    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
   });
 });
 
@@ -129,19 +144,38 @@ describe('the consents and the off switch', () => {
     expect(screen.getByRole('dialog', { name: 'Work without branch protection — Demo' })).toBeInTheDocument();
   });
 
-  test('Turn the factory off asks, then saves enabled false', async () => {
+  test('Turn the factory off asks, then revokes the enable consent', async () => {
     const { api } = setup();
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     fireEvent.click(screen.getByText('Turn the factory off'));
     expect(confirm).toHaveBeenCalledWith('Turn the factory off for this project?');
-    expect(api.saveFactorySettings).not.toHaveBeenCalled();
+    expect(api.factoryAction).not.toHaveBeenCalled();
     confirm.mockReturnValue(true);
     fireEvent.click(screen.getByText('Turn the factory off'));
-    await waitFor(() => expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { enabled: false }));
+    await waitFor(() => expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'revoke', what: 'enable' }));
+    expect(api.saveFactorySettings).not.toHaveBeenCalled();
   });
 
-  test('a refused switch-off shows its error', async () => {
-    setup(settingsOf(), [A], { saveFactorySettings: vi.fn().mockResolvedValue({ error: 'Busy.' }) });
+  test('a consent that was given offers its revocation instead of asking again', async () => {
+    const at = '2026-12-01T00:00:00.000Z';
+    const { api } = setup(settingsOf({ mergeConsentAt: at, unprotectedConsentAt: at, autopilotConsentAt: at }));
+    expect(screen.queryByText('Allow merging alone...')).toBeNull();
+    expect(screen.queryByText('Work without branch protection...')).toBeNull();
+    fireEvent.click(screen.getByText('Revoke merging alone'));
+    fireEvent.click(screen.getByText('Revoke working without branch protection'));
+    fireEvent.click(screen.getByText('Revoke the autopilot consent'));
+    await waitFor(() => expect(api.factoryAction).toHaveBeenCalledTimes(3));
+    expect(api.factoryAction.mock.calls.map(call => (call[1] as { what: string }).what)).toEqual(['merge', 'unprotected', 'autopilot']);
+  });
+
+  test('with no autopilot consent there is nothing to revoke; the switch asks for it', () => {
+    setup();
+    expect(screen.queryByText('Revoke the autopilot consent')).toBeNull();
+    expect(screen.queryByText('Revoke merging alone')).toBeNull();
+  });
+
+  test('a refused revocation shows its error', async () => {
+    setup(settingsOf(), [A], { factoryAction: vi.fn().mockResolvedValue({ error: 'Busy.' }) });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(screen.getByText('Turn the factory off'));
     expect(await screen.findByText('Busy.')).toBeInTheDocument();

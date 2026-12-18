@@ -182,6 +182,7 @@
 .fx-preflight-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .fx-ok { color: var(--axc-plain-59d46d); }
 .fx-fail { color: var(--axc-plain-e36a78); }
+.fx-note-item { color: var(--axc-plain-a8a8bc); }
 .fx-mark { display: inline-block; width: 14px; font-weight: 700; }
 .fx-preflight-note { color: var(--axc-plain-e8b04a); }
 .fx-preflight-level { color: var(--axc-plain-a8a8bc); }
@@ -211,3 +212,34 @@
 .fx-row-warn { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--axc-plain-e8b04a); }
 .fx-rows-note { margin-bottom: 12px; padding: 14px 4px; font-size: 12.5px; color: var(--axc-plain-7a7a90); }
 .fx-overlay .fx-level-field { margin-bottom: 4px; }
+
+/* --- Additions: the report, ask the factory, the spec preview, the live log, the run order, the hints --- */
+.fx-hint { font-size: 11.5px; color: var(--axc-plain-7a7a90); }
+.fx-autopilot-open { display: block; color: var(--axc-plain-e8b04a); }
+.fx-ready .fx-row-pr { font-size: 12px; }
+.fx-spec { display: flex; flex-direction: column; gap: 6px; }
+.fx-spec-preview { max-height: 280px; }
+.fx-report { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; background: var(--axc-plain-ffffff05); border: 1px solid rgb(from var(--accent) r g b / 0.35); }
+.fx-report-group { display: flex; flex-direction: column; gap: 4px; }
+.fx-report-head { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--axc-plain-9090a8); }
+.fx-report-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.fx-report-row { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; color: var(--axc-plain-c0c0d8); }
+.fx-report-note { color: var(--axc-plain-7a7a90); }
+.fx-report-actions { display: flex; gap: 8px; }
+.fx-ask { display: flex; flex-direction: column; gap: 8px; }
+.fx-ask-input { width: 100%; box-sizing: border-box; }
+.fx-ask-answer { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--axc-plain-ffffff05); border: 1px solid var(--axc-border-ffffff0f); }
+.fx-ask-text { max-height: 280px; }
+.fx-live { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fx-live-log {
+  margin: 0; padding: 10px; height: 220px; overflow: auto; border-radius: 8px; background: var(--axc-plain-ffffff05);
+  font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 11px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--axc-plain-c0c0d8);
+}
+.fx-order { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 2px; border-radius: 8px; border: 1px solid var(--axc-border-ffffff0f); }
+.fx-order-row { display: flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 12.5px; color: var(--axc-plain-c0c0d8); }
+.fx-order-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-order-btn { padding: 1px 8px; }
+.fx-factory-open { width: 100%; justify-content: flex-start; text-align: left; }
+.fx-pr-banner { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: var(--axc-plain-ffffff05); border: 1px solid rgb(from var(--accent) r g b / 0.35); }
+.fx-pr-banner-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.fx-pr-banner-text { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--axc-plain-e0e0f0); overflow-wrap: anywhere; }

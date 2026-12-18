@@ -9,8 +9,10 @@ import { DialogActions, DialogFrame, ErrorLine, openDialog } from './dialog';
 import { factoryApi } from './api';
 import { SOURCE_LABELS } from './labels';
 import { LevelSelect } from './LevelSelect';
+import { mergeHint } from './model';
+import { QueueOrder } from './QueueOrder';
 import { QueueRows } from './QueueRows';
-import { SOURCES, orderedKeys, useWorkLists } from './queue-lists';
+import { SOURCES, inOrder, moveKey, orderedKeys, titleOf, useWorkLists } from './queue-lists';
 import { useFactoryRequest } from './use-request';
 
 export interface QueuePickerOptions {
@@ -20,6 +22,10 @@ export interface QueuePickerOptions {
   marks: string[];
   /** The project's level: the default for this run. */
   level: FactoryLevel;
+  /** The project's git folders: a job may be sent to one of them. */
+  folders: readonly string[];
+  /** Jobs of the project merged so far: merging alone waits for 10. */
+  mergedCount: number;
 }
 
 const TAB_LABELS: Readonly<Record<FactorySource, string>> = { plan: 'Plan', todo: 'Todos', issue: 'Issues' };
@@ -39,17 +45,34 @@ function Tabs({ tab, onTab }: Readonly<{ tab: FactorySource; onTab: (source: Fac
   );
 }
 
-function QueueDialog({ projectId, mode, marks, level: projectLevel, onClose }: QueuePickerOptions & { onClose: () => void }): ReactElement {
+/** Where the jobs of this run work: each one's own folder (the default folder when its source names none), or one folder for all. */
+function FolderSelect({ folders, value, onChange }: Readonly<{ folders: readonly string[]; value: string; onChange: (folder: string) => void }>): ReactElement | null {
+  if (folders.length === 0) return null;
+  return (
+    <label className="fx-level-field">
+      <span>Folder</span>
+      <select className="settings-select" aria-label="Folder" value={value} onChange={event => onChange(event.target.value)}>
+        <option value="">Default folder</option>
+        {folders.map(folder => <option key={folder} value={folder}>{folder}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, mergedCount, onClose }: QueuePickerOptions & { onClose: () => void }): ReactElement {
   const radio = mode === 'one';
   const [tab, setTab] = useState<FactorySource>('plan');
   const [filter, setFilter] = useState('');
   const [level, setLevel] = useState(projectLevel);
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(radio ? marks.slice(0, 1) : marks));
+  const [folder, setFolder] = useState('');
+  const [order, setOrder] = useState<readonly string[]>([]);
   const { lists, load } = useWorkLists(projectId);
   const { error, busy, run } = useFactoryRequest();
   useEffect(() => load(tab), [load, tab]);
 
-  const keys = orderedKeys(lists, picked);
+  const keys = inOrder(orderedKeys(lists, picked), order);
+  const lock = mergeHint(mergedCount);
   const ready = keys.length > 0 && !busy;
   const pick = (key: string): void => {
     const next = new Set(radio ? [] : picked);
@@ -59,7 +82,7 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, onClose }: Q
   };
   const start = async (): Promise<void> => {
     if (!ready) return;
-    if (await run(() => factoryApi().factoryAction(projectId, { op: 'enqueue', keys, level }))) onClose();
+    if (await run(() => factoryApi().factoryAction(projectId, folder === '' ? { op: 'enqueue', keys, level } : { op: 'enqueue', keys, level, folder }))) onClose();
   };
 
   return (
@@ -67,10 +90,13 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, onClose }: Q
       <Tabs tab={tab} onTab={setTab} />
       <input className="settings-input fx-filter" type="text" aria-label="Filter" placeholder="Filter by title" value={filter} onChange={event => setFilter(event.target.value)} />
       <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={picked} onPick={pick} onRetry={() => load(tab, true)} />
+      {!radio && keys.length > 1 ? <QueueOrder keys={keys} titleOf={key => titleOf(lists, key)} onMove={(key, delta) => setOrder(moveKey(keys, key, delta))} /> : null}
+      <FolderSelect folders={folders} value={folder} onChange={setFolder} />
       <label className="fx-level-field">
         <span>Level for this run</span>
-        <LevelSelect value={level} label="Level for this run" onChange={setLevel} />
+        <LevelSelect value={level} label="Level for this run" mergeLocked={lock !== null} onChange={setLevel} />
       </label>
+      {lock === null ? null : <div className="fx-hint">{lock}</div>}
       <ErrorLine error={error} />
       <DialogActions label={radio ? 'Run' : `Run ${keys.length}`} disabled={!ready} onCancel={onClose} onSubmit={() => { void start(); }} />
     </DialogFrame>

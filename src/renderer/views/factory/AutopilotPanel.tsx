@@ -15,6 +15,9 @@ interface AutopilotProps {
   settings: FactorySettings;
 }
 
+/** On Windows and Linux the app has no background service: the autopilot works while Axiboard is open. */
+const needsOpenApp = (): boolean => window.api.platform === 'win32' || window.api.platform === 'linux';
+
 export function AutopilotPanel({ projectId, projectName, settings }: Readonly<AutopilotProps>): ReactElement {
   const [open, setOpen] = useState(false);
   const { error, run } = useFactoryRequest();
@@ -35,6 +38,7 @@ export function AutopilotPanel({ projectId, projectName, settings }: Readonly<Au
         <span className="fx-switch-label">Autopilot</span>
       </label>
       <span className="fx-autopilot-text">Starts marked items, new labeled issues and production errors by itself, within the quota and slot limits.</span>
+      {needsOpenApp() ? <span className="fx-autopilot-text fx-autopilot-open">Works only while Axiboard is open.</span> : null}
       <button type="button" className="fx-link-btn" aria-expanded={open} onClick={() => setOpen(!open)}>What it does...</button>
       {open ? <ul className="fx-points fx-autopilot-points">{AUTOPILOT_POINTS.map(point => <li key={point}>{point}</li>)}</ul> : null}
       {error === null ? null : <div className="fx-error" role="alert">{error}</div>}

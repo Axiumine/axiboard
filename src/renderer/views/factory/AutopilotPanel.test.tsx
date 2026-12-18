@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { AutopilotPanel } from './AutopilotPanel';
 import { AUTOPILOT_POINTS } from './consent-text';
@@ -65,4 +65,23 @@ test('a refused save shows its error', async () => {
   setup({ autopilotConsentAt: '2026-12-18T08:00:00.000Z' }, { saveFactorySettings: vi.fn().mockResolvedValue({ error: 'Disk full.' }) });
   fireEvent.click(toggle());
   expect(await screen.findByText('Disk full.')).toBeInTheDocument();
+});
+
+test('on Windows and Linux it says it works only while Axiboard is open', () => {
+  for (const platform of ['win32', 'linux']) {
+    const api = setup({}) as unknown as { platform?: string };
+    api.platform = platform;
+    cleanup();
+    render(<AutopilotPanel projectId="p1" projectName="Demo" settings={settingsOf({})} />);
+    expect(screen.getByText('Works only while Axiboard is open.')).toBeInTheDocument();
+    cleanup();
+  }
+});
+
+test('on a Mac it says nothing of the kind', () => {
+  const api = setup({}) as unknown as { platform?: string };
+  api.platform = 'darwin';
+  cleanup();
+  render(<AutopilotPanel projectId="p1" projectName="Demo" settings={settingsOf({})} />);
+  expect(screen.queryByText('Works only while Axiboard is open.')).toBeNull();
 });

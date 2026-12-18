@@ -6,6 +6,7 @@ import type { FactoryLevel, FactoryState, QuotaView } from '../../../common/fact
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { LevelSelect } from './LevelSelect';
+import { mergeHint } from './model';
 import { useFactoryRequest } from './use-request';
 import type { FactoryRequest } from './use-request';
 
@@ -55,6 +56,7 @@ function Quota({ quota }: Readonly<{ quota: QuotaView | null }>): ReactElement {
 export function RunBar({ projectId, state, onPick, onConsent }: Readonly<RunBarProps>): ReactElement {
   const request = useFactoryRequest();
   const { settings } = state;
+  const lock = mergeHint(state.mergedCount ?? 0);
 
   const pickLevel = (level: FactoryLevel): void => {
     if (level === 'merge' && !settings.mergeConsentAt) {
@@ -70,8 +72,9 @@ export function RunBar({ projectId, state, onPick, onConsent }: Readonly<RunBarP
       <span className="fx-slots">Slots {state.running}/{settings.concurrency}</span>
       <label className="fx-level-field">
         <span>Level</span>
-        <LevelSelect value={settings.level} label="Level" onChange={pickLevel} />
+        <LevelSelect value={settings.level} label="Level" mergeLocked={lock !== null} onChange={pickLevel} />
       </label>
+      {lock === null ? null : <span className="fx-hint">{lock}</span>}
       <Quota quota={state.quota} />
       <span className="fx-today">Today {state.startedToday}/{settings.dailyJobs} jobs</span>
       {request.error === null ? null : <div className="fx-error" role="alert">{request.error}</div>}

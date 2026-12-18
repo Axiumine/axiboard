@@ -28,7 +28,7 @@ function open(options: Partial<QueuePickerOptions> = {}, lists: Record<string, W
     getFactoryWorkItems: vi.fn((_id: string, source: string) => Promise.resolve(lists[source] ?? ({ plan: PLAN, todo: TODOS, issue: ISSUES } as Record<string, WorkItem[]>)[source])),
     factoryAction: vi.fn().mockResolvedValue({ ok: true }),
   });
-  showQueuePicker({ projectId: 'p1', mode: 'queue', marks: [], level: 'pr', ...options });
+  showQueuePicker({ projectId: 'p1', mode: 'queue', marks: [], level: 'pr', folders: [], mergedCount: 10, ...options });
   return api;
 }
 
@@ -154,6 +154,84 @@ describe('picking', () => {
     fireEvent.click(run('Run 1'));
     expect(await screen.findByText('Too many jobs.')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('the folder', () => {
+  test('no folder to choose from, no select', async () => {
+    open({ marks: ['plan:a'] });
+    await screen.findByText('Dark theme');
+    expect(screen.queryByLabelText('Folder')).toBeNull();
+  });
+
+  test('the default folder is sent as no folder, a chosen one as folder', async () => {
+    const api = open({ marks: ['plan:a'], folders: ['/work/app', '/work/docs'] });
+    await screen.findByText('Dark theme');
+    const select = screen.getByLabelText<HTMLSelectElement>('Folder');
+    expect(select.value).toBe('');
+    expect([...select.options].map(option => option.textContent)).toEqual(['Default folder', '/work/app', '/work/docs']);
+    fireEvent.click(run('Run 1'));
+    await waitFor(() => expect(api.factoryAction).toHaveBeenLastCalledWith('p1', { op: 'enqueue', keys: ['plan:a'], level: 'pr' }));
+    document.body.innerHTML = '';
+    const again = open({ marks: ['plan:a'], folders: ['/work/app', '/work/docs'] });
+    await screen.findByText('Dark theme');
+    fireEvent.change(screen.getByLabelText('Folder'), { target: { value: '/work/docs' } });
+    fireEvent.click(run('Run 1'));
+    await waitFor(() => expect(again.factoryAction).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:a'], level: 'pr', folder: '/work/docs' }));
+  });
+});
+
+describe('the order', () => {
+  const order = (): string[] => within(screen.getByRole('list', { name: 'Run order' })).getAllByRole('listitem').map(row => row.querySelector('.fx-order-title')?.textContent ?? '');
+
+  test('one item picked has nothing to order, and a single choice never does', async () => {
+    open({ marks: ['plan:a'] });
+    await screen.findByText('Dark theme');
+    expect(screen.queryByRole('list', { name: 'Run order' })).toBeNull();
+    document.body.innerHTML = '';
+    open({ mode: 'one', marks: ['plan:a', 'plan:b'] });
+    await screen.findByText('Dark theme');
+    expect(screen.queryByRole('list', { name: 'Run order' })).toBeNull();
+  });
+
+  test('the buttons move an item up or down, the first cannot go up and the last cannot go down, and the order is sent', async () => {
+    const api = open({ marks: ['plan:a', 'plan:b', 'todo:1'] });
+    await screen.findByLabelText('Dark theme');
+    expect(order()).toEqual(['Add export button', 'Dark theme', 'todo:1']);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Move Add export button up' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Move todo:1 down' }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Move Dark theme up' }));
+    expect(order()).toEqual(['Dark theme', 'Add export button', 'todo:1']);
+    fireEvent.click(screen.getByRole('button', { name: 'Move Dark theme down' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move Dark theme down' }));
+    expect(order()).toEqual(['Add export button', 'todo:1', 'Dark theme']);
+    fireEvent.click(run('Run 3'));
+    await waitFor(() => expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:a', 'todo:1', 'plan:b'], level: 'pr' }));
+  });
+
+  test('an item picked after the order was changed comes last, and a title read in another tab is shown', async () => {
+    open({ marks: ['plan:a', 'plan:b'] });
+    await screen.findByLabelText('Dark theme');
+    fireEvent.click(screen.getByRole('button', { name: 'Move Dark theme up' }));
+    fireEvent.click(tab('Todos'));
+    fireEvent.click(await screen.findByLabelText('Shortcut for chat'));
+    expect(order()).toEqual(['Dark theme', 'Add export button', 'Shortcut for chat']);
+  });
+});
+
+describe('merging alone', () => {
+  test('the level for the run cannot be merge before 10 merged jobs, and says so', async () => {
+    open({ marks: ['plan:a'], mergedCount: 3 });
+    await screen.findByText('Dark theme');
+    expect(screen.getByRole<HTMLOptionElement>('option', { name: 'Merge when approved' }).disabled).toBe(true);
+    expect(screen.getByText('After 10 merged jobs (now 3).')).toBeInTheDocument();
+  });
+
+  test('from 10 merged jobs it is open', async () => {
+    open({ marks: ['plan:a'], mergedCount: 10 });
+    await screen.findByText('Dark theme');
+    expect(screen.getByRole<HTMLOptionElement>('option', { name: 'Merge when approved' }).disabled).toBe(false);
+    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
   });
 });
 

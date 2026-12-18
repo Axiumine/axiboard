@@ -4,6 +4,7 @@
 import type { ReactElement } from 'react';
 import type { FactorySettings, ModelAlias } from '../../../common/factory/types';
 import { Field } from './Field';
+import { mergeHint } from './model';
 import type { Draft } from './settings-draft';
 
 interface FieldsProps {
@@ -14,8 +15,8 @@ interface FieldsProps {
 const MODELS: readonly ModelAlias[] = ['haiku', 'sonnet', 'opus', 'fable'];
 const STAGES: readonly (keyof FactorySettings['models'])[] = ['intake', 'spec', 'build', 'approve'];
 
-function NumberBox({ label, value, min, max, onChange }: Readonly<{ label: string; value: string; min: number; max: number; onChange: (text: string) => void }>): ReactElement {
-  return <input className="settings-input fx-number" type="number" aria-label={label} min={min} max={max} value={value} onChange={event => onChange(event.target.value)} />;
+function NumberBox({ label, value, min, max, disabled = false, onChange }: Readonly<{ label: string; value: string; min: number; max: number; disabled?: boolean; onChange: (text: string) => void }>): ReactElement {
+  return <input className="settings-input fx-number" type="number" aria-label={label} min={min} max={max} value={value} disabled={disabled} onChange={event => onChange(event.target.value)} />;
 }
 
 export function WhereFields({ draft, onChange, folders }: FieldsProps & { folders: readonly string[] }): ReactElement {
@@ -37,11 +38,13 @@ export function WhereFields({ draft, onChange, folders }: FieldsProps & { folder
   );
 }
 
-export function LimitFields({ draft, onChange }: Readonly<FieldsProps>): ReactElement {
+export function LimitFields({ draft, onChange, mergedCount }: Readonly<FieldsProps & { mergedCount: number }>): ReactElement {
+  // Several jobs at once wait until the factory has merged enough of them to be trusted with it.
+  const lock = mergeHint(mergedCount);
   return (
     <>
-      <Field label="Concurrency" hint="Jobs that run at once (1-3).">
-        <NumberBox label="Concurrency" value={draft.concurrency} min={1} max={3} onChange={concurrency => onChange({ concurrency })} />
+      <Field label="Concurrency" hint={lock === null ? 'Jobs that run at once (1-3).' : `Jobs that run at once (1-3). ${lock}`}>
+        <NumberBox label="Concurrency" value={draft.concurrency} min={1} max={lock === null ? 3 : 1} disabled={lock !== null} onChange={concurrency => onChange({ concurrency })} />
       </Field>
       <Field label="Max rounds" hint="Rounds of build and review for a job (1-5).">
         <NumberBox label="Max rounds" value={draft.maxRounds} min={1} max={5} onChange={maxRounds => onChange({ maxRounds })} />

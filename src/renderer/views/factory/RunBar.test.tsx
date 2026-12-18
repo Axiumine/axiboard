@@ -11,7 +11,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup(state: FactoryState = stateOf(), calls: Parameters<typeof installApi>[0] = {}) {
+function setup(state: FactoryState = stateOf({ mergedCount: 10 }), calls: Parameters<typeof installApi>[0] = {}) {
   const api = installApi({
     factoryAction: vi.fn().mockResolvedValue({ ok: true }),
     saveFactorySettings: vi.fn().mockResolvedValue({ ok: true }),
@@ -115,9 +115,31 @@ describe('the level', () => {
   });
 
   test('merge with the consent is saved', async () => {
-    const { api, onConsent } = setup(stateOf({}, { mergeConsentAt: '2026-12-18T08:00:00.000Z' }));
+    const { api, onConsent } = setup(stateOf({ mergedCount: 10 }, { mergeConsentAt: '2026-12-18T08:00:00.000Z' }));
     fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'merge' } });
     await waitFor(() => expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { level: 'merge' }));
     expect(onConsent).not.toHaveBeenCalled();
+  });
+});
+
+describe('merging alone', () => {
+  const mergeOption = (): HTMLOptionElement => screen.getByRole<HTMLOptionElement>('option', { name: 'Merge when approved' });
+
+  test('is shut before 10 merged jobs, with the hint', () => {
+    setup(stateOf({ mergedCount: 4 }));
+    expect(mergeOption().disabled).toBe(true);
+    expect(screen.getByText('After 10 merged jobs (now 4).')).toBeInTheDocument();
+  });
+
+  test('counts none when the state has no count', () => {
+    setup(stateOf());
+    expect(mergeOption().disabled).toBe(true);
+    expect(screen.getByText('After 10 merged jobs (now 0).')).toBeInTheDocument();
+  });
+
+  test('is open from 10 merged jobs, with no hint', () => {
+    setup(stateOf({ mergedCount: 10 }));
+    expect(mergeOption().disabled).toBe(false);
+    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
   });
 });

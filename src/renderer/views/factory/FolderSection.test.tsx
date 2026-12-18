@@ -62,3 +62,14 @@ test('an error replaces the last result', async () => {
   expect(await screen.findByText('Not a git folder.')).toBeInTheDocument();
   expect(screen.queryByText('GitHub CLI is signed in')).toBeNull();
 });
+
+test('an item that is not blocking is a note, not a failure', async () => {
+  setup(result({ items: [{ key: 'a', ok: true, text: 'Fine' }, { key: 'b', ok: false, text: 'No protection', blocking: false }, { key: 'c', ok: false, text: 'No check command', blocking: true }, { key: 'd', ok: false, text: 'No remote' }] } as Partial<FactoryPreflight>));
+  fireEvent.click(screen.getByText('Check this folder'));
+  expect(await screen.findByText('No protection')).toBeInTheDocument();
+  expect(screen.getByText('No protection').closest('li')?.className).toBe('fx-note-item');
+  expect(screen.getByLabelText('note').textContent).toBe('i');
+  expect(screen.getAllByLabelText('failed')).toHaveLength(2);
+  expect(screen.getByText('No check command').closest('li')?.className).toBe('fx-fail');
+  expect(screen.getByText('No remote').closest('li')?.className).toBe('fx-fail');
+});

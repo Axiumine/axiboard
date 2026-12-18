@@ -17,16 +17,21 @@ interface FolderProps {
   onChange: (patch: Partial<FolderDraft>) => void;
 }
 
+type PreflightItem = FactoryPreflight['items'][number] & { blocking?: boolean };
+
+/** One finding: a check that passed, one that failed, or (not blocking) a note that stops nothing. */
+function PreflightLine({ item }: Readonly<{ item: PreflightItem }>): ReactElement {
+  if (item.ok) return <li className="fx-ok"><span className="fx-mark" aria-label="ok">✓</span> {item.text}</li>;
+  if (item.blocking === false) return <li className="fx-note-item"><span className="fx-mark" aria-label="note">i</span> {item.text}</li>;
+  return <li className="fx-fail"><span className="fx-mark" aria-label="failed">✗</span> {item.text}</li>;
+}
+
 /** What the check found: the items with their marks, and how far jobs may go. */
 function PreflightResult({ result }: Readonly<{ result: FactoryPreflight }>): ReactElement {
   return (
     <div className="fx-preflight">
       <ul className="fx-preflight-items">
-        {result.items.map(item => (
-          <li key={item.key} className={item.ok ? 'fx-ok' : 'fx-fail'}>
-            <span className="fx-mark" aria-label={item.ok ? 'ok' : 'failed'}>{item.ok ? '✓' : '✗'}</span> {item.text}
-          </li>
-        ))}
+        {result.items.map(item => <PreflightLine key={item.key} item={item} />)}
       </ul>
       {result.local ? <div className="fx-preflight-note">No GitHub remote: jobs end at a ready branch.</div> : null}
       <div className="fx-preflight-level">{result.maxLevel === null ? 'No job can run here yet.' : `Highest level: ${LEVEL_LABELS[result.maxLevel]}`}</div>

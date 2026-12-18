@@ -20,25 +20,47 @@ interface SettingsProps {
   settings: FactorySettings;
   /** The project's git folders (absolute paths). */
   folders: string[];
+  /** Jobs of the project merged so far: several jobs at once wait for 10. */
+  mergedCount: number;
 }
 
-/** The buttons for the two typed consents, and the one that turns the factory off. */
-function Consents({ projectId, projectName }: Readonly<Pick<SettingsProps, 'projectId' | 'projectName'>>): ReactElement {
+type Consent = 'merge' | 'unprotected' | 'autopilot';
+
+interface ConsentRow {
+  what: Consent;
+  /** When the user agreed, or undefined. */
+  given: (settings: FactorySettings) => string | undefined;
+  /** The button that asks for the consent; the autopilot's is its switch. */
+  allow: string | null;
+  revoke: string;
+}
+
+const CONSENT_ROWS: readonly ConsentRow[] = [
+  { what: 'merge', given: settings => settings.mergeConsentAt, allow: 'Allow merging alone...', revoke: 'Revoke merging alone' },
+  { what: 'unprotected', given: settings => settings.unprotectedConsentAt, allow: 'Work without branch protection...', revoke: 'Revoke working without branch protection' },
+  { what: 'autopilot', given: settings => settings.autopilotConsentAt, allow: null, revoke: 'Revoke the autopilot consent' },
+];
+
+/** What each typed consent offers (to give it, or to take it back), and the switch that turns the factory off. */
+function Consents({ projectId, projectName, settings }: Readonly<Pick<SettingsProps, 'projectId' | 'projectName' | 'settings'>>): ReactElement {
   const { error, run } = useFactoryRequest();
+  const revoke = (what: 'enable' | Consent): void => { void run(() => factoryApi().factoryAction(projectId, { op: 'revoke', what })); };
   const turnOff = (): void => {
-    if (confirmOnTarget('Turn the factory off for this project?')) void run(() => factoryApi().saveFactorySettings(projectId, { enabled: false }));
+    if (confirmOnTarget('Turn the factory off for this project?')) revoke('enable');
   };
   return (
     <div className="fx-consents">
-      <button type="button" className="fx-btn" onClick={() => showConsentDialog({ projectId, projectName, what: 'merge' })}>Allow merging alone...</button>
-      <button type="button" className="fx-btn" onClick={() => showConsentDialog({ projectId, projectName, what: 'unprotected' })}>Work without branch protection...</button>
+      {CONSENT_ROWS.map(({ what, given, allow, revoke: revokeLabel }) => {
+        if (given(settings)) return <button key={what} type="button" className="fx-btn" onClick={() => revoke(what)}>{revokeLabel}</button>;
+        return allow === null ? null : <button key={what} type="button" className="fx-btn" onClick={() => showConsentDialog({ projectId, projectName, what })}>{allow}</button>;
+      })}
       <button type="button" className="fx-btn fx-btn-danger" onClick={turnOff}>Turn the factory off</button>
       {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
     </div>
   );
 }
 
-export function SettingsPanel({ projectId, projectName, settings, folders }: Readonly<SettingsProps>): ReactElement {
+export function SettingsPanel({ projectId, projectName, settings, folders, mergedCount }: Readonly<SettingsProps>): ReactElement {
   const [saved, setSaved] = useState(() => draftOf(settings, folders));
   const [draft, setDraft] = useState(saved);
   const [done, setDone] = useState(false);
@@ -70,7 +92,7 @@ export function SettingsPanel({ projectId, projectName, settings, folders }: Rea
       {folders.map(folder => (
         <FolderSection key={folder} projectId={projectId} folder={folder} draft={folderOf(folder)} onChange={patch => changeFolder(folder, patch)} />
       ))}
-      <LimitFields draft={draft} onChange={change} />
+      <LimitFields draft={draft} onChange={change} mergedCount={mergedCount} />
       <HoursField draft={draft} onChange={change} />
       <CostFields draft={draft} onChange={change} />
       <div className="fx-settings-actions">
@@ -78,7 +100,7 @@ export function SettingsPanel({ projectId, projectName, settings, folders }: Rea
         {done ? <span className="fx-saved" role="status">Saved</span> : null}
         {error === null ? null : <span className="fx-error" role="alert">{error}</span>}
       </div>
-      <Consents projectId={projectId} projectName={projectName} />
+      <Consents projectId={projectId} projectName={projectName} settings={settings} />
     </div>
   );
 }

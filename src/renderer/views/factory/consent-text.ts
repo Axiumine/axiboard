@@ -28,8 +28,8 @@ export const CONSENT_TEXT: Readonly<Record<ConsentWhat, ConsentText>> = {
     intro: 'The factory runs coding agents on the folders of this project. By agreeing you accept that:',
     points: [
       'The agents run without asking for permission prompts.',
-      'Builders work in separate worktrees, with full permissions there. They cannot push or use gh: the factory pushes and opens the pull requests itself.',
-      'Judges only read.',
+      'Builders work in separate worktrees, with full permissions there. The CLI is told with tool rules not to run git push or gh, and the factory checks the remote after every build and stops the job if something was pushed. That is a strong deterrent, not a sandbox: a builder runs code and your scripts with your own credentials.',
+      'Judges only read, and cannot read the usual credential files.',
       'A job stops at the level you choose.',
       "It uses this project's Claude account, and pauses when the quota reaches the threshold you set.",
       'You can turn it off at any time in the Factory settings.',

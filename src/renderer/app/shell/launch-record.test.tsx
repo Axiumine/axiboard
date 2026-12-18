@@ -70,27 +70,19 @@ describe('a session the main window started for this window', () => {
 });
 
 describe('the settings the Resume with config form opens with', () => {
-  /** A row with a launch, as launchNewSession keeps it. */
-  function launched(options: Record<string, unknown> | null): void {
-    pendingSessions.set('s1', { session: sessionAt('s1'), projectPath: '/work/p', launch: { options, started: true } });
-  }
-
   it('are the ones the launch chose, of the CLI, and nothing else of the launch', () => {
-    launched({ model: 'sonnet', effort: 'high', permissionMode: 'plan', projectId: 'proj1', trackId: 'tr1', runtime: 'claude', planItem: { itemText: 'x' }, initialPrompt: 'go', codexModel: 'gpt' });
-    expect(launchSettingsOf('s1', 'claude')).toEqual({ model: 'sonnet', effort: 'high', permissionMode: 'plan' });
-    expect(launchSettingsOf('s1', 'codex')).toEqual({ codexModel: 'gpt' });
+    const launch = { options: { model: 'sonnet', effort: 'high', permissionMode: 'plan', projectId: 'proj1', trackId: 'tr1', runtime: 'claude', planItem: { itemText: 'x' }, initialPrompt: 'go', codexModel: 'gpt' }, started: true as const };
+    expect(launchSettingsOf(launch, 'claude')).toEqual({ model: 'sonnet', effort: 'high', permissionMode: 'plan' });
+    expect(launchSettingsOf(launch, 'codex')).toEqual({ codexModel: 'gpt' });
   });
 
   it('leave out a value the form does not take, and keep the others', () => {
-    launched({ model: 'sonnet', effort: 'enormous', customArgs: null, chrome: 'yes', worktree: true });
-    expect(launchSettingsOf('s1', 'claude')).toEqual({ model: 'sonnet', worktree: true });
+    const launch = { options: { model: 'sonnet', effort: 'enormous', customArgs: null, chrome: 'yes', worktree: true }, started: true as const };
+    expect(launchSettingsOf(launch, 'claude')).toEqual({ model: 'sonnet', worktree: true });
   });
 
-  it('are none for a session with no launch, with no options, or with no row', () => {
-    launched(null);
-    expect(launchSettingsOf('s1', 'claude')).toBeUndefined();
-    pendingSessions.set('s2', { session: sessionAt('s2'), projectPath: '/work/p' });
-    expect(launchSettingsOf('s2', 'claude')).toBeUndefined();
-    expect(launchSettingsOf('nobody', 'claude')).toBeUndefined();
+  it('are none for a session with no launch, or a launch with no options', () => {
+    expect(launchSettingsOf({ options: null, started: true }, 'claude')).toBeUndefined();
+    expect(launchSettingsOf(undefined, 'claude')).toBeUndefined();
   });
 });

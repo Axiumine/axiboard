@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A session started from a session window is started by the main window and handed over. When its CLI ends before it
-// writes a transcript, Resume in this window starts it again with the options of its launch, as in the main window: not
-// with the defaults of its folder. The real session-window and open-session run together; their collaborators are doubles.
+// A session a session window shows is started by the main window and handed over: one started from this window, or one
+// the main window popped out. When its CLI ends before it writes a transcript, Resume in this window starts it again with
+// the options of its launch, as in the main window: not with the defaults of its folder. The real session-window and
+// open-session run together; their collaborators are doubles.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const doubles = vi.hoisted(() => {
@@ -12,6 +13,7 @@ const doubles = vi.hoisted(() => {
     showSession: vi.fn(),
     resolveDefaultSessionOptions: vi.fn(),
     endTerminalReplay: vi.fn(),
+    readLaunchSpecs: vi.fn(),
   };
 });
 
@@ -36,7 +38,7 @@ vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ injectPe
 vi.mock('../../app/shell/sidebar-controls', () => ({ refreshSidebar: vi.fn() }));
 vi.mock('../../app/shell/running', () => ({ pollActiveSessions: vi.fn(), updateTerminalHeader: vi.fn() }));
 vi.mock('../../app/shell/projects', () => ({ loadProjects: vi.fn() }));
-vi.mock('../split/session-split', () => ({ rememberLaunchSpec: vi.fn() }));
+vi.mock('../split/session-split', () => ({ rememberLaunchSpec: vi.fn(), readLaunchSpecs: doubles.readLaunchSpecs }));
 vi.mock('../sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn(), confirmOnTarget: vi.fn() }));
 vi.mock('../grid/grid-view', () => ({ wrapNavigateSession: vi.fn() }));
@@ -50,7 +52,8 @@ vi.mock('../tiles/tile-view', () => ({
 }));
 
 import * as sw from './session-window';
-import { openSession } from '../../app/shell/open-session';
+import { launchOf, openSession } from '../../app/shell/open-session';
+import { launchSettingsOf } from '../../app/shell/launch-record';
 import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
 import type { AppSession } from '../../app/shell/state';
 
@@ -72,6 +75,7 @@ beforeEach(() => {
   doubles.createTerminalEntry.mockReturnValue({ terminal: { write: vi.fn() }, closed: false });
   // What the folder's defaults would say instead: a resume that reads them is the bug.
   doubles.resolveDefaultSessionOptions.mockResolvedValue({ model: '', effort: '', permissionMode: null });
+  doubles.readLaunchSpecs.mockReturnValue({});
   app.cachedProjects = [];
   app.cachedAllProjects = [];
   (window as unknown as { api: unknown }).api = api;
@@ -116,4 +120,48 @@ test('a session of a start that did not come back has no launch here, and is res
   api.openTerminal.mockResolvedValue({ ok: true });
   await openSession(session);
   expect(api.openTerminal).toHaveBeenCalledWith('other', '/work/p', false, { model: '', effort: '', permissionMode: null, runtime: 'claude' });
+});
+
+/**
+ * A session the main window popped out here, as this window has it: in the lists main sent (a session that is still
+ * starting is listed with no messages), with no row of its own; and what every start left in the storage of the launches.
+ */
+function poppedOut(sessionId: string): AppSession {
+  doubles.readLaunchSpecs.mockReturnValue({ [sessionId]: { project: { projectPath: '/work/p', projectId: 'proj1', trackId: 'tr1' }, options: launch, savedAt: 1 } });
+  const session = { sessionId, summary: 'New session', projectPath: '/work/p', runtime: 'claude', archived: 0, messageCount: 0, projectId: 'proj1' } as unknown as AppSession;
+  sessionMap().set(sessionId, session);
+  return session;
+}
+
+test('a session the main window popped out here, ended before its transcript, is resumed here with its launch', async () => {
+  poppedOut('popped');
+  const session = await sw.sessionToOpen('popped') as unknown as AppSession;
+  expect(pendingSessions.has('popped')).toBe(false);
+
+  api.openTerminal.mockResolvedValue({ ok: true });
+  await openSession(session);
+  expect(api.openTerminal).toHaveBeenCalledOnce();
+  expect(api.openTerminal).toHaveBeenCalledWith('popped', '/work/p', false, launch);
+  expect(doubles.resolveDefaultSessionOptions).not.toHaveBeenCalled();
+});
+
+test('Resume with config opens, for a session the main window popped out here, with what its launch chose', () => {
+  const session = poppedOut('popped');
+  expect(launchSettingsOf(launchOf(session), 'claude')).toEqual({ model: 'sonnet', effort: 'high', permissionMode: 'plan' });
+});
+
+test('a session that the app never launched has no launch here, and is resumed with the defaults of its folder', async () => {
+  const session = adopted('old');
+  api.openTerminal.mockResolvedValue({ ok: true });
+  await openSession(session);
+  expect(api.openTerminal).toHaveBeenCalledWith('old', '/work/p', false, { model: '', effort: '', permissionMode: null, runtime: 'claude' });
+  expect(launchSettingsOf(launchOf(session), 'claude')).toBeUndefined();
+});
+
+test('a session with a transcript is resumed with the defaults of its folder, whatever its start left in the storage', async () => {
+  const session = poppedOut('written');
+  session.messageCount = 4;
+  api.openTerminal.mockResolvedValue({ ok: true });
+  await openSession(session);
+  expect(api.openTerminal).toHaveBeenCalledWith('written', '/work/p', false, { model: '', effort: '', permissionMode: null, runtime: 'claude' });
 });

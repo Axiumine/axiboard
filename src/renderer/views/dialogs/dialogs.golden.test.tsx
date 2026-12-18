@@ -28,8 +28,9 @@ vi.mock('../../app/shell/projects', async () => (await import('../../../../testi
 vi.mock('../../app/shell/running', async () => (await import('../../../../testing/window-forward')).callsToWindow(['pollActiveSessions']));
 vi.mock('../../app/shell/sidebar-controls', async () => (await import('../../../../testing/window-forward')).callsToWindow(['refreshSidebar']));
 vi.mock('../../terminal/terminal-manager', async () => (await import('../../../../testing/window-forward')).callsToWindow(['createTerminalEntry', 'persistTerminalSession', 'showSession']));
-// Without the actual module: it imports session-launch back (a cycle the mock would lose).
-vi.mock('../../app/shell/open-session', async () => (await import('../../../../testing/window-forward')).callsToWindow(['launchNewSession', 'openSession']));
+// Without the actual module: it imports session-launch back (a cycle the mock would lose). A session of these dialogs
+// has no launch (the form opens with the defaults of its folder): launchOf says none.
+vi.mock('../../app/shell/open-session', async () => ({ ...(await import('../../../../testing/window-forward')).callsToWindow(['launchNewSession', 'openSession']), launchOf: () => undefined }));
 vi.mock('../session-window/session-window', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['endTerminalReplay']) }));
 vi.mock('../projects/helpers-island', async (actual) => (await import('../../../../testing/window-forward')).projectHelpersFromWindow(await actual()));
 

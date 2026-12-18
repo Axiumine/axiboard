@@ -17,7 +17,8 @@ import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../../views/sidebar/page-lookups';
 import { app, el, ideLostSessions, openSessions, pendingSessions, sessionMap } from './state';
 import { cleanDisplayName, encodeProjectPath } from '../../ui/utils';
-import { rememberLaunchSpec } from '../../views/split/session-split';
+import { readLaunchSpecs, rememberLaunchSpec } from '../../views/split/session-split';
+import type { LaunchSpec } from '../../views/split/session-split';
 import { createTerminalEntry, destroySession, fitAndScroll, safeFit } from '../../terminal/terminal-manager';
 import { setSessionMcpActive } from '../../views/files/file-panel';
 import { openRawTerminalSession, resolveDefaultSessionOptions } from '../../views/dialogs/session-launch';
@@ -250,6 +251,20 @@ async function resumeOptionsOf(session: AppSession, customOptions?: Rec | null):
 }
 
 /**
+ * What `session` was started with, for as long as it has no transcript: the launch on its row here, else the one the
+ * storage of the launches keeps for it, which a window that did not start it has (a pop-out, a session moved here, a
+ * row that the lists took away). That storage leaves out the options of one launch only (the first prompt, the fork
+ * source, the worktree): they stay on the row of the window that started the session. None for a session with a
+ * transcript or a terminal, and for one that was never launched from the app.
+ */
+export function launchOf(session: AppSession): PendingLaunch | undefined {
+  const own = pendingSessions.get(session.sessionId)?.launch;
+  if (own || session.messageCount || session.type === 'terminal') return own;
+  const spec = readLaunchSpecs()[session.sessionId] as LaunchSpec | undefined;
+  return spec ? startedLaunch(spec.options) : undefined;
+}
+
+/**
  * Asks main to open the terminal of a session. A new session that has its `launch` is started again with the options
  * of that launch: as a new session when it never started, and else as main finds it (resumed when it has a
  * transcript by now, a new one when it has none). Any other session is resumed, with the defaults of its folder.
@@ -323,7 +338,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
 
   // Open terminal in main process
   const pending = pendingSessions.get(sessionId) as (PendingSession & { exited?: boolean }) | undefined;
-  const launch = pending?.launch;
+  const launch = launchOf(session);
   const result = await answerOfStart(() => openTerminalOf(session, launch, customOptions));
   endTerminalReplay(entry, result);
   if (!result.ok) {

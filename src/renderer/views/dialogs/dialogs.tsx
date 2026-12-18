@@ -7,7 +7,7 @@
 // a stray click used to throw it away. Escape and Cancel are the ways out.
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { launchNewSession, openSession } from '../../app/shell/open-session';
+import { launchNewSession, launchOf, openSession } from '../../app/shell/open-session';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { launchSettingsOf } from '../../app/shell/launch-record';
 import { loadProjects } from '../../app/shell/projects';
@@ -128,7 +128,7 @@ export async function showResumeSessionDialog(
   const sessionName = session.name || session.aiTitle || session.summary || session.sessionId.slice(0, 8);
   const uid = nextFormUid();
   // A session that has not written a transcript yet opens with what its launch chose, so that what is not changed stays as launched.
-  const model = new FormModel({ runtime, defaults: effective, overrides: launchSettingsOf(session.sessionId, runtime), resume: true });
+  const model = new FormModel({ runtime, defaults: effective, overrides: launchSettingsOf(launchOf(session), runtime), resume: true });
   openInBody(close => (
     <SessionDialog
       heading={`Resume ${runtimeLabel(runtime)} Session — ${sessionName}`}

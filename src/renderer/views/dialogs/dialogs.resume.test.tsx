@@ -4,11 +4,13 @@
 // the launch chose, so that what the user does not change goes on as launched. The form and the dialog are the real ones.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn(), openSession: vi.fn() }));
+/** What each session was started with (open-session.ts's launchOf says it: its row's launch, or the storage of the launches). */
+const launches = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn(), openSession: vi.fn(), launchOf: (session: { sessionId: string }) => launches.get(session.sessionId) }));
 vi.mock('../../app/shell/projects', () => ({ loadProjects: vi.fn() }));
 
 import { showResumeSessionDialog } from './dialogs';
-import { pendingSessions } from '../../app/shell/state';
 import type { LaunchSession } from './session-launch';
 
 const api = { getEffectiveSettings: vi.fn() };
@@ -36,12 +38,12 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.innerHTML = '';
-  pendingSessions.clear();
+  launches.clear();
   delete (window as unknown as { api?: unknown }).api;
 });
 
 test('opens with the model, the effort and the permission the launch chose, and resumes with them', async () => {
-  pendingSessions.set('s1', { session, projectPath: '/work/p', launch: { options: { model: 'sonnet', effort: 'high', permissionMode: 'plan', projectId: 'proj1', runtime: 'claude' }, started: true } });
+  launches.set('s1', { options: { model: 'sonnet', effort: 'high', permissionMode: 'plan', projectId: 'proj1', runtime: 'claude' }, started: true });
   const resumeWith = vi.fn();
   await showResumeSessionDialog(session, resumeWith);
   expect(control('Model').value).toBe('sonnet');
@@ -52,7 +54,7 @@ test('opens with the model, the effort and the permission the launch chose, and 
 });
 
 test('hands over what the user changed over what the launch chose', async () => {
-  pendingSessions.set('s1', { session, projectPath: '/work/p', launch: { options: { model: 'sonnet', effort: 'high' }, started: true } });
+  launches.set('s1', { options: { model: 'sonnet', effort: 'high' }, started: true });
   const resumeWith = vi.fn();
   await showResumeSessionDialog(session, resumeWith);
   const model = control('Model');
@@ -65,7 +67,7 @@ test('hands over what the user changed over what the launch chose', async () => 
 test('opens with the defaults of the folder for a session with no launch, and for the settings its launch left out', async () => {
   api.getEffectiveSettings.mockResolvedValue({ model: 'haiku', effort: 'low', permissionMode: null });
   expect(await resumed()).toMatchObject({ model: 'haiku', effort: 'low' });
-  pendingSessions.set('s1', { session, projectPath: '/work/p', launch: { options: { model: 'sonnet' }, started: true } });
+  launches.set('s1', { options: { model: 'sonnet' }, started: true });
   document.body.innerHTML = '';
   expect(await resumed()).toMatchObject({ model: 'sonnet', effort: 'low' });
 });

@@ -3,7 +3,8 @@
 // What a new session was started with, kept on its pending row (state.ts, PendingSession.launch) for as long as the
 // row has no transcript: a session that never got going is started again as that launch (open-session.ts), and the
 // Resume with config form opens with what the launch chose. The window that starts a session keeps it; a session
-// window, which asks the main window to start the sessions it shows, keeps it for the ones it asked for.
+// window, which asks the main window to start the sessions it shows, keeps it for the ones it asked for. A window that
+// was handed a session another way (a pop-out) finds the launch in the storage of the launches (open-session.ts, launchOf).
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { encodeProjectPath } from '../../ui/utils';
 import type { AppSession, PendingLaunch } from './state';
@@ -57,12 +58,12 @@ export function recordRelayedLaunch(id: string, project: LaunchProject, sessionO
 }
 
 /**
- * The settings of `runtime`'s form that the launch of a session chose: what its Resume with config form opens with,
- * so that what the user does not change stays as launched. Undefined for a session with no launch; a value the form
- * does not take is left out.
+ * The settings of `runtime`'s form that `launch` (what a session was started with) chose: what its Resume with config
+ * form opens with, so that what the user does not change stays as launched. Undefined for a session with no launch; a
+ * value the form does not take is left out.
  */
-export function launchSettingsOf(id: string, runtime: string): Rec | undefined {
-  const options = pendingSessions.get(id)?.launch?.options;
+export function launchSettingsOf(launch: PendingLaunch | undefined, runtime: string): Rec | undefined {
+  const options = launch?.options;
   if (!options) return undefined;
   const settings: Rec = {};
   for (const { key } of SessionConfig.fieldsFor(runtime)) {

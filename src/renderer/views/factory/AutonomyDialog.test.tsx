@@ -14,14 +14,14 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function open(from: FactoryAutonomy, to: FactoryAutonomy, factoryAction = vi.fn().mockResolvedValue({ ok: true }), mergedCount = 12) {
+function open(from: FactoryAutonomy, to: FactoryAutonomy, factoryAction = vi.fn().mockResolvedValue({ ok: true }), counts: { mergedCount?: number; marked?: number } = {}) {
   installApi({ factoryAction });
-  showAutonomyDialog({ projectId: 'p1', projectName: 'Demo', from, to, mergedCount });
+  showAutonomyDialog({ projectId: 'p1', projectName: 'Demo', from, to, mergedCount: counts.mergedCount ?? 12, marked: counts.marked ?? 2 });
   return factoryAction;
 }
 
 const apply = (): HTMLButtonElement => screen.getByText<HTMLButtonElement>('Apply');
-const applyAndRun = (): HTMLButtonElement => screen.getByText<HTMLButtonElement>('Apply and run the queue now');
+const applyAndRun = (): HTMLButtonElement => screen.getByText<HTMLButtonElement>('Apply and run 2 marked items now');
 const type = (text: string): void => { fireEvent.change(screen.getByLabelText('Project name'), { target: { value: text } }); };
 
 describe('what changes', () => {
@@ -38,7 +38,7 @@ describe('what changes', () => {
   });
 
   test('going up to L3 asks for the project name and lists the merge rules, the 10 jobs and where they are', () => {
-    open('pr', 'merge', undefined, 4);
+    open('pr', 'merge', undefined, { mergedCount: 4 });
     expect(screen.getByText(/It will merge the pull requests its approver lets through/)).toBeInTheDocument();
     expect(screen.queryByText(/It will start work by itself/)).toBeNull();
     expect(screen.queryByText('While it runs by itself')).toBeNull();
@@ -67,7 +67,7 @@ describe('Apply', () => {
     expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'autonomy', to: 'manual' });
   });
 
-  test('Apply and run the queue now says so to the engine', async () => {
+  test('Apply and run the marked items says so to the engine, and names how many there are', async () => {
     const factoryAction = open('manual', 'assisted');
     fireEvent.click(applyAndRun());
     await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'autonomy', to: 'assisted', runNow: true }));
@@ -88,11 +88,41 @@ describe('Apply', () => {
   });
 
   test('the error the engine answers stays on screen, and nothing closes', async () => {
-    const factoryAction = open('pr', 'merge', vi.fn().mockResolvedValue({ error: 'Wait for 10 merged jobs before merging alone.' }), 2);
+    const factoryAction = open('pr', 'merge', vi.fn().mockResolvedValue({ error: 'Wait for 10 merged jobs before merging alone.' }), { mergedCount: 2 });
     type('Demo');
     fireEvent.click(apply());
     expect(await screen.findByText('Wait for 10 merged jobs before merging alone.')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(factoryAction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the marked items', () => {
+  test('the button says how many items it will queue, one or more', () => {
+    open('manual', 'assisted', undefined, { marked: 1 });
+    expect(screen.getByText('Apply and run 1 marked item now')).not.toBeDisabled();
+  });
+
+  test('with nothing marked it queues nothing, and says so instead of closing in silence', () => {
+    const factoryAction = open('manual', 'assisted', undefined, { marked: 0 });
+    const button = screen.getByText<HTMLButtonElement>('Apply and run the marked items now');
+    expect(button.disabled).toBe(true);
+    expect(button.title).toBe('Nothing is marked: mark items in the plan, the todos or the issues, or use Run the queue.');
+    fireEvent.click(button);
+    expect(factoryAction).not.toHaveBeenCalled();
+    expect(apply().disabled).toBe(false);
+  });
+
+  test('when the level changed but the marked work could not be queued, the dialog says so and can only be closed: its "From" is old', async () => {
+    const error = 'The level is now assisted, but the work was not queued: There is no work item todo:gone.';
+    const factoryAction = open('manual', 'assisted', vi.fn().mockResolvedValue({ error }));
+    fireEvent.click(applyAndRun());
+    expect(await screen.findByText(error)).toBeInTheDocument();
+    expect(apply().disabled).toBe(true);
+    expect(applyAndRun().disabled).toBe(true);
+    expect(screen.queryByText('Cancel')).toBeNull();
+    fireEvent.click(screen.getByText('Close'));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(factoryAction).toHaveBeenCalledTimes(1);
   });
 });

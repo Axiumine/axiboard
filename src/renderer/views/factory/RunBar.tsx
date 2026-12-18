@@ -81,7 +81,7 @@ export function RunBar({ projectId, projectName, state, onPick }: Readonly<RunBa
   const alone = autonomy === 'pr' || autonomy === 'merge';
 
   const pickAutonomy = (to: FactoryAutonomy): void => {
-    if (to !== autonomy) showAutonomyDialog({ projectId, projectName, from: autonomy, to, mergedCount: state.mergedCount ?? 0 });
+    if (to !== autonomy) showAutonomyDialog({ projectId, projectName, from: autonomy, to, mergedCount: state.mergedCount ?? 0, marked: state.marks.length });
   };
 
   return (

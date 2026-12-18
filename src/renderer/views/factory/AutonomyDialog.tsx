@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What changing the level of autonomy does, before it is saved: going up, what will run without the user (for L3 the
-// project's name is typed); going down, what stops. Apply saves it, and Apply and run the queue now runs the queue too.
+// project's name is typed); going down, what stops. Apply saves it, and Apply and run the marked items now queues the marked work too.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryAutonomy } from '../../../common/factory/types';
@@ -19,17 +19,31 @@ interface AutonomyOptions {
   to: FactoryAutonomy;
   /** Jobs of the project merged so far: L3 waits for 10. */
   mergedCount: number;
+  /** Items marked for the factory: the ones "Apply and run" queues (it queues nothing else). */
+  marked: number;
+}
+
+/** The answer of an engine that changed the level and could not queue the work: the level is saved, so this dialog is out of date. */
+const LEVEL_CHANGED = 'The level is now';
+
+const NOTHING_MARKED = 'Nothing is marked: mark items in the plan, the todos or the issues, or use Run the queue.';
+
+function runLabel(marked: number): string {
+  if (marked === 0) return 'Apply and run the marked items now';
+  const items = marked === 1 ? 'item' : 'items';
+  return `Apply and run ${marked} marked ${items} now`;
 }
 
 function Points({ points }: Readonly<{ points: readonly string[] }>): ReactElement {
   return <ul className="fx-points">{points.map(point => <li key={point}>{point}</li>)}</ul>;
 }
 
-function AutonomyDialog({ projectId, projectName, from, to, mergedCount, onClose }: AutonomyOptions & { onClose: () => void }): ReactElement {
+function AutonomyDialog({ projectId, projectName, from, to, mergedCount, marked, onClose }: AutonomyOptions & { onClose: () => void }): ReactElement {
   const change = autonomyChange(from, to, mergedCount);
   const [typed, setTyped] = useState('');
   const { error, busy, run } = useFactoryRequest();
-  const ready = !busy && (!change.typed || typed === projectName);
+  const changed = error?.startsWith(LEVEL_CHANGED) === true;
+  const ready = !busy && !changed && (!change.typed || typed === projectName);
 
   const apply = async (runNow: boolean): Promise<void> => {
     if (!ready) return;
@@ -58,9 +72,14 @@ function AutonomyDialog({ projectId, projectName, from, to, mergedCount, onClose
       <ErrorLine error={error} />
       <div className="new-session-actions">
         <span className="ws-flex"></span>
-        <button type="button" className="new-session-cancel-btn" onClick={onClose}>Cancel</button>
+        <button type="button" className="new-session-cancel-btn" onClick={onClose}>{changed ? 'Close' : 'Cancel'}</button>
         <button type="button" className="fx-btn" disabled={!ready} onClick={() => { void apply(false); }}>Apply</button>
-        <button type="button" className="new-session-start-btn" disabled={!ready} onClick={() => { void apply(true); }}>Apply and run the queue now</button>
+        <button
+          type="button" className="new-session-start-btn" disabled={!ready || marked === 0} title={marked === 0 ? NOTHING_MARKED : undefined}
+          onClick={() => { void apply(true); }}
+        >
+          {runLabel(marked)}
+        </button>
       </div>
     </DialogFrame>
   );

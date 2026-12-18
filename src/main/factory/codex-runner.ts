@@ -28,6 +28,8 @@ interface CodexRunnerDeps {
   binary: string;
   home: string;
   codexHome: string;
+  /** The app's data folder, which a builder may not read but for `factory/`; left out, nothing of it is denied. */
+  dataDir?: string;
   /** The git folders of a builder's worktree; null when they cannot be read. */
   gitLayoutOf: (worktree: string) => Promise<GitLayout | null>;
   /** The variables of the project in the environment of the run: what the model's commands get besides the core. */
@@ -177,7 +179,7 @@ async function contextOf(spec: AgentStageSpec, deps: CodexRunnerDeps): Promise<C
   deps.writeFile(files.schemaFile, spec.jsonSchema);
   // A message of an earlier run is not this one's.
   deps.writeFile(files.lastFile, '');
-  return { ...files, binaryDirs: binaryDirs(deps), home: deps.home, codexHome: deps.codexHome, commandEnv: deps.commandEnvOf(spec.env), layout };
+  return { ...files, binaryDirs: binaryDirs(deps), home: deps.home, codexHome: deps.codexHome, dataDir: deps.dataDir === undefined ? null : deps.realpath(deps.dataDir), commandEnv: deps.commandEnvOf(spec.env), layout };
 }
 
 async function runCodexStage(spec: AgentStageSpec, deps: CodexRunnerDeps): Promise<AgentStageResult> {

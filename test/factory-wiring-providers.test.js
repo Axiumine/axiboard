@@ -297,3 +297,16 @@ test('Claude Code that stops on its usage limit pauses Claude Code until the tim
   await until(() => jobsOf(r).some((one) => one.stage === 'pr-ready'), 'pr-ready');
   assert.equal((await state(r)).providerPause, undefined, 'the pause lifted by itself');
 });
+
+test('a builder on Codex is denied the app\'s data folder but for factory/, which holds its worktree', async (t) => {
+  const layout = (args) => (args.includes('--git-common-dir') ? { code: 0, stdout: '/repo/.git\n/repo/.git/worktrees/001\n', stderr: '' } : undefined);
+  const r = rig(t, { codex: process.execPath, codexRuns: [OUTPUTS.build], runs: Object.values(OUTPUTS).slice(0, 2), codexUsage: USAGE, git: layout });
+  await enable(r, { ...SETTINGS, providers: { build: 'codex' } });
+  await untilAsync(async () => (await state(r)).providers?.codex.supported === true, 'the probe of Codex');
+  assert.deepEqual(await action(r, { op: 'provider-consent', provider: 'codex', on: true }), { ok: true });
+  await action(r, { op: 'enqueue', keys: ['todo:t1'] });
+  await until(() => cliRuns(r, 'codex').length > 0, 'the build on Codex');
+  const filesystem = cliRuns(r, 'codex')[0].args.find((arg) => arg.startsWith('permissions.builder.filesystem='));
+  const data = fs.realpathSync(r.dataDir);
+  assert.ok(filesystem.endsWith(`"${data}"="none", "${data}/factory"="read"}`), filesystem);
+});

@@ -81,6 +81,9 @@ function rig(t, over = {}) {
     git: async (args, cwd) => {
       seen.git.push([args, cwd]);
       const [command] = args;
+      // A test may answer a git call of its own first.
+      const own = over.git?.(args, cwd);
+      if (own !== undefined) return own;
       // A job's branch is never in the base branch here: a ready job waits for the person.
       if (command === 'merge-base') return { code: 1, stdout: '', stderr: '' };
       if (command === 'log') return { code: 0, stdout: 'feat(thing): add the thing\0', stderr: '' };

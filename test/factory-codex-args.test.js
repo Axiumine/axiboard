@@ -15,7 +15,7 @@ const SPEC = {
 const LAYOUT = { commonDir: '/repos/app/.git', gitDir: '/repos/app/.git/worktrees/001', signingKey: '/home/me/.ssh/signing' };
 const CTX = {
   schemaFile: '/jobs/p1/001/schemas/intake.json', lastFile: '/jobs/p1/001/intake.last.txt', binaryDirs: ['/opt/bin', '/opt/real/bin'],
-  home: '/home/me', codexHome: '/home/me/.codex', commandEnv: {}, layout: null,
+  home: '/home/me', codexHome: '/home/me/.codex', dataDir: null, commandEnv: {}, layout: null,
 };
 
 /** The `-c` values of an argv, by key. */
@@ -124,4 +124,17 @@ test('a later round resumes the thread with the same profile, and without a fold
 test('a session id the engine chose is not a Codex argument', () => {
   const args = codexArgs({ ...SPEC, mode: 'builder', sessionId: 'uuid-1' }, { ...CTX, layout: LAYOUT });
   assert.ok(!args.includes('uuid-1'));
+});
+
+test('a builder cannot read the app\'s own data folder (its database, settings, remote access and tunnels), only factory/, where its worktree is', () => {
+  const found = overrides(codexArgs({ ...SPEC, mode: 'builder', cwd: '/home/me/.axiboard/factory/worktrees/p1/001' }, { ...CTX, layout: LAYOUT, dataDir: '/home/me/.axiboard' }))['permissions.builder.filesystem'];
+  assert.ok(found.endsWith('"/home/me/.codex"="none", "/home/me/.axiboard"="none", "/home/me/.axiboard/factory"="read"}'), found);
+  assert.ok(found.startsWith('{":root"="read", ":workspace_roots"="write", ":tmpdir"="write"'), 'the worktree stays writable');
+  const none = overrides(codexArgs({ ...SPEC, mode: 'builder' }, CTX))['permissions.builder.filesystem'];
+  assert.ok(!none.includes('axiboard'));
+});
+
+test('a judge\'s profile says nothing of the data folder: it reads only its own folders', () => {
+  const found = overrides(codexArgs(SPEC, { ...CTX, dataDir: '/home/me/.axiboard' }))['permissions.judge.filesystem'];
+  assert.ok(!found.includes('.axiboard'));
 });

@@ -34,6 +34,8 @@ interface CodexContext {
   binaryDirs: string[];
   home: string;
   codexHome: string;
+  /** The app's data folder (its database, settings, remote access and tunnels, and `factory/`, where the worktrees are); null when it is not known. */
+  dataDir: string | null;
   /** The variables of the project that commands run by the model get (the rest of the environment is cut to the core). */
   commandEnv: Record<string, string>;
   /** The builder's git folders; a builder cannot commit without it. */
@@ -92,10 +94,19 @@ function deniedReads(ctx: CodexContext): [string, string][] {
   return [denied('.ssh'), ...key, ...HOME_SECRETS.map(denied), [ctx.codexHome, 'none']];
 }
 
+/**
+ * The app's own data folder, closed to a builder: the database, the settings, the remote access and the tunnels are in it, and a
+ * prompt-injected spec could read what it holds. `factory/` is opened again (a deeper path wins), because the worktree of the job
+ * and the job folders are in it. What the app puts in the data folder later is closed too.
+ */
+function appDataRules(dataDir: string | null): [string, string][] {
+  return dataDir === null ? [] : [[dataDir, 'none'], [`${dataDir}/factory`, 'read']];
+}
+
 /** The access of a builder: everything readable, its worktree and temporary folder writable, the git writes of a commit. */
 function builderFilesystem(ctx: CodexContext): Toml {
   const writes = ctx.layout === null ? [] : gitWrites(ctx.layout);
-  return Object.fromEntries([[':root', 'read'], [':workspace_roots', 'write'], [':tmpdir', 'write'], ...writes, ...deniedReads(ctx)]);
+  return Object.fromEntries([[':root', 'read'], [':workspace_roots', 'write'], [':tmpdir', 'write'], ...writes, ...deniedReads(ctx), ...appDataRules(ctx.dataDir)]);
 }
 
 /** The `-c` that define and choose the permission profile of the run. */

@@ -239,7 +239,7 @@ function partsOf(deps: FactoryWiringDeps, io: FactoryIo, projectIds: () => strin
 /** Claude Code and Codex behind one runner; a stage that names a provider this computer cannot run fails in plain words. */
 function agentRunnerOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): StageRunner {
   const codexDeps = {
-    run: io.runShell, home: io.home, codexHome: io.codexHome(), gitLayoutOf: createGitLayoutOf(io), commandEnvOf: createCodexEnvOf(deps),
+    run: io.runShell, home: io.home, codexHome: io.codexHome(), dataDir: deps.dataDir, gitLayoutOf: createGitLayoutOf(io), commandEnvOf: createCodexEnvOf(deps),
     writeFile, readFile, realpath, appendLog,
   };
   return createAgentRunner({

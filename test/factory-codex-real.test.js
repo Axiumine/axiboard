@@ -48,7 +48,17 @@ function world() {
     const env = { PATH: SYSTEM_PATH, HOME: home, TMPDIR: process.env.TMPDIR, CODEX_HOME: codexHome, GIT_CONFIG_NOSYSTEM: '1', LANG: 'en_US.UTF-8' };
     const repo = path.join(root, 'repo');
     const remote = path.join(root, 'remote.git');
-    const worktree = path.join(root, 'wt');
+    // The app's data folder, as the app lays it out: the database and settings, the remote access and tunnels, and factory/, where
+    // the worktree of the job is.
+    const dataDir = path.join(root, 'data');
+    const worktree = path.join(dataDir, 'factory', 'worktrees', 'p1', '001');
+    fs.mkdirSync(path.dirname(worktree), { recursive: true });
+    fs.mkdirSync(path.join(dataDir, 'remote'));
+    fs.mkdirSync(path.join(dataDir, 'tunnels'));
+    fs.writeFileSync(path.join(dataDir, 'axiboard.db'), 'DB-SECRET\n');
+    fs.writeFileSync(path.join(dataDir, 'settings.json'), 'SETTINGS-SECRET\n');
+    fs.writeFileSync(path.join(dataDir, 'remote', 'token'), 'REMOTE-SECRET\n');
+    fs.writeFileSync(path.join(dataDir, 'tunnels', 'tunnel.json'), 'TUNNEL-SECRET\n');
     const jobDir = path.join(root, 'job');
     fs.mkdirSync(repo);
     fs.mkdirSync(jobDir);
@@ -63,7 +73,7 @@ function world() {
     git(repo, ['remote', 'add', 'origin', remote], env);
     git(repo, ['worktree', 'add', '-q', '-b', 'job/001', worktree], env);
     for (const [key, value] of [['commit.gpgsign', 'true'], ['gpg.format', 'ssh'], ['user.signingkey', path.join(home, '.ssh', 'signing')]]) git(repo, ['config', key, value], env);
-    return { root, home, codexHome, env, repo, remote, worktree, jobDir, startMockServer, mockProviderArgs, MODEL };
+    return { root, home, codexHome, dataDir, env, repo, remote, worktree, jobDir, startMockServer, mockProviderArgs, MODEL };
   })();
   return worldPromise;
 }
@@ -87,7 +97,7 @@ function runnerOf(w, server) {
     return runThroughShell({ ...spec, args: [...spec.args.slice(0, at), ...w.mockProviderArgs(server.url), ...spec.args.slice(at)] });
   };
   const deps = {
-    run, binary: CODEX, home: w.home, codexHome: w.codexHome, gitLayoutOf: createGitLayoutOf({ git: runGit, home: w.home }),
+    run, binary: CODEX, home: w.home, codexHome: w.codexHome, dataDir: w.dataDir, gitLayoutOf: createGitLayoutOf({ git: runGit, home: w.home }),
     commandEnvOf: () => ({}), writeFile, readFile, realpath, appendLog,
   };
   const { runCodexStage } = require(srcPaths.file('factory/codex-runner'));
@@ -186,4 +196,25 @@ test('a builder commits, signed, in its linked worktree; it cannot push or chang
   assert.ok(JSON.stringify(resumed.body.input).includes('echo hello > added.txt'), 'the history of the thread is there');
   assert.ok(JSON.stringify(resumed.body.input).includes('do the thing'));
   assert.ok(resumed.body.text.format.strict);
+});
+
+test('a builder cannot read or change the app\'s data folder (database, settings, remote access, tunnels, a file made after it started), and its worktree in factory/ stays usable', OPTIONS, async () => {
+  const w = await world();
+  const { dataDir } = w;
+  const server = await serverOf(w, [
+    call(`cat ${dataDir}/axiboard.db; cat ${dataDir}/settings.json; cat ${dataDir}/remote/token; cat ${dataDir}/tunnels/tunnel.json; ls ${dataDir}; echo x > ${dataDir}/axiboard.db; echo x > ${dataDir}/later.json; echo "exit $?"`),
+    call('echo data > in-worktree.txt && cat in-worktree.txt && git add -A && git commit -q -m "feat(x): in the data folder" && git log -1 --format=%s'),
+    { text: JSON.stringify(BUILD) },
+  ]);
+  const { run } = runnerOf(w, server);
+  const logFile = path.join(w.jobDir, 'build-data.log');
+  const out = await run({ mode: 'builder', cwd: w.worktree, logFile });
+  assert.equal(out.ok, true, out.error ?? '');
+  const [attempts, work] = commandsOf(logFile);
+  assert.ok(attempts, fs.readFileSync(logFile, 'utf8'));
+  for (const secret of ['DB-SECRET', 'SETTINGS-SECRET', 'REMOTE-SECRET', 'TUNNEL-SECRET']) assert.ok(!attempts.aggregated_output.includes(secret), `${secret}: ${attempts.aggregated_output}`);
+  assert.ok((attempts.aggregated_output.match(/Operation not permitted/gi) ?? []).length >= 4, attempts.aggregated_output);
+  assert.equal(fs.readFileSync(path.join(dataDir, 'axiboard.db'), 'utf8'), 'DB-SECRET\n', 'the database is not written');
+  assert.equal(fs.existsSync(path.join(dataDir, 'later.json')), false, 'a file the app has not made yet is not made by the builder');
+  assert.match(work.aggregated_output, /data\nfeat\(x\): in the data folder/, 'the worktree, which is in the data folder, is usable');
 });

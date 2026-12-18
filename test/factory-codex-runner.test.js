@@ -21,7 +21,7 @@ const events = (answer = { decision: 'ACCEPT' }, extra = []) => [
 ];
 
 /** A runner over a fake shell and fake files: what was written, read and run is recorded. */
-function setup({ chunks = [], shell = {}, files = {}, layout = LAYOUT, now, prices, binary = '/opt/homebrew/bin/codex', commandEnv = { P: 'x' } } = {}) {
+function setup({ chunks = [], shell = {}, files = {}, layout = LAYOUT, now, prices, binary = '/opt/homebrew/bin/codex', commandEnv = { P: 'x' }, dataDir } = {}) {
   const calls = { run: [], written: [], appended: [], layouts: [] };
   const store = new Map(Object.entries(files));
   const deps = {
@@ -30,12 +30,12 @@ function setup({ chunks = [], shell = {}, files = {}, layout = LAYOUT, now, pric
       for (const chunk of chunks) spec.onStdout(chunk);
       return { code: 0, stdout: chunks.join(''), stderr: '', timedOut: false, cancelled: false, ...shell };
     },
-    binary, home: '/home/me', codexHome: '/home/me/.codex',
+    binary, home: '/home/me', codexHome: '/home/me/.codex', ...(dataDir === undefined ? {} : { dataDir }),
     gitLayoutOf: async (worktree) => { calls.layouts.push(worktree); return layout; },
     commandEnvOf: (env) => ({ ...commandEnv, seen: env.A }),
     writeFile: (file, text) => { calls.written.push([file, text]); store.set(file, text); },
     readFile: (file) => store.get(file) ?? null,
-    realpath: (file) => file.replace('/opt/homebrew/bin', '/opt/homebrew/Caskroom/codex/0.177.4/bin'),
+    realpath: (file) => file.replace('/opt/homebrew/bin', '/opt/homebrew/Caskroom/codex/0.177.4/bin').replace('/link/axiboard', '/home/me/.axiboard'),
     appendLog: (file, text) => calls.appended.push([file, text]),
     ...(now === undefined ? {} : { now }),
     ...(prices === undefined ? {} : { prices }),
@@ -217,4 +217,18 @@ test('with no log file the files of the run are named stage', async () => {
   const { deps, calls } = setup({ chunks: events() });
   await runCodexStage({ ...SPEC, logFile: undefined }, deps);
   assert.deepEqual(calls.written.map(([file]) => file), ['/jobs/p1/001/schemas/stage.json', '/jobs/p1/001/stage.last.txt']);
+});
+
+test('a builder is told the app\'s data folder, where it really is, to deny; without one nothing of it is denied, and a judge never gets it', async () => {
+  const builder = { ...SPEC, mode: 'builder', cwd: '/home/me/.axiboard/factory/worktrees/p1/001', logFile: '/jobs/p1/001/build.log' };
+  const filesystem = (run) => run.args.find((arg) => arg.startsWith('permissions.builder.filesystem='));
+  const withData = setup({ dataDir: '/link/axiboard' });
+  await runCodexStage(builder, withData.deps);
+  assert.ok(filesystem(withData.calls.run[0]).endsWith('"/home/me/.axiboard"="none", "/home/me/.axiboard/factory"="read"}'));
+  const without = setup();
+  await runCodexStage(builder, without.deps);
+  assert.ok(!filesystem(without.calls.run[0]).includes('axiboard'));
+  const judge = setup({ dataDir: '/link/axiboard', chunks: events() });
+  await runCodexStage(SPEC, judge.deps);
+  assert.ok(!judge.calls.run[0].args.join(' ').includes('axiboard'));
 });

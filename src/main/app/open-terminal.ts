@@ -17,7 +17,7 @@ import type { HcEngine, HcPty } from '../hc-engine';
 import type * as SessionLaunchModule from '../session-launch';
 import type * as ShellProfilesModule from '../shell-profiles';
 import type { TerminalActivity } from '../terminal-activity';
-import { sessionLaunches } from './session-launches';
+import { launchEngineOf, sessionLaunches } from './session-launches';
 
 /** What a session's PTY is started with: node-pty's options, of which herdr-core takes the size, the folder and the environment. */
 export interface SessionPtyOptions {
@@ -751,7 +751,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
       }
     }
     // Started by another session: which one, and its squad. And what the window asked for it, and the engine of its process (only herdr-core's outlives the app).
-    recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked, engine: ptyProcess.relabel ? 'hc' : 'inside' });
+    recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked, engine: launchEngineOf(ptyProcess) });
     // A resumed project session is a project session too, for the plan watcher.
     if (!isPlainTerminal && !session.projectId) {
       const meta = getMeta(session.realSessionId || sessionId);

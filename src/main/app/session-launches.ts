@@ -33,6 +33,16 @@ export interface SessionLaunch {
 /** How many launches stay: the newest, as the storage of the launches in the renderer does. */
 export const SESSION_LAUNCHES_MAX = 200;
 
+/** The engine a PTY runs in: only herdr-core's PTY can be relabelled, and only herdr-core outlives the app. */
+export function launchEngineOf(pty: { relabel?: unknown }): LaunchEngine {
+  return pty.relabel ? 'hc' : 'inside';
+}
+
+/** The engine a launch is kept with when its session is started in `started`: a launch of herdr-core stays one, as its process there may still run. */
+function engineKept(before: Kept | undefined, started: LaunchEngine | null): LaunchEngine | null {
+  return before?.engine === 'hc' ? 'hc' : started;
+}
+
 class SessionLaunches {
   readonly #kept = new Map<string, Kept>();
   #store: LaunchStore | null = null;
@@ -59,14 +69,17 @@ class SessionLaunches {
    * A session was spawned as a new one with `options`, as the window asked for it. The `launch` of a session that
    * another one started is not kept: it holds what only main may set (session-control.js), and is already recorded.
    * A start that gives no options leaves a launch kept before as it is: a window that brings the session back to
-   * itself starts it with none, and that is not a new choice (the engine of its new process is: a session of herdr-core
-   * that its window starts again inside the app is gone with the app). `cached` says which sessions have a transcript.
+   * itself starts it with none, and that is not a new choice. Nor is the engine one that goes from herdr-core to
+   * inside the app: a session of herdr-core that its window starts again inside the app may still run in herdr-core
+   * (it could not be reached), so its launch stays the one of herdr-core, whose process outlives the app. Any other
+   * change of engine is the new process's. `cached` says which sessions have a transcript.
    */
-  remember(sessionId: string, options: Options | null | undefined, cached: (sessionId: string) => unknown = () => null, engine: LaunchEngine | null = null): void {
+  remember(sessionId: string, options: Options | null | undefined, cached: (sessionId: string) => unknown = () => null, started: LaunchEngine | null = null): void {
     const rest = { ...options };
     delete rest.launch;
     const given = Object.keys(rest).length > 0;
     const before = this.#kept.get(sessionId);
+    const engine = engineKept(before, started);
     if (!given && before && before.engine === engine) return;
     // Set again, it is the newest.
     const kept = { options: given ? rest : before?.options ?? null, engine };
@@ -106,6 +119,17 @@ class SessionLaunches {
   /** The user removed the row of the session: its launch is not asked for again. */
   forget(sessionId: unknown): void {
     if (typeof sessionId === 'string') this.#drop(sessionId);
+  }
+
+  /**
+   * The app is quitting and the process of a session ended with it, which ran in `engine`: its launch goes, as no
+   * row starts it again. Not so for the launch of a session of herdr-core when the process that ended ran inside the
+   * app: a window started it again there while herdr-core could not be reached, and its process in herdr-core may
+   * still run. That launch stays, and goes as `settle` says.
+   */
+  endedWithApp(sessionId: string, engine: LaunchEngine): void {
+    if (engine === 'inside' && this.#kept.get(sessionId)?.engine === 'hc') return;
+    this.#drop(sessionId);
   }
 
   /**

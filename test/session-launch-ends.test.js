@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const os = require('node:os');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
-const { createSessionLaunches, sessionLaunches } = require(srcPaths.file('src/main/app/session-launches.ts'));
+const { createSessionLaunches, sessionLaunches, launchEngineOf } = require(srcPaths.file('src/main/app/session-launches.ts'));
 const { createLaunchStore } = require(srcPaths.file('src/main/app/session-launch-store.ts'));
 const { register } = require(srcPaths.file('src/main/ipc/session-launches.ts'));
 const { createPendingLaunch } = require(srcPaths.file('src/main/app/pending-launch.ts'));
@@ -68,9 +68,9 @@ test('a fork or an accepted plan that took its id, and only that, lets go of the
 // --- A session whose process ended for good ---
 
 /** A session of `ids` in the wiring main has, ended with `exit`: what wire-session-pty does when its PTY ends. */
-function ends({ id = 's1', realId = null, exit, stopRequested = false, quitting = false, other = null }) {
+function ends({ id = 's1', realId = null, exit, stopRequested = false, quitting = false, other = null, relabel = undefined }) {
   let onExit;
-  const session = { pty: { onData() {}, onExit: listener => { onExit = listener; } }, outputBuffer: [], outputBufferSize: 0, stopRequested, realSessionId: realId };
+  const session = { pty: { onData() {}, onExit: listener => { onExit = listener; }, relabel }, outputBuffer: [], outputBufferSize: 0, stopRequested, realSessionId: realId };
   const activeSessions = new Map([[realId || id, session]]);
   if (other) activeSessions.set(other, { outputBuffer: [], outputBufferSize: 0, exited: false });
   const context = { log: quiet, emit() {}, endSessionTools() {}, closeMcpServer() {}, detachMcpServer() {}, appIsQuitting: quitting, activeSessions, knowledge: { sessionEnded() {} } };
@@ -108,6 +108,23 @@ test('a session herdr-core may still run (its connection was lost) keeps its lau
   ends({ id: 'lost-1', exit: { exitCode: 0, lost: true } });
   ends({ id: 'lost-1', exit: { exitCode: 0, lost: true }, quitting: true });
   assert.deepEqual(stored(database), ['lost-1']);
+});
+
+test('a session of herdr-core that its window started again inside the app keeps its launch as the quit ends that process, and the user stopping it takes it', () => {
+  sessionLaunches.remember('hc-moved', { initialPrompt: 'first' }, none, 'hc');
+  sessionLaunches.remember('hc-moved', null, none, 'inside');
+  ends({ id: 'hc-moved', exit: { exitCode: 0, signal: 15 }, quitting: true });
+  assert.deepEqual(stored(database), ['hc-moved'], 'the process in herdr-core may still run');
+  ends({ id: 'hc-moved', exit: { exitCode: 0 }, quitting: true });
+  assert.deepEqual(stored(database), ['hc-moved'], 'whatever its code');
+  ends({ id: 'hc-moved', exit: { exitCode: 0, signal: 15 }, stopRequested: true });
+  assert.deepEqual(stored(database), [], 'the user ended it');
+});
+
+test('a process of herdr-core that the quit ends, and is not lost, takes its launch', () => {
+  sessionLaunches.remember('hc-quit', { initialPrompt: 'first' }, none, 'hc');
+  ends({ id: 'hc-quit', exit: { exitCode: 1 }, quitting: true, relabel() {} });
+  assert.deepEqual(stored(database), []);
 });
 
 test('the launch is let go under both ids of a session that changed its id, and not under one that another live session has', () => {
@@ -188,15 +205,47 @@ test('a launch kept by an app that did not keep the engine is let go as soon as 
   assert.deepEqual(restart([], [])[1], []);
 });
 
-test('a session of herdr-core that its window starts again inside the app is gone with the app', () => {
+test('a session of herdr-core that its window starts again inside the app stays a session of herdr-core: its process there may still run', () => {
   start('moved', 'hc');
   launches.remember('moved', null, none, 'inside');
-  assert.deepEqual(launches.of('moved', none), { options: { initialPrompt: 'moved' } }, 'the options are the first start');
-  assert.deepEqual(restart([], null)[1], []);
-  // The engine is the same: nothing is written again.
+  launches.remember('moved', { initialPrompt: 'again' }, none, 'inside');
+  assert.deepEqual(launches.of('moved', none), { options: { initialPrompt: 'again' } });
+  assert.deepEqual(restart([], null)[1], ['moved'], 'herdr-core cannot be asked');
+  assert.deepEqual(restart([], [])[1], [], 'a herdr-core that can be asked does not list it');
+});
+
+test('a session of the app that is started in herdr-core takes the engine of its new process, and one of an unknown engine too', () => {
+  start('was-inside', 'inside');
+  launches.remember('was-inside', null, none, 'hc');
+  launches.remember('was-unknown', { initialPrompt: 'x' });
+  launches.remember('was-unknown', null, none, 'inside');
+  assert.deepEqual(restart([], null)[1], ['was-inside']);
+});
+
+test('the engine of a launch is not written again when it is the same', () => {
   start('same', 'hc');
   launches.remember('same', null, none, 'hc');
+  launches.remember('same', null, none, 'inside');
   assert.deepEqual(restart([], null)[1], ['same']);
+});
+
+test('the engine a PTY runs in is herdr-core when it can be relabelled', () => {
+  assert.equal(launchEngineOf({ relabel() {} }), 'hc');
+  assert.equal(launchEngineOf({}), 'inside');
+});
+
+test('the quit ends a process inside the app: the launch of a session of herdr-core that it started again stays, any other goes', () => {
+  start('in-hc', 'hc');
+  start('inside', 'inside');
+  launches.remember('unknown', { initialPrompt: 'x' });
+  launches.endedWithApp('in-hc', 'inside');
+  launches.endedWithApp('inside', 'inside');
+  launches.endedWithApp('unknown', 'inside');
+  launches.endedWithApp('nobody', 'inside');
+  assert.deepEqual(restart([], null)[1], ['in-hc']);
+  // A process of herdr-core that ends with the app is not one that may still run: it goes.
+  launches.endedWithApp('in-hc', 'hc');
+  assert.deepEqual(restart([], null)[1], []);
 });
 
 test('the launch of a session with a transcript goes whether or not herdr-core can be asked', () => {

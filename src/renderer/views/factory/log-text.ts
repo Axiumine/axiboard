@@ -75,26 +75,25 @@ function errorLine(event: Json): string[] {
 }
 
 /** What each type of event says: Claude Code's stream, then Codex's and OpenCode's; a type that is not here says nothing. */
-const SAYS: Readonly<Record<string, (event: Json) => string[]>> = {
-  assistant: (event) => {
+const SAYS = new Map<string, (event: Json) => string[]>([
+  ['assistant', (event) => {
     const content = isObject(event.message) ? event.message.content : undefined;
     return Array.isArray(content) ? content.flatMap(blockLines) : [];
-  },
-  result: (event) => (typeof event.result === 'string' ? [`Result: ${clip(event.result, 400)}`] : []),
-  'item.started': codexLines,
-  'item.completed': codexLines,
-  text: opencodeLines,
-  tool_use: opencodeLines,
-  'turn.failed': (event) => [`Error: ${text(isObject(event.error) ? event.error.message : undefined) ?? 'The turn failed.'}`],
-  error: errorLine,
-};
+  }],
+  ['result', (event) => (typeof event.result === 'string' ? [`Result: ${clip(event.result, 400)}`] : [])],
+  ['item.started', codexLines],
+  ['item.completed', codexLines],
+  ['text', opencodeLines],
+  ['tool_use', opencodeLines],
+  ['turn.failed', (event) => [`Error: ${text(isObject(event.error) ? event.error.message : undefined) ?? 'The turn failed.'}`]],
+  ['error', errorLine],
+]);
 
 /** One line of the raw log, as the person reads it: the text of the model, the tools and commands it runs, the result and the errors. */
 function readable(line: string): string[] {
   const event = parse(line);
   if (event === null) return [clip(line, 400)];
-  const { type } = event;
-  return typeof type === 'string' && Object.hasOwn(SAYS, type) ? SAYS[type](event) : [];
+  return (typeof event.type === 'string' ? SAYS.get(event.type)?.(event) : undefined) ?? [];
 }
 
 /** The raw lines that are read: a log of an hour is large, and only its end is shown. */

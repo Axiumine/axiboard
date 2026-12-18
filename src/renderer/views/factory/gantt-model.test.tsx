@@ -104,9 +104,8 @@ describe('ganttModel', () => {
     const run = makeJob({ id: 'run', stage: 'build', createdAt: at(20), stages: [{ stage: 'build', startedAt: at(20) }] });
     const model = ganttModel([old, run], NOW);
     expect(model.rows.map(row => row.job.id)).toEqual(['run']);
-    const bar = model.rows[0].bars[0];
-    expect(bar.span).toBeGreaterThan(0.9);
-    expect(model.ticks[0].label).toBe('20m ago');
+    expect(model.rows.at(0)?.bars.at(0)?.span).toBeGreaterThan(0.9);
+    expect(model.ticks.at(0)?.label).toBe('20m ago');
   });
 
   test('a job that began long ago and is still open is drawn, from the start of the window', () => {
@@ -117,7 +116,7 @@ describe('ganttModel', () => {
     const bars = model.rows[1]?.bars.filter(bar => bar.kind !== 'planned') ?? [];
     expect(bars.map(bar => bar.stage)).toEqual(['needs-human']);
     expect(bars[0]).toMatchObject({ from: 0, span: 1 });
-    expect(model.ticks[0].label).toBe('1d ago');
+    expect(model.ticks.at(0)?.label).toBe('1d ago');
   });
 
   test('only the ten newest jobs finished within the window are drawn, open jobs always', () => {

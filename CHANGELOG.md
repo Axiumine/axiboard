@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A software factory in each project's **Factory** tab: plan items, todos and labeled GitHub issues go through intake, spec, build, checks, review and approval to a pull request (or its merge) with nobody at the keyboard, on the project's Claude account. Choose work with a picker, a mark on plan and todo rows, or the autopilot; a level per project stops after the spec, at the pull request (the default) or merges; a Needs you inbox, a board, a report of what happened while you were away and Ask the factory. Also on the phone and in Axiboard Remote.
+
 ## [1.17.2] - 2026-12-18
 
 ### Changed

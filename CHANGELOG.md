@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Axiboard Remote and tablets show the Sessions tab as the desktop's Session Overview: every open session is a card with its live terminal, under the same search, filters, sort and groups as the list, and a project's Sessions tab has the same cards. Maximize gives one terminal the whole page; closed sessions are light cards with Resume. Phones keep the list.
+
 ## [1.17.2] - 2026-12-18
 
 ### Changed

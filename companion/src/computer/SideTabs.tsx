@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { useReloadHolds } from '@/app-theme/holds';
+import { OverviewPage } from '@/components/sessions/OverviewPage';
 import { useHinge } from '@/layout/hinge';
 import { TabShown } from '@/layout/shown';
 import { useAreaWidth } from '@/layout/size';
@@ -130,9 +131,14 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
             );
           })}
           {free && !main ? (
-            <View style={[styles.workspace, styles.nothing, { left: hinge.x + hinge.width }]}>
-              <Text style={styles.hint}>Select a session from the sidebar to begin.</Text>
-            </View>
+            // The Sessions list's page is the Session Overview, as on the desktop; the other lists have nothing yet.
+            side === 'index' ? (
+              <View style={[styles.workspace, { left: hinge.x + hinge.width }]}><OverviewPage /></View>
+            ) : (
+              <View style={[styles.workspace, styles.nothing, { left: hinge.x + hinge.width }]}>
+                <Text style={styles.hint}>Select a session from the sidebar to begin.</Text>
+              </View>
+            )
           ) : null}
         </View>
       </View>

@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The settings of the software factory (src/common/factory/settings.ts): the
+// defaults, and what any stored or sent value is turned into.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const paths = require('../testing/paths');
+
+const { defaultFactorySettings, defaultFolderSettings, normalizeFactorySettings } = require(paths.file('src/common/factory/settings'));
+
+test('the defaults are the contract', () => {
+  const settings = defaultFactorySettings();
+  assert.equal(settings.enabled, false);
+  assert.equal(settings.level, 'pr');
+  assert.equal(settings.autopilot, false);
+  assert.equal(settings.issueLabel, 'factory');
+  assert.deepEqual(settings.trustedBots, []);
+  assert.equal(settings.concurrency, 1);
+  assert.equal(settings.maxRounds, 3);
+  assert.equal(settings.dailyJobs, 5);
+  assert.equal(settings.quotaPausePercent, 80);
+  assert.equal(settings.runWithoutQuota, false);
+  assert.equal(settings.hours, null);
+  assert.deepEqual(settings.models, { intake: 'opus', spec: 'opus', build: 'opus', approve: 'opus' });
+  assert.deepEqual(settings.budgets, { judgeUsd: 2, buildUsd: 10 });
+  assert.deepEqual(settings.folders, {});
+  const folder = defaultFolderSettings();
+  assert.equal(folder.baseBranch, 'main');
+  assert.equal(folder.commitStyle, 'free');
+  assert.equal(folder.checkCommand, '');
+  assert.equal(folder.setupCommand, '');
+  assert.ok(folder.protectedPaths.includes('.github/**'));
+  assert.ok(folder.protectedPaths.includes('shared/src/remote-protocol.ts'));
+});
+
+test('every call of the defaults is a fresh object', () => {
+  defaultFactorySettings().trustedBots.push('x');
+  defaultFolderSettings().protectedPaths.push('x');
+  assert.deepEqual(defaultFactorySettings().trustedBots, []);
+  assert.ok(!defaultFolderSettings().protectedPaths.includes('x'));
+});
+
+test('anything that is not an object gives the defaults', () => {
+  for (const raw of [null, undefined, 3, 'text', true, [], [1]]) {
+    assert.deepEqual(normalizeFactorySettings(raw), defaultFactorySettings());
+  }
+});
+
+test('a complete valid value is kept as it is', () => {
+  const full = {
+    enabled: true,
+    enabledAt: '2026-12-01T10:00:00.000Z',
+    level: 'merge',
+    mergeConsentAt: '2026-12-02T10:00:00.000Z',
+    unprotectedConsentAt: '2026-12-03T10:00:00.000Z',
+    autopilot: true,
+    autopilotConsentAt: '2026-12-04T10:00:00.000Z',
+    defaultFolder: '/work/app',
+    folders: { '/work/app': { checkCommand: 'npm test', setupCommand: 'npm ci', baseBranch: 'develop', protectedPaths: ['a/**'], commitStyle: 'conventional' } },
+    issueLabel: 'bot',
+    trustedBots: ['sentry[bot]'],
+    concurrency: 2,
+    maxRounds: 4,
+    dailyJobs: 9,
+    quotaPausePercent: 60,
+    runWithoutQuota: true,
+    hours: { from: 22, to: 6 },
+    models: { intake: 'haiku', spec: 'sonnet', build: 'fable', approve: 'opus' },
+    budgets: { judgeUsd: 3.5, buildUsd: 25 },
+  };
+  assert.deepEqual(normalizeFactorySettings(full), full);
+});
+
+test('unknown keys are dropped at every level', () => {
+  const settings = normalizeFactorySettings({
+    extra: 1,
+    folders: { '/a': { extra: 1, checkCommand: 'x' } },
+    models: { intake: 'haiku', extra: 'opus' },
+    budgets: { judgeUsd: 1, extra: 2 },
+    hours: { from: 1, to: 2, extra: 3 },
+  });
+  assert.equal('extra' in settings, false);
+  assert.deepEqual(Object.keys(settings.folders['/a']).sort(), ['baseBranch', 'checkCommand', 'commitStyle', 'protectedPaths', 'setupCommand']);
+  assert.deepEqual(settings.models, { intake: 'haiku', spec: 'opus', build: 'opus', approve: 'opus' });
+  assert.deepEqual(settings.budgets, { judgeUsd: 1, buildUsd: 10 });
+  assert.deepEqual(settings.hours, { from: 1, to: 2 });
+});
+
+test('values of the wrong type fall back to the defaults', () => {
+  const settings = normalizeFactorySettings({
+    enabled: 'yes', autopilot: 1, runWithoutQuota: 'true', level: 'everything', issueLabel: '  ', trustedBots: 'bot',
+    concurrency: '2', maxRounds: null, dailyJobs: {}, quotaPausePercent: NaN, hours: 'night', models: 'opus', budgets: [], folders: [],
+  });
+  assert.deepEqual(settings, defaultFactorySettings());
+});
+
+test('the numbers are rounded and clamped', () => {
+  const low = normalizeFactorySettings({ concurrency: 0, maxRounds: -3, dailyJobs: 0.2, quotaPausePercent: 1 });
+  assert.deepEqual([low.concurrency, low.maxRounds, low.dailyJobs, low.quotaPausePercent], [1, 1, 1, 10]);
+  const high = normalizeFactorySettings({ concurrency: 9, maxRounds: 99, dailyJobs: 500, quotaPausePercent: 400 });
+  assert.deepEqual([high.concurrency, high.maxRounds, high.dailyJobs, high.quotaPausePercent], [3, 5, 50, 100]);
+  const fraction = normalizeFactorySettings({ concurrency: 1.6, dailyJobs: Infinity });
+  assert.deepEqual([fraction.concurrency, fraction.dailyJobs], [2, 5]);
+});
+
+test('the budgets are positive and capped', () => {
+  assert.deepEqual(normalizeFactorySettings({ budgets: { judgeUsd: 500, buildUsd: 5000 } }).budgets, { judgeUsd: 20, buildUsd: 100 });
+  assert.deepEqual(normalizeFactorySettings({ budgets: { judgeUsd: 0, buildUsd: -4 } }).budgets, { judgeUsd: 2, buildUsd: 10 });
+  assert.deepEqual(normalizeFactorySettings({ budgets: { judgeUsd: '5', buildUsd: null } }).budgets, { judgeUsd: 2, buildUsd: 10 });
+});
+
+test('the models are only the four aliases', () => {
+  const models = normalizeFactorySettings({ models: { intake: 'gpt', spec: 'Sonnet', build: 'fable', approve: 3 } }).models;
+  assert.deepEqual(models, { intake: 'opus', spec: 'opus', build: 'fable', approve: 'opus' });
+});
+
+test('hours are null or two whole hours from 0 to 23', () => {
+  assert.deepEqual(normalizeFactorySettings({ hours: { from: 0, to: 23 } }).hours, { from: 0, to: 23 });
+  for (const hours of [{ from: 24, to: 1 }, { from: -1, to: 1 }, { from: 1.5, to: 2 }, { from: 1, to: '2' }, { from: 1 }, { to: 1 }, null, []]) {
+    assert.equal(normalizeFactorySettings({ hours }).hours, null);
+  }
+});
+
+test('folders are kept only under an absolute path, each with its own defaults', () => {
+  const { folders } = normalizeFactorySettings({
+    folders: { '/a': null, 'C:\\work': { baseBranch: 'dev' }, 'D:/work': {}, relative: {}, '../x': {}, '': {} },
+  });
+  assert.deepEqual(Object.keys(folders).sort(), ['/a', 'C:\\work', 'D:/work']);
+  assert.deepEqual(folders['/a'], defaultFolderSettings());
+  assert.equal(folders['C:\\work'].baseBranch, 'dev');
+});
+
+test('a folder keeps its valid parts and defaults the rest', () => {
+  const { folders } = normalizeFactorySettings({
+    folders: {
+      '/a': { checkCommand: 5, setupCommand: null, baseBranch: ' ', protectedPaths: 'x', commitStyle: 'loud' },
+      '/b': { protectedPaths: ['a/**', '', 3, 'b'], commitStyle: 'conventional', checkCommand: '', baseBranch: 'dev' },
+      '/c': { protectedPaths: [] },
+    },
+  });
+  assert.deepEqual(folders['/a'], defaultFolderSettings());
+  assert.deepEqual(folders['/b'].protectedPaths, ['a/**', 'b']);
+  assert.equal(folders['/b'].commitStyle, 'conventional');
+  assert.deepEqual(folders['/c'].protectedPaths, []);
+});
+
+test('the trusted bots keep only non-empty text', () => {
+  assert.deepEqual(normalizeFactorySettings({ trustedBots: ['a', '', 4, null, 'b'] }).trustedBots, ['a', 'b']);
+});
+
+test('the consent timestamps and the default folder are kept only when valid', () => {
+  const valid = normalizeFactorySettings({
+    enabledAt: '2026-01-01T00:00:00Z', mergeConsentAt: '2026-01-01T00:00:00.000Z', defaultFolder: '/x',
+  });
+  assert.equal(valid.enabledAt, '2026-01-01T00:00:00Z');
+  assert.equal(valid.mergeConsentAt, '2026-01-01T00:00:00.000Z');
+  assert.equal(valid.defaultFolder, '/x');
+  const invalid = normalizeFactorySettings({
+    enabledAt: 'yesterday', mergeConsentAt: 12, unprotectedConsentAt: '2026-13-45T00:00:00Z', autopilotConsentAt: '', defaultFolder: 'relative',
+  });
+  assert.deepEqual(invalid, defaultFactorySettings());
+  assert.equal(normalizeFactorySettings({ defaultFolder: 4 }).defaultFolder, undefined);
+  assert.equal('enabledAt' in invalid, false);
+});
+
+test('normalizing twice changes nothing', () => {
+  const once = normalizeFactorySettings({ concurrency: 7, folders: { '/a': { baseBranch: 'x' } }, hours: { from: 3, to: 4 } });
+  assert.deepEqual(normalizeFactorySettings(once), once);
+});

@@ -24,6 +24,11 @@ export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, Short
   getPlans(): Promise<unknown>;
   getGithubStar(): Promise<GithubStar>;
   getGitlabStatus(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabIssues(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabIssue(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabIssueCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabIssueTemplates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  editGitlabIssue(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
   getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
   savePlan(filePath?: unknown, content?: unknown): Promise<unknown>;

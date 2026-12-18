@@ -7,6 +7,7 @@
 import { projectStatus } from '../gitlab/status';
 import { folderChecker, remoteOf } from './gitlab-common';
 import type { GitlabDeps } from './gitlab-common';
+import { registerIssues } from './gitlab-issues';
 import type { IpcMainLike, Wrappers } from './handler-types';
 
 export type { GitlabDeps };
@@ -19,6 +20,7 @@ export function register(ipcMain: IpcMainLike, wrappers: Pick<Wrappers, 'guarded
   // The merge requests' channels (gitlab-mrs.ts) are registered here, with their view.
 
   // The issues' channels (gitlab-issues.ts) are registered here, with their view.
+  registerIssues(ipcMain, wrappers, get);
 
   // The pipelines' channels (gitlab-pipelines.ts) are registered here, with their view.
 }

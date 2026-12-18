@@ -108,10 +108,9 @@ describe('the enabled factory', () => {
     await waitFor(() => expect(api.getProjectGitStatus).toHaveBeenCalled());
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByText('Run one item...'));
-    expect(picker.mock.calls).toEqual([
-      [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], mergedCount: 4 }],
-      [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], mergedCount: 4 }],
-    ]);
+    // The folders of the first call depend on whether git had answered by then: only the second is certain.
+    expect(picker.mock.calls[0]?.[0]).toMatchObject({ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', mergedCount: 4 });
+    expect(picker.mock.calls[1]).toEqual([{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], mergedCount: 4 }]);
     fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'merge' } });
     expect(consent).toHaveBeenCalledWith({ projectId: 'p1', projectName: 'Shop', what: 'merge' });
   });

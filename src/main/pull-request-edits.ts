@@ -34,6 +34,9 @@ type Fields = {
   title: string;
   body: string;
   base: string;
+  head: string;
+  draft?: boolean;
+  repositoryId: string;
   type: string;
   id: string;
   reason: string;
@@ -63,7 +66,11 @@ interface Kind {
   mutation?: string | ((p: Fields) => string);
   variables?: (p: Fields) => Record<string, unknown>;
   rest?: (p: Fields, repo: string) => string;
-  done: (p: Fields) => string;
+  /** The repository's own id is read first and given to `variables` as `repositoryId`. */
+  needsRepositoryId?: boolean;
+  /** What the view gets besides the sentence, from the mutation's answer. */
+  extra?: (data: Record<string, unknown>) => Record<string, unknown>;
+  done: (p: Fields, data?: Record<string, unknown>) => string;
 }
 
 /** What gh needs to name the repository of a pull request. */
@@ -122,6 +129,25 @@ export const KINDS: Record<string, Kind> = {
     fields: { pullRequestId: isNodeId, body: isBody },
     mutation: 'mutation($pullRequestId: ID!, $body: String!) { updatePullRequest(input: { pullRequestId: $pullRequestId, body: $body }) { pullRequest { id } } }',
     done: () => 'Description saved.',
+  },
+  create: {
+    fields: { base: isBranchName, head: isBranchName, title: isTitle, body: isBody, draft: isBool },
+    optional: ['body', 'draft'],
+    check: p => (p.base === p.head ? 'Choose two different branches.' : null),
+    needsRepositoryId: true,
+    mutation: `mutation($repositoryId: ID!, $base: String!, $head: String!, $title: String!, $body: String, $draft: Boolean) {
+  createPullRequest(input: { repositoryId: $repositoryId, baseRefName: $base, headRefName: $head, title: $title, body: $body, draft: $draft }) { pullRequest { id number url } }
+}`,
+    variables: p => ({ repositoryId: p.repositoryId, base: p.base, head: p.head, title: p.title.trim(), body: p.body || null, draft: !!p.draft }),
+    extra: data => {
+      const made = (data.createPullRequest as { pullRequest?: { number?: number; url?: string } } | undefined)?.pullRequest;
+      return { number: made?.number ?? null, url: made?.url ?? null };
+    },
+    done: (p, data) => {
+      const number = (data?.createPullRequest as { pullRequest?: { number?: number } } | undefined)?.pullRequest?.number;
+      if (!number) return 'Pull request created.';
+      return p.draft ? `Pull request #${number} created as a draft.` : `Pull request #${number} created.`;
+    },
   },
   base: {
     fields: { pullRequestId: isNodeId, base: isBranchName },
@@ -330,8 +356,39 @@ async function runRest(target: Target, path: string): Promise<Failure | { ok: tr
   return { ok: true };
 }
 
-/** One change to a pull request on GitHub: { ok, message } or { error, code }. */
-export async function edit(dir: string, params: Record<string, unknown> = {}): Promise<Failure | { ok: true; kind: unknown; message: string }> {
+const REPOSITORY_ID_QUERY = 'query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { id } }';
+
+/** The repository's id (what createPullRequest names it by), or the failure. */
+async function repositoryIdOf(target: Target): Promise<Failure | { id: string }> {
+  const found = await pr.graphql<{ repository?: { id?: string } }>(target, REPOSITORY_ID_QUERY, { owner: target.owner, repo: target.repo });
+  if (!found.ok) return found;
+  const id = found.data.repository?.id;
+  return id ? { id } : { error: 'GitHub did not say which repository this is.', code: 'gh-failed' };
+}
+
+/** What a change answered: the data of its mutation (none for a REST call), or the failure. */
+type Ran = Failure | { ok: true; data?: Record<string, unknown> };
+
+/** Runs one checked change: the REST call, or the mutation (with the repository's id read first when the kind names it). */
+async function runChange(spec: Kind, fields: Fields, target: Target): Promise<Ran> {
+  if (spec.rest) {
+    const answer = await runRest(target, spec.rest(fields, `${target.owner}/${target.repo}`));
+    return answer.ok ? { ok: true } : editFailure(answer);
+  }
+  const given = { ...fields };
+  if (spec.needsRepositoryId) {
+    const repository = await repositoryIdOf(target);
+    if ('error' in repository) return editFailure(repository);
+    given.repositoryId = repository.id;
+  }
+  const mutation = typeof spec.mutation === 'function' ? spec.mutation(given) : (spec.mutation as string);
+  const variables = spec.variables ? spec.variables(given) : given;
+  const answer = await pr.graphql(target, mutation, variables, pr.ACTION_TIMEOUT_MS, { repository: false });
+  return answer.ok ? { ok: true, data: answer.data } : editFailure(answer);
+}
+
+/** One change to a pull request on GitHub: { ok, message } or { error, code }; a created one adds its number and url. */
+export async function edit(dir: string, params: Record<string, unknown> = {}): Promise<Failure | ({ ok: true; kind: unknown; message: string } & Record<string, unknown>)> {
   const checked = checkParams(params);
   if ('error' in checked) return { error: checked.error, code: 'bad-request' };
   const { spec, fields } = checked;
@@ -339,17 +396,10 @@ export async function edit(dir: string, params: Record<string, unknown> = {}): P
   if (failure) return failure;
   if (spec.repository && !pr.claim(dir)) return { error: 'Another pull request action is still running for this repository.', code: 'busy' };
   try {
-    let answer: Failure | { ok: true };
-    if (spec.rest) {
-      answer = await runRest(target, spec.rest(fields, `${target.owner}/${target.repo}`));
-    } else {
-      const mutation = typeof spec.mutation === 'function' ? spec.mutation(fields) : (spec.mutation as string);
-      const variables = spec.variables ? spec.variables(fields) : fields;
-      answer = await pr.graphql(target, mutation, variables, pr.ACTION_TIMEOUT_MS, { repository: false });
-    }
-    if (!answer.ok) return editFailure(answer);
+    const ran = await runChange(spec, fields, target);
+    if (!ran.ok) return ran;
     pr.info('[pull-requests]', params.kind, `${target.owner}/${target.repo}`);
-    return { ok: true, kind: params.kind, message: spec.done(fields) };
+    return { ok: true, kind: params.kind, message: spec.done(fields, ran.data), ...(spec.extra && ran.data ? spec.extra(ran.data) : {}) };
   } finally {
     if (spec.repository) pr.release(dir);
   }

@@ -3,7 +3,7 @@
 // A text box with its send and cancel buttons: the answer to a question, the
 // feedback for another build, the reason of a rejection.
 import { useEffect, useRef } from 'react';
-import type { ReactElement } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 import { forgetTabState, useTabState } from './tab-state';
 
 export interface ComposerProps {
@@ -41,9 +41,15 @@ export function Composer({ projectId, slot, label, submitLabel, help, busy, onSu
     setText('');
     onCancel();
   };
+  // Escape closes the box and keeps the words (the Cancel button drops them): the drawer behind it stays open.
+  const closeOnEscape = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+    event.stopPropagation();
+    onCancel();
+  };
   return (
     <div className="fx-composer">
-      <textarea ref={box} className="fx-composer-text" rows={3} aria-label={label} placeholder={label} value={text} onChange={event => setText(event.target.value)} />
+      <textarea ref={box} className="fx-composer-text" rows={3} aria-label={label} placeholder={label} value={text} onChange={event => setText(event.target.value)} onKeyDown={closeOnEscape} />
       {help === undefined ? null : <div className="fx-hint fx-composer-help">{help}</div>}
       <div className="fx-composer-actions">
         <button type="button" className="fx-btn fx-btn-primary" disabled={busy || !text.trim()} onClick={() => onSubmit(text.trim())}>{submitLabel}</button>

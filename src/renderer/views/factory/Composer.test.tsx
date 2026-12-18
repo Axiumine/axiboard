@@ -45,6 +45,23 @@ describe('Composer', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  test('Escape in the box closes the composer and keeps the words for when it is opened again; an Escape that is part of an input method does not', () => {
+    const onCancel = vi.fn();
+    const props = { projectId: 'p1', slot: 'row:esc:reject', label: 'Why reject it?', submitLabel: 'Reject', busy: false, onSubmit: () => undefined, onCancel };
+    const first = render(<Composer {...props} />);
+    const box = screen.getByRole('textbox');
+    fireEvent.change(box, { target: { value: 'maybe later' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    fireEvent.keyDown(box, { key: 'Escape', isComposing: true });
+    expect(onCancel).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    first.unmount();
+    render(<Composer {...props} />);
+    expect(screen.getByRole('textbox')).toHaveValue('maybe later');
+    forgetComposer('p1', 'row:esc:reject');
+  });
+
   test('shows its help under the box, when it has one', () => {
     const { rerender } = render(<Composer projectId="p1" slot="s" label="Why" submitLabel="Send" busy={false} onSubmit={() => undefined} onCancel={() => undefined} />);
     expect(document.querySelector('.fx-composer-help')).toBeNull();

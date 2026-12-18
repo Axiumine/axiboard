@@ -55,3 +55,19 @@ describe('the width of the Gantt track', () => {
     expect(declared('.fx-gantt-row', 'min-width')).toBe('calc(var(--fx-name) + var(--fx-min-real) + var(--fx-max-slots) * var(--fx-slot) + 40px)');
   });
 });
+
+describe('narrow windows and the dark theme', () => {
+  const factory = sheet('factory.css');
+
+  test('the text of a setting has a width of its own, so its control wraps under it and it is not squeezed into a few words', () => {
+    const rules = rulesOf(factory, '.fx-field .settings-field-info');
+    expect(rules).toHaveLength(1);
+    expect(rules[0]).toMatch(/flex:\s*1 1 220px/);
+  });
+
+  test('the areas that scroll have dark scrollbars, not the white track of the system', () => {
+    for (const selector of ['.fx-board', '.fx-gantt', '.fx-drawer']) {
+      expect(rulesOf(factory, selector).some(body => /scrollbar-color:\s*var\(--axc-plain-ffffff29\) transparent/.test(body)), selector).toBe(true);
+    }
+  });
+});

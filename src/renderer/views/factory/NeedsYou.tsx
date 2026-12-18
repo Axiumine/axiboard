@@ -5,11 +5,12 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryJobView, HumanAction } from '../../../common/factory/types';
-import { Composer } from './Composer';
+import { Composer, forgetComposer } from './Composer';
 import { useFactoryActions } from './job-actions';
 import { REASON_LABELS, SOURCE_LABELS } from './labels';
 import { Markdown } from './Markdown';
 import { canFeedback, needsYou, prReady } from './model';
+import { useTabState } from './tab-state';
 import { useJobFile } from './use-job-file';
 
 export interface NeedsYouProps {
@@ -19,6 +20,9 @@ export interface NeedsYouProps {
 }
 
 type Mode = 'answer' | 'feedback' | 'changes' | 'reject';
+
+/** What sending changes at spec review does (the engine writes the spec again and asks for the approval again). */
+const SPEC_HELP = 'The spec will be written again with your words, and you approve it before the build starts.';
 
 const COMPOSERS: Readonly<Record<Mode, { label: string; submit: string }>> = {
   answer: { label: 'Your answer', submit: 'Send' },
@@ -88,11 +92,15 @@ function questionOf(job: FactoryJobView): string | undefined {
 }
 
 function NeedsYouRow({ projectId, job, onOpen }: Readonly<{ projectId: string; job: FactoryJobView; onOpen: (job: FactoryJobView) => void }>): ReactElement {
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [mode, setMode] = useTabState<Mode | null>(projectId, `row:${job.id}:mode`, null);
   const { busy, error, runJob } = useFactoryActions(projectId);
   const send = async (text: string): Promise<void> => {
-    if (mode && await runJob(job.id, actionOf(mode, text))) setMode(null);
+    if (mode && await runJob(job.id, actionOf(mode, text))) {
+      forgetComposer(projectId, `row:${job.id}:${mode}`);
+      setMode(null);
+    }
   };
+  const help = mode === 'changes' ? { help: SPEC_HELP } : {};
   return (
     <li className="fx-row" data-job={job.id}>
       <div className="fx-row-head">
@@ -103,7 +111,7 @@ function NeedsYouRow({ projectId, job, onOpen }: Readonly<{ projectId: string; j
       <div className="fx-row-question">{questionOf(job)}</div>
       {isSpecReview(job) && <SpecPreview projectId={projectId} job={job} />}
       {mode
-        ? <Composer key={mode} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit} busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)} />
+        ? <Composer key={mode} projectId={projectId} slot={`row:${job.id}:${mode}`} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit} {...help} busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)} />
         : <RowActions job={job} busy={busy} onMode={setMode} onDirect={action => { void runJob(job.id, action); }} onOpen={onOpen} />}
       {error && <div className="fx-row-error" role="alert">{error}</div>}
     </li>

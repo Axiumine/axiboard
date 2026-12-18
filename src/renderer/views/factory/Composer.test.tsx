@@ -2,22 +2,47 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
-import { Composer } from './Composer';
+import { Composer, forgetComposer } from './Composer';
 
 describe('Composer', () => {
   test('sends the trimmed text, only when there is some and it is not busy; Cancel calls back', () => {
     const onSubmit = vi.fn();
     const onCancel = vi.fn();
-    const { rerender } = render(<Composer label="Your answer" submitLabel="Send" busy={false} onSubmit={onSubmit} onCancel={onCancel} />);
+    const { rerender } = render(<Composer projectId="p1" slot="row:a:answer" label="Your answer" submitLabel="Send" busy={false} onSubmit={onSubmit} onCancel={onCancel} />);
     const send = screen.getByRole('button', { name: 'Send' });
     expect(send).toBeDisabled();
     fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: '  yes, archived too ' } });
     expect(send).toBeEnabled();
     fireEvent.click(send);
     expect(onSubmit).toHaveBeenCalledWith('yes, archived too');
-    rerender(<Composer label="Your answer" submitLabel="Send" busy onSubmit={onSubmit} onCancel={onCancel} />);
+    rerender(<Composer projectId="p1" slot="row:a:answer" label="Your answer" submitLabel="Send" busy onSubmit={onSubmit} onCancel={onCancel} />);
     expect(send).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  test('shows its help under the box, when it has one', () => {
+    const { rerender } = render(<Composer projectId="p1" slot="s" label="Why" submitLabel="Send" busy={false} onSubmit={() => undefined} onCancel={() => undefined} />);
+    expect(document.querySelector('.fx-composer-help')).toBeNull();
+    rerender(<Composer projectId="p1" slot="s" label="Why" submitLabel="Send" help="It will be written again." busy={false} onSubmit={() => undefined} onCancel={() => undefined} />);
+    expect(document.querySelector('.fx-composer-help')?.textContent).toBe('It will be written again.');
+  });
+
+  test('keeps the text when the tab is drawn again, and drops it on Cancel or once sent', () => {
+    const props = { projectId: 'p1', slot: 'row:a:answer', label: 'Your answer', submitLabel: 'Send', busy: false, onSubmit: () => undefined, onCancel: () => undefined };
+    const first = render(<Composer {...props} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'half typed' } });
+    first.unmount();
+    const second = render(<Composer {...props} />);
+    expect(screen.getByRole('textbox')).toHaveValue('half typed');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    second.unmount();
+    const third = render(<Composer {...props} />);
+    expect(screen.getByRole('textbox')).toHaveValue('');
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'sent' } });
+    third.unmount();
+    forgetComposer('p1', 'row:a:answer');
+    render(<Composer {...props} />);
+    expect(screen.getByRole('textbox')).toHaveValue('');
   });
 });

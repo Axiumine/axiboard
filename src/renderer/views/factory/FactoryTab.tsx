@@ -3,7 +3,7 @@
 // The Factory tab of a project page: the run bar, the autopilot, what needs the user and the board of jobs, with a
 // side panel for the job the user opened and the project's settings. Until the user turned the factory on, it says
 // what the factory does and asks for the consent.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryState } from '../../../common/factory/types';
 import type { PProject } from '../projects/types';
@@ -19,6 +19,7 @@ import { showQueuePicker } from './QueuePicker';
 import { ReportCard } from './ReportCard';
 import { RunBar } from './RunBar';
 import { SettingsPanel } from './SettingsPanel';
+import { useTabState } from './tab-state';
 import { useFactoryState } from './use-factory-state';
 
 type Mode = 'queue' | 'one';
@@ -43,18 +44,22 @@ function Intro({ project }: Readonly<{ project: PProject }>): ReactElement {
 
 function Settings({ project, state, folders }: Readonly<{ project: PProject; state: FactoryState; folders: string[] | null }>): ReactElement {
   if (folders === null) return <div className="fx-note">Loading the folders...</div>;
-  const key = JSON.stringify([state.settings, folders]);
-  return <SettingsPanel key={key} projectId={project.id} projectName={project.name} settings={state.settings} folders={folders} mergedCount={state.mergedCount ?? 0} />;
+  return <SettingsPanel projectId={project.id} projectName={project.name} settings={state.settings} folders={folders} mergedCount={state.mergedCount ?? 0} />;
 }
 
 function Enabled({ project, state }: Readonly<{ project: PProject; state: FactoryState }>): ReactElement {
-  // A pull request's banner may have asked for a job to be open.
-  const [selectedId, setSelectedId] = useState<string | null>(() => wantedJob(project.id));
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // What the user opened stays when the page draws the tab again.
+  const [selectedId, setSelectedId] = useTabState<string | null>(project.id, 'drawer', null);
+  const [settingsOpen, setSettingsOpen] = useTabState(project.id, 'settings-open', false);
   const folders = useGitFolders(project);
-  useEffect(() => { forgetWantedJob(project.id); }, [project.id]);
-  const onClose = useCallback(() => setSelectedId(null), []);
-  const onOpen = useCallback((job: { id: string }) => setSelectedId(job.id), []);
+  // A pull request's banner may have asked for a job to be open.
+  useEffect(() => {
+    const wanted = wantedJob(project.id);
+    if (wanted !== null) setSelectedId(wanted);
+    forgetWantedJob(project.id);
+  }, [project.id, setSelectedId]);
+  const onClose = useCallback(() => setSelectedId(null), [setSelectedId]);
+  const onOpen = useCallback((job: { id: string }) => setSelectedId(job.id), [setSelectedId]);
   const selected = state.jobs.find(job => job.id === selectedId);
   const { settings } = state;
   const pick = (mode: Mode): void => showQueuePicker({ projectId: project.id, mode, marks: state.marks, level: settings.level, folders: folders ?? [], mergedCount: state.mergedCount ?? 0 });
@@ -74,7 +79,7 @@ function Enabled({ project, state }: Readonly<{ project: PProject; state: Factor
         <NeedsYou projectId={project.id} jobs={state.jobs} onOpen={onOpen} />
         <Board jobs={state.jobs} onOpen={onOpen} />
       </div>
-      {selected ? <JobDrawer projectId={project.id} job={selected} onClose={onClose} /> : null}
+      {selected ? <JobDrawer key={selected.id} projectId={project.id} job={selected} onClose={onClose} /> : null}
     </div>
   );
 }

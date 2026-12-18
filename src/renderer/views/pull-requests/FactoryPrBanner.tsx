@@ -3,14 +3,14 @@
 // A banner over an open pull request the factory made: who made it, a way into its job, and the two things the user
 // does to a pull request that is ready (send feedback for another build, or reject it). Nothing is drawn for any
 // other pull request.
-import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
-import { Composer } from '../factory/Composer';
+import { Composer, forgetComposer } from '../factory/Composer';
 import { useFactoryActions } from '../factory/job-actions';
 import { useFactoryProject } from '../factory/marks';
 import { canFeedback } from '../factory/model';
 import { wantJob } from '../factory/pending-job';
+import { useTabState } from '../factory/tab-state';
 import { showProjectTab } from '../project-page/routing';
 
 export interface FactoryPrBannerProps {
@@ -30,14 +30,17 @@ function jobOf(jobs: readonly FactoryJobView[], { repoPath, pr }: Pick<FactoryPr
 }
 
 function Banner({ projectId, job }: Readonly<{ projectId: string; job: FactoryJobView }>): ReactElement {
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [mode, setMode] = useTabState<Mode | null>(projectId, `banner:${job.id}:mode`, null);
   const { busy, error, runJob } = useFactoryActions(projectId);
   const open = (): void => {
     wantJob(projectId, job.id);
     showProjectTab({ id: projectId } as never, 'factory');
   };
   const send = async (text: string): Promise<void> => {
-    if (mode !== null && await runJob(job.id, mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text })) setMode(null);
+    if (mode !== null && await runJob(job.id, mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text })) {
+      forgetComposer(projectId, `banner:${job.id}:${mode}`);
+      setMode(null);
+    }
   };
   const button = (label: string, run: () => void): ReactElement => <button type="button" className="ws-btn ws-btn--sm" disabled={busy} onClick={run}>{label}</button>;
   return (
@@ -50,7 +53,7 @@ function Banner({ projectId, job }: Readonly<{ projectId: string; job: FactoryJo
       </div>
       {mode !== null && (
         <Composer
-          key={mode} label={mode === 'reject' ? 'Why reject it?' : 'What should change?'} submitLabel={mode === 'reject' ? 'Reject' : 'Send feedback'}
+          key={mode} projectId={projectId} slot={`banner:${job.id}:${mode}`} label={mode === 'reject' ? 'Why reject it?' : 'What should change?'} submitLabel={mode === 'reject' ? 'Reject' : 'Send feedback'}
           busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)}
         />
       )}

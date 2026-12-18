@@ -7,7 +7,7 @@ import type { PProject } from '../projects/types';
 import { makeJob } from './factory.scenarios';
 import { FactoryTab } from './FactoryTab';
 import { forgetWantedJob, wantJob } from './pending-job';
-import { installApi, restoreApi, stateOf } from './panels.scenarios';
+import { installApi, restoreApi, settingsOf, stateOf } from './panels.scenarios';
 
 const consent = vi.hoisted(() => vi.fn());
 const picker = vi.hoisted(() => vi.fn());
@@ -33,6 +33,7 @@ function setup(answers: unknown[], git: Promise<unknown> = Promise.resolve(GIT))
     onFactoryChanged: vi.fn((callback: Listener) => { listener = callback; return () => { listener = null; }; }),
     readFactoryJobFile: vi.fn().mockResolvedValue({ names: [], text: null }),
     getProjectGitStatus: vi.fn().mockReturnValue(git),
+    saveFactorySettings: vi.fn(),
   };
   installApi(api);
   const view = render(<FactoryTab project={project} body={body} />);
@@ -191,14 +192,27 @@ describe('the settings', () => {
     expect(screen.getByText('Loading the folders...')).toBeTruthy();
   });
 
-  test('starts again from the stored settings when they change', async () => {
-    setup([enabled({}, { issueLabel: 'factory' }), enabled({}, { issueLabel: 'robot' })]);
+  test('keeps what the user typed when the engine changes its own fields, and follows the stored settings for the rest', async () => {
+    setup([enabled({}, { issueLabel: 'factory' }), enabled({}, { issueLabel: 'factory', failedInARow: 2, concurrency: 2 })]);
     fireEvent.click(await screen.findByText('Settings'));
-    const field = await screen.findByLabelText('Issue label');
-    fireEvent.change(field, { target: { value: 'typed' } });
-    expect(issueLabel()).toBe('typed');
+    fireEvent.change(await screen.findByLabelText('Issue label'), { target: { value: 'typed' } });
     changed('p1');
-    await waitFor(() => expect(issueLabel()).toBe('robot'));
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Concurrency').value).toBe('2'));
+    expect(issueLabel()).toBe('typed');
+  });
+
+  test('a save is not wiped by the state that comes after it', async () => {
+    const { api } = setup([enabled({}, { issueLabel: 'factory' }), enabled({}, { issueLabel: 'typed' })]);
+    api.saveFactorySettings.mockResolvedValue({ settings: settingsOf({ enabled: true, issueLabel: 'typed' }) });
+    fireEvent.click(await screen.findByText('Settings'));
+    fireEvent.change(await screen.findByLabelText('Issue label'), { target: { value: 'typed' } });
+    fireEvent.click(screen.getByText('Save'));
+    expect(await screen.findByText('Saved')).toBeTruthy();
+    changed('p1');
+    await waitFor(() => expect(api.getFactoryState).toHaveBeenCalledTimes(2));
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText('Saved')).toBeTruthy();
+    expect(issueLabel()).toBe('typed');
   });
 
   test('keeps the panel while the same settings come again', async () => {
@@ -208,6 +222,47 @@ describe('the settings', () => {
     changed('p1');
     await screen.findByText('Run the queue');
     expect(issueLabel()).toBe('typed');
+  });
+});
+
+describe('the tab drawn again', () => {
+  const jobs = [makeJob(), makeJob({ id: '002-dark', seq: 2, item: { key: 'todo:2', source: 'todo', id: '2', title: 'Dark theme', body: '', provenance: { trusted: true } } })];
+
+  test('the open job, its half-typed reason, the open settings with their draft and the typed question are still there', async () => {
+    const first = setup([enabled({ jobs })]);
+    fireEvent.click(await screen.findByText('Export CSV'));
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Why reject it?' }), { target: { value: 'wrong approach' } });
+    fireEvent.click(screen.getByText('Settings'));
+    fireEvent.change(await screen.findByLabelText('Issue label'), { target: { value: 'typed' } });
+    fireEvent.change(screen.getByPlaceholderText('Ask the factory...'), { target: { value: 'What waits?' } });
+    first.view.unmount();
+    setup([enabled({ jobs })]);
+    expect(await screen.findByRole('complementary')).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Why reject it?' })).toHaveValue('wrong approach');
+    expect(await screen.findByLabelText('Issue label')).toHaveValue('typed');
+    expect(screen.getByPlaceholderText('Ask the factory...')).toHaveValue('What waits?');
+  });
+
+  test('closing the drawer and the settings is kept too', async () => {
+    const first = setup([enabled({ jobs })]);
+    fireEvent.click(await screen.findByText('Export CSV'));
+    fireEvent.click(screen.getByText('Close'));
+    first.view.unmount();
+    setup([enabled({ jobs })]);
+    await screen.findByText('Run the queue');
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.queryByLabelText('Issue label')).toBeNull();
+  });
+
+  test('another job in the drawer starts clean: its composer is closed and nothing typed for the first one is sent to it', async () => {
+    setup([enabled({ jobs })]);
+    fireEvent.click(await screen.findByText('Export CSV'));
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Why reject it?' }), { target: { value: 'wrong approach' } });
+    fireEvent.click(screen.getByText('Dark theme'));
+    expect(screen.getByRole('heading', { name: 'Dark theme' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Why reject it?' })).toBeNull();
   });
 });
 
@@ -231,6 +286,7 @@ describe('what the tab adds to the board', () => {
     wantJob('p1', makeJob().id);
     const { view } = setup([enabled({ jobs: [makeJob()] })]);
     expect(await screen.findByRole('complementary')).toBeTruthy();
+    fireEvent.click(screen.getByText('Close'));
     view.unmount();
     setup([enabled({ jobs: [makeJob()] })]);
     await screen.findByText('Run the queue');

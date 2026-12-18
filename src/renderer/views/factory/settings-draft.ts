@@ -38,6 +38,11 @@ export function folderDraftOf(settings: FactorySettings, folder: string): Folder
   return { ...held, protectedPaths: held.protectedPaths.join('\n') };
 }
 
+/** The block of `folder` in a draft: a folder the draft was made without starts from what the settings hold. */
+export function folderBlock(draft: Draft, settings: FactorySettings, folder: string): FolderDraft {
+  return draft.folders[folder] ?? folderDraftOf(settings, folder);
+}
+
 /** The form for `settings`, with a block for each of `folders` (the project's git folders). */
 export function draftOf(settings: FactorySettings, folders: readonly string[]): Draft {
   return {
@@ -125,4 +130,31 @@ export function settingsPatch(before: Draft, after: Draft, current: FactorySetti
     if (now[key] !== undefined && differs(now[key], was[key])) patch[key] = now[key];
   }
   return { ...(patch as Partial<FactorySettings>), ...foldersPatch(before, after, current) };
+}
+
+/** A form with the settings it was made from (`saved`) and what the user made of them (`draft`). */
+export interface Form {
+  saved: Draft;
+  draft: Draft;
+}
+
+/** The folder blocks the user changed since the form was made. */
+function touchedFolders(form: Form): Map<string, FolderDraft> {
+  const saved = new Map(Object.entries(form.saved.folders));
+  return new Map(Object.entries(form.draft.folders).filter(([folder, block]) => differs(block, saved.get(folder))));
+}
+
+/**
+ * The form once the settings it was made from are no longer the stored ones (the engine wrote its own fields, a save came
+ * from elsewhere): what the user did not touch follows the stored settings, what they edited stays as typed.
+ */
+export function rebase(form: Form, fresh: Draft): Form {
+  if (!differs(form.saved, fresh)) return form;
+  const draft: Draft = { ...fresh };
+  for (const key of Object.keys(fresh) as (keyof Draft)[]) {
+    if (key !== 'folders' && differs(form.draft[key], form.saved[key])) Object.assign(draft, { [key]: form.draft[key] });
+  }
+  const touched = touchedFolders(form);
+  draft.folders = Object.fromEntries(Object.entries(fresh.folders).map(([folder, block]) => [folder, touched.get(folder) ?? block]));
+  return { saved: fresh, draft };
 }

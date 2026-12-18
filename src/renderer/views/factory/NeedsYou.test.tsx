@@ -138,6 +138,36 @@ describe('NeedsYou', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send changes' }));
     await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'job', jobId: 'human', action: { op: 'feedback', text: 'Add a CSV header' } }));
   });
+
+  test('at spec review it says the spec is written again with the words, and the build waits for the approval', () => {
+    render(<NeedsYou projectId="p1" jobs={[human({ humanReason: 'spec-review' })]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for changes' }));
+    expect(screen.getByText(/The spec will be written again with your words/)).toHaveTextContent('you approve it before the build starts');
+  });
+
+  test('the other composers have no such help', () => {
+    render(<NeedsYou projectId="p1" jobs={[info]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Answer' }));
+    expect(document.querySelector('.fx-composer-help')).toBeNull();
+  });
+});
+
+describe('a row drawn again', () => {
+  test('keeps its open box and the text, until it is sent', async () => {
+    const first = render(<NeedsYou projectId="p1" jobs={[info]} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Answer' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Yes, archived too' } });
+    first.unmount();
+    const second = render(<NeedsYou projectId="p1" jobs={[info]} onOpen={() => undefined} />);
+    expect(screen.getByRole('textbox')).toHaveValue('Yes, archived too');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(buttons()).toEqual(['Answer', 'Reject', 'Open']));
+    second.unmount();
+    render(<NeedsYou projectId="p1" jobs={[info]} onOpen={() => undefined} />);
+    expect(buttons()).toEqual(['Answer', 'Reject', 'Open']);
+    fireEvent.click(screen.getByRole('button', { name: 'Answer' }));
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
 });
 
 describe('the spec of a job that waits for its approval', () => {

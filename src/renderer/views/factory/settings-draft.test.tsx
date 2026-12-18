@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { defaultFolderSettings } from '../../../common/factory/settings';
 import { settingsOf } from './panels.scenarios';
-import { draftOf, folderDraftOf, settingsPatch } from './settings-draft';
+import { draftOf, folderBlock, folderDraftOf, rebase, settingsPatch } from './settings-draft';
 import type { Draft } from './settings-draft';
 
 const A = '/work/app';
@@ -78,5 +78,44 @@ describe('the patch', () => {
   test('a folder with no draft before is a change', () => {
     const before = { ...base, folders: {} };
     expect(settingsPatch(before, base, settings)).toEqual({ folders: { [A]: settings.folders[A] ?? defaultFolderSettings(), [B]: defaultFolderSettings() } });
+  });
+});
+
+describe('the block of a folder', () => {
+  test('is the draft\'s, or what the settings hold for a folder the draft was made without', () => {
+    const draft = draftOf(settingsOf(), [A]);
+    expect(folderBlock(draft, settingsOf(), A)).toBe(draft.folders[A]);
+    expect(folderBlock(draft, settingsOf(), B)).toEqual(folderDraftOf(settingsOf(), B));
+  });
+});
+
+describe('rebase', () => {
+  const was = settingsOf({ issueLabel: 'factory', concurrency: 1 });
+  const saved = draftOf(was, [A, B]);
+
+  test('the same stored settings change nothing', () => {
+    const form = { saved, draft: { ...saved, issueLabel: 'typed' } };
+    expect(rebase(form, draftOf(was, [A, B]))).toBe(form);
+  });
+
+  test('what the user did not touch follows the stored settings, what they typed stays', () => {
+    const form = { saved, draft: { ...saved, issueLabel: 'typed' } };
+    const fresh = draftOf(settingsOf({ issueLabel: 'robot', concurrency: 3 }), [A, B]);
+    const next = rebase(form, fresh);
+    expect(next.saved).toBe(fresh);
+    expect(next.draft).toMatchObject({ issueLabel: 'typed', concurrency: '3' });
+    expect(settingsPatch(next.saved, next.draft, settingsOf())).toEqual({ issueLabel: 'typed' });
+  });
+
+  test('a folder block the user edited stays, the others follow, a new folder comes in and a gone one goes', () => {
+    const edited = { ...folderDraftOf(was, A), checkCommand: 'npm test' };
+    const form = { saved, draft: { ...saved, folders: { [A]: edited, [B]: folderDraftOf(was, B) } } };
+    const held = { ...defaultFolderSettings(), baseBranch: 'trunk' };
+    const fresh = draftOf(settingsOf({ folders: { [B]: held } }), [A, B, '/work/new']);
+    const next = rebase(form, fresh);
+    expect(next.draft.folders[A]).toBe(edited);
+    expect(next.draft.folders[B]).toMatchObject({ baseBranch: 'trunk' });
+    expect(Object.keys(next.draft.folders)).toEqual([A, B, '/work/new']);
+    expect(Object.keys(rebase(form, draftOf(was, [B])).draft.folders)).toEqual([B]);
   });
 });

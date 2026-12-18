@@ -54,6 +54,44 @@ describe('JobDrawer', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  test('Escape closes one layer: not the drawer under a dialog, nor from a field the user types in, nor an Escape already handled', async () => {
+    const onClose = vi.fn();
+    render(<JobDrawer projectId="p1" job={makeJob()} onClose={onClose} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Why reject it?' }), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    const overlay = document.createElement('div');
+    overlay.className = 'new-session-overlay fx-overlay';
+    document.body.append(overlay);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    overlay.remove();
+    const handled = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    handled.preventDefault();
+    screen.getByRole('button', { name: 'Close' }).dispatchEvent(handled);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('its open box and the text come back when the tab is drawn again, and go once sent', async () => {
+    const first = render(<JobDrawer projectId="p1" job={makeJob()} onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'spec.md' });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Why reject it?' }), { target: { value: 'Duplicate' } });
+    first.unmount();
+    const second = render(<JobDrawer projectId="p1" job={makeJob()} onClose={() => undefined} />);
+    expect(screen.getByRole('textbox', { name: 'Why reject it?' })).toHaveValue('Duplicate');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reject' }).at(1) as HTMLElement);
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+    second.unmount();
+    render(<JobDrawer projectId="p1" job={makeJob()} onClose={() => undefined} />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    expect(screen.getByRole('textbox', { name: 'Why reject it?' })).toHaveValue('');
+  });
+
   test('a running job can be stopped or rejected, not retried', async () => {
     render(<JobDrawer projectId="p1" job={makeJob({ stage: 'review' })} onClose={() => undefined} />);
     await screen.findByRole('button', { name: 'spec.md' });

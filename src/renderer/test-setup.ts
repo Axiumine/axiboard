@@ -5,7 +5,10 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import { resetTabState } from './views/factory/tab-state';
 
 afterEach(() => {
   cleanup();
+  // What the Factory tab keeps outside its root belongs to one test.
+  resetTabState();
 });

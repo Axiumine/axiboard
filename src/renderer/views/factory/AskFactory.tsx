@@ -2,21 +2,24 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Ask the factory: a question in plain words, its answer, and the one action it may propose, which runs only after
 // the user confirms it.
-import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryAskAnswer } from '../../../common/factory/types';
 import type { FactoryActionRequest } from '../../../common/ipc/factory-api';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { Markdown } from './Markdown';
+import { useTabState } from './tab-state';
 import { useFactoryRequest } from './use-request';
 
-/** The answer, and its proposal as a button: nothing runs until the user clicks it and confirms. */
+/** The question of the confirmation: what the action does, as the engine wrote it from the action itself (not the model's words). */
+const confirmation = (description: string): string => `${description}\n\nRun it?`;
+
+/** The answer, and its proposal as a button: nothing runs until the user clicks it and confirms what it does. */
 function Answer({ projectId, answer, onDone }: Readonly<{ projectId: string; answer: FactoryAskAnswer; onDone: () => void }>): ReactElement {
   const { error, busy, run } = useFactoryRequest();
   const { proposal } = answer;
   const doIt = async (): Promise<void> => {
-    if (proposal === null || !confirmOnTarget(`${proposal.label}?`)) return;
+    if (proposal === null || !confirmOnTarget(confirmation(proposal.description))) return;
     if (await run(() => factoryApi().factoryAction(projectId, proposal.action as FactoryActionRequest))) onDone();
   };
   return (
@@ -29,8 +32,8 @@ function Answer({ projectId, answer, onDone }: Readonly<{ projectId: string; ans
 }
 
 export function AskFactory({ projectId }: Readonly<{ projectId: string }>): ReactElement {
-  const [text, setText] = useState('');
-  const [answer, setAnswer] = useState<FactoryAskAnswer | null>(null);
+  const [text, setText] = useTabState(projectId, 'ask:text', '');
+  const [answer, setAnswer] = useTabState<FactoryAskAnswer | null>(projectId, 'ask:answer', null);
   const { error, busy, run } = useFactoryRequest();
   const send = async (): Promise<void> => {
     const question = text.trim();

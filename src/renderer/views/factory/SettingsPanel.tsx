@@ -10,8 +10,9 @@ import { factoryApi } from './api';
 import { showConsentDialog } from './ConsentDialog';
 import { FolderSection } from './FolderSection';
 import { CostFields, HoursField, LimitFields, WhereFields } from './SettingsFields';
-import { draftOf, folderDraftOf, settingsPatch } from './settings-draft';
-import type { Draft, FolderDraft } from './settings-draft';
+import { draftOf, folderBlock, rebase, settingsPatch } from './settings-draft';
+import type { Draft, FolderDraft, Form } from './settings-draft';
+import { useTabState } from './tab-state';
 import { useFactoryRequest } from './use-request';
 
 interface SettingsProps {
@@ -61,14 +62,18 @@ function Consents({ projectId, projectName, settings }: Readonly<Pick<SettingsPr
 }
 
 export function SettingsPanel({ projectId, projectName, settings, folders, mergedCount }: Readonly<SettingsProps>): ReactElement {
-  const [saved, setSaved] = useState(() => draftOf(settings, folders));
-  const [draft, setDraft] = useState(saved);
+  // The form outlives the tab's root, and follows the stored settings for what the user did not touch.
+  const [held, setHeld] = useTabState<Form | null>(projectId, 'settings-form', null);
+  const fresh = draftOf(settings, folders);
+  const { saved, draft } = held === null ? { saved: fresh, draft: fresh } : rebase(held, fresh);
   const [done, setDone] = useState(false);
   const { error, busy, run } = useFactoryRequest();
 
-  const change = (patch: Partial<Draft>): void => { setDone(false); setDraft(current => ({ ...current, ...patch })); };
-  // A folder that came after the form was made has no draft yet: it starts from what the settings hold.
-  const folderOf = (folder: string): FolderDraft => draft.folders[folder] ?? folderDraftOf(settings, folder);
+  const change = (patch: Partial<Draft>): void => {
+    setDone(false);
+    setHeld({ saved, draft: { ...draft, ...patch } });
+  };
+  const folderOf = (folder: string): FolderDraft => folderBlock(draft, settings, folder);
   const changeFolder = (folder: string, patch: Partial<FolderDraft>): void => {
     change({ folders: { ...draft.folders, [folder]: { ...folderOf(folder), ...patch } } });
   };
@@ -78,8 +83,7 @@ export function SettingsPanel({ projectId, projectName, settings, folders, merge
       const answer = await factoryApi().saveFactorySettings(projectId, patch);
       if ('settings' in answer) {
         const next = draftOf(answer.settings, folders);
-        setSaved(next);
-        setDraft(next);
+        setHeld({ saved: next, draft: next });
       }
       return answer;
     });

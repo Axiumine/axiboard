@@ -30,15 +30,19 @@ export interface PackageChanges {
 
 type MergeResult = { ok: true } | { ok: false; conflict: string };
 
-const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+/** What a package.json pulls in: the four maps, and the fields that force a version of anything below them. */
+const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies', 'overrides', 'resolutions'];
+/** The scripts of a package.json, and the configuration of the tools that check it (a change there can make a check pass without testing). */
+const SCRIPT_FIELDS = ['scripts', 'jest', 'eslintConfig', 'c8', 'nyc', 'mocha', 'ava', 'husky', 'lint-staged', 'simple-git-hooks'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** A map of package.json in a form that compares equal when the map does, whatever the order of its keys. */
+/** A field of package.json in a form that compares equal when the field does, whatever the order of its keys (a field that is not there is an empty map). */
 function fingerprint(value: unknown): string {
-  const entries = Object.entries(isRecord(value) ? value : {});
+  if (value !== undefined && !isRecord(value)) return JSON.stringify(value);
+  const entries = Object.entries(value ?? {});
   return JSON.stringify(entries.toSorted(([a], [b]) => a.localeCompare(b)));
 }
 
@@ -106,20 +110,43 @@ async function merge(git: Git, dir: string, ref: string): Promise<MergeResult> {
   return { ok: false, conflict: `${result.stdout}${result.stderr}`.trim() };
 }
 
-async function packageFileAt(git: Git, dir: string, ref: string): Promise<Record<string, unknown> | null> {
-  const result = await git(['show', `${ref}:package.json`], dir);
+async function packageFileAt(git: Git, dir: string, ref: string, file: string): Promise<Record<string, unknown> | null> {
+  const result = await git(['show', `${ref}:${file}`], dir);
   return result.code === 0 ? parseJson(result.stdout) : null;
 }
 
-/** Whether the dependencies, the scripts or the version of package.json differ between `baseRef` and HEAD (the root package.json, so a rename into or out of that path shows as a change of its content). */
-async function packageChanges(git: Git, dir: string, baseRef: string): Promise<PackageChanges> {
-  const [before, after] = await Promise.all([packageFileAt(git, dir, baseRef), packageFileAt(git, dir, 'HEAD')]);
+const isPackageFile = (file: string): boolean => file === 'package.json' || file.endsWith('/package.json');
+
+/** The package.json files a branch touched (a rename counts at both paths), and the root one whatever it did. */
+async function packageFiles(git: Git, dir: string, baseRef: string): Promise<string[]> {
+  const names = await must(git, ['diff', '--name-only', '--no-renames', '-z', `${baseRef}...HEAD`], dir);
+  return [...new Set(['package.json', ...names.split('\0').filter(isPackageFile)])];
+}
+
+/** Where one package.json differs between `baseRef` and HEAD. */
+async function packageFileChanges(git: Git, dir: string, baseRef: string, file: string): Promise<PackageChanges> {
+  const [before, after] = await Promise.all([packageFileAt(git, dir, baseRef, file), packageFileAt(git, dir, 'HEAD', file)]);
   const both = before !== null && after !== null;
-  const scripts = both && fingerprint(before.scripts) !== fingerprint(after.scripts);
+  const scripts = both && SCRIPT_FIELDS.some(field => fingerprint(before[field]) !== fingerprint(after[field]));
   const version = both && JSON.stringify(before.version) !== JSON.stringify(after.version);
   const dependencies = (before !== null || after !== null)
     && DEPENDENCY_FIELDS.some(field => fingerprint(before?.[field]) !== fingerprint(after?.[field]));
   return { dependencies, scripts, version };
+}
+
+/**
+ * Whether the dependencies, the scripts or the version of a package.json differ between `baseRef` and HEAD, in the root
+ * one and in every other the branch touched (companion/package.json too: the check command of the root may call into it),
+ * a rename into or out of a path showing as a change of its content.
+ */
+async function packageChanges(git: Git, dir: string, baseRef: string): Promise<PackageChanges> {
+  const files = await packageFiles(git, dir, baseRef);
+  const each = await Promise.all(files.map(file => packageFileChanges(git, dir, baseRef, file)));
+  return {
+    dependencies: each.some(one => one.dependencies),
+    scripts: each.some(one => one.scripts),
+    version: each.some(one => one.version),
+  };
 }
 
 /** The diff of the branch against its base, cut at `maxBytes` with a last line that says so. */

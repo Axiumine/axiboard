@@ -244,6 +244,70 @@ test('packageChanges compares dependencies and scripts of package.json', async (
   assert.deepEqual(await ops.packageChanges(repo, 'base-pkg'), { dependencies: false, scripts: true, version: false });
 });
 
+test('packageChanges looks at every package.json the branch touched, not the root one only', async () => {
+  const { repo, ops } = makeRepo();
+  write(repo, 'package.json', pkg({}));
+  write(repo, 'companion/package.json', pkg({ scripts: { test: 'jest', lint: 'eslint .' } }));
+  write(repo, 'companion/desktop/package.json', pkg({}));
+  commit(repo, 'a workspace');
+  sh(repo, 'branch', 'base-ws');
+  sh(repo, 'checkout', '-q', '-b', 'job/ws');
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: false, scripts: false, version: false });
+
+  write(repo, 'companion/package.json', pkg({ scripts: { test: 'true', lint: 'true' } }));
+  commit(repo, 'weaken the checks of companion');
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: false, scripts: true, version: false });
+
+  sh(repo, 'reset', '-q', '--hard', 'base-ws');
+  write(repo, 'companion/desktop/package.json', pkg({ overrides: { left: '9.9.9' } }));
+  commit(repo, 'pin a version below the tree');
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: true, scripts: false, version: false });
+
+  sh(repo, 'reset', '-q', '--hard', 'base-ws');
+  write(repo, 'companion/package.json', pkg({ scripts: { test: 'jest', lint: 'eslint .' }, resolutions: { left: '1.0.0' } }));
+  commit(repo, 'resolutions');
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: true, scripts: false, version: false });
+
+  sh(repo, 'reset', '-q', '--hard', 'base-ws');
+  write(repo, 'companion/package.json', pkg({ scripts: { test: 'jest', lint: 'eslint .' }, version: '2.0.0' }));
+  commit(repo, 'a release of companion');
+  assert.deepEqual(await ops.packageChanges(repo, 'base-ws'), { dependencies: false, scripts: false, version: true });
+});
+
+test('packageChanges counts the configuration of the tools that check the code, in any package.json', async () => {
+  const { repo, ops } = makeRepo();
+  write(repo, 'package.json', pkg({ jest: { testMatch: ['**/*.test.js'] } }));
+  write(repo, 'companion/package.json', pkg({}));
+  commit(repo, 'configured');
+  sh(repo, 'branch', 'base-cfg');
+  sh(repo, 'checkout', '-q', '-b', 'job/cfg');
+  write(repo, 'package.json', pkg({ jest: { testMatch: [] } }));
+  commit(repo, 'the root jest config matches nothing');
+  assert.equal((await ops.packageChanges(repo, 'base-cfg')).scripts, true);
+
+  sh(repo, 'reset', '-q', '--hard', 'base-cfg');
+  write(repo, 'package.json', pkg({ jest: { testMatch: ['**/*.test.js'] } }));
+  write(repo, 'companion/package.json', pkg({ eslintConfig: 'off', c8: { all: false } }));
+  commit(repo, 'companion tools');
+  assert.equal((await ops.packageChanges(repo, 'base-cfg')).scripts, true);
+
+  sh(repo, 'reset', '-q', '--hard', 'base-cfg');
+  write(repo, 'package.json', pkg({ jest: { testMatch: ['**/*.test.js'] }, description: 'only a text' }));
+  commit(repo, 'a field that is neither');
+  assert.equal((await ops.packageChanges(repo, 'base-cfg')).scripts, false);
+});
+
+test('packageChanges sees a package.json that moved: both its paths are read', async () => {
+  const { repo, ops } = makeRepo();
+  write(repo, 'tools/package.json', pkg({}));
+  commit(repo, 'tools');
+  sh(repo, 'branch', 'base-mv');
+  sh(repo, 'checkout', '-q', '-b', 'job/mv');
+  sh(repo, 'mv', 'tools/package.json', 'tools2.json');
+  commit(repo, 'a package.json leaves');
+  assert.equal((await ops.packageChanges(repo, 'base-mv')).dependencies, true);
+});
+
 test('a rename cut short in the output keeps the one path it has, and an empty output has no change', async () => {
   const ops = createGitOps(async (args) => ({ code: 0, stdout: args[0] === 'diff' ? 'M\0b.txt\0R100\0only\0' : '', stderr: '' }));
   assert.deepEqual(await ops.changes('/d', 'main'), [{ status: 'M', path: 'b.txt' }, { status: 'R', path: 'only', from: 'only' }]);

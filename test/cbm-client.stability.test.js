@@ -51,7 +51,7 @@ function fakeSpawn(handlers, serial) {
         try { say({ result: await handler(msg.params, { child, index }) }); } catch (err) { say({ error: { code: -32000, message: err.message } }); }
       };
       if (serial) line = line.then(answerIt);
-      else answerIt();
+      else void answerIt();
     });
     spawned.push(child);
     return child;

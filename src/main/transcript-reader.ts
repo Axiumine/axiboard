@@ -98,7 +98,7 @@ export async function readFromEnd<T>(filePath: string, enough: (entries: unknown
       // what is left is whole lines.
       const { entries } = await parseLines(handle, Math.max(0, from - 1), size, { skipFirst: from > 0, unterminated, label: filePath });
       if (from === 0) return whole(entries);
-      return enough(entries) ?? window(bytes * 4);
+      return enough(entries) ?? await window(bytes * 4);
     };
     return await window(FIRST_WINDOW_BYTES);
   } finally {

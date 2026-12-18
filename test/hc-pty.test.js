@@ -37,7 +37,7 @@ test('a data listener that throws is logged, and the listeners after it still ge
   await soon(() => heard.length === 4, 'the next output arrives too');
   assert.deepEqual(heard, [['first', 'one'], ['third', 'one'], ['first', 'two'], ['third', 'two']]);
   assert.equal(w.errors.length, 2);
-  assert.match(w.errors[0], /\[hc\] a data listener failed.*listener broke/);
+  assert.match(w.errors[0], /\[hc] a data listener failed.*listener broke/);
   w.engine.close();
 });
 
@@ -63,7 +63,7 @@ test('an exit listener that throws is logged, and the listeners after it still h
   pty.onExit(info => heard.push(['third', info.exitCode]));
   pty._finish({ exit_code: 4 });
   assert.deepEqual(heard, [['first', 4], ['third', 4]]);
-  assert.match(w.errors[0], /\[hc\] a exit listener failed.*exit listener broke/);
+  assert.match(w.errors[0], /\[hc] a exit listener failed.*exit listener broke/);
   w.engine.close();
 });
 

@@ -226,6 +226,23 @@ describe('the poll of the live PTYs', () => {
     expect(api.getActiveSessions).toHaveBeenCalledTimes(3);
   });
 
+  it('tells the listeners the ids it found, until one is stopped; a listener that throws does not stop the next poll', async () => {
+    vi.useFakeTimers();
+    const heard = vi.fn();
+    const stop = running.afterActiveSessionsPoll(heard);
+    api.getActiveSessions.mockResolvedValue(['a', 'b']);
+    await running.pollActiveSessions();
+    expect(heard).toHaveBeenCalledWith(['a', 'b']);
+    stop();
+    await running.pollActiveSessions();
+    expect(heard).toHaveBeenCalledTimes(1);
+    const broken = running.afterActiveSessionsPoll(() => { throw new Error('listener'); });
+    await running.pollActiveSessions();
+    broken();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(api.getActiveSessions).toHaveBeenCalledTimes(4);
+  });
+
   it('keeps going after main fails to answer', async () => {
     vi.useFakeTimers();
     api.getActiveSessions.mockRejectedValue(new Error('down'));

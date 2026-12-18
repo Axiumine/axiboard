@@ -291,23 +291,6 @@
       ],
       "calls": [
         {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "a1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "claude"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -336,10 +319,6 @@
           "args": [
             "/work/alpha"
           ]
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
         },
         {
           "method": "closeTerminal",
@@ -359,7 +338,6 @@
         }
       ],
       "terminal": [
-        "term#1 created",
         "term#1 focus",
         "term#1 disposed"
       ],

@@ -340,23 +340,6 @@
       ],
       "calls": [
         {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "a1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "claude"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -384,27 +367,6 @@
           "method": "getEffectiveSettings",
           "args": [
             "/work/alpha"
-          ]
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "b1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "codex"
-            }
           ]
         },
         {
@@ -436,16 +398,10 @@
           "args": [
             "/work/alpha"
           ]
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
         }
       ],
       "terminal": [
-        "term#1 created",
         "term#1 focus",
-        "term#2 created",
         "term#2 focus"
       ],
       "windowCloses": [],
@@ -546,7 +502,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 14
     },
     {
       "step": "the first shown again (already open: no openTerminal)",
@@ -760,7 +716,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 15
+      "pendingTimers": 16
     }
   ]
 }

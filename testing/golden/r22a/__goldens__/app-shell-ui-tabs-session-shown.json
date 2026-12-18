@@ -89,23 +89,6 @@
       ],
       "calls": [
         {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "a1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "claude"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -151,16 +134,11 @@
           ]
         },
         {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
           "method": "getPlans",
           "args": []
         }
       ],
       "terminal": [
-        "term#1 created",
         "term#1 focus"
       ],
       "windowCloses": [],

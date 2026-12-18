@@ -152,6 +152,21 @@ function valuesOf(draft: Draft): Partial<Record<keyof FactorySettings, unknown>>
 
 const differs = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.stringify(b);
 
+/** The fields a save leaves as they were when they are blank, by the name the form gives them, in the order of the form. */
+type TextField = 'issueLabel' | 'concurrency' | 'maxConcurrency' | 'maxLoadPerCpu' | 'minFreeMemoryMb' | 'maxRounds' | 'dailyJobs' | 'quotaPausePercent' | 'judgeUsd' | 'buildUsd';
+const BLANK_NAMES: readonly (readonly [TextField, string])[] = [
+  ['issueLabel', 'Issue label'], ['concurrency', 'Concurrency'], ['maxConcurrency', 'Highest concurrency'], ['maxLoadPerCpu', 'Highest load per CPU'],
+  ['minFreeMemoryMb', 'Lowest free memory'], ['maxRounds', 'Max rounds'], ['dailyJobs', 'Daily jobs'], ['quotaPausePercent', 'Quota pause'],
+  ['judgeUsd', 'Judge budget'], ['buildUsd', 'Build budget'],
+];
+
+/** The fields of the form that were left blank: a save keeps the value they have (a blank is no value), and the form says so. */
+export function blankFields(draft: Draft): string[] {
+  const blank = BLANK_NAMES.filter(([key]) => draft[key].trim() === '').map(([, name]) => name);
+  const hours = !draft.anyHours && (draft.hoursFrom.trim() === '' || draft.hoursTo.trim() === '');
+  return hours ? [...blank, 'Hours'] : blank;
+}
+
 /** The machine room, when one of its two fields changed: a blank field keeps the value the settings hold. */
 function resourcesPatch(before: Draft, after: Draft, current: FactorySettings): Partial<FactorySettings> {
   if (before.maxLoadPerCpu === after.maxLoadPerCpu && before.minFreeMemoryMb === after.minFreeMemoryMb) return {};

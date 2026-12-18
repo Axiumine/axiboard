@@ -61,7 +61,7 @@ export function LimitFields({ draft, onChange }: Readonly<FieldsProps>): ReactEl
       <Field label="Highest concurrency" hint="The most the Concurrency field accepts (1-32).">
         <NumberBox label="Highest concurrency" value={draft.maxConcurrency} min={1} max={32} onChange={maxConcurrency => onChange({ maxConcurrency })} />
       </Field>
-      <Field label="Machine room" hint="A new stage starts beside running ones only while the load per CPU is under the first number and the free memory is over the second. Blank is the engine's own.">
+      <Field label="Machine room" hint="A new stage starts beside running ones only while the load per CPU is under the first number and the free memory is over the second. A blank field keeps the value it has.">
         <NumberBox label="Highest load per CPU" value={draft.maxLoadPerCpu} min={0.1} max={4} step={0.1} placeholder="Load / CPU" onChange={maxLoadPerCpu => onChange({ maxLoadPerCpu })} />
         <NumberBox label="Lowest free memory in MB" value={draft.minFreeMemoryMb} min={0} max={1048576} step={256} placeholder="Free MB" onChange={minFreeMemoryMb => onChange({ minFreeMemoryMb })} />
       </Field>

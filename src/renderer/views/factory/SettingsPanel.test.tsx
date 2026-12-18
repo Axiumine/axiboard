@@ -81,6 +81,32 @@ describe('Save', () => {
     expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { issueLabel: 'ship', concurrency: 2, maxRounds: 4, dailyJobs: 7, quotaPausePercent: 60, runWithoutQuota: true });
   });
 
+  test('a blank number, label or hour is not saved: Saved is followed by what was left as it was', async () => {
+    const { api } = setup();
+    fireEvent.change(screen.getByLabelText('Daily jobs'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Max rounds'), { target: { value: '  ' } });
+    fireEvent.change(screen.getByLabelText('Issue label'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Highest load per CPU'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Judge budget'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Concurrency'), { target: { value: '2' } });
+    save();
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(screen.getByText('Left as they were, because they were blank: Issue label, Highest load per CPU, Max rounds, Daily jobs, Judge budget.')).toBeInTheDocument();
+    expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', expect.objectContaining({ concurrency: 2 }));
+    const patch = api.saveFactorySettings.mock.calls[0]?.[1] as Partial<FactorySettings>;
+    expect(Object.keys(patch).filter(key => key !== 'resources' && key !== 'concurrency')).toEqual([]);
+  });
+
+  test('a blank in one field is told in the singular, a blank hour counts only when the hours are limited, and the note goes at the next change', async () => {
+    setup(settingsOf({ hours: { from: 8, to: 17 } }));
+    fireEvent.change(screen.getByLabelText('From hour'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Concurrency'), { target: { value: '2' } });
+    save();
+    expect(await screen.findByText('Left as it was, because it was blank: Hours.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Concurrency'), { target: { value: '4' } });
+    expect(screen.queryByText(/Left as/)).toBeNull();
+  });
+
   test('the models, budgets, hours and a folder', async () => {
     const { api } = setup();
     fireEvent.change(screen.getByLabelText('Model for spec'), { target: { value: 'fable' } });

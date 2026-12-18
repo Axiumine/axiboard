@@ -3,7 +3,7 @@
 // What a person does through the tab to jobs: queue work, answer or redirect a job, reject or stop it, stop everything.
 // Each returns `{ ok }` or `{ error }` with a reason in plain words; none throws. The consents and the settings are in
 // engine-settings.ts.
-import { afterHuman, FINAL_STAGES } from '../../common/factory/transitions';
+import { afterHuman, FINAL_STAGES, RUNNING_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob, FactoryLevel, HumanAction, WorkItem } from '../../common/factory/types';
 import { jobId } from '../../common/factory/work-item';
 import type { EngineCtx, Moved } from './engine-core';
@@ -236,13 +236,17 @@ async function act(ctx: EngineCtx, projectId: string, id: string, action: HumanA
   return { ok: true };
 }
 
-/** The kill switch: every open job of the project stops, every running stage is killed, and the project is paused. */
+/**
+ * The kill switch: every job in a running stage stops and its stage is killed, and the project is paused. A job that only
+ * waits (queued, for the person's answer, review or merge) keeps its stage: the pause already holds back what is queued, and
+ * a finished branch waiting for review is not lost by the switch.
+ */
 function stopAll(ctx: EngineCtx, projectId: string): void {
   const { store, emit } = ctx.deps;
-  for (const job of store.listJobs(projectId)) {
-    const move = humanMove(ctx, job, { op: 'stop' });
-    if ('error' in move) continue;
-    apply(ctx, job, { kind: 'human', t: move.t, data: { op: 'stop' } });
+  for (const job of store.listJobs(projectId).filter((one) => RUNNING_STAGES.has(one.stage))) {
+    // A job in a running stage is never final, so stopping it is never refused.
+    const { t } = humanMove(ctx, job, { op: 'stop' }) as { t: Moved };
+    apply(ctx, job, { kind: 'human', t, data: { op: 'stop' } });
     interrupt(ctx, job);
   }
   store.saveSettings(projectId, { ...store.settings(projectId), paused: true });

@@ -241,20 +241,23 @@ test('rejecting a job closes its pull request when it has one, and a refused clo
   h.cleanup();
 });
 
-test('stop-all stops every open job and kills what runs', async () => {
+test('stop-all stops the jobs in a running stage and kills them, and leaves the jobs that wait as they are', async () => {
   const h = createRig();
-  h.enable({ concurrency: 2 });
+  h.enable({ concurrency: 1 });
   const gate = h.gate();
   let killed = 0;
   h.deps.stages.impl.intake = async (job, opts) => { opts.onKill(() => { killed += 1; }); await gate.promise; throw new Error('killed'); };
   h.job({ seq: 1 });
   h.job({ seq: 2, stage: 'pr-ready' });
   h.job({ seq: 3, stage: 'merged' });
+  h.job({ seq: 4, stage: 'needs-human', humanReason: 'gate', question: 'q' });
+  h.job({ seq: 5, stage: 'needs-info', question: 'q' });
+  h.job({ seq: 6, stage: 'queued' });
   await h.engine.tick();
   await tick();
   assert.equal(h.stage('001-job'), 'intake');
   h.engine.stopAll(h.P);
-  assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.stage), ['stopped', 'stopped', 'merged']);
+  assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.stage), ['stopped', 'pr-ready', 'merged', 'needs-human', 'needs-info', 'queued']);
   assert.equal(killed, 1);
   assert.equal(h.engine.state(h.P).paused, true, 'the kill switch also pauses, and the pause is saved');
   assert.equal(h.get('001-job').stage, 'stopped');

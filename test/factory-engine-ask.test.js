@@ -163,7 +163,7 @@ test('queueing known work items, pausing and stopping everything are proposed as
   assert.match(paused.description, /^Pause the factory: no new stage starts/);
   const stopped = (await h.engine.ask(h.P, 'kill it')).proposal;
   assert.deepEqual({ label: stopped.label, action: stopped.action }, { label: 'Stop it all', action: { op: 'stop-all' } });
-  assert.match(stopped.description, /^Stop every open job of the project/);
+  assert.match(stopped.description, /^Stop the jobs that are running: their stages are killed, and the factory is paused\. Jobs that wait for you, and queued ones, stay as they are\.$/);
   assert.equal(h.engine.state(h.P).jobs.length, 0);
   assert.equal(h.engine.state(h.P).paused, false);
   h.cleanup();
@@ -221,12 +221,14 @@ test('each action on a job is described in plain words with the words it sends',
   const cases = [
     [{ action: 'retry' }, 'Run again the stage of the job "Item t1" (001-job) that did not finish.'],
     [{ action: 'stop' }, 'Stop the job "Item t1" (001-job): its running stage is killed, and it stays stopped until you retry or reject it.'],
-    [{ action: 'reject', text: 'Not wanted.' }, 'Reject the job "Item t1" (001-job) for good: its pull request is closed and its worktree and branch are deleted.\nReason:\nNot wanted.'],
-    [{ action: 'reject' }, 'Reject the job "Item t1" (001-job) for good: its pull request is closed and its worktree and branch are deleted.'],
+    [{ action: 'reject', text: 'Not wanted.' }, 'Reject the job "Item t1" (001-job) for good: its pull request is closed and its worktree and branch are deleted.\nReason:\nNot wanted.', { pr: { number: 3, url: 'https://x/pull/3' } }],
+    [{ action: 'reject' }, 'Reject the job "Item t1" (001-job) for good: its pull request is closed and its worktree and branch are deleted.', { pr: { number: 3, url: 'https://x/pull/3' } }],
+    [{ action: 'reject', text: 'Not wanted.' }, 'Reject the job "Item t1" (001-job) for good: its worktree and branch are deleted.\nReason:\nNot wanted.', {}],
+    [{ action: 'reject' }, 'Reject the job "Item t1" (001-job) for good: its worktree and branch are deleted.', {}],
   ];
-  for (const [proposal, description] of cases) {
+  for (const [proposal, description, extra = {}] of cases) {
     const h = asking(note('Ok.', { label: 'Nothing', op: 'job', jobId: '001-job', ...proposal }));
-    h.job({ stage: 'needs-human', humanReason: 'error', resumeStage: 'gate', question: 'q', worktree: '/wt', branch: 'b' });
+    h.job({ stage: 'needs-human', humanReason: 'error', resumeStage: 'gate', question: 'q', worktree: '/wt', branch: 'b', ...extra });
     const got = await h.engine.ask(h.P, 'x');
     assert.equal(got.proposal?.description, description, JSON.stringify([proposal, got]));
     h.cleanup();
@@ -265,7 +267,7 @@ const INTAKE = { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: true, 
 test('the summary names every stage as the Factory tab does, never by its id', async () => {
   const h = asking(note('ok'));
   const stages = Object.keys(STAGE_LABELS);
-  stages.forEach((stage, index) => h.job({ seq: index + 1, stage }));
+  stages.forEach((stage, index) => h.job({ seq: index + 1, stage, ...(stage === 'pr-ready' ? { pr: { number: 7, url: 'https://x/pull/7' } } : {}) }));
   await h.engine.ask(h.P, 'q');
   const { prompt } = h.runs[0][1];
   for (const stage of stages) {
@@ -274,6 +276,19 @@ test('the summary names every stage as the Factory tab does, never by its id', a
   }
   assert.ok(prompt.includes('"PR ready":1'));
   assert.equal(prompt.includes('pr-ready'), false);
+  h.cleanup();
+});
+
+test('a job that is ready with no pull request (no GitHub remote) is a branch ready, in the counts and on its line', async () => {
+  const h = asking(note('ok'));
+  h.job({ seq: 1, stage: 'pr-ready' });
+  h.job({ seq: 2, stage: 'pr-ready', pr: { number: 7, url: 'https://x/pull/7' } });
+  await h.engine.ask(h.P, 'q');
+  const { prompt } = h.runs[0][1];
+  assert.ok(prompt.includes('"Branch ready":1'));
+  assert.ok(prompt.includes('"PR ready":1'));
+  assert.ok(prompt.includes('"id":"001-job","title":"Item t1","stage":"Branch ready"'));
+  assert.ok(prompt.includes('"id":"002-job","title":"Item t2","stage":"PR ready"'));
   h.cleanup();
 });
 

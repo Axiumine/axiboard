@@ -29,7 +29,7 @@ function describeJobAction(job: FactoryJob, action: HumanAction): string {
       return `Run again the stage of ${name} that did not finish.`;
     case 'reject': {
       const reason = action.reason === '' ? '' : `\nReason:\n${action.reason}`;
-      return `Reject ${name} for good: its pull request is closed and its worktree and branch are deleted.${reason}`;
+      return `Reject ${name} for good: ${job.pr === undefined ? 'its worktree and branch are deleted' : 'its pull request is closed and its worktree and branch are deleted'}.${reason}`;
     }
     case 'stop':
       return `Stop ${name}: its running stage is killed, and it stays stopped until you retry or reject it.`;
@@ -52,6 +52,6 @@ function describeEnqueue(items: Pick<WorkItem, 'key' | 'title' | 'source' | 'pro
 }
 
 const PAUSE = 'Pause the factory: no new stage starts until you resume it. Running stages go on.';
-const STOP_ALL = 'Stop every open job of the project: their running stages are killed, and the factory is paused.';
+const STOP_ALL = 'Stop the jobs that are running: their stages are killed, and the factory is paused. Jobs that wait for you, and queued ones, stay as they are.';
 
 export { PAUSE, STOP_ALL, describeEnqueue, describeJobAction };

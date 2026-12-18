@@ -229,7 +229,12 @@ test('a project removed while its job runs is named by its id in the notificatio
 
 test('the folder of a job is the default one of the settings, else the first git folder of the project, else none', async (t) => {
   const r = rig(t, { runs: ['fail', 'fail', 'fail'] });
-  const stopAll = async () => { await r.ipc.invoke('factory-action', 'p1', { op: 'stop-all' }); await quiet(); };
+  // Stop all leaves a job that waits for a person where it is: this test lets each one go by itself.
+  const stopAll = async () => {
+    await r.ipc.invoke('factory-action', 'p1', { op: 'stop-all' });
+    for (const job of jobsOf(r).filter((one) => one.stage !== 'stopped')) await r.ipc.invoke('factory-action', 'p1', { op: 'job', jobId: job.id, action: { op: 'stop' } });
+    await quiet();
+  };
   await enable(r, {});
   await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] });
   assert.equal(jobsOf(r)[0].folder, '/repo');
@@ -318,7 +323,7 @@ test('Ask the factory runs one judge call through the shell and account of the p
   const asked = await r.ipc.invoke('ask-factory', 'p1', 'what is going on?');
   assert.deepEqual(asked, {
     answer: 'One job needs you.',
-    proposal: { label: 'Stop everything', action: { op: 'stop-all' }, description: 'Stop every open job of the project: their running stages are killed, and the factory is paused.' },
+    proposal: { label: 'Stop everything', action: { op: 'stop-all' }, description: 'Stop the jobs that are running: their stages are killed, and the factory is paused. Jobs that wait for you, and queued ones, stay as they are.' },
   });
   const [run] = r.shell.filter((spec) => spec.binary !== 'sh');
   assert.equal(run.cwd, '/repo');

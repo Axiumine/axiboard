@@ -325,8 +325,8 @@ test('22: a stopped job that waits for a person again is not a new failed job', 
   const h = createRig();
   h.enable();
   for (let seq = 1; seq <= 3; seq += 1) h.job({ seq, stage: 'needs-human', humanReason: 'gate', question: 'q', round: 1, ...TREE });
-  h.engine.stopAll(h.P);
-  h.engine.pause(h.P, false);
+  for (let seq = 1; seq <= 3; seq += 1) await h.engine.act(h.P, `00${seq}-job`, { op: 'stop' });
+  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.stage), ['stopped', 'stopped', 'stopped']);
   for (let seq = 1; seq <= 3; seq += 1) await h.engine.act(h.P, `00${seq}-job`, { op: 'retry' });
   const settings = h.engine.state(h.P).settings;
   assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.stage), ['needs-human', 'needs-human', 'needs-human']);

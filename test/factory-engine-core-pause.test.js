@@ -43,7 +43,7 @@ test('stop all pauses the project, so the autopilot does not queue new work behi
   assert.equal(h.engine.state(h.P).paused, true);
   h.engine.setMark(h.P, 'todo:marked', true);
   await h.settle();
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.stage), ['stopped']);
+  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.stage), ['pr-ready'], 'a branch that waits for review stays ready');
   h.cleanup();
 });
 

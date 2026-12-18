@@ -40,6 +40,11 @@ const STAGE_LABELS: Readonly<Record<FactoryStage, string>> = {
   stopped: 'Stopped',
 };
 
+/** The stage as a person reads it: a job that is ready with no pull request (a folder with no GitHub remote) has a branch ready. */
+function stageLabel(job: FactoryJob): string {
+  return job.stage === 'pr-ready' && job.pr === undefined ? 'Branch ready' : STAGE_LABELS[job.stage];
+}
+
 const HUMAN_OPS = ['answer', 'feedback', 'retry', 'reject', 'stop', 'approve-spec'] as const;
 const OPS = ['enqueue', 'job', 'pause', 'stop-all'] as const;
 
@@ -95,7 +100,7 @@ function jobLine(ctx: EngineCtx, job: FactoryJob): string {
     id: job.id,
     title: job.item.title,
     ...(scope === null ? {} : { scope }),
-    stage: STAGE_LABELS[job.stage],
+    stage: stageLabel(job),
     question: job.question === undefined ? null : job.question.slice(0, QUESTION_CHARS),
     reason: job.humanReason ?? null,
   });
@@ -104,7 +109,7 @@ function jobLine(ctx: EngineCtx, job: FactoryJob): string {
 /** The state of the factory, compact: the settings that matter, the counts and the latest jobs. */
 function summaryOf(ctx: EngineCtx, settings: FactorySettings, jobs: readonly FactoryJob[]): string {
   const counts: Dict = {};
-  for (const job of jobs) counts[STAGE_LABELS[job.stage]] = Number(counts[STAGE_LABELS[job.stage]] ?? 0) + 1;
+  for (const job of jobs) counts[stageLabel(job)] = Number(counts[stageLabel(job)] ?? 0) + 1;
   const head = JSON.stringify({
     level: settings.level,
     autopilot: settings.autopilot,
@@ -117,7 +122,7 @@ function summaryOf(ctx: EngineCtx, settings: FactorySettings, jobs: readonly Fac
 
 function askPrompt(summary: string, question: string): string {
   return [
-    'You are the concierge of a software factory that turns work items into pull requests. You only read: you cannot',
+    'You are the concierge of a software factory that turns work items into pull requests (a folder with no GitHub remote ends at a branch ready to merge). You only read: you cannot',
     'change anything. Answer the question below from the state of the factory, in a few plain sentences.',
     'If the user asks for something to be done, you may propose ONE action for them to confirm; the factory does',
     'nothing until they do. Use only job ids and work item keys that you were given or that the user wrote.',

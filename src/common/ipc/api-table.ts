@@ -19,6 +19,10 @@ export interface IpcMember {
 export const API_TABLE = {
   getPlans: { kind: 'invoke', channel: 'get-plans', args: [] },
   getGithubStar: { kind: 'invoke', channel: 'get-github-star', args: [] },
+  getGitlabMergeRequests: { kind: 'invoke', channel: 'get-gitlab-merge-requests', args: ['id', 'folderPath', 'opts'] },
+  getGitlabMergeRequest: { kind: 'invoke', channel: 'get-gitlab-merge-request', args: ['id', 'folderPath', 'opts'] },
+  getGitlabMergeRequestCandidates: { kind: 'invoke', channel: 'get-gitlab-merge-request-candidates', args: ['id', 'folderPath', 'opts'] },
+  editGitlabMergeRequest: { kind: 'invoke', channel: 'edit-gitlab-merge-request', args: ['id', 'folderPath', 'opts'] },
   getGitlabStatus: { kind: 'invoke', channel: 'get-gitlab-status', args: ['id', 'folderPath', 'opts'] },
   getGitlabIssues: { kind: 'invoke', channel: 'get-gitlab-issues', args: ['id', 'folderPath', 'opts'] },
   getGitlabIssue: { kind: 'invoke', channel: 'get-gitlab-issue', args: ['id', 'folderPath', 'opts'] },

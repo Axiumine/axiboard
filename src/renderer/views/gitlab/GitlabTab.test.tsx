@@ -113,7 +113,7 @@ describe('a project that is ready', () => {
     const tabs = [...container.querySelectorAll<HTMLElement>('.git-workspace-nav-btn')];
     expect(tabs.map(tab => tab.textContent)).toEqual(['Merge Requests', 'Issues', 'Pipelines']);
     expect(tabs.map(tab => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
-    expect($('#gitlab-view').textContent).toContain('This view of gitlab.com/acme/widgets is not available yet.');
+    expect($('#gitlab-view .git-tab-title').textContent).toBe('Merge requests');
     fireEvent.click(container.querySelector('#gitlab-pipelines-tab') as HTMLElement);
     expect(container.querySelector('#gitlab-pipelines-tab')?.getAttribute('aria-selected')).toBe('true');
     expect($('#gitlab-view .git-empty-title').textContent).toBe('Pipelines');

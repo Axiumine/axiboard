@@ -8,6 +8,7 @@ import { projectStatus } from '../gitlab/status';
 import { folderChecker, remoteOf } from './gitlab-common';
 import type { GitlabDeps } from './gitlab-common';
 import { registerIssues } from './gitlab-issues';
+import { registerMergeRequests } from './gitlab-mrs';
 import type { IpcMainLike, Wrappers } from './handler-types';
 
 export type { GitlabDeps };
@@ -17,7 +18,8 @@ export function register(ipcMain: IpcMainLike, wrappers: Pick<Wrappers, 'guarded
   const folderOf = folderChecker(get);
   // What the tab can show of a folder: glab, the project, the sign-in (status.ts).
   ipcMain.handle('get-gitlab-status', wrappers.guarded((id: unknown, folderPath: unknown, opts: unknown) => projectStatus(folderOf(id, folderPath), remoteOf(opts))));
-  // The merge requests' channels (gitlab-mrs.ts) are registered here, with their view.
+  // The merge requests' channels (gitlab-mrs.ts).
+  registerMergeRequests(ipcMain, wrappers, folderOf);
 
   // The issues' channels (gitlab-issues.ts) are registered here, with their view.
   registerIssues(ipcMain, wrappers, get);

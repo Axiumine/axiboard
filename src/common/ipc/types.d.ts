@@ -23,6 +23,10 @@ export interface LicenseDocumentsApi {
 export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<unknown>;
   getGithubStar(): Promise<GithubStar>;
+  getGitlabMergeRequests(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabMergeRequest(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabMergeRequestCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  editGitlabMergeRequest(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getGitlabStatus(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getGitlabIssues(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getGitlabIssue(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;

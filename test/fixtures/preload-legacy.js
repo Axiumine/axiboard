@@ -4,6 +4,10 @@ contextBridge.exposeInMainWorld('api', {
   // Invoke (request-response)
   getPlans: () => ipcRenderer.invoke('get-plans'),
   getGithubStar: () => ipcRenderer.invoke('get-github-star'),
+  getGitlabMergeRequests: (id, folderPath, opts) => ipcRenderer.invoke('get-gitlab-merge-requests', id, folderPath, opts),
+  getGitlabMergeRequest: (id, folderPath, opts) => ipcRenderer.invoke('get-gitlab-merge-request', id, folderPath, opts),
+  getGitlabMergeRequestCandidates: (id, folderPath, opts) => ipcRenderer.invoke('get-gitlab-merge-request-candidates', id, folderPath, opts),
+  editGitlabMergeRequest: (id, folderPath, opts) => ipcRenderer.invoke('edit-gitlab-merge-request', id, folderPath, opts),
   getGitlabStatus: (id, folderPath, opts) => ipcRenderer.invoke('get-gitlab-status', id, folderPath, opts),
   getGitlabIssues: (id, folderPath, opts) => ipcRenderer.invoke('get-gitlab-issues', id, folderPath, opts),
   getGitlabIssue: (id, folderPath, opts) => ipcRenderer.invoke('get-gitlab-issue', id, folderPath, opts),

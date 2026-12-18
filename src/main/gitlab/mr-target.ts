@@ -19,14 +19,8 @@ export type TargetOutcome = { target: ProjectTarget; failure?: undefined } | { f
 
 interface Kept<T> { value: T; at: number }
 
-const projects = new Map<string, Kept<TargetOutcome>>();
-const users = new Map<string, Kept<string | null>>();
-
-/** Forget what was kept (tests). */
-export function resetTargetCaches(): void {
-  projects.clear();
-  users.clear();
-}
+/** What was kept: the projects by folder and remote, the users by host. Tests empty them. */
+export const caches = { projects: new Map<string, Kept<TargetOutcome>>(), users: new Map<string, Kept<string | null>>() };
 
 /** The status of a folder as a result: the project when ready, else the error in words with a code. */
 async function readOutcome(dir: string, remote: string | null): Promise<TargetOutcome> {
@@ -41,20 +35,20 @@ async function readOutcome(dir: string, remote: string | null): Promise<TargetOu
 /** The GitLab project of a folder for a remote (or the default one), kept for a minute when it was found. */
 export async function targetFor(dir: string, remote: string | null = null): Promise<TargetOutcome> {
   const key = `${dir}\n${remote ?? ''}`;
-  const kept = projects.get(key);
+  const kept = caches.projects.get(key);
   if (kept && Date.now() - kept.at < TARGET_TTL_MS) return kept.value;
   const outcome = await readOutcome(dir, remote);
-  if (outcome.target) projects.set(key, { value: outcome, at: Date.now() });
+  if (outcome.target) caches.projects.set(key, { value: outcome, at: Date.now() });
   return outcome;
 }
 
 /** The user name signed in on `host`, or null when it cannot be read. */
 export async function currentUser(host: string): Promise<string | null> {
-  const kept = users.get(host);
+  const kept = caches.users.get(host);
   if (kept && Date.now() - kept.at < TARGET_TTL_MS) return kept.value;
   const answer = await restGet<{ username?: unknown } | null>({ host }, 'user');
   const name = !('error' in answer) && typeof answer.json?.username === 'string' ? answer.json.username : null;
-  if (name) users.set(host, { value: name, at: Date.now() });
+  if (name) caches.users.set(host, { value: name, at: Date.now() });
   return name;
 }
 

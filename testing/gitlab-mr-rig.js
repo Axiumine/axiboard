@@ -29,7 +29,7 @@ function refused(status, message) {
  */
 function rig(routes, { remoteUrl = 'git@gitlab.com:acme/widgets.git', hosts = HOSTS } = {}) {
   const calls = [];
-  target.resetTargetCaches();
+  for (const cache of Object.values(target.caches)) cache.clear();
   remote.init({ git: { remoteList: async () => [{ name: 'origin', url: remoteUrl }], configListIncludes: async () => [] } });
   glab.init({
     runGlab: async (args, opts = {}) => {
@@ -44,7 +44,7 @@ function rig(routes, { remoteUrl = 'git@gitlab.com:acme/widgets.git', hosts = HO
       return typeof route[1] === 'function' ? route[1]({ method, endpoint, input }) : route[1];
     },
   });
-  return { calls, stop() { glab.init({}); remote.init({}); target.resetTargetCaches(); } };
+  return { calls, stop() { glab.init({}); remote.init({}); for (const cache of Object.values(target.caches)) cache.clear(); } };
 }
 
 module.exports = { rig, ok, refused, HOSTS };

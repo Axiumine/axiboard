@@ -192,7 +192,7 @@ test('what the pickers may be asked is checked: the kind, the search and the tem
 function channels() {
   const handlers = new Map();
   const checked = [];
-  ipc.register({ handle: (channel, listener) => handlers.set(channel, listener) }, { guarded: (fn) => async (_event, ...args) => fn(...args) }, () => ({
+  ipc.register({ handle: (channel, listener) => handlers.set(channel, listener) }, { guarded: (fn) => async (_event, ...args) => fn(...args), guardedEvent: (fn) => async (event, ...args) => fn(event, ...args) }, () => ({
     projects: {
       requireGitFolder: (id, folder) => {
         checked.push([id, folder]);

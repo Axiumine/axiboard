@@ -36,7 +36,7 @@ function Actions({ job, store }: Readonly<{ job: Job; store: PipelinesStore }>):
     const answer = await store.edit({ kind, jobId: job.id });
     if (answer.ok && answer.jobId && answer.jobId !== job.id) store.go({ kind: 'job', id: answer.jobId });
   };
-  const confirm = (kind: string, title: string, body: string, primaryLabel: string): void => store.openDialog({ kind: 'confirm', title, body, primaryLabel, danger: true, params: { kind, jobId: job.id } });
+  const eraseJobDialog = (kind: string, title: string, body: string, primaryLabel: string): void => store.openDialog({ kind: 'confirm', title, body, primaryLabel, danger: true, params: { kind, jobId: job.id } });
   const idle = !store.busy;
   return (
     <>
@@ -44,7 +44,7 @@ function Actions({ job, store }: Readonly<{ job: Job; store: PipelinesStore }>):
       {job.status === 'manual' || job.status === 'scheduled' ? <button type="button" className="ws-btn ws-btn--sm" data-act="play-job" disabled={!idle} onClick={() => void edit('play-job')}>{PICONS.refresh(11)}<span>Run job</span></button> : null}
       {isFinished(job.status) ? <button type="button" className="ws-btn ws-btn--sm" data-act="retry-job" disabled={!idle} onClick={() => void edit('retry-job')}>{PICONS.refresh(11)}<span>Retry</span></button> : null}
       {isFinished(job.status) && !job.erasedAt ? (
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--danger" data-act="erase-job" disabled={!idle} onClick={() => confirm('erase-job', 'Erase job?', 'This removes the log and the artifacts of the job. This cannot be undone.', 'Yes, erase this job')}>Erase</button>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--danger" data-act="erase-job" disabled={!idle} onClick={() => eraseJobDialog('erase-job', 'Erase job?', 'This removes the log and the artifacts of the job. This cannot be undone.', 'Yes, erase this job')}>Erase</button>
       ) : null}
       <OpenOnGitlab url={job.webUrl} />
     </>

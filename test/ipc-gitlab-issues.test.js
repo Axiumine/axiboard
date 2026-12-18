@@ -19,7 +19,7 @@ function setup() {
     if (id === 'other') throw new Error('Not a folder of this project');
     return { path: folderPath || kit.DIR };
   };
-  ipc.register({ handle: (channel, listener) => handlers.set(channel, listener) }, { guarded }, () => ({ projects: { requireGitFolder } }));
+  ipc.register({ handle: (channel, listener) => handlers.set(channel, listener) }, { guarded, guardedEvent: guarded }, () => ({ projects: { requireGitFolder } }));
   return { handlers, checked };
 }
 

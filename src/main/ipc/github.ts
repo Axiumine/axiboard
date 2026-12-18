@@ -110,7 +110,7 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('edit-actions', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectActions(id, String(folderPath || ''), params || {})));
   registerDownloads(ipcMain, guardedEvent, get);
   // The GitLab tab's channels (gitlab.ts) go with these: the same folder check, the same wrappers.
-  registerGitlab(ipcMain, { guarded }, get);
+  registerGitlab(ipcMain, { guarded, guardedEvent }, get);
 }
 
 /**

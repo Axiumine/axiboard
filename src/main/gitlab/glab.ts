@@ -34,6 +34,8 @@ export interface GlabRunOptions {
   input?: string | null;
   timeoutMs?: number;
   env?: Record<string, string>;
+  /** Keep what glab wrote to stdout as bytes too (GlabResult.data): a log or an archive is not text. */
+  binary?: boolean;
 }
 
 /** What a glab run gives back whatever the exit code. */
@@ -42,6 +44,8 @@ export interface GlabResult {
   stderr: string;
   code: number | null;
   glab?: GlabLocation | null;
+  /** With the `binary` option, what glab wrote to stdout, byte for byte; `stdout` is then empty after a success. */
+  data?: Buffer;
 }
 
 /** The runner of glab commands (defaultRunGlab, or a test's fake glab through init()). */
@@ -168,11 +172,19 @@ function collect(child: ChildProcessWithoutNullStreams, stop: (err: Error) => vo
   return got;
 }
 
+/** What a finished run gives back: the text of both outputs, and with `binary` the bytes of stdout. */
+function resultOf(got: Collected, code: number | null, glab: GlabLocation, binary: boolean): GlabResult {
+  const out = Buffer.concat(got.out);
+  const stderr = Buffer.concat(got.errOut).toString('utf8');
+  if (!binary) return { stdout: out.toString('utf8'), stderr, code, glab };
+  return { stdout: code === 0 ? '' : out.toString('utf8'), stderr, code, glab, data: out };
+}
+
 /**
  * Run glab with `args`, `input` on stdin; resolves to { stdout, stderr, code, glab }
- * whatever the exit code, `glab` being which one ran (locateGlab).
+ * whatever the exit code, `glab` being which one ran (locateGlab). With `binary`, stdout also comes as bytes (data).
  */
-function defaultRunGlab(args: string[], { input = null, timeoutMs = READ_TIMEOUT_MS, env = {} }: GlabRunOptions = {}): Promise<GlabResult> {
+function defaultRunGlab(args: string[], { input = null, timeoutMs = READ_TIMEOUT_MS, env = {}, binary = false }: GlabRunOptions = {}): Promise<GlabResult> {
   const glab = locateGlab();
   if (!glab) return Promise.reject(missingError());
   return new Promise((resolve, reject) => {
@@ -194,7 +206,7 @@ function defaultRunGlab(args: string[], { input = null, timeoutMs = READ_TIMEOUT
     child.on('close', (code) => {
       clearTimeout(timer);
       if (failure) { reject(failure); return; }
-      resolve({ stdout: Buffer.concat(got.out).toString('utf8'), stderr: Buffer.concat(got.errOut).toString('utf8'), code, glab });
+      resolve(resultOf(got, code, glab, binary));
     });
     child.stdin.on('error', () => {});
     child.stdin.end(input == null ? '' : input);

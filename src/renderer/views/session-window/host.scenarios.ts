@@ -10,6 +10,8 @@ import type * as Host from './host';
 export const stubs = {
   launchNewSession: vi.fn(),
   openRawTerminalSession: vi.fn(),
+  tellStartFailed: vi.fn(),
+  tellTerminalFailed: vi.fn(),
   loadProjects: vi.fn(),
   gpuHold: vi.fn(),
   gpu: { current: null as null | { hold: ReturnType<typeof vi.fn> } },
@@ -38,7 +40,7 @@ export const stubs = {
 
 export const factories = {
   openSession: () => ({ launchNewSession: stubs.launchNewSession }),
-  sessionLaunch: () => ({ openRawTerminalSession: stubs.openRawTerminalSession }),
+  sessionLaunch: () => ({ openRawTerminalSession: stubs.openRawTerminalSession, tellStartFailed: stubs.tellStartFailed, tellTerminalFailed: stubs.tellTerminalFailed }),
   projects: () => ({ loadProjects: stubs.loadProjects }),
   terminalGpu: () => ({ pageGpu: () => stubs.gpu.current }),
   terminalManager: () => ({ createTerminalEntry: stubs.createTerminalEntry, safeFit: stubs.safeFit, terminalWriteBuffers: stubs.terminalWriteBuffers }),

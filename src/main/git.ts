@@ -526,7 +526,9 @@ interface DiffModel {
   buildPartialPatch(parsed: ParsedDiff, picked: Set<number>, opts?: { reverse?: boolean }): string | null;
 }
 interface ChangeActions {
-  discardTargets(changes: PorcelainChange[], target: { path: string; dir?: boolean } | null): PorcelainChange[];
+  discardTargets(changes: PorcelainChange[], target: { path: string; dir?: boolean } | null, folded?: boolean): PorcelainChange[];
+  discardLeft(changes: PorcelainChange[], target: { path: string; dir?: boolean } | null, folded?: boolean): PorcelainChange[];
+  leftNote(count: number): string;
   ignorePattern(path: string, isDir: boolean): string;
 }
 const diffModel = require('../../shared/src/git-diff-model') as DiffModel;
@@ -671,29 +673,27 @@ async function pruneEmptyFolders(abs: string, top: string): Promise<void> {
  * folders, `paths` null for every one: a tracked file goes back to its index
  * version (HEAD's when nothing is staged), an untracked file goes to `trash`
  * (shell.trashItem in main) and the folders it leaves empty go too. What is
- * staged stays staged; conflicts are left alone.
+ * staged stays staged; conflicts are left alone. A new folder the list shows
+ * as one entry (too many new files to name them) may hold files Git ignores:
+ * it is left as it is, and `left` names it.
  */
-async function discardFiles(dir: string, paths: string[] | null, { trash }: { trash?: (abs: string) => unknown } = {}): Promise<{ restored: number; trashed: number; failed: { path: string; error: string }[] }> {
+async function discardFiles(dir: string, paths: string[] | null, { trash }: { trash?: (abs: string) => unknown } = {}): Promise<{ restored: number; trashed: number; failed: { path: string; error: string }[]; left: string[] }> {
   const { top } = await stagingTarget(dir);
   const { changes, whole } = await workingList(top);
-  let targets: PorcelainChange[];
-  if (paths === null) {
-    targets = changeActions.discardTargets(changes, null);
-  } else {
-    if (!Array.isArray(paths) || !paths.length) throw new Error('No files to discard');
-    const picked = new Map<string, PorcelainChange>();
-    for (const p of paths) {
-      const { relative } = await stagingTarget(top, p);
-      for (const change of changeActions.discardTargets(changes, { path: relative, dir: true })) picked.set(change.path, change);
-    }
-    targets = [...picked.values()];
-  }
-  if (!targets.length) throw new Error('There are no changes to discard here');
+  const picked = new Map<string, PorcelainChange>();
+  const left = new Set<string>();
+  const reach = (target: { path: string; dir: boolean } | null): void => {
+    for (const change of changeActions.discardTargets(changes, target, !whole)) picked.set(change.path, change);
+    for (const change of changeActions.discardLeft(changes, target, !whole)) left.add(change.path);
+  };
+  if (paths !== null && (!Array.isArray(paths) || !paths.length)) throw new Error('No files to discard');
+  if (paths === null) reach(null);
+  else for (const p of paths) reach({ path: (await stagingTarget(top, p)).relative, dir: true });
+  const targets = [...picked.values()];
+  if (!targets.length) throw new Error(left.size ? `There are no changes to discard here. ${changeActions.leftNote(left.size)}` : 'There are no changes to discard here');
   const tracked = targets.filter(change => change.status !== 'untracked').map(change => change.path);
   const untracked = targets.filter(change => change.status === 'untracked').map(change => change.path);
   if (untracked.length && typeof trash !== 'function') throw new Error('Untracked files cannot be moved to the Trash here');
-  // A folder that stands for files the list does not name may hold ones Git ignores: it is not taken whole.
-  if (!whole && untracked.some(rel => rel.endsWith('/'))) throw new Error('This checkout has too many new files to list them one by one, and a new folder may hold files that Git ignores. Move the folder to the Trash yourself.');
   if (tracked.length) {
     await runWithInput(['--literal-pathspecs', 'restore', '--worktree', '--pathspec-from-file=-', '--pathspec-file-nul'], top, tracked.join('\0'));
   }
@@ -709,7 +709,7 @@ async function discardFiles(dir: string, paths: string[] | null, { trash }: { tr
       failed.push({ path: rel, error: errorMessage(err) || String(err) });
     }
   }
-  return { restored: tracked.length, trashed, failed };
+  return { restored: tracked.length, trashed, failed, left: [...left] };
 }
 
 // ── Editing a changed file from the diff ─────────────────────────────

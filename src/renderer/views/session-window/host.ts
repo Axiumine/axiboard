@@ -46,7 +46,7 @@
 // Calls between this module's own published functions go through `own` at call
 // time (a test's world replaces one by assigning its name: testing/page-names).
 import { launchNewSession } from '../../app/shell/open-session';
-import { openRawTerminalSession } from '../dialogs/session-launch';
+import { openRawTerminalSession, tellStartFailed, tellTerminalFailed } from '../dialogs/session-launch';
 import { answerOfStart } from '../../app/shell/answer-of-start';
 import { createElement } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
@@ -383,11 +383,16 @@ export async function runForSessionWindow(name: string, args: unknown, windowId:
   let existing: HostEntry | null = null; // a terminal it already had here, maybe laid out
   if (name === 'launchNewSession') {
     const [project, sessionOptions, opts] = args as [unknown, unknown, Record<string, unknown> | null | undefined];
-    id = await launchNewSession(project as Parameters<typeof launchNewSession>[0], sessionOptions as Parameters<typeof launchNewSession>[1], { ...(opts || {}), focus: false });
+    // A start that fails is told to the window that asked for it, at once (it would wait for a session that never comes),
+    // by the token (relayId) it sent with the start: it may have asked for another one meanwhile.
+    const { relayId, ...options } = opts || {};
+    const token = typeof relayId === 'string' ? relayId : null;
+    id = await launchNewSession(project as Parameters<typeof launchNewSession>[0], sessionOptions as Parameters<typeof launchNewSession>[1], { ...options, focus: false, onFailed: error => tellStartFailed(windowId, token, error) });
   } else if (name === 'openRawTerminalSession') {
     const [session] = args as [HostSession | null | undefined];
     existing = session?.sessionId ? hostEntries().get(session.sessionId) || null : null;
     const result = session?.sessionId ? await openRawTerminalSession(session as unknown as Parameters<typeof openRawTerminalSession>[0], { show: false }) as unknown as OpenResult | undefined : null;
+    tellTerminalFailed(windowId, session, result);
     if (result?.ok) {
       id = (session as HostSession).sessionId;
       void loadProjects();

@@ -70,7 +70,9 @@ export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, Short
   openGitFileWindow(projectId?: unknown, repoPath?: unknown, file?: unknown): Promise<unknown>;
   openGitChangesWindow(projectId?: unknown, repoPath?: unknown): Promise<unknown>;
   runInMainWindow(name?: unknown, args?: unknown): Promise<unknown>;
-  onProjectWindowRun(callback: (name: unknown, args: unknown) => void): Unsubscribe;
+  onProjectWindowRun(callback: (name: unknown, args: unknown, windowId: unknown) => void): Unsubscribe;
+  relayedStartFailed(windowId?: unknown, startId?: unknown, error?: unknown): Promise<unknown>;
+  onRelayedStartFailed(callback: (startId: unknown, error: unknown) => void): Unsubscribe;
   openSessionWindow(sessionId?: unknown): Promise<unknown>;
   focusSessionWindow(sessionId?: unknown): Promise<unknown>;
   closeSessionWindow(sessionId?: unknown): Promise<unknown>;
@@ -91,6 +93,8 @@ export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, Short
   renameSession(id?: unknown, name?: unknown): Promise<unknown>;
   archiveSession(id?: unknown, archived?: unknown): Promise<unknown>;
   openTerminal(id?: unknown, projectPath?: unknown, isNew?: unknown, sessionOptions?: unknown): Promise<unknown>;
+  getSessionLaunch(sessionId?: unknown): Promise<unknown>;
+  forgetSessionLaunch(sessionId?: unknown): Promise<unknown>;
   search(type?: unknown, query?: unknown, titleOnly?: unknown): Promise<unknown>;
   searchSessionIds(query?: unknown, sessionIds?: unknown): Promise<unknown>;
   searchSessions(query?: unknown, options?: unknown): Promise<unknown>;

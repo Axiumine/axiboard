@@ -758,6 +758,12 @@
           ]
         },
         {
+          "method": "onRelayedStartFailed",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onSessionOwnerChanged",
           "args": [
             "[fn]"

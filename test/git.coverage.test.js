@@ -135,7 +135,7 @@ test('an untracked file that cannot go to the Trash is reported as failed, the o
   const result = await git.discardFiles(repo, null, { trash });
   assert.deepEqual(result, {
     restored: 0, trashed: 1,
-    failed: [{ path: 'a.txt', error: 'permission denied' }, { path: 'b.txt', error: 'Error' }],
+    failed: [{ path: 'a.txt', error: 'permission denied' }, { path: 'b.txt', error: 'Error' }], left: [],
   });
   assert.equal(fs.existsSync(path.join(repo, 'c.txt')), false);
 });

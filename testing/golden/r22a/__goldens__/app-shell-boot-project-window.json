@@ -821,6 +821,12 @@
           ]
         },
         {
+          "method": "onRelayedStartFailed",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onProjectPlanChanged",
           "args": [
             "[fn]"

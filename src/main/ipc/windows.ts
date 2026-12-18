@@ -12,7 +12,7 @@ interface IpcMainLike {
   on(channel: string, listener: (...args: never[]) => unknown): unknown;
 }
 
-import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent } from 'electron';
+import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent, webContents as electronWebContents } from 'electron';
 import type { createWindowPin } from '../app/window-pin';
 import type { createSessionWindows } from '../session-windows';
 
@@ -27,7 +27,42 @@ export interface WindowsDeps {
   projectWindows: Map<string, BrowserWindow>;
   rememberOpenWindows(): void;
   sessionWindows: ReturnType<typeof createSessionWindows>;
+  webContents: Pick<typeof electronWebContents, 'fromId'>;
   windowPin: ReturnType<typeof createWindowPin>;
+}
+
+/** A project window opening a session: the main window does it and comes forward. It is told which window asked (the id of its contents), to answer it. */
+function runInMainWindow(ctx: WindowsDeps, event: IpcMainInvokeEvent, name: unknown, args: unknown): boolean {
+  const { PROJECT_WINDOW_RUN, bringForward, projectWindows } = ctx;
+  const fromProjectWindow = [...projectWindows.values()].some(win => !win.isDestroyed() && win.webContents === event.sender);
+  if (!fromProjectWindow || !PROJECT_WINDOW_RUN.has(name) || !Array.isArray(args)) return false;
+  if (!ctx.mainWindow || ctx.mainWindow.isDestroyed()) return false;
+  bringForward(ctx.mainWindow);
+  ctx.mainWindow.webContents.send('project-window-run', name, args, event.sender.id);
+  return true;
+}
+
+/** The contents of a project window or a session window, by the id it has: where a start the main window ran for it is told. */
+function askerById(ctx: WindowsDeps, windowId: unknown) {
+  const asker = typeof windowId === 'number' ? ctx.webContents.fromId(windowId) : undefined;
+  if (!asker || asker.isDestroyed()) return null;
+  const mine = [...ctx.projectWindows.values()].some(win => !win.isDestroyed() && win.webContents === asker) || ctx.sessionWindows.isSessionWindow(asker);
+  return mine ? asker : null;
+}
+
+/**
+ * A start the main window ran for a project window or a session window, and could not do: that window hears why at
+ * once (the id of the start, which is a terminal's session id or the token of a launch, or null, and the reason).
+ * Only the main window may say it.
+ */
+function tellStartFailed(ctx: WindowsDeps, event: IpcMainInvokeEvent, windowId: unknown, failure: { startId: unknown; error: unknown }): boolean {
+  const { mainWindow } = ctx;
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return false;
+  const asker = askerById(ctx, windowId);
+  if (!asker) return false;
+  const { startId, error } = failure;
+  asker.send('relayed-start-failed', typeof startId === 'string' && startId ? startId : null, typeof error === 'string' ? error : '');
+  return true;
 }
 
 export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
@@ -69,16 +104,9 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
     return { switched: true };
   });
 
-  // A project window opening a session: the main window does it and comes forward.
-  ipcMain.handle('project-window-run', (event: IpcMainInvokeEvent, name: unknown, args: unknown) => {
-    const { PROJECT_WINDOW_RUN, bringForward, projectWindows } = ctx;
-    const fromProjectWindow = [...projectWindows.values()].some(win => !win.isDestroyed() && win.webContents === event.sender);
-    if (!fromProjectWindow || !PROJECT_WINDOW_RUN.has(name) || !Array.isArray(args)) return false;
-    if (!ctx.mainWindow || ctx.mainWindow.isDestroyed()) return false;
-    bringForward(ctx.mainWindow);
-    ctx.mainWindow.webContents.send('project-window-run', name, args);
-    return true;
-  });
+  ipcMain.handle('project-window-run', (event: IpcMainInvokeEvent, name: unknown, args: unknown) => runInMainWindow(ctx, event, name, args));
+
+  ipcMain.handle('relayed-start-failed', (event: IpcMainInvokeEvent, windowId: unknown, startId: unknown, error: unknown) => tellStartFailed(ctx, event, windowId, { startId, error }));
 
   ipcMain.handle('get-window-on-top', (event: IpcMainInvokeEvent) => !!ctx.BrowserWindow.fromWebContents(event.sender)?.isAlwaysOnTop());
 

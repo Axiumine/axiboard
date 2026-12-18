@@ -13,6 +13,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const git = require(srcPaths.file('git'));
+const changeActions = require('../shared/src/git-change-actions.ts');
 
 // The git the repositories are made with: one at a fixed place, not looked up on the PATH.
 const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file));
@@ -126,21 +127,25 @@ test('with more untracked files than even the large buffer holds, the snapshot l
   assert.deepEqual(calls.filter(args => args[0] === 'status').map(args => args.at(-1)), ['--untracked-files=all', '--untracked-files=normal']);
 });
 
-/** A repository with a changed file, and a new folder that holds a file of its own and one that .gitignore leaves out; its status is too long for the buffer. */
-function repoWithBigStatus() {
+/**
+ * A repository with a changed file, and a new folder that holds a file of its own and one that .gitignore leaves out; its
+ * status is too long for the buffer. `inside` puts both under a tracked folder of that name: a/x.txt and a/newdir/.
+ */
+function repoWithBigStatus(inside = '') {
   const repo = tmp();
   const sh = (...args) => spawnSync(GIT, args, { cwd: repo });
   sh('init', '-q', '-b', 'main');
   sh('config', 'user.email', 'test@example.com');
   sh('config', 'user.name', 'Test');
   fs.writeFileSync(path.join(repo, '.gitignore'), '*.log\n');
-  fs.writeFileSync(path.join(repo, 'a.txt'), 'a\n');
+  fs.mkdirSync(path.join(repo, inside), { recursive: true });
+  fs.writeFileSync(path.join(repo, inside, 'a.txt'), 'a\n');
   sh('add', '-A');
   sh('commit', '-q', '-m', 'init');
-  fs.writeFileSync(path.join(repo, 'a.txt'), 'changed\n');
-  fs.mkdirSync(path.join(repo, 'build'));
-  fs.writeFileSync(path.join(repo, 'build', 'out.txt'), 'out\n');
-  fs.writeFileSync(path.join(repo, 'build', 'keep.log'), 'ignored, and worth keeping\n');
+  fs.writeFileSync(path.join(repo, inside, 'a.txt'), 'changed\n');
+  fs.mkdirSync(path.join(repo, inside, 'build'));
+  fs.writeFileSync(path.join(repo, inside, 'build', 'out.txt'), 'out\n');
+  fs.writeFileSync(path.join(repo, inside, 'build', 'keep.log'), 'ignored, and worth keeping\n');
   const real = cp.execFile;
   const overflow = Object.assign(new Error('stdout maxBuffer length exceeded'), { code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' });
   mock.method(cp, 'execFile', (file, args, options, done) => (
@@ -154,14 +159,52 @@ const trashing = () => {
   return { trashed, trash: async (abs) => { trashed.push(abs); } };
 };
 
-test('"discard all" does not take a folder of new files whole when the list could not name its files', { skip }, async () => {
+const LEFT_ONE = '1 folder with too many new files to list is left as it is.';
+
+test('"discard all" puts the changed files back and leaves a folder of new files as it is when the list could not name its files', { skip }, async () => {
   const repo = repoWithBigStatus();
   const { trashed, trash } = trashing();
-  await assert.rejects(git.discardFiles(repo, null, { trash }), /too many new files to list them one by one.*Move the folder to the Trash yourself/);
+  const result = await git.discardFiles(repo, null, { trash });
+  assert.deepEqual({ ...result, failed: [...result.failed], left: [...result.left] }, { restored: 1, trashed: 0, failed: [], left: ['build/'] });
   assert.deepEqual(trashed, [], 'nothing went to the Trash');
-  assert.equal(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8'), 'changed\n', 'nothing was put back either');
+  assert.equal(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8'), 'a\n', 'the changed file was put back');
   assert.equal(fs.readFileSync(path.join(repo, 'build', 'keep.log'), 'utf8'), 'ignored, and worth keeping\n');
-  await assert.rejects(git.discardFiles(repo, ['build'], { trash }), /too many new files/);
+  assert.equal(fs.readFileSync(path.join(repo, 'build', 'out.txt'), 'utf8'), 'out\n');
+  // Nothing but the folder is left to discard: it says so, and touches nothing.
+  await assert.rejects(git.discardFiles(repo, null, { trash }), new RegExp(`There are no changes to discard here\\. ${LEFT_ONE}`));
+  await assert.rejects(git.discardFiles(repo, ['build'], { trash }), new RegExp(LEFT_ONE));
+  assert.deepEqual(trashed, []);
+  assert.equal(fs.readFileSync(path.join(repo, 'build', 'keep.log'), 'utf8'), 'ignored, and worth keeping\n');
+});
+
+test('a folder with a changed file and a new folder is discarded up to the new folder, which is named as left', { skip }, async () => {
+  const repo = repoWithBigStatus('a');
+  const { trashed, trash } = trashing();
+  const snapshot = await git.snapshot(repo);
+  assert.equal(snapshot.untrackedFolded, true);
+  assert.deepEqual(snapshot.changes.map(change => change.path).sort(), ['a/a.txt', 'a/build/']);
+  // What the window and the phone ask, then send: the changed file, and the folder it leaves.
+  const plan = changeActions.discardPlan(snapshot.changes, { path: 'a', dir: true }, snapshot.untrackedFolded);
+  assert.deepEqual(plan.paths, ['a/a.txt']);
+  assert.equal(plan.question.detail, `1 file goes back to the last staged or committed version; this cannot be undone. ${LEFT_ONE}`);
+  const sent = await git.discardFiles(repo, plan.paths, { trash });
+  assert.deepEqual({ ...sent, failed: [...sent.failed], left: [...sent.left] }, { restored: 1, trashed: 0, failed: [], left: [] });
+  fs.writeFileSync(path.join(repo, 'a', 'a.txt'), 'changed again\n');
+  // The folder itself, as a request from an older phone: the same answer, and the folder is named.
+  const result = await git.discardFiles(repo, ['a'], { trash });
+  assert.deepEqual({ ...result, failed: [...result.failed], left: [...result.left] }, { restored: 1, trashed: 0, failed: [], left: ['a/build/'] });
+  assert.equal(fs.readFileSync(path.join(repo, 'a', 'a.txt'), 'utf8'), 'a\n');
+  assert.equal(fs.readFileSync(path.join(repo, 'a', 'build', 'keep.log'), 'utf8'), 'ignored, and worth keeping\n');
+  assert.deepEqual(trashed, []);
+});
+
+test('an older phone that asks for the folder entry itself among the files gets the files discarded and the folder left', { skip }, async () => {
+  const repo = repoWithBigStatus();
+  const { trashed, trash } = trashing();
+  const result = await git.discardFiles(repo, ['a.txt', 'build/'], { trash });
+  assert.deepEqual({ ...result, failed: [...result.failed], left: [...result.left] }, { restored: 1, trashed: 0, failed: [], left: ['build/'] });
+  assert.equal(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8'), 'a\n');
+  assert.equal(fs.readFileSync(path.join(repo, 'build', 'keep.log'), 'utf8'), 'ignored, and worth keeping\n');
   assert.deepEqual(trashed, []);
 });
 
@@ -169,7 +212,7 @@ test('a changed file is still discarded when the list is made of folders, and a 
   const repo = repoWithBigStatus();
   const { trashed, trash } = trashing();
   const result = await git.discardFiles(repo, ['a.txt'], { trash });
-  assert.deepEqual({ ...result, failed: [...result.failed] }, { restored: 1, trashed: 0, failed: [] });
+  assert.deepEqual({ ...result, failed: [...result.failed], left: [...result.left] }, { restored: 1, trashed: 0, failed: [], left: [] });
   assert.equal(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8'), 'a\n');
   assert.deepEqual(trashed, []);
   assert.deepEqual(await git.ignorePaths(repo, ['build/'], { folders: ['build/'] }), { patterns: ['/build/'], untracked: 0 });

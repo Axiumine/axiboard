@@ -4,17 +4,25 @@
 // the engine, the settings, the files of a job and the preflight of a folder. Every argument comes from a page (or a
 // phone) and is checked by hand here; a wrong one gets `{ error }`, never an exception reaching the engine.
 import path from 'node:path';
-import type { FactoryActionRequest, FactoryAnswer } from '../../common/ipc/factory-api';
+import type { FactoryActionRequest, FactoryAnswer, FactoryModels } from '../../common/ipc/factory-api';
 import { ACTION_LIMITS } from '../../common/factory/action-limits';
 import type { FactoryAutonomy, FactoryLevel, FactorySource, HumanAction } from '../../common/factory/types';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { FactoryEngine } from './engine';
 import type { JobFiles } from './job-files';
 
+/** The OpenRouter side of the settings (app/factory-opencode.ts): its model list and its key, which the app keeps and never sends back. */
+export interface OpenRouterIpc {
+  models(options: { refresh?: boolean }): Promise<FactoryModels | { error: string }>;
+  setKey(key: string | null): FactoryAnswer;
+}
+
 export interface FactoryIpcDeps {
   engine: FactoryEngine;
   files: Pick<JobFiles, 'list'>;
   projectIds(): string[];
+  /** Where OpenCode is set up; without it the settings of OpenRouter answer that it is not. */
+  openrouter?: OpenRouterIpc;
 }
 
 type Bad = { error: string };
@@ -25,6 +33,7 @@ const LEVELS: readonly string[] = ['spec', 'pr', 'merge'];
 const AUTONOMIES: readonly string[] = ['manual', 'assisted', 'pr', 'merge'];
 const CONSENTS: readonly string[] = ['enable', 'autopilot', 'merge', 'unprotected'];
 const WRONG_ACTION: Bad = { error: 'This is not an action of the factory.' };
+const NO_OPENROUTER: Bad = { error: 'OpenCode is not set up in this app.' };
 
 const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
@@ -105,6 +114,12 @@ function providerConsentOf(raw: Raw): FactoryActionRequest | null {
   return (provider === 'codex' || provider === 'opencode') && typeof on === 'boolean' ? { op: 'provider-consent', provider, on } : null;
 }
 
+/** The OpenRouter key to save, or null (forget it) for `key: null`; anything else is no request. */
+function providerKeyOf(raw: Raw): FactoryActionRequest | null {
+  const { provider, key } = raw;
+  return provider === 'openrouter' && (key === null || typeof key === 'string') ? { op: 'provider-key', provider, key } : null;
+}
+
 /** One parser for each op: the request, built only from the fields checked, or null. */
 const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Object.entries({
   enqueue: enqueueOf,
@@ -115,6 +130,7 @@ const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Objec
   consent: consentOf,
   revoke: revokeOf,
   'provider-consent': providerConsentOf,
+  'provider-key': providerKeyOf,
   autonomy: autonomyOf,
   'trust-bot': (raw) => (isText(raw.login) ? { op: 'trust-bot', login: raw.login } : null),
   seen: () => ({ op: 'seen' }),
@@ -128,10 +144,10 @@ function requestOf(action: unknown): FactoryActionRequest | null {
 }
 
 type Request<Op extends FactoryActionRequest['op']> = Extract<FactoryActionRequest, { op: Op }>;
-type Perform = (engine: FactoryEngine, projectId: string, request: FactoryActionRequest) => FactoryAnswer | Promise<FactoryAnswer>;
+type Perform = (engine: FactoryEngine, projectId: string, request: FactoryActionRequest, deps: FactoryIpcDeps) => FactoryAnswer | Promise<FactoryAnswer>;
 
 /** What each request does to the engine; the ones that only change its own state answer `{ ok: true }`. */
-const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, projectId: string, request: Request<Op>) => FactoryAnswer | Promise<FactoryAnswer> } = {
+const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, projectId: string, request: Request<Op>, deps: FactoryIpcDeps) => FactoryAnswer | Promise<FactoryAnswer> } = {
   enqueue: (engine, projectId, { keys, level, folder }) =>
     engine.enqueue(projectId, keys, { ...(level === undefined ? {} : { level }), ...(folder === undefined ? {} : { folder }) }),
   job: (engine, projectId, { jobId, action }) => engine.act(projectId, jobId, action),
@@ -139,9 +155,8 @@ const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, pro
   revoke: (engine, projectId, { what }) => engine.revoke(projectId, what),
   'open-session': (engine, projectId, { jobId }) => engine.openSession(projectId, jobId),
   seen: (engine, projectId) => { engine.seen(projectId); return { ok: true }; },
-  // Codex and OpenCode as stage providers come with the engine's next part.
   'provider-consent': (engine, projectId, { provider, on }) => engine.providerConsent(projectId, provider, on),
-  'provider-key': () => ({ error: 'Not available yet.' }),
+  'provider-key': (_engine, _projectId, { key }, deps) => deps.openrouter?.setKey(key) ?? NO_OPENROUTER,
   autonomy: (engine, projectId, { to, typed, runNow }) =>
     engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),
   'trust-bot': (engine, projectId, { login }) => engine.trustBot(projectId, login),
@@ -150,8 +165,8 @@ const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, pro
   'stop-all': (engine, projectId) => { engine.stopAll(projectId); return { ok: true }; },
 };
 
-async function perform(engine: FactoryEngine, projectId: string, request: FactoryActionRequest): Promise<FactoryAnswer> {
-  return (PERFORM[request.op] as Perform)(engine, projectId, request);
+async function perform(deps: FactoryIpcDeps, projectId: string, request: FactoryActionRequest): Promise<FactoryAnswer> {
+  return (PERFORM[request.op] as Perform)(deps.engine, projectId, request, deps);
 }
 
 async function factoryAction(deps: FactoryIpcDeps, projectId: unknown, action: unknown): Promise<FactoryAnswer> {
@@ -159,7 +174,7 @@ async function factoryAction(deps: FactoryIpcDeps, projectId: unknown, action: u
   if (isBad(found)) return found;
   const { id } = found;
   const request = requestOf(action);
-  return request === null ? WRONG_ACTION : perform(deps.engine, id, request);
+  return request === null ? WRONG_ACTION : perform(deps, id, request);
 }
 
 /** The question to the factory, once the project and the text are known to be right. */
@@ -204,6 +219,13 @@ function preflight(deps: FactoryIpcDeps, projectId: unknown, folder: unknown) {
   return isText(folder) && path.isAbsolute(folder) ? deps.engine.preflight(id, folder) : { error: 'Say which folder, by its full path.' };
 }
 
+/** The model list of a provider (only OpenRouter has one), read again when `refresh` is true. */
+function models(deps: FactoryIpcDeps, provider: unknown, options: unknown) {
+  if (provider !== 'openrouter') return { error: 'Only OpenRouter has a model list.' };
+  if (deps.openrouter === undefined) return NO_OPENROUTER;
+  return deps.openrouter.models({ refresh: isRaw(options) && options.refresh === true });
+}
+
 /** Registers the eight handlers of the Factory tab; `get` hands over the engine when one asks. */
 export function registerFactory(ipcMain: Pick<IpcMainLike, 'handle'>, wrappers: Pick<Wrappers, 'guarded'>, get: () => FactoryIpcDeps): void {
   const { guarded } = wrappers;
@@ -218,6 +240,5 @@ export function registerFactory(ipcMain: Pick<IpcMainLike, 'handle'>, wrappers: 
   ipcMain.handle('read-factory-job-file', guarded((projectId: unknown, jobId: unknown, name: unknown) => jobFile(get(), projectId, jobId, name)));
   ipcMain.handle('ask-factory', guarded((projectId: unknown, text: unknown) => askFactory(get(), projectId, text)));
   ipcMain.handle('factory-preflight', guarded((projectId: unknown, folder: unknown) => preflight(get(), projectId, folder)));
-  // OpenRouter's model list comes with the engine's next part.
-  ipcMain.handle('factory-models', guarded(() => ({ error: 'Not available yet.' })));
+  ipcMain.handle('factory-models', guarded((provider: unknown, options: unknown) => models(get(), provider, options)));
 }

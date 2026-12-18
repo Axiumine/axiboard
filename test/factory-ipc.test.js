@@ -48,9 +48,9 @@ test('it registers the eight channels of the tab and no other', () => {
   assert.equal(ipc.listeners.size, 0);
 });
 
-test('the model list and the provider ops answer that they are not there yet', async () => {
+test('the model list answers that OpenCode is not set up when the app has no OpenRouter service', async () => {
   const { ipc } = setup();
-  assert.deepEqual(await ipc.invoke('factory-models', 'openrouter', {}), { error: 'Not available yet.' });
+  assert.deepEqual(await ipc.invoke('factory-models', 'openrouter', {}), { error: 'OpenCode is not set up in this app.' });
 });
 
 test('every channel answers an unknown project with an error and calls nothing', async () => {

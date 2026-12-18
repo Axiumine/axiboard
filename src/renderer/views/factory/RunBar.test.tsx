@@ -220,7 +220,7 @@ describe('the autonomy', () => {
 
 describe('a provider that is paused', () => {
   test('has its chip in the bar', () => {
-    setup({ ...stateOf({ mergedCount: 10 }), providerPause: { codex: { reason: 'quota used up' } } } as FactoryState);
+    setup({ ...stateOf({ mergedCount: 10 }), providerPause: { codex: { reason: 'quota used up' } } });
     expect(screen.getByText('Codex paused: quota used up')).toBeInTheDocument();
   });
 });

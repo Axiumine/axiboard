@@ -176,6 +176,21 @@ test('the move is made before the words are written: a job being answered alread
   h.cleanup();
 });
 
+test('the reason a person gives when rejecting stays on the job and in a file of it; no reason leaves none', async () => {
+  const h = createRig();
+  h.enable();
+  h.job({ seq: 1, stage: 'pr-ready', worktree: '/wt/a', branch: 'job/001-job' });
+  h.job({ seq: 2, stage: 'pr-ready', worktree: '/wt/b', branch: 'job/002-job' });
+  await h.engine.act(h.P, '001-job', { op: 'reject', reason: '  Not needed: out of scope  ' });
+  await h.engine.act(h.P, '002-job', { op: 'reject', reason: '   ' });
+  assert.equal(h.get('001-job').question, 'Not needed: out of scope');
+  assert.equal(h.deps.files.read(h.P, '001-job', 'reject-1.md'), 'Not needed: out of scope\n');
+  assert.equal(h.get('002-job').question, undefined);
+  assert.equal(h.deps.files.read(h.P, '002-job', 'reject-1.md'), null);
+  await h.settle();
+  h.cleanup();
+});
+
 test('rejecting a job removes its worktree and its branch and tells nobody; stopping keeps them and can be undone', async () => {
   const h = createRig();
   h.enable();

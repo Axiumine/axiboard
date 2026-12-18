@@ -200,12 +200,14 @@ async function answerOnIssue(ctx: EngineCtx, job: FactoryJob, text: string): Pro
   });
 }
 
-/** The words of a person go to a file the next stage reads (answer-1.md, feedback-2.md). */
+/** The words of a person go to a file the next stage reads (answer-1.md, feedback-2.md); a rejection's reason is kept in reject-1.md. */
 function recordText(ctx: EngineCtx, job: FactoryJob, action: HumanAction): void {
-  if (action.op !== 'answer' && action.op !== 'feedback') return;
+  if (action.op !== 'answer' && action.op !== 'feedback' && action.op !== 'reject') return;
+  const text = (action.op === 'reject' ? action.reason : action.text).trim();
+  if (action.op === 'reject' && text === '') return;
   const { files } = ctx.deps;
   const earlier = files.list(job.projectId, job.id).filter((name) => name.startsWith(`${action.op}-`));
-  files.write(job.projectId, job.id, `${action.op}-${earlier.length + 1}.md`, `${action.text.trim()}\n`);
+  files.write(job.projectId, job.id, `${action.op}-${earlier.length + 1}.md`, `${text}\n`);
 }
 
 const interrupt = (ctx: EngineCtx, job: FactoryJob): void => interruptKey(ctx, jobKey(job));
@@ -217,8 +219,11 @@ function haltAll(ctx: EngineCtx): void {
 
 /** The move a person's action makes, or why it cannot be made on this job now. */
 function humanMove(ctx: EngineCtx, job: FactoryJob, action: HumanAction): { t: Moved } | { error: string } {
-  const t = afterHuman(job, action, rounds(ctx, job.projectId));
-  if ('refused' in t) return { error: t.refused };
+  const moved = afterHuman(job, action, rounds(ctx, job.projectId));
+  if ('refused' in moved) return { error: moved.refused };
+  // The reason a person gives for a rejection stays on the job, where the card and the drawer show it.
+  const reason = action.op === 'reject' ? action.reason.trim() : '';
+  const t = reason === '' ? moved : { ...moved, question: reason };
   if (action.op === 'feedback' && !canGiveFeedback(job)) return { error: NOTHING_BUILT };
   // The first build round reached through the person's approval of the spec waits like one reached straight from the spec.
   const held = action.op === 'approve-spec' ? holdForOverlap(ctx, job, t) : t;

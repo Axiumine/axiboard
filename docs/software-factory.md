@@ -46,7 +46,7 @@ The normal flow:
 | `pr-ready`, `needs-human` | `build` | Feedback: round + 1, and the budget of rounds starts again from there. |
 | `needs-human` | a running stage | Retry runs again the stage that failed (`resumeStage`). |
 | any open stage | `stopped` | A person stopped it (`resumeStage` remembers where). Retry brings it back. |
-| any open stage | `rejected` | A person rejected it; its pull request is closed and its worktree removed. |
+| any open stage | `rejected` | A person rejected it; its pull request is closed and its worktree removed. The reason they typed is kept on the job (the card and the drawer show it) and in its `reject-1.md`. |
 
 A round is one build followed by its gate and review. `maxRounds` is 1 to 5, 3 by default. `roundLimit` is on the job, so a change of the setting does not touch jobs already running.
 

@@ -2,28 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What ran each stage of a job: the provider, the model and what the run cost.
 import type { ReactElement } from 'react';
-import type { FactoryJob, StageProvider } from '../../../common/factory/types';
+import type { FactoryJob, StageRunRecord } from '../../../common/factory/types';
 import { PROVIDER_LABELS } from './labels';
 import { formatCost } from './model';
 
-/** One run of a stage, as the engine records it on the job (another part of the factory adds `runs` to FactoryJob). */
-export interface JobRun {
-  stage: string;
-  provider: StageProvider;
-  model: string;
-  costUsd: number;
-  /** The cost is worked out from the tokens and a price list, not billed. */
-  costEstimated?: boolean;
-  at: string;
-}
-
 /** The runs a job holds, none for a job that has not got the field yet. */
-export function runsOf(job: FactoryJob): readonly JobRun[] {
-  return (job as FactoryJob & { runs?: readonly JobRun[] }).runs ?? [];
+export function runsOf(job: FactoryJob): readonly StageRunRecord[] {
+  return job.runs ?? [];
 }
 
 /** A run's cost: '$0.42', and 'estimate' beside it when it was worked out and not billed. */
-export function runCostText(run: Pick<JobRun, 'costUsd' | 'costEstimated'>): string {
+export function runCostText(run: Pick<StageRunRecord, 'costUsd' | 'costEstimated'>): string {
   return run.costEstimated === true ? `${formatCost(run.costUsd)} (estimate)` : formatCost(run.costUsd);
 }
 

@@ -2,12 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
-import type { FactoryState } from '../../../common/factory/types';
+import type { FactoryState, StageProvider, ProviderPause } from '../../../common/factory/types';
 import { stateOf } from './panels.scenarios';
 import { ProviderPauseChips } from './ProviderPauseChips';
-import type { ProviderPause } from './ProviderPauseChips';
 
-const paused = (providerPause: ProviderPause): FactoryState => ({ ...stateOf(), providerPause } as FactoryState);
+const paused = (providerPause: Partial<Record<StageProvider, ProviderPause>>): FactoryState => ({ ...stateOf(), providerPause });
 
 describe('the chips of a provider that is paused', () => {
   test('are none when no provider is paused', () => {

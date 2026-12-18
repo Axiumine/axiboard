@@ -4,12 +4,12 @@
 // and the OpenRouter key.
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import type { FactorySettings, ProviderStatus } from '../../../common/factory/types';
+import type { FactorySettings, FactoryState, ProviderStatus, QuotaView } from '../../../common/factory/types';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { Field } from './Field';
 import { showProviderConsentDialog } from './ProviderConsentDialog';
-import { PROVIDER_CONSENT, codexLine, opencodeLine } from './provider-text';
+import { PROVIDER_CONSENT, codexLine, opencodeLine, providerQuotaLine } from './provider-text';
 import type { ConsentProvider } from './provider-text';
 import { useFactoryRequest } from './use-request';
 import type { FactoryRequest } from './use-request';
@@ -19,6 +19,9 @@ interface SectionProps {
   projectName: string;
   settings: FactorySettings;
   providers: ProviderStatus | undefined;
+  /** What the quota of Codex and OpenCode reads (state.providerQuota): shown beside the provider it is of. */
+  // eslint-disable-next-line sonarjs/no-redundant-optional -- exactOptionalPropertyTypes: the tab passes state.providerQuota, which may be undefined
+  quota?: FactoryState['providerQuota'] | undefined;
 }
 
 /** Whether the provider can be allowed at all: it is on this computer and can run stages. */
@@ -71,6 +74,12 @@ function OpenRouterKey({ projectId, saved }: Readonly<{ projectId: string; saved
   );
 }
 
+/** The quota line of a provider, when it has one. */
+function QuotaLine({ view }: Readonly<{ view: QuotaView | undefined }>): ReactElement | null {
+  const line = providerQuotaLine(view);
+  return line === null ? null : <span className="fx-provider-line fx-provider-quota">{line}</span>;
+}
+
 export function ProviderSection(props: Readonly<SectionProps>): ReactElement {
   const request = useFactoryRequest();
   return (
@@ -78,10 +87,12 @@ export function ProviderSection(props: Readonly<SectionProps>): ReactElement {
       <div className="fx-providers-title">Providers</div>
       <Field label="Codex" hint="Runs stages through the Codex CLI. What it reads goes to OpenAI.">
         <span className="fx-provider-line">{codexLine(props.providers)}</span>
+        <QuotaLine view={props.quota?.codex} />
         <ConsentButton {...props} provider="codex" request={request} />
       </Field>
       <Field label="OpenCode" hint="Runs stages on the models of OpenRouter and other providers. What it reads goes to the provider of the model.">
         <span className="fx-provider-line">{opencodeLine(props.providers)}</span>
+        <QuotaLine view={props.quota?.opencode} />
         <ConsentButton {...props} provider="opencode" request={request} />
       </Field>
       <OpenRouterKey projectId={props.projectId} saved={props.providers?.openrouterKey === true} />

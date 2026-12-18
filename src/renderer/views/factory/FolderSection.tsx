@@ -115,7 +115,7 @@ export function FolderSection({ projectId, folder, draft, view, onChange }: Read
       </Field>
       <Field label="Code graph" hint="Gives each job's agents a graph of the code in their worktree, which they search instead of reading files at random.">
         <label className="fx-check-field">
-          <input type="checkbox" checked={draft.worktreeGraph === true} onChange={event => onChange({ worktreeGraph: event.target.checked })} />
+          <input type="checkbox" checked={draft.worktreeGraph} onChange={event => onChange({ worktreeGraph: event.target.checked })} />
           <span>Code graph of each job&apos;s worktree (uses disk space)</span>
         </label>
       </Field>

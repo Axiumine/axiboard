@@ -4,10 +4,10 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { makeJob } from './factory.scenarios';
 import { JobRuns, runCostText, runsOf } from './JobRuns';
-import type { JobRun } from './JobRuns';
+import type { StageRunRecord } from '../../../common/factory/types';
 
-const run = (over: Partial<JobRun> = {}): JobRun => ({ stage: 'spec', provider: 'claude', model: 'opus', costUsd: 0.42, at: '2026-12-18T10:00:00.000Z', ...over });
-const withRuns = (runs: JobRun[]) => ({ ...makeJob(), runs });
+const run = (over: Partial<StageRunRecord> = {}): StageRunRecord => ({ stage: 'spec', provider: 'claude', model: 'opus', costUsd: 0.42, at: '2026-12-18T10:00:00.000Z', ...over });
+const withRuns = (runs: StageRunRecord[]) => ({ ...makeJob(), runs });
 
 describe('the runs of a job', () => {
   test('are none for a job that holds none', () => {

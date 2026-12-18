@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { FactorySettings, ProviderStatus } from '../../../common/factory/types';
+import type { FactoryState, FactorySettings, ProviderStatus } from '../../../common/factory/types';
 import { installApi, restoreApi, settingsOf } from './panels.scenarios';
 import { ProviderSection } from './ProviderSection';
 import { consentedSettings, statusOf } from './provider.scenarios';
@@ -15,9 +15,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup(settings: FactorySettings = settingsOf(), providers: ProviderStatus | 'unknown' = statusOf(), factoryAction = vi.fn().mockResolvedValue({ ok: true })) {
+function setup(settings: FactorySettings = settingsOf(), providers: ProviderStatus | 'unknown' = statusOf(), factoryAction = vi.fn().mockResolvedValue({ ok: true }), quota?: FactoryState['providerQuota']) {
   installApi({ factoryAction });
-  const view = render(<ProviderSection projectId="p1" projectName="Demo" settings={settings} providers={providers === 'unknown' ? undefined : providers} />);
+  const view = render(<ProviderSection projectId="p1" projectName="Demo" settings={settings} providers={providers === 'unknown' ? undefined : providers} quota={quota} />);
   const again = (next: ProviderStatus | undefined): void => view.rerender(<ProviderSection projectId="p1" projectName="Demo" settings={settings} providers={next} />);
   return { factoryAction, again };
 }
@@ -136,5 +136,25 @@ describe('the OpenRouter key', () => {
     expect(await screen.findByText('The key was refused')).toBeInTheDocument();
     expect(key().value).toBe('abc');
     expect(screen.queryByText('Saved')).toBeNull();
+  });
+});
+
+describe('the quota of a provider', () => {
+  const view = { sessionPercent: 12.4, weekPercent: null, resetsAt: null, pausedBy: null };
+
+  test('is said beside the provider it is of, and nowhere else', () => {
+    setup(settingsOf(), statusOf(), undefined, { codex: view });
+    expect(screen.getAllByText('Quota 5h 12% · week ?')).toHaveLength(1);
+    expect(document.querySelectorAll('.fx-provider-quota')).toHaveLength(1);
+  });
+
+  test('says that OpenCode is paused, and until when OpenRouter says', () => {
+    setup(settingsOf(), statusOf(), undefined, { opencode: { ...view, sessionPercent: null, resetsAt: '2026-12-19T00:00:00.000Z', pausedBy: 'quota' } });
+    expect(screen.getByText(/^Paused: quota used up until /)).toBeInTheDocument();
+  });
+
+  test('says nothing when there is no reading, or nothing to read', () => {
+    setup(settingsOf(), statusOf(), undefined, { codex: { ...view, sessionPercent: null } });
+    expect(document.querySelectorAll('.fx-provider-quota')).toHaveLength(0);
   });
 });

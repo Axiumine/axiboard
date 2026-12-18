@@ -47,7 +47,7 @@ function Intro({ project }: Readonly<{ project: PProject }>): ReactElement {
 
 function Settings({ project, state, folders }: Readonly<{ project: PProject; state: FactoryState; folders: string[] | null }>): ReactElement {
   if (folders === null) return <div className="fx-note">Loading the folders...</div>;
-  return <SettingsPanel projectId={project.id} projectName={project.name} settings={state.settings} folders={folders} defaultFolder={state.defaultFolder ?? null} folderViews={state.folders ?? []} providers={state.providers} />;
+  return <SettingsPanel projectId={project.id} projectName={project.name} settings={state.settings} folders={folders} defaultFolder={state.defaultFolder ?? null} folderViews={state.folders ?? []} providers={state.providers} providerQuota={state.providerQuota} />;
 }
 
 function Enabled({ project, state, body }: Readonly<{ project: PProject; state: FactoryState; body: HTMLElement }>): ReactElement {

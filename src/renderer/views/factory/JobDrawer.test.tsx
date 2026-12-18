@@ -211,7 +211,7 @@ describe('JobDrawer, a job waiting for a merge by hand', () => {
 });
 
 describe('what ran the job', () => {
-  const withRuns = (job: ReturnType<typeof makeJob>) => ({
+  const withRuns = (job: ReturnType<typeof makeJob>): ReturnType<typeof makeJob> => ({
     ...job,
     runs: [
       { stage: 'spec', provider: 'claude', model: 'opus', costUsd: 0.5, at: '2026-12-18T10:00:00.000Z' },

@@ -16,8 +16,6 @@ export interface FolderDraft {
   worktreeGraph: boolean;
   /** One glob a line. */
   protectedPaths: string;
-  /** A code graph of each job's worktree (another part of the factory adds it to FolderSettings). */
-  worktreeGraph?: boolean;
 }
 
 export interface Draft {

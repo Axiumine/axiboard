@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the user agrees to when a project's code may go to Codex or through OpenCode, and what each provider is on this computer.
-import type { ProviderStatus } from '../../../common/factory/types';
+import type { ProviderStatus, QuotaView } from '../../../common/factory/types';
 
 export type ConsentProvider = 'codex' | 'opencode';
 
@@ -64,4 +64,14 @@ export function opencodeLine(status: ProviderStatus | undefined): string {
   if (status === undefined) return 'Not read from this computer yet.';
   if (!status.opencode.available) return 'Not installed on this computer.';
   return status.opencode.version === null ? 'OpenCode is installed.' : `OpenCode ${status.opencode.version}`;
+}
+
+const percentOf = (value: number | null): string => (value === null ? '?' : `${Math.round(value)}%`);
+
+/** What the quota of a provider says now, or null when there is nothing to say (it reads none, or the account has no window). */
+export function providerQuotaLine(view: QuotaView | undefined): string | null {
+  if (view === undefined) return null;
+  if (view.pausedBy !== null) return view.resetsAt === null ? 'Paused: quota used up.' : `Paused: quota used up until ${new Date(view.resetsAt).toLocaleString()}.`;
+  if (view.sessionPercent === null && view.weekPercent === null) return null;
+  return `Quota 5h ${percentOf(view.sessionPercent)} · week ${percentOf(view.weekPercent)}`;
 }

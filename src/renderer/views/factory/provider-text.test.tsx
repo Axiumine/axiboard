@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { PROVIDER_CONSENT, codexLine, opencodeLine } from './provider-text';
+import { PROVIDER_CONSENT, codexLine, opencodeLine, providerQuotaLine } from './provider-text';
 import { statusOf } from './provider.scenarios';
 
 describe('what the user agrees to', () => {
@@ -47,5 +47,24 @@ describe('what OpenCode is here', () => {
     expect(opencodeLine(statusOf({ opencode: { available: false, version: null } }))).toBe('Not installed on this computer.');
     expect(opencodeLine(statusOf())).toBe('OpenCode 1.2.3');
     expect(opencodeLine(statusOf({ opencode: { available: true, version: null } }))).toBe('OpenCode is installed.');
+  });
+});
+
+describe('the quota of a provider', () => {
+  const view = { sessionPercent: 30, weekPercent: 4.6, resetsAt: null, pausedBy: null } as const;
+
+  test('is the window the provider reads, with a mark for the half it does not', () => {
+    expect(providerQuotaLine(view)).toBe('Quota 5h 30% · week 5%');
+    expect(providerQuotaLine({ ...view, sessionPercent: null })).toBe('Quota 5h ? · week 5%');
+  });
+
+  test('is nothing when there is no reading or no window', () => {
+    expect(providerQuotaLine(undefined)).toBeNull();
+    expect(providerQuotaLine({ ...view, sessionPercent: null, weekPercent: null })).toBeNull();
+  });
+
+  test('says when the provider is paused for its quota, and until when it is known', () => {
+    expect(providerQuotaLine({ ...view, pausedBy: 'quota' })).toBe('Paused: quota used up.');
+    expect(providerQuotaLine({ ...view, pausedBy: 'quota', resetsAt: '2026-12-19T00:00:00.000Z' })).toMatch(/^Paused: quota used up until .+\.$/);
   });
 });

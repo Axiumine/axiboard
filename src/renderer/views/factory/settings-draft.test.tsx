@@ -191,12 +191,12 @@ describe('the providers of the stages', () => {
 });
 
 describe('the code graph of a folder', () => {
-  test('is part of the folder block when the settings hold it, and is saved when it changes', () => {
+  test('is part of the folder block (off when the settings hold none), and is saved when it changes', () => {
     const held = { ...defaultFolderSettings(), worktreeGraph: true };
     const settings = settingsOf({ folders: { [A]: held } });
     const saved = draftOf(settings, [A]);
     expect(saved.folders).toMatchObject({ [A]: { worktreeGraph: true } });
-    expect(draftOf(settingsOf(), [A]).folders).not.toHaveProperty([A, 'worktreeGraph']);
+    expect(draftOf(settingsOf(), [A]).folders).toMatchObject({ [A]: { worktreeGraph: false } });
     const off = { ...saved, folders: { [A]: { ...folderDraftOf(settings, A), worktreeGraph: false } } };
     expect(settingsPatch(saved, off, settings)).toMatchObject({ folders: { [A]: { worktreeGraph: false } } });
     expect(settingsPatch(saved, saved, settings)).toEqual({});

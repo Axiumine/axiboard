@@ -275,3 +275,9 @@ test('what the agents wrote goes in as it is', () => {
   assert.match(text, /- \*\*bold\*\* <b>x<\/b>/);
   assert.match(text, /- \$\(rm -rf \/\)/);
 });
+
+test('a requirement that comes with a number of its own is numbered once, and a number that is part of its text stays', () => {
+  const text = S.specFile(spec({ requirements: ['1. Add a button', '2) Write the file', '3 retries at most', '1.5 seconds at most'], acceptance: [{ criterion: '1. It exists', verify: 'npm test' }] }), ITEM);
+  assert.match(text, /## Acceptance criteria\n\n1\. It exists\n/);
+  assert.match(text, /## Requirements\n\n1\. Add a button\n2\. Write the file\n3\. 3 retries at most\n4\. 1\.5 seconds at most\n/);
+});

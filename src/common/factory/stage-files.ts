@@ -26,8 +26,13 @@ function bullets(items: readonly string[]): string {
   return items.length === 0 ? NONE : items.map((item) => `- ${item}`).join('\n');
 }
 
+/** An item without the list number it was written with ("1. Add a button"): the list gives it its own. */
+function unnumbered(item: string): string {
+  return item.replace(/^\s*\d{1,2}[.)]\s+/, '');
+}
+
 function numbered(items: readonly string[]): string {
-  return items.length === 0 ? NONE : items.map((item, index) => `${index + 1}. ${item}`).join('\n');
+  return items.length === 0 ? NONE : items.map((item, index) => `${index + 1}. ${unnumbered(item)}`).join('\n');
 }
 
 function section(title: string, body: string): string {
@@ -59,7 +64,7 @@ function criteria(items: readonly AcceptanceCriterion[]): string {
   return items.length === 0
     ? NONE
     : items
-        .map((item, index) => `${index + 1}. ${item.criterion}\n   How to check: ${item.verify}`)
+        .map((item, index) => `${index + 1}. ${unnumbered(item.criterion)}\n   How to check: ${item.verify}`)
         .join('\n');
 }
 

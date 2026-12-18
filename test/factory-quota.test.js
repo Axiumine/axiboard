@@ -9,9 +9,9 @@ const { createQuotaGate } = require(srcPaths.file('src/main/factory/quota'));
 const SETTINGS = { quotaPausePercent: 80, runWithoutQuota: false };
 
 /** A gate over scripted usage answers (a function or a value per call); `dirs` maps a project to its config folder. */
-function setup({ answers = [], settings = SETTINGS, dirs = {} } = {}) {
+function setup({ answers = [], settings = SETTINGS, dirs = {}, stored, clockAt = 1_000_000 } = {}) {
   const calls = [];
-  const clock = { t: 1_000_000 };
+  const clock = { t: clockAt };
   const gate = createQuotaGate({
     fetchUsage: async (dir) => {
       calls.push(dir);
@@ -22,6 +22,7 @@ function setup({ answers = [], settings = SETTINGS, dirs = {} } = {}) {
     configDirOf: (id) => dirs[id] ?? null,
     settings: () => settings,
     now: () => clock.t,
+    ...(stored === undefined ? {} : { stored }),
   });
   return { gate, calls, clock };
 }
@@ -105,13 +106,24 @@ test('no reading runs anyway when runWithoutQuota is on', async () => {
   assert.equal((await gate.check('p')).pausedBy, null);
 });
 
-test('an error after a good reading is unreadable, and a later 429 still has the good one', async () => {
-  const { gate, clock } = setup({ answers: [usage(30, 5), new Error('x'), { _rateLimited: true, retryAfterSeconds: 1 }] });
+test('a failed ask after a good reading keeps the good one for 15 minutes, then it is unreadable', async () => {
+  const { gate, clock } = setup({ answers: [usage(30, 5), new Error('x'), null, { _rateLimited: true, retryAfterSeconds: 1 }, new Error('y')] });
   await gate.check('p');
   clock.t += 60_000;
-  assert.equal((await gate.check('p')).pausedBy, 'unreadable');
+  assert.equal((await gate.check('p')).sessionPercent, 30);
   clock.t += 60_000;
   assert.equal((await gate.check('p')).sessionPercent, 30);
+  clock.t += 60_000;
+  assert.equal((await gate.check('p')).sessionPercent, 30);
+  clock.t += 13 * 60_000;
+  assert.equal((await gate.check('p')).pausedBy, 'unreadable');
+});
+
+test('a stand-in is judged against the limits like a reading: a full week still pauses', async () => {
+  const { gate, clock } = setup({ answers: [usage(30, 96), new Error('x')] });
+  await gate.check('p');
+  clock.t += 60_000;
+  assert.equal((await gate.check('p')).pausedBy, 'quota');
 });
 
 test('a 429 reuses the last good reading only while it is at most 15 minutes old', async () => {
@@ -176,4 +188,98 @@ test('with only one window known, it pauses when it reaches its threshold, and n
 test('a threshold of 0 does not pause on a window that is unknown', async () => {
   const { gate } = setup({ answers: [{ limits: [weekly(1)] }], settings: { ...SETTINGS, quotaPausePercent: 0 } });
   assert.equal((await gate.check('p')).pausedBy, null);
+});
+
+/** A store of readings in memory, with the calls it got. */
+function memory(initial = {}) {
+  const kept = new Map(Object.entries(initial));
+  const saved = [];
+  return {
+    kept,
+    saved,
+    stored: {
+      load: (key) => kept.get(key),
+      save: (key, good) => {
+        saved.push([key, good]);
+        kept.set(key, good);
+      },
+    },
+  };
+}
+
+const GOOD = (at, week = 12) => ({ at, reading: { sessionPercent: null, weekPercent: week, resetsAt: '2026-12-20T00:00:00.000Z' } });
+
+test('a good reading is saved with its time, one per config folder', async () => {
+  const { stored, saved } = memory();
+  const { gate, clock } = setup({ answers: [usage(30, 5), usage(40, 6)], stored, dirs: { a: '/cfg/a' } });
+  await gate.check('p');
+  await gate.check('a');
+  assert.deepEqual(saved.map(([key, good]) => [key, good.at, good.reading.sessionPercent]), [['\0default', clock.t, 30], ['/cfg/a', clock.t, 40]]);
+});
+
+test('after a restart a 429 right at the start uses the stored reading instead of pausing as unreadable', async () => {
+  const { stored } = memory({ '\0default': GOOD(1_000_000 - 5 * 60_000) });
+  const { gate, calls } = setup({ answers: [{ _rateLimited: true, retryAfterSeconds: 60 }], stored });
+  assert.deepEqual(await gate.check('p'), { sessionPercent: null, weekPercent: 12, resetsAt: '2026-12-20T00:00:00.000Z', pausedBy: null });
+  assert.equal(calls.length, 1);
+});
+
+test('after a restart a failed ask uses the stored reading too, and a good answer replaces it', async () => {
+  const { stored, saved } = memory({ '\0default': GOOD(1_000_000 - 60_000) });
+  const failed = setup({ answers: [new Error('offline')], stored });
+  assert.equal((await failed.gate.check('p')).weekPercent, 12);
+  assert.deepEqual(saved, []);
+  const good = setup({ answers: [usage(20, 7)], stored });
+  assert.equal((await good.gate.check('p')).weekPercent, 7);
+  assert.equal(saved.length, 1);
+});
+
+test('a stored reading older than 15 minutes is no stand-in: unreadable, as with no reading at all', async () => {
+  const { stored } = memory({ '\0default': GOOD(1_000_000 - 15 * 60_000 - 1) });
+  const { gate } = setup({ answers: [{ _rateLimited: true, retryAfterSeconds: 0 }], stored });
+  assert.deepEqual(await gate.check('p'), { sessionPercent: null, weekPercent: null, resetsAt: null, pausedBy: 'unreadable' });
+  const exact = memory({ '\0default': GOOD(1_000_000 - 15 * 60_000) });
+  assert.equal((await setup({ answers: [new Error('x')], stored: exact.stored }).gate.check('p')).weekPercent, 12);
+});
+
+test('a stored value of another shape is ignored, and a store that throws changes nothing', async () => {
+  const bad = [undefined, null, 'x', { at: 'now', reading: {} }, { at: 1 }, { at: 1_000_000, reading: { sessionPercent: 'x', weekPercent: null, resetsAt: null } }, { at: 1_000_000, reading: { sessionPercent: null, weekPercent: 'x', resetsAt: null } }, { at: 1_000_000, reading: { sessionPercent: null, weekPercent: 1, resetsAt: 5 } }];
+  for (const value of bad) {
+    const { gate } = setup({ answers: [new Error('x')], stored: memory({ '\0default': value }).stored });
+    assert.equal((await gate.check('p')).pausedBy, 'unreadable');
+  }
+  const broken = { load: () => { throw new Error('db'); }, save: () => { throw new Error('db'); } };
+  const { gate } = setup({ answers: [usage(30, 5), new Error('x')], stored: broken });
+  assert.equal((await gate.check('p')).sessionPercent, 30);
+});
+
+test('after a 429 the endpoint is not asked again until its retry-after has passed, and the stand-in is kept meanwhile', async () => {
+  const limited = { _rateLimited: true, retryAfterSeconds: 300 };
+  const { gate, calls, clock } = setup({ answers: [usage(30, 5), limited, usage(50, 6)] });
+  await gate.check('p');
+  clock.t += 60_000;
+  assert.equal((await gate.check('p')).sessionPercent, 30);
+  assert.equal(calls.length, 2);
+  clock.t += 299_999;
+  assert.equal((await gate.check('p')).sessionPercent, 30);
+  assert.equal(calls.length, 2, 'inside the retry-after: no ask');
+  clock.t += 1;
+  assert.equal((await gate.check('p')).sessionPercent, 50);
+  assert.equal(calls.length, 3);
+});
+
+test('a retry-after longer than 15 minutes holds the next ask back for 15 minutes only, and a missing one for the minute', async () => {
+  const { gate, calls, clock } = setup({ answers: [{ _rateLimited: true, retryAfterSeconds: 86_400 }, usage(30, 5)] });
+  assert.equal((await gate.check('p')).pausedBy, 'unreadable');
+  clock.t += 15 * 60_000 - 1;
+  await gate.check('p');
+  assert.equal(calls.length, 1);
+  clock.t += 1;
+  assert.equal((await gate.check('p')).sessionPercent, 30);
+  const odd = setup({ answers: [{ _rateLimited: true, retryAfterSeconds: 'soon' }, { _rateLimited: true }, usage(30, 5)] });
+  await odd.gate.check('p');
+  odd.clock.t += 60_000;
+  await odd.gate.check('p');
+  odd.clock.t += 60_000;
+  assert.equal((await odd.gate.check('p')).sessionPercent, 30);
 });

@@ -168,7 +168,13 @@ function readersOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project
   const canSign = createSigningProbe({ git: io.git, home: io.home });
   return {
     sources: createSources({ readPlan: (id) => deps.projects.planTools().read(id), github, repoOf: remoteOf, settings: (id) => store.settings(id), defaultFolder: project.defaultFolder }),
-    quota: createQuotaGate({ fetchUsage: io.fetchUsage, configDirOf: (id) => configDirOf(deps, id), settings: (id) => store.settings(id), now: () => io.now().getTime() }),
+    quota: createQuotaGate({
+      fetchUsage: io.fetchUsage,
+      configDirOf: (id) => configDirOf(deps, id),
+      settings: (id) => store.settings(id),
+      now: () => io.now().getTime(),
+      stored: { load: (key) => store.quotaReading(key), save: (key, good) => store.saveQuotaReading(key, good) },
+    }),
     preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, findClaude: parts.findClaude, canSign, ownRepo: ownRepoOf(appRoot) }),
   };
 }

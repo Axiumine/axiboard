@@ -38,6 +38,11 @@ const SCHEMA = `
     at TEXT NOT NULL,
     PRIMARY KEY (projectId, itemKey)
   );
+  CREATE TABLE IF NOT EXISTS factory_quota (
+    key TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+  );
 `;
 
 export interface FactoryEvent {
@@ -71,6 +76,11 @@ function prepareAll(db: Database.Database) {
     marks: db.prepare<[string], { itemKey: string }>('SELECT itemKey FROM factory_marks WHERE projectId = ? ORDER BY itemKey'),
     mark: db.prepare<[string, string, string]>('INSERT OR REPLACE INTO factory_marks (projectId, itemKey, at) VALUES (?, ?, ?)'),
     unmark: db.prepare<[string, string]>('DELETE FROM factory_marks WHERE projectId = ? AND itemKey = ?'),
+    quota: db.prepare<[string], { data: string }>('SELECT data FROM factory_quota WHERE key = ?'),
+    saveQuota: db.prepare<[string, string, string]>(`
+      INSERT INTO factory_quota (key, data, updatedAt) VALUES (?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET data = excluded.data, updatedAt = excluded.updatedAt
+    `),
   };
 }
 
@@ -144,6 +154,16 @@ export class FactoryStore {
     // eslint-disable-next-line sonarjs/no-selector-parameter -- the contract of the store is setMark(projectId, key, on): the engine and the IPC call it so
     if (on) this.#stmts.mark.run(projectId, key, this.#now().toISOString());
     else this.#stmts.unmark.run(projectId, key);
+  }
+
+  /** The last good usage reading kept for an account (its config folder), as it was saved; undefined when there is none. */
+  quotaReading(key: string): unknown {
+    const row = this.#stmts.quota.get(key);
+    return row ? parse(row.data) : undefined;
+  }
+
+  saveQuotaReading(key: string, reading: unknown): void {
+    this.#stmts.saveQuota.run(key, JSON.stringify(reading), this.#now().toISOString());
   }
 
   /** How many jobs left the queue (`startedAt`) at or after `iso`; a job that never left it is not counted. */

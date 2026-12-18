@@ -146,6 +146,19 @@ test('marks are sorted, per project, and set or cleared', () => {
   assert.deepEqual(store.marks('project-2'), ['todo:9']);
 });
 
+test('the last good usage reading of an account is kept as saved, and replaced by the next one', () => {
+  const { db, store } = setup();
+  assert.equal(store.quotaReading('/cfg/a'), undefined);
+  store.saveQuotaReading('/cfg/a', { at: 5, reading: { weekPercent: 12 } });
+  store.saveQuotaReading('/cfg/b', { at: 6 });
+  assert.deepEqual(store.quotaReading('/cfg/a'), { at: 5, reading: { weekPercent: 12 } });
+  store.saveQuotaReading('/cfg/a', { at: 9 });
+  assert.deepEqual(store.quotaReading('/cfg/a'), { at: 9 });
+  assert.deepEqual(store.quotaReading('/cfg/b'), { at: 6 });
+  db.prepare("UPDATE factory_quota SET data = '{broken' WHERE key = ?").run('/cfg/b');
+  assert.equal(store.quotaReading('/cfg/b'), undefined);
+});
+
 test('jobs started since a moment are counted by the time they left the queue', () => {
   const { db, store } = setup();
   store.saveJob(job(1, { startedAt: '2026-12-18T10:00:01.000Z' }));

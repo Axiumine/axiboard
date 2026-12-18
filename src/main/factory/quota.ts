@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // quota.ts — the usage window the software factory paces itself on. It reads the usage endpoint of the account a
 // project's Claude runs under (one reading per config folder every minute) and says whether no new stage should start.
-// When the endpoint answers 429 the last good reading stands in for it, but only while it is at most 15 minutes old: an
-// older one is no reading, and no reading pauses the factory (fail closed).
+// When the endpoint answers 429 or cannot be read, the last good reading stands in for it, but only while it is at most 15
+// minutes old: an older one is no reading, and no reading pauses the factory (fail closed). The last good reading is kept in
+// the factory store too, so a new process (the app was restarted) has a stand-in before its first answer. After a 429 the
+// endpoint is not asked again until its retry-after has passed (at most 15 minutes).
 import type { FactorySettings, QuotaView } from '../../common/factory/types';
 
 interface QuotaDeps {
@@ -12,6 +14,11 @@ interface QuotaDeps {
   configDirOf(projectId: string): string | null;
   settings(projectId: string): FactorySettings;
   now(): number;
+  /** Where the last good reading of each config folder is kept across restarts (the factory store); none keeps it in memory only. */
+  stored?: {
+    load(key: string): unknown;
+    save(key: string, good: Good): void;
+  };
 }
 
 interface Reading {
@@ -26,10 +33,10 @@ interface Good {
   reading: Reading;
 }
 
-/** What is kept for a config folder: when it was asked, what that gave, and the last good reading. */
+/** What is kept for a config folder: when it was asked, until when it is not to be asked again, and the last good reading. */
 interface Entry {
   at: number;
-  reading: Reading | null;
+  retryAt: number;
   lastGood: Good | null;
 }
 
@@ -38,6 +45,8 @@ const CACHE_MS = 60_000;
 const STALE_MS = 15 * 60_000;
 /** The week is at this percent: no new stage, whatever the 5-hour window says. */
 const WEEK_PAUSE_PERCENT = 95;
+/** What the retry-after of a 429 may hold the next ask back: a reading older than STALE_MS stands in for nothing anyway. */
+const MAX_RETRY_MS = STALE_MS;
 /** The cache key of the default config folder. */
 const DEFAULT_KEY = '\0default';
 
@@ -83,17 +92,26 @@ function readingOf(raw: unknown): Reading | null {
   return { sessionPercent: session?.percent ?? null, weekPercent: week?.percent ?? null, resetsAt: known.resetsAt };
 }
 
-const isRateLimited = (raw: unknown): boolean => isRecord(raw) && raw._rateLimited === true;
 
-/** Asks for the usage: a reading, null for a failed ask or an unreadable answer, or 'limited' for a 429. */
-async function ask(deps: QuotaDeps, configDir: string | null): Promise<Reading | 'limited' | null> {
+/** Asks for the usage: a reading, null for a failed ask or an unreadable answer, or 'limited' with the retry-after (seconds) for a 429. */
+async function ask(deps: QuotaDeps, configDir: string | null): Promise<Reading | { limited: number } | null> {
   let raw: unknown;
   try {
     raw = await deps.fetchUsage(configDir);
   } catch {
     return null;
   }
-  return isRateLimited(raw) ? 'limited' : readingOf(raw);
+  if (isRecord(raw) && raw._rateLimited === true) return { limited: isPercent(raw.retryAfterSeconds) && raw.retryAfterSeconds > 0 ? raw.retryAfterSeconds : 0 };
+  return readingOf(raw);
+}
+
+/** A reading of the shape the gate keeps, or null; what the store gave is not trusted. */
+function goodOf(raw: unknown): Good | null {
+  if (!isRecord(raw) || !isPercent(raw.at) || !isRecord(raw.reading)) return null;
+  const { sessionPercent: session, weekPercent: week, resetsAt } = raw.reading;
+  const percentOrNull = (value: unknown): boolean => value === null || isPercent(value);
+  if (!percentOrNull(session) || !percentOrNull(week) || (resetsAt !== null && typeof resetsAt !== 'string')) return null;
+  return { at: raw.at, reading: { sessionPercent: session as number | null, weekPercent: week as number | null, resetsAt } };
 }
 
 /** The last good reading while it is recent enough to stand in for a 429, otherwise nothing. */
@@ -111,18 +129,44 @@ function viewOf(reading: Reading | null, settings: FactorySettings): QuotaView {
 export function createQuotaGate(deps: QuotaDeps) {
   const cache = new Map<string, Entry>();
 
+  /** What the store kept for a config folder; nothing when it has none or cannot be read. */
+  function remembered(key: string): Good | null {
+    try {
+      return goodOf(deps.stored?.load(key));
+    } catch {
+      return null;
+    }
+  }
+
+  function remember(key: string, good: Good): void {
+    try {
+      deps.stored?.save(key, good);
+    } catch {
+      // The reading is still in memory: a store that cannot be written only loses the stand-in of the next start.
+    }
+  }
+
+  /** The entry of a config folder; a new process starts from the reading the store kept, never asked yet. */
+  function entryOf(key: string): Entry {
+    const known = cache.get(key) ?? { at: Number.NEGATIVE_INFINITY, retryAt: 0, lastGood: remembered(key) };
+    cache.set(key, known);
+    return known;
+  }
+
   async function check(projectId: string): Promise<QuotaView> {
     const configDir = deps.configDirOf(projectId);
     const key = configDir ?? DEFAULT_KEY;
-    const known = cache.get(key);
-    if (known && deps.now() - known.at < CACHE_MS) return viewOf(known.reading, deps.settings(projectId));
+    let known = entryOf(key);
     const at = deps.now();
-    const asked = await ask(deps, configDir);
-    const old = known?.lastGood ?? null;
-    const fresh = asked !== 'limited' && asked !== null ? { at, reading: asked } : null;
-    const reading = asked === 'limited' ? standIn(old, at) : asked;
-    cache.set(key, { at, reading, lastGood: fresh ?? old });
-    return viewOf(reading, deps.settings(projectId));
+    if (at - known.at >= CACHE_MS && at >= known.retryAt) {
+      const asked = await ask(deps, configDir);
+      const good = asked !== null && !('limited' in asked) ? { at, reading: asked } : null;
+      if (good !== null) remember(key, good);
+      const wait = asked !== null && 'limited' in asked ? Math.min(asked.limited * 1000, MAX_RETRY_MS) : 0;
+      known = { at, retryAt: at + wait, lastGood: good ?? known.lastGood };
+      cache.set(key, known);
+    }
+    return viewOf(standIn(known.lastGood, deps.now()), deps.settings(projectId));
   }
 
   return { check };

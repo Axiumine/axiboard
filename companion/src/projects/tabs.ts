@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-export type ProjectTab = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'knowledge' | 'env' | 'settings';
+export type ProjectTab = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'factory' | 'knowledge' | 'env' | 'settings';
 
 /**
  * The project page's tabs, in the desktop's order. Sessions shows the session
@@ -14,6 +14,8 @@ export const PROJECT_TABS: readonly { key: ProjectTab; label: string }[] = [
   { key: 'todos', label: 'Todos' },
   { key: 'files', label: 'Files' },
   { key: 'git', label: 'Git' },
+  // Plan items, todos and issues taken to a pull request by the computer's software factory, when it offers it.
+  { key: 'factory', label: 'Factory' },
   // The code graph of the attached folders (codebase-memory-mcp), when the computer offers it.
   { key: 'knowledge', label: 'Node Knowledge' },
   // The local.sh of the project folder and of each attached folder, when the computer offers it.

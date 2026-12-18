@@ -10,6 +10,7 @@ describe('parseTab', () => {
     expect(parseTab('plan')).toBe('plan');
     expect(parseTab('todos')).toBe('todos');
     expect(parseTab('session')).toBe('session');
+    expect(parseTab('factory')).toBe('factory');
   });
 
   it('opens Git for the tabs that moved under it', () => {
@@ -40,8 +41,8 @@ describe('parseGitView', () => {
 });
 
 describe('PROJECT_TABS', () => {
-  it('lists the eight tabs in the desktop order', () => {
-    expect(PROJECT_TABS.map((t) => t.label)).toEqual(['Overview', 'Sessions', 'Plan', 'Todos', 'Files', 'Git', 'Node Knowledge', 'Preload', 'Settings']);
+  it('lists the tabs in the desktop order', () => {
+    expect(PROJECT_TABS.map((t) => t.label)).toEqual(['Overview', 'Sessions', 'Plan', 'Todos', 'Files', 'Git', 'Factory', 'Node Knowledge', 'Preload', 'Settings']);
   });
 
   it('puts History, Worktrees, Pull Requests and Actions under Git, History first', () => {

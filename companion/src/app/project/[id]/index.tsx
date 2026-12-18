@@ -13,10 +13,12 @@ import { ProjectTabBar } from '@/components/project/ProjectTabBar';
 import { SwipeTabs } from '@/components/project/SwipeTabs';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
 import { GitTab } from '@/components/project/tabs/GitTab';
+import { FactoryTab } from '@/components/project/tabs/FactoryTab';
 import { KnowledgeTab } from '@/components/project/tabs/KnowledgeTab';
 import { EnvTab } from '@/components/project/tabs/EnvTab';
 import { folderChips } from '@/files/model';
 import { useGitInfo } from '@/git/info-query';
+import { useFactorySupported } from '@/factory/queries';
 import { useKnowledgeSupported } from '@/knowledge/queries';
 import { useEnvSupported } from '@/env/queries';
 import { OverviewTab } from '@/components/project/tabs/OverviewTab';
@@ -75,11 +77,12 @@ export default function ProjectScreen() {
   const refresh = useCallback(() => Promise.all([refetch(), plan.refetch()]), [refetch, plan]);
   // Node Knowledge only when the computer offers it (a desktop older than it does not).
   const knowledge = useKnowledgeSupported();
-  // Env too (useEnvSupported).
+  // Env too (useEnvSupported), and the software factory (useFactorySupported).
   const env = useEnvSupported();
+  const factory = useFactorySupported();
   const tabs = useMemo(
-    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env)),
-    [hasSessions, knowledge, env],
+    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env)),
+    [hasSessions, factory, knowledge, env],
   );
   // The folders button's chips: the branch git reports, else the one the project stored (what is cached is enough here).
   const gitInfo = useGitInfo(id, false);
@@ -103,6 +106,7 @@ export default function ProjectScreen() {
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,
     git: <GitTab project={project} active={tab === 'git'} />,
+    factory: <FactoryTab project={project} active={tab === 'factory'} />,
     knowledge: <KnowledgeTab project={project} active={tab === 'knowledge'} />,
     env: <EnvTab project={project} active={tab === 'env'} />,
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={selectTab} />,

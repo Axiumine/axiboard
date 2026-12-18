@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The phone's copy of what it reads of the factory (shared/src/remote/dto-factory.ts) against the desktop's types
+// (src/common/factory/types.d.ts): the keys of one are what the other makes, and what is left out is said.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('typescript');
+const srcPaths = require('../testing/paths');
+
+const { JOB_FIELDS, toJobDto, toStateDto } = require(srcPaths.file('remote-factory-dto'));
+
+const ROOT = path.join(__dirname, '..');
+const parse = (file) => ts.createSourceFile(file, fs.readFileSync(path.join(ROOT, file), 'utf8'), ts.ScriptTarget.Latest, true);
+
+/** The names of an interface's or type literal's members, following `extends` within the file. */
+function keysOf(source, name) {
+  const found = source.statements.find((node) => (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name.text === name);
+  assert.ok(found, name);
+  const own = (ts.isInterfaceDeclaration(found) ? found.members : found.type.members).map((member) => member.name.text);
+  const parents = (found.heritageClauses ?? []).flatMap((clause) => clause.types.map((type) => type.expression.text));
+  return [...own, ...parents.flatMap((parent) => keysOf(source, parent))].sort();
+}
+
+const desktop = parse('src/common/factory/types.d.ts');
+const phone = parse('shared/src/remote/dto-factory.ts');
+
+test('every field of a job is either made into fields of the phone\'s job or left out on purpose', () => {
+  assert.deepEqual(Object.keys(JOB_FIELDS).sort(), keysOf(desktop, 'FactoryJobView'));
+});
+
+test('the phone\'s job has the fields the desktop makes, and no other', () => {
+  assert.deepEqual([...new Set(Object.values(JOB_FIELDS).flat())].sort(), keysOf(phone, 'FactoryJobDto'));
+});
+
+test('what a phone may not read stays out of its job', () => {
+  const left = Object.entries(JOB_FIELDS).filter(([, made]) => made.length === 0).map(([key]) => key).sort();
+  assert.deepEqual(left, ['baseBranch', 'branch', 'builderSessionId', 'createdAt', 'dependsOn', 'folder', 'projectId', 'reviewers', 'startedAt', 'surfaces', 'worktree']);
+});
+
+test('the report and the quota are the same on both sides', () => {
+  assert.deepEqual(keysOf(phone, 'FactoryReportDto'), keysOf(desktop, 'FactoryReport'));
+  assert.deepEqual(keysOf(phone, 'FactoryQuotaDto'), keysOf(desktop, 'QuotaView'));
+  for (const [dto, own] of [['FactoryStageDto', 'FactoryStage'], ['FactoryLevelDto', 'FactoryLevel'], ['FactoryHumanReasonDto', 'HumanReason']]) {
+    const members = (source, name) => source.statements.find((node) => node.name?.text === name).type.types.map((type) => type.literal.text).sort();
+    assert.deepEqual(members(phone, dto), members(desktop, own), dto);
+  }
+});
+
+test('the state a phone reads has the keys of FactoryStateDto, and a job made from every field has them all', () => {
+  const full = {
+    id: 'j', projectId: 'p', seq: 1, item: { key: 'issue:1', source: 'issue', id: '1', title: 'T', body: 'B', url: 'https://x/1', provenance: { trusted: true } },
+    folder: '/f', stage: 'build', resumeStage: 'gate', level: 'pr', round: 1, roundLimit: 3, risk: 'low', surfaces: [], reviewers: {}, reviews: { code: 'PASS' }, gate: 'PASS',
+    baseBranch: 'main', branch: 'job/j', worktree: '/w', parentJobId: 'q', dependsOn: [], pr: { number: 4, url: 'https://x/pull/4' }, builderSessionId: 's',
+    question: 'Q?', humanReason: 'error', error: 'failed in /w and /f', costUsd: 1, createdAt: 'a', startedAt: 'b', updatedAt: 'c', endedAt: 'd', active: true,
+  };
+  assert.deepEqual(Object.keys(toJobDto(full)).sort(), keysOf(phone, 'FactoryJobDto'));
+  const state = toStateDto({
+    projectId: 'p', settings: { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [full], marks: [],
+    quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null }, running: 1, startedToday: 1, mergedCount: 2,
+    report: { since: 's', merged: [], prReady: [], needsYou: [], stopped: [], decided: [] },
+  });
+  assert.deepEqual(Object.keys(state).sort(), keysOf(phone, 'FactoryStateDto'));
+});
+
+test('a job\'s texts are cut, and the computer\'s folders are taken out of its error', () => {
+  const base = { id: 'j', seq: 1, item: { source: 'todo', title: 'T' }, stage: 'queued', level: 'pr', round: 0, roundLimit: 1, reviews: {}, costUsd: 0, updatedAt: 'u', active: false };
+  const dto = toJobDto({ ...base, folder: '/repo', worktree: '/wt/j', question: 'q'.repeat(5000), error: `x /wt/j/a /repo/b ${'e'.repeat(700)}` });
+  assert.equal(dto.question.length, 4000);
+  assert.ok(dto.error.startsWith('x <folder>/a <folder>/b '));
+  assert.equal(dto.error.length, 600);
+  assert.ok(!('error' in toJobDto({ ...base, folder: '/repo' })));
+  assert.equal(toJobDto({ ...base, folder: '/repo', error: 'plain' }).error, 'plain');
+});
+
+test('the revision changes when the state does, and not otherwise', () => {
+  const state = (running) => ({ projectId: 'p', settings: { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [], marks: [], quota: null, running, startedToday: 0 });
+  assert.equal(toStateDto(state(0)).rev, toStateDto(state(0)).rev);
+  assert.notEqual(toStateDto(state(0)).rev, toStateDto(state(1)).rev);
+  assert.match(toStateDto(state(0)).rev, /^[0-9a-f]{12}$/);
+});

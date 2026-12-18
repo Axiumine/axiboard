@@ -30,6 +30,7 @@ import { appRoot } from '../app-paths';
 import { fetchUsage } from '../claude-auth';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { repoArg, run as runGh, targetFor } from '../pull-requests';
+import { bindRemoteFactory } from '../remote-factory';
 import { runThroughShell } from '../shell-run';
 import { appendLog, configDirOf, createClaudeFinder, createGateRunner, createLaunchFor, createSetup } from './factory-launch';
 import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
@@ -212,7 +213,15 @@ export function buildFactory(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Factory
   const engine = createFactoryEngine(engineDepsOf(deps, parts, io, project));
   registerFactory(ipcMain, deps.wrappers, () => ({ engine, files: parts.files, projectIds: project.projectIds }));
   followPlans(deps, engine);
-  return { start: () => engine.start(), stop: () => engine.stop() };
+  // A paired phone reaches the engine through remote-factory.ts, which allows it only a part of what the tab does.
+  const unbind = bindRemoteFactory({ engine, projectIds: project.projectIds });
+  return {
+    start: () => engine.start(),
+    stop: () => {
+      engine.stop();
+      unbind();
+    },
+  };
 }
 
 /** Builds the factory, registers its handlers and returns the two things main.ts runs: `start` at startup, `stop` at quit. */

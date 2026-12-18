@@ -12,10 +12,11 @@ const BASE = {
   addDirs: [], env: {}, launch: null, timeoutMs: 1000,
 };
 
-test('a judge reads only (never a credential file), answers a schema and keeps no session', () => {
+test('a judge reads only its working folder and the job folders (never a credential file), answers a schema and keeps no session', () => {
   assert.deepEqual(claudeArgs({ ...BASE, mode: 'judge', addDirs: ['/jobs/a', '/jobs/b'] }), [
     '-p', '--output-format', 'stream-json', '--verbose', '--model', 'opus',
-    '--permission-mode', 'dontAsk', '--allowedTools', 'Read', 'Grep', 'Glob',
+    '--permission-mode', 'dontAsk', '--tools', 'Read', 'Grep', 'Glob',
+    '--allowedTools', 'Read(//work/**)', 'Read(//jobs/a/**)', 'Read(//jobs/b/**)',
     '--disallowedTools', 'Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.config/gh/**)', 'Read(~/.netrc)', 'Read(~/.gnupg/**)',
     'Read(~/.claude/.credentials.json)', 'Read(**/.env)', 'Read(**/.env.*)',
     '--permission-prompts', 'none',
@@ -51,4 +52,22 @@ test('a builder with neither a session id nor a resume leaves the conversation t
   assert.ok(!args.includes('--session-id') && !args.includes('--resume'));
   assert.ok(!args.includes('--no-session-persistence'));
   assert.ok(!args.includes('the prompt'));
+});
+
+test('a judge is never given a bare Read, Grep or Glob: every allowed tool names a folder', () => {
+  const args = claudeArgs({ ...BASE, mode: 'judge', addDirs: ['/jobs/a'] });
+  const allowed = args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--disallowedTools'));
+  assert.ok(allowed.length > 0);
+  for (const rule of allowed) assert.match(rule, /^Read\(\/\/[^)]+\/\*\*\)$/);
+});
+
+test('the folders of a judge are written from the root of the file system, once each, with no trailing slash', () => {
+  const args = claudeArgs({ ...BASE, mode: 'judge', cwd: '/Users/me/repo/', addDirs: ['/Users/me/repo', 'C:\\jobs\\a\\', '/Users/me/jobs/a'] });
+  const allowed = args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--disallowedTools'));
+  assert.deepEqual(allowed, ['Read(//Users/me/repo/**)', 'Read(//C:/jobs/a/**)', 'Read(//Users/me/jobs/a/**)']);
+});
+
+test('a builder is not limited to the three reading tools', () => {
+  const args = claudeArgs({ ...BASE, mode: 'builder' });
+  assert.ok(!args.includes('--tools') && !args.includes('--allowedTools'));
 });

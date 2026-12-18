@@ -155,3 +155,9 @@ test('the approver without feedback has no feedback section', () => {
 test('no prompt carries an attribution a commit could copy', () => {
   for (const fn of Object.values(prompts)) assert.ok(!/🤖|generated with/i.test(fn(CONTEXT)));
 });
+
+test('every stage that reads is told where it may read and that what it writes is public', () => {
+  for (const fn of [prompts.intakePrompt, prompts.specPrompt, prompts.reviewPrompt, prompts.approvePrompt]) {
+    includesAll(fn(CONTEXT), ['only in your working folder and the job folder', 'never copy a secret, a token, a password']);
+  }
+});

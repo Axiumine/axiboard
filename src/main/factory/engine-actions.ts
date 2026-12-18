@@ -181,7 +181,7 @@ async function afterReject(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   if (pr !== undefined) {
     await guard(ctx, `close pull request ${pr.number}`, async () => {
       const repo = await deps.repoOf(job.folder);
-      if (repo !== null) await deps.github.closePr?.(repo, pr.number);
+      if (repo !== null) await deps.github.closePr(repo, pr.number);
     });
   }
   await removeTree(ctx, job);

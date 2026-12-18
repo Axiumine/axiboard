@@ -241,16 +241,6 @@ test('rejecting a job closes its pull request when it has one, and a refused clo
   h.cleanup();
 });
 
-test('rejecting a job whose github module cannot close a pull request still rejects it', async () => {
-  const h = createRig();
-  h.enable();
-  h.job({ stage: 'pr-ready', pr: { number: 7, url: 'u' } });
-  assert.equal(h.deps.github.closePr, undefined);
-  assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'no' }), { ok: true });
-  assert.equal(h.stage('001-job'), 'rejected');
-  h.cleanup();
-});
-
 test('stop-all stops every open job and kills what runs', async () => {
   const h = createRig();
   h.enable({ concurrency: 2 });

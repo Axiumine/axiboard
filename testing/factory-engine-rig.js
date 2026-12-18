@@ -99,6 +99,7 @@ function buildDeps(over, calls, clock) {
     createDraftPr: asyncRec('createDraftPr', { number: 7, url: 'https://example.test/pull/7' }),
     prView: asyncRec('prView', { number: 7, url: 'https://example.test/pull/7', state: 'OPEN', isDraft: true, headRefOid: HEAD, baseRefName: 'main', mergeable: 'MERGEABLE' }),
     markReady: asyncRec('markReady', undefined),
+    closePr: asyncRec('closePr', undefined),
     editBase: asyncRec('editBase', undefined),
     mergePr: asyncRec('mergePr', undefined),
     baseProtection: asyncRec('baseProtection', true),

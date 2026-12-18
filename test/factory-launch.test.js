@@ -159,6 +159,14 @@ test('the gate fails on a protected path, and on a folder with no settings it ha
   assert.match(none.log, /No check command is set/);
 });
 
+test('the gate also protects the built-in paths a folder saved before does not list', async () => {
+  const { deps, git } = runDeps({ protectedPaths: ['.github/**'] });
+  git.changes = [{ status: 'M', path: 'tsconfig.base.json' }, { status: 'M', path: 'src/a.ts' }];
+  const { report } = await createGateRunner(deps)(JOB);
+  assert.equal(report.pass, false);
+  assert.deepEqual(report.protected, ['tsconfig.base.json']);
+});
+
 test('the gate and the setup hand the function that stops them to the shell run, and the gate\'s purpose does not change what runs', async () => {
   const stops = [];
   const onKill = (kill) => stops.push(kill);

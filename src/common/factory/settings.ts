@@ -75,6 +75,11 @@ export function defaultFolderSettings(): FolderSettings {
   };
 }
 
+/** The paths a job may not change: the built-in ones always apply, and the folder's own list is added to them. */
+export function effectiveProtectedPaths(folder: Pick<FolderSettings, 'protectedPaths'>): string[] {
+  return [...new Set([...defaultFolderSettings().protectedPaths, ...folder.protectedPaths])];
+}
+
 export function defaultFactorySettings(): FactorySettings {
   return {
     enabled: false,

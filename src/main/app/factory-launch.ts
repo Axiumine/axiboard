@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { protectedChanges } from '../../common/factory/escalation';
-import { defaultFolderSettings } from '../../common/factory/settings';
+import { defaultFolderSettings, effectiveProtectedPaths } from '../../common/factory/settings';
 import type { FactoryJob, FactorySettings, FolderSettings } from '../../common/factory/types';
 import { baseRefFor } from '../factory/engine-core';
 import type { EngineDeps } from '../factory/engine-types';
@@ -107,7 +107,7 @@ export function createGateRunner(deps: RunDeps): EngineDeps['runGate'] {
     const folder = folderOf(deps.store.settings(job.projectId), job.folder);
     const worktree = worktreeOf(job);
     const { launch, env } = await deps.launchFor(job.projectId, worktree);
-    const spec = { worktree, baseRef: await baseRefFor(deps, job), command: folder.checkCommand, timeoutMs: COMMAND_TIMEOUT_MS, protectedPaths: folder.protectedPaths, launch, env, ...opts };
+    const spec = { worktree, baseRef: await baseRefFor(deps, job), command: folder.checkCommand, timeoutMs: COMMAND_TIMEOUT_MS, protectedPaths: effectiveProtectedPaths(folder), launch, env, ...opts };
     return runGate(spec, { run: deps.io.runShell, gitOps: deps.gitOps, now: () => deps.io.now().getTime(), protectedChanges });
   };
 }

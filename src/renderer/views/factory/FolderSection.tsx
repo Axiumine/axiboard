@@ -17,7 +17,7 @@ interface FolderProps {
   onChange: (patch: Partial<FolderDraft>) => void;
 }
 
-type PreflightItem = FactoryPreflight['items'][number] & { blocking?: boolean };
+type PreflightItem = FactoryPreflight['items'][number];
 
 /** One finding: a check that passed, one that failed, or (not blocking) a note that stops nothing. */
 function PreflightLine({ item }: Readonly<{ item: PreflightItem }>): ReactElement {
@@ -80,7 +80,7 @@ export function FolderSection({ projectId, folder, draft, onChange }: Readonly<F
           <option value="free">Free</option>
         </select>
       </Field>
-      <Field label="Protected paths" hint="One per line. A job may not change them.">
+      <Field label="Protected paths" hint="One per line. Added to the built-in list, which always applies. A job may not change them.">
         <textarea className="settings-input" rows={4} aria-label="Protected paths" value={draft.protectedPaths} onChange={event => onChange({ protectedPaths: event.target.value })} />
       </Field>
       <Check projectId={projectId} folder={folder} />

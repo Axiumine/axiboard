@@ -22,6 +22,11 @@ const result = (over: Partial<FactoryPreflight> = {}): FactoryPreflight => ({
   ok: true, local: false, maxLevel: 'pr', repo: 'acme/app', items: [{ key: 'gh', ok: true, text: 'GitHub CLI is signed in' }, { key: 'check', ok: false, text: 'No check command' }], ...over,
 });
 
+test('the protected paths field says its lines are added to the built-in list', () => {
+  setup(result());
+  expect(screen.getByText(/Added to the built-in list/)).toBeInTheDocument();
+});
+
 test('each field reports its change', () => {
   const { onChange } = setup(result());
   fireEvent.change(screen.getByLabelText('Check command'), { target: { value: 'npm test' } });
@@ -64,7 +69,7 @@ test('an error replaces the last result', async () => {
 });
 
 test('an item that is not blocking is a note, not a failure', async () => {
-  setup(result({ items: [{ key: 'a', ok: true, text: 'Fine' }, { key: 'b', ok: false, text: 'No protection', blocking: false }, { key: 'c', ok: false, text: 'No check command', blocking: true }, { key: 'd', ok: false, text: 'No remote' }] } as Partial<FactoryPreflight>));
+  setup(result({ items: [{ key: 'a', ok: true, text: 'Fine' }, { key: 'b', ok: false, text: 'No protection', blocking: false }, { key: 'c', ok: false, text: 'No check command', blocking: true }, { key: 'd', ok: false, text: 'No remote' }] }));
   fireEvent.click(screen.getByText('Check this folder'));
   expect(await screen.findByText('No protection')).toBeInTheDocument();
   expect(screen.getByText('No protection').closest('li')?.className).toBe('fx-note-item');

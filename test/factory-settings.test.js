@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 
 const { matchesGlob } = require(paths.file('src/common/factory/escalation'));
-const { defaultFactorySettings, defaultFolderSettings, normalizeFactorySettings } = require(paths.file('src/common/factory/settings'));
+const { defaultFactorySettings, defaultFolderSettings, effectiveProtectedPaths, normalizeFactorySettings } = require(paths.file('src/common/factory/settings'));
 
 test('the defaults are the contract', () => {
   const settings = defaultFactorySettings();
@@ -46,6 +46,15 @@ test('the default protected paths cover what judges a branch and what keeps the 
   const hit = (file) => protectedPaths.some((glob) => matchesGlob(file, glob));
   for (const file of ['.code-caps-baseline.json', 'tsconfig.base.json', 'tsconfig.json', 'eslint.config.mjs', 'vitest.config.mts', '.cbmignore']) assert.ok(hit(file), file);
   for (const file of ['src/tsconfig.json', 'package.json', 'src/a.ts']) assert.ok(!hit(file), file);
+});
+
+test('the built-in protected paths always apply: the folder\'s own list is added to them, once', () => {
+  const builtIn = defaultFolderSettings().protectedPaths;
+  assert.deepEqual(effectiveProtectedPaths({ protectedPaths: [] }), builtIn);
+  const own = effectiveProtectedPaths({ protectedPaths: ['docs/**', '.github/**', 'local.sh'] });
+  assert.deepEqual(own, [...builtIn, 'docs/**']);
+  const saved = ['.github/**', '.githooks/**'];
+  assert.ok(effectiveProtectedPaths({ protectedPaths: saved }).includes('tsconfig*.json'), 'a list saved before keeps the new defaults');
 });
 
 test('paused is kept only when it is true', () => {

@@ -2784,10 +2784,10 @@ function planTools() {
   };
 }
 
-/** Remember which session started or finished an item. */
+/** Remember which session started or finished an item (of the plan, the todos, the issues, or the GitLab tab's merge requests and issues). */
 function recordPlanLink(projectId: string, kind: string, itemText: unknown, sessionId: string | null | undefined, linkKind: string) {
   if (!db.getProject(projectId) || !itemText || !sessionId) return false;
-  db.insertPlanLink({ projectId, file: kind === 'todos' || kind === 'issues' ? kind : 'plan', itemText: String(itemText), sessionId, kind: linkKind, at: new Date().toISOString() });
+  db.insertPlanLink({ projectId, file: ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues'].includes(kind) ? kind : 'plan', itemText: String(itemText), sessionId, kind: linkKind, at: new Date().toISOString() });
   return true;
 }
 

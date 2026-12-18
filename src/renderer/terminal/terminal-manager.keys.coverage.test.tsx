@@ -204,7 +204,18 @@ describe('the key handler on Linux', () => {
 
   test('Ctrl+V is left to the paste of the edit menu', () => {
     expect(terminal.key({ key: 'v', ctrlKey: true }).result).toBe(false);
-    expect(terminal.key({ key: 'v', ctrlKey: true, shiftKey: true }).result).toBe(true);
+  });
+
+  test('Ctrl+Shift+V is left to the paste too, and Ctrl+Shift+C copies a selection and never interrupts', () => {
+    expect(terminal.key({ key: 'V', ctrlKey: true, shiftKey: true }).result).toBe(false);
+    terminal.selection = 'picked';
+    expect(terminal.key({ key: 'C', ctrlKey: true, shiftKey: true }).result).toBe(false);
+    expect(terminal.key({ key: 'C', ctrlKey: true, shiftKey: true, type: 'keyup' }).result).toBe(false);
+    expect(apiCalls('writeClipboard')).toEqual([['picked']]);
+    terminal.selection = '';
+    expect(terminal.key({ key: 'C', ctrlKey: true, shiftKey: true }).result).toBe(false);
+    expect(apiCalls('writeClipboard')).toEqual([['picked']]);
+    expect(terminal.key({ key: 'X', ctrlKey: true, shiftKey: true }).result).toBe(true);
   });
 
   test('Ctrl+C copies a selection and sends no interrupt; without one it falls through to xterm', () => {

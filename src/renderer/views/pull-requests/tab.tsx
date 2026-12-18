@@ -48,6 +48,7 @@ import {
   prSearchMatch, prSearchWhereText, prTextsStale,
   type PrTexts, type PromptKind, type PromptRepo, type Search, type SearchWhere,
 } from './search';
+import { prOpenNewPullRequest } from './new-pr';
 import { prChangeBaseDialog, prdContext, prdRepaint, prdState, prFindPr, prFlushPending, prTypingIn } from './detail';
 import { closeCheckMenu, openCheckMenu } from './check-menu';
 import { PrTabCtl, itemKey, type PickerSnap, type TabActions } from './tab-ctl';
@@ -668,11 +669,9 @@ export function makeActions(ctl: PrTabCtl): TabActions {
     openPeople: button => prOpenPeopleMenu(project(), ctl.state, ctl.body, button),
     openPrompt: button => prOpenPromptMenu(project(), ctl.state, button),
     openRemotes: button => pageDeps.showContextMenu(prRemotesMenuItems(prMultiEntries(project(), ctl.state), (path, remote) => prSetRemote(project(), ctl.state, path, remote)), { anchor: button }),
+    openNew: () => prOpenNewPullRequest(project(), ctl.state, { prShownRepos, prRepoState, prApi, prRemoteOpts, prSetNotice, prLoad }),
     pickRemote: (path, remote) => prSetRemote(project(), ctl.state, path, remote),
-    pickOnly: (repo) => {
-      const repos = ctl.state.repositories || [];
-      if (gitRepoSelectOnly(ctl.state, repos, repo)) pickerChanged(ctl);
-    },
+    pickOnly: (repo) => { if (gitRepoSelectOnly(ctl.state, ctl.state.repositories || [], repo)) pickerChanged(ctl); },
     toggleRepo: (repo) => {
       if (!gitRepoToggle(ctl.state, ctl.state.repositories || [], repo)) return false;
       pickerChanged(ctl);

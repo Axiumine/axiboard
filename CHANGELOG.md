@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.2] - 2026-12-18
+
+### Changed
+
+- The packages the app is built with are newer: the Mac app is signed with `@electron/osx-sign` 2 (its signature is the same as before), and CodeMirror's YAML packages and the build tools have their latest patch versions.
+
 ## [1.17.1] - 2026-12-17
 
 ### Fixed

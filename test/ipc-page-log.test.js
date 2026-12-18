@@ -71,10 +71,10 @@ test('a JSON error does not carry the text it could not parse into the log: not 
   assert.equal(lines.length, 4);
   for (const [, line] of lines) {
     assert.doesNotMatch(line, /private text|apikey|xxxx|yyyy|quoted|"/);
-    assert.match(line, /^\[page\] promise: SyntaxError: .*(<source left out> is not valid JSON|JSON)/);
+    assert.match(line, /^\[page] promise: SyntaxError: .*(<source left out> is not valid JSON|JSON)/);
     assert.match(line, /\n {4}at JSON\.parse \(<anonymous>\)/);
   }
-  assert.match(lines[0][1], /^\[page\] promise: SyntaxError: Unexpected token 'h', <source left out> is not valid JSON\n/);
+  assert.match(lines[0][1], /^\[page] promise: SyntaxError: Unexpected token 'h', <source left out> is not valid JSON\n/);
 });
 
 test('a message with a quote and no JSON source is kept as it is', () => {

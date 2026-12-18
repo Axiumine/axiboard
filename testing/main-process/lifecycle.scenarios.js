@@ -276,7 +276,7 @@ test('a step of the start that fails, or whose promise rejects, is logged, and t
   };
   const ctx = await fresh(stubs, { before: () => db().setSetting('remoteAccess', { enabled: true, port: 47333 }) });
   await ctx.until(() => ctx.logCalls.some(([, text]) => text === '[start] code graph failed'), 'the rejection to be logged');
-  const failures = ctx.logCalls.filter(([level, text]) => level === 'error' && /^\[start\]/.test(text)).map(([, text, err]) => [text, err.message]);
+  const failures = ctx.logCalls.filter(([level, text]) => level === 'error' && /^\[start]/.test(text)).map(([, text, err]) => [text, err.message]);
   assert.deepEqual(failures, [['[start] web pages failed', 'no session'], ['[start] code graph failed', 'no watcher']]);
   assert.ok(mainOf(ctx), 'the window was made');
   assert.ok(timer(ctx, 20_000), 'the schedule clock started');

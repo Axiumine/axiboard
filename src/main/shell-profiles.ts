@@ -165,9 +165,13 @@ export function refreshShellProfiles(): Promise<ShellProfile[]> {
  * it, so a saved choice is neither refused nor replaced for it.
  */
 export async function shellProfileChoices(settings: unknown, again: boolean = isWindows && !_wslAnswered): Promise<ShellProfile[]> {
-  const listing = again ? refreshShellProfiles() : _refreshing;
-  // A listing that cannot be made is said where it is started as the app loads; here the known shells will do.
-  const profiles = (await listing?.catch(() => null)) ?? getShellProfiles();
+  let listed: ShellProfile[] | null = null;
+  try {
+    listed = again ? await refreshShellProfiles() : await _refreshing;
+  } catch {
+    // A listing that cannot be made is said where it is started as the app loads; here the known shells will do.
+  }
+  const profiles = listed ?? getShellProfiles();
   const saved = namedWslProfile((settings as { shellProfile?: unknown } | null | undefined)?.shellProfile);
   return saved && !profiles.some((p) => p.id === saved.id) ? [...profiles, saved] : profiles;
 }

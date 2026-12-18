@@ -41,4 +41,42 @@ describe('renderFactoryTab', () => {
     expect(() => renderFactoryTab(project, body)).not.toThrow();
     expect(body.querySelectorAll('.fx-tab-root')).toHaveLength(1);
   });
+
+  describe('a body the page left behind', () => {
+    const other = { ...project, id: 'p-redraw' };
+    let fresh: HTMLElement;
+    beforeEach(() => {
+      fresh = document.createElement('div');
+      document.body.append(fresh);
+    });
+    afterEach(() => {
+      if (isMounted(fresh)) unmountIsland(fresh, { sync: true });
+      fresh.remove();
+    });
+
+    test('its root is let go when the page draws the tab in a new body', () => {
+      renderFactoryTab(other, body);
+      body.remove();
+      renderFactoryTab(other, fresh);
+      expect(isMounted(body)).toBe(false);
+      expect(isMounted(fresh)).toBe(true);
+    });
+
+    test('a body that is still in the page keeps its root, and so does one of another project', () => {
+      renderFactoryTab(other, body);
+      renderFactoryTab(other, fresh);
+      expect(isMounted(body)).toBe(true);
+      body.remove();
+      renderFactoryTab({ ...project, id: 'p-elsewhere' }, fresh);
+      expect(isMounted(body)).toBe(true);
+    });
+
+    test('a root already gone is not unmounted again', () => {
+      renderFactoryTab(other, body);
+      unmountIsland(body, { sync: true });
+      body.remove();
+      expect(() => renderFactoryTab(other, fresh)).not.toThrow();
+      expect(isMounted(fresh)).toBe(true);
+    });
+  });
 });

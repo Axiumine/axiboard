@@ -117,6 +117,43 @@ describe('useFactoryProject', () => {
   });
 });
 
+describe('the listener of the changes', () => {
+  test('is one for the project however many rows are drawn, starts with the first and stops with the last', async () => {
+    const getFactoryState = vi.fn().mockResolvedValue(stateOf({ marks: ['todo:3'] }, { enabled: true }));
+    const api = events();
+    installApi({ getFactoryState, ...api });
+    const rows = render(<>{Array.from({ length: 40 }, (_, index) => <Probe key={index} id="p-many" />)}</>);
+    expect(api.onFactoryChanged).toHaveBeenCalledTimes(1);
+    expect(api.callbacks.size).toBe(1);
+    await waitFor(() => expect(screen.getAllByText('on todo:3 0')).toHaveLength(40));
+    rows.unmount();
+    expect(api.callbacks.size).toBe(0);
+    render(<Probe id="p-many" />);
+    expect(api.onFactoryChanged).toHaveBeenCalledTimes(2);
+    expect(api.callbacks.size).toBe(1);
+  });
+
+  test('each project has its own', () => {
+    const getFactoryState = vi.fn().mockResolvedValue(stateOf({}, { enabled: true }));
+    const api = events();
+    installApi({ getFactoryState, ...api });
+    render(<><Probe id="p-one" /><Probe id="p-two" /></>);
+    expect(api.callbacks.size).toBe(2);
+  });
+
+  test('a row that comes once the window has the factory starts the listening then', async () => {
+    restoreApi();
+    const none = render(<Probe id="p-late" />);
+    const getFactoryState = vi.fn().mockResolvedValue(stateOf({ marks: ['todo:5'] }, { enabled: true }));
+    const api = events();
+    installApi({ getFactoryState, ...api });
+    none.unmount();
+    render(<Probe id="p-late" />);
+    await waitFor(() => expect(screen.getByText('on todo:5 0')).toBeTruthy());
+    expect(api.callbacks.size).toBe(1);
+  });
+});
+
 describe('actOnFactory', () => {
   test('sends the action and says nothing when main took it', async () => {
     const factoryAction = vi.fn().mockResolvedValue({ ok: true });

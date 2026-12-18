@@ -29,6 +29,7 @@ import { installGitChanges } from '../views/git-changes/island';
 import { installPullRequestsIsland } from '../views/pull-requests/island';
 import { installRepoTabs, installWorktreesTab } from '../views/worktrees/island';
 import { installActionsIsland } from '../views/actions/island';
+import { installGitlabIsland } from '../views/gitlab/island';
 import { installIssuesIsland } from '../views/issues/island';
 import { installKnowledgeIsland } from '../views/knowledge/island';
 import { installTerminals } from '../terminal';
@@ -114,6 +115,7 @@ step('installWorktreesTab', () => { installWorktreesTab(); });
 // R8: the Actions view of the Git tab (renderProjectActionsTab, openActionsRun).
 step('installActionsIsland', () => { installActionsIsland(); });
 step('installIssuesIsland', () => { installIssuesIsland(); });
+step('installGitlabIsland', () => { installGitlabIsland(); });
 // R10a/R10b: the Pull Requests tab of the Git workspace (renderProjectPullRequestsTab) and the
 // helpers the Actions tab borrows from it (prTabState, prSavedRemote, prOpenCheckMenu…).
 step('installPullRequestsIsland', () => { installPullRequestsIsland(); });

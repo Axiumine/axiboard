@@ -293,16 +293,40 @@ describe('a mark whose item is gone', () => {
   });
 });
 
+describe('the level of a run', () => {
+  const offered = (): string[] => screen.getAllByRole('option').map(option => option.textContent).filter(text => /spec|pull request|Merge/.test(text));
+
+  test('goes no further than the project\'s autonomy allows', async () => {
+    open({ level: 'spec', marks: ['plan:a'] });
+    await screen.findByText('Dark theme');
+    expect(offered()).toEqual(['Approve the spec first']);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    open({ level: 'pr', marks: ['plan:a'] });
+    await screen.findByText('Dark theme');
+    expect(offered()).toEqual(['Approve the spec first', 'To the pull request']);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    open({ level: 'merge', marks: ['plan:a'] });
+    await screen.findByText('Dark theme');
+    expect(offered()).toEqual(['Approve the spec first', 'To the pull request', 'Merge when approved']);
+  });
+
+  test('says nothing about merged jobs below merge', async () => {
+    open({ level: 'pr', marks: ['plan:a'], mergedCount: 0 });
+    await screen.findByText('Dark theme');
+    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
+  });
+});
+
 describe('merging alone', () => {
   test('the level for the run cannot be merge before 10 merged jobs, and says so', async () => {
-    open({ marks: ['plan:a'], mergedCount: 3 });
+    open({ level: 'merge', marks: ['plan:a'], mergedCount: 3 });
     await screen.findByText('Dark theme');
     expect(screen.getByRole<HTMLOptionElement>('option', { name: 'Merge when approved' }).disabled).toBe(true);
     expect(screen.getByText('After 10 merged jobs (now 3).')).toBeInTheDocument();
   });
 
   test('from 10 merged jobs it is open', async () => {
-    open({ marks: ['plan:a'], mergedCount: 10 });
+    open({ level: 'merge', marks: ['plan:a'], mergedCount: 10 });
     await screen.findByText('Dark theme');
     expect(screen.getByRole<HTMLOptionElement>('option', { name: 'Merge when approved' }).disabled).toBe(false);
     expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();

@@ -92,10 +92,10 @@ export function canFeedback(job: FactoryJobView): boolean {
   return job.worktree !== undefined && (job.stage === 'pr-ready' || job.stage === 'needs-human');
 }
 
-/** The merged jobs a project needs before it may run several jobs at once or merge alone. */
+/** The merged jobs a project needs before it may merge alone. */
 export const MERGES_NEEDED = 10;
 
-/** The hint under a setting that waits for MERGES_NEEDED merged jobs, or null once it is open. */
+/** The hint under merging alone, which waits for MERGES_NEEDED merged jobs, or null once it is open. */
 export function mergeHint(mergedCount: number): string | null {
   return mergedCount < MERGES_NEEDED ? `After ${MERGES_NEEDED} merged jobs (now ${mergedCount}).` : null;
 }

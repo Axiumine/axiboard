@@ -20,7 +20,7 @@ export interface QueuePickerOptions {
   mode: 'queue' | 'one';
   /** Work item keys already marked: they start picked. */
   marks: string[];
-  /** The project's level: the default for this run. */
+  /** The project's level (what its autonomy allows): the default for this run, and the furthest it may go. */
   level: FactoryLevel;
   /** The project's git folders: a job may be sent to one of them. */
   folders: readonly string[];
@@ -88,7 +88,7 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, job
   const withJob = busyKeys(jobs);
   const shown = inOrder(orderedKeys(lists, picked), order).filter(key => !withJob.has(key));
   const keys = radio ? shown.slice(0, 1) : shown;
-  const lock = mergeHint(mergedCount);
+  const lock = projectLevel === 'merge' ? mergeHint(mergedCount) : null;
   const ready = keys.length > 0 && !busy;
   const pick = (key: string): void => setPicked(toggled(picked, key, radio));
   const trust = async (login: string): Promise<void> => {
@@ -108,7 +108,7 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, job
       <FolderSelect folders={folders} value={folder} onChange={setFolder} />
       <label className="fx-level-field">
         <span>Level for this run</span>
-        <LevelSelect value={level} label="Level for this run" mergeLocked={lock !== null} onChange={setLevel} />
+        <LevelSelect value={level} label="Level for this run" highest={projectLevel} mergeLocked={lock !== null} onChange={setLevel} />
       </label>
       {lock === null ? null : <div className="fx-hint">{lock}</div>}
       <ErrorLine error={error} />

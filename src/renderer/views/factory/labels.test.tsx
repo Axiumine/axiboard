@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { AUTONOMY_LEVELS, MODEL_DEFAULTS, PHASE_HELP, autonomyInfo, autonomyLabel, autonomyOf } from './labels';
+import { AUTONOMY_LEVELS, MODEL_DEFAULTS, PHASE_HELP, autonomyInfo, autonomyLabel } from './labels';
 import { AUTOPILOT_POINTS, CONSENT_TEXT, MERGE_POINTS, autonomyChange } from './consent-text';
 
 describe('the levels of autonomy', () => {
@@ -9,19 +9,6 @@ describe('the levels of autonomy', () => {
     expect(AUTONOMY_LEVELS.map(level => autonomyLabel(level.value))).toEqual(['L0 Manual', 'L1 Assisted', 'L2 To the pull request', 'L3 With merge']);
     expect(autonomyInfo('merge').description).toMatch(/full autopilot/);
     expect(AUTONOMY_LEVELS.every(level => level.description.length > 40)).toBe(true);
-  });
-
-  test('follow from the level and the autopilot when the settings hold none', () => {
-    expect(autonomyOf({ level: 'spec', autopilot: false })).toBe('manual');
-    expect(autonomyOf({ level: 'pr', autopilot: false })).toBe('assisted');
-    expect(autonomyOf({ level: 'merge', autopilot: false })).toBe('assisted');
-    expect(autonomyOf({ level: 'spec', autopilot: true })).toBe('pr');
-    expect(autonomyOf({ level: 'pr', autopilot: true })).toBe('pr');
-    expect(autonomyOf({ level: 'merge', autopilot: true })).toBe('merge');
-  });
-
-  test('are the stored one when there is one', () => {
-    expect(autonomyOf({ autonomy: 'manual', level: 'merge', autopilot: true })).toBe('manual');
   });
 });
 

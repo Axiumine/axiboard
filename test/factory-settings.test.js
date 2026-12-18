@@ -8,7 +8,7 @@ const paths = require('../testing/paths');
 
 const { matchesGlob } = require(paths.file('src/common/factory/escalation'));
 const {
-  autonomyOfSettings, autopilotConsent, defaultFactorySettings, defaultFolderSettings, effectiveProtectedPaths, normalizeFactorySettings, raisesAutonomy, resourceLimits,
+  autonomyOfSettings, autopilotConsent, DEFAULT_MAX_CONCURRENCY, defaultFactorySettings, defaultFolderSettings, effectiveProtectedPaths, maxConcurrencyOf, normalizeFactorySettings, raisesAutonomy, resourceLimits,
 } = require(paths.file('src/common/factory/settings'));
 
 /** What normalizing nothing gives: the defaults, with the autonomy their level and autopilot stand for. */
@@ -206,6 +206,21 @@ test('merging alone stands on the consent of the autopilot or, failing it, on it
   assert.equal(autopilotConsent({ autonomy: 'pr', autopilotConsentAt: 'a', mergeConsentAt: 'm' }), 'a');
   assert.equal(autopilotConsent({ autonomy: 'merge', mergeConsentAt: 'm' }), 'm');
   assert.equal(autopilotConsent({ autonomy: 'pr', mergeConsentAt: 'm' }), undefined, 'the typed consent of merging is not one for the autopilot at a lower level');
+});
+
+test('settings that hold no highest concurrency stand for 8, and a stored one is the one in use', () => {
+  assert.equal(DEFAULT_MAX_CONCURRENCY, 8);
+  assert.equal(maxConcurrencyOf({}), 8);
+  assert.equal(maxConcurrencyOf({ maxConcurrency: 5 }), 5);
+  assert.equal(maxConcurrencyOf(normalizeFactorySettings({})), 8);
+});
+
+test('an empty base branch stays empty (automatic) through the normalization, in each folder', () => {
+  const folders = normalizeFactorySettings({ folders: { '/a': { baseBranch: '', checkCommand: '' }, '/b': { baseBranch: ' trunk ' } } }).folders;
+  assert.equal(folders['/a'].baseBranch, '');
+  assert.equal(folders['/a'].checkCommand, '');
+  assert.equal(folders['/b'].baseBranch, 'trunk');
+  assert.equal(normalizeFactorySettings({ gantt: undefined }).gantt, true);
 });
 
 test('the budgets are positive and capped', () => {

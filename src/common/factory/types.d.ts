@@ -264,7 +264,7 @@ export interface FactoryState {
   quota: QuotaView | null;
   running: number;
   startedToday: number;
-  /** Jobs of this project merged so far (concurrency above 1 and merging alone wait for 10). */
+  /** Jobs of this project merged so far (merging alone waits for 10). */
   mergedCount?: number;
   /** No new stage starts because the machine is busy (CPU or memory over the thresholds). */
   waitingFor?: 'resources';

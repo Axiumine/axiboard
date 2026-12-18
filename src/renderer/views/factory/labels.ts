@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The words the Factory tab shows for the engine's values.
+import { defaultFactorySettings } from '../../../common/factory/settings';
 import type { FactoryAutonomy, FactoryLevel, FactorySettings, FactorySource, FactoryStage, HumanReason, ModelAlias } from '../../../common/factory/types';
 
 export const STAGE_LABELS: Readonly<Record<FactoryStage, string>> = {
@@ -77,13 +78,6 @@ export function autonomyLabel(value: FactoryAutonomy): string {
   return `${code} ${name}`;
 }
 
-/** The level of autonomy of some settings: the one stored, or the one their level and autopilot say. */
-export function autonomyOf({ autonomy, level, autopilot }: Pick<FactorySettings, 'autonomy' | 'level' | 'autopilot'>): FactoryAutonomy {
-  if (autonomy !== undefined) return autonomy;
-  if (autopilot) return level === 'merge' ? 'merge' : 'pr';
-  return level === 'spec' ? 'manual' : 'assisted';
-}
-
 export type ModelStage = keyof FactorySettings['models'];
 
 /** What each phase is for, under its model: the same words on hover. */
@@ -95,4 +89,4 @@ export const PHASE_HELP: Readonly<Record<ModelStage, string>> = {
 };
 
 /** The model each phase starts with. */
-export const MODEL_DEFAULTS: Readonly<Record<ModelStage, ModelAlias>> = { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' };
+export const MODEL_DEFAULTS: Readonly<Record<ModelStage, ModelAlias>> = defaultFactorySettings().models;

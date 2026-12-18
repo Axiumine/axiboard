@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The run bar of the Factory tab: start, pause, stop, the slots, the level of autonomy, the quota and the day's jobs.
 import type { ReactElement } from 'react';
+import { autonomyOfSettings } from '../../../common/factory/settings';
 import type { FactoryAutonomy, FactoryState, QuotaView } from '../../../common/factory/types';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { showAutonomyDialog } from './AutonomyDialog';
 import { AutonomySelect } from './AutonomySelect';
-import { autonomyInfo, autonomyOf } from './labels';
+import { autonomyInfo } from './labels';
 import { mergeHint } from './model';
 import { useFactoryRequest } from './use-request';
 import type { FactoryRequest } from './use-request';
@@ -75,7 +76,7 @@ export function RunBar({ projectId, projectName, state, onPick }: Readonly<RunBa
   const request = useFactoryRequest();
   const { settings } = state;
   const lock = mergeHint(state.mergedCount ?? 0);
-  const autonomy = autonomyOf(settings);
+  const autonomy = autonomyOfSettings(settings);
   const alone = autonomy === 'pr' || autonomy === 'merge';
 
   const pickAutonomy = (to: FactoryAutonomy): void => {

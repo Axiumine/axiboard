@@ -49,14 +49,52 @@ function blockLines(block: unknown): string[] {
   return [];
 }
 
-/** One line of the raw log: the text of an assistant message, a tool call or the result; other events say nothing. */
+const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
+
+/** A Codex item: the message of the model, or the command it starts (the same command finishing says nothing more). */
+function codexLines(event: Json): string[] {
+  const { item } = event;
+  if (!isObject(item)) return [];
+  if (event.type === 'item.completed' && item.type === 'agent_message') return (text(item.text) ?? '').split('\n').filter(line => line !== '');
+  if (event.type === 'item.started' && item.type === 'command_execution') return [clip(`> Shell: ${text(item.command) ?? ''}`.trimEnd().replace(/:$/, ''), 200)];
+  return [];
+}
+
+/** An OpenCode event: the text of a step, or a tool it calls. */
+function opencodeLines(event: Json): string[] {
+  const part = isObject(event.part) ? event.part : {};
+  if (event.type === 'text') return (text(part.text) ?? '').split('\n').filter(line => line !== '');
+  const input = isObject(part.state) ? part.state.input : undefined;
+  return [clip(`> ${String(part.tool)} ${briefOf(input)}`.trimEnd(), 200)];
+}
+
+/** The words of an error event of either CLI. */
+function errorLine(event: Json): string[] {
+  const inner = isObject(event.error) ? event.error : event;
+  return [`Error: ${text(inner.message) ?? 'The run failed.'}`];
+}
+
+/** What each type of event says: Claude Code's stream, then Codex's and OpenCode's; a type that is not here says nothing. */
+const SAYS: Readonly<Record<string, (event: Json) => string[]>> = {
+  assistant: (event) => {
+    const content = isObject(event.message) ? event.message.content : undefined;
+    return Array.isArray(content) ? content.flatMap(blockLines) : [];
+  },
+  result: (event) => (typeof event.result === 'string' ? [`Result: ${clip(event.result, 400)}`] : []),
+  'item.started': codexLines,
+  'item.completed': codexLines,
+  text: opencodeLines,
+  tool_use: opencodeLines,
+  'turn.failed': (event) => [`Error: ${text(isObject(event.error) ? event.error.message : undefined) ?? 'The turn failed.'}`],
+  error: errorLine,
+};
+
+/** One line of the raw log, as the person reads it: the text of the model, the tools and commands it runs, the result and the errors. */
 function readable(line: string): string[] {
   const event = parse(line);
   if (event === null) return [clip(line, 400)];
-  const content = isObject(event.message) ? event.message.content : undefined;
-  if (event.type === 'assistant' && Array.isArray(content)) return content.flatMap(blockLines);
-  if (event.type === 'result' && typeof event.result === 'string') return [`Result: ${clip(event.result, 400)}`];
-  return [];
+  const { type } = event;
+  return typeof type === 'string' && Object.hasOwn(SAYS, type) ? SAYS[type](event) : [];
 }
 
 /** The raw lines that are read: a log of an hour is large, and only its end is shown. */

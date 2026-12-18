@@ -34,6 +34,50 @@ describe('liveLogName', () => {
   });
 });
 
+describe('logTail of the other providers', () => {
+  const lines = (...events: object[]): string => events.map(one => JSON.stringify(one)).join('\n');
+
+  test('Codex: the messages of the model and the commands it runs, once each; its thread, turns and reasoning say nothing', () => {
+    const text = lines(
+      { type: 'thread.started', thread_id: 't' },
+      { type: 'turn.started' },
+      { type: 'item.completed', item: { type: 'reasoning', text: 'thinking' } },
+      { type: 'item.started', item: { type: 'command_execution', command: 'npm test', status: 'in_progress' } },
+      { type: 'item.completed', item: { type: 'command_execution', command: 'npm test', aggregated_output: 'ok', exit_code: 0 } },
+      { type: 'item.completed', item: { type: 'agent_message', text: 'Fixed it.\nSecond line.' } },
+      { type: 'turn.completed', usage: {} },
+    );
+    expect(logTail(text)).toEqual(['> Shell: npm test', 'Fixed it.', 'Second line.']);
+  });
+
+  test('Codex: a failed turn and an error are told, a command with no text or a message with none say nothing, and the lines are cut', () => {
+    expect(logTail(lines({ type: 'turn.failed', error: { message: 'Quota exceeded.' } }, { type: 'error', message: 'Reconnecting' }))).toEqual(['Error: Quota exceeded.', 'Error: Reconnecting']);
+    expect(logTail(lines({ type: 'turn.failed' }, { type: 'item.started', item: { type: 'command_execution' } }, { type: 'item.completed', item: { type: 'agent_message' } }))).toEqual(['Error: The turn failed.', '> Shell']);
+    expect(logTail(lines({ type: 'item.started', item: { type: 'command_execution', command: 'x'.repeat(500) } }))[0]).toBe(`> Shell: ${'x'.repeat(191)}…`);
+  });
+
+  test('OpenCode: the text of each step and the tools it calls, with their input; steps and finishes say nothing', () => {
+    const text = lines(
+      { type: 'step_start', part: {} },
+      { type: 'text', part: { text: 'Looking at the files.' } },
+      { type: 'tool_use', part: { tool: 'read', state: { status: 'completed', input: { filePath: 'a.ts' } } } },
+      { type: 'tool_use', part: { tool: 'glob' } },
+      { type: 'step_finish', part: { cost: 0, tokens: {} } },
+      { type: 'text', part: {} },
+      { type: 'error', error: { message: 'free limit' } },
+    );
+    expect(logTail(text)).toEqual(['Looking at the files.', '> read {"filePath":"a.ts"}', '> glob', 'Error: free limit']);
+  });
+
+  test('a type of event that is the name of something every object has says nothing', () => {
+    expect(logTail(lines({ type: 'constructor' }, { type: 'toString' }, { type: '__proto__' }))).toEqual([]);
+  });
+
+  test('an error event with no message says it plainly', () => {
+    expect(logTail(lines({ type: 'error' }))).toEqual(['Error: The run failed.']);
+  });
+});
+
 describe('logTail', () => {
   const event = (value: unknown): string => JSON.stringify(value);
 

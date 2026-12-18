@@ -127,7 +127,8 @@ function rig(t, over = {}) {
       decryptString: (data) => data.toString().replace(/^sealed:/, ''),
     }),
     statfs: async () => ({ bavail: 10_000_000, bsize: 4096 }),
-    exists: (file) => (over.exists ? over.exists(file) : fs.existsSync(file)),
+    // A folder of the project has its .git here unless a test says it has not (the folders in these tests are not on the disk).
+    exists: (file) => (over.exists ? over.exists(file) : file.endsWith('/.git') || fs.existsSync(file)),
     realpath: (file) => fs.realpathSync(file),
     sleep: async () => undefined,
     machine: over.machine ?? (() => ({ load: 0.5, cpus: 4, freeMb: 8000 })),

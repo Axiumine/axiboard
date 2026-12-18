@@ -6,6 +6,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createRig } = require('../testing/factory-engine-rig');
+const { createFactoryEngine } = require('../src/main/factory/engine');
 
 const CALM = { load: 1, cpus: 4, freeMb: 8000 };
 const waitingFor = (h) => h.engine.state(h.P).waitingFor;
@@ -214,6 +215,43 @@ test('a paused project, and one that is not enabled, show no wait', async () => 
   h.engine.revoke(h.P, 'enable');
   await tick(h);
   assert.equal(waitingFor(h), undefined);
+  h.hold.release();
+  await h.settle();
+  h.cleanup();
+});
+
+/** A rig over two projects: the second one has the settings of the first. */
+function twoProjects(machine) {
+  const h = rig({}, machine);
+  h.deps.projectIds = () => ['p1', 'p2'];
+  h.engine = createFactoryEngine(h.deps);
+  h.deps.store.saveSettings('p2', { ...h.deps.store.settings('p1') });
+  return h;
+}
+
+test('a busy machine holds back the first stage of a project too while a stage of another project runs', async () => {
+  const h = twoProjects({ load: 8, cpus: 4, freeMb: 8000 });
+  const first = building(h, 1);
+  h.deps.store.saveJob({ ...first, id: '001-p2job', projectId: 'p2', worktree: '/wt/p2', branch: 'job/p2' });
+  await tick(h);
+  assert.equal(h.started.length, 1, 'the machine is busy: one stage in all, not one for each project');
+  h.machine.now = CALM;
+  await tick(h);
+  assert.equal(h.started.length, 2, 'the other project starts when the machine has room');
+  h.hold.release();
+  await h.settle();
+  h.cleanup();
+});
+
+test('queued jobs of a project wait while the machine is busy and a stage of another project runs', async () => {
+  const h = twoProjects({ load: 8, cpus: 4, freeMb: 8000 });
+  const running = building(h, 2);
+  h.deps.store.saveJob({ ...running, id: '001-p2job', projectId: 'p2', seq: 1, stage: 'queued', round: 0, worktree: undefined, branch: undefined });
+  await tick(h);
+  assert.equal(h.deps.store.getJob('p2', '001-p2job').stage, 'queued', 'a stage runs elsewhere and the machine is busy');
+  h.machine.now = CALM;
+  await tick(h);
+  assert.notEqual(h.deps.store.getJob('p2', '001-p2job').stage, 'queued');
   h.hold.release();
   await h.settle();
   h.cleanup();

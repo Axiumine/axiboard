@@ -111,12 +111,14 @@ function startStep(ctx: EngineCtx, job: FactoryJob): void {
 function startSteps(ctx: EngineCtx, projectId: string, settings: FactorySettings, gates: Gates): void {
   const holding = ctx.deps.store.listJobs(projectId).filter((job) => RUNNING_STAGES.has(job.stage));
   let running = holding.filter((job) => ctx.inflight.has(jobKey(job))).length;
+  // The machine is one: a stage that runs for another project counts for "the first stage always starts" too.
+  const elsewhere = ctx.inflight.size - running;
   for (const job of holding) {
     if (running >= settings.concurrency) return;
     const waitsForQuota = AGENT_STAGES.has(job.stage) && providerBlocked(ctx, gates.quota, providerOfStage(settings, job.stage));
     if (ctx.inflight.has(jobKey(job)) || waitsForQuota) continue;
     // The first stage always starts (a busy machine must not stop the factory for good); the next ones wait for room.
-    if (running > 0 && gates.busy) {
+    if (running + elsewhere > 0 && gates.busy) {
       gates.held = true;
       return;
     }
@@ -166,7 +168,7 @@ function advanceQueue(ctx: EngineCtx, projectId: string, settings: FactorySettin
     paused: providerBlocked(ctx, gates.quota, providerOfStage(settings, 'intake')),
   };
   // A busy machine takes no new stage beside a running one: the jobs wait in the queue (the first one always moves).
-  if (gates.busy && jobs.some((job) => ctx.inflight.has(jobKey(job)))) {
+  if (gates.busy && ctx.inflight.size > 0) {
     gates.held ||= slots.free > 0 && queued.length > 0;
     slots.free = 0;
   }

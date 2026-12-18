@@ -86,16 +86,19 @@ async function repoOf(io: FactoryIo, folder: string): Promise<string | null> {
 /** The projects as the engine asks about them. */
 type ProjectsOf = Pick<EngineDeps, 'projectIds' | 'projectName' | 'defaultFolder' | 'projectFolders'>;
 
-/** The paths of the project's git folders; none when they cannot be read. */
-function gitFolders(deps: FactoryWiringDeps, projectId: string): string[] {
+/**
+ * The paths of the project's git folders that are repositories; none when they cannot be read. The project's own folder is only
+ * listed when it is one, but an attached folder may be any folder (notes, docs): a job could not make a worktree in it.
+ */
+function gitFolders(deps: FactoryWiringDeps, io: Pick<FactoryIo, 'exists'>, projectId: string): string[] {
   try {
-    return deps.projects.projectGitFolders(projectId).map((folder) => folder.path);
+    return deps.projects.projectGitFolders(projectId).map((folder) => folder.path).filter((folder) => io.exists(path.join(folder, '.git')));
   } catch {
     return [];
   }
 }
 
-function projectsOf(deps: FactoryWiringDeps, store: FactoryStore): ProjectsOf {
+function projectsOf(deps: FactoryWiringDeps, io: Pick<FactoryIo, 'exists'>, store: FactoryStore): ProjectsOf {
   return {
     projectIds: () => deps.listProjects().map((project) => project.id),
     projectName: (projectId) => deps.listProjects().find((project) => project.id === projectId)?.name ?? null,
@@ -104,9 +107,9 @@ function projectsOf(deps: FactoryWiringDeps, store: FactoryStore): ProjectsOf {
     defaultFolder(projectId) {
       const chosen = store.settings(projectId).defaultFolder;
       if (chosen !== undefined && chosen !== '') return chosen;
-      return gitFolders(deps, projectId)[0] ?? null;
+      return gitFolders(deps, io, projectId)[0] ?? null;
     },
-    projectFolders: (projectId) => gitFolders(deps, projectId),
+    projectFolders: (projectId) => gitFolders(deps, io, projectId),
   };
 }
 
@@ -346,7 +349,7 @@ function followPlans(deps: FactoryWiringDeps, engine: FactoryEngine): void {
 /** The factory over `io`: the tests give it their own. */
 export function buildFactory(ipcMain: Pick<IpcMainLike, 'handle'>, deps: FactoryWiringDeps, io: FactoryIo): { start: () => void; stop: () => void } {
   const parts = partsOf(deps, io, () => deps.listProjects().map((project) => project.id));
-  const project = projectsOf(deps, parts.store);
+  const project = projectsOf(deps, io, parts.store);
   const engine = createFactoryEngine(engineDepsOf(deps, parts, io, project));
   registerFactory(ipcMain, deps.wrappers, () => ({
     engine, files: parts.files, projectIds: project.projectIds, openrouter: { models: parts.opencode.models, setKey: parts.opencode.setKey },

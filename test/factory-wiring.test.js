@@ -326,3 +326,14 @@ test('Codex where it cannot run stages is not given the project\'s code, and a s
   assert.equal(r.shell.filter((spec) => spec.cli === 'codex').length, 0);
   assert.equal(r.seen.codexUsage, 0, 'an API key has no usage to read');
 });
+
+test('the default folder, and the folders a job may work in, are the project\'s repositories: an attached folder that is no repository is left out', async (t) => {
+  const r = rig(t, { exists: (file) => !file.startsWith('/notes/') });
+  r.deps.projects.projectGitFolders = () => [{ path: '/notes' }, { path: '/repo' }, { path: '/second' }];
+  await enable(r);
+  await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] });
+  assert.equal(jobsOf(r)[0].folder, '/repo', 'the first one that is a repository, not the first one');
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/notes' }), { error: 'That folder is not one of the project\'s folders.' });
+  r.factory.stop();
+  await quiet();
+});

@@ -73,8 +73,10 @@ test('a builder is not limited to the three reading tools', () => {
 });
 
 const GRAPH = { binary: '/opt/bin/cbm', folder: '/main/repo' };
+// Only the tools whose answer is names and paths: CBM's tools take any project of the cache as their `project`, so the ones that
+// return source text or run a free query (get_code_snippet, search_code, query_graph) would read other repositories.
 const READ_TOOLS = [
-  'search_graph', 'trace_path', 'get_code_snippet', 'query_graph', 'get_architecture', 'search_code', 'check_index_coverage', 'get_file_outline',
+  'search_graph', 'trace_path', 'get_architecture', 'check_index_coverage', 'get_file_outline',
 ].map(tool => `mcp__codebase-memory-mcp__${tool}`);
 const WRITE_TOOLS = ['index_repository', 'delete_project', 'manage_adr', 'ingest_traces'].map(tool => `mcp__codebase-memory-mcp__${tool}`);
 const after = (args, flag) => args[args.indexOf(flag) + 1];
@@ -107,6 +109,7 @@ test('a judge with a graph is allowed the reading tools of CBM by name, and not 
   const allowed = args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--disallowedTools'));
   assert.deepEqual(allowed, ['Read(//work/**)', 'Read(//jobs/a/**)', ...READ_TOOLS]);
   for (const tool of WRITE_TOOLS) assert.ok(!args.includes(tool));
+  for (const tool of ['get_code_snippet', 'search_code', 'query_graph', 'list_projects']) assert.ok(!args.includes(`mcp__codebase-memory-mcp__${tool}`), tool);
   assert.deepEqual(args.slice(args.indexOf('--tools'), args.indexOf('--tools') + 4), ['--tools', 'Read', 'Grep', 'Glob']);
 });
 

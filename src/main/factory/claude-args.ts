@@ -20,7 +20,8 @@
 // of --mcp-config start, and without a graph none does (the agent reads with Read, Grep and Glob). With a graph, the one
 // server is CBM, started in the main folder (the `cwd` field of an MCP configuration is not honoured, so a shell changes folder
 // first) with --tool-profile=analysis, which leaves out index_repository, delete_project, manage_adr and ingest_traces. A judge
-// is allowed the reading tools by name; a builder (bypassPermissions allows every tool) has the four writing ones denied too.
+// is allowed the reading tools by name (not the ones that return source text: the graph server is not confined to one
+// project, see GRAPH_READ_TOOLS); a builder (bypassPermissions allows every tool) has the four writing ones denied too.
 
 import type { Launch } from '../shell-run';
 
@@ -74,10 +75,13 @@ function folderRead(folder: string): string {
 
 const SERVER_NAME = 'codebase-memory-mcp';
 const toolNames = (tools: string[]): string[] => tools.map((tool) => `mcp__${SERVER_NAME}__${tool}`);
-/** What a run may ask the graph. */
-const GRAPH_READ_TOOLS = toolNames([
-  'search_graph', 'trace_path', 'get_code_snippet', 'query_graph', 'get_architecture', 'search_code', 'check_index_coverage', 'get_file_outline',
-]);
+/**
+ * What a judge may ask the graph. Every CBM tool takes the `project` it reads as a free argument, and nothing technical limits it
+ * to the job's own graph (verified: another project's name returns its symbols and paths). So a judge gets only the tools whose
+ * answer is names, paths and structure, never the ones that return source text or run a free query (get_code_snippet,
+ * search_code, query_graph): a text that tells it to look into another repository must not return that repository's code.
+ */
+const GRAPH_READ_TOOLS = toolNames(['search_graph', 'trace_path', 'get_architecture', 'check_index_coverage', 'get_file_outline']);
 /** What changes or deletes a graph: never, whatever a text a run reads says. */
 const GRAPH_WRITE_TOOLS = toolNames(['index_repository', 'delete_project', 'manage_adr', 'ingest_traces']);
 

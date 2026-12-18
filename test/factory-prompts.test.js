@@ -208,8 +208,9 @@ test('every stage with a graph names it, its date, its tools, and says it shows 
     const text = fn(withContext({ graph: GRAPH }));
     includesAll(text, [
       '## Code graph', 'project "app-main"', 'indexed on 2026-12-18T09:30:00Z', 'the code before this job\'s change', 'mcp__codebase-memory-mcp__search_graph',
-      'trace_path', 'Never try to index, delete or edit a graph',
+      'trace_path', 'Never try to index, delete or edit a graph', 'and no other project', 'holds other projects too',
     ]);
+    assert.ok(!text.includes('get_code_snippet') && !text.includes('query_graph') && !text.includes('search_code'));
     assert.ok(!text.includes('older than'));
   }
 });

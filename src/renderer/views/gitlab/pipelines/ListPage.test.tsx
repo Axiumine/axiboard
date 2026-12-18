@@ -76,6 +76,9 @@ describe('rows', () => {
     expect(second.querySelector('.act-branch')?.textContent).toBe('!12');
     expect(second.querySelector('.act-run-meta')?.textContent).not.toContain('started by');
     expect(first.querySelector('[data-act="open-mr"]')).toBeNull();
+    expect(second.querySelector('.act-run-branch')?.textContent).toBe('!12');
+    expect(second.querySelectorAll('[data-act="open-mr"]')).toHaveLength(1);
+    expect(second.querySelector('.act-branch [data-act="open-mr"]')).not.toBeNull();
     fireEvent.click(pick(second, '[data-act="open-mr"]'));
     expect(api.openExternal).toHaveBeenCalledWith(`${BASE}/-/merge_requests/12`);
     expect(store.page).toEqual({ kind: 'list' });

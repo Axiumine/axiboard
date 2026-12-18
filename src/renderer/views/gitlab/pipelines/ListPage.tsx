@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
 import { relative } from '../../actions/run/format';
-import { SOURCE_FILTERS, STATUS_FILTERS, plural, refOf, shortSha, sourceWords, stateOf, titleOf, took } from './format';
+import { SOURCE_FILTERS, STATUS_FILTERS, plural, shortSha, sourceWords, stateOf, titleOf, took } from './format';
 import { ErrorBlock, Loading, OpenOnGitlab, PICONS, Pager, Status, Who, openOutside, Dotted } from './parts';
 import type { PipelinesStore } from './store';
 import type { Filters, Pipeline, PipelineList } from './types';
@@ -26,9 +26,10 @@ function Row({ pipeline, store, base, now }: Readonly<{ pipeline: Pipeline; stor
         </div>
       </div>
       <div className="act-run-branch">
-        <span className="act-branch" title={pipeline.ref}>{refOf(pipeline)}</span>
-        {pipeline.mrIid === null ? null : (
-          <button type="button" className="act-link" data-act="open-mr" title="Open the merge request on GitLab" onClick={(e) => { e.stopPropagation(); openOutside(mrUrl(base, pipeline.mrIid as number)); }}>!{pipeline.mrIid}</button>
+        {pipeline.mrIid === null ? <span className="act-branch" title={pipeline.ref}>{pipeline.ref}</span> : (
+          <span className="act-branch">
+            <button type="button" className="act-link" data-act="open-mr" title="Open the merge request on GitLab" onClick={(e) => { e.stopPropagation(); openOutside(mrUrl(base, pipeline.mrIid as number)); }}>!{pipeline.mrIid}</button>
+          </span>
         )}
       </div>
       <div className="act-run-when">
@@ -57,7 +58,7 @@ function FilterBar({ store }: Readonly<{ store: PipelinesStore }>): ReactElement
     </label>
   );
   const pick = (key: 'status' | 'source', label: string, options: { value: string; label: string }[]): ReactElement => (
-    <select className="git-remote-select" aria-label={label} value={store.filters[key]} onChange={e => apply({ [key]: e.target.value })}>
+    <select className="session-filter-select" style={{ flex: '0 0 auto' }} aria-label={label} value={store.filters[key]} onChange={e => apply({ [key]: e.target.value })}>
       <option value="">{label}</option>
       {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>

@@ -41,11 +41,13 @@ export function ScheduleDialog({ store, schedule }: Readonly<{ store: PipelinesS
   };
   return (
     <ConfirmDialog title={schedule ? 'Edit schedule' : 'New schedule'} primaryLabel={schedule ? 'Save schedule' : 'Create schedule'} focusSelector="#gitlab-schedule-description" onSubmit={submit} onCancel={() => store.openDialog(null)}>
+      <div className="act-form">
       <Field id="gitlab-schedule-description" label="Description" value={form.description} onChange={description => set({ description })} />
       <Field id="gitlab-schedule-ref" label="Branch or tag" value={form.ref} onChange={ref => set({ ref })} />
       <Field id="gitlab-schedule-cron" label="Interval pattern (cron)" value={form.cron} mono onChange={cron => set({ cron })} hint={<div className="act-subtle">Minute, hour, day of the month, month, day of the week: <code>0 3 * * *</code> is every day at 03:00.</div>} />
       <Field id="gitlab-schedule-timezone" label="Time zone" value={form.timezone} onChange={timezone => set({ timezone })} />
-      <label className="act-field"><input type="checkbox" checked={form.active} onChange={e => set({ active: e.target.checked })} /> Active</label>
+      <label className="act-check"><input type="checkbox" checked={form.active} onChange={e => set({ active: e.target.checked })} /> Active</label>
+      </div>
     </ConfirmDialog>
   );
 }

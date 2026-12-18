@@ -38,7 +38,7 @@ const BASIC = ['#3b3b4f', '#e0617a', '#59c46d', '#d9b45c', '#6f8be8', '#b07adf',
 const hex = (n: number): string => n.toString(16).padStart(2, '0');
 
 /** The strength of one colour of the 6x6x6 cube. */
-const level = (step: number): number => [0, 95, 135, 175, 215, 255].at(step) ?? 0;
+const level = (step: number): number => (step === 0 ? 0 : 55 + step * 40);
 
 /** Colour number `n` of the 256-colour table: the 16, a 6x6x6 cube, then 24 greys. */
 export function xterm256(n: number): string | undefined {
@@ -49,11 +49,17 @@ export function xterm256(n: number): string | undefined {
   return `#${hex(level(Math.floor(i / 36)))}${hex(level(Math.floor(i / 6) % 6))}${hex(level(i % 6))}`;
 }
 
-/** The extended colour (38 or 48) that `codes` start at `at`: its colour and how many codes it took. */
-function extended(codes: number[], at: number): { color: string | undefined; used: number } {
-  if (codes[at + 1] === 5) return { color: xterm256(codes.at(at + 2) ?? -1), used: 3 };
-  if (codes[at + 1] === 2) return { color: `#${hex(codes.at(at + 2) ?? 0)}${hex(codes.at(at + 3) ?? 0)}${hex(codes.at(at + 4) ?? 0)}`, used: 5 };
-  return { color: undefined, used: 1 };
+/** The extended colour (38 or 48) whose codes `rest` starts with: 5 and a number of the table, or 2 and red, green, blue. */
+function extended(rest: number[]): string | undefined {
+  if (rest[0] === 5) {
+    const [, n = -1] = rest.splice(0, 2);
+    return xterm256(n);
+  }
+  if (rest[0] === 2) {
+    const [, r = 0, g = 0, b = 0] = rest.splice(0, 4);
+    return `#${hex(r)}${hex(g)}${hex(b)}`;
+  }
+  return undefined;
 }
 
 const SIMPLE: Record<number, Partial<Style> | undefined> = {
@@ -77,27 +83,22 @@ function basic(code: number): Partial<Style> | undefined {
   return undefined;
 }
 
-/** The style after the code at `at`, and where the next code is. */
-function step(style: Style, codes: number[], at: number): { style: Style; next: number } {
-  const code = codes.at(at) ?? 0;
-  if (code === 0) return { style: {}, next: at + 1 };
+/** The style after `code`, which may take the codes after it from `rest`. */
+function step(style: Style, code: number, rest: number[]): Style {
+  if (code === 0) return {};
   if (code === 38 || code === 48) {
-    const { color, used } = extended(codes, at);
-    return { style: code === 38 ? { ...style, color } : { ...style, background: color }, next: at + used };
+    const color = extended(rest);
+    return code === 38 ? { ...style, color } : { ...style, background: color };
   }
   const patch = SIMPLE[code] ?? basic(code);
-  return { style: patch ? { ...style, ...patch } : style, next: at + 1 };
+  return patch ? { ...style, ...patch } : style;
 }
 
 /** A style with the codes of one SGR sequence applied. */
 export function applyCodes(start: Style, codes: number[]): Style {
   let style = start;
-  let at = 0;
-  while (at < codes.length) {
-    const done = step(style, codes, at);
-    style = done.style;
-    at = done.next;
-  }
+  const rest = [...codes];
+  for (let code = rest.shift(); code !== undefined; code = rest.shift()) style = step(style, code, rest);
   return style;
 }
 

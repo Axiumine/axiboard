@@ -208,6 +208,8 @@ test('a run that cannot start says why, and starts nothing', async () => {
   assert.equal(nowhere.error, 'Codex needs the job folder, and the stage gave none.');
   assert.deepEqual(noFolder.calls.run, []);
   assert.equal(codexRefused('x').error, 'x');
+  assert.equal(codexRefused('x').errorKind, 'other');
+  assert.equal(codexRefused('x', 'auth').errorKind, 'auth');
 });
 
 test('with no log file the files of the run are named stage', async () => {

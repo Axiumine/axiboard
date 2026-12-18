@@ -5,7 +5,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { codexProblem, createCodexStatus } = require(srcPaths.file('src/main/factory/provider-status'));
+const { codexProblem, codexProblemKind, createCodexStatus } = require(srcPaths.file('src/main/factory/provider-status'));
 
 const READY = { available: true, version: '0.177.4', auth: 'chatgpt', supported: true };
 
@@ -81,4 +81,38 @@ test('why Codex may not be given stages: not checked yet, what is missing, or no
   assert.equal(codexProblem(undefined), 'Codex cannot run stages on this computer: it has not been checked yet.');
   assert.equal(codexProblem({ ...READY, supported: false, why: 'Codex is not installed.' }), 'Codex cannot run stages on this computer: Codex is not installed.');
   assert.equal(codexProblem({ ...READY, supported: false }), 'Codex cannot run stages on this computer: it is not ready.');
+});
+
+test('ready() waits for the first probe, so a stage that starts at once does not read the "checking" answer', async () => {
+  const { status, log, release } = setup();
+  let answer = null;
+  const asked = status.ready().then((found) => { answer = found; });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(answer, null, 'still waiting for the probe');
+  await release();
+  await asked;
+  assert.deepEqual(answer, READY);
+  assert.equal(log.probes, 1);
+  assert.deepEqual(await status.ready(), READY, 'later it answers at once');
+});
+
+test('ready() after a probe that failed gives the checking answer, and a stale one starts a new probe without waiting for it', async () => {
+  const { status, log, clock, release } = setup({ answers: [new Error('spawn failed'), READY] });
+  const first = status.ready();
+  await release();
+  assert.equal((await first).why, 'Checking Codex.');
+  clock.t += 200_000;
+  const again = await status.ready();
+  assert.equal(log.probes, 2);
+  assert.equal(again.why, 'Checking Codex.', 'the answer it had; the new probe tells the tab when it ends');
+  await release();
+});
+
+test('the kind of a refusal: a missing login is an auth failure (the provider pauses), a probe not done yet is passing, the rest is not', async () => {
+  assert.equal(codexProblemKind({ available: true, version: '0.177.4', auth: null, supported: false, why: 'Codex is not signed in: run codex login.' }), 'auth');
+  assert.equal(codexProblemKind({ available: false, version: null, auth: null, supported: false, why: 'Codex is not installed.' }), 'other');
+  assert.equal(codexProblemKind({ ...READY, supported: false, why: 'older' }), 'other');
+  assert.equal(codexProblemKind(undefined), 'other');
+  const { status } = setup();
+  assert.equal(codexProblemKind(status.get()), 'transient');
 });

@@ -26,7 +26,7 @@ import { createJobFiles } from '../factory/job-files';
 import { createLimitHold, createOpenCodeQuota } from '../factory/opencode-quota';
 import { preflight } from '../factory/preflight';
 import { codexStatus, createSigningProbe, ownRepoOf } from '../factory/preflight-probes';
-import { codexProblem, createCodexStatus } from '../factory/provider-status';
+import { codexProblem, codexProblemKind, createCodexStatus } from '../factory/provider-status';
 import { createCodexQuotaGate } from '../factory/codex-quota';
 import { createQuotaGate, createQuotaSources } from '../factory/quota';
 import { createSources } from '../factory/sources';
@@ -238,8 +238,10 @@ function agentRunnerOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): St
   return createAgentRunner({
     claude: async (spec) => ({ ...(await runClaudeStage(spec, { run: io.runShell, binary: parts.findClaude() ?? 'claude', appendLog })), provider: 'claude' as const }),
     codex: async (spec) => {
-      const problem = codexProblem(parts.codex.get());
-      return problem === null ? runCodexStage(spec, { ...codexDeps, binary: parts.findCodex() ?? 'codex' }) : codexRefused(problem);
+      // The first probe is waited for: a stage that starts with the app must not read "checking" and fail.
+      const status = await parts.codex.ready();
+      const problem = codexProblem(status);
+      return problem === null ? runCodexStage(spec, { ...codexDeps, binary: parts.findCodex() ?? 'codex' }) : codexRefused(problem, codexProblemKind(status));
     },
     opencode: parts.opencode.runner,
   });

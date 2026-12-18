@@ -50,8 +50,8 @@ const FAILED_RESULT: Omit<AgentStageResult, 'error' | 'errorKind'> = {
 };
 
 /** A run that did not start: what is wrong, in plain words. */
-function codexRefused(error: string): AgentStageResult {
-  return { ...FAILED_RESULT, error, errorKind: 'other' };
+function codexRefused(error: string, errorKind: AgentErrorKind = 'other'): AgentStageResult {
+  return { ...FAILED_RESULT, error, errorKind };
 }
 
 /** The dollars a turn cost by the price list; null when the list has no price for the model. */

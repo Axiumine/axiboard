@@ -231,3 +231,13 @@ test('a folder that asks for the graph of each worktree has one made after the s
   assert.equal(args.repo_path.startsWith(path.join(r.dataDir, 'factory', 'worktrees', 'p1')), true);
   assert.match(args.name, /^repo-graph-wt-job-/);
 });
+
+test('the first stage on Codex after the app started waits for the probe of Codex and runs, instead of failing with "Checking Codex."', async (t) => {
+  const r = rig(t, { codex: process.execPath, codexRuns: [OUTPUTS.intake], runs: others, codexUsage: USAGE });
+  await enable(r, { ...SETTINGS, providers: { intake: 'codex' } });
+  r.store.saveSettings('p1', { ...r.store.settings('p1'), providerConsents: { codex: WHEN } });
+  await action(r, { op: 'enqueue', keys: ['todo:t1'] });
+  await until(() => cliRuns(r, 'codex').length > 0, 'a run of codex');
+  await until(() => jobsOf(r).some((one) => one.stage === 'pr-ready'), 'pr-ready');
+  assert.equal(jobsOf(r).some((one) => /Checking Codex/.test(one.error ?? '')), false);
+});

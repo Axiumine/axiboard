@@ -27,6 +27,7 @@ import {
 import type { FileTarget, LinkEvent, TooltipContainer } from '../../../shared/src/terminal-links';
 import { appTerminalTheme, appTheme, terminalContrast, terminalTheme } from './terminal-themes';
 import { isMac } from './platform';
+import { attachTerminalMenu, copyPasteKey } from './terminal-clipboard';
 import { commandOf, isShortcut } from '../app/shortcuts/bindings';
 import { createTerminalZoomAddon, setTerminalFit, terminalFontSize, terminalInitialRows } from './terminal-zoom';
 import { replaceable } from '../app/shell/replaceable';
@@ -197,23 +198,9 @@ export function setupTerminalKeyBindings(
       return false;
     }
 
-    // On Windows/Linux, Ctrl+V is captured by xterm as a control character (0x16)
-    // instead of triggering a paste. Return false to block xterm's key pipeline and
-    // let Electron's Edit menu { role: 'paste' } handle the actual clipboard paste.
-    if (!isMac() && e.key === 'v' && e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) {
-      return false;
-    }
-
-    // On Windows/Linux, Ctrl+C with a selection should copy instead of sending SIGINT.
-    // When nothing is selected, Ctrl+C falls through to xterm (sends SIGINT as normal).
-    if (!isMac() && e.key === 'c' && e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) {
-      if (terminal.hasSelection()) {
-        if (e.type === 'keydown') {
-          window.api.writeClipboard(terminal.getSelection());
-        }
-        return false;
-      }
-    }
+    // On Windows/Linux, xterm would type Ctrl+V as 0x16 and Ctrl+Shift+C as the interrupt: copy and paste are the app's.
+    const copyPaste = copyPasteKey(e, terminal);
+    if (copyPaste !== null) return copyPaste;
 
     // Space → send directly on keydown (including key-repeat) to ensure reliable
     // delivery to the PTY. xterm.js's evaluateKeyboardEvent does not handle plain
@@ -235,6 +222,8 @@ export function setupTerminalKeyBindings(
 
     return true;
   });
+
+  attachTerminalMenu(terminal, container);
 
   const textarea = container.querySelector<HTMLTextAreaElement>('.xterm-helper-textarea');
   if (textarea) {

@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+const srcPaths = require('../testing/paths');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { createQuotaGate } = require(srcPaths.file('src/main/factory/quota'));
+
+const SETTINGS = { quotaPausePercent: 80, runWithoutQuota: false };
+
+/** A gate over scripted usage answers (a function or a value per call); `dirs` maps a project to its config folder. */
+function setup({ answers = [], settings = SETTINGS, dirs = {} } = {}) {
+  const calls = [];
+  const clock = { t: 1_000_000 };
+  const gate = createQuotaGate({
+    fetchUsage: async (dir) => {
+      calls.push(dir);
+      const answer = answers[calls.length - 1];
+      if (answer instanceof Error) throw answer;
+      return answer;
+    },
+    configDirOf: (id) => dirs[id] ?? null,
+    settings: () => settings,
+    now: () => clock.t,
+  });
+  return { gate, calls, clock };
+}
+
+const usage = (session, week, resets) => ({ five_hour: { utilization: session, resets_at: resets }, seven_day: { utilization: week } });
+
+test('a reading under the limits is not paused, and ISO resets_at stays ISO', async () => {
+  const { gate } = setup({ answers: [usage(40.5, 10, '2026-12-18T10:00:00+00:00')] });
+  assert.deepEqual(await gate.check('p'), { sessionPercent: 40.5, weekPercent: 10, resetsAt: '2026-12-18T10:00:00.000Z', pausedBy: null });
+});
+
+test('resets_at in epoch seconds becomes ISO', async () => {
+  const { gate } = setup({ answers: [usage(1, 1, 1_766_000_000)] });
+  assert.equal((await gate.check('p')).resetsAt, new Date(1_766_000_000_000).toISOString());
+});
+
+test('a resets_at that is neither a time nor a number is null', async () => {
+  const { gate } = setup({ answers: [usage(1, 1, 'soon')] });
+  assert.equal((await gate.check('p')).resetsAt, null);
+});
+
+test('the 5-hour window at the pause percent pauses by quota', async () => {
+  const { gate } = setup({ answers: [usage(80, 10)] });
+  assert.equal((await gate.check('p')).pausedBy, 'quota');
+});
+
+test('the week at 95 pauses by quota whatever the session says', async () => {
+  const { gate } = setup({ answers: [usage(1, 95)] });
+  assert.equal((await gate.check('p')).pausedBy, 'quota');
+});
+
+test('a week that is missing is read as null and does not pause', async () => {
+  const { gate } = setup({ answers: [{ five_hour: { utilization: 10 } }] });
+  assert.deepEqual(await gate.check('p'), { sessionPercent: 10, weekPercent: null, resetsAt: null, pausedBy: null });
+});
+
+test('the settings are read on every check, the usage only once a minute', async () => {
+  const { gate, calls, clock } = setup({ answers: [usage(50, 10), usage(50, 10)] });
+  assert.equal((await gate.check('p')).pausedBy, null);
+  clock.t += 59_999;
+  assert.equal((await gate.check('p')).sessionPercent, 50);
+  assert.equal(calls.length, 1);
+  clock.t += 1;
+  await gate.check('p');
+  assert.equal(calls.length, 2);
+});
+
+test('the cache is per config folder', async () => {
+  const { gate, calls } = setup({ answers: [usage(10, 1), usage(20, 2), usage(30, 3)], dirs: { a: '/cfg/a', b: '/cfg/b' } });
+  assert.equal((await gate.check('a')).sessionPercent, 10);
+  assert.equal((await gate.check('b')).sessionPercent, 20);
+  assert.equal((await gate.check('a')).sessionPercent, 10);
+  assert.equal((await gate.check('none')).sessionPercent, 30);
+  assert.deepEqual(calls, ['/cfg/a', '/cfg/b', null]);
+});
+
+test('a 429 keeps the last good reading and is not asked again for a minute', async () => {
+  const { gate, calls, clock } = setup({ answers: [usage(30, 5), { _rateLimited: true, retryAfterSeconds: 30 }] });
+  await gate.check('p');
+  clock.t += 60_000;
+  assert.equal((await gate.check('p')).sessionPercent, 30);
+  assert.equal((await gate.check('p')).sessionPercent, 30);
+  assert.equal(calls.length, 2);
+});
+
+test('a 429 with no good reading is unreadable', async () => {
+  const { gate } = setup({ answers: [{ _rateLimited: true, retryAfterSeconds: 0 }] });
+  assert.deepEqual(await gate.check('p'), { sessionPercent: null, weekPercent: null, resetsAt: null, pausedBy: 'unreadable' });
+});
+
+test('a failed ask, a null and a shape without the 5-hour window are no reading', async () => {
+  for (const answer of [new Error('offline'), null, 'text', {}, { five_hour: null }, { five_hour: { utilization: null } }]) {
+    const { gate } = setup({ answers: [answer] });
+    assert.equal((await gate.check('p')).pausedBy, 'unreadable');
+  }
+});
+
+test('no reading runs anyway when runWithoutQuota is on', async () => {
+  const { gate } = setup({ answers: [null], settings: { ...SETTINGS, runWithoutQuota: true } });
+  assert.equal((await gate.check('p')).pausedBy, null);
+});
+
+test('an error after a good reading is unreadable, and a later 429 still has the good one', async () => {
+  const { gate, clock } = setup({ answers: [usage(30, 5), new Error('x'), { _rateLimited: true, retryAfterSeconds: 1 }] });
+  await gate.check('p');
+  clock.t += 60_000;
+  assert.equal((await gate.check('p')).pausedBy, 'unreadable');
+  clock.t += 60_000;
+  assert.equal((await gate.check('p')).sessionPercent, 30);
+});

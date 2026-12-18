@@ -108,9 +108,16 @@ describe('buttons', () => {
 
   test('a finished job can be retried, or erased after a confirmation unless it is already', async () => {
     const view = await draw({ status: 'success' });
+    api.editGitlabPipelines.mockResolvedValueOnce({ ok: true, kind: 'retry-job', message: 'Running the job again.', jobId: 9 });
     fireEvent.click(screen.getByText('Retry'));
     edit('retry-job');
     await flush();
+    expect(store.page).toEqual({ kind: 'job', id: 9 });
+    store.page = { kind: 'job', id: 8 };
+    api.editGitlabPipelines.mockResolvedValueOnce({ ok: true, kind: 'retry-job', message: 'Running the job again.', jobId: 8 });
+    fireEvent.click(screen.getByText('Retry'));
+    await flush();
+    expect(store.page).toEqual({ kind: 'job', id: 8 });
     fireEvent.click(screen.getByText('Erase'));
     expect(store.dialog).toMatchObject({ kind: 'confirm', title: 'Erase job?', danger: true, params: { kind: 'erase-job', jobId: 8 } });
     fireEvent.click(pick(view.container, '[data-act="open-web"]'));

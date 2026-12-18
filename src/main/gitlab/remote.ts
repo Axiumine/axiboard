@@ -42,9 +42,14 @@ export interface ProjectTarget extends ParsedRemote {
   remotes: RemoteSummary[];
 }
 
+/** Why no project was found; `otherHosts` are the hosts of the remotes that are not GitLab's as far as the app can tell. */
+export type TargetFailure =
+  | (ErrorShape & { code: 'git-failed' })
+  | (ErrorShape & { code: 'no-remote'; otherHosts: string[] });
+
 export type TargetResult =
   | { target: ProjectTarget; failure?: undefined }
-  | { failure: ErrorShape; target?: undefined };
+  | { failure: TargetFailure; target?: undefined };
 
 export interface ResolveOptions {
   remoteName?: string | null;
@@ -164,6 +169,16 @@ function gitlabRemotes(list: RemoteEntry[], trusted: ReadonlySet<string>): Named
   return found;
 }
 
+/** The hosts of the remotes that are not on a GitHub host, once each: where a self-managed GitLab may be. */
+function otherHosts(list: RemoteEntry[]): string[] {
+  const hosts = new Set<string>();
+  for (const remote of list) {
+    const parsed = parseGitLabRemote(remote.url);
+    if (parsed && !/(?:(?:^|[.-])github(?:[.-]|$))|(?:\.ghe\.com$)/.test(parsed.host)) hosts.add(parsed.host);
+  }
+  return [...hosts];
+}
+
 /** The remote to use: the one asked for, else glab's base, else origin, else upstream, else the first. */
 async function chooseRemote(dir: string, remotes: Named[], remoteName: string | null): Promise<Named | undefined> {
   const asked = remoteName ? remotes.find(r => r.name === remoteName) : undefined;
@@ -186,7 +201,7 @@ export async function resolveProject(dir: string, { remoteName = null, trusted =
   }
   const remotes = gitlabRemotes(list, trusted);
   const chosen = await chooseRemote(dir, remotes, remoteName);
-  if (!chosen) return { failure: { error: NO_GITLAB_REMOTE, code: 'no-remote' } };
+  if (!chosen) return { failure: { error: NO_GITLAB_REMOTE, code: 'no-remote', otherHosts: otherHosts(list) } };
   return {
     target: {
       remote: chosen.name,

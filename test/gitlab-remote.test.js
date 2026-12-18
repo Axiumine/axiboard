@@ -100,7 +100,7 @@ test('a config that cannot be read changes nothing, and a remote on another host
   assert.equal((await remote.resolveProject('/code/w')).target.remote, 'origin');
   const own = { name: 'origin', url: 'git@git.example.com:team/app.git' };
   remote.init({ git: fakeGit([own]) });
-  assert.deepEqual(await remote.resolveProject('/code/w'), { failure: { error: 'This repository has no GitLab remote.', code: 'no-remote' } });
+  assert.deepEqual(await remote.resolveProject('/code/w'), { failure: { error: 'This repository has no GitLab remote.', code: 'no-remote', otherHosts: ['git.example.com'] } });
   const trusted = await remote.resolveProject('/code/w', { trusted: new Set(['git.example.com']) });
   assert.deepEqual([trusted.target.host, trusted.target.path], ['git.example.com', 'team/app']);
 });

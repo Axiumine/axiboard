@@ -294,6 +294,10 @@ test('19: a request that names the level merge needs 10 merged jobs, like the se
   const h = createRig();
   h.enable({ level: 'pr', mergeConsentAt: CONSENT_AT });
   h.item('todo:a');
+  assert.deepEqual(await h.engine.enqueue(h.P, ['todo:a'], { level: 'merge' }), {
+    error: "This project's autonomy stops at the pull request: raise it first.",
+  });
+  h.enable({ level: 'merge', mergeConsentAt: CONSENT_AT });
   assert.deepEqual(await h.engine.enqueue(h.P, ['todo:a'], { level: 'merge' }), { error: 'Wait for 10 merged jobs before merging alone.' });
   assert.deepEqual(h.engine.state(h.P).jobs, []);
   for (let seq = 1; seq <= 10; seq += 1) h.job({ seq, stage: 'merged' });

@@ -4,7 +4,7 @@
 // Each returns `{ ok }` or `{ error }` with a reason in plain words; none throws. The consents and the settings are in
 // engine-settings.ts.
 import { afterHuman, FINAL_STAGES, RUNNING_STAGES } from '../../common/factory/transitions';
-import type { FactoryJob, FactoryLevel, HumanAction, WorkItem } from '../../common/factory/types';
+import type { FactoryJob, FactoryLevel, FactorySettings, HumanAction, WorkItem } from '../../common/factory/types';
 import { jobId } from '../../common/factory/work-item';
 import type { EngineCtx, Moved } from './engine-core';
 import { apply, guard, interruptKey, jobKey, messageOf, removeTree, rounds } from './engine-core';
@@ -63,23 +63,34 @@ function newJob(
   };
 }
 
+/** How far each level goes, to hold a run to the project's autonomy. */
+const LEVEL_RANK: Record<FactoryLevel, number> = { spec: 0, pr: 1, merge: 2 };
+const LEVEL_WORDS: Record<FactoryLevel, string> = { spec: 'the spec', pr: 'the pull request', merge: 'the merge' };
+
 /** The error of a key no source knows (the autopilot gives up on a mark that says it). */
 function missingItem(key: string): string {
   return `There is no work item ${key}.`;
+}
+
+/** Why the level a request names is refused: no merge consent, above the project's autonomy, or merge still locked. */
+function levelProblem(ctx: EngineCtx, projectId: string, settings: FactorySettings, level: FactoryLevel | undefined): string | null {
+  if ((level ?? settings.level) === 'merge' && settings.mergeConsentAt === undefined) {
+    return 'Merging alone needs your typed consent in the Factory settings.';
+  }
+  if (level === undefined) return null;
+  if (LEVEL_RANK[level] > LEVEL_RANK[settings.level]) {
+    return `This project's autonomy stops at ${LEVEL_WORDS[settings.level]}: raise it first.`;
+  }
+  // The picker locks this level until 10 jobs were merged; a request that names it is held to the same rule.
+  return level === 'merge' ? mergeLockProblem(ctx, projectId) : null;
 }
 
 /** Why a request to queue work is refused before anything is read, or null. */
 function enqueueProblem(ctx: EngineCtx, { projectId, opts }: Request): string | null {
   const settings = ctx.deps.store.settings(projectId);
   if (!settings.enabled) return 'The factory is not enabled for this project.';
-  if ((opts.level ?? settings.level) === 'merge' && settings.mergeConsentAt === undefined) {
-    return 'Merging alone needs your typed consent in the Factory settings.';
-  }
-  // The picker locks this level until 10 jobs were merged; a request that names it is held to the same rule.
-  if (opts.level === 'merge') {
-    const locked = mergeLockProblem(ctx, projectId);
-    if (locked !== null) return locked;
-  }
+  const level = levelProblem(ctx, projectId, settings, opts.level);
+  if (level !== null) return level;
   if (opts.folder !== undefined && !ctx.deps.projectFolders(projectId).includes(opts.folder)) {
     return "That folder is not one of the project's folders.";
   }

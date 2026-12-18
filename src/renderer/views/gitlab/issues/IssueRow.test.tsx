@@ -37,6 +37,15 @@ describe('what the row says', () => {
     expect([...container.querySelectorAll('.pr-label')].map(item => item.textContent)).toEqual(['bug', 'type::feature']);
   });
 
+  test('a row shows three labels at most, with a +N chip that names the rest in its title', () => {
+    const many = ['a', 'b', 'c', 'd', 'e'].map(name => label(name));
+    const { $, container } = draw(issue(4, { labels: many }));
+    expect([...container.querySelectorAll('.pr-label')].map(item => item.textContent)).toEqual(['a', 'b', 'c', '+2']);
+    expect($('.iss-more-labels').title).toBe('d, e');
+    const three = draw(issue(5, { labels: many.slice(0, 3) }));
+    expect(three.container.querySelector('.iss-more-labels')).toBeNull();
+  });
+
   test('a milestone, comments, merge requests, a due date and assignees are told when there are some', () => {
     const none = draw(issue(1));
     expect(none.text()).toMatch(/^#1ann · opened /);

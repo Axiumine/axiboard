@@ -11,6 +11,9 @@ import type { Issue } from './model';
 import { ConfidentialMark, IssueTools, Label, Svg, stateMark } from './parts';
 import type { IssueSource } from './parts';
 
+/** The most labels a row shows: the title keeps its room, and the rest are named in the chip after them. */
+export const MAX_ROW_LABELS = 3;
+
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 function whenText(issue: Pick<Issue, 'state' | 'createdAt' | 'closedAt'>): string {
@@ -31,6 +34,11 @@ function Meta({ issue }: Readonly<{ issue: Issue }>): ReactElement {
   );
 }
 
+/** The "+N" after the labels a row shows: its title lists the ones left out. */
+function MoreLabels({ labels }: Readonly<{ labels: Issue['labels'] }>): ReactElement {
+  return <span className="pr-label iss-more-labels" title={labels.map(label => label.name).join(', ')}>{`+${labels.length}`}</span>;
+}
+
 export function IssueRow({ source, issue, links, onOpen }: Readonly<{ source: IssueSource; issue: Issue; links: GitlabLink[]; onOpen: () => void }>): ReactElement {
   const mark = stateMark({ state: issue.state, stateReason: null });
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -46,7 +54,8 @@ export function IssueRow({ source, issue, links, onOpen }: Readonly<{ source: Is
           <div className="pr-line">
             <span className="pr-title" title={issue.title}>{issue.title}</span>
             {issue.confidential ? <ConfidentialMark /> : null}
-            {issue.labels.map(label => <Label key={label.name} label={label} />)}
+            {issue.labels.slice(0, MAX_ROW_LABELS).map(label => <Label key={label.name} label={label} />)}
+            {issue.labels.length > MAX_ROW_LABELS ? <MoreLabels labels={issue.labels.slice(MAX_ROW_LABELS)} /> : null}
           </div>
           <Meta issue={issue} />
         </div>

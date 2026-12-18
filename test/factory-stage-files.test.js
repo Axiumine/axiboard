@@ -247,6 +247,19 @@ test('checksFile: a failure lists the protected paths and the changed scripts', 
   assert.match(text, /## Protected paths\n\n- local\.sh\n- \.github\/ci\.yml\n/);
 });
 
+test('checksFile: checks that passed on a branch the rules turned down say so, not that they failed with exit code 0', () => {
+  const protectedOnly = S.checksFile(report({ pass: false, protected: ['.github/ci.yml', 'local.sh'] }), 1);
+  assert.equal(lines(protectedOnly)[0], 'GATE: FAIL');
+  assert.match(protectedOnly, /- The checks passed, but the branch changed protected paths: \.github\/ci\.yml, local\.sh\.\n- The checks ran in 42 seconds \(exit code 0\)\.\n\n## Protected paths/);
+  assert.equal(protectedOnly.includes('failed'), false);
+  const scriptsOnly = S.checksFile(report({ pass: false, scriptsChanged: true }), 1);
+  assert.match(scriptsOnly, /- The checks passed, but the branch changed the scripts of package\.json\.\n- The checks ran in 42 seconds \(exit code 0\)\./);
+  const both = S.checksFile(report({ pass: false, protected: ['a.yml'], scriptsChanged: true }), 1);
+  assert.match(both, /- The checks passed, but the branch changed protected paths: a\.yml, and the branch changed the scripts of package\.json\.\n/);
+  const odd = S.checksFile(report({ pass: false }), 1);
+  assert.match(odd, /- The checks failed \(exit code 0\) in 42 seconds\.\n\n## Protected paths/);
+});
+
 test('checksFile: the fence is longer than any run of backticks in the output', () => {
   const text = S.checksFile(report({ logTail: 'a ````` b `x`' }), 1);
   assert.match(text, /## Output\n\n``````\na ````` b `x`\n``````\n$/);

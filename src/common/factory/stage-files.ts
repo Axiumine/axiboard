@@ -132,6 +132,26 @@ function fenceFor(text: string): string {
   return '`'.repeat(Math.max(3, longest + 1));
 }
 
+/** What the rules, not the check command, held against a branch whose checks passed. */
+function ruleBreaks(report: GateReport): string[] {
+  return [
+    ...(report.protected.length > 0 ? [`the branch changed protected paths: ${report.protected.join(', ')}`] : []),
+    ...(report.scriptsChanged ? ['the branch changed the scripts of package.json'] : []),
+  ];
+}
+
+/** The summary of checks.md: a failing command, or checks that passed on a branch the rules turned down. */
+function checksSummary(report: GateReport): string[] {
+  const ran = `in ${report.seconds} seconds`;
+  if (report.pass) return [`The checks passed (exit code ${report.exitCode}) ${ran}.`];
+  const breaks = ruleBreaks(report);
+  if (report.exitCode === 0 && breaks.length > 0) return [`The checks passed, but ${breaks.join(', and ')}.`, `The checks ran ${ran} (exit code 0).`];
+  const summary = [`The checks failed (exit code ${report.exitCode}) ${ran}.`];
+  if (report.protected.length > 0) summary.push('The branch changed protected paths.');
+  if (report.scriptsChanged) summary.push('The branch changed the scripts of package.json.');
+  return summary;
+}
+
 /** checks.md: the engine's own report of the check command on a commit. */
 function checksFile(report: GateReport, round: number): string {
   const header = [
@@ -141,11 +161,7 @@ function checksFile(report: GateReport, round: number): string {
     `EXIT: ${report.exitCode}`,
     `SECONDS: ${report.seconds}`,
   ];
-  const summary = [
-    `The checks ${report.pass ? 'passed' : 'failed'} (exit code ${report.exitCode}) in ${report.seconds} seconds.`,
-  ];
-  if (report.protected.length > 0) summary.push('The branch changed protected paths.');
-  if (report.scriptsChanged) summary.push('The branch changed the scripts of package.json.');
+  const summary = checksSummary(report);
   const fence = fenceFor(report.logTail);
   return document(header, summary, [
     section('Protected paths', bullets(report.protected)),

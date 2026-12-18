@@ -92,8 +92,9 @@ test('a 429 with no good reading is unreadable', async () => {
   assert.deepEqual(await gate.check('p'), { sessionPercent: null, weekPercent: null, resetsAt: null, pausedBy: 'unreadable' });
 });
 
-test('a failed ask, a null and a shape without the 5-hour window are no reading', async () => {
-  for (const answer of [new Error('offline'), null, 'text', {}, { five_hour: null }, { five_hour: { utilization: null } }]) {
+test('a failed ask, a null and a shape with neither window are no reading', async () => {
+  const noPercent = [{ kind: 'session', percent: null }, { kind: 'weekly_all' }, { kind: 'other', percent: 90 }, null, 'x'];
+  for (const answer of [new Error('offline'), null, 'text', {}, { five_hour: null }, { five_hour: { utilization: null } }, { limits: 'no' }, { limits: noPercent }]) {
     const { gate } = setup({ answers: [answer] });
     assert.equal((await gate.check('p')).pausedBy, 'unreadable');
   }
@@ -135,4 +136,44 @@ test('a fresh reading after a long 429 starts the age again', async () => {
   assert.equal((await gate.check('p')).sessionPercent, 40);
   clock.t += 10 * 60_000;
   assert.equal((await gate.check('p')).sessionPercent, 40);
+});
+
+const weekly = (percent, resets_at) => ({ kind: 'weekly_all', percent, resets_at });
+const sessionRow = (percent, resets_at) => ({ kind: 'session', percent, resets_at });
+
+test('the real answer has no five_hour: the week comes from seven_day or from the weekly_all row, and it is a reading', async () => {
+  const raw = { five_hour: null, seven_day: { utilization: 12, resets_at: '2026-12-20T00:00:00Z' }, limits: [{ kind: 'weekly_scoped', percent: 99 }] };
+  assert.deepEqual(await setup({ answers: [raw] }).gate.check('p'), { sessionPercent: null, weekPercent: 12, resetsAt: '2026-12-20T00:00:00.000Z', pausedBy: null });
+  const rows = { seven_day: null, limits: [{ kind: 'weekly_scoped', percent: 99 }, weekly(12, '2026-12-21T00:00:00Z')] };
+  assert.deepEqual(await setup({ answers: [rows] }).gate.check('p'), { sessionPercent: null, weekPercent: 12, resetsAt: '2026-12-21T00:00:00.000Z', pausedBy: null });
+});
+
+test('only a session row: the 5-hour window is read from it, with its reset', async () => {
+  const { gate } = setup({ answers: [{ limits: [sessionRow(30, 1_766_000_000)] }] });
+  assert.deepEqual(await gate.check('p'), { sessionPercent: 30, weekPercent: null, resetsAt: new Date(1_766_000_000_000).toISOString(), pausedBy: null });
+});
+
+test('both in the rows: the reset is the session one, and five_hour wins over a row', async () => {
+  const { gate } = setup({ answers: [{ limits: [weekly(10, '2026-12-21T00:00:00Z'), sessionRow(20, '2026-12-18T15:00:00Z')] }, { five_hour: { utilization: 5 }, limits: [sessionRow(60)] }], dirs: { b: '/b' } });
+  assert.deepEqual(await gate.check('p'), { sessionPercent: 20, weekPercent: 10, resetsAt: '2026-12-18T15:00:00.000Z', pausedBy: null });
+  assert.deepEqual(await gate.check('b'), { sessionPercent: 5, weekPercent: null, resetsAt: null, pausedBy: null });
+});
+
+test('a known session without a reset does not borrow the week reset', async () => {
+  const { gate } = setup({ answers: [{ limits: [sessionRow(20), weekly(10, '2026-12-21T00:00:00Z')] }] });
+  assert.equal((await gate.check('p')).resetsAt, null);
+});
+
+test('with only one window known, it pauses when it reaches its threshold, and not before', async () => {
+  const cases = [
+    [{ limits: [sessionRow(80)] }, 'quota'], [{ limits: [sessionRow(79)] }, null],
+    [{ limits: [weekly(95)] }, 'quota'], [{ limits: [weekly(94)] }, null],
+    [{ seven_day: { utilization: 99 } }, 'quota'],
+  ];
+  for (const [answer, pausedBy] of cases) assert.equal((await setup({ answers: [answer] }).gate.check('p')).pausedBy, pausedBy);
+});
+
+test('a threshold of 0 does not pause on a window that is unknown', async () => {
+  const { gate } = setup({ answers: [{ limits: [weekly(1)] }], settings: { ...SETTINGS, quotaPausePercent: 0 } });
+  assert.equal((await gate.check('p')).pausedBy, null);
 });

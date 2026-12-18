@@ -15,7 +15,7 @@ interface QuotaDeps {
 }
 
 interface Reading {
-  sessionPercent: number;
+  sessionPercent: number | null;
   weekPercent: number | null;
   resetsAt: string | null;
 }
@@ -52,18 +52,35 @@ function toIso(value: unknown): string | null {
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
-function bucket(raw: Record<string, unknown>, name: string): Record<string, unknown> {
-  const found = raw[name];
-  return isRecord(found) ? found : {};
+interface Window {
+  percent: number;
+  resetsAt: string | null;
 }
 
-/** The reading in a usage answer, or null when the 5-hour window is not in it. */
+/** The window of a bucket (`five_hour`: utilization) or of a `limits` row (percent) that has a percent. */
+function windowIn(found: unknown, key: 'utilization' | 'percent'): Window | null {
+  const percent = isRecord(found) ? found[key] : undefined;
+  return isRecord(found) && isPercent(percent) ? { percent, resetsAt: toIso(found.resets_at) } : null;
+}
+
+/** The window of the named bucket of the answer, or else the one of its `limits` row of that kind. */
+function windowOf(raw: Record<string, unknown>, name: string, kind: string): Window | null {
+  const rows: unknown[] = Array.isArray(raw.limits) ? raw.limits : [];
+  const row = rows.find((one) => isRecord(one) && one.kind === kind && windowIn(one, 'percent') !== null);
+  return windowIn(raw[name], 'utilization') ?? windowIn(row, 'percent');
+}
+
+/**
+ * The reading in a usage answer, or null when neither window is in it. The 5-hour window is `five_hour` or a `limits` row of
+ * kind `session`, the week is `seven_day` or a row of kind `weekly_all`: the answer of today has only the week.
+ */
 function readingOf(raw: unknown): Reading | null {
   if (!isRecord(raw)) return null;
-  const session = bucket(raw, 'five_hour');
-  if (!isPercent(session.utilization)) return null;
-  const week = bucket(raw, 'seven_day').utilization;
-  return { sessionPercent: session.utilization, weekPercent: isPercent(week) ? week : null, resetsAt: toIso(session.resets_at) };
+  const session = windowOf(raw, 'five_hour', 'session');
+  const week = windowOf(raw, 'seven_day', 'weekly_all');
+  const known = session ?? week;
+  if (known === null) return null;
+  return { sessionPercent: session?.percent ?? null, weekPercent: week?.percent ?? null, resetsAt: known.resetsAt };
 }
 
 const isRateLimited = (raw: unknown): boolean => isRecord(raw) && raw._rateLimited === true;
@@ -86,7 +103,8 @@ function standIn(lastGood: Good | null, now: number): Reading | null {
 
 function viewOf(reading: Reading | null, settings: FactorySettings): QuotaView {
   if (reading === null) return { sessionPercent: null, weekPercent: null, resetsAt: null, pausedBy: settings.runWithoutQuota ? null : 'unreadable' };
-  const full = reading.sessionPercent >= settings.quotaPausePercent || (reading.weekPercent ?? 0) >= WEEK_PAUSE_PERCENT;
+  const { sessionPercent: session, weekPercent: week } = reading;
+  const full = (session !== null && session >= settings.quotaPausePercent) || (week !== null && week >= WEEK_PAUSE_PERCENT);
   return { sessionPercent: reading.sessionPercent, weekPercent: reading.weekPercent, resetsAt: reading.resetsAt, pausedBy: full ? 'quota' : null };
 }
 

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // github.ts — what the software factory asks of GitHub, through gh: the labeled
-// issues it works from, who put the label on, whether that person can write,
-// the comments it posts, and the draft pull request it opens, readies, rebases
-// and merges.
+// issues it works from (with the author's association to the repository), who put
+// the label on, whether that person can write, the comments it posts, the checks
+// of the base branch, and the pull request it opens, finds again, readies,
+// rebases, merges and closes.
 //
 // `createGithub(run)` takes the gh runner of pull-requests.ts (`run(args, opts)`).
 // gh runs in a temporary folder, so every call names the repository itself:
@@ -19,6 +20,15 @@
 //
 // Texts (bodies, titles, labels, branch names) are single argv elements or go on
 // stdin (`--body-file -`); nothing passes through a shell.
+//
+// `gh issue` cannot say who the author is to the repository, so the issue list and
+// the author's association (OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, NONE...) come
+// from the REST API, whose `author_association` carries it.
+//
+// `baseProtection` is true only when the branch requires pull requests: a classic
+// protection with `required_pull_request_reviews`, or a ruleset with a `pull_request`
+// rule. A protection that only requires status checks, or blocks deletion, is not
+// enough for the factory to merge alone: that is false, as is a 404.
 
 /** What a gh run gives back whatever the exit code. */
 interface GhOutput {
@@ -54,7 +64,6 @@ const OID = /^[0-9a-f]{40}$/i;
 const PR_URL = /https?:\/\/\S+?\/pull\/(\d+)/;
 const WRITE_ROLES = ['admin', 'maintain', 'write'];
 const REPO_WRITE_ROLES = ['ADMIN', 'MAINTAIN', 'WRITE'];
-const ISSUE_FIELDS = 'number,title,body,url,author,labels,createdAt';
 const PR_FIELDS = 'number,url,state,isDraft,headRefOid,baseRefName,mergeable';
 
 function target(repo: string): Target {
@@ -69,9 +78,13 @@ function number(n: number): string {
   return String(n);
 }
 
-function branchPath(branch: string): string {
+function branchName(branch: string): string {
   if (!branch || branch.startsWith('-') || /[\s\p{Cc}]/u.test(branch)) throw new Error(`Not a branch name: "${branch}".`);
-  return branch.split('/').map(encodeURIComponent).join('/');
+  return branch;
+}
+
+function branchPath(branch: string): string {
+  return branchName(branch).split('/').map(encodeURIComponent).join('/');
 }
 
 function failure(args: string[], out: GhOutput): Error {
@@ -108,17 +121,26 @@ function login(user: unknown): string {
   return (user as { login?: string } | null)?.login ?? '';
 }
 
+/** The REST issue list also holds pull requests: those carry a `pull_request` key. */
+function issueRow(r: Json) {
+  return { number: r.number as number, title: r.title as string, body: (r.body as string | null) ?? '', url: r.html_url as string, author: login(r.user), authorAssociation: r.author_association as string, createdAt: r.created_at as string };
+}
+
 async function listLabeledIssues(run: RunGh, repo: string, label: string) {
-  const args = ['issue', 'list', '-R', target(repo).repo, '--label', label, '--state', 'open', '--limit', '100', '--json', ISSUE_FIELDS];
-  const rows = parse(await ok(run, args), 'the issue list') as Json[];
-  return rows.map((r) => ({ number: r.number as number, title: r.title as string, body: r.body as string, url: r.url as string, author: login(r.author), createdAt: r.createdAt as string }));
+  const t = target(repo);
+  const query = `labels=${encodeURIComponent(label)}&state=open&per_page=100`;
+  const rows = parse(await ok(run, ['api', `${t.apiBase}/issues?${query}`, ...t.hostArgs]), 'the issue list') as Json[];
+  return rows.filter((r) => r.pull_request === undefined).map(issueRow);
 }
 
 async function issue(run: RunGh, repo: string, n: number) {
-  const args = ['issue', 'view', number(n), '-R', target(repo).repo, '--json', 'number,title,body,url,author,state,comments'];
-  const r = parse(await ok(run, args), 'the issue') as Json;
+  const t = target(repo);
+  const view = ['issue', 'view', number(n), '-R', t.repo, '--json', 'number,title,body,url,author,state,comments'];
+  const [viewed, rest] = await Promise.all([ok(run, view), ok(run, ['api', `${t.apiBase}/issues/${number(n)}`, ...t.hostArgs])]);
+  const r = parse(viewed, 'the issue') as Json;
+  const association = (parse(rest, 'the issue') as Json).author_association as string;
   const comments = (r.comments as Json[]).map((c) => ({ author: login(c.author), body: c.body as string, createdAt: c.createdAt as string, authorAssociation: c.authorAssociation as string }));
-  return { number: r.number as number, title: r.title as string, body: r.body as string, url: r.url as string, author: login(r.author), state: r.state as string, comments };
+  return { number: r.number as number, title: r.title as string, body: r.body as string, url: r.url as string, author: login(r.author), authorAssociation: association, state: r.state as string, comments };
 }
 
 /** Who put `label` on the issue last, from its timeline; null when nobody did. */
@@ -129,8 +151,9 @@ async function labelActor(run: RunGh, repo: string, n: number, label: string) {
   const events = pages.flat().filter((e) => e.event === 'labeled' && (e.label as { name?: string } | undefined)?.name === label);
   const last = events.at(-1);
   if (!last) return null;
-  const actor = last.actor as { login: string; type: string };
-  return { login: actor.login, type: actor.type };
+  const actor = last.actor as { login: string; type: string } | null;
+  // A deleted account has no actor: nobody can be trusted for that label.
+  return actor ? { login: actor.login, type: actor.type } : null;
 }
 
 /** Whether `user` may write to the repository; any gh failure (a 404 for a stranger) is false. */
@@ -154,6 +177,14 @@ async function createDraftPr(run: RunGh, repo: string, params: DraftPrParams) {
   return { number: Number(found[1]), url: found[0] };
 }
 
+/** The open pull request whose head is `head` (a branch name), or null: a crash between creating and saving it must not create it twice. */
+async function findOpenPr(run: RunGh, repo: string, head: string): Promise<{ number: number; url: string } | null> {
+  const args = ['pr', 'list', '-R', target(repo).repo, '--head', branchName(head), '--state', 'open', '--json', 'number,url', '--limit', '1'];
+  const rows = parse(await ok(run, args), 'the pull request list') as Json[];
+  const found = rows.at(0);
+  return found ? { number: found.number as number, url: found.url as string } : null;
+}
+
 async function prView(run: RunGh, repo: string, n: number) {
   const r = parse(await ok(run, ['pr', 'view', number(n), '-R', target(repo).repo, '--json', PR_FIELDS]), 'the pull request') as Json;
   return { number: r.number as number, url: r.url as string, state: r.state as string, isDraft: r.isDraft as boolean, headRefOid: r.headRefOid as string, baseRefName: r.baseRefName as string, mergeable: r.mergeable as string };
@@ -161,6 +192,10 @@ async function prView(run: RunGh, repo: string, n: number) {
 
 async function markReady(run: RunGh, repo: string, n: number): Promise<void> {
   await ok(run, ['pr', 'ready', number(n), '-R', target(repo).repo]);
+}
+
+async function closePr(run: RunGh, repo: string, n: number): Promise<void> {
+  await ok(run, ['pr', 'close', number(n), '-R', target(repo).repo]);
 }
 
 async function editBase(run: RunGh, repo: string, n: number, base: string): Promise<void> {
@@ -180,14 +215,22 @@ async function apiOrNull(run: RunGh, args: string[], what: string): Promise<unkn
   throw failure(args, out);
 }
 
-/** True when the branch has protection or a ruleset with a pull-request rule; a 404 is false. */
+/** True when the branch requires pull requests (classic protection or a ruleset); a 404, or any other protection, is false. */
 async function baseProtection(run: RunGh, repo: string, branch: string): Promise<boolean> {
   const t = target(repo);
   const path = `${t.apiBase}/branches/${branchPath(branch)}`;
   const protection = await apiOrNull(run, ['api', `${path}/protection`, ...t.hostArgs], 'the branch protection');
-  if (protection !== null && Object.keys(protection as Json).length > 0) return true;
+  if ((protection as Json | null)?.required_pull_request_reviews) return true;
   const rules = await apiOrNull(run, ['api', `${t.apiBase}/rules/branches/${branchPath(branch)}`, ...t.hostArgs], 'the branch rules');
   return Array.isArray(rules) && rules.some((r: Json) => r.type === 'pull_request');
+}
+
+/** The names of the check runs of the latest commit of `branch` that ended in failure. */
+async function failingChecks(run: RunGh, repo: string, branch: string): Promise<string[]> {
+  const t = target(repo);
+  const args = ['api', `${t.apiBase}/commits/${branchPath(branch)}/check-runs?per_page=100`, ...t.hostArgs];
+  const runs = ((parse(await ok(run, args), 'the check runs') as Json).check_runs ?? []) as Json[];
+  return runs.filter((r) => r.conclusion === 'failure').map((r) => String(r.name));
 }
 
 async function repoMeta(run: RunGh, repo: string) {
@@ -204,11 +247,14 @@ export function createGithub(run: RunGh) {
     canWrite: (repo: string, user: string) => canWrite(run, repo, user),
     commentIssue: (repo: string, n: number, body: string) => commentIssue(run, repo, n, body),
     createDraftPr: (repo: string, params: DraftPrParams) => createDraftPr(run, repo, params),
+    findOpenPr: (repo: string, head: string) => findOpenPr(run, repo, head),
+    closePr: (repo: string, n: number) => closePr(run, repo, n),
     prView: (repo: string, n: number) => prView(run, repo, n),
     markReady: (repo: string, n: number) => markReady(run, repo, n),
     editBase: (repo: string, n: number, base: string) => editBase(run, repo, n, base),
     mergePr: (repo: string, n: number, headOid: string) => mergePr(run, repo, n, headOid),
     baseProtection: (repo: string, branch: string) => baseProtection(run, repo, branch),
+    failingChecks: (repo: string, branch: string) => failingChecks(run, repo, branch),
     repoMeta: (repo: string) => repoMeta(run, repo),
   };
 }

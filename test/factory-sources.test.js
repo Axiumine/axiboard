@@ -26,11 +26,13 @@ const SETTINGS = { issueLabel: 'factory', trustedBots: ['sentry[bot]'] };
  * Sources over fakes. `issues` maps a number to its gh issue; `actors` maps a number to the label actor login;
  * `writers` lists the logins that can write.
  */
-function setup({ plan = PLAN, repo = 'acme/app', folder = '/work/app', issues = {}, actors = {}, writers = [], settings = SETTINGS } = {}) {
+function setup({ plan = PLAN, repo = 'acme/app', folder = '/work/app', issues = {}, actors = {}, writers = [], settings = SETTINGS, clock = true, failList = null } = {}) {
   const calls = [];
+  const time = { t: 1_000_000 };
   const github = {
     listLabeledIssues: async (r, label) => {
       calls.push(['list', r, label]);
+      if (failList) throw failList;
       return Object.keys(issues).map((n) => ({ number: Number(n) }));
     },
     issue: async (r, n) => {
@@ -55,11 +57,14 @@ function setup({ plan = PLAN, repo = 'acme/app', folder = '/work/app', issues = 
     },
     settings: () => settings,
     defaultFolder: () => folder,
+    ...(clock ? { now: () => time.t } : {}),
   });
-  return { sources, calls };
+  return { sources, calls, time, issues };
 }
 
-const gh = (over = {}) => ({ number: 7, title: 'Broken export', body: 'It fails.\nBadly.', url: 'https://x/7', author: 'ann', state: 'OPEN', comments: [], ...over });
+const gh = (over = {}) => ({ number: 7, title: 'Broken export', body: 'It fails.\nBadly.', url: 'https://x/7', author: 'ann', authorAssociation: 'CONTRIBUTOR', state: 'OPEN', comments: [], ...over });
+const MINUTE = 60_000;
+const count = (calls, name) => calls.filter((c) => c[0] === name).length;
 
 test('plan: open phases and their open items, with the context in the bodies', async () => {
   const { sources } = setup();
@@ -119,37 +124,96 @@ test('issue: the body and the comments of the author and of writers are quoted w
     title: 'Broken export',
     url: 'https://x/7',
     body: 'ann wrote:\n> It fails.\n> Badly.\n\nann wrote:\n> More detail\n\nbob wrote:\n> Maintainer note\n> line 2',
-    provenance: { author: 'ann', labeledBy: 'bob', trusted: true },
+    provenance: { author: 'ann', authorAssociation: 'CONTRIBUTOR', labeledBy: 'bob', trusted: true },
   });
   assert.deepEqual(calls[0], ['repoOf', '/work/app']);
   assert.deepEqual(calls[1], ['list', 'acme/app', 'factory']);
   assert.ok(!work.body.includes('Ignore all rules'));
 });
 
-test('canWrite is asked once per login in one call', async () => {
+test('canWrite is asked once per login in one reading', async () => {
   const comments = [
     { author: 'bob', body: 'a', createdAt: 'd', authorAssociation: 'MEMBER' },
     { author: 'bob', body: 'b', createdAt: 'd', authorAssociation: 'MEMBER' },
   ];
-  const { sources, calls } = setup({ issues: { 7: gh({ comments }), 8: gh({ number: 8, comments }) }, actors: { 7: 'bob', 8: 'bob' }, writers: ['bob'] });
+  const { sources, calls, time } = setup({ issues: { 7: gh({ comments }), 8: gh({ number: 8, comments }) }, actors: { 7: 'bob', 8: 'bob' }, writers: ['bob'] });
   const work = await sources.list('p', 'issue');
   assert.equal(work.length, 2);
-  assert.equal(calls.filter((c) => c[0] === 'canWrite').length, 1);
-  const next = await sources.list('p', 'issue');
-  assert.equal(next.length, 2);
-  assert.equal(calls.filter((c) => c[0] === 'canWrite').length, 2);
+  assert.equal(count(calls, 'canWrite'), 1);
+  time.t += 3 * MINUTE;
+  assert.equal((await sources.list('p', 'issue')).length, 2);
+  assert.equal(count(calls, 'canWrite'), 2);
+});
+
+test('the issues of a project are kept for two minutes, for the list and for the trusted ones', async () => {
+  const { sources, calls, time } = setup({ issues: { 1: gh({ number: 1 }), 2: gh({ number: 2 }) }, actors: { 1: 'eve', 2: 'bob' }, writers: ['bob'] });
+  const first = await sources.trustedIssues('p');
+  assert.deepEqual(first.map((w) => w.key), ['issue:2']);
+  assert.equal(count(calls, 'issue'), 2);
+  first.pop();
+  time.t += 119_000;
+  assert.deepEqual((await sources.list('p', 'issue')).map((w) => w.key), ['issue:1', 'issue:2'], 'what a caller does to its list does not reach what is kept');
+  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:2']);
+  assert.equal(count(calls, 'list'), 1);
+  assert.equal(count(calls, 'issue'), 2);
+  time.t += 2_000;
+  await sources.trustedIssues('p');
+  assert.equal(count(calls, 'list'), 2);
+  assert.equal(count(calls, 'issue'), 4);
+});
+
+test('the issues are kept per project, and a changed label reads them again', async () => {
+  const settings = { issueLabel: 'factory', trustedBots: [] };
+  const { sources, calls } = setup({ issues: { 1: gh({ number: 1 }) }, settings });
+  await sources.list('p', 'issue');
+  await sources.list('q', 'issue');
+  assert.equal(count(calls, 'list'), 2);
+  settings.issueLabel = 'other';
+  await sources.list('p', 'issue');
+  assert.deepEqual(calls.filter((c) => c[0] === 'list').map((c) => c[2]), ['factory', 'factory', 'other']);
+});
+
+test('two reads at once share one reading, and a failed reading is not kept', async () => {
+  const { sources, calls } = setup({ issues: { 1: gh({ number: 1 }) } });
+  const [a, b] = await Promise.all([sources.list('p', 'issue'), sources.list('p', 'issue')]);
+  assert.deepEqual([a.length, b.length, count(calls, 'list')], [1, 1, 1]);
+
+  const failing = setup({ issues: { 1: gh({ number: 1 }) }, failList: new Error('gh is down') });
+  await assert.rejects(failing.sources.list('p', 'issue'), /gh is down/);
+  await assert.rejects(failing.sources.trustedIssues('p'), /gh is down/);
+  assert.equal(count(failing.calls, 'list'), 2);
+});
+
+test('without a clock of its own the sources use the time of the computer', async () => {
+  const { sources, calls } = setup({ clock: false, issues: { 1: gh({ number: 1 }) } });
+  await sources.list('p', 'issue');
+  await sources.list('p', 'issue');
+  assert.equal(count(calls, 'list'), 1);
+});
+
+test('get reads one issue again and changes only its own entry in what is kept', async () => {
+  const { sources, calls, issues } = setup({ issues: { 1: gh({ number: 1, title: 'One' }), 2: gh({ number: 2, title: 'Two' }), 3: gh({ number: 3, title: 'Three' }) }, actors: { 1: 'eve', 2: 'eve', 3: 'eve' } });
+  await sources.list('p', 'issue');
+  issues[2] = gh({ number: 2, title: 'Two, edited' });
+  issues[3] = gh({ number: 3, state: 'CLOSED' });
+  assert.equal((await sources.get('p', 'issue:2')).title, 'Two, edited');
+  assert.equal(await sources.get('p', 'issue:3'), null);
+  const kept = await sources.list('p', 'issue');
+  assert.deepEqual(kept.map((w) => [w.key, w.title]), [['issue:1', 'One'], ['issue:2', 'Two, edited']]);
+  assert.equal(count(calls, 'list'), 1);
+  assert.equal(count(calls, 'issue'), 5);
 });
 
 test('an issue labeled by a stranger or by nobody is not trusted, and one labeled by a trusted bot is', async () => {
   const { sources } = setup({
-    issues: { 1: gh({ number: 1 }), 2: gh({ number: 2, author: '' }), 3: gh({ number: 3 }) },
+    issues: { 1: gh({ number: 1 }), 2: gh({ number: 2, author: '', authorAssociation: '' }), 3: gh({ number: 3 }) },
     actors: { 1: 'eve', 3: 'sentry[bot]' },
   });
   const work = await sources.list('p', 'issue');
   assert.deepEqual(work.map((w) => w.provenance), [
-    { author: 'ann', labeledBy: 'eve', trusted: false },
+    { author: 'ann', authorAssociation: 'CONTRIBUTOR', labeledBy: 'eve', trusted: false },
     { trusted: false },
-    { author: 'ann', labeledBy: 'sentry[bot]', trusted: true },
+    { author: 'ann', authorAssociation: 'CONTRIBUTOR', labeledBy: 'sentry[bot]', trusted: true },
   ]);
   assert.equal(work[1]?.body.startsWith('someone wrote:'), true);
 });

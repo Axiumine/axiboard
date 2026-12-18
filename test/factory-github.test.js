@@ -22,29 +22,31 @@ function setup(...answers) {
 
 const json = (value) => [0, JSON.stringify(value)];
 
-test('listLabeledIssues asks gh for the open labeled issues and keeps the author login', async () => {
+test('listLabeledIssues reads the open labeled issues through the API, with the author association, and leaves pull requests out', async () => {
   const { gh, calls } = setup(json([
-    { number: 4, title: 'T', body: 'B', url: 'u', author: { login: 'ann' }, labels: [], createdAt: 'd' },
-    { number: 5, title: 'T2', body: '', url: 'u2', author: null, labels: [], createdAt: 'd2' },
+    { number: 4, title: 'T', body: 'B', html_url: 'u', user: { login: 'ann' }, author_association: 'OWNER', created_at: 'd' },
+    { number: 5, title: 'T2', body: null, html_url: 'u2', user: null, author_association: 'NONE', created_at: 'd2' },
+    { number: 6, title: 'A pull request', body: '', html_url: 'u3', user: { login: 'bob' }, author_association: 'MEMBER', created_at: 'd3', pull_request: { url: 'x' } },
   ]));
-  const issues = await gh.listLabeledIssues(REPO, 'factory');
-  assert.deepEqual(calls[0].args, ['issue', 'list', '-R', REPO, '--label', 'factory', '--state', 'open', '--limit', '100', '--json', 'number,title,body,url,author,labels,createdAt']);
+  const issues = await gh.listLabeledIssues('git.example.com/acme/widgets', 'needs work');
+  assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/issues?labels=needs%20work&state=open&per_page=100', '--hostname', 'git.example.com']);
   assert.equal(calls[0].opts.timeoutMs, 30_000);
   assert.deepEqual(issues, [
-    { number: 4, title: 'T', body: 'B', url: 'u', author: 'ann', createdAt: 'd' },
-    { number: 5, title: 'T2', body: '', url: 'u2', author: '', createdAt: 'd2' },
+    { number: 4, title: 'T', body: 'B', url: 'u', author: 'ann', authorAssociation: 'OWNER', createdAt: 'd' },
+    { number: 5, title: 'T2', body: '', url: 'u2', author: '', authorAssociation: 'NONE', createdAt: 'd2' },
   ]);
 });
 
-test('issue gives the issue with its comments', async () => {
+test('issue gives the issue with its comments and the association of its author', async () => {
   const { gh, calls } = setup(json({
     number: 7, title: 'T', body: 'B', url: 'u', author: { login: 'ann' }, state: 'OPEN',
     comments: [{ author: { login: 'bob' }, body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER', id: 1 }, { author: null, body: 'x', createdAt: 'c2', authorAssociation: 'NONE' }],
-  }));
+  }), json({ number: 7, author_association: 'CONTRIBUTOR' }));
   const got = await gh.issue('git.example.com/acme/widgets', 7);
   assert.deepEqual(calls[0].args, ['issue', 'view', '7', '-R', 'git.example.com/acme/widgets', '--json', 'number,title,body,url,author,state,comments']);
+  assert.deepEqual(calls[1].args, ['api', 'repos/acme/widgets/issues/7', '--hostname', 'git.example.com']);
   assert.deepEqual(got, {
-    number: 7, title: 'T', body: 'B', url: 'u', author: 'ann', state: 'OPEN',
+    number: 7, title: 'T', body: 'B', url: 'u', author: 'ann', authorAssociation: 'CONTRIBUTOR', state: 'OPEN',
     comments: [{ author: 'bob', body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER' }, { author: '', body: 'x', createdAt: 'c2', authorAssociation: 'NONE' }],
   });
 });
@@ -55,6 +57,11 @@ test('labelActor gives the actor of the last matching labeled event across pages
   const { gh, calls } = setup(json([page1, page2]));
   assert.deepEqual(await gh.labelActor(REPO, 9, 'factory'), { login: 'bot[bot]', type: 'Bot' });
   assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/issues/9/timeline', '--paginate', '--slurp']);
+});
+
+test('labelActor is null when the last actor is gone (a deleted account)', async () => {
+  const { gh } = setup(json([[{ event: 'labeled', label: { name: 'factory' }, actor: null }]]));
+  assert.equal(await gh.labelActor(REPO, 9, 'factory'), null);
 });
 
 test('labelActor is null when the label was never put on, and names the host', async () => {
@@ -109,6 +116,23 @@ test('prView gives the fields the factory reads', async () => {
   assert.deepEqual(calls[0].args, ['pr', 'view', '8', '-R', REPO, '--json', 'number,url,state,isDraft,headRefOid,baseRefName,mergeable']);
 });
 
+test('findOpenPr gives the open pull request of a head branch, or null', async () => {
+  const found = setup(json([{ number: 12, url: 'https://github.com/acme/widgets/pull/12', extra: true }]));
+  assert.deepEqual(await found.gh.findOpenPr(REPO, 'job/003-x'), { number: 12, url: 'https://github.com/acme/widgets/pull/12' });
+  assert.deepEqual(found.calls[0].args, ['pr', 'list', '-R', REPO, '--head', 'job/003-x', '--state', 'open', '--json', 'number,url', '--limit', '1']);
+  const none = setup(json([]));
+  assert.equal(await none.gh.findOpenPr(REPO, 'job/x'), null);
+  await assert.rejects(none.gh.findOpenPr(REPO, '-x'), /Not a branch name/);
+  assert.equal(none.calls.length, 1);
+});
+
+test('closePr closes the pull request by number', async () => {
+  const { gh, calls } = setup([0]);
+  await gh.closePr(REPO, 8);
+  assert.deepEqual(calls[0].args, ['pr', 'close', '8', '-R', REPO]);
+  await assert.rejects(gh.closePr(REPO, 0), /Not an issue or pull request number/);
+});
+
 test('markReady and editBase run their gh commands', async () => {
   const { gh, calls } = setup([0], [0]);
   await gh.markReady(REPO, 8);
@@ -127,17 +151,22 @@ test('mergePr merges only the head commit given and needs 40 hex characters', as
   assert.equal(calls.length, 1);
 });
 
-test('baseProtection is true on a protected branch without asking for rulesets', async () => {
+test('baseProtection is true when the classic protection requires pull requests, without asking for rulesets', async () => {
   const { gh, calls } = setup(json({ required_pull_request_reviews: { required_approving_review_count: 1 } }));
   assert.equal(await gh.baseProtection(REPO, 'release/1.x'), true);
   assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/branches/release/1.x/protection']);
   assert.equal(calls.length, 1);
 });
 
-test('baseProtection falls back to the rulesets on a 404 or an empty answer', async () => {
+test('baseProtection falls back to the rulesets on a 404, or on a protection that does not require pull requests', async () => {
   const rule = setup([1, '', 'gh: Branch not protected (HTTP 404)'], json([{ type: 'deletion' }, { type: 'pull_request' }]));
   assert.equal(await rule.gh.baseProtection('git.example.com/acme/widgets', 'main'), true);
   assert.deepEqual(rule.calls[1].args, ['api', 'repos/acme/widgets/rules/branches/main', '--hostname', 'git.example.com']);
+  const checksOnly = setup(json({ required_status_checks: { strict: true }, enforce_admins: { enabled: true } }), json([{ type: 'deletion' }]));
+  assert.equal(await checksOnly.gh.baseProtection(REPO, 'main'), false);
+  assert.equal(checksOnly.calls.length, 2);
+  const checksAndRule = setup(json({ required_status_checks: {} }), json([{ type: 'pull_request' }]));
+  assert.equal(await checksAndRule.gh.baseProtection(REPO, 'main'), true);
   const empty = setup(json({}), json([{ type: 'deletion' }]));
   assert.equal(await empty.gh.baseProtection(REPO, 'main'), false);
   const notList = setup(json({}), json({}));
@@ -152,6 +181,14 @@ test('baseProtection is false when neither exists and an error otherwise', async
   const rulesFail = setup([1, '', 'HTTP 404'], [1, '', 'gh: Server Error (HTTP 500)']);
   await assert.rejects(rulesFail.gh.baseProtection(REPO, 'main'), /HTTP 500/);
   for (const bad of ['', '-x', 'a b', 'a\u0001b']) await assert.rejects(none.gh.baseProtection(REPO, bad), /Not a branch name/);
+});
+
+test('failingChecks names the check runs of the base that failed', async () => {
+  const { gh, calls } = setup(json({ check_runs: [{ name: 'lint', conclusion: 'success' }, { name: 'tests', conclusion: 'failure' }, { name: 'slow', conclusion: null }] }));
+  assert.deepEqual(await gh.failingChecks('git.example.com/acme/widgets', 'release/1.x'), ['tests']);
+  assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/commits/release/1.x/check-runs?per_page=100', '--hostname', 'git.example.com']);
+  assert.deepEqual(await setup(json({})).gh.failingChecks(REPO, 'main'), []);
+  await assert.rejects(setup([1, '', 'HTTP 404']).gh.failingChecks(REPO, 'main'), /gh api repos.*failed/);
 });
 
 test('repoMeta reads the repository and whether the viewer can write', async () => {

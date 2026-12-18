@@ -6,6 +6,10 @@
 // An issue is a text written by anyone, so two things are decided here and nowhere else: whose comments are read (the
 // author's and those of users who can write to the repository) and whether the autopilot may start it by itself (the
 // person who put the label on can write, or is one of the trusted bots).
+//
+// Reading an issue costs several gh calls, and the autopilot asks on every tick, so the issues of a project are kept for
+// two minutes (the listing and what it holds, one read at a time). `get` of one issue always reads that issue again and
+// replaces only its entry in what is kept.
 import { parseWorkItemKey, workItemKey } from '../../common/factory/work-item';
 import type { FactorySettings, FactorySource, WorkItem } from '../../common/factory/types';
 import type { PhaseView, PlanItemView } from '../plan-store';
@@ -23,6 +27,18 @@ interface SourcesDeps {
   repoOf(folder: string): Promise<string | null>;
   settings(projectId: string): FactorySettings;
   defaultFolder(projectId: string): string | null;
+  /** The clock, in milliseconds; Date.now when none is given. */
+  now?: () => number;
+}
+
+/** How long the issues of a project are kept. */
+const ISSUES_TTL_MS = 120_000;
+
+/** The issues read for a project: when, for which label, and what they gave. */
+interface IssueCacheEntry {
+  at: number;
+  label: string;
+  items: WorkItem[];
 }
 
 /** Whether a login may write to the repository; answered once per login for one call. */
@@ -96,6 +112,7 @@ async function issueItem(ctx: IssueContext, number: number): Promise<WorkItem | 
   const trusted = await labelerTrusted(actor?.login ?? null, settings.trustedBots, canWrite);
   const provenance: WorkItem['provenance'] = { trusted };
   if (issue.author !== '') provenance.author = issue.author;
+  if (issue.authorAssociation) provenance.authorAssociation = issue.authorAssociation;
   if (actor) provenance.labeledBy = actor.login;
   const body = [quoted(issue.author, issue.body), ...comments].join('\n\n');
   return { key: workItemKey('issue', String(number)), source: 'issue', id: String(number), title: issue.title, body, url: issue.url, provenance };
@@ -115,7 +132,7 @@ async function issueContext(deps: SourcesDeps, projectId: string): Promise<Issue
   return { github: deps.github, repo, settings: deps.settings(projectId), canWrite };
 }
 
-async function listIssues(deps: SourcesDeps, projectId: string): Promise<WorkItem[]> {
+async function readIssues(deps: SourcesDeps, projectId: string): Promise<WorkItem[]> {
   const ctx = await issueContext(deps, projectId);
   if (ctx === null) return [];
   const work: WorkItem[] = [];
@@ -126,10 +143,17 @@ async function listIssues(deps: SourcesDeps, projectId: string): Promise<WorkIte
   return work;
 }
 
-async function getIssue(deps: SourcesDeps, projectId: string, id: string): Promise<WorkItem | null> {
+/** One issue read again. */
+async function readIssue(deps: SourcesDeps, projectId: string, id: string): Promise<WorkItem | null> {
   const number = Number(id);
   const ctx = Number.isInteger(number) && number > 0 ? await issueContext(deps, projectId) : null;
   return ctx === null ? null : issueItem(ctx, number);
+}
+
+/** `items` with the entry of `key` replaced by `item` (dropped when the issue is no longer open); the other entries stay. */
+function replaced(items: WorkItem[], key: string, item: WorkItem | null): WorkItem[] {
+  const entry = item === null ? [] : [item];
+  return items.flatMap((one) => (one.key === key ? entry : [one]));
 }
 
 function readPlanItems(deps: SourcesDeps, projectId: string, source: 'plan' | 'todo'): WorkItem[] {
@@ -139,20 +163,50 @@ function readPlanItems(deps: SourcesDeps, projectId: string, source: 'plan' | 't
 }
 
 export function createSources(deps: SourcesDeps) {
+  const now = deps.now ?? Date.now;
+  const kept = new Map<string, IssueCacheEntry>();
+  const reading = new Map<string, Promise<WorkItem[]>>();
+
+  /** The issues of a project: kept for two minutes, read once at a time. */
+  function listIssues(projectId: string): Promise<WorkItem[]> {
+    const label = deps.settings(projectId).issueLabel;
+    const hit = kept.get(projectId);
+    if (hit && hit.label === label && now() - hit.at < ISSUES_TTL_MS) return Promise.resolve([...hit.items]);
+    const slot = `${projectId}\0${label}`;
+    const pending = reading.get(slot);
+    if (pending) return pending.then((items) => [...items]);
+    const started = readIssues(deps, projectId)
+      .then((items) => {
+        kept.set(projectId, { at: now(), label, items });
+        return [...items];
+      })
+      .finally(() => reading.delete(slot));
+    reading.set(slot, started);
+    return started;
+  }
+
   async function list(projectId: string, source: FactorySource): Promise<WorkItem[]> {
-    return source === 'issue' ? listIssues(deps, projectId) : readPlanItems(deps, projectId, source);
+    return source === 'issue' ? listIssues(projectId) : readPlanItems(deps, projectId, source);
+  }
+
+  /** An issue is always read again; what is kept changes for that one key only. */
+  async function getIssue(projectId: string, key: string, id: string): Promise<WorkItem | null> {
+    const item = await readIssue(deps, projectId, id);
+    const hit = kept.get(projectId);
+    if (hit) hit.items = replaced(hit.items, key, item);
+    return item;
   }
 
   async function get(projectId: string, key: string): Promise<WorkItem | null> {
     const parsed = parseWorkItemKey(key);
     if (parsed === null) return null;
-    if (parsed.source === 'issue') return getIssue(deps, projectId, parsed.id);
+    if (parsed.source === 'issue') return getIssue(projectId, key, parsed.id);
     return readPlanItems(deps, projectId, parsed.source).find((item) => item.key === key) ?? null;
   }
 
   /** The labeled, open issues whose labeler can write or is a trusted bot. */
   async function trustedIssues(projectId: string): Promise<WorkItem[]> {
-    return (await listIssues(deps, projectId)).filter((item) => item.provenance.trusted);
+    return (await listIssues(projectId)).filter((item) => item.provenance.trusted);
   }
 
   return { list, get, trustedIssues };

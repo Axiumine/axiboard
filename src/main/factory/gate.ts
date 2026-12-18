@@ -7,7 +7,7 @@
 // command that judges it).
 
 import type { GateReport } from '../../common/factory/outputs';
-import type { ShellResult, ShellRun } from '../prompt-improver';
+import type { ShellResult, ShellRun } from '../shell-run';
 import type { createGitOps, FileChange } from './git-ops';
 
 const LOG_TAIL_LINES = 80;

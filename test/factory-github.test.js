@@ -70,6 +70,17 @@ test('issue says a body that was never edited has no edit time', async () => {
   assert.equal((await gh.issue(REPO, 7)).bodyEditedAt, null);
 });
 
+test('issueComments reads every page of the comments of an issue, with who wrote them and when', async () => {
+  const page1 = [{ user: { login: 'ann' }, body: 'one', created_at: 't1', updated_at: 't1', author_association: 'OWNER' }];
+  const page2 = [{ user: null, body: null, created_at: 't2' }];
+  const { gh, calls } = setup(json([page1, page2]));
+  assert.deepEqual(await gh.issueComments(REPO, 9), [
+    { author: 'ann', body: 'one', createdAt: 't1' },
+    { author: '', body: '', createdAt: 't2' },
+  ]);
+  assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/issues/9/comments?per_page=100', '--paginate', '--slurp']);
+});
+
 test('labelActor gives the actor of the last matching labeled event across pages', async () => {
   const page1 = [{ event: 'labeled', label: { name: 'factory' }, actor: { login: 'old', type: 'User' }, created_at: 't1' }, { event: 'commented' }, { event: 'labeled', label: { name: 'bug' }, actor: { login: 'x', type: 'User' } }];
   const page2 = [{ event: 'labeled', label: { name: 'factory' }, actor: { login: 'bot[bot]', type: 'Bot' }, created_at: 't2' }, { event: 'unlabeled' }, { event: 'labeled' }];

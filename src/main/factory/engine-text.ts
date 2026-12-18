@@ -83,4 +83,13 @@ function cleanTitle(title: string): string {
   return cut(title.replace(EMOJI, '').replace(/\s+/g, ' ').trim(), TITLE_CHARS);
 }
 
-export { cleanTitle, publicText, withoutPaths };
+const ASK_INTRO = 'More information is needed before this can be built:';
+const ASK_FALLBACK = 'More information is needed before this can be built. Could you add details?';
+
+/** The comment that asks a job's question on its issue: a fixed sentence and the question as a public excerpt. */
+function questionComment(question: string): string {
+  const excerpt = publicText(question);
+  return excerpt === '' ? ASK_FALLBACK : `${ASK_INTRO}\n\n${excerpt}`;
+}
+
+export { cleanTitle, publicText, questionComment, withoutPaths };

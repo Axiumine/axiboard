@@ -22,6 +22,7 @@ import {
   startOfDay,
 } from './engine-core';
 import { mergingStep, reconcile, sweepStacked } from './engine-finish';
+import { readReplies, repliesDue } from './engine-replies';
 import { forgetProviderQuotas, otherProviders, pauseOnError, providerBlocked, providerOfStage, readProviderQuotas } from './engine-provider';
 import type { QuotaViews } from './engine-provider';
 import { approveStep, intakeStep, reviewStep, specStep } from './engine-steps';
@@ -198,6 +199,13 @@ function isBusy(machine: MachineReading | undefined, settings: FactorySettings):
   return machine.load / Math.max(1, machine.cpus) > limits.maxLoadPerCpu || machine.freeMb < limits.minFreeMemoryMb;
 }
 
+/** Keeps what the tick read of the machine; the tab shows that the factory waits for it, so it hears when that starts and when it ends. */
+function noteRoom(ctx: EngineCtx, projectId: string, gates: Gates, machine: MachineReading | undefined): void {
+  const waited = ctx.rooms.get(projectId)?.waiting === true;
+  ctx.rooms.set(projectId, { waiting: gates.held, ...(machine === undefined ? {} : { resources: machine }) });
+  if (waited !== gates.held) ctx.deps.emit(projectId);
+}
+
 async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   const { store } = ctx.deps;
   if (!store.settings(projectId).enabled || ctx.closed) {
@@ -205,6 +213,8 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
     return;
   }
   await reconcile(ctx, projectId);
+  const asked = repliesDue(ctx, projectId);
+  if (asked.length > 0) await readReplies(ctx, asked);
   await sweepStacked(ctx, projectId);
   // Read again: the user may have paused while the pull requests were being looked at.
   const settings = store.settings(projectId);
@@ -227,10 +237,7 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   const gates: Gates = { quota, busy: isBusy(machine, live), held: false };
   startSteps(ctx, projectId, live, gates);
   advanceQueue(ctx, projectId, live, gates);
-  const waited = ctx.rooms.get(projectId)?.waiting === true;
-  ctx.rooms.set(projectId, { waiting: gates.held, ...(machine === undefined ? {} : { resources: machine }) });
-  // The tab shows that the factory waits for the machine: it hears when that starts and when it ends.
-  if (waited !== gates.held) ctx.deps.emit(projectId);
+  noteRoom(ctx, projectId, gates, machine);
 }
 
 /** The work of one tick, over every project; a project that fails does not stop the others. */

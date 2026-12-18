@@ -64,7 +64,7 @@ function buildDeps(over, calls, clock) {
   const db = memoryDatabase();
   const store = new FactoryStore(db, { now: () => new Date(clock.t) });
   const items = new Map();
-  const state = { repo: 'o/r', ids: 0, trusted: [], added: new Set() };
+  const state = { repo: 'o/r', ids: 0, trusted: [], added: new Set(), comments: [] };
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'factory-rig-'));
   const gitOps = {
     fetch: asyncRec('fetch', undefined),
@@ -96,6 +96,7 @@ function buildDeps(over, calls, clock) {
   const github = {
     listLabeledIssues: asyncRec('listLabeledIssues', []),
     issue: asyncRec('issue', {}),
+    issueComments: asyncRec('issueComments', () => state.comments),
     labelActor: asyncRec('labelActor', null),
     canWrite: asyncRec('canWrite', true),
     commentIssue: asyncRec('commentIssue', undefined),

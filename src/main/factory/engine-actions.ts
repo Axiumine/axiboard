@@ -263,10 +263,8 @@ function actOn(ctx: EngineCtx, job: FactoryJob, action: HumanAction, t: Moved): 
   interrupt(ctx, job);
 }
 
-/** A person's action on a job: the move is made first, so an action that is stale writes and posts nothing. */
-async function act(ctx: EngineCtx, projectId: string, id: string, action: HumanAction): Promise<Done> {
-  const job = ctx.deps.store.getJob(projectId, id);
-  if (job === null) return { error: 'There is no such job.' };
+/** The move of a person's action, made and recorded: `{ ok }`, or why it cannot be made (the job is as it was). */
+function perform(ctx: EngineCtx, job: FactoryJob, action: HumanAction): Done {
   const move = humanMove(ctx, job, action);
   if ('error' in move) return move;
   try {
@@ -274,10 +272,26 @@ async function act(ctx: EngineCtx, projectId: string, id: string, action: HumanA
   } catch (err) {
     return { error: messageOf(err) };
   }
+  return { ok: true };
+}
+
+/** A person's action on a job: the move is made first, so an action that is stale writes and posts nothing. */
+async function act(ctx: EngineCtx, projectId: string, id: string, action: HumanAction): Promise<Done> {
+  const job = ctx.deps.store.getJob(projectId, id);
+  if (job === null) return { error: 'There is no such job.' };
+  const done = perform(ctx, job, action);
+  if ('error' in done) return done;
   if (action.op === 'answer') await answerOnIssue(ctx, job, action.text);
   if (action.op === 'reject') await afterReject(ctx, job);
   ctx.wake();
-  return { ok: true };
+  return done;
+}
+
+/** The answer a person wrote as a comment on the issue: it moves the job like one typed in the tab, and is not posted back. */
+function answerFromIssue(ctx: EngineCtx, job: FactoryJob, text: string): Done {
+  const done = perform(ctx, job, { op: 'answer', text });
+  if ('ok' in done) ctx.wake();
+  return done;
 }
 
 /**
@@ -313,4 +327,4 @@ async function openSession(ctx: EngineCtx, projectId: string, id: string): Promi
   return ctx.deps.openSession(job);
 }
 
-export { act, enqueue, haltAll, humanMove, missingItem, openSession, setPaused, stopAll };
+export { act, answerFromIssue, enqueue, haltAll, humanMove, missingItem, openSession, setPaused, stopAll };

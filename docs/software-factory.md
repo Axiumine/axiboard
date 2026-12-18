@@ -27,7 +27,7 @@ The normal flow:
 | `queued` | `intake` | A new job gets a slot (`moveNew`). |
 | `queued` | its `resumeStage` | A job that waited for a parent or for a job on the same paths may go on (`moveWaiting`). |
 | `intake` | `spec` | ACCEPT. |
-| `intake` | `needs-info` | NEEDS-INFO: one question for the person. An answer goes back to `intake`. |
+| `intake` | `needs-info` | NEEDS-INFO: one question for the person. An answer goes back to `intake`; for an issue it may be a comment on the issue by a person who can write to the repository. |
 | `intake` | `rejected` | REJECT; the reason is kept on the job. |
 | `spec` | `build` | The level is `pr` or `merge`. Round 1 starts with the whole budget of rounds. |
 | `spec` | `needs-human` (`spec-review`) | The level is `spec`. Approving the spec starts the build; feedback writes the spec again. |
@@ -151,7 +151,7 @@ A new job starts in `queued`, with the folder from the request, the item, or the
 
 ## Concurrency and the machine room
 
-Each tick (every 30 seconds, and at every change) the engine does, for each enabled project that is not paused: reconcile pull requests (at most every five minutes for a job), move stacked children, run the autopilot, read the quotas, read the machine, then (with the settings read again: a person may have paused or lowered the level meanwhile) start the steps of jobs in running stages and move queued jobs into free slots.
+Each tick (every 30 seconds, and at every change) the engine does, for each enabled project that is not paused: reconcile pull requests (at most every five minutes for a job), look for the reply on the issue of every job that waits for an answer (`engine-replies.ts`, at most once a minute for a job: the comments after the question, by people who can write to the repository, are the answer, and are not posted back), move stacked children, run the autopilot, read the quotas, read the machine, then (with the settings read again: a person may have paused or lowered the level meanwhile) start the steps of jobs in running stages and move queued jobs into free slots.
 
 - **Slots.** `concurrency` is the number of jobs in running stages at once: 3 by default, up to `maxConcurrency` (8 by default, at most 32). The field warns above 3.
 - **A step** is one stage of one job; at most one step runs for each job. When it ends, it asks for another tick, so a job goes from stage to stage without waiting for the clock. A restart finds jobs in running stages and starts their steps again; a builder resumes its conversation.

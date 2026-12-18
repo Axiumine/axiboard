@@ -167,6 +167,14 @@ async function issue(run: RunGh, repo: string, n: number) {
   return { number: r.number as number, title: r.title as string, body: r.body as string, url: r.url as string, author: login(r.author), authorAssociation: association, state: r.state as string, bodyEditedAt: edits.bodyEditedAt, comments };
 }
 
+/** The comments on an issue, oldest first, with who wrote them and when. */
+async function issueComments(run: RunGh, repo: string, n: number) {
+  const t = target(repo);
+  const args = ['api', `${t.apiBase}/issues/${number(n)}/comments?per_page=100`, '--paginate', '--slurp', ...t.hostArgs];
+  const pages = parse(await ok(run, args), 'the issue comments') as Json[][];
+  return pages.flat().map((c) => ({ author: login(c.user), body: (c.body as string | null) ?? '', createdAt: c.created_at as string }));
+}
+
 /** Who put `label` on the issue last, from its timeline, and when (with the time of the last rename of the issue, null when none); null when nobody did. */
 async function labelActor(run: RunGh, repo: string, n: number, label: string) {
   const t = target(repo);
@@ -291,6 +299,7 @@ export function createGithub(run: RunGh) {
   return {
     listLabeledIssues: (repo: string, label: string) => listLabeledIssues(run, repo, label),
     issue: (repo: string, n: number) => issue(run, repo, n),
+    issueComments: (repo: string, n: number) => issueComments(run, repo, n),
     labelActor: (repo: string, n: number, label: string) => labelActor(run, repo, n, label),
     canWrite: (repo: string, user: string) => canWrite(run, repo, user),
     commentIssue: (repo: string, n: number, body: string) => commentIssue(run, repo, n, body),

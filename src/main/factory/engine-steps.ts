@@ -29,7 +29,7 @@ import { diffWasCut } from './diff-cut';
 import { alive } from './engine-guard';
 import { hasSubmodules } from './folder-detect';
 import { dependencyGone, holdForOverlap, stackableOn } from './engine-wait';
-import { publicText } from './engine-text';
+import { publicText, questionComment } from './engine-text';
 
 /** The open jobs of the job's own folder that one of the keys names: what an accepted job builds on (a branch of another repository is not there). */
 function parentsOf(ctx: EngineCtx, job: FactoryJob, keys: string[]): FactoryJob[] {
@@ -51,9 +51,6 @@ function afterParents(ctx: EngineCtx, job: FactoryJob, parents: FactoryJob[], t:
   };
 }
 
-const ASK_INTRO = 'More information is needed before this can be built:';
-const ASK_FALLBACK = 'More information is needed before this can be built. Could you add details?';
-
 /** The questions of an issue, asked on the issue. */
 async function askOnIssue(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   if (job.item.source !== 'issue') return;
@@ -61,9 +58,7 @@ async function askOnIssue(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   await guard(ctx, `comment on issue ${job.item.id}`, async () => {
     const repo = await deps.repoOf(job.folder);
     if (repo === null) return;
-    const excerpt = publicText(String(job.question));
-    const text = excerpt === '' ? ASK_FALLBACK : `${ASK_INTRO}\n\n${excerpt}`;
-    await deps.github.commentIssue(repo, Number(job.item.id), text);
+    await deps.github.commentIssue(repo, Number(job.item.id), questionComment(String(job.question)));
   });
 }
 

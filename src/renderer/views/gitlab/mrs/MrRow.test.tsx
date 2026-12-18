@@ -32,6 +32,15 @@ describe('what the row says', () => {
     expect($('.iss-item').getAttribute('data-mr')).toBe('12');
   });
 
+  test('shows at most three labels, and "+N" with the others in its title', () => {
+    const labels = ['a', 'b', 'c', 'd', 'e'].map(name => ({ name, color: '', description: '' }));
+    const { container } = draw({ labels });
+    const chips = [...container.querySelectorAll('.pr-label')];
+    expect(chips.map(label => label.textContent)).toEqual(['a', 'b', 'c', '+2']);
+    expect(chips[3]?.getAttribute('title')).toBe('d\ne');
+    expect(draw({ labels: labels.slice(0, 3) }).container.querySelectorAll('.pr-label')).toHaveLength(3);
+  });
+
   test('a merged one says when it was merged, a closed one when it was closed', () => {
     expect(draw({ state: 'merged', mergedAt: '2026-01-05T00:00:00Z' }).$('.pr-meta').textContent).toContain('merged');
     expect(draw({ state: 'closed', closedAt: '2026-01-05T00:00:00Z' }).$('.pr-meta').textContent).toContain('closed');

@@ -39,6 +39,19 @@ function Meta({ mr }: Readonly<{ mr: Row }>): ReactElement {
   );
 }
 
+/** How many labels a row shows: the title keeps its room, the page's sidebar has them all. */
+export const ROW_LABELS = 3;
+
+function RowLabels({ labels }: Readonly<{ labels: Row['labels'] }>): ReactElement {
+  const rest = labels.slice(ROW_LABELS);
+  return (
+    <>
+      {labels.slice(0, ROW_LABELS).map(label => <Label key={label.name} label={label} />)}
+      {rest.length ? <Label label={{ name: `+${rest.length}`, color: '', description: rest.map(label => label.name).join('\n') }} /> : null}
+    </>
+  );
+}
+
 export const itemTextOf = (source: MrSource, iid: number): string => mrKey(source.fullPath, iid);
 export const promptOf = (source: MrSource, mr: Pick<Row, 'iid' | 'title' | 'sourceBranch' | 'targetBranch'>): string => mrPrompt({ host: source.host, path: source.fullPath }, mr, source.repoPath);
 
@@ -57,7 +70,7 @@ export function MrRow({ source, mr, links, onOpen }: Readonly<{ source: MrSource
         <div className="pr-main">
           <div className="pr-line">
             <span className="pr-title" title={mr.title}>{mr.title}</span>
-            {mr.labels.map(label => <Label key={label.name} label={label} />)}
+            <RowLabels labels={mr.labels} />
             <Chips mr={mr} />
           </div>
           <Meta mr={mr} />

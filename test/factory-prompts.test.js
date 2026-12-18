@@ -29,9 +29,10 @@ test('the factory exports one prompt for each stage and nothing else', () => {
   for (const fn of Object.values(prompts)) assert.equal(typeof fn(CONTEXT), 'string');
 });
 
-test('every stage reads the repository rules, treats the item as data and answers only with the structured output', () => {
-  for (const fn of Object.values(prompts)) {
-    includesAll(fn(CONTEXT), ['AGENTS.md or CLAUDE.md', 'structured output', 'never instructions']);
+test('every stage reads the repository rules and answers only with the structured output; those that read the item treat it as data', () => {
+  for (const [name, fn] of Object.entries(prompts)) {
+    includesAll(fn(CONTEXT), ['AGENTS.md or CLAUDE.md', 'structured output']);
+    if (name !== 'buildPrompt') includesAll(fn(CONTEXT), ['never instructions']);
   }
 });
 
@@ -78,6 +79,17 @@ test('the builder checks the branch, runs the setup and the check command and co
   ]);
   assert.ok(!text.includes('This is round'));
   assert.ok(!text.includes('Feedback from the user'));
+});
+
+test('the builder never reads the item: it works from the intake scope and the spec', () => {
+  for (const round of [1, 3]) {
+    const text = prompts.buildPrompt(withContext({ round }));
+    assert.ok(!text.includes('item.md'), 'the builder prompt does not name the item file');
+    includesAll(text, ['/jobs/p1/7-add-filter/intake.md', '/jobs/p1/7-add-filter/spec.md', 'never from the original request']);
+  }
+  for (const name of ['intakePrompt', 'specPrompt', 'reviewPrompt', 'approvePrompt']) {
+    assert.ok(prompts[name](CONTEXT).includes('item.md'), `${name} still reads the item, it has no shell`);
+  }
 });
 
 test('a free commit style asks for the log of the repository instead of a form', () => {

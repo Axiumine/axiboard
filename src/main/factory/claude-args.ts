@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // claude-args.ts: the arguments of one headless Claude run of the software factory. A judge only
-// reads (and answers with a structured verdict, keeping no session); a builder edits and commits
-// in its worktree, can never push or call gh, and keeps its session to be resumed. The prompt is
-// not an argument: it goes to the CLI's stdin.
+// reads (never a credential file) and answers with a structured verdict, keeping no session; a builder
+// edits and commits in its worktree, can never push or call gh, and keeps its session to be resumed.
+// The prompt is not an argument: it goes to the CLI's stdin.
 
 import type { Launch } from '../shell-run';
 
@@ -29,7 +29,18 @@ interface ClaudeStageSpec {
   onKill?: (kill: () => void) => void;
 }
 
-const JUDGE_MODE = ['--permission-mode', 'dontAsk', '--allowedTools', 'Read', 'Grep', 'Glob', '--permission-prompts', 'none'];
+/** Where credentials live: a judge reads text written by anyone, so it may not read them (a Read rule covers Grep and Glob too). */
+const CREDENTIAL_READS = [
+  '~/.ssh/**',
+  '~/.aws/**',
+  '~/.config/gh/**',
+  '~/.netrc',
+  '~/.gnupg/**',
+  '~/.claude/.credentials.json',
+  '**/.env',
+  '**/.env.*',
+].map((path) => `Read(${path})`);
+const JUDGE_MODE = ['--permission-mode', 'dontAsk', '--allowedTools', 'Read', 'Grep', 'Glob', '--disallowedTools', ...CREDENTIAL_READS, '--permission-prompts', 'none'];
 const BUILDER_MODE = ['--permission-mode', 'bypassPermissions', '--disallowedTools', 'Bash(git push:*)', 'Bash(gh:*)', 'Bash(git remote:*)'];
 
 /** The conversation flags of a builder: resume an earlier one, or start one with an id. */

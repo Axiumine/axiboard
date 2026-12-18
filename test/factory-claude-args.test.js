@@ -12,10 +12,13 @@ const BASE = {
   addDirs: [], env: {}, launch: null, timeoutMs: 1000,
 };
 
-test('a judge reads only, answers a schema and keeps no session', () => {
+test('a judge reads only (never a credential file), answers a schema and keeps no session', () => {
   assert.deepEqual(claudeArgs({ ...BASE, mode: 'judge', addDirs: ['/jobs/a', '/jobs/b'] }), [
     '-p', '--output-format', 'stream-json', '--verbose', '--model', 'opus',
-    '--permission-mode', 'dontAsk', '--allowedTools', 'Read', 'Grep', 'Glob', '--permission-prompts', 'none',
+    '--permission-mode', 'dontAsk', '--allowedTools', 'Read', 'Grep', 'Glob',
+    '--disallowedTools', 'Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.config/gh/**)', 'Read(~/.netrc)', 'Read(~/.gnupg/**)',
+    'Read(~/.claude/.credentials.json)', 'Read(**/.env)', 'Read(**/.env.*)',
+    '--permission-prompts', 'none',
     '--json-schema', '{"type":"object"}', '--max-budget-usd', '2', '--no-session-persistence',
     '--add-dir', '/jobs/a', '--add-dir', '/jobs/b',
   ]);

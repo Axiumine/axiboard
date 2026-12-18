@@ -78,7 +78,7 @@ test('an answer goes to a file, to the issue and to the intake again; a second a
   h.job({ stage: 'needs-info', question: 'Which page?', item: h.item('issue:5') });
   assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'answer', text: '  The home page.  ' }), { ok: true });
   assert.equal(h.deps.files.read(h.P, '001-job', 'answer-1.md'), 'The home page.\n');
-  assert.deepEqual(h.names('commentIssue'), [['commentIssue', 'o/r', 5, '  The home page.  ']]);
+  assert.deepEqual(h.names('commentIssue'), [['commentIssue', 'o/r', 5, 'The home page.']]);
   assert.equal(h.get('001-job').question, undefined);
   await h.settle();
   h.deps.store.saveJob({ ...h.get('001-job'), stage: 'needs-info', question: 'Again?' });
@@ -127,7 +127,7 @@ test('feedback on a ready pull request builds again in a new round, with its own
 test('a refused action, an unknown job and a failure while acting come back as errors', async () => {
   const h = createRig();
   h.enable();
-  h.job({ stage: 'pr-ready', worktree: '/wt', branch: 'job/001-job' });
+  h.job({ stage: 'pr-ready', round: 1, worktree: '/wt', branch: 'job/001-job' });
   assert.deepEqual(await h.engine.act(h.P, 'nope', { op: 'stop' }), { error: 'There is no such job.' });
   assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'answer', text: 'x' }), { error: 'There is no question to answer in pr-ready.' });
   h.deps.files.write = () => { throw new Error('disk full'); };
@@ -137,7 +137,7 @@ test('a refused action, an unknown job and a failure while acting come back as e
 
   const failing = createRig();
   failing.enable();
-  failing.job({ stage: 'needs-human', humanReason: 'gate', question: 'q', worktree: '/wt', branch: 'job/001-job' });
+  failing.job({ stage: 'needs-human', humanReason: 'gate', question: 'q', round: 1, worktree: '/wt', branch: 'job/001-job' });
   const save = failing.deps.store.saveJob.bind(failing.deps.store);
   failing.deps.store.saveJob = () => { throw new Error('database is locked'); };
   assert.deepEqual(await failing.engine.act(failing.P, '001-job', { op: 'feedback', text: 'x' }), { error: 'database is locked' });

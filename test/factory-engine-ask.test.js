@@ -78,7 +78,7 @@ test('a proposal on a job becomes the request the user confirms, and nothing run
   ];
   for (const [proposal, request] of cases) {
     const h = asking(note('Done in my head.', { label: 'Send it back', ...proposal }));
-    h.job({ stage: 'needs-human', humanReason: 'gate', question: 'q', worktree: '/wt', branch: 'b' });
+    h.job({ stage: 'needs-human', humanReason: 'gate', question: 'q', round: 1, worktree: '/wt', branch: 'b' });
     const answer = await h.engine.ask(h.P, 'do it');
     if (request === null) {
       assert.equal(answer.proposal, null, 'retry does not fit a failed check');

@@ -13,9 +13,12 @@ const SUCCESSES: ReadonlySet<string> = new Set(['pr-ready', 'merged']);
 const LIMIT = 3;
 const PAUSED_TEXT = 'Paused after 3 failed jobs in a row.';
 
-/** Counts the move of a job from `before` to `after`; at the third failure in a row the project is paused. */
+/**
+ * Counts the move of a job from `before` to `after`; at the third failure in a row the project is paused. A job that
+ * resumes from a stop waits for a person again with what it was asked: that failure was counted when it first happened.
+ */
 function trackBreaker(deps: Pick<EngineDeps, 'store' | 'notify' | 'emit'>, before: FactoryJob, after: FactoryJob): void {
-  if (before.stage === after.stage) return;
+  if (before.stage === after.stage || before.stage === 'stopped') return;
   const { store } = deps;
   const settings = store.settings(after.projectId);
   const streak = settings.failedInARow ?? 0;

@@ -286,3 +286,18 @@ test('stop of a failed job comes back to the stage that failed, a stopped queued
   assert.equal(waitsForSpec.resumeStage, 'needs-human');
   assert.deepEqual(human('stopped', { op: 'retry' }, { resumeStage: 'build' }), { stage: 'build', round: 1, roundLimit: 3 });
 });
+
+test('feedback at the review of the spec writes the spec again, with the round it was at', () => {
+  const waiting = { humanReason: 'spec-review', round: 0, question: 'Review the spec.' };
+  assert.deepEqual(human('needs-human', { op: 'feedback', text: 'x' }, waiting), { stage: 'spec', round: 0, roundLimit: 3 });
+  // Any other reason is feedback on the build.
+  assert.deepEqual(human('needs-human', { op: 'feedback', text: 'x' }, { humanReason: 'gate', round: 2 }), { stage: 'build', round: 3, roundLimit: 5 });
+});
+
+test('stopping a job that waits in the queue keeps the stage it was held for, and a retry runs that stage', () => {
+  const stopped = human('queued', { op: 'stop' }, { round: 1, resumeStage: 'build' });
+  assert.deepEqual(stopped, { stage: 'stopped', round: 1, roundLimit: 3, resumeStage: 'build' });
+  assert.deepEqual(human('stopped', { op: 'retry' }, stopped), { stage: 'build', round: 1, roundLimit: 3 });
+  // A new job in the queue holds no stage: it comes back to the queue.
+  assert.equal(human('queued', { op: 'stop' }, { round: 0 }).resumeStage, 'queued');
+});

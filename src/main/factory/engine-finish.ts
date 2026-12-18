@@ -9,6 +9,8 @@ import type { EngineCtx, Run } from './engine-core';
 import {
   apply,
   commit,
+  currentJob,
+  freshPreflight,
   guard,
   jobKey,
   killOpts,
@@ -27,6 +29,8 @@ const RECONCILE_MS = 5 * 60 * 1000;
 /** Before a merge GitHub is asked up to this many times, this far apart, whether it shows the pushed commit. */
 const POLL_TRIES = 5;
 const POLL_MS = 2000;
+const NO_LONGER_ALLOWED =
+  'Merging alone is no longer allowed here (the consent was taken back, or the base branch lost its protection), so the engine leaves the merge to you.';
 const STACKED_NOTE =
   'This job is stacked on another job that is not merged yet, so the engine does not merge it. Merge it after its parent.';
 
@@ -157,6 +161,12 @@ async function mergeOnGithub(run: Run, job: FactoryJob, target: { repo: string; 
   return (await mergedOnGithub(ctx, target.repo, target.number)) ? null : 'GitHub did not merge the pull request.';
 }
 
+/** Whether the job may still merge alone: its level and the consent it stands on are as they were, and GitHub still allows it. */
+async function mayMerge(ctx: EngineCtx, job: FactoryJob): Promise<boolean> {
+  if (currentJob(ctx, job).level !== 'merge' || ctx.deps.store.settings(job.projectId).mergeConsentAt === undefined) return false;
+  return (await freshPreflight(ctx, job.projectId, job.folder)).maxLevel === 'merge';
+}
+
 async function mergingStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   if (await dependencyGone(run, job)) return;
@@ -166,6 +176,10 @@ async function mergingStep(run: Run, job: FactoryJob): Promise<void> {
   const view = await ctx.deps.github.prView(repo, number);
   if (view.state === 'MERGED') {
     await finishMerged(ctx, job);
+    return;
+  }
+  if (!(await mayMerge(ctx, job))) {
+    await commit(run, job, { kind: 'merging', t: { ...moveTo(job, 'pr-ready'), question: NO_LONGER_ALLOWED }, data: { allowed: false } });
     return;
   }
   if (stackedParent(ctx, job) !== undefined) {

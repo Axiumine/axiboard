@@ -90,12 +90,20 @@ function startStep(ctx: EngineCtx, job: FactoryJob): void {
   );
 }
 
-/** Starts the step of the jobs in a running stage that have none; they hold the slots, the oldest first. */
+/**
+ * Starts the step of the jobs in a running stage that have none, the oldest first, while fewer steps than the project's
+ * concurrency run. A slot is taken when a step starts, not by a job's place in the list: a job a person moved into a
+ * running stage (a retry, feedback) waits for the step in flight to end.
+ */
 function startSteps(ctx: EngineCtx, projectId: string, settings: FactorySettings, quota: QuotaView): void {
   const holding = ctx.deps.store.listJobs(projectId).filter((job) => RUNNING_STAGES.has(job.stage));
-  for (const job of holding.slice(0, settings.concurrency)) {
+  let running = holding.filter((job) => ctx.inflight.has(jobKey(job))).length;
+  for (const job of holding) {
+    if (running >= settings.concurrency) return;
     const waitsForQuota = quota.pausedBy !== null && AGENT_STAGES.has(job.stage);
-    if (!ctx.inflight.has(jobKey(job)) && !waitsForQuota) startStep(ctx, job);
+    if (ctx.inflight.has(jobKey(job)) || waitsForQuota) continue;
+    startStep(ctx, job);
+    running += 1;
   }
 }
 

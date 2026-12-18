@@ -6,6 +6,7 @@ import { normalizeFactorySettings } from '../../common/factory/settings';
 import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactorySettings } from '../../common/factory/types';
 import type { EngineCtx } from './engine-core';
+import { interruptKey, jobKey } from './engine-core';
 import { mergedCount } from './engine-report';
 import type { Done } from './engine-types';
 
@@ -53,18 +54,28 @@ function consent(ctx: EngineCtx, projectId: string, what: string, typed?: string
     return { error: 'Type the name of the project to confirm.' };
   }
   store.saveSettings(projectId, { ...store.settings(projectId), ...make(now().toISOString()) });
+  forgetPreflights(ctx, projectId);
   emit(projectId);
   ctx.wake();
   return { ok: true };
 }
 
-/** The open jobs that were to merge on their own go back to a pull request: the consent they stood on is gone. */
+/**
+ * The open jobs that were to merge on their own go back to a pull request: the consent they stood on is gone. A job that is
+ * merging has its step stopped: the next one finds the level changed and leaves the merge to the person.
+ */
 function stopMerging(ctx: EngineCtx, projectId: string): void {
   const { store, now } = ctx.deps;
   for (const job of store.listJobs(projectId)) {
-    if (job.level !== 'merge' || FINAL_STAGES.has(job.stage) || job.stage === 'merging') continue;
+    if (job.level !== 'merge' || FINAL_STAGES.has(job.stage)) continue;
     store.saveJob({ ...job, level: 'pr', updatedAt: now().toISOString() });
+    if (job.stage === 'merging') interruptKey(ctx, jobKey(job));
   }
+}
+
+/** The folders' preflights are read again at the next use: what a consent allowed (or took back) is not remembered. */
+function forgetPreflights(ctx: EngineCtx, projectId: string): void {
+  for (const key of ctx.preflights.keys()) if (key.startsWith(`${projectId}\0`)) ctx.preflights.delete(key);
 }
 
 /** Takes a consent back: the timestamp goes, so giving the consent again is a new decision. */
@@ -74,6 +85,7 @@ function revoke(ctx: EngineCtx, projectId: string, what: string): Done {
   if (make === undefined) return { error: `There is no consent called ${what}.` };
   store.saveSettings(projectId, make(store.settings(projectId)));
   if (what === 'merge') stopMerging(ctx, projectId);
+  forgetPreflights(ctx, projectId);
   emit(projectId);
   ctx.wake();
   return { ok: true };
@@ -98,15 +110,24 @@ function settingsProblem(settings: FactorySettings): string | null {
   return null;
 }
 
+/** Whether the project has merged the jobs it needs to run more than one at a time or to merge alone. */
+function earned(ctx: EngineCtx, projectId: string): boolean {
+  return mergedCount(ctx.deps.store.listJobs(projectId)) >= MERGES_NEEDED;
+}
+
+/** Why a run may not merge alone yet (the project has not merged 10 jobs), or null. */
+function mergeLockProblem(ctx: EngineCtx, projectId: string): string | null {
+  return earned(ctx, projectId) ? null : `Wait for ${MERGES_NEEDED} merged jobs before merging alone.`;
+}
+
 /** What is raised before the project has earned it: more than one job at a time, merging alone. */
 function thresholdProblem(ctx: EngineCtx, projectId: string, before: FactorySettings, after: FactorySettings): string | null {
   const raisesConcurrency = after.concurrency > 1 && after.concurrency > before.concurrency;
   const raisesLevel = after.level === 'merge' && before.level !== 'merge';
-  if (!raisesConcurrency && !raisesLevel) return null;
-  if (mergedCount(ctx.deps.store.listJobs(projectId)) >= MERGES_NEEDED) return null;
-  return raisesConcurrency
-    ? `Wait for ${MERGES_NEEDED} merged jobs before running more than one job at a time.`
-    : `Wait for ${MERGES_NEEDED} merged jobs before merging alone.`;
+  if (raisesConcurrency && !earned(ctx, projectId)) {
+    return `Wait for ${MERGES_NEEDED} merged jobs before running more than one job at a time.`;
+  }
+  return raisesLevel ? mergeLockProblem(ctx, projectId) : null;
 }
 
 function saveSettings(
@@ -126,4 +147,4 @@ function saveSettings(
   return { ok: true, settings };
 }
 
-export { consent, revoke, saveSettings, seen };
+export { consent, mergeLockProblem, revoke, saveSettings, seen };

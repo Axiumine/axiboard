@@ -14,6 +14,7 @@ import {
   baseRefFor,
   cachedPreflight,
   commit,
+  currentJob,
   guard,
   killOpts,
   moveTo,
@@ -22,6 +23,7 @@ import {
   stackedParent,
   treeOf,
 } from './engine-core';
+import { diffWasCut } from './diff-cut';
 import { alive } from './engine-guard';
 import { dependencyGone, holdForOverlap, stackableOn } from './engine-wait';
 import { publicText } from './engine-text';
@@ -178,9 +180,14 @@ async function reviewStep(run: Run, job: FactoryJob): Promise<void> {
   });
 }
 
-/** The level a job is approved at: merging alone needs GitHub and a preflight that allows it. */
+/**
+ * The level a job is approved at: merging alone needs GitHub, a preflight that allows it, and the consent as it is now (the
+ * job and the settings are read again: the consent may have been taken back while the approver ran).
+ */
 async function levelFor(ctx: EngineCtx, job: FactoryJob): Promise<FactoryLevel> {
-  if (job.level !== 'merge') return job.level;
+  const { level } = currentJob(ctx, job);
+  if (level !== 'merge') return level;
+  if (ctx.deps.store.settings(job.projectId).mergeConsentAt === undefined) return 'pr';
   if ((await ctx.deps.repoOf(job.folder)) === null) return 'pr';
   const preflight = await cachedPreflight(ctx, job.projectId, job.folder);
   return preflight.maxLevel === 'merge' ? 'merge' : 'pr';
@@ -193,6 +200,16 @@ async function mandatoryReasons(ctx: EngineCtx, job: FactoryJob): Promise<string
   const { gitOps } = ctx.deps;
   const [changes, pkg] = await Promise.all([gitOps.changes(worktree, base), gitOps.packageChanges(worktree, base)]);
   return mandatoryEscalations(changes, pkg);
+}
+
+const CUT_NOTE =
+  'The diff the reviewers read was cut, so the engine does not merge this job on its own. Look at the whole change before you merge.';
+
+/** The level the approval takes effect at, and the note when a cut diff held the job back from merging alone. */
+async function approvedAt(ctx: EngineCtx, job: FactoryJob): Promise<{ level: FactoryLevel; note?: string }> {
+  const level = await levelFor(ctx, job);
+  const cut = diffWasCut(ctx.deps.files.read(job.projectId, job.id, `round-${job.round}/diff.patch`));
+  return level === 'merge' && cut ? { level: 'pr', note: CUT_NOTE } : { level };
 }
 
 async function approveStep(run: Run, job: FactoryJob): Promise<void> {
@@ -208,8 +225,9 @@ async function approveStep(run: Run, job: FactoryJob): Promise<void> {
           decision: 'ESCALATE' as const,
           question: `This change needs a person: ${reasons.map((reason) => reason.replace(/\.$/, '')).join('; ')}.`,
         };
-  const level = await levelFor(ctx, job);
-  const t = outcomeMove(ctx, { ...job, level }, verdict);
+  const { level, note } = await approvedAt(ctx, job);
+  const moved = outcomeMove(ctx, { ...job, level }, verdict);
+  const t = note !== undefined && moved.stage === 'pr-ready' ? { ...moved, question: note } : moved;
   await commit(run, job, { kind: 'approve', t, cost: costUsd, data: { decision: reasons.length === 0 ? output.decision : 'ESCALATE' } });
 }
 

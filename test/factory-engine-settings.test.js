@@ -83,7 +83,7 @@ test('a consent is taken back: the timestamp goes, and what stood on it is switc
   assert.deepEqual(h.engine.revoke(h.P, 'merge'), { ok: true });
   settings = h.engine.state(h.P).settings;
   assert.deepEqual([settings.level, settings.mergeConsentAt], ['pr', undefined]);
-  assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.level), ['pr', 'merge', 'merge', 'pr'], 'open jobs lose the level, the one merging and the merged one keep it');
+  assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.level), ['pr', 'pr', 'merge', 'pr'], 'open jobs lose the level (the one merging too), the merged one keeps it');
   assert.deepEqual(h.engine.revoke(h.P, 'enable'), { ok: true });
   settings = h.engine.state(h.P).settings;
   assert.deepEqual([settings.enabled, settings.enabledAt], [false, undefined]);

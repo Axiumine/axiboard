@@ -169,6 +169,11 @@ async function baseRefFor(deps: { store: Pick<EngineDeps['store'], 'getJob'>; re
   return baseRefOf(job, parent, (await deps.repoOf(job.folder)) !== null);
 }
 
+/** The job as the store has it now (a step works on the job it started with, which a person may have changed meanwhile). */
+function currentJob(ctx: EngineCtx, job: FactoryJob): FactoryJob {
+  return ctx.deps.store.getJob(job.projectId, job.id) ?? job;
+}
+
 /** The worktree of a job that has reached its build. */
 function treeOf(job: FactoryJob): string {
   if (job.worktree === undefined) throw new Error('The job has no worktree yet.');
@@ -242,6 +247,13 @@ function apply(ctx: EngineCtx, job: FactoryJob, change: Change): FactoryJob {
   if (change.silent !== true) notice(ctx, current, next);
   trackBreaker(ctx.deps, current, next);
   return next;
+}
+
+/** Kills the stage that runs for the job key, and drops what the run still reports. */
+function interruptKey(ctx: EngineCtx, key: string): void {
+  ctx.epochs.set(key, (ctx.epochs.get(key) ?? 0) + 1);
+  ctx.kills.get(key)?.();
+  ctx.kills.delete(key);
 }
 
 /** Whether a person stopped or rejected the job since this run began. */
@@ -321,10 +333,12 @@ export {
   cachedPreflight,
   commit,
   createCtx,
+  currentJob,
   folderOf,
   folderSettings,
   freshPreflight,
   guard,
+  interruptKey,
   jobKey,
   killOpts,
   messageOf,

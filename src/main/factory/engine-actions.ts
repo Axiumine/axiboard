@@ -3,14 +3,15 @@
 // What a person does through the tab to jobs: queue work, answer or redirect a job, reject or stop it, stop everything.
 // Each returns `{ ok }` or `{ error }` with a reason in plain words; none throws. The consents and the settings are in
 // engine-settings.ts.
-import { attributionProblems } from '../../common/factory/attribution';
 import { afterHuman, FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob, FactoryLevel, HumanAction, WorkItem } from '../../common/factory/types';
 import { jobId } from '../../common/factory/work-item';
 import type { EngineCtx, Moved } from './engine-core';
-import { apply, folderSettings, guard, jobKey, messageOf, removeTree, rounds } from './engine-core';
+import { apply, folderSettings, guard, interruptKey, jobKey, messageOf, removeTree, rounds } from './engine-core';
+import { mergeLockProblem } from './engine-settings';
+import { publicText } from './engine-text';
 import type { Done } from './engine-types';
-import { holdForOverlap } from './engine-wait';
+import { holdForOverlap, holdStopped } from './engine-wait';
 
 type Enqueued = { ok: true; jobs: string[] } | { error: string };
 
@@ -72,6 +73,11 @@ function enqueueProblem(ctx: EngineCtx, { projectId, opts }: Request): string | 
   if (!settings.enabled) return 'The factory is not enabled for this project.';
   if ((opts.level ?? settings.level) === 'merge' && settings.mergeConsentAt === undefined) {
     return 'Merging alone needs your typed consent in the Factory settings.';
+  }
+  // The picker locks this level until 10 jobs were merged; a request that names it is held to the same rule.
+  if (opts.level === 'merge') {
+    const locked = mergeLockProblem(ctx, projectId);
+    if (locked !== null) return locked;
   }
   if (opts.folder !== undefined && !ctx.deps.projectFolders(projectId).includes(opts.folder)) {
     return "That folder is not one of the project's folders.";
@@ -136,12 +142,22 @@ async function enqueue(ctx: EngineCtx, projectId: string, keys: string[], opts: 
   }
 }
 
-/** The answer of a person, on the issue the question was asked on. */
+/**
+ * The answer of a person, on the issue the question was asked on: a short excerpt without the paths of this computer, like
+ * every text the engine posts. An answer that leaves nothing to post (it names an assistant, or has no text) is not
+ * posted, and the job's events and the log say so.
+ */
 async function answerOnIssue(ctx: EngineCtx, job: FactoryJob, text: string): Promise<void> {
-  if (job.item.source !== 'issue' || attributionProblems(text).length > 0) return;
+  if (job.item.source !== 'issue') return;
+  const excerpt = publicText(text);
+  if (excerpt === '') {
+    ctx.deps.store.addEvent(job.projectId, job.id, 'answer-not-posted', { issue: job.item.id });
+    ctx.deps.log(`factory: the answer for ${job.id} was not posted on issue ${job.item.id}: it is empty or says who wrote it`);
+    return;
+  }
   await guard(ctx, `comment on issue ${job.item.id}`, async () => {
     const repo = await ctx.deps.repoOf(job.folder);
-    if (repo !== null) await ctx.deps.github.commentIssue(repo, Number(job.item.id), text);
+    if (repo !== null) await ctx.deps.github.commentIssue(repo, Number(job.item.id), excerpt);
   });
 }
 
@@ -151,13 +167,6 @@ function recordText(ctx: EngineCtx, job: FactoryJob, action: HumanAction): void 
   const { files } = ctx.deps;
   const earlier = files.list(job.projectId, job.id).filter((name) => name.startsWith(`${action.op}-`));
   files.write(job.projectId, job.id, `${action.op}-${earlier.length + 1}.md`, `${action.text.trim()}\n`);
-}
-
-/** Kills the stage that runs for the job key, and drops what the run still reports. */
-function interruptKey(ctx: EngineCtx, key: string): void {
-  ctx.epochs.set(key, (ctx.epochs.get(key) ?? 0) + 1);
-  ctx.kills.get(key)?.();
-  ctx.kills.delete(key);
 }
 
 const interrupt = (ctx: EngineCtx, job: FactoryJob): void => interruptKey(ctx, jobKey(job));
@@ -171,9 +180,16 @@ function haltAll(ctx: EngineCtx): void {
 function humanMove(ctx: EngineCtx, job: FactoryJob, action: HumanAction): { t: Moved } | { error: string } {
   const t = afterHuman(job, action, rounds(ctx, job.projectId));
   if ('refused' in t) return { error: t.refused };
-  if (action.op === 'feedback' && job.worktree === undefined) return { error: NOTHING_BUILT };
+  if (action.op === 'feedback' && !canGiveFeedback(job)) return { error: NOTHING_BUILT };
   // The first build round reached through the person's approval of the spec waits like one reached straight from the spec.
-  return { t: action.op === 'approve-spec' ? holdForOverlap(ctx, job, t) : t };
+  const held = action.op === 'approve-spec' ? holdForOverlap(ctx, job, t) : t;
+  // A stopped job that was waiting for other jobs waits again when what it waited for is still there.
+  return { t: holdStopped(ctx, job, held) };
+}
+
+/** Feedback is about a build (or, at the review of the spec, about the spec): a job that never got there has none. */
+function canGiveFeedback(job: FactoryJob): boolean {
+  return job.worktree !== undefined && (job.round >= 1 || job.humanReason === 'spec-review');
 }
 
 /** What follows a rejection: the pull request is closed, the worktree and the branch go. */

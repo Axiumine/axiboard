@@ -57,6 +57,13 @@ function holdForOverlap(ctx: EngineCtx, job: FactoryJob, t: Moved): Moved {
   return { ...t, stage: 'queued', resumeStage: 'build' };
 }
 
+/** A stopped job that is brought back to its spec or its build waits again when what it was held for is still there. */
+function holdStopped(ctx: EngineCtx, job: FactoryJob, t: Moved): Moved {
+  if (job.stage !== 'stopped' || (t.stage !== 'spec' && t.stage !== 'build')) return t;
+  if (waitVerdict(ctx, { ...job, resumeStage: t.stage }).kind !== 'wait') return t;
+  return { ...t, stage: 'queued', resumeStage: t.stage };
+}
+
 /** How many jobs the chain that ends in `job` has: the job and its open parents. */
 function chainLength(ctx: EngineCtx, job: FactoryJob): number {
   const seen = new Set<string>();
@@ -123,4 +130,4 @@ async function mergeParent(run: Run, job: FactoryJob): Promise<Moved | null> {
   return needsHuman(job, 'merge', 'The branch of the job this one is stacked on has changes that conflict with this branch. The details are in merge-conflict.log.');
 }
 
-export { dependencyGone, holdForOverlap, mergeParent, stackableOn, waitVerdict };
+export { dependencyGone, holdForOverlap, holdStopped, mergeParent, stackableOn, waitVerdict };

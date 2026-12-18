@@ -209,6 +209,8 @@ function feedback(job: JobState, ctx: Rounds): Transition {
   if (job.stage !== 'needs-human' && job.stage !== 'pr-ready') {
     return refuse(`Feedback does not fit a job in ${job.stage}.`);
   }
+  // What a person says at the review of the spec is about the spec: it is written again, and shown again for approval.
+  if (job.humanReason === 'spec-review') return move(job, 'spec');
   return {
     stage: 'build',
     round: job.round + 1,
@@ -223,10 +225,14 @@ function approveSpec(job: JobState, ctx: Rounds): Transition {
   return firstBuild(ctx.maxRounds);
 }
 
-/** The stage a stopped job comes back to: where it was, or the stage a failed job was to run again. */
+/**
+ * The stage a stopped job comes back to: where it was, the stage a failed job was to run again, or the stage a job that
+ * waits in the queue was held for (the engine puts it back in the queue when it still has to wait).
+ */
 function stoppedIn(job: JobState): FactoryStage {
   const failed = job.stage === 'needs-human' && job.humanReason === 'error';
-  return failed && job.resumeStage !== undefined ? job.resumeStage : job.stage;
+  const waiting = job.stage === 'queued';
+  return (failed || waiting) && job.resumeStage !== undefined ? job.resumeStage : job.stage;
 }
 
 /** An open job (not merged, rejected or stopped) goes to `stage`; a stopped one keeps what it was asked. */

@@ -48,14 +48,23 @@ test('the defaults are the contract', () => {
 test('the default protected paths cover what judges a branch and what keeps the rules', () => {
   const { protectedPaths } = defaultFolderSettings();
   for (const path of [
-    'scripts/hooks.ts', '.cbmignore', 'tsconfig*.json', 'eslint.config.*', '.eslintrc*', 'vitest.config.*', 'jest.config.*', '.c8rc.json', 'knip.json',
-    '.dependency-cruiser.cjs', '.githooks/**', '.claude/**', 'local.sh',
+    'scripts/hooks.ts', '.cbmignore', '**/tsconfig*.json', '**/eslint.config.*', '**/.eslintrc*', '**/vitest.config.*', '**/jest.config.*', '**/.c8rc.json',
+    '**/knip.json', '**/.dependency-cruiser.cjs', '.githooks/**', '.claude/**', 'local.sh',
   ]) {
     assert.ok(protectedPaths.includes(path), path);
   }
   const hit = (file) => protectedPaths.some((glob) => matchesGlob(file, glob));
   for (const file of ['.code-caps-baseline.json', 'tsconfig.base.json', 'tsconfig.json', 'eslint.config.mjs', 'vitest.config.mts', '.cbmignore']) assert.ok(hit(file), file);
-  for (const file of ['src/tsconfig.json', 'package.json', 'src/a.ts']) assert.ok(!hit(file), file);
+  for (const file of ['package.json', 'src/a.ts', 'src/Makefile.md', 'docs/pytest.md']) assert.ok(!hit(file), file);
+});
+
+test('the configuration of the tools that check the code is protected at any depth, and so are the files that define the detected check commands', () => {
+  const { protectedPaths } = defaultFolderSettings();
+  const hit = (file) => protectedPaths.some((glob) => matchesGlob(file, glob));
+  for (const file of [
+    'companion/tsconfig.json', 'companion/eslint.config.js', 'companion/.c8rc.json', 'packages/a/vitest.config.ts', 'packages/a/jest.config.js', 'apps/web/knip.json',
+    'Makefile', 'GNUmakefile', 'sub/Makefile', 'pytest.ini', 'tox.ini', 'setup.cfg', 'conftest.py', 'tests/conftest.py', 'svc/pytest.ini', '.cargo/config.toml', 'svc/.cargo/config.toml',
+  ]) assert.ok(hit(file), file);
 });
 
 test('the built-in protected paths always apply: the folder\'s own list is added to them, once', () => {
@@ -64,7 +73,7 @@ test('the built-in protected paths always apply: the folder\'s own list is added
   const own = effectiveProtectedPaths({ protectedPaths: ['docs/**', '.github/**', 'local.sh'] });
   assert.deepEqual(own, [...builtIn, 'docs/**']);
   const saved = ['.github/**', '.githooks/**'];
-  assert.ok(effectiveProtectedPaths({ protectedPaths: saved }).includes('tsconfig*.json'), 'a list saved before keeps the new defaults');
+  assert.ok(effectiveProtectedPaths({ protectedPaths: saved }).includes('**/tsconfig*.json'), 'a list saved before keeps the new defaults');
 });
 
 test('paused is kept only when it is true', () => {

@@ -155,6 +155,18 @@ const RULES: readonly Rule[] = [
       '**/poetry.lock',
       '**/Gemfile.lock',
       '**/composer.lock',
+      // The manifests of the other ecosystems: a library does not commit its lock file, and Maven and Gradle have none.
+      '**/requirements*.txt',
+      '**/Pipfile',
+      '**/pyproject.toml',
+      '**/setup.py',
+      '**/Cargo.toml',
+      '**/go.mod',
+      '**/pom.xml',
+      '**/build.gradle',
+      '**/build.gradle.kts',
+      '**/Gemfile',
+      '**/composer.json',
     ),
   },
   {

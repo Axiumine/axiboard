@@ -235,3 +235,13 @@ test('mandatoryEscalations: a change of sharedRef, and a submodule that moves, a
     'A submodule moves to another commit.',
   ]);
 });
+
+test('the manifests of the other ecosystems the factory detects escalate as dependencies, at any depth, and a source file of them does not', () => {
+  for (const file of [
+    'requirements.txt', 'svc/requirements-dev.txt', 'Pipfile', 'pyproject.toml', 'setup.py', 'Cargo.toml', 'crates/a/Cargo.toml', 'go.mod', 'services/api/go.mod',
+    'pom.xml', 'build.gradle', 'app/build.gradle.kts', 'Gemfile', 'composer.json',
+  ]) {
+    assert.deepEqual(reasons([file]), ['Dependencies changed.'], file);
+  }
+  for (const file of ['src/main.rs', 'main.go', 'app.py', 'docs/requirements.md']) assert.deepEqual(reasons([file]), [], file);
+});

@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('api', {
   // Invoke (request-response)
   getPlans: () => ipcRenderer.invoke('get-plans'),
   getGithubStar: () => ipcRenderer.invoke('get-github-star'),
+  getGitlabStatus: (id, folderPath, opts) => ipcRenderer.invoke('get-gitlab-status', id, folderPath, opts),
   getSidebarCounts: () => ipcRenderer.invoke('get-sidebar-counts'),
   readPlan: (filename, dir) => ipcRenderer.invoke('read-plan', filename, dir),
   savePlan: (filePath, content) => ipcRenderer.invoke('save-plan', filePath, content),

@@ -23,6 +23,7 @@ export interface LicenseDocumentsApi {
 export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<unknown>;
   getGithubStar(): Promise<GithubStar>;
+  getGitlabStatus(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
   savePlan(filePath?: unknown, content?: unknown): Promise<unknown>;

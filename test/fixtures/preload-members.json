@@ -106,6 +106,7 @@
   "getGitGraphTagDetails": "function",
   "getGitGraphUserDetails": "function",
   "getGithubStar": "function",
+  "getGitlabStatus": "function",
   "getGraphUsage": "function",
   "getHarnesses": "function",
   "getInstallers": "function",

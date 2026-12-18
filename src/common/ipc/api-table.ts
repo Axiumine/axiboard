@@ -19,6 +19,7 @@ export interface IpcMember {
 export const API_TABLE = {
   getPlans: { kind: 'invoke', channel: 'get-plans', args: [] },
   getGithubStar: { kind: 'invoke', channel: 'get-github-star', args: [] },
+  getGitlabStatus: { kind: 'invoke', channel: 'get-gitlab-status', args: ['id', 'folderPath', 'opts'] },
   getSidebarCounts: { kind: 'invoke', channel: 'get-sidebar-counts', args: [] },
   readPlan: { kind: 'invoke', channel: 'read-plan', args: ['filename', 'dir'] },
   savePlan: { kind: 'invoke', channel: 'save-plan', args: ['filePath', 'content'] },

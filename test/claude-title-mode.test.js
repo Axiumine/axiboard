@@ -23,7 +23,7 @@ afterEach(() => mock.timers.reset());
 /** A session of its own, in a Claude account of its own; the registry is a file there. */
 function replayer(more = {}) {
   const account = fs.mkdtempSync(path.join(home, 'account-'));
-  const registry = path.join(account, 'sessions', '4242.json');
+  const registry = path.join(account, 'sessions', `${process.pid}.json`);
   fs.mkdirSync(path.dirname(registry));
   const events = [];
   let onData = null;
@@ -41,7 +41,7 @@ function replayer(more = {}) {
   };
   Object.assign(context, createWireSessionPty({ data: () => context, exit: () => context, sessions: () => context.activeSessions }));
   context.wireSessionPty('s1', session, require(srcPaths.file('harnesses')).getHarness('claude'));
-  const write = ({ status, waitingFor }) => fs.writeFileSync(registry, JSON.stringify({ pid: 4242, sessionId: 's1', status, ...(waitingFor ? { waitingFor } : {}), updatedAt: Date.now() }));
+  const write = ({ status, waitingFor }) => fs.writeFileSync(registry, JSON.stringify({ pid: process.pid, sessionId: 's1', status, ...(waitingFor ? { waitingFor } : {}), updatedAt: Date.now() }));
   let clock = 0;
   const done = new WeakMap();
   return {

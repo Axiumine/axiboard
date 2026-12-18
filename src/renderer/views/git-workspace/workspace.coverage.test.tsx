@@ -5,6 +5,8 @@
 // and the confirm dialog.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { actTabState } from '../actions/tab/controller';
+import { issuesTabState } from '../issues/model';
+import * as IssuesMount from '../issues/mount';
 import * as ActionsMount from '../actions/tab/mount';
 import * as GitGraphData from '../git-graph/data';
 import { gitGraphState } from '../git-graph/state';
@@ -34,6 +36,7 @@ describe('the states of the views', () => {
     expect(pageDeps.prTabState(id)).toBe(prTabState(id));
     expect(pageDeps.wtTabState(id)).toBe(wtTabState(id));
     expect(pageDeps.actTabState(id)).toBe(actTabState(id));
+    expect(pageDeps.issuesTabState(id)).toBe(issuesTabState(id));
   });
 });
 
@@ -43,6 +46,7 @@ describe('the view the tab draws into its body', () => {
     ['worktrees', WorktreesTab, 'renderProjectWorktreesTab'],
     ['pulls', PullRequestsTab, 'renderProjectPullRequestsTab'],
     ['actions', ActionsMount, 'renderProjectActionsTab'],
+    ['issues', IssuesMount, 'renderProjectIssuesTab'],
   ] as const)('%s is drawn by %s, into the body under the bar', (view, module, name) => {
     const id = fresh();
     const draw = vi.spyOn(module as unknown as Record<string, (...args: unknown[]) => void>, name).mockImplementation(() => undefined);
@@ -156,7 +160,7 @@ describe('setProjectGitView carries the repositories shown to the next view', ()
 describe('the bar of the views', () => {
   test('one button for each view, the shown one active', () => {
     const html = gitWorkspaceNavHtml('worktrees');
-    expect(html.match(/git-workspace-nav-btn/g)).toHaveLength(4);
+    expect(html.match(/git-workspace-nav-btn/g)).toHaveLength(5);
     expect(html).toContain('id="git-workspace-worktrees-tab" class="git-workspace-nav-btn active"');
     expect(html).toContain('id="git-workspace-history-tab" class="git-workspace-nav-btn"');
     expect(html).toContain('aria-selected="true"');

@@ -21,7 +21,7 @@ import {
   PR_ICONS, PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE, PR_STATE_LABELS,
   plural, prEmptyText, prMergeBlock, prMergeLists, prPageStates, prPagedWords, prRowMenuItems,
   prStatus, prWebUrl, prWhenText,
-  type Page, type PrFilter, type PrRepo, type PullRequest, type RepoData, type RepoTag, type MultiEntry,
+  type Page, type PrFilter, type PrRepo, type PullRequest, type RepoData, type RepoTag, type MultiEntry, type LinkLive,
 } from './list-helpers';
 import { usePainter } from '../../theme/react';
 
@@ -116,11 +116,11 @@ export function PrBadges({ pr }: { pr: PullRequest }): ReactElement | null {
 }
 
 /** Copy the address: the button shows a check for a moment (the legacy view swapped its icon and its class). */
-function CopyTool(props: { pr: PullRequest; url: string; icons: Icons; live?: RowLive }): ReactElement {
+function CopyTool(props: { pr: Pick<PullRequest, 'number'>; url: string; icons: Icons; live?: LinkLive }): ReactElement {
   return <Fresh><CopyToolButton {...props} /></Fresh>;
 }
 
-function CopyToolButton({ pr, url, icons, live }: { pr: PullRequest; url: string; icons: Icons; live?: RowLive }): ReactElement {
+function CopyToolButton({ pr, url, icons, live }: { pr: Pick<PullRequest, 'number'>; url: string; icons: Icons; live?: LinkLive }): ReactElement {
   const [done, setDone] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -144,9 +144,9 @@ function CopyToolButton({ pr, url, icons, live }: { pr: PullRequest; url: string
 /**
  * The icons before Merge, on every pull request with a web address: Copy the
  * address, Open here (https only), Open in a window of its own (https only),
- * Open in the browser (prLinkToolsHtml).
+ * Open in the browser (prLinkToolsHtml). The Issues view shows them too, with its own `noun`.
  */
-export function PrLinkTools({ pr, icons, live }: { pr: PullRequest; icons: Icons; live?: RowLive }): ReactElement | null {
+export function PrLinkTools({ pr, icons, live, noun = 'Pull request' }: { pr: Pick<PullRequest, 'number' | 'url'>; icons: Icons; live?: LinkLive; noun?: string }): ReactElement | null {
   const url = prWebUrl(pr);
   if (!url) return null;
   const inside = /^https:\/\//i.test(url);
@@ -157,7 +157,7 @@ export function PrLinkTools({ pr, icons, live }: { pr: PullRequest; icons: Icons
     />
   );
   return (
-    <span className="pr-link-tools" role="group" aria-label={`Pull request #${pr.number} on GitHub`}>
+    <span className="pr-link-tools" role="group" aria-label={`${noun} #${pr.number} on GitHub`}>
       <CopyTool pr={pr} url={url} icons={icons} live={live} />
       {inside ? tool('view', 'Open here', svg(icons, 'panel', 13), live?.openHere) : null}
       {inside ? tool('window', 'Open in a window of its own', svg(icons, 'popOut', 13), live?.openWindow) : null}

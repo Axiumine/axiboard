@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git tab of a project (project-git-view.js's shell): History (the Git
 // Graph, with its actions) first, then Changes (working tree and diffs),
-// Worktrees, Pull Requests and Actions; and the helpers the other Git views
+// Worktrees, Pull Requests, Issues and Actions; and the helpers the other Git views
 // call by their global names: gitTabState, projectGitView, setProjectGitView,
 // renderProjectGitWorkspace, gitDiffLines, buildGitChangeTree, gitTreeRows,
 // gitChangesConfirm: modules the other Git views import (testing/page-names/views/git-workspace/workspace.ts
@@ -16,6 +16,8 @@ import { actTabState } from '../actions/tab/controller';
 import { renderProjectActionsTab } from '../actions/tab/mount';
 import { renderProjectGitGraphTab } from '../git-graph/data';
 import { gitGraphState } from '../git-graph/state';
+import { issuesTabState } from '../issues/model';
+import { renderProjectIssuesTab } from '../issues/mount';
 import { prTabState, renderProjectPullRequestsTab } from '../pull-requests/tab';
 import { renderProjectWorktreesTab } from '../worktrees/worktrees-tab';
 import { wtTabState } from '../worktrees/worktrees-actions';
@@ -72,8 +74,8 @@ export function gitTabState(projectId: string): GitTabState {
 
 // The Changes are the History's Uncommitted Changes (their row opens them):
 // 'changes', the view they had, is read as 'history'.
-const GIT_WORKSPACE_VIEWS = ['history', 'worktrees', 'pulls', 'actions'];
-const GIT_WORKSPACE_LABELS: Record<string, string> = { history: 'History', worktrees: 'Worktrees', pulls: 'Pull Requests', actions: 'Actions' };
+const GIT_WORKSPACE_VIEWS = ['history', 'worktrees', 'pulls', 'issues', 'actions'];
+const GIT_WORKSPACE_LABELS: Record<string, string> = { history: 'History', worktrees: 'Worktrees', pulls: 'Pull Requests', issues: 'Issues', actions: 'Actions' };
 // The views that can show several repositories at once (git-repo-tabs.js).
 const GIT_MULTI_REPO_VIEWS = ['history', 'pulls', 'worktrees'];
 
@@ -106,9 +108,11 @@ export const pageDeps = {
   prTabState: (projectId: string): RepoState => prTabState(projectId) as unknown as RepoState,
   wtTabState: (projectId: string): RepoState => wtTabState(projectId) as unknown as RepoState,
   actTabState: (projectId: string): RepoState => actTabState(projectId) as unknown as RepoState,
+  issuesTabState: (projectId: string): RepoState => issuesTabState(projectId),
   renderProjectWorktreesTab: ((project: never, body: never) => renderProjectWorktreesTab(project as never, body as never)) as DrawView,
   renderProjectPullRequestsTab: ((project: never, body: never) => renderProjectPullRequestsTab(project as never, body as never)) as DrawView,
   renderProjectActionsTab: ((project: never, body: never) => renderProjectActionsTab(project, body)) as DrawView,
+  renderProjectIssuesTab: ((project: never, body: never) => renderProjectIssuesTab(project, body)) as DrawView,
   renderProjectGitGraphTab: ((project: never, body: never) => renderProjectGitGraphTab(project as never, body as never)) as DrawView,
 };
 
@@ -147,6 +151,7 @@ export function setProjectGitView(projectOrId: ProjectRef, view: string): void {
   repoStates.pulls = pageDeps.prTabState(projectId);
   repoStates.worktrees = pageDeps.wtTabState(projectId);
   repoStates.actions = pageDeps.actTabState(projectId);
+  repoStates.issues = pageDeps.issuesTabState(projectId);
   gitCarryRepoSelection(repoStates[current], repoStates[view], current, view);
   workspaceState.workspaceView = view;
 }
@@ -164,8 +169,8 @@ interface Project {
 /**
  * The Git tab: History (the Git Graph, with its actions, and the Uncommitted
  * Changes staged and committed in their row's panel) first, then Worktrees,
- * Pull Requests (project-pull-requests-view.js) and Actions
- * (project-actions-view.js).
+ * Pull Requests (project-pull-requests-view.js), Issues (views/issues) and
+ * Actions (project-actions-view.js).
  */
 export function renderProjectGitWorkspace(project: Project, body: HTMLElement): void {
   const view = projectGitView(project);
@@ -186,6 +191,7 @@ export function renderProjectGitWorkspace(project: Project, body: HTMLElement): 
   if (view === 'worktrees') draw(pageDeps.renderProjectWorktreesTab);
   else if (view === 'pulls') draw(pageDeps.renderProjectPullRequestsTab);
   else if (view === 'actions') draw(pageDeps.renderProjectActionsTab);
+  else if (view === 'issues') draw(pageDeps.renderProjectIssuesTab);
   else draw(pageDeps.renderProjectGitGraphTab);
 }
 

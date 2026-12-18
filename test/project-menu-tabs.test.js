@@ -38,13 +38,13 @@ test('the project menu has Files and Git just before Settings', () => {
   const { items } = projectMenu({ id: 'p1', root: '/p', status: 'active' });
   const labelsInOrder = items.filter(i => i.label).map(i => i.label);
   const at = labelsInOrder.indexOf('Settings');
-  assert.deepEqual([...labelsInOrder.slice(at - 2, at + 2)], ['Files', 'Git', 'Settings', 'Open project folder']);
+  assert.deepEqual([...labelsInOrder.slice(at - 2, at + 2)], ['Files', 'GitHub', 'Settings', 'Open project folder']);
 });
 
 test('Files, Git and Settings open their tab on the project page, or in a window of its own from the button beside them', () => {
   const { items, calls } = projectMenu({ id: 'p1', root: '/p', status: 'active' });
   for (const tab of ['files', 'git', 'settings']) {
-    const label = { files: 'Files', git: 'Git', settings: 'Settings' }[tab];
+    const label = { files: 'Files', git: 'GitHub', settings: 'Settings' }[tab];
     const item = items.find(i => i.label === label);
     item.onClick();
     assert.equal(item.side.always, true, `${label}'s window button is always in sight`);
@@ -62,7 +62,7 @@ test('Files, Git and Settings open their tab on the project page, or in a window
 
 test('the menu of the page itself has the three rows too', () => {
   const { items } = projectMenu({ id: 'p1', root: '/p', status: 'active' }, { fromPage: true });
-  assert.ok(['Files', 'Git', 'Settings'].every(label => items.some(i => i.label === label)));
+  assert.ok(['Files', 'GitHub', 'Settings'].every(label => items.some(i => i.label === label)));
   assert.equal(items.some(i => i.label === 'Open overview'), false);
 });
 

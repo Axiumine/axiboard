@@ -2924,10 +2924,10 @@
   },
   "src/main/main-types.d.ts": {
     "@typescript-eslint/no-duplicate-type-constituents": {
-      "count": 5
+      "count": 4
     },
     "@typescript-eslint/no-redundant-type-constituents": {
-      "count": 5
+      "count": 4
     }
   },
   "src/main/main.ts": {
@@ -10855,9 +10855,6 @@
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 3
     },
     "complexity": {
       "count": 7

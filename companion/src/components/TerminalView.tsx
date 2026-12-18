@@ -15,6 +15,7 @@ import type { FindTarget } from '@/files/find';
 import { useLayoutClass } from '@/layout/size';
 import { onDesktopEvent, request, useConnection } from '@/store/connection';
 import { onTerminalCommand } from '@/terminal/commands';
+import { cardFontSize } from '@/sessions/overview-layout';
 import { DEFAULT_FONT_SIZE, FIT_BY_DEFAULT, MAX_FONT_SIZE, MIN_FONT_SIZE, fitNote, sizeLabel } from '@/terminal/defaults';
 import { TERMINAL_HTML } from '@/terminal/terminal-html.generated';
 import { chrome, colorScheme, colors, fixed, spacing } from '@/theme';
@@ -65,10 +66,13 @@ function useAppActive() {
  * The toolbar's search button (or `findOpen`, with `onFindOpen` told of each
  * change) shows the find bar: Match Case, Whole Word and Regex, the count,
  * the previous and next match, which the page brings into view.
+ *
+ * `card` is a card of the Session Overview page: no toolbar, and the text as
+ * large as lets the computer's columns fit the card's width.
  */
-export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen, onFindOpen }: {
+export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen, onFindOpen, card = false }: {
   sessionId: string; onInput?: (send: (data: string) => void) => void; visible?: boolean; cwd?: string;
-  findOpen?: boolean; onFindOpen?: (open: boolean) => void;
+  findOpen?: boolean; onFindOpen?: (open: boolean) => void; card?: boolean;
 }) {
   const webRef = useRef<WebViewHandle>(null);
   const ready = useRef(false);
@@ -264,13 +268,18 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
     setFit(false);
   }, [visible, run, setFit]);
 
+  // A card draws the computer's columns across its own width.
+  useEffect(() => {
+    if (card) run(`ax.fontSize(${cardFontSize(viewWidth, size.cols, DEFAULT_FONT_SIZE)})`);
+  }, [card, viewWidth, size.cols, run]);
+
   const onLayout = (event: LayoutChangeEvent) => setViewWidth(event.nativeEvent.layout.width);
   // A tablet wide enough for the computer's terminal has nothing to fit.
   const roomy = layout === 'expanded' && !fitToPhone && size.width > 0 && viewWidth > 0 && size.width <= viewWidth;
 
   return (
     <View style={styles.container}>
-      {compact ? null : (
+      {compact || card ? null : (
         <View style={styles.toolbar}>
           {roomy ? (
             <Text style={styles.caption} numberOfLines={1}>Shows the computer&apos;s terminal at its own size</Text>

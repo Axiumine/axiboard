@@ -117,11 +117,11 @@
             }
           },
           {
-            "label": "Git",
+            "label": "GitHub",
             "icon": "svg:8dfa4dd7",
             "click": "fn",
             "side": {
-              "title": "Open Git in a window of its own",
+              "title": "Open GitHub in a window of its own",
               "always": true,
               "icon": "svg:7bd137d8",
               "click": "fn"
@@ -292,11 +292,11 @@
             }
           },
           {
-            "label": "Git",
+            "label": "GitHub",
             "icon": "svg:8dfa4dd7",
             "click": "fn",
             "side": {
-              "title": "Open Git in a window of its own",
+              "title": "Open GitHub in a window of its own",
               "always": true,
               "icon": "svg:7bd137d8",
               "click": "fn"
@@ -466,11 +466,11 @@
             }
           },
           {
-            "label": "Git",
+            "label": "GitHub",
             "icon": "svg:8dfa4dd7",
             "click": "fn",
             "side": {
-              "title": "Open Git in a window of its own",
+              "title": "Open GitHub in a window of its own",
               "always": true,
               "icon": "svg:7bd137d8",
               "click": "fn"
@@ -629,11 +629,11 @@
             }
           },
           {
-            "label": "Git",
+            "label": "GitHub",
             "icon": "svg:8dfa4dd7",
             "click": "fn",
             "side": {
-              "title": "Open Git in a window of its own",
+              "title": "Open GitHub in a window of its own",
               "always": true,
               "icon": "svg:7bd137d8",
               "click": "fn"
@@ -852,7 +852,7 @@
       "dialogs": []
     },
     {
-      "label": "click: Git",
+      "label": "click: GitHub",
       "html": [
         "<div id=\"projects-content\"></div>"
       ],

@@ -262,3 +262,27 @@ test('afterError: a stage that failed to run waits for a person, who can retry i
     roundLimit: 3,
   });
 });
+
+test('stop keeps what a person was asked, and a retry of the stopped job asks it again', () => {
+  const waiting = { humanReason: 'gate', question: 'Keep going?', round: 2 };
+  const stopped = human('needs-human', { op: 'stop' }, waiting);
+  assert.deepEqual(stopped, {
+    stage: 'stopped', round: 2, roundLimit: 3, resumeStage: 'needs-human', humanReason: 'gate', question: 'Keep going?',
+  });
+  assert.deepEqual(human('stopped', { op: 'retry' }, { ...waiting, ...stopped }), {
+    stage: 'needs-human', round: 2, roundLimit: 3, humanReason: 'gate', question: 'Keep going?',
+  });
+  const info = human('needs-info', { op: 'stop' }, { question: 'Which page?' });
+  assert.equal(info.question, 'Which page?');
+  assert.deepEqual(human('stopped', { op: 'retry' }, info), { stage: 'needs-info', round: 1, roundLimit: 3, question: 'Which page?' });
+});
+
+test('stop of a failed job comes back to the stage that failed, a stopped queued or running job runs again', () => {
+  const failed = { humanReason: 'error', question: 'git failed', resumeStage: 'gate' };
+  const stopped = human('needs-human', { op: 'stop' }, failed);
+  assert.equal(stopped.resumeStage, 'gate');
+  assert.deepEqual(human('stopped', { op: 'retry' }, stopped), { stage: 'gate', round: 1, roundLimit: 3 });
+  const waitsForSpec = human('needs-human', { op: 'stop' }, { humanReason: 'error', resumeStage: undefined, question: 'x' });
+  assert.equal(waitsForSpec.resumeStage, 'needs-human');
+  assert.deepEqual(human('stopped', { op: 'retry' }, { resumeStage: 'build' }), { stage: 'build', round: 1, roundLimit: 3 });
+});

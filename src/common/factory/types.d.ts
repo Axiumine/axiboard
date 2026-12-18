@@ -152,6 +152,10 @@ export interface FactorySettings {
   autopilotConsentAt?: string;
   /** Paused by the user or by the breaker: no new stage starts (kept across restarts). */
   paused?: boolean;
+  /** When the user last looked at the tab: the report covers what happened after it. */
+  seenAt?: string;
+  /** Jobs in a row that ended needing a person for a failure; the breaker pauses the project at 3. */
+  failedInARow?: number;
   /** The folder a job works on when its source names none. */
   defaultFolder?: string;
   folders: Record<string, FolderSettings>;

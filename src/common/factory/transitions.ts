@@ -29,7 +29,7 @@ const WAITING_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>([
 const FINAL_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>(['merged', 'rejected', 'stopped']);
 
 /** What the transitions read of a job. */
-type JobState = Pick<FactoryJob, 'stage' | 'round' | 'roundLimit' | 'level' | 'humanReason' | 'resumeStage'>;
+type JobState = Pick<FactoryJob, 'stage' | 'round' | 'roundLimit' | 'level' | 'humanReason' | 'resumeStage' | 'question'>;
 
 interface Rounds {
   maxRounds: number;
@@ -184,12 +184,25 @@ function afterError(job: Pick<FactoryJob, 'stage' | 'round' | 'roundLimit'>, mes
   };
 }
 
+/** What a person was asked, kept on a job while it is stopped: it comes back when the job resumes. */
+function asked(job: JobState): { question?: string; humanReason?: HumanReason } {
+  return {
+    ...(job.question === undefined ? {} : { question: job.question }),
+    ...(job.humanReason === undefined ? {} : { humanReason: job.humanReason }),
+  };
+}
+
+/** A stopped job goes back where it was: a question waits for its answer again, any other stage runs again. */
+function resume(job: JobState, stage: FactoryStage): Transition {
+  return stage === 'needs-human' || stage === 'needs-info' ? { ...move(job, stage), ...asked(job) } : move(job, stage);
+}
+
 /** A retry runs again the stage a job failed in, or the one it was stopped in. */
 function retry(job: JobState): Transition {
   const waitsOnError = job.stage === 'needs-human' && job.humanReason === 'error';
   if (!waitsOnError && job.stage !== 'stopped') return refuse(`Nothing to retry in ${job.stage}.`);
   if (job.resumeStage === undefined) return refuse('The job does not say which stage to run again.');
-  return move(job, job.resumeStage);
+  return job.stage === 'stopped' ? resume(job, job.resumeStage) : move(job, job.resumeStage);
 }
 
 function feedback(job: JobState, ctx: Rounds): Transition {
@@ -210,10 +223,16 @@ function approveSpec(job: JobState, ctx: Rounds): Transition {
   return firstBuild(ctx.maxRounds);
 }
 
-/** An open job (not merged, rejected or stopped) goes to `stage`. */
+/** The stage a stopped job comes back to: where it was, or the stage a failed job was to run again. */
+function stoppedIn(job: JobState): FactoryStage {
+  const failed = job.stage === 'needs-human' && job.humanReason === 'error';
+  return failed && job.resumeStage !== undefined ? job.resumeStage : job.stage;
+}
+
+/** An open job (not merged, rejected or stopped) goes to `stage`; a stopped one keeps what it was asked. */
 function leave(job: JobState, stage: 'rejected' | 'stopped'): Transition {
   if (FINAL_STAGES.has(job.stage)) return refuse(`The job is already ${job.stage}.`);
-  return stage === 'stopped' ? { ...move(job, stage), resumeStage: job.stage } : move(job, stage);
+  return stage === 'stopped' ? { ...move(job, stage), resumeStage: stoppedIn(job), ...asked(job) } : move(job, stage);
 }
 
 /** The next state of a job after a person's `action`. */

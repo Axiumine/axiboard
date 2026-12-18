@@ -138,15 +138,19 @@ function normalizeBudgets(raw: unknown, base: FactorySettings['budgets']): Facto
   };
 }
 
-/** The consent timestamps and the default folder: set only when the stored value is valid. */
+/** The consent timestamps, the default folder, the pause, the last look and the breaker's count: set only when the stored value is valid. */
 function normalizeOptionals(given: Raw): Partial<FactorySettings> {
   const optional: Partial<FactorySettings> = {};
-  const { enabledAt, mergeConsentAt, unprotectedConsentAt, autopilotConsentAt, defaultFolder } = given;
+  const { enabledAt, mergeConsentAt, unprotectedConsentAt, autopilotConsentAt, defaultFolder, seenAt } = given;
   if (isIso(enabledAt)) optional.enabledAt = enabledAt;
   if (isIso(mergeConsentAt)) optional.mergeConsentAt = mergeConsentAt;
   if (isIso(unprotectedConsentAt)) optional.unprotectedConsentAt = unprotectedConsentAt;
   if (isIso(autopilotConsentAt)) optional.autopilotConsentAt = autopilotConsentAt;
   if (isText(defaultFolder) && isAbsolute(defaultFolder)) optional.defaultFolder = defaultFolder;
+  if (isIso(seenAt)) optional.seenAt = seenAt;
+  if (given.paused === true) optional.paused = true;
+  const failed = whole(given.failedInARow, [0, 99], 0);
+  if (failed > 0) optional.failedInARow = failed;
   return optional;
 }
 

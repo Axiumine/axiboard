@@ -28,7 +28,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('./shell-page', () => ({ call: h.call }));
 vi.mock('./shell-calls', () => ({ own: h.own }));
-vi.mock('./project-window', () => ({ PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', factory: 'Factory', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' } }));
+vi.mock('./project-window', () => ({ PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'GitHub', factory: 'Factory', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' } }));
 vi.mock('./folder-git', () => ({ FolderChip: ({ folder }: { folder: { path: string } }) => <span className="stub-chip">{folder.path}</span> }));
 
 import { ProjectHeader, TabGroup } from './ProjectHeader';

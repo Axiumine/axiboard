@@ -10,6 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A software factory in each project's **Factory** tab: plan items, todos and labeled GitHub issues go through intake, spec, build, checks, review and approval to a pull request (or its merge) with nobody at the keyboard, on the project's Claude account. Choose work with a picker, a mark on plan and todo rows, or the autopilot; a level per project stops after the spec, at the pull request (the default) or merges; a Needs you inbox, a board, a report of what happened while you were away and Ask the factory. Also on the phone and in Axiboard Remote.
+- A project's GitHub tab has an Issues view that works as GitHub's Issues tab: the list with GitHub's own search (`is:open label:bug`), the Author, Labels, Milestones, Assignees and Sort filters and the open and closed counts; an issue's page with its description, timeline, comments, reactions and sidebar; and New issue, with the repository's templates. You can create issues, edit the title and the text, comment, close (as completed or as not planned) and reopen, change labels, assignees and milestone, lock, pin and delete, as far as your account may. A Start button on each issue, as on a todo, starts a session on it, and the issue shows how many sessions started on it.
+- Axiboard Remote and tablets show the Sessions tab as the desktop's Session Overview: every open session is a card with its live terminal, under the same search, filters, sort and groups as the list, and a project's Sessions tab has the same cards. Maximize gives one terminal the whole page; closed sessions are light cards with Resume. Phones keep the list.
+
+### Changed
+
+- The project's Git tab is now called GitHub.
+
+### Fixed
+
+- A new session that could not start is started again with the options it was launched with (its project, model, permissions, the session it forks and its plan item), also when it ended before it wrote anything, instead of the folder's defaults.
+- "Resume with config…" opens with the options the session was launched with. A session that ended before it wrote anything resumes with its whole launch (its first prompt, the session it forks, its worktree) in any window, also after it was moved to a session window, after the app restarts, and when it ends just as its window closes.
+- The messages of a session whose command line tool ended at once can be opened again: the view no longer says that it could not be drawn.
+- A terminal or a session that a project window or a session window asked for, and that could not start, is shown there as failed at once, with its reason, instead of staying as running or making the session window wait 20 seconds.
+- In a checkout with too many new files to list them one by one, Discard and Discard All no longer fail as a whole: the changes are discarded, and the new folders that cannot be listed are left as they are, as the question says. On the phone too.
+- A question or a plan that Claude Code waits for you to approve is shown as waiting for you also when its terminal gets no status records (the built-in terminal engine, or herdr-core answering late), from Claude Code's own list of its running sessions.
 
 ## [1.17.2] - 2026-12-18
 

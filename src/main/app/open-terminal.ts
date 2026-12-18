@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A session's launch: open-terminal, the handler a window, a phone, a
-// schedule and another session start or reattach a session through, and the
-// session's PTY, in herdr-core or in node-pty. Moved from main.js unchanged.
-// main.js's state is read through `get` when a session starts: once when a
-// launch begins, and again for main.js's lets that a launch reads after it
-// waited (the main window and the tools' server). main.js keeps a
-// spawnSessionPty function that hands over to this one, so a test may still
-// replace it on its vm, and register() is called where main.js registered
-// the handler.
+// A session's launch: open-terminal, the handler a window, a phone, a schedule and another session start or reattach a
+// session through, and the session's PTY, in herdr-core or in node-pty. Moved from main.js unchanged. main.js's state
+// is read through `get` when a session starts: once when a launch begins, and again for main.js's lets that a launch
+// reads after it waited (the main window and the tools' server). main.js keeps a spawnSessionPty function that hands
+// over to this one, so a test may still replace it on its vm, and register() is called where main.js registered the
+// handler.
 
 import { claudeFolderPath, otherAccountFolder } from '../claude-accounts';
 import type { ClaudeAccounts } from '../claude-accounts';
@@ -20,6 +17,7 @@ import type { HcEngine, HcPty } from '../hc-engine';
 import type * as SessionLaunchModule from '../session-launch';
 import type * as ShellProfilesModule from '../shell-profiles';
 import type { TerminalActivity } from '../terminal-activity';
+import { sessionLaunches } from './session-launches';
 
 /** What a session's PTY is started with: node-pty's options, of which herdr-core takes the size, the folder and the environment. */
 export interface SessionPtyOptions {
@@ -176,7 +174,7 @@ export interface OpenTerminalDeps {
   reattachSession(sessionId: string, session: LaunchedSession | undefined, sender: unknown): OpenResult;
   launchedSessionError(sessionOptions: LaunchOptions | null | undefined): string | null;
   launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string): unknown;
-  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null }): void;
+  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null }): void;
   endFailedStart(sessionId: string, session: LaunchedSession, error: unknown): OpenResult;
   mainWindow: unknown;
   sessionsReady: PromiseLike<unknown> | null;
@@ -250,7 +248,7 @@ export interface OpenTerminalDeps {
 }
 
 export function register(ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown }, get: () => OpenTerminalDeps): void {
-  ipcMain.handle('open-terminal', async (_event: IpcEvent | null | undefined, sessionId: string, projectPath: string, isNew: boolean, sessionOptions: LaunchOptions | null | undefined) => {
+  ipcMain.handle('open-terminal', async (_event: IpcEvent | null | undefined, sessionId: string, projectPath: string, isNew: boolean, asked: LaunchOptions | null | undefined) => {
     const {
       withoutWindowLaunch, mainWindow, sessionsReady, shouldBlockArchivedSession, getMeta, activeSessions, reattachSession, fs,
       getCachedSession, shouldStartFresh, log, withForkProject, projects, DEFAULT_HARNESS, getHarness, BrowserWindow,
@@ -261,7 +259,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
       withoutToken, createTerminalActivity, process, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep,
       wireSessionPty, endFailedStart, recordLaunchLink, accounts, accountWatch, claudeAccountPrefix, claudeConversationPrefix,
     } = get();
-    sessionOptions = withoutWindowLaunch(_event, sessionOptions);
+    let sessionOptions = withoutWindowLaunch(_event, asked); // `asked` stays as the window gave it, for recordLaunchLink
     if (!mainWindow) return { ok: false, error: 'no window' };
     await sessionsReady;
 
@@ -306,7 +304,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
     // starts and the agent can edit the repos. New sessions say which project
     // in their options; resumed ones are looked up by their assignment.
     let projectEnv: Record<string, string> = {};
-    sessionOptions = withForkProject(sessionOptions, isPlainTerminal);
+    sessionOptions = withForkProject(startFresh && !isNew ? sessionLaunches.startWith(sessionId, sessionOptions) : sessionOptions, isPlainTerminal);
     if (!isPlainTerminal) {
       const launchProjectId = sessionOptions?.projectId || getMeta(sessionId)?.projectId || null;
       if (launchProjectId) {
@@ -752,8 +750,8 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
         log.error('[schedule] could not record the run', err);
       }
     }
-    // Started by another session: which one, and its squad.
-    recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions });
+    // Started by another session: which one, and its squad. And what the window asked for it, for a window that asks again.
+    recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked });
     // A resumed project session is a project session too, for the plan watcher.
     if (!isPlainTerminal && !session.projectId) {
       const meta = getMeta(session.realSessionId || sessionId);

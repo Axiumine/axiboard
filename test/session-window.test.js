@@ -669,7 +669,7 @@ function sessionWindow({ own = 'S1', live = [own], sessions = [own], states = []
     sessionWindowRun: async (name, args) => { log.push(['relay', name, plain(args)]); return name !== 'refused'; },
     getSessionStates: async () => states,
     setSessionWindowViewing: () => {},
-    onMoveSessionToWindow: on('moved'),
+    onMoveSessionToWindow: on('moved'), onRelayedStartFailed: on('startFailed'),
     onSessionOwnerChanged: on('owner'),
     onProcessExited: on('exited'),
     onTerminalReplayed: on('replayed'),
@@ -773,7 +773,7 @@ test('a split in a session window is started by the main window and adopted here
   const { context, log, listeners } = sessionWindow({ states });
   const started = context.launchNewSession({ projectPath: APP, projectId: 'p' }, { runtime: 'codex' }, { focus: false });
   await settle();
-  assert.deepEqual(log, [['relay', 'launchNewSession', [{ projectPath: APP, projectId: 'p' }, { runtime: 'codex' }, { focus: false }]]]);
+  assert.deepEqual(log, [['relay', 'launchNewSession', [{ projectPath: APP, projectId: 'p' }, { runtime: 'codex' }, { focus: false, relayId: 'launch-1' }]]]);
   await listeners.moved('N1');
   assert.equal(await started, 'N1');
   // Adopted without being shown: splitSession places it, and showing it is placeTileSplit's.

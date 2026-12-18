@@ -83,14 +83,15 @@ test('a plan in the files of a phone: a path that is not a plan file of a projec
   assert.equal(projects.planBackupFolder(project.id).ok, true);
 });
 
-test('a link to a session is kept for a todo or a plan, and not without an item or a session', async (t) => {
+test('a link to a session is kept for a todo, an issue or a plan, and not without an item or a session', async (t) => {
   const { db } = start(t);
   const { project } = await projects.createProject({ name: 'Linked' });
   assert.equal(projects.recordPlanLink(project.id, 'todos', 'a todo', 's1', 'started'), true);
+  assert.equal(projects.recordPlanLink(project.id, 'issues', 'acme/widgets#1', 's1', 'started'), true);
   assert.equal(projects.recordPlanLink(project.id, 'plan', 'a step', 's1', 'started'), true);
   assert.equal(projects.recordPlanLink(project.id, 'plan', '', 's1', 'started'), false);
   assert.equal(projects.recordPlanLink(project.id, 'plan', 'a step', null, 'started'), false);
-  assert.deepEqual(db.listPlanLinks(project.id).map((link) => link.file), ['todos', 'plan']);
+  assert.deepEqual(db.listPlanLinks(project.id).map((link) => link.file), ['todos', 'issues', 'plan']);
 });
 
 test('a plan of Claude is adopted from the folder of an account that is known, and what cannot be adopted is told', async (t) => {

@@ -30,7 +30,7 @@ import { listenOnBothWindows } from '../sidebar/owner-document';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
-import { FoldedNote, FolderPane, canDiscardRow, entryNoun, isFolderEntry, rowParts } from './folder-entry';
+import { FoldedNote, FolderPane, canDiscardFolder, canDiscardRow, canDiscardTarget, entryNoun, isFolderEntry, rowParts } from './folder-entry';
 import { UnusableRepository } from './repo-unusable';
 
 export { gitChangesRefreshAfterCommit } from './changes-store';
@@ -152,7 +152,7 @@ function FolderRow({ store, repo, side, collapsedSet, row, folderPath, holdsSele
   };
   let actions: React.ReactNode = null;
   if (gitCanStage()) {
-    const discard = side === 'unstaged' && gitCanDiscard()
+    const discard = canDiscardFolder(repo, side, gitCanDiscard(), target)
       ? <button type="button" className="git-row-act" data-act="discard" title="Discard Changes" aria-label={`Discard changes in ${row.name}`}>{ico(GICONS.discard(13))}</button> : null;
     const stage = side === 'staged'
       ? <button type="button" className="git-row-act" data-act="unstage" title="Unstage Changes" aria-label={`Unstage ${row.name}`}>{ico(GICONS.minus(13))}</button>
@@ -207,7 +207,7 @@ function GroupRow({ store, repo, side, label, changes }: GroupRowProps): React.R
   }
   const commit = staging && side === 'staged' && changes.length && gitCanCommit()
     ? <button type="button" className="git-row-act git-commit-act" data-act="commit" title="Commit Staged Changes" aria-label="Commit Staged Changes">{ico(GICONS.check(12))}<span>Commit</span></button> : null;
-  const discardAll = staging && side === 'unstaged' && gitCanDiscard()
+  const discardAll = staging && side === 'unstaged' && gitCanDiscard() && canDiscardTarget(repo, null)
     ? <button type="button" className="git-row-act" data-act="discard-all" title="Discard All Changes" aria-label="Discard All Changes">{ico(GICONS.discard(13))}</button> : null;
   return (
     <div

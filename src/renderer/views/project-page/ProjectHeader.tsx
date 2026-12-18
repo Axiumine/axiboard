@@ -11,6 +11,7 @@ import { ScrollingTabs } from '../../ui/ScrollingTabs';
 import { FactoryTabLabel } from '../factory/FactoryTabLabel';
 import { call } from './shell-page';
 import { FolderChip } from './folder-git';
+import { HeaderStatusDot } from './HeaderStatusDot';
 import { htmlElements } from './html-elements';
 import { PROJECT_WINDOW_TAB_LABELS } from './project-window';
 import { own } from './shell-calls';
@@ -84,7 +85,7 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
           <div className="ws-title-line">
             <span className="ws-title">{project.name}</span>
             {htmlElements(call.projectStatusChip(project))}
-            <span className="ws-title-status">{state ? htmlElements(call.stateDot(state, 'proj-dot--lg')) : null}</span>
+            <span className="ws-title-status"><HeaderStatusDot project={project} state={state} /></span>
             <span className="ws-flex"></span>
             <div className="ws-actions">
               <button type="button" className="ws-btn" id="ws-note" title="The project's notes (note.md), in a panel over the app" onClick={() => call.openProjectNote(project)}>
@@ -137,7 +138,7 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
         {tab('plan', 'ws-tab', 'The phases of the plan, with the sessions that worked on them', <>Plan <span className="ws-tab-meta" id="ws-tab-plan-meta"></span></>)}
         {tab('todos', 'ws-tab', 'The todos, with the sessions that worked on them', <>Todos <span className="ws-tab-meta" id="ws-tab-todos-meta"></span></>)}
         {tab('files', 'ws-tab', 'The project folder: the brief and anything else the project keeps', 'Files')}
-        {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, the pull requests and GitHub Actions', 'Git')}
+        {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, and on GitHub the pull requests, issues and Actions', 'GitHub')}
         {tab('factory', 'ws-tab', 'Plan items, todos and issues taken from intake to a pull request, alone and within the level you choose', <FactoryTabLabel projectId={project.id} />)}
         {tab('knowledge', 'ws-tab', 'The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more', 'Node Knowledge')}
         {tab('env', 'ws-tab', 'The local.sh of the project folder and of each attached folder, which a session sources before it starts', 'Preload')}

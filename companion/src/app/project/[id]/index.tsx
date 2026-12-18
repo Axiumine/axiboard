@@ -26,7 +26,9 @@ import { PlanTab } from '@/components/project/tabs/PlanTab';
 import { SessionTab } from '@/components/project/tabs/SessionTab';
 import { SettingsTab } from '@/components/project/tabs/SettingsTab';
 import { STATE_COLORS } from '@/components/SessionRow';
+import { OverviewPage } from '@/components/sessions/OverviewPage';
 import { SessionList } from '@/components/sessions/SessionList';
+import { useCardsPage } from '@/components/sessions/useCardsPage';
 import { useProjectTab } from '@/components/project/useProjectTab';
 import { RenamePrompt } from '@/components/project/RenamePrompt';
 import { Sheet } from '@/components/Sheet';
@@ -62,6 +64,7 @@ export default function ProjectScreen() {
   const canPopOut = useCanOpenWindows();
   const { tab, selectTab, sessionId, hasSessions, mode, showMode } = nav;
   const cards = mode === 'cards';
+  const cardsPage = useCardsPage();
   const sessionState = useConnection((s) => (sessionId ? rowState(sessionId, s.live[sessionId], s.notices) : 'idle'));
   // A tab is built when first visited and kept, so its scroll, sheets and queries survive switching.
   const [visited, setVisited] = useState<ProjectTab[]>([tab]);
@@ -111,7 +114,9 @@ export default function ProjectScreen() {
     env: <EnvTab project={project} active={tab === 'env'} />,
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={selectTab} />,
     session: cards || !sessionId ? (
-      <SessionList projectId={project.id} onShowSession={sessionId ? () => showMode('session') : undefined} />
+      cardsPage
+        ? <OverviewPage projectId={project.id} onShowSession={sessionId ? () => showMode('session') : undefined} />
+        : <SessionList projectId={project.id} onShowSession={sessionId ? () => showMode('session') : undefined} />
     ) : (
       <SessionTab
         sessionId={sessionId}

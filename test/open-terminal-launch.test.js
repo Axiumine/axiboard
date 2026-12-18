@@ -101,14 +101,15 @@ test('a fork of a project session gets its source\'s project and track, from a c
 // reads the options, and the link is recorded once the session is running.
 test('open-terminal drops the window\'s launch first and records the link after the session starts', () => {
   const body = main.slice(handlerStart);
-  const strip = body.indexOf('sessionOptions = withoutWindowLaunch(_event, sessionOptions);');
+  const strip = body.indexOf('let sessionOptions = withoutWindowLaunch(_event, asked);');
   assert.ok(strip > 0);
   assert.ok(strip < body.indexOf('!mainWindow'), 'before anything else');
   assert.ok(strip < body.indexOf('const isPlainTerminal'), 'before the options are read');
-  const record = body.indexOf('recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions });');
+  const record = body.indexOf('recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked });');
   assert.ok(record > body.indexOf('activeSessions.set(sessionId, session)'), 'after the session is registered');
   assert.equal(body.slice(0, body.indexOf('\n});\n')).includes('projects.recordSessionLaunch'), false, 'only through the helper');
   // The fork's project and track are settled before the launch assignment is recorded under the id the session runs with.
-  const filing = body.indexOf('sessionOptions = withForkProject(sessionOptions, isPlainTerminal);');
+  const filing = body.indexOf('sessionOptions = withForkProject(startFresh && !isNew ? sessionLaunches.startWith(sessionId, sessionOptions) : sessionOptions, isPlainTerminal);');
   assert.ok(filing > 0 && filing < body.indexOf('projects.recordLaunchAssignment(sessionId, sessionOptions)'));
+  assert.ok(filing > body.indexOf('const startFresh = shouldStartFresh('), 'the launch kept is taken by a start that is new in place of a resume, with its fork project settled after');
 });

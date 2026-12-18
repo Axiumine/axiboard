@@ -474,7 +474,7 @@
               "label": "Copy path"
             },
             {
-              "label": "Show in the Git tab"
+              "label": "Show in the GitHub tab"
             },
             {
               "label": "Impact in Node Knowledge",
@@ -553,7 +553,7 @@
               "label": "Copy path"
             },
             {
-              "label": "Show in the Git tab"
+              "label": "Show in the GitHub tab"
             },
             {
               "label": "Detach from project",
@@ -609,7 +609,7 @@
               "label": "Copy path"
             },
             {
-              "label": "Show in the Git tab",
+              "label": "Show in the GitHub tab",
               "hint": "attach it first",
               "disabled": true
             },

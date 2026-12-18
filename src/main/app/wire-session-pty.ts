@@ -6,8 +6,10 @@
 // main.js's state is read through `get` when they run: `data` on each chunk,
 // `exit` when the PTY ends, `sessions` when an id is checked.
 
+import { wasIntentionalExit } from '../../common/session-exit';
 import { unfinishedEscape } from '../cli-state';
 import { readSignals, type SignalDeps, type SignalHarness, type SignalSession } from './session-signals';
+import { sessionLaunches } from './session-launches';
 import { attempt } from './steps';
 
 interface WiredSession extends SignalSession {
@@ -84,8 +86,19 @@ interface Ended {
   isAnothers: (id: string) => boolean;
 }
 
+/**
+ * A session that is over for good, which the user ended or that ended by itself, or whose process the quit ended, has
+ * no row to start it again (the window drops it, and the app starts with none): its launch, with its first prompt,
+ * goes, unless another live session has its id now. One that died, or that herdr-core may still run (`lost`), keeps it.
+ */
+function letGoOfLaunch({ sessionId, exit: { exitCode, signal, lost }, deps, isAnothers }: Ended, realId: string, stopRequested: boolean): void {
+  if (lost || !(deps.appIsQuitting || wasIntentionalExit({ exitCode, signal, userStopped: stopRequested }))) return;
+  for (const id of [realId, sessionId]) if (!isAnothers(id)) sessionLaunches.forget(id);
+}
+
 /** What follows the end of a session's PTY: its tools and IDE server, the window told, and the session forgotten. */
-function sessionEnded({ sessionId, session, exit, deps, log, isAnothers }: Ended): void {
+function sessionEnded(ended: Ended): void {
+  const { sessionId, session, exit, deps, log, isAnothers } = ended;
   const { endSessionTools, closeMcpServer, detachMcpServer, appIsQuitting, activeSessions, emit, knowledge } = deps;
   const { exitCode, signal, lost } = exit;
   // One step of what follows a session's end: one that fails is logged with the session's id (steps.ts), and the steps after it still run.
@@ -117,6 +130,7 @@ function sessionEnded({ sessionId, session, exit, deps, log, isAnothers }: Ended
   for (const id of [realId, sessionId]) {
     if (activeSessions.get(id) === session) activeSessions.delete(id);
   }
+  letGoOfLaunch(ended, realId, stopRequested);
   // What the session wrote in the project folder (plans, notes) gets into its graph.
   if (!appIsQuitting && session.projectId) step('its project graph', () => knowledge.sessionEnded(session.projectId as string));
 }

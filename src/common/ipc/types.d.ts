@@ -71,7 +71,9 @@ export interface WindowApi extends CommandsApi, FactoryApi, NotificationsApi, Se
   openGitFileWindow(projectId?: unknown, repoPath?: unknown, file?: unknown): Promise<unknown>;
   openGitChangesWindow(projectId?: unknown, repoPath?: unknown): Promise<unknown>;
   runInMainWindow(name?: unknown, args?: unknown): Promise<unknown>;
-  onProjectWindowRun(callback: (name: unknown, args: unknown) => void): Unsubscribe;
+  onProjectWindowRun(callback: (name: unknown, args: unknown, windowId: unknown) => void): Unsubscribe;
+  relayedStartFailed(windowId?: unknown, startId?: unknown, error?: unknown): Promise<unknown>;
+  onRelayedStartFailed(callback: (startId: unknown, error: unknown) => void): Unsubscribe;
   openSessionWindow(sessionId?: unknown): Promise<unknown>;
   focusSessionWindow(sessionId?: unknown): Promise<unknown>;
   closeSessionWindow(sessionId?: unknown): Promise<unknown>;
@@ -92,6 +94,8 @@ export interface WindowApi extends CommandsApi, FactoryApi, NotificationsApi, Se
   renameSession(id?: unknown, name?: unknown): Promise<unknown>;
   archiveSession(id?: unknown, archived?: unknown): Promise<unknown>;
   openTerminal(id?: unknown, projectPath?: unknown, isNew?: unknown, sessionOptions?: unknown): Promise<unknown>;
+  getSessionLaunch(sessionId?: unknown): Promise<unknown>;
+  forgetSessionLaunch(sessionId?: unknown): Promise<unknown>;
   search(type?: unknown, query?: unknown, titleOnly?: unknown): Promise<unknown>;
   searchSessionIds(query?: unknown, sessionIds?: unknown): Promise<unknown>;
   searchSessions(query?: unknown, options?: unknown): Promise<unknown>;
@@ -181,6 +185,11 @@ export interface WindowApi extends CommandsApi, FactoryApi, NotificationsApi, Se
   confirmGitGraphAvatarsGitLabHost(id?: unknown, folderPath?: unknown, host?: unknown): Promise<unknown>;
   onGitGraphRepoChanged(callback: (folderPath: unknown, info: unknown) => void): Unsubscribe;
   onGitGraphActionProgress(callback: (payload: unknown) => void): Unsubscribe;
+  getIssues(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getIssue(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getIssueCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getIssueTemplates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  editIssue(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
   getPullRequests(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getPullRequestsPage(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getPullRequestFiles(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;

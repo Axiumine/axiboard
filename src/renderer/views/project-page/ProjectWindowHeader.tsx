@@ -5,6 +5,7 @@
 // place; a comparison, a file and the note show only what they were opened for.
 import type { ReactElement } from 'react';
 import { pathBasename } from '../projects/helpers';
+import { HeaderStatusDot } from './HeaderStatusDot';
 import { htmlElements } from './html-elements';
 import { PROJECT_WINDOW_TAB_LABELS, PROJECT_WINDOW_TAB_ORDER, projectWindow } from './project-window';
 import { call } from './shell-page';
@@ -49,7 +50,7 @@ export function ProjectWindowHeader({ model, draw = 0 }: { model: WindowHeaderMo
         <div className="ws-title-line">
           <span className="ws-title">{project.name}</span>
           {tabs ? null : <span className="ws-window-tab">{label}</span>}
-          <span className="ws-title-status">{state ? htmlElements(call.stateDot(state, 'proj-dot--lg')) : null}</span>
+          <span className="ws-title-status"><HeaderStatusDot project={project} state={state} /></span>
         </div>
         {tabs ? (
           <nav className="ws-window-tabs" aria-label={`Tabs of ${project.name}`}>

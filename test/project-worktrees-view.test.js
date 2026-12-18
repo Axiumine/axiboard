@@ -208,13 +208,13 @@ test('the row menu offers what fits: no remove or lock for the main worktree, un
 
   const attached = ctx.wtRowMenuItems(project, repo, { ...beta, attached: true });
   assert.ok(labels(attached).includes('Detach from project'));
-  assert.equal(attached.find(i => i.label === 'Show in the Git tab').disabled, false);
+  assert.equal(attached.find(i => i.label === 'Show in the GitHub tab').disabled, false);
   assert.ok(labels(attached).includes('Remove…'));
 
   const locked = ctx.wtRowMenuItems(project, repo, { ...alpha, locked: true });
   assert.ok(labels(locked).includes('Unlock'));
   assert.equal(locked.find(i => i.label === 'Move…').disabled, true);
-  assert.equal(locked.find(i => i.label === 'Show in the Git tab').disabled, true, 'not attached');
+  assert.equal(locked.find(i => i.label === 'Show in the GitHub tab').disabled, true, 'not attached');
 
   const gone = labels(ctx.wtRowMenuItems(project, repo, { ...alpha, exists: false }));
   assert.ok(gone.includes('Remove record…'));
@@ -277,7 +277,7 @@ test('a worktree attached through a symlink still matches its project folder and
   const byPath = ctx.wtSessionsByWorktree([{ worktrees: [main, linked] }]);
   assert.equal(byPath.get(beta.path).length, 1, 'counted under git\'s path');
   const items = ctx.wtRowMenuItems({ id: 'p', folders: [{ path: '/links/beta' }] }, { mainPath: '/w/app' }, linked);
-  assert.equal(items.find(i => i.label === 'Show in the Git tab').disabled, false);
+  assert.equal(items.find(i => i.label === 'Show in the GitHub tab').disabled, false);
 });
 
 test('a merged worktree with no commits of its own is offered but not ticked', () => {

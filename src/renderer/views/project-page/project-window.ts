@@ -15,7 +15,7 @@ import { app, el } from '../../app/shell/state';
 import { projectWindow as stateProjectWindow, setProjectWindowInfo } from '../../app/shell/window-mode';
 import { wrapShowSession } from '../../terminal/terminal-manager';
 import { wrapSelectSession } from '../stopped-session/stopped-session';
-import { wrapOpenRawTerminalSession } from '../dialogs/session-launch';
+import { startFailedElsewhere, wrapOpenRawTerminalSession } from '../dialogs/session-launch';
 import { projectsUi } from '../projects/helpers-island';
 import type { ShellProject } from './shell-state';
 
@@ -48,7 +48,7 @@ export interface ProjectWindowInfo {
 }
 
 /** Every tab but Session, whose terminal stays in the main window. */
-export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', factory: 'Factory', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' };
+export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'GitHub', factory: 'Factory', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' };
 export const PROJECT_WINDOW_TAB_ORDER: readonly string[] = ['overview', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings'];
 
 /** What the main window does for this one (main.js PROJECT_WINDOW_RUN). */
@@ -88,6 +88,8 @@ export function installProjectWindow(): ProjectWindowInfo | null {
   setProjectWindowInfo(info as unknown as Record<string, unknown> | null);
   if (info) {
     document.body.classList.add('project-window');
+    // A raw terminal the main window could not start for this window: its row stops running, and the reason is shown here (unless the main window shows it).
+    window.api.onRelayedStartFailed((startId, error) => startFailedElsewhere(startId as string | null, error as string));
     // Every script has run by now: their functions are replaced where they are
     // looked up, so every caller reaches the main window.
     document.addEventListener('DOMContentLoaded', () => {

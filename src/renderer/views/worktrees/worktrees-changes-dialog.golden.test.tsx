@@ -257,7 +257,7 @@ describe('errors', () => {
 
 describe('ways out', () => {
   test('Remove worktree…', check('exit-remove', { wt: wtFeat, changes: [INFO], steps: ['[data-act="remove"]'] }));
-  test('Open in the Git tab', check('exit-git-tab', { wt: wtFeat, changes: [INFO], steps: ['[data-act="git-tab"]'] }));
+  test('Open in the GitHub tab', check('exit-git-tab', { wt: wtFeat, changes: [INFO], steps: ['[data-act="git-tab"]'] }));
   test('Escape', check('exit-escape', { wt: wtFeat, changes: [INFO], steps: ['other-key', 'escape'] }));
   test('Close', check('exit-close', { wt: wtFeat, changes: [INFO], steps: ['[data-act="close"]'] }));
 });

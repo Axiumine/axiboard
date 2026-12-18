@@ -67,7 +67,12 @@ contextBridge.exposeInMainWorld('api', {
   openGitChangesWindow: (projectId, repoPath) => ipcRenderer.invoke('open-git-changes-window', projectId, repoPath),
   runInMainWindow: (name, args) => ipcRenderer.invoke('project-window-run', name, args),
   onProjectWindowRun: (callback) => {
-    ipcRenderer.on('project-window-run', (_event, name, args) => callback(name, args));
+    ipcRenderer.on('project-window-run', (_event, name, args, windowId) => callback(name, args, windowId));
+  },
+  // A start the main window ran for this window, and could not do: the window hears why (src/main/ipc/windows.ts).
+  relayedStartFailed: (windowId, startId, error) => ipcRenderer.invoke('relayed-start-failed', windowId, startId, error),
+  onRelayedStartFailed: (callback) => {
+    ipcRenderer.on('relayed-start-failed', (_event, startId, error) => callback(startId, error));
   },
   // A session in a window of its own (session-windows.js). ownerKind is 'main',
   // 'window' or 'returning' (its window closed: the main window takes it back);
@@ -103,6 +108,9 @@ contextBridge.exposeInMainWorld('api', {
   renameSession: (id, name) => ipcRenderer.invoke('rename-session', id, name),
   archiveSession: (id, archived) => ipcRenderer.invoke('archive-session', id, archived),
   openTerminal: (id, projectPath, isNew, sessionOptions) => ipcRenderer.invoke('open-terminal', id, projectPath, isNew, sessionOptions),
+  // What a new session was started with, kept by main until it has a transcript (src/main/app/session-launches.ts).
+  getSessionLaunch: (sessionId) => ipcRenderer.invoke('get-session-launch', sessionId),
+  forgetSessionLaunch: (sessionId) => ipcRenderer.invoke('forget-session-launch', sessionId),
   search: (type, query, titleOnly) => ipcRenderer.invoke('search', type, query, titleOnly),
   searchSessionIds: (query, sessionIds) => ipcRenderer.invoke('search-session-ids', query, sessionIds),
   searchSessions: (query, options) => ipcRenderer.invoke('search-sessions', query, options),
@@ -211,6 +219,11 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('git-graph-action-progress', (_event, payload) => callback(payload));
   },
   // Pull Requests tab (pull-requests.js)
+  getIssues: (id, folderPath, opts) => ipcRenderer.invoke('get-issues', id, folderPath, opts),
+  getIssue: (id, folderPath, opts) => ipcRenderer.invoke('get-issue', id, folderPath, opts),
+  getIssueCandidates: (id, folderPath, opts) => ipcRenderer.invoke('get-issue-candidates', id, folderPath, opts),
+  getIssueTemplates: (id, folderPath, opts) => ipcRenderer.invoke('get-issue-templates', id, folderPath, opts),
+  editIssue: (id, folderPath, params) => ipcRenderer.invoke('edit-issue', id, folderPath, params),
   getPullRequests: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-requests', id, folderPath, opts),
   getPullRequestsPage: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-requests-page', id, folderPath, opts),
   getPullRequestFiles: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-request-files', id, folderPath, opts),

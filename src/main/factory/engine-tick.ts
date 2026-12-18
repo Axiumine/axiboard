@@ -22,6 +22,7 @@ import {
 } from './engine-core';
 import { mergingStep, reconcile, sweepStacked } from './engine-finish';
 import { approveStep, intakeStep, reviewStep, specStep } from './engine-steps';
+import { waitVerdict } from './engine-wait';
 
 type Step = (run: Run, job: FactoryJob) => Promise<void>;
 
@@ -98,19 +99,17 @@ function startSteps(ctx: EngineCtx, projectId: string, settings: FactorySettings
   }
 }
 
-/** A job that waits for its parent: it goes on when the parent has a pull request, and to a person when it ended. */
+/** A job that waits for other jobs (its parents, jobs on the same paths): it goes on when they allow it, and to a person when a parent ended. */
 function moveWaiting(ctx: EngineCtx, job: FactoryJob, slots: Slots): boolean {
-  const parent = ctx.deps.store.getJob(job.projectId, job.parentJobId as string);
-  if (parent === null) return false;
-  if (parent.stage === 'rejected' || parent.stage === 'stopped') {
-    const question = `The job this one waited for was ${parent.stage}: ${parent.item.title}.`;
+  const verdict = waitVerdict(ctx, job);
+  if (verdict.kind === 'dependency') {
+    const question = `The job this one waited for was ${verdict.parent.stage}: ${verdict.parent.item.title}.`;
     apply(ctx, job, { kind: 'dependency', t: needsHuman(job, 'dependency', question) });
     return true;
   }
   const resume = job.resumeStage as FactoryStage;
-  const ready = parent.stage === 'pr-ready' || parent.stage === 'merged';
-  if (!ready || slots.free <= 0 || !canMove('queued', resume)) return false;
-  apply(ctx, job, { kind: 'start', t: moveTo(job, resume) });
+  if (verdict.kind === 'wait' || slots.free <= 0 || !canMove('queued', resume)) return false;
+  apply(ctx, job, { kind: 'start', t: moveTo(job, resume), patch: verdict.patch });
   slots.free -= 1;
   return true;
 }
@@ -141,7 +140,7 @@ function advanceQueue(ctx: EngineCtx, projectId: string, settings: FactorySettin
   };
   let moved = false;
   for (const job of jobs.filter((queued) => queued.stage === 'queued')) {
-    const waiting = job.resumeStage !== undefined && job.parentJobId !== undefined;
+    const waiting = job.resumeStage !== undefined;
     if (waiting ? moveWaiting(ctx, job, slots) : moveNew(ctx, job, slots)) moved = true;
   }
   if (moved) ctx.wake();

@@ -35,7 +35,8 @@ function rigWithMerge() {
 
 test('the engine merges: it syncs with the base, gates again, pushes and merges the pushed commit', async () => {
   const h = rigWithMerge();
-  views(h, view('OPEN'), view('OPEN'), view('OPEN'), view('MERGED'));
+  // The first look is the check of pull requests at the first tick; the step's own look is the second.
+  views(h, view('OPEN'), view('OPEN', { isDraft: true }), view('OPEN'), view('MERGED'));
   h.job({ ...MERGING, item: h.item('todo:t1') });
   await h.settle();
   const job = h.get('001-job');
@@ -47,7 +48,9 @@ test('the engine merges: it syncs with the base, gates again, pushes and merges 
   assert.deepEqual(h.names('runGate'), [['runGate', '001-job', 'merge']]);
   assert.equal(h.deps.files.read(h.P, '001-job', 'round-1/merge-checks.log'), 'all good\n');
   assert.deepEqual(h.names('push'), [['push', '/wt/job', 'job/001-job']]);
+  assert.deepEqual(h.names('markReady'), [['markReady', 'o/r', 7]], 'the draft is made ready before the merge');
   assert.deepEqual(h.names('mergePr'), [['mergePr', 'o/r', 7, HEAD]]);
+  assert.deepEqual(h.names('sleep'), [], 'GitHub showed the commit at once');
   assert.deepEqual(h.names('removeWorktree'), [['removeWorktree', '/repo', '/wt/job', { deleteBranch: 'job/001-job' }]]);
   assert.deepEqual(h.names('planOps'), [['planOps', 'p1', [{ op: 'set_done', id: 't1', done: true }]]]);
   assert.deepEqual(h.notices(), ['merged|Merged: Item t1']);
@@ -72,7 +75,7 @@ test('a merge that cannot go through waits for a person with the reason', async 
     {
       name: 'conflict',
       setup: (h) => { views(h, view('OPEN')); h.deps.gitOps.merge = async () => ({ ok: false, conflict: 'CONFLICT in a.ts' }); },
-      question: 'Merging main into the branch has conflicts: CONFLICT in a.ts',
+      question: 'Merging main into the branch has conflicts. The details are in merge-conflict.log.',
     },
     {
       name: 'checks fail after the sync',
@@ -84,7 +87,7 @@ test('a merge that cannot go through waits for a person with the reason', async 
     },
     {
       name: 'head differs',
-      setup: (h) => { views(h, view('OPEN', { headRefOid: 'b'.repeat(40) })); },
+      setup: (h) => { views(h, view('OPEN'), view('OPEN', { headRefOid: 'b'.repeat(40) })); },
       question: 'GitHub does not show the commit that was pushed as the head of the pull request.',
     },
     {
@@ -107,13 +110,15 @@ test('a merge that cannot go through waits for a person with the reason', async 
   }
 });
 
-test('a long conflict report is cut', async () => {
+test('the words of git about a conflict go to a file of the job, never into the question', async () => {
   const h = rigWithMerge();
   views(h, view('OPEN'));
-  h.deps.gitOps.merge = async () => ({ ok: false, conflict: 'x'.repeat(1000) });
+  h.deps.gitOps.merge = async () => ({ ok: false, conflict: `CONFLICT in /Users/me/repo/a.ts ${'x'.repeat(1000)}` });
   h.job(MERGING);
   await h.settle();
-  assert.equal(h.get('001-job').question.length, 'Merging main into the branch has conflicts: '.length + 400);
+  const job = h.get('001-job');
+  assert.equal(job.question, 'Merging main into the branch has conflicts. The details are in merge-conflict.log.');
+  assert.equal(h.deps.files.read(h.P, job.id, 'merge-conflict.log'), `CONFLICT in /Users/me/repo/a.ts ${'x'.repeat(1000)}\n`);
   h.cleanup();
 });
 
@@ -264,7 +269,8 @@ test('a stacked job that conflicts with the base goes to a person, and one that 
   const child = h.get('002-job');
   assert.equal(child.stage, 'needs-human');
   assert.equal(child.humanReason, 'merge');
-  assert.equal(child.question, 'Merging main into the branch has conflicts: CONFLICT in b.ts');
+  assert.equal(child.question, 'Merging main into the branch has conflicts. The details are in merge-conflict.log.');
+  assert.equal(h.deps.files.read(h.P, '002-job', 'merge-conflict.log'), 'CONFLICT in b.ts\n');
   assert.equal(child.parentJobId, undefined);
   assert.deepEqual(h.names('push'), []);
   h.cleanup();

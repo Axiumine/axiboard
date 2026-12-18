@@ -64,12 +64,12 @@ function buildDeps(over, calls, clock) {
   const db = memoryDatabase();
   const store = new FactoryStore(db, { now: () => new Date(clock.t) });
   const items = new Map();
-  const state = { repo: 'o/r', ids: 0, trusted: [] };
+  const state = { repo: 'o/r', ids: 0, trusted: [], added: new Set() };
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'factory-rig-'));
   const gitOps = {
     fetch: asyncRec('fetch', undefined),
-    addWorktree: asyncRec('addWorktree', undefined),
-    removeWorktree: asyncRec('removeWorktree', { branchError: null }),
+    addWorktree: asyncRec('addWorktree', (spec) => { state.added.add(spec.branch); }),
+    removeWorktree: asyncRec('removeWorktree', (repoDir, dir, opts = {}) => { state.added.delete(opts.deleteBranch); return { branchError: null }; }),
     head: asyncRec('head', HEAD),
     changes: asyncRec('changes', []),
     diff: asyncRec('diff', ''),
@@ -79,6 +79,14 @@ function buildDeps(over, calls, clock) {
     remoteHead: asyncRec('remoteHead', 'r1'),
     isAncestor: asyncRec('isAncestor', false),
     merge: asyncRec('merge', { ok: true }),
+    // A job's branch, asked in a repository, exists once a worktree was added for it; any other ref (a base, a tip in a worktree) is at HEAD.
+    resolveRef: asyncRec('resolveRef', (dir, ref) => {
+      if (ref.startsWith('refs/remotes/')) return 'r1'; // where the fake remote's branches are (remoteHead's answer)
+      const inWorktree = store.listJobs(P).some(job => job.worktree === dir);
+      return ref.startsWith('refs/heads/job/') && !inWorktree && !state.added.has(ref.slice('refs/heads/'.length)) ? null : HEAD;
+    }),
+    worktreeBranch: asyncRec('worktreeBranch', null),
+    attachWorktree: asyncRec('attachWorktree', undefined),
     packageChanges: asyncRec('packageChanges', { dependencies: false, scripts: false }),
   };
   const github = {
@@ -87,6 +95,7 @@ function buildDeps(over, calls, clock) {
     labelActor: asyncRec('labelActor', null),
     canWrite: asyncRec('canWrite', true),
     commentIssue: asyncRec('commentIssue', undefined),
+    findOpenPr: asyncRec('findOpenPr', null),
     createDraftPr: asyncRec('createDraftPr', { number: 7, url: 'https://example.test/pull/7' }),
     prView: asyncRec('prView', { number: 7, url: 'https://example.test/pull/7', state: 'OPEN', isDraft: true, headRefOid: HEAD, baseRefName: 'main', mergeable: 'MERGEABLE' }),
     markReady: asyncRec('markReady', undefined),
@@ -130,6 +139,7 @@ function buildDeps(over, calls, clock) {
     worktreesRoot: path.join(root, 'worktrees'),
     now: () => new Date(clock.t),
     newId: () => `session-${++state.ids}`,
+    sleep: asyncRec('sleep', undefined),
     log: rec('log', undefined),
     ...over,
   };

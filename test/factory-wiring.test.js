@@ -64,6 +64,8 @@ function rig(t, over = {}) {
       seen.git.push([args, cwd]);
       const [command] = args;
       if (command === 'log') return { code: 0, stdout: 'feat(thing): add the thing\0', stderr: '' };
+      // The branch of a job does not exist in the repository until its worktree is added.
+      if (command === 'rev-parse' && cwd === '/repo' && String(args[3]).startsWith('refs/heads/job/')) return { code: 1, stdout: '', stderr: '' };
       if (command === 'rev-parse') return { code: 0, stdout: `${SHA}\n`, stderr: '' };
       if (command === 'show') return { code: 128, stdout: '', stderr: 'fatal: no package.json' };
       return { code: 0, stdout: command === 'diff' ? 'DIFF' : '', stderr: '' };

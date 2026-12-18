@@ -20,6 +20,7 @@ test('canMove allows the normal flow and nothing else from a stage', () => {
   const ok = [
     ['queued', 'intake'],
     ['queued', 'spec'],
+    ['queued', 'build'],
     ['intake', 'spec'],
     ['intake', 'needs-info'],
     ['needs-info', 'intake'],
@@ -39,7 +40,6 @@ test('canMove allows the normal flow and nothing else from a stage', () => {
   ];
   for (const [from, to] of ok) assert.equal(T.canMove(from, to), true, `${from} -> ${to}`);
   const no = [
-    ['queued', 'build'],
     ['queued', 'gate'],
     ['intake', 'build'],
     ['spec', 'gate'],

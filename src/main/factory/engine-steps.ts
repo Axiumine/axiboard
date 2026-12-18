@@ -10,6 +10,7 @@ import type { FactoryJob, FactoryLevel } from '../../common/factory/types';
 import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
+  apply,
   baseRefFor,
   cachedPreflight,
   commit,
@@ -17,28 +18,36 @@ import {
   killOpts,
   moveTo,
   outcomeMove,
-  outgoing,
   removeTree,
   stackedParent,
   treeOf,
 } from './engine-core';
+import { alive } from './engine-guard';
+import { dependencyGone, holdForOverlap, stackableOn } from './engine-wait';
+import { publicText } from './engine-text';
 
-/** The open job, newest first, that one of the keys names: what an accepted job builds on. */
-function parentOf(ctx: EngineCtx, job: FactoryJob, keys: string[]): FactoryJob | undefined {
+/** The open jobs that one of the keys names: what an accepted job builds on. */
+function parentsOf(ctx: EngineCtx, job: FactoryJob, keys: string[]): FactoryJob[] {
   return ctx.deps.store
     .listJobs(job.projectId)
-    .filter((other) => other.id !== job.id && !FINAL_STAGES.has(other.stage) && keys.includes(other.item.key))
-    .at(-1);
+    .filter((other) => other.id !== job.id && !FINAL_STAGES.has(other.stage) && keys.includes(other.item.key));
 }
 
-/** An accepted job that depends on a job still being built waits in queued; on one at pr-ready it is stacked on it. */
-function afterParent(job: FactoryJob, parent: FactoryJob, t: Moved): { t: Moved; patch: Partial<FactoryJob> } {
-  const waits = parent.stage !== 'pr-ready';
+/**
+ * An accepted job that depends on one open job is linked to it: it waits in queued while that job is built, or while a
+ * chain of 3 would be too long, and is stacked on it at pr-ready. With several open parents it waits, linked to none.
+ */
+function afterParents(ctx: EngineCtx, job: FactoryJob, parents: FactoryJob[], t: Moved): { t: Moved; patch: Partial<FactoryJob> } {
+  const linked = parents.length === 1 ? parents.at(0) : undefined;
+  const waits = linked === undefined || !stackableOn(ctx, linked);
   return {
     t: waits ? { ...moveTo(job, 'queued'), resumeStage: t.stage } : t,
-    patch: { parentJobId: parent.id },
+    patch: linked === undefined ? {} : { parentJobId: linked.id },
   };
 }
+
+const ASK_INTRO = 'More information is needed before this can be built:';
+const ASK_FALLBACK = 'More information is needed before this can be built. Could you add details?';
 
 /** The questions of an issue, asked on the issue. */
 async function askOnIssue(ctx: EngineCtx, job: FactoryJob): Promise<void> {
@@ -47,10 +56,8 @@ async function askOnIssue(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   await guard(ctx, `comment on issue ${job.item.id}`, async () => {
     const repo = await deps.repoOf(job.folder);
     if (repo === null) return;
-    const text = outgoing(
-      `More information is needed before this can be built:\n\n${String(job.question)}`,
-      'More information is needed before this can be built. Could you add details?',
-    );
+    const excerpt = publicText(String(job.question));
+    const text = excerpt === '' ? ASK_FALLBACK : `${ASK_INTRO}\n\n${excerpt}`;
     await deps.github.commentIssue(repo, Number(job.item.id), text);
   });
 }
@@ -65,9 +72,9 @@ async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
     reviewers: routeReviewers(output.risk, output.surfaces),
     dependsOn: output.dependsOn,
   };
-  const parent = t.stage === 'spec' ? parentOf(ctx, job, output.dependsOn) : undefined;
-  if (parent !== undefined) {
-    const stacked = afterParent(job, parent, t);
+  const parents = t.stage === 'spec' ? parentsOf(ctx, job, output.dependsOn) : [];
+  if (parents.length > 0) {
+    const stacked = afterParents(ctx, job, parents, t);
     t = stacked.t;
     patch = { ...patch, ...stacked.patch };
   }
@@ -83,46 +90,65 @@ async function requireReady(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   throw new Error(`The folder is not ready for the factory: ${failing.join(' ')}`);
 }
 
-/** The setup command in the new worktree; when it fails the worktree is removed again. */
-async function setUpTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+/** The setup command in the new worktree; when it fails the worktree is removed again and the job no longer names it. */
+async function setUpTree(run: Run, job: FactoryJob): Promise<void> {
+  const { ctx } = run;
   try {
-    const result = await ctx.deps.setupWorktree(job);
+    const result = await ctx.deps.setupWorktree(job, killOpts(run));
     if ('error' in result) throw new Error(result.error);
   } catch (err) {
+    // A stopped or rejected job keeps its worktree: a person who rejects it has it removed.
+    alive(run);
     await removeTree(ctx, job);
+    apply(ctx, job, { kind: 'worktree-removed', drop: ['worktree', 'branch'], silent: true });
     throw err;
   }
 }
 
-/** A worktree on a new branch of the job: from the parent's branch, or the base, on the remote when there is one. */
+/** The worktree of the job on its branch: the one that is there, the branch's own worktree again, or a new branch. */
+async function ensureTree(ctx: EngineCtx, job: FactoryJob, tree: { dir: string; branch: string; from: string }): Promise<void> {
+  const { deps } = ctx;
+  const { dir, branch, from } = tree;
+  if ((await deps.gitOps.worktreeBranch(dir)) === branch) return;
+  if ((await deps.gitOps.resolveRef(job.folder, `refs/heads/${branch}`)) !== null) {
+    await deps.gitOps.attachWorktree({ repoDir: job.folder, path: dir, branch });
+    return;
+  }
+  const startPoint = (await deps.repoOf(job.folder)) === null ? from : `origin/${from}`;
+  await deps.gitOps.addWorktree({ repoDir: job.folder, path: dir, branch, startPoint });
+}
+
+/**
+ * A worktree on the branch of the job, from the parent's branch or the base (on the remote when there is one). It can be
+ * run again after a crash: what is there is used, and the job names it before the setup command runs.
+ */
 async function createWorktree(run: Run, job: FactoryJob): Promise<FactoryJob> {
   const { ctx } = run;
   const { deps } = ctx;
   await requireReady(ctx, job);
   const repo = await deps.repoOf(job.folder);
-  const parent = stackedParent(ctx, job)?.branch;
-  const from = parent ?? job.baseBranch;
+  const from = stackedParent(ctx, job)?.branch ?? job.baseBranch;
   const dir = path.join(deps.worktreesRoot, job.projectId, job.id);
   const branch = `job/${job.id}`;
   fs.mkdirSync(path.dirname(dir), { recursive: true });
   if (repo !== null) await deps.gitOps.fetch(job.folder, [...new Set([job.baseBranch, from])]);
-  await deps.gitOps.addWorktree({
-    repoDir: job.folder,
-    path: dir,
-    branch,
-    startPoint: repo === null ? from : `origin/${from}`,
-  });
-  await setUpTree(ctx, { ...job, worktree: dir, branch });
-  return commit(run, job, { kind: 'worktree', patch: { worktree: dir, branch }, data: { branch } });
+  await ensureTree(ctx, job, { dir, branch, from });
+  const saved = await commit(run, job, { kind: 'worktree', patch: { worktree: dir, branch }, data: { branch } });
+  await setUpTree(run, saved);
+  return saved;
 }
 
 async function specStep(run: Run, job: FactoryJob): Promise<void> {
+  if (await dependencyGone(run, job)) return;
   const ready = job.worktree === undefined ? await createWorktree(run, job) : job;
-  const { outcome, costUsd } = await run.ctx.deps.stages.spec(ready, killOpts(run));
-  await commit(run, ready, { kind: 'spec', t: outcomeMove(run.ctx, ready, outcome), cost: costUsd });
+  const { outcome, output, costUsd } = await run.ctx.deps.stages.spec(ready, killOpts(run));
+  const { touches } = output;
+  const t = holdForOverlap(run.ctx, { ...ready, touches }, outcomeMove(run.ctx, ready, outcome));
+  await commit(run, ready, { kind: 'spec', t, patch: { touches }, cost: costUsd });
 }
 
 async function reviewStep(run: Run, job: FactoryJob): Promise<void> {
+  if (await dependencyGone(run, job)) return;
   const { outcome, outputs, costUsd } = await run.ctx.deps.stages.review(job, killOpts(run));
   const reviews = Object.fromEntries(Object.entries(outputs).map(([role, review]) => [role, review.verdict]));
   await commit(run, job, {
@@ -152,6 +178,7 @@ async function mandatoryReasons(ctx: EngineCtx, job: FactoryJob): Promise<string
 }
 
 async function approveStep(run: Run, job: FactoryJob): Promise<void> {
+  if (await dependencyGone(run, job)) return;
   const { ctx } = run;
   const { output, outcome, costUsd } = await ctx.deps.stages.approve(job, killOpts(run));
   const reasons = output.decision === 'APPROVE' ? await mandatoryReasons(ctx, job) : [];

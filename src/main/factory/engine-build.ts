@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The build and the gate of a job. After the builder says READY the engine looks at what it left (a clean tree, commit
 // messages in the folder's format, a base branch that did not move); the gate runs the folder's checks and, when they
-// pass on GitHub, the engine pushes the branch and opens the draft pull request. The builder never pushes.
+// pass on GitHub, the engine pushes the branch and opens the draft pull request. The builder never pushes. Every step can
+// run again after a crash or a stop: a session id, a worktree and a pull request are saved as soon as they exist.
 import { attributionProblems, commitProblems } from '../../common/factory/attribution';
 import { checksFile } from '../../common/factory/stage-files';
 import type { FactoryJob } from '../../common/factory/types';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
+  apply,
   baseRefFor,
   commit,
   folderOf,
@@ -17,6 +19,10 @@ import {
   stackedParent,
   treeOf,
 } from './engine-core';
+import { alive } from './engine-guard';
+import { cleanTitle, publicText } from './engine-text';
+import type { EngineDeps } from './engine-types';
+import { dependencyGone, mergeParent } from './engine-wait';
 
 /** What the engine found wrong with a build that said READY: where the job goes instead of the gate. */
 interface Verdict {
@@ -73,25 +79,92 @@ async function pushedToBase(ctx: EngineCtx, job: FactoryJob, before: string | nu
   return gitOps.isAncestor(treeOf(job), after, 'HEAD');
 }
 
+/** The branch of the job: the one it names, or the one its id gives. */
+function branchOf(job: FactoryJob): string {
+  return job.branch ?? `job/${job.id}`;
+}
+
+const OFF_BRANCH = 'The builder moved HEAD off the job branch, so the commit that was checked is not the branch.';
+
+/** HEAD of the worktree must be the tip of the job branch, or a push would not send what was checked; a problem, or null. */
+async function offBranch(ctx: EngineCtx, job: FactoryJob): Promise<string | null> {
+  const { gitOps } = ctx.deps;
+  const worktree = treeOf(job);
+  const [head, tip] = await Promise.all([
+    gitOps.head(worktree),
+    gitOps.resolveRef(worktree, `refs/heads/${branchOf(job)}`),
+  ]);
+  return head === tip ? null : OFF_BRANCH;
+}
+
 /** Looks at the work of a build that said READY; null when it can go to the gate. */
-async function inspect(ctx: EngineCtx, job: FactoryJob, before: string | null | undefined): Promise<Verdict | null> {
-  if (before !== undefined && (await pushedToBase(ctx, job, before))) {
-    return { t: needsHuman(job, 'safety', SAFETY_QUESTION) };
-  }
+async function inspect(ctx: EngineCtx, job: FactoryJob): Promise<Verdict | null> {
   const problems = await buildProblems(ctx, job);
   return problems.length === 0 ? null : failedRound(ctx, job, problems);
+}
+
+/** What a failed stage run says it cost. */
+function costOf(err: unknown): number {
+  const cost = (err as { costUsd?: unknown } | null)?.costUsd;
+  return typeof cost === 'number' ? cost : 0;
+}
+
+type Built = Awaited<ReturnType<EngineDeps['stages']['build']>>;
+
+/** The builder's session: its id is saved before it starts, and it is resumed only when it has run. */
+async function beginSession(run: Run, job: FactoryJob): Promise<{ job: FactoryJob; sessionId: string; resume: boolean }> {
+  const { deps } = run.ctx;
+  if (job.builderSessionId === undefined) {
+    const sessionId = deps.newId();
+    const saved = await commit(run, job, { kind: 'session', patch: { builderSessionId: sessionId } });
+    return { job: saved, sessionId, resume: false };
+  }
+  const ran = job.round > 1 || deps.files.read(job.projectId, job.id, 'build.log') !== null;
+  return { job, sessionId: job.builderSessionId, resume: ran };
+}
+
+/** The builder's run, or what made it fail: the engine looks at the remote after either. */
+async function runBuilder(
+  run: Run,
+  session: { job: FactoryJob; sessionId: string; resume: boolean },
+): Promise<{ res: Built } | { failure: unknown }> {
+  try {
+    const input = { sessionId: session.sessionId, resume: session.resume };
+    return { res: await run.ctx.deps.stages.build(session.job, input, killOpts(run)) };
+  } catch (failure) {
+    return { failure };
+  }
+}
+
+/** The builder pushed to the base branch (whatever its answer was): the job waits for a person. */
+async function reportPush(run: Run, job: FactoryJob, built: { res: Built } | { failure: unknown }): Promise<void> {
+  const cost = 'res' in built ? built.res.costUsd : costOf(built.failure);
+  run.ctx.deps.log(`factory: ${job.id}: the base branch on the remote received a commit of the job branch`);
+  await commit(run, job, { kind: 'build', t: needsHuman(job, 'safety', SAFETY_QUESTION), cost, data: { status: 'PUSHED' } });
+}
+
+/** A stacked job whose parent ended, or whose parent's branch conflicts, waits for a person instead of building. */
+async function heldBeforeBuild(run: Run, job: FactoryJob): Promise<boolean> {
+  if (await dependencyGone(run, job)) return true;
+  const conflict = await mergeParent(run, job);
+  if (conflict === null) return false;
+  await commit(run, job, { kind: 'merge', t: conflict, data: { parent: true } });
+  return true;
 }
 
 async function buildStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   const { deps } = ctx;
-  const resume = job.builderSessionId !== undefined;
-  const sessionId = job.builderSessionId ?? deps.newId();
+  if (await heldBeforeBuild(run, job)) return;
+  const session = await beginSession(run, job);
   const onRemote = (await deps.repoOf(job.folder)) !== null;
   const before = onRemote ? await deps.gitOps.remoteHead(job.folder, job.baseBranch) : undefined;
-  const res = await deps.stages.build(job, { sessionId, resume }, killOpts(run));
-  const verdict = res.output.status === 'READY' ? await inspect(ctx, job, before) : null;
-  await commit(run, job, {
+  const built = await runBuilder(run, session);
+  if (before !== undefined && (await pushedToBase(ctx, job, before))) return reportPush(run, session.job, built);
+  if ('failure' in built) throw built.failure;
+  const { res } = built;
+  const verdict = res.output.status === 'READY' ? await inspect(ctx, job) : null;
+  await commit(run, session.job, {
     kind: 'build',
     t: verdict?.t ?? outcomeMove(ctx, job, res.outcome),
     patch: { builderSessionId: res.sessionId, ...verdict?.patch },
@@ -110,46 +183,68 @@ function specText(spec: string | null): { title: string | undefined; bullets: st
   };
 }
 
-/** The title and the body of the draft pull request: the spec's words, or the item's when they say who wrote them. */
+/** The title of the pull request: the spec's or the item's, without emoji and in 100 characters, and saying nothing about who wrote it. */
+function pullRequestTitle(job: FactoryJob, specTitle: string | undefined): string {
+  const title = [specTitle ?? '', job.item.title]
+    .map(cleanTitle)
+    .find((candidate) => candidate !== '' && attributionProblems(candidate).length === 0);
+  return title ?? `Changes for job ${job.seq}`;
+}
+
+/** The title and the body of the draft pull request: sentences of the engine, and a short excerpt of the spec's summary. */
 function pullRequestText(ctx: EngineCtx, job: FactoryJob): { title: string; body: string } {
   const spec = specText(ctx.deps.files.read(job.projectId, job.id, 'spec.md'));
   const parentPr = stackedParent(ctx, job)?.pr?.number;
-  const tail = [
+  const excerpt = publicText(spec.bullets.join('\n'));
+  const lines = [
+    excerpt === '' ? '' : `What changes:\n${excerpt}`,
     ...(job.item.source === 'issue' ? [`Closes #${job.item.id}`] : []),
     ...(parentPr === undefined ? [] : [`Depends on #${parentPr}`]),
   ];
-  const title = spec.title ?? job.item.title;
-  const body = [spec.bullets.join('\n'), ...tail].filter(Boolean).join('\n\n');
-  if (attributionProblems(`${title}\n${body}`).length === 0) return { title, body };
-  return { title: job.item.title, body: tail.join('\n\n') };
+  return { title: pullRequestTitle(job, spec.title), body: lines.filter(Boolean).join('\n\n') };
 }
 
-/** After a passing gate on GitHub: the branch goes to the remote and, the first time, the draft pull request opens. */
-async function publish(ctx: EngineCtx, job: FactoryJob): Promise<Partial<FactoryJob>> {
+/**
+ * After a passing gate on GitHub: the branch goes to the remote and, the first time, the draft pull request opens (or the
+ * open one of the branch is found again). The pull request is saved on the job as soon as it exists.
+ */
+async function publish(run: Run, job: FactoryJob): Promise<FactoryJob> {
+  const { ctx } = run;
   const { deps } = ctx;
   const repo = await deps.repoOf(job.folder);
-  if (repo === null) return {};
-  const branch = job.branch ?? `job/${job.id}`;
+  if (repo === null) return job;
+  const branch = branchOf(job);
+  alive(run);
   await deps.gitOps.push(treeOf(job), branch);
-  if (job.pr !== undefined) return {};
+  if (job.pr !== undefined) return job;
+  alive(run);
   const base = stackedParent(ctx, job)?.branch ?? job.baseBranch;
-  const pr = await deps.github.createDraftPr(repo, { base, head: branch, ...pullRequestText(ctx, job) });
-  return { pr };
+  const pr =
+    (await deps.github.findOpenPr(repo, branch)) ??
+    (await deps.github.createDraftPr(repo, { base, head: branch, ...pullRequestText(ctx, job) }));
+  return apply(ctx, job, { kind: 'pr', patch: { pr: { number: pr.number, url: pr.url } }, data: { number: pr.number }, silent: true });
 }
 
 async function gateStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   const { deps } = ctx;
-  const { report, log } = await deps.runGate(job, 'round');
+  if (await dependencyGone(run, job)) return;
+  const off = await offBranch(ctx, job);
+  if (off !== null) {
+    const verdict = await failedRound(ctx, job, [off]);
+    await commit(run, job, { kind: 'gate', ...verdict, data: { pass: false, exitCode: 1 } });
+    return;
+  }
+  const { report, log } = await deps.runGate(job, 'round', killOpts(run));
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.md`, checksFile(report, job.round));
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.log`, log);
-  const published = report.pass ? await publish(ctx, job) : {};
-  await commit(run, job, {
+  const published = report.pass ? await publish(run, job) : job;
+  await commit(run, published, {
     kind: 'gate',
     t: outcomeMove(ctx, job, { stage: 'gate', pass: report.pass }),
-    patch: { gate: report.pass ? 'PASS' : 'FAIL', ...published },
+    patch: { gate: report.pass ? 'PASS' : 'FAIL' },
     data: { pass: report.pass, exitCode: report.exitCode },
   });
 }
 
-export { buildStep, gateStep };
+export { branchOf, buildStep, gateStep, offBranch };

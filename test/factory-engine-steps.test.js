@@ -33,7 +33,7 @@ test('an item goes through every stage to a ready pull request on GitHub', async
   assert.deepEqual(h.names('addWorktree')[0][1], { repoDir: '/repo', path: job.worktree, branch: job.branch, startPoint: 'origin/main' });
   assert.deepEqual(h.names('push'), [['push', job.worktree, job.branch]]);
   assert.deepEqual(h.names('createDraftPr'), [[
-    'createDraftPr', 'o/r', { base: 'main', head: job.branch, title: 'Spec title', body: '- one\n\nCloses #5' },
+    'createDraftPr', 'o/r', { base: 'main', head: job.branch, title: 'Spec title', body: 'What changes:\n- one\n\nCloses #5' },
   ]]);
   assert.deepEqual(h.names('markReady'), [['markReady', 'o/r', 7]]);
   assert.deepEqual(h.notices(), ['pr-ready|Pull request ready: Fix the thing']);
@@ -176,7 +176,7 @@ test('an accepted job that depends on a job still being built waits for it', asy
   await h.settle();
   const stacked = h.get('002-job');
   assert.equal(stacked.parentJobId, parent.id);
-  assert.deepEqual(h.names('fetch').slice(-1), [['fetch', '/repo', ['main', 'job/001-job']]]);
+  assert.deepEqual(h.names('fetch')[0], ['fetch', '/repo', ['main', 'job/001-job']]);
   assert.equal(h.names('addWorktree').at(-1)[1].startPoint, 'origin/job/001-job');
   h.cleanup();
 });
@@ -195,9 +195,9 @@ test('a job that depends on a ready pull request is stacked on it: its branch an
   const child = h.get('002-job');
   assert.equal(child.stage, 'pr-ready');
   assert.equal(child.parentJobId, '001-job');
-  assert.equal(h.names('fetch').at(-1)[2].join(), 'main,job/001-job');
+  assert.equal(h.names('fetch')[0][2].join(), 'main,job/001-job');
   assert.equal(h.names('createDraftPr')[0][2].base, 'job/001-job');
-  assert.equal(h.names('createDraftPr')[0][2].body, '- one\n\nCloses #9\n\nDepends on #3');
+  assert.equal(h.names('createDraftPr')[0][2].body, 'What changes:\n- one\n\nCloses #9\n\nDepends on #3');
   assert.deepEqual(h.names('changes')[0].slice(1), [child.worktree, 'origin/job/001-job']);
   h.cleanup();
 });

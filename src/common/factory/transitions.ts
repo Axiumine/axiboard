@@ -49,8 +49,8 @@ type Transition =
 
 /** The moves of the normal flow, from each stage. The moves to merged, stopped and rejected are in canMove. */
 const MOVES: Readonly<Record<FactoryStage, readonly FactoryStage[]>> = {
-  // A job that waited for its parent goes on in the stage it was in.
-  queued: ['intake', 'spec', 'needs-human'],
+  // A job that waited for its parent, or for a job on the same paths, goes on in the stage it was in.
+  queued: ['intake', 'spec', 'build', 'needs-human'],
   intake: ['spec', 'needs-info', 'needs-human'],
   'needs-info': ['intake'],
   spec: ['build', 'needs-human'],

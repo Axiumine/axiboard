@@ -4,11 +4,31 @@
 // plan item is ticked, the jobs stacked on it move to the base branch) and the check of pull requests that people merged.
 import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob } from '../../common/factory/types';
+import { branchOf, offBranch } from './engine-build';
 import type { EngineCtx, Run } from './engine-core';
-import { apply, commit, guard, jobKey, moveTo, needsHuman, outcomeMove, rejectClosed, removeTree, treeOf } from './engine-core';
+import {
+  apply,
+  commit,
+  guard,
+  jobKey,
+  killOpts,
+  moveTo,
+  needsHuman,
+  outcomeMove,
+  rejectClosed,
+  removeTree,
+  stackedParent,
+  treeOf,
+} from './engine-core';
+import { alive, pause } from './engine-guard';
+import { dependencyGone } from './engine-wait';
 
 const RECONCILE_MS = 5 * 60 * 1000;
-const CONFLICT_CHARS = 400;
+/** Before a merge GitHub is asked up to this many times, this far apart, whether it shows the pushed commit. */
+const POLL_TRIES = 5;
+const POLL_MS = 2000;
+const STACKED_NOTE =
+  'This job is stacked on another job that is not merged yet, so the engine does not merge it. Merge it after its parent.';
 
 /** The plan entry or todo of a merged job is ticked; an issue closes with its pull request. */
 function tickPlan(ctx: EngineCtx, job: FactoryJob): void {
@@ -17,20 +37,30 @@ function tickPlan(ctx: EngineCtx, job: FactoryJob): void {
   if ('error' in result) ctx.deps.log(`factory: plan ${job.item.id}: ${result.error}`);
 }
 
-/** A stacked job moves onto the base branch: its pull request, its worktree, the push. */
-async function rebaseChild(ctx: EngineCtx, child: FactoryJob): Promise<void> {
+/** A merge that conflicts: git's words go to a file of the job, and the question is a sentence of the engine. */
+function conflictQuestion(ctx: EngineCtx, job: FactoryJob, conflict: string): string {
+  ctx.deps.files.write(job.projectId, job.id, 'merge-conflict.log', `${conflict}\n`);
+  return `Merging ${job.baseBranch} into the branch has conflicts. The details are in merge-conflict.log.`;
+}
+
+/** A stacked job moves onto the base branch: its pull request, its worktree, the push. Nothing goes out for a stopped job. */
+async function rebaseChild(run: Run, child: FactoryJob): Promise<void> {
+  const { ctx } = run;
   const { deps } = ctx;
   const repo = await deps.repoOf(child.folder);
-  if (repo !== null && child.pr !== undefined) await deps.github.editBase(repo, child.pr.number, child.baseBranch);
+  if (repo !== null && child.pr !== undefined) {
+    alive(run);
+    await deps.github.editBase(repo, child.pr.number, child.baseBranch);
+  }
   if (repo !== null && child.worktree !== undefined && child.branch !== undefined) {
     await deps.gitOps.fetch(child.folder, [child.baseBranch]);
     const merge = await deps.gitOps.merge(child.worktree, `origin/${child.baseBranch}`);
     if (!merge.ok) {
-      const text = merge.conflict.slice(0, CONFLICT_CHARS);
-      const question = `Merging ${child.baseBranch} into the branch has conflicts: ${text}`;
+      const question = conflictQuestion(ctx, child, merge.conflict);
       apply(ctx, child, { kind: 'rebase', t: needsHuman(child, 'merge', question), drop: ['parentJobId'] });
       return;
     }
+    alive(run);
     await deps.gitOps.push(child.worktree, child.branch);
   }
   apply(ctx, child, { kind: 'rebase', drop: ['parentJobId'] });
@@ -44,7 +74,11 @@ async function sweepStacked(ctx: EngineCtx, projectId: string): Promise<void> {
     .filter((job) => job.parentJobId !== undefined && job.stage !== 'queued' && !FINAL_STAGES.has(job.stage))
     .filter((job) => !ctx.inflight.has(jobKey(job)))
     .filter((job) => store.getJob(projectId, job.parentJobId as string)?.stage === 'merged');
-  for (const child of children) await guard(ctx, `rebase ${child.id}`, () => rebaseChild(ctx, child));
+  for (const child of children) {
+    const key = jobKey(child);
+    const run = { ctx, key, epoch: ctx.epochs.get(key) ?? 0 };
+    await guard(ctx, `rebase ${child.id}`, () => rebaseChild(run, child));
+  }
 }
 
 /** A job whose pull request is merged: it ends, its worktree goes, its plan entry is ticked, its children move on. */
@@ -60,39 +94,85 @@ async function mergedOnGithub(ctx: EngineCtx, repo: string, number: number): Pro
   return (await ctx.deps.github.prView(repo, number)).state === 'MERGED';
 }
 
-/** The branch takes in the base branch, passes the gate again and goes to the remote; null, or what went wrong. */
-async function syncBranch(ctx: EngineCtx, job: FactoryJob): Promise<string | null> {
-  const { deps } = ctx;
+/** The branch takes in the base branch and passes the gate again; the base head it took, or what went wrong. */
+async function syncBranch(run: Run, job: FactoryJob): Promise<{ base: string | null } | { error: string }> {
+  const { deps } = run.ctx;
   const worktree = treeOf(job);
   await deps.gitOps.fetch(job.folder, [job.baseBranch]);
+  const base = await deps.gitOps.resolveRef(job.folder, `refs/remotes/origin/${job.baseBranch}`);
   const merge = await deps.gitOps.merge(worktree, `origin/${job.baseBranch}`);
-  if (!merge.ok) return `Merging ${job.baseBranch} into the branch has conflicts: ${merge.conflict.slice(0, CONFLICT_CHARS)}`;
-  const { report, log } = await deps.runGate(job, 'merge');
+  if (!merge.ok) return { error: conflictQuestion(run.ctx, job, merge.conflict) };
+  const { report, log } = await deps.runGate(job, 'merge', killOpts(run));
   deps.files.write(job.projectId, job.id, `round-${job.round}/merge-checks.log`, log);
-  if (!report.pass) return `The checks fail after merging ${job.baseBranch} into the branch (exit code ${report.exitCode}).`;
-  await deps.gitOps.push(worktree, job.branch ?? `job/${job.id}`);
+  if (!report.pass) return { error: `The checks fail after merging ${job.baseBranch} into the branch (exit code ${report.exitCode}).` };
+  return { base };
+}
+
+/** The sync, again once when the base branch moved on the remote while the checks ran; null, or what went wrong. */
+async function syncUntilStable(run: Run, job: FactoryJob): Promise<string | null> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const synced = await syncBranch(run, job);
+    if ('error' in synced) return synced.error;
+    if ((await run.ctx.deps.gitOps.remoteHead(job.folder, job.baseBranch)) === synced.base) return null;
+  }
+  return `${job.baseBranch} kept moving while the checks ran.`;
+}
+
+/** What must be true of the pull request before it is merged: open, ready, into the base branch, at the pushed commit. */
+function prProblem(view: Awaited<ReturnType<EngineCtx['deps']['github']['prView']>>, job: FactoryJob, head: string): string | null {
+  if (view.state !== 'OPEN') return 'The pull request is not open.';
+  if (view.isDraft) return 'The pull request is still a draft.';
+  if (view.baseRefName !== job.baseBranch) return `The pull request is not into ${job.baseBranch}.`;
+  if (view.headRefOid !== head) return 'GitHub does not show the commit that was pushed as the head of the pull request.';
   return null;
 }
 
-/** GitHub merges the commit the engine pushed; null when it is merged, otherwise what went wrong. */
-async function mergeOnGithub(ctx: EngineCtx, job: FactoryJob, repo: string, number: number): Promise<string | null> {
+/** Asks GitHub up to 5 times, 2 seconds apart, until the pull request is as it must be; null, or the last problem. */
+async function awaitPr(ctx: EngineCtx, target: { repo: string; number: number }, job: FactoryJob, head: string): Promise<string | null> {
+  const sleep = ctx.deps.sleep ?? pause;
+  let problem: string | null = null;
+  for (let attempt = 0; attempt < POLL_TRIES; attempt += 1) {
+    if (attempt > 0) await sleep(POLL_MS);
+    problem = prProblem(await ctx.deps.github.prView(target.repo, target.number), job, head);
+    if (problem === null) return null;
+  }
+  return problem;
+}
+
+/** The commit goes to the remote, the pull request is made ready and, once GitHub shows it, merged; null, or what went wrong. */
+async function mergeOnGithub(run: Run, job: FactoryJob, target: { repo: string; number: number; draft: boolean }): Promise<string | null> {
+  const { ctx } = run;
   const { github, gitOps } = ctx.deps;
+  const off = await offBranch(ctx, job);
+  if (off !== null) return off;
   const head = await gitOps.head(treeOf(job));
-  const view = await github.prView(repo, number);
-  if (view.headRefOid !== head) return 'GitHub does not show the commit that was pushed as the head of the pull request.';
-  await github.mergePr(repo, number, head);
-  return (await mergedOnGithub(ctx, repo, number)) ? null : 'GitHub did not merge the pull request.';
+  alive(run);
+  await gitOps.push(treeOf(job), branchOf(job));
+  alive(run);
+  if (target.draft) await github.markReady(target.repo, target.number);
+  const problem = await awaitPr(ctx, target, job, head);
+  if (problem !== null) return problem;
+  alive(run);
+  await github.mergePr(target.repo, target.number, head);
+  return (await mergedOnGithub(ctx, target.repo, target.number)) ? null : 'GitHub did not merge the pull request.';
 }
 
 async function mergingStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
+  if (await dependencyGone(run, job)) return;
   const repo = await ctx.deps.repoOf(job.folder);
   if (repo === null || job.pr === undefined) throw new Error('There is no pull request to merge.');
   const { number } = job.pr;
-  const error =
-    (await mergedOnGithub(ctx, repo, number))
-      ? null
-      : ((await syncBranch(ctx, job)) ?? (await mergeOnGithub(ctx, job, repo, number)));
+  const view = await ctx.deps.github.prView(repo, number);
+  if (view.state === 'MERGED') {
+    await finishMerged(ctx, job);
+    return;
+  }
+  if (stackedParent(ctx, job) !== undefined) {
+    await commit(run, job, { kind: 'merging', t: { ...moveTo(job, 'pr-ready'), question: STACKED_NOTE }, data: { stacked: true } });
+    return;
+  }
+  const error = (await syncUntilStable(run, job)) ?? (await mergeOnGithub(run, job, { repo, number, draft: view.isDraft }));
   if (error === null) {
     await finishMerged(ctx, job);
     return;

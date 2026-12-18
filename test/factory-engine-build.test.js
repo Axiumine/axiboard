@@ -141,7 +141,7 @@ test('a failed gate sends the build back with the output in the round folder, an
   h.cleanup();
 });
 
-test('a pull request text that names an assistant falls back to the item title and the closing lines', async () => {
+test('a pull request title that names an assistant falls back to the item title; the rest of the text is kept', async () => {
   const h = createRig();
   h.enable();
   h.deps.stages.impl.spec = async (job) => {
@@ -150,7 +150,7 @@ test('a pull request text that names an assistant falls back to the item title a
   };
   h.job({ stage: 'spec', item: h.item('issue:12', { title: 'Plain title' }) });
   await h.settle();
-  assert.deepEqual(h.names('createDraftPr')[0][2], { base: 'main', head: 'job/001-job', title: 'Plain title', body: 'Closes #12' });
+  assert.deepEqual(h.names('createDraftPr')[0][2], { base: 'main', head: 'job/001-job', title: 'Plain title', body: 'What changes:\n- one\n\nCloses #12' });
   h.cleanup();
 });
 

@@ -265,6 +265,8 @@ export interface FactorySettings {
   providerConsents?: Partial<Record<'codex' | 'opencode', string>>;
   /** Paused by the user or by the breaker: no new stage starts (kept across restarts). */
   paused?: boolean;
+  /** Why it is paused, when the engine paused it (the breaker, Stop all): the tab shows it beside the chip. */
+  pausedWhy?: string;
   /** When the user last looked at the tab: the report covers what happened after it. */
   seenAt?: string;
   /** Jobs in a row that ended needing a person for a failure; the breaker pauses the project at 3. */

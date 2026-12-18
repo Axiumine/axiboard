@@ -121,6 +121,7 @@ test('an error the CLI reports comes with its subtype and its text', async () =>
   assert.equal((await error({ subtype: 'error_during_execution' })).error, 'error_during_execution');
   assert.equal((await error({ subtype: 'success', result: 'API error' })).error, 'API error');
   assert.equal((await error({})).error, 'The CLI reported an error.');
+  assert.equal((await error({ subtype: 'error_max_structured_output_retries' })).error, 'The model could not give its answer in the required shape after several tries.');
   const out = await error({ subtype: 'error_max_budget_usd', structured_output: { a: 1 }, total_cost_usd: 3 });
   assert.deepEqual([out.ok, out.structured, out.costUsd], [false, { a: 1 }, 3]);
 });

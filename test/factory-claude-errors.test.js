@@ -37,6 +37,12 @@ test('a rate limit of the API is rate, and an overloaded or failing service is t
   ]) assert.equal(kindOf(text), 'transient', text);
 });
 
+test('a model that could not give its answer in the required shape is transient: the stage is tried once more', () => {
+  const result = { type: 'result', subtype: 'error_max_structured_output_retries', is_error: true };
+  assert.equal(read({ result })?.errorKind, 'transient');
+  assert.equal(read({ result: { ...result, is_error: false } }), null);
+});
+
 test('the status the CLI reports counts as text, and a usage limit wins over the 429 it comes with', () => {
   assert.equal(kindOf('The request failed', { api_error_status: 529 }), 'transient');
   assert.equal(kindOf('The request failed', { api_error_status: 401 }), 'auth');

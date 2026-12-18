@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, formatAge, formatCost, formatTokens, isLocalReady, jobCostText, localMergeHint, mergeHint, needsYou, prReady, readyGroupLabel, reviewChips, stageLabelOf } from './model';
+import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, formatAge, formatCost, formatTokens, isLocalReady, jobCostText, localMergeHint, mergeHint, needsYou, queuedNote, prReady, readyGroupLabel, reviewChips, stageLabelOf } from './model';
 import { NOW, makeItem, makeJob } from './factory.scenarios';
 
 describe('the board columns', () => {
@@ -169,5 +169,28 @@ describe('the local merge', () => {
     expect(label([makeJob({ id: 'b', stage: 'pr-ready' })])).toBe('Branch ready');
     expect(label([withPr, makeJob({ id: 'b', stage: 'pr-ready' })])).toBe('PR ready');
     expect(label([withPr])).toBe('PR ready');
+  });
+});
+
+describe('queuedNote', () => {
+  const state = (over: { startedToday?: number; running?: number; paused?: boolean; dailyJobs?: number; concurrency?: number }) => ({
+    startedToday: over.startedToday ?? 0, running: over.running ?? 0, paused: over.paused ?? false,
+    settings: { dailyJobs: over.dailyJobs ?? 10, concurrency: over.concurrency ?? 3 },
+  });
+  const queued = makeJob({ stage: 'queued' });
+
+  test('a new queued job says it waits for the daily limit, or for a free slot, and nothing while there is room', () => {
+    expect(queuedNote(queued, state({}))).toBeNull();
+    expect(queuedNote(queued, state({ startedToday: 10 }))).toBe('Waiting: the daily limit of 10 jobs is reached');
+    expect(queuedNote(queued, state({ startedToday: 1, dailyJobs: 1 }))).toBe('Waiting: the daily limit of 1 job is reached');
+    expect(queuedNote(queued, state({ running: 3 }))).toBe('Waiting for a free slot: 3 of 3 jobs run');
+    expect(queuedNote(queued, state({ running: 1, concurrency: 1 }))).toBe('Waiting for a free slot: 1 of 1 job runs');
+  });
+
+  test('the daily limit comes first, a paused project and a job in another stage or one that waits for other jobs say nothing', () => {
+    expect(queuedNote(queued, state({ startedToday: 10, running: 3 }))).toBe('Waiting: the daily limit of 10 jobs is reached');
+    expect(queuedNote(queued, state({ startedToday: 10, paused: true }))).toBeNull();
+    expect(queuedNote(makeJob({ stage: 'build' }), state({ startedToday: 10 }))).toBeNull();
+    expect(queuedNote(makeJob({ stage: 'queued', resumeStage: 'build' }), state({ startedToday: 10 }))).toBeNull();
   });
 });

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Factory tab's pure helpers: which board column a job is in, who needs the
 // user, and the short texts of a card.
-import type { FactoryJobView, FactoryStage, ReviewerRole, ReviewState, StageRunRecord } from '../../../common/factory/types';
+import type { FactoryJobView, FactorySettings, FactoryStage, ReviewerRole, ReviewState, StageRunRecord } from '../../../common/factory/types';
 import { STAGE_LABELS } from './labels';
 
 export interface BoardColumn {
@@ -150,4 +150,21 @@ const REVIEW_ORDER: readonly ReviewerRole[] = ['code', 'security', 'ux', 'ui'];
 /** The verdict of each routed reviewer, in the order code, security, ux, ui. */
 export function reviewChips(job: FactoryJobView): { role: ReviewerRole; state: ReviewState }[] {
   return REVIEW_ORDER.filter(role => job.reviewers[role] !== undefined).map(role => ({ role, state: job.reviews[role] ?? 'pending' }));
+}
+
+const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/**
+ * Why a new job is still in the queue when nothing else says so: the day's limit of jobs is used, or every slot is taken. A paused
+ * project has its chip, and a job that waits for other jobs (it has a stage to resume) is held by them, not by the limits.
+ */
+export function queuedNote(
+  job: Pick<FactoryJobView, 'stage' | 'resumeStage'>,
+  state: { startedToday: number; running: number; paused: boolean; settings: Pick<FactorySettings, 'dailyJobs' | 'concurrency'> },
+): string | null {
+  if (job.stage !== 'queued' || job.resumeStage !== undefined || state.paused) return null;
+  const { dailyJobs, concurrency } = state.settings;
+  if (state.startedToday >= dailyJobs) return `Waiting: the daily limit of ${plural(dailyJobs, 'job')} is reached`;
+  if (state.running >= concurrency) return `Waiting for a free slot: ${state.running} of ${concurrency} ${state.running === 1 ? 'job runs' : 'jobs run'}`;
+  return null;
 }

@@ -26,3 +26,11 @@ test('the count of failed jobs is a whole number, and stays small', () => {
   assert.equal(normalizeFactorySettings({ failedInARow: 2.6 }).failedInARow, 3);
   assert.equal(normalizeFactorySettings({ failedInARow: 5000 }).failedInARow, 99);
 });
+
+test('the reason of a pause is kept while the project is paused, cut short, and only then', () => {
+  assert.equal(normalizeFactorySettings({ paused: true, pausedWhy: 'Stop all was pressed.' }).pausedWhy, 'Stop all was pressed.');
+  assert.equal(normalizeFactorySettings({ paused: true, pausedWhy: 'x'.repeat(500) }).pausedWhy?.length, 200);
+  for (const given of [{ pausedWhy: 'why' }, { paused: true, pausedWhy: 5 }, { paused: true, pausedWhy: '  ' }]) {
+    assert.equal('pausedWhy' in normalizeFactorySettings(given), false, JSON.stringify(given));
+  }
+});

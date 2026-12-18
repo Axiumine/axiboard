@@ -55,6 +55,16 @@ function machineText(resources: FactoryState['resources']): string {
     : `Load ${resources.load.toFixed(1)} on ${resources.cpus} CPUs, ${resources.freeMb} MB of memory free. A new stage starts when the machine has room.`;
 }
 
+/** The chip of a pause the user or the engine made: the engine says why beside it (the breaker, Stop all). */
+function PausedByUser({ why }: Readonly<{ why: string | undefined }>): ReactElement {
+  return (
+    <>
+      <span className="fx-paused fx-paused-chip" title={why}>Paused</span>
+      {why === undefined ? null : <span className="fx-hint fx-paused-why">{why}</span>}
+    </>
+  );
+}
+
 /** Why no new stage starts: a chip for the user's pause, one for the quota's and one for the machine's. */
 function PausedChips({ state }: Readonly<{ state: FactoryState }>): ReactElement | null {
   const { paused, quota, waitingFor } = state;
@@ -63,7 +73,7 @@ function PausedChips({ state }: Readonly<{ state: FactoryState }>): ReactElement
   if (!paused && byQuota === null && !byMachine) return null;
   return (
     <span className="fx-run-status">
-      {paused ? <span className="fx-paused fx-paused-chip">Paused</span> : null}
+      {paused ? <PausedByUser why={state.settings.pausedWhy} /> : null}
       {byQuota === null ? null : <span className="fx-paused fx-paused-chip">{byQuota}</span>}
       {byMachine ? <span className="fx-paused fx-paused-chip" title={machineText(state.resources)}>Waiting for CPU or memory</span> : null}
     </span>

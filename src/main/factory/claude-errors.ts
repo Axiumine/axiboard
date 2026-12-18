@@ -50,6 +50,8 @@ const KINDS: readonly [ClaudeErrorKind, readonly RegExp[]][] = [
     /overloaded|(?<![\w.:/#-])(?:500|502|503|504|529)(?![\w:-]|\.\d)|api_error|internal server error|service unavailable/i,
     /bad gateway|gateway time-?out|econn(?:reset|refused)|etimedout|enotfound|fetch failed/i,
     /socket hang up|unable to connect|network error/i,
+    // The model gave no answer that fits the schema in its tries: a new run usually does.
+    /error_max_structured_output_retries/i,
   ]],
 ];
 

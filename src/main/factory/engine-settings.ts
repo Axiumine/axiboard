@@ -13,7 +13,7 @@ import { codexProblem } from './provider-status';
 import type { Done } from './engine-types';
 
 /** Set by the engine alone (`consent`, the pause, `seen`, the breaker): never by a patch of the settings. */
-const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'seenAt', 'failedInARow', 'providerConsents', 'opencodeOffered'];
+const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'pausedWhy', 'seenAt', 'failedInARow', 'providerConsents', 'opencodeOffered'];
 
 /** Merged jobs a project needs before it may merge alone. */
 const MERGES_NEEDED = 10;

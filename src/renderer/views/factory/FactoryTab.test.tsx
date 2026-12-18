@@ -112,6 +112,11 @@ describe('the enabled factory', () => {
     expect(screen.queryByText('Needs you')).toBeNull();
   });
 
+  test('a queued job says it waits for the daily limit once the day\'s jobs are used up', async () => {
+    setup([enabled({ jobs: [makeJob({ stage: 'queued' })], startedToday: 2 }, { dailyJobs: 2 })]);
+    expect(await screen.findByText('Waiting: the daily limit of 2 jobs is reached')).toBeTruthy();
+  });
+
   test('the run bar opens the queue picker with the marks and the level', async () => {
     let known: ((answer: unknown) => void) | undefined;
     const git = new Promise<unknown>((resolve) => { known = resolve; });

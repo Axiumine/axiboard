@@ -9,6 +9,8 @@ import { formatAge, jobCostText, reviewChips, stageLabelOf } from './model';
 export interface JobCardProps {
   readonly job: FactoryJobView;
   readonly onOpen: (job: FactoryJobView) => void;
+  /** Why the job still waits in the queue, when something other than a chip of the run bar says so. */
+  readonly waiting?: string | null;
 }
 
 function CardMeta({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
@@ -57,7 +59,7 @@ function CardFoot({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   );
 }
 
-export function JobCard({ job, onOpen }: Readonly<JobCardProps>): ReactElement {
+export function JobCard({ job, onOpen, waiting = null }: Readonly<JobCardProps>): ReactElement {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     // The keys of the PR link inside the card are the link's.
     if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
@@ -69,6 +71,7 @@ export function JobCard({ job, onOpen }: Readonly<JobCardProps>): ReactElement {
       <div className="fx-card-title">{job.item.title}</div>
       <CardMeta job={job} />
       <CardReason job={job} />
+      {waiting === null ? null : <div className="fx-card-meta fx-card-wait">{waiting}</div>}
       <CardChips job={job} />
       <CardFoot job={job} />
     </div>

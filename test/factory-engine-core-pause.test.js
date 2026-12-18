@@ -41,6 +41,7 @@ test('stop all pauses the project, so the autopilot does not queue new work behi
   h.job({ seq: 1, stage: 'pr-ready' });
   h.engine.stopAll(h.P);
   assert.equal(h.engine.state(h.P).paused, true);
+  assert.equal(h.engine.state(h.P).settings.pausedWhy, 'Paused by Stop all.');
   h.engine.setMark(h.P, 'todo:marked', true);
   await h.settle();
   assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.stage), ['pr-ready'], 'a branch that waits for review stays ready');
@@ -107,6 +108,9 @@ test('three jobs in a row that end needing a person for a failure pause the proj
   assert.equal('failedInARow' in settings, false, 'the count starts again once the breaker tripped');
   assert.equal(h.engine.state(h.P).paused, true);
   assert.equal(h.notices().filter((notice) => notice === `paused|${PAUSED_TEXT}`).length, 1);
+  assert.equal(settings.pausedWhy, PAUSED_TEXT, 'the tab says why it is paused');
+  h.engine.pause(h.P, false);
+  assert.equal('pausedWhy' in h.engine.state(h.P).settings, false, 'resuming forgets the reason');
   h.cleanup();
 });
 

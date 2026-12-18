@@ -31,7 +31,7 @@ function trackBreaker(deps: Pick<EngineDeps, 'store' | 'notify' | 'emit'>, befor
     store.saveSettings(after.projectId, { ...settings, failedInARow: streak + 1 });
     return;
   }
-  store.saveSettings(after.projectId, { ...settings, failedInARow: 0, paused: true });
+  store.saveSettings(after.projectId, { ...settings, failedInARow: 0, paused: true, pausedWhy: PAUSED_TEXT });
   deps.notify(after.projectId, after, 'paused', PAUSED_TEXT);
   deps.emit(after.projectId);
 }

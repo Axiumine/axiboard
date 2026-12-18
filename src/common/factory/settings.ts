@@ -280,6 +280,13 @@ function normalizeProviderChoice(given: Raw): Partial<FactorySettings> {
   };
 }
 
+/** The pause, and why the engine paused when it says (kept only while the project is paused). */
+function normalizePause(given: Raw): Partial<FactorySettings> {
+  if (given.paused !== true) return {};
+  const why = isText(given.pausedWhy) ? given.pausedWhy.trim().slice(0, 200) : '';
+  return why === '' ? { paused: true } : { paused: true, pausedWhy: why };
+}
+
 /** The consent timestamps, the default folder, the pause, the last look and the breaker's count: set only when the stored value is valid. */
 function normalizeOptionals(given: Raw): Partial<FactorySettings> {
   const optional: Partial<FactorySettings> = {};
@@ -290,7 +297,7 @@ function normalizeOptionals(given: Raw): Partial<FactorySettings> {
   if (isIso(autopilotConsentAt)) optional.autopilotConsentAt = autopilotConsentAt;
   if (isText(defaultFolder) && isAbsolute(defaultFolder)) optional.defaultFolder = defaultFolder;
   if (isIso(seenAt)) optional.seenAt = seenAt;
-  if (given.paused === true) optional.paused = true;
+  Object.assign(optional, normalizePause(given));
   const failed = whole(given.failedInARow, [0, 99], 0);
   if (failed > 0) optional.failedInARow = failed;
   return optional;

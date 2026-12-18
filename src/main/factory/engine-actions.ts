@@ -307,7 +307,7 @@ function stopAll(ctx: EngineCtx, projectId: string): void {
     apply(ctx, job, { kind: 'human', t, data: { op: 'stop' } });
     interrupt(ctx, job);
   }
-  store.saveSettings(projectId, { ...store.settings(projectId), paused: true });
+  store.saveSettings(projectId, { ...store.settings(projectId), paused: true, pausedWhy: 'Paused by Stop all.' });
   emit(projectId);
 }
 

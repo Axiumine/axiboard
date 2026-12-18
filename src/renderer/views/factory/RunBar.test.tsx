@@ -114,6 +114,15 @@ describe('the figures', () => {
     expect(chips(stateOf({ paused: true, quota: quota('quota') }))).toEqual(['Paused', 'Paused: quota']);
     expect(chips(stateOf({ paused: true, quota: quota(null) }))).toEqual(['Paused']);
   });
+
+  test('a pause the engine made says why, beside the chip; one the user made says nothing more', () => {
+    installApi({});
+    const why = (state: FactoryState): string | undefined => render(<RunBar projectId="p1" projectName="Demo" state={state} onPick={vi.fn()} />).container.querySelector('.fx-paused-why')?.textContent ?? undefined;
+    const engine = stateOf({ paused: true });
+    expect(why({ ...engine, settings: { ...engine.settings, paused: true, pausedWhy: 'Paused after 3 failed jobs in a row.' } })).toBe('Paused after 3 failed jobs in a row.');
+    document.body.innerHTML = '';
+    expect(why(stateOf({ paused: true }))).toBeUndefined();
+  });
 });
 
 describe('the machine', () => {

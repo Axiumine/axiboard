@@ -13,6 +13,7 @@ import { showConsentDialog } from './ConsentDialog';
 import { LiveGantt } from './GanttView';
 import { useGitFolders } from './git-folders';
 import { JobDrawer } from './JobDrawer';
+import { queuedNote } from './model';
 import { NeedsYou } from './NeedsYou';
 import { forgetWantedJob, wantedJob } from './pending-job';
 import { showQueuePicker } from './QueuePicker';
@@ -82,7 +83,7 @@ function Enabled({ project, state, body }: Readonly<{ project: PProject; state: 
         {settingsOpen ? <Settings project={project} state={state} folders={folders} /> : null}
         <NeedsYou projectId={project.id} jobs={state.jobs} onOpen={onOpen} />
         {gantt ? <ViewSwitch view={view} onChange={setView} /> : null}
-        {gantt && view === 'gantt' ? <LiveGantt jobs={state.jobs} onOpen={onOpen} /> : <Board jobs={state.jobs} onOpen={onOpen} />}
+        {gantt && view === 'gantt' ? <LiveGantt jobs={state.jobs} onOpen={onOpen} /> : <Board jobs={state.jobs} onOpen={onOpen} waiting={job => queuedNote(job, { startedToday: state.startedToday, running: state.running, paused: state.paused, settings })} />}
       </div>
       {selected ? <JobDrawer key={selected.id} projectId={project.id} job={selected} onClose={onClose} /> : null}
     </div>

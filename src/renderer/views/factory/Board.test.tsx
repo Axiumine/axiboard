@@ -34,6 +34,16 @@ describe('Board', () => {
     expect(screen.getByRole('region', { name: 'Branch ready' })).toBeInTheDocument();
   });
 
+  test('a card says why its job waits when it is told, and says nothing otherwise', () => {
+    const job = makeJob({ id: 'a', stage: 'queued' });
+    const { container, rerender } = render(<Board jobs={[job]} onOpen={() => undefined} waiting={() => 'Waiting: the daily limit of 10 jobs is reached'} />);
+    expect(container.querySelector('.fx-card-wait')?.textContent).toBe('Waiting: the daily limit of 10 jobs is reached');
+    rerender(<Board jobs={[job]} onOpen={() => undefined} waiting={() => null} />);
+    expect(container.querySelector('.fx-card-wait')).toBeNull();
+    rerender(<Board jobs={[job]} onOpen={() => undefined} />);
+    expect(container.querySelector('.fx-card-wait')).toBeNull();
+  });
+
   test('a card opens its job', () => {
     const onOpen = vi.fn();
     const job = makeJob({ id: 'a', stage: 'review' });

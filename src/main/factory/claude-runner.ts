@@ -83,9 +83,16 @@ function denialsOf(result: Dict): string[] {
   });
 }
 
-/** What the CLI said when it reported an error: its subtype and its text. */
+/** The subtypes the CLI reports that say more in plain words than by their name. */
+const PLAIN_SUBTYPES: ReadonlyMap<string, string> = new Map([
+  ['error_max_structured_output_retries', 'The model could not give its answer in the required shape after several tries.'],
+]);
+
+/** What the CLI said when it reported an error: its subtype and its text (or the plain words of a subtype that has them). */
 function reportedError(result: Dict): string {
   const subtype = typeof result.subtype === 'string' && result.subtype !== 'success' ? result.subtype : '';
+  const plain = PLAIN_SUBTYPES.get(subtype);
+  if (plain !== undefined) return plain;
   const text = typeof result.result === 'string' ? result.result.trim() : '';
   return [subtype, text].filter(Boolean).join(': ') || 'The CLI reported an error.';
 }

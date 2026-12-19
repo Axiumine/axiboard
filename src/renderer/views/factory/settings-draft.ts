@@ -8,9 +8,6 @@ import { PROVIDER_STAGES } from './labels';
 /** The concurrency above which the form warns that more jobs at once use more quota and more of the computer. */
 export const CONCURRENCY_WARNING = 3;
 
-/** What the engine found in a folder, with the protected paths that are built in (always on), once it says them. */
-export type FolderFound = FolderView & { builtInPaths?: readonly string[] };
-
 export interface FolderDraft {
   checkCommand: string;
   setupCommand: string;
@@ -62,7 +59,7 @@ function ownPaths(held: readonly string[], builtIn: readonly string[] | undefine
  * The form of one folder: what the settings hold for it, or the defaults. The base branch and the check command the
  * factory found by itself (`view`) are blank: a blank field means automatic.
  */
-export function folderDraftOf(settings: FactorySettings, folder: string, view?: FolderFound): FolderDraft {
+export function folderDraftOf(settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
   const held = settings.folders[folder] ?? defaultFolderSettings();
   return {
     ...held,
@@ -73,7 +70,7 @@ export function folderDraftOf(settings: FactorySettings, folder: string, view?: 
 }
 
 /** The block of `folder` in a draft: a folder the draft was made without starts from what the settings hold. */
-export function folderBlock(draft: Draft, settings: FactorySettings, folder: string, view?: FolderFound): FolderDraft {
+export function folderBlock(draft: Draft, settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
   return draft.folders[folder] ?? folderDraftOf(settings, folder, view);
 }
 
@@ -83,7 +80,7 @@ function providerDraftOf(settings: FactorySettings): Pick<Draft, 'providers' | '
 }
 
 /** The form for `settings`, with a block for each of `folders` (the project's git folders, `views` what the factory found in them). */
-export function draftOf(settings: FactorySettings, folders: readonly string[], views: readonly FolderFound[] = []): Draft {
+export function draftOf(settings: FactorySettings, folders: readonly string[], views: readonly FolderView[] = []): Draft {
   return {
     defaultFolder: settings.defaultFolder ?? '',
     issueLabel: settings.issueLabel,

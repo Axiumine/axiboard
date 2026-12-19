@@ -4,7 +4,7 @@
 // consents, and the switch that turns the factory off. The level of autonomy is in the run bar, not here.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import type { FactorySettings, FactoryState, ProviderStatus } from '../../../common/factory/types';
+import type { FactorySettings, FactoryState, FolderView, ProviderStatus } from '../../../common/factory/types';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { showConsentDialog } from './ConsentDialog';
@@ -13,7 +13,7 @@ import { ProviderSection } from './ProviderSection';
 import { CostFields, HoursField, LimitFields, ViewField, WhereFields } from './SettingsFields';
 import { adjustedFields, adjustedNote } from './settings-adjusted';
 import { blankFields, draftOf, folderBlock, rebase, settingsPatch } from './settings-draft';
-import type { Draft, FolderDraft, FolderFound, Form } from './settings-draft';
+import type { Draft, FolderDraft, Form } from './settings-draft';
 import { useTabState } from './tab-state';
 import { useFactoryRequest } from './use-request';
 
@@ -26,7 +26,7 @@ interface SettingsProps {
   /** The folder a job works on when its item names none, as the engine found it (null: none). */
   defaultFolder?: string | null;
   /** What the engine found in each folder: its base branch and check command. */
-  folderViews?: readonly FolderFound[];
+  folderViews?: readonly FolderView[];
   /** What this computer has of Codex and OpenCode (state.providers); undefined until the engine says. */
   // eslint-disable-next-line sonarjs/no-redundant-optional -- exactOptionalPropertyTypes: the tab passes state.providers, which may be undefined
   providers?: ProviderStatus | undefined;
@@ -108,7 +108,7 @@ export function SettingsPanel({ projectId, projectName, settings, folders, defau
     setResult(null);
     setHeld({ saved, draft: { ...draft, ...patch } });
   };
-  const viewOf = (folder: string): FolderFound | undefined => folderViews.find(view => view.path === folder);
+  const viewOf = (folder: string): FolderView | undefined => folderViews.find(view => view.path === folder);
   const folderOf = (folder: string): FolderDraft => folderBlock(draft, settings, folder, viewOf(folder));
   const changeFolder = (folder: string, patch: Partial<FolderDraft>): void => {
     change({ folders: { ...draft.folders, [folder]: { ...folderOf(folder), ...patch } } });

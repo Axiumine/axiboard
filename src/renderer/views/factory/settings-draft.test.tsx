@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { defaultFolderSettings } from '../../../common/factory/settings';
+import { builtInProtectedPaths } from '../../../common/factory/protected-paths';
+import { defaultFolderSettings, normalizeFactorySettings } from '../../../common/factory/settings';
 import type { FolderView } from '../../../common/factory/types';
 import { settingsOf, storedSettingsOf } from './panels.scenarios';
 import { draftOf, folderBlock, folderDraftOf, rebase, settingsPatch } from './settings-draft';
@@ -25,9 +26,18 @@ describe('the protected paths of a folder', () => {
   });
 
   test('the box shows the whole list as it is saved while the engine does not say (no builtInPaths, or no view)', () => {
-    const all = defaultFolderSettings().protectedPaths.join('\n');
-    expect(folderDraftOf(settingsOf(), A, plain).protectedPaths).toBe(all);
-    expect(folderDraftOf(settingsOf(), A).protectedPaths).toBe(all);
+    const held = settingsOf({ folders: { [A]: { ...defaultFolderSettings(), protectedPaths: ['docs/**', 'secrets/**'] } } });
+    expect(folderDraftOf(held, A, plain).protectedPaths).toBe('docs/**\nsecrets/**');
+    expect(folderDraftOf(held, A).protectedPaths).toBe('docs/**\nsecrets/**');
+  });
+
+  test('a list an earlier build saved with the built-in paths copied into it shows only the user\'s own, as the engine normalizes it and as the folder view lists the built-in ones', () => {
+    const saved = [...builtInProtectedPaths(), 'local.sh', '.my-baseline.json', 'docs/**'];
+    const held = normalizeFactorySettings({ folders: { [A]: { protectedPaths: saved } } });
+    expect(Object.values(held.folders).map(folder => folder.protectedPaths)).toEqual([['.my-baseline.json', 'docs/**']]);
+    const found: FolderView = { ...plain, builtInPaths: [...builtInProtectedPaths(), 'local.sh'] };
+    expect(folderDraftOf(held, A, found).protectedPaths).toBe('.my-baseline.json\ndocs/**');
+    expect(folderDraftOf(held, A, plain).protectedPaths).toBe('.my-baseline.json\ndocs/**');
   });
 });
 

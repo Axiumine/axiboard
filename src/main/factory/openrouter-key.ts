@@ -81,11 +81,12 @@ async function decrypt(deps: KeyDeps, state: State, value: string): Promise<stri
   try {
     const found = await deps.safeStorage().decryptStringAsync(Buffer.from(value, 'base64'));
     key = found.result === '' ? null : found.result;
-    if (key !== null && found.shouldReEncrypt) void reseal(deps, state, value, key);
+    // A save or a Forget meanwhile made this value stale: it answers the read that asked, and is neither kept nor sealed again.
+    if (key !== null && found.shouldReEncrypt && savedOf(deps) === value) void reseal(deps, state, value, key);
   } catch (error) {
     deps.log.warn('The OpenRouter key could not be decrypted:', messageOf(error));
   }
-  state.kept = { saved: value, key, at: deps.now() };
+  if (savedOf(deps) === value) state.kept = { saved: value, key, at: deps.now() };
   return key;
 }
 

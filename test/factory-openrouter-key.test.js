@@ -22,7 +22,7 @@ function gate() {
 }
 
 /** A fake async safeStorage: "encryption" is reversible text; `hold` makes every encryption wait for the test. */
-function fakeStorage({ available = true, hold = null, fail = null, decryptFail = null, reEncrypt = false, empty = false } = {}) {
+function fakeStorage({ available = true, hold = null, fail = null, decryptFail = null, reEncrypt = false, empty = false, holdDecrypt = null } = {}) {
   const calls = [];
   return {
     calls,
@@ -35,6 +35,7 @@ function fakeStorage({ available = true, hold = null, fail = null, decryptFail =
     },
     decryptStringAsync: async (data) => {
       calls.push(['decrypt']);
+      if (holdDecrypt !== null) await holdDecrypt.opened;
       if (decryptFail !== null) throw decryptFail;
       const result = empty ? '' : data.toString().slice(4);
       return { result, shouldReEncrypt: reEncrypt };
@@ -229,4 +230,31 @@ test('a key that the keychain says to seal again is sealed again, and the key ke
   assert.equal(await quitReading, KEY);
   await flush();
   assert.equal(quit.store[SETTING], sealedSetting(KEY));
+});
+
+test('a read that finishes after a save or a Forget keeps nothing: the next read does not ask the keychain twice, and a forgotten key is not held in memory', async () => {
+  const hold = gate();
+  const saving = setup({ storage: fakeStorage({ holdDecrypt: hold }), settings: { [SETTING]: sealedSetting(KEY) } });
+  const stale = saving.key.read();
+  await flush();
+  assert.deepEqual(await saving.key.set(OTHER), { ok: true });
+  hold.open();
+  assert.equal(await stale, KEY, 'the read that was asked before answers what it was asked');
+  await flush();
+  assert.equal(await saving.key.read(), OTHER);
+  assert.deepEqual(saving.storage.calls.map(([name]) => name), ['decrypt', 'encrypt'], 'the saved key is the one in memory: no second question');
+
+  const forgetHold = gate();
+  const forgetting = setup({ storage: fakeStorage({ holdDecrypt: forgetHold, reEncrypt: true }), settings: { [SETTING]: sealedSetting(KEY) } });
+  const late = forgetting.key.read();
+  await flush();
+  assert.deepEqual(await forgetting.key.set(null), { ok: true });
+  forgetHold.open();
+  assert.equal(await late, KEY);
+  await flush();
+  assert.equal(forgetting.key.saved(), false);
+  assert.equal(await forgetting.key.read(), null);
+  assert.equal(forgetting.key.unreadable(), false);
+  assert.equal(forgetting.store[SETTING], null, 'a key that was forgotten is not sealed again');
+  assert.deepEqual(forgetting.storage.calls, [['decrypt']]);
 });

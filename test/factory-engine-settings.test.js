@@ -205,6 +205,34 @@ test('a consent given or taken back makes the project read its folders\' preflig
   h.cleanup();
 });
 
+test('a check command or a base branch saved for a folder makes the project read its preflights again, and no other setting does', async () => {
+  const h = createRig();
+  h.enable();
+  const read = () => h.names('preflight').filter((call) => call[1] === h.P).length;
+  const folder = '/work/repo';
+  h.job({ seq: 1, stage: 'spec' });
+  await h.settle();
+  assert.equal(read(), 1);
+  assert.equal(h.engine.saveSettings(h.P, { issueLabel: 'ship', concurrency: 2 }).ok, true);
+  h.job({ seq: 2, stage: 'spec' });
+  await h.settle();
+  assert.equal(read(), 1, 'a setting the preflight does not read keeps what was read');
+  assert.equal(h.engine.saveSettings(h.P, { folders: { [folder]: { checkCommand: 'npm test' } } }).ok, true);
+  h.job({ seq: 3, stage: 'spec' });
+  await h.settle();
+  assert.equal(read(), 2, 'a check command set in a folder is read again at the next use');
+  assert.equal(h.engine.saveSettings(h.P, { folders: { [folder]: { checkCommand: 'npm test' } } }).ok, true);
+  assert.equal(h.engine.saveSettings(h.P, { folders: { [folder]: { checkCommand: 'npm test', setupCommand: 'npm ci' } } }).ok, true);
+  h.job({ seq: 4, stage: 'spec' });
+  await h.settle();
+  assert.equal(read(), 2, 'the same command, and a setting of the folder that the preflight does not read, change nothing');
+  assert.equal(h.engine.saveSettings(h.P, { folders: { [folder]: { checkCommand: 'npm test', baseBranch: 'develop' } } }).ok, true);
+  h.job({ seq: 5, stage: 'spec' });
+  await h.settle();
+  assert.equal(read(), 3, 'a base branch set in a folder is read again too');
+  h.cleanup();
+});
+
 test('seen sets the moment the user last looked, and tells the window', () => {
   const h = createRig();
   h.enable();

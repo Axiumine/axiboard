@@ -30,6 +30,36 @@ test('the protected paths field says its lines are added to the built-in list', 
   expect(screen.getByText(/Added to the built-in list/)).toBeInTheDocument();
 });
 
+describe('the built-in protected paths', () => {
+  const builtIn = ['.github/**', '.githooks/**', 'local.sh'];
+  const withBuiltIn = (): FolderView & { builtInPaths: string[] } => ({ ...found(), builtInPaths: builtIn });
+
+  test('are listed apart, folded and read only, and the box holds only the user\'s own', () => {
+    setup(result(), withBuiltIn(), { ...folderDraftOf(settingsOf(), FOLDER, withBuiltIn()), protectedPaths: 'docs/**' });
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Protected paths').value).toBe('docs/**');
+    const section = screen.getByText('Built-in paths, always on (3)').closest('details');
+    expect(section).not.toBeNull();
+    expect(section).not.toHaveAttribute('open');
+    expect([...(section?.querySelectorAll('li') ?? [])].map(item => item.textContent)).toEqual(builtIn);
+    expect(section?.querySelector('input, textarea')).toBeNull();
+  });
+
+  test('change what the hint of the box says: its lines are the user\'s own, and the built-in ones always apply', () => {
+    setup(result(), withBuiltIn());
+    expect(screen.getByText(/Your own paths/)).toHaveTextContent('The built-in ones, listed below, always apply');
+    expect(screen.queryByText(/Added to the built-in list/)).toBeNull();
+  });
+
+  test('are not shown while the engine does not say which they are (no list, or an empty one)', () => {
+    setup(result(), found());
+    expect(screen.queryByText(/Built-in paths/)).toBeNull();
+    cleanup();
+    setup(result(), { ...found(), builtInPaths: [] });
+    expect(screen.queryByText(/Built-in paths/)).toBeNull();
+    expect(screen.getByText(/Added to the built-in list/)).toBeInTheDocument();
+  });
+});
+
 test('each field reports its change', () => {
   const { onChange } = setup(result());
   fireEvent.change(screen.getByLabelText('Check command'), { target: { value: 'npm test' } });

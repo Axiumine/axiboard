@@ -177,6 +177,18 @@ describe('Save', () => {
     expect(screen.getByText('Left as it was, because it was blank: Max rounds.')).toBeInTheDocument();
   });
 
+  test('a folder saves only its own protected paths when the engine lists the built-in ones, and a saved list that held them does not show them', async () => {
+    const view = { path: A, baseBranch: 'main', baseAuto: false, checkCommand: '', checkAuto: false, submodules: false, builtInPaths: ['.github/**', '.githooks/**'] };
+    const held = settingsOf({ folders: { [A]: { ...defaultFolderSettings(), protectedPaths: ['.github/**', 'docs/**', '.githooks/**'] } } });
+    const { api } = setup(held, [A], {}, { folderViews: [view] });
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Protected paths').value).toBe('docs/**');
+    fireEvent.change(screen.getByLabelText('Setup command'), { target: { value: 'npm ci' } });
+    save();
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    const folders = (api.saveFactorySettings.mock.calls[0]?.[1] as Partial<FactorySettings>).folders;
+    expect(folders?.[A]?.protectedPaths).toEqual(['docs/**']);
+  });
+
   test('the models, budgets, hours and a folder', async () => {
     const { api } = setup();
     fireEvent.change(screen.getByLabelText('Model for spec'), { target: { value: 'fable' } });

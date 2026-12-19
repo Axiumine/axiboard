@@ -10,6 +10,27 @@ import type { Draft } from './settings-draft';
 const A = '/work/app';
 const B = '/work/lib';
 
+describe('the protected paths of a folder', () => {
+  const plain: FolderView = { path: A, baseBranch: 'main', baseAuto: false, checkCommand: '', checkAuto: false, submodules: false };
+  const view = { ...plain, builtInPaths: ['.github/**', '.githooks/**'] };
+
+  test('the box holds only the user\'s own paths when the engine says which are built in, also in a saved list that still holds built-in ones', () => {
+    const held = settingsOf({ folders: { [A]: { ...defaultFolderSettings(), protectedPaths: ['.github/**', 'docs/**', '.githooks/**', 'secrets/**'] } } });
+    expect(folderDraftOf(held, A, view).protectedPaths).toBe('docs/**\nsecrets/**');
+    expect(draftOf(held, [A], [view]).folders[A].protectedPaths).toBe('docs/**\nsecrets/**');
+  });
+
+  test('a folder with only built-in paths has an empty box', () => {
+    expect(folderDraftOf(settingsOf(), A, { ...view, builtInPaths: defaultFolderSettings().protectedPaths }).protectedPaths).toBe('');
+  });
+
+  test('the box shows the whole list as it is saved while the engine does not say (no builtInPaths, or no view)', () => {
+    const all = defaultFolderSettings().protectedPaths.join('\n');
+    expect(folderDraftOf(settingsOf(), A, plain).protectedPaths).toBe(all);
+    expect(folderDraftOf(settingsOf(), A).protectedPaths).toBe(all);
+  });
+});
+
 describe('the draft of the settings', () => {
   test('a settings with no hours, no default folder and no folder block gets the defaults', () => {
     const draft = draftOf(settingsOf(), [A]);

@@ -333,3 +333,10 @@
 .fx-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fx-runs { margin: 4px 0; }
 .fx-runs-table .fx-fact-path { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- The protected paths a job may never change, built in: listed apart from the user's own, folded --- */
+.fx-builtin { flex-basis: 100%; max-width: 100%; font-size: 12px; color: var(--axc-plain-a8a8bc); }
+.fx-builtin summary { cursor: pointer; color: var(--axc-plain-7a7a90); }
+.fx-builtin summary:hover { color: var(--axc-plain-c0c0d8); }
+.fx-builtin-list { list-style: none; margin: 6px 0 0; padding: 6px 10px; max-height: 160px; overflow-y: auto; border-radius: 6px; background: var(--axc-plain-ffffff05); border: 1px solid var(--axc-border-ffffff0f); display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--axc-plain-ffffff29) transparent; }
+.fx-builtin-list code { font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 11px; overflow-wrap: anywhere; }

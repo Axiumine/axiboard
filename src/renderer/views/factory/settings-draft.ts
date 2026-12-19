@@ -8,6 +8,9 @@ import { PROVIDER_STAGES } from './labels';
 /** The concurrency above which the form warns that more jobs at once use more quota and more of the computer. */
 export const CONCURRENCY_WARNING = 3;
 
+/** What the engine found in a folder, with the protected paths that are built in (always on), once it says them. */
+export type FolderFound = FolderView & { builtInPaths?: readonly string[] };
+
 export interface FolderDraft {
   checkCommand: string;
   setupCommand: string;
@@ -48,21 +51,29 @@ export interface Draft {
 }
 
 /**
+ * The paths of a folder's list that are the user's own: the built-in ones (always on, listed apart) are left out, also from a
+ * saved list that still holds them. Until the engine says which are built in, the whole list is the user's.
+ */
+function ownPaths(held: readonly string[], builtIn: readonly string[] | undefined): readonly string[] {
+  return builtIn === undefined ? held : held.filter(path => !builtIn.includes(path));
+}
+
+/**
  * The form of one folder: what the settings hold for it, or the defaults. The base branch and the check command the
  * factory found by itself (`view`) are blank: a blank field means automatic.
  */
-export function folderDraftOf(settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
+export function folderDraftOf(settings: FactorySettings, folder: string, view?: FolderFound): FolderDraft {
   const held = settings.folders[folder] ?? defaultFolderSettings();
   return {
     ...held,
     baseBranch: view?.baseAuto ? '' : held.baseBranch,
     checkCommand: view?.checkAuto ? '' : held.checkCommand,
-    protectedPaths: held.protectedPaths.join('\n'),
+    protectedPaths: ownPaths(held.protectedPaths, view?.builtInPaths).join('\n'),
   };
 }
 
 /** The block of `folder` in a draft: a folder the draft was made without starts from what the settings hold. */
-export function folderBlock(draft: Draft, settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
+export function folderBlock(draft: Draft, settings: FactorySettings, folder: string, view?: FolderFound): FolderDraft {
   return draft.folders[folder] ?? folderDraftOf(settings, folder, view);
 }
 
@@ -72,7 +83,7 @@ function providerDraftOf(settings: FactorySettings): Pick<Draft, 'providers' | '
 }
 
 /** The form for `settings`, with a block for each of `folders` (the project's git folders, `views` what the factory found in them). */
-export function draftOf(settings: FactorySettings, folders: readonly string[], views: readonly FolderView[] = []): Draft {
+export function draftOf(settings: FactorySettings, folders: readonly string[], views: readonly FolderFound[] = []): Draft {
   return {
     defaultFolder: settings.defaultFolder ?? '',
     issueLabel: settings.issueLabel,

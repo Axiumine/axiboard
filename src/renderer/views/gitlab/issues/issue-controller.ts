@@ -8,35 +8,23 @@ import { ask } from './api';
 import type { IssuesController } from './controller';
 import type { Answer, DetailAnswer, IssueDetail, IssueTemplate } from './model';
 import { newIssueDraft } from './model';
+import { readIssuePage, takeIssueRead } from '../../issues/read-issue';
 
 const EMPTY_TIMELINE = { items: [], totalCount: null, nextPage: null };
 
 function applyDetail(detail: IssueDetail, answer: DetailAnswer, more: boolean): void {
-  if (!answer.ok) {
-    detail.error = answer.error || 'Could not read the issue.';
-    return;
-  }
-  if (answer.issue) detail.head = answer.issue;
-  const timeline = answer.timeline ?? EMPTY_TIMELINE;
-  detail.items = more ? [...detail.items, ...timeline.items] : timeline.items;
-  Object.assign(detail, { totalCount: timeline.totalCount, nextPage: timeline.nextPage, page: more ? detail.page + 1 : 1, error: null });
+  const timeline = takeIssueRead(detail, answer, more, EMPTY_TIMELINE);
+  if (timeline) Object.assign(detail, { totalCount: timeline.totalCount, nextPage: timeline.nextPage, page: more ? detail.page + 1 : 1, error: null });
 }
 
 /** An issue's page: the issue and the first page of its notes, or (more) the next page of them. */
 export async function loadIssue(ctl: IssuesController, number: number, { more = false } = {}): Promise<void> {
   const detail = ctl.detailOf(number);
   if (more && !detail.nextPage) return;
-  const request = ++detail.request;
-  detail.loading = !more;
-  detail.loadingMore = more;
-  detail.error = null;
-  ctl.bump();
-  const answer = await ask<DetailAnswer>('getGitlabIssue', ctl.project.id, ctl.path, ctl.opts({ number, page: more ? detail.nextPage : 1 }));
-  if (detail.request !== request) return;
-  detail.loading = false;
-  detail.loadingMore = false;
-  applyDetail(detail, answer, more);
-  ctl.bump();
+  await readIssuePage(ctl, detail, more, {
+    fetch: () => ask<DetailAnswer>('getGitlabIssue', ctl.project.id, ctl.path, ctl.opts({ number, page: more ? detail.nextPage : 1 })),
+    apply: answer => { applyDetail(detail, answer, more); },
+  });
 }
 
 /** The page read again as it was, as far as it was read: the pages of notes that were there come back. */

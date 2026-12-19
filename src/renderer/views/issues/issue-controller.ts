@@ -8,6 +8,7 @@ import { sendChange } from './send-change';
 import type { IssuesController } from './controller';
 import type { Answer, DetailAnswer, IssueDetail, IssueTemplate } from './model';
 import { newIssueDraft } from './model';
+import { readIssuePage, takeIssueRead } from './read-issue';
 
 /** The most pages of a timeline read again after a change. */
 const MAX_REREAD_PAGES = 10;
@@ -15,31 +16,18 @@ const MAX_REREAD_PAGES = 10;
 const EMPTY_TIMELINE = { items: [], totalCount: 0, hasNextPage: false, endCursor: null };
 
 function applyDetail(detail: IssueDetail, answer: DetailAnswer, more: boolean): void {
-  if (!answer.ok) {
-    detail.error = answer.error || 'Could not read the issue.';
-    return;
-  }
-  if (answer.issue) detail.head = answer.issue;
-  const timeline = answer.timeline ?? EMPTY_TIMELINE;
-  detail.items = more ? [...detail.items, ...timeline.items] : timeline.items;
-  Object.assign(detail, { totalCount: timeline.totalCount, hasNextPage: timeline.hasNextPage, endCursor: timeline.endCursor, error: null });
+  const timeline = takeIssueRead(detail, answer, more, EMPTY_TIMELINE);
+  if (timeline) Object.assign(detail, { totalCount: timeline.totalCount, hasNextPage: timeline.hasNextPage, endCursor: timeline.endCursor, error: null });
 }
 
 /** An issue's page: the issue and the first page of its timeline, or (more) the next page of it. */
 export async function loadIssue(ctl: IssuesController, path: string, number: number, { more = false } = {}): Promise<void> {
   const data = ctl.repoData(path);
   const detail = ctl.detailOf(path, number);
-  const request = ++detail.request;
-  detail.loading = !more;
-  detail.loadingMore = more;
-  detail.error = null;
-  ctl.bump();
-  const answer = await ask<DetailAnswer>('getIssue', ctl.project.id, path, withRemote(data.remote, { number, ...(more && { after: detail.endCursor }) }));
-  if (detail.request !== request) return;
-  detail.loading = false;
-  detail.loadingMore = false;
-  applyDetail(detail, answer, more);
-  ctl.bump();
+  await readIssuePage(ctl, detail, more, {
+    fetch: () => ask<DetailAnswer>('getIssue', ctl.project.id, path, withRemote(data.remote, { number, ...(more && { after: detail.endCursor }) })),
+    apply: answer => { applyDetail(detail, answer, more); },
+  });
 }
 
 /** The page read again as it was, as far as it was read: the pages that were there come back. */

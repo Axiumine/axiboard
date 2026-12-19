@@ -10817,12 +10817,13 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .kn-folder-card { cursor: pointer; transition: border-color 0.15s; }
 .kn-folder-card:hover { border-color: var(--axc-border-ffffff1f); }
 .kn-folder-card--current { border-color: rgb(from var(--accent) r g b / 0.4); }
-.kn-folder-card .ws-card-h { min-width: 0; }
+/* The header wraps, so the button goes to a line of its own, at the right, when the name and its tags leave no room. */
+.kn-folder-card .ws-card-h { min-width: 0; flex-wrap: wrap; row-gap: 4px; }
 .kn-folder-card .ws-card-h svg { flex: 0 0 auto; }
 /* The folder's own name keeps its width (up to a cap); the CBM name gives way first. */
 .kn-folder-card .ws-card-title { flex: 0 0 auto; max-width: 55%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kn-folder-card .ws-card-meta { flex: 0 1 auto; min-width: 0; }
-.kn-folder-card .ws-ghost { flex: 0 0 auto; }
+.kn-folder-card .ws-ghost { flex: 0 0 auto; margin-left: auto; }
 .kn-folder-line { display: flex; align-items: center; gap: 6px; }
 .kn-spacer { flex: 1; }
 .kn-arch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; align-items: start; }

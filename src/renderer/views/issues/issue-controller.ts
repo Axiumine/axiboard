@@ -4,6 +4,7 @@
 // every change to GitHub (edit-issue), and the new issue page's reading and creating. They take the controller
 // that holds the state (controller.ts), so its views repaint.
 import { ask, withRemote } from './api';
+import { sendChange } from './send-change';
 import type { IssuesController } from './controller';
 import type { Answer, DetailAnswer, IssueDetail, IssueTemplate } from './model';
 import { newIssueDraft } from './model';
@@ -52,17 +53,9 @@ export async function reloadIssue(ctl: IssuesController, path: string, number: n
 }
 
 /** One change to GitHub: a line over the view says what is going on and how it ended; the list is read again when it is shown. */
-export async function change(ctl: IssuesController, path: string, params: Record<string, unknown>): Promise<Answer> {
+export function change(ctl: IssuesController, path: string, params: Record<string, unknown>): Promise<Answer> {
   const data = ctl.repoData(path);
-  ctl.notice(path, { kind: 'busy', text: 'Saving…' });
-  const answer = await ask('editIssue', ctl.project.id, path, withRemote(data.remote, params));
-  if (!answer.ok) {
-    ctl.notice(path, { kind: 'error', text: answer.error || 'GitHub did not take the change.' });
-    return answer;
-  }
-  ctl.notice(path, typeof answer.message === 'string' && answer.message ? { kind: 'ok', text: answer.message } : null);
-  data.loadedAt = 0;
-  return answer;
+  return sendChange({ host: 'GitHub', notice: (notice) => ctl.notice(path, notice), data }, () => ask('editIssue', ctl.project.id, path, withRemote(data.remote, params)));
 }
 
 /** A change to the open issue, then its page read again. */

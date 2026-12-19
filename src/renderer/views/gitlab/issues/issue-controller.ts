@@ -3,6 +3,7 @@
 // An issue's page and the changes made from it: reading the issue and its notes (a page of them at a time), every
 // change to GitLab (edit-gitlab-issue), and the new issue page's reading and creating. They take the controller that
 // holds the state (controller.ts), so its views repaint.
+import { sendChange } from '../../issues/send-change';
 import { ask } from './api';
 import type { IssuesController } from './controller';
 import type { Answer, DetailAnswer, IssueDetail, IssueTemplate } from './model';
@@ -47,16 +48,8 @@ export async function reloadIssue(ctl: IssuesController, number: number): Promis
 }
 
 /** One change to GitLab: a line over the view says what is going on and how it ended; the list is read again when it is shown. */
-export async function change(ctl: IssuesController, params: Record<string, unknown>): Promise<Answer> {
-  ctl.notice({ kind: 'busy', text: 'Saving…' });
-  const answer = await ask('editGitlabIssue', ctl.project.id, ctl.path, ctl.opts(params));
-  if (!answer.ok) {
-    ctl.notice({ kind: 'error', text: answer.error || 'GitLab did not take the change.' });
-    return answer;
-  }
-  ctl.notice(typeof answer.message === 'string' && answer.message ? { kind: 'ok', text: answer.message } : null);
-  ctl.data.loadedAt = 0;
-  return answer;
+export function change(ctl: IssuesController, params: Record<string, unknown>): Promise<Answer> {
+  return sendChange({ host: 'GitLab', notice: (notice) => ctl.notice(notice), data: ctl.data }, () => ask('editGitlabIssue', ctl.project.id, ctl.path, ctl.opts(params)));
 }
 
 /** A change to the open issue, then its page read again. */

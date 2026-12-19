@@ -6,14 +6,18 @@ import type { Answer } from './model';
 
 export type IssuesCall = 'getIssues' | 'getIssue' | 'getIssueCandidates' | 'getIssueTemplates' | 'editIssue' | 'renderPullRequestMarkdown';
 
-/** Calls a method of window.api for a repository of a project. */
-export async function ask<T extends Answer = Answer>(name: IssuesCall, projectId: string, folder: string, opts: Record<string, unknown>): Promise<T> {
+/** What a call of window.api answers, or the words of why it did not (no answer, a rejection), never a throw. */
+export async function answerOf<T extends Answer = Answer>(call: () => Promise<unknown>): Promise<T> {
   try {
-    return (await window.api[name](projectId, folder, opts) as T | null) || { error: 'No answer from Axiboard.' } as T;
+    return (await call() as T | null) || { error: 'No answer from Axiboard.' } as T;
   } catch (err) {
     return { error: (err as Error).message } as T;
   }
 }
+
+/** Calls a method of window.api for a repository of a project. */
+export const ask = <T extends Answer = Answer>(name: IssuesCall, projectId: string, folder: string, opts: Record<string, unknown>): Promise<T> =>
+  answerOf<T>(() => window.api[name](projectId, folder, opts));
 
 /** The options of a call that names a remote only when one was chosen. */
 export const withRemote = (remote: string | null, opts: Record<string, unknown> = {}): Record<string, unknown> => (remote ? { remote, ...opts } : opts);

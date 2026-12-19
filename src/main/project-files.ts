@@ -208,8 +208,16 @@ export function readPreviewFile(filePath: string, projectRoot: string, { withVer
   return { ...result, content: bytes.toString('utf8'), ...(withVersion && { version: sha1Hex(bytes) }) };
 }
 
+/**
+ * How long the system gets to say it opened a file. On Linux `shell.openPath` waits for
+ * `xdg-open` to exit, and a program it starts in the foreground (or a missing handler)
+ * keeps it from ever doing so: the page would wait for a reply that is never sent.
+ */
+export const OPEN_PATH_WAIT_MS = 10_000;
+
 // Only called for a user opening a file, never for background preview reads.
-export async function openFileExternally(filePath: string, projectRoot: string | null | undefined, shell: OpenPathShell): Promise<{ filePath: string }> {
+// `unconfirmed` marks a file the system was still opening when the wait ended: taken as opened.
+export async function openFileExternally(filePath: string, projectRoot: string | null | undefined, shell: OpenPathShell, waitMs = OPEN_PATH_WAIT_MS): Promise<{ filePath: string; unconfirmed?: true }> {
   if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('File path must be absolute');
   let resolved = fs.realpathSync(filePath);
   if (projectRoot != null) {
@@ -217,7 +225,11 @@ export async function openFileExternally(filePath: string, projectRoot: string |
     resolved = resolveProjectEntry(root, path.relative(root, resolved)).resolved;
   }
   if (!fs.statSync(resolved).isFile()) throw new Error('Not a file');
-  const error = await shell.openPath(resolved);
+  const opening = Promise.resolve(shell.openPath(resolved));
+  opening.catch(() => undefined);
+  let timer: NodeJS.Timeout | undefined;
+  const waited = new Promise<null>(resolve => { timer = setTimeout(resolve, waitMs, null); });
+  const error = await Promise.race([opening, waited]).finally(() => clearTimeout(timer));
   if (error) throw new Error(error);
-  return { filePath: resolved };
+  return error === null ? { filePath: resolved, unconfirmed: true } : { filePath: resolved };
 }

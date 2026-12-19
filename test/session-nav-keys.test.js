@@ -45,7 +45,7 @@ const key = (k, extra = {}) => ({ key: k, type: 'keydown', metaKey: true, ctrlKe
 /** The xterm key handler setupTerminalKeyBindings installs. */
 function terminalHandler(context) {
   let handler;
-  context.setupTerminalKeyBindings({ attachCustomKeyEventHandler: fn => { handler = fn; } }, { querySelector: () => null }, () => 'sess');
+  context.setupTerminalKeyBindings({ attachCustomKeyEventHandler: fn => { handler = fn; } }, { querySelector: () => null, addEventListener() {} }, () => 'sess');
   return handler;
 }
 

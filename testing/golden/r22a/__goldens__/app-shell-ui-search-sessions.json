@@ -38,7 +38,9 @@
         "activePtyIds": [
           "a1"
         ],
-        "openSessions": [],
+        "openSessions": [
+          "a1"
+        ],
         "pendingSessions": [],
         "sessionMap": [
           "a1",
@@ -105,7 +107,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "the search ran: matches by id and by title, the list redrawn, the actions bar",
@@ -161,6 +163,14 @@
           "args": []
         },
         {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
           "method": "search",
           "args": [
             "session",
@@ -170,9 +180,9 @@
         }
       ],
       "terminal": [
-        "term#1 created",
-        "term#1 write \" \"",
-        "term#1 disposed"
+        "term#2 created",
+        "term#2 write \" \"",
+        "term#2 disposed"
       ],
       "windowCloses": [],
       "dialogs": [],
@@ -197,7 +207,9 @@
         "activePtyIds": [
           "a1"
         ],
-        "openSessions": [],
+        "openSessions": [
+          "a1"
+        ],
         "pendingSessions": [],
         "sessionMap": [
           "a1",
@@ -351,7 +363,9 @@
         "activePtyIds": [
           "a1"
         ],
-        "openSessions": [],
+        "openSessions": [
+          "a1"
+        ],
         "pendingSessions": [],
         "sessionMap": [
           "a1",
@@ -712,7 +726,9 @@
         "activePtyIds": [
           "a1"
         ],
-        "openSessions": [],
+        "openSessions": [
+          "a1"
+        ],
         "pendingSessions": [],
         "sessionMap": [
           "a1",

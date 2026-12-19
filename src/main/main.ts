@@ -813,7 +813,7 @@ require('./ipc/app').register(ipcMain, {
 (require('./ipc/sidebar-counts') as import('./ipc/sidebar-counts-types').SidebarCountsModule).register(ipcMain, () => ({ claudeAccounts, readOpenedFilesState }));
 // The diff answers, and files as the panels, the editor and the Files tab use them (ipc/files.ts).
 require('./ipc/files').register(ipcMain, () => ({
-  resolvePendingDiff, resolveTerminalFiles, resolveDocumentLink, openFileExternally, shell, BrowserWindow, ShareMenu, shareFile,
+  resolvePendingDiff, resolveTerminalFiles, resolveDocumentLink, openFileExternally, shell, log, BrowserWindow, ShareMenu, shareFile,
   readPreviewFile, stagedVersion, listProjectDirectory, manageProjectEntry, dialog, mainWindow, path, drafts, trashProjectEntries,
   FileSelection, createProjectEntry, duplicateProjectEntry, pasteProjectEntry, fileTimeline, resolveProjectEntry, fs, execFile,
   projectSearch, readProjectFile,

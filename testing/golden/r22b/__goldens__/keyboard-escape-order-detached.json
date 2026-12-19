@@ -15,23 +15,6 @@
       },
       "calls": [
         {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "a1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "claude"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -77,27 +60,6 @@
           ]
         },
         {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "b1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "codex"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "b1"
@@ -137,18 +99,12 @@
           ]
         },
         {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
           "method": "getSidebarWindowOnTop",
           "args": []
         }
       ],
       "terminal": [
-        "term#1 created",
         "term#1 focus",
-        "term#2 created",
         "term#2 focus"
       ],
       "windowCloses": [],
@@ -237,7 +193,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "the overview with a1 maximized, a menu and a prompt dialog over it (last key in the child window)",
@@ -277,30 +233,6 @@
         {
           "method": "resizeTerminal",
           "args": [
-            "a1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
             "b1",
             100,
             30
@@ -310,6 +242,38 @@
           "method": "resizeTerminal",
           "args": [
             "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "a1",
+            100,
+            30
+          ]
+        },
+        {
+          "method": "resizeTerminal",
+          "args": [
+            "b1",
             100,
             30
           ]

@@ -64,6 +64,8 @@ export class FakeTerminal {
   element: HTMLElement | undefined;
   buffer = { active: { viewportY: 0, baseY: 0, length: 0, getLine: (): unknown => undefined } };
   unicode = { activeVersion: '6' };
+  modes = { mouseTrackingMode: 'none' };
+  pasted: string[] = [];
   cols = 80;
   rows: number;
   disposed = 0;
@@ -106,6 +108,8 @@ export class FakeTerminal {
     for (const handler of this.handlers.resize) (handler as (size: { cols: number; rows: number }) => void)({ cols, rows });
   }
   focus() { log.push(['focus']); }
+  selectAll() { log.push(['selectAll']); }
+  paste(text: string) { this.pasted.push(text); }
   scrollToBottom() { log.push(['scrollToBottom']); }
   scrollLines(lines: number) { log.push(['scrollLines', lines]); }
   hasSelection() { return !!this.selection; }

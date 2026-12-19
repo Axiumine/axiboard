@@ -102,6 +102,7 @@ function Shell({ ctl, paint }: { ctl: PrTabCtl; paint: number }): ReactElement |
             <IconSvg svg={PR_ICONS.prompt(12)} /><span>Prompt</span><IconSvg svg={iconOf('chevronDown', 10)} />
           </button>
           <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="pr-refresh" title="Refresh" onClick={() => ctl.actions.refresh()}><IconSvg svg={iconOf('refresh', 13)} /></button>
+          <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" id="pr-new" title="Open a pull request from one branch into another" onClick={() => ctl.actions.openNew()}>New pull request</button>
         </div>
       </div>
       <div id="pr-notice"><NoticeRegion ctl={ctl} /></div>

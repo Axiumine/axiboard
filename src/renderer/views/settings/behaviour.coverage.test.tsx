@@ -4,7 +4,7 @@
 // refused, the theme, accent and fonts, the tabs, and the controls that follow a change made elsewhere.
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { body, dropPage, flip, flushAll, followers, q, qi, qs, resetPage, setValue, w } from './settings.scenarios';
+import { body, drawOnce, dropPage, flip, flushAll, followers, q, qi, qs, resetPage, setValue, w } from './settings.scenarios';
 import type { Api } from './settings.scenarios';
 
 vi.mock('../project-page/routing', async () => (await import('./settings.scenarios')).factories.routing());
@@ -29,6 +29,11 @@ async function open(scope = 'global', path?: string): Promise<void> {
 }
 const settle = (): Promise<void> => act(async () => { await flushAll(); });
 const patches = (): unknown[][] => (api.patchSetting?.mock.calls ?? []).map((call): unknown[] => [call[1] as unknown]);
+
+// Slow, not racy: each test draws the whole page, about 60 ms on an idle computer and more than five seconds with the whole
+// suite beside it on a loaded one. The first page is drawn here, as the file loads (drawOnce); the work is the same.
+vi.setConfig({ testTimeout: 30_000 });
+await drawOnce(open, () => { controller?.dispose(); controller = undefined; });
 
 test('one follower per page: a listener whose page is gone removes only itself', () => {
   let emit: (event: number) => void = () => {};

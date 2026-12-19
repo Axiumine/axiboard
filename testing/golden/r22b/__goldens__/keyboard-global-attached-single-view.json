@@ -15,23 +15,6 @@
       },
       "calls": [
         {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "a1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "claude"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -77,27 +60,6 @@
           ]
         },
         {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "b1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "codex"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "b1"
@@ -135,16 +97,10 @@
               "force": false
             }
           ]
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
         }
       ],
       "terminal": [
-        "term#1 created",
         "term#1 focus",
-        "term#2 created",
         "term#2 focus"
       ],
       "windowCloses": [],
@@ -233,7 +189,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "Cmd+Shift+] and [, Cmd+Arrows: the session navigation (two sessions: they cycle)",
@@ -508,7 +464,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 40
+      "pendingTimers": 41
     },
     {
       "step": "keys that are not shortcuts, or have a modifier too many or too few",
@@ -545,7 +501,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 40
+      "pendingTimers": 41
     },
     {
       "step": "Cmd+Shift+G twice: the Session Overview, and back",
@@ -620,7 +576,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 47
+      "pendingTimers": 48
     },
     {
       "step": "in the sidebar search box: Cmd+Arrows move its cursor (not shortcuts), Cmd+Shift+[ and Cmd+Shift+G still are",
@@ -818,7 +774,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 58
+      "pendingTimers": 59
     },
     {
       "step": "in another text field (a textarea): the same",
@@ -1013,7 +969,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 69
+      "pendingTimers": 70
     },
     {
       "step": "a key a terminal already handled (e._handled) is left alone",
@@ -1043,7 +999,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 69
+      "pendingTimers": 70
     }
   ]
 }

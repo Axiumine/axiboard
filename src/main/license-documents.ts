@@ -56,6 +56,7 @@ export function createLicenseDocuments({ packaged, platform, arch = 'x64', resou
       { id: 'herdr-core-notices', title: 'Software in herdr-core', file: licenses('herdr-core', 'THIRD-PARTY-NOTICES') },
     ]),
     { id: 'gh', title: 'GitHub CLI', file: path.join(resourcesPath, 'bin', 'gh.LICENSE') },
+    { id: 'glab', title: 'GitLab CLI', file: path.join(resourcesPath, 'bin', 'glab.LICENSE') },
     { id: 'electron', title: 'Electron', file: electron('LICENSE', 'LICENSE.electron.txt') },
     { id: 'chromium', title: 'Chromium and FFmpeg', kind: 'page', file: electron('LICENSES.chromium.html', 'LICENSES.chromium.html') },
   ] as Array<Omit<LicenseDocument, 'kind'> & { kind?: 'page' }>).map((document): LicenseDocument => ({ kind: 'text', ...document }));

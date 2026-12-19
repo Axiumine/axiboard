@@ -66,6 +66,9 @@ const GRAPH_TOOL_NAMES = Object.keys(RULES);
 const MAX_TEXT = 4000;
 const MAX_ITEMS = 50;
 const MAX_NUMBER = 10_000;
+/** The ids of nodes (search_graph's detail:ids gives them) go up to what a graph holds: CBM sets no maximum, and a real graph has over a hundred thousand. */
+const MAX_NODE_ID = 2_147_483_647;
+const NODE_ID_ARGS: readonly string[] = ['entry_node_id', 'target_node_id'];
 /** The most a tool is asked to answer, in CBM's tokens (the server cuts the text itself too). */
 const MAX_OUTPUT_TOKENS = 8000;
 /** The edge types of a link to another repository, and the properties CBM stores on an edge of any type that name the other project. */
@@ -85,20 +88,22 @@ function leavesRepository(value: string): boolean {
 
 const isText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_TEXT && !value.includes('\0');
 
-const isWhole = (value: unknown): boolean => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_NUMBER;
+const isWhole = (value: unknown, max: number): boolean => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
 
 /** What CBM's types come to here: the problem with a value, or null. */
-const TYPE_CHECKS: Record<string, (value: unknown) => string | null> = {
+const TYPE_CHECKS: Record<string, (value: unknown, max: number) => string | null> = {
   string: (value) => (isText(value) ? null : 'must be a text of at most 4000 characters'),
-  integer: (value) => (isWhole(value) ? null : 'must be a whole number from 0 to 10000'),
+  integer: (value, max) => (isWhole(value, max) ? null : `must be a whole number from 0 to ${max}`),
   boolean: (value) => (typeof value === 'boolean' ? null : 'must be true or false'),
   array: (value) => (Array.isArray(value) && value.length <= MAX_ITEMS && value.every(isText) ? null : 'must be a list of at most 50 short texts'),
 };
 
 /** Why a value does not fit the type CBM declares for its argument, or null. */
-function typeProblem(value: unknown, declared: unknown): string | null {
+function typeProblem(value: unknown, declared: unknown, name: string): string | null {
   const check = typeof declared === 'string' ? TYPE_CHECKS[declared] : undefined;
-  return check === undefined ? 'is not offered' : check(value);
+  if (check === undefined) return 'is not offered';
+  const max = NODE_ID_ARGS.includes(name) ? MAX_NODE_ID : MAX_NUMBER;
+  return check(value, max);
 }
 
 /** Why a value is not one CBM lists for an argument that has a list (an enum), or null. */
@@ -112,7 +117,7 @@ const textsOf = (value: unknown): string[] => (Array.isArray(value) ? (value as 
 
 /** Why an argument may not be passed, or null. */
 function problemWith(name: string, value: unknown, prop: Dict, rule: ToolRule): string | null {
-  const problem = typeProblem(value, prop.type) ?? enumProblem(value, prop, rule.only?.[name]);
+  const problem = typeProblem(value, prop.type, name) ?? enumProblem(value, prop, rule.only?.[name]);
   if (problem !== null) return problem;
   if (rule.paths?.includes(name) && textsOf(value).some(leavesRepository)) return 'must be a path inside the repository, without ".." and not absolute';
   if (rule.noCross?.includes(name) && textsOf(value).some((text) => CROSS_LINK.test(text))) return 'may not name a link to another repository (CROSS_*, target_project)';

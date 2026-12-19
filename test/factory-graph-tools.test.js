@@ -60,6 +60,16 @@ test('an argument the tool is not offered with is refused, also one CBM lists or
   assert.deepEqual(checkArguments('search_graph', {}, {}), { args: {} });
 });
 
+test('a node id is a whole number up to 2147483647: a real graph has far more than 10000 nodes, and the paging arguments keep their 10000', () => {
+  const schema = { properties: { entry_node_id: { type: 'integer' }, target_node_id: { type: 'integer' }, limit: { type: 'integer' } } };
+  for (const name of ['entry_node_id', 'target_node_id']) {
+    assert.deepEqual(checkArguments('get_architecture', { [name]: 50000 }, schema).args[name], 50000);
+    assert.deepEqual(checkArguments('get_architecture', { [name]: 2147483647 }, schema).args[name], 2147483647);
+    for (const bad of [-1, 2147483648, 1.5, '7']) assert.match(checkArguments('get_architecture', { [name]: bad }, schema).error, /must be a whole number from 0 to 2147483647/, `${name} ${bad}`);
+  }
+  assert.match(check('search_graph', { limit: 10001 }).error, /from 0 to 10000/);
+});
+
 test('the values are checked by the type CBM declares: short texts, whole numbers up to 10000, booleans, lists of at most 50 texts', () => {
   assert.deepEqual(check('search_graph', { query: 'parse', limit: 20, exclude_entry_points: true, semantic_query: ['a', 'b'] }).args, {
     query: 'parse', limit: 20, exclude_entry_points: true, semantic_query: ['a', 'b'], max_output_tokens: MAX_OUTPUT_TOKENS,

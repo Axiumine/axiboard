@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // @ts-check
 // after-pack-common.js — what after-pack-herdr.js, after-pack-gh.js and after-pack-glab.js share: where the packed app keeps its
-// resources, how electron-builder numbers its archs, how two versions compare and how a file is downloaded.
+// resources, how electron-builder numbers its archs, how two versions compare, how a file is downloaded, where the downloads are kept, how a checksum is read and how the latest version is asked.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 /**
@@ -81,4 +82,49 @@ function findFile(dir, name, inside = null) {
   return null;
 }
 
-module.exports = { ARCH_NAMES, resourcesDir, isNewerVersion, download, tarCommand, findFile };
+/**
+ * The cache of the builds of a tool that were downloaded: where the system keeps caches, in a folder of the tool's.
+ * @param {string} tool
+ * @param {string | undefined} given What the tool's own variable (GH_CACHE, GLAB_CACHE) says, when set.
+ * @returns {string}
+ */
+function cacheRootOf(tool, given) {
+  if (given) return given;
+  if (process.platform === 'darwin') return path.join(os.homedir(), 'Library', 'Caches', 'axiboard', tool);
+  if (process.platform === 'win32') return path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'axiboard', tool);
+  return path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'axiboard', tool);
+}
+
+/**
+ * The SHA-256 the checksums file gives `asset`, or null.
+ * @param {string | Buffer} text
+ * @param {string} asset
+ * @returns {string | null}
+ */
+function checksumFor(text, asset) {
+  for (const line of String(text).split('\n')) {
+    const m = /^([0-9a-f]{64})\s+\*?(\S+)\s*$/i.exec(line.trim());
+    if (m && m[2] === asset) return String(m[1]).toLowerCase();
+  }
+  return null;
+}
+
+/**
+ * The version a release API names as its latest (a tag like v1.2.3), or null when it cannot be read: it never stops a build.
+ * @param {string} url
+ * @param {Record<string, string>} headers
+ * @returns {Promise<string | null>}
+ */
+async function latestVersionAt(url, headers) {
+  try {
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
+    if (!res.ok) return null;
+    const { tag_name: tag } = await res.json();
+    const version = typeof tag === 'string' ? tag.replace(/^v/, '') : '';
+    return /^\d+\.\d+\.\d+$/.test(version) ? version : null;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { ARCH_NAMES, resourcesDir, isNewerVersion, download, tarCommand, findFile, cacheRootOf, checksumFor, latestVersionAt };

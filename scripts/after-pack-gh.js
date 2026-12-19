@@ -26,7 +26,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { ARCH_NAMES, resourcesDir, isNewerVersion, download } = require('./after-pack-common');
+const { ARCH_NAMES, resourcesDir, isNewerVersion, download, cacheRootOf, checksumFor, latestVersionAt } = require('./after-pack-common');
 
 /**
  * A gh build for an Electron platform and arch.
@@ -77,24 +77,7 @@ function assetName(target, version = GH_VERSION) {
  * @returns {string}
  */
 function cacheRoot() {
-  if (process.env.GH_CACHE) return process.env.GH_CACHE;
-  if (process.platform === 'darwin') return path.join(os.homedir(), 'Library', 'Caches', 'axiboard', 'gh');
-  if (process.platform === 'win32') return path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'axiboard', 'gh');
-  return path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'axiboard', 'gh');
-}
-
-/**
- * The SHA-256 the checksums file gives `asset`, or null.
- * @param {string | Buffer} text
- * @param {string} asset
- * @returns {string | null}
- */
-function checksumFor(text, asset) {
-  for (const line of String(text).split('\n')) {
-    const m = /^([0-9a-f]{64})\s+\*?(\S+)\s*$/i.exec(line.trim());
-    if (m && m[2] === asset) return m[1].toLowerCase();
-  }
-  return null;
+  return cacheRootOf('gh', process.env.GH_CACHE);
 }
 
 /**
@@ -103,19 +86,11 @@ function checksumFor(text, asset) {
  * @returns {Promise<string | null>}
  */
 async function latestGh({ env = process.env } = {}) {
-  try {
-    const token = env.GH_TOKEN || env.GITHUB_TOKEN;
-    /** @type {Record<string, string>} */
-    const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'axiboard-build' };
-    if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(LATEST_API, { headers, signal: AbortSignal.timeout(10000) });
-    if (!res.ok) return null;
-    const { tag_name: tag } = await res.json();
-    const version = typeof tag === 'string' ? tag.replace(/^v/, '') : '';
-    return /^\d+\.\d+\.\d+$/.test(version) ? version : null;
-  } catch {
-    return null;
-  }
+  const token = env.GH_TOKEN || env.GITHUB_TOKEN;
+  /** @type {Record<string, string>} */
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'axiboard-build' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return latestVersionAt(LATEST_API, headers);
 }
 
 // Asked once per build, not once per packed arch.

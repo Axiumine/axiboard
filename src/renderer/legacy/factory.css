@@ -262,7 +262,7 @@
 .fx-view-switch { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border-radius: 8px; background: var(--axc-plain-ffffff05); border: 1px solid var(--axc-border-ffffff0f); }
 .fx-view-switch .fx-btn { border-color: transparent; background: none; }
 .fx-view-switch .fx-btn[aria-pressed="true"] { background: rgb(from var(--accent) r g b / 0.16); color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
-.fx-gantt { --fx-slot: 64px; --fx-name: 190px; --fx-min-real: 160px; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
+.fx-gantt { --fx-slot: 64px; --fx-name: 190px; --fx-min-real: 340px; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
 .fx-gantt-empty { padding: 18px; font-size: 12.5px; color: var(--axc-plain-7a7a90); border: 1px dashed var(--axc-border-ffffff1a-2); border-radius: 10px; }
 .fx-gantt-axis, .fx-gantt-row { display: grid; grid-template-columns: var(--fx-name) minmax(calc(var(--fx-min-real) + var(--fx-slots) * var(--fx-slot)), 1fr); align-items: center; gap: 10px; min-width: calc(var(--fx-name) + var(--fx-min-real) + var(--fx-slots) * var(--fx-slot) + 40px); }
 .fx-gantt-head { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--axc-plain-9090a8); }

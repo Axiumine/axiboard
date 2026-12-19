@@ -55,6 +55,13 @@ describe('the width of the Gantt track', () => {
   });
 });
 
+describe('the axis of the Gantt', () => {
+  test('the real part is at least as wide as five axis labels need, so that the labels of a narrow window do not run into each other', () => {
+    const body = rulesOf(sheet('factory.css'), '.fx-gantt').join(';');
+    expect(Number(/--fx-min-real:\s*(\d+)px/.exec(body)?.[1])).toBeGreaterThanOrEqual(340);
+  });
+});
+
 describe('narrow windows and the dark theme', () => {
   const factory = sheet('factory.css');
 

@@ -3,7 +3,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { PLANNED_SLOTS } from './gantt-model';
 
 /** The text of a stylesheet without its comments. */
 function withoutComments(css: string): string {
@@ -49,10 +48,10 @@ describe('the width of the Gantt track', () => {
     expect(declared('.fx-gantt-track', '--fx-real')).toBe('max(var(--fx-min-real), calc(100% - var(--fx-slots) * var(--fx-slot)))');
   });
 
-  test('the track is never narrower than that minimum plus every planned slot a job can have', () => {
-    expect(declared('.fx-gantt', '--fx-max-slots')).toBe(String(PLANNED_SLOTS));
-    expect(declared('.fx-gantt-row', 'grid-template-columns')).toBe('var(--fx-name) minmax(calc(var(--fx-min-real) + var(--fx-max-slots) * var(--fx-slot)), 1fr)');
-    expect(declared('.fx-gantt-row', 'min-width')).toBe('calc(var(--fx-name) + var(--fx-min-real) + var(--fx-max-slots) * var(--fx-slot) + 40px)');
+  test('the track is never narrower than that minimum plus the planned slots the view draws (none when no job has one left)', () => {
+    expect(declared('.fx-gantt', '--fx-max-slots')).toBe('');
+    expect(declared('.fx-gantt-row', 'grid-template-columns')).toBe('var(--fx-name) minmax(calc(var(--fx-min-real) + var(--fx-slots) * var(--fx-slot)), 1fr)');
+    expect(declared('.fx-gantt-row', 'min-width')).toBe('calc(var(--fx-name) + var(--fx-min-real) + var(--fx-slots) * var(--fx-slot) + 40px)');
   });
 });
 
@@ -69,5 +68,19 @@ describe('narrow windows and the dark theme', () => {
     for (const selector of ['.fx-board', '.fx-gantt', '.fx-drawer']) {
       expect(rulesOf(factory, selector).some(body => /scrollbar-color:\s*var\(--axc-plain-ffffff29\) transparent/.test(body)), selector).toBe(true);
     }
+  });
+});
+
+describe('a name that does not fit', () => {
+  const factory = sheet('factory.css');
+
+  test('the model button cuts its name with an ellipsis: the cut is on a block inside the flex button, which cannot cut its own text', () => {
+    const body = rulesOf(factory, '.fx-model-button-text').join(';');
+    for (const declaration of [/overflow:\s*hidden/, /text-overflow:\s*ellipsis/, /white-space:\s*nowrap/, /min-width:\s*0/]) expect(body).toMatch(declaration);
+  });
+
+  test('the model of a run in the drawer is cut the same way', () => {
+    const body = rulesOf(factory, '.fx-runs-table .fx-fact-path').join(';');
+    for (const declaration of [/overflow:\s*hidden/, /text-overflow:\s*ellipsis/, /white-space:\s*nowrap/, /max-width:\s*\d+px/]) expect(body).toMatch(declaration);
   });
 });

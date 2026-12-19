@@ -262,9 +262,9 @@
 .fx-view-switch { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border-radius: 8px; background: var(--axc-plain-ffffff05); border: 1px solid var(--axc-border-ffffff0f); }
 .fx-view-switch .fx-btn { border-color: transparent; background: none; }
 .fx-view-switch .fx-btn[aria-pressed="true"] { background: rgb(from var(--accent) r g b / 0.16); color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
-.fx-gantt { --fx-slot: 64px; --fx-name: 190px; --fx-min-real: 160px; --fx-max-slots: 7; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
+.fx-gantt { --fx-slot: 64px; --fx-name: 190px; --fx-min-real: 160px; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
 .fx-gantt-empty { padding: 18px; font-size: 12.5px; color: var(--axc-plain-7a7a90); border: 1px dashed var(--axc-border-ffffff1a-2); border-radius: 10px; }
-.fx-gantt-axis, .fx-gantt-row { display: grid; grid-template-columns: var(--fx-name) minmax(calc(var(--fx-min-real) + var(--fx-max-slots) * var(--fx-slot)), 1fr); align-items: center; gap: 10px; min-width: calc(var(--fx-name) + var(--fx-min-real) + var(--fx-max-slots) * var(--fx-slot) + 40px); }
+.fx-gantt-axis, .fx-gantt-row { display: grid; grid-template-columns: var(--fx-name) minmax(calc(var(--fx-min-real) + var(--fx-slots) * var(--fx-slot)), 1fr); align-items: center; gap: 10px; min-width: calc(var(--fx-name) + var(--fx-min-real) + var(--fx-slots) * var(--fx-slot) + 40px); }
 .fx-gantt-head { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--axc-plain-9090a8); }
 .fx-gantt-row {
   padding: 6px 8px; border-radius: 8px; text-align: left; font: inherit; cursor: pointer; color: var(--axc-plain-e0e0f0);
@@ -312,7 +312,9 @@
 /* --- Providers: who runs each stage, the model picker, and what ran each stage of a job --- */
 .fx-stage-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; flex-basis: 100%; }
 .fx-stage-row > .fx-model { flex: 1 1 320px; max-width: none; }
-.fx-model-button { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-model-button { max-width: 240px; }
+/* The button is a flex box, which cannot cut its own text: the cut is on the name inside it. */
+.fx-model-button-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-codex-model { width: 180px; }
 .fx-key { width: 220px; }
 .fx-providers { display: flex; flex-direction: column; border-top: 1px solid var(--axc-border-ffffff0f); }
@@ -330,3 +332,4 @@
 .fx-model-row-chosen { background: var(--axc-plain-ffffff0b); }
 .fx-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fx-runs { margin: 4px 0; }
+.fx-runs-table .fx-fact-path { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

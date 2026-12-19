@@ -64,6 +64,14 @@ describe('GanttView', () => {
     expect([...container.querySelectorAll('.fx-gantt-tick')].map(tick => tick.textContent)).toEqual(['1h ago', '45m ago', '30m ago', '15m ago', 'now']);
   });
 
+  test('the planned stages get the room the longest row needs, and none when no job has a stage left', () => {
+    const { container, rerender } = render(<GanttView jobs={[running]} now={NOW} onOpen={() => undefined} />);
+    const slots = (): string | undefined => container.querySelector<HTMLElement>('.fx-gantt')?.style.getPropertyValue('--fx-slots');
+    expect(slots()).toBe('4');
+    rerender(<GanttView jobs={[over]} now={NOW} onOpen={() => undefined} />);
+    expect(slots()).toBe('0');
+  });
+
   test('a row opens its job', () => {
     const onOpen = vi.fn();
     render(<GanttView jobs={[running]} now={NOW} onOpen={onOpen} />);

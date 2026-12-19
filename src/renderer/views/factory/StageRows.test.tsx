@@ -120,6 +120,19 @@ describe('OpenCode', () => {
     expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', { providers: { approve: 'opencode' }, providerModels: { approve: 'openrouter/beta/chat:free' } });
   });
 
+  test('a long model name is cut with an ellipsis inside the button, and the whole name is its title', () => {
+    const name = 'openrouter/some-lab/a-model-with-a-very-long-name-v2:free';
+    setup(consentedSettings({ providers: { approve: 'opencode' }, providerModels: { approve: name } }));
+    const button = screen.getByRole('button', { name: 'Model for approve' });
+    expect(button).toHaveAttribute('title', name);
+    expect(button.querySelector('.fx-model-button-text')).toHaveTextContent(name);
+  });
+
+  test('a button with no model chosen has no title', () => {
+    setup(consentedSettings({ providers: { approve: 'opencode' } }));
+    expect(screen.getByRole('button', { name: 'Model for approve' })).not.toHaveAttribute('title');
+  });
+
   test('the picker opens on the model chosen, and one that is not an OpenRouter model has none chosen', async () => {
     setup(consentedSettings({ providers: { approve: 'opencode', review: 'opencode' }, providerModels: { approve: 'openrouter/beta/chat:free', review: 'local/other' } }));
     fireEvent.click(screen.getByRole('button', { name: 'Model for approve' }));

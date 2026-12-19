@@ -167,5 +167,20 @@ describe('ganttModel', () => {
     const model = ganttModel([], NOW);
     expect(model.rows).toEqual([]);
     expect(model.ticks).toHaveLength(5);
+    expect(model.slots).toBe(0);
+  });
+
+  test('the room for the planned stages is the most any row needs: none when no job has a stage left', () => {
+    const over = makeJob({ id: 'over', stage: 'merged', createdAt: at(90), endedAt: at(70), stages: [{ stage: 'queued', startedAt: at(90), endedAt: at(70) }] });
+    expect(ganttModel([over], NOW).slots).toBe(0);
+    const ready = makeJob({ id: 'ready', stage: 'pr-ready', createdAt: at(60), stages: [{ stage: 'pr-ready', startedAt: at(60) }] });
+    expect(ganttModel([over, ready], NOW).slots).toBe(0);
+  });
+
+  test('the room is that of the row with the most stages left', () => {
+    const building = makeJob({ id: 'b', stage: 'build', createdAt: at(60), stages: [{ stage: 'build', startedAt: at(60) }] });
+    const queued = makeJob({ id: 'q', stage: 'queued', createdAt: at(30), stages: [{ stage: 'queued', startedAt: at(30) }] });
+    expect(ganttModel([building], NOW).slots).toBe(4);
+    expect(ganttModel([building, queued], NOW).slots).toBe(PLANNED_SLOTS);
   });
 });

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Gantt view: a row for each job, with a bar for every stage it went through (as long as it really took, the running one
-// growing to now) and the stages it still has to go through after them, in equal slots.
+// growing to now) and the stages it still has to go through after them, in equal slots: only as many as the row with the
+// most left needs, so that when no job has any, the real part takes the whole width.
 import type { CSSProperties, ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
-import { ganttModel, PLANNED_SLOTS } from './gantt-model';
+import { ganttModel } from './gantt-model';
 import type { GanttBar } from './gantt-model';
 import { stageLabelOf } from './model';
 import { useNow } from './use-now';
@@ -29,9 +30,9 @@ function Bar({ bar }: Readonly<{ bar: GanttBar }>): ReactElement {
 
 export function GanttView({ jobs, now, onOpen }: Readonly<GanttViewProps>): ReactElement {
   if (jobs.length === 0) return <div className="fx-gantt fx-gantt-empty">No jobs yet. Choose work with Run the queue.</div>;
-  const { rows, ticks } = ganttModel(jobs, now);
+  const { rows, ticks, slots } = ganttModel(jobs, now);
   return (
-    <div className="fx-gantt" style={vars({ '--fx-slots': PLANNED_SLOTS })} role="group" aria-label="Stage times">
+    <div className="fx-gantt" style={vars({ '--fx-slots': slots })} role="group" aria-label="Stage times">
       <div className="fx-gantt-axis">
         <span className="fx-gantt-head">Job</span>
         <span className="fx-gantt-track">

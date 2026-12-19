@@ -23,6 +23,12 @@ describe('the runs of a job', () => {
     expect(screen.getByRole('region', { name: 'Runs' })).toBeInTheDocument();
   });
 
+  test('give the whole model as the title of its cell, which is cut when it is long', () => {
+    const model = 'openrouter/some-lab/a-model-with-a-very-long-name-v2:free';
+    render(<JobRuns job={withRuns([run({ model })])} />);
+    expect(screen.getByRole('cell', { name: model })).toHaveAttribute('title', model);
+  });
+
   test('say not measured, never $0, for a run of a provider that reports no cost, with its tokens when they are known', () => {
     expect(runCostText(run({ provider: 'codex', costUsd: 0, costNotMeasured: true }))).toBe('not measured');
     expect(runCostText(run({ provider: 'codex', costUsd: 0, costNotMeasured: true, tokens: { input: 1200, output: 300 } }))).toBe('not measured (1.2k in, 300 out)');

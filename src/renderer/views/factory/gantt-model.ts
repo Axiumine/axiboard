@@ -55,6 +55,8 @@ export interface GanttTick {
 export interface GanttModel {
   rows: GanttRow[];
   ticks: GanttTick[];
+  /** The slots the planned stages need to the right of now: those of the row with the most left, none when no row has any. */
+  slots: number;
 }
 
 const time = (iso: string): number => Date.parse(iso);
@@ -180,5 +182,6 @@ export function ganttModel(jobs: readonly FactoryJobView[], now: number): GanttM
     running: !isOver(job),
     bars: [...readable(realBars(job, now, { start, total })), ...plannedBars(job)],
   }));
-  return { rows, ticks: ticksOf(total) };
+  const slots = Math.max(0, ...rows.map(row => row.bars.filter(bar => bar.kind === 'planned').length));
+  return { rows, ticks: ticksOf(total), slots };
 }

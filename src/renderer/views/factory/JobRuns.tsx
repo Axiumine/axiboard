@@ -31,7 +31,7 @@ export function JobRuns({ job }: Readonly<{ job: FactoryJob }>): ReactElement | 
             <tr key={`${run.at}:${run.stage}`} title={run.at}>
               <td>{run.stage}</td>
               <td>{PROVIDER_LABELS[run.provider]}</td>
-              <td className="fx-fact-path">{run.model}</td>
+              <td className="fx-fact-path" title={run.model}>{run.model}</td>
               <td className="fx-num">{runCostText(run)}</td>
             </tr>
           ))}

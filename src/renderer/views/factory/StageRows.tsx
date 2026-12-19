@@ -67,8 +67,8 @@ function OpenCodeModel({ stage, draft, onChange }: Readonly<RowProps>): ReactEle
     });
   };
   return (
-    <button type="button" className="fx-btn fx-model-button" aria-label={`Model for ${stage}`} aria-describedby={`fx-help-${stage}`} onClick={pick}>
-      {chosen === undefined ? 'Choose a model...' : chosen}
+    <button type="button" className="fx-btn fx-model-button" aria-label={`Model for ${stage}`} aria-describedby={`fx-help-${stage}`} title={chosen} onClick={pick}>
+      <span className="fx-model-button-text">{chosen === undefined ? 'Choose a model...' : chosen}</span>
     </button>
   );
 }

@@ -130,9 +130,9 @@ function rig(t, over = {}) {
     // OpenRouter answers what `over.fetch(url)` says; the keychain is a reversible stand-in.
     fetch: async (url, init) => { seen.fetched.push([url, init.headers]); return over.fetch ? over.fetch(url) : { ok: false, status: 500, json: async () => ({}) }; },
     safeStorage: () => ({
-      isEncryptionAvailable: () => over.keychain !== false,
-      encryptString: (text) => Buffer.from(`sealed:${text}`),
-      decryptString: (data) => data.toString().replace(/^sealed:/, ''),
+      isAsyncEncryptionAvailable: async () => over.keychain !== false,
+      encryptStringAsync: async (text) => Buffer.from(`sealed:${text}`),
+      decryptStringAsync: async (data) => ({ result: data.toString().replace(/^sealed:/, ''), shouldReEncrypt: false }),
     }),
     statfs: async () => ({ bavail: 10_000_000, bsize: 4096 }),
     // A folder of the project has its .git here unless a test says it has not (the folders in these tests are not on the disk).

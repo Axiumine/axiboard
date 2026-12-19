@@ -27,7 +27,9 @@ interface OpenCodeRunnerDeps {
   binary: () => string;
   appendLog?: (file: string, text: string) => void;
   /** The saved key of OpenRouter, or null. */
-  apiKey: () => string | null;
+  apiKey: () => Promise<string | null>;
+  /** A key is saved but this computer could not decrypt it: the refusal says to save it again. */
+  keyUnreadable?: () => boolean;
   /** Links and secret files of the judge's folder (opencode-folder.ts scanFolder). */
   inspect: (cwd: string, allowed: string[]) => FolderScan;
   /** A folder made for this run alone, and its removal. */
@@ -219,12 +221,15 @@ async function judge(context: Context): Promise<AgentStageResult> {
   return failed(context, spent, {}, `The answer is not valid: ${last}.`);
 }
 
+const UNREADABLE = 'The saved OpenRouter key cannot be read on this computer (it may come from another keychain or an older version): save it again in the factory settings.';
+
 /** What stops a stage before any run: a builder, a model or a key that cannot be used. */
-function refusal(spec: AgentStageSpec, key: string | null): { error: string; kind: AgentErrorKind } | null {
+function refusal(spec: AgentStageSpec, key: string | null, unreadable: boolean): { error: string; kind: AgentErrorKind } | null {
   if (spec.mode !== 'judge' && !capabilitiesOf('opencode').canCommit) return { error: 'OpenCode runs the judges only; a builder stays on Claude Code.', kind: 'other' };
   const problem = modelProblem(spec.model);
   if (problem !== null) return { error: problem, kind: 'other' };
-  return key === null ? { error: 'Save an OpenRouter key in the factory settings first.', kind: 'auth' } : null;
+  if (key !== null) return null;
+  return { error: unreadable ? UNREADABLE : 'Save an OpenRouter key in the factory settings first.', kind: 'auth' };
 }
 
 const TOO_BIG = 'The folder is too big to check for links that leave it, so OpenCode cannot judge it.';
@@ -248,9 +253,9 @@ function removeQuietly(deps: OpenCodeRunnerDeps, dir: string): void {
 
 /** Runs one judge stage on OpenCode and gives back the same result as the other providers. */
 async function runOpenCodeStage(spec: AgentStageSpec, deps: OpenCodeRunnerDeps): Promise<AgentStageResult> {
-  const key = deps.apiKey();
+  const key = await deps.apiKey();
   const clock: Clock = { deps, key: key ?? '', startedAt: deps.now() };
-  const refused = refusal(spec, key);
+  const refused = refusal(spec, key, deps.keyUnreadable?.() === true);
   if (refused !== null) return failed(clock, NOTHING_SPENT, { errorKind: refused.kind }, refused.error);
   let dir = '';
   try {

@@ -15,18 +15,13 @@ import type { FactoryAnswer, FactoryModels } from '../../common/ipc/factory-api'
 import type { StageRunner } from '../factory/agent-stage';
 import { scanFolder } from '../factory/opencode-folder';
 import { runOpenCodeStage } from '../factory/opencode-runner';
+import { createOpenRouterKey } from '../factory/openrouter-key';
+import type { SafeStorageLike } from '../factory/openrouter-key';
 import { createOpenRouterModels } from '../factory/openrouter-models';
 import type { ModelsDeps } from '../factory/openrouter-models';
 import { createOpenRouterQuota } from '../factory/openrouter-quota';
 import type { OpenRouterPause } from '../factory/openrouter-quota';
 import type { ShellResult, ShellRun } from '../shell-run';
-
-/** What Electron's safeStorage gives. */
-interface SafeStorageLike {
-  isEncryptionAvailable(): boolean;
-  encryptString(text: string): Buffer;
-  decryptString(data: Buffer): string;
-}
 
 interface OpenCodeServiceDeps {
   /** The app's data folder. */
@@ -52,14 +47,9 @@ interface OpenCodeServiceDeps {
   onLimit?: (info: { kind: 'quota' | 'rate'; retryAfterMs: number | null }) => void;
 }
 
-/** The setting that holds the key of OpenRouter: the key encrypted and in base64, never the key itself. */
-const KEY_SETTING = 'factoryOpenrouterKey';
-/** A key is printable ASCII without spaces: it goes into an environment variable. */
-const KEY_SHAPE = /^[\x21-\x7e]{16,300}$/;
 const HOME_BINS = ['.opencode/bin', '.local/bin', '.bun/bin', '.npm-global/bin', '.volta/bin'];
 const VERSION_MS = 10 * 60 * 1000;
 const VERSION_TIMEOUT_MS = 5000;
-const NO_KEY: FactoryAnswer = { error: 'That is not an OpenRouter key: write it in full, 16 to 300 characters with no spaces.' };
 const NOT_OFFERED = { error: 'OpenCode is not offered in any project.' };
 /** What the settings show while OpenCode is off: nothing is looked for, probed or decrypted. */
 const OFF_STATUS: Pick<ProviderStatus, 'opencode' | 'openrouterKey'> = { opencode: { available: false, version: null }, openrouterKey: false };
@@ -78,38 +68,6 @@ const SCRATCH = {
   make: (): string => fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-opencode-')),
   remove: (dir: string): void => fs.rmSync(dir, { recursive: true, force: true }),
 };
-
-type KeyDeps = Pick<OpenCodeServiceDeps, 'getSetting' | 'setSetting' | 'safeStorage' | 'log'>;
-
-/** The key of OpenRouter in the app's settings: encrypted with the system keychain, never as text. */
-function createKeyStore(deps: KeyDeps): { read: () => string | null; set: (key: string | null) => FactoryAnswer } {
-  /** The saved key, or null: nothing saved, or what is saved cannot be decrypted here. */
-  function read(): string | null {
-    const saved = deps.getSetting(KEY_SETTING);
-    if (typeof saved !== 'string') return null;
-    try {
-      return deps.safeStorage().decryptString(Buffer.from(saved, 'base64'));
-    } catch (error) {
-      deps.log.warn('The OpenRouter key could not be decrypted:', (error as Error).message);
-      return null;
-    }
-  }
-
-  function set(key: string | null): FactoryAnswer {
-    if (key === null) {
-      deps.setSetting(KEY_SETTING, null);
-      return { ok: true };
-    }
-    const trimmed = key.trim();
-    if (!KEY_SHAPE.test(trimmed)) return NO_KEY;
-    const storage = deps.safeStorage();
-    if (!storage.isEncryptionAvailable()) return { error: 'This computer cannot keep the key encrypted, so it is not saved.' };
-    deps.setSetting(KEY_SETTING, storage.encryptString(trimmed).toString('base64'));
-    return { ok: true };
-  }
-
-  return { read, set };
-}
 
 /** Where `opencode` is, or null: the app's PATH, then the folders its own installer goes to. */
 function findOpenCode(deps: Pick<OpenCodeServiceDeps, 'env' | 'home' | 'findBinary'>): string | null {
@@ -137,7 +95,7 @@ function createVersionCache(deps: Pick<OpenCodeServiceDeps, 'version' | 'env' | 
 }
 
 function createOpenCodeService(deps: OpenCodeServiceDeps) {
-  const key = createKeyStore(deps);
+  const key = createOpenRouterKey({ getSetting: deps.getSetting, setSetting: deps.setSetting, safeStorage: deps.safeStorage, log: deps.log, now: () => deps.now().getTime() });
   const versions = createVersionCache(deps);
   const clock = (): number => deps.now().getTime();
   const quota = createOpenRouterQuota({ fetch: deps.fetch, key: key.read, now: clock });
@@ -148,6 +106,7 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
     binary: () => findOpenCode(deps) ?? 'opencode',
     appendLog: deps.appendLog,
     apiKey: key.read,
+    keyUnreadable: key.unreadable,
     inspect: (cwd, allowed) => scanFolder(cwd, allowed),
     scratch: SCRATCH,
     newId: () => deps.newId().replaceAll('-', '').slice(0, 26),
@@ -160,14 +119,16 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
     if (!deps.offered()) return OFF_STATUS;
     const binary = findOpenCode(deps);
     if (binary !== null) versions.refresh(binary);
-    return { opencode: { available: binary !== null, version: binary === null ? null : versions.current() }, openrouterKey: key.read() !== null };
+    return { opencode: { available: binary !== null, version: binary === null ? null : versions.current() }, openrouterKey: key.saved() };
   }
 
   return {
     runner,
     models: (options: { refresh?: boolean }): Promise<FactoryModels | { error: string }> => (deps.offered() ? models.list(options) : Promise.resolve(NOT_OFFERED)),
     /** A key is saved only while a project offers OpenCode; forgetting one is always allowed. */
-    setKey: (value: string | null): FactoryAnswer => (value !== null && !deps.offered() ? NOT_OFFERED : key.set(value)),
+    setKey: (value: string | null): Promise<FactoryAnswer> => (value !== null && !deps.offered() ? Promise.resolve(NOT_OFFERED) : key.set(value)),
+    /** The app is quitting: a key that is still waiting for the keychain is not saved. */
+    stop: key.stop,
     status,
     /** Why OpenCode should not start a stage on this model now (the key's spending limit, or the free requests of the day), or null. */
     pause: (usesFreeModel: boolean): Promise<OpenRouterPause | null> => (deps.offered() ? quota.pause(usesFreeModel) : Promise.resolve(null)),

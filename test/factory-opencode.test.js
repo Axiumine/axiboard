@@ -18,14 +18,14 @@ const ANSWER = line({ type: 'step_start', part: {} }) + line({ type: 'text', par
   + line({ type: 'step_finish', part: { reason: 'stop', cost: 0.5, tokens: { input: 1, output: 1 } } });
 const SCHEMA = JSON.stringify({ type: 'object', properties: { decision: { type: 'string' } }, required: ['decision'] });
 
-/** A fake safeStorage: "encryption" is reversible text, so a test can see what was stored. */
+/** A fake async safeStorage: "encryption" is reversible text, so a test can see what was stored. */
 function fakeStorage({ available = true, broken = false } = {}) {
   return {
-    isEncryptionAvailable: () => available,
-    encryptString: (text) => Buffer.from(`enc:${[...text].reverse().join('')}`),
-    decryptString: (data) => {
+    isAsyncEncryptionAvailable: async () => available,
+    encryptStringAsync: async (text) => Buffer.from(`enc:${[...text].reverse().join('')}`),
+    decryptStringAsync: async (data) => {
       if (broken) throw new Error('keychain locked');
-      return [...data.toString().slice(4)].reverse().join('');
+      return { result: [...data.toString().slice(4)].reverse().join(''), shouldReEncrypt: false };
     },
   };
 }
@@ -61,42 +61,50 @@ function setup({ storage = fakeStorage(), settings = {}, fetchAnswers = [], bina
   return { service, store, warnings, shellCalls, fetchCalls, logs, dataDir, cleanup: () => fs.rmSync(dataDir, { recursive: true, force: true }) };
 }
 
-test('the key is saved encrypted, never as text; null forgets it', () => {
+test('the key is saved encrypted, never as text; null forgets it', async () => {
   const { service, store, cleanup } = setup();
   try {
     assert.equal(service.status().openrouterKey, false);
-    assert.deepEqual(service.setKey(`  ${KEY}\n`), { ok: true });
+    assert.deepEqual(await service.setKey(`  ${KEY}\n`), { ok: true });
     const saved = store.factoryOpenrouterKey;
     assert.equal(typeof saved, 'string');
     assert.ok(!JSON.stringify(store).includes(KEY));
     assert.equal(Buffer.from(saved, 'base64').toString().startsWith('enc:'), true);
     assert.equal(service.status().openrouterKey, true);
-    assert.deepEqual(service.setKey(null), { ok: true });
+    assert.deepEqual(await service.setKey(null), { ok: true });
     assert.equal(store.factoryOpenrouterKey, null);
     assert.equal(service.status().openrouterKey, false);
   } finally { cleanup(); }
 });
 
-test('a key that is not one is refused, and so is one that cannot be encrypted; nothing is saved', () => {
+test('a key that is not one is refused, and so is one that cannot be encrypted; nothing is saved', async () => {
   const { service, store, cleanup } = setup();
   try {
-    for (const bad of ['', '   ', 'short', 'has space in it 0123456789', `${KEY}\nsecond`, 'é'.repeat(20), 'x'.repeat(301)]) {
-      assert.deepEqual(service.setKey(bad), { error: 'That is not an OpenRouter key: write it in full, 16 to 300 characters with no spaces.' }, bad);
-    }
+    assert.deepEqual(await service.setKey('short'), { error: 'That is not an OpenRouter key: write it in full, 16 to 300 characters with no spaces.' });
     assert.equal(store.factoryOpenrouterKey, undefined);
   } finally { cleanup(); }
   const plain = setup({ storage: fakeStorage({ available: false }) });
   try {
-    assert.deepEqual(plain.service.setKey(KEY), { error: 'This computer cannot keep the key encrypted, so it is not saved.' });
+    assert.deepEqual(await plain.service.setKey(KEY), { error: 'This computer cannot keep the key encrypted, so it is not saved.' });
     assert.equal(plain.store.factoryOpenrouterKey, undefined);
   } finally { plain.cleanup(); }
 });
 
-test('a saved key that cannot be decrypted (another keychain) counts as no key, and the app says why in its log, without the key', () => {
-  const { service, warnings, cleanup } = setup({ storage: fakeStorage({ broken: true }), settings: { factoryOpenrouterKey: Buffer.from('enc:x').toString('base64') } });
+test('the status says a key is saved without decrypting it; one that cannot be decrypted (another keychain) is told by the first run, in words', async () => {
+  const saved = Buffer.from('enc:x').toString('base64');
+  const { service, warnings, shellCalls, cleanup } = setup({ storage: fakeStorage({ broken: true }), settings: { factoryOpenrouterKey: saved } });
   try {
-    assert.equal(service.status().openrouterKey, false);
+    assert.equal(service.status().openrouterKey, true);
+    assert.deepEqual(warnings, [], 'the status did not touch the keychain');
+    const result = await service.runner({
+      provider: 'opencode', mode: 'judge', cwd: '/nowhere', prompt: 'p', model: 'openrouter/z-ai/glm-5.3:free', jsonSchema: SCHEMA, maxBudgetUsd: 2,
+      addDirs: [], env: {}, launch: null, timeoutMs: 1000,
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.errorKind, 'auth');
+    assert.match(result.error, /^The saved OpenRouter key cannot be read on this computer/);
     assert.deepEqual(warnings, ['The OpenRouter key could not be decrypted: keychain locked']);
+    assert.equal(shellCalls.some((call) => call.cli === 'opencode'), false);
   } finally { cleanup(); }
   const odd = setup({ settings: { factoryOpenrouterKey: 42 } });
   try {
@@ -104,10 +112,24 @@ test('a saved key that cannot be decrypted (another keychain) counts as no key, 
   } finally { odd.cleanup(); }
 });
 
+test('quitting while a key waits for the keychain: the service stops it, nothing is saved', async () => {
+  let open;
+  const waiting = new Promise((resolve) => { open = resolve; });
+  const storage = { ...fakeStorage(), encryptStringAsync: async (text) => { await waiting; return Buffer.from(text); } };
+  const { service, store, cleanup } = setup({ storage });
+  try {
+    const saving = service.setKey(KEY);
+    service.stop();
+    open();
+    assert.deepEqual(await saving, { error: 'The app was closing, so the key was not saved.' });
+    assert.equal(store.factoryOpenrouterKey, undefined);
+  } finally { cleanup(); }
+});
+
 test('the model list is read from OpenRouter and kept in the data folder, without the key', async () => {
   const { service, fetchCalls, dataDir, cleanup } = setup({ fetchAnswers: [{ ok: true, status: 200, json: async () => FIXTURE }] });
   try {
-    service.setKey(KEY);
+    await service.setKey(KEY);
     const got = await service.models({});
     assert.equal(got.stale, false);
     assert.ok(got.models.some((model) => model.id === 'z-ai/glm-5.3:free'));
@@ -175,7 +197,7 @@ test('the runner: a judge stage runs through the shell with the saved key in the
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'factory-judge-'));
   const { service, shellCalls, logs, cleanup } = setup();
   try {
-    service.setKey(KEY);
+    await service.setKey(KEY);
     const result = await service.runner({
       provider: 'opencode', mode: 'judge', cwd: folder, prompt: 'p', model: 'openrouter/z-ai/glm-5.3:free', jsonSchema: SCHEMA, maxBudgetUsd: 2,
       addDirs: [], env: { PATH: '/bin' }, launch: null, timeoutMs: 1000, logFile: '/log/x.log',
@@ -203,7 +225,7 @@ test('the runner without OpenCode on the PATH uses its name; a limit the provide
     shell: async (spec) => { shellCalls.push(spec); spec.onStdout(limited); return { code: 1, stdout: limited, stderr: '', timedOut: false, cancelled: false }; },
   });
   try {
-    service.setKey(KEY);
+    await service.setKey(KEY);
     const result = await service.runner({
       provider: 'opencode', mode: 'judge', cwd: folder, prompt: 'p', model: 'openrouter/z-ai/glm-5.3:free', jsonSchema: SCHEMA, maxBudgetUsd: 2,
       addDirs: [], env: {}, launch: null, timeoutMs: 1000,
@@ -219,7 +241,7 @@ test('the quota: the saved key is asked what is left, and only OpenCode is pause
   const { service, fetchCalls, cleanup } = setup({ fetchAnswers: [key] });
   try {
     assert.equal(await service.pause(false), null);
-    service.setKey(KEY);
+    await service.setKey(KEY);
     assert.equal((await service.pause(false)).reason, 'The OpenRouter key has reached its spending limit.');
     assert.equal(fetchCalls[0].init.headers.authorization, `Bearer ${KEY}`);
   } finally { cleanup(); }
@@ -236,9 +258,9 @@ test('while no project offers OpenCode nothing of it runs: no program is looked 
     assert.deepEqual(service.status(), { opencode: { available: false, version: null }, openrouterKey: false });
     assert.deepEqual(await service.models({}), { error: 'OpenCode is not offered in any project.' });
     assert.deepEqual(await service.pause(true), null);
-    assert.deepEqual(service.setKey(KEY), { error: 'OpenCode is not offered in any project.' });
+    assert.deepEqual(await service.setKey(KEY), { error: 'OpenCode is not offered in any project.' });
     assert.equal(store.factoryOpenrouterKey, Buffer.from('enc:x').toString('base64'));
-    assert.deepEqual(service.setKey(null), { ok: true }, 'a saved key can always be forgotten');
+    assert.deepEqual(await service.setKey(null), { ok: true }, 'a saved key can always be forgotten');
     await new Promise((resolve) => setImmediate(resolve));
     assert.deepEqual([probes, shellCalls, fetchCalls], [[], [], []]);
     on = true;

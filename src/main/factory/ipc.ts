@@ -14,7 +14,8 @@ import type { JobFiles } from './job-files';
 /** The OpenRouter side of the settings (app/factory-opencode.ts): its model list and its key, which the app keeps and never sends back. */
 export interface OpenRouterIpc {
   models(options: { refresh?: boolean }): Promise<FactoryModels | { error: string }>;
-  setKey(key: string | null): FactoryAnswer;
+  /** The answer comes when the keychain has answered, which can take as long as the user does. */
+  setKey(key: string | null): Promise<FactoryAnswer>;
 }
 
 export interface FactoryIpcDeps {

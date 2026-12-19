@@ -21,7 +21,7 @@ function setup({ answers = [], key = KEY } = {}) {
       if (next instanceof Error) throw next;
       return next;
     },
-    key: () => state.key,
+    key: async () => state.key,
     now: () => state.t,
   });
   return { quota, calls, state };

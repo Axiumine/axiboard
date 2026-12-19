@@ -40,7 +40,7 @@ function setup({ rounds, key = SENTINEL, folder, spec = {}, deps = {} } = {}) {
     },
     binary: () => '/usr/bin/opencode',
     appendLog: (file, chunk) => logs.push([file, chunk]),
-    apiKey: () => key,
+    apiKey: async () => key,
     inspect: (cwd, allowed) => { calls.push({ inspected: [cwd, allowed] }); return folder ?? { links: [], secrets: [], tooBig: false }; },
     scratch: { make: () => { scratch.made += 1; return '/scratch/run1'; }, remove: (dir) => scratch.removed.push(dir) },
     newId: () => 'abc123',
@@ -152,7 +152,7 @@ function killable(script) {
       const extra = script(shellSpec, state) ?? {};
       return { code: -1, stdout: '', stderr: '', timedOut: false, cancelled: true, ...extra };
     },
-    binary: () => 'opencode', apiKey: () => SENTINEL, inspect: () => ({ links: [], secrets: [], tooBig: false }),
+    binary: () => 'opencode', apiKey: async () => SENTINEL, inspect: () => ({ links: [], secrets: [], tooBig: false }),
     scratch: { make: () => '/s', remove: () => {} }, newId: () => 'id', now: () => 0,
   };
   return { state, run: (spec = SPEC) => runOpenCodeStage(spec, deps) };
@@ -265,6 +265,9 @@ test('a builder, a missing model, a model of another provider or a missing key n
   assert.equal(keyless.error, 'Save an OpenRouter key in the factory settings first.');
   assert.equal(keyless.errorKind, 'auth');
   assert.equal(keyless.provider, 'opencode');
+  const unreadable = await none({ key: null, deps: { keyUnreadable: () => true } }).run();
+  assert.match(unreadable.error, /^The saved OpenRouter key cannot be read on this computer .* save it again in the factory settings\.$/);
+  assert.equal(unreadable.errorKind, 'auth');
   const both = await none({ key: null, spec: { model: 'x' } }).run();
   assert.equal(both.errorKind, 'other');
   assert.equal(shellCalls(builder.calls).length, 0);

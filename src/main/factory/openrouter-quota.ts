@@ -19,8 +19,8 @@ interface OpenRouterReading {
 
 interface QuotaDeps {
   fetch: (url: string, init: { signal: AbortSignal; headers: Record<string, string> }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
-  /** The saved key, or null. */
-  key: () => string | null;
+  /** The saved key, or null (read from the keychain, which may take a moment). */
+  key: () => Promise<string | null>;
   now: () => number;
 }
 
@@ -71,7 +71,7 @@ function createOpenRouterQuota(deps: QuotaDeps): {
 
   /** The reading of the saved key: asked once a minute, null with no key or when OpenRouter does not answer. */
   async function read(): Promise<OpenRouterReading | null> {
-    const key = deps.key();
+    const key = await deps.key();
     if (key === null) return null;
     const at = deps.now();
     if (kept === null || kept.key !== key || at - kept.at >= CACHE_MS) kept = { at, key, reading: await ask(key) };

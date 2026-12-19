@@ -374,6 +374,7 @@ export function buildFactory(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Factory
     },
     stop: () => {
       engine.stop();
+      parts.opencode.stop();
       unbind();
       // Every token of a run dies with the app.
       parts.graphServer.stop().catch((err: unknown) => deps.log.warn('[factory] code graph server stop', err));

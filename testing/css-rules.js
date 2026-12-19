@@ -3,6 +3,9 @@
 // The rules of the renderer's stylesheets, read as text: jsdom has no layout, so a test that pins a layout fix reads the
 // declarations of the rule instead. `rule('.a .b')` is what every flat rule whose selector list holds `.a .b` exactly declares,
 // the later rules over the earlier ones.
+// This is a smoke pin, not a proof of the layout: it reads declarations, with no specificity, no cascade across selectors and no
+// at-rule, so a test built on it still passes when a later or more specific rule overrides what it pins. That the fix holds in the
+// app is seen in the app (npm run electron-dev), where each of these fixes was measured.
 const fs = require('node:fs');
 const path = require('node:path');
 

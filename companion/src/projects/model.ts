@@ -109,6 +109,13 @@ export function todoPrompt(plan: Pick<ProjectPlan, 'todosPath' | 'store'>, item:
 const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
 const pad = (n: number | null | undefined) => String(n ?? 0).padStart(2, '0');
 
+/** An instant as "2026-12-24 09:30" in the phone's time. */
+function localMinute(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return iso;
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}`;
+}
+
 /** "Every day at 09:30", "Mondays at 09:00"… */
 export function scheduleSummary(schedule: Schedule): string {
   const at = `${pad(schedule.atHour ?? 9)}:${pad(schedule.atMinute)}`;
@@ -120,14 +127,15 @@ export function scheduleSummary(schedule: Schedule): string {
     weekdays: `Weekdays at ${at}`,
     week: `${WEEKDAYS[schedule.weekday ?? 1]} at ${at}`,
     cron: `Cron ${schedule.cron || ''}`.trim(),
+    once: schedule.runAt ? `Once on ${localMinute(schedule.runAt)}` : 'Once',
   }[schedule.every] || schedule.every;
   return schedule.enabled ? when : `${when} (paused)`;
 }
 
 export type ScheduleForm = {
-  name: string; prompt: string; every: Exclude<Schedule['every'], 'cron'>;
+  name: string; prompt: string; every: Exclude<Schedule['every'], 'cron' | 'once'>;
   time: string; minute: string; weekday: number; trackId: string | null; cli: string | null; enabled: boolean;
-  /** Whether the timing was touched: a schedule's own timing (a cron, say) is kept otherwise. */
+  /** Whether the timing was touched: a schedule's own timing (a cron or a date, say) is kept otherwise. */
   timingChanged: boolean;
 };
 

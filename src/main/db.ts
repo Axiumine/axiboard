@@ -117,7 +117,7 @@ interface ScheduleRow {
   atHour: number | null;
   atMinute: number | null;
   weekday: number | null;
-  cron: string | null;
+  cron: string | null; runAt: string | null;
   cli: string | null;
   enabled: number;
   catchUp: number;
@@ -448,7 +448,7 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_tracks_project ON tracks(projectId)');
 // (null = General) and runs in the track's cwd; null, it is a folder schedule
 // listed on the Sessions tab under `cwd`. Timing is stored as fields
 // (`every`, atHour, atMinute, weekday); `every = 'cron'` keeps a raw cron
-// string only for schedules imported from the old schedule-*.md files.
+// string only for schedules imported from the old schedule-*.md files; `every = 'once'` keeps its run's instant (ISO, UTC) in `runAt`.
 db.exec(`
   CREATE TABLE IF NOT EXISTS schedules (
     id TEXT PRIMARY KEY,
@@ -474,7 +474,7 @@ db.exec(`
 db.exec('CREATE INDEX IF NOT EXISTS idx_schedules_project ON schedules(projectId)');
 {
   const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(schedules)').all().map(c => c.name));
-  if (!cols.has('sessionConfig')) db.exec('ALTER TABLE schedules ADD COLUMN sessionConfig TEXT');
+  for (const column of ['sessionConfig', 'runAt']) if (!cols.has(column)) db.exec(`ALTER TABLE schedules ADD COLUMN ${column} TEXT`);
 }
 // Record successful imports separately from schedule rows: deleting an
 // imported task must not make its source file eligible for import again.
@@ -851,8 +851,8 @@ const stmts = {
   schedulesListByProject: db.prepare<[string], ScheduleRow>('SELECT * FROM schedules WHERE projectId = ? ORDER BY created'),
   scheduleGet: db.prepare<[string], ScheduleRow>('SELECT * FROM schedules WHERE id = ?'),
   scheduleInsert: db.prepare<Bind[]>(`
-    INSERT INTO schedules (id, name, projectId, trackId, cwd, prompt, every, atHour, atMinute, weekday, cron, cli, enabled, catchUp, sourceFile, lastRunAt, lastSessionId, created, sessionConfig)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO schedules (id, name, projectId, trackId, cwd, prompt, every, atHour, atMinute, weekday, cron, cli, enabled, catchUp, sourceFile, lastRunAt, lastSessionId, created, sessionConfig, runAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
   scheduleDelete: db.prepare<[string]>('DELETE FROM schedules WHERE id = ?'),
   scheduleImportList: db.prepare<[], { sourceFile: string }>('SELECT sourceFile FROM legacy_schedule_imports'),
@@ -1179,7 +1179,7 @@ function deleteSetting(key: string): void {
 
 const PROJECT_PATCH_KEYS = ['name', 'status', 'sharedBranch', 'branchName', 'defaultCwd', 'claudeConfigDir', 'snoozedUntil', 'snoozedAt', 'starred', 'starRank', 'icon', 'modified'];
 const TRACK_PATCH_KEYS = ['name', 'cwd', 'cli', 'status', 'sortOrder'];
-const SCHEDULE_PATCH_KEYS = ['name', 'trackId', 'cwd', 'prompt', 'every', 'atHour', 'atMinute', 'weekday', 'cron', 'cli', 'enabled', 'catchUp', 'lastRunAt', 'lastSessionId', 'sessionConfig'];
+const SCHEDULE_PATCH_KEYS = ['name', 'trackId', 'cwd', 'prompt', 'every', 'atHour', 'atMinute', 'weekday', 'cron', 'runAt', 'cli', 'enabled', 'catchUp', 'lastRunAt', 'lastSessionId', 'sessionConfig'];
 
 function listProjects(): ProjectRow[] {
   return stmts.projectList.all();
@@ -1414,7 +1414,7 @@ function insertSchedule(row: ScheduleInput): void {
     row.atHour ?? null, row.atMinute ?? null, row.weekday ?? null, row.cron || null,
     row.cli || null, row.enabled === false ? 0 : 1, row.catchUp ? 1 : 0,
     row.sourceFile || null, row.lastRunAt || null, row.lastSessionId || null, row.created,
-    JSON.stringify(row.sessionConfig || {})
+    JSON.stringify(row.sessionConfig || {}), row.runAt || null
   );
 }
 

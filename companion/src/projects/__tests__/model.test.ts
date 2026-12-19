@@ -103,7 +103,17 @@ test('a schedule reads as when it runs', () => {
   expect(scheduleSummary(s({ every: 'weekdays', atHour: 18, atMinute: 0 }))).toBe('Weekdays at 18:00');
   expect(scheduleSummary(s({ every: 'week', weekday: 1, atHour: 9, atMinute: 0 }))).toBe('Mondays at 09:00');
   expect(scheduleSummary(s({ every: 'cron', cron: '0 3 * * *' }))).toBe('Cron 0 3 * * *');
+  const at = new Date(2026, 11, 24, 9, 5);
+  expect(scheduleSummary(s({ every: 'once', runAt: at.toISOString() }))).toBe('Once on 2026-12-24 09:05');
+  expect(scheduleSummary(s({ every: 'once' }))).toBe('Once');
+  expect(scheduleSummary(s({ every: 'once', runAt: 'not a date' }))).toBe('Once on not a date');
   expect(scheduleSummary(s({ enabled: false }))).toBe('Every day at 09:00 (paused)');
+});
+
+test('a one-shot keeps its date when the timing is not touched, like a cron one', () => {
+  const once = { id: 's', name: 'Once', prompt: 'p', every: 'once', atHour: null, atMinute: null, weekday: null, cron: null, runAt: '2026-12-24T09:05:00.000Z', enabled: true, cli: null, trackId: null, projectId: 'p1', cwd: null, lastRunAt: null } as Schedule;
+  const form = { name: 'Renamed', prompt: 'p', every: 'day' as const, time: '9:00', minute: '0', weekday: 1, trackId: null, cli: null, enabled: true };
+  expect(scheduleFields(once, { ...form, timingChanged: false })).toEqual({ fields: { name: 'Renamed', prompt: 'p', trackId: null, cli: null, enabled: true } });
 });
 
 test('saving a schedule sends its timing only when it was changed, so a cron one keeps its cron', () => {

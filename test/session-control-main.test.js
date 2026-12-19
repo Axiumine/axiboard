@@ -852,10 +852,10 @@ test('the core gets the app\'s own functions', () => {
     assert.equal(deps.db, db);
     assert.equal(deps.log, app.log);
     assert.deepEqual(plain(deps.settingsFor(folders.app)), plain(app.context.effectiveSettings(folders.app)));
-    assert.deepEqual(Object.keys(deps.projects).sort(), ['hasSessions', 'isInside', 'listProjectFolders', 'listProjectSessions',
-      'listProjects', 'listTracks', 'resolveScheduleContext']);
+    assert.deepEqual(Object.keys(deps.projects).sort(), ['createSchedule', 'hasSessions', 'isInside', 'listProjectFolders', 'listProjectSessions',
+      'listProjects', 'listSchedules', 'listTracks', 'resolveScheduleContext']);
     for (const name of ['listProjects', 'listProjectFolders', 'listTracks']) assert.deepEqual(plain(deps.projects[name]('p1')), plain(db[name]('p1')), name);
-    for (const name of ['resolveScheduleContext', 'isInside']) assert.equal(deps.projects[name], app.projects[name], name);
+    for (const name of ['resolveScheduleContext', 'isInside']) assert.equal(deps.projects[name], app.projects[name], name); assert.deepEqual([deps.projects.listSchedules(), deps.projects.createSchedule({})], [[], { error: 'Give the task a name' }], 'the schedules are the real ones');
 
     const ids = [deps.newId(), deps.newId()];
     for (const id of ids) assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);

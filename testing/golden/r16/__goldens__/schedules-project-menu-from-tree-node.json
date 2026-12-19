@@ -101,6 +101,11 @@
               "label": "New scheduled task…",
               "icon": "<i class=\"picon-plus-13\"></i>",
               "onClick": "[fn]"
+            },
+            {
+              "label": "Calendar…",
+              "icon": "<i class=\"picon-dashboard-13\"></i>",
+              "onClick": "[fn]"
             }
           ],
           "options": {

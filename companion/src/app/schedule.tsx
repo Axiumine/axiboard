@@ -10,7 +10,7 @@ import { act, useProject } from '@/projects/queries';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
-type Every = Exclude<Schedule['every'], 'cron'>;
+type Every = Exclude<Schedule['every'], 'cron' | 'once'>;
 const EVERY: { key: Every; label: string }[] = [
   { key: '15m', label: '15 min' }, { key: '30m', label: '30 min' }, { key: 'hour', label: 'Hourly' },
   { key: 'day', label: 'Daily' }, { key: 'weekdays', label: 'Weekdays' }, { key: 'week', label: 'Weekly' },
@@ -27,7 +27,7 @@ export default function ScheduleScreen() {
 
   const [name, setName] = useState(existing?.name || '');
   const [prompt, setPrompt] = useState(existing?.prompt || '');
-  const [every, setEvery] = useState<Every>(existing && existing.every !== 'cron' ? existing.every : 'day');
+  const [every, setEvery] = useState<Every>(existing && existing.every !== 'cron' && existing.every !== 'once' ? existing.every : 'day');
   const [time, setTime] = useState(`${existing?.atHour ?? 9}:${String(existing?.atMinute ?? 0).padStart(2, '0')}`);
   const [minute, setMinute] = useState(String(existing?.atMinute ?? 0));
   const [weekday, setWeekday] = useState(existing?.weekday ?? 1);
@@ -37,8 +37,8 @@ export default function ScheduleScreen() {
   const [timingChanged, setTimingChanged] = useState(false);
   const [saving, setSaving] = useState(false);
   const timing = <T,>(set: (value: T) => void) => (value: T) => { setTimingChanged(true); set(value); };
-  // A cron set on the computer stays until another timing is picked.
-  const keepsCron = existing?.every === 'cron' && !timingChanged;
+  // A cron or a date set on the computer stays until another timing is picked.
+  const keepsCron = (existing?.every === 'cron' || existing?.every === 'once') && !timingChanged;
 
   const save = async () => {
     const { fields, error } = scheduleFields(existing, { name, prompt, every, time, minute, weekday, trackId, cli, enabled, timingChanged });

@@ -21,9 +21,10 @@ import { showContextMenu } from '../../ui/context-menu';
 import type { MenuEntry } from '../../ui/menu-model';
 import { PICONS } from '../../ui/icons';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
-import { escapeHtml, formatDate } from '../../ui/utils';
+import { escapeHtml, formatDate, shortProjectPath } from '../../ui/utils';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { describeNextRun, describeTiming, nextDueAt } from './schedule-time-globals';
+import { showScheduleCalendar } from './ScheduleCalendar';
 import { showScheduleDialog } from './ScheduleDialog';
 
 export interface ScheduleTrack {
@@ -52,6 +53,7 @@ export interface Schedule {
   atMinute?: number | null;
   weekday?: number | null;
   cron?: string | null;
+  runAt?: string | null;
   enabled?: boolean;
   catchUp?: boolean;
   projectId?: string | null;
@@ -153,7 +155,13 @@ export function scheduleNextRunLabel(schedule: Schedule, project: ScheduleProjec
   if (paused) return paused;
   const now = Date.now();
   const due = nextDueAt(schedule, now);
-  return due === null ? 'never' : describeNextRun(due, now);
+  return due === null ? noNextRunLabel(schedule) : describeNextRun(due, now);
+}
+
+/** Why a schedule has no next run: a one-shot has run ('done') or went by ('missed'); the rest have none ('never'). */
+export function noNextRunLabel(schedule: Pick<Schedule, 'every' | 'lastRunAt'>): string {
+  if (schedule.every !== 'once') return 'never';
+  return schedule.lastRunAt ? 'done' : 'missed';
 }
 
 export function scheduleLastRunLabel(schedule: Schedule): string {
@@ -238,11 +246,20 @@ export function scheduleMenuItems(schedules: Schedule[], place: SchedulePlace, p
   return items;
 }
 
+/** The calendar of these schedules: the ones that are on, each opening its dialog; `skipped` counts those that are off or paused. */
+export function showSchedulesCalendar(schedules: Schedule[], title: string, project: ScheduleProject | null = null): void {
+  const planned = schedules.filter(s => !schedulePauseLabel(s, project));
+  showScheduleCalendar({ schedules: planned, title, skipped: schedules.length - planned.length, onOpen: s => showScheduleDialog({ schedule: s, project }) });
+}
+
+const calendarItem = (schedules: Schedule[], title: string, project: ScheduleProject | null = null): ScheduleMenuItem =>
+  ({ label: 'Calendar…', icon: PICONS.dashboard(13), onClick: () => showSchedulesCalendar(schedules, title, project) });
+
 /** The Sessions-tab clock: straight to the dialog when the folder has none, else the list. */
 export function showFolderScheduleMenu(projectPath: string, anchor: Element): void {
   const schedules = schedulesForFolder(projectPath);
   if (!schedules.length) { showScheduleDialog({ cwd: projectPath }); return; }
-  showContextMenu(scheduleMenuItems(schedules, { cwd: projectPath }) as MenuEntry[], { anchor });
+  showContextMenu([...scheduleMenuItems(schedules, { cwd: projectPath }), calendarItem(schedules, shortProjectPath(projectPath))] as MenuEntry[], { anchor });
 }
 
 /** The project view's Schedules button: rows grouped by track. */
@@ -261,6 +278,7 @@ export function showProjectScheduleMenu(project: ScheduleProject, anchor: Elemen
   }
   items.push({ sep: true });
   items.push({ label: 'New scheduled task…', icon: picons().plus!(13), onClick: () => showScheduleDialog({ projectId: project.id, trackId: null, project }) });
+  items.push(calendarItem(schedules, project.name || 'this project', project));
   showContextMenu(items as MenuEntry[], { anchor });
 }
 

@@ -35,6 +35,8 @@ import type { BriefRead } from './brief-save';
 import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
 import { makeFolder } from './made-folder';
 import { readRepositories } from './git-overview';
+import * as scheduleTiming from '../common/schedule-timing';
+import { normalizeScheduleTiming } from './schedule-input';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -135,9 +137,6 @@ const FOLDER_MODES = new Set(['in-place', 'worktree']);
 const PROJECT_STATUSES = new Set(['active', 'done']);
 
 interface ScheduleTimeApi {
-  EVERY_VALUES: Set<unknown>;
-  dueThisMinute: (row: ScheduleRow, now: Date) => boolean;
-  missedRun: (row: ScheduleRow, nowMs: number) => boolean;
   presetFromCron: (cron: unknown) => { every: string; atHour?: number | null; atMinute?: number | null; weekday?: number | null } | null | undefined;
 }
 
@@ -199,6 +198,7 @@ interface ScheduleRow {
   atMinute: number | null;
   weekday: number | null;
   cron: string | null;
+  runAt: string | null;
   cli: string | null;
   enabled: number;
   catchUp: number;
@@ -1246,7 +1246,7 @@ function scheduleNode(row: ScheduleRow) {
     projectId: row.projectId || null, trackId: row.trackId || null, cwd: row.cwd || null,
     prompt: row.prompt,
     every: row.every, atHour: row.atHour ?? null, atMinute: row.atMinute ?? null,
-    weekday: row.weekday ?? null, cron: row.cron || null,
+    weekday: row.weekday ?? null, cron: row.cron || null, runAt: row.runAt || null,
     cli: row.cli || null, enabled: !!row.enabled, catchUp: !!row.catchUp,
     sessionConfig: row.sessionConfig || {},
     sourceFile: row.sourceFile || null,
@@ -1955,9 +1955,10 @@ function deleteTrack(id: string, { archiveSessions = false }: { archiveSessions?
 // the project view (under trackId, null = General) and runs in the track's
 // cwd; without one it is a folder schedule listed on the Sessions tab under
 // `cwd`. Timing is fields, not cron, except for rows imported from the old
-// schedule-*.md files (every = 'cron').
+// schedule-*.md files (every = 'cron'). A one-shot (every = 'once') runs at the
+// minute of its `runAt` and never again; moving `runAt` later arms it again.
 
-const SCHEDULE_TIMING_KEYS: Array<keyof ScheduleSpec> = ['every', 'atHour', 'atMinute', 'weekday', 'cron'];
+const SCHEDULE_TIMING_KEYS: Array<keyof ScheduleSpec> = ['every', 'atHour', 'atMinute', 'weekday', 'cron', 'runAt'];
 
 /** Validate the timing fields of a spec. Returns { timing } or { error }. */
 interface ScheduleSpec {
@@ -1966,6 +1967,7 @@ interface ScheduleSpec {
   atMinute?: unknown;
   weekday?: unknown;
   cron?: unknown;
+  runAt?: unknown;
   projectId?: unknown;
   trackId?: unknown;
   cwd?: unknown;
@@ -1976,53 +1978,6 @@ interface ScheduleSpec {
   enabled?: unknown;
   catchUp?: unknown;
   sourceFile?: unknown;
-}
-
-interface ScheduleTiming {
-  every: string;
-  atHour: number | null;
-  atMinute: number | null;
-  weekday: number | null;
-  cron: string | null;
-}
-
-type TimingResult = { error: string; timing?: undefined } | { error?: undefined; timing: ScheduleTiming };
-
-function normalizeScheduleTiming(spec: ScheduleSpec, existing: ScheduleRow | null = null): TimingResult {
-  const every = spec.every === undefined ? existing?.every : spec.every;
-  if (!scheduleTime.EVERY_VALUES.has(every)) return { error: 'Pick when the task runs' };
-  const pick = (key: 'atHour' | 'atMinute' | 'weekday', lo: number, hi: number, fallback: number): number | { error: string } => {
-    const raw = spec[key] === undefined ? existing?.[key] : spec[key];
-    if (raw === null || raw === undefined || raw === '') return fallback;
-    const n = Number(raw);
-    if (!Number.isInteger(n) || n < lo || n > hi) return { error: `${key} must be between ${lo} and ${hi}` };
-    return n;
-  };
-  const timing: ScheduleTiming = { every: every as string, atHour: null, atMinute: null, weekday: null, cron: null };
-  if (every === 'cron') {
-    // Only an imported file gets here, and the dialog never edits the cron:
-    // picking a preset replaces it. Keep whatever the row already has.
-    const cron = spec.cron === undefined ? existing?.cron : spec.cron;
-    if (typeof cron !== 'string' || cron.trim().split(/\s+/).length !== 5) return { error: 'A cron schedule needs five fields' };
-    timing.cron = cron.trim();
-    return { timing };
-  }
-  if (every === 'hour' || every === 'day' || every === 'weekdays' || every === 'week') {
-    const m = pick('atMinute', 0, 59, 0);
-    if (typeof m === 'object') return m;
-    timing.atMinute = m;
-  }
-  if (every === 'day' || every === 'weekdays' || every === 'week') {
-    const h = pick('atHour', 0, 23, 9);
-    if (typeof h === 'object') return h;
-    timing.atHour = h;
-  }
-  if (every === 'week') {
-    const d = pick('weekday', 0, 6, 1);
-    if (typeof d === 'object') return d;
-    timing.weekday = d;
-  }
-  return { timing };
 }
 
 /** Where a schedule belongs: { projectId, trackId, cwd } or { error }. */
@@ -2220,8 +2175,9 @@ function dueSchedules(now: Date, isBusy: (sessionId: string) => boolean = () => 
   const out: string[] = [];
   for (const row of db.listSchedules()) {
     if (schedulePausedReason(row)) continue;
-    if (!scheduleTime.dueThisMinute(row, now)) continue;
-    if (row.lastSessionId && isBusy(row.lastSessionId)) {
+    if (!scheduleTiming.dueThisMinute(row, now)) continue;
+    // A one-shot has no other run to double up with: a hand-made run that is still going does not take its only one.
+    if (row.every !== 'once' && row.lastSessionId && isBusy(row.lastSessionId)) {
       log.info?.(`[schedule] Skipping ${row.name} — previous run still working`);
       continue;
     }
@@ -2235,8 +2191,8 @@ function missedSchedules(now: Date, isBusy: (sessionId: string) => boolean = () 
   const out: string[] = [];
   for (const row of db.listSchedules()) {
     if (schedulePausedReason(row)) continue;
-    if (!scheduleTime.missedRun(row, now.getTime())) continue;
-    if (row.lastSessionId && isBusy(row.lastSessionId)) continue;
+    if (!scheduleTiming.missedRun(row, now.getTime())) continue;
+    if (row.every !== 'once' && row.lastSessionId && isBusy(row.lastSessionId)) continue;
     out.push(row.id);
   }
   return out;

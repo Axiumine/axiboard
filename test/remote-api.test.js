@@ -208,10 +208,12 @@ test('schedules from a phone: the window\'s timings only, no cron or source file
   assert.deepEqual(await api.call('create-schedule', [spec]), { result: { ok: true } });
   assert.deepEqual(await api.call('update-schedule', ['s1', { enabled: false }]), { result: { ok: true } });
   assert.deepEqual(await api.call('get-schedule-context', [{ projectId: 'p1' }]), { result: {} });
-  for (const bad of [{ ...spec, every: 'cron', cron: '* * * * *' }, { ...spec, sourceFile: '/x.md' }, { ...spec, atHour: 24 }, { ...spec, name: undefined }]) {
+  assert.deepEqual(await api.call('create-schedule', [{ ...spec, every: 'once', runAt: '2026-12-24T09:30:00.000Z' }]), { result: { ok: true } }, 'a one-shot, with its date');
+  for (const bad of [{ ...spec, every: 'cron', cron: '* * * * *' }, { ...spec, sourceFile: '/x.md' }, { ...spec, atHour: 24 }, { ...spec, name: undefined },
+    { ...spec, every: 'once', runAt: 20261224 }, { ...spec, every: 'once', runAt: 'x'.repeat(41) }]) {
     assert.match((await api.call('create-schedule', [bad])).error, /Wrong parameter 1/, JSON.stringify(bad));
   }
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 4);
 });
 
 test('plan edits, file reads and saves and the folder picker are local methods', async () => {

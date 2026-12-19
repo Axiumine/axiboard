@@ -86,6 +86,8 @@ describe('projectWindowHeaderHtml', () => {
     call.stateDot.mockReturnValue('<i class="dot"></i>');
     const body = parse(projectWindowHeaderHtml(project, 'plan'));
     expect(body.querySelector('.ws-title')?.textContent).toBe('Al<pha>');
+    // The name is cut short with an ellipsis when the line is narrow: the whole of it is the title.
+    expect(body.querySelector('.ws-title')?.getAttribute('title')).toBe('Al<pha>');
     expect(body.querySelector('.mark')).not.toBeNull();
     expect(body.querySelector('.ws-title-status .dot')).not.toBeNull();
     expect(call.stateDot).toHaveBeenCalledWith('working', 'proj-dot--lg');

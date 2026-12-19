@@ -73,6 +73,8 @@ describe('ProjectWindowHeader', () => {
     const model = windowHeaderModel(project, 'plan');
     const view = render(<ProjectWindowHeader model={model} draw={3} />);
     expect(view.container.querySelector('.ws-title')?.textContent).toBe('Alpha');
+    // The name is cut short with an ellipsis when the line is narrow: the whole of it is the title.
+    expect(view.container.querySelector('.ws-title')?.getAttribute('title')).toBe('Alpha');
     expect(view.container.querySelector('.mark.m26')).not.toBeNull();
     expect(view.container.querySelector('.ws-window-tab')).toBeNull();
     expect(pick(view.container, '.ws-title-status').innerHTML).toBe('');

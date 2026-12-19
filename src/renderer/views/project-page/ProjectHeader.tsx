@@ -100,7 +100,7 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
         {htmlElements(call.markHtml(project, 38, 'proj-mark--lg'))}
         <div className="ws-title-text">
           <div className="ws-title-line">
-            <span className="ws-title">{project.name}</span>
+            <span className="ws-title" title={project.name}>{project.name}</span>
             {htmlElements(call.projectStatusChip(project))}
             <span className="ws-title-status"><HeaderStatusDot project={project} state={state} /></span>
             <span className="ws-flex"></span>

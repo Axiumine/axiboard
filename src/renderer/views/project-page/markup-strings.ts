@@ -47,7 +47,7 @@ export function projectWindowHeaderHtml(project: ShellProject, tabName: string):
       <div class="ws-title-row">
         ${call.markHtml(project, 26)}
         <div class="ws-title-line">
-          <span class="ws-title">${escapeHtml(project.name)}</span>
+          <span class="ws-title" title="${escapeHtml(project.name)}">${escapeHtml(project.name)}</span>
           ${tabs ? '' : `<span class="ws-window-tab">${escapeHtml(label)}</span>`}
           <span class="ws-title-status">${state ? call.stateDot(state, 'proj-dot--lg') : ''}</span>
         </div>${tabStrip}

@@ -11,7 +11,8 @@ const os = require('node:os');
 const path = require('node:path');
 const R = require(srcPaths.file('prompt-improver-runners'));
 const M = require(srcPaths.file('public/prompt-improver-model'));
-const { createPromptImprover, runThroughShell, turnsFromEntries } = require(srcPaths.file('prompt-improver'));
+const { createPromptImprover, turnsFromEntries } = require(srcPaths.file('prompt-improver'));
+const { runThroughShell } = require(srcPaths.file('shell-run'));
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ax-improver-'));
 

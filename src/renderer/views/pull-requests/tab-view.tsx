@@ -16,6 +16,7 @@ import { pageDeps } from './page-deps';
 import { RepoTabs } from '../../ui/RepoTabs';
 import type { Icons } from './commits-checks-helpers';
 import { PrDetail } from './detail';
+import { FactoryPrBanner } from './FactoryPrBanner';
 import { PaintStamp } from './paint-stamp';
 import { ListLiveProvider, PrError, PrList, PrMultiList, PrRow, PrSearchStatusLine } from './list';
 import type { ListLive, RowProps, SearchPart, StatusView } from './list';
@@ -252,6 +253,6 @@ function LiveRow({ ctl, spec, repoPath }: { ctl: PrTabCtl; spec: RowProps; repoP
   /* eslint-enable react-hooks/exhaustive-deps */
   const open = ctl.actions.dataOf(repoPath).expanded.has(frozen.pr.number);
   // What is under an open row is the detail's tree, drawn again each time the row is painted.
-  const detail = open ? <PrDetail project={ctl.project} state={ctl.state} repoPath={repoPath} pr={frozen.pr as Pr} stamp={stamp} /> : null;
+  const detail = open ? <><FactoryPrBanner projectId={ctl.project.id} repoPath={repoPath} pr={frozen.pr} /><PrDetail project={ctl.project} state={ctl.state} repoPath={repoPath} pr={frozen.pr as Pr} stamp={stamp} /></> : null;
   return <PaintStamp stamp={stamp}><PrRow {...frozen} expanded={open} live={live} detail={detail} /></PaintStamp>;
 }

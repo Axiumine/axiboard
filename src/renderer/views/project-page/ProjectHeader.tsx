@@ -8,6 +8,7 @@ import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { Icon } from '../../ui/Icon';
 import { ICONS, PICONS } from '../../ui/icons';
 import { ScrollingTabs } from '../../ui/ScrollingTabs';
+import { FactoryTabLabel } from '../factory/FactoryTabLabel';
 import { call } from './shell-page';
 import { FolderChip } from './folder-git';
 import { HeaderStatusDot } from './HeaderStatusDot';
@@ -53,15 +54,31 @@ export function TabGroup({ tab, onWindow, children }: { tab: string; onWindow?: 
   );
 }
 
+/** The Sessions tab: the project's open sessions, with the one in focus when there is one. */
+function SessionTab({ project, tabName, tabSession }: Readonly<Pick<ProjectHeaderProps, 'project' | 'tabName' | 'tabSession'>>): ReactElement {
+  return (
+    <button
+      type="button"
+      className={`ws-tab ws-tab--session${tabName === 'session' ? ' active' : ''}`}
+      data-tab="session"
+      title={tabSession ? `The project's sessions, with ${call.sessionTitle(tabSession)} in focus` : 'The project\'s open sessions'}
+      onClick={() => own.showProjectTab(project, 'session')}
+    >
+      Sessions{htmlElements(call.stateDot(call.sessionTabState(project), 'ws-tab-dot'))}
+    </button>
+  );
+}
+
 type TabButton = (name: string, className: string, title: string | undefined, children: ReactNode) => ReactElement;
 
-/** The tabs after Plan and Todos: the folder's files, the forges, the code graph, the preload and the settings. */
-function TailTabs({ tab }: Readonly<{ tab: TabButton }>): ReactElement {
+/** The tabs after Plan and Todos: the folder's files, the forges, the software factory, the code graph, the preload and the settings. */
+function TailTabs({ tab, projectId }: Readonly<{ tab: TabButton; projectId: string }>): ReactElement {
   return (
     <>
       {tab('files', 'ws-tab', 'The project folder: the brief and anything else the project keeps', 'Files')}
       {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, and on GitHub the pull requests, issues and Actions', 'GitHub')}
       {tab('gitlab', 'ws-tab', 'On GitLab (through the GitLab CLI): the merge requests, the issues and the pipelines of the project', 'GitLab')}
+      {tab('factory', 'ws-tab', 'Plan items, todos and issues taken from intake to a pull request, alone and within the level you choose', <FactoryTabLabel projectId={projectId} />)}
       {tab('knowledge', 'ws-tab', 'The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more', 'Node Knowledge')}
       {tab('env', 'ws-tab', 'The local.sh of the project folder and of each attached folder, which a session sources before it starts', 'Preload')}
       {tab('settings', 'ws-tab', undefined, 'Settings')}
@@ -134,20 +151,10 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
       </div>
       <ScrollingTabs className="ws-tabs" activeSelector=".ws-tab.active" scrollLeft={tabsScroll} revealKey={draw}>
         {tab('overview', 'ws-tab', undefined, 'Overview')}
-        {showSessionTab ? (
-          <button
-            type="button"
-            className={`ws-tab ws-tab--session${tabName === 'session' ? ' active' : ''}`}
-            data-tab="session"
-            title={tabSession ? `The project's sessions, with ${call.sessionTitle(tabSession)} in focus` : 'The project\'s open sessions'}
-            onClick={() => own.showProjectTab(project, 'session')}
-          >
-            Sessions{htmlElements(call.stateDot(call.sessionTabState(project), 'ws-tab-dot'))}
-          </button>
-        ) : null}
+        {showSessionTab ? <SessionTab project={project} tabName={tabName} tabSession={tabSession} /> : null}
         {tab('plan', 'ws-tab', 'The phases of the plan, with the sessions that worked on them', <>Plan <span className="ws-tab-meta" id="ws-tab-plan-meta"></span></>)}
         {tab('todos', 'ws-tab', 'The todos, with the sessions that worked on them', <>Todos <span className="ws-tab-meta" id="ws-tab-todos-meta"></span></>)}
-        <TailTabs tab={tab} />
+        <TailTabs tab={tab} projectId={project.id} />
       </ScrollingTabs>
     </div>
   );

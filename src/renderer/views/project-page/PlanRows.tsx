@@ -21,6 +21,7 @@ import type { PlanData, PlanItem, PlanPhase, PlanTabState } from './plan-model';
 import { applyAndReload, showEntryMenu } from './plan-actions';
 import type { ShellProject } from './shell-state';
 import { alertOnTarget } from '../../ui/overlay-target';
+import { RowFactoryMark } from '../factory/FactoryMark';
 
 /** The answer the rows are drawn from: a row is built only once main has answered. */
 function planOf(state: PlanTabState): PlanData {
@@ -133,15 +134,18 @@ function showPhaseMenu({ project, state, data, phase, id, anchor, again }: Reado
 /** The Start button of a phase: a menu of CLIs with the phase as the session's first prompt. */
 function PhaseStartButton({ project, data, phase }: Readonly<{ project: ShellProject; data: PlanData; phase: PlanPhase }>): ReactElement {
   return (
-    <button
-      type="button"
-      className="ws-ghost ws-ghost--sm ws-phase-start"
-      title={`Start a session on "${phase.title}"`}
-      onClick={e => { e.stopPropagation(); own.showStartItemMenu(project, 'plan', phase.title, own.phasePrompt(data, phase), e.currentTarget); }}
-    >
-      <Icon svg={PICONS.play(11)} />
-      <span>Start</span>
-    </button>
+    <>
+      <RowFactoryMark projectId={project.id} source="plan" id={phase.id} />
+      <button
+        type="button"
+        className="ws-ghost ws-ghost--sm ws-phase-start"
+        title={`Start a session on "${phase.title}"`}
+        onClick={e => { e.stopPropagation(); own.showStartItemMenu(project, 'plan', phase.title, own.phasePrompt(data, phase), e.currentTarget); }}
+      >
+        <Icon svg={PICONS.play(11)} />
+        <span>Start</span>
+      </button>
+    </>
   );
 }
 
@@ -235,16 +239,19 @@ function PhaseItem({ project, state, data, phase, item }: PhaseModel & { item: P
       <EditableText project={project} kind="plan" item={item} noDoubleClick={readOnly} afterSave={() => own.loadProjectPlan(project)} />
       <LinkedBadge data={data} kind="plan" text={item.text} />
       {!item.done ? (
-        <button
-          type="button"
-          className="ws-item-start"
-          title="Start a session on this item"
-          onClick={e => {
-            e.preventDefault();
-            e.stopPropagation();
-            own.showStartItemMenu(project, 'plan', item.text, itemPrompt(data, phase, item), e.currentTarget);
-          }}
-        ><Icon svg={PICONS.play(10)} /></button>
+        <>
+          <RowFactoryMark projectId={project.id} source="plan" id={item.id} />
+          <button
+            type="button"
+            className="ws-item-start"
+            title="Start a session on this item"
+            onClick={e => {
+              e.preventDefault();
+              e.stopPropagation();
+              own.showStartItemMenu(project, 'plan', item.text, itemPrompt(data, phase, item), e.currentTarget);
+            }}
+          ><Icon svg={PICONS.play(10)} /></button>
+        </>
       ) : null}
       {!readOnly && item.id !== undefined ? (
         <MoreButton
@@ -311,16 +318,19 @@ export function TodoRowBody({ project, state, item }: TodoModel): ReactElement {
       <EditableText project={project} kind="todos" item={item} noDoubleClick={readOnly} afterSave={() => own.loadProjectPlan(project)} />
       <LinkedBadge data={data} kind="todos" text={item.text} />
       {!item.done ? (
-        <button
-          type="button"
-          className="ws-item-start"
-          title="Start a session on this todo"
-          onClick={e => {
-            e.preventDefault();
-            e.stopPropagation();
-            own.showStartItemMenu(project, 'todos', item.text, own.todoPrompt(data, item), e.currentTarget);
-          }}
-        ><Icon svg={PICONS.play(10)} /></button>
+        <>
+          <RowFactoryMark projectId={project.id} source="todo" id={item.id} />
+          <button
+            type="button"
+            className="ws-item-start"
+            title="Start a session on this todo"
+            onClick={e => {
+              e.preventDefault();
+              e.stopPropagation();
+              own.showStartItemMenu(project, 'todos', item.text, own.todoPrompt(data, item), e.currentTarget);
+            }}
+          ><Icon svg={PICONS.play(10)} /></button>
+        </>
       ) : null}
       {!readOnly && item.id !== undefined ? (
         <MoreButton

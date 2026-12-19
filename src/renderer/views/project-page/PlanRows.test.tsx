@@ -3,7 +3,7 @@
 // The rows of the Plan and Todos tabs: a phase (its head, its Start button, its "…" menu, its items and its
 // Add field) and a todo. A tick goes through main (by id, or by line for a plan without ids), a start opens
 // the menu of CLIs with the entry as the first prompt, and a plan still in its files is only read.
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 interface Row { label?: string; sep?: boolean; disabled?: boolean; onClick?: () => void }
@@ -441,5 +441,48 @@ describe('a todo row', () => {
     state.data = without(answerOf([NOW]), 'todos');
     fireEvent.click(pick(drawTodo(TODO), '.ws-item-more'));
     expect(mocks.menu).not.toHaveBeenCalled();
+  });
+});
+
+describe('the factory mark of a row', () => {
+  /** A fake factory that is on, with `marks` marked. */
+  function factoryOn(marks: string[]): ReturnType<typeof vi.fn> {
+    const factoryAction = vi.fn().mockResolvedValue({ ok: true });
+    Object.assign((window as unknown as { api: object }).api, {
+      getFactoryState: vi.fn().mockResolvedValue({ settings: { enabled: true }, marks, jobs: [] }),
+      onFactoryChanged: vi.fn(),
+      factoryAction,
+    });
+    return factoryAction;
+  }
+  const keysIn = (root: ParentNode): Array<string | null> => Array.from(root.querySelectorAll('.fx-mark')).map(mark => mark.getAttribute('data-factory-key'));
+
+  test('a phase, an item and a todo each have one, keyed plan:<id> and todo:<id>, beside their Start button', async () => {
+    factoryOn(['plan:i1']);
+    state.expanded.add('now');
+    const root = drawPhase(NOW);
+    await waitFor(() => expect(keysIn(root)).toEqual(['plan:now', 'plan:i1']));
+    expect(pick(root, '.fx-mark.on').nextElementSibling?.className).toBe('ws-item-start');
+    const todos = drawTodo(item('t9', 'call'));
+    await waitFor(() => expect(keysIn(todos)).toEqual(['todo:t9']));
+  });
+
+  test('a click on the mark of an item marks it', async () => {
+    const factoryAction = factoryOn([]);
+    state.expanded.add('now');
+    const root = drawPhase(NOW);
+    await waitFor(() => expect(keysIn(root)).toHaveLength(2));
+    fireEvent.click(pick(root, '.fx-mark', 1));
+    await flush();
+    expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'mark', key: 'plan:i1', on: true });
+  });
+
+  test('a done item, and an entry with no id, have none', async () => {
+    factoryOn([]);
+    state.expanded.add('now');
+    const root = drawPhase(NOW);
+    const todos = drawTodo(item(undefined, 'old', { line: 5 }));
+    await waitFor(() => expect(keysIn(root)).toEqual(['plan:now', 'plan:i1']));
+    expect(keysIn(todos)).toEqual([]);
   });
 });

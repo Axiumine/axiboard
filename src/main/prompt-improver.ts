@@ -17,13 +17,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import cp from 'child_process';
-import type { ChildProcess, SpawnOptions } from 'child_process';
 import crypto from 'crypto';
 import * as R from './prompt-improver-runners';
 import type { RunSpec, Parsed } from './prompt-improver-runners';
-import { shellArgs, quoteArgvForShell, envSourcePrefix, isPosixShell } from './shell-profiles';
-import { endTree } from './kill-tree';
+import { runThroughShell } from './shell-run';
+import type { Launch, ShellRun, ShellResult } from './shell-run';
 
 /** The settings as the shared model normalizes them (only what is read here). */
 interface ImproverSettings {
@@ -63,35 +61,6 @@ interface ViewerEntry {
   message?: { role?: string; content?: unknown };
 }
 
-/** How a session's command is started: its shell, the shell's extra arguments and the env files sourced first. */
-interface Launch {
-  shell?: string;
-  extraArgs?: string[];
-  envFiles?: string[];
-  /** Sets the session's Claude account, after the files (shell-profiles.ts claudeAccountPrefix). */
-  accountPrefix?: string;
-}
-
-/** One run through the shell. */
-export interface ShellRun extends Omit<RunSpec, 'env'> {
-  stdin?: string;
-  cwd?: string;
-  env?: NodeJS.ProcessEnv;
-  timeoutMs?: number;
-  launch?: Launch | null;
-  onKill?: (kill: () => void) => void;
-}
-
-export interface ShellResult {
-  code: number;
-  stdout: string;
-  stderr: string;
-  timedOut: boolean;
-  cancelled: boolean;
-}
-
-type Spawn = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
-
 /** What a session gives the improver (main's getContext). */
 interface ImproverContext {
   runtime?: string;
@@ -126,9 +95,6 @@ export type ImproveResult =
   | { ok: true; text: string; engine: string; mode: string; ms: number }
   | { ok: false; error: string; cancelled?: boolean };
 
-const MAX_OUTPUT = 4 * 1024 * 1024;
-const KILL_AFTER_MS = 2000;
-const SETTLE_AFTER_MS = 2000;
 const CLEANUP_TIMEOUT_MS = 20000;
 
 // Claude's command wrappers and reminders.
@@ -169,59 +135,6 @@ function turnsFromEntries(entries: unknown, count: number): Turn[] {
     else turns.push(turn);
   }
   return turns.slice(-count);
-}
-
-/**
- * Runs `binary args` through the user's shell like a session's command:
- * `<shell> -l -i -c "<env files> exec <binary> <args>"`, the input on stdin.
- * Resolves `{ code, stdout, stderr, timedOut, cancelled }`; `onKill` gets a
- * function that stops the run (its whole process group on macOS and Linux).
- */
-function runThroughShell(spec: ShellRun, deps: { spawn?: Spawn; platform?: string } = {}): Promise<ShellResult> {
-  const { spawn = cp.spawn as Spawn, platform = process.platform } = deps;
-  const { binary, args, stdin, cwd, env, timeoutMs, onKill } = spec;
-  const { shell, extraArgs = [], envFiles = [], accountPrefix = '' } = spec.launch || {};
-  return new Promise<ShellResult>((resolve) => {
-    let cmd = quoteArgvForShell(shell as string, [binary, ...args]);
-    if (isPosixShell(shell)) cmd = `${envSourcePrefix(shell as string, envFiles)}${accountPrefix}exec ${cmd}`;
-    let child: ChildProcess;
-    try {
-      child = spawn(shell as string, shellArgs(shell as string, cmd, extraArgs), {
-        cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: platform !== 'win32', windowsHide: true,
-      });
-    } catch (err) {
-      resolve({ code: -1, stdout: '', stderr: (err as Error).message, timedOut: false, cancelled: false });
-      return;
-    }
-    let stdout = '';
-    let stderr = '';
-    let timedOut = false;
-    let cancelled = false;
-    let done = false;
-    let ending: { cancel: () => void } | null = null;
-    const kill = (why: 'timeout' | 'cancel'): void => {
-      if (done) return;
-      if (why === 'timeout') timedOut = true;
-      else cancelled = true;
-      // The whole tree: the CLI is not the shell. A tree that keeps its pipes after SIGKILL does not keep the run.
-      if (!ending) ending = endTree(child, { platform, spawn, graceMs: KILL_AFTER_MS, settleMs: SETTLE_AFTER_MS, onGiveUp: () => finish(-1) });
-    };
-    const timer = (timeoutMs as number) > 0 ? setTimeout(() => kill('timeout'), timeoutMs) : null;
-    if (onKill) onKill(() => kill('cancel'));
-    child.stdout!.on('data', (d: Buffer | string) => { if (stdout.length < MAX_OUTPUT) stdout += d; });
-    child.stderr!.on('data', (d: Buffer | string) => { if (stderr.length < MAX_OUTPUT) stderr += d; });
-    child.stdin!.on('error', () => {}); // the CLI may exit before reading it all
-    const finish = (code: number): void => {
-      if (done) return;
-      done = true;
-      if (timer) clearTimeout(timer);
-      ending?.cancel();
-      resolve({ code, stdout, stderr, timedOut, cancelled });
-    };
-    child.on('error', (err: Error) => { stderr += `\n${err.message}`; finish(-1); });
-    child.on('close', (code: number | null) => finish(code == null ? -1 : code));
-    child.stdin!.end(stdin || '');
-  });
 }
 
 /**
@@ -355,4 +268,4 @@ function createPromptImprover(deps: PromptImproverDeps) {
   return { improve, cancel, isRunning };
 }
 
-export { createPromptImprover, runThroughShell, turnOf, turnsFromEntries, COMMAND_TEXT };
+export { createPromptImprover, turnOf, turnsFromEntries, COMMAND_TEXT };

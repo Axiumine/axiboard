@@ -11,7 +11,7 @@ const h = vi.hoisted(() => {
     Object.fromEntries(names.map(name => [name, vi.fn()])) as Record<N, ReturnType<typeof vi.fn>>;
   return {
     call: fns('selectedProject', 'hideSessionHoverPreview', 'projectTab', 'setProjectTab', 'projectTabSession', 'runningTasksFor', 'projectSessionsAll', 'groupState',
-      'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderGitlabTab', 'renderKnowledgeTab', 'renderEnvTab', 'renderSideCards',
+      'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderGitlabTab', 'renderFactoryTab', 'renderKnowledgeTab', 'renderEnvTab', 'renderSideCards',
       'setupWindowPin', 'loadProjectFiles', 'parsePlan', 'parseTodos', 'fileContent', 'archivedCounts', 'promptNewTrack'),
     maybe: fns('projectHasOpenSessions', 'bindRepoWebLinks'),
     own: fns('renderGitCompareWindow', 'renderGitFileWindow', 'renderGitChangesWindow', 'renderOverviewBody', 'renderPlanMeta', 'applyGitStatus', 'editingInPage'),
@@ -138,6 +138,7 @@ describe('renderOverview', () => {
     ['todos', 'renderPlanTab'],
     ['git', 'renderProjectGitWorkspace'],
     ['gitlab', 'renderGitlabTab'],
+    ['factory', 'renderFactoryTab'],
     ['knowledge', 'renderKnowledgeTab'],
     ['env', 'renderEnvTab'],
   ])('the %s tab is drawn by %s', (tab, renderer) => {

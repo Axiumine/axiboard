@@ -97,9 +97,15 @@ test('the memories of a project used with two accounts are one group', () => {
   assert.deepEqual(projects[0].files.map(f => f.displayPath), ['~/.claude', '~/.claude-work']);
 });
 
-test("an account's usage is its own, asked once a minute, and an unknown account has none: never another's", async () => {
+test("an account's usage is its own, asked once a minute, and an unknown account has none: never another's", async (t) => {
   const asked = [];
-  const app = appHandlers({ fetchAndTransformUsage: async (dir) => { asked.push(dir); return { session: 1 }; } });
+  const refreshed = [];
+  const { claudeUsage, createUsageCache } = load('usage-cache');
+  const usage = createUsageCache({ fetchRaw: async (dir) => { asked.push(dir ?? null); return { session: 1 }; }, transform: (raw) => raw, now: () => 1_000_000 });
+  const real = claudeUsage.transformed;
+  claudeUsage.transformed = usage.transformed;
+  t.after(() => { claudeUsage.transformed = real; });
+  const app = appHandlers({ fetchAndTransformUsage: async (dir) => { refreshed.push(dir); return { session: 1 }; } });
   await app['get-usage'](work);
   await app['get-usage'](work);
   await app['get-usage']('default');
@@ -110,7 +116,8 @@ test("an account's usage is its own, asked once a minute, and an unknown account
   assert.equal(app['get-stats']('/etc'), null);
   assert.deepEqual(asked.slice(2), [work]);
   await app['get-usage']();
-  assert.deepEqual(asked.slice(3), [undefined], "none named: the app's own");
+  assert.equal(asked.length, 3, "none named: the app's own, which was asked a moment ago");
+  assert.deepEqual(refreshed, []);
   write(path.join(work, 'stats-cache.json'), '{"totalSessions":7}');
   assert.deepEqual(app['get-stats'](work), { totalSessions: 7 });
   write(path.join(home, '.claude', 'stats-cache.json'), '{"totalSessions":1}');

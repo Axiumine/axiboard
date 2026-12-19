@@ -44,7 +44,7 @@ interface RpcContext {
   signal: AbortSignal;
 }
 
-type RpcAnswer = { jsonrpc: '2.0'; id: unknown; result?: unknown; error?: RpcError };
+export type RpcAnswer = { jsonrpc: '2.0'; id: unknown; result?: unknown; error?: RpcError };
 
 interface Logger {
   error: (...args: unknown[]) => void;
@@ -149,12 +149,12 @@ export function createRpcHandler({ control, log, appVersion }: { control: Sessio
  * not enough for a check: headersDistinct throws on some names in Electron's
  * Node (__proto__, constructor), and headers joins or drops repeated ones.
  */
-function headerValues(req: http.IncomingMessage, name: string): string[] {
+export function headerValues(req: http.IncomingMessage, name: string): string[] {
   return req.rawHeaders.filter((_value, i) => i % 2 === 1 && req.rawHeaders[i - 1].toLowerCase() === name);
 }
 
 /** The status that refuses a request before its token is looked at, or null. */
-function refusalStatus(req: http.IncomingMessage): number | null {
+export function refusalStatus(req: http.IncomingMessage): number | null {
   const hosts = headerValues(req, 'host');
   const port = req.socket.localPort;
   const isOurHost = hosts.length === 1 && [`${HOST}:${port}`, `localhost:${port}`].includes(hosts[0]);
@@ -164,18 +164,18 @@ function refusalStatus(req: http.IncomingMessage): number | null {
 }
 
 /** Does a request have exactly one Expect, for 100-continue and nothing else? */
-function expectsContinue(req: http.IncomingMessage): boolean {
+export function expectsContinue(req: http.IncomingMessage): boolean {
   const expected = headerValues(req, 'expect');
   return expected.length === 1 && expected[0].toLowerCase() === '100-continue';
 }
 
 // Of several Authorization headers, Node keeps only the first. It is read here
 // once, so the token that is checked is always the one that is used.
-function bearerToken(req: http.IncomingMessage): string | null {
+export function bearerToken(req: http.IncomingMessage): string | null {
   return /^Bearer +(\S+)$/i.exec(req.headers.authorization ?? '')?.[1] ?? null;
 }
 
-function reply(res: http.ServerResponse, status: number, answer: RpcAnswer | null = null): void {
+export function reply(res: http.ServerResponse, status: number, answer: RpcAnswer | null = null): void {
   const text = answer ? JSON.stringify(answer) : '';
   res.writeHead(status, { ...(answer && { 'Content-Type': 'application/json' }), 'Content-Length': Buffer.byteLength(text) });
   res.end(text);
@@ -187,7 +187,7 @@ function reply(res: http.ServerResponse, status: number, answer: RpcAnswer | nul
  * So the answer goes out at once, and what comes after it is thrown away, for
  * a moment at most.
  */
-function refuse(req: http.IncomingMessage, res: http.ServerResponse, status: number): void {
+export function refuse(req: http.IncomingMessage, res: http.ServerResponse, status: number): void {
   res.writeHead(status, { ...(status === 405 && { Allow: 'POST' }), 'Content-Length': 0, Connection: 'close' });
   res.flushHeaders();
   const timer = setTimeout(() => res.end(), LINGER_MS);
@@ -198,7 +198,7 @@ function refuse(req: http.IncomingMessage, res: http.ServerResponse, status: num
 }
 
 /** A request's body, or null when it is too long. Rejects when the connection closes before its end. */
-function readBody(req: http.IncomingMessage, res: http.ServerResponse): Promise<string | null> {
+export function readBody(req: http.IncomingMessage, res: http.ServerResponse): Promise<string | null> {
   if (Number(req.headers['content-length']) > MAX_BODY_BYTES) return Promise.resolve(null);
   // Such a client waits to be asked for its body (HTTP/1.0 has no such answer).
   // Node alone would ask for it before its token is looked at.
@@ -223,7 +223,7 @@ function readBody(req: http.IncomingMessage, res: http.ServerResponse): Promise<
 }
 
 /** Listen on a port, or on a free one when that is in use or not allowed; resolves the port in use. */
-async function listen(server: http.Server, port: number, signal: AbortSignal): Promise<number> {
+export async function listen(server: http.Server, port: number, signal: AbortSignal): Promise<number> {
   signal.throwIfAborted();
   server.listen(port, HOST);
   try {

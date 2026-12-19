@@ -8678,6 +8678,43 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   background: var(--axc-plain-3ecf5a1a);
 }
 
+/* The mark of the software factory on a row of the plan or of the todos: shown on hover, and always
+   while the item is marked or a job works on it. */
+.fx-mark {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: inherit;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.fx-mark + .ws-item-start,
+.fx-mark + .ws-ghost { margin-left: 0; }
+.ws-todo:hover .fx-mark,
+.ws-phase-item:hover .fx-mark,
+.ws-phase-head:hover .fx-mark,
+.fx-mark:focus-visible,
+.fx-mark.on { opacity: 1; }
+.fx-mark.on { color: var(--accent); }
+.fx-mark:hover { background: rgb(from var(--accent) r g b / 0.15); }
+.fx-mark-chip {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 10px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  white-space: nowrap;
+}
+.fx-mark-chip + .ws-item-start { margin-left: 0; }
+
 /* The archive at the foot of the Plan tab, and the tick in the card's head that lists it. */
 .ws-archive {
   display: flex;

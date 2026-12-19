@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The settings form as text the user edits (a draft), and the patch it makes: only the fields the user changed.
+import { defaultFolderSettings, maxConcurrencyOf } from '../../../common/factory/settings';
+import type { FactorySettings, FolderSettings, FolderView, ProviderStage, StageProvider } from '../../../common/factory/types';
+import { PROVIDER_STAGES } from './labels';
+
+/** The concurrency above which the form warns that more jobs at once use more quota and more of the computer. */
+export const CONCURRENCY_WARNING = 3;
+
+export interface FolderDraft {
+  checkCommand: string;
+  setupCommand: string;
+  baseBranch: string;
+  commitStyle: FolderSettings['commitStyle'];
+  worktreeGraph: boolean;
+  /** One glob a line. */
+  protectedPaths: string;
+}
+
+export interface Draft {
+  defaultFolder: string;
+  issueLabel: string;
+  /** Comma separated. */
+  trustedBots: string;
+  concurrency: string;
+  /** The highest the concurrency may be. */
+  maxConcurrency: string;
+  /** The machine room: blank while the engine's own values hold. */
+  maxLoadPerCpu: string;
+  minFreeMemoryMb: string;
+  gantt: boolean;
+  maxRounds: string;
+  dailyJobs: string;
+  quotaPausePercent: string;
+  runWithoutQuota: boolean;
+  anyHours: boolean;
+  hoursFrom: string;
+  hoursTo: string;
+  models: FactorySettings['models'];
+  /** Who runs each stage: a stage left out runs on Claude Code. */
+  providers: Partial<Record<ProviderStage, StageProvider>>;
+  /** The model of each stage that runs on Codex or OpenCode. */
+  providerModels: Partial<Record<ProviderStage, string>>;
+  judgeUsd: string;
+  buildUsd: string;
+  folders: Record<string, FolderDraft>;
+}
+
+/**
+ * The paths of a folder's list that are the user's own: the built-in ones (always on, listed apart) are left out, also from a
+ * saved list that still holds them. Until the engine says which are built in, the whole list is the user's.
+ */
+function ownPaths(held: readonly string[], builtIn: readonly string[] | undefined): readonly string[] {
+  return builtIn === undefined ? held : held.filter(path => !builtIn.includes(path));
+}
+
+/**
+ * The form of one folder: what the settings hold for it, or the defaults. The base branch and the check command the
+ * factory found by itself (`view`) are blank: a blank field means automatic.
+ */
+export function folderDraftOf(settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
+  const held = settings.folders[folder] ?? defaultFolderSettings();
+  return {
+    ...held,
+    baseBranch: view?.baseAuto ? '' : held.baseBranch,
+    checkCommand: view?.checkAuto ? '' : held.checkCommand,
+    protectedPaths: ownPaths(held.protectedPaths, view?.builtInPaths).join('\n'),
+  };
+}
+
+/** The block of `folder` in a draft: a folder the draft was made without starts from what the settings hold. */
+export function folderBlock(draft: Draft, settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
+  return draft.folders[folder] ?? folderDraftOf(settings, folder, view);
+}
+
+/** Who runs each stage and on which model, none for a settings that holds none. */
+function providerDraftOf(settings: FactorySettings): Pick<Draft, 'providers' | 'providerModels'> {
+  return { providers: settings.providers ?? {}, providerModels: settings.providerModels ?? {} };
+}
+
+/** The form for `settings`, with a block for each of `folders` (the project's git folders, `views` what the factory found in them). */
+export function draftOf(settings: FactorySettings, folders: readonly string[], views: readonly FolderView[] = []): Draft {
+  return {
+    defaultFolder: settings.defaultFolder ?? '',
+    issueLabel: settings.issueLabel,
+    trustedBots: settings.trustedBots.join(', '),
+    concurrency: String(settings.concurrency),
+    maxConcurrency: String(maxConcurrencyOf(settings)),
+    maxLoadPerCpu: settings.resources === undefined ? '' : String(settings.resources.maxLoadPerCpu),
+    minFreeMemoryMb: settings.resources === undefined ? '' : String(settings.resources.minFreeMemoryMb),
+    gantt: settings.gantt !== false,
+    maxRounds: String(settings.maxRounds),
+    dailyJobs: String(settings.dailyJobs),
+    quotaPausePercent: String(settings.quotaPausePercent),
+    runWithoutQuota: settings.runWithoutQuota,
+    anyHours: settings.hours === null,
+    hoursFrom: String(settings.hours?.from ?? 9),
+    hoursTo: String(settings.hours?.to ?? 18),
+    models: settings.models,
+    ...providerDraftOf(settings),
+    judgeUsd: String(settings.budgets.judgeUsd),
+    buildUsd: String(settings.budgets.buildUsd),
+    folders: Object.fromEntries(folders.map(folder => [folder, folderDraftOf(settings, folder, views.find(view => view.path === folder))])),
+  };
+}
+
+/** A number typed in a box; undefined for a blank or a word. */
+function finite(text: string): number | undefined {
+  const trimmed = text.trim();
+  const value = Number(trimmed);
+  return trimmed !== '' && Number.isFinite(value) ? value : undefined;
+}
+
+const lines = (text: string): string[] => text.split('\n').map(line => line.trim()).filter(Boolean);
+
+function folderValue(draft: FolderDraft): FolderSettings {
+  return { ...draft, protectedPaths: lines(draft.protectedPaths) };
+}
+
+function hoursValue(draft: Draft): FactorySettings['hours'] | undefined {
+  if (draft.anyHours) return null;
+  const from = finite(draft.hoursFrom);
+  const to = finite(draft.hoursTo);
+  return from === undefined || to === undefined ? undefined : { from, to };
+}
+
+function budgetsValue(draft: Draft): FactorySettings['budgets'] | undefined {
+  const judgeUsd = finite(draft.judgeUsd);
+  const buildUsd = finite(draft.buildUsd);
+  return judgeUsd === undefined || buildUsd === undefined ? undefined : { judgeUsd, buildUsd };
+}
+
+/** A record of the stages in the order the settings list them, so that two with the same content compare equal. */
+function inStageOrder<T>(record: Partial<Record<ProviderStage, T>>): Partial<Record<ProviderStage, T>> {
+  return Object.fromEntries(PROVIDER_STAGES.flatMap(stage => (record[stage] === undefined ? [] : [[stage, record[stage]]])));
+}
+
+/** What a draft says, field by field; a field with nothing usable in it says nothing. */
+function valuesOf(draft: Draft): Partial<Record<keyof FactorySettings, unknown>> {
+  const values: Partial<Record<keyof FactorySettings, unknown>> = {
+    defaultFolder: draft.defaultFolder,
+    issueLabel: draft.issueLabel.trim() || undefined,
+    trustedBots: draft.trustedBots.split(',').map(bot => bot.trim()).filter(Boolean),
+    concurrency: finite(draft.concurrency),
+    maxConcurrency: finite(draft.maxConcurrency),
+    gantt: draft.gantt,
+    maxRounds: finite(draft.maxRounds),
+    dailyJobs: finite(draft.dailyJobs),
+    quotaPausePercent: finite(draft.quotaPausePercent),
+    runWithoutQuota: draft.runWithoutQuota,
+    hours: hoursValue(draft),
+    models: draft.models,
+    providers: inStageOrder(draft.providers),
+    providerModels: inStageOrder(draft.providerModels),
+    budgets: budgetsValue(draft),
+  };
+  return values;
+}
+
+const differs = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.stringify(b);
+
+/** The text fields of the form, by the name the form gives them. */
+type TextField = 'issueLabel' | 'concurrency' | 'maxConcurrency' | 'maxLoadPerCpu' | 'minFreeMemoryMb' | 'maxRounds' | 'dailyJobs' | 'quotaPausePercent' | 'judgeUsd' | 'buildUsd';
+export const FIELD_NAMES: Readonly<Record<TextField, string>> = {
+  issueLabel: 'Issue label', concurrency: 'Concurrency', maxConcurrency: 'Highest concurrency', maxLoadPerCpu: 'Highest load per CPU',
+  minFreeMemoryMb: 'Lowest free memory', maxRounds: 'Max rounds', dailyJobs: 'Daily jobs', quotaPausePercent: 'Quota pause',
+  judgeUsd: 'Judge budget', buildUsd: 'Build budget',
+};
+/** The fields a save leaves as they were when they are blank, in the order of the form. */
+const BLANK_KEYS: readonly TextField[] = [
+  'issueLabel', 'concurrency', 'maxConcurrency', 'maxLoadPerCpu', 'minFreeMemoryMb', 'maxRounds', 'dailyJobs', 'quotaPausePercent', 'judgeUsd', 'buildUsd',
+];
+
+/** The fields of the form that were left blank: a save keeps the value they have (a blank is no value), and the form says so. */
+export function blankFields(draft: Draft): string[] {
+  const blank = BLANK_KEYS.filter(key => draft[key].trim() === '').map(key => FIELD_NAMES[key]);
+  const hours = !draft.anyHours && (draft.hoursFrom.trim() === '' || draft.hoursTo.trim() === '');
+  return hours ? [...blank, 'Hours'] : blank;
+}
+
+/** The machine room, when one of its two fields changed: a blank field keeps the value the settings hold. */
+function resourcesPatch(before: Draft, after: Draft, current: FactorySettings): Partial<FactorySettings> {
+  if (before.maxLoadPerCpu === after.maxLoadPerCpu && before.minFreeMemoryMb === after.minFreeMemoryMb) return {};
+  const maxLoadPerCpu = finite(after.maxLoadPerCpu) ?? current.resources?.maxLoadPerCpu;
+  const minFreeMemoryMb = finite(after.minFreeMemoryMb) ?? current.resources?.minFreeMemoryMb;
+  return maxLoadPerCpu === undefined || minFreeMemoryMb === undefined ? {} : { resources: { maxLoadPerCpu, minFreeMemoryMb } };
+}
+
+/** The folders whose block changed, with the folders the settings already hold. */
+function foldersPatch(before: Draft, after: Draft, current: FactorySettings): Partial<FactorySettings> {
+  const changed = Object.entries(after.folders)
+    .filter(([folder, one]) => differs(one, before.folders[folder]))
+    .map(([folder, one]) => [folder, folderValue(one)] as const);
+  return changed.length === 0 ? {} : { folders: { ...current.folders, ...Object.fromEntries(changed) } };
+}
+
+/**
+ * The patch that takes the settings from `before` (the draft as it was loaded or last saved) to `after`: the
+ * fields that differ.
+ */
+export function settingsPatch(before: Draft, after: Draft, current: FactorySettings): Partial<FactorySettings> {
+  const was = valuesOf(before);
+  const now = valuesOf(after);
+  const patch: Record<string, unknown> = {};
+  for (const key of Object.keys(now) as (keyof FactorySettings)[]) {
+    if (now[key] !== undefined && differs(now[key], was[key])) patch[key] = now[key];
+  }
+  return { ...(patch as Partial<FactorySettings>), ...resourcesPatch(before, after, current), ...foldersPatch(before, after, current) };
+}
+
+/** A form with the settings it was made from (`saved`) and what the user made of them (`draft`). */
+export interface Form {
+  saved: Draft;
+  draft: Draft;
+}
+
+/** The folder blocks the user changed since the form was made. */
+function touchedFolders(form: Form): Map<string, FolderDraft> {
+  const saved = new Map(Object.entries(form.saved.folders));
+  return new Map(Object.entries(form.draft.folders).filter(([folder, block]) => differs(block, saved.get(folder))));
+}
+
+/**
+ * The form once the settings it was made from are no longer the stored ones (the engine wrote its own fields, a save came
+ * from elsewhere): what the user did not touch follows the stored settings, what they edited stays as typed.
+ */
+export function rebase(form: Form, fresh: Draft): Form {
+  if (!differs(form.saved, fresh)) return form;
+  const draft: Draft = { ...fresh };
+  for (const key of Object.keys(fresh) as (keyof Draft)[]) {
+    if (key !== 'folders' && differs(form.draft[key], form.saved[key])) Object.assign(draft, { [key]: form.draft[key] });
+  }
+  const touched = touchedFolders(form);
+  draft.folders = Object.fromEntries(Object.entries(fresh.folders).map(([folder, block]) => [folder, touched.get(folder) ?? block]));
+  return { saved: fresh, draft };
+}

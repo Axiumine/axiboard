@@ -32,20 +32,16 @@ const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, 
 const { install: installIpcRegistry, getHandler } = require('./ipc-registry') as typeof import('./ipc-registry');
 installIpcRegistry(ipcMain);
 const { addSink, emit } = require('./broadcast') as typeof import('./broadcast');
-const nacl = require('tweetnacl') as typeof import('tweetnacl');
-const qrcode = require('qrcode-generator') as typeof import('qrcode-generator');
+const nacl = require('tweetnacl') as typeof import('tweetnacl'); const qrcode = require('qrcode-generator') as typeof import('qrcode-generator');
 const { createRemoteProtocol } = require('../../shared/src/remote-protocol') as typeof import('../../shared/src/remote-protocol');
-const { createRemoteAuth } = require('./remote-auth') as typeof import('./remote-auth');
-const { createRemoteApi } = require('./remote-api') as typeof import('./remote-api');
+const { createRemoteAuth } = require('./remote-auth') as typeof import('./remote-auth'); const { createRemoteApi } = require('./remote-api') as typeof import('./remote-api');
 const { createRemoteServer, reachableAddresses, pairingLink } = require('./remote-server') as typeof import('./remote-server');
 const webPage = require('./web-page') as typeof import('./web-page');
-const { createRemoteTunnels } = require('./remote-tunnels') as typeof import('./remote-tunnels');
-const { sessionStates } = require('./session-states') as typeof import('./session-states');
+const { createRemoteTunnels } = require('./remote-tunnels') as typeof import('./remote-tunnels'); const { sessionStates } = require('./session-states') as typeof import('./session-states');
 const { subagentsDirFor, subagentsRunning } = require('./subagent-activity') as typeof import('./subagent-activity');
 const transcripts = (require('./transcript-reads') as typeof import('./transcript-reads')).createTranscriptReads();
-const { sideQuestionReader } = require('./side-questions') as typeof import('./side-questions');
-const { ANSWERS_FILE_NAME } = require('./side-answers') as typeof import('./side-answers');
-const { createPromptImprover, runThroughShell } = require('./prompt-improver') as typeof import('./prompt-improver');
+const { sideQuestionReader } = require('./side-questions') as typeof import('./side-questions'); import { ANSWERS_FILE_NAME } from './side-answers';
+const { createPromptImprover } = require('./prompt-improver') as typeof import('./prompt-improver'); import { runThroughShell } from './shell-run';
 const { createPromptImproverWindows } = require('./prompt-improver-windows') as typeof import('./prompt-improver-windows');
 const PromptImproverModel = require('../../shared/src/prompt-improver-model') as typeof import('../../shared/src/prompt-improver-model');
 const { markBusy, markIdle, applyStatusReport, isOwnStatusReport } = require('./cli-state') as typeof import('./cli-state');
@@ -55,26 +51,23 @@ const { createSessionControl, STOP_NOT_CONFIRMED } = require('./session-control'
 const { createControlTokens } = require('./session-control-tokens') as typeof import('./session-control-tokens');
 const { createMcpHttpServer, createRpcHandler } = require('./session-control-mcp') as typeof import('./session-control-mcp');
 const { createOpencodeTools } = require('./opencode-tools') as typeof import('./opencode-tools');
-const { createSquadStore } = require('./squad-store') as typeof import('./squad-store');
-const { createSquadDelivery } = require('./squad-delivery') as typeof import('./squad-delivery');
+const { createSquadStore } = require('./squad-store') as typeof import('./squad-store'); const { createSquadDelivery } = require('./squad-delivery') as typeof import('./squad-delivery');
 const { startSquad } = require('./squad-launch') as typeof import('./squad-launch');
 const { isTokenVar, withoutToken } = require('./session-mcp-config') as typeof import('./session-mcp-config');
 const { launchedClaudeSettings, guardHooks, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
 const { createSessionNotices } = require('./session-notices') as typeof import('./session-notices');
 const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule;
 const { createNotifications } = require('./app/notifications-wiring') as typeof import('./app/notifications-wiring');
-const { createSessionWindows } = require('./session-windows') as typeof import('./session-windows');
-const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
+const { createFactory } = require('./app/factory-wiring') as typeof import('./app/factory-wiring');
+const { createSessionWindows } = require('./session-windows') as typeof import('./session-windows'); const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
 const { createListedFiles } = require('./remote-listed-files') as typeof import('./remote-listed-files');
-const { withPlanFiles } = require('./remote-plan') as typeof import('./remote-plan');
-const { createRemoteTasks } = require('./remote-tasks') as typeof import('./remote-tasks');
+const { withPlanFiles } = require('./remote-plan') as typeof import('./remote-plan'); const { createRemoteTasks } = require('./remote-tasks') as typeof import('./remote-tasks');
 const { createAttachments } = require('./remote-attachments') as typeof import('./remote-attachments');
 const { LAST_ADDED_FOLDER_KEY, pickerStartFolder } = require('./folder-picker') as typeof import('./folder-picker');
 const { keepWindowOnClose, showWindow, createPowerSaveGuard } = require('./window-lifecycle') as typeof import('./window-lifecycle');
 const { createLicenseDocuments, ABOUT } = require('./license-documents') as typeof import('./license-documents');
-const pty = require('node-pty') as typeof import('node-pty');
-const log = require('electron-log') as typeof import('electron-log');
+const pty = require('node-pty') as typeof import('node-pty'); const log = require('electron-log') as typeof import('electron-log');
 // getFolderIndexMtimeMs moved to session-cache.js
 const {
   startMcpServer, closeMcpServer, detachMcpServer, adoptMcpServer, reconcileMcpServers, initIdeBridge, DEFAULT_IDE_BASE_PORT,
@@ -83,16 +76,14 @@ const {
 const { fetchAndTransformUsage } = require('./claude-auth') as typeof import('./claude-auth');
 const { createClaudeAccounts, claudeFolderPath } = require('./claude-accounts') as typeof import('./claude-accounts');
 const { runStatsCommand, refreshStatsCache } = require('./stats-refresh') as typeof import('./stats-refresh');
-const { readHead } = require('./jsonl-scan') as typeof import('./jsonl-scan');
-const codexAuth = require('./codex-auth') as typeof import('./codex-auth');
+const { readHead } = require('./jsonl-scan') as typeof import('./jsonl-scan'); const codexAuth = require('./codex-auth') as typeof import('./codex-auth');
 const appPaths = require('./app-paths') as typeof import('./app-paths');
 const { describeOpenWindows, windowsToRestore } = require('./window-restore') as typeof import('./window-restore');
 
 // Windows shows an app's notifications under this id (package.json, build.appId).
 if (process.platform === 'win32') app.setAppUserModelId?.('com.axiumine.axiboard');
 
-log.transports.file.level = app.isPackaged ? 'info' : 'debug';
-log.transports.console.level = app.isPackaged ? 'info' : 'debug';
+log.transports.file.level = app.isPackaged ? 'info' : 'debug'; log.transports.console.level = app.isPackaged ? 'info' : 'debug';
 
 try { require('electron-reloader')(module, { watchRenderer: true }); } catch {}
 
@@ -2058,6 +2049,12 @@ const scheduleClock = createScheduleClock({
   projects, isBusy: isSessionBusy, emit, log, windowReady: () => !!mainWindow && !mainWindow.isDestroyed(),
 });
 
+// The software factory (app/factory-wiring.ts): started with the app, stopped when it quits.
+const factory = createFactory(ipcMain, {
+  dataDir: dbModule.DATA_DIR, db: dbModule.database, listProjects: () => dbModule.listProjects(), log, emit, addSink, wrappers: { guarded }, projects, claudeAccounts, notifications: userNotifications,
+  sessionLauncher, shell: { resolveShell, isWslShell, claudeAccountPrefix, effectiveShellProfileId }, cleanPtyEnv, isTokenVar, getSetting, setSetting, cbm: cbmClient, knowledge,
+});
+
 app.whenReady().then(() => runStartup(log, [
   ['preview pages', () => protocol.handle(PREVIEW_SCHEME, handlePreviewAssetRequest)],
   // A Terminal Theme chosen before the Theme setting covered the terminals becomes the Theme, once (app/start-theme.ts).
@@ -2089,6 +2086,7 @@ app.whenReady().then(() => runStartup(log, [
   ['search index', () => { if (searchFtsRecreated) populateCacheViaWorker(); }],
   // It looks for a new version after the launch, and every few hours.
   ['updates', () => appUpdates.start()],
+  ['factory', factory.start],
   // The Dock icon: the main window, also when only a file window is open.
   ['dock icon', () => app.on('activate', () => (!mainWindow || mainWindow.isDestroyed() ? createWindow() : showWindow(mainWindow)))],
 ], 'window'));
@@ -2112,6 +2110,7 @@ app.on('before-quit', (event) => {
     ['phone server', () => remoteServer.stop()],
     ['session control', () => sessionTools.server.stop()],
     ['installers', () => installerRunner.stopAll()],
+    ['factory', factory.stop],
     ['code graph watch', () => knowledge.stopWatching()],
     ['code graph', () => cbmClient.stop()],
     ['language servers', () => lspManager.stopAll()],

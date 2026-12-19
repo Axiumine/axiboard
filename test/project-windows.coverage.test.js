@@ -37,11 +37,13 @@ function setup({ loadFails = null } = {}) {
 
 test('the tabs, specs and events a project window lives on', () => {
   assert.equal(W.PROJECT_WINDOW_TABS.has('plan'), true);
+  assert.equal(W.PROJECT_WINDOW_TABS.has('factory'), true);
   assert.equal(W.PROJECT_WINDOW_TABS.has('terminals'), false);
   assert.equal(W.PROJECT_WINDOW_SPEC.webview, true);
   assert.equal(W.NOTE_WINDOW_SPEC.width, 560);
   assert.equal(W.PROJECT_WINDOW_RUN.has('openSession'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('projects-changed'), true);
+  assert.equal(W.PROJECT_WINDOW_EVENTS.has('factory-changed'), true);
 });
 
 test('a window opens for a project and a tab, a little lower for each of the same tab, and the note is a smaller one', () => {

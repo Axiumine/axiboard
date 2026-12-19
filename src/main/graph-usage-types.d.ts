@@ -43,7 +43,7 @@ export interface CbmCaller {
 
 /** What the deletes and re-indexes use of knowledge.ts. */
 export interface KnowledgeService {
-  settingsFor(projectId: string): { names: Record<string, string> };
+  settingsFor(projectId: string): { names: Record<string, string>; indexed: Record<string, true> };
   deleteIndex(projectId: string, folder: string): Promise<unknown>;
   index(projectId: string, folder: string, opts: { wait: boolean }): Promise<{ job?: { state?: string; error?: string | null } | null }>;
 }

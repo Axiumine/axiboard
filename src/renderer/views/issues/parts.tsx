@@ -9,6 +9,7 @@ import { labelStyleVars } from '../pull-requests/commits-checks-helpers';
 import type { Notice } from './model';
 
 export const Svg = ({ html, className }: Readonly<{ html: string; className: string }>): ReactElement => (
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- one of the app's own icons, no text of others
   <span className={className} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
 );
 

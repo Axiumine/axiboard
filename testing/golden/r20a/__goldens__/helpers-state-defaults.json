@@ -41,6 +41,7 @@
           "files",
           "git",
           "gitlab",
+          "factory",
           "knowledge",
           "env",
           "settings"

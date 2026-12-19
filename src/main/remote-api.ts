@@ -260,8 +260,8 @@ allow('save-session-attachment', [isId, isString(255), isBase64], { local: true 
 // Schedules: the timings the window offers (no cron, which only comes from imported files).
 const scheduleFields = {
   name: isName, prompt: isString(100000), trackId: optional(isId),
-  every: oneOf('15m', '30m', 'hour', 'day', 'weekdays', 'week'),
-  atHour: optional(isInt(0, 23)), atMinute: optional(isInt(0, 59)), weekday: optional(isInt(0, 6)),
+  every: oneOf('15m', '30m', 'hour', 'day', 'weekdays', 'week', 'once'),
+  atHour: optional(isInt(0, 23)), atMinute: optional(isInt(0, 59)), weekday: optional(isInt(0, 6)), runAt: optional(isString(40)),
   cli: optional(isString(40)), enabled: isBool, catchUp: isBool, sessionConfig: isPlainObject,
 };
 allow('list-schedules');

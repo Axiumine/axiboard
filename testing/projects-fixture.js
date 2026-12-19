@@ -32,7 +32,7 @@ function makeFakeDb({ global = {} } = {}) {
     updateSchedule: (id, patch) => {
       const r = rows.schedules.find(x => x.id === id);
       if (!r) return 0;
-      for (const key of ['name', 'trackId', 'cwd', 'prompt', 'every', 'atHour', 'atMinute', 'weekday', 'cron', 'cli', 'enabled', 'catchUp', 'lastRunAt', 'lastSessionId', 'sessionConfig']) {
+      for (const key of ['name', 'trackId', 'cwd', 'prompt', 'every', 'atHour', 'atMinute', 'weekday', 'cron', 'runAt', 'cli', 'enabled', 'catchUp', 'lastRunAt', 'lastSessionId', 'sessionConfig']) {
         if (key in patch) r[key] = (key === 'enabled' || key === 'catchUp') ? Number(Boolean(patch[key])) : patch[key];
       }
       return 1;

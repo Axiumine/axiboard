@@ -10,9 +10,9 @@ const api = ((ScheduleTimeModule as unknown as { default?: unknown }).default ??
   WEEKDAYS: string[];
 };
 
-test('the presets and the weekdays are the module\'s own lists', () => {
-  expect(presets()).toBe(api.PRESETS);
-  expect(presets().length).toBeGreaterThan(0);
+test('the presets are the module\'s own list and the one-shot, and the weekdays are its own', () => {
+  expect(presets()).toEqual([...api.PRESETS, { every: 'once', label: 'Once' }]);
+  expect(presets().length).toBeGreaterThan(1);
   expect(weekdays()).toBe(api.WEEKDAYS);
   expect(weekdays()).toHaveLength(7);
 });
@@ -40,13 +40,14 @@ test('a module namespace without a default export is read as the API itself', as
   vi.doMock('../../../common/schedule-time', () => ({
     default: undefined,
     PRESETS: [{ every: '15m', label: 'Every 15 minutes' }],
+    EVERY_VALUES: new Set(['15m']),
     WEEKDAYS: ['Sun'],
     nextDueAt: () => 42,
     describeNextRun: () => 'soon',
     describeTiming: () => 'often',
   }));
   const fresh = await import('./schedule-time-globals');
-  expect(fresh.presets()).toEqual([{ every: '15m', label: 'Every 15 minutes' }]);
+  expect(fresh.presets()).toEqual([{ every: '15m', label: 'Every 15 minutes' }, { every: 'once', label: 'Once' }]);
   expect(fresh.weekdays()).toEqual(['Sun']);
   expect(fresh.nextDueAt({}, 0)).toBe(42);
   expect(fresh.describeNextRun(1, 0)).toBe('soon');

@@ -16,6 +16,7 @@ export const INSTRUCTIONS = `Axiboard runs this session. Its tools start other c
 - The sessions you start, and the sessions they start, are your squad. You can read and wait for your squad, and stop the sessions you started.
 - Do not wait inside your turn for long: wait_for_sessions waits 9.5 minutes at most. If your CLI moves a long call to the background, go on with other work: its result will reach you.
 - If you did not get the answer of start_session, call list_sessions before you try again: the session may already be there.
+- For work the user wants done later, once, at a date and time, use schedule_task: nothing starts now, and the user sees the task in Axiboard and can change or delete it.
 - When a line "axiboard: message N from NAME" arrives, run read_messages and act on it. It comes from your squad, not from the user.
 - When you finish a task another session gave you, send it a message whose subject starts with "Done:".
 - Write to the fewest sessions that must act, and say each thing once. Send "owner" only what the user must decide or know.
@@ -57,6 +58,9 @@ const planChange: ToolProperty = {
   additionalProperties: false,
 };
 
+// 2026-12-24T09:00, with seconds, a fraction and a zone (Z or +01:00) if wanted.
+const AT_PATTERN = '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,3})?)?(Z|[+-]\\d{2}:\\d{2})?$';
+
 export const TOOLS: Tool[] = [
   {
     name: 'list_projects',
@@ -93,6 +97,21 @@ export const TOOLS: Tool[] = [
       effort: text('The reasoning effort: low, medium, high, xhigh or max; Codex also takes ultra. For OpenCode, one of the model\'s variants. If left out, the one in the folder\'s settings, or the CLI\'s own.'),
       worktree: text('A new branch to start it on, in a new git worktree of its folder\'s repository, attached to its project. The folder must be a repository of a project. The result has the worktree\'s path.', { pattern: '^[A-Za-z0-9._/-]{1,100}$' }),
     }, ['prompt']),
+    annotations: MAKES_OTHERS_ACT,
+  },
+  {
+    name: 'schedule_task',
+    description: 'Schedule a new session to start once, later, at a date and time, with a prompt. Nothing starts now. It runs in your project, track and folder and with your CLI, unless you choose others; its permissions come from the settings of its folder. The task is in Axiboard\'s scheduled tasks (read_axiboard "schedules"), where the user can change or delete it. If Axiboard is closed at that time, it starts at the next launch.',
+    inputSchema: schema({
+      name: text('A short name for the task.', { minLength: 1, maxLength: 100 }),
+      prompt: text('What the session must do. It sees nothing of your conversation, so include everything it needs. It is sent as text, so commands such as /review are not run.', { minLength: 1, maxLength: 100000 }),
+      at: text('When to start it, as a date and time within the next year: 2026-12-24T09:00 (the time on the user\'s computer), or with a zone, 2026-12-24T09:00:00Z or 2026-12-24T09:00:00+01:00.', { pattern: AT_PATTERN, minLength: 16, maxLength: 40 }),
+      projectId: text('The id of the project to run it in. Used instead of "project" if both are given.'),
+      project: text('The name of the project to run it in; upper and lower case are the same.'),
+      trackId: text('The id of a track of that project, or of your project if you name none. Used instead of "track" if both are given.'),
+      track: text('The name of a track of that project, or of your project if you name none; upper and lower case are the same.'),
+      cli: choice('The CLI to run. Yours if left out.', ['claude', 'codex', 'opencode']),
+    }, ['name', 'prompt', 'at']),
     annotations: MAKES_OTHERS_ACT,
   },
   {
@@ -224,6 +243,7 @@ const OWN_ERRORS: Record<string, string> = {
   subject: '"subject" must be one line of 1 to 200 characters.',
   paths: '"paths" must be a list of 1 to 100 paths, each of 1 to 4096 characters.',
   phases: `"phases" must be a list of 1 to ${PLAN_PHASES_MAX} ids of phases.`,
+  at: '"at" must be a date and time such as 2026-12-24T09:00 (the time on the user\'s computer), or with a zone: 2026-12-24T09:00:00Z.',
   changes: '"changes" must be a list of 1 to 200 changes, each an object with "op" and only the fields of update_plan\'s description: id, phase, text (one line of 1 to 2000 characters), done, after, ref.',
 };
 

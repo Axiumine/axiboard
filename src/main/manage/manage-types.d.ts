@@ -22,11 +22,18 @@ export interface ScheduleInfo {
   atMinute: number | null;
   weekday: number | null;
   cron: string | null;
+  runAt: string | null;
   cli: string | null;
   sessionConfig: Record<string, unknown>;
   sourceFile: string | null;
   lastRunAt: string | null;
   paused: string | null;
+}
+
+/** What schedule_task needs of projects.ts: the schedules there are, and a new one. */
+export interface ScheduleStore {
+  listSchedules(): Array<{ every: string; enabled: boolean; lastRunAt: string | null }>;
+  createSchedule(spec: Record<string, unknown>): { error?: string; schedule?: { id: string; runAt: string | null } };
 }
 
 /** What the app gives (app/session-control-wiring.ts). */

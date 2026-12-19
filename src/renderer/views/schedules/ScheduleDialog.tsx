@@ -20,7 +20,7 @@ import { mountSessionConfigForm } from '../session-config-form/SessionConfigForm
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { describeNextRun, describeTiming, nextDueAt, presets, weekdays } from './schedule-time-globals';
 import type { ScheduleTiming } from './schedule-time-globals';
-import { deleteScheduleFlow, refreshSchedules, scheduleLastRunLabel } from './schedules-model';
+import { deleteScheduleFlow, noNextRunLabel, refreshSchedules, scheduleLastRunLabel } from './schedules-model';
 import type { Schedule, ScheduleProject } from './schedules-model';
 
 export interface ScheduleDialogOptions {
@@ -56,6 +56,38 @@ interface CliOption {
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
+/** A date-time field's value ("2026-12-24T09:00", local time) for an instant. */
+const localInput = (ms: number): string => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+/** The timing the form's fields say for a preset (the values are the fields' own text). */
+function readTiming(every: string, cron: string | null, values: { minute: string | undefined; time: string | undefined; weekday: string | undefined; runAt: string | undefined }): ScheduleTiming {
+  const t: ScheduleTiming = { every, atHour: null, atMinute: null, weekday: null, cron: null };
+  if (every === 'cron') { t.cron = cron; return t; }
+  if (every === 'once') {
+    // The field holds local time; main keeps the instant.
+    const at = Date.parse(String(values.runAt));
+    t.runAt = Number.isFinite(at) ? new Date(at).toISOString() : null;
+    return t;
+  }
+  if (every === 'hour') t.atMinute = Number(values.minute) || 0;
+  if (['day', 'weekdays', 'week'].includes(every)) {
+    const [h, m] = String(values.time || '09:00').split(':').map(Number);
+    t.atHour = Number.isFinite(h) ? h as number : 9;
+    t.atMinute = Number.isFinite(m) ? m as number : 0;
+  }
+  if (every === 'week') t.weekday = Number(values.weekday) || 0;
+  return t;
+}
+
+/** What a new one-shot starts on: the next whole hour that is at least half an hour away. */
+const defaultRunAt = (): string => {
+  const hour = 60 * 60 * 1000;
+  return localInput(Math.ceil((Date.now() + hour / 2) / hour) * hour);
+};
+
 const messageOf = (err: unknown): string => {
   const message = (err as { message?: unknown } | null | undefined)?.message;
   return message == null ? '' : String(message);
@@ -77,6 +109,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   const atMinute = schedule?.atMinute ?? 0;
   const weekday = schedule?.weekday ?? 1;
   const cron = schedule?.cron || null;
+  const runAtStart = schedule?.runAt ? localInput(Date.parse(schedule.runAt)) : defaultRunAt();
 
   // What the dialog holds besides what it shows.
   const configs = useRef<Configs>(initialConfigs).current;
@@ -111,6 +144,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   const weekdayRef = useRef<HTMLSelectElement>(null);
   const timeRef = useRef<HTMLInputElement>(null);
   const minuteRef = useRef<HTMLInputElement>(null);
+  const runAtRef = useRef<HTMLInputElement>(null);
   const enabledRef = useRef<HTMLInputElement>(null);
   const catchUpRef = useRef<HTMLInputElement>(null);
   const fieldsRef = useRef<HTMLDivElement>(null);
@@ -191,26 +225,17 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   }
   const reloadConfiguration = (): void => { configRequest.current = refreshConfiguration(); };
 
-  function currentTiming(everyNow: string = everyValue.current): ScheduleTiming {
-    const t: ScheduleTiming = { every: everyNow, atHour: null, atMinute: null, weekday: null, cron: null };
-    if (everyNow === 'cron') { t.cron = cron; return t; }
-    if (everyNow === 'hour') t.atMinute = Number(minuteRef.current?.value) || 0;
-    if (['day', 'weekdays', 'week'].includes(everyNow)) {
-      const [h, m] = String(timeRef.current?.value || '09:00').split(':').map(Number);
-      t.atHour = Number.isFinite(h) ? h as number : 9;
-      t.atMinute = Number.isFinite(m) ? m as number : 0;
-    }
-    if (everyNow === 'week') t.weekday = Number(weekdayRef.current?.value) || 0;
-    return t;
-  }
+  const currentTiming = (everyNow: string = everyValue.current): ScheduleTiming => readTiming(everyNow, cron, {
+    minute: minuteRef.current?.value, time: timeRef.current?.value, weekday: weekdayRef.current?.value, runAt: runAtRef.current?.value,
+  });
 
   const updateWhen = (everyNow: string = everyValue.current): void => {
     const timing = currentTiming(everyNow);
     let next = '';
     if (editing) {
       const now = Date.now();
-      const due = nextDueAt(timing, now);
-      next = due === null ? 'never' : describeNextRun(due, now);
+      const due = nextDueAt({ ...timing, lastRunAt: schedule.lastRunAt ?? null }, now);
+      next = due === null ? noNextRunLabel({ every: everyNow, lastRunAt: schedule.lastRunAt ?? null }) : describeNextRun(due, now);
     }
     setWhen({ desc: describeTiming(timing), next });
   };
@@ -218,6 +243,8 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   const setEvery = (next: string): void => {
     everyValue.current = next;
     setEveryState(next);
+    // A task that is due once should not be lost with the app closed: a new one asks to catch up.
+    if (next === 'once' && !editing && catchUpRef.current) catchUpRef.current.checked = true;
     updateWhen(next);
   };
 
@@ -319,6 +346,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
             <div className="sd-time-row" id="sd-time-row" hidden={timeRowHidden}>
               <label id="sd-weekday-wrap" hidden={every !== 'week'}>on <select ref={weekdayRef} className="settings-select" id="sd-weekday" defaultValue={String(weekday)} onChange={() => updateWhen()}>{weekdays().map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label>
               <label id="sd-time-wrap" hidden={!['day', 'weekdays', 'week'].includes(every)}>at <input ref={timeRef} type="time" className="settings-input settings-input-compact sd-time" id="sd-time" defaultValue={`${pad2(atHour)}:${pad2(atMinute)}`} onInput={() => updateWhen()} /></label>
+              <label id="sd-runat-wrap" hidden={every !== 'once'}>on <input ref={runAtRef} type="datetime-local" className="settings-input sd-runat" id="sd-runat" defaultValue={runAtStart} onInput={() => updateWhen()} /></label>
               <label id="sd-minute-wrap" hidden={every !== 'hour'}>at minute <input ref={minuteRef} type="number" min="0" max="59" className="settings-input settings-input-compact" id="sd-minute" defaultValue={atMinute} onInput={() => updateWhen()} /></label>
             </div>
           </div>

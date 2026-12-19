@@ -3434,7 +3434,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 28
+      "count": 27
     },
     "max-lines": {
       "count": 1
@@ -3458,13 +3458,10 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 12
+      "count": 11
     },
     "sonarjs/different-types-comparison": {
       "count": 2
-    },
-    "sonarjs/function-return-type": {
-      "count": 1
     },
     "sonarjs/hashing": {
       "count": 1
@@ -11238,7 +11235,7 @@
       "count": 2
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 13
+      "count": 12
     },
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
       "count": 1

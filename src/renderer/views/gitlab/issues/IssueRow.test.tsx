@@ -14,8 +14,8 @@ const source = { project: PROJECT, repoPath: PATH, target: TARGET };
 
 function draw(item: Issue, onOpen = vi.fn()) {
   const view = render(<IssueRow source={source} issue={item} links={[]} onOpen={onOpen} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, onOpen, $, row: $('.pr-row'), text: (): string => $('.pr-meta').textContent };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, onOpen, pick, row: pick('.pr-row'), text: (): string => pick('.pr-meta').textContent };
 }
 
 describe('what the row says', () => {
@@ -23,25 +23,25 @@ describe('what the row says', () => {
     [issue(1), 'pr-state--open', 'opened '],
     [issue(1, { state: 'CLOSED', closedAt: '2026-01-05T00:00:00Z' }), 'pr-state--merged', 'closed '],
   ])('the mark and the words of %#', (item, tone, words) => {
-    const { $, text } = draw(item);
-    expect($('.pr-state').className).toContain(tone);
+    const { pick, text } = draw(item);
+    expect(pick('.pr-state').className).toContain(tone);
     expect(text()).toContain(`ann · ${words}`);
   });
 
   test('the number, the title, the labels and the confidential mark', () => {
-    const { $, container } = draw(issue(4, { confidential: true, labels: [label('bug'), label('type::feature', 'a8d695')] }));
-    expect($('.pr-number').textContent).toBe('#4');
-    expect($('.pr-title').textContent).toBe('Issue 4');
-    expect($('.iss-item').getAttribute('data-issue')).toBe('4');
-    expect($('.iss-confidential').textContent).toBe('Confidential');
+    const { pick, container } = draw(issue(4, { confidential: true, labels: [label('bug'), label('type::feature', 'a8d695')] }));
+    expect(pick('.pr-number').textContent).toBe('#4');
+    expect(pick('.pr-title').textContent).toBe('Issue 4');
+    expect(pick('.iss-item').getAttribute('data-issue')).toBe('4');
+    expect(pick('.iss-confidential').textContent).toBe('Confidential');
     expect([...container.querySelectorAll('.pr-label')].map(item => item.textContent)).toEqual(['bug', 'type::feature']);
   });
 
   test('a row shows three labels at most, with a +N chip that names the rest in its title', () => {
     const many = ['a', 'b', 'c', 'd', 'e'].map(name => label(name));
-    const { $, container } = draw(issue(4, { labels: many }));
+    const { pick, container } = draw(issue(4, { labels: many }));
     expect([...container.querySelectorAll('.pr-label')].map(item => item.textContent)).toEqual(['a', 'b', 'c', '+2']);
-    expect($('.iss-more-labels').title).toBe('d, e');
+    expect(pick('.iss-more-labels').title).toBe('d, e');
     const three = draw(issue(5, { labels: many.slice(0, 3) }));
     expect(three.container.querySelector('.iss-more-labels')).toBeNull();
   });
@@ -72,11 +72,11 @@ describe('opening it', () => {
   });
 
   test('a click on the tools or the badge does not open it; Start asks for the menu', () => {
-    const { $, onOpen, container } = draw(issue(1));
-    fireEvent.click($('.pr-actions'));
+    const { pick, onOpen, container } = draw(issue(1));
+    fireEvent.click(pick('.pr-actions'));
     fireEvent.click(container.querySelector('[data-act="copy-url"]') as HTMLElement);
     fireEvent.keyDown(container.querySelector('.ws-item-start') as HTMLElement, { key: 'Enter' });
     expect(onOpen).not.toHaveBeenCalled();
-    expect($('.badge').textContent).toBe('acme/widgets#1');
+    expect(pick('.badge').textContent).toBe('acme/widgets#1');
   });
 });

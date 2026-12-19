@@ -16,20 +16,20 @@ const source: MrSource = { project: { id: 'p1' }, repoPath: '/code/widgets', hos
 
 function draw(extra: Parameters<typeof row>[1] = {}, onOpen = vi.fn()) {
   const view = render(<MrRow source={source} mr={row(12, extra)} links={[]} onOpen={onOpen} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, $, onOpen };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, pick, onOpen };
 }
 
 describe('what the row says', () => {
   test('the title, the labels, the number, who opened it and when, and the branches', () => {
-    const { $, container } = draw({ title: 'Fix the cart', labels: [bug] });
-    expect($('.pr-title').textContent).toBe('Fix the cart');
-    expect($('.pr-label').textContent).toBe('bug');
-    expect($('.pr-number').textContent).toBe('!12');
-    expect($('.pr-meta').textContent).toContain('ann · opened');
-    expect($('.pr-meta').textContent).toContain('feat/x → main');
+    const { pick, container } = draw({ title: 'Fix the cart', labels: [bug] });
+    expect(pick('.pr-title').textContent).toBe('Fix the cart');
+    expect(pick('.pr-label').textContent).toBe('bug');
+    expect(pick('.pr-number').textContent).toBe('!12');
+    expect(pick('.pr-meta').textContent).toContain('ann · opened');
+    expect(pick('.pr-meta').textContent).toContain('feat/x → main');
     expect(container.querySelector('.pr-state--open')).not.toBeNull();
-    expect($('.iss-item').getAttribute('data-mr')).toBe('12');
+    expect(pick('.iss-item').getAttribute('data-mr')).toBe('12');
   });
 
   test('shows at most three labels, and "+N" with the others in its title', () => {
@@ -42,19 +42,19 @@ describe('what the row says', () => {
   });
 
   test('a merged one says when it was merged, a closed one when it was closed', () => {
-    expect(draw({ state: 'merged', mergedAt: '2026-01-05T00:00:00Z' }).$('.pr-meta').textContent).toContain('merged');
-    expect(draw({ state: 'closed', closedAt: '2026-01-05T00:00:00Z' }).$('.pr-meta').textContent).toContain('closed');
+    expect(draw({ state: 'merged', mergedAt: '2026-01-05T00:00:00Z' }).pick('.pr-meta').textContent).toContain('merged');
+    expect(draw({ state: 'closed', closedAt: '2026-01-05T00:00:00Z' }).pick('.pr-meta').textContent).toContain('closed');
   });
 
   test('the milestone, the comments, the assignees and the reviewers, when there are any', () => {
-    const text = draw({ milestone: { id: 1, iid: 1, title: '1.0', state: 'active', dueDate: null }, comments: 1, assignees: [ann, bob], reviewers: [bob] }).$('.pr-meta').textContent;
+    const text = draw({ milestone: { id: 1, iid: 1, title: '1.0', state: 'active', dueDate: null }, comments: 1, assignees: [ann, bob], reviewers: [bob] }).pick('.pr-meta').textContent;
     expect(text).toContain('milestone 1.0');
     expect(text).toContain('1 comment');
     expect(text).not.toContain('1 comments');
     expect(text).toContain('assigned to ann, bob');
     expect(text).toContain('review by bob');
-    expect(draw({ comments: 4 }).$('.pr-meta').textContent).toContain('4 comments');
-    const bare = draw().$('.pr-meta').textContent;
+    expect(draw({ comments: 4 }).pick('.pr-meta').textContent).toContain('4 comments');
+    const bare = draw().pick('.pr-meta').textContent;
     expect(bare).not.toMatch(/milestone|comment|assigned|review by/);
   });
 
@@ -67,28 +67,28 @@ describe('what the row says', () => {
 
 describe('what a click does', () => {
   test('a click on the row opens the merge request, Enter and Space too, a key on a tool does not', () => {
-    const { $, onOpen } = draw();
-    fireEvent.click($('.pr-row'));
+    const { pick, onOpen } = draw();
+    fireEvent.click(pick('.pr-row'));
     expect(onOpen).toHaveBeenCalledTimes(1);
-    fireEvent.keyDown($('.pr-row'), { key: 'Enter' });
-    fireEvent.keyDown($('.pr-row'), { key: ' ' });
-    fireEvent.keyDown($('.pr-row'), { key: 'a' });
+    fireEvent.keyDown(pick('.pr-row'), { key: 'Enter' });
+    fireEvent.keyDown(pick('.pr-row'), { key: ' ' });
+    fireEvent.keyDown(pick('.pr-row'), { key: 'a' });
     expect(onOpen).toHaveBeenCalledTimes(3);
-    fireEvent.keyDown($('.pr-actions button'), { key: 'Enter', bubbles: true });
+    fireEvent.keyDown(pick('.pr-actions button'), { key: 'Enter', bubbles: true });
     expect(onOpen).toHaveBeenCalledTimes(3);
   });
 
   test('a click on a tool or the badge area does not open it', () => {
-    const { $, onOpen } = draw();
-    fireEvent.click($('.pr-actions'));
-    fireEvent.click($('.pr-actions [title="Copy the address"]'));
+    const { pick, onOpen } = draw();
+    fireEvent.click(pick('.pr-actions'));
+    fireEvent.click(pick('.pr-actions [title="Copy the address"]'));
     expect(onOpen).not.toHaveBeenCalled();
     expect(world.api.writeClipboard).toHaveBeenCalled();
   });
 
   test('Start files the session under the project and its number, with a prompt that names the merge request', () => {
-    const { $ } = draw({ title: 'Fix' });
-    fireEvent.click($('.ws-item-start'));
+    const { pick } = draw({ title: 'Fix' });
+    fireEvent.click(pick('.ws-item-start'));
     const [, kind, item] = world.deps.startMenu.mock.calls[0] as [unknown, string, { itemText: string; prompt: string }];
     expect(kind).toBe('gitlab-mrs');
     expect(item.itemText).toBe('acme/widgets!12');

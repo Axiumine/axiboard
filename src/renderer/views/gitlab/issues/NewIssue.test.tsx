@@ -26,23 +26,23 @@ afterEach(() => { tearDownWorld(); vi.clearAllMocks(); });
 function draw(draft: Partial<NewIssueDraft> | null = { templates: [], started: true }) {
   ctl.data.draft = draft && { ...newIssueDraft(), ...draft };
   const view = renderLive(ctl, () => <NewIssue ctl={ctl} target={TARGET} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, $ };
+  const pickEl = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, pickEl };
 }
 
 const sent = (): Record<string, unknown> => world.api.editGitlabIssue.mock.lastCall?.[2] as Record<string, unknown>;
 
 describe('before there is a form', () => {
   test('it reads the templates', () => {
-    expect(draw({ templates: null }).$('.git-loading').textContent).toBe('Reading the templates…');
+    expect(draw({ templates: null }).pickEl('.git-loading').textContent).toBe('Reading the templates…');
   });
 
   test('with no draft and an error, it says it could not start; with no error it reads', () => {
     ctl.data.error = 'Broke';
-    const { $ } = draw(null);
-    expect($('.git-empty-title').textContent).toBe('Could not start a new issue');
+    const { pickEl } = draw(null);
+    expect(pickEl('.git-empty-title').textContent).toBe('Could not start a new issue');
     ctl.data.error = null;
-    expect(draw(null).$('.git-loading')).not.toBeNull();
+    expect(draw(null).pickEl('.git-loading')).not.toBeNull();
   });
 });
 
@@ -50,19 +50,19 @@ describe('the templates', () => {
   const templates = [{ name: 'Bug', title: 'Bug: ', about: 'Report a bug', body: '## Steps' }];
 
   test('are offered, with a blank issue, and one starts the form with its text', async () => {
-    const { container, $ } = draw({ templates, started: false, templatesError: 'Some could not be read' });
+    const { container, pickEl } = draw({ templates, started: false, templatesError: 'Some could not be read' });
     expect(container.querySelector('.iss-templates h3')?.textContent).toBe('Choose a template');
     expect(container.textContent).toContain('Some could not be read');
     expect(container.textContent).toContain('Report a bug');
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
     await flush();
     expect(ctl.data.draft).toMatchObject({ started: true, title: 'Bug: ', body: '## Steps' });
-    expect(($('#iss-new-title') as HTMLInputElement).value).toBe('Bug: ');
+    expect((pickEl('#iss-new-title') as HTMLInputElement).value).toBe('Bug: ');
   });
 
   test('the blank issue starts the form empty; Cancel goes back to the list', async () => {
-    const { $ } = draw({ templates, started: false, title: 'old', body: 'old' });
-    fireEvent.click($('#iss-blank'));
+    const { pickEl } = draw({ templates, started: false, title: 'old', body: 'old' });
+    fireEvent.click(pickEl('#iss-blank'));
     await flush();
     expect(ctl.data.draft).toMatchObject({ started: true, title: '', body: '' });
     ctl.data.draft = { ...newIssueDraft(), templates, started: false };
@@ -75,20 +75,20 @@ describe('the templates', () => {
 
 describe('the form', () => {
   test('a title and a text are kept in the draft as they are typed', () => {
-    const { $ } = draw();
-    fireEvent.change($('#iss-new-title'), { target: { value: 'New thing' } });
-    fireEvent.change($('textarea'), { target: { value: 'It breaks' } });
+    const { pickEl } = draw();
+    fireEvent.change(pickEl('#iss-new-title'), { target: { value: 'New thing' } });
+    fireEvent.change(pickEl('textarea'), { target: { value: 'It breaks' } });
     expect(ctl.data.draft).toMatchObject({ title: 'New thing', body: 'It breaks' });
   });
 
   test('Create issue needs a title, and then creates the issue and opens its page', async () => {
-    const { $, container } = draw();
-    fireEvent.change($('textarea'), { target: { value: 'It breaks' } });
+    const { pickEl, container } = draw();
+    fireEvent.change(pickEl('textarea'), { target: { value: 'It breaks' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create issue' }));
     await flush();
     expect(container.textContent).toContain('Give the issue a title.');
     expect(world.api.editGitlabIssue).not.toHaveBeenCalled();
-    fireEvent.change($('#iss-new-title'), { target: { value: 'New thing' } });
+    fireEvent.change(pickEl('#iss-new-title'), { target: { value: 'New thing' } });
     world.api.editGitlabIssue.mockResolvedValueOnce({ error: 'No' });
     fireEvent.click(screen.getByRole('button', { name: 'Create issue' }));
     await flush();

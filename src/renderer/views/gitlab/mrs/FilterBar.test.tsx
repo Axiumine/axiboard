@@ -17,14 +17,14 @@ function draw(extra = {}) {
   const rig = makeCtl(extra);
   const spies = { setFilters: vi.spyOn(rig.ctl, 'setFilters').mockImplementation(() => {}), setState: vi.spyOn(rig.ctl, 'setState').mockImplementation(() => {}), clear: vi.spyOn(rig.ctl, 'clear').mockImplementation(() => {}) };
   const view = render(<FilterBar ctl={rig.ctl} data={rig.data} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ...rig, ...spies, $ };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, ...rig, ...spies, pick };
 }
 
 describe('the search', () => {
   test('shows the search that is on, and Enter searches for what was typed, trimmed', () => {
-    const { $, setFilters } = draw();
-    const box = $('#mr-search') as HTMLInputElement;
+    const { pick, setFilters } = draw();
+    const box = pick('#mr-search') as HTMLInputElement;
     fireEvent.change(box, { target: { value: '  cart  ' } });
     fireEvent.keyDown(box, { key: 'a' });
     expect(setFilters).not.toHaveBeenCalled();
@@ -64,15 +64,15 @@ describe('the menus', () => {
 
 describe('the state tabs', () => {
   test('say how many each holds, "All" included, and a state not counted has no number', () => {
-    const { $ } = draw({ counts: { opened: 3, merged: 10, closed: null, all: 13 } });
-    expect([$('#mr-tab-opened').textContent, $('#mr-tab-merged').textContent, $('#mr-tab-closed').textContent, $('#mr-tab-all').textContent]).toEqual(['3 Open', '10 Merged', 'Closed', '13 All']);
+    const { pick } = draw({ counts: { opened: 3, merged: 10, closed: null, all: 13 } });
+    expect([pick('#mr-tab-opened').textContent, pick('#mr-tab-merged').textContent, pick('#mr-tab-closed').textContent, pick('#mr-tab-all').textContent]).toEqual(['3 Open', '10 Merged', 'Closed', '13 All']);
   });
 
   test('the one in use is on, and a click shows another', () => {
-    const { $, setState } = draw();
-    expect($('#mr-tab-opened').className).toContain(' on');
-    expect($('#mr-tab-merged').className).not.toContain(' on');
-    fireEvent.click($('#mr-tab-merged'));
+    const { pick, setState } = draw();
+    expect(pick('#mr-tab-opened').className).toContain(' on');
+    expect(pick('#mr-tab-merged').className).not.toContain(' on');
+    fireEvent.click(pick('#mr-tab-merged'));
     expect(setState).toHaveBeenCalledWith('merged');
   });
 });

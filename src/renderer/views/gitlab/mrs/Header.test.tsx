@@ -17,16 +17,16 @@ const source = { project: { id: 'p1' }, repoPath: PATH, host: 'gitlab.com', full
 function draw(extra: Parameters<typeof ctxOf>[1] = {}) {
   const ctx = ctxOf(makeCtl().ctl, extra);
   const view = renderLive(ctx.ctl, () => <Header ctx={ctx} source={source} />);
-  return { ...view, ctx, $: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctx, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
 }
 
 describe('what it says', () => {
   test('the title and number, the state, who wants to merge what into what, and the tools', () => {
-    const { $, container } = draw({ head: { title: 'Fix the cart' } });
-    expect($('.iss-title span').textContent).toBe('Fix the cart');
-    expect($('.pr-number').textContent).toBe(' !12');
-    expect($('.iss-state').textContent).toBe('Open');
-    expect($('.iss-header-line .pr-muted').textContent).toContain('ann wants to merge feat/x into main');
+    const { pick, container } = draw({ head: { title: 'Fix the cart' } });
+    expect(pick('.iss-title span').textContent).toBe('Fix the cart');
+    expect(pick('.pr-number').textContent).toBe(' !12');
+    expect(pick('.iss-state').textContent).toBe('Open');
+    expect(pick('.iss-header-line .pr-muted').textContent).toContain('ann wants to merge feat/x into main');
     expect(container.querySelector('.pr-link-tools')).not.toBeNull();
     expect(container.querySelector('.ws-item-start')).not.toBeNull();
   });
@@ -34,8 +34,8 @@ describe('what it says', () => {
 
 describe('the title', () => {
   test('Edit shows a box with the title; Save sends what was typed, Cancel and Escape give up', async () => {
-    const { $, container, ctx } = draw();
-    fireEvent.click($('#mr-title-edit'));
+    const { pick, container, ctx } = draw();
+    fireEvent.click(pick('#mr-title-edit'));
     expect(ctx.detail.editing).toBe('title');
     const input = container.querySelector('input[name="title"]') as HTMLInputElement;
     expect(input.value).toBe('Merge request 12');
@@ -44,12 +44,12 @@ describe('the title', () => {
     await flush();
     expect(world.api.editGitlabMergeRequest).toHaveBeenCalledWith('p1', PATH, expect.objectContaining({ kind: 'title', title: 'Better title' }));
     expect(ctx.detail.editing).toBeNull();
-    fireEvent.click($('#mr-title-edit'));
+    fireEvent.click(pick('#mr-title-edit'));
     fireEvent.keyDown(container.querySelector('input[name="title"]') as HTMLElement, { key: 'a' });
     expect(ctx.detail.editing).toBe('title');
     fireEvent.keyDown(container.querySelector('input[name="title"]') as HTMLElement, { key: 'Escape' });
     expect(ctx.detail.editing).toBeNull();
-    fireEvent.click($('#mr-title-edit'));
+    fireEvent.click(pick('#mr-title-edit'));
     fireEvent.click(container.querySelector('button.ws-btn:not(.ws-btn--primary)') as HTMLElement);
     expect(ctx.detail.editing).toBeNull();
   });
@@ -76,8 +76,8 @@ describe('the tabs', () => {
 
   test('a click shows the tab', () => {
     const setTab = vi.spyOn(controller, 'setTab').mockImplementation(() => {});
-    const { $, ctx } = draw();
-    fireEvent.click($('[data-tab="commits"]'));
+    const { pick, ctx } = draw();
+    fireEvent.click(pick('[data-tab="commits"]'));
     expect(setTab).toHaveBeenCalledWith(ctx.ctl, 12, 'commits');
   });
 });

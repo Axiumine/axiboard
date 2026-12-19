@@ -17,8 +17,8 @@ const source = { project: PROJECT, repoPath: PATH, nameWithOwner: NWO };
 
 function draw(item: Issue, onOpen = vi.fn()) {
   const view = render(<IssueRow source={source} issue={item} links={[]} onOpen={onOpen} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, onOpen, $, row: $('.pr-row'), text: (): string => $('.pr-meta').textContent };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, onOpen, pick, row: pick('.pr-row'), text: (): string => pick('.pr-meta').textContent };
 }
 
 describe('what the row says', () => {
@@ -27,16 +27,16 @@ describe('what the row says', () => {
     [issue(1, { state: 'CLOSED', closedAt: '2026-01-05T00:00:00Z' }), 'pr-state--merged', 'closed '],
     [issue(1, { state: 'CLOSED', stateReason: 'NOT_PLANNED', closedAt: '2026-01-05T00:00:00Z' }), 'pr-state--draft', 'closed as not planned '],
   ])('the mark and the words of %#', (item, tone, words) => {
-    const { $, text } = draw(item);
-    expect($('.pr-state').className).toContain(tone);
+    const { pick, text } = draw(item);
+    expect(pick('.pr-state').className).toContain(tone);
     expect(text()).toContain(`ann · ${words}`);
   });
 
   test('the number, the title and the labels (a label with no id is told by its name)', () => {
-    const { $, container } = draw(issue(4, { labels: [{ id: 'L1', name: 'bug', color: 'd73a4a' }, { id: '', name: 'plain', color: '' }] }));
-    expect($('.pr-number').textContent).toBe('#4');
-    expect($('.pr-title').textContent).toBe('Issue 4');
-    expect($('.iss-item').getAttribute('data-issue')).toBe('4');
+    const { pick, container } = draw(issue(4, { labels: [{ id: 'L1', name: 'bug', color: 'd73a4a' }, { id: '', name: 'plain', color: '' }] }));
+    expect(pick('.pr-number').textContent).toBe('#4');
+    expect(pick('.pr-title').textContent).toBe('Issue 4');
+    expect(pick('.iss-item').getAttribute('data-issue')).toBe('4');
     expect([...container.querySelectorAll('.pr-label')].map(label => label.textContent)).toEqual(['bug', 'plain']);
   });
 
@@ -55,8 +55,8 @@ describe('what the row says', () => {
   });
 
   test('the sessions badge is the todos\'', () => {
-    const { $ } = draw(issue(9));
-    expect($('.badge').textContent).toBe(`${NWO}#9`);
+    const { pick } = draw(issue(9));
+    expect(pick('.badge').textContent).toBe(`${NWO}#9`);
   });
 });
 
@@ -74,17 +74,17 @@ describe('opening the row', () => {
   });
 
   test('another key does not, and neither does a key pressed on a tool', () => {
-    const { row, onOpen, $ } = draw(issue(1));
+    const { row, onOpen, pick } = draw(issue(1));
     fireEvent.keyDown(row, { key: 'x' });
-    fireEvent.keyDown($('.ws-item-start'), { key: 'Enter' });
+    fireEvent.keyDown(pick('.ws-item-start'), { key: 'Enter' });
     expect(onOpen).not.toHaveBeenCalled();
   });
 
   test('a click on a tool or on the badge does not open it', () => {
-    const { $, onOpen } = draw(issue(1));
-    fireEvent.click($('.badge'));
-    fireEvent.click($('[data-act="copy-url"]'));
-    fireEvent.click($('.ws-item-start'));
+    const { pick, onOpen } = draw(issue(1));
+    fireEvent.click(pick('.badge'));
+    fireEvent.click(pick('[data-act="copy-url"]'));
+    fireEvent.click(pick('.ws-item-start'));
     expect(onOpen).not.toHaveBeenCalled();
   });
 });
@@ -92,24 +92,24 @@ describe('opening the row', () => {
 describe('the tools', () => {
   test('Start hands the issue, filed under its key, and the button to the Start menu', () => {
     const item = issue(5);
-    const { $ } = draw(item);
-    const start = $('.ws-item-start');
+    const { pick } = draw(item);
+    const start = pick('.ws-item-start');
     expect(start.getAttribute('aria-label')).toBe('Start a session on issue #5');
     fireEvent.click(start);
     expect(world.deps.startMenu).toHaveBeenCalledWith(PROJECT, { itemText: `${NWO}#5`, prompt: issuePrompt(NWO, item, PATH) }, start);
   });
 
   test('the address is copied, and opened here, in a window and in the browser', () => {
-    const { $ } = draw(issue(5));
+    const { pick } = draw(issue(5));
     const url = URL_OF(5);
-    fireEvent.click($('[data-act="copy-url"]'));
-    fireEvent.click($('[data-act="view"]'));
-    fireEvent.click($('[data-act="window"]'));
-    fireEvent.click($('[data-act="browser"]'));
+    fireEvent.click(pick('[data-act="copy-url"]'));
+    fireEvent.click(pick('[data-act="view"]'));
+    fireEvent.click(pick('[data-act="window"]'));
+    fireEvent.click(pick('[data-act="browser"]'));
     expect(world.api.writeClipboard).toHaveBeenCalledWith(url);
     expect(world.deps.openHere).toHaveBeenCalledWith(url, '#5 Issue 5');
     expect(world.api.openWebWindow).toHaveBeenCalledWith(url, '#5 Issue 5');
     expect(world.api.openExternal).toHaveBeenCalledWith(url);
-    expect($('.pr-link-tools').getAttribute('aria-label')).toBe('Issue #5 on GitHub');
+    expect(pick('.pr-link-tools').getAttribute('aria-label')).toBe('Issue #5 on GitHub');
   });
 });

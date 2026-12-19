@@ -20,30 +20,30 @@ function draw(extra: Partial<MrsData> = {}) {
     load: vi.spyOn(rig.ctl, 'load').mockResolvedValue(undefined),
   };
   const view = renderLive(rig.ctl, () => <MrList ctl={rig.ctl} data={rig.data} source={source} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ...rig, ...spies, $, rows: (): string[] => [...view.container.querySelectorAll('.iss-item')].map(item => item.getAttribute('data-mr') ?? '') };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, ...rig, ...spies, pick, rows: (): string[] => [...view.container.querySelectorAll('.iss-item')].map(item => item.getAttribute('data-mr') ?? '') };
 }
 
 describe('the toolbar', () => {
   test('names the project by its address, with its folder as the title', () => {
-    const { $ } = draw();
-    expect($('.git-tab-title').textContent).toBe('Merge requests');
-    expect($('#mr-summary').textContent).toBe(FULL);
-    expect($('#mr-summary').title).toBe(PATH);
+    const { pick } = draw();
+    expect(pick('.git-tab-title').textContent).toBe('Merge requests');
+    expect(pick('#mr-summary').textContent).toBe(FULL);
+    expect(pick('#mr-summary').title).toBe(PATH);
   });
 
   test('New merge request opens the page to write one', () => {
-    const { $, go } = draw();
-    fireEvent.click($('#mr-new'));
+    const { pick, go } = draw();
+    fireEvent.click(pick('#mr-new'));
     expect(go).toHaveBeenCalledWith({ kind: 'new' });
   });
 
   test('Refresh reads again, and is off while it is read', () => {
-    const { $, refresh } = draw();
-    fireEvent.click($('#mr-refresh'));
+    const { pick, refresh } = draw();
+    fireEvent.click(pick('#mr-refresh'));
     expect(refresh).toHaveBeenCalled();
-    expect(($('#mr-refresh') as HTMLButtonElement).disabled).toBe(false);
-    expect((draw({ loading: true }).$('#mr-refresh') as HTMLButtonElement).disabled).toBe(true);
+    expect((pick('#mr-refresh') as HTMLButtonElement).disabled).toBe(false);
+    expect((draw({ loading: true }).pick('#mr-refresh') as HTMLButtonElement).disabled).toBe(true);
   });
 
   test('the line over the list shows a notice, and Dismiss clears it', () => {
@@ -57,10 +57,10 @@ describe('the toolbar', () => {
 
 describe('with no rows', () => {
   test('a failure says why, and Try again reads the list again', () => {
-    const { $, load } = draw({ error: 'GitLab is down', loadedAt: 0 });
-    expect($('.git-empty-title').textContent).toBe('Could not read the merge requests');
-    expect($('.git-empty-state').textContent).toContain('GitLab is down');
-    fireEvent.click($('#mr-retry'));
+    const { pick, load } = draw({ error: 'GitLab is down', loadedAt: 0 });
+    expect(pick('.git-empty-title').textContent).toBe('Could not read the merge requests');
+    expect(pick('.git-empty-state').textContent).toContain('GitLab is down');
+    fireEvent.click(pick('#mr-retry'));
     expect(load).toHaveBeenCalled();
   });
 
@@ -82,26 +82,26 @@ describe('with no rows', () => {
 
 describe('with rows', () => {
   test('one row each, and a click opens the merge request', () => {
-    const { $, rows, go } = draw({ items: [row(3), row(4)] });
+    const { pick, rows, go } = draw({ items: [row(3), row(4)] });
     expect(rows()).toEqual(['3', '4']);
-    fireEvent.click($('[data-mr="4"] .pr-row'));
+    fireEvent.click(pick('[data-mr="4"] .pr-row'));
     expect(go).toHaveBeenCalledWith({ kind: 'mr', iid: 4 });
     expect(document.querySelector('#mr-more')).toBeNull();
   });
 
   test('Load more shows with a next page, reads it, and says so while it does', () => {
-    const { $, load } = draw({ items: [row(1)], nextPage: 2 });
-    expect($('#mr-more').textContent).toBe('Load more');
-    fireEvent.click($('#mr-more'));
+    const { pick, load } = draw({ items: [row(1)], nextPage: 2 });
+    expect(pick('#mr-more').textContent).toBe('Load more');
+    fireEvent.click(pick('#mr-more'));
     expect(load).toHaveBeenCalledWith({ more: true });
-    expect(draw({ items: [row(1)], nextPage: 2, loading: true }).$('#mr-more').textContent).toBe('Reading…');
+    expect(draw({ items: [row(1)], nextPage: 2, loading: true }).pick('#mr-more').textContent).toBe('Reading…');
   });
 
   test('an error after rows keeps them and offers to try again', () => {
-    const { $, rows, load } = draw({ items: [row(1)], error: 'Slow down' });
+    const { pick, rows, load } = draw({ items: [row(1)], error: 'Slow down' });
     expect(rows()).toEqual(['1']);
-    expect($('.git-empty-state').textContent).toContain('Slow down');
-    fireEvent.click($('#mr-retry'));
+    expect(pick('.git-empty-state').textContent).toContain('Slow down');
+    fireEvent.click(pick('#mr-retry'));
     expect(load).toHaveBeenCalled();
   });
 });

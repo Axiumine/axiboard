@@ -86,19 +86,19 @@ function post(data: unknown, source: unknown = window.parent) {
   window.dispatchEvent(new MessageEvent('message', { data, source: source as Window }));
 }
 
-const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
+const pick = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
 function snap() {
-  const status = $('#status');
-  const slide = $<HTMLInputElement>('#slide');
+  const status = pick('#status');
+  const slide = pick<HTMLInputElement>('#slide');
   return {
-    navHidden: $('nav').hidden,
+    navHidden: pick('nav').hidden,
     status: { text: status.textContent, className: status.className, hidden: status.hidden },
     slide: { value: slide.value, max: slide.max, disabled: slide.disabled },
-    count: $('#count').textContent,
-    previousDisabled: $<HTMLButtonElement>('#previous').disabled,
-    nextDisabled: $<HTMLButtonElement>('#next').disabled,
-    zoomDisabled: $<HTMLSelectElement>('#zoom').disabled,
+    count: pick('#count').textContent,
+    previousDisabled: pick<HTMLButtonElement>('#previous').disabled,
+    nextDisabled: pick<HTMLButtonElement>('#next').disabled,
+    zoomDisabled: pick<HTMLSelectElement>('#zoom').disabled,
     styles: [...document.head.querySelectorAll('style')].map(s => s.textContent),
     calls: fake.state.calls.splice(0),
   };
@@ -156,13 +156,13 @@ test('previous, next, the slide number and the keys go to a slide, clamped to th
   await opened();
   snap();
   const out: Record<string, unknown> = {};
-  $('#next').click();
+  pick('#next').click();
   await settle();
   out.next = snap();
-  $('#previous').click();
+  pick('#previous').click();
   await settle();
   out.previous = snap();
-  const slide = $<HTMLInputElement>('#slide');
+  const slide = pick<HTMLInputElement>('#slide');
   slide.value = '9';
   slide.dispatchEvent(new Event('change'));
   await settle();
@@ -171,7 +171,7 @@ test('previous, next, the slide number and the keys go to a slide, clamped to th
   slide.dispatchEvent(new Event('change'));
   await settle();
   out.slideEmpty = snap();
-  const scroll = $('#scroll');
+  const scroll = pick('#scroll');
   for (const key of ['Home', 'ArrowRight', 'End', 'ArrowLeft', 'x']) {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
     scroll.dispatchEvent(event);
@@ -183,7 +183,7 @@ test('previous, next, the slide number and the keys go to a slide, clamped to th
   await settle();
   out.metaKey = { ...snap(), prevented: withMeta.defaultPrevented };
   const fromChild = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
-  $('#slides').dispatchEvent(fromChild);
+  pick('#slides').dispatchEvent(fromChild);
   await settle();
   out.fromChild = { ...snap(), prevented: fromChild.defaultPrevented };
   expect(out).toMatchSnapshot();
@@ -191,12 +191,12 @@ test('previous, next, the slide number and the keys go to a slide, clamped to th
 
 test('the zoom changes and keeps the slide; failures say so', async () => {
   await opened();
-  const next = $('#next');
+  const next = pick('#next');
   next.click();
   await settle();
   snap();
   const out: Record<string, unknown> = {};
-  const zoom = $<HTMLSelectElement>('#zoom');
+  const zoom = pick<HTMLSelectElement>('#zoom');
   zoom.value = '150';
   zoom.dispatchEvent(new Event('change'));
   await settle();
@@ -214,10 +214,10 @@ test('the zoom changes and keeps the slide; failures say so', async () => {
 });
 
 test('before a deck is open, the controls do nothing but redraw', async () => {
-  const zoom = $<HTMLSelectElement>('#zoom');
+  const zoom = pick<HTMLSelectElement>('#zoom');
   zoom.value = '150';
   zoom.dispatchEvent(new Event('change'));
-  $('#scroll').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+  pick('#scroll').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
   await settle();
   expect(snap()).toMatchSnapshot();
 });
@@ -245,11 +245,11 @@ test('the app\'s theme: its style sheet is put in the page, with the slides kept
 });
 
 test('a link in a slide does not take the frame away; other clicks pass', () => {
-  $('#slides').innerHTML = '<a href="https://example.com/x"><span id="in-link">link</span></a><span id="plain">plain</span>';
+  pick('#slides').innerHTML = '<a href="https://example.com/x"><span id="in-link">link</span></a><span id="plain">plain</span>';
   const inLink = new MouseEvent('click', { bubbles: true, cancelable: true });
-  $('#in-link').dispatchEvent(inLink);
+  pick('#in-link').dispatchEvent(inLink);
   const plain = new MouseEvent('click', { bubbles: true, cancelable: true });
-  $('#plain').dispatchEvent(plain);
+  pick('#plain').dispatchEvent(plain);
   expect({ link: inLink.defaultPrevented, plain: plain.defaultPrevented }).toEqual({ link: true, plain: false });
 });
 
@@ -262,7 +262,7 @@ test('leaving the page aborts the reading and destroys the viewer, once', async 
 });
 
 test('before a deck is open, the slide number box redraws the controls for an empty deck', () => {
-  const slide = $<HTMLInputElement>('#slide');
+  const slide = pick<HTMLInputElement>('#slide');
   slide.value = '2';
   slide.dispatchEvent(new Event('change'));
   const after = snap();

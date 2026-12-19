@@ -18,7 +18,7 @@ afterEach(tearDownWorld);
 function draw(items: TimelineItem[], detail: Parameters<typeof ctxOf>[1] = {}) {
   const ctx = ctxOf(makeCtl().ctl, { detail: { items, ...detail.detail }, ...(detail.head && { head: detail.head }) });
   const view = renderLive(ctx.ctl, () => <Timeline ctx={ctx} />);
-  return { ...view, ctx, $: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctx, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
 }
 
 describe('events and comments', () => {
@@ -52,27 +52,27 @@ describe('a thread', () => {
   const open = thread('aa11bb22', [note(1, { resolvable: true }), note(2, { resolvable: true })], { position: { path: 'src/a.go', oldLine: 3, newLine: 12 } });
 
   test('shows where it is, its notes, and Reply and Resolve', () => {
-    const { container, $ } = draw([open]);
-    expect($('.pr-thread-path').textContent).toBe('src/a.go:12');
+    const { container, pick } = draw([open]);
+    expect(pick('.pr-thread-path').textContent).toBe('src/a.go:12');
     expect(container.querySelectorAll('.pr-msg--compact')).toHaveLength(2);
-    expect($('[data-act="reply"]').textContent).toBe('Reply');
-    expect($('[data-act="resolve"]').textContent).toBe('Resolve thread');
+    expect(pick('[data-act="reply"]').textContent).toBe('Reply');
+    expect(pick('[data-act="resolve"]').textContent).toBe('Resolve thread');
   });
 
   test('a thread on a removed line shows the old line, one on no line only the file, and one off the diff says it is a thread', () => {
-    expect(draw([thread('t1', [note(1)], { position: { path: 'a.go', oldLine: 3, newLine: null } })]).$('.pr-thread-path').textContent).toBe('a.go:3');
-    expect(draw([thread('t2', [note(1)], { position: { path: 'a.go', oldLine: null, newLine: null } })]).$('.pr-thread-path').textContent).toBe('a.go');
+    expect(draw([thread('t1', [note(1)], { position: { path: 'a.go', oldLine: 3, newLine: null } })]).pick('.pr-thread-path').textContent).toBe('a.go:3');
+    expect(draw([thread('t2', [note(1)], { position: { path: 'a.go', oldLine: null, newLine: null } })]).pick('.pr-thread-path').textContent).toBe('a.go');
     expect(draw([thread('t3', [note(1)])]).container.querySelector('.pr-thread .pr-muted')?.textContent).toBe('Thread');
   });
 
   test('Resolve resolves it, and Unresolve opens it again', async () => {
-    const { $ } = draw([open]);
-    fireEvent.click($('[data-act="resolve"]'));
+    const { pick } = draw([open]);
+    fireEvent.click(pick('[data-act="resolve"]'));
     await flush();
     expect(world.api.editGitlabMergeRequest).toHaveBeenCalledWith('p1', '/code/widgets', expect.objectContaining({ kind: 'resolve', discussionId: 'aa11bb22' }));
     const resolved = thread('bb22cc33', [note(3, { resolvable: true, resolved: true })], { resolved: true, resolvedBy: { id: 8, username: 'bob', name: '', avatar: null } });
     const again = draw([resolved], { detail: { shown: new Set(['bb22cc33']) } });
-    fireEvent.click(again.$('[data-act="resolve"]'));
+    fireEvent.click(again.pick('[data-act="resolve"]'));
     await flush();
     expect(world.api.editGitlabMergeRequest).toHaveBeenLastCalledWith('p1', '/code/widgets', expect.objectContaining({ kind: 'unresolve' }));
   });
@@ -83,19 +83,19 @@ describe('a thread', () => {
 
   test('a resolved thread is closed up, says who resolved it, and shows its notes when asked', () => {
     const resolved = thread('bb22cc33', [note(3, { resolvable: true, resolved: true })], { resolved: true, resolvedBy: { id: 8, username: 'bob', name: '', avatar: null } });
-    const { container, $ } = draw([resolved]);
-    expect($('.pr-flag--ok').textContent).toBe('Resolved by bob');
+    const { container, pick } = draw([resolved]);
+    expect(pick('.pr-flag--ok').textContent).toBe('Resolved by bob');
     expect(container.querySelector('.pr-msg')).toBeNull();
     expect(container.querySelector('.pr-thread-actions')).toBeNull();
-    fireEvent.click($('.pr-thread-toggle'));
+    fireEvent.click(pick('.pr-thread-toggle'));
     expect(container.querySelectorAll('.pr-msg')).toHaveLength(1);
-    expect($('.pr-thread-toggle').textContent).toBe('Hide the thread');
-    fireEvent.click($('.pr-thread-toggle'));
+    expect(pick('.pr-thread-toggle').textContent).toBe('Hide the thread');
+    fireEvent.click(pick('.pr-thread-toggle'));
     expect(container.querySelector('.pr-msg')).toBeNull();
   });
 
   test('a resolved thread of nobody known says only that it is resolved', () => {
-    expect(draw([thread('t5', [note(1)], { resolved: true })]).$('.pr-flag--ok').textContent).toBe('Resolved');
+    expect(draw([thread('t5', [note(1)], { resolved: true })]).pick('.pr-flag--ok').textContent).toBe('Resolved');
   });
 });
 
@@ -104,8 +104,8 @@ describe('replying', () => {
 
   test('Reply opens the editor, which sends the reply and closes; Cancel closes it', async () => {
     world.api.getGitlabMergeRequest.mockResolvedValue({ ok: true, head: head(), timeline: { items: [open], truncated: false, error: null } });
-    const { $, container, ctx } = draw([open]);
-    fireEvent.click($('[data-act="reply"]'));
+    const { pick, container, ctx } = draw([open]);
+    fireEvent.click(pick('[data-act="reply"]'));
     expect(ctx.detail.editing).toBe('reply:aa11bb22');
     expect(container.querySelector('[data-act="resolve"]')).toBeNull();
     fireEvent.change(container.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'Thanks' } });
@@ -114,7 +114,7 @@ describe('replying', () => {
     expect(world.api.editGitlabMergeRequest).toHaveBeenCalledWith('p1', '/code/widgets', expect.objectContaining({ kind: 'reply', discussionId: 'aa11bb22', body: 'Thanks' }));
     expect(ctx.detail.editing).toBeNull();
     expect(ctx.detail.drafts.get('reply:aa11bb22')).toBe('');
-    fireEvent.click($('[data-act="reply"]'));
+    fireEvent.click(pick('[data-act="reply"]'));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await flush();
     expect(ctx.detail.editing).toBeNull();
@@ -122,8 +122,8 @@ describe('replying', () => {
 
   test('a refusal is shown in the editor, which stays', async () => {
     world.api.editGitlabMergeRequest.mockResolvedValueOnce({ error: 'Nope' });
-    const { $, container, ctx } = draw([open]);
-    fireEvent.click($('[data-act="reply"]'));
+    const { pick, container, ctx } = draw([open]);
+    fireEvent.click(pick('[data-act="reply"]'));
     fireEvent.change(container.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'x' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
     await flush();

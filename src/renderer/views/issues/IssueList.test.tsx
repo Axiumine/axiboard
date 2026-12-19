@@ -21,18 +21,18 @@ function draw(extra: Partial<IssuesRepoData> = {}) {
     setRemote: vi.spyOn(rig.ctl, 'setRemote').mockImplementation(() => {}),
   };
   const view = renderLive(rig.ctl, () => <IssueList ctl={rig.ctl} repo={rig.repo} data={rig.data} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ...rig, ...spies, $, rows: (): string[] => [...view.container.querySelectorAll('.iss-item')].map(row => row.getAttribute('data-issue') ?? '') };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, ...rig, ...spies, pick, rows: (): string[] => [...view.container.querySelectorAll('.iss-item')].map(row => row.getAttribute('data-issue') ?? '') };
 }
 
 const REMOTES = [{ name: 'origin', slug: 'me/widgets' }, { name: 'upstream', slug: 'acme/widgets' }];
 
 describe('the toolbar', () => {
   test('names the repository by its address, with its folder as the title', () => {
-    const { $ } = draw();
-    expect($('.git-tab-title').textContent).toBe('Issues');
-    expect($('#iss-summary').textContent).toBe('acme/widgets');
-    expect($('#iss-summary').title).toBe(PATH);
+    const { pick } = draw();
+    expect(pick('.git-tab-title').textContent).toBe('Issues');
+    expect(pick('#iss-summary').textContent).toBe('acme/widgets');
+    expect(pick('#iss-summary').title).toBe(PATH);
   });
 
   test('has no remote choice with one remote, or none', () => {
@@ -41,8 +41,8 @@ describe('the toolbar', () => {
   });
 
   test('has one with two, showing the first when none was asked for, and a change reads the other', () => {
-    const { $, setRemote } = draw({ remotes: REMOTES });
-    const select = $('#iss-remote') as HTMLSelectElement;
+    const { pick, setRemote } = draw({ remotes: REMOTES });
+    const select = pick('#iss-remote') as HTMLSelectElement;
     expect([...select.options].map(option => option.textContent)).toEqual(['origin · me/widgets', 'upstream · acme/widgets']);
     expect(select.value).toBe('origin');
     fireEvent.change(select, { target: { value: 'upstream' } });
@@ -50,21 +50,21 @@ describe('the toolbar', () => {
   });
 
   test('shows the remote that was asked for', () => {
-    expect(draw({ remotes: REMOTES, remote: 'upstream' }).$('#iss-remote')).toHaveValue('upstream');
+    expect(draw({ remotes: REMOTES, remote: 'upstream' }).pick('#iss-remote')).toHaveValue('upstream');
   });
 
   test('New issue opens the page to write one', () => {
-    const { $, go } = draw();
-    fireEvent.click($('#iss-new'));
+    const { pick, go } = draw();
+    fireEvent.click(pick('#iss-new'));
     expect(go).toHaveBeenCalledWith(PATH, { kind: 'new' });
   });
 
   test('Refresh reads the list again, and is off while it is read', () => {
-    const { $, refresh } = draw();
-    fireEvent.click($('#iss-refresh'));
+    const { pick, refresh } = draw();
+    fireEvent.click(pick('#iss-refresh'));
     expect(refresh).toHaveBeenCalledWith(PATH);
-    expect(($('#iss-refresh') as HTMLButtonElement).disabled).toBe(false);
-    expect((draw({ loading: true }).$('#iss-refresh') as HTMLButtonElement).disabled).toBe(true);
+    expect((pick('#iss-refresh') as HTMLButtonElement).disabled).toBe(false);
+    expect((draw({ loading: true }).pick('#iss-refresh') as HTMLButtonElement).disabled).toBe(true);
   });
 
   test('the line over the list shows a notice, and Dismiss clears it', () => {
@@ -78,10 +78,10 @@ describe('the toolbar', () => {
 
 describe('with no rows', () => {
   test('a failure says why, and Try again reads the list again', () => {
-    const { container, $, load } = draw({ error: 'Sign in to GitHub' });
+    const { container, pick, load } = draw({ error: 'Sign in to GitHub' });
     expect(container.querySelector('.git-empty-title')?.textContent).toBe('Could not read the issues');
     expect(container.textContent).toContain('Sign in to GitHub');
-    fireEvent.click($('#iss-retry'));
+    fireEvent.click(pick('#iss-retry'));
     expect(load).toHaveBeenCalledWith(PATH);
   });
 
@@ -107,10 +107,10 @@ describe('with no rows', () => {
 
 describe('the rows', () => {
   test('are one for each issue, with the sessions\' badge', () => {
-    const { rows, $, ctl } = draw({ items: [issue(3), issue(2)] });
+    const { rows, pick, ctl } = draw({ items: [issue(3), issue(2)] });
     ctl.state.links = [];
     expect(rows()).toEqual(['3', '2']);
-    expect($('.badge').textContent).toBe('acme/widgets#3');
+    expect(pick('.badge').textContent).toBe('acme/widgets#3');
   });
 
   test('a click on one opens its page', () => {
@@ -126,23 +126,23 @@ describe('the rows', () => {
   });
 
   test('Load more reads the next page', () => {
-    const { $, load } = draw({ items: [issue(1)], hasNextPage: true });
-    expect($('#iss-more').textContent).toBe('Load more');
-    fireEvent.click($('#iss-more'));
+    const { pick, load } = draw({ items: [issue(1)], hasNextPage: true });
+    expect(pick('#iss-more').textContent).toBe('Load more');
+    fireEvent.click(pick('#iss-more'));
     expect(load).toHaveBeenCalledWith(PATH, { more: true });
   });
 
   test('Load more says it is reading, and is off, while the page is read', () => {
-    const reading = draw({ items: [issue(1)], hasNextPage: true, loading: true }).$('#iss-more') as HTMLButtonElement;
+    const reading = draw({ items: [issue(1)], hasNextPage: true, loading: true }).pick('#iss-more') as HTMLButtonElement;
     expect(reading.textContent).toBe('Reading…');
     expect(reading.disabled).toBe(true);
   });
 
   test('a next page that failed keeps the rows and shows the failure after them', () => {
-    const { container, rows, $, load } = draw({ items: [issue(1)], error: 'HTTP 502' });
+    const { container, rows, pick, load } = draw({ items: [issue(1)], error: 'HTTP 502' });
     expect(rows()).toEqual(['1']);
     expect(container.querySelector('.git-empty-state')?.textContent).toContain('HTTP 502');
-    fireEvent.click($('#iss-retry'));
+    fireEvent.click(pick('#iss-retry'));
     expect(load).toHaveBeenCalledWith(PATH);
     expect(world.api.getIssues).not.toHaveBeenCalled();
   });

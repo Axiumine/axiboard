@@ -23,41 +23,41 @@ afterEach(() => { tearDownWorld(); vi.clearAllMocks(); });
 
 const draw = () => {
   const view = render(<FilterBar ctl={ctl} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, $ };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, pick };
 };
 
 test('the tabs say how many issues each holds, and a click on one reads that state', () => {
-  const { $ } = draw();
-  expect([$('#iss-tab-opened').textContent, $('#iss-tab-closed').textContent, $('#iss-tab-all').textContent]).toEqual(['3 Open', '4 Closed', '7 All']);
-  expect($('#iss-tab-opened').className).toContain('on');
-  fireEvent.click($('#iss-tab-closed'));
-  fireEvent.click($('#iss-tab-all'));
+  const { pick } = draw();
+  expect([pick('#iss-tab-opened').textContent, pick('#iss-tab-closed').textContent, pick('#iss-tab-all').textContent]).toEqual(['3 Open', '4 Closed', '7 All']);
+  expect(pick('#iss-tab-opened').className).toContain('on');
+  fireEvent.click(pick('#iss-tab-closed'));
+  fireEvent.click(pick('#iss-tab-all'));
   expect(vi.mocked(ctl.setState).mock.calls).toEqual([['closed'], ['all']]);
 });
 
 test('counts that GitLab did not give are left out of the tabs', () => {
   ctl.data.openCount = null;
-  const { $ } = draw();
-  expect([$('#iss-tab-opened').textContent, $('#iss-tab-all').textContent]).toEqual(['Open', 'All']);
+  const { pick } = draw();
+  expect([pick('#iss-tab-opened').textContent, pick('#iss-tab-all').textContent]).toEqual(['Open', 'All']);
   ctl.data.openCount = 1;
   ctl.data.closedCount = null;
-  expect(draw().$('#iss-tab-all').textContent).toBe('All');
+  expect(draw().pick('#iss-tab-all').textContent).toBe('All');
 });
 
 test('each filter button opens its menu, and the ones that narrow are marked', () => {
   ctl.data.filter = { ...defaultFilter(), author: 'ann' };
-  const { $, container } = draw();
+  const { pick, container } = draw();
   expect([...container.querySelectorAll('.pr-filter-btn')].map(button => button.textContent)).toEqual(['Author', 'Labels', 'Milestones', 'Assignees', 'Confidential', 'Sort']);
-  expect($('#iss-filter-author').className).toContain('is-on');
-  expect($('#iss-filter-sort').className).not.toContain('is-on');
-  fireEvent.click($('#iss-filter-label'));
-  expect(openFilter).toHaveBeenCalledWith(ctl, 'label', $('#iss-filter-label'));
+  expect(pick('#iss-filter-author').className).toContain('is-on');
+  expect(pick('#iss-filter-sort').className).not.toContain('is-on');
+  fireEvent.click(pick('#iss-filter-label'));
+  expect(openFilter).toHaveBeenCalledWith(ctl, 'label', pick('#iss-filter-label'));
 });
 
 test('Enter in the search box searches those words; another key does not', () => {
-  const { $ } = draw();
-  const box = $('#iss-search') as HTMLInputElement;
+  const { pick } = draw();
+  const box = pick('#iss-search') as HTMLInputElement;
   fireEvent.change(box, { target: { value: ' leak ' } });
   fireEvent.keyDown(box, { key: 'a' });
   expect(ctl.setFilter).not.toHaveBeenCalled();
@@ -69,7 +69,7 @@ test('a filter that narrows can be cleared, and the state of the tab stays', () 
   const { container } = draw();
   expect(container.querySelector('#iss-clear')).toBeNull();
   ctl.data.filter = { ...defaultFilter(), state: 'closed', labels: ['bug'] };
-  const { $ } = draw();
-  fireEvent.click($('#iss-clear'));
+  const { pick } = draw();
+  fireEvent.click(pick('#iss-clear'));
   expect(ctl.setFilter).toHaveBeenCalledWith({ ...defaultFilter(), state: 'closed' });
 });

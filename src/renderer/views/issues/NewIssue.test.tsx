@@ -29,8 +29,8 @@ function draw(draft: Partial<NewIssueDraft> | null, extra: Partial<IssuesRepoDat
   const rig = makeCtl({ page: { kind: 'new' }, ...extra });
   if (draft) rig.data.draft = { ...newIssueDraft('R1'), ...draft };
   const view = renderLive(rig.ctl, () => <NewIssue ctl={rig.ctl} repo={rig.repo} data={rig.data} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ...rig, $, title: (): HTMLInputElement => $('#iss-new-title') as HTMLInputElement, box: (): HTMLTextAreaElement => $('textarea') as HTMLTextAreaElement };
+  const pickEl = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, ...rig, pickEl, title: (): HTMLInputElement => pickEl('#iss-new-title') as HTMLInputElement, box: (): HTMLTextAreaElement => pickEl('textarea') as HTMLTextAreaElement };
 }
 
 const started = (extra: Partial<NewIssueDraft> = {}): Partial<NewIssueDraft> => ({ templates: [], started: true, ...extra });
@@ -55,8 +55,8 @@ describe('before the form', () => {
   });
 
   test('Issues goes back to the list', () => {
-    const { $, data } = draw(null);
-    fireEvent.click($('#iss-back'));
+    const { pickEl, data } = draw(null);
+    fireEvent.click(pickEl('#iss-back'));
     expect(data.page).toEqual({ kind: 'list' });
   });
 
@@ -96,8 +96,8 @@ describe('the templates', () => {
   });
 
   test('the blank issue opens an empty form', () => {
-    const { $, title, box } = draw({ templates: TEMPLATES, title: 'stale', body: 'stale' });
-    fireEvent.click($('#iss-blank'));
+    const { pickEl, title, box } = draw({ templates: TEMPLATES, title: 'stale', body: 'stale' });
+    fireEvent.click(pickEl('#iss-blank'));
     expect(title().value).toBe('');
     expect(box().value).toBe('');
   });
@@ -119,9 +119,9 @@ describe('the form', () => {
   });
 
   test('the preview is asked of GitHub', async () => {
-    const { $, box } = draw(started());
+    const { pickEl, box } = draw(started());
     fireEvent.change(box(), { target: { value: 'Some **words**' } });
-    fireEvent.click($('[data-mode="preview"]'));
+    fireEvent.click(pickEl('[data-mode="preview"]'));
     await flush();
     expect(world.api.renderPullRequestMarkdown).toHaveBeenCalledWith('p1', PATH, { text: 'Some **words**' });
   });

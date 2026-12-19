@@ -7,12 +7,13 @@ import type { FactoryPreflight } from '../../../common/ipc/factory-api';
 import { installApi, restoreApi, settingsOf } from './panels.scenarios';
 import { FolderSection } from './FolderSection';
 import { folderDraftOf } from './settings-draft';
+import type { FolderFound } from './settings-draft';
 
 afterEach(restoreApi);
 
 const FOLDER = '/work/app';
 
-function setup(preflight: unknown, view?: FolderView, draft = folderDraftOf(settingsOf(), FOLDER, view)) {
+function setup(preflight: unknown, view?: FolderFound, draft = folderDraftOf(settingsOf(), FOLDER, view)) {
   const api = installApi({ factoryPreflight: vi.fn().mockResolvedValue(preflight) });
   const onChange = vi.fn();
   render(<FolderSection projectId="p1" folder={FOLDER} draft={draft} view={view} onChange={onChange} />);

@@ -17,7 +17,7 @@ describe('the protected paths of a folder', () => {
   test('the box holds only the user\'s own paths when the engine says which are built in, also in a saved list that still holds built-in ones', () => {
     const held = settingsOf({ folders: { [A]: { ...defaultFolderSettings(), protectedPaths: ['.github/**', 'docs/**', '.githooks/**', 'secrets/**'] } } });
     expect(folderDraftOf(held, A, view).protectedPaths).toBe('docs/**\nsecrets/**');
-    expect(draftOf(held, [A], [view]).folders[A].protectedPaths).toBe('docs/**\nsecrets/**');
+    expect(draftOf(held, [A], [view]).folders).toMatchObject({ [A]: { protectedPaths: 'docs/**\nsecrets/**' } });
   });
 
   test('a folder with only built-in paths has an empty box', () => {

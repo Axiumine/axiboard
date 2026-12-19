@@ -6907,6 +6907,7 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 }
 
 .git-empty-title { color: var(--axc-plain-b7b7ca); font-size: 13px; font-weight: 650; }
+.git-empty-state .ws-btn { margin-top: 6px; }
 .git-loading { flex-direction: row; }
 .git-loading-dot { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 88%, var(--axc-plain-646464)); animation: git-loading-pulse 1.2s ease-in-out infinite; }
 @keyframes git-loading-pulse { 50% { opacity: 0.3; transform: scale(0.8); } }

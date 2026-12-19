@@ -47,6 +47,7 @@ exclude:
       - e2e
       - test
       - testing
+      - src/renderer/app/shell/attach-running.test.tsx
       - src/renderer/app/shell/open-session.relaunch.test.tsx
       - src/renderer/app/shell/open-session.relayed.test.tsx
       - src/renderer/app/shell/open-session.test.tsx
@@ -60,10 +61,15 @@ exclude:
       - src/renderer/views/files/file-panel.coverage-c.test.tsx
       - src/renderer/views/git-graph/data-b.coverage.test.tsx
       - src/renderer/views/git-graph/unread-history.test.tsx
+      - src/renderer/views/gitlab/issues/filters.test.tsx
       - src/renderer/views/gitlab/issues/IssueRow.test.tsx
       - src/renderer/views/gitlab/mount.test.tsx
+      - src/renderer/views/gitlab/pipelines/CiPage.test.tsx
+      - src/renderer/views/gitlab/pipelines/JobPage.test.tsx
+      - src/renderer/views/gitlab/pipelines/PipelinePage.test.tsx
       - src/renderer/views/grid/grid-view.coverage-a.test.tsx
       - src/renderer/views/grid/grid-view.coverage-b.test.tsx
+      - src/renderer/views/issues/filters.test.tsx
       - src/renderer/views/issues/IssueRow.test.tsx
       - src/renderer/views/issues/mount.test.tsx
       - src/renderer/views/overview/panel.coverage-a.test.tsx

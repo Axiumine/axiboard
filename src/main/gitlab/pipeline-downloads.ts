@@ -6,7 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { projectEndpoint } from './api';
-import { trace } from './pipeline-job';
+import { trace, withoutStamps } from './pipeline-job';
 import { getBytes } from './pipeline-raw';
 import { isId, rec, textOrNull } from './pipelines-common';
 import type { Failed } from './pipelines-common';
@@ -25,7 +25,7 @@ const SECTIONS = /section_(?:start|end):\d+:[^\r\n]*\r/g;
 
 /** A job's log as plain text: no colour codes, no section marks, one line each. */
 export function plainLog(text: string): string {
-  return text.replace(ESCAPES, '').replace(SECTIONS, '').replace(/\r\n/g, '\n');
+  return withoutStamps(text).replace(ESCAPES, '').replace(SECTIONS, '').replace(/\r\n/g, '\n');
 }
 
 /** The file a caller names: an absolute path, as the system's dialog gives it. */

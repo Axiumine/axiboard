@@ -223,7 +223,8 @@ export function cleanGlabText(text?: string | null): string {
     .replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
     .split('\n')
     .map(line => line.replace(/^\s*glab:\s*/, '').trim())
-    .filter(Boolean)
+    // glab boxes an error that has no HTTP status under a title of its own
+    .filter(line => line !== '' && line !== 'ERROR')
     .join('\n');
 }
 
@@ -236,6 +237,15 @@ function signIn(result: { glab?: GlabLocation | null }, host: string | undefined
   return `Sign in to GitLab: in a terminal, run ${command}, then try again.`;
 }
 
+/** What GitLab says when something "has already been taken", without its status code and its "Not Found", or null. */
+function takenSaid(text: string): string | null {
+  const line = text.split('\n').find(one => one.includes('has already been taken'));
+  if (!line) return null;
+  const end = line.indexOf(' Not Found');
+  const said = (end < 0 ? line : line.slice(0, end)).trim();
+  return said.startsWith('404 ') ? said.slice('404 '.length) : said;
+}
+
 /**
  * An error result for a glab run that failed, in words the view can show as they are.
  * glab writes the server's answer on stdout and "glab: <message> (HTTP <status>)" on stderr.
@@ -246,6 +256,9 @@ export function glabFailure(result: GlabResult, host?: string): GlabError {
   if (/\(HTTP 403\)|\b403 Forbidden|insufficient_scope/i.test(text)) {
     return { error: 'GitLab does not let this account do that here: it may lack the role, or its token the "api" scope.', code: 'forbidden' };
   }
+  // GitLab answers 404 for a second award of the same emoji: "404 Award Emoji Name has already been taken Not Found".
+  const taken = takenSaid(text);
+  if (taken) return { error: `GitLab refused it: ${taken}. Refresh to see how it stands.`, code: 'glab-failed' };
   if (/\(HTTP 404\)|\b404 [a-z ]*Not Found/i.test(text)) {
     return { error: 'GitLab does not know this project or item, or your account cannot see it.', code: 'not-found' };
   }

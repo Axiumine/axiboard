@@ -7,6 +7,7 @@
 import { bool, dig, num, rows, str, text } from '../gql-read';
 import type { Node } from '../gql-read';
 import { personOf } from './merge-request-shapes';
+import { markdownOf } from './system-note';
 import type { Person } from './merge-request-shapes';
 
 /** One note: a comment, or a reply of a thread. */
@@ -118,7 +119,7 @@ function itemOf(discussion: Node, me: string | null, base: string): TimelineItem
   const first = notes.at(0);
   if (!first) return null;
   if (notes.length === 1 && bool(first.system)) {
-    const body = str(first.body);
+    const body = markdownOf(str(first.body));
     return { kind: 'event', id: `n${num(first.id)}`, type: eventType(body), actor: personOf(first.author, base), createdAt: text(first.created_at), body };
   }
   if (bool(discussion.individual_note)) return { kind: 'note', id: `n${num(first.id)}`, discussionId: str(discussion.id), note: noteOf(first, me, base) };

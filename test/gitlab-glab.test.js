@@ -196,3 +196,20 @@ test('a read waits 30 s for glab, a change 2 minutes', () => {
   assert.equal(glab.READ_TIMEOUT_MS, 30_000);
   assert.equal(glab.ACTION_TIMEOUT_MS, 120_000);
 });
+
+test('the title glab boxes over an error with no HTTP status is not the message', () => {
+  const refused = glab.glabFailure({ stdout: '', stderr: '   ERROR  \n          \n  error parsing --hostname: invalid hostname.   \n', code: 1 });
+  assert.deepEqual(refused, { error: 'error parsing --hostname: invalid hostname.', code: 'glab-failed' });
+  assert.equal(glab.cleanGlabText('ERROR\nERROR 5\n'), 'ERROR 5');
+});
+
+test('a second award of the same emoji, which GitLab answers with a 404, is said as what it is', () => {
+  const failed = glab.glabFailure({ stdout: '{"message":"404 Award Emoji Name has already been taken Not Found"}', stderr: 'glab: 404 Award Emoji Name has already been taken Not Found (HTTP 404)\n', code: 1 });
+  assert.deepEqual(failed, { error: 'GitLab refused it: Award Emoji Name has already been taken. Refresh to see how it stands.', code: 'glab-failed' });
+  assert.equal(glab.glabFailure({ stdout: '', stderr: 'glab: 404 Project Not Found (HTTP 404)', code: 1 }).code, 'not-found', 'a plain 404 stays not-found');
+});
+
+test('"has already been taken" without a status code or a "Not Found" is kept as it is', () => {
+  const failed = glab.glabFailure({ stdout: '', stderr: 'glab: Path has already been taken (HTTP 400)', code: 1 });
+  assert.deepEqual(failed, { error: 'GitLab refused it: Path has already been taken (HTTP 400). Refresh to see how it stands.', code: 'glab-failed' });
+});

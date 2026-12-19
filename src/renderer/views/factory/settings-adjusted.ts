@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What a save changed of the numbers the user sent: the engine fits every number to its limits, and the form says which and to what.
+// It is worked out by comparing what was sent with what came back, so the limits live in one place only (the engine's).
+import type { FactorySettings } from '../../../common/factory/types';
+import { FIELD_NAMES } from './settings-draft';
+
+type Patch = Partial<FactorySettings>;
+
+/** A number of the settings: what a patch holds of it and what the stored settings hold. */
+interface NumberField {
+  name: string;
+  sent: (patch: Patch) => number | undefined;
+  stored: (settings: FactorySettings) => number | undefined;
+}
+
+const NUMBER_FIELDS: readonly NumberField[] = [
+  { name: FIELD_NAMES.concurrency, sent: patch => patch.concurrency, stored: settings => settings.concurrency },
+  { name: FIELD_NAMES.maxConcurrency, sent: patch => patch.maxConcurrency, stored: settings => settings.maxConcurrency },
+  { name: FIELD_NAMES.maxLoadPerCpu, sent: patch => patch.resources?.maxLoadPerCpu, stored: settings => settings.resources?.maxLoadPerCpu },
+  { name: FIELD_NAMES.minFreeMemoryMb, sent: patch => patch.resources?.minFreeMemoryMb, stored: settings => settings.resources?.minFreeMemoryMb },
+  { name: FIELD_NAMES.maxRounds, sent: patch => patch.maxRounds, stored: settings => settings.maxRounds },
+  { name: FIELD_NAMES.dailyJobs, sent: patch => patch.dailyJobs, stored: settings => settings.dailyJobs },
+  { name: FIELD_NAMES.quotaPausePercent, sent: patch => patch.quotaPausePercent, stored: settings => settings.quotaPausePercent },
+  { name: FIELD_NAMES.judgeUsd, sent: patch => patch.budgets?.judgeUsd, stored: settings => settings.budgets.judgeUsd },
+  { name: FIELD_NAMES.buildUsd, sent: patch => patch.budgets?.buildUsd, stored: settings => settings.budgets.buildUsd },
+];
+
+/** The hours, which the engine turns into "any time" when they are not whole hours of the day. */
+function hoursChange(sent: Patch['hours'], stored: FactorySettings['hours']): string[] {
+  if (sent === undefined || sent === null || stored !== null) return [];
+  return [`Hours ${sent.from}-${sent.to} to any time`];
+}
+
+/** The numbers of `sent` (the patch of a save) that `stored` (the settings the engine answered with) holds differently, as "Name sent to stored". */
+export function adjustedFields(sent: Patch, stored: FactorySettings): string[] {
+  const numbers = NUMBER_FIELDS.flatMap(({ name, sent: sentOf, stored: storedOf }) => {
+    const was = sentOf(sent);
+    const now = storedOf(stored);
+    return was === undefined || now === undefined || was === now ? [] : [`${name} ${was} to ${now}`];
+  });
+  return [...numbers, ...hoursChange(sent.hours, stored.hours)];
+}
+
+/** The line that says what a save fitted to the limits, in the tone of the one about blank fields. */
+export function adjustedNote(changes: readonly string[]): string {
+  return `Changed to fit the limits: ${changes.join(', ')}.`;
+}

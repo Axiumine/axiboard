@@ -11,6 +11,7 @@ import { showConsentDialog } from './ConsentDialog';
 import { FolderSection } from './FolderSection';
 import { ProviderSection } from './ProviderSection';
 import { CostFields, HoursField, LimitFields, ViewField, WhereFields } from './SettingsFields';
+import { adjustedFields, adjustedNote } from './settings-adjusted';
 import { blankFields, draftOf, folderBlock, rebase, settingsPatch } from './settings-draft';
 import type { Draft, FolderDraft, Form } from './settings-draft';
 import { useTabState } from './tab-state';
@@ -76,12 +77,19 @@ function blankNote(names: readonly string[]): string {
   return `Left as ${one ? 'it was' : 'they were'}, because ${one ? 'it was' : 'they were'} blank: ${names.join(', ')}.`;
 }
 
-function SaveActions({ busy, left, error, onSave }: Readonly<{ busy: boolean; left: readonly string[] | null; error: string | null; onSave: () => void }>): ReactElement {
+/** What a save did besides saving: the blank fields it left as they were and the numbers it fitted to the limits. */
+interface SaveResult {
+  left: readonly string[];
+  adjusted: readonly string[];
+}
+
+function SaveActions({ busy, result, error, onSave }: Readonly<{ busy: boolean; result: SaveResult | null; error: string | null; onSave: () => void }>): ReactElement {
   return (
     <div className="fx-settings-actions">
       <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={onSave}>Save</button>
-      {left === null ? null : <span className="fx-saved" role="status">Saved</span>}
-      {left === null || left.length === 0 ? null : <span className="fx-hint" role="status">{blankNote(left)}</span>}
+      {result === null ? null : <span className="fx-saved" role="status">Saved</span>}
+      {result === null || result.adjusted.length === 0 ? null : <span className="fx-hint" role="status">{adjustedNote(result.adjusted)}</span>}
+      {result === null || result.left.length === 0 ? null : <span className="fx-hint" role="status">{blankNote(result.left)}</span>}
       {error === null ? null : <span className="fx-error" role="alert">{error}</span>}
     </div>
   );
@@ -92,12 +100,12 @@ export function SettingsPanel({ projectId, projectName, settings, folders, defau
   const [held, setHeld] = useTabState<Form | null>(projectId, 'settings-form', null);
   const fresh = draftOf(settings, folders, folderViews);
   const { saved, draft } = held === null ? { saved: fresh, draft: fresh } : rebase(held, fresh);
-  /** After a save: the fields it left as they were because they were blank; null before one, and after the next change. */
-  const [left, setLeft] = useState<string[] | null>(null);
+  /** After a save: what it left as it was and what it fitted to the limits; null before one, and after the next change. */
+  const [result, setResult] = useState<SaveResult | null>(null);
   const { error, busy, run } = useFactoryRequest();
 
   const change = (patch: Partial<Draft>): void => {
-    setLeft(null);
+    setResult(null);
     setHeld({ saved, draft: { ...draft, ...patch } });
   };
   const viewOf = (folder: string): FolderView | undefined => folderViews.find(view => view.path === folder);
@@ -107,16 +115,18 @@ export function SettingsPanel({ projectId, projectName, settings, folders, defau
   };
   const save = async (): Promise<void> => {
     const patch = settingsPatch(saved, draft, settings);
-    const blank = blankFields(draft);
+    const left = blankFields(draft);
+    let adjusted: string[] = [];
     const ok = await run(async () => {
       const answer = await factoryApi().saveFactorySettings(projectId, patch);
       if ('settings' in answer) {
         const next = draftOf(answer.settings, folders, folderViews);
         setHeld({ saved: next, draft: next });
+        adjusted = adjustedFields(patch, answer.settings);
       }
       return answer;
     });
-    setLeft(ok ? blank : null);
+    setResult(ok ? { left, adjusted } : null);
   };
 
   return (
@@ -130,7 +140,7 @@ export function SettingsPanel({ projectId, projectName, settings, folders, defau
       <ViewField draft={draft} onChange={change} />
       <ProviderSection projectId={projectId} projectName={projectName} settings={settings} providers={providers} quota={providerQuota} />
       <CostFields draft={draft} onChange={change} settings={settings} providers={providers} />
-      <SaveActions busy={busy} left={left} error={error} onSave={() => { void save(); }} />
+      <SaveActions busy={busy} result={result} error={error} onSave={() => { void save(); }} />
       <Consents projectId={projectId} projectName={projectName} settings={settings} />
     </div>
   );

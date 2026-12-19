@@ -152,17 +152,21 @@ function valuesOf(draft: Draft): Partial<Record<keyof FactorySettings, unknown>>
 
 const differs = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.stringify(b);
 
-/** The fields a save leaves as they were when they are blank, by the name the form gives them, in the order of the form. */
+/** The text fields of the form, by the name the form gives them. */
 type TextField = 'issueLabel' | 'concurrency' | 'maxConcurrency' | 'maxLoadPerCpu' | 'minFreeMemoryMb' | 'maxRounds' | 'dailyJobs' | 'quotaPausePercent' | 'judgeUsd' | 'buildUsd';
-const BLANK_NAMES: readonly (readonly [TextField, string])[] = [
-  ['issueLabel', 'Issue label'], ['concurrency', 'Concurrency'], ['maxConcurrency', 'Highest concurrency'], ['maxLoadPerCpu', 'Highest load per CPU'],
-  ['minFreeMemoryMb', 'Lowest free memory'], ['maxRounds', 'Max rounds'], ['dailyJobs', 'Daily jobs'], ['quotaPausePercent', 'Quota pause'],
-  ['judgeUsd', 'Judge budget'], ['buildUsd', 'Build budget'],
+export const FIELD_NAMES: Readonly<Record<TextField, string>> = {
+  issueLabel: 'Issue label', concurrency: 'Concurrency', maxConcurrency: 'Highest concurrency', maxLoadPerCpu: 'Highest load per CPU',
+  minFreeMemoryMb: 'Lowest free memory', maxRounds: 'Max rounds', dailyJobs: 'Daily jobs', quotaPausePercent: 'Quota pause',
+  judgeUsd: 'Judge budget', buildUsd: 'Build budget',
+};
+/** The fields a save leaves as they were when they are blank, in the order of the form. */
+const BLANK_KEYS: readonly TextField[] = [
+  'issueLabel', 'concurrency', 'maxConcurrency', 'maxLoadPerCpu', 'minFreeMemoryMb', 'maxRounds', 'dailyJobs', 'quotaPausePercent', 'judgeUsd', 'buildUsd',
 ];
 
 /** The fields of the form that were left blank: a save keeps the value they have (a blank is no value), and the form says so. */
 export function blankFields(draft: Draft): string[] {
-  const blank = BLANK_NAMES.filter(([key]) => draft[key].trim() === '').map(([, name]) => name);
+  const blank = BLANK_KEYS.filter(key => draft[key].trim() === '').map(key => FIELD_NAMES[key]);
   const hours = !draft.anyHours && (draft.hoursFrom.trim() === '' || draft.hoursTo.trim() === '');
   return hours ? [...blank, 'Hours'] : blank;
 }

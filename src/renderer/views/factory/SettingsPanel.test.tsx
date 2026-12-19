@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { defaultFolderSettings } from '../../../common/factory/settings';
+import { defaultFolderSettings, normalizeFactorySettings } from '../../../common/factory/settings';
 import type { FactorySettings } from '../../../common/factory/types';
 import { PHASE_HELP } from './labels';
 import { installApi, restoreApi, settingsOf, storedSettingsOf } from './panels.scenarios';
@@ -40,6 +40,30 @@ describe('the fields', () => {
     expect(screen.getAllByLabelText('Check command')).toHaveLength(2);
     expect(screen.getAllByRole('heading', { level: 4 }).map(h => h.textContent)).toEqual([A, B]);
     expect(screen.getByText('Automatic').hasAttribute('disabled')).toBe(false);
+  });
+
+  test('every number box tells its limits in its title, and the hints of the ones with no limit in theirs say them', () => {
+    setup();
+    const title = (label: string): string | null => screen.getByLabelText(label).getAttribute('title');
+    expect(title('Concurrency')).toBe('1 to 8, whole numbers');
+    expect(title('Highest concurrency')).toBe('1 to 32, whole numbers');
+    expect(title('Highest load per CPU')).toBe('0.1 to 4');
+    expect(title('Lowest free memory in MB')).toBe('0 to 1048576, whole numbers');
+    expect(title('Max rounds')).toBe('1 to 5, whole numbers');
+    expect(title('Daily jobs')).toBe('1 to 50, whole numbers');
+    expect(title('Quota pause percent')).toBe('10 to 100, whole numbers');
+    expect(title('Judge budget')).toBe('More than 0, up to 20 dollars');
+    expect(title('Build budget')).toBe('More than 0, up to 100 dollars');
+    expect(screen.getByText(/Jobs the factory starts in a day/)).toHaveTextContent('(1-50)');
+    expect(screen.getByText(/Pause when the 5-hour window/)).toHaveTextContent('percent, 10-100');
+    expect(screen.getByText(/A new stage starts beside running ones/)).toHaveTextContent('(0.1-4)');
+    expect(screen.getByText(/The most a run of a stage may cost/)).toHaveTextContent('more than 0; up to 20 for a judge and 100 for a build');
+  });
+
+  test('the hours say that they are whole hours of the day, and a box of them tells its limits', () => {
+    setup(settingsOf({ hours: { from: 8, to: 17 } }));
+    expect(screen.getByText(/The hours the autopilot may start work/)).toHaveTextContent('Whole hours, 0-23');
+    expect(screen.getByLabelText('From hour')).toHaveAttribute('title', '0 to 23, whole numbers');
   });
 
   test('the budgets say where they hold and that Codex has no dollar cap per run, its cost being not measured', () => {
@@ -113,6 +137,44 @@ describe('Save', () => {
     expect(await screen.findByText('Left as it was, because it was blank: Hours.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Concurrency'), { target: { value: '4' } });
     expect(screen.queryByText(/Left as/)).toBeNull();
+  });
+
+  test('a number the engine fits to its limits is named after the save, with what was typed and what it became', async () => {
+    const { api } = setup(settingsOf(), [A, B], { saveFactorySettings: vi.fn((_id: string, patch: Partial<FactorySettings>) => Promise.resolve({ ok: true, settings: normalizeFactorySettings({ ...settingsOf(), ...patch }) })) });
+    fireEvent.change(screen.getByLabelText('Concurrency'), { target: { value: '99' } });
+    fireEvent.change(screen.getByLabelText('Max rounds'), { target: { value: '9' } });
+    fireEvent.change(screen.getByLabelText('Daily jobs'), { target: { value: '2.4' } });
+    fireEvent.change(screen.getByLabelText('Judge budget'), { target: { value: '-1' } });
+    fireEvent.change(screen.getByLabelText('Highest load per CPU'), { target: { value: '9' } });
+    fireEvent.change(screen.getByLabelText('Lowest free memory in MB'), { target: { value: '512' } });
+    save();
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(screen.getByText(`Changed to fit the limits: Concurrency 99 to 8, Highest load per CPU 9 to 4, Max rounds 9 to 5, Daily jobs 2.4 to 2, Judge budget -1 to ${settingsOf().budgets.judgeUsd}.`)).toBeInTheDocument();
+    expect(api.saveFactorySettings).toHaveBeenCalledTimes(1);
+    // The note goes at the next change.
+    fireEvent.change(screen.getByLabelText('Concurrency'), { target: { value: '4' } });
+    expect(screen.queryByText(/Changed to fit/)).toBeNull();
+  });
+
+  test('hours that are not whole hours of the day are named as turned into any time', async () => {
+    setup(settingsOf(), [A, B], { saveFactorySettings: vi.fn((_id: string, patch: Partial<FactorySettings>) => Promise.resolve({ ok: true, settings: normalizeFactorySettings({ ...settingsOf(), ...patch }) })) });
+    fireEvent.click(screen.getByLabelText('Any time'));
+    fireEvent.change(screen.getByLabelText('To hour'), { target: { value: '25' } });
+    save();
+    expect(await screen.findByText('Changed to fit the limits: Hours 9-25 to any time.')).toBeInTheDocument();
+  });
+
+  test('a save the engine kept as sent says nothing of limits, and a blank and a fitted number are both told', async () => {
+    setup(settingsOf(), [A, B], { saveFactorySettings: vi.fn((_id: string, patch: Partial<FactorySettings>) => Promise.resolve({ ok: true, settings: normalizeFactorySettings({ ...settingsOf(), ...patch }) })) });
+    fireEvent.change(screen.getByLabelText('Concurrency'), { target: { value: '2' } });
+    save();
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(screen.queryByText(/Changed to fit/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Max rounds'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Daily jobs'), { target: { value: '500' } });
+    save();
+    expect(await screen.findByText('Changed to fit the limits: Daily jobs 500 to 50.')).toBeInTheDocument();
+    expect(screen.getByText('Left as it was, because it was blank: Max rounds.')).toBeInTheDocument();
   });
 
   test('the models, budgets, hours and a folder', async () => {

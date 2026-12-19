@@ -108,4 +108,13 @@ describe('reading again', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(LIST_EVERY_MS * 2); });
     expect(api.getGitlabPipelines).toHaveBeenCalledTimes(2);
   });
+
+  test('a view the Git tab has put away, kept until GitLab is drawn again, asks GitLab nothing', async () => {
+    vi.useFakeTimers();
+    const view = render(<PipelinesView ctl={ctl} repo={repo} target={target} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    view.container.remove();
+    await act(async () => { await vi.advanceTimersByTimeAsync(LIST_EVERY_MS * 3); });
+    expect(api.getGitlabPipelines).toHaveBeenCalledTimes(1);
+  });
 });

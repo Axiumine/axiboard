@@ -3,7 +3,7 @@
 // GitLab's Pipelines view, as GitHub's Actions view is: a side of pages (the pipelines, the CI/CD
 // file, Manage) and the page beside it: the list, a pipeline with its stages, a job with its log, the CI/CD file, a
 // Manage list; with the notice of the last change and the dialogs. It reads again while it is on screen.
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { ACT_ICONS } from '../../actions/run/icons';
 import type { SubviewProps } from '../subview-props';
@@ -60,14 +60,16 @@ function Main({ store, base }: Readonly<{ store: PipelinesStore; base: string }>
 export function PipelinesView({ ctl, repo, target }: Readonly<SubviewProps>): ReactElement {
   const store = storeFor(ctl.project.id, repo.path, target.remote);
   useSyncExternalStore(store.subscribe, store.getVersion);
+  const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     store.open();
-    const timer = setInterval(() => store.poll(), POLL_MS);
+    // Off the page (another view of the Git tab, another tab) the view is kept until GitLab is drawn again: it asks nothing.
+    const timer = setInterval(() => { if (root.current?.isConnected) store.poll(); }, POLL_MS);
     return () => { clearInterval(timer); store.dispose(); };
   }, [store]);
   const base = `https://${target.host}/${target.path}`;
   return (
-    <div className="act-shell" id="gitlab-pipelines" data-gitlab-pipelines="">
+    <div className="act-shell" id="gitlab-pipelines" data-gitlab-pipelines="" ref={root}>
       <div className="act-layout">
         <Side store={store} />
         <section className="act-main" id="gitlab-pipelines-main">

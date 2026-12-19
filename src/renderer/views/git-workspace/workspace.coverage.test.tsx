@@ -308,7 +308,7 @@ describe('the repositories on top, and the views of the one shown', () => {
     const second = vi.fn();
     const draws = [first, second];
     vi.mocked(pageDeps.renderProjectGitGraphTab).mockImplementation(((project: { id: string }) => {
-      const picked = draws.shift();
+      const picked = draws.shift() ?? vi.fn();
       publishRepoRow(project.id, 'history', { repos: REPOS, multi: true, selection: { primary: '/w/hub', paths: ['/w/hub'] }, onOnly: picked, onToggle: picked });
     }) as never);
     await open();

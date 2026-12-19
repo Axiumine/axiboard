@@ -82,6 +82,24 @@ test('a project on a host that glab is not signed in to asks to sign in, naming 
   assert.match((await status.projectStatus('/code/w')).error, /run glab auth login --hostname gitlab\.example\.com, then/);
 });
 
+test('a host that holds a token but cannot be reached is a failure, not a request to sign in; a rejected token still is one', async () => {
+  fakeGit(ORIGIN('https://git.example.com/acme/widgets.git'));
+  const x509 = 'Get "https://git.example.com/api/v4/user": tls: failed to verify certificate: x509: certificate signed by unknown authority';
+  fakeGlab(() => answers(statusJson(host('git.example.com', { state: 'error', token_source: 'config_file', error: x509 }))));
+  const untrusted = await status.projectStatus('/code/w');
+  assert.equal(untrusted.state, 'failed');
+  assert.equal(untrusted.code, 'network');
+  assert.match(untrusted.error, /^GitLab could not be reached: .*x509/);
+  assert.match(untrusted.error, /does not trust the certificate of that host/);
+  const down = 'Get "https://git.example.com/api/v4/user": dial tcp 10.0.0.1:443: connect: connection refused';
+  fakeGlab(() => answers(statusJson(host('git.example.com', { state: 'error', token_source: 'config_file', error: down }))));
+  const unreachable = await status.projectStatus('/code/w');
+  assert.equal(unreachable.state, 'failed');
+  assert.doesNotMatch(unreachable.error, /certificate/);
+  fakeGlab(() => answers(statusJson(host('git.example.com', { state: 'error', token_source: 'config_file', error: 'GET https://git.example.com/api/v4/user: 401 {message: 401 Unauthorized}' }))));
+  assert.equal((await status.projectStatus('/code/w')).state, 'signed-out');
+});
+
 test('a folder whose remotes are not GitLab\'s says which other hosts they are on, so a self-managed one can be signed in to', async () => {
   fakeGlab(() => answers(statusJson(host('gitlab.com'))));
   fakeGit([{ name: 'origin', url: 'git@git.example.com:team/app.git' }, { name: 'gh', url: 'git@github.com:team/app.git' }, { name: 'local', url: '/srv/git/app.git' }]);

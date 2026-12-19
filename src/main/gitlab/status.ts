@@ -4,6 +4,7 @@
 // folder, and is glab signed in to the host of that project. Each answer tells what is missing in words that say
 // what to do next, so the tab can show it as its empty state.
 
+import { glabFailure } from './glab';
 import type { GlabLocation } from './glab';
 import { glabHosts, knownHosts } from './hosts';
 import type { HostLogin } from './hosts';
@@ -31,6 +32,21 @@ function withoutProject(failure: TargetFailure, hosts: HostLogin[]): Status {
 }
 
 /**
+ * A login that holds a token but whose host glab could not reach (a certificate this computer does not trust, a
+ * host that is down): signing in again would not help, so the tab says what happened instead of asking for a login.
+ */
+function unreached(login: HostLogin | undefined): Status | null {
+  if (!login?.tokenSource || !login.error) return null;
+  const failure = glabFailure({ stdout: '', stderr: login.error, code: 1 });
+  if (failure.code !== 'network') return null;
+  const untrusted = /x509|certificate/i.test(login.error);
+  const hint = untrusted ? ' This computer does not trust the certificate of that host: add its certificate authority to the trusted ones, then try again.' : '';
+  const said = failure.error.trimEnd();
+  const sentence = said.endsWith('.') ? said : said + '.';
+  return { state: 'failed', error: sentence + hint, code: failure.code };
+}
+
+/**
  * The status of a folder for the GitLab tab. `remote` names the remote to use when it is one of the GitLab ones.
  * glab being unable to list its hosts for another reason than being absent does not stop the tab: the host is
  * then taken as it is named, and glab itself answers when a call is made.
@@ -44,5 +60,7 @@ export async function projectStatus(dir: string, remote: string | null = null): 
   if (resolved.failure) return withoutProject(resolved.failure, hosts);
   const login = hosts.find(h => h.host === resolved.target.host);
   if (login?.signedIn) return { state: 'ready', target: resolved.target, hosts };
+  const stopped = unreached(login);
+  if (stopped) return stopped;
   return { state: 'signed-out', target: resolved.target, hosts, error: `Sign in to ${resolved.target.host}: in a terminal, run ${signInCommand(resolved.target.host, glab)}, then try again.` };
 }

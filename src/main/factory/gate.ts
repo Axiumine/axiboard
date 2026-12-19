@@ -4,10 +4,12 @@
 //
 // The command comes from the folder's settings, never from the branch. The gate fails when the command fails, when the
 // branch changed a protected path, or when it changed the scripts of package.json (the branch could otherwise weaken the
-// command that judges it).
+// command that judges it). Beside the built-in paths and the folder's own, the files that only this repository has (protected-paths.ts)
+// are protected where the base commit has them: the base is read with git, never the branch, so a branch cannot drop a protection.
 
 import { randomUUID } from 'node:crypto';
 import type { GateReport } from '../../common/factory/outputs';
+import { allRepositoryProtectedPaths, repositoryProtectedDirs, repositoryProtectedPaths } from '../../common/factory/protected-paths';
 import type { ShellResult, ShellRun } from '../shell-run';
 import type { createGitOps, FileChange } from './git-ops';
 
@@ -15,7 +17,7 @@ const LOG_TAIL_LINES = 80;
 const NO_COMMAND = 'No check command is set for this folder.';
 const NOT_STARTED = 'The shell did not run the command.\n';
 
-type GateGitOps = Pick<ReturnType<typeof createGitOps>, 'head' | 'changes' | 'packageChanges'>;
+type GateGitOps = Pick<ReturnType<typeof createGitOps>, 'head' | 'changes' | 'packageChanges' | 'treeNames'>;
 
 interface GateSpec {
   worktree: string;
@@ -77,17 +79,31 @@ async function runCommand(spec: GateSpec, run: GateDeps['run']): Promise<{ code:
   return { code: result.code, log: `${result.stdout}${result.stderr}${note}` };
 }
 
+/**
+ * The paths protected because this repository has the files: found in the tree of the base commit. When git cannot say, all of them
+ * apply (a protection of a file the repository does not have costs nothing; one that is lost costs a safeguard).
+ */
+async function repositoryPaths(spec: GateSpec, gitOps: GateGitOps): Promise<string[]> {
+  try {
+    const listings = await Promise.all(repositoryProtectedDirs().map((dir) => gitOps.treeNames(spec.worktree, spec.baseRef, dir)));
+    return repositoryProtectedPaths(listings.flat());
+  } catch {
+    return allRepositoryProtectedPaths();
+  }
+}
+
 /** Runs the folder's check command in the worktree and judges the branch: `report` is the verdict, `log` the whole output. */
 async function runGate(spec: GateSpec, deps: GateDeps): Promise<{ report: GateReport; log: string }> {
   const started = deps.now();
   const { code, log } = await runCommand(spec, deps.run);
   const seconds = Math.round((deps.now() - started) / 100) / 10;
-  const [commit, changes, pkg] = await Promise.all([
+  const [commit, changes, pkg, own] = await Promise.all([
     deps.gitOps.head(spec.worktree),
     deps.gitOps.changes(spec.worktree, spec.baseRef),
     deps.gitOps.packageChanges(spec.worktree, spec.baseRef),
+    repositoryPaths(spec, deps.gitOps),
   ]);
-  const protectedFiles = deps.protectedChanges(changes, spec.protectedPaths);
+  const protectedFiles = deps.protectedChanges(changes, [...new Set([...spec.protectedPaths, ...own])]);
   const lines = log.trimEnd().split('\n');
   const report: GateReport = {
     pass: code === 0 && protectedFiles.length === 0 && !pkg.scripts,

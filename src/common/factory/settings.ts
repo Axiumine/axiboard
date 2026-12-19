@@ -4,6 +4,7 @@
 // that turns whatever was stored (or sent by a page) into a complete, clamped
 // FactorySettings. Pure: no I/O.
 import { capabilitiesOf } from './capabilities';
+import { builtInProtectedPaths, ownProtectedPaths } from './protected-paths';
 import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ModelAlias, ProviderStage, StageProvider } from './types';
 
 const LEVELS: readonly FactoryLevel[] = ['spec', 'pr', 'merge'];
@@ -67,47 +68,16 @@ export function defaultFolderSettings(): FolderSettings {
     setupCommand: '',
     // '' is automatic: the factory finds the base branch in the repository (origin/HEAD, then the checked out branch).
     baseBranch: '',
-    protectedPaths: [
-      '.githooks/**',
-      '.github/**',
-      '.claude/**',
-      '.codex/**',
-      'local.sh',
-      '.*-baseline.json',
-      'eslint-suppressions.json',
-      'scripts/third-party-extra.js',
-      'shared/src/remote-protocol.ts',
-      // What judges a branch and what keeps the rules: the builder may not weaken them to pass. The tools' own files are
-      // protected at any depth (a monorepo has them in every package), and so are the files that define the check commands
-      // the factory finds by itself (make test, pytest, cargo test): a Makefile's test target or a pytest option could be
-      // made to pass nothing. The manifests of those ecosystems escalate to a person instead (escalation.ts).
-      'scripts/hooks.ts',
-      '.cbmignore',
-      '**/tsconfig*.json',
-      '**/eslint.config.*',
-      '**/.eslintrc*',
-      '**/vitest.config.*',
-      '**/jest.config.*',
-      '**/.c8rc.json',
-      '**/knip.json',
-      '**/.dependency-cruiser.cjs',
-      '**/Makefile',
-      '**/GNUmakefile',
-      '**/makefile',
-      '**/pytest.ini',
-      '**/tox.ini',
-      '**/setup.cfg',
-      '**/conftest.py',
-      '**/.cargo/**',
-    ],
+    // The user's own paths: the built-in ones are not copied here (protected-paths.ts).
+    protectedPaths: [],
     commitStyle: 'free',
     worktreeGraph: false,
   };
 }
 
-/** The paths a job may not change: the built-in ones always apply, and the folder's own list is added to them. */
+/** The paths a job may not change in any repository: the built-in ones always apply, and the folder's own list is added to them (the repository's own files: gate.ts). */
 export function effectiveProtectedPaths(folder: Pick<FolderSettings, 'protectedPaths'>): string[] {
-  return [...new Set([...defaultFolderSettings().protectedPaths, ...folder.protectedPaths])];
+  return [...new Set([...builtInProtectedPaths(), ...folder.protectedPaths])];
 }
 
 /** What each level of autonomy is for the two settings that follow from it. */
@@ -182,7 +152,7 @@ function normalizeFolder(raw: unknown): FolderSettings {
     checkCommand: isText(given.checkCommand) ? given.checkCommand : base.checkCommand,
     setupCommand: isText(given.setupCommand) ? given.setupCommand : base.setupCommand,
     baseBranch: isText(given.baseBranch) ? given.baseBranch.trim() : base.baseBranch,
-    protectedPaths: texts(given.protectedPaths, base.protectedPaths),
+    protectedPaths: ownProtectedPaths(texts(given.protectedPaths, base.protectedPaths)),
     commitStyle: pick(given.commitStyle, COMMIT_STYLES, base.commitStyle),
     worktreeGraph: given.worktreeGraph === true,
   };

@@ -120,6 +120,8 @@ export interface FolderView {
   checkAuto: boolean;
   /** The repository has submodules (.gitmodules). */
   submodules: boolean;
+  /** What is protected in the folder whatever the user lists: the built-in paths, and the repository's own files that the folder has. A job may not change them. */
+  builtInPaths?: string[];
 }
 
 export type FactoryRisk = 'low' | 'medium' | 'high';

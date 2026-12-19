@@ -10,6 +10,7 @@ const { matchesGlob } = require(paths.file('src/common/factory/escalation'));
 const {
   autonomyOfSettings, autopilotConsent, DEFAULT_MAX_CONCURRENCY, defaultFactorySettings, defaultFolderSettings, effectiveProtectedPaths, maxConcurrencyOf, normalizeFactorySettings, raisesAutonomy, resourceLimits,
 } = require(paths.file('src/common/factory/settings'));
+const { allRepositoryProtectedPaths, builtInProtectedPaths, repositoryProtectedDirs, repositoryProtectedPaths } = require(paths.file('src/common/factory/protected-paths'));
 
 /** What normalizing nothing gives: the defaults, with the autonomy their level and autopilot stand for. */
 const normalizedDefaults = () => ({ ...defaultFactorySettings(), autonomy: 'assisted' });
@@ -41,25 +42,34 @@ test('the defaults are the contract', () => {
   assert.equal(folder.checkCommand, '');
   assert.equal(folder.setupCommand, '');
   assert.equal(folder.worktreeGraph, false, 'the code graph of a worktree is off until a folder asks for it');
-  assert.ok(folder.protectedPaths.includes('.github/**'));
-  assert.ok(folder.protectedPaths.includes('shared/src/remote-protocol.ts'));
+  assert.deepEqual(folder.protectedPaths, [], 'a folder starts with no paths of its own: the built-in ones are not copied into it');
 });
 
-test('the default protected paths cover what judges a branch and what keeps the rules', () => {
-  const { protectedPaths } = defaultFolderSettings();
+test('the built-in protected paths cover what judges a branch and what keeps the rules, in any repository', () => {
+  const builtIn = builtInProtectedPaths();
   for (const path of [
-    'scripts/hooks.ts', '.cbmignore', '**/tsconfig*.json', '**/eslint.config.*', '**/.eslintrc*', '**/vitest.config.*', '**/jest.config.*', '**/.c8rc.json',
-    '**/knip.json', '**/.dependency-cruiser.cjs', '.githooks/**', '.claude/**', 'local.sh',
+    '.cbmignore', '**/tsconfig*.json', '**/eslint.config.*', '**/.eslintrc*', '**/vitest.config.*', '**/jest.config.*', '**/.c8rc.json',
+    '**/knip.json', '**/.dependency-cruiser.cjs', '.githooks/**', '.github/**', '.claude/**', '.codex/**', 'eslint-suppressions.json',
   ]) {
-    assert.ok(protectedPaths.includes(path), path);
+    assert.ok(builtIn.includes(path), path);
   }
-  const hit = (file) => protectedPaths.some((glob) => matchesGlob(file, glob));
-  for (const file of ['.code-caps-baseline.json', 'tsconfig.base.json', 'tsconfig.json', 'eslint.config.mjs', 'vitest.config.mts', '.cbmignore']) assert.ok(hit(file), file);
+  const hit = (file) => builtIn.some((glob) => matchesGlob(file, glob));
+  for (const file of ['tsconfig.base.json', 'tsconfig.json', 'eslint.config.mjs', 'vitest.config.mts', '.cbmignore']) assert.ok(hit(file), file);
   for (const file of ['package.json', 'src/a.ts', 'src/Makefile.md', 'docs/pytest.md']) assert.ok(!hit(file), file);
 });
 
+test('the built-in list names nothing that only Axiboard\'s own repository has', () => {
+  const builtIn = builtInProtectedPaths();
+  for (const own of ['local.sh', '.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']) {
+    assert.ok(!builtIn.includes(own), own);
+  }
+  assert.deepEqual(builtInProtectedPaths(), builtIn);
+  builtInProtectedPaths().push('x');
+  assert.ok(!builtInProtectedPaths().includes('x'), 'every call gives a fresh list');
+});
+
 test('the configuration of the tools that check the code is protected at any depth, and so are the files that define the detected check commands', () => {
-  const { protectedPaths } = defaultFolderSettings();
+  const protectedPaths = builtInProtectedPaths();
   const hit = (file) => protectedPaths.some((glob) => matchesGlob(file, glob));
   for (const file of [
     'companion/tsconfig.json', 'companion/eslint.config.js', 'companion/.c8rc.json', 'packages/a/vitest.config.ts', 'packages/a/jest.config.js', 'apps/web/knip.json',
@@ -68,12 +78,22 @@ test('the configuration of the tools that check the code is protected at any dep
 });
 
 test('the built-in protected paths always apply: the folder\'s own list is added to them, once', () => {
-  const builtIn = defaultFolderSettings().protectedPaths;
+  const builtIn = builtInProtectedPaths();
   assert.deepEqual(effectiveProtectedPaths({ protectedPaths: [] }), builtIn);
-  const own = effectiveProtectedPaths({ protectedPaths: ['docs/**', '.github/**', 'local.sh'] });
-  assert.deepEqual(own, [...builtIn, 'docs/**']);
-  const saved = ['.github/**', '.githooks/**'];
-  assert.ok(effectiveProtectedPaths({ protectedPaths: saved }).includes('**/tsconfig*.json'), 'a list saved before keeps the new defaults');
+  const own = effectiveProtectedPaths({ protectedPaths: ['docs/**', '.github/**', 'deploy.sh'] });
+  assert.deepEqual(own, [...builtIn, 'docs/**', 'deploy.sh']);
+});
+
+test('the files only some repositories have are protected where the repository has them, and nowhere else', () => {
+  assert.deepEqual(repositoryProtectedDirs().sort(), ['', 'scripts', 'shared/src']);
+  const axiboard = ['README.md', 'local.sh', '.code-caps-baseline.json', '.knip-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts'];
+  assert.deepEqual(repositoryProtectedPaths(axiboard).sort(), ['.*-baseline.json', 'local.sh', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
+  assert.deepEqual(repositoryProtectedPaths(['README.md', 'src/local.sh', 'scripts/build.ts', 'baseline.json', 'shared/src/other.ts']), []);
+  assert.deepEqual(repositoryProtectedPaths(['.code-caps-baseline.json']), ['.*-baseline.json']);
+  assert.deepEqual(repositoryProtectedPaths([]), []);
+  assert.deepEqual(allRepositoryProtectedPaths().sort(), ['.*-baseline.json', 'local.sh', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
+  const hit = (file) => allRepositoryProtectedPaths().some((glob) => matchesGlob(file, glob));
+  for (const file of ['.code-caps-baseline.json', 'local.sh', 'scripts/hooks.ts']) assert.ok(hit(file), file);
 });
 
 test('paused is kept only when it is true', () => {
@@ -85,7 +105,7 @@ test('every call of the defaults is a fresh object', () => {
   defaultFactorySettings().trustedBots.push('x');
   defaultFolderSettings().protectedPaths.push('x');
   assert.deepEqual(defaultFactorySettings().trustedBots, []);
-  assert.ok(!defaultFolderSettings().protectedPaths.includes('x'));
+  assert.deepEqual(defaultFolderSettings().protectedPaths, []);
 });
 
 test('anything that is not an object gives the defaults', () => {
@@ -274,6 +294,17 @@ test('a folder keeps its valid parts and defaults the rest', () => {
   assert.deepEqual(folders['/b'].protectedPaths, ['a/**', 'b']);
   assert.equal(folders['/b'].commitStyle, 'conventional');
   assert.deepEqual(folders['/c'].protectedPaths, []);
+});
+
+test('a list saved with the built-in paths copied into it keeps only the user\'s own: the copies are not shown as theirs, and the protection is the same', () => {
+  const old = [
+    '.githooks/**', '.github/**', '.claude/**', '.codex/**', 'local.sh', '.*-baseline.json', 'eslint-suppressions.json', 'scripts/third-party-extra.js',
+    'shared/src/remote-protocol.ts', 'scripts/hooks.ts', '.cbmignore', '**/tsconfig*.json', '**/Makefile',
+  ];
+  const { folders } = normalizeFactorySettings({ folders: { '/a': { protectedPaths: [...old, 'docs/**'] }, '/b': { protectedPaths: old } } });
+  assert.deepEqual(folders['/a'].protectedPaths, ['docs/**']);
+  assert.deepEqual(folders['/b'].protectedPaths, []);
+  assert.deepEqual(normalizeFactorySettings({ folders: folders }).folders['/a'].protectedPaths, ['docs/**'], 'normalizing again changes nothing');
 });
 
 test('a folder asks for the code graph of its worktrees only with true', () => {

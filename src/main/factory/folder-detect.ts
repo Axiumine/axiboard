@@ -6,6 +6,7 @@
 // the git operations (git-branch.ts defaultBranch); it comes in here as a function.
 import fs from 'node:fs';
 import path from 'node:path';
+import { builtInProtectedPaths, repositoryProtectedDirs, repositoryProtectedPaths } from '../../common/factory/protected-paths';
 import { defaultFolderSettings } from '../../common/factory/settings';
 import type { FolderSettings, FolderView } from '../../common/factory/types';
 
@@ -83,6 +84,20 @@ function effectiveCheck(configured: string, dir: string): { command: string; aut
   return configured.trim() === '' ? { command: detectCheckCommand(dir), auto: true } : { command: configured.trim(), auto: false };
 }
 
+/** The names of the files of a folder of the repository (paths from its root; none when it cannot be read). */
+function namesIn(dir: string, folder: string): string[] {
+  try {
+    return fs.readdirSync(path.join(dir, folder)).map((name) => (folder === '' ? name : `${folder}/${name}`));
+  } catch {
+    return [];
+  }
+}
+
+/** What is protected in the folder whatever anyone sets: the built-in paths and the repository's own files that it has (as the checkout shows them; the gate reads the base commit). */
+function protectedIn(dir: string): string[] {
+  return [...builtInProtectedPaths(), ...repositoryProtectedPaths(repositoryProtectedDirs().flatMap((folder) => namesIn(dir, folder)))];
+}
+
 /** The folder as the factory uses it: what is set, and what was found where nothing is. `baseOf` finds the base branch (git). */
 async function resolveFolder(dir: string, saved: FolderSettings | undefined, baseOf: (dir: string) => Promise<string>): Promise<FolderView> {
   const settings = { ...defaultFolderSettings(), ...saved };
@@ -95,6 +110,7 @@ async function resolveFolder(dir: string, saved: FolderSettings | undefined, bas
     checkCommand: check.command,
     checkAuto: check.auto,
     submodules: hasSubmodules(dir),
+    builtInPaths: protectedIn(dir),
   };
 }
 

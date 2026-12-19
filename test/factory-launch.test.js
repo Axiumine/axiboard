@@ -110,7 +110,7 @@ function runDeps(folderSettings = {}, over = {}) {
   const ran = [];
   const settings = { ...defaultFactorySettings(), folders: { '/repo': { ...defaultFolderSettings(), checkCommand: 'npm test', setupCommand: 'npm ci', protectedPaths: ['.github/**'], ...folderSettings } } };
   const answers = { code: 0, stdout: 'all good\n', stderr: '', timedOut: false, cancelled: false };
-  const git = { changes: [], gitCalls: [] };
+  const git = { changes: [], gitCalls: [], treeCalls: [], tree: {} };
   const deps = {
     store: { settings: () => settings, getJob: () => null },
     repoOf: async () => 'o/r',
@@ -118,6 +118,7 @@ function runDeps(folderSettings = {}, over = {}) {
       head: async () => 'c'.repeat(40),
       changes: async (dir, base) => { git.gitCalls.push(['changes', dir, base]); return git.changes; },
       packageChanges: async (dir, base) => { git.gitCalls.push(['packageChanges', dir, base]); return { dependencies: false, scripts: false }; },
+      treeNames: async (dir, base, folder) => { git.treeCalls.push([dir, base, folder]); return git.tree[folder] ?? []; },
     },
     launchFor: async (projectId, cwd) => ({ launch: { shell: '/bin/zsh' }, env: { CWD: cwd, PROJECT: projectId } }),
     io: { runShell: async (spec) => { ran.push(spec); return shellAnswer(spec, { ...answers, ...over }); }, now: () => new Date(1_700_000_000_000 + ran.length * 2500) },
@@ -190,6 +191,23 @@ test('the gate also protects the built-in paths a folder saved before does not l
   const { report } = await createGateRunner(deps)(JOB);
   assert.equal(report.pass, false);
   assert.deepEqual(report.protected, ['tsconfig.base.json']);
+});
+
+test('a repository that has Axiboard\'s own gate files loses no protection, and one that has not is not bothered by their names', async () => {
+  const own = runDeps();
+  own.git.tree = { '': ['local.sh', '.code-caps-baseline.json'], scripts: ['scripts/hooks.ts', 'scripts/third-party-extra.js'], 'shared/src': ['shared/src/remote-protocol.ts'] };
+  own.git.changes = [
+    { status: 'M', path: 'scripts/hooks.ts' }, { status: 'D', path: '.code-caps-baseline.json' }, { status: 'M', path: 'shared/src/remote-protocol.ts' },
+    { status: 'M', path: 'scripts/third-party-extra.js' }, { status: 'M', path: 'local.sh' }, { status: 'M', path: 'src/a.ts' },
+  ];
+  const checked = await createGateRunner(own.deps)(JOB);
+  assert.equal(checked.report.pass, false);
+  assert.deepEqual(checked.report.protected.sort(), ['.code-caps-baseline.json', 'local.sh', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
+  assert.deepEqual(own.git.treeCalls.map(([dir, base]) => [dir, base]), [['/trees/001', 'origin/main'], ['/trees/001', 'origin/main'], ['/trees/001', 'origin/main']], 'the base is read, in the worktree, and never the branch');
+  const other = runDeps();
+  other.git.changes = [{ status: 'M', path: 'scripts/hooks.ts' }, { status: 'A', path: 'local.sh' }, { status: 'M', path: 'shared/src/remote-protocol.ts' }];
+  const free = await createGateRunner(other.deps)(JOB);
+  assert.deepEqual([free.report.pass, free.report.protected], [true, []]);
 });
 
 test('the gate and the setup hand the function that stops them to the shell run, and the gate\'s purpose does not change what runs', async () => {

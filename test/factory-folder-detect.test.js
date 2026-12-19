@@ -10,6 +10,7 @@ const path = require('node:path');
 
 const { detectCheckCommand, effectiveCheck, hasSubmodules, resolveFolder } = require(srcPaths.file('src/main/factory/folder-detect.ts'));
 const { defaultFolderSettings } = require(srcPaths.file('src/common/factory/settings.ts'));
+const { builtInProtectedPaths } = require(srcPaths.file('src/common/factory/protected-paths.ts'));
 
 const roots = [];
 after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
@@ -82,14 +83,27 @@ test('a folder is resolved from what is set and, where nothing is, from the repo
   const asked = [];
   const baseOf = async (asking) => { asked.push(asking); return 'master'; };
   assert.deepEqual(await resolveFolder(dir, undefined, baseOf), {
-    path: dir, baseBranch: 'master', baseAuto: true, checkCommand: 'go test ./...', checkAuto: true, submodules: true,
+    path: dir, baseBranch: 'master', baseAuto: true, checkCommand: 'go test ./...', checkAuto: true, submodules: true, builtInPaths: builtInProtectedPaths(),
   });
   assert.deepEqual(asked, [dir]);
   const set = { ...defaultFolderSettings(), baseBranch: 'develop', checkCommand: 'make ci' };
   assert.deepEqual(await resolveFolder(dir, set, baseOf), {
-    path: dir, baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: true,
+    path: dir, baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: true, builtInPaths: builtInProtectedPaths(),
   });
   assert.deepEqual(asked, [dir], 'a base branch that is set is not looked for');
   const partial = await resolveFolder(folder(), { checkCommand: 'npm test' }, baseOf);
   assert.deepEqual([partial.baseBranch, partial.baseAuto, partial.submodules], ['master', true, false]);
+});
+
+test('the folder shows the paths that are protected in it: the built-in ones, and the repository\'s own files that it has', async () => {
+  const dir = folder({ 'local.sh': '', '.knip-baseline.json': '', 'README.md': '' });
+  fs.mkdirSync(path.join(dir, 'scripts'));
+  fs.writeFileSync(path.join(dir, 'scripts', 'hooks.ts'), '');
+  fs.writeFileSync(path.join(dir, 'scripts', 'other.ts'), '');
+  const view = await resolveFolder(dir, undefined, async () => 'main');
+  assert.deepEqual(view.builtInPaths, [...builtInProtectedPaths(), 'local.sh', '.*-baseline.json', 'scripts/hooks.ts']);
+  const alone = await resolveFolder(folder(), undefined, async () => 'main');
+  assert.deepEqual(alone.builtInPaths, builtInProtectedPaths(), 'a folder that is not a repository of that kind has the built-in ones only');
+  const missing = await resolveFolder(path.join(dir, 'nowhere'), undefined, async () => 'main');
+  assert.deepEqual(missing.builtInPaths, builtInProtectedPaths());
 });

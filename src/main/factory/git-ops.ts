@@ -159,6 +159,15 @@ async function packageChanges(git: Git, dir: string, baseRef: string): Promise<P
   };
 }
 
+/**
+ * The names of the files in one folder of the tree of `ref` (its root for ''), as paths from the root of the repository; a
+ * folder that is not there has none. It reads the commit, so the checkout in `dir` (a branch's, say) changes nothing of it.
+ */
+async function treeNames(git: Git, dir: string, ref: string, folder: string): Promise<string[]> {
+  const out = await must(git, ['ls-tree', '--name-only', '-z', ref, ...(folder === '' ? [] : [`${folder}/`])], dir);
+  return out.split('\0').filter((name) => name !== '');
+}
+
 /** The mode git gives a submodule in `git diff --raw`. */
 const SUBMODULE_MODE = '160000';
 
@@ -223,6 +232,7 @@ function createGitOps(git: Git) {
     merge: (dir: string, ref: string) => merge(git, dir, ref),
     packageChanges: (dir: string, baseRef: string) => packageChanges(git, dir, baseRef),
     submoduleChanges: (dir: string, baseRef: string) => submoduleChanges(git, dir, baseRef),
+    treeNames: (dir: string, ref: string, folder: string) => treeNames(git, dir, ref, folder),
     initSubmodules: (dir: string) => initSubmodules(git, dir),
     ...createBranchOps(git),
   };

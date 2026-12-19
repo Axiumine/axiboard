@@ -17,11 +17,13 @@ function setup(over = {}) {
     protectedPaths: ['.github/**'], launch: { shell: '/bin/zsh' }, env: { A: '1' },
   };
   const deps = {
+    listed: [],
     run: async (runSpec) => { runs.push(runSpec); return shellAnswer(runSpec, over.result ?? { code: 0, stdout: 'ok\n' }); },
     gitOps: {
       head: async () => 'abc123',
       changes: async () => over.changes ?? [{ status: 'M', path: 'src/a.ts' }],
       packageChanges: async () => over.pkg ?? { dependencies: false, scripts: false },
+      treeNames: async (dir, ref, folder) => { deps.listed.push([dir, ref, folder]); return over.tree ? over.tree(folder) : []; },
     },
     now: () => clock.shift(),
     protectedChanges: (changes, globs) => { deps.seen = { changes, globs }; return over.protected ?? []; },
@@ -135,4 +137,26 @@ test('a shell that never ran the command fails the gate, with no banner in the l
     assert.match(log, /^The shell did not run the command\./);
     assert.doesNotMatch(log, /host-9|10\.1\.2\.3|warn/);
   }
+});
+
+test('the repository\'s own protected files are protected where the base has them: read from the base commit, never from the branch', async () => {
+  const files = { '': ['local.sh', '.code-caps-baseline.json', 'README.md'], scripts: ['scripts/hooks.ts', 'scripts/build.ts'], 'shared/src': [] };
+  const { spec, deps } = setup({ tree: (folder) => files[folder] });
+  await runGate(spec, deps);
+  assert.deepEqual(deps.seen.globs, ['.github/**', 'local.sh', '.*-baseline.json', 'scripts/hooks.ts']);
+  assert.deepEqual(deps.listed.map(([dir, ref]) => [dir, ref]), [['/wt', 'origin/main'], ['/wt', 'origin/main'], ['/wt', 'origin/main']]);
+  assert.deepEqual(deps.listed.map(([, , folder]) => folder).sort(), ['', 'scripts', 'shared/src']);
+});
+
+test('a repository with none of those files gets only the built-in and the folder\'s own protection', async () => {
+  const { spec, deps } = setup({ tree: () => ['package.json', 'src/a.ts'] });
+  await runGate(spec, deps);
+  assert.deepEqual(deps.seen.globs, ['.github/**']);
+});
+
+test('when the base cannot be read every repository path applies, so no protection is lost', async () => {
+  const { spec, deps } = setup();
+  deps.gitOps.treeNames = async () => { throw new Error('git ls-tree failed'); };
+  await runGate(spec, deps);
+  assert.deepEqual(deps.seen.globs, ['.github/**', 'local.sh', '.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
 });

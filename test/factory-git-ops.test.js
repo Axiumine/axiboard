@@ -168,6 +168,23 @@ test('a file renamed into a protected folder is reported at both paths, and a ne
   ]);
 });
 
+test('treeNames lists a folder of the base commit, not of the branch checked out; a missing folder has none', async () => {
+  const { repo, ops } = makeRepo();
+  write(repo, 'scripts/hooks.ts', 'x');
+  write(repo, 'scripts/sub/deep.ts', 'x');
+  write(repo, 'local.sh', 'x');
+  commit(repo, 'files');
+  sh(repo, 'checkout', '-q', '-b', 'job/drop');
+  sh(repo, 'rm', '-q', '-r', 'scripts', 'local.sh');
+  write(repo, 'scripts/new.ts', 'x');
+  commit(repo, 'drop the protected files');
+  assert.deepEqual((await ops.treeNames(repo, 'main', '')).sort(), ['a.txt', 'local.sh', 'old name.txt', 'scripts']);
+  assert.deepEqual((await ops.treeNames(repo, 'main', 'scripts')).sort(), ['scripts/hooks.ts', 'scripts/sub']);
+  assert.deepEqual(await ops.treeNames(repo, 'main', 'shared/src'), []);
+  assert.deepEqual(await ops.treeNames(repo, 'HEAD', 'scripts'), ['scripts/new.ts']);
+  await assert.rejects(ops.treeNames(repo, 'no-such-ref', ''), /git ls-tree --name-only -z no-such-ref failed/);
+});
+
 test('isAncestor answers by the exit code', async () => {
   const { repo, ops } = makeRepo();
   sh(repo, 'checkout', '-q', '-b', 'job/y');

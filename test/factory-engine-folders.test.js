@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createRig } = require('../testing/factory-engine-rig');
 const { defaultFolderSettings } = require('../src/common/factory/settings.ts');
+const BUILT_IN = require('../src/common/factory/protected-paths.ts').builtInProtectedPaths();
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const MINUTE = 60 * 1000;
@@ -70,8 +71,8 @@ test('the state shows the default folder in use and the folders with what was fo
   assert.equal(h.names('emit').length, emitted + 1, 'the state is sent again when the folders are read');
   const { folders } = h.engine.state(h.P);
   assert.deepEqual(folders, [
-    { path: '/repo', baseBranch: 'master', baseAuto: true, checkCommand: 'npm test', checkAuto: false, submodules: false },
-    { path: dir, baseBranch: 'main', baseAuto: true, checkCommand: 'cargo test', checkAuto: true, submodules: true },
+    { path: '/repo', baseBranch: 'master', baseAuto: true, checkCommand: 'npm test', checkAuto: false, submodules: false, builtInPaths: BUILT_IN },
+    { path: dir, baseBranch: 'main', baseAuto: true, checkCommand: 'cargo test', checkAuto: true, submodules: true, builtInPaths: BUILT_IN },
   ]);
   // kept for a minute, whatever the number of state calls
   for (let i = 0; i < 5; i += 1) h.engine.state(h.P);
@@ -99,7 +100,7 @@ test('a change of the folder settings or of the folders is read at once, and a r
   h.engine.state(h.P);
   await tick();
   assert.deepEqual(h.engine.state(h.P).folders, [
-    { path: '/repo', baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: false },
+    { path: '/repo', baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: false, builtInPaths: BUILT_IN },
   ]);
   h.deps.projectFolders = () => ['/repo', '/second'];
   h.engine.state(h.P);

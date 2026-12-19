@@ -248,8 +248,10 @@ test('a start of a session that never wrote a transcript, with no options, takes
     deps: { recordLaunchLink: helpers.recordLaunchLink, getCachedSession: id => (written.has(id) ? { runtime: 'claude' } : null) },
     projects: { recordLaunchAssignment: () => ({ projectId: 'p1', trackId: null }) },
   });
+  // What the harness was last given, read through a function: the assignments to null below are not what a read here sees.
+  const launched = () => calls.launchInput;
   assert.equal((await launch('race-1', true, options)).ok, true, 'the first start');
-  assert.equal(calls.launchInput.options.initialPrompt, 'write the report');
+  assert.equal(launched().options.initialPrompt, 'write the report');
   assert.equal(calls.link.length, 1);
   assert.equal(calls.schedule.length, 1);
   // Its CLI died before a transcript, in the instant its window closed; the window brings it back, with no options.
@@ -259,8 +261,8 @@ test('a start of a session that never wrote a transcript, with no options, takes
   const again = { ...options };
   delete again.planItem;
   delete again.scheduleId;
-  assert.deepEqual(calls.launchInput.options, again, 'its first prompt, fork source and worktree; not what is recorded once');
-  assert.equal(calls.launchInput.isNew, true, 'a new session again: --session-id');
+  assert.deepEqual(launched().options, again, 'its first prompt, fork source and worktree; not what is recorded once');
+  assert.equal(launched().isNew, true, 'a new session again: --session-id');
   assert.equal(calls.link.length, 1, 'no plan link twice');
   assert.equal(calls.schedule.length, 1, 'no schedule run twice');
   assert.deepEqual(shared.of('race-1', () => null), { options }, 'the launch kept stays whole');
@@ -269,8 +271,8 @@ test('a start of a session that never wrote a transcript, with no options, takes
   sessions.delete('race-1');
   calls.launchInput = null;
   await launch('race-1', false, null);
-  assert.equal(calls.launchInput.isNew, false);
-  assert.equal(calls.launchInput.options, null);
+  assert.equal(launched().isNew, false);
+  assert.equal(launched().options, null);
   assert.equal(shared.of('race-1', id => ({ id })), null, 'and the launch is let go');
 });
 

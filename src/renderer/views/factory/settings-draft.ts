@@ -138,7 +138,7 @@ function inStageOrder<T>(record: Partial<Record<ProviderStage, T>>): Partial<Rec
 
 /** What a draft says, field by field; a field with nothing usable in it says nothing. */
 function valuesOf(draft: Draft): Partial<Record<keyof FactorySettings, unknown>> {
-  const values: Partial<Record<keyof FactorySettings, unknown>> = {
+  return {
     defaultFolder: draft.defaultFolder,
     issueLabel: draft.issueLabel.trim() || undefined,
     trustedBots: draft.trustedBots.split(',').map(bot => bot.trim()).filter(Boolean),
@@ -155,7 +155,6 @@ function valuesOf(draft: Draft): Partial<Record<keyof FactorySettings, unknown>>
     providerModels: inStageOrder(draft.providerModels),
     budgets: budgetsValue(draft),
   };
-  return values;
 }
 
 const differs = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.stringify(b);

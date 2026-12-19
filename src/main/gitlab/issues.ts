@@ -90,8 +90,10 @@ async function read(target: ProjectTarget, filter: GitlabIssueFilter, page: numb
   const params = [...filterParams(filter), ['with_labels_details', 'true'], ['per_page', String(PAGE_SIZE)], ['page', String(page)]] as [string, string][];
   const issues = restGet(target, projectEndpoint(target, `/issues?${queryOf(params)}`));
   // The counts are read with the first page; the pages after it keep them.
-  const counts = page === 1 ? restGet(target, projectEndpoint(target, `/issues_statistics?${queryOf(filterParams(filter, { counts: true }))}`)) : null;
-  return { answer: await issues, counts: countsOf(await counts) };
+  if (page !== 1) return { answer: await issues, counts: null };
+  const counts = restGet(target, projectEndpoint(target, `/issues_statistics?${queryOf(filterParams(filter, { counts: true }))}`));
+  const [answer, statistics] = await Promise.all([issues, counts]);
+  return { answer, counts: countsOf(statistics) };
 }
 
 function askedOf(filter: unknown, page: unknown): { filter: GitlabIssueFilter; page: number } | Failure {

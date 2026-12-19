@@ -173,12 +173,15 @@ function gitlabRemotes(list: RemoteEntry[], trusted: ReadonlySet<string>): Named
   return found;
 }
 
+/** The hosts that are GitHub's: github.com, a name with a github part, and a GitHub Enterprise Cloud one (one pattern each: an anchor in an alternation reads ambiguously). */
+const GITHUB_HOSTS = [/(?:^|[.-])github(?:[.-]|$)/, /\.ghe\.com$/];
+
 /** The hosts of the remotes that are not on a GitHub host, once each: where a self-managed GitLab may be. */
 function otherHosts(list: RemoteEntry[]): string[] {
   const hosts = new Set<string>();
   for (const remote of list) {
     const parsed = parseGitLabRemote(remote.url);
-    if (parsed && !/(?:(?:^|[.-])github(?:[.-]|$))|(?:\.ghe\.com$)/.test(parsed.host)) hosts.add(parsed.host);
+    if (parsed && !GITHUB_HOSTS.some(pattern => pattern.test(parsed.host))) hosts.add(parsed.host);
   }
   return [...hosts];
 }

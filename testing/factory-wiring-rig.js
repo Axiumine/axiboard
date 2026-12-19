@@ -47,6 +47,7 @@ function rig(t, over = {}) {
   const db = memoryDatabase();
   const seen = { emitted: [], warned: [], sent: [], launched: [], applied: [], shell: [], git: [], gh: [], usage: 0, codexUsage: 0, sinks: [], fetched: [], cbm: [], keptSettings: new Map() };
   const projects = [{ id: 'p1', name: 'Alpha' }, { id: 'p2', name: 'Beta' }];
+  /** @type {unknown[]} A run is a result, or 'fail' (the inferred type is the one of OUTPUTS' values). */
   const runs = [...(over.runs ?? Object.values(OUTPUTS))];
   const deps = {
     dataDir, db, listProjects: () => projects, log: { warn: (...args) => seen.warned.push(args) },

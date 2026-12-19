@@ -52,6 +52,8 @@ async function packed(t, platform, { arch = 1, covered = ['@s/moved@2.0.0', 'ws@
   await asar.createPackage(source, path.join(resources, 'app.asar'));
   write(path.join(resources, 'bin', platform === 'win32' ? 'gh.exe' : 'gh'), '');
   write(path.join(resources, 'bin', 'gh.LICENSE'), 'MIT');
+  write(path.join(resources, 'bin', platform === 'win32' ? 'glab.exe' : 'glab'), '');
+  write(path.join(resources, 'bin', 'glab.LICENSE'), 'MIT');
   if (herdr) {
     write(path.join(resources, 'bin', platform === 'win32' ? 'herdr-core.exe' : 'herdr-core'), '');
     write(path.join(resources, 'licenses/herdr-core/LICENSE'), 'Apache');
@@ -363,13 +365,13 @@ test('the header is always read from the file, not from what the library kept of
 });
 
 test('a program in the app needs its licence, and one left out on purpose does not', async (t) => {
-  for (const file of ['bin/gh.LICENSE', 'licenses/herdr-core/LICENSE', 'licenses/herdr-core/THIRD-PARTY-NOTICES']) {
+  for (const file of ['bin/gh.LICENSE', 'bin/glab.LICENSE', 'licenses/herdr-core/LICENSE', 'licenses/herdr-core/THIRD-PARTY-NOTICES']) {
     const { context, options, resources } = await packed(t, 'linux');
     fs.rmSync(path.join(resources, file));
     await assert.rejects(afterPack(context, options), namesFile(file));
   }
   const { context, options, resources } = await packed(t, 'linux');
-  for (const file of ['bin/gh', 'bin/gh.LICENSE', 'bin/herdr-core', 'licenses/herdr-core']) fs.rmSync(path.join(resources, file), { recursive: true });
+  for (const file of ['bin/gh', 'bin/gh.LICENSE', 'bin/glab', 'bin/glab.LICENSE', 'bin/herdr-core', 'licenses/herdr-core']) fs.rmSync(path.join(resources, file), { recursive: true });
   await afterPack(context, options);
 });
 
@@ -385,7 +387,7 @@ test('the app for Windows needs herdr-core\'s licences, and the one for Windows 
 
 test('the build runs the hook after the programs are in the app, and names the owner in the app\'s copyright', () => {
   const hook = fs.readFileSync(path.join(APP_DIR, 'scripts/after-pack.js'), 'utf8');
-  const order = ['herdr.afterPack(context)', 'gh.afterPack(context)', 'licenses.afterPack(context)'].map(call => hook.indexOf(call));
+  const order = ['herdr.afterPack(context)', 'gh.afterPack(context)', 'glab.afterPack(context)', 'licenses.afterPack(context)'].map(call => hook.indexOf(call));
   assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), String(order));
   assert.equal(pkg.build.copyright, 'Copyright © 2026 Vincenzo Favara and Giovanni Manzoni');
 });

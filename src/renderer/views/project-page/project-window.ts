@@ -48,8 +48,8 @@ export interface ProjectWindowInfo {
 }
 
 /** Every tab but Session, whose terminal stays in the main window. */
-export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'GitHub', factory: 'Factory', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' };
-export const PROJECT_WINDOW_TAB_ORDER: readonly string[] = ['overview', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings'];
+export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'GitHub', gitlab: 'GitLab', factory: 'Factory', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' };
+export const PROJECT_WINDOW_TAB_ORDER: readonly string[] = ['overview', 'plan', 'todos', 'files', 'git', 'gitlab', 'factory', 'knowledge', 'env', 'settings'];
 
 /** What the main window does for this one (main.js PROJECT_WINDOW_RUN). */
 export const PROJECT_WINDOW_RUN: readonly string[] = ['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession'];

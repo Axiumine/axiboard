@@ -66,9 +66,9 @@ export function swipeTab(
  * The Git tab's views: History | Worktrees | Pull Requests | Actions, History
  * first and the one a project opens on. The working tree's changes are the
  * "Uncommitted Changes" row of History. Pull Requests is "PRs" here, so the
- * four fit across a phone.
+ * four fit across a phone. GitLab joins them for a repository on GitLab.
  */
-export type GitView = 'history' | 'worktrees' | 'pulls' | 'actions';
+export type GitView = 'history' | 'worktrees' | 'pulls' | 'actions' | 'gitlab';
 
 export const GIT_VIEWS: readonly { key: GitView; label: string; a11y?: string }[] = [
   { key: 'history', label: 'History' },
@@ -76,6 +76,17 @@ export const GIT_VIEWS: readonly { key: GitView; label: string; a11y?: string }[
   { key: 'pulls', label: 'PRs', a11y: 'Pull Requests' },
   { key: 'actions', label: 'Actions' },
 ];
+
+/**
+ * GitLab, the fifth view, offered only for a project whose repository is on GitLab (the status says so): a project on
+ * GitHub has no use for it.
+ */
+export const GITLAB_VIEW: { key: GitView; label: string } = { key: 'gitlab', label: 'GitLab' };
+
+/** The views the Git tab shows: the four, and GitLab when the repository is on it. */
+export function gitViews(withGitlab: boolean): readonly { key: GitView; label: string; a11y?: string }[] {
+  return withGitlab ? [...GIT_VIEWS, GITLAB_VIEW] : GIT_VIEWS;
+}
 
 /** Tabs that became views of the Git tab, for links made before. */
 const MOVED_TO_GIT: Record<string, GitView> = { gitgraph: 'history', worktrees: 'worktrees' };
@@ -92,6 +103,7 @@ export function parseTab(value: unknown): ProjectTab {
 /** The Git view a route param or saved state asks for, if it names one (or one of the old tabs or views): else null. */
 export function parseGitView(value: unknown): GitView | null {
   if (typeof value !== 'string') return null;
+  if (value === GITLAB_VIEW.key) return GITLAB_VIEW.key;
   return GIT_VIEWS.find((view) => view.key === value)?.key ?? MOVED_TO_GIT[value] ?? MERGED_VIEWS[value] ?? null;
 }
 

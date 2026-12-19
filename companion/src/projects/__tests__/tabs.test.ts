@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it, test } from '@jest/globals';
 
-import { GIT_VIEWS, PROJECT_TABS, hasSessionsTab, parseGitView, parseSessionView, parseTab, planTabMeta, sessionsModeFor, swipeTab } from '../tabs';
+import { GIT_VIEWS, gitViews, PROJECT_TABS, hasSessionsTab, parseGitView, parseSessionView, parseTab, planTabMeta, sessionsModeFor, swipeTab } from '../tabs';
 
 describe('parseTab', () => {
   it('returns a known key as it is', () => {
@@ -32,6 +32,7 @@ describe('parseGitView', () => {
     expect(parseGitView('worktrees')).toBe('worktrees');
     expect(parseGitView('history')).toBe('history');
     expect(parseGitView('pulls')).toBe('pulls');
+    expect(parseGitView('gitlab')).toBe('gitlab');
     expect(parseGitView('gitgraph')).toBe('history');
     // The Changes view is the History's Uncommitted Changes row now.
     expect(parseGitView('changes')).toBe('history');
@@ -48,6 +49,13 @@ describe('PROJECT_TABS', () => {
   it('puts History, Worktrees, Pull Requests and Actions under Git, History first', () => {
     expect(GIT_VIEWS.map((v) => v.label)).toEqual(['History', 'Worktrees', 'PRs', 'Actions']);
     expect(GIT_VIEWS.map((v) => v.a11y ?? v.label)).toEqual(['History', 'Worktrees', 'Pull Requests', 'Actions']);
+  });
+});
+
+describe('gitViews', () => {
+  it('adds GitLab, last, only for a repository that is on it', () => {
+    expect(gitViews(false)).toBe(GIT_VIEWS);
+    expect(gitViews(true).map((v) => v.label)).toEqual(['History', 'Worktrees', 'PRs', 'Actions', 'GitLab']);
   });
 });
 

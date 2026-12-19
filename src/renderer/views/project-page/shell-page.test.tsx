@@ -38,6 +38,7 @@ vi.mock('../schedules/schedules-model', () => spies.table('showProjectScheduleMe
 vi.mock('../task-runner/task-runner', () => spies.table('showTaskPopover', 'taskViewOnScreen'));
 vi.mock('../project-files/files-tab', () => spies.table('drawWithFilesViewFromMain', 'leaveFilesViewForWindow', 'renderFilesTab'));
 vi.mock('../git-workspace/workspace', () => spies.table('renderProjectGitWorkspace', 'projectGitView'));
+vi.mock('../gitlab/mount', () => spies.table('renderGitlabTab'));
 vi.mock('../knowledge/state', () => spies.table('renderKnowledgeTab'));
 vi.mock('../project-env/env-island', () => spies.table('renderEnvTab'));
 vi.mock('../factory/factory-island', () => spies.table('renderFactoryTab'));

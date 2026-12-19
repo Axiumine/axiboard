@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // @ts-check
-// after-pack-common.js — what after-pack-herdr.js and after-pack-gh.js share: where the packed app keeps its
+// after-pack-common.js — what after-pack-herdr.js, after-pack-gh.js and after-pack-glab.js share: where the packed app keeps its
 // resources, how electron-builder numbers its archs, how two versions compare and how a file is downloaded.
 
+const fs = require('fs');
 const path = require('path');
 
 /**
@@ -51,4 +52,33 @@ async function download(url) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { ARCH_NAMES, resourcesDir, isNewerVersion, download };
+/**
+ * The tar that opens a release archive: bsdtar on a Mac and on Windows (zip too), GNU tar on Linux (tar.gz).
+ * @returns {string}
+ */
+function tarCommand() {
+  if (process.platform === 'win32') return path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+  return 'tar';
+}
+
+/**
+ * The first file called `name` in a folder called `inside` (or anywhere when `inside` is null) under `dir`.
+ * @param {string} dir
+ * @param {string} name
+ * @param {string | null} [inside]
+ * @returns {string | null}
+ */
+function findFile(dir, name, inside = null) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const found = findFile(full, name, inside);
+      if (found) return found;
+    } else if (entry.name === name && (inside === null || path.basename(dir) === inside)) {
+      return full;
+    }
+  }
+  return null;
+}
+
+module.exports = { ARCH_NAMES, resourcesDir, isNewerVersion, download, tarCommand, findFile };

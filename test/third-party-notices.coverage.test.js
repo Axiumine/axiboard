@@ -10,23 +10,26 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { shippedPrograms, main } = require('../scripts/third-party-notices');
 const { GH_VERSION } = require('../scripts/after-pack-gh');
+const { GLAB_VERSION } = require('../scripts/after-pack-glab');
 const { HC_VERSION } = require('../scripts/after-pack-herdr');
 
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'third-party-notices.js');
 
-test('Electron, gh and herdr-core are the programs of an app built on Linux or a Mac', () => {
+test('Electron, gh, glab and herdr-core are the programs of an app built on Linux or a Mac', () => {
   for (const platform of ['linux', 'darwin']) {
     const programs = shippedPrograms(platform);
-    assert.deepEqual(programs.map((p) => p.name), ['Electron', 'GitHub CLI', 'herdr-core']);
+    assert.deepEqual(programs.map((p) => p.name), ['Electron', 'GitHub CLI', 'GitLab CLI', 'herdr-core']);
     assert.equal(programs[1].version, GH_VERSION);
     assert.equal(programs[1].purl, `pkg:github/cli/cli@v${GH_VERSION}`);
-    assert.equal(programs[2].purl, `pkg:github/herdrdev/herdr-core@v${HC_VERSION}`);
+    assert.equal(programs[2].version, GLAB_VERSION);
+    assert.equal(programs[2].purl, `pkg:gitlab/gitlab-org/cli@v${GLAB_VERSION}`);
+    assert.equal(programs[3].purl, `pkg:github/herdrdev/herdr-core@v${HC_VERSION}`);
     assert.match(programs[0].purl, /^pkg:npm\/electron@\d+\.\d+\.\d+/);
   }
 });
 
 test('the app built on Windows carries no herdr-core, and the default is the system it is built on', () => {
-  assert.deepEqual(shippedPrograms('win32').map((p) => p.name), ['Electron', 'GitHub CLI']);
+  assert.deepEqual(shippedPrograms('win32').map((p) => p.name), ['Electron', 'GitHub CLI', 'GitLab CLI']);
   assert.deepEqual(shippedPrograms().map((p) => p.name), shippedPrograms(process.platform).map((p) => p.name));
 });
 

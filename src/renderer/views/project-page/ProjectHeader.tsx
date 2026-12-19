@@ -69,6 +69,23 @@ function SessionTab({ project, tabName, tabSession }: Readonly<Pick<ProjectHeade
   );
 }
 
+type TabButton = (name: string, className: string, title: string | undefined, children: ReactNode) => ReactElement;
+
+/** The tabs after Plan and Todos: the folder's files, the forges, the software factory, the code graph, the preload and the settings. */
+function TailTabs({ tab, projectId }: Readonly<{ tab: TabButton; projectId: string }>): ReactElement {
+  return (
+    <>
+      {tab('files', 'ws-tab', 'The project folder: the brief and anything else the project keeps', 'Files')}
+      {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, and on GitHub the pull requests, issues and Actions', 'GitHub')}
+      {tab('gitlab', 'ws-tab', 'On GitLab (through the GitLab CLI): the merge requests, the issues and the pipelines of the project', 'GitLab')}
+      {tab('factory', 'ws-tab', 'Plan items, todos and issues taken from intake to a pull request, alone and within the level you choose', <FactoryTabLabel projectId={projectId} />)}
+      {tab('knowledge', 'ws-tab', 'The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more', 'Node Knowledge')}
+      {tab('env', 'ws-tab', 'The local.sh of the project folder and of each attached folder, which a session sources before it starts', 'Preload')}
+      {tab('settings', 'ws-tab', undefined, 'Settings')}
+    </>
+  );
+}
+
 export function ProjectHeader({ project, tabName, tabSession, showSessionTab, running, state, tabsScroll, draw = 0 }: ProjectHeaderProps): ReactElement {
   /** A tab button and the one that opens it in a window. */
   const tab = (name: string, className: string, title: string | undefined, children: ReactNode): ReactElement => (
@@ -137,12 +154,7 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
         {showSessionTab ? <SessionTab project={project} tabName={tabName} tabSession={tabSession} /> : null}
         {tab('plan', 'ws-tab', 'The phases of the plan, with the sessions that worked on them', <>Plan <span className="ws-tab-meta" id="ws-tab-plan-meta"></span></>)}
         {tab('todos', 'ws-tab', 'The todos, with the sessions that worked on them', <>Todos <span className="ws-tab-meta" id="ws-tab-todos-meta"></span></>)}
-        {tab('files', 'ws-tab', 'The project folder: the brief and anything else the project keeps', 'Files')}
-        {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, and on GitHub the pull requests, issues and Actions', 'GitHub')}
-        {tab('factory', 'ws-tab', 'Plan items, todos and issues taken from intake to a pull request, alone and within the level you choose', <FactoryTabLabel projectId={project.id} />)}
-        {tab('knowledge', 'ws-tab', 'The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more', 'Node Knowledge')}
-        {tab('env', 'ws-tab', 'The local.sh of the project folder and of each attached folder, which a session sources before it starts', 'Preload')}
-        {tab('settings', 'ws-tab', undefined, 'Settings')}
+        <TailTabs tab={tab} projectId={project.id} />
       </ScrollingTabs>
     </div>
   );

@@ -213,7 +213,7 @@ function renderNotices(components, { productName }) {
     '',
     `${productName} includes the software below, each part under its own licence.`,
     'The programs it carries have theirs in files of their own: Electron and',
-    'Chromium (FFmpeg included), the GitHub CLI and, on macOS and Linux, herdr-core.',
+    'Chromium (FFmpeg included), the GitHub CLI, the GitLab CLI and, on macOS and Linux, herdr-core.',
     '',
   ];
   for (const c of components) {
@@ -269,10 +269,12 @@ function shippedPrograms(platform = process.platform) {
   // The after-pack files add their exports with Object.assign, which TypeScript does not follow: say what they are.
   const { HC_VERSION } = /** @type {{ HC_VERSION: string }} */ (/** @type {unknown} */ (require('./after-pack-herdr')));
   const { GH_VERSION } = /** @type {{ GH_VERSION: string }} */ (/** @type {unknown} */ (require('./after-pack-gh')));
+  const { GLAB_VERSION } = /** @type {{ GLAB_VERSION: string }} */ (/** @type {unknown} */ (require('./after-pack-glab')));
   const electron = require('electron/package.json').version;
   return [
     { name: 'Electron', version: electron, license: 'MIT', purl: `pkg:npm/electron@${electron}` },
     { name: 'GitHub CLI', version: GH_VERSION, license: 'MIT', purl: `pkg:github/cli/cli@v${GH_VERSION}` },
+    { name: 'GitLab CLI', version: GLAB_VERSION, license: 'MIT', purl: `pkg:gitlab/gitlab-org/cli@v${GLAB_VERSION}` },
     ...(platform === 'win32' ? [] : [{ name: 'herdr-core', version: HC_VERSION, license: 'Apache-2.0', purl: `pkg:github/herdrdev/herdr-core@v${HC_VERSION}` }]),
   ];
 }

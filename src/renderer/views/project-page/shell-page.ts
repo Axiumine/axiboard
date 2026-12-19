@@ -24,6 +24,7 @@ import { showProjectScheduleMenu } from '../schedules/schedules-model';
 import { showTaskPopover, taskViewOnScreen } from '../task-runner/task-runner';
 import { drawWithFilesViewFromMain, leaveFilesViewForWindow, renderFilesTab } from '../project-files/files-tab';
 import { renderProjectGitWorkspace, projectGitView } from '../git-workspace/workspace';
+import { renderGitlabTab } from '../gitlab/mount';
 import { renderKnowledgeTab } from '../knowledge/state';
 import { renderEnvTab } from '../project-env/env-island';
 import { renderFactoryTab } from '../factory/factory-island';
@@ -117,6 +118,7 @@ export const call = {
   renderFilesTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderFilesTab),
   renderPlanTab: lazy<(project: PProject, body: HTMLElement, tab: string) => void>(() => renderPlanTab),
   renderProjectGitWorkspace: lazy<(project: PProject, body: HTMLElement) => void>(() => renderProjectGitWorkspace),
+  renderGitlabTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderGitlabTab),
   renderKnowledgeTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderKnowledgeTab),
   renderEnvTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderEnvTab),
   renderFactoryTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderFactoryTab),

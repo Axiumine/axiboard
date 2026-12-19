@@ -66,7 +66,7 @@ export class GitTabStore {
   embedded = false;
   /** Reads asked for with Refresh still running (its icon turns meanwhile). */
   refreshing = 0;
-  private listeners = new Set<() => void>();
+  private readonly listeners = new Set<() => void>();
 
   project: Project;
   body: HTMLElement;

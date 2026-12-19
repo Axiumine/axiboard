@@ -53,8 +53,7 @@ function Bar({ ctl, target }: Readonly<{ ctl: GitlabController; target: GitlabTa
 }
 
 function Shown({ ctl, repo }: Readonly<{ ctl: GitlabController; repo: GitlabRepository }>): ReactElement {
-  const data = ctl.repoStatus(repo.path);
-  const { status } = data;
+  const { status } = ctl.repoStatus(repo.path);
   if (!status) return <Reading what="the project on GitLab" />;
   if (status.state !== 'ready') return <Missing status={status} onRefresh={() => { void ctl.load(repo.path); }} />;
   const View = SUBVIEWS[ctl.state.view];

@@ -28,9 +28,9 @@ export class GitlabController {
   readonly project: GitlabProject;
   /** False until the repositories are read. */
   ready = false;
-  private listeners = new Set<() => void>();
+  private readonly listeners = new Set<() => void>();
   private version = 0;
-  private readAt = new Map<string, number>();
+  private readonly readAt = new Map<string, number>();
 
   constructor(project: GitlabProject) {
     this.project = project;

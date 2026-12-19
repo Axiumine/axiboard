@@ -223,6 +223,9 @@
 .fx-row-warn { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--axc-plain-e8b04a); }
 .fx-rows-note { margin-bottom: 12px; padding: 14px 4px; font-size: 12.5px; color: var(--axc-plain-7a7a90); }
 .fx-overlay .fx-level-field { margin-bottom: 4px; }
+/* The Folder select takes the width of the dialog and no more: a long path is cut short inside it, never out of the padding. */
+.fx-folder-field { display: flex; min-width: 0; }
+.fx-folder-field .settings-select { flex: 1 1 auto; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 
 /* --- Additions: the report, ask the factory, the spec preview, the live log, the run order, the hints --- */
 .fx-hint { font-size: 11.5px; color: var(--axc-plain-7a7a90); }

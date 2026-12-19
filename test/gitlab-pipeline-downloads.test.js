@@ -35,6 +35,17 @@ test('a log is saved as plain text: no colour codes, no section marks, one line 
   assert.equal(downloads.plainLog('a\u001b[31mred\u001b[0m\r\nb'), 'ared\nb');
 });
 
+test('a long run of section marks that never end is cleaned in a blink, and its text is kept', () => {
+  // A hostile pipeline writes the log: a pattern that scans to the end of the line from every mark takes minutes at this size.
+  for (const unit of ['section_start:1:', 'section_end:1:a[', 'section_start:1:a']) {
+    const log = unit.repeat(20_000);
+    const begun = performance.now();
+    assert.equal(downloads.plainLog(log), log);
+    assert.ok(performance.now() - begun < 2000, `${unit}: ${String(performance.now() - begun)} ms`);
+  }
+  assert.equal(downloads.plainLog('section_start:1700:a.b-c[collapsed=true]\rtext\nsection_end:1701:a.b-c\r'), 'text\n');
+});
+
 test('artifacts are saved as the zip GitLab gives, and what is missing is said in words', async () => {
   gitlab();
   const file = path.join(dir, 'artifacts.zip');

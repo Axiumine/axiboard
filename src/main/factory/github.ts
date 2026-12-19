@@ -68,7 +68,8 @@ const WRITE_MS = 120_000;
 const NAME = /^[A-Za-z0-9._-]+$/;
 const LOGIN = /^[A-Za-z0-9._[\]-]+$/;
 const OID = /^[0-9a-f]{40}$/i;
-const PR_URL = /https?:\/\/\S+?\/pull\/(\d+)/;
+// At most 200 characters between `https://` and `/pull/`: a lazy `\S+?` from every `https://` runs to the end of a long answer each time.
+const PR_URL = /https?:\/\/\S{1,200}?\/pull\/(\d+)/;
 const WRITE_ROLES = ['admin', 'maintain', 'write'];
 const REPO_WRITE_ROLES = ['ADMIN', 'MAINTAIN', 'WRITE'];
 /** The edit time of a comment that GitHub did not list: later than any label. */
@@ -204,7 +205,7 @@ async function commentIssue(run: RunGh, repo: string, n: number, body: string): 
 
 async function createDraftPr(run: RunGh, repo: string, params: DraftPrParams) {
   const args = ['pr', 'create', '-R', target(repo).repo, '--draft', '--base', params.base, '--head', params.head, '--title', params.title, '--body-file', '-'];
-  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed pattern that reads gh's own answer in linear time
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed pattern that looks at most 200 characters past each https://, so no part of it runs to the end of the answer
   const stdout = await ok(run, args, { input: params.body, timeoutMs: WRITE_MS });
   const found = PR_URL.exec(stdout);
   if (!found) throw new Error(`gh pr create printed no pull request URL: ${stdout.trim()}`);

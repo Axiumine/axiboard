@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Node Knowledge overview: the Refresh button of a folder card is no longer clipped at the card's edge.
 - Settings, About & licenses: the bundled GitLab CLI's licence is listed beside the GitHub CLI's.
 
+### Security
+
+- A GitLab job log (saved as text, or shown in the Pipelines view) or a `gh pr create` answer with a very long run of unfinished section marks or `https://` no longer freezes the app for minutes: the patterns that read them are bounded.
+
 ## [1.18.0] - 2026-12-19
 
 ### Added

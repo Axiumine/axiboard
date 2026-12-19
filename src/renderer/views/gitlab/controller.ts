@@ -8,11 +8,10 @@ import { gitlabTabState, saveRemote, savedRemote } from './model';
 import type { GitlabTabState } from './model';
 import { pageDeps } from './page-deps';
 import type { GitlabProject, GitlabRepository } from './page-deps';
+import { readRepositories } from '../issues/read-repositories';
 
 /** Showing the tab again reads the status once it is older than this, or when it was not ready. */
 export const STATUS_STALE_MS = 60_000;
-
-const sameSet = (a: string[], b: string[]): boolean => a.length === b.length && a.every(path => b.includes(path));
 
 /** The status main gives, or a failure when the call itself fails. */
 async function readStatus(project: GitlabProject, path: string, remote: string | null): Promise<GitlabStatus> {
@@ -66,10 +65,7 @@ export class GitlabController {
 
   /** Read what the view needs when it comes on screen. */
   async open(): Promise<void> {
-    const known = this.state.repositories;
-    if (!known || !sameSet(known.map(repo => repo.path), pageDeps.repoPaths(this.project))) {
-      await pageDeps.loadRepositories(this.project, this.state);
-    }
+    await readRepositories(pageDeps, this.project, this.state);
     this.ready = true;
     this.bump();
     await this.loadShown();

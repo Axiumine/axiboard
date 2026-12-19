@@ -1,15 +1,21 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Makes the raw V8 coverage of a test run (the files c8 leaves in coverage/node/tmp) safe to report.
+// Makes the raw V8 coverage of a test run (the files c8 leaves in coverage/node/tmp) safe and small to report.
 //
 //   node scripts/dedupe-v8-coverage.mjs [folder]     (npm run test:coverage, between the run and `c8 report`)
 //
-// The run loads one file in more than one form: as CommonJS and as an ES module through tsx, bundled by esbuild, run as a
-// script. V8 names each of them by the file's path. c8 merges the files by that name, then reads every range through the
-// one source map it keeps for the name, so the ranges of the other forms land on the wrong lines of the source and a covered
-// file shows comments and type declarations as uncovered. Per file, only the form that exercised the most functions stays;
-// the others are taken out of every process's report (and their source maps with them).
+// It works on one raw file at a time (the node suite leaves about 2,500 of them, 2.6 GB together: loaded all at once they
+// do not fit in the heap of a runner), in two steps.
+//
+// 1. Foreign scripts. Every process also reports Node's own modules (`node:fs`, `node:internal/...`) and the packages of
+//    node_modules: about three quarters of the raw data, and none of it can be a file of this repository, which is all c8
+//    reports. They are taken out, with their source maps.
+// 2. Other forms of a file. The run loads one file in more than one form: as CommonJS and as an ES module through tsx, bundled by esbuild, run as a
+//    script. V8 names each of them by the file's path. c8 merges the files by that name, then reads every range through the
+//    one source map it keeps for the name, so the ranges of the other forms land on the wrong lines of the source and a covered
+//    file shows comments and type declarations as uncovered. Per file, only the form that exercised the most functions stays;
+//    the others are taken out of every process's report (and their source maps with them).
 // Exit status: 0 done, 2 when the folder has no report.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,23 +49,44 @@ export function winners(forms) {
   return best;
 }
 
-/** Rewrites the reports of `dir` so that each file is in one form only. Answers how many scripts it took out. */
-export function dedupe(dir) {
-  const reports = readdirSync(dir).filter((name) => name.endsWith('.json')).map((name) => ({ name, report: JSON.parse(readFileSync(join(dir, name), 'utf8')) }));
-  const forms = new Map();
-  for (const { report } of reports) for (const script of report.result) tally(forms, script);
-  const best = winners(forms);
+/** The raw reports of `dir`: their names. */
+const reportNames = (dir) => readdirSync(dir).filter((name) => name.endsWith('.json'));
 
+const readReport = (dir, name) => JSON.parse(readFileSync(join(dir, name), 'utf8'));
+
+/** Whether a script is not a file of this repository for sure: a module of Node itself (`node:fs`) or a package in node_modules. */
+export const isForeign = (script) => script.url.startsWith('node:') || script.url.includes('/node_modules/');
+
+/** Writes `report` back with the scripts of `kept` only, and the source maps of those. */
+function rewrite(dir, name, report, kept) {
+  const cache = report['source-map-cache'] ?? {};
+  const stays = new Set(kept);
+  for (const script of report.result) if (!stays.has(script)) delete cache[script.url];
+  writeFileSync(join(dir, name), JSON.stringify({ ...report, result: kept, 'source-map-cache': cache }));
+}
+
+/** Takes the scripts `keep` refuses out of each report of `dir`, one report at a time. Answers how many it took out. */
+function filterReports(dir, keep) {
   let dropped = 0;
-  for (const { name, report } of reports) {
-    const kept = report.result.filter((script) => best.get(script.url) === sizeOf(script));
+  for (const name of reportNames(dir)) {
+    const report = readReport(dir, name);
+    const kept = report.result.filter(keep);
     if (kept.length === report.result.length) continue;
-    const cache = report['source-map-cache'] ?? {};
-    for (const script of report.result) if (!kept.includes(script)) delete cache[script.url];
     dropped += report.result.length - kept.length;
-    writeFileSync(join(dir, name), JSON.stringify({ ...report, result: kept, 'source-map-cache': cache }));
+    rewrite(dir, name, report, kept);
   }
   return dropped;
+}
+
+/** Takes the scripts of Node itself and of node_modules out of every report of `dir`. Answers how many scripts it took out. */
+export const prune = (dir) => filterReports(dir, (script) => !isForeign(script));
+
+/** Rewrites the reports of `dir` so that each file is in one form only. Answers how many scripts it took out. */
+export function dedupe(dir) {
+  const forms = new Map();
+  for (const name of reportNames(dir)) for (const script of readReport(dir, name).result) tally(forms, script);
+  const best = winners(forms);
+  return filterReports(dir, (script) => best.get(script.url) === sizeOf(script));
 }
 
 /** Answers the exit status. `given` is for tests: `log`, `cwd`. */
@@ -76,7 +103,7 @@ export function main(argv, given = {}) {
     log(`dedupe-v8-coverage: no V8 report in ${dir}: run the tests under c8 first`);
     return 2;
   }
-  log(`dedupe-v8-coverage: ${dedupe(dir)} script(s) of another form taken out of ${dir}`);
+  log(`dedupe-v8-coverage: ${prune(dir)} script(s) of Node and of node_modules, then ${dedupe(dir)} of another form, taken out of ${dir}`);
   return 0;
 }
 

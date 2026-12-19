@@ -37,7 +37,7 @@ const opencodeEvents = (structured) => [
   { type: 'step_finish', part: { reason: 'stop', cost: 0, tokens: { input: 10, output: 5, reasoning: 1, cache: { read: 2, write: 0 } } } },
 ].map((event) => `${JSON.stringify(event)}\n`).join('');
 const FAILED = { code: 1, stdout: '', stderr: 'boom\n', timedOut: false, cancelled: false };
-const GITHUB = { host: 'github.com', owner: 'o', repo: 'r' };
+const GITHUB = { host: 'github.com', owner: 'o', repo: 'r', remote: 'origin' };
 const MERGED = { stdout: JSON.stringify({ number: 5, url: 'https://github.test/o/r/pull/5', state: 'MERGED', isDraft: false, headRefOid: SHA, baseRefName: 'main', mergeable: 'UNKNOWN' }), stderr: '', code: 0 };
 
 /** Everything main.ts hands over and the world behind it, scripted; `over` replaces parts of either. */

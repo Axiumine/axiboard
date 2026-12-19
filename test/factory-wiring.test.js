@@ -143,6 +143,20 @@ test('the preflight of a folder reads gh and claude through the app: a folder wi
   assert.ok(none.items.some((item) => item.key === 'claude' && !item.ok));
 });
 
+test('only the GitHub repository that origin is counts: a GitLab origin with a GitHub mirror under another name is a folder with no GitHub remote', async (t) => {
+  const view = JSON.stringify({ nameWithOwner: 'o/r', mergeCommitAllowed: true, viewerPermission: 'WRITE' });
+  const onOrigin = rig(t, { target: { ...GITHUB, remote: 'origin' }, gh: () => ({ stdout: view, stderr: '', code: 0 }) });
+  await onOrigin.ipc.invoke('save-factory-settings', 'p1', SETTINGS);
+  assert.equal((await onOrigin.ipc.invoke('factory-preflight', 'p1', '/repo')).local, false);
+  // The factory fetches, pushes and reads the base branch of `origin` only: a GitHub remote of another name would get a pull request for a branch pushed elsewhere.
+  const mirror = rig(t, { target: { ...GITHUB, remote: 'github' }, gh: () => ({ stdout: view, stderr: '', code: 0 }) });
+  await mirror.ipc.invoke('save-factory-settings', 'p1', SETTINGS);
+  const answer = await mirror.ipc.invoke('factory-preflight', 'p1', '/repo');
+  assert.equal(answer.local, true);
+  assert.equal(answer.items.some((item) => item.key === 'gh'), false);
+  assert.deepEqual(mirror.gh, []);
+});
+
 test('a pull request people merged ends its job, and the plan entry is ticked as the factory', async (t) => {
   const r = rig(t, { target: GITHUB, gh: () => MERGED });
   savePrReady(r);

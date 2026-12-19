@@ -78,10 +78,14 @@ const REAL_IO: FactoryIo = {
   sleep: (ms) => new Promise<void>((resolve) => { setTimeout(resolve, ms); }),
 };
 
-/** owner/repo of the folder's GitHub remote, null without one. */
+/**
+ * owner/repo of the folder's GitHub remote, null without one. The factory fetches, pushes and reads the base branch of
+ * `origin` only, so a GitHub remote of another name (a mirror beside a GitLab origin, say) is no remote for it: the folder
+ * works in local mode, and no branch goes to a place its pull request is not.
+ */
 async function repoOf(io: FactoryIo, folder: string): Promise<string | null> {
   const { target } = await io.targetFor(folder);
-  return target === undefined ? null : io.repoArg(target);
+  return target === undefined || target.remote !== 'origin' ? null : io.repoArg(target);
 }
 
 /** The projects as the engine asks about them. */

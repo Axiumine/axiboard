@@ -7,7 +7,7 @@
 // menu, the same panel in a project's "Filter & view" popover) driven through
 // the page's globals and its own controls, so the same scenarios run against
 // the legacy session-overview-panel.js and its TypeScript replacement
-// (test/overview-panel-golden.test.js). Each scenario returns steps: the
+// (test/overview-panel-golden-N.test.js, N = 1 to 4). Each scenario returns steps: the
 // panel's normalized HTML, the window.api calls, the page calls it made (the
 // log), the saved overview prefs and the search state after each. Goldens:
 // testing/golden/r18a/__goldens__/panel-*.json.

@@ -101,7 +101,7 @@ test('the folder shows the paths that are protected in it: the built-in ones, an
   fs.writeFileSync(path.join(dir, 'scripts', 'hooks.ts'), '');
   fs.writeFileSync(path.join(dir, 'scripts', 'other.ts'), '');
   const view = await resolveFolder(dir, undefined, async () => 'main');
-  assert.deepEqual(view.builtInPaths, [...builtInProtectedPaths(), 'local.sh', '.*-baseline.json', 'scripts/hooks.ts']);
+  assert.deepEqual(view.builtInPaths, [...builtInProtectedPaths(), '.*-baseline.json', 'scripts/hooks.ts']);
   const alone = await resolveFolder(folder(), undefined, async () => 'main');
   assert.deepEqual(alone.builtInPaths, builtInProtectedPaths(), 'a folder that is not a repository of that kind has the built-in ones only');
   const missing = await resolveFolder(path.join(dir, 'nowhere'), undefined, async () => 'main');

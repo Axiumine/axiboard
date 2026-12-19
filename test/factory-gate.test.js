@@ -143,9 +143,19 @@ test('the repository\'s own protected files are protected where the base has the
   const files = { '': ['local.sh', '.code-caps-baseline.json', 'README.md'], scripts: ['scripts/hooks.ts', 'scripts/build.ts'], 'shared/src': [] };
   const { spec, deps } = setup({ tree: (folder) => files[folder] });
   await runGate(spec, deps);
-  assert.deepEqual(deps.seen.globs, ['.github/**', 'local.sh', '.*-baseline.json', 'scripts/hooks.ts']);
+  assert.deepEqual(deps.seen.globs, ['.github/**', '.*-baseline.json', 'scripts/hooks.ts']);
   assert.deepEqual(deps.listed.map(([dir, ref]) => [dir, ref]), [['/wt', 'origin/main'], ['/wt', 'origin/main'], ['/wt', 'origin/main']]);
   assert.deepEqual(deps.listed.map(([, , folder]) => folder).sort(), ['', 'scripts', 'shared/src']);
+});
+
+test('a branch that adds local.sh, which the base does not have, fails the gate: it is built in, not read from the base', async () => {
+  const { effectiveProtectedPaths } = require(srcPaths.file('src/common/factory/settings.ts'));
+  const { protectedChanges } = require(srcPaths.file('src/common/factory/escalation.ts'));
+  const { spec, deps } = setup({ tree: () => ['package.json'], changes: [{ status: 'A', path: 'local.sh' }, { status: 'M', path: 'src/a.ts' }] });
+  deps.protectedChanges = protectedChanges;
+  const { report } = await runGate({ ...spec, protectedPaths: effectiveProtectedPaths({ protectedPaths: [] }) }, deps);
+  assert.deepEqual(report.protected, ['local.sh']);
+  assert.equal(report.pass, false);
 });
 
 test('a repository with none of those files gets only the built-in and the folder\'s own protection', async () => {
@@ -158,5 +168,5 @@ test('when the base cannot be read every repository path applies, so no protecti
   const { spec, deps } = setup();
   deps.gitOps.treeNames = async () => { throw new Error('git ls-tree failed'); };
   await runGate(spec, deps);
-  assert.deepEqual(deps.seen.globs, ['.github/**', 'local.sh', '.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
+  assert.deepEqual(deps.seen.globs, ['.github/**', '.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
 });

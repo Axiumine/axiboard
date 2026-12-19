@@ -35,7 +35,7 @@ describe('the protected paths of a folder', () => {
     const saved = [...builtInProtectedPaths(), 'local.sh', '.my-baseline.json', 'docs/**'];
     const held = normalizeFactorySettings({ folders: { [A]: { protectedPaths: saved } } });
     expect(Object.values(held.folders).map(folder => folder.protectedPaths)).toEqual([['.my-baseline.json', 'docs/**']]);
-    const found: FolderView = { ...plain, builtInPaths: [...builtInProtectedPaths(), 'local.sh'] };
+    const found: FolderView = { ...plain, builtInPaths: builtInProtectedPaths() };
     expect(folderDraftOf(held, A, found).protectedPaths).toBe('.my-baseline.json\ndocs/**');
     expect(folderDraftOf(held, A, plain).protectedPaths).toBe('.my-baseline.json\ndocs/**');
   });

@@ -20,6 +20,9 @@ const BUILT_IN: readonly string[] = [
   // the factory finds by itself (make test, pytest, cargo test): a Makefile's test target or a pytest option could be
   // made to pass nothing. The manifests of those ecosystems escalate to a person instead (escalation.ts).
   '.cbmignore',
+  // The Preload file that sessions source: it is normally untracked or excluded from git, so the base commit never lists it and
+  // a rule read from the base would miss it. A branch may not add it to the repository, whatever the repository has at its base.
+  'local.sh',
   '**/tsconfig*.json',
   '**/eslint.config.*',
   '**/.eslintrc*',
@@ -40,7 +43,6 @@ const BUILT_IN: readonly string[] = [
 
 /** A file that only some repositories have: the folder it is in ('' is the root of the repository) and its name (a glob). */
 const REPOSITORY_FILES: readonly { dir: string; name: string }[] = [
-  { dir: '', name: 'local.sh' },
   { dir: '', name: '.*-baseline.json' },
   { dir: 'scripts', name: 'hooks.ts' },
   { dir: 'scripts', name: 'third-party-extra.js' },

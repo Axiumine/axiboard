@@ -60,12 +60,20 @@ test('the built-in protected paths cover what judges a branch and what keeps the
 
 test('the built-in list names nothing that only Axiboard\'s own repository has', () => {
   const builtIn = builtInProtectedPaths();
-  for (const own of ['local.sh', '.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']) {
+  for (const own of ['.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']) {
     assert.ok(!builtIn.includes(own), own);
   }
   assert.deepEqual(builtInProtectedPaths(), builtIn);
   builtInProtectedPaths().push('x');
   assert.ok(!builtInProtectedPaths().includes('x'), 'every call gives a fresh list');
+});
+
+test('local.sh is protected in every repository, tracked or not: the Preload file sessions source can never be added by a branch', () => {
+  assert.ok(builtInProtectedPaths().includes('local.sh'));
+  assert.ok(effectiveProtectedPaths({ protectedPaths: [] }).includes('local.sh'));
+  const saved = normalizeFactorySettings({ folders: { '/r': { protectedPaths: ['.github/**', 'local.sh', 'docs/**'] } } });
+  assert.deepEqual(saved.folders['/r'].protectedPaths, ['docs/**']);
+  assert.ok(effectiveProtectedPaths(saved.folders['/r']).includes('local.sh'), 'an entry an earlier build saved still applies, as a built-in one');
 });
 
 test('the configuration of the tools that check the code is protected at any depth, and so are the files that define the detected check commands', () => {
@@ -87,13 +95,13 @@ test('the built-in protected paths always apply: the folder\'s own list is added
 test('the files only some repositories have are protected where the repository has them, and nowhere else', () => {
   assert.deepEqual(repositoryProtectedDirs().sort(), ['', 'scripts', 'shared/src']);
   const axiboard = ['README.md', 'local.sh', '.code-caps-baseline.json', '.knip-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts'];
-  assert.deepEqual(repositoryProtectedPaths(axiboard).sort(), ['.*-baseline.json', 'local.sh', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
+  assert.deepEqual(repositoryProtectedPaths(axiboard).sort(), ['.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
   assert.deepEqual(repositoryProtectedPaths(['README.md', 'src/local.sh', 'scripts/build.ts', 'baseline.json', 'shared/src/other.ts']), []);
   assert.deepEqual(repositoryProtectedPaths(['.code-caps-baseline.json']), ['.*-baseline.json']);
   assert.deepEqual(repositoryProtectedPaths([]), []);
-  assert.deepEqual(allRepositoryProtectedPaths().sort(), ['.*-baseline.json', 'local.sh', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
+  assert.deepEqual(allRepositoryProtectedPaths().sort(), ['.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
   const hit = (file) => allRepositoryProtectedPaths().some((glob) => matchesGlob(file, glob));
-  for (const file of ['.code-caps-baseline.json', 'local.sh', 'scripts/hooks.ts']) assert.ok(hit(file), file);
+  for (const file of ['.code-caps-baseline.json', 'scripts/hooks.ts']) assert.ok(hit(file), file);
 });
 
 test('paused is kept only when it is true', () => {

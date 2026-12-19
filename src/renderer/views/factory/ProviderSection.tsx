@@ -45,6 +45,12 @@ function ConsentButton({ provider, request, ...rest }: Readonly<SectionProps & {
   );
 }
 
+/** What the last request answered when it was refused, until the next request is on its way: an old refusal never sits beside a new wait. */
+function Refusal({ request }: Readonly<{ request: Pick<FactoryRequest, 'error' | 'busy'> }>): ReactElement | null {
+  if (request.error === null || request.busy) return null;
+  return <div className="fx-error" role="alert">{request.error}</div>;
+}
+
 /** The OpenRouter key: typed once, kept encrypted by the app, and never shown again. */
 function OpenRouterKey({ projectId, saved }: Readonly<{ projectId: string; saved: boolean }>): ReactElement {
   const [key, setKey] = useState('');
@@ -75,7 +81,7 @@ function OpenRouterKey({ projectId, saved }: Readonly<{ projectId: string; saved
       {has ? <button type="button" className="fx-btn" disabled={busy} onClick={() => { void send(null); }}>Forget key</button> : null}
       {has && !saving ? <span className="fx-saved" role="status">Saved</span> : null}
       {saving ? <div className="fx-hint" role="status">The computer may ask for your permission in a window of its own. Allow it there to finish saving the key.</div> : null}
-      {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
+      <Refusal request={{ error, busy }} />
     </Field>
   );
 }
@@ -133,7 +139,7 @@ export function ProviderSection(props: Readonly<SectionProps>): ReactElement {
       </Field>
       <OfferSwitch projectId={props.projectId} settings={props.settings} request={request} />
       {props.settings.opencodeOffered === true ? <OpenCodeFields {...props} request={request} /> : null}
-      {request.error === null ? null : <div className="fx-error" role="alert">{request.error}</div>}
+      <Refusal request={request} />
     </section>
   );
 }

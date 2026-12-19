@@ -214,6 +214,24 @@ describe('the OpenRouter key', () => {
     expect(screen.getByRole('button', { name: 'Save key' })).toBeEnabled();
   });
 
+  test('a refusal does not stay on screen while the next save waits: the error comes back only if the new answer is one too', async () => {
+    const second = waiting();
+    const { answer } = second;
+    const answers = [() => Promise.resolve({ error: 'The system did not allow it' }), second.factoryAction];
+    const factoryAction = vi.fn(() => (answers.shift() ?? second.factoryAction)());
+    setup(offered(), statusOf(), factoryAction);
+    fireEvent.change(key(), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save key' }));
+    expect(await screen.findByText('The system did not allow it')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save key' }));
+    await screen.findByRole('button', { name: 'Saving...' });
+    expect(screen.getByText(permission)).toBeInTheDocument();
+    expect(screen.queryByText('The system did not allow it')).toBeNull();
+    answer({ error: 'Still refused' });
+    expect(await screen.findByText('Still refused')).toBeInTheDocument();
+    expect(screen.queryByText('The system did not allow it')).toBeNull();
+  });
+
   test('Forget key is not a save: it says nothing of permission, and is off while it waits', async () => {
     const { factoryAction, answer } = waiting();
     setup(offered(), statusOf({ openrouterKey: true }), factoryAction);

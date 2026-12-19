@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's ties to the rest of the page (page-deps.ts), made once when the page starts. Only
+// GitLab's ties to the rest of the page (page-deps.ts), made once when the page starts. Only
 // islands/index.tsx imports this module, so what it imports closes no cycle.
 import { createElement } from 'react';
 import { gitDiffLines } from '../git-workspace/workspace';

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the GitLab tab calls outside its own folder. Like the Issues view's it imports nothing: island.ts fills it
+// What GitLab's views call outside its own folder. Like the Issues view's it imports nothing: island.ts fills it
 // when the page starts, because the repository list lives in modules that import the Git workspace.
 import type { ReactElement } from 'react';
 
@@ -40,7 +40,7 @@ export interface GitlabPageDeps {
   gitDiffLines: (diff: string, options: { filename: string }) => string;
 }
 
-const absent = (): never => { throw new Error('The GitLab tab is not set up'); };
+const absent = (): never => { throw new Error('The GitLab views are not set up'); };
 
 /** A diff as it is, safe to put in a page: what shows until the page has set up its own. */
 const plainDiff = (diff: string): string => diff.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab view of the Git tab, as the desktop's GitLab tab (merge requests, issues, pipelines) but smaller:
+// The GitLab view of the Git tab, as the desktop's GitLab views (merge requests, issues, pipelines) but smaller:
 // what the computer answers (src/main/gitlab/, through glab; its types are @axiboard/shared/remote/dto-gitlab)
 // and the rules of the lists, the actions and the log. Pure: no screen, no call.
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's channels for a paired phone (remote-gitlab.ts): each takes exactly the shapes the desktop
+// GitLab's channels for a paired phone (remote-gitlab.ts): each takes exactly the shapes the desktop
 // takes, the changes a phone may ask for are the edits modules' own kinds, and the downloads stay on the desktop.
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');

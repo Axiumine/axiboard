@@ -17,7 +17,7 @@ import { colors, spacing } from '@/theme';
 import { RepoChips } from '../RepoChips';
 
 /**
- * The Git tab's GitLab view, as the desktop's GitLab tab but smaller: the merge requests, issues and pipelines of the
+ * The Git tab's GitLab view, as the desktop's GitLab views but smaller: the merge requests, issues and pipelines of the
  * chosen repository on GitLab, read by glab on the computer. It says what is missing (glab, a GitLab remote, the
  * sign-in) in place of the lists. A repository with several GitLab remotes has a choice of remote.
  */

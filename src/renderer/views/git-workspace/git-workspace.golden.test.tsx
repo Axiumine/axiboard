@@ -28,6 +28,8 @@ const PAGE = {
   remoteAccessStatus: ok({ enabled: false, running: false, port: null, error: null, clients: [], paired: 0 }),
   getProjects: ok([]),
   getProjectTree: ok([]),
+  // The project's repository is on GitHub: the bar has its views.
+  getProjectForges: ok({ ok: true, repositories: [{ path: '/work/api', github: true, gitlab: false, otherHosts: [] }] }),
 };
 
 const DIFFS = [

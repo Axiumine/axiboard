@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the timeline of an issue draws the same on the GitHub tab and the GitLab one: the row of an event and the list.
+// What the timeline of an issue draws the same on GitHub and on GitLab: the row of an event and the list.
 import type { ReactElement, ReactNode } from 'react';
 import type { PICONS } from '../../ui/icons';
 import { When } from '../pull-requests/commits-checks';

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// src/main/ipc/gitlab.ts: the GitLab tab's channels check the folder against the project first, and pass the remote a
+// src/main/ipc/gitlab.ts: GitLab's channels check the folder against the project first, and pass the remote a
 // caller names only when it is a plain name.
 const srcPaths = require('../testing/paths');
 const { test, after } = require('node:test');

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The repositories a Git view (Issues, the GitLab tab) lists: read when it comes on screen, and again when the
+// The repositories a Git view (the issues, GitLab's views) lists: read when it comes on screen, and again when the
 // project's folders are not the ones that were read.
 
 /** What a view calls to know the project's folders and to read its repositories (its page-deps). */

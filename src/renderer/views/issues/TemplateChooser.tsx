@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The first step of a new issue, the same on the GitHub tab and the GitLab one: the repository's templates to start from,
+// The first step of a new issue, the same on GitHub and on GitLab: the repository's templates to start from,
 // or a blank issue.
 import type { ReactElement } from 'react';
 

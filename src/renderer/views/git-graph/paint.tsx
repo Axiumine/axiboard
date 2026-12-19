@@ -32,7 +32,7 @@ import {
 import {
   gitGraphDraw, gitGraphHoldHost, gitGraphHostStyle, gitGraphHostStyleOf, gitGraphUndraw, useGgDraw, useGitGraphTopic,
 } from './root';
-import { RepoTabs } from '../worktrees/RepoTabs';
+import { WorkspaceRepoTabs } from '../git-workspace/WorkspaceRepoTabs';
 import { dropKeptFileView } from './file-viewers';
 import type { RepoTabRepo } from '../worktrees/repo-tabs';
 
@@ -326,7 +326,7 @@ export function gitGraphRepoColumnWidth(state: GgState): number {
 }
 
 /**
- * The History's repository tabs (the repository tabs' component, RepoTabs): a
+ * The History's repository tabs (at the top of the Git tab, WorkspaceRepoTabs): a
  * name shows that repository alone, the checkbox on hover adds or takes away
  * one (the handlers of repo-tabs.ts's gitRepoSelectOnly and gitRepoToggle).
  */
@@ -340,7 +340,7 @@ export function GitGraphHistoryTabs({ project, state }: { project: GgProject; st
   const onToggle = ctx ? (repo: RepoTabRepo) => (
     gitGraphChangeSelection(ctx.project, ctx.state, ctx.body, () => pageDeps.gitRepoToggle(ctx.state, repos, repo))
   ) : undefined;
-  return <RepoTabs repos={repos as unknown as RepoTabRepo[]} selection={gitGraphSelection(state)} multi colors={colors} onOnly={onOnly} onToggle={onToggle} />;
+  return <WorkspaceRepoTabs projectId={project.id} view="history" repos={repos as unknown as RepoTabRepo[]} selection={gitGraphSelection(state)} multi colors={colors} onOnly={onOnly} onToggle={onToggle} />;
 }
 
 /**

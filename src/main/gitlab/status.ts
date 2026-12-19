@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// status.ts — what the GitLab tab shows before it shows anything of GitLab: is glab there, which project is this
+// status.ts — what the Git tab shows of GitLab before it shows anything of GitLab: is glab there, which project is this
 // folder, and is glab signed in to the host of that project. Each answer tells what is missing in words that say
 // what to do next, so the tab can show it as its empty state.
 
@@ -47,7 +47,7 @@ function unreached(login: HostLogin | undefined): Status | null {
 }
 
 /**
- * The status of a folder for the GitLab tab. `remote` names the remote to use when it is one of the GitLab ones.
+ * The status of a folder for GitLab's views. `remote` names the remote to use when it is one of the GitLab ones.
  * glab being unable to list its hosts for another reason than being absent does not stop the tab: the host is
  * then taken as it is named, and glab itself answers when a call is made.
  */

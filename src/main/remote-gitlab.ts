@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab for a paired phone: which of its channels a phone may call (remote-api.ts). projects.ts
+// GitLab for a paired phone: which of its channels a phone may call (remote-api.ts). projects.ts
 // checks that the folder is attached to the project (requireGitFolder), and gitlab/*.ts check every value
 // again, so this file only checks the shape of each parameter. Parameters are positional, in the order of the
 // IPC handlers in ipc/gitlab*.ts.

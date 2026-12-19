@@ -130,7 +130,7 @@ export function wtRowMenuItems(project: WtMenuProject, repo: WorktreeRepo, wt: W
   items.push({ label: 'Copy path', icon: WT_ICONS.copy(13), onClick: () => wtActions().copyPath(asAction(project), wt.path) });
   const folder = wtFolderFor(project, wt);
   items.push({
-    label: 'Show in the GitHub tab', icon: PICONS.branch(13), disabled: !folder,
+    label: 'Show in the Git tab', icon: PICONS.branch(13), disabled: !folder,
     hint: folder ? '' : 'attach it first', onClick: () => wtActions().openInGitTab(asAction(project), folder),
   });
   if (pageHas.gitGraph) {

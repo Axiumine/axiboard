@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Git tab of a project (project-git-view.js's shell): History (the Git
-// Graph, with its actions) first, then Changes (working tree and diffs),
-// Worktrees, Pull Requests, Issues and Actions; and the helpers the other Git views
-// call by their global names: gitTabState, projectGitView, setProjectGitView,
+// The Git tab of a project (project-git-view.js's shell): the repositories on
+// top, and under them History (the Git Graph, with its actions) and Worktrees,
+// then the views of the service the shown repository is on (shared/src/git-views.ts):
+// GitHub's pull requests, issues and Actions, GitLab's merge requests, issues
+// and pipelines. And the helpers the other Git views call by their global names: gitTabState, projectGitView, setProjectGitView,
 // renderProjectGitWorkspace, gitDiffLines, buildGitChangeTree, gitTreeRows,
 // gitChangesConfirm: modules the other Git views import (testing/page-names/views/git-workspace/workspace.ts
 // puts them on a test page under their old names); the views they hand a body to and the states they
@@ -11,16 +12,22 @@
 // testing/git-workspace-vm.js) when used.
 import { editorGlobal } from '../../editor/factories';
 import { escapeHtml } from '../../ui/utils';
+import { isGitView } from '../../../../shared/src/git-views';
+import type { GitViewId } from '../../../../shared/src/git-views';
 import * as RepoSelection from '../../../../shared/src/repo-selection';
 import { actTabState } from '../actions/tab/controller';
 import { renderProjectActionsTab } from '../actions/tab/mount';
 import { renderProjectGitGraphTab } from '../git-graph/data';
 import { gitGraphState } from '../git-graph/state';
+import { gitlabTabState } from '../gitlab/model';
+import type { GitlabView } from '../gitlab/model';
+import { renderGitlabView } from '../gitlab/mount';
 import { issuesTabState } from '../issues/model';
 import { renderProjectIssuesTab } from '../issues/mount';
 import { prTabState, renderProjectPullRequestsTab } from '../pull-requests/tab';
 import { renderProjectWorktreesTab } from '../worktrees/worktrees-tab';
 import { wtTabState } from '../worktrees/worktrees-actions';
+import { forgesOfRepo, openGitBar, refreshForges } from './bar-state';
 import { mountGitWorkspaceShell, openGitChangesConfirmDialog } from './GitWorkspaceParts';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 
@@ -74,8 +81,6 @@ export function gitTabState(projectId: string): GitTabState {
 
 // The Changes are the History's Uncommitted Changes (their row opens them):
 // 'changes', the view they had, is read as 'history'.
-const GIT_WORKSPACE_VIEWS = ['history', 'worktrees', 'pulls', 'issues', 'actions'];
-const GIT_WORKSPACE_LABELS: Record<string, string> = { history: 'History', worktrees: 'Worktrees', pulls: 'Pull Requests', issues: 'Issues', actions: 'Actions' };
 // The views that can show several repositories at once (git-repo-tabs.js).
 const GIT_MULTI_REPO_VIEWS = ['history', 'pulls', 'worktrees'];
 
@@ -84,10 +89,10 @@ type ProjectRef = string | { id?: string } | null | undefined;
 const projectIdOf = (projectOrId: ProjectRef): string | undefined =>
   typeof projectOrId === 'string' ? projectOrId : projectOrId?.id;
 
-export function projectGitView(projectOrId: ProjectRef): string {
+export function projectGitView(projectOrId: ProjectRef): GitViewId {
   const projectId = projectIdOf(projectOrId);
   const view = projectId && gitTabState(projectId).workspaceView;
-  return GIT_WORKSPACE_VIEWS.includes(view as string) ? (view as string) : 'history';
+  return isGitView(view) ? view : 'history';
 }
 
 /** The repository choice a view keeps (each view's own state object). */
@@ -109,10 +114,12 @@ export const pageDeps = {
   wtTabState: (projectId: string): RepoState => wtTabState(projectId) as unknown as RepoState,
   actTabState: (projectId: string): RepoState => actTabState(projectId) as unknown as RepoState,
   issuesTabState: (projectId: string): RepoState => issuesTabState(projectId),
+  gitlabTabState: (projectId: string): RepoState => gitlabTabState(projectId),
   renderProjectWorktreesTab: ((project: never, body: never) => renderProjectWorktreesTab(project as never, body as never)) as DrawView,
   renderProjectPullRequestsTab: ((project: never, body: never) => renderProjectPullRequestsTab(project as never, body as never)) as DrawView,
   renderProjectActionsTab: ((project: never, body: never) => renderProjectActionsTab(project, body)) as DrawView,
   renderProjectIssuesTab: ((project: never, body: never) => renderProjectIssuesTab(project, body)) as DrawView,
+  renderGitlabView: (project: Project, body: HTMLElement, view: GitlabView): void => renderGitlabView(project, body, view),
   renderProjectGitGraphTab: ((project: never, body: never) => renderProjectGitGraphTab(project as never, body as never)) as DrawView,
 };
 
@@ -138,27 +145,37 @@ function gitCarryRepoSelection(from: RepoState | undefined, to: RepoState | unde
   to.selectedRepos = carried.paths;
 }
 
-export function setProjectGitView(projectOrId: ProjectRef, view: string): void {
+/** What each view keeps of the repositories it shows. */
+function repoStateOf(projectId: string, view: GitViewId): RepoState | undefined {
+  switch (view) {
+    case 'history': return pageDeps.gitGraphState(projectId);
+    case 'worktrees': return pageDeps.wtTabState(projectId);
+    case 'pulls': return pageDeps.prTabState(projectId);
+    case 'issues': return pageDeps.issuesTabState(projectId);
+    case 'actions': return pageDeps.actTabState(projectId);
+    default: return pageDeps.gitlabTabState(projectId);
+  }
+}
+
+/** Pull Requests is one list of several repositories: of the ones handed over it takes those that are on GitHub. */
+function keepOnGithub(projectId: string, state: RepoState | undefined): void {
+  if (!state?.selectedRepos) return;
+  state.selectedRepos = state.selectedRepos.filter(path => path === state.selectedRepo || forgesOfRepo(projectId, path)?.github !== false);
+}
+
+/** Opens a view on the repositories shown in the one the user leaves, or on `repoPath` alone. */
+export function setProjectGitView(projectOrId: ProjectRef, view: string, repoPath?: string): void {
   const projectId = projectIdOf(projectOrId);
-  if (!projectId || !GIT_WORKSPACE_VIEWS.includes(view)) return;
-  const workspaceState = gitTabState(projectId);
+  if (!projectId || !isGitView(view)) return;
   const current = projectGitView(projectId);
 
   // Each view has its own richer state, but the repositories shown are a
   // workspace-level choice. Carry them across when the user changes views.
-  const repoStates: Record<string, RepoState | undefined> = {};
-  repoStates.history = pageDeps.gitGraphState(projectId);
-  repoStates.pulls = pageDeps.prTabState(projectId);
-  repoStates.worktrees = pageDeps.wtTabState(projectId);
-  repoStates.actions = pageDeps.actTabState(projectId);
-  repoStates.issues = pageDeps.issuesTabState(projectId);
-  gitCarryRepoSelection(repoStates[current], repoStates[view], current, view);
-  workspaceState.workspaceView = view;
-}
-
-export function gitWorkspaceNavHtml(view: string): string {
-  const button = (name: string, label: string) => `<button type="button" id="git-workspace-${name}-tab" class="git-workspace-nav-btn${view === name ? ' active' : ''}" data-git-view="${name}" role="tab" aria-selected="${view === name}" aria-controls="git-workspace-view">${label}</button>`;
-  return `<div class="git-workspace-subnav"><div class="git-workspace-nav" role="tablist" aria-label="Git view">${GIT_WORKSPACE_VIEWS.map((name) => button(name, GIT_WORKSPACE_LABELS[name]!)).join('')}</div></div>`;
+  const to = repoStateOf(projectId, view);
+  if (repoPath) gitCarryRepoSelection({ selectedRepo: repoPath, selectedRepos: [repoPath] }, to, 'history', view);
+  else gitCarryRepoSelection(repoStateOf(projectId, current), to, current, view);
+  if (view === 'pulls') keepOnGithub(projectId, to);
+  gitTabState(projectId).workspaceView = view;
 }
 
 interface Project {
@@ -166,33 +183,41 @@ interface Project {
   [field: string]: unknown;
 }
 
-/**
- * The Git tab: History (the Git Graph, with its actions, and the Uncommitted
- * Changes staged and committed in their row's panel) first, then Worktrees,
- * Pull Requests (project-pull-requests-view.js), Issues (views/issues) and
- * Actions (project-actions-view.js).
- */
-export function renderProjectGitWorkspace(project: Project, body: HTMLElement): void {
-  const view = projectGitView(project);
-  body.className = 'ws-body git-workspace-body';
-  mountGitWorkspaceShell(body, {
-    view,
-    views: GIT_WORKSPACE_VIEWS,
-    labels: GIT_WORKSPACE_LABELS,
-    onPick: (name) => {
-      if (name === projectGitView(project)) return;
-      setProjectGitView(project, name);
-      renderProjectGitWorkspace(project, body);
-    },
-  });
+const GITLAB_VIEWS: Partial<Record<GitViewId, GitlabView>> = { 'gitlab-mrs': 'mrs', 'gitlab-issues': 'issues', 'gitlab-pipelines': 'pipelines' };
 
-  const viewBody = body.querySelector('#git-workspace-view');
+/** Draws a view into its element, by the module that owns it. */
+function drawView(project: Project, view: GitViewId, viewBody: HTMLElement): void {
   const draw = (render: DrawView) => render(project as never, viewBody as never);
-  if (view === 'worktrees') draw(pageDeps.renderProjectWorktreesTab);
+  const gitlab = GITLAB_VIEWS[view];
+  if (gitlab) pageDeps.renderGitlabView(project, viewBody, gitlab);
+  else if (view === 'worktrees') draw(pageDeps.renderProjectWorktreesTab);
   else if (view === 'pulls') draw(pageDeps.renderProjectPullRequestsTab);
   else if (view === 'actions') draw(pageDeps.renderProjectActionsTab);
   else if (view === 'issues') draw(pageDeps.renderProjectIssuesTab);
   else draw(pageDeps.renderProjectGitGraphTab);
+}
+
+/**
+ * The Git tab: the repositories (the row of the view on screen, bar-state.ts), the bar of the views the shown one has,
+ * and the view. The Changes are the Uncommitted Changes of History, staged and committed in their row's panel.
+ */
+export function renderProjectGitWorkspace(project: Project, body: HTMLElement): void {
+  const view = projectGitView(project);
+  const state = repoStateOf(project.id, view);
+  const go = (next: GitViewId, repoPath?: string) => {
+    setProjectGitView(project, next, repoPath);
+    renderProjectGitWorkspace(project, body);
+  };
+  openGitBar(project.id, {
+    view,
+    handed: () => ({ primary: state?.selectedRepo ?? null, paths: state?.selectedRepos ?? [] }),
+    // It comes after a read: the user may have gone to another tab.
+    onMove: (next, repoPath) => { if (body.isConnected) go(next, repoPath); },
+  });
+  refreshForges(project.id);
+  body.className = 'ws-body git-workspace-body';
+  mountGitWorkspaceShell(body, { projectId: project.id, view, onPick: (next) => { if (next !== projectGitView(project)) go(next); }, onMove: go });
+  drawView(project, view, body.querySelector<HTMLElement>('#git-workspace-view')!);
 }
 
 // --- Diffs ---

@@ -3,7 +3,7 @@
 // @ts-check
 // after-pack-glab.js — puts the GitLab CLI in the app, as resources/bin/glab
 // (glab.exe on Windows), with its licence next to it as glab.LICENSE. The
-// GitLab tab runs glab (src/main/gitlab/glab.ts): a glab installed on the
+// GitLab views run glab (src/main/gitlab/glab.ts): a glab installed on the
 // computer comes first, and this copy is what the tab uses when there is none,
 // so the tab works on a computer without glab too.
 //
@@ -12,8 +12,8 @@
 // so builds do not download it again. Run by scripts/after-pack.js
 // (package.json build.afterPack), for every build.
 //
-// A build that cannot get it stops, rather than ship an app whose GitLab tab
-// needs a glab the computer may not have. AXIBOARD_SKIP_GLAB=1 builds without
+// A build that cannot get it stops, rather than ship an app whose GitLab views
+// need a glab the computer may not have. AXIBOARD_SKIP_GLAB=1 builds without
 // it, on purpose.
 //
 // Each build also asks GitLab for the latest glab and says so when it is newer
@@ -129,11 +129,11 @@ function targetToShip(context, env, log) {
   const platform = context.electronPlatformName;
   const arch = ARCH_NAMES[context.arch] || String(context.arch);
   if (env.AXIBOARD_SKIP_GLAB === '1') {
-    log('  • glab left out (AXIBOARD_SKIP_GLAB=1): the GitLab tab needs one installed on the computer');
+    log('  • glab left out (AXIBOARD_SKIP_GLAB=1): the GitLab views need one installed on the computer');
     return null;
   }
   const target = glabTarget(platform, arch);
-  if (!target) log(`  • glab: none for ${platform}-${arch}; the GitLab tab needs one installed on the computer there`);
+  if (!target) log(`  • glab: none for ${platform}-${arch}; the GitLab views need one installed on the computer there`);
   return target;
 }
 

@@ -48,7 +48,7 @@ export interface WtChangesDialogEnv {
   tabState(projectId: string): { dialogOpen: boolean };
   /** wtRemoveDialog: "Remove worktree…" goes on to it. */
   removeDialog(project: WtChangesProject, repo: WorktreeRepo, wt: Worktree): unknown;
-  /** wtOpenInGitTab: "Open in the GitHub tab". */
+  /** wtOpenInGitTab: "Open in the Git tab". */
   openInGitTab(project: WtChangesProject, folder: WtFolder | null): unknown;
   /** wtReload: after any other way out, catch up quietly. */
   reload(project: WtChangesProject): unknown;
@@ -338,7 +338,7 @@ function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): React
       </div>
       <div className="add-project-actions wt-ch-actions">
         {wt.isMain ? null : <button type="button" className="add-project-cancel-btn wt-ch-remove" data-act="remove" onClick={() => onExit('remove')}>Remove worktree…</button>}
-        {folder ? <button type="button" className="add-project-cancel-btn" data-act="git-tab" title="Stage and commit there" onClick={() => onExit('git-tab')}>Open in the GitHub tab</button> : null}
+        {folder ? <button type="button" className="add-project-cancel-btn" data-act="git-tab" title="Stage and commit there" onClick={() => onExit('git-tab')}>Open in the Git tab</button> : null}
         <button ref={closeRef} type="button" className="add-project-add-btn" data-act="close" onClick={() => onExit(null)}>Close</button>
       </div>
     </div>

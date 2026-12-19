@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's Merge Requests view, as the Pull Requests tab of GitHub: the list of the shown project, a merge request's
+// GitLab's Merge Requests view, as the GitHub Pull Requests view: the list of the shown project, a merge request's
 // page, and the new merge request page. The tab gives it the folder and the project it is on; what it reads and keeps is in
 // controller.ts (one state for each project and folder).
 import { useEffect, useSyncExternalStore } from 'react';

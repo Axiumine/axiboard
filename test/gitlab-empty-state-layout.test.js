@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The empty states with a word button (ws-btn): the GitLab tab's Read again, and the Try again of Pull Requests, Issues, Actions and
+// The empty states with a word button (ws-btn): GitLab's Read again, and the Try again of Pull Requests, Issues, Actions and
 // Git changes, which share `.git-empty-state`. The room above the button is for all of them on purpose (the Worktrees list had it already).
 // This pins the rule's text only: the computed style is a matter for the app, run by hand.
 const { test } = require('node:test');

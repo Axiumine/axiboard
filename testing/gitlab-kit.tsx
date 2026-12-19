@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the component tests of the GitLab tab share: a faked window.api, the seam the page fills (pageDeps), the
+// What the component tests of GitLab's views share: a faked window.api, the seam the page fills (pageDeps), the
 // statuses main can answer, and a flush that lets the controller's reads finish.
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';

@@ -14,6 +14,7 @@ import * as AM from '../../../../../shared/src/actions-model';
 import { editor, editorAvailable } from '../../../editor/factories';
 import { pageDeps } from '../page-deps';
 import { ACT_ICONS, PICONS } from './icons';
+import { WorkspaceRepoTabs } from '../../git-workspace/WorkspaceRepoTabs';
 import { useGlobalEvent } from '../../sidebar/owner-document';
 import { ACT_SIDE_SHOWN, ActionsTabController, actWorkflow, actRunsKey, actRepoData } from './controller';
 import type { PageHooks } from './controller';
@@ -66,30 +67,6 @@ function NavItem({ attrs, label, on, extra, icon }: { attrs: Record<string, stri
     <button type="button" className={`act-nav-item${on ? ' is-on' : ''}`} {...attrs} aria-current={on ? 'page' : undefined}>
       {icon}<span className="act-nav-label">{label}</span>{extra}
     </button>
-  );
-}
-
-// --- The repository tabs (git-repo-tabs.js: gitRepoTabsHtml without checkboxes) ---
-
-const baseName = (p: string): string => {
-  const parts = String(p || '').split(/[\\/]/).filter(Boolean);
-  return parts[parts.length - 1] || p;
-};
-
-function RepoPicker({ repos, active, onOnly }: { repos: Repository[]; active: Repository; onOnly: (repo: Repository) => void }): React.ReactElement | null {
-  if (repos.length <= 1) return null;
-  return (
-    <div className="gg-repo-picker" role="tablist" aria-label="Repositories">
-      {repos.map((repo, index) => {
-        const label = repo.label || baseName(repo.path) || repo.path;
-        const on = repo.path === active.path;
-        return (
-          <div key={repo.path} className={`gg-repo-option${on ? ' active primary' : ''}`} data-index={index}>
-            <button type="button" className="gg-repo-name" data-index={index} role="tab" aria-selected={on} title={repo.title || repo.path} onClick={() => onOnly(repo)}>{label}</button>
-          </div>
-        );
-      })}
-    </div>
   );
 }
 
@@ -418,7 +395,7 @@ function TabContent({ controller, renderPage }: { controller: ActionsTabControll
     controller.paint();
     controller.ensureLoaded();
   };
-  const picker = <RepoPicker repos={repos} active={repo} onOnly={onOnly} />;
+  const picker = <WorkspaceRepoTabs projectId={controller.project.id} view="actions" repos={repos} selection={{ primary: repo.path, paths: [repo.path] }} onOnly={onOnly} />;
   if (repo.git === false) {
     return <div className="git-tab-shell act-shell">{picker}<div className="git-empty-state"><div className="git-empty-title">Not a Git repository</div><div>{repo.path}</div></div></div>;
   }

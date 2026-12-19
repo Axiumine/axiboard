@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The small pieces the GitLab Issues view draws everywhere that the Issues view of the GitHub tab does not have: the
+// The small pieces the GitLab Issues view draws everywhere that the GitHub one does not have: the
 // emoji of the awards, the confidential mark, the tools of an issue's address and its Start button.
 import type { ReactElement } from 'react';
 import { PICONS } from '../../../ui/icons';

@@ -6,7 +6,7 @@
 // resources/bin: herdr-core (after-pack-herdr.js), which keeps the sessions
 // running when the app quits, the GitHub CLI (after-pack-gh.js), which the
 // Pull Requests view uses when the computer has no gh of its own, and the GitLab
-// CLI (after-pack-glab.js), which the GitLab tab uses when there is no glab. Then
+// CLI (after-pack-glab.js), which GitLab's views use when there is no glab. Then
 // after-pack-licenses.js adds the licences of everything in the app to
 // resources/licenses, and checks that none is missing.
 

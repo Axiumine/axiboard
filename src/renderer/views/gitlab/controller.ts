@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's reading and its place: the project's repositories, the shown one's status, the view picked.
-// The React view (GitlabTab.tsx) draws what it holds; each view of the tab (merge requests, issues, pipelines)
+// The reading of GitLab's views and their place: the project's repositories, the shown one's status. The React view
+// (GitlabTab.tsx) draws what it holds; each view (merge requests, issues, pipelines)
 // keeps its own data in its own folder.
-import type { GitlabStatus, GitlabView, RepoStatus } from './model';
+import type { GitlabStatus, RepoStatus } from './model';
 import { gitlabTabState, saveRemote, savedRemote } from './model';
 import type { GitlabTabState } from './model';
 import { pageDeps } from './page-deps';
 import type { GitlabProject, GitlabRepository } from './page-deps';
 import { readRepositories } from '../issues/read-repositories';
 
-/** Showing the tab again reads the status once it is older than this, or when it was not ready. */
+/** Showing a view again reads the status once it is older than this, or when it was not ready. */
 export const STATUS_STALE_MS = 60_000;
 
 /** The status main gives, or a failure when the call itself fails. */
@@ -29,7 +29,6 @@ export class GitlabController {
   ready = false;
   private readonly listeners = new Set<() => void>();
   private version = 0;
-  private readonly readAt = new Map<string, number>();
 
   constructor(project: GitlabProject) {
     this.project = project;
@@ -57,7 +56,7 @@ export class GitlabController {
   repoStatus(path: string): RepoStatus {
     let data = this.state.repos.get(path);
     if (!data) {
-      data = { status: null, loading: false, remote: savedRemote(this.project.id, path) };
+      data = { status: null, loading: false, remote: savedRemote(this.project.id, path), readAt: 0 };
       this.state.repos.set(path, data);
     }
     return data;
@@ -76,7 +75,7 @@ export class GitlabController {
     const repo = this.selectedRepo();
     if (!repo || repo.git === false) return;
     const data = this.repoStatus(repo.path);
-    const fresh = data.status?.state === 'ready' && Date.now() - (this.readAt.get(repo.path) ?? 0) < STATUS_STALE_MS;
+    const fresh = data.status?.state === 'ready' && Date.now() - data.readAt < STATUS_STALE_MS;
     if (data.loading || fresh) return;
     await this.load(repo.path);
   }
@@ -87,7 +86,7 @@ export class GitlabController {
     this.bump();
     data.status = await readStatus(this.project, path, data.remote);
     data.loading = false;
-    this.readAt.set(path, Date.now());
+    data.readAt = Date.now();
     this.bump();
   }
 
@@ -102,10 +101,5 @@ export class GitlabController {
     this.repoStatus(path).remote = remote;
     saveRemote(this.project.id, path, remote);
     void this.load(path);
-  }
-
-  pickView(view: GitlabView): void {
-    this.state.view = view;
-    this.bump();
   }
 }

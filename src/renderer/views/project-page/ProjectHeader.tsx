@@ -71,13 +71,12 @@ function SessionTab({ project, tabName, tabSession }: Readonly<Pick<ProjectHeade
 
 type TabButton = (name: string, className: string, title: string | undefined, children: ReactNode) => ReactElement;
 
-/** The tabs after Plan and Todos: the folder's files, the forges, the software factory, the code graph, the preload and the settings. */
+/** The tabs after Plan and Todos: the folder's files, Git with GitHub and GitLab, the software factory, the code graph, the preload and the settings. */
 function TailTabs({ tab, projectId }: Readonly<{ tab: TabButton; projectId: string }>): ReactElement {
   return (
     <>
       {tab('files', 'ws-tab', 'The project folder: the brief and anything else the project keeps', 'Files')}
-      {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, and on GitHub the pull requests, issues and Actions', 'GitHub')}
-      {tab('gitlab', 'ws-tab', 'On GitLab (through the GitLab CLI): the merge requests, the issues and the pipelines of the project', 'GitLab')}
+      {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, and for a repository on GitHub its pull requests, issues and Actions, for one on GitLab its merge requests, issues and pipelines', 'Git')}
       {tab('factory', 'ws-tab', 'Plan items, todos and issues taken from intake to a pull request, alone and within the level you choose', <FactoryTabLabel projectId={projectId} />)}
       {tab('knowledge', 'ws-tab', 'The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more', 'Node Knowledge')}
       {tab('env', 'ws-tab', 'The local.sh of the project folder and of each attached folder, which a session sources before it starts', 'Preload')}

@@ -274,6 +274,9 @@ const UNCOMMITTED_INFO = repoInfo(SHOP, {
 });
 const UNCOMMITTED_DIFF = 'diff --git a/src/a.js b/src/a.js\n--- a/src/a.js\n+++ b/src/a.js\n@@ -1,3 +1,3 @@\n const a = 1;\n-const b = 2;\n+const b = 3;\n const c = 4;\n';
 
+/** The repositories of the scenarios are on GitHub: the bar has History, Worktrees and GitHub's views. */
+export const getProjectForges = () => Promise.resolve({ ok: true, repositories: [{ path: SHOP, github: true, gitlab: false, otherHosts: [] }] });
+
 export const SCENARIOS: Record<string, Scenario> = {
   // The History as drawn.
   linear: { results: () => baseResults(LINEAR), steps: 'load' },

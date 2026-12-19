@@ -18,12 +18,14 @@ export interface RepoTabsProps extends RepoTabsOpts {
    * Without it a click changes nothing.
    */
   onToggle?: (repo: RepoTabRepo) => boolean | void;
+  /** With `multi`, whether a repository can be shown beside others (default: each one): one that cannot has no checkbox. */
+  checkable?: (repo: RepoTabRepo) => boolean;
 }
 
 const noop = (): void => {};
 
 /** The tabs, or nothing with one repository or none. */
-export function RepoTabs({ repos, selection, multi: multiProp, colors: colorsProp, onOnly, onToggle }: RepoTabsProps) {
+export function RepoTabs({ repos, selection, multi: multiProp, colors: colorsProp, onOnly, onToggle, checkable }: RepoTabsProps) {
   const painter = usePainter();
   const list = repos || [];
   if (list.length <= 1) return null;
@@ -56,7 +58,7 @@ export function RepoTabs({ repos, selection, multi: multiProp, colors: colorsPro
         const style = color ? painter.style({ '--repo-color': color } as CSSProperties) : undefined;
         return (
           <div key={index} className={classes.join(' ')} data-index={index} style={style}>
-            {multi ? (
+            {multi && (!checkable || checkable(repo)) ? (
               <input
                 // New element when the state changes, as the legacy redraw makes one: React sets the checked attribute at mount only.
                 key={checked ? 'on' : 'off'}

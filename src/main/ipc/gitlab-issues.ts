@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's Issues view: its list, an issue, what the sidebar and the filters pick from, the issue templates
+// GitLab's Issues view: its list, an issue, what the sidebar and the filters pick from, the issue templates
 // and every change (src/main/gitlab/issues*.ts). Each handler first checks, through the project, that the folder is one
 // attached to it; the remote a caller names is passed on only when it is a plain name.
 

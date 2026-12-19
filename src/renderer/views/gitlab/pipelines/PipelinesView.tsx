@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's Pipelines view, as the GitHub tab's Actions view is: a side of pages (the pipelines, the CI/CD
+// GitLab's Pipelines view, as GitHub's Actions view is: a side of pages (the pipelines, the CI/CD
 // file, Manage) and the page beside it: the list, a pipeline with its stages, a job with its log, the CI/CD file, a
 // Manage list; with the notice of the last change and the dialogs. It reads again while it is on screen.
 import { useEffect, useSyncExternalStore } from 'react';

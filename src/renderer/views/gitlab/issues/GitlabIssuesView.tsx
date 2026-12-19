@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's Issues view, as GitHub's Issues tab: one repository at a time, its list, an issue's page, and the
+// GitLab's Issues view, as GitHub's Issues tab: one repository at a time, its list, an issue's page, and the
 // new issue page, through glab.
 import { useEffect, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';

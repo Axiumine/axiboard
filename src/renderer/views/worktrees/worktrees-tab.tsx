@@ -15,7 +15,7 @@
 // publishes them for the pages that call them by name.
 import type { ChangeEvent, MouseEvent } from 'react';
 import { isMounted, mountIsland, unmountIsland } from '../../app/mount';
-import { RepoTabs } from './RepoTabs';
+import { WorkspaceRepoTabs } from '../git-workspace/WorkspaceRepoTabs';
 import { gitRepoSelectOnly, gitRepoTabsHtml, gitRepoToggle } from './repo-tabs';
 import type { RepoTabRepo } from './repo-tabs';
 import { SvgIcon } from './SvgIcon';
@@ -164,7 +164,7 @@ function WorktreesTab({ project, state, body, start }: TabProps) {
   return (
     <div className="git-tab-shell wt-shell">
       <div id="wt-tabs">
-        <RepoTabs repos={repos} selection={wtTabSelection(state)} multi colors={wtGroupColors(project, state)} onOnly={onOnly} onToggle={onToggle} />
+        <WorkspaceRepoTabs projectId={project.id} view="worktrees" repos={repos} selection={wtTabSelection(state)} multi colors={wtGroupColors(project, state)} onOnly={onOnly} onToggle={onToggle} />
       </div>
       <div className="git-tab-top">
         <div><div className="git-tab-title">Worktrees</div><div className="git-tab-path" id="wt-summary">{wtSummaryText(shown)}</div></div>

@@ -5,7 +5,7 @@
 //
 //   node scripts/dedupe-v8-coverage.mjs [folder]     (npm run test:coverage, between the run and `c8 report`)
 //
-// It works on one raw file at a time (the node suite leaves about 2,500 of them, 2.6 GB together: loaded all at once they
+// It works on one raw file at a time (the node suite leaves about 2,500 of them, 3.1 GB together: loaded all at once they
 // do not fit in the heap of a runner), in two steps.
 //
 // 1. Foreign scripts. Every process also reports Node's own modules (`node:fs`, `node:internal/...`) and the packages of

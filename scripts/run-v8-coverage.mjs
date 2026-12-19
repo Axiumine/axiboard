@@ -6,7 +6,7 @@
 //   node scripts/run-v8-coverage.mjs <command> [args...]     (npm run test:coverage, before the dedupe)
 //
 // `c8 <command>` does the same and then reports at once, from every raw file loaded together. That report is written over by
-// the `c8 report` that follows the dedupe, and on the node suite (about 2,500 processes, 2.6 GB of raw data) it was what ran
+// the `c8 report` that follows the dedupe, and on the node suite (about 2,500 processes, 3.1 GB of raw data) it was what ran
 // the release out of memory. Like c8, it empties the folder first, and its exit status is the command's.
 // Exit status: the command's (1 when a signal ended it), 2 when no command is given.
 import { mkdirSync, rmSync } from 'node:fs';

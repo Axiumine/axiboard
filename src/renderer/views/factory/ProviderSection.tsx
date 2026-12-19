@@ -50,11 +50,16 @@ function OpenRouterKey({ projectId, saved }: Readonly<{ projectId: string; saved
   const [key, setKey] = useState('');
   // What this form did, until the state it caused arrives: true after Save, false after Forget.
   const [done, setDone] = useState<boolean | null>(null);
+  // The save that has no answer yet: the keychain of the computer may be asking the user for permission.
+  const [saving, setSaving] = useState(false);
   const { error, busy, run } = useFactoryRequest();
   // The state the request caused has arrived: it speaks for the key again.
   useEffect(() => setDone(null), [saved]);
   const send = async (value: string | null): Promise<void> => {
-    if (await run(() => factoryApi().factoryAction(projectId, { op: 'provider-key', provider: 'openrouter', key: value }))) {
+    setSaving(value !== null);
+    const ok = await run(() => factoryApi().factoryAction(projectId, { op: 'provider-key', provider: 'openrouter', key: value }));
+    setSaving(false);
+    if (ok) {
       setKey('');
       setDone(value !== null);
     }
@@ -64,11 +69,12 @@ function OpenRouterKey({ projectId, saved }: Readonly<{ projectId: string; saved
     <Field label="OpenRouter key" hint="Lets OpenCode reach OpenRouter's models. It is kept encrypted by the app, for every project, and is never shown again.">
       <input
         className="settings-input fx-key" type="password" aria-label="OpenRouter key" autoComplete="off" placeholder={has ? 'Replace the saved key' : 'sk-or-...'}
-        value={key} onChange={event => setKey(event.target.value)}
+        readOnly={saving} value={key} onChange={event => setKey(event.target.value)}
       />
-      <button type="button" className="fx-btn" disabled={busy || key.trim() === ''} onClick={() => { void send(key.trim()); }}>Save key</button>
+      <button type="button" className="fx-btn" disabled={busy || key.trim() === ''} onClick={() => { void send(key.trim()); }}>{saving ? 'Saving...' : 'Save key'}</button>
       {has ? <button type="button" className="fx-btn" disabled={busy} onClick={() => { void send(null); }}>Forget key</button> : null}
-      {has ? <span className="fx-saved" role="status">Saved</span> : null}
+      {has && !saving ? <span className="fx-saved" role="status">Saved</span> : null}
+      {saving ? <div className="fx-hint" role="status">The computer may ask for your permission in a window of its own. Allow it there to finish saving the key.</div> : null}
       {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
     </Field>
   );

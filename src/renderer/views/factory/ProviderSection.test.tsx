@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { FactoryState, FactorySettings, ProviderStatus } from '../../../common/factory/types';
 import { installApi, restoreApi, settingsOf } from './panels.scenarios';
@@ -172,6 +172,76 @@ describe('the OpenRouter key', () => {
     again(statusOf({ openrouterKey: false }));
     expect(screen.queryByText('Saved')).toBeNull();
     again(statusOf({ openrouterKey: true }));
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+  });
+
+  /** A request that answers when the test says so: the keychain of the computer waiting for the user. */
+  function waiting() {
+    let answer: (value: object) => void = () => undefined;
+    const pending = new Promise<object>((resolve) => { answer = resolve; });
+    return { factoryAction: vi.fn(() => pending), answer };
+  }
+  const permission = /may ask for your permission in a window of its own/;
+
+  test('while the save has no answer the button says Saving... and is off, and a line says the computer may ask for permission', async () => {
+    const { factoryAction, answer } = waiting();
+    setup(offered(), statusOf(), factoryAction);
+    expect(screen.queryByText(permission)).toBeNull();
+    fireEvent.change(key(), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save key' }));
+    const button = await screen.findByRole('button', { name: 'Saving...' });
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save key' })).toBeNull();
+    expect(screen.getByText(permission)).toHaveAttribute('role', 'status');
+    // The rest of the tab is usable: the Codex consent and the OpenCode switch are not held back.
+    expect(screen.getByRole('checkbox', { name: 'Offer OpenCode (experimental)' })).toBeEnabled();
+    answer({ ok: true });
+    expect(await screen.findByRole('button', { name: 'Save key' })).toBeDisabled();
+    expect(screen.queryByText(permission)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Saving...' })).toBeNull();
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+  });
+
+  test('a save the keychain refuses ends Saving... and shows the error', async () => {
+    const { factoryAction, answer } = waiting();
+    setup(offered(), statusOf(), factoryAction);
+    fireEvent.change(key(), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save key' }));
+    await screen.findByRole('button', { name: 'Saving...' });
+    answer({ error: 'The system did not allow it' });
+    expect(await screen.findByText('The system did not allow it')).toBeInTheDocument();
+    expect(screen.queryByText(permission)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save key' })).toBeEnabled();
+  });
+
+  test('Forget key is not a save: it says nothing of permission, and is off while it waits', async () => {
+    const { factoryAction, answer } = waiting();
+    setup(offered(), statusOf({ openrouterKey: true }), factoryAction);
+    fireEvent.click(screen.getByRole('button', { name: 'Forget key' }));
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Forget key' })).toBeDisabled());
+    expect(screen.queryByText(permission)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save key' })).toBeDisabled();
+    answer({ ok: true });
+    await vi.waitFor(() => expect(screen.queryByText('Saved')).toBeNull());
+  });
+
+  test('leaving the tab and coming back shows the true state, not a Saving... that nobody waits for', async () => {
+    const { factoryAction, answer } = waiting();
+    const first = setup(offered(), statusOf(), factoryAction);
+    fireEvent.change(key(), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save key' }));
+    await screen.findByRole('button', { name: 'Saving...' });
+    cleanup();
+    expect(first.factoryAction).toHaveBeenCalledTimes(1);
+    // The state that arrived while away says the key is kept.
+    setup(offered(), statusOf({ openrouterKey: true }));
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save key' })).toBeDisabled();
+    expect(screen.queryByText(permission)).toBeNull();
+    expect(key().value).toBe('');
+    // The answer of the first request arrives late, to a form that is gone.
+    answer({ ok: true });
+    await Promise.resolve();
     expect(screen.getByText('Saved')).toBeInTheDocument();
   });
 

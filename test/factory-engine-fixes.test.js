@@ -315,7 +315,7 @@ test('20: the answer to an issue is posted as a short excerpt without paths; one
   await h.engine.act(h.P, '001-job', { op: 'answer', text: long });
   const [post] = h.names('commentIssue');
   assert.ok(!post[3].includes('/Users/me'));
-  assert.match(post[3], /^See \[path\] please\. (xx )+xx…$/);
+  assert.match(post[3], /^See \[path] please\. (xx )+xx…$/);
   assert.ok(post[3].length <= 300);
   h.job({ seq: 2, stage: 'needs-info', question: 'Which page?', item: h.item('issue:6') });
   await h.engine.act(h.P, '002-job', { op: 'answer', text: 'Written by Claude' });

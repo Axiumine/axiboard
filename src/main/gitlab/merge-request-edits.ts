@@ -76,7 +76,7 @@ const idsOrZero = (list: number[]): number[] => (list.length ? list : [0]);
 
 /** The title with or without the draft mark GitLab reads (`Draft:`, and the older `[Draft]`, `(Draft)` and `WIP:`). */
 export function withDraft(title: string, draft: boolean): string {
-  const bare = title.replace(/^\s*(?:\[draft\]|\(draft\)|draft:|\[wip\]|wip:)\s*/i, '');
+  const bare = title.replace(/^\s*(?:\[draft]|\(draft\)|draft:|\[wip]|wip:)\s*/i, '');
   return draft ? `Draft: ${bare}` : bare;
 }
 

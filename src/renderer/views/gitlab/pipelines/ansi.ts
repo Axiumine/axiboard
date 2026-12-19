@@ -126,7 +126,7 @@ export function spansOf(content: string): Span[] {
 
 type Part = { kind: 'text'; text: string } | { kind: 'start'; name: string; collapsed: boolean } | { kind: 'end'; name: string };
 
-const MARK = /section_(start|end):\d+:([\w.-]+)(\[[^\]]*\]|)\r/g;
+const MARK = /section_(start|end):\d+:([\w.-]+)(\[[^\]]*]|)\r/g;
 
 /** A line cut at its section marks. */
 function partsOf(row: string): Part[] {

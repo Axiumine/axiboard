@@ -133,7 +133,7 @@ test('buildFile: status, changes, the checklist with evidence, validation and th
   assert.match(text, /## Changes\n\n- src\/list\.ts: button\n\n/);
   assert.match(
     text,
-    /## Acceptance criteria\n\n- \[x\] The button exists\n {2}Evidence: test\/list\.test\.js\n- \[ \] The file is valid\n {2}Evidence: not run\n\n/,
+    /## Acceptance criteria\n\n- \[x] The button exists\n {2}Evidence: test\/list\.test\.js\n- \[ ] The file is valid\n {2}Evidence: not run\n\n/,
   );
   assert.match(text, /## Validation\n\n- npm test: passed\n\n## Log\n\n### Round 2\n\nAdded the button\.\n$/);
   assert.doesNotMatch(text, /## Blocked/);
@@ -193,7 +193,7 @@ test('decisionFile: an approval starts with APPROVE, no kind line, an empty sect
   assert.match(text, /## Why\n\nIt meets the spec\.\n\n/);
   assert.match(
     text,
-    /## Acceptance criteria\n\n- \[x\] The button exists\n {2}How: Ran the page\n- \[ \] The file is valid\n {2}How: Not checked\n\n/,
+    /## Acceptance criteria\n\n- \[x] The button exists\n {2}How: Ran the page\n- \[ ] The file is valid\n {2}How: Not checked\n\n/,
   );
   assert.match(text, /## For the person\n\nNone\.\n$/);
 });

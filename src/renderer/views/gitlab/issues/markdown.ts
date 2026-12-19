@@ -11,7 +11,7 @@ export interface MarkdownBase { host: string; path: string }
 
 /** `](/uploads/…)` made whole: the files of a project's issues are at `https://host/group/project/uploads/…`. */
 export function wholeUploads(text: string, base: MarkdownBase): string {
-  return text.replace(/\]\(\/uploads\//g, `](https://${base.host}/${base.path}/uploads/`);
+  return text.replace(/]\(\/uploads\//g, `](https://${base.host}/${base.path}/uploads/`);
 }
 
 /** The HTML of a text, or '' when the page has no parser (the view then shows the text as it is). */

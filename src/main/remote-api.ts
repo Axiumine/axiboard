@@ -274,6 +274,8 @@ allow('run-schedule', [isId], { local: true });
 allow('get-schedule-context', [fields({ projectId: optional(isId), trackId: optional(isId), cwd: optional(isPath), cli: optional(isString(40)) })]);
 allow('get-project-git-status', [isId, optional(isPlainObject)]);
 allow('get-project-git-info', [isId]);
+// Which services its repositories are on, for the views of the Git tab; `fresh` after a sign-in to a GitLab server.
+allow('get-project-forges', [isId, optional(fields({ fresh: optional(isBool) }))]);
 allow('get-project-git-diff', [isId, isPath, isString(4096), optional(oneOf('unstaged', 'staged'))]);
 // Staging, as the Git tab does it: whole files, or the picked lines of one side's diff.
 allow('stage-project-git-files', [isId, isPath, v => v === null || arrayOf(isString(4096), 5000)(v), isBool]);

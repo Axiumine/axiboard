@@ -61,6 +61,9 @@ export function describeOpenWindows(
   return list.slice(0, MAX_WINDOWS);
 }
 
+/** Tabs that became views of another one, in a list kept by an older Axiboard: GitLab is in the Git tab. */
+const MOVED_TABS: Readonly<Record<string, string>> = { gitlab: 'git' };
+
 function cleanBounds(bounds: unknown): Bounds | null {
   if (!bounds || typeof bounds !== 'object') return null;
   const { x, y, width, height } = bounds as Record<string, number>;
@@ -84,7 +87,8 @@ export function windowsToRestore(saved: unknown, { toolKinds, projectTabs, proje
     let key: string;
     let item: WindowToRestore;
     if (entry.kind === 'project') {
-      const { projectId, tab } = entry;
+      const { projectId } = entry;
+      const tab = entry.tab && (MOVED_TABS[entry.tab] ?? entry.tab);
       if (typeof projectId !== 'string' || !projectId || projectId.length > 200) continue;
       if (!projectTabs.has(tab)) continue;
       let exists = false;

@@ -151,6 +151,7 @@
   "getPlans": "invoke get-plans",
   "getProcessUsage": "invoke get-process-usage",
   "getProjectDiskUsage": "invoke get-project-disk-usage",
+  "getProjectForges": "invoke get-project-forges",
   "getProjectGitCommitMessage": "invoke get-project-git-commit-message",
   "getProjectGitDiff": "invoke get-project-git-diff",
   "getProjectGitGraph": "invoke get-project-git-graph",

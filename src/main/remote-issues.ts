@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The GH Issues view for a paired phone: which of its channels a phone may call (remote-api.ts). projects.ts checks
+// that the folder is attached to the project (requireGitFolder), and issues.ts, issue-detail.ts and issue-edits.ts
+// check every value again, so this file only checks the shape of each parameter. Parameters are positional, in the
+// order of the IPC handlers in ipc/github.ts.
+//
+// Every change goes through one channel, edit-issue, whose parameters are checked here against issue-edits.ts's own
+// table of kinds: what a phone may send is exactly what the desktop takes. The phone asks before closing one.
+//
+// The templates and what the sidebar picks from are not offered: the phone does not draw them.
+
+import { MAX_QUERY_LENGTH } from '../common/issue-query';
+import { checkParams } from './issue-edits';
+import { allow } from './remote-api';
+import { fields, isPath, isPlainObject, isString, isText, optional, type Check } from './remote-checks';
+
+const isId = isString(200);
+// A remote's name, never something that reads as an option.
+const isRemote: Check = v => isString(200)(v) && !(v as string).startsWith('-');
+const isNumber: Check = v => Number.isInteger(v) && (v as number) > 0 && (v as number) < 1e9;
+const isCursor = isString(500);
+
+const LIST_OPTS = optional(fields({ remote: optional(isRemote), query: optional(isText(MAX_QUERY_LENGTH)), after: optional(isCursor) }));
+const ISSUE_OPTS = fields({ remote: optional(isRemote), number: isNumber, after: optional(isCursor) }, ['number']);
+const EDIT_PARAMS: Check = v => isPlainObject(v) && (v.remote === undefined || v.remote === null || isRemote(v.remote)) && !('error' in checkParams(v));
+
+allow('get-issues', [isId, isPath, LIST_OPTS]);
+allow('get-issue', [isId, isPath, ISSUE_OPTS]);
+allow('edit-issue', [isId, isPath, EDIT_PARAMS]);

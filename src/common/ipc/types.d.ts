@@ -169,6 +169,7 @@ export interface WindowApi extends CommandsApi, FactoryApi, NotificationsApi, Se
   getSideAnswers(): Promise<unknown>;
   setSideAnswers(on?: unknown): Promise<unknown>;
   getProjectGitStatus(id?: unknown, opts?: unknown): Promise<unknown>;
+  getProjectForges(id?: unknown, opts?: unknown): Promise<unknown>;
   getProjectGitInfo(id?: unknown): Promise<unknown>;
   /** git init in the project folder, with its .gitignore block: { ok, path } or { ok: false, error }. */
   initProjectFolderGit(id?: unknown): Promise<unknown>;

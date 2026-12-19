@@ -114,6 +114,12 @@ test('trace_path stays in the graph: its modes calls and data_flow only, and no 
 test('a Cypher query may not name a link to another repository', () => {
   assert.match(check('query_graph', { query: 'MATCH (a)-[r:CROSS_HTTP_CALLS]->(b) RETURN b.name' }).error, /link to another repository/);
   assert.match(check('query_graph', { query: 'MATCH (a)-[r:`cross_async_calls`]->(b) RETURN b' }).error, /link to another repository/);
+  // the link is also stored as properties of an edge of any type: they name the other project, its function and its file
+  for (const name of ['target_project', 'target_function', 'target_file', 'TARGET_PROJECT']) {
+    const query = `MATCH (a)-[r]->(b) WHERE r.${name} IS NOT NULL RETURN a.name, r.${name} LIMIT 3`;
+    assert.match(check('query_graph', { query }).error, /link to another repository/, name);
+  }
+  assert.equal(check('query_graph', { query: 'MATCH (a)-[r]->(b) RETURN r.url_path LIMIT 3' }).args.query, 'MATCH (a)-[r]->(b) RETURN r.url_path LIMIT 3');
   assert.equal(check('query_graph', { query: 'MATCH (n:Function) RETURN n.name LIMIT 5', graph: 'code', max_rows: 10 }).args.graph, 'code');
   assert.match(check('query_graph', { query: 'MATCH (n) RETURN n', graph: 'other' }).error, /"graph" must be one of code, missed/);
 });

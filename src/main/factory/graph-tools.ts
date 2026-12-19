@@ -12,7 +12,8 @@
 // a path outside the repository (`..`, an absolute path) is refused by CBM for get_file_outline and found "outside the project"
 // by check_index_coverage; a project that is not there gets an answer that lists every project (`available_projects`), which
 // the server never passes on. What is checked here besides: the type and the size of each value, no path that leaves the
-// repository, trace_path in its modes that stay in the graph, and no edge of a cross-repository link (CROSS_*).
+// repository, trace_path in its modes that stay in the graph, and no edge of a cross-repository link (CROSS_*), no property that names the other project (target_project, target_function, target_file),
+// and no answer of query_graph that holds one (a query that returns a whole edge can carry them without naming them).
 
 type Dict = Record<string, unknown>;
 
@@ -67,7 +68,13 @@ const MAX_ITEMS = 50;
 const MAX_NUMBER = 10_000;
 /** The most a tool is asked to answer, in CBM's tokens (the server cuts the text itself too). */
 const MAX_OUTPUT_TOKENS = 8000;
-const CROSS_LINK = /cross_/i;
+/** The edge types of a link to another repository, and the properties CBM stores on an edge of any type that name the other project. */
+const CROSS_LINK = /cross_|target_(project|function|file)/i;
+/** A property of such an edge as it stands in an answer, as a JSON key (escaped when the answer is a text of JSON). */
+const LINK_PROPERTY = /\\?"target_(project|function|file)\\?"\s*:/;
+
+/** Whether the answer of a tool carries the properties of a link to another repository: a query that returns an edge can hold them without naming them. */
+const namesOtherProject = (tool: string, answer: string): boolean => tool === 'query_graph' && LINK_PROPERTY.test(answer);
 
 const isDict = (value: unknown): value is Dict => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -108,7 +115,7 @@ function problemWith(name: string, value: unknown, prop: Dict, rule: ToolRule): 
   const problem = typeProblem(value, prop.type) ?? enumProblem(value, prop, rule.only?.[name]);
   if (problem !== null) return problem;
   if (rule.paths?.includes(name) && textsOf(value).some(leavesRepository)) return 'must be a path inside the repository, without ".." and not absolute';
-  if (rule.noCross?.includes(name) && textsOf(value).some((text) => CROSS_LINK.test(text))) return 'may not name a link to another repository (CROSS_*)';
+  if (rule.noCross?.includes(name) && textsOf(value).some((text) => CROSS_LINK.test(text))) return 'may not name a link to another repository (CROSS_*, target_project)';
   return null;
 }
 
@@ -158,4 +165,4 @@ function offeredTool(listed: unknown): Dict | null {
   };
 }
 
-export { GRAPH_TOOL_NAMES, MAX_OUTPUT_TOKENS, checkArguments, offeredTool };
+export { GRAPH_TOOL_NAMES, MAX_OUTPUT_TOKENS, checkArguments, namesOtherProject, offeredTool };

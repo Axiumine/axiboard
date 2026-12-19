@@ -264,6 +264,21 @@ test('an answer of CBM that lists every project it has is never passed on: a gra
   assert.match(textOf(await callTool(other, 'search_graph', {})), /not available now/);
 });
 
+const QUERY_TOOL = { name: 'query_graph', description: 'Cypher.', inputSchema: { type: 'object', properties: { project: str, query: str }, required: ['project', 'query'] } };
+
+test('an answer of a query that carries the properties of a link to another project is not passed on, whatever the query said', async () => {
+  const link = { columns: ['properties(r)'], rows: [[{ target_project: 'secret-other-project', target_function: 'append_chunk', target_file: 'backend/routes.py', url_path: '/projects/' }]] };
+  const { server } = setup({ call: () => link, request: () => ({ tools: [QUERY_TOOL] }) });
+  const lease = await server.lease('g');
+  const answer = await callTool(lease, 'query_graph', { query: 'MATCH (a)-[r]->(b) WHERE a.name = "f" RETURN properties(r)' });
+  assert.match(textOf(answer), /names another repository/);
+  assert.ok(!answer.text.includes('secret-other-project'));
+  const asText = setup({ call: () => JSON.stringify(link), request: () => ({ tools: [QUERY_TOOL] }) });
+  assert.match(textOf(await callTool(await asText.server.lease('g'), 'query_graph', { query: 'MATCH (a)-[r]->(b) RETURN r' })), /names another repository/);
+  const source = setup({ call: () => ({ source: 'const target_project = 1' }), request: () => ({ tools: [QUERY_TOOL] }) });
+  assert.match(textOf(await callTool(await source.server.lease('g'), 'query_graph', { query: 'MATCH (n) RETURN n' })), /target_project = 1/);
+});
+
 test('a call CBM refuses gets CBM\'s words back, cut and checked, and is not logged: the run asked wrongly, CBM did not fail', async () => {
   const refusing = Object.assign(new Error('symbol not found. Use search_graph first.'), { code: 'cbm-tool-error' });
   const { server, logs } = setup({ call: () => { throw refusing; } });

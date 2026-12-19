@@ -20,7 +20,7 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import { bearerToken, expectsContinue, headerValues, listen, readBody, refuse, refusalStatus, reply } from '../session-control-mcp';
 import type { RpcAnswer } from '../session-control-mcp';
-import { GRAPH_TOOL_NAMES, checkArguments, offeredTool } from './graph-tools';
+import { GRAPH_TOOL_NAMES, checkArguments, namesOtherProject, offeredTool } from './graph-tools';
 
 type Dict = Record<string, unknown>;
 
@@ -76,6 +76,7 @@ const LIST_TTL_MS = 10 * 60_000;
 const MAX_ANSWER_CHARS = 60_000;
 const MAX_IN_FLIGHT = 4;
 
+const NAMES_OTHER_PROJECT = 'This answer names another repository, so it is not passed on: ask for the columns you need, not a whole edge.';
 const NOT_AVAILABLE = 'The code graph of this repository is not available now: use Read, Grep and Glob.';
 
 const isDict = (value: unknown): value is Dict => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -85,10 +86,11 @@ const rpcError = (id: unknown, code: number, message: string): RpcAnswer => ({ j
 const toolText = (text: string, isError: boolean): Dict => ({ content: [{ type: 'text', text }], isError });
 
 /** The answer as the run reads it: CBM's JSON text, cut when it is long; never a list of the projects CBM has. */
-function answerText(answer: unknown): string {
+function answerText(answer: unknown, tool = ''): string {
   const text = typeof answer === 'string' ? answer : JSON.stringify(answer);
   // CBM names every project it has when the one asked for is not there (a graph deleted during the run).
   if (text.includes('available_projects')) return NOT_AVAILABLE;
+  if (namesOtherProject(tool, text)) return NAMES_OTHER_PROJECT;
   return text.length <= MAX_ANSWER_CHARS ? text : `${text.slice(0, MAX_ANSWER_CHARS)}\n[cut: the answer was longer than ${MAX_ANSWER_CHARS} characters; ask for less]`;
 }
 
@@ -145,7 +147,7 @@ function createCaller(deps: GraphServerDeps, catalog: ReadCatalog) {
     const checked = checkArguments(name, given, schema);
     if ('error' in checked) return toolText(checked.error, true);
     const answer = await withLimit(deps.cbm.call(name, { ...checked.args, project: grant.project }, { timeoutMs: callMs }), callMs + 1000, grant.controller.signal);
-    return toolText(answerText(answer), false);
+    return toolText(answerText(answer, name), false);
   }
 
   return async function callTool(params: unknown, grant: Grant): Promise<Dict> {

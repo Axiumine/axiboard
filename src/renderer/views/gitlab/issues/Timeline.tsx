@@ -4,11 +4,11 @@
 // assignees, milestone, a new title, closing and reopening, locks, due dates, mentions elsewhere).
 import type { ReactElement } from 'react';
 import type { PICONS } from '../../../ui/icons';
-import { When } from '../../pull-requests/commits-checks';
+import { EventRow, TimelineList } from '../../issues/timeline-parts';
 import { IssueComment } from './IssueComment';
 import type { IssueCtx } from './issue-actions';
 import type { TimelineEvent } from './model';
-import { Icon, Label } from './parts';
+import { Label } from './parts';
 
 const EVENT_ICONS = new Map<string, keyof typeof PICONS>([
   ['closed', 'check'], ['reopened', 'refresh'], ['renamed', 'pencil'], ['labeled', 'tag'], ['unlabeled', 'tag'], ['assigned', 'file'],
@@ -52,22 +52,16 @@ export function EventText({ event }: Readonly<{ event: TimelineEvent }>): ReactE
 }
 
 export function Event({ event }: Readonly<{ event: TimelineEvent }>): ReactElement {
-  const name = EVENT_ICONS.get(event.type);
-  return (
-    <div className={`pr-event pr-event--${event.type}`}>
-      <span className="pr-event-icon">{name ? <Icon name={name} size={12} /> : null}</span>
-      <span className="pr-event-text"><EventText event={event} /></span>
-      <When iso={event.createdAt} />
-    </div>
-  );
+  return <EventRow event={event} icon={EVENT_ICONS.get(event.type)}><EventText event={event} /></EventRow>;
 }
 
 export function Timeline({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
   return (
-    <div className="pr-timeline">
-      {ctx.detail.items.map((item, index) => (item.kind === 'event'
+    <TimelineList
+      items={ctx.detail.items}
+      row={(item, index) => (item.kind === 'event'
         ? <Event key={`e${index}`} event={item} />
-        : <IssueComment key={item.id} ctx={ctx} message={item} />))}
-    </div>
+        : <IssueComment key={item.id} ctx={ctx} message={item} />)}
+    />
   );
 }

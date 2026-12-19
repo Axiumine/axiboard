@@ -81,10 +81,12 @@ const REAL_IO: FactoryIo = {
 /**
  * owner/repo of the folder's GitHub remote, null without one. The factory fetches, pushes and reads the base branch of
  * `origin` only, so a GitHub remote of another name (a mirror beside a GitLab origin, say) is no remote for it: the folder
- * works in local mode, and no branch goes to a place its pull request is not.
+ * works in local mode, and no branch goes to a place its pull request is not. Origin is asked for by name: gh's default
+ * repository (`gh repo set-default`, `remote.<name>.gh-resolved`) may name another remote, and that must not turn a GitHub
+ * origin into a local folder.
  */
 async function repoOf(io: FactoryIo, folder: string): Promise<string | null> {
-  const { target } = await io.targetFor(folder);
+  const { target } = await io.targetFor(folder, 'origin');
   return target === undefined || target.remote !== 'origin' ? null : io.repoArg(target);
 }
 

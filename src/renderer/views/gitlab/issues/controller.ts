@@ -44,7 +44,7 @@ export class IssuesController {
   /** The repository's folder. */
   readonly path: string;
   readonly data: IssuesData;
-  private listeners = new Set<() => void>();
+  private readonly listeners = new Set<() => void>();
   private version = 0;
 
   constructor(project: GitlabProject, path: string) {

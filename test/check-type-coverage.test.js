@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { argsOf, cli, collect, collectThrowing, copyScripts, loadScript, perProjectTool, put, read, tempDir } = require('../testing/gate-fixtures');
+const { argsOf, cli, collect, collectThrowing, copyScripts, loadScript, nodeOptionsOf, perProjectTool, put, read, tempDir } = require('../testing/gate-fixtures');
 
 const load = () => loadScript('check-type-coverage.ts');
 const BASELINE = '.type-coverage-baseline.json';
@@ -84,6 +84,24 @@ test('main measures every project, strictly, in the root, and --init writes toda
   });
   const tool = path.join(dir, 'node_modules/.bin/type-coverage');
   for (const project of PROJECTS) assert.deepEqual(argsOf(tool, project), [fs.realpathSync(dir), '-p', project, '--strict', '--json-output']);
+});
+
+test('every project is measured with a heap of 4 GB, whatever the default of the computer is, unless NODE_OPTIONS already sets one', async (t) => {
+  const { main } = await load();
+  const { PROJECTS } = await loadScript('check-strict-types.ts');
+  const dir = await root(t);
+  const tool = path.join(dir, 'node_modules/.bin/type-coverage');
+  const saved = process.env.NODE_OPTIONS;
+  t.after(() => {
+    if (saved === undefined) delete process.env.NODE_OPTIONS;
+    else process.env.NODE_OPTIONS = saved;
+  });
+  delete process.env.NODE_OPTIONS;
+  assert.equal(await main([], collect().io, dir), 0);
+  for (const project of PROJECTS) assert.equal(nodeOptionsOf(tool, project), '--max-old-space-size=4096');
+  process.env.NODE_OPTIONS = '--max-old-space-size=6144';
+  assert.equal(await main([], collect().io, dir), 0);
+  for (const project of PROJECTS) assert.equal(nodeOptionsOf(tool, project), '--max-old-space-size=4096 --max-old-space-size=6144', 'the later flag wins');
 });
 
 test('main --init needs --force to replace a baseline, and then writes today\'s values even when they are lower', async (t) => {

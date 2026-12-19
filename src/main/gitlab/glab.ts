@@ -19,16 +19,14 @@ import cp from 'child_process';
 import type { ChildProcessWithoutNullStreams } from 'child_process';
 import fs from 'fs';
 import os from 'os';
-import path from 'path';
 import { findBinary, pathWithHomebrew } from '../find-binary';
+import { locateCli } from '../locate-cli';
+import type { CliLocation } from '../locate-cli';
 import { buildPtyEnv } from '../pty-env';
 
 
 /** Which glab ran: its path and where it came from (locateGlab). */
-export interface GlabLocation {
-  path: string;
-  source: 'override' | 'installed' | 'bundled';
-}
+export type GlabLocation = CliLocation;
 
 export interface GlabRunOptions {
   input?: string | null;
@@ -135,13 +133,7 @@ function locateDefaults(): Omit<Required<LocateGlabOptions>, 'override' | 'resou
  */
 export function locateGlab(options: LocateGlabOptions = {}): GlabLocation | null {
   const { override, finder, resourcesPath, exists, platform } = { ...locateDefaults(), ...options };
-  const exe = platform === 'win32' ? 'glab.exe' : 'glab';
-  if (override && exists(override)) return { path: override, source: 'override' };
-  const installed = finder(exe);
-  if (installed) return { path: installed, source: 'installed' };
-  const bundled = resourcesPath ? path.join(resourcesPath, 'bin', exe) : null;
-  if (bundled && exists(bundled)) return { path: bundled, source: 'bundled' };
-  return null;
+  return locateCli('glab', { override, finder, resourcesPath, exists, platform });
 }
 
 function missingError(): Error & { code: string } {

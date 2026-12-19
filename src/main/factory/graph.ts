@@ -212,15 +212,15 @@ async function whyNot(deps: GraphDeps, job: FactoryJob, maxLive: number): Promis
   return free >= 2 * estimate ? null : `${mib(free)} MiB are free and the graph needs about ${mib(estimate)} MiB, twice that is asked`;
 }
 
-/** The state CBM reports for an indexing job when it is one it knows, else null. */
-function knownState(answer: unknown): string | null {
-  const state = isDict(answer) ? (textOf(answer.state) ?? textOf(answer.status)) : null;
-  return state !== null && JOB_STATES.has(state) ? state : null;
+/** The state CBM reports for an indexing job when it is one it knows, with the error it gave, else null. */
+function knownJob(answer: unknown): { state: string; error: string | null } | null {
+  if (!isDict(answer)) return null;
+  const state = textOf(answer.state) ?? textOf(answer.status);
+  return state !== null && JOB_STATES.has(state) ? { state, error: textOf(answer.error) } : null;
 }
 
 /** Why an indexing job that did not succeed ended. */
-function indexError(state: string, answer: unknown): Error {
-  const why = isDict(answer) ? textOf(answer.error) : null;
+function indexError(state: string, why: string | null): Error {
   const reason = why === null ? '' : `: ${why}`;
   return new Error(`codebase-memory-mcp ${state} the indexing${reason}`);
 }
@@ -237,10 +237,10 @@ async function waitForIndex(deps: GraphDeps, repoArgs: Dict, cancelled: () => bo
     if (cancelled()) return false;
     if (deps.now() - started > INDEX_MAX_MS) throw new Error('codebase-memory-mcp did not finish within half an hour');
     const answer = await deps.client.call('index_repository', { ...repoArgs, status: true }, { job: true });
-    const state = knownState(answer);
-    if (state === 'succeeded') return true;
-    if (state !== null && JOB_DONE.has(state)) throw indexError(state, answer);
-    unknown = state === null ? unknown + 1 : 0;
+    const job = knownJob(answer);
+    if (job?.state === 'succeeded') return true;
+    if (job !== null && JOB_DONE.has(job.state)) throw indexError(job.state, job.error);
+    unknown = job === null ? unknown + 1 : 0;
     if (unknown >= POLL_UNKNOWN_MAX) throw new Error('codebase-memory-mcp lost track of the indexing');
   }
 }

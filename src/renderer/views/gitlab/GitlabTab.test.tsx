@@ -95,7 +95,7 @@ describe('what can be missing', () => {
     expect(container.querySelector('.git-empty-title')?.textContent).toBe('GitLab could not be read');
     expect(container.textContent).toContain('not a git repository');
     world.api.getGitlabStatus.mockResolvedValue(ready());
-    fireEvent.click($('.git-refresh-btn'));
+    fireEvent.click($('[data-act="refresh"]'));
     await flush();
     expect(world.api.getGitlabStatus).toHaveBeenCalledTimes(2);
     expect(container.querySelector('#gitlab-view')).not.toBeNull();
@@ -103,7 +103,11 @@ describe('what can be missing', () => {
 
   test('Missing draws each state without a controller', () => {
     const { container } = render(<Missing status={{ state: 'failed', error: 'x', code: 'c' }} onRefresh={() => {}} />);
-    expect(container.querySelector('.git-refresh-btn')).not.toBeNull();
+    const button = container.querySelector('[data-act="refresh"]');
+    expect(button?.textContent).toBe('Read again');
+    // The text button is a word button of the page, not the 24 px box of the icon that refreshes the changes list: its label would wrap in that box.
+    expect(button?.classList.contains('ws-btn')).toBe(true);
+    expect(container.querySelector('.git-refresh-btn')).toBeNull();
   });
 });
 

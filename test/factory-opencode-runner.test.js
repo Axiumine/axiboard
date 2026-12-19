@@ -253,7 +253,7 @@ test('a sentinel key reaches only the environment of the run: not the arguments,
   }
   assert.ok(!JSON.stringify(logs).includes(SENTINEL));
   assert.ok(!JSON.stringify(result).includes(SENTINEL));
-  assert.match(result.error, /\[key\]/);
+  assert.match(result.error, /\[key]/);
 });
 
 test('a builder, a missing model, a model of another provider or a missing key never starts a run', async () => {

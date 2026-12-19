@@ -143,6 +143,16 @@ test('createDraftPr fails when gh prints no URL', async () => {
   await assert.rejects(gh.createDraftPr(REPO, { base: 'main', head: 'h', title: 't', body: 'b' }), /no pull request URL: done/);
 });
 
+test('createDraftPr reads a long answer with no URL in a blink, and the URL of a host with a path', async () => {
+  // gh's answer is read with a pattern that, from every `https://`, looked for `/pull/` to the end of the text: minutes at this size.
+  const { gh } = setup([0, 'https://'.repeat(60_000)]);
+  const begun = performance.now();
+  await assert.rejects(gh.createDraftPr(REPO, { base: 'main', head: 'h', title: 't', body: 'b' }), /no pull request URL/);
+  assert.ok(performance.now() - begun < 2000, `${String(performance.now() - begun)} ms`);
+  const other = setup([0, 'noise https://\nhttps://git.example.com/code/acme/widgets/pull/7\n']);
+  assert.deepEqual(await other.gh.createDraftPr(REPO, { base: 'main', head: 'h', title: 't', body: 'b' }), { number: 7, url: 'https://git.example.com/code/acme/widgets/pull/7' });
+});
+
 test('prView gives the fields the factory reads', async () => {
   const view = { number: 8, url: 'u', state: 'OPEN', isDraft: true, headRefOid: OID, baseRefName: 'main', mergeable: 'MERGEABLE', extra: 1 };
   const { gh, calls } = setup(json(view));

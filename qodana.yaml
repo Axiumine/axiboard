@@ -47,6 +47,9 @@ exclude:
       - e2e
       - test
       - testing
+      - src/renderer/app/shell/open-session.relaunch.test.tsx
+      - src/renderer/app/shell/open-session.relayed.test.tsx
+      - src/renderer/app/shell/open-session.test.tsx
       - src/renderer/app/shell/sidebar-controls.start.test.tsx
       - src/renderer/app/shell/status-bar.start.test.tsx
       - src/renderer/editor/prefs.test.tsx
@@ -57,8 +60,12 @@ exclude:
       - src/renderer/views/files/file-panel.coverage-c.test.tsx
       - src/renderer/views/git-graph/data-b.coverage.test.tsx
       - src/renderer/views/git-graph/unread-history.test.tsx
+      - src/renderer/views/gitlab/issues/IssueRow.test.tsx
+      - src/renderer/views/gitlab/mount.test.tsx
       - src/renderer/views/grid/grid-view.coverage-a.test.tsx
       - src/renderer/views/grid/grid-view.coverage-b.test.tsx
+      - src/renderer/views/issues/IssueRow.test.tsx
+      - src/renderer/views/issues/mount.test.tsx
       - src/renderer/views/overview/panel.coverage-a.test.tsx
       - src/renderer/views/overview/panel.coverage-c.test.tsx
       - src/renderer/views/project-files/files-tab.page.test.tsx
@@ -69,8 +76,11 @@ exclude:
       - src/renderer/views/pull-requests/tab.coverage-c.test.tsx
       - src/renderer/views/remote-access/RemoteAccess.coverage-a.test.tsx
       - src/renderer/views/schedules/ScheduleDialog.coverage.test.tsx
+      - src/renderer/views/schedules/ScheduleDialog.once.test.tsx
       - src/renderer/views/session-window/host.coverage.test.tsx
       - src/renderer/views/session-window/session-window.coverage.test.tsx
+      - src/renderer/views/session-window/session-window.launch.test.tsx
+      - src/renderer/views/session-window/session-window.start.coverage.test.tsx
       - src/renderer/views/sessions-tab/sessions-tab.bar.coverage.test.tsx
       - src/renderer/views/settings/behaviour.coverage.test.tsx
       - src/renderer/views/sidebar/overlays-detached-a.scenarios.tsx

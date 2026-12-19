@@ -49,7 +49,7 @@ export class IssuesController {
   readonly project: IssuesProject;
   /** False until the repositories are read. */
   ready = false;
-  private listeners = new Set<() => void>();
+  private readonly listeners = new Set<() => void>();
   private version = 0;
 
   constructor(project: IssuesProject) {

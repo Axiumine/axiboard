@@ -108,7 +108,7 @@ export function messageOf(host: string, id: string, source: Json, context: Messa
 
 /** The words of a system note without its markup: links keep their text, emphasis goes. */
 export function plain(body: string): string {
-  return body.replace(/\]\([^)]*\)/g, '').replace(/[[*`]/g, '').replace(/\s+/g, ' ').trim();
+  return body.replace(/]\([^)]*\)/g, '').replace(/[[*`]/g, '').replace(/\s+/g, ' ').trim();
 }
 
 /** Whether a system note names labels, which the view needs to look up before it is read. */

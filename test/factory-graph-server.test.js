@@ -248,7 +248,7 @@ test('CBM\'s answer is given as its JSON text, and cut when it is longer than 60
   assert.equal(textOf(await callTool(lease, 'search_graph', {})), 'plain words from CBM');
   const long = textOf(await callTool(lease, 'get_code_snippet', { qualified_name: 'a' }));
   assert.equal(long.length < 60_200, true);
-  assert.match(long, /\[cut: the answer was longer than 60000 characters; ask for less\]$/);
+  assert.match(long, /\[cut: the answer was longer than 60000 characters; ask for less]$/);
   assert.equal(long.startsWith('{"text":"yyy'), true);
 });
 

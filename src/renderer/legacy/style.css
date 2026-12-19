@@ -5699,14 +5699,18 @@ button.cm-status-item:disabled { cursor: default; }
 
 .ws-title-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   min-width: 0;
 }
 
 /* The header's buttons sit on the title's line (after .ws-flex), so the
-   folder chips below have the whole width. A long title gives way first. */
-.ws-title-line .ws-title { min-width: 0; }
+   folder chips below have the whole width. The line wraps before the title gives
+   way: when the buttons do not fit beside the whole name they take a line of
+   their own at the right, and the title is cut short (an ellipsis, the whole name
+   is its title) only when it alone is wider than the line. */
+.ws-title-line .ws-title { min-width: 0; max-width: 100%; }
 .ws-title-line .ws-chip--status { flex-shrink: 0; }
 /* The project's state dot, kept apart from the buttons (updateProjectHeaderStatus). */
 .ws-title-status { display: contents; }
@@ -5789,9 +5793,13 @@ button.cm-status-item:disabled { cursor: default; }
 
 .ws-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  margin-left: auto;
   flex-shrink: 0;
+  max-width: 100%;
 }
 
 .ws-btn {
@@ -6899,6 +6907,7 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 }
 
 .git-empty-title { color: var(--axc-plain-b7b7ca); font-size: 13px; font-weight: 650; }
+.git-empty-state .ws-btn { margin-top: 6px; }
 .git-loading { flex-direction: row; }
 .git-loading-dot { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 88%, var(--axc-plain-646464)); animation: git-loading-pulse 1.2s ease-in-out infinite; }
 @keyframes git-loading-pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
@@ -10163,7 +10172,9 @@ body.session-window #update-toast { display: none !important; }
 body.session-window #main.project-working #terminal-area { top: 0; }
 .ws-header--window { padding: 12px 20px; }
 .ws-header--window .ws-title { font-size: 15px; }
-.ws-header--window .ws-title-line { min-width: 0; }
+/* The tabs of a window, and its name: the row wraps before the name gives way, so the tabs move below it when they do not fit. */
+.ws-header--window .ws-title-row { flex-wrap: wrap; row-gap: 6px; }
+.ws-header--window .ws-title-line { min-width: 0; max-width: 100%; }
 .ws-window-tab {
   font-size: 12px;
   font-weight: 600;
@@ -10807,12 +10818,13 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .kn-folder-card { cursor: pointer; transition: border-color 0.15s; }
 .kn-folder-card:hover { border-color: var(--axc-border-ffffff1f); }
 .kn-folder-card--current { border-color: rgb(from var(--accent) r g b / 0.4); }
-.kn-folder-card .ws-card-h { min-width: 0; }
+/* The header wraps, so the button goes to a line of its own, at the right, when the name and its tags leave no room. */
+.kn-folder-card .ws-card-h { min-width: 0; flex-wrap: wrap; row-gap: 4px; }
 .kn-folder-card .ws-card-h svg { flex: 0 0 auto; }
 /* The folder's own name keeps its width (up to a cap); the CBM name gives way first. */
 .kn-folder-card .ws-card-title { flex: 0 0 auto; max-width: 55%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kn-folder-card .ws-card-meta { flex: 0 1 auto; min-width: 0; }
-.kn-folder-card .ws-ghost { flex: 0 0 auto; }
+.kn-folder-card .ws-ghost { flex: 0 0 auto; margin-left: auto; }
 .kn-folder-line { display: flex; align-items: center; gap: 6px; }
 .kn-spacer { flex: 1; }
 .kn-arch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; align-items: start; }

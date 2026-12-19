@@ -21,7 +21,9 @@ export interface Saved {
 const ARTIFACTS_TIMEOUT_MS = 10 * 60_000;
 // eslint-disable-next-line no-control-regex -- the escape character that starts a colour or cursor code
 const ESCAPES = /\x1b\[[0-9;?]*[A-Za-z]/g;
-const SECTIONS = /section_(?:start|end):\d+:[^\r\n]*\r/g;
+// The mark of the runner: a name, and its options in brackets. Both are short, and bounded: a pattern that may run to the
+// end of the line from every `section_start:` takes a time that grows with the square of a log a pipeline writes as it likes.
+const SECTIONS = /section_(?:start|end):\d+:[\w.-]{1,200}(?:\[[^\]\r\n]{0,200}]|)\r/g;
 
 /** A job's log as plain text: no colour codes, no section marks, one line each. */
 export function plainLog(text: string): string {

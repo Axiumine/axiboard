@@ -24,6 +24,9 @@ import { PROJECTS } from './check-strict-types.ts';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_NAME = '.type-coverage-baseline.json';
 const TARGET = 100;
+// The tsconfig of the renderer takes more than 2 GB, which is all the default heap of a computer with 8 GB gives: each
+// project is measured with 4 GB, before any NODE_OPTIONS of the computer, so one that sets its own heap wins.
+const HEAP = '--max-old-space-size=4096';
 
 type Floors = Readonly<Record<string, number>>;
 
@@ -32,7 +35,8 @@ const floor2 = (value: number): number => Math.floor(value * 100) / 100;
 
 function measure(root: string, project: string): Promise<number> {
   const bin = join(root, 'node_modules', '.bin', 'type-coverage');
-  const child = spawn(bin, ['-p', project, '--strict', '--json-output'], { cwd: root });
+  const env = { ...process.env, NODE_OPTIONS: [HEAP, process.env.NODE_OPTIONS].filter(Boolean).join(' ') };
+  const child = spawn(bin, ['-p', project, '--strict', '--json-output'], { cwd: root, env });
   let output = '';
   child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString('utf8')));
   child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString('utf8')));

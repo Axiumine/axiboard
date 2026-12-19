@@ -67,7 +67,7 @@ async function remoteRefs(git: Git, repoDir: string): Promise<Record<string, str
   for (const line of result.stdout.split('\n')) {
     const [oid = '', ref = ''] = line.trim().split('\t');
     // The peeled line of an annotated tag (`refs/tags/v1^{}`) comes after the tag's own line and wins.
-    if (oid !== '' && ref !== '') refs[ref.replace(/\^\{\}$/, '')] = oid;
+    if (oid !== '' && ref !== '') refs[ref.replace(/\^\{}$/, '')] = oid;
   }
   return refs;
 }

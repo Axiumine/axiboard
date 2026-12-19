@@ -51,7 +51,7 @@ function Tabs({ tab, onTab }: Readonly<{ tab: FactorySource; onTab: (source: Fac
 function FolderSelect({ folders, value, onChange }: Readonly<{ folders: readonly string[]; value: string; onChange: (folder: string) => void }>): ReactElement | null {
   if (folders.length === 0) return null;
   return (
-    <label className="fx-level-field">
+    <label className="fx-level-field fx-folder-field">
       <span>Folder</span>
       <select className="settings-select" aria-label="Folder" value={value} onChange={event => onChange(event.target.value)}>
         <option value="">Default folder</option>

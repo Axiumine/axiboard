@@ -79,6 +79,18 @@ describe('lines and sections', () => {
     expect(parseLog('x\r\ny\r\n').map(l => l.text)).toEqual(['x', 'y']);
   });
 
+  test('a long line of section marks that never end is read in a blink, and kept as text', () => {
+    // A hostile pipeline writes the log: a pattern that scans to the end of the line from every mark takes minutes at this size.
+    for (const unit of ['section_start:1:a[', 'section_end:1:', 'section_start:1:a']) {
+      const line = unit.repeat(30_000);
+      const begun = performance.now();
+      expect(parseLog(line)[0]?.text).toBe(line);
+      expect(performance.now() - begun).toBeLessThan(2000);
+    }
+    // The options of a mark are short: past 200 characters it is no mark, and only the text after the last carriage return shows.
+    expect(parseLog(`section_start:1:a[${'x'.repeat(300)}]\rA`)[0]).toMatchObject({ text: 'A', header: null });
+  });
+
   test('a section closed by its name closes the ones inside it too', () => {
     const lines = parseLog('section_start:1:a\rA\nsection_start:2:b\rB\nsection_end:3:a\r\nafter');
     expect(lines.map(l => l.inside)).toEqual([[], [0], []]);

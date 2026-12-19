@@ -3,6 +3,7 @@
 // A merge request's page and the changes made from it: reading its overview and its other parts (commits, changes,
 // pipelines and their jobs), every change to GitLab (edit-gitlab-merge-request), and the new merge request page's
 // reading and creating. They take the controller that holds the state (controller.ts), so its views repaint.
+import { sendChange } from '../../issues/send-change';
 import { ask } from './api';
 import type { MrsController } from './controller';
 import { emptyDraft, emptyPartOf } from './model';
@@ -119,16 +120,8 @@ export async function reloadMr(ctl: MrsController, iid: number): Promise<void> {
 }
 
 /** One change to GitLab: a line over the view says what is going on and how it ended; the list is read again when it is shown. */
-export async function change(ctl: MrsController, params: Record<string, unknown>): Promise<Answer> {
-  ctl.notice({ kind: 'busy', text: 'Saving…' });
-  const answer = await ask('editGitlabMergeRequest', ctl.project.id, ctl.path, { remote: ctl.remote, ...params });
-  if (!answer.ok) {
-    ctl.notice({ kind: 'error', text: answer.error || 'GitLab did not take the change.' });
-    return answer;
-  }
-  ctl.notice(typeof answer.message === 'string' && answer.message ? { kind: 'ok', text: answer.message } : null);
-  ctl.data.loadedAt = 0;
-  return answer;
+export function change(ctl: MrsController, params: Record<string, unknown>): Promise<Answer> {
+  return sendChange({ host: 'GitLab', notice: (notice) => ctl.notice(notice), data: ctl.data }, () => ask('editGitlabMergeRequest', ctl.project.id, ctl.path, { remote: ctl.remote, ...params }));
 }
 
 /** A change to the open merge request, then its page read again. */

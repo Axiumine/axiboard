@@ -8,38 +8,18 @@ import type { PickItem } from '../pull-requests/side-picker';
 import { previewer } from './api';
 import type { IssuesController } from './controller';
 import { createIssue } from './issue-controller';
-import type { IssueTemplate, Label, NewIssueDraft, Person, IssuesRepoData } from './model';
+import type { Label, NewIssueDraft, Person, IssuesRepoData } from './model';
 import { Empty, Icon, NoticeLine, Reading } from './parts';
 import type { IssuesRepository } from './page-deps';
 import { pickItems, pickMilestone } from './pickers';
 import { Labels, MilestoneLine, People, Section } from './Sidebar';
+import { TemplateChooser } from './TemplateChooser';
 
 interface ViewProps {
   ctl: IssuesController;
   repo: IssuesRepository;
   data: IssuesRepoData;
   draft: NewIssueDraft;
-}
-
-function Templates({ ctl, repo, draft, templates }: Readonly<Omit<ViewProps, 'data'> & { templates: IssueTemplate[] }>): ReactElement {
-  const start = (title: string, body: string): void => { Object.assign(draft, { title, body, started: true }); ctl.bump(); };
-  return (
-    <div className="iss-templates">
-      <h3>Choose a template</h3>
-      {draft.templatesError ? <div className="pr-muted is-error">{draft.templatesError}</div> : null}
-      {templates.map(template => (
-        <div key={template.name} className="iss-template">
-          <div><b>{template.name}</b><div className="pr-muted">{template.about}</div></div>
-          <button type="button" className="ws-btn ws-btn--sm" onClick={() => start(template.title, template.body)}>Get started</button>
-        </div>
-      ))}
-      <div className="iss-template">
-        <div><b>Open a blank issue</b><div className="pr-muted">Create an issue that is not from a template.</div></div>
-        <button type="button" className="ws-btn ws-btn--sm" id="iss-blank" onClick={() => start('', '')}>Open</button>
-      </div>
-      <div><button type="button" className="ws-btn ws-btn--sm" onClick={() => ctl.go(repo.path, { kind: 'list' })}>Cancel</button></div>
-    </div>
-  );
 }
 
 function DraftSidebar({ ctl, repo, draft }: Readonly<Omit<ViewProps, 'data'>>): ReactElement {
@@ -93,7 +73,7 @@ export function NewIssue({ ctl, repo, data }: Readonly<Omit<ViewProps, 'draft'>>
   const draft = data.draft;
   let body: ReactElement;
   if (!draft || !draft.templates) body = <Reading what="the templates" />;
-  else if (!draft.started) body = <Templates ctl={ctl} repo={repo} draft={draft} templates={draft.templates} />;
+  else if (!draft.started) body = <TemplateChooser draft={draft} templates={draft.templates} onChange={() => ctl.bump()} onCancel={() => ctl.go(repo.path, { kind: 'list' })} />;
   else body = <Form ctl={ctl} repo={repo} data={data} draft={draft} />;
   return (
     <div className="git-tab-shell pr-shell iss-shell iss-page">

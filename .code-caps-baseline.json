@@ -171,7 +171,7 @@
     "src/main/pull-request-detail.ts::file::-": 1019,
     "src/main/pull-request-detail.ts::function::checkOf": 51,
     "src/main/pull-request-detail.ts::params::read": 5,
-    "src/main/pull-requests.ts::file::-": 818,
+    "src/main/pull-requests.ts::file::-": 810,
     "src/main/pull-requests.ts::params::graphql": 5,
     "src/main/remote-attachments.ts::nesting::prune": 5,
     "src/main/remote-auth.ts::function::createRemoteAuth": 103,

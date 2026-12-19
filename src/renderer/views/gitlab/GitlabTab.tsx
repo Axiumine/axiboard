@@ -26,7 +26,7 @@ export function Missing({ status, onRefresh }: Readonly<{ status: Exclude<Gitlab
     <Empty title={title}>
       <div>{status.error}</div>
       {hint ? <div>{hint}</div> : null}
-      <button type="button" className="git-refresh-btn" onClick={onRefresh}>Read again</button>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="refresh" onClick={onRefresh}>Read again</button>
     </Empty>
   );
 }
@@ -53,8 +53,7 @@ function Bar({ ctl, target }: Readonly<{ ctl: GitlabController; target: GitlabTa
 }
 
 function Shown({ ctl, repo }: Readonly<{ ctl: GitlabController; repo: GitlabRepository }>): ReactElement {
-  const data = ctl.repoStatus(repo.path);
-  const { status } = data;
+  const { status } = ctl.repoStatus(repo.path);
   if (!status) return <Reading what="the project on GitLab" />;
   if (status.state !== 'ready') return <Missing status={status} onRefresh={() => { void ctl.load(repo.path); }} />;
   const View = SUBVIEWS[ctl.state.view];

@@ -38,9 +38,9 @@ const LICENSES = ['LICENSE.txt', 'THIRD-PARTY-NOTICES.txt'].map(f => `resources/
 const HERDR = ['LICENSE', 'THIRD-PARTY-NOTICES'].map(f => `resources/licenses/herdr-core/${f}`);
 const BESIDE = ['exec/LICENSE.electron.txt', 'exec/LICENSES.chromium.html'];
 const PACKED = {
-  darwin: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/licenses/electron/LICENSE', 'resources/licenses/electron/LICENSES.chromium.html'],
-  linux: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', ...BESIDE],
-  win32: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', ...BESIDE],
+  darwin: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', 'resources/licenses/electron/LICENSE', 'resources/licenses/electron/LICENSES.chromium.html'],
+  linux: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', ...BESIDE],
+  win32: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', ...BESIDE],
 };
 
 test('every document is found where the packed app of each system has it', (t) => {
@@ -52,6 +52,14 @@ test('every document is found where the packed app of each system has it', (t) =
     const texts = list.filter(d => d.kind === 'text').map(d => docs.read(d.id).text);
     assert.equal(new Set(texts).size, texts.length, `${platform}: two documents show one file`);
   }
+});
+
+test('the bundled GitLab CLI\'s licence is listed beside the GitHub CLI\'s, and shows its own file', (t) => {
+  const { docs } = documents(t, { files: PACKED.linux });
+  const ids = docs.list().map(d => d.id);
+  assert.equal(ids.indexOf('glab'), ids.indexOf('gh') + 1);
+  assert.equal(docs.list().find(d => d.id === 'glab').title, 'GitLab CLI');
+  assert.equal(docs.read('glab').text, 'text of resources/bin/glab.LICENSE');
 });
 
 test('the list starts with the app\'s own licence, and tells the window no path', (t) => {

@@ -115,17 +115,20 @@ function setupDone(ctx: EngineCtx, job: FactoryJob): boolean {
 /** The setup command in the new worktree, then its marker; when it fails the worktree is removed again and the job no longer names it. */
 async function setUpTree(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
+  let failure: { error: unknown } | null = null;
   try {
     const result = await ctx.deps.setupWorktree(job, killOpts(run));
-    if ('error' in result) throw new Error(result.error);
-    ctx.deps.files.write(job.projectId, job.id, SETUP_MARKER, markerText(treeDir(ctx, job)));
+    if ('error' in result) failure = { error: new Error(result.error) };
+    else ctx.deps.files.write(job.projectId, job.id, SETUP_MARKER, markerText(treeDir(ctx, job)));
   } catch (err) {
-    // A stopped or rejected job keeps its worktree: a person who rejects it has it removed.
-    alive(run);
-    await removeTree(ctx, job);
-    apply(ctx, job, { kind: 'worktree-removed', drop: ['worktree', 'branch'], silent: true });
-    throw err;
+    failure = { error: err };
   }
+  if (failure === null) return;
+  // A stopped or rejected job keeps its worktree: a person who rejects it has it removed.
+  alive(run);
+  await removeTree(ctx, job);
+  apply(ctx, job, { kind: 'worktree-removed', drop: ['worktree', 'branch'], silent: true });
+  throw failure.error;
 }
 
 /** The code graph of a new worktree, when its folder asks for one and there is room: a failure is logged and the job goes on without it. */

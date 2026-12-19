@@ -272,5 +272,5 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, ho
   }
 }
 
-export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, failedRunOf, numbered, promptContext, providerOf, runStage, stageError, worktreeOf };
+export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, failedRunOf, numbered, promptContext, providerOf, runStage, worktreeOf };
 export type { FailedRun, RunHook, StageDeps, StagePlan, StageRun };

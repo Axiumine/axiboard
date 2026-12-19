@@ -239,7 +239,7 @@ test('milestones are the open ones, by due date, for a search', async () => {
     ],
   });
   assert.deepEqual(calls[0].input.variables, { owner: 'acme', repo: 'widgets', query: 'v' });
-  assert.match(calls[0].input.query, /milestones\(first: 100, states: \[OPEN\]/);
+  assert.match(calls[0].input.query, /milestones\(first: 100, states: \[OPEN]/);
   assert.deepEqual(calls[0].args, GRAPHQL);
   for (const query of [undefined, null, '']) {
     await detail.candidates(DIR, { kind: 'milestones', query });

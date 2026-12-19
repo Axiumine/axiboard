@@ -157,6 +157,21 @@ test('only the GitHub repository that origin is counts: a GitLab origin with a G
   assert.deepEqual(mirror.gh, []);
 });
 
+test('a GitHub origin is the repository of the folder even when gh\'s default repository names another remote', async (t) => {
+  const view = JSON.stringify({ nameWithOwner: 'o/r', mergeCommitAllowed: true, viewerPermission: 'WRITE' });
+  const asked = [];
+  // `gh repo set-default` marked upstream: asked for no remote, the resolver answers upstream; asked for origin, origin itself.
+  const targetFor = async (_folder, remote) => {
+    asked.push(remote);
+    return { target: remote === 'origin' ? { ...GITHUB, remote: 'origin' } : { ...GITHUB, remote: 'upstream' } };
+  };
+  const r = rig(t, { targetFor, gh: () => ({ stdout: view, stderr: '', code: 0 }) });
+  await r.ipc.invoke('save-factory-settings', 'p1', SETTINGS);
+  const answer = await r.ipc.invoke('factory-preflight', 'p1', '/repo');
+  assert.equal(answer.local, false, 'a GitHub origin never makes the folder local');
+  assert.ok(asked.length > 0 && asked.every((remote) => remote === 'origin'), 'the resolver is asked for origin');
+});
+
 test('a pull request people merged ends its job, and the plan entry is ticked as the factory', async (t) => {
   const r = rig(t, { target: GITHUB, gh: () => MERGED });
   savePrReady(r);

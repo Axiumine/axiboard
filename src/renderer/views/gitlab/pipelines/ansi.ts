@@ -126,7 +126,9 @@ export function spansOf(content: string): Span[] {
 
 type Part = { kind: 'text'; text: string } | { kind: 'start'; name: string; collapsed: boolean } | { kind: 'end'; name: string };
 
-const MARK = /section_(start|end):\d+:([\w.-]+)(\[[^\]]*\]|)\r/g;
+// A name and its options are short, and bounded: an options group that may run to the end of the line from every mark takes a
+// time that grows with the square of a line a pipeline writes as it likes (up to 2 MB of it).
+const MARK = /section_(start|end):\d+:([\w.-]{1,200})(\[[^\]\r\n]{0,200}]|)\r/g;
 
 /** A line cut at its section marks. */
 function partsOf(row: string): Part[] {

@@ -79,8 +79,8 @@ export class PrTabCtl {
   dialog: { key: number; node: ReactNode } | null = null;
   /** The row a repaint of it asked for (what it is made of now); the list's own until then. */
   rowOverrides = new Map<string, RowProps>();
-  private versions = new Map<string, number>();
-  private subs = new Map<string, Set<() => void>>();
+  private readonly versions = new Map<string, number>();
+  private readonly subs = new Map<string, Set<() => void>>();
   private dialogSeq = 0;
 
   constructor(project: Project, state: PrTabState, body: HTMLElement) {

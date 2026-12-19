@@ -43,7 +43,7 @@ export class MrsController {
   readonly path: string;
   target: GitlabTarget;
   data: MrsData;
-  private listeners = new Set<() => void>();
+  private readonly listeners = new Set<() => void>();
   private version = 0;
 
   constructor(project: GitlabProject, path: string, target: GitlabTarget) {

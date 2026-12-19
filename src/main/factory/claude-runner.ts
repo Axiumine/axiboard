@@ -11,7 +11,7 @@ import { claudeArgs } from './claude-args';
 import type { ClaudeStageSpec } from './claude-args';
 import { claudeFailure } from './claude-errors';
 import type { ClaudeFailure } from './claude-errors';
-import { createLogFilter, isDict, num, stderrTail } from './stage-stream';
+import { createLineSplitter, createLogFilter, isDict, num, stderrTail } from './stage-stream';
 import type { Dict } from './stage-stream';
 
 interface ClaudeRunnerDeps {
@@ -56,18 +56,12 @@ function resultOf(line: string): Dict | null {
 
 /** Reads the lines of a stream as it comes, in pieces of any size, and keeps the last result line. */
 function createResultReader(): { push: (chunk: string) => void; result: () => Dict | null } {
-  let pending = '';
   let last: Dict | null = null;
-  const take = (line: string): void => { last = resultOf(line) || last; };
+  const lines = createLineSplitter((line) => { last = resultOf(line) || last; });
   return {
-    push(chunk) {
-      const lines = (pending + chunk).split('\n');
-      pending = lines.pop() as string;
-      lines.forEach(take);
-    },
+    push: lines.push,
     result() {
-      take(pending);
-      pending = '';
+      lines.end();
       return last;
     },
   };

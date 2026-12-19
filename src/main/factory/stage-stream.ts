@@ -51,5 +51,21 @@ function stderrTail(stderr: string): string {
   return lines.slice(-STDERR_LINES).join(' ').slice(-STDERR_CHARS);
 }
 
-export { createLogFilter, isDict, num, stderrTail };
+/** Splits a stream that comes in pieces of any size into its lines for `take`; `end` takes the last one, which has no newline after it. */
+function createLineSplitter(take: (line: string) => void): { push: (chunk: string) => void; end: () => void } {
+  let pending = '';
+  return {
+    push(chunk) {
+      const lines = (pending + chunk).split('\n');
+      pending = lines.pop() as string;
+      lines.forEach(take);
+    },
+    end() {
+      take(pending);
+      pending = '';
+    },
+  };
+}
+
+export { createLineSplitter, createLogFilter, isDict, num, stderrTail };
 export type { Dict };

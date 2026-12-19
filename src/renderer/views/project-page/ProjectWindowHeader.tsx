@@ -48,7 +48,7 @@ export function ProjectWindowHeader({ model, draw = 0 }: { model: WindowHeaderMo
       <div className="ws-title-row">
         {htmlElements(call.markHtml(project, 26))}
         <div className="ws-title-line">
-          <span className="ws-title">{project.name}</span>
+          <span className="ws-title" title={project.name}>{project.name}</span>
           {tabs ? null : <span className="ws-window-tab">{label}</span>}
           <span className="ws-title-status"><HeaderStatusDot project={project} state={state} /></span>
         </div>

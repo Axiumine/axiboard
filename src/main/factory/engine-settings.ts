@@ -130,6 +130,11 @@ function forgetPreflights(ctx: EngineCtx, projectId: string): void {
   for (const key of mine) ctx.preflights.delete(key);
 }
 
+/** What a preflight reads of the folders' settings, as one text: the base branch and the check command of each folder. */
+function preflightReads(settings: FactorySettings): string {
+  return JSON.stringify(Object.entries(settings.folders).map(([folder, one]) => [folder, one.baseBranch, one.checkCommand]));
+}
+
 /** Takes a consent back: the timestamp goes, so giving the consent again is a new decision. */
 function revoke(ctx: EngineCtx, projectId: string, what: string): Done {
   const { store, emit } = ctx.deps;
@@ -277,6 +282,7 @@ function saveSettings(
   const problem = settingsProblem(settings) ?? thresholdProblem(ctx, projectId, before, settings);
   if (problem !== null) return { error: problem };
   store.saveSettings(projectId, settings);
+  if (preflightReads(before) !== preflightReads(settings)) forgetPreflights(ctx, projectId);
   if (settings.issueLabel !== before.issueLabel || JSON.stringify(settings.trustedBots) !== JSON.stringify(before.trustedBots)) ctx.issuePolls.delete(projectId);
   if (lowering) lowerJobs(ctx, projectId, move);
   emit(projectId);
@@ -307,4 +313,4 @@ function trustBot(ctx: EngineCtx, projectId: string, login: string): Done {
   return { ok: true };
 }
 
-export { consent, forgetPreflights, lowerJobs, lowerSettings, mergeLockProblem, offerOpencode, providerConsent, revoke, saveSettings, seen, stopMerging, trustBot, usesAutopilot, without };
+export { consent, forgetPreflights, lowerJobs, lowerSettings, mergeLockProblem, offerOpencode, providerConsent, revoke, saveSettings, seen, trustBot, usesAutopilot };

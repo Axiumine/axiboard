@@ -49,6 +49,8 @@ describe('ProjectHeader', () => {
   test('the name, mark, status chip, folder chips and the Note dot shown for a project with a note', () => {
     const view = render(<ProjectHeader {...base()} />);
     expect(view.container.querySelector('.ws-title')?.textContent).toBe('Alpha');
+    // The name is cut short with an ellipsis when the line is narrow: the whole of it is the title.
+    expect(view.container.querySelector('.ws-title')?.getAttribute('title')).toBe('Alpha');
     expect(view.container.querySelector('.mark.m38.proj-mark--lg')).not.toBeNull();
     expect(view.container.querySelector('.chip-status')?.textContent).toBe('idle');
     expect([...view.container.querySelectorAll('.stub-chip')].map(chip => chip.textContent)).toEqual(['/demo/alpha', '/demo/beta']);

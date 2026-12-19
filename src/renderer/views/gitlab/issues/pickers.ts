@@ -4,9 +4,7 @@
 // each), a milestone in a menu. Closing the popover hands what is chosen to the caller, which saves what changed, as
 // GitLab's sidebar does.
 import { scopeOf } from '../../../../common/gitlab-issue-filter';
-import { showContextMenu } from '../../../ui/context-menu';
-import { PICONS } from '../../../ui/icons';
-import { closeOpenSidePicker, openPrSidePicker } from '../../pull-requests/side-picker';
+import { openItemPicker, showMilestoneMenu } from '../../issues/pick-menus';
 import type { PickItem } from '../../pull-requests/side-picker';
 import { ask } from './api';
 import type { IssuesController } from './controller';
@@ -46,24 +44,14 @@ export function withScopes(items: PickItem[]): PickItem[] {
 
 /** The labels or the people to choose from, with `current` ticked. A click on the button while it is open closes it. */
 export function pickItems({ ctl, side, anchor, current, done, scopes = false }: PickOptions): void {
-  if (closeOpenSidePicker()) return;
-  // Every label or person seen, so what is chosen comes back whole.
-  const seen = new Map<string, PickItem>(current.map(item => [item.id as string, item]));
-  openPrSidePicker({
-    side, anchor, current: new Map(seen),
+  openItemPicker({
+    side, anchor, current, done,
     read: async (query) => {
       const result = await candidates(ctl, side === 'labels' ? 'labels' : 'users', query || null);
-      const items = scopes && result.ok && side === 'labels' ? withScopes(result.items ?? []) : result.items ?? [];
-      for (const item of items) seen.set(item.id as string, item);
-      return { ...result, items };
+      return { ...result, items: scopes && result.ok && side === 'labels' ? withScopes(result.items ?? []) : result.items ?? [] };
     },
-    onClose: (chosen) => { done([...chosen].map(id => seen.get(id)).filter((item): item is PickItem => !!item)); },
   });
 }
-
-const hintOf = (hint: string | undefined): { hint?: string } => (hint ? { hint } : {});
-
-const dueText = (iso: string | null | undefined): string | undefined => (iso ? `due ${new Date(iso).toLocaleDateString()}` : undefined);
 
 /** The active milestones in a menu, and "No milestone"; `done` gets the one chosen (null: none). */
 export async function pickMilestone(ctl: IssuesController, anchor: Element, current: Pick<Milestone, 'id'> | null, done: (chosen: Milestone | null) => void): Promise<void> {
@@ -72,11 +60,5 @@ export async function pickMilestone(ctl: IssuesController, anchor: Element, curr
     ctl.notice({ kind: 'error', text: result.error || 'The milestones could not be read.' });
     return;
   }
-  const check = PICONS.check(13);
-  const milestones = (result.items ?? []) as unknown as Milestone[];
-  showContextMenu([
-    { head: 'Set milestone' },
-    { label: 'No milestone', icon: current ? '' : check, onClick: () => done(null) },
-    ...milestones.map(milestone => ({ label: milestone.title, icon: current?.id === milestone.id ? check : '', ...hintOf(dueText(milestone.dueOn)), onClick: () => done(milestone) })),
-  ], { anchor });
+  showMilestoneMenu((result.items ?? []) as unknown as Milestone[], current, anchor, done);
 }

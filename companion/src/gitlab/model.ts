@@ -368,13 +368,18 @@ export function logLines(raw: string): LogLine[] {
   return lines;
 }
 
-/** A pipeline's job counts for its summary line: "12 jobs, 2 failed". */
+const GOING = ['preparing', 'running', 'canceling'];
+
+/** A pipeline's job counts for its summary line: "12 jobs, 2 failed, 1 running, 3 waiting". */
 export function jobCounts(stages: readonly { jobs: readonly Pick<JobRow, 'status' | 'allowFailure'>[] }[]): string {
   const jobs = stages.flatMap((stage) => stage.jobs);
   const failed = jobs.filter((job) => job.status === 'failed' && !job.allowFailure).length;
-  const running = jobs.filter((job) => isActive(job.status)).length;
+  const running = jobs.filter((job) => GOING.includes(job.status)).length;
+  // A job that is made but not started yet is waiting, not running (a pipeline queued behind a busy runner is "4 waiting").
+  const waiting = jobs.filter((job) => isActive(job.status) && !GOING.includes(job.status)).length;
   const parts = [`${jobs.length} job${jobs.length === 1 ? '' : 's'}`];
   if (failed) parts.push(`${failed} failed`);
   if (running) parts.push(`${running} running`);
+  if (waiting) parts.push(`${waiting} waiting`);
   return parts.join(', ');
 }

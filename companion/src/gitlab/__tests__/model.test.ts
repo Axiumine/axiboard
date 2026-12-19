@@ -247,8 +247,9 @@ describe('pipelines and jobs', () => {
 
   it('counts the jobs', () => {
     const job = (status: string, allowFailure = false) => ({ status, allowFailure });
-    expect(jobCounts([{ jobs: [job('success'), job('failed'), job('failed', true), job('running')] }, { jobs: [job('pending')] }])).toBe('5 jobs, 1 failed, 2 running');
+    expect(jobCounts([{ jobs: [job('success'), job('failed'), job('failed', true), job('running')] }, { jobs: [job('pending')] }])).toBe('5 jobs, 1 failed, 1 running, 1 waiting');
     expect(jobCounts([{ jobs: [job('success')] }])).toBe('1 job');
+    expect(jobCounts([{ jobs: [job('pending'), job('created')] }])).toBe('2 jobs, 2 waiting');
   });
 });
 

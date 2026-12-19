@@ -20,8 +20,8 @@ function draw(extra: Partial<IssuesRepoData> = {}) {
   const rig = makeCtl({ openCount: 3, closedCount: 5, ...extra });
   const setQuery = vi.spyOn(rig.ctl, 'setQuery').mockImplementation(() => {});
   const view = render(<FilterBar ctl={rig.ctl} path={PATH} data={rig.data} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ...rig, $, setQuery, search: $('#iss-search') as HTMLInputElement };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, ...rig, pick, setQuery, search: pick('#iss-search') as HTMLInputElement };
 }
 
 describe('the search box', () => {
@@ -74,9 +74,9 @@ describe('the filter buttons', () => {
   });
 
   test.each(KEYS)('%s opens its menu from its button', (key) => {
-    const { $, ctl } = draw();
-    fireEvent.click($(`#iss-filter-${key}`));
-    expect(openFilter).toHaveBeenCalledWith(ctl, PATH, key, $(`#iss-filter-${key}`));
+    const { pick, ctl } = draw();
+    fireEvent.click(pick(`#iss-filter-${key}`));
+    expect(openFilter).toHaveBeenCalledWith(ctl, PATH, key, pick(`#iss-filter-${key}`));
   });
 });
 
@@ -86,25 +86,25 @@ describe('Clear filter', () => {
   });
 
   test('is there for any other, and goes back to the open issues', () => {
-    const { $, setQuery } = draw({ query: 'is:open label:bug' });
-    fireEvent.click($('#iss-clear'));
+    const { pick, setQuery } = draw({ query: 'is:open label:bug' });
+    fireEvent.click(pick('#iss-clear'));
     expect(setQuery).toHaveBeenCalledWith(PATH, 'is:open');
   });
 });
 
 describe('the Open and Closed tabs', () => {
   test('have their counts, and the one of the query is on', () => {
-    const { $ } = draw();
-    expect($('#iss-tab-open').textContent).toBe('3 Open');
-    expect($('#iss-tab-closed').textContent).toBe('5 Closed');
-    expect($('#iss-tab-open').className).toContain('on');
-    expect($('#iss-tab-closed').className).not.toContain('on');
+    const { pick } = draw();
+    expect(pick('#iss-tab-open').textContent).toBe('3 Open');
+    expect(pick('#iss-tab-closed').textContent).toBe('5 Closed');
+    expect(pick('#iss-tab-open').className).toContain('on');
+    expect(pick('#iss-tab-closed').className).not.toContain('on');
   });
 
   test('the closed tab is on for a closed query', () => {
-    const { $ } = draw({ query: 'is:closed' });
-    expect($('#iss-tab-closed').className).toContain('on');
-    expect($('#iss-tab-open').className).not.toContain('on');
+    const { pick } = draw({ query: 'is:closed' });
+    expect(pick('#iss-tab-closed').className).toContain('on');
+    expect(pick('#iss-tab-open').className).not.toContain('on');
   });
 
   test('neither is on for a query that takes both', () => {
@@ -113,10 +113,10 @@ describe('the Open and Closed tabs', () => {
   });
 
   test('a click puts the state in the query and keeps the rest', () => {
-    const { $, setQuery } = draw({ query: 'is:open label:bug' });
-    fireEvent.click($('#iss-tab-closed'));
+    const { pick, setQuery } = draw({ query: 'is:open label:bug' });
+    fireEvent.click(pick('#iss-tab-closed'));
     expect(setQuery).toHaveBeenLastCalledWith(PATH, 'is:closed label:bug');
-    fireEvent.click($('#iss-tab-open'));
+    fireEvent.click(pick('#iss-tab-open'));
     expect(setQuery).toHaveBeenLastCalledWith(PATH, 'is:open label:bug');
   });
 });

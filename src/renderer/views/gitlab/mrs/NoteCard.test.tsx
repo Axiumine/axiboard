@@ -26,7 +26,7 @@ afterEach(tearDownWorld);
 function draw(card: (ctx: MrCtx) => CardData, extra: Parameters<typeof ctxOf>[1] = {}, compact = false) {
   const ctx = ctxOf(makeCtl().ctl, extra);
   const view = renderLive(ctx.ctl, () => <NoteCard ctx={ctx} card={card(ctx)} compact={compact} />);
-  return { ...view, ctx, $: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctx, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
 }
 
 const aNote = (extra: Parameters<typeof note>[1] = {}) => (): CardData => cardOfNote(note(5, extra));
@@ -34,12 +34,12 @@ const description = (ctx: MrCtx): CardData => cardOfDescription(ctx.head, ctx.de
 
 describe('a note', () => {
   test('says who, what, when and how it reads; the author of the merge request is told', () => {
-    const { $, container } = draw(aNote({ author: { id: 7, username: 'ann', name: 'Ann', avatar: null }, body: 'Hello', edited: true }));
-    expect($('.pr-msg-author').textContent).toBe('ann');
-    expect($('.pr-msg-verb').textContent).toBe('commented');
-    expect($('.pr-msg-body').textContent).toBe('Hello');
-    expect($('.pr-edited').textContent).toBe('edited');
-    expect($('.pr-assoc').textContent).toBe('Author');
+    const { pick, container } = draw(aNote({ author: { id: 7, username: 'ann', name: 'Ann', avatar: null }, body: 'Hello', edited: true }));
+    expect(pick('.pr-msg-author').textContent).toBe('ann');
+    expect(pick('.pr-msg-verb').textContent).toBe('commented');
+    expect(pick('.pr-msg-body').textContent).toBe('Hello');
+    expect(pick('.pr-edited').textContent).toBe('edited');
+    expect(pick('.pr-assoc').textContent).toBe('Author');
     expect(container.querySelector('.pr-msg--compact')).toBeNull();
     expect(container.querySelector('article')?.getAttribute('data-msg')).toBe('note:5');
   });
@@ -56,29 +56,29 @@ describe('a note', () => {
   });
 
   test('a link in the text opens in the browser', () => {
-    const { $ } = draw(aNote({ body: '<a href="https://x.test/">x</a>' }));
-    fireEvent.click($('.pr-msg-body a'));
+    const { pick } = draw(aNote({ body: '<a href="https://x.test/">x</a>' }));
+    fireEvent.click(pick('.pr-msg-body a'));
     expect(world.api.openExternal).toHaveBeenCalledWith('https://x.test/');
   });
 });
 
 describe('the description', () => {
   test('is the merge request\'s own text, "opened this"', () => {
-    const { $ } = draw(description);
-    expect($('.pr-msg-verb').textContent).toBe('opened this');
-    expect($('.pr-msg-body').textContent).toBe('Adds **widgets**.');
+    const { pick } = draw(description);
+    expect(pick('.pr-msg-verb').textContent).toBe('opened this');
+    expect(pick('.pr-msg-body').textContent).toBe('Adds **widgets**.');
     expect(document.querySelector('.pr-assoc')).toBeNull();
   });
 
   test('without a text says so', () => {
-    expect(draw(description, { head: { description: '' } }).$('.pr-msg-body').textContent).toBe('No description provided.');
+    expect(draw(description, { head: { description: '' } }).pick('.pr-msg-body').textContent).toBe('No description provided.');
   });
 });
 
 describe('the menu', () => {
   const open = (card: (ctx: MrCtx) => CardData, extra: Parameters<typeof ctxOf>[1] = {}) => {
     const view = draw(card, extra);
-    fireEvent.click(view.$('[title="More"]'));
+    fireEvent.click(view.pick('[title="More"]'));
     return view;
   };
 

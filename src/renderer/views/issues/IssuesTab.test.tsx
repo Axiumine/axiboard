@@ -21,8 +21,8 @@ async function draw(prepare: (ctl: IssuesController) => void = () => {}) {
   const view = render(<IssuesTab ctl={ctl} />);
   const before = view.container.textContent;
   await flush();
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ctl, $, before };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, ctl, pick, before };
 }
 
 const onPage = (page: Page, extra: Partial<IssuesRepoData> = {}) => (ctl: IssuesController): void => {
@@ -31,9 +31,9 @@ const onPage = (page: Page, extra: Partial<IssuesRepoData> = {}) => (ctl: Issues
 
 describe('before and without repositories', () => {
   test('says the repositories are being read, then draws the list', async () => {
-    const { before, container, $ } = await draw();
+    const { before, container, pick } = await draw();
     expect(before).toBe('Reading repositories…');
-    expect($('#iss-summary')).not.toBeNull();
+    expect(pick('#iss-summary')).not.toBeNull();
     expect(container.textContent).not.toContain('Reading repositories…');
     expect(world.api.getIssues).toHaveBeenCalledWith('p1', PATH, { query: 'is:open' });
   });
@@ -61,9 +61,9 @@ describe('before and without repositories', () => {
 describe('a folder that is no repository', () => {
   test('is said so, with its path, and nothing is read for it', async () => {
     world.repositories[0] = { path: PATH, git: false };
-    const { container, $ } = await draw();
+    const { container, pick } = await draw();
     expect(container.querySelector('.git-empty-title')?.textContent).toBe('Not a Git repository');
-    expect($('.git-empty-state').textContent).toContain(PATH);
+    expect(pick('.git-empty-state').textContent).toContain(PATH);
     expect(world.api.getIssues).not.toHaveBeenCalled();
   });
 
@@ -85,13 +85,13 @@ describe('the repository tabs', () => {
     world.api.getIssues.mockImplementation((_id, folder) => Promise.resolve({
       ok: true, nameWithOwner: folder === PATH ? 'acme/widgets' : 'acme/gadgets', items: [issue(folder === PATH ? 1 : 2)],
     }));
-    const { $, container, ctl } = await draw();
-    expect($('#iss-summary').textContent).toBe('acme/widgets');
+    const { pick, container, ctl } = await draw();
+    expect(pick('#iss-summary').textContent).toBe('acme/widgets');
     expect(container.querySelectorAll('.gg-repo-option')).toHaveLength(2);
     fireEvent.click(container.querySelector('.gg-repo-name[data-index="1"]') as HTMLElement);
     await flush();
     expect(ctl.state.selectedRepo).toBe('/code/gadgets');
-    expect($('#iss-summary').textContent).toBe('acme/gadgets');
+    expect(pick('#iss-summary').textContent).toBe('acme/gadgets');
     expect(container.querySelector('.iss-item')?.getAttribute('data-issue')).toBe('2');
     expect(container.querySelector('.gg-repo-option.active')?.textContent).toBe('gadgets');
   });

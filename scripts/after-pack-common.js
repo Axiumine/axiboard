@@ -2,11 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // @ts-check
 // after-pack-common.js — what after-pack-herdr.js, after-pack-gh.js and after-pack-glab.js share: where the packed app keeps its
-// resources, how electron-builder numbers its archs, how two versions compare, how a file is downloaded, where the downloads are kept, how a checksum is read and how the latest version is asked.
+// resources, how electron-builder numbers its archs, how two versions compare, how a file is downloaded, where the downloads are kept, how a checksum is read, how the latest version is asked, where a program is put in the app and how a release archive is checked and kept.
 
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 /**
  * What electron-builder passes to an afterPack hook (only what the steps read).
@@ -26,6 +28,26 @@ function resourcesDir({ platform, appOutDir, productFilename }) {
   return platform === 'darwin'
     ? path.join(appOutDir, `${productFilename}.app`, 'Contents', 'Resources')
     : path.join(appOutDir, 'resources');
+}
+
+/**
+ * Copy a program into the `bin` folder of the packed app, executable by all and writable by its owner.
+ * @param {PackContext} context
+ * @param {string} exe The file name of the program in the app.
+ * @param {string} source The program to copy.
+ * @returns {{ dir: string, dest: string }} the `bin` folder of the app and the program's path in it
+ */
+function placeProgram(context, exe, source) {
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own folders and a fixed target table: no user input
+  const platform = context.electronPlatformName;
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own folders and a fixed target table: no user input
+  const dir = path.join(resourcesDir({ platform, appOutDir: context.appOutDir, productFilename: context.packager.appInfo.productFilename }), 'bin');
+  const dest = path.join(dir, exe);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.copyFileSync(source, dest);
+  // eslint-disable-next-line sonarjs/file-permissions -- the program must be executable by all and writable by its owner, as the release's own is
+  fs.chmodSync(dest, 0o755);
+  return { dir, dest };
 }
 
 /**
@@ -83,6 +105,41 @@ function findFile(dir, name, inside = null) {
 }
 
 /**
+ * Check a release archive against its checksum, unpack it and keep the program (the `exe` found in a bin folder of it)
+ * and the licence of the tool in `dir`, which is the tool's cache folder for this build.
+ * @param {{ tool: string, version: string, target: { name: string, exe: string }, asset: string, archive: Buffer, want: string, dir: string, noLicense: string }} release
+ *   `noLicense` is the text written as the licence when the archive has none.
+ * @returns {{ bin: string, license: string }}
+ */
+function keepRelease({ tool, version, target, asset, archive, want, dir, noLicense }) {
+  const sha = crypto.createHash('sha256').update(archive).digest('hex');
+  if (sha !== want) throw new Error(`${tool} ${version} ${target.name}: checksum mismatch`);
+  const out = path.join(dir, target.exe);
+  const license = path.join(dir, 'LICENSE');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `${tool}-`));
+  try {
+    const file = path.join(tmp, asset);
+    fs.writeFileSync(file, archive);
+    const unpacked = path.join(tmp, 'x');
+    fs.mkdirSync(unpacked);
+    execFileSync(tarCommand(), ['-xf', file, '-C', unpacked]);
+    const bin = findFile(unpacked, target.exe, 'bin');
+    if (!bin) throw new Error(`${tool} ${version} ${target.name}: the archive has no bin/${target.exe}`);
+    const licenseFile = findFile(unpacked, 'LICENSE');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(bin, `${out}.tmp`);
+    // eslint-disable-next-line sonarjs/file-permissions -- the program must be executable by all and writable by its owner, as the release's own is
+    fs.chmodSync(`${out}.tmp`, 0o755);
+    fs.renameSync(`${out}.tmp`, out);
+    if (licenseFile) fs.copyFileSync(licenseFile, license);
+    else fs.writeFileSync(license, noLicense);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  return { bin: out, license };
+}
+
+/**
  * The cache of the builds of a tool that were downloaded: where the system keeps caches, in a folder of the tool's.
  * @param {string} tool
  * @param {string | undefined} given What the tool's own variable (GH_CACHE, GLAB_CACHE) says, when set.
@@ -127,4 +184,4 @@ async function latestVersionAt(url, headers) {
   }
 }
 
-module.exports = { ARCH_NAMES, resourcesDir, isNewerVersion, download, tarCommand, findFile, cacheRootOf, checksumFor, latestVersionAt };
+module.exports = { ARCH_NAMES, resourcesDir, placeProgram, keepRelease, isNewerVersion, download, tarCommand, findFile, cacheRootOf, checksumFor, latestVersionAt };

@@ -21,12 +21,9 @@
 // than GH_VERSION (a warning in GitHub Actions): then update GH_VERSION, in a
 // commit of its own (AGENTS.md, "Rules").
 
-const crypto = require('crypto');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
-const { ARCH_NAMES, resourcesDir, isNewerVersion, download, cacheRootOf, checksumFor, latestVersionAt } = require('./after-pack-common');
+const { ARCH_NAMES, resourcesDir, placeProgram, keepRelease, isNewerVersion, download, cacheRootOf, checksumFor, latestVersionAt } = require('./after-pack-common');
 
 /**
  * A gh build for an Electron platform and arch.
@@ -98,53 +95,6 @@ async function latestGh({ env = process.env } = {}) {
 let latestAsked = null;
 
 /**
- * The tar that opens the archive: bsdtar on a Mac and on Windows (zip too), GNU tar on Linux (tar.gz).
- * @returns {string}
- */
-function tarCommand() {
-  if (process.platform === 'win32') return path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
-  return 'tar';
-}
-
-/**
- * The first file called `name` in a bin folder under `dir`.
- * @param {string} dir
- * @param {string} name
- * @returns {string | null}
- */
-function findInBin(dir, name) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      const found = findInBin(full, name);
-      if (found) return found;
-    } else if (entry.name === name && path.basename(dir) === 'bin') {
-      return full;
-    }
-  }
-  return null;
-}
-
-/**
- * The first file called `name` anywhere under `dir`.
- * @param {string} dir
- * @param {string} name
- * @returns {string | null}
- */
-function findFile(dir, name) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      const found = findFile(full, name);
-      if (found) return found;
-    } else if (entry.name === name) {
-      return full;
-    }
-  }
-  return null;
-}
-
-/**
  * gh for `target` from the cache, or downloaded and checked: { bin, license }.
  * @param {GhTarget} target
  * @param {{ version?: string, cache?: string }} [options]
@@ -160,28 +110,7 @@ async function fetchGh(target, { version = GH_VERSION, cache = cacheRoot() } = {
   const want = checksumFor(sums, asset);
   if (!want) throw new Error(`gh ${version} has no ${asset}`);
   const archive = await download(`${RELEASES}/v${version}/${asset}`);
-  const sha = crypto.createHash('sha256').update(archive).digest('hex');
-  if (sha !== want) throw new Error(`gh ${version} ${target.name}: checksum mismatch`);
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-'));
-  try {
-    const file = path.join(tmp, asset);
-    fs.writeFileSync(file, archive);
-    const unpacked = path.join(tmp, 'x');
-    fs.mkdirSync(unpacked);
-    execFileSync(tarCommand(), ['-xf', file, '-C', unpacked]);
-    const bin = findInBin(unpacked, target.exe);
-    if (!bin) throw new Error(`gh ${version} ${target.name}: the archive has no bin/${target.exe}`);
-    const licenseFile = findFile(unpacked, 'LICENSE');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.copyFileSync(bin, `${out}.tmp`);
-    fs.chmodSync(`${out}.tmp`, 0o755);
-    fs.renameSync(`${out}.tmp`, out);
-    if (licenseFile) fs.copyFileSync(licenseFile, license);
-    else fs.writeFileSync(license, 'GitHub CLI, MIT License: https://github.com/cli/cli/blob/trunk/LICENSE\n');
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-  return { bin: out, license };
+  return keepRelease({ tool: 'gh', version, target, asset, archive, want, dir, noLicense: 'GitHub CLI, MIT License: https://github.com/cli/cli/blob/trunk/LICENSE\n' });
 }
 
 /**
@@ -208,11 +137,7 @@ async function afterPack(context, { fetchBinary = fetchGh, latest, env = process
   } catch (err) {
     throw new Error(`gh ${GH_VERSION} for ${target.name} could not be fetched (${/** @type {Error} */ (err).message}). Set AXIBOARD_SKIP_GH=1 to build without it on purpose.`);
   }
-  const dir = path.join(resourcesDir({ platform, appOutDir: context.appOutDir, productFilename: context.packager.appInfo.productFilename }), 'bin');
-  const dest = path.join(dir, target.exe);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.copyFileSync(fetched.bin, dest);
-  fs.chmodSync(dest, 0o755);
+  const { dir, dest } = placeProgram(context, target.exe, fetched.bin);
   if (fetched.license) fs.copyFileSync(fetched.license, path.join(dir, 'gh.LICENSE'));
   log(`  • gh ${GH_VERSION} (${target.name}) in ${path.relative(context.appOutDir, dest)}`);
   const newest = await (latest ? latest() : (latestAsked ||= latestGh({ env })));

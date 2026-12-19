@@ -57,12 +57,24 @@ const REFS_SHOWN = 30;
 
 const textLines = (value: unknown): string[] => arr(value).map(item => (typeof item === 'string' ? item : str(rec(item).message))).filter(Boolean);
 
+type ProjectInfo = { defaultBranch: string; configPath: string };
+
 /** The project's settings the page needs: its default branch and where its CI configuration is. */
-async function projectInfo(target: Target): Promise<{ defaultBranch: string; configPath: string } | Failed> {
+async function projectInfo(target: Target): Promise<ProjectInfo | Failed> {
   const answer = await restGet(target, projectEndpoint(target));
   if (!answer.ok) return answer;
   const p = rec(answer.json);
   return { defaultBranch: str(p.default_branch) || 'main', configPath: str(p.ci_config_path) || DEFAULT_CONFIG };
+}
+
+/** The project of `dir` (the given remote) with its settings, and the ref asked for (its default branch without one), or why not. */
+async function projectAt(dir: string, remote: unknown, ref: unknown): Promise<{ target: Target; info: ProjectInfo; at: string } | Failed> {
+  if (ref !== undefined && !isRef(ref)) return { error: 'Not a branch, tag or commit', code: 'bad-request' };
+  const { target, failure } = await targetFor(dir, textOrNull(remote));
+  if (failure) return failure;
+  const info = await projectInfo(target);
+  if (!('defaultBranch' in info)) return info;
+  return { target, info, at: ref ?? info.defaultBranch };
 }
 
 const lintOf = (json: unknown): LintResult => {
@@ -96,12 +108,9 @@ async function lint(target: Target, ref: string): Promise<{ lint: LintResult; li
 /** The CI configuration of the project at `ref` (the default branch without one), with its lint. */
 export async function ciFile(dir: string, opts: unknown = {}): Promise<CiFile | Failed> {
   const { remote, ref } = rec(opts);
-  if (ref !== undefined && !isRef(ref)) return { error: 'Not a branch, tag or commit', code: 'bad-request' };
-  const { target, failure } = await targetFor(dir, textOrNull(remote));
-  if (failure) return failure;
-  const info = await projectInfo(target);
-  if (!('defaultBranch' in info)) return info;
-  const at = ref ?? info.defaultBranch;
+  const found = await projectAt(dir, remote, ref);
+  if (!('target' in found)) return found;
+  const { target, info, at } = found;
   const [file, checked] = await Promise.all([configText(target, info.configPath, at), lint(target, at)]);
   return { ok: true, path: info.configPath, ref: at, defaultBranch: info.defaultBranch, text: file.text ?? null, note: file.note ?? null, ...checked };
 }
@@ -135,12 +144,9 @@ export function declaredVariables(text: string): RunVariable[] {
 /** The branches and tags to pick for a pipeline run, and the variables the file declares for the ref. */
 export async function runForm(dir: string, opts: unknown = {}): Promise<RunForm | Failed> {
   const { remote, ref, query } = rec(opts);
-  if (ref !== undefined && !isRef(ref)) return { error: 'Not a branch, tag or commit', code: 'bad-request' };
-  const { target, failure } = await targetFor(dir, textOrNull(remote));
-  if (failure) return failure;
-  const info = await projectInfo(target);
-  if (!('defaultBranch' in info)) return info;
-  const at = ref ?? info.defaultBranch;
+  const found = await projectAt(dir, remote, ref);
+  if (!('target' in found)) return found;
+  const { target, info, at } = found;
   const search = typeof query === 'string' ? query.slice(0, 100) : '';
   const [branches, tags, file] = await Promise.all([refNames(target, 'branches', search), refNames(target, 'tags', search), configText(target, info.configPath, at)]);
   return { ok: true, defaultBranch: info.defaultBranch, branches, tags, ref: at, variables: file.text === undefined ? [] : declaredVariables(file.text) };

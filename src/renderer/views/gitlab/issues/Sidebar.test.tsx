@@ -28,10 +28,10 @@ afterEach(() => { tearDownWorld(); vi.clearAllMocks(); });
 function draw(headExtra: HeadExtra = {}) {
   const ctx = ctxOf(ctl, { head: headExtra });
   const view = renderLive(ctl, () => <Sidebar ctx={ctx} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  const section = (name: string): HTMLElement => $(`[data-side="${name}"]`);
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const section = (name: string): HTMLElement => pick(`[data-side="${name}"]`);
   const gear = (name: string): HTMLElement => section(name).querySelector('.pr-side-edit') as HTMLElement;
-  return { ...view, ctx, $, section, gear };
+  return { ...view, ctx, pick, section, gear };
 }
 
 const sent = (): Record<string, unknown> => world.api.editGitlabIssue.mock.lastCall?.[2] as Record<string, unknown>;
@@ -84,13 +84,13 @@ test('the gear of the milestone picks one, or none', async () => {
 });
 
 test('the due date is edited in a form: saved, removed, or left', async () => {
-  const { gear, $, ctx } = draw({ dueDate: '2027-02-01' });
+  const { gear, pick, ctx } = draw({ dueDate: '2027-02-01' });
   fireEvent.click(gear('due date'));
   expect(ctx.detail.editing).toBe('due');
-  const input = $('input[name="due"]') as HTMLInputElement;
+  const input = pick('input[name="due"]') as HTMLInputElement;
   expect(input.value).toBe('2027-02-01');
   fireEvent.change(input, { target: { value: '2027-03-04' } });
-  fireEvent.submit($('form.iss-due'));
+  fireEvent.submit(pick('form.iss-due'));
   await flush();
   expect(sent()).toMatchObject({ kind: 'due-date', dueDate: '2027-03-04' });
   ctx.detail.editing = 'due';
@@ -102,9 +102,9 @@ test('the due date is edited in a form: saved, removed, or left', async () => {
   ctx.detail.editing = 'due';
   ctl.bump();
   await flush();
-  fireEvent.keyDown($('input[name="due"]'), { key: 'a' });
+  fireEvent.keyDown(pick('input[name="due"]'), { key: 'a' });
   expect(ctx.detail.editing).toBe('due');
-  fireEvent.keyDown($('input[name="due"]'), { key: 'Escape' });
+  fireEvent.keyDown(pick('input[name="due"]'), { key: 'Escape' });
   expect(ctx.detail.editing).toBeNull();
   ctx.detail.editing = 'due';
   ctl.bump();
@@ -114,11 +114,11 @@ test('the due date is edited in a form: saved, removed, or left', async () => {
 });
 
 test('a due date form for an issue with none has no Remove, and an empty date is no date', async () => {
-  const { gear, $ } = draw();
+  const { gear, pick } = draw();
   fireEvent.click(gear('due date'));
   expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
-  expect(($('input[name="due"]') as HTMLInputElement).value).toBe('');
-  fireEvent.submit($('form.iss-due'));
+  expect((pick('input[name="due"]') as HTMLInputElement).value).toBe('');
+  fireEvent.submit(pick('form.iss-due'));
   await flush();
   expect(sent()).toEqual({ remote: 'origin', number: 7, kind: 'due-date' });
 });

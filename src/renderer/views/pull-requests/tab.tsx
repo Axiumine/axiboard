@@ -574,7 +574,7 @@ export function prSummaryText(data: PrRepoData): string {
   return '';
 }
 
-const $ = <E extends Element = HTMLElement>(root: ParentNode, selector: string): E | null => root.querySelector<E>(selector);
+const pick = <E extends Element = HTMLElement>(root: ParentNode, selector: string): E | null => root.querySelector<E>(selector);
 
 // --- The tab's controller: what its React tree is drawn from (tab-ctl.ts, tab-view.tsx) ---
 
@@ -833,7 +833,7 @@ export function prRepaintNow(project: Project, state: PrTabState, body: HTMLElem
 /** The list is drawn again from what the filter, People and the search show now, unless a field in it has the focus (then it waits). */
 export function prPaintList(project: Project, state: PrTabState, body: HTMLElement): void {
   const ctl = ctlOf(body);
-  const list = $(body, '#pr-list');
+  const list = pick(body, '#pr-list');
   const repo = prSelectedRepo(state);
   if (!ctl || !list || !repo) return;
   if (prShownRepos(state).length > 1) { prPaintMultiList(project, state, body, list); return; }

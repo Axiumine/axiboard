@@ -33,8 +33,8 @@ const comment = (extra: Partial<Message> = {}): Message => message('C1', { autho
 function draw(target: Message, headExtra: HeadExtra = {}, detail = {}) {
   const ctx = ctxOf(rig.ctl, { head: headExtra, detail });
   const view = renderLive(rig.ctl, () => <IssueComment ctx={ctx} message={target} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ctx, $, header: (): string => $('.pr-msg-head').textContent };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, ctx, pick, header: (): string => pick('.pr-msg-head').textContent };
 }
 
 /** The entries the last menu was shown with, by label. */
@@ -63,8 +63,8 @@ describe('the header', () => {
   });
 
   test('an edited comment says so', () => {
-    const { $ } = draw(comment({ editedAt: '2026-01-03T00:00:00Z' }));
-    expect($('.pr-edited').title).toBe('Edited 2026-01-03T00:00:00Z');
+    const { pick } = draw(comment({ editedAt: '2026-01-03T00:00:00Z' }));
+    expect(pick('.pr-edited').title).toBe('Edited 2026-01-03T00:00:00Z');
     expect(draw(comment()).container.querySelector('.pr-edited')).toBeNull();
   });
 });
@@ -72,29 +72,29 @@ describe('the header', () => {
 describe('the text', () => {
   test('is shown as GitHub renders it, and a link in it opens in the browser', () => {
     (window as unknown as Record<string, unknown>).DOMPurify = DOMPurify(window);
-    const { $ } = draw(comment({ bodyHtml: '<p>See <a href="https://x.test/page">this</a></p>' }));
-    const link = $('.pr-msg-body a');
+    const { pick } = draw(comment({ bodyHtml: '<p>See <a href="https://x.test/page">this</a></p>' }));
+    const link = pick('.pr-msg-body a');
     fireEvent.click(link);
     expect(world.api.openExternal).toHaveBeenCalledWith('https://x.test/page');
   });
 
   test('without DOMPurify it falls back to the plain text', () => {
-    expect(draw(comment({ body: 'plain words' })).$('.pr-msg-body').textContent).toBe('plain words');
+    expect(draw(comment({ body: 'plain words' })).pick('.pr-msg-body').textContent).toBe('plain words');
   });
 
   test('an empty description says there is none; an empty comment draws nothing', () => {
-    expect(draw(message('I1', { body: '  ' })).$('.pr-muted').textContent).toBe('No description provided.');
+    expect(draw(message('I1', { body: '  ' })).pick('.pr-muted').textContent).toBe('No description provided.');
     expect(draw(comment({ body: '' })).container.querySelector('.pr-msg-body')).toBeNull();
   });
 
   test('a hidden comment says why, and "Show it" shows it', () => {
-    const { $, ctx } = draw(comment({ minimized: 'OFF_TOPIC' }));
-    expect($('.pr-msg-hidden').textContent).toBe('This comment was hidden as OFF TOPIC. Show it');
-    expect($('.pr-msg-body')).toBeNull();
+    const { pick, ctx } = draw(comment({ minimized: 'OFF_TOPIC' }));
+    expect(pick('.pr-msg-hidden').textContent).toBe('This comment was hidden as OFF TOPIC. Show it');
+    expect(pick('.pr-msg-body')).toBeNull();
     fireEvent.click(screen.getByText('Show it'));
     expect(ctx.detail.shown.has('C1')).toBe(true);
-    expect($('.pr-msg-hidden')).toBeNull();
-    expect($('.pr-msg-body').textContent).toBe('A comment');
+    expect(pick('.pr-msg-hidden')).toBeNull();
+    expect(pick('.pr-msg-body').textContent).toBe('A comment');
   });
 });
 

@@ -20,12 +20,9 @@
 // than GLAB_VERSION (a warning in GitHub Actions): then update GLAB_VERSION, in
 // a commit of its own (AGENTS.md, "Rules").
 
-const crypto = require('crypto');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
-const { ARCH_NAMES, resourcesDir, isNewerVersion, download, tarCommand, findFile, cacheRootOf, checksumFor, latestVersionAt } = require('./after-pack-common');
+const { ARCH_NAMES, placeProgram, keepRelease, isNewerVersion, download, cacheRootOf, checksumFor, latestVersionAt } = require('./after-pack-common');
 
 /**
  * A glab build for an Electron platform and arch.
@@ -109,29 +106,7 @@ async function fetchGlab(target, { version = GLAB_VERSION, cache = cacheRoot() }
   const want = checksumFor(sums, asset);
   if (!want) throw new Error(`glab ${version} has no ${asset}`);
   const archive = await download(`${RELEASES}/v${version}/downloads/${asset}`);
-  const sha = crypto.createHash('sha256').update(archive).digest('hex');
-  if (sha !== want) throw new Error(`glab ${version} ${target.name}: checksum mismatch`);
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'glab-'));
-  try {
-    const file = path.join(tmp, asset);
-    fs.writeFileSync(file, archive);
-    const unpacked = path.join(tmp, 'x');
-    fs.mkdirSync(unpacked);
-    execFileSync(tarCommand(), ['-xf', file, '-C', unpacked]);
-    const bin = findFile(unpacked, target.exe, 'bin');
-    if (!bin) throw new Error(`glab ${version} ${target.name}: the archive has no bin/${target.exe}`);
-    const licenseFile = findFile(unpacked, 'LICENSE');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.copyFileSync(bin, `${out}.tmp`);
-    // eslint-disable-next-line sonarjs/file-permissions -- the program must be executable by its owner and readable by all, as the release's own is
-    fs.chmodSync(`${out}.tmp`, 0o755);
-    fs.renameSync(`${out}.tmp`, out);
-    if (licenseFile) fs.copyFileSync(licenseFile, license);
-    else fs.writeFileSync(license, 'GitLab CLI, MIT License: https://gitlab.com/gitlab-org/cli/-/blob/main/LICENSE\n');
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-  return { bin: out, license };
+  return keepRelease({ tool: 'glab', version, target, asset, archive, want, dir, noLicense: 'GitLab CLI, MIT License: https://gitlab.com/gitlab-org/cli/-/blob/main/LICENSE\n' });
 }
 
 /**
@@ -190,15 +165,7 @@ async function afterPack(context, { fetchBinary = fetchGlab, latest = latestOnce
   } catch (err) {
     throw new Error(`glab ${GLAB_VERSION} for ${target.name} could not be fetched (${/** @type {Error} */ (err).message}). Set AXIBOARD_SKIP_GLAB=1 to build without it on purpose.`, { cause: err });
   }
-  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own folders and a fixed target table: no user input
-  const platform = context.electronPlatformName;
-  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own folders and a fixed target table: no user input
-  const dir = path.join(resourcesDir({ platform, appOutDir: context.appOutDir, productFilename: context.packager.appInfo.productFilename }), 'bin');
-  const dest = path.join(dir, target.exe);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.copyFileSync(fetched.bin, dest);
-  // eslint-disable-next-line sonarjs/file-permissions -- the program must be executable by its owner and readable by all, as the release's own is
-  fs.chmodSync(dest, 0o755);
+  const { dir, dest } = placeProgram(context, target.exe, fetched.bin);
   fs.copyFileSync(fetched.license, path.join(dir, 'glab.LICENSE'));
   log(`  • glab ${GLAB_VERSION} (${target.name}) in ${path.relative(context.appOutDir, dest)}`);
   warnWhenNewer(await latest(), env, log);

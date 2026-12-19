@@ -11,6 +11,7 @@ import type { IssueDetail, IssuesAnswer, IssuesRepoData, IssuesTabState, Notice,
 import { issueDetail, issuesRepoData, issuesTabState } from './model';
 import { pageDeps } from './page-deps';
 import type { IssueLink, IssuesProject, IssuesRepository } from './page-deps';
+import { readRepositories } from './read-repositories';
 
 /** Showing the view again reads the list once it is older than this. */
 export const ISSUES_STALE_MS = 60_000;
@@ -23,8 +24,6 @@ async function readLinks(projectId: string): Promise<IssueLink[]> {
     return [];
   }
 }
-
-const sameSet = (a: string[], b: string[]): boolean => a.length === b.length && a.every(path => b.includes(path));
 
 const countsOf = (answer: IssuesAnswer) => ({
   nameWithOwner: answer.nameWithOwner || '', totalCount: answer.totalCount || 0, openCount: answer.openCount || 0,
@@ -97,10 +96,7 @@ export class IssuesController {
   /** Read what the view needs when it comes on screen. */
   async open(): Promise<void> {
     void readLinks(this.project.id).then(links => { this.state.links = links; this.bump(); });
-    const known = this.state.repositories;
-    if (!known || !sameSet(known.map(repo => repo.path), pageDeps.repoPaths(this.project))) {
-      await pageDeps.loadRepositories(this.project, this.state);
-    }
+    await readRepositories(pageDeps, this.project, this.state);
     this.ready = true;
     this.bump();
     await this.loadShown();

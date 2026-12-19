@@ -388,8 +388,8 @@ export function readCreateForm(dialog: HTMLElement): CreateFormValues {
  */
 export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): CreateFormHandle {
   const { dialog } = ui;
-  const $ = <T extends Element = HTMLInputElement>(sel: string) => dialog.querySelector(sel) as T;
-  const branchInput = $('#wt-c-branch'), pathInput = $('#wt-c-path');
+  const pick = <T extends Element = HTMLInputElement>(sel: string) => dialog.querySelector(sel) as T;
+  const branchInput = pick('#wt-c-branch'), pathInput = pick('#wt-c-path');
   let current = ctx.start;
   let branches: WtBranches | null = null;
   let envFiles: string[] = [];
@@ -414,7 +414,7 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
     }, 150);
   };
   const syncRemoteLocal = () => {
-    $('#wt-c-local').value = createRemoteLocalName(branches, $<HTMLSelectElement>('#wt-c-remote').value);
+    pick('#wt-c-local').value = createRemoteLocalName(branches, pick<HTMLSelectElement>('#wt-c-remote').value);
   };
   const fillBranches = async () => {
     branches = null;
@@ -425,7 +425,7 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
     branches = result as unknown as WtBranches;
     const lists = createBranchLists(branches);
     const generation = ++latest.lists;
-    const fill = (sel: string, list: OptionList) => { mountIsland($(sel), <WtOptions key={generation} items={list.items} selected={list.selected} />, { sync: true }); };
+    const fill = (sel: string, list: OptionList) => { mountIsland(pick(sel), <WtOptions key={generation} items={list.items} selected={list.selected} />, { sync: true }); };
     fill('#wt-c-start', lists.start);
     fill('#wt-c-detach', lists.detach);
     fill('#wt-c-existing', lists.existing);
@@ -434,7 +434,7 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
     suggest();
   };
   const fillEnv = async () => {
-    const slot = $('#wt-c-env');
+    const slot = pick('#wt-c-env');
     if (isMounted(slot)) mountIsland(slot, null, { sync: true });
     envFiles = [];
     const mine = ++latest.env;
@@ -453,12 +453,12 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
     };
   });
   branchInput.oninput = () => suggest();
-  $('#wt-c-existing').onchange = () => suggest();
-  $('#wt-c-remote').onchange = () => { syncRemoteLocal(); suggest(); };
-  $('#wt-c-local').oninput = () => suggest();
-  $('#wt-c-detach').onchange = () => suggest();
+  pick('#wt-c-existing').onchange = () => suggest();
+  pick('#wt-c-remote').onchange = () => { syncRemoteLocal(); suggest(); };
+  pick('#wt-c-local').oninput = () => suggest();
+  pick('#wt-c-detach').onchange = () => suggest();
   pathInput.oninput = () => { pathEdited = !!pathInput.value.trim(); };
-  $('#wt-c-browse').onclick = async () => {
+  pick('#wt-c-browse').onclick = async () => {
     const parent = await ctx.api('browseFolder');
     if (!parent || typeof parent !== 'string') return;
     pathInput.value = createBrowsePath(parent, refFor(), pathInput.value);

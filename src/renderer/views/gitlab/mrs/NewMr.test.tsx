@@ -24,7 +24,7 @@ function draw(extra: Partial<NewMrDraft> | null = {}) {
   data.draft = extra === null ? null : Object.assign(emptyDraft('main'), { templates: [] }, extra);
   const go = vi.spyOn(ctl, 'go').mockImplementation(() => {});
   const view = renderLive(ctl, () => <NewMr ctl={ctl} data={ctl.data} />);
-  return { ...view, ctl, go, draft: () => ctl.data.draft as NewMrDraft, $: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctl, go, draft: () => ctl.data.draft as NewMrDraft, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
 }
 
 describe('before it is ready', () => {
@@ -34,8 +34,8 @@ describe('before it is ready', () => {
   });
 
   test('Back shows the list', () => {
-    const { $, go } = draw();
-    fireEvent.click($('#mr-back'));
+    const { pick, go } = draw();
+    fireEvent.click(pick('#mr-back'));
     expect(go).toHaveBeenCalledWith({ kind: 'list' });
   });
 
@@ -50,23 +50,23 @@ describe('before it is ready', () => {
 
 describe('the branches and the title', () => {
   test('say what is chosen, or ask for it', () => {
-    const { $ } = draw({ source: 'feat/x' });
-    expect([$('#mr-source').textContent, $('#mr-target').textContent]).toEqual(['From feat/x', 'main']);
+    const { pick } = draw({ source: 'feat/x' });
+    expect([pick('#mr-source').textContent, pick('#mr-target').textContent]).toEqual(['From feat/x', 'main']);
     const bare = draw({ target: '' });
-    expect([bare.$('#mr-source').textContent, bare.$('#mr-target').textContent]).toEqual(['Choose the source branch', 'Choose the target branch']);
+    expect([bare.pick('#mr-source').textContent, bare.pick('#mr-target').textContent]).toEqual(['Choose the source branch', 'Choose the target branch']);
   });
 
   test('choosing a source takes the title from its name when there is none; the target changes nothing else', () => {
-    const { $, draft } = draw();
-    fireEvent.click($('#mr-source'));
+    const { pick, draft } = draw();
+    fireEvent.click(pick('#mr-source'));
     const first = vi.mocked(pickBranch).mock.lastCall?.[0];
     expect([first?.current, first?.head]).toEqual(['', 'Source branch']);
     first?.done('feat/add-widgets');
     expect([draft().source, draft().title]).toEqual(['feat/add-widgets', 'Add widgets']);
-    fireEvent.click($('#mr-source'));
+    fireEvent.click(pick('#mr-source'));
     vi.mocked(pickBranch).mock.lastCall?.[0].done('feat/other');
     expect([draft().source, draft().title]).toEqual(['feat/other', 'Add widgets']);
-    fireEvent.click($('#mr-target'));
+    fireEvent.click(pick('#mr-target'));
     const target = vi.mocked(pickBranch).mock.lastCall?.[0];
     expect([target?.current, target?.head]).toEqual(['main', 'Target branch']);
     target?.done('dev');
@@ -74,9 +74,9 @@ describe('the branches and the title', () => {
   });
 
   test('the title is typed in a box', () => {
-    const { $, draft } = draw({ title: 'Start' });
-    expect(($('#mr-new-title') as HTMLInputElement).value).toBe('Start');
-    fireEvent.change($('#mr-new-title'), { target: { value: 'Better' } });
+    const { pick, draft } = draw({ title: 'Start' });
+    expect((pick('#mr-new-title') as HTMLInputElement).value).toBe('Start');
+    fireEvent.change(pick('#mr-new-title'), { target: { value: 'Better' } });
     expect(draft().title).toBe('Better');
   });
 });
@@ -88,8 +88,8 @@ describe('the templates', () => {
 
   test('a menu of them, and a choice puts its text in the description', async () => {
     world.api.getGitlabMergeRequestCandidates.mockResolvedValue({ ok: true, text: '## What' });
-    const { $, container, draft } = draw({ templates: [{ name: 'Bug', path: '.gitlab/merge_request_templates/Bug.md' }, { name: 'Feature', path: '.gitlab/merge_request_templates/Feature.md' }], templatesRef: 'main' });
-    fireEvent.click($('#mr-templates'));
+    const { pick, container, draft } = draw({ templates: [{ name: 'Bug', path: '.gitlab/merge_request_templates/Bug.md' }, { name: 'Feature', path: '.gitlab/merge_request_templates/Feature.md' }], templatesRef: 'main' });
+    fireEvent.click(pick('#mr-templates'));
     expect(menuOf(vi.mocked(showContextMenu)).map(menuText)).toEqual(['Start from a template', 'Bug', 'Feature']);
     menuEntry(vi.mocked(showContextMenu), 'Bug').onClick?.();
     await flush();

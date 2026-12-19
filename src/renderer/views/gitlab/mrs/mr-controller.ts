@@ -114,9 +114,9 @@ export async function reloadMr(ctl: MrsController, iid: number): Promise<void> {
   const detail = ctl.detailOf(iid);
   Object.assign(detail, { commits: emptyPartOf(), changes: emptyPartOf(), pipelines: emptyPartOf() });
   detail.jobs.clear();
-  const reads = [loadMr(ctl, iid)];
-  if (detail.tab !== 'overview') reads.push(loadPart(ctl, iid, detail.tab));
-  await Promise.all(reads);
+  const overview = loadMr(ctl, iid);
+  if (detail.tab === 'overview') await overview;
+  else await Promise.all([overview, loadPart(ctl, iid, detail.tab)]);
 }
 
 /** One change to GitLab: a line over the view says what is going on and how it ended; the list is read again when it is shown. */

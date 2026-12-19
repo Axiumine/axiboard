@@ -20,7 +20,7 @@ function draw(prepare: (ctl: MrsController) => void = () => {}) {
   const go = vi.spyOn(ctl, 'go').mockImplementation(() => {});
   const refresh = vi.spyOn(ctl, 'refresh').mockImplementation(() => {});
   const view = renderLive(ctl, () => <MrPage ctl={ctl} data={data} source={source} iid={12} />);
-  return { ...view, ctl, go, refresh, $: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctl, go, refresh, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
 }
 
 describe('before there is a page', () => {
@@ -30,9 +30,9 @@ describe('before there is a page', () => {
 
   test('a failure says why, and Try again reads it again', () => {
     const load = vi.spyOn(controller, 'loadMr').mockResolvedValue(undefined);
-    const { $, ctl } = draw((c) => { c.detailOf(12).error = 'Gone'; });
-    expect($('.git-empty-title').textContent).toBe('Could not read the merge request');
-    fireEvent.click($('#mr-retry'));
+    const { pick, ctl } = draw((c) => { c.detailOf(12).error = 'Gone'; });
+    expect(pick('.git-empty-title').textContent).toBe('Could not read the merge request');
+    fireEvent.click(pick('#mr-retry'));
     expect(load).toHaveBeenCalledWith(ctl, 12);
   });
 });
@@ -55,20 +55,20 @@ describe('with the page read', () => {
   });
 
   test('an error of a later read shows over the tab', () => {
-    const { $ } = draw((c) => { Object.assign(c.detailOf(12), { head: head(), error: 'Slow' }); });
-    expect($('.is-error').textContent).toBe('Slow');
+    const { pick } = draw((c) => { Object.assign(c.detailOf(12), { head: head(), error: 'Slow' }); });
+    expect(pick('.is-error').textContent).toBe('Slow');
   });
 });
 
 describe('the top line', () => {
   test('Back shows the list, Refresh reads again and is off while it reads', () => {
-    const { $, go, refresh } = draw();
-    fireEvent.click($('#mr-back'));
+    const { pick, go, refresh } = draw();
+    fireEvent.click(pick('#mr-back'));
     expect(go).toHaveBeenCalledWith({ kind: 'list' });
-    fireEvent.click($('#mr-refresh'));
+    fireEvent.click(pick('#mr-refresh'));
     expect(refresh).toHaveBeenCalled();
-    expect(($('#mr-refresh') as HTMLButtonElement).disabled).toBe(false);
-    expect((draw((c) => { c.detailOf(12).loading = true; }).$('#mr-refresh') as HTMLButtonElement).disabled).toBe(true);
+    expect((pick('#mr-refresh') as HTMLButtonElement).disabled).toBe(false);
+    expect((draw((c) => { c.detailOf(12).loading = true; }).pick('#mr-refresh') as HTMLButtonElement).disabled).toBe(true);
   });
 
   test('the line over the page shows a notice, and Dismiss clears it', () => {

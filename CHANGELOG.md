@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.2] - 2026-12-19
+
+### Changed
+
+- Nothing changes in the apps: the code and the tests are tidied where the release's checks asked for it (the GitHub and GitLab views share more of their code). 1.18.0 and 1.18.1 have no published release; this one carries their changes.
+
 ## [1.18.1] - 2026-12-19
 
 ### Added

@@ -15,12 +15,12 @@ function draw(extra: Parameters<typeof ctxOf>[1] = {}) {
   const ctx = ctxOf(makeCtl().ctl, extra);
   const view = renderLive(ctx.ctl, () => <MergeBox ctx={ctx} />);
   const rows = (): string[] => [...view.container.querySelectorAll('.pr-status-row')].map(row => row.textContent);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ctx, rows, $ };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, ctx, rows, pick };
 }
 
 const sentKinds = (): string[] => world.api.editGitlabMergeRequest.mock.calls.map(call => (call[2] as { kind: string }).kind);
-const press = async (id: string, view: ReturnType<typeof draw>): Promise<void> => { fireEvent.click(view.$(id)); await flush(); };
+const press = async (id: string, view: ReturnType<typeof draw>): Promise<void> => { fireEvent.click(view.pick(id)); await flush(); };
 
 describe('what is known', () => {
   test('the merge status, the pipeline, who approved and what is left, the threads, the branch', () => {
@@ -58,20 +58,20 @@ describe('what is known', () => {
 
 describe('after the end', () => {
   test('a merged one says who merged it, and has no buttons', () => {
-    const { container, $ } = draw({ head: { state: 'merged', mergedBy: bob } });
-    expect($('.pr-status-row').textContent).toBe('Merged by bob.');
+    const { container, pick } = draw({ head: { state: 'merged', mergedBy: bob } });
+    expect(pick('.pr-status-row').textContent).toBe('Merged by bob.');
     expect(container.querySelector('button')).toBeNull();
-    expect($('.pr-dot--ok')).not.toBeNull();
+    expect(pick('.pr-dot--ok')).not.toBeNull();
   });
 
   test('a merged one of nobody known, and a closed one that can be reopened', async () => {
-    expect(draw({ head: { state: 'merged' } }).$('.pr-status-row').textContent).toBe('Merged.');
+    expect(draw({ head: { state: 'merged' } }).pick('.pr-status-row').textContent).toBe('Merged.');
     const view = draw({ head: { state: 'closed', closedBy: ann } });
-    expect(view.$('.pr-status-row').textContent).toBe('Closed by ann.');
+    expect(view.pick('.pr-status-row').textContent).toBe('Closed by ann.');
     expect(view.container.querySelector('.pr-dot--muted')).not.toBeNull();
     await press('#mr-reopen', view);
     expect(sentKinds()).toEqual(['reopen']);
-    expect(draw({ head: { state: 'closed' } }).$('.pr-status-row').textContent).toBe('Closed.');
+    expect(draw({ head: { state: 'closed' } }).pick('.pr-status-row').textContent).toBe('Closed.');
   });
 });
 
@@ -88,7 +88,7 @@ describe('the buttons of an open merge request', () => {
 
   test('a draft is marked ready; one already approved by the user can be revoked', async () => {
     const view = draw({ head: { draft: true }, detail: { approvals: approvals({ userHasApproved: true }) } });
-    expect(view.$('#mr-draft').textContent).toBe('Mark as ready');
+    expect(view.pick('#mr-draft').textContent).toBe('Mark as ready');
     expect(view.container.querySelector('#mr-approve')).toBeNull();
     await press('#mr-unapprove', view);
     expect(sentKinds()).toEqual(['unapprove']);
@@ -98,8 +98,8 @@ describe('the buttons of an open merge request', () => {
     const view = draw({ head: { divergedCommits: 2 } });
     await press('#mr-rebase', view);
     expect(sentKinds()).toEqual(['rebase']);
-    expect(draw({ head: { mergeability: { code: 'need_rebase', text: 'It needs a rebase', tone: 'blocked' } } }).$('#mr-rebase')).not.toBeNull();
-    expect((draw({ head: { divergedCommits: 1, rebaseInProgress: true } }).$('#mr-rebase') as HTMLButtonElement).disabled).toBe(true);
+    expect(draw({ head: { mergeability: { code: 'need_rebase', text: 'It needs a rebase', tone: 'blocked' } } }).pick('#mr-rebase')).not.toBeNull();
+    expect((draw({ head: { divergedCommits: 1, rebaseInProgress: true } }).pick('#mr-rebase') as HTMLButtonElement).disabled).toBe(true);
   });
 
   test('a refusal is shown by the button, and the button comes back', async () => {
@@ -107,7 +107,7 @@ describe('the buttons of an open merge request', () => {
     const view = draw();
     await press('#mr-close', view);
     expect(screen.getByRole('alert').textContent).toBe('Nope');
-    expect((view.$('#mr-close') as HTMLButtonElement).disabled).toBe(false);
+    expect((view.pick('#mr-close') as HTMLButtonElement).disabled).toBe(false);
     world.api.editGitlabMergeRequest.mockResolvedValueOnce({ ok: false });
     await press('#mr-close', view);
     expect(screen.getByRole('alert').textContent).toBe('GitLab did not take the change.');
@@ -124,24 +124,24 @@ describe('merging', () => {
     boxes.forEach(box => fireEvent.click(box));
     await press('#mr-merge', view);
     expect(world.api.editGitlabMergeRequest).toHaveBeenCalledWith('p1', '/code/widgets', expect.objectContaining({ kind: 'merge', squash: false, removeSourceBranch: false, whenPipelineSucceeds: false }));
-    expect(view.$('#mr-merge').textContent).toBe('Merge');
+    expect(view.pick('#mr-merge').textContent).toBe('Merge');
   });
 
   test('with the pipeline still running it waits for it, and says so', async () => {
     const view = draw({ head: { mergeability: { code: 'ci_still_running', text: 'The pipeline is still running', tone: 'wait' } } });
-    expect(view.$('#mr-merge').textContent).toBe('Merge when the pipeline succeeds');
+    expect(view.pick('#mr-merge').textContent).toBe('Merge when the pipeline succeeds');
     await press('#mr-merge', view);
     expect(world.api.editGitlabMergeRequest).toHaveBeenCalledWith('p1', '/code/widgets', expect.objectContaining({ whenPipelineSucceeds: true }));
   });
 
   test('is off when something blocks it, with the reason as the title; a draft and one the user may not merge too', () => {
     const blocked = draw({ head: { mergeability: { code: 'conflict', text: 'It has conflicts', tone: 'blocked' } } });
-    expect((blocked.$('#mr-merge') as HTMLButtonElement).disabled).toBe(true);
-    expect(blocked.$('#mr-merge').title).toBe('It has conflicts');
-    expect((draw({ head: { draft: true } }).$('#mr-merge') as HTMLButtonElement).disabled).toBe(true);
+    expect((blocked.pick('#mr-merge') as HTMLButtonElement).disabled).toBe(true);
+    expect(blocked.pick('#mr-merge').title).toBe('It has conflicts');
+    expect((draw({ head: { draft: true } }).pick('#mr-merge') as HTMLButtonElement).disabled).toBe(true);
     const denied = draw({ head: { canMerge: false } });
-    expect((denied.$('#mr-merge') as HTMLButtonElement).disabled).toBe(true);
-    expect(denied.$('#mr-merge').title).toBe('Your account may not merge here');
-    expect(draw().$('#mr-merge').title).toBe('');
+    expect((denied.pick('#mr-merge') as HTMLButtonElement).disabled).toBe(true);
+    expect(denied.pick('#mr-merge').title).toBe('Your account may not merge here');
+    expect(draw().pick('#mr-merge').title).toBe('');
   });
 });

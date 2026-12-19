@@ -45,8 +45,8 @@ const note = (extra: Partial<Message> = {}): Message => message('101', { author:
 function draw(target: Message, headExtra: HeadExtra = {}, detail = {}) {
   const ctx = ctxOf(ctl, { head: headExtra, detail });
   const view = renderLive(ctl, () => <IssueComment ctx={ctx} message={target} />);
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ctx, $, header: (): string => $('.pr-msg-head').textContent };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, ctx, pick, header: (): string => pick('.pr-msg-head').textContent };
 }
 
 const menu = (): MenuItem[] => menuOf(vi.mocked(showContextMenu));
@@ -70,8 +70,8 @@ describe('the header', () => {
 
   test('an internal note and an edited one say so', () => {
     expect(draw(note({ internal: true })).header()).toContain('Internal note');
-    const { $ } = draw(note({ editedAt: '2026-01-03T00:00:00Z' }));
-    expect($('.pr-edited').title).toBe('Edited 2026-01-03T00:00:00Z');
+    const { pick } = draw(note({ editedAt: '2026-01-03T00:00:00Z' }));
+    expect(pick('.pr-edited').title).toBe('Edited 2026-01-03T00:00:00Z');
     expect(draw(note()).container.querySelector('.pr-edited')).toBeNull();
   });
 });
@@ -81,18 +81,18 @@ describe('the text', () => {
     const page = window as unknown as Record<string, unknown>;
     page.DOMPurify = DOMPurify(window);
     page.marked = { parse: (text: string) => `<p>${text} <a href="https://x.test/page">this</a></p>` };
-    const { $ } = draw(note());
-    expect($('.pr-msg-body').textContent).toContain('A comment');
-    fireEvent.click($('.pr-msg-body a'));
+    const { pick } = draw(note());
+    expect(pick('.pr-msg-body').textContent).toContain('A comment');
+    fireEvent.click(pick('.pr-msg-body a'));
     expect(world.api.openExternal).toHaveBeenCalledWith('https://x.test/page');
   });
 
   test('without a parser it falls back to the plain text', () => {
-    expect(draw(note({ body: 'plain words' })).$('.pr-msg-body').textContent).toBe('plain words');
+    expect(draw(note({ body: 'plain words' })).pick('.pr-msg-body').textContent).toBe('plain words');
   });
 
   test('an empty description says there is none; an empty note draws nothing', () => {
-    expect(draw(message('description', { body: '  ' })).$('.pr-muted').textContent).toBe('No description provided.');
+    expect(draw(message('description', { body: '  ' })).pick('.pr-muted').textContent).toBe('No description provided.');
     expect(draw(note({ body: '' })).container.querySelector('.pr-msg-body')).toBeNull();
   });
 });
@@ -160,19 +160,19 @@ describe('the menu of more', () => {
   });
 
   test('Edit opens the editor on the note, and Cancel closes it', async () => {
-    const { ctx, $ } = draw(note());
+    const { ctx, pick } = draw(note());
     await press('More');
     entry('Edit').onClick?.();
     expect(ctx.detail.editing).toBe('101');
     await flush();
-    expect($('textarea')).not.toBeNull();
+    expect(pick('textarea')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(ctx.detail.editing).toBeNull();
   });
 
   test('the editor saves the text as the note, and shows a refusal', async () => {
-    const { ctx, $ } = draw(note(), {}, { editing: '101' });
-    fireEvent.change($('textarea'), { target: { value: 'Better' } });
+    const { ctx, pick } = draw(note(), {}, { editing: '101' });
+    fireEvent.change(pick('textarea'), { target: { value: 'Better' } });
     world.api.editGitlabIssue.mockResolvedValueOnce({ error: 'No' });
     await press('Update comment');
     expect(sent()).toMatchObject({ kind: 'comment-edit', noteId: 101, body: 'Better' });

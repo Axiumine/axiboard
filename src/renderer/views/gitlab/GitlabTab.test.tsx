@@ -20,16 +20,16 @@ async function draw(prepare: (ctl: GitlabController) => void = () => {}) {
   const view = render(<GitlabTab ctl={ctl} />);
   const before = view.container.textContent;
   await flush();
-  const $ = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ctl, $, before };
+  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  return { ...view, ctl, pick, before };
 }
 
 describe('before and without repositories', () => {
   test('says the repositories are being read, then asks main about the folder', async () => {
-    const { before, $ } = await draw();
+    const { before, pick } = await draw();
     expect(before).toBe('Reading repositories…');
     expect(world.api.getGitlabStatus).toHaveBeenCalledWith('p1', PATH, {});
-    expect($('#gitlab-view')).not.toBeNull();
+    expect(pick('#gitlab-view')).not.toBeNull();
   });
 
   test('a project with no folders says none are attached', async () => {
@@ -91,11 +91,11 @@ describe('what can be missing', () => {
   });
 
   test('a failure is shown as it is, and Read again asks main again', async () => {
-    const { container, $ } = await missing({ state: 'failed', error: 'not a git repository', code: 'git-failed' });
+    const { container, pick } = await missing({ state: 'failed', error: 'not a git repository', code: 'git-failed' });
     expect(container.querySelector('.git-empty-title')?.textContent).toBe('GitLab could not be read');
     expect(container.textContent).toContain('not a git repository');
     world.api.getGitlabStatus.mockResolvedValue(ready());
-    fireEvent.click($('[data-act="refresh"]'));
+    fireEvent.click(pick('[data-act="refresh"]'));
     await flush();
     expect(world.api.getGitlabStatus).toHaveBeenCalledTimes(2);
     expect(container.querySelector('#gitlab-view')).not.toBeNull();
@@ -113,21 +113,21 @@ describe('what can be missing', () => {
 
 describe('a project that is ready', () => {
   test('has the bar of views, merge requests first, and a view not there yet says so', async () => {
-    const { container, $ } = await draw();
+    const { container, pick } = await draw();
     const tabs = [...container.querySelectorAll<HTMLElement>('.git-workspace-nav-btn')];
     expect(tabs.map(tab => tab.textContent)).toEqual(['Merge Requests', 'Issues', 'Pipelines']);
     expect(tabs.map(tab => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
-    expect($('#gitlab-view .git-tab-title').textContent).toBe('Merge requests');
+    expect(pick('#gitlab-view .git-tab-title').textContent).toBe('Merge requests');
     fireEvent.click(container.querySelector('#gitlab-pipelines-tab') as HTMLElement);
     expect(container.querySelector('#gitlab-pipelines-tab')?.getAttribute('aria-selected')).toBe('true');
-    expect($('#gitlab-view #gitlab-pipelines')).not.toBeNull();
+    expect(pick('#gitlab-view #gitlab-pipelines')).not.toBeNull();
   });
 
   test('has no remote picker for one remote, and one for several', async () => {
     expect((await draw()).container.querySelector('.session-filter-select')).toBeNull();
     world.api.getGitlabStatus.mockResolvedValue(ready({ remotes: [{ name: 'origin', host: 'gitlab.com', slug: 'acme/widgets' }, { name: 'upstream', host: 'gitlab.com', slug: 'org/widgets' }] }));
-    const { $, ctl } = await draw();
-    const select = $('.session-filter-select') as HTMLSelectElement;
+    const { pick, ctl } = await draw();
+    const select = pick('.session-filter-select') as HTMLSelectElement;
     expect([...select.options].map(option => option.textContent)).toEqual(['origin (acme/widgets)', 'upstream (org/widgets)']);
     fireEvent.change(select, { target: { value: 'upstream' } });
     await flush();

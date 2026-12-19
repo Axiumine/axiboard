@@ -95,6 +95,7 @@ test('the status says a key is saved without decrypting it; one that cannot be d
   const { service, warnings, shellCalls, cleanup } = setup({ storage: fakeStorage({ broken: true }), settings: { factoryOpenrouterKey: saved } });
   try {
     assert.equal(service.status().openrouterKey, true);
+    assert.equal('openrouterKeyUnreadable' in service.status(), false, 'before a read has failed nothing says the key is unreadable');
     assert.deepEqual(warnings, [], 'the status did not touch the keychain');
     const result = await service.runner({
       provider: 'opencode', mode: 'judge', cwd: '/nowhere', prompt: 'p', model: 'openrouter/z-ai/glm-5.3:free', jsonSchema: SCHEMA, maxBudgetUsd: 2,
@@ -105,6 +106,8 @@ test('the status says a key is saved without decrypting it; one that cannot be d
     assert.match(result.error, /^The saved OpenRouter key cannot be read on this computer/);
     assert.deepEqual(warnings, ['The OpenRouter key could not be decrypted: keychain locked']);
     assert.equal(shellCalls.some((call) => call.cli === 'opencode'), false);
+    assert.equal(service.status().openrouterKeyUnreadable, true, 'once a read has failed, the status says the saved key cannot be read');
+    assert.equal(service.status().openrouterKey, true);
   } finally { cleanup(); }
   const odd = setup({ settings: { factoryOpenrouterKey: 42 } });
   try {

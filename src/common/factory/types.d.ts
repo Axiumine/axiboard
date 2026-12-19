@@ -79,6 +79,8 @@ export interface ProviderStatus {
   opencode: { available: boolean; version: string | null };
   /** An OpenRouter key is saved in the app (never the key itself). */
   openrouterKey: boolean;
+  /** The saved key was tried and this computer could not decrypt it (another keychain): it has to be saved again. Absent until a read has failed. */
+  openrouterKeyUnreadable?: boolean;
 }
 
 /** One run of a stage: who ran it, on which model, and what it cost. */

@@ -51,8 +51,11 @@ function Refusal({ request }: Readonly<{ request: Pick<FactoryRequest, 'error' |
   return <div className="fx-error" role="alert">{request.error}</div>;
 }
 
+/** What the key line says: that it is saved, and, until this form saves again, that this computer could not read the one that was. */
+const savedText = (done: boolean | null, unreadable: boolean): string => (done === null && unreadable ? 'Saved, but this computer cannot read it: save it again' : 'Saved');
+
 /** The OpenRouter key: typed once, kept encrypted by the app, and never shown again. */
-function OpenRouterKey({ projectId, saved }: Readonly<{ projectId: string; saved: boolean }>): ReactElement {
+function OpenRouterKey({ projectId, saved, unreadable }: Readonly<{ projectId: string; saved: boolean; unreadable: boolean }>): ReactElement {
   const [key, setKey] = useState('');
   // What this form did, until the state it caused arrives: true after Save, false after Forget.
   const [done, setDone] = useState<boolean | null>(null);
@@ -79,7 +82,7 @@ function OpenRouterKey({ projectId, saved }: Readonly<{ projectId: string; saved
       />
       <button type="button" className="fx-btn" disabled={busy || key.trim() === ''} onClick={() => { void send(key.trim()); }}>{saving ? 'Saving...' : 'Save key'}</button>
       {has ? <button type="button" className="fx-btn" disabled={busy} onClick={() => { void send(null); }}>Forget key</button> : null}
-      {has && !saving ? <span className="fx-saved" role="status">Saved</span> : null}
+      {has && !saving ? <span className="fx-saved" role="status">{savedText(done, unreadable)}</span> : null}
       {saving ? <div className="fx-hint" role="status">The computer may ask for your permission in a window of its own. Allow it there to finish saving the key.</div> : null}
       <Refusal request={{ error, busy }} />
     </Field>
@@ -122,7 +125,7 @@ function OpenCodeFields(props: Readonly<SectionProps & { request: FactoryRequest
         <QuotaLine view={props.quota?.opencode} />
         <ConsentButton {...props} provider="opencode" />
       </Field>
-      <OpenRouterKey projectId={props.projectId} saved={props.providers?.openrouterKey === true} />
+      <OpenRouterKey projectId={props.projectId} saved={props.providers?.openrouterKey === true} unreadable={props.providers?.openrouterKeyUnreadable === true} />
     </>
   );
 }

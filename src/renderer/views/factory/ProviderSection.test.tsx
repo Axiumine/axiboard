@@ -162,6 +162,18 @@ describe('the OpenRouter key', () => {
     expect(screen.getByRole('button', { name: 'Forget key' })).toBeEnabled();
   });
 
+  test('a saved key that this computer cannot read is said so, and is replaced by saving it again', async () => {
+    const { factoryAction } = setup(offered(), statusOf({ openrouterKey: true, openrouterKeyUnreadable: true }));
+    expect(screen.getByText(/Saved, but this computer cannot read it/)).toHaveAttribute('role', 'status');
+    expect(screen.queryByText('Saved')).toBeNull();
+    expect(key().placeholder).toBe('Replace the saved key');
+    fireEvent.change(key(), { target: { value: 'again' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save key' }));
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(screen.queryByText(/cannot read it/)).toBeNull();
+    expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'provider-key', provider: 'openrouter', key: 'again' });
+  });
+
   test('a saved key is shown as Saved, and Forget sends null', async () => {
     const { factoryAction, again } = setup(offered(), statusOf({ openrouterKey: true }));
     expect(screen.getByText('Saved')).toBeInTheDocument();

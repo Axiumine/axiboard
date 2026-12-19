@@ -115,11 +115,12 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
   });
 
   /** What the settings show about OpenCode on this computer; the version fills in a moment after the first call. */
-  function status(): Pick<ProviderStatus, 'opencode' | 'openrouterKey'> {
+  function status(): Pick<ProviderStatus, 'opencode' | 'openrouterKey' | 'openrouterKeyUnreadable'> {
     if (!deps.offered()) return OFF_STATUS;
     const binary = findOpenCode(deps);
     if (binary !== null) versions.refresh(binary);
-    return { opencode: { available: binary !== null, version: binary === null ? null : versions.current() }, openrouterKey: key.saved() };
+    const unreadable = key.unreadable() ? { openrouterKeyUnreadable: true } : {};
+    return { opencode: { available: binary !== null, version: binary === null ? null : versions.current() }, openrouterKey: key.saved(), ...unreadable };
   }
 
   return {

@@ -96,7 +96,7 @@ function rig(t, over = {}) {
       return { code: 0, stdout: command === 'diff' ? 'DIFF' : '', stderr: '' };
     },
     gh: async (args) => { seen.gh.push(args); return over.gh ? over.gh(args) : { stdout: '', stderr: '', code: 0 }; },
-    targetFor: async () => (over.target ? { target: over.target } : { failure: { error: 'no github remote', code: 'no-github-remote' } }),
+    targetFor: async (folder, remote) => over.targetFor?.(folder, remote) ?? (over.target ? { target: over.target } : { failure: { error: 'no github remote', code: 'no-github-remote' } }),
     repoArg: (target) => `${target.owner}/${target.repo}`,
     fetchUsage: async () => { seen.usage += 1; return { five_hour: { utilization: 5 }, seven_day: { utilization: 10 } }; },
     runShell: async (spec) => {

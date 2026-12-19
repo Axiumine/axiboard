@@ -107,6 +107,16 @@ test('the remote is the asked one, else gh\'s default, else origin, else upstrea
   assert.equal(await pr.resolveRepo(DIR), null);
 });
 
+test('origin asked for by name is origin itself, whatever gh\'s default repository is; a folder whose origin is not on GitHub gets another remote', async () => {
+  setup({ remotes: [ORIGIN, UPSTREAM], config: [{ key: 'remote.upstream.gh-resolved', value: 'base' }], answer: () => ({}) });
+  assert.equal((await pr.resolveRepo(DIR)).remote, 'upstream');
+  const origin = await pr.resolveRepo(DIR, 'origin');
+  assert.equal(origin.remote, 'origin');
+  assert.equal(`${origin.owner}/${origin.repo}`, 'acme/widgets');
+  setup({ remotes: [GITLAB, UPSTREAM], answer: () => ({}) });
+  assert.equal((await pr.resolveRepo(DIR, 'origin')).remote, 'upstream', 'origin is not a GitHub remote: the caller sees another remote and treats the folder as local');
+});
+
 // --- Listing ---
 
 test('every open pull request is read, 100 at a time, through gh api graphql', async () => {

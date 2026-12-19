@@ -21,6 +21,7 @@ export function noDiffWords(file: FileView): string {
 }
 
 function FileDiff({ file, url }: Readonly<{ file: FileView; url: string }>): ReactElement {
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- gitDiffLines escapes every line of the diff
   if (file.diff) return <pre className="git-diff pr-file-diff" dangerouslySetInnerHTML={{ __html: pageDeps.gitDiffLines(file.diff, { filename: file.path }) }} />;
   const onGitLab = file.tooLarge || file.collapsed;
   return (

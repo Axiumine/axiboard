@@ -83,6 +83,7 @@ function loadGit(): GitApi {
 
 /** The host as GitLab's API knows it: lower case; ssh over 443 and the alias of a second ssh account are gitlab.com. */
 function normalHost(host: string, viaSsh: boolean): string {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed, anchored pattern with one quantifier
   const lower = host.toLowerCase();
   if (!viaSsh) return lower;
   return SSH_ALIAS.test(lower) ? 'gitlab.com' : SSH_HOSTS.get(lower) ?? lower;

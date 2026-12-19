@@ -155,6 +155,7 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 | `views/plans/` | The Plans tab |
 | `views/git-workspace/`, `views/git-changes/`, `views/git-graph/`, `views/pull-requests/`, `views/actions/`, `views/worktrees/` | The Git tab: shell, the Changes and commit (the History's Uncommitted Changes panel and the Changes window), Git Graph, Pull Requests, Actions, Worktrees |
 | `views/knowledge/` | The Knowledge tab (the code graph) |
+| `views/factory/` | The Factory tab: the run bar with its four levels of autonomy, the Needs you inbox, the board and the Gantt view, the job drawer (files, runs, live log), the queue picker, the settings with the providers (Codex, OpenCode, the OpenRouter key and model picker), Ask the factory and the consent dialogs of the software factory (`renderFactoryTab` in `factory-island.tsx`; `FactoryTabLabel` is its label in the tab bar; its sheet is `legacy/factory.css`). The engine is in `src/main/factory`; see `docs/software-factory.md` |
 | `views/project-env/` | The Preload tab, language servers, repository web links |
 | `views/schedules/` | Scheduled tasks and the New squad dialog |
 | `views/settings/`, `views/remote-access/`, `views/donate/`, `views/star/` | Settings and Licenses, phone access, the Settings' donation box, the box under the projects list that asks for a star |

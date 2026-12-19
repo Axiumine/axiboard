@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { knowledgeChangedKeys } from '../connection';
+import { factoryChangedKey, knowledgeChangedKeys } from '../connection';
 
 describe('knowledgeChangedKeys', () => {
   it('a project\'s change reads that project\'s Node Knowledge again', () => {
@@ -15,5 +15,14 @@ describe('knowledgeChangedKeys', () => {
       expect(knowledgeChangedKeys({ projectId: null, reason })).toEqual(all);
     }
     expect(knowledgeChangedKeys(undefined)).toEqual(all);
+  });
+});
+
+describe('factoryChangedKey', () => {
+  it('reads one project\'s factory again for its id, and every project\'s without one', () => {
+    expect(factoryChangedKey('p1')).toEqual(['factory', 'p1']);
+    expect(factoryChangedKey(undefined)).toEqual(['factory']);
+    expect(factoryChangedKey('')).toEqual(['factory']);
+    expect(factoryChangedKey({ projectId: 'p1' })).toEqual(['factory']);
   });
 });

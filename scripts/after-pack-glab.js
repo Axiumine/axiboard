@@ -123,7 +123,9 @@ let latestAsked = null;
  * @returns {Promise<GlabFiles>}
  */
 async function fetchGlab(target, { version = GLAB_VERSION, cache = cacheRoot() } = {}) {
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own folders and a fixed target table: no user input
   const dir = path.join(cache, version, target.name);
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own folders and a fixed target table: no user input
   const out = path.join(dir, target.exe);
   const license = path.join(dir, 'LICENSE');
   if (fs.existsSync(out) && fs.existsSync(license)) return { bin: out, license };
@@ -213,7 +215,9 @@ async function afterPack(context, { fetchBinary = fetchGlab, latest = latestOnce
   } catch (err) {
     throw new Error(`glab ${GLAB_VERSION} for ${target.name} could not be fetched (${/** @type {Error} */ (err).message}). Set AXIBOARD_SKIP_GLAB=1 to build without it on purpose.`, { cause: err });
   }
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own folders and a fixed target table: no user input
   const platform = context.electronPlatformName;
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own folders and a fixed target table: no user input
   const dir = path.join(resourcesDir({ platform, appOutDir: context.appOutDir, productFilename: context.packager.appInfo.productFilename }), 'bin');
   const dest = path.join(dir, target.exe);
   fs.mkdirSync(dir, { recursive: true });

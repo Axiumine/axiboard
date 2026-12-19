@@ -96,6 +96,7 @@ export function renderOverview(): void {
   else if (tabName === 'git' && win && win.changes) own.renderGitChangesWindow(project, body);
   else if (tabName === 'git') call.renderProjectGitWorkspace(project, body);
   else if (tabName === 'gitlab') call.renderGitlabTab(project, body);
+  else if (tabName === 'factory') call.renderFactoryTab(project, body);
   else if (tabName === 'knowledge') call.renderKnowledgeTab(project, body);
   else if (tabName === 'env') call.renderEnvTab(project, body);
   else own.renderOverviewBody(project, body);

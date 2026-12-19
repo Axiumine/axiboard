@@ -27,6 +27,7 @@ import type * as OpenedFilesModule from '../opened-files';
 import type * as PlansSourceModule from '../plans-source';
 import type * as ShellProfilesModule from '../shell-profiles';
 import type * as StatsRefreshModule from '../stats-refresh';
+import { claudeUsage } from '../usage-cache';
 
 /** The opened files as the setting keeps them (opened-files.ts). */
 type OpenedFilesState = ReturnType<typeof OpenedFilesModule.normalizeOpenedFiles>;
@@ -268,23 +269,15 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
   });
 
   // --- IPC: get-usage (lightweight, API-only, no PTY) ---
-  // An account's answer is kept for a minute: the status bar asks at every
-  // change of session, and the API limits how often it may be asked.
-  const USAGE_MAX_AGE_MS = 60 * 1000;
-  const usageOf = new Map<string, { at: number; answer: Promise<object> }>();
+  // An account's answer is kept for a minute (usage-cache.ts), the factory's quota gate reads the same one: the status
+  // bar asks at every change of session, and the API limits how often it may be asked.
   ipcMain.handle('get-usage', async (_event: unknown, account?: unknown, force?: unknown) => {
-    const { DEFAULT_HARNESS, fetchAndTransformUsage, harnessEnabled, log } = ctx;
+    const { DEFAULT_HARNESS, harnessEnabled, log } = ctx;
     if (!harnessEnabled(DEFAULT_HARNESS)) return {};
     if (isGone(account)) return GONE;
     const id = knownAccount(account);
     try {
-      if (!id) return await fetchAndTransformUsage() || {};
-      let kept = usageOf.get(id);
-      if (!kept || force === true || Date.now() - kept.at >= USAGE_MAX_AGE_MS) {
-        kept = { at: Date.now(), answer: fetchAndTransformUsage(ctx.claudeAccounts.configDir(id)) };
-        usageOf.set(id, kept);
-      }
-      return await kept.answer || {};
+      return await claudeUsage.transformed(id ? ctx.claudeAccounts.configDir(id) : undefined, force === true) || {};
     } catch (err) {
       log.error('Error fetching usage:', err);
       return {};

@@ -16,6 +16,8 @@ const mainOf = (ctx) => ctx.windows.find((w) => w.loaded.some((f) => String(f).e
 const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
 // The last one asked for: the schedule clock's first timer, which depends on the second of the minute, may have the same delay as another.
 const timer = (ctx, match) => ctx.timers.findLast((t) => (typeof match === 'function' ? match(t) : t.ms === match));
+/** The graph sweep's: the factory's engine ticks every 30 s too, and its timer keeps the app alive. */
+const sweepTimer = (ctx) => timer(ctx, (t) => t.ms === 30_000 && t.unref);
 
 /** A packaged build with an update feed, at its start; on Linux, so that the computer's own codesign is not asked. */
 const released = async (stubs = {}, more = {}) => {
@@ -161,7 +163,7 @@ test('what was left for the start runs at ready: remote access, the search index
   await ctx.until(() => ctx.fakes.remote.starts.length === 1, 'the remote start');
   assert.deepEqual(ctx.fakes.remote.starts, [47333]);
   assert.ok(ctx.logCalls.some(([level, text]) => level === 'info' && text === '[schedule] Imported 2 schedule file(s) as folder schedules'));
-  const sweep = timer(ctx, 30_000);
+  const sweep = sweepTimer(ctx);
   assert.equal(sweep.unref, true);
   await sweep.fn();
   await ctx.flush();
@@ -169,7 +171,7 @@ test('what was left for the start runs at ready: remote access, the search index
   assert.ok(ctx.logCalls.some(([, text, why]) => text === '[knowledge] could not apply the CBM defaults' && why === 'no defaults'));
   assert.ok(ctx.logCalls.some(([, text, why]) => text === '[knowledge] exclusions' && why === 'no exclusions'));
   const rejecting = await fresh({ 'knowledge.sweepOrphans': async () => { throw new Error('sweep broke'); } });
-  await timer(rejecting, 30_000).fn();
+  await sweepTimer(rejecting).fn();
   await rejecting.flush();
   assert.ok(rejecting.logCalls.some(([, text, why]) => text === '[knowledge] sweep failed' && why === 'sweep broke'));
 });
@@ -280,7 +282,7 @@ test('a step of the start that fails, or whose promise rejects, is logged, and t
   assert.deepEqual(failures, [['[start] web pages failed', 'no session'], ['[start] code graph failed', 'no watcher']]);
   assert.ok(mainOf(ctx), 'the window was made');
   assert.ok(timer(ctx, 20_000), 'the schedule clock started');
-  assert.ok(timer(ctx, 30_000), 'the graph sweep was planned');
+  assert.ok(sweepTimer(ctx), 'the graph sweep was planned');
   assert.deepEqual(ctx.fakes.remote.starts, [47333], 'remote access came up');
 });
 

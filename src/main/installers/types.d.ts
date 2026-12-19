@@ -9,7 +9,7 @@ import type { InstallerCli, InstallerSettings } from '../../common/installers/pr
 import type { InstallerRun } from '../../common/installers/state';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { SentNotification } from '../notification-center-types';
-import type { ShellResult, ShellRun } from '../prompt-improver';
+import type { ShellResult, ShellRun } from '../shell-run';
 
 export type Saved = { ok: true; id: string } | { ok: false; error: string };
 

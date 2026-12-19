@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// One tick of the engine, per project: check the merged pull requests, let the autopilot queue work, then start the
+// step of every job that holds a slot and move queued jobs into the free ones. A step runs on its own (one in flight per
+// job); when it ends it asks for another tick, so a job goes from stage to stage without waiting for the clock.
+import { resourceLimits } from '../../common/factory/settings';
+import { afterError, canMove, RUNNING_STAGES } from '../../common/factory/transitions';
+import type { FactoryJob, FactorySettings, FactoryStage } from '../../common/factory/types';
+import { autopilot } from './autopilot';
+import { buildStep, gateStep } from './engine-build';
+import type { EngineCtx, Run } from './engine-core';
+import {
+  Abandoned,
+  accepted,
+  apply,
+  commit,
+  guard,
+  jobKey,
+  messageOf,
+  moveTo,
+  needsHuman,
+  startOfDay,
+} from './engine-core';
+import { mergingStep, reconcile, sweepStacked } from './engine-finish';
+import { readReplies, repliesDue } from './engine-replies';
+import { forgetProviderQuotas, otherProviders, pauseOnError, providerBlocked, providerOfStage, readProviderQuotas } from './engine-provider';
+import type { QuotaViews } from './engine-provider';
+import { approveStep, intakeStep, reviewStep, specStep } from './engine-steps';
+import type { MachineReading } from './engine-types';
+import { waitVerdict } from './engine-wait';
+
+type Step = (run: Run, job: FactoryJob) => Promise<void>;
+
+const STEPS = {
+  intake: intakeStep,
+  spec: specStep,
+  build: buildStep,
+  gate: gateStep,
+  review: reviewStep,
+  approve: approveStep,
+  merging: mergingStep,
+} satisfies Record<string, Step>;
+
+/** The stages that spend the user's quota: the gate and the merge run without it. */
+const AGENT_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>(['intake', 'spec', 'build', 'review', 'approve']);
+
+/** What one tick of a project goes by: the quotas, whether the machine is busy, and whether that held a stage back. */
+interface Gates {
+  quota: QuotaViews;
+  busy: boolean;
+  held: boolean;
+}
+
+/** What is left to start: slots, jobs of the day. */
+interface Slots {
+  free: number;
+  started: number;
+  dailyJobs: number;
+  paused: boolean;
+}
+
+/** The dollars a failed run still cost, when the error says. */
+function costOf(err: unknown): number {
+  const cost = (err as { costUsd?: unknown } | null)?.costUsd;
+  return typeof cost === 'number' ? cost : 0;
+}
+
+/** A stage that failed to run: the job waits for a person, who can retry it. */
+async function failStep(run: Run, job: FactoryJob, err: unknown): Promise<void> {
+  if (err instanceof Abandoned) return;
+  // A provider that has no quota left or needs a new login is paused: the job waits for it, and fails nothing.
+  if (await pauseOnError(run, job, err)) return;
+  const message = messageOf(err);
+  await commit(run, job, {
+    kind: 'error',
+    t: accepted(afterError(job, message)),
+    patch: { error: message },
+    cost: costOf(err),
+    data: { message },
+  });
+}
+
+async function runStep(run: Run, job: FactoryJob): Promise<void> {
+  await guard(run.ctx, `${job.stage} of ${job.id}`, async () => {
+    try {
+      await STEPS[job.stage as keyof typeof STEPS](run, job);
+    } catch (err) {
+      await failStep(run, job, err);
+    }
+  });
+}
+
+function startStep(ctx: EngineCtx, job: FactoryJob): void {
+  if (ctx.closed) return;
+  const key = jobKey(job);
+  const run: Run = { ctx, key, epoch: ctx.epochs.get(key) ?? 0 };
+  ctx.inflight.set(
+    key,
+    runStep(run, job).finally(() => {
+      ctx.inflight.delete(key);
+      ctx.kills.delete(key);
+      ctx.wake();
+    }),
+  );
+}
+
+/**
+ * Starts the step of the jobs in a running stage that have none, the oldest first, while fewer steps than the project's
+ * concurrency run. A slot is taken when a step starts, not by a job's place in the list: a job a person moved into a
+ * running stage (a retry, feedback) waits for the step in flight to end.
+ */
+function startSteps(ctx: EngineCtx, projectId: string, settings: FactorySettings, gates: Gates): void {
+  const holding = ctx.deps.store.listJobs(projectId).filter((job) => RUNNING_STAGES.has(job.stage));
+  let running = holding.filter((job) => ctx.inflight.has(jobKey(job))).length;
+  // The machine is one: a stage that runs for another project counts for "the first stage always starts" too.
+  const elsewhere = ctx.inflight.size - running;
+  for (const job of holding) {
+    if (running >= settings.concurrency) return;
+    const waitsForQuota = AGENT_STAGES.has(job.stage) && providerBlocked(ctx, gates.quota, { provider: providerOfStage(settings, job.stage), projectId });
+    if (ctx.inflight.has(jobKey(job)) || waitsForQuota) continue;
+    // The first stage always starts (a busy machine must not stop the factory for good); the next ones wait for room.
+    if (running + elsewhere > 0 && gates.busy) {
+      gates.held = true;
+      return;
+    }
+    startStep(ctx, job);
+    running += 1;
+  }
+}
+
+/** A job that waits for other jobs (its parents, jobs on the same paths): it goes on when they allow it, and to a person when a parent ended. */
+function moveWaiting(ctx: EngineCtx, job: FactoryJob, slots: Slots): boolean {
+  const verdict = waitVerdict(ctx, job);
+  if (verdict.kind === 'dependency') {
+    const question = `The job this one waited for was ${verdict.parent.stage}: ${verdict.parent.item.title}.`;
+    apply(ctx, job, { kind: 'dependency', t: needsHuman(job, 'dependency', question) });
+    return true;
+  }
+  const resume = job.resumeStage as FactoryStage;
+  if (verdict.kind === 'wait' || slots.free <= 0 || !canMove('queued', resume)) return false;
+  apply(ctx, job, { kind: 'start', t: moveTo(job, resume), patch: verdict.patch });
+  slots.free -= 1;
+  return true;
+}
+
+/** A new job starts when a slot is free, the daily cap and the quota allow it. */
+function moveNew(ctx: EngineCtx, job: FactoryJob, slots: Slots): boolean {
+  if (slots.free <= 0 || slots.started >= slots.dailyJobs || slots.paused) return false;
+  apply(ctx, job, { kind: 'start', t: moveTo(job, 'intake'), patch: { startedAt: ctx.deps.now().toISOString() } });
+  slots.free -= 1;
+  slots.started += 1;
+  return true;
+}
+
+/** Jobs that left the queue today: the day's cap counts them, whoever queued them. */
+function startedCount(jobs: FactoryJob[], now: Date): number {
+  const since = startOfDay(now);
+  return jobs.filter((job) => job.startedAt !== undefined && job.startedAt >= since).length;
+}
+
+/** Queued jobs, oldest first, move into the free slots. */
+function advanceQueue(ctx: EngineCtx, projectId: string, settings: FactorySettings, gates: Gates): void {
+  const jobs = ctx.deps.store.listJobs(projectId);
+  const queued = jobs.filter((job) => job.stage === 'queued');
+  const slots: Slots = {
+    free: settings.concurrency - jobs.filter((job) => RUNNING_STAGES.has(job.stage)).length,
+    started: startedCount(jobs, ctx.deps.now()),
+    dailyJobs: settings.dailyJobs,
+    paused: providerBlocked(ctx, gates.quota, { provider: providerOfStage(settings, 'intake'), projectId }),
+  };
+  // A busy machine takes no new stage beside a running one: the jobs wait in the queue (the first one always moves).
+  if (gates.busy && ctx.inflight.size > 0) {
+    gates.held ||= slots.free > 0 && queued.length > 0;
+    slots.free = 0;
+  }
+  let moved = false;
+  for (const job of queued) {
+    const waiting = job.resumeStage !== undefined;
+    if (waiting ? moveWaiting(ctx, job, slots) : moveNew(ctx, job, slots)) moved = true;
+  }
+  if (moved) ctx.wake();
+}
+
+/** The computer as it is now; none when the engine is not given a reading, or the reading fails. */
+function readMachine(ctx: EngineCtx): MachineReading | undefined {
+  const { machine, log } = ctx.deps;
+  try {
+    return machine?.();
+  } catch (err) {
+    log(`factory: machine: ${messageOf(err)}`);
+    return undefined;
+  }
+}
+
+/** Whether the machine has no room for another stage: the load over the cores, or the free memory, past the project's limits. */
+function isBusy(machine: MachineReading | undefined, settings: FactorySettings): boolean {
+  if (machine === undefined) return false;
+  const limits = resourceLimits(settings);
+  return machine.load / Math.max(1, machine.cpus) > limits.maxLoadPerCpu || machine.freeMb < limits.minFreeMemoryMb;
+}
+
+/** Keeps what the tick read of the machine; the tab shows that the factory waits for it, so it hears when that starts and when it ends. */
+function noteRoom(ctx: EngineCtx, projectId: string, gates: Gates, machine: MachineReading | undefined): void {
+  const waited = ctx.rooms.get(projectId)?.waiting === true;
+  ctx.rooms.set(projectId, { waiting: gates.held, ...(machine === undefined ? {} : { resources: machine }) });
+  if (waited !== gates.held) ctx.deps.emit(projectId);
+}
+
+async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
+  const { store } = ctx.deps;
+  if (!store.settings(projectId).enabled || ctx.closed) {
+    ctx.rooms.delete(projectId);
+    return;
+  }
+  await reconcile(ctx, projectId);
+  const asked = repliesDue(ctx, projectId);
+  if (asked.length > 0) await readReplies(ctx, asked);
+  await sweepStacked(ctx, projectId);
+  // Read again: the user may have paused while the pull requests were being looked at.
+  const settings = store.settings(projectId);
+  if (settings.paused === true) {
+    ctx.rooms.delete(projectId);
+    return;
+  }
+  await autopilot(ctx, projectId, settings);
+  const claude = await ctx.deps.quota.check(projectId);
+  ctx.quotas.set(projectId, claude);
+  const used = otherProviders(settings);
+  const quota: QuotaViews = { claude, others: used.length === 0 ? forgetProviderQuotas(ctx, projectId) : await readProviderQuotas(ctx, projectId, used) };
+  // Read again: the reads above took time, and a person may have paused, stopped everything or lowered the autonomy meanwhile.
+  const live = store.settings(projectId);
+  if (!live.enabled || live.paused === true) {
+    ctx.rooms.delete(projectId);
+    return;
+  }
+  const machine = readMachine(ctx);
+  const gates: Gates = { quota, busy: isBusy(machine, live), held: false };
+  startSteps(ctx, projectId, live, gates);
+  advanceQueue(ctx, projectId, live, gates);
+  noteRoom(ctx, projectId, gates, machine);
+}
+
+/** The work of one tick, over every project; a project that fails does not stop the others. */
+async function tickAll(ctx: EngineCtx): Promise<void> {
+  await guard(ctx, 'tick', async () => {
+    for (const projectId of ctx.deps.projectIds()) {
+      await guard(ctx, `project ${projectId}`, () => tickProject(ctx, projectId));
+    }
+  });
+}
+
+/** A tick that never overlaps itself: one requested while another runs makes that one run once more. */
+function createTicker(once: () => Promise<void>): () => Promise<void> {
+  const state: { running: Promise<void> | null; again: boolean } = { running: null, again: false };
+  const asked = (): boolean => state.again;
+  const loop = async (): Promise<void> => {
+    try {
+      do {
+        state.again = false;
+        await once();
+      } while (asked());
+    } finally {
+      // Cleared where the loop ends, so a tick requested after its last check starts a new run.
+      state.running = null;
+    }
+  };
+  return () => {
+    if (state.running !== null) {
+      state.again = true;
+      return state.running;
+    }
+    state.running = loop();
+    return state.running;
+  };
+}
+
+export { createTicker, tickAll };

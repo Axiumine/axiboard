@@ -97,6 +97,7 @@ export function sortOf(query: string): string {
 
 /** Whether the query holds anything beyond the default (open issues, newest first). */
 export function isDefaultQuery(query: string): boolean {
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a word of a search filter, not a secret
   return tokens(query).every(token => token === DEFAULT_QUERY);
 }
 

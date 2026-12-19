@@ -97,6 +97,25 @@ export function getOAuthToken(): CodexOAuth | null {
   }
 }
 
+/**
+ * How the codex CLI is logged in: a ChatGPT plan (its quota can be read), an API key (billed per token, nothing to read), or
+ * not at all. It tells the mode and nothing else: the key itself is never kept or shown.
+ */
+export function getAuthMode(): 'chatgpt' | 'apikey' | null {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(codexHome(), 'auth.json'), 'utf8')) as {
+      auth_mode?: unknown;
+      tokens?: { access_token?: unknown };
+      OPENAI_API_KEY?: unknown;
+    } | null;
+    if (parsed?.auth_mode === 'apikey') return 'apikey';
+    if (parsed?.tokens?.access_token) return 'chatgpt';
+    return typeof parsed?.OPENAI_API_KEY === 'string' && parsed.OPENAI_API_KEY !== '' ? 'apikey' : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A date string, or a time in milliseconds, or in seconds. */
 function dateOf(value: string | number): Date {
   return typeof value === 'string' || value > 1e12 ? new Date(value) : new Date(value * 1000);

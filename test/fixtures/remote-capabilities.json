@@ -15,6 +15,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "ask-factory": {
+  "params": 2,
+  "kind": "channel"
+ },
  "attach-project-folder": {
   "params": 2,
   "kind": "channel"
@@ -143,6 +147,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "factory-action": {
+  "params": 2,
+  "kind": "run"
+ },
  "fit-terminal": {
   "params": 3,
   "kind": "local"
@@ -238,6 +246,10 @@
  "get-effective-settings": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-factory-state": {
+  "params": 1,
+  "kind": "run"
  },
  "get-file-timeline": {
   "params": 2,

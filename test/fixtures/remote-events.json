@@ -2,6 +2,7 @@
  "cli-busy-state",
  "cli-subagent-state",
  "command-catalog-updated",
+ "factory-changed",
  "git-graph-action-progress",
  "git-graph-repo-changed",
  "global-settings-changed",

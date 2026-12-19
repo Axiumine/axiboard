@@ -110,6 +110,17 @@ describe('Build with the factory', () => {
     expect(factory.actOnFactory).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['issue:7'] });
   });
 
+  test('is never there for what the factory cannot take: an issue or a merge request of the GitLab tab, even beside a mark', () => {
+    own.startItemRows.mockReturnValue([]);
+    for (const kind of ['gitlab-issues', 'gitlab-mrs']) {
+      call.showContextMenu.mockClear();
+      const start = rowWith('issue:7');
+      start.setAttribute('data-factory-key', 'issue:7');
+      showStartItemMenu(project, kind, 'group/project#7', 'prompt', start);
+      expect(itemsOf().map(item => item.label ?? item.head)).not.toContain('Build with the factory');
+    }
+  });
+
   test('is not there when the row has no mark (the factory is off, a job works on the item), or the anchor has no parent', () => {
     own.startItemRows.mockReturnValue([]);
     showStartItemMenu({ id: 'p3' } as unknown as ShellProject, 'todos', 'Call', 'p', rowWith());

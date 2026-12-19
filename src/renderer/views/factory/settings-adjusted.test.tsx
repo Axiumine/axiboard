@@ -57,6 +57,32 @@ describe('adjustedFields', () => {
   });
 });
 
+describe('adjustedFields, with the settings from before the save', () => {
+  test('a number the user did not send that the engine moved to fit another is named: a lower highest concurrency lowers the concurrency', () => {
+    const before = answer({ maxConcurrency: 8, concurrency: 5 });
+    const patch: Partial<FactorySettings> = { maxConcurrency: 2 };
+    const after = normalizeFactorySettings({ ...before, ...patch });
+    expect(after.concurrency).toBe(2);
+    expect(adjustedFields(patch, after)).toEqual([]);
+    expect(adjustedFields(patch, after, before)).toEqual(['Concurrency 5 to 2']);
+  });
+
+  test('a number the save left as it was is not named, and one that was sent is named once, from what was sent', () => {
+    const before = answer({ maxConcurrency: 8, concurrency: 5 });
+    const patch: Partial<FactorySettings> = { maxConcurrency: 40, maxRounds: 9 };
+    const after = normalizeFactorySettings({ ...before, ...patch });
+    expect(adjustedFields(patch, after, before)).toEqual(['Highest concurrency 40 to 32', 'Max rounds 9 to 5']);
+    const none: Partial<FactorySettings> = { maxRounds: 3 };
+    expect(adjustedFields(none, normalizeFactorySettings({ ...before, ...none }), before)).toEqual([]);
+  });
+
+  test('a number the settings from before do not hold is not compared', () => {
+    const before = answer({});
+    delete before.resources;
+    expect(adjustedFields({ maxRounds: 3 }, answer({ maxRounds: 3 }), before)).toEqual([]);
+  });
+});
+
 describe('adjustedNote', () => {
   test('says it in the tone of the note on blank fields', () => {
     expect(adjustedNote(['Concurrency 99 to 8', 'Max rounds 9 to 5'])).toBe('Changed to fit the limits: Concurrency 99 to 8, Max rounds 9 to 5.');

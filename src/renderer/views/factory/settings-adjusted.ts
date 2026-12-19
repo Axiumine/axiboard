@@ -32,11 +32,15 @@ function hoursChange(sent: Patch['hours'], stored: FactorySettings['hours']): st
   return [`Hours ${sent.from}-${sent.to} to any time`];
 }
 
-/** The numbers of `sent` (the patch of a save) that `stored` (the settings the engine answered with) holds differently, as "Name sent to stored". */
-export function adjustedFields(sent: Patch, stored: FactorySettings): string[] {
+/**
+ * The numbers of `sent` (the patch of a save) that `stored` (the settings the engine answered with) holds differently, as "Name sent to stored".
+ * With `before` (the settings from before the save), also a number that was not sent and that the engine moved to fit one that was
+ * ("Concurrency 5 to 2" after a lower highest concurrency).
+ */
+export function adjustedFields(sent: Patch, stored: FactorySettings, before?: FactorySettings): string[] {
   const numbers = NUMBER_FIELDS.flatMap(({ name, sent: sentOf, stored: storedOf }) => {
-    const was = sentOf(sent);
     const now = storedOf(stored);
+    const was = sentOf(sent) ?? (before === undefined ? undefined : storedOf(before));
     return was === undefined || now === undefined || was === now ? [] : [`${name} ${was} to ${now}`];
   });
   return [...numbers, ...hoursChange(sent.hours, stored.hours)];

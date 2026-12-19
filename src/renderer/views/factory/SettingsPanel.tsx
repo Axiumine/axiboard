@@ -122,7 +122,7 @@ export function SettingsPanel({ projectId, projectName, settings, folders, defau
       if ('settings' in answer) {
         const next = draftOf(answer.settings, folders, folderViews);
         setHeld({ saved: next, draft: next });
-        adjusted = adjustedFields(patch, answer.settings);
+        adjusted = adjustedFields(patch, answer.settings, settings);
       }
       return answer;
     });

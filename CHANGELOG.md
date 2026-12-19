@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A repository whose `origin` is on GitHub no longer works in local mode, with no pull request, when `gh repo set-default` names another remote: the factory resolves `origin` itself.
 - Factory, "While you were away": a job no longer stays under Needs you once it has moved on or was rejected.
 - Factory, "Run one item": the Folder select no longer sticks out past the dialog's padding.
-- GitLab tab: Read again, in the empty states, is a button with room for its words and no longer wraps in an icon-sized box.
+- GitLab tab: Read again, in the empty states, is a button with room for its words and no longer wraps in an icon-sized box. The same room above the button is now there in every empty state that has one (Pull Requests, Issues, Actions, Git changes), as it already was in the Worktrees list.
 - The project header no longer shrinks the project's name to one letter on a narrow window: the buttons move to a line of their own, and the name is its title when it is cut short (the project page and its own window).
 - Node Knowledge overview: the Refresh button of a folder card is no longer clipped at the card's edge.
 - Settings, About & licenses: the bundled GitLab CLI's licence is listed beside the GitHub CLI's.

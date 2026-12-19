@@ -307,4 +307,4 @@ function trustBot(ctx: EngineCtx, projectId: string, login: string): Done {
   return { ok: true };
 }
 
-export { consent, forgetPreflights, lowerJobs, lowerSettings, mergeLockProblem, offerOpencode, providerConsent, revoke, saveSettings, seen, stopMerging, trustBot, usesAutopilot, without };
+export { consent, forgetPreflights, lowerJobs, lowerSettings, mergeLockProblem, offerOpencode, providerConsent, revoke, saveSettings, seen, trustBot, usesAutopilot };

@@ -100,6 +100,7 @@ function perProjectTool(root, rel, byProject) {
       '#!/bin/sh',
       'k=$(printf "%s" "$2" | tr / _)',
       '{ pwd -P; printf "%s\\n" "$@"; } > "$0.d/$k.args"',
+      'printf "%s" "$NODE_OPTIONS" > "$0.d/$k.env"',
       'cat "$0.d/$k.out" 2>/dev/null',
       'cat "$0.d/$k.err" >&2 2>/dev/null',
       'exit 0',
@@ -143,6 +144,9 @@ function tscStub(root, byProject) {
 
 /** The arguments a stub of perProjectTool or tscStub got for `project`, the folder it ran in first. */
 const argsOf = (file, project) => read(`${file}.d`, `${project.replaceAll('/', '_')}.args`).trim().split('\n');
+
+/** The NODE_OPTIONS a stub of perProjectTool ran `project` with. */
+const nodeOptionsOf = (file, project) => read(`${file}.d`, `${project.replaceAll('/', '_')}.env`);
 
 /**
  * Git as a test needs it: none of the GIT_* variables a hook sets reach it, it does not look for a repository above
@@ -233,4 +237,4 @@ function initRepo(root) {
   git(root, 'config', 'commit.gpgsign', 'false');
 }
 
-module.exports = { REPO, argsOf, callsOf, cannedTool, cli, collect, collectThrowing, copyScripts, node, git, initRepo, isolateGit, loadScript, pathStubs, perProjectTool, put, read, tempDir, tscStub };
+module.exports = { REPO, argsOf, callsOf, cannedTool, cli, collect, collectThrowing, copyScripts, node, git, initRepo, isolateGit, loadScript, nodeOptionsOf, pathStubs, perProjectTool, put, read, tempDir, tscStub };

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-19
+
 ### Added
 
 - A software factory in each project's **Factory** tab: plan items, todos and labeled GitHub issues go through intake, spec, build, checks, review and approval to a pull request (or its merge) with nobody at the keyboard, on the project's Claude account. Choose work with a picker, a mark on plan and todo rows, **Build with the factory** in a Start menu (also on an issue of the GitHub tab's Issues view), or the autopilot. Four levels of autonomy per project (Manual, Assisted, To the pull request, With merge), each change confirmed in a dialog that says what it changes; merging alone needs a typed consent, a protected base branch and 10 merged jobs, and is off for Axiboard's own repository. A Needs you inbox, a board and a Gantt view of the stages, a report of what happened while you were away, and Ask the factory. Jobs run side by side (3 by default) while the quota, the daily cap and the load and memory of the computer allow it; the project pauses itself after three failed jobs in a row. The base branch and the check command of each folder are found in its repository, and a folder may give each job a code graph of its worktree. Stepping the level down, from the dialog or from the settings, takes the merge from the jobs that were to merge, and the code graph a run reads is served by a small server of the app that is bound to the graph of the job's own folder (or worktree), with a token that dies when the run ends, so no run can reach another project's graph. Also on the phone and in Axiboard Remote. [How it works](docs/software-factory.md).

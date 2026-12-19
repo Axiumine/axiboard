@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // @ts-check
 // after-pack-common.js — what after-pack-herdr.js, after-pack-gh.js and after-pack-glab.js share: where the packed app keeps its
-// resources, how electron-builder numbers its archs, how two versions compare, how a file is downloaded, where the downloads are kept, how a checksum is read and how the latest version is asked.
+// resources, how electron-builder numbers its archs, how two versions compare, how a file is downloaded, where the downloads are kept, how a checksum is read, how the latest version is asked, where a program is put in the app and how a release archive is checked and kept.
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -31,20 +31,21 @@ function resourcesDir({ platform, appOutDir, productFilename }) {
 }
 
 /**
- * Copy a program into the `bin` folder of the packed app, executable by its owner and readable by all.
+ * Copy a program into the `bin` folder of the packed app, executable by all and writable by its owner.
  * @param {PackContext} context
  * @param {string} exe The file name of the program in the app.
  * @param {string} source The program to copy.
  * @returns {{ dir: string, dest: string }} the `bin` folder of the app and the program's path in it
  */
 function placeProgram(context, exe, source) {
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own folders and a fixed target table: no user input
   const platform = context.electronPlatformName;
   // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own folders and a fixed target table: no user input
   const dir = path.join(resourcesDir({ platform, appOutDir: context.appOutDir, productFilename: context.packager.appInfo.productFilename }), 'bin');
   const dest = path.join(dir, exe);
   fs.mkdirSync(dir, { recursive: true });
   fs.copyFileSync(source, dest);
-  // eslint-disable-next-line sonarjs/file-permissions -- the program must be executable by its owner and readable by all, as the release's own is
+  // eslint-disable-next-line sonarjs/file-permissions -- the program must be executable by all and writable by its owner, as the release's own is
   fs.chmodSync(dest, 0o755);
   return { dir, dest };
 }
@@ -127,7 +128,7 @@ function keepRelease({ tool, version, target, asset, archive, want, dir, noLicen
     const licenseFile = findFile(unpacked, 'LICENSE');
     fs.mkdirSync(dir, { recursive: true });
     fs.copyFileSync(bin, `${out}.tmp`);
-    // eslint-disable-next-line sonarjs/file-permissions -- the program must be executable by its owner and readable by all, as the release's own is
+    // eslint-disable-next-line sonarjs/file-permissions -- the program must be executable by all and writable by its owner, as the release's own is
     fs.chmodSync(`${out}.tmp`, 0o755);
     fs.renameSync(`${out}.tmp`, out);
     if (licenseFile) fs.copyFileSync(licenseFile, license);

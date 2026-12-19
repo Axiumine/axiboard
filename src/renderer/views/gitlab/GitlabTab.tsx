@@ -26,7 +26,7 @@ export function Missing({ status, onRefresh }: Readonly<{ status: Exclude<Gitlab
     <Empty title={title}>
       <div>{status.error}</div>
       {hint ? <div>{hint}</div> : null}
-      <button type="button" className="git-refresh-btn" onClick={onRefresh}>Read again</button>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="refresh" onClick={onRefresh}>Read again</button>
     </Empty>
   );
 }

@@ -33,7 +33,8 @@ import cp from 'child_process';
 import type { ChildProcessWithoutNullStreams } from 'child_process';
 import fs from 'fs';
 import os from 'os';
-import path from 'path';
+import { locateCli } from './locate-cli';
+import type { CliLocation } from './locate-cli';
 import { buildPtyEnv } from './pty-env';
 
 // find-binary is still CommonJS: a typed require keeps its load order.
@@ -51,10 +52,7 @@ export interface ErrorResult {
 }
 
 /** Which gh ran: its path and where it came from (locateGh). */
-export interface GhLocation {
-  path: string;
-  source: 'override' | 'installed' | 'bundled';
-}
+export type GhLocation = CliLocation;
 
 export interface GhRunOptions {
   input?: string | null;
@@ -320,13 +318,7 @@ export function ghEnv(source: NodeJS.ProcessEnv = process.env): Record<string, s
  * the one in the app (resources/bin). Null when there is none.
  */
 export function locateGh({ override = process.env.AXIBOARD_GH, finder = find, resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath, exists = fs.existsSync, platform = process.platform }: LocateGhOptions = {}): GhLocation | null {
-  const exe = platform === 'win32' ? 'gh.exe' : 'gh';
-  if (override && exists(override)) return { path: override, source: 'override' };
-  const installed = finder(exe);
-  if (installed) return { path: installed, source: 'installed' };
-  const bundled = resourcesPath ? path.join(resourcesPath, 'bin', exe) : null;
-  if (bundled && exists(bundled)) return { path: bundled, source: 'bundled' };
-  return null;
+  return locateCli('gh', { override, finder, resourcesPath, exists, platform });
 }
 
 function missingError(): Error & { code: string } {

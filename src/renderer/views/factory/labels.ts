@@ -2,24 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The words the Factory tab shows for the engine's values.
 import { defaultFactorySettings } from '../../../common/factory/settings';
-import type { FactoryAutonomy, FactoryLevel, FactorySettings, FactorySource, FactoryStage, HumanReason, ModelAlias, ProviderStage, StageProvider } from '../../../common/factory/types';
+import { STAGE_LABELS } from '../../../common/factory/stage-labels';
+import type { FactoryAutonomy, FactoryLevel, FactorySettings, FactorySource, HumanReason, ModelAlias, ProviderStage, StageProvider } from '../../../common/factory/types';
 
-export const STAGE_LABELS: Readonly<Record<FactoryStage, string>> = {
-  queued: 'Queued',
-  intake: 'Intake',
-  'needs-info': 'Needs info',
-  spec: 'Spec',
-  build: 'Build',
-  gate: 'Gate',
-  review: 'Review',
-  approve: 'Approve',
-  merging: 'Merging',
-  'pr-ready': 'PR ready',
-  'needs-human': 'Needs you',
-  merged: 'Merged',
-  rejected: 'Rejected',
-  stopped: 'Stopped',
-};
+export { STAGE_LABELS };
 
 export const LEVEL_LABELS: Readonly<Record<FactoryLevel, string>> = {
   spec: 'Approve the spec first',

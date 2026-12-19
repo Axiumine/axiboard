@@ -6,6 +6,7 @@
 // What each kind of error means for the factory is worked out here too (classifyError).
 
 import type { AgentErrorKind } from './agent-stage';
+import { createLineSplitter } from './stage-stream';
 
 type Dict = Record<string, unknown>;
 
@@ -80,7 +81,6 @@ function denialOf(part: Dict): string | null {
 
 /** Reads the lines as they come and keeps what the run has said: the cost and tokens added up, the answer, the last error. */
 function createOpenCodeReader(): { push: (chunk: string) => void; end: () => void; reading: () => OpenCodeReading } {
-  let pending = '';
   const usage: OpenCodeUsage = { input: 0, cachedInput: 0, output: 0, reasoning: 0 };
   const state = { events: 0, costUsd: 0, text: '', error: null as OpenCodeError | null, denials: [] as string[], finished: false };
   let step: string[] = [];
@@ -96,7 +96,7 @@ function createOpenCodeReader(): { push: (chunk: string) => void; end: () => voi
     if (part.reason === 'stop') state.finished = true;
   };
 
-  const take = (line: string): void => {
+  const lines = createLineSplitter((line) => {
     const event = eventOf(line);
     if (event === null) return;
     state.events += 1;
@@ -111,18 +111,11 @@ function createOpenCodeReader(): { push: (chunk: string) => void; end: () => voi
       const denied = denialOf(part);
       if (denied !== null) state.denials.push(denied);
     }
-  };
+  });
 
   return {
-    push(chunk) {
-      const lines = (pending + chunk).split('\n');
-      pending = lines.pop() as string;
-      lines.forEach(take);
-    },
-    end() {
-      take(pending);
-      pending = '';
-    },
+    push: lines.push,
+    end: lines.end,
     reading: () => ({ ...state, usage: { ...usage }, denials: [...state.denials] }),
   };
 }

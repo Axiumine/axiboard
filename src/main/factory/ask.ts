@@ -7,8 +7,9 @@
 // from the validated action (ask-describe.ts), never from the label the judge gave: a job title written by a stranger
 // could make the judge name one action and propose another.
 import { ACTION_LIMITS } from '../../common/factory/action-limits';
+import { STAGE_LABELS } from '../../common/factory/stage-labels';
 import type { FactoryActionRequest } from '../../common/ipc/factory-api';
-import type { FactoryAskAnswer, FactoryJob, FactorySettings, FactoryStage, HumanAction, WorkItem } from '../../common/factory/types';
+import type { FactoryAskAnswer, FactoryJob, FactorySettings, HumanAction, WorkItem } from '../../common/factory/types';
 import { PAUSE, STOP_ALL, describeEnqueue, describeJobAction } from './ask-describe';
 import { humanMove, missingItem } from './engine-actions';
 import type { EngineCtx } from './engine-core';
@@ -21,24 +22,6 @@ const QUESTION_CHARS = 200;
 const SCOPE_CHARS = 400;
 /** What intake.md holds under Scope when the intake wrote none (stage-files.ts). */
 const NO_SCOPE = 'None.';
-
-/** The words a person reads for each stage (the Factory tab's, src/renderer/views/factory/labels.ts): the judge answers in them. */
-const STAGE_LABELS: Readonly<Record<FactoryStage, string>> = {
-  queued: 'Queued',
-  intake: 'Intake',
-  'needs-info': 'Needs info',
-  spec: 'Spec',
-  build: 'Build',
-  gate: 'Gate',
-  review: 'Review',
-  approve: 'Approve',
-  merging: 'Merging',
-  'pr-ready': 'PR ready',
-  'needs-human': 'Needs you',
-  merged: 'Merged',
-  rejected: 'Rejected',
-  stopped: 'Stopped',
-};
 
 /** The stage as a person reads it: a job that is ready with no pull request (a folder with no GitHub remote) has a branch ready. */
 function stageLabel(job: FactoryJob): string {

@@ -7,7 +7,7 @@
 // unlike Claude Code's list of refused tool calls, nothing here is reliable enough to decide anything by itself.
 
 import type { AgentErrorKind } from './agent-stage';
-import { isDict, num } from './stage-stream';
+import { createLineSplitter, isDict, num } from './stage-stream';
 import type { Dict } from './stage-stream';
 
 interface CodexUsage {
@@ -112,21 +112,15 @@ function eventOf(line: string): Dict | null {
 
 /** Reads the lines of a stream as they come, in pieces of any size; `onThread` hears of the thread the first time it is named. */
 function createCodexReader(onThread?: (id: string) => void): { push: (chunk: string) => void; result: () => CodexRead } {
-  let pending = '';
   const state: Reading = { read: { threadId: null, message: null, usage: null, completed: false, failure: null, denials: [] }, reported: null, onThread };
-  const take = (line: string): void => {
+  const lines = createLineSplitter((line) => {
     const event = eventOf(line);
     if (event !== null && typeof event.type === 'string') TAKE.get(event.type)?.(state, event);
-  };
+  });
   return {
-    push(chunk) {
-      const lines = (pending + chunk).split('\n');
-      pending = lines.pop() as string;
-      lines.forEach(take);
-    },
+    push: lines.push,
     result() {
-      take(pending);
-      pending = '';
+      lines.end();
       const { read } = state;
       return { ...read, failure: read.failure ?? (read.completed ? null : state.reported) };
     },

@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import type { FactoryJobView, FactoryLevel, FactoryReport } from '../../../common/factory/types';
 import { factoryApi } from './api';
 import { autonomyLabel } from './labels';
-import { readyGroupLabel } from './model';
+import { needsYou, readyGroupLabel } from './model';
 import { useFactoryRequest } from './use-request';
 
 export interface ReportCardProps {
@@ -42,6 +42,16 @@ function Group({ label, rows }: Readonly<{ label: string; rows: readonly Row[] }
   );
 }
 
+/**
+ * The jobs of the report that still wait for the user. The report is the one the tab had when it opened, kept as it was: a job
+ * that has moved on since (answered, approved, rejected, stopped) no longer needs anyone. A job the page does not know is kept.
+ */
+function stillWaiting(rows: FactoryReport['needsYou'], jobs: readonly FactoryJobView[]): FactoryReport['needsYou'] {
+  const waiting = new Set(needsYou(jobs).map(job => job.id));
+  const known = new Set(jobs.map(job => job.id));
+  return rows.filter(row => waiting.has(row.jobId) || !known.has(row.jobId));
+}
+
 export function ReportCard({ projectId, report, level, jobs, onDone }: Readonly<ReportCardProps>): ReactElement {
   const { error, busy, run } = useFactoryRequest();
   const seen = (): void => { void run(() => factoryApi().factoryAction(projectId, { op: 'seen' })).then((ok) => { if (ok) onDone(); }); };
@@ -52,7 +62,7 @@ export function ReportCard({ projectId, report, level, jobs, onDone }: Readonly<
       <h3 className="fx-section-head">While you were away</h3>
       <Group label="Merged" rows={report.merged} />
       <Group label={readyGroupLabel(report.prReady.flatMap(row => jobs.filter(job => job.id === row.jobId)))} rows={report.prReady} />
-      <Group label="Needs you" rows={report.needsYou} />
+      <Group label="Needs you" rows={stillWaiting(report.needsYou, jobs)} />
       <Group label="Stopped" rows={report.stopped.map(({ jobId, title, why }) => ({ jobId, title, note: why }))} />
       <Group label="Decided alone" rows={report.decided.map(({ jobId, title, decision }) => ({ jobId, title, note: decision }))} />
       <div className="fx-report-actions">

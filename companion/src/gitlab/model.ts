@@ -208,7 +208,9 @@ export function openThreads(items: readonly MrTimelineItem[]): number {
 
 /** The words of a system note: who did it and what. */
 export function eventLine(item: Extract<MrTimelineItem, { kind: 'event' }>): string {
-  return `${item.actor.name || item.actor.username} ${item.body}`.trim();
+  // A note can go on for lines (the commits an update added, a link to compare them): the first line says it.
+  const first = item.body.split('\n').find((line) => line.trim() !== '') ?? '';
+  return `${item.actor.name || item.actor.username} ${first.trim()}`.trim();
 }
 
 /** Where a thread sits in the diff: `path:line`, or none. */

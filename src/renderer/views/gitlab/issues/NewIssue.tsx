@@ -3,13 +3,14 @@
 // New issue, as GitLab's page: the project's templates to start from (or a blank issue), then a title, a description in
 // the Write and Preview editor, and, beside them, the assignees, labels, milestone and whether it is confidential.
 import type { ReactElement } from 'react';
+import { TemplateChooser } from '../../issues/TemplateChooser';
 import { PrEditor } from '../../pull-requests/pr-editor';
 import type { PickItem } from '../../pull-requests/side-picker';
 import { Empty, Reading } from '../parts';
 import type { IssuesController } from './controller';
 import { createIssue } from './issue-controller';
 import { previewer } from './markdown';
-import type { IssueTemplate, IssuesTarget, Label, NewIssueDraft, Person } from './model';
+import type { IssuesTarget, Label, NewIssueDraft, Person } from './model';
 import { Icon, NoticeLine } from './parts';
 import { pickItems, pickMilestone } from './pickers';
 import { Labels, MilestoneLine, People, Section } from './side';
@@ -18,27 +19,6 @@ interface ViewProps {
   ctl: IssuesController;
   target: IssuesTarget;
   draft: NewIssueDraft;
-}
-
-function Templates({ ctl, draft, templates }: Readonly<Omit<ViewProps, 'target'> & { templates: IssueTemplate[] }>): ReactElement {
-  const start = (title: string, body: string): void => { Object.assign(draft, { title, body, started: true }); ctl.bump(); };
-  return (
-    <div className="iss-templates">
-      <h3>Choose a template</h3>
-      {draft.templatesError ? <div className="pr-muted is-error">{draft.templatesError}</div> : null}
-      {templates.map(template => (
-        <div key={template.name} className="iss-template">
-          <div><b>{template.name}</b><div className="pr-muted">{template.about}</div></div>
-          <button type="button" className="ws-btn ws-btn--sm" onClick={() => start(template.title, template.body)}>Get started</button>
-        </div>
-      ))}
-      <div className="iss-template">
-        <div><b>Open a blank issue</b><div className="pr-muted">Create an issue that is not from a template.</div></div>
-        <button type="button" className="ws-btn ws-btn--sm" id="iss-blank" onClick={() => start('', '')}>Open</button>
-      </div>
-      <div><button type="button" className="ws-btn ws-btn--sm" onClick={() => ctl.go({ kind: 'list' })}>Cancel</button></div>
-    </div>
-  );
 }
 
 function DraftSidebar({ ctl, draft }: Readonly<Omit<ViewProps, 'target'>>): ReactElement {
@@ -95,7 +75,7 @@ export function NewIssue({ ctl, target }: Readonly<Omit<ViewProps, 'draft'>>): R
   const { draft } = ctl.data;
   let body: ReactElement;
   if (!draft?.templates) body = <Reading what="the templates" />;
-  else if (!draft.started) body = <Templates ctl={ctl} draft={draft} templates={draft.templates} />;
+  else if (!draft.started) body = <TemplateChooser draft={draft} templates={draft.templates} onChange={() => ctl.bump()} onCancel={() => ctl.go({ kind: 'list' })} />;
   else body = <Form ctl={ctl} target={target} draft={draft} />;
   return (
     <div className="git-tab-shell pr-shell iss-shell iss-page">

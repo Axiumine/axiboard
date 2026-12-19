@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Merge Requests view's channels (src/main/gitlab/merge-request*.ts): the list, one part of a merge request's page,
+// what the pickers choose from, and every change. Each handler first checks, through the folder checker, that the folder is
+// one attached to the project; the remote a caller names passes only when it is a plain name.
+
+import { candidates } from '../gitlab/merge-request-candidates';
+import { detail } from '../gitlab/merge-request-detail';
+import { edit } from '../gitlab/merge-request-edits';
+import { list } from '../gitlab/merge-requests';
+import { remoteOf } from './gitlab-common';
+import type { IpcMainLike, Wrappers } from './handler-types';
+
+/** What a caller sent as its options, with the remote it may name. */
+function optionsOf(opts: unknown): Record<string, unknown> & { remote: string | null } {
+  const given = typeof opts === 'object' && opts !== null && !Array.isArray(opts) ? opts as Record<string, unknown> : {};
+  return { ...given, remote: remoteOf(opts) };
+}
+
+export function registerMergeRequests(ipcMain: IpcMainLike, wrappers: Pick<Wrappers, 'guarded'>, folderOf: (id: unknown, folderPath: unknown) => string): void {
+  const { guarded } = wrappers;
+  ipcMain.handle('get-gitlab-merge-requests', guarded((id: unknown, folderPath: unknown, opts: unknown) => list(folderOf(id, folderPath), optionsOf(opts))));
+  ipcMain.handle('get-gitlab-merge-request', guarded((id: unknown, folderPath: unknown, opts: unknown) => detail(folderOf(id, folderPath), optionsOf(opts))));
+  ipcMain.handle('get-gitlab-merge-request-candidates', guarded((id: unknown, folderPath: unknown, opts: unknown) => candidates(folderOf(id, folderPath), optionsOf(opts))));
+  ipcMain.handle('edit-gitlab-merge-request', guarded((id: unknown, folderPath: unknown, params: unknown) => edit(folderOf(id, folderPath), optionsOf(params))));
+}

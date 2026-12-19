@@ -20,7 +20,7 @@ vi.mock('./shell-page', () => ({ call: h.call }));
 vi.mock('./shell-calls', () => ({ own: h.own }));
 vi.mock('./project-window', () => ({
   PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'GitHub', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' },
-  PROJECT_WINDOW_TAB_ORDER: ['overview', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings'],
+  PROJECT_WINDOW_TAB_ORDER: ['overview', 'plan', 'todos', 'files', 'git', 'gitlab', 'knowledge', 'env', 'settings'],
   projectWindow: () => h.win,
 }));
 
@@ -78,7 +78,7 @@ describe('ProjectWindowHeader', () => {
     expect(pick(view.container, '.ws-title-status').innerHTML).toBe('');
     expect(view.container.querySelector('nav')?.getAttribute('aria-label')).toBe('Tabs of Alpha');
     const buttons = [...view.container.querySelectorAll<HTMLElement>('.ws-window-tab-btn')];
-    expect(buttons.map(button => button.dataset.windowTab)).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings']);
+    expect(buttons.map(button => button.dataset.windowTab)).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'gitlab', 'knowledge', 'env', 'settings']);
     expect(view.container.querySelector('.ws-window-tab-btn.active')?.getAttribute('aria-current')).toBe('page');
     expect(must(buttons.at(0)).hasAttribute('aria-current')).toBe(false);
     fireEvent.click(must(buttons.at(2)));

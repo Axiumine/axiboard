@@ -23,6 +23,26 @@ export interface LicenseDocumentsApi {
 export interface WindowApi extends CommandsApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<unknown>;
   getGithubStar(): Promise<GithubStar>;
+  getGitlabMergeRequests(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabMergeRequest(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabMergeRequestCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  editGitlabMergeRequest(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabStatus(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabIssues(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabIssue(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabIssueCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabIssueTemplates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  editGitlabIssue(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
+  getGitlabPipelines(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabPipeline(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabJob(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabJobLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabCiFile(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabRunForm(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getGitlabPipelinesManage(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  editGitlabPipelines(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
+  saveGitlabJobLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  saveGitlabJobArtifacts(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getSidebarCounts(): Promise<unknown>;
   readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
   savePlan(filePath?: unknown, content?: unknown): Promise<unknown>;

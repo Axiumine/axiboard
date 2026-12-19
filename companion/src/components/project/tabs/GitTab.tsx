@@ -7,24 +7,31 @@ import { GitGraphView } from '@/components/git/GitGraphView';
 import { useGitInfo } from '@/git/info-query';
 import { historyRepos, repoColors, type RepoRef } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
-import { GIT_VIEWS, parseGitView, type GitView } from '@/projects/tabs';
+import { gitViews, parseGitView, type GitView } from '@/projects/tabs';
+import { gitlabOffered } from '@/gitlab/model';
 import { useProjectUi } from '@/projects/ui-store';
 import { colors, spacing } from '@/theme';
+import { useGitlabRepo } from '@/components/gitlab/useGitlabRepo';
 import { RepoChips } from '../RepoChips';
 import { useRepoSelection } from '../useRepoSelection';
 import { ActionsTab } from './ActionsTab';
+import { GitlabTab } from './GitlabTab';
 import { PullRequestsTab } from './PullRequestsTab';
 import { WorktreesTab } from './WorktreesTab';
 
 /**
- * The Git tab: History | Worktrees | Pull Requests (PRs) | Actions. The
+ * The Git tab: History | Worktrees | Pull Requests (PRs) | Actions, and GitLab for a repository on GitLab. The
  * working tree's changes are the History's "Uncommitted Changes" row. Each view
  * is built when first shown and kept, so its scroll and sheets survive
  * switching; the project remembers which one was open (a saved Changes view
  * is History now).
  */
 export function GitTab({ project, active = true }: { project: Project; active?: boolean }) {
-  const [view, patchUi] = useProjectUi(project.id, (ui) => parseGitView(ui.gitView) ?? 'history');
+  const [saved, patchUi] = useProjectUi(project.id, (ui) => parseGitView(ui.gitView) ?? 'history');
+  // GitLab is offered for a repository that is on it (the status says so); a project on GitHub never sees it.
+  const gitlab = useGitlabRepo(project, active);
+  const views = gitViews(gitlabOffered(gitlab.status.data));
+  const view = views.some(({ key }) => key === saved) ? saved : 'history';
   const [visited, setVisited] = useState<GitView[]>([view]);
   if (!visited.includes(view)) setVisited([...visited, view]);
 
@@ -33,13 +40,14 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
     worktrees: <WorktreesTab project={project} active={active && view === 'worktrees'} />,
     pulls: <PullRequestsTab project={project} active={active && view === 'pulls'} />,
     actions: <ActionsTab project={project} active={active && view === 'actions'} />,
+    gitlab: <GitlabTab project={project} repo={gitlab} active={active && view === 'gitlab'} />,
   };
 
   return (
     <View style={styles.screen}>
       <View style={styles.switchBar}>
         <View style={styles.switch} accessibilityRole="tablist" accessibilityLabel="Git view">
-          {GIT_VIEWS.map(({ key, label, a11y }) => {
+          {views.map(({ key, label, a11y }) => {
             const on = key === view;
             return (
               <Pressable
@@ -57,7 +65,7 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
         </View>
       </View>
       <View style={styles.body}>
-        {GIT_VIEWS.filter(({ key }) => key === view || visited.includes(key)).map(({ key }) => (
+        {views.filter(({ key }) => key === view || visited.includes(key)).map(({ key }) => (
           <View key={key} style={[styles.body, key !== view && styles.hidden]}>{bodies[key]}</View>
         ))}
       </View>

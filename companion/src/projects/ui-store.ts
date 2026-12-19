@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import { create } from 'zustand';
 
+import type { GitlabView } from '@/gitlab/model';
 import type { GitView, KnowledgeView, ProjectTab, ScrollKey, SessionsMode, SessionView } from './tabs';
 
 /**
@@ -26,6 +27,9 @@ export type ProjectUi = {
   knowledgeFolder?: string;
   /** Pull Requests: the GitHub remote chosen per repository (folder path), when there are several. */
   pullRemotes?: Record<string, string>;
+  /** GitLab: its view (merge requests, issues, pipelines) and the GitLab remote chosen per repository (folder path), when there are several. */
+  gitlabView?: GitlabView;
+  gitlabRemotes?: Record<string, string>;
   /** The session the Session tab shows; it outlives a switch to another tab, as on the desktop. */
   session?: string | null;
   /** Whether the Session tab opened on the chat or the terminal. */

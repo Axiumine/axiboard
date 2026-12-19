@@ -205,6 +205,7 @@
         "todos": "Todos",
         "files": "Files",
         "git": "GitHub",
+        "gitlab": "GitLab",
         "knowledge": "Node Knowledge",
         "env": "Preload",
         "settings": "Settings"
@@ -215,6 +216,7 @@
         "todos",
         "files",
         "git",
+        "gitlab",
         "knowledge",
         "env",
         "settings"

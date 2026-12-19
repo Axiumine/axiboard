@@ -33,21 +33,25 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
   // The tab tables, now views/projects/ui-state.ts.
   const { PROJECT_WORKSPACE_TABS, PLAN_TABS } = require(srcPaths.file('src/renderer/views/projects/ui-state.ts'));
   const nav = { tabs: PROJECT_WORKSPACE_TABS, planTabs: PLAN_TABS };
-  assert.deepEqual([...nav.tabs], ['overview', 'session', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...nav.tabs], ['overview', 'session', 'plan', 'todos', 'files', 'git', 'gitlab', 'knowledge', 'env', 'settings']);
   assert.deepEqual([...nav.planTabs], ['plan', 'todos']);
 
-  // The tab strip is the ScrollingTabs of ProjectHeader.tsx: one tab('name', ...) per tab.
+  // The tab strip is the ScrollingTabs of ProjectHeader.tsx: Plan and Todos, then the tabs of TailTabs.
   const strip = between(header, '<ScrollingTabs className="ws-tabs"', '</ScrollingTabs>');
   assert.ok(strip.indexOf("tab('plan'") < strip.indexOf("tab('todos'"), 'the tab strip has Plan, then Todos');
-  assert.ok(strip.indexOf("tab('todos'") < strip.indexOf("tab('files'"));
-  assert.ok(strip.indexOf("tab('knowledge'") < strip.indexOf("tab('env'"), 'Env comes after Node Knowledge');
-  assert.ok(strip.indexOf("tab('env'") < strip.indexOf("tab('settings'"), 'and right before Settings');
+  assert.ok(strip.indexOf("tab('todos'") < strip.indexOf('<TailTabs'), 'and the tail after them');
+  const tail = between(header, 'function TailTabs', 'export function ProjectHeader');
+  assert.ok(tail.indexOf("tab('files'") < tail.indexOf("tab('git'"));
+  assert.ok(tail.indexOf("tab('git'") < tail.indexOf("tab('gitlab'"), 'GitLab comes after GitHub');
+  assert.ok(tail.indexOf("tab('gitlab'") < tail.indexOf("tab('knowledge'"));
+  assert.ok(tail.indexOf("tab('knowledge'") < tail.indexOf("tab('env'"), 'Env comes after Node Knowledge');
+  assert.ok(tail.indexOf("tab('env'") < tail.indexOf("tab('settings'"), 'and right before Settings');
 });
 
 test('each tab opens in a window of its own, Todos as well', () => {
   const loaded = load(rendererScript({ modules: [`views/project-page/project-window`], names: ['PROJECT_WINDOW_TAB_LABELS', 'PROJECT_WINDOW_TAB_ORDER'] }));
   const windows = { labels: loaded.PROJECT_WINDOW_TAB_LABELS, order: loaded.PROJECT_WINDOW_TAB_ORDER };
-  assert.deepEqual([...windows.order], ['overview', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...windows.order], ['overview', 'plan', 'todos', 'files', 'git', 'gitlab', 'knowledge', 'env', 'settings']);
   assert.equal(windows.labels.env, 'Preload');
   assert.equal(windows.labels.plan, 'Plan');
   assert.equal(windows.labels.todos, 'Todos');

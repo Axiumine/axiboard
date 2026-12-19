@@ -99,7 +99,7 @@ describe('ProjectHeader', () => {
   test('the tabs: the open one is active, a click shows it, the window button opens it apart', () => {
     const view = render(<ProjectHeader {...base({ tabName: 'plan' })} />);
     const tabs = [...view.container.querySelectorAll<HTMLElement>('.ws-tab')].map(tab => tab.dataset.tab);
-    expect(tabs).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings']);
+    expect(tabs).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'gitlab', 'knowledge', 'env', 'settings']);
     expect(view.container.querySelector('.ws-tab.active')?.getAttribute('data-tab')).toBe('plan');
     expect(view.container.querySelector('[data-tab="plan"]')?.getAttribute('title')).toBe('The phases of the plan, with the sessions that worked on them');
     fireEvent.click(pick(view.container, '[data-tab="git"]'));

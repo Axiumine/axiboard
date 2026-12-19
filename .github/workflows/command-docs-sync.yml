@@ -31,7 +31,7 @@ concurrency:
 jobs:
   sync:
     # Our private runners (it runs on a schedule and by hand, never for a fork).
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [app1]
     env:
       GH_TOKEN: ${{ github.token }}
       SYNC_BRANCH: command-docs-sync

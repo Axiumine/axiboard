@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// scripts/after-pack-common.js: placeProgram, which copies a program into the bin folder of the packed app.
+// scripts/after-pack-common.js: placeProgram, which copies a program into the bin folder of the packed app, and keepRelease, which checks a release archive and keeps its program and licence.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

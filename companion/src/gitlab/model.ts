@@ -243,12 +243,18 @@ export const isMessage = (item: IssueMessage | IssueEvent): item is IssueMessage
 const EVENT_VERBS: Record<string, string> = {
   closed: 'closed this issue', reopened: 'reopened this issue', title: 'changed the title', description: 'changed the description',
   milestone: 'changed the milestone', assignee: 'changed the assignees', label: 'changed the labels', system: '',
+  // The types the desktop's issues timeline words (issues/Timeline.tsx).
+  renamed: 'changed the title', described: 'changed the description', locked: 'locked the discussion', unlocked: 'unlocked the discussion',
+  confidential: 'made this issue confidential', public: 'made this issue visible to everyone', due: 'changed the due date to',
+  undue: 'removed the due date', assigned: 'assigned', unassigned: 'unassigned', milestoned: 'changed the milestone to',
+  demilestoned: 'removed the milestone', labeled: 'added a label', unlabeled: 'removed a label', referenced: 'mentioned this in',
 };
 
 /** One line for a system event: who, and what they did, in GitLab's words when it sent them. */
 export function issueEventLine(event: IssueEvent): string {
   const what = event.message || EVENT_VERBS[event.type] || event.type.replace(/[-_]/g, ' ');
-  return `${event.actor} ${what}${event.subject ? ` ${event.subject}` : ''}`.trim();
+  const renamed = event.type === 'renamed' && event.from && event.to ? ` from ${event.from} to ${event.to}` : '';
+  return `${event.actor} ${what}${renamed}${event.subject ? ` ${event.subject}` : ''}`.trim();
 }
 
 // --- Pipelines and jobs ---

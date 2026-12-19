@@ -184,6 +184,15 @@ describe('issues', () => {
     expect(issueEventLine({ ...event, type: 'label', message: 'added the bug label', subject: 'now' })).toBe('ann added the bug label now');
     expect(issueEventLine({ ...event, type: 'moved-to' })).toBe('ann moved to');
   });
+
+  it('words the events GitLab 19 sends for a rename, a due date and a lock', () => {
+    const event = { kind: 'event' as const, type: 'renamed', actor: 'ann', createdAt: null };
+    expect(issueEventLine({ ...event, from: 'Docs are stale', to: 'Docs' })).toBe('ann changed the title from Docs are stale to Docs');
+    expect(issueEventLine(event)).toBe('ann changed the title');
+    expect(issueEventLine({ ...event, type: 'due', subject: 'January 15, 2027' })).toBe('ann changed the due date to January 15, 2027');
+    expect(issueEventLine({ ...event, type: 'locked' })).toBe('ann locked the discussion');
+    expect(issueEventLine({ ...event, type: 'public' })).toBe('ann made this issue visible to everyone');
+  });
 });
 
 describe('pipelines and jobs', () => {

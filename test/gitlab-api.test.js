@@ -15,7 +15,7 @@ const TARGET = { host: 'gitlab.com', path: 'acme/team/widgets' };
 /** Sets up a fake glab; the calls it got are returned as they come. */
 function fake(answer) {
   const calls = [];
-  glab.init({ runGlab: async (args, opts = {}) => { calls.push({ args, input: opts.input, timeoutMs: opts.timeoutMs }); return answer(args, opts, calls.length); } });
+  glab.init({ runGlab: async (args, opts = {}) => { calls.push({ args, input: opts.input, timeoutMs: opts.timeoutMs, env: opts.env }); return answer(args, opts, calls.length); } });
   return calls;
 }
 const ok = (stdout) => ({ stdout, stderr: '', code: 0 });
@@ -105,4 +105,22 @@ test('a GraphQL error, glab failing and an answer that cannot be read are failur
   assert.equal((await api.graphql('gitlab.com', 'query { x }')).code, 'glab-failed', 'no answer at all');
   fake(() => { throw new Error('glab did not answer within 30 s'); });
   assert.equal((await api.graphql('gitlab.com', 'query { x }')).error, 'glab did not answer within 30 s');
+});
+
+test('a host with a port goes in GITLAB_HOST, because glab refuses --hostname host:port', async () => {
+  const calls = fake(() => withHeaders('{"id":1}'));
+  await api.restGet({ host: 'localhost:8929' }, 'user');
+  assert.deepEqual(calls[0].args, ['api', 'user', '-i', '-X', 'GET']);
+  assert.deepEqual(calls[0].env, { GITLAB_HOST: 'localhost:8929' });
+  await api.rest({ host: 'git.example.com:8443' }, 'POST', 'projects/1/issues', { body: { title: 'x' } });
+  assert.deepEqual(calls[1].args, ['api', 'projects/1/issues', '-i', '-X', 'POST', '--input', '-', '-H', 'Content-Type: application/json']);
+  assert.deepEqual(calls[1].env, { GITLAB_HOST: 'git.example.com:8443' });
+  fake(() => ok('{"data":{"currentUser":{"username":"root"}}}'));
+  const calls2 = fake(() => ok('{"data":{"a":1}}'));
+  assert.deepEqual(await api.graphql('localhost:8929', 'query { a }'), { ok: true, data: { a: 1 } });
+  assert.deepEqual(calls2[0].args, ['api', 'graphql', '--input', '-']);
+  assert.deepEqual(calls2[0].env, { GITLAB_HOST: 'localhost:8929' });
+  const plain = fake(() => withHeaders('{}'));
+  await api.restGet(TARGET, 'user');
+  assert.deepEqual(plain[0].env, {}, 'a host without a port leaves the environment alone');
 });

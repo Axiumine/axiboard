@@ -5,6 +5,7 @@
 // "changed title from …") is an event of the timeline, in words of the view's own. Pure: nothing here asks GitLab.
 
 import { flag, list, num, obj, personOf, str, text } from './issues-common';
+import { markdownOf } from './system-note';
 import type { Json, Label } from './issues-common';
 
 /** The account that is reading: who it is, whether it administers the server, and its role in the project (10 guest … 50 owner). */
@@ -161,6 +162,8 @@ function milestoneEvent(body: string, make: Make): TimelineEvent | null {
 const PREFIXES: [prefix: string, type: string, field: 'subject' | 'message' | null][] = [
   ['reopened', 'reopened', null], ['locked the discussion', 'locked', null], ['unlocked the discussion', 'unlocked', null],
   ['marked this issue as confidential', 'confidential', null], ['made this issue visible to everyone', 'public', null],
+  // What GitLab 19 writes for the same two notes.
+  ['made the item confidential', 'confidential', null], ['made the item visible to everyone', 'public', null],
   ['changed the description', 'described', null], ['removed due date', 'undue', null],
   ['changed due date to ', 'due', 'subject'], ['mentioned in ', 'referenced', 'subject'], ['closed via ', 'closed', 'message'],
 ];
@@ -183,7 +186,7 @@ function simpleEvent(raw: string, body: string, make: Make): TimelineEvent | nul
 
 /** One system note as events of the timeline: a note may say several things (a label added and another removed). */
 export function eventsOf(host: string, note: Json, known: Map<string, Label>): TimelineEvent[] {
-  const raw = str(note.body);
+  const raw = markdownOf(str(note.body));
   const body = plain(raw);
   const actor = personOf(host, note.author).login;
   const createdAt = text(note.created_at);

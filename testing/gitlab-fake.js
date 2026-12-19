@@ -45,7 +45,7 @@ function install(answer, { remotes = [{ name: 'origin', url: 'git@gitlab.com:acm
   const calls = [];
   glab.init({
     runGlab: async (args, opts = {}) => {
-      const call = { args, input: opts.input ?? null, binary: opts.binary ?? false, timeoutMs: opts.timeoutMs };
+      const call = { args, input: opts.input ?? null, binary: opts.binary ?? false, timeoutMs: opts.timeoutMs, env: opts.env ?? {} };
       calls.push(call);
       if (args[0] === 'auth') return hosts;
       const endpoint = args[1].startsWith(PROJECT) ? args[1].slice(PROJECT.length) : args[1];

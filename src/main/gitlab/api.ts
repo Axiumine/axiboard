@@ -96,9 +96,17 @@ function parseJson(text: string): { json: unknown } | null {
   try { return { json: JSON.parse(text) as unknown }; } catch { return null; }
 }
 
-async function run(args: string[], input: string | null, timeoutMs: number): Promise<GlabResult | GlabError> {
+/**
+ * How a call names its host. glab 1.140 refuses `--hostname host:port` ("invalid hostname"), so a host with a port
+ * (a self-managed server on 8443, an http one on 8929) goes in GITLAB_HOST instead, which glab reads the same way.
+ */
+export function hostOf(host: string): { args: string[]; env: Record<string, string> } {
+  return host.includes(':') ? { args: [], env: { GITLAB_HOST: host } } : { args: ['--hostname', host], env: {} };
+}
+
+async function run(args: string[], input: string | null, timeoutMs: number, env: Record<string, string> = {}): Promise<GlabResult | GlabError> {
   try {
-    return await runGlab(args, { input, timeoutMs });
+    return await runGlab(args, { input, timeoutMs, env });
   } catch (err) {
     return thrownFailure(err);
   }
@@ -119,7 +127,7 @@ function readRest<T>(result: GlabResult, host: string): RestResult<T> {
 
 /** The arguments of a REST call: the endpoint, the host, the headers wanted, the method and, with a body, stdin as its source. */
 function restArgs(host: string, method: Method, endpoint: string, hasBody: boolean): string[] {
-  const args = ['api', endpoint, '--hostname', host, '-i', '-X', method];
+  const args = ['api', endpoint, ...hostOf(host).args, '-i', '-X', method];
   return hasBody ? [...args, '--input', '-', '-H', 'Content-Type: application/json'] : args;
 }
 
@@ -130,7 +138,7 @@ function restArgs(host: string, method: Method, endpoint: string, hasBody: boole
 export async function rest<T = unknown>(target: Pick<Target, 'host'>, method: Method, endpoint: string, { body, timeoutMs }: CallOptions = {}): Promise<RestResult<T>> {
   if (!validHost(target.host) || !validEndpoint(endpoint) || !METHODS.has(method)) return badRequest();
   const hasBody = body !== undefined;
-  const result = await run(restArgs(target.host, method, endpoint, hasBody), hasBody ? JSON.stringify(body) : null, timeoutMs ?? (method === 'GET' ? READ_TIMEOUT_MS : ACTION_TIMEOUT_MS));
+  const result = await run(restArgs(target.host, method, endpoint, hasBody), hasBody ? JSON.stringify(body) : null, timeoutMs ?? (method === 'GET' ? READ_TIMEOUT_MS : ACTION_TIMEOUT_MS), hostOf(target.host).env);
   return isFailure(result) ? result : readRest<T>(result, target.host);
 }
 
@@ -162,6 +170,6 @@ function readGraphql<T>(result: GlabResult, host: string): GraphqlResult<T> {
 /** One GraphQL query or mutation on `host`, with its variables. The answer is its `data`, or the failure in plain words. */
 export async function graphql<T = unknown>(host: string, query: string, variables: Record<string, unknown> = {}, { timeoutMs = READ_TIMEOUT_MS }: CallOptions = {}): Promise<GraphqlResult<T>> {
   if (!validHost(host)) return badRequest();
-  const result = await run(['api', 'graphql', '--hostname', host, '--input', '-'], JSON.stringify({ query, variables }), timeoutMs);
+  const result = await run(['api', 'graphql', ...hostOf(host).args, '--input', '-'], JSON.stringify({ query, variables }), timeoutMs, hostOf(host).env);
   return isFailure(result) ? result : readGraphql<T>(result, host);
 }

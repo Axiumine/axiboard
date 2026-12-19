@@ -3,7 +3,7 @@
 // pipeline-raw.ts — what GitLab answers that is not JSON: a job's log (text with colour codes) and a job's
 // artifacts (a zip). `glab api` prints the body as it is; the run asks for it as bytes.
 
-import { validEndpoint, validHost } from './api';
+import { hostOf, validEndpoint, validHost } from './api';
 import type { Target } from './api';
 import { glabFailure, runGlab, thrownFailure } from './glab';
 import type { GlabResult } from './glab';
@@ -16,7 +16,8 @@ export async function getBytes(target: Pick<Target, 'host'>, endpoint: string, t
   if (!validHost(target.host) || !validEndpoint(endpoint)) return { error: BAD_REQUEST, code: 'glab-failed' };
   let result: GlabResult;
   try {
-    result = await runGlab(['api', endpoint, '--hostname', target.host], { binary: true, timeoutMs });
+    const host = hostOf(target.host);
+    result = await runGlab(['api', endpoint, ...host.args], { binary: true, timeoutMs, env: host.env });
   } catch (err) {
     return thrownFailure(err);
   }

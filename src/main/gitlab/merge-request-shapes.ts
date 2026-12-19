@@ -130,6 +130,7 @@ const MERGEABILITY = new Map<string, [text: string, tone: Tone]>([
   ['merge_time', ['It waits for its merge time', 'wait']],
   ['locked_paths', ['It changes locked files', 'blocked']],
   ['locked_lfs_files', ['It changes locked files', 'blocked']],
+  ['commits_status', ['The source branch has no new commits to merge', 'blocked']],
 ]);
 
 /** What `merge_status` says when the server sends no detailed status (before GitLab 15.6). */

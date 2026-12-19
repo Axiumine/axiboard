@@ -55,6 +55,7 @@ test('what GitLab says blocks a merge is put in words, from the detailed status 
   assert.deepEqual(shapes.mergeabilityOf({ detailed_merge_status: 'ci_must_pass' }), { code: 'ci_must_pass', text: 'The pipeline must succeed', tone: 'blocked' });
   assert.equal(shapes.mergeabilityOf({ detailed_merge_status: 'mergeable' }).tone, 'ok');
   assert.equal(shapes.mergeabilityOf({ detailed_merge_status: 'checking' }).tone, 'wait');
+  assert.deepEqual(shapes.mergeabilityOf({ detailed_merge_status: 'commits_status' }), { code: 'commits_status', text: 'The source branch has no new commits to merge', tone: 'blocked' }, 'what GitLab 19 says of a branch already merged');
   assert.equal(shapes.mergeabilityOf({ detailed_merge_status: 'not_open' }).tone, 'none');
   assert.deepEqual(shapes.mergeabilityOf({ merge_status: 'cannot_be_merged' }), { code: 'conflict', text: 'It has conflicts', tone: 'blocked' });
   assert.deepEqual(shapes.mergeabilityOf({ detailed_merge_status: 'brand_new_reason' }), { code: 'brand_new_reason', text: 'brand new reason', tone: 'none' });

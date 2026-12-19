@@ -57,3 +57,7 @@ test('a file that is not an absolute path, a job that is none, and a log GitLab 
   assert.equal((await downloads.saveLog('/code/widgets', { jobId: 77, filePath: path.join(dir, 'x.log') })).code, 'not-found');
   assert.equal(fs.existsSync(path.join(dir, 'x.log')), false);
 });
+
+test('a saved log has no stamps either', () => {
+  assert.equal(downloads.plainLog('2026-12-19T11:13:17.104385Z 00O one\n2026-12-19T11:13:17.104386Z 00O+two\n'), 'one\ntwo\n');
+});

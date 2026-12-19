@@ -209,8 +209,17 @@ export async function editPipelines(ref: GitlabRef, params: Record<string, unkno
 
 export const useGitlabNotices = create<{ byProject: Record<string, Notice | null> }>(() => ({ byProject: {} }));
 
+/** How long a line that says something was done stays over the pages of the project. */
+export const NOTICE_MS = 6000;
+
 export function setGitlabNotice(projectId: string, notice: Notice | null) {
   useGitlabNotices.setState((state) => ({ byProject: { ...state.byProject, [projectId]: notice } }));
+  // The line is the project's, not a page's: left alone, "Merged." would still be over the next issue. A failure stays until closed.
+  if (notice?.kind === 'ok') {
+    setTimeout(() => {
+      if (useGitlabNotices.getState().byProject[projectId] === notice) setGitlabNotice(projectId, null);
+    }, NOTICE_MS);
+  }
 }
 
 export function useGitlabNotice(projectId: string): Notice | null {

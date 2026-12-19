@@ -153,6 +153,10 @@ describe('merge requests', () => {
     expect(openThreads([thread(false), thread(true), thread(false, false), { kind: 'note', id: 'n1', discussionId: 'd', note }])).toBe(1);
     expect(eventLine({ kind: 'event', id: 'n2', type: 'approved', actor: person, createdAt: null, body: 'approved this merge request' })).toBe('Ann approved this merge request');
     expect(eventLine({ kind: 'event', id: 'n2', type: 'x', actor: { ...person, name: '' }, createdAt: null, body: 'merged' })).toBe('ann merged');
+    const commits = 'added 1 commit\n\n894177636720ff2a0b4d9101d3def154d778d27f - first c\n\n[Compare with previous version](/team/sub/widgets/-/merge_requests/3/diffs)';
+    expect(eventLine({ kind: 'event', id: 'n3', type: 'commit', actor: person, createdAt: null, body: commits })).toBe('Ann added 1 commit');
+    expect(eventLine({ kind: 'event', id: 'n4', type: 'x', actor: person, createdAt: null, body: '\n  \nmarked as ready\nmore' })).toBe('Ann marked as ready');
+    expect(eventLine({ kind: 'event', id: 'n5', type: 'x', actor: person, createdAt: null, body: '' })).toBe('Ann');
     expect(positionText(null)).toBe('');
     expect(positionText({ path: 'a.ts', oldLine: 3, newLine: null })).toBe('a.ts:3');
     expect(positionText({ path: 'a.ts', oldLine: 3, newLine: 5 })).toBe('a.ts:5');
@@ -243,8 +247,9 @@ describe('pipelines and jobs', () => {
 
   it('counts the jobs', () => {
     const job = (status: string, allowFailure = false) => ({ status, allowFailure });
-    expect(jobCounts([{ jobs: [job('success'), job('failed'), job('failed', true), job('running')] }, { jobs: [job('pending')] }])).toBe('5 jobs, 1 failed, 2 running');
+    expect(jobCounts([{ jobs: [job('success'), job('failed'), job('failed', true), job('running')] }, { jobs: [job('pending')] }])).toBe('5 jobs, 1 failed, 1 running, 1 waiting');
     expect(jobCounts([{ jobs: [job('success')] }])).toBe('1 job');
+    expect(jobCounts([{ jobs: [job('pending'), job('created')] }])).toBe('2 jobs, 2 waiting');
   });
 });
 

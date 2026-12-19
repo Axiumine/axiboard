@@ -208,7 +208,9 @@ export function openThreads(items: readonly MrTimelineItem[]): number {
 
 /** The words of a system note: who did it and what. */
 export function eventLine(item: Extract<MrTimelineItem, { kind: 'event' }>): string {
-  return `${item.actor.name || item.actor.username} ${item.body}`.trim();
+  // A note can go on for lines (the commits an update added, a link to compare them): the first line says it.
+  const first = item.body.split('\n').find((line) => line.trim() !== '') ?? '';
+  return `${item.actor.name || item.actor.username} ${first.trim()}`.trim();
 }
 
 /** Where a thread sits in the diff: `path:line`, or none. */
@@ -366,13 +368,18 @@ export function logLines(raw: string): LogLine[] {
   return lines;
 }
 
-/** A pipeline's job counts for its summary line: "12 jobs, 2 failed". */
+const GOING = ['preparing', 'running', 'canceling'];
+
+/** A pipeline's job counts for its summary line: "12 jobs, 2 failed, 1 running, 3 waiting". */
 export function jobCounts(stages: readonly { jobs: readonly Pick<JobRow, 'status' | 'allowFailure'>[] }[]): string {
   const jobs = stages.flatMap((stage) => stage.jobs);
   const failed = jobs.filter((job) => job.status === 'failed' && !job.allowFailure).length;
-  const running = jobs.filter((job) => isActive(job.status)).length;
+  const running = jobs.filter((job) => GOING.includes(job.status)).length;
+  // A job that is made but not started yet is waiting, not running (a pipeline queued behind a busy runner is "4 waiting").
+  const waiting = jobs.filter((job) => isActive(job.status) && !GOING.includes(job.status)).length;
   const parts = [`${jobs.length} job${jobs.length === 1 ? '' : 's'}`];
   if (failed) parts.push(`${failed} failed`);
   if (running) parts.push(`${running} running`);
+  if (waiting) parts.push(`${waiting} waiting`);
   return parts.join(', ');
 }

@@ -174,3 +174,10 @@ test('raw answers: a request that is not allowed is not sent, glab missing is a 
   glab.init({ runGlab: async () => { throw Object.assign(new Error('x'), { code: 'glab-missing' }); } });
   assert.equal((await raw.getBytes({ host: 'gitlab.com' }, 'projects/1', 1000)).code, 'glab-missing');
 });
+
+test('raw answers on a host with a port name it in GITLAB_HOST, as glab refuses --hostname host:port', async () => {
+  const calls = fake.install(() => ({ stdout: '', stderr: '', code: 0, data: Buffer.from('log') }));
+  const answer = await raw.getBytes({ host: 'localhost:8929' }, 'projects/1/jobs/5/trace', 1000);
+  assert.equal(answer.ok, true);
+  assert.deepEqual([calls[0].args, calls[0].env], [['api', 'projects/1/jobs/5/trace'], { GITLAB_HOST: 'localhost:8929' }]);
+});

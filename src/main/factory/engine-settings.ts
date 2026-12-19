@@ -152,9 +152,9 @@ function withoutProvider(settings: FactorySettings, provider: StageProvider): Pa
   return Object.fromEntries(kept);
 }
 
-/** The models left when the stages that ran on OpenCode in `before` lose theirs: a model chosen for OpenCode means nothing elsewhere. */
-function modelsWithout(before: FactorySettings, models: FactorySettings['providerModels']): Pick<FactorySettings, 'providerModels'> {
-  const kept = Object.entries(models ?? {}).filter(([stage]) => before.providers?.[stage as ProviderStage] !== 'opencode');
+/** The models left when the stages that ran on `provider` in `before` lose theirs: a model chosen for a provider means nothing elsewhere. */
+function modelsWithout(before: FactorySettings, provider: StageProvider): Pick<FactorySettings, 'providerModels'> {
+  const kept = Object.entries(before.providerModels ?? {}).filter(([stage]) => before.providers?.[stage as ProviderStage] !== provider);
   return kept.length === 0 ? {} : { providerModels: Object.fromEntries(kept) };
 }
 
@@ -174,7 +174,7 @@ function interruptProviderStages(ctx: EngineCtx, settings: FactorySettings, proj
 
 /**
  * The project's consent that its code goes to a provider other than Claude Code (Codex: only where Codex can run stages).
- * Taking it back puts every stage of that provider on Claude Code again, and kills the ones that run there now. Either way the provider's pause is lifted: the person
+ * Taking it back puts every stage of that provider on Claude Code again, drops the models chosen for those stages, and kills the ones that run there now. Either way the provider's pause is lifted: the person
  * has looked at it.
  */
 function providerConsent(ctx: EngineCtx, projectId: string, provider: 'codex' | 'opencode', on: boolean): Done {
@@ -186,7 +186,7 @@ function providerConsent(ctx: EngineCtx, projectId: string, provider: 'codex' | 
     if (problem !== null) return { error: problem };
     store.saveSettings(projectId, { ...settings, providerConsents: { ...others, [provider]: given ?? now().toISOString() } });
   } else {
-    store.saveSettings(projectId, { ...settings, providerConsents: others, providers: withoutProvider(settings, provider) });
+    store.saveSettings(projectId, { ...without(settings, 'providerModels'), providerConsents: others, providers: withoutProvider(settings, provider), ...modelsWithout(settings, provider) });
     interruptProviderStages(ctx, settings, projectId, provider);
   }
   ctx.providerPauses.delete(provider);
@@ -197,18 +197,16 @@ function providerConsent(ctx: EngineCtx, projectId: string, provider: 'codex' | 
 
 /**
  * Whether the project offers OpenCode (experimental), off until it is turned on. Turning it on gives no consent. Turning it off
- * takes the consent back first, by the path of any other consent: its stages go to Claude Code, the ones that run now are killed
- * and the pause is lifted. Nothing of OpenCode stays in the settings.
+ * takes the consent back first, by the path of any other consent: its stages go to Claude Code with their models, the ones that run
+ * now are killed and the pause is lifted. Nothing of OpenCode stays in the settings.
  */
 function offerOpencode(ctx: EngineCtx, projectId: string, on: boolean): Done {
   const { store, emit } = ctx.deps;
   if (on) {
     store.saveSettings(projectId, { ...store.settings(projectId), opencodeOffered: true });
   } else {
-    const before = store.settings(projectId);
     providerConsent(ctx, projectId, 'opencode', false);
-    const { providerModels, ...rest } = without(store.settings(projectId), 'opencodeOffered');
-    store.saveSettings(projectId, { ...rest, ...modelsWithout(before, providerModels) });
+    store.saveSettings(projectId, without(store.settings(projectId), 'opencodeOffered'));
   }
   emit(projectId);
   ctx.wake();

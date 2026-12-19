@@ -169,7 +169,7 @@ Each tick (every 30 seconds, and at every change) the engine does, for each enab
 
 ## Providers
 
-Each stage (intake, spec, build, review, approve; `review` stands for every reviewer) can run on Claude Code, Codex or, when the project offers it (`opencodeOffered`, off by default), OpenCode, with a model (`providers`, `providerModels`). A provider other than Claude Code is used only when the project consented to it; without the consent the stage runs on Claude Code on its own model (`stageProvider` in `agent-run.ts`). Taking a consent back puts its stages on Claude Code again, kills the stages that run on that provider (they run again on Claude Code), and stops the second try that a rate limit would have made. A builder's conversation is never resumed on another provider.
+Each stage (intake, spec, build, review, approve; `review` stands for every reviewer) can run on Claude Code, Codex or, when the project offers it (`opencodeOffered`, off by default), OpenCode, with a model (`providers`, `providerModels`). A provider other than Claude Code is used only when the project consented to it; without the consent the stage runs on Claude Code on its own model (`stageProvider` in `agent-run.ts`). Taking a consent back puts its stages on Claude Code again and drops the models chosen for them (the same for Codex and OpenCode), kills the stages that run on that provider (they run again on Claude Code), and stops the second try that a rate limit would have made. A builder's conversation is never resumed on another provider.
 
 All runners take an `AgentStageSpec` and give an `AgentStageResult` (`agent-stage.d.ts`), so the stages and the engine never ask who ran. `createAgentRunner` picks the runner; a provider the computer cannot run fails in plain words.
 

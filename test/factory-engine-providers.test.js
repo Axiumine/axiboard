@@ -342,6 +342,20 @@ test('a thread named after a person stopped the job is not saved', async () => {
   h.cleanup();
 });
 
+test('taking back a consent drops the model of the stages of that provider and keeps the others, the same for Codex and for OpenCode', () => {
+  const settings = { opencodeOffered: true, providers: { intake: 'codex', spec: 'opencode', build: 'codex', review: 'claude' }, providerModels: { intake: 'gpt-x', spec: 'openrouter/x/y:free', review: 'sonnet-ish' } };
+  const codex = rig({}, settings);
+  codex.engine.providerConsent(codex.P, 'codex', true);
+  codex.engine.providerConsent(codex.P, 'codex', false);
+  assert.deepEqual(codex.engine.state(codex.P).settings.providerModels, { spec: 'openrouter/x/y:free', review: 'sonnet-ish' });
+  codex.cleanup();
+  const opencode = rig({}, settings);
+  opencode.engine.providerConsent(opencode.P, 'opencode', true);
+  opencode.engine.providerConsent(opencode.P, 'opencode', false);
+  assert.deepEqual(opencode.engine.state(opencode.P).settings.providerModels, { intake: 'gpt-x', review: 'sonnet-ish' });
+  opencode.cleanup();
+});
+
 test('Ask the factory runs on Claude Code, whatever the stages are set to', async () => {
   const runs = [];
   const h = rig({
@@ -370,7 +384,7 @@ test('consent that the code goes to Codex: given where Codex can run stages, kep
   const { settings } = h.engine.state(h.P);
   assert.deepEqual(Object.keys(settings.providerConsents), ['opencode']);
   assert.deepEqual(settings.providers, { spec: 'opencode', review: 'claude' }, 'every stage that stood on Codex is on Claude Code again');
-  assert.deepEqual(settings.providerModels, { intake: 'gpt-x' });
+  assert.ok(!('providerModels' in settings), 'the model chosen for Codex goes with its stage: nothing of it stays in the settings');
   h.engine.providerConsent(h.P, 'opencode', false);
   const none = h.engine.state(h.P).settings;
   assert.ok(!('providerConsents' in none));

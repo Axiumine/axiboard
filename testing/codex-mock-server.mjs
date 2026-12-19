@@ -114,5 +114,5 @@ export { MODEL };
 
 // As a program: node testing/codex-mock-server.mjs <script.json> prints the url and serves until it is stopped.
 if (import.meta.url === `file://${process.argv[1]}` && process.argv[2]) {
-  startMockServer(JSON.parse(readFileSync(process.argv[2], 'utf8'))).then((server) => console.log(server.url));
+  void startMockServer(JSON.parse(readFileSync(process.argv[2], 'utf8'))).then((server) => console.log(server.url));
 }

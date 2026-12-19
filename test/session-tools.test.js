@@ -845,7 +845,7 @@ inApp('nothing can run between reading the setting and the start of the process,
     const step = (name) => {
       steps.push(name);
       const late = () => { if (!isOver) steps.push(`something else after ${name}`); };
-      Promise.resolve().then(late);
+      void Promise.resolve().then(late);
       process.nextTick(late);
     };
     const spied = [];

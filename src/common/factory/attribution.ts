@@ -38,6 +38,7 @@ function attributionProblems(text: string): string[] {
 function commitProblems(message: string, style: 'conventional' | 'free'): string[] {
   const problems = attributionProblems(message);
   if (style === 'free') return problems;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed, anchored patterns with no nested quantifier
   if (!MERGE_OR_REVERT.test(message) && !CONVENTIONAL.some((format) => format.test(message))) {
     problems.push(
       'The subject is not <type>(<scope>): <subject>, with a type of feat, fix, chore, docs, refactor, ci, test, perf, style or build.',

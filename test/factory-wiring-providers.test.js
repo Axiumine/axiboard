@@ -84,6 +84,7 @@ test('a stage given to OpenCode runs opencode through the shell with the saved k
   await until(() => jobsOf(r).some((one) => one.stage === 'pr-ready'), 'pr-ready');
   const [opencode] = cliRuns(r, 'opencode');
   assert.equal(opencode.binary, process.execPath);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- a made-up value of a test
   assert.equal(opencode.env.OPENROUTER_API_KEY, KEY);
   assert.ok(opencode.args.includes(FREE));
   assert.match(opencode.stdin, /There is no code graph for this run: find your way with your own file tools/);

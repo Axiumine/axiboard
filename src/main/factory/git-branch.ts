@@ -30,6 +30,7 @@ async function worktreeBranch(git: Git, dir: string): Promise<string | null> {
 
 /** The default branch the remote itself names (`git ls-remote --symref origin HEAD`), or null when it cannot be asked or says nothing. */
 async function remoteDefaultBranch(git: Git, dir: string): Promise<string | null> {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed pattern that cannot backtrack, on one line of git
   const answer = await git(['ls-remote', '--symref', 'origin', 'HEAD'], dir);
   if (answer.code !== 0) return null;
   return /^ref: refs\/heads\/(\S+)\tHEAD$/m.exec(answer.stdout)?.[1] ?? null;

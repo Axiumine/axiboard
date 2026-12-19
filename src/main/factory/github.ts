@@ -204,6 +204,7 @@ async function commentIssue(run: RunGh, repo: string, n: number, body: string): 
 
 async function createDraftPr(run: RunGh, repo: string, params: DraftPrParams) {
   const args = ['pr', 'create', '-R', target(repo).repo, '--draft', '--base', params.base, '--head', params.head, '--title', params.title, '--body-file', '-'];
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed pattern that reads gh's own answer in linear time
   const stdout = await ok(run, args, { input: params.body, timeoutMs: WRITE_MS });
   const found = PR_URL.exec(stdout);
   if (!found) throw new Error(`gh pr create printed no pull request URL: ${stdout.trim()}`);

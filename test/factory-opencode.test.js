@@ -210,6 +210,7 @@ test('the runner: a judge stage runs through the shell with the saved key in the
     assert.equal(result.costUsd, 0.5);
     const run = shellCalls.find((call) => call.cli === 'opencode');
     assert.equal(run.binary, '/opt/bin/opencode');
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- a made-up value of a test
     assert.equal(run.env.OPENROUTER_API_KEY, KEY);
     assert.match(run.args.join(' '), /--session ses_12345678123412341234123456/);
     assert.ok(!run.env.OPENCODE_CONFIG_CONTENT.includes(KEY));

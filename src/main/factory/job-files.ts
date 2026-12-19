@@ -28,6 +28,7 @@ export interface JobFiles {
 }
 
 function checkIds(projectId: string, jobId: string): void {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one anchored character class
   if (!ID_PATTERN.test(projectId)) throw new Error(`Not a project id: ${JSON.stringify(projectId)}.`);
   if (!ID_PATTERN.test(jobId)) throw new Error(`Not a job id: ${JSON.stringify(jobId)}.`);
 }

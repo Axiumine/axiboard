@@ -21,5 +21,6 @@ export function Markdown({ text, className = 'fx-file-markdown' }: Readonly<{ te
     return marked ? sanitizeMarkdownHtml(marked.parse(text)) : null;
   }, [text]);
   if (html === null) return <pre className="fx-file-text">{text}</pre>;
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- sanitized by sanitizeMarkdownHtml (DOMPurify)
   return <article className={`${className} markdown-body`} onClick={onLinkClick} dangerouslySetInnerHTML={{ __html: html }} />;
 }

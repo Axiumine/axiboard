@@ -68,6 +68,7 @@ test('a good run: the structured answer, the cost and tokens added up, the provi
   assert.equal(shell.cwd, '/work');
   assert.deepEqual(shell.launch, { shell: '/bin/zsh' });
   assert.equal(shell.timeoutMs, 600_000);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- a made-up value of a test
   assert.equal(shell.env.OPENROUTER_API_KEY, SENTINEL);
   assert.equal(shell.env.OPENCODE_DB, '/scratch/run1/opencode.db');
   assert.equal(shell.env.XDG_CONFIG_HOME, '/scratch/run1/config');

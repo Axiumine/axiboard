@@ -97,6 +97,7 @@ test('with a graph the one server is the factory\'s own, over HTTP, and its toke
         'codebase-memory-mcp': { type: 'http', url: 'http://127.0.0.1:41234/mcp', headers: { Authorization: 'Bearer ${AXIBOARD_GRAPH_TOKEN}' } },
       },
     });
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up value that the test looks for
     assert.ok(!args.join('\n').includes('a-secret-token'), 'the token is not in the arguments');
     assert.ok(!args.join('\n').includes('/bin/sh'), 'CBM is not started by the run');
   }

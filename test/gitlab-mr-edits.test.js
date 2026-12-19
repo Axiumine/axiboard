@@ -174,6 +174,7 @@ test('the templates are the .md files of the templates folder, read on the defau
 test('what the pickers may be asked is checked: the kind, the search and the template\'s path and branch', async () => {
   const { calls } = setup([[/./, ok([])]]);
   const bad = (opts, error) => candidates.candidates('/code/w', opts).then(answer => assert.deepEqual(answer, { error, code: 'bad-request' }, JSON.stringify(opts)));
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the name of a list that does not exist, not a secret
   await bad({ kind: 'secrets' }, 'Not something to choose from');
   await bad(undefined, 'Not something to choose from');
   await bad({ kind: 'labels', query: 5 }, 'Not a search');

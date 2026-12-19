@@ -205,9 +205,13 @@ test('a repository that has Axiboard\'s own gate files loses no protection, and 
   assert.deepEqual(checked.report.protected.sort(), ['.code-caps-baseline.json', 'local.sh', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
   assert.deepEqual(own.git.treeCalls.map(([dir, base]) => [dir, base]), [['/trees/001', 'origin/main'], ['/trees/001', 'origin/main'], ['/trees/001', 'origin/main']], 'the base is read, in the worktree, and never the branch');
   const other = runDeps();
-  other.git.changes = [{ status: 'M', path: 'scripts/hooks.ts' }, { status: 'A', path: 'local.sh' }, { status: 'M', path: 'shared/src/remote-protocol.ts' }];
+  other.git.changes = [{ status: 'M', path: 'scripts/hooks.ts' }, { status: 'M', path: 'shared/src/remote-protocol.ts' }];
   const free = await createGateRunner(other.deps)(JOB);
   assert.deepEqual([free.report.pass, free.report.protected], [true, []]);
+  const preload = runDeps();
+  preload.git.changes = [{ status: 'A', path: 'local.sh' }];
+  const added = await createGateRunner(preload.deps)(JOB);
+  assert.deepEqual([added.report.pass, added.report.protected], [false, ['local.sh']], 'local.sh is protected even where the base does not have it');
 });
 
 test('the gate and the setup hand the function that stops them to the shell run, and the gate\'s purpose does not change what runs', async () => {

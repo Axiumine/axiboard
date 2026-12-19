@@ -1,72 +1,105 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { GitGraphView } from '@/components/git/GitGraphView';
-import { useGitInfo } from '@/git/info-query';
-import { historyRepos, repoColors, type RepoRef } from '@/git/repo-choice';
-import type { Project } from '@/projects/model';
-import { gitViews, parseGitView, type GitView } from '@/projects/tabs';
-import { gitlabOffered } from '@/gitlab/model';
-import { useProjectUi } from '@/projects/ui-store';
-import { colors, spacing } from '@/theme';
 import { useGitlabRepo } from '@/components/gitlab/useGitlabRepo';
+import { GithubIssues } from '@/components/issues/GithubIssues';
+import { forgesOf, olderForges, useProjectForges } from '@/git/forges';
+import { carryRepoPatch, repoColors, selectionPatch, selectOnlyRepo, type RepoRef, type RepoSelection } from '@/git/repo-choice';
+import { repoRow } from '@/git/repo-row';
+import { gitlabOffered, type GitlabView } from '@/gitlab/model';
+import type { Project } from '@/projects/model';
+import { gitViewOn, gitViews, parseGitView, type GitView } from '@/projects/tabs';
+import { useProjectUi } from '@/projects/ui-store';
+import { useCapability } from '@/store/connection';
+import { colors, spacing } from '@/theme';
+import { groupKey } from '@/worktrees/model';
+import { useProjectWorktrees } from '@/worktrees/queries';
+import { GitViewBar, NoForge } from '../GitViewBar';
 import { RepoChips } from '../RepoChips';
-import { useRepoSelection } from '../useRepoSelection';
+import { useGitRepos } from '../useGitRepos';
 import { ActionsTab } from './ActionsTab';
 import { GitlabTab } from './GitlabTab';
 import { PullRequestsTab } from './PullRequestsTab';
 import { WorktreesTab } from './WorktreesTab';
 
+const GITLAB_VIEWS: readonly GitlabView[] = ['mrs', 'issues', 'pipelines'];
+
 /**
- * The Git tab: History | Worktrees | Pull Requests (PRs) | Actions, and GitLab for a repository on GitLab. The
- * working tree's changes are the History's "Uncommitted Changes" row. Each view
- * is built when first shown and kept, so its scroll and sheets survive
- * switching; the project remembers which one was open (a saved Changes view
- * is History now).
+ * The services of a project's repositories. A computer from before get-project-forges does not tell them: there the
+ * views of GitHub are always shown, and GitLab's when glab says the shown repository is on it.
+ */
+function useForges(project: Project, primary: string | null, active: boolean) {
+  const { supported, data, reading, readAgain } = useProjectForges(project.id, active);
+  const gitlab = useGitlabRepo(project, primary, active && (!supported || !!forgesOf(data, primary)?.gitlab));
+  const onGitlab = gitlabOffered(gitlab.status.data);
+  const of = useCallback((path: string | null) => (supported ? forgesOf(data, path) : olderForges(path, onGitlab && path === primary)), [supported, data, onGitlab, primary]);
+  return { of, gitlab, reading, readAgain };
+}
+
+/**
+ * The Git tab, as the desktop's: the project's repositories on top, under them the views the shown one has (History and
+ * Worktrees, then GitHub's or GitLab's), and the view. A repository on the other service opens the view in the same place
+ * there (GH Issues and GLab Issues). Each view is built when first shown and kept while the repository has it, so its
+ * scroll and sheets survive switching; the project remembers which one was open and which repositories were shown.
  */
 export function GitTab({ project, active = true }: { project: Project; active?: boolean }) {
-  const [saved, patchUi] = useProjectUi(project.id, (ui) => parseGitView(ui.gitView) ?? 'history');
-  // GitLab is offered for a repository that is on it (the status says so); a project on GitHub never sees it.
-  const gitlab = useGitlabRepo(project, active);
-  const views = gitViews(gitlabOffered(gitlab.status.data));
-  const view = views.some(({ key }) => key === saved) ? saved : 'history';
+  const pid = project.id;
+  const [saved] = useProjectUi(pid, (ui) => parseGitView(ui.gitView, ui.gitlabView) ?? 'history');
+  const { repositories, selection, ui, patchUi } = useGitRepos(project);
+  const canIssues = useCapability('get-issues');
+  const canWorktrees = useCapability('get-project-worktrees');
+  const groups = useProjectWorktrees(saved === 'worktrees' && canWorktrees ? pid : undefined).data?.repositories;
+
+  const { primary } = selection;
+  const forges = useForges(project, primary, active);
+  const on = forges.of(primary);
+  const view = gitViewOn(saved, on, canIssues);
+  const row = repoRow({ view, repositories, groups, ui, onGithub: (path) => forges.of(path)?.github !== false });
+  const tints = useMemo(() => repoColors(project, (groups ?? []).map(groupKey)), [project, groups]);
+
+  const views = gitViews(on, view, canIssues);
   const [visited, setVisited] = useState<GitView[]>([view]);
   if (!visited.includes(view)) setVisited([...visited, view]);
 
-  const bodies: Record<GitView, ReactNode> = {
-    history: <HistoryView project={project} />,
-    worktrees: <WorktreesTab project={project} active={active && view === 'worktrees'} />,
-    pulls: <PullRequestsTab project={project} active={active && view === 'pulls'} />,
-    actions: <ActionsTab project={project} active={active && view === 'actions'} />,
-    gitlab: <GitlabTab project={project} repo={gitlab} active={active && view === 'gitlab'} />,
+  const { toggled } = row;
+  // A view of one repository keeps the ones the others show together, when it is among them.
+  const showOnly = (path: string) => patchUi({ ...(toggled ? selectionPatch(selectOnlyRepo(path)) : carryRepoPatch(ui, path)), gitView: gitViewOn(view, forges.of(path), canIssues) });
+  const shows = (key: GitView) => active && key === view;
+
+  const body = (key: GitView): ReactNode => {
+    switch (key) {
+      case 'history': return <HistoryView project={project} repositories={repositories} selection={selection} colorOf={tints} />;
+      case 'worktrees': return <WorktreesTab project={project} active={shows(key)} />;
+      case 'pulls': return <PullRequestsTab project={project} repositories={repositories} shownPaths={row.selection.paths} active={shows(key)} />;
+      case 'issues': return primary ? <GithubIssues key={primary} projectId={pid} folder={primary} active={shows(key)} /> : null;
+      // Its workflow, filter and page are of one repository.
+      case 'actions': return <ActionsTab key={primary} project={project} repositories={repositories} active={shows(key)} />;
+      default: {
+        const gitlabView = GITLAB_VIEWS.find((name) => key === `gitlab-${name}`) ?? 'mrs';
+        return <GitlabTab projectId={pid} view={gitlabView} repo={forges.gitlab} active={shows(key)} />;
+      }
+    }
   };
 
   return (
     <View style={styles.screen}>
-      <View style={styles.switchBar}>
-        <View style={styles.switch} accessibilityRole="tablist" accessibilityLabel="Git view">
-          {views.map(({ key, label, a11y }) => {
-            const on = key === view;
-            return (
-              <Pressable
-                key={key}
-                onPress={() => patchUi({ gitView: key })}
-                style={[styles.option, on && styles.optionOn]}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={a11y ?? label}
-              >
-                <Text style={[styles.optionText, on && styles.optionTextOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <RepoChips
+        repos={row.repos}
+        selected={row.selection.primary}
+        onSelect={showOnly}
+        checked={row.selection.paths}
+        onToggle={toggled ? (path) => patchUi(selectionPatch(toggled(path))) : undefined}
+        checkable={view === 'pulls' ? (path) => forges.of(path)?.github !== false : undefined}
+        repoColors={tints}
+      />
+      <GitViewBar views={views} active={view} onChange={(next) => patchUi({ gitView: next })} />
+      {on?.path && !on.github && !on.gitlab ? <NoForge hosts={on.otherHosts} reading={forges.reading} onRead={() => { forges.readAgain().catch(() => {}); }} /> : null}
       <View style={styles.body}>
         {views.filter(({ key }) => key === view || visited.includes(key)).map(({ key }) => (
-          <View key={key} style={[styles.body, key !== view && styles.hidden]}>{bodies[key]}</View>
+          <View key={key} style={[styles.body, key !== view && styles.hidden]}>{body(key)}</View>
         ))}
       </View>
     </View>
@@ -74,41 +107,24 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
 }
 
 /**
- * The Git Graph of the selected repositories, merged, with its actions, under the repository chips. Its
- * Uncommitted Changes row opens the changes of that repository, to stage and commit.
+ * The Git Graph of the selected repositories, merged, with its actions. Its Uncommitted Changes row opens the changes of
+ * that repository, to stage and commit.
  */
-function HistoryView({ project }: { project: Project }) {
-  // The repositories are read by the Uncommitted Changes too: use what is cached. Until they arrive, the project's folders stand in.
-  const info = useGitInfo(project.id, false);
-  const known = info.data?.repositories;
-  const repositories = useMemo(
-    () => historyRepos(known ?? project.folders.map((folder): RepoRef => ({ path: folder.path }))),
-    [known, project.folders],
-  );
-  const { selection, only, toggle } = useRepoSelection(project.id, repositories);
-  const colorOf = useMemo(() => repoColors(project), [project]);
-  const primary = selection.primary;
-
+function HistoryView({ project, repositories, selection, colorOf }: { project: Project; repositories: RepoRef[]; selection: RepoSelection; colorOf: Record<string, string> }) {
+  if (!selection.primary) {
+    return <View style={styles.empty}><Text style={styles.text}>No folder of this project is attached yet.</Text></View>;
+  }
   return (
-    <View style={styles.body}>
-      <RepoChips repos={repositories} selected={primary} onSelect={only} checked={selection.paths} onToggle={toggle} repoColors={colorOf} />
-      {primary ? (
-        // Its own state (open row, selection, pages) belongs to the repositories it shows.
-        <GitGraphView
-          key={selection.paths.join('\n')}
-          projectId={project.id}
-          folders={selection.paths}
-          primary={primary}
-          repoColors={colorOf}
-          repos={repositories}
-          embedded
-        />
-      ) : (
-        <View style={styles.empty}>
-          <Text style={styles.text}>No folder of this project is attached yet.</Text>
-        </View>
-      )}
-    </View>
+    // Its own state (open row, selection, pages) belongs to the repositories it shows.
+    <GitGraphView
+      key={selection.paths.join('\n')}
+      projectId={project.id}
+      folders={selection.paths}
+      primary={selection.primary}
+      repoColors={colorOf}
+      repos={repositories}
+      embedded
+    />
   );
 }
 
@@ -116,13 +132,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { flex: 1 },
   hidden: { display: 'none' },
-  switchBar: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  switch: { height: 36, flexDirection: 'row', backgroundColor: colors.background, borderRadius: 10, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  option: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 7 },
-  optionOn: { backgroundColor: 'rgba(122,132,255,0.16)' },
-  // Four views across a phone: a long label shrinks a little rather than being cut.
-  optionText: { color: colors.textDim, fontSize: 13, fontWeight: '600', paddingHorizontal: 2 },
-  optionTextOn: { color: '#e4e4fa' },
   text: { color: colors.textFaint, fontSize: 13, paddingVertical: spacing.sm },
-  empty: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  empty: { flex: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
 });

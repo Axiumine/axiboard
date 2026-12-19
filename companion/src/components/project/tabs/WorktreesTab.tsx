@@ -10,7 +10,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
-import { repoColors, selectionPatch } from '@/git/repo-choice';
+import { repoColors } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
 import { useOpenSession } from '@/projects/open-session';
 import { useProjectUi } from '@/projects/ui-store';
@@ -18,8 +18,8 @@ import { relativeTime, type Session } from '@/sessions/model';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import {
-  FILTERS, folderFor, groupKey, groupSelection, plural, prunedText, rowPath, runningSessionChoices, selectOnlyGroup, shortPath, SORT_ORDERS, summaryText, toggleGroup,
-  toggleGroupSelection, visibleRepositories, worktreeBadges, worktreeLabel, worktreeTime,
+  FILTERS, folderFor, groupKey, groupSelection, plural, prunedText, rowPath, runningSessionChoices, shortPath, SORT_ORDERS, summaryText, toggleGroup,
+  visibleRepositories, worktreeBadges, worktreeLabel, worktreeTime,
   type Badge, type PrunePreview, type SortOrder, type Worktree, type WorktreeFilter, type WorktreeRepository,
 } from '@/worktrees/model';
 import {
@@ -27,7 +27,6 @@ import {
 } from '@/worktrees/queries';
 import { canShowChanges, hasPendingWork } from '@/worktrees/changes';
 import { DEVICE } from '@/shell/words';
-import { RepoChips } from '../RepoChips';
 import { useTabScroll } from '../useTabScroll';
 
 
@@ -89,15 +88,14 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   const collapsed = settings?.collapsedGroups || [];
   const running = useRunningByWorktree(repositories);
   const liveStates = useConnection((s) => s.live);
-  // The repositories shown: the Git tab's selection (shared with History and Pull Requests), as the repositories
+  // The repositories shown: the selection of the Git tab (its row of chips, git/repo-row.ts), as the repositories
   // that hold its folders. With several shown, each one's name is in its color.
-  const [gitRepo, patchUi] = useProjectUi(pid, (ui) => ui.gitRepo);
+  const [gitRepo] = useProjectUi(pid, (ui) => ui.gitRepo);
   const [gitRepos] = useProjectUi(pid, (ui) => ui.gitRepos);
   const selection = useMemo(() => ({ primary: gitRepo ?? null, paths: gitRepos ?? (gitRepo ? [gitRepo] : []) }), [gitRepo, gitRepos]);
-  const { shown, keys } = useMemo(() => groupSelection(repositories || [], selection), [repositories, selection]);
+  const { shown } = useMemo(() => groupSelection(repositories || [], selection), [repositories, selection]);
   const multi = shown.length > 1;
-  const chips = useMemo(() => (repositories || []).map((repo) => ({ path: groupKey(repo), label: repo.name })), [repositories]);
-  const colorOf = useMemo(() => repoColors(project, chips.map((chip) => chip.path)), [project, chips]);
+  const colorOf = useMemo(() => repoColors(project, (repositories || []).map(groupKey)), [project, repositories]);
   const groups = useMemo(() => visibleRepositories(shown, query, order, filter, running), [shown, query, order, filter, running]);
   const usable = shown.filter((repo) => !repo.error);
   const clis = (harnesses.data || []).filter((h) => h.enabled);
@@ -182,8 +180,6 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
     if (then === 'prune') prune(repo);
     else router.push({ pathname: '/worktrees/merged', params: { projectId: pid, repo: repo.mainPath } });
   };
-
-  const chipRepo = (path: string) => (repositories || []).find((repo) => groupKey(repo) === path);
 
   const create = (repo: WorktreeRepository | null) => router.push({ pathname: '/worktrees/new', params: { projectId: pid, ...(repo ? { repo: repo.mainPath } : {}) } });
 
@@ -402,14 +398,6 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
 
   return (
     <View style={styles.screen}>
-      <RepoChips
-        repos={chips}
-        selected={keys.primary}
-        onSelect={(path) => { const repo = chipRepo(path); if (repo) patchUi(selectionPatch(selectOnlyGroup(repo))); }}
-        checked={keys.paths}
-        onToggle={(path) => { const repo = chipRepo(path); if (repo && repositories) patchUi(selectionPatch(toggleGroupSelection(repositories, selection, repo))); }}
-        repoColors={colorOf}
-      />
       {header}
       <ScrollView
         {...scroll}

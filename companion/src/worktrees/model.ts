@@ -8,7 +8,7 @@
 
 import { parentOf } from '@/files/computer-path';
 import { cliLabel, relativeTime, sessionTitle, type LiveState, type Session } from '@/sessions/model';
-import { selectOnlyRepo, toggleRepoInSelection, type RepoSelection } from '@axiboard/shared/repo-selection';
+import { toggleRepoInSelection, type RepoSelection } from '@axiboard/shared/repo-selection';
 import type { WorktreeKind, Worktree, WorktreeRepository, SortOrder, StartAfter, WorktreeSettings, WorktreeListing, Branches, RemoveResult, MergedWorktree, MergedList, PrunePreview } from '@axiboard/shared/remote/dto-git';
 export type { WorktreeKind, Worktree, WorktreeRepository, SortOrder, StartAfter, WorktreeSettings, WorktreeListing, Branches, RemoveResult, MergedWorktree, MergedList, PrunePreview };
 
@@ -252,11 +252,6 @@ export function groupSelection<T extends Group>(repos: readonly T[], selection: 
   const paths = shown.map(groupKey);
   const primary = shown.find((repo) => !!selection.primary && groupPaths(repo).includes(selection.primary));
   return { shown, keys: { primary: primary ? groupKey(primary) : paths[0] ?? null, paths } };
-}
-
-/** The selection made of one repository, as a tap on its name does. */
-export function selectOnlyGroup(repo: Group): RepoSelection {
-  return selectOnlyRepo(groupKey(repo));
 }
 
 /**

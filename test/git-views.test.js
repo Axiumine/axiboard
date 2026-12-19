@@ -5,7 +5,7 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { GIT_VIEW_LABELS, isGitView, forgeOfGitView, gitViewsFor, gitViewFor } = require(srcPaths.file('shared/src/git-views.ts'));
+const { GIT_VIEW_LABELS, isGitView, forgeOfGitView, gitViewsFor, gitViewFor, noForgeText } = require(srcPaths.file('shared/src/git-views.ts'));
 
 const GITHUB = { github: true, gitlab: false };
 const GITLAB = { github: false, gitlab: true };
@@ -46,4 +46,12 @@ test('a view is told from any other value, with the service it reads', () => {
   assert.equal(forgeOfGitView('issues'), 'github');
   assert.equal(forgeOfGitView('gitlab-issues'), 'gitlab');
   assert.equal(forgeOfGitView('worktrees'), null);
+});
+
+test('a repository on neither service says why, and how its server is made known when it has one', () => {
+  assert.deepEqual(noForgeText([]), { text: 'No GitHub or GitLab remote', command: null });
+  assert.deepEqual(noForgeText(['git.example.com', 'code.example.org']), {
+    text: 'git.example.com, code.example.org: not a server known as GitHub or GitLab. If it is GitLab, run',
+    command: 'glab auth login --hostname git.example.com',
+  });
 });

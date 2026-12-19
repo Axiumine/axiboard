@@ -12,8 +12,7 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { PullRequestFiles } from '@/components/pulls/PullRequestFiles';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
 import { Sheet, type SheetOption } from '@/components/Sheet';
-import { useGitInfo } from '@/git/info-query';
-import { historyRepos, repoColors, repoLabel, type RepoRef } from '@/git/repo-choice';
+import { repoColors, repoLabel, type RepoRef } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
 import { useProjectUi } from '@/projects/ui-store';
 import {
@@ -31,8 +30,6 @@ import { useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { useCanOpenWindows } from '@/windows/open';
 import { DEVICE } from '@/shell/words';
-import { RepoChips } from '../RepoChips';
-import { useRepoSelection } from '../useRepoSelection';
 import { useTabScroll } from '../useTabScroll';
 
 const STATE_ICONS: Record<PrStatus, { name: keyof typeof Ionicons.glyphMap; color: string; label: string }> = {
@@ -72,7 +69,7 @@ function failureText(listing: OpenListing | undefined): string {
  * changed files and their diffs. Merge opens a screen to choose how; the "…"
  * has Convert to draft or Ready for review, and Close. Each of them asks first.
  */
-export function PullRequestsTab({ project, active = true }: { project: Project; active?: boolean }) {
+export function PullRequestsTab({ project, repositories, shownPaths, active = true }: { project: Project; repositories: RepoRef[]; shownPaths: readonly string[]; active?: boolean }) {
   const pid = project.id;
   const supported = useCapability('get-pull-requests');
   // A newer desktop shows an open pull request as GitHub does, on a screen of its own, and takes every change.
@@ -81,16 +78,10 @@ export function PullRequestsTab({ project, active = true }: { project: Project; 
   const online = useConnection((s) => s.status.state === 'online');
   const scroll = useTabScroll(pid, 'pulls');
   const [pullRemotes, patchRemotes] = useProjectUi(pid, (ui) => ui.pullRemotes);
-  // The repositories are read by Changes too: use what is cached. Until they arrive, the project's folders stand in.
-  const info = useGitInfo(pid, false);
-  const known = info.data?.repositories;
-  const repositories = useMemo(
-    () => historyRepos(known ?? project.folders.map((folder): RepoRef => ({ path: folder.path }))),
-    [known, project.folders],
-  );
-  const { selection, only, toggle } = useRepoSelection(pid, repositories);
   const colorOf = useMemo(() => repoColors(project), [project]);
-  const shown = useMemo(() => repositories.filter((repo) => selection.paths.includes(repo.path)), [repositories, selection.paths]);
+  // The same repositories are the same list, whatever array they came in: the queries are keyed on it.
+  const shownKey = shownPaths.join('\n');
+  const shown = useMemo(() => repositories.filter((repo) => shownKey.split('\n').includes(repo.path)), [repositories, shownKey]);
   const multi = shown.length > 1;
   // Pull requests are on GitHub: a folder that is not a git repository has none.
   const targets = useMemo<PullTarget[]>(
@@ -353,7 +344,6 @@ export function PullRequestsTab({ project, active = true }: { project: Project; 
 
   return (
     <View style={styles.screen}>
-      <RepoChips repos={repositories} selected={selection.primary} onSelect={only} checked={selection.paths} onToggle={toggle} repoColors={colorOf} />
       {header}
       <ScrollView {...scroll} refreshControl={pull}>
         {body}

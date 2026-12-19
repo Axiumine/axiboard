@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The issues of a repository as the app shows them, whichever service they are on: a row of the list, the head of an
+// issue's page, and an entry of its timeline. GitHub's answers are put in this shape here, GitLab's in gitlab/model.ts.
+// Pure: no screen, no call.
+import type { GithubIssueDetailAnswer, GithubIssueEvent, GithubIssueHead, GithubIssueRow } from '@axiboard/shared/remote/dto-issues';
+
+import { REACTIONS } from '@/pulls/model';
+
+export type {
+  GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssueHead, GithubIssueRow, GithubIssuesAnswer,
+} from '@axiboard/shared/remote/dto-issues';
+
+/** Where a view reads: the project, the folder of its repository, the remote chosen there (none: the default). */
+export type RepoRef = { projectId: string; folder: string; remote: string | undefined };
+
+export const ISSUE_STATES = [
+  { key: 'opened', label: 'Open' },
+  { key: 'closed', label: 'Closed' },
+  { key: 'all', label: 'All' },
+] as const;
+
+export type IssueState = (typeof ISSUE_STATES)[number]['key'];
+
+/** GitHub's search for each state (get-issues takes its syntax); both states are a search that names none. */
+export const GITHUB_QUERIES: Record<IssueState, string> = { opened: 'is:open', closed: 'is:closed', all: '' };
+
+type Label = { name: string; color: string };
+
+/** A row of the list. */
+export type IssueLine = {
+  number: number;
+  title: string;
+  open: boolean;
+  author: string;
+  at: string | null;
+  comments: number;
+  assignees: string[];
+  labels: Label[];
+  confidential: boolean;
+};
+
+/** The head of an issue's page: its facts are the lines under its labels (assignees, milestone, due date). */
+export type IssuePage = {
+  number: number;
+  title: string;
+  url: string;
+  open: boolean;
+  confidential: boolean;
+  /** "#12 · ann", what comes before how long ago it was opened, and what comes after. */
+  byline: string;
+  marks: string;
+  createdAt: string | null;
+  labels: Label[];
+  facts: string[];
+  body: string;
+};
+
+/** A comment, or one line for an event. */
+export type IssueEntry =
+  | { kind: 'comment'; key: string; byline: string; at: string | null; marks: string; body: string; reactions: string }
+  | { kind: 'event'; key: string; text: string; at: string | null };
+
+/** Marks joined as they follow a time: " · edited · locked", or nothing. */
+export function marksOf(...marks: (string | false | null | undefined)[]): string {
+  return marks.filter(Boolean).map((mark) => ` · ${mark}`).join('');
+}
+
+/** The lines under an issue's labels. */
+export function factsOf(assignees: readonly { login: string }[], milestone: string | undefined, due?: string | null): string[] {
+  const facts: string[] = [];
+  if (assignees.length) facts.push(`Assigned to ${assignees.map((person) => person.login).join(', ')}`);
+  if (milestone) facts.push(`Milestone: ${milestone}`);
+  if (due) facts.push(`Due ${due}`);
+  return facts;
+}
+
+// --- GitHub ---
+
+export function githubLine(row: GithubIssueRow): IssueLine {
+  return {
+    number: row.number, title: row.title, open: row.state === 'OPEN', author: row.author, at: row.updatedAt ?? row.createdAt,
+    comments: row.comments, assignees: row.assignees.map((person) => person.login), labels: row.labels, confidential: false,
+  };
+}
+
+const CLOSED_AS: Record<string, string> = { NOT_PLANNED: 'closed as not planned', DUPLICATE: 'closed as a duplicate' };
+
+export function githubPage(head: GithubIssueHead): IssuePage {
+  return {
+    number: head.number,
+    title: head.title,
+    url: head.url,
+    open: head.state === 'OPEN',
+    confidential: false,
+    byline: `#${head.number} · ${head.message?.author || 'ghost'}`,
+    marks: marksOf(head.state === 'CLOSED' && CLOSED_AS[head.stateReason ?? ''], head.pinned && 'pinned', head.locked && 'locked'),
+    createdAt: head.createdAt,
+    labels: head.labels,
+    facts: factsOf(head.assignees, head.milestone?.title),
+    body: head.message?.body ?? '',
+  };
+}
+
+const CLOSED_WORDS: Record<string, string> = { completed: 'closed this as completed', 'not-planned': 'closed this as not planned', duplicate: 'closed this as a duplicate' };
+
+const assigned = (event: GithubIssueEvent): string => (event.subject === event.actor ? 'self-assigned this' : `assigned ${event.subject ?? ''}`);
+const referenced = (event: GithubIssueEvent): string => `mentioned this in ${event.subject ?? ''}${event.to ? ` ${event.to}` : ''}${event.willClose ? ' (it will close this issue)' : ''}`;
+
+/** What each event says after who did it, in the desktop's words (views/issues/Timeline.tsx). */
+const EVENT_WORDS: Record<string, (event: GithubIssueEvent) => string> = {
+  labeled: (event) => `added the ${event.label?.name ?? ''} label`,
+  unlabeled: (event) => `removed the ${event.label?.name ?? ''} label`,
+  assigned,
+  unassigned: (event) => `unassigned ${event.subject ?? ''}`,
+  renamed: (event) => `changed the title from ${event.from ?? ''} to ${event.to ?? ''}`,
+  closed: (event) => CLOSED_WORDS[event.message ?? ''] ?? 'closed this',
+  reopened: () => 'reopened this',
+  milestoned: (event) => `added this to the ${event.subject ?? ''} milestone`,
+  demilestoned: (event) => `removed this from the ${event.subject ?? ''} milestone`,
+  locked: (event) => `locked this as ${event.message || 'resolved'} and limited the conversation to collaborators`,
+  unlocked: () => 'unlocked this conversation',
+  pinned: () => 'pinned this issue',
+  unpinned: () => 'unpinned this issue',
+  referenced,
+};
+
+type GithubEntry = NonNullable<GithubIssueDetailAnswer['timeline']>['items'][number];
+
+/** An entry of a GitHub issue's timeline. A comment somebody hid says why in place of its text, as GitHub does. */
+export function githubEntry(item: GithubEntry, at: number): IssueEntry {
+  if (item.kind === 'event') {
+    const words = EVENT_WORDS[item.type]?.(item) ?? item.type.replace(/-/g, ' ');
+    return { kind: 'event', key: `e${at}`, text: `${item.actor} ${words}`, at: item.createdAt };
+  }
+  return {
+    kind: 'comment',
+    key: `m${item.id}`,
+    byline: item.author,
+    at: item.createdAt,
+    marks: marksOf(item.editedAt && 'edited'),
+    body: item.minimized ? `*This comment was hidden: ${item.minimized.replace(/[-_]/g, ' ')}.*` : item.body,
+    reactions: item.reactions.map((reaction) => `${REACTIONS.find((known) => known.content === reaction.content)?.emoji ?? reaction.content} ${reaction.count}`).join('  '),
+  };
+}
+
+/** Who may comment: anyone who reads the issue, and only those who may write once its conversation is locked. */
+export const mayComment = (head: GithubIssueHead): boolean => !head.locked || head.can.write;
+
+/** A change that closes or opens the issue again: the button, the question, what edit-issue gets. */
+export type IssueChange = { confirm: string; title: string; text: string; destructive: boolean; params: Record<string, unknown> };
+
+/** The changes an issue's button offers, when the account may do them: closing asks why, as GitHub does. */
+export function githubChanges(head: GithubIssueHead): IssueChange[] {
+  if (head.state === 'CLOSED') {
+    return head.can.reopen ? [{ confirm: 'Reopen', title: 'Reopen issue', text: 'It is open again.', destructive: false, params: { kind: 'reopen', issueId: head.id } }] : [];
+  }
+  if (!head.can.close) return [];
+  return [
+    { confirm: 'As completed', title: 'Close issue', text: 'It is closed. It can be reopened.', destructive: true, params: { kind: 'close', issueId: head.id, reason: 'COMPLETED' } },
+    { confirm: 'As not planned', title: 'Close issue', text: 'It is closed. It can be reopened.', destructive: true, params: { kind: 'close', issueId: head.id, reason: 'NOT_PLANNED' } },
+  ];
+}
+
+/** "12 open, 30 closed", as far as the counts are known. */
+export function countsText(open: number | null | undefined, closed: number | null | undefined): string {
+  if (open === null || open === undefined) return '';
+  return closed === null || closed === undefined ? `${open} open` : `${open} open, ${closed} closed`;
+}

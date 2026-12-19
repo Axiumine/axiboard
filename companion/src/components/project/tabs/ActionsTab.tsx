@@ -15,14 +15,12 @@ import { actionStyles, NoticeBar, openGitHubHere, openRun, refParams, RunRow, us
 import { usePullRefresh } from '@/components/PullRefresh';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
 import { Sheet, type SheetOption } from '@/components/Sheet';
-import { useGitInfo } from '@/git/info-query';
-import { carryRepoPatch, chooseRepo, historyRepos, type RepoRef } from '@/git/repo-choice';
+import { chooseRepo, type RepoRef } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
 import { useProjectUi } from '@/projects/ui-store';
 import { useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { DEVICE } from '@/shell/words';
-import { RepoChips } from '../RepoChips';
 import { useTabScroll } from '../useTabScroll';
 
 type Menu = { kind: 'workflows' } | { kind: 'status' } | { kind: 'remote' } | { kind: 'run'; run: Run } | { kind: 'workflow'; workflow: Workflow };
@@ -35,20 +33,13 @@ type Menu = { kind: 'workflows' } | { kind: 'status' } | { kind: 'remote' } | { 
  * event:, created:). A run opens on its own screen; its "…" re-runs, cancels
  * or deletes it. A workflow's page has Run workflow and Disable/Enable.
  */
-export function ActionsTab({ project, active = true }: { project: Project; active?: boolean }) {
+export function ActionsTab({ project, repositories, active = true }: { project: Project; repositories: RepoRef[]; active?: boolean }) {
   const pid = project.id;
   const supported = useCapability('get-actions-workflows');
   const online = useConnection((s) => s.status.state === 'online');
   const scroll = useTabScroll(pid, 'actions');
   const [gitRepo, patchUi] = useProjectUi(pid, (ui) => ui.gitRepo);
-  const [gitRepos] = useProjectUi(pid, (ui) => ui.gitRepos);
   const [pullRemotes] = useProjectUi(pid, (ui) => ui.pullRemotes);
-  const info = useGitInfo(pid, false);
-  const known = info.data?.repositories;
-  const repositories = useMemo(
-    () => historyRepos(known ?? project.folders.map((folder): RepoRef => ({ path: folder.path }))),
-    [known, project.folders],
-  );
   const repo = chooseRepo(repositories, gitRepo);
   const folder = repo && repo.git !== false ? repo.path : undefined;
   const remote = folder ? pullRemotes?.[folder] : undefined;
@@ -311,7 +302,6 @@ export function ActionsTab({ project, active = true }: { project: Project; activ
 
   return (
     <View style={actionStyles.screen}>
-      <RepoChips repos={repositories} selected={repo?.path ?? null} onSelect={(path) => { patchUi(carryRepoPatch({ gitRepo, gitRepos }, path)); chooseWorkflow(null); }} />
       {header}
       <ScrollView {...scroll} refreshControl={pull} keyboardShouldPersistTaps="handled">
         {workflowHead}

@@ -5,7 +5,7 @@
 // and the confirm dialog of discarding and ignoring.
 import { createRef, useSyncExternalStore } from 'react';
 import type { RefObject } from 'react';
-import { GIT_VIEW_LABELS, gitViewFor } from '../../../../shared/src/git-views';
+import { GIT_VIEW_LABELS, gitViewFor, noForgeText } from '../../../../shared/src/git-views';
 import type { GitViewId } from '../../../../shared/src/git-views';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { RepoTabs } from '../../ui/RepoTabs';
@@ -26,12 +26,10 @@ export interface GitWorkspaceShellProps {
 
 /** Why a repository has no view of GitHub or GitLab, and how a server gets its own. */
 function NoForge({ hosts, reading, onRead }: Readonly<{ hosts: string[]; reading: boolean; onRead: () => void }>) {
-  const one = hosts[0];
+  const { text, command } = noForgeText(hosts);
   return (
     <div className="git-workspace-note">
-      {one
-        ? <span>{`${hosts.join(', ')}: not a server known as GitHub or GitLab. If it is GitLab, run `}<code>{`glab auth login --hostname ${one}`}</code></span>
-        : <span>No GitHub or GitLab remote</span>}
+      <span>{text}{command ? <> <code>{command}</code></> : null}</span>
       <button type="button" className="ws-btn ws-btn--sm" data-act="read-forges" disabled={reading} onClick={onRead}>{reading ? 'Reading…' : 'Read again'}</button>
     </div>
   );

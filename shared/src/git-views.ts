@@ -59,4 +59,16 @@ function gitViewFor(view: GitViewId, forges: Forges | null): GitViewId {
   return views.find(id => other.indexOf(id) === place) ?? 'history';
 }
 
-export { GIT_VIEW_LABELS, isGitView, forgeOfGitView, gitViewsFor, gitViewFor };
+/**
+ * Why a repository has no view of GitHub or GitLab, for the line beside the bar. A server of one's own whose name does
+ * not say what it is becomes GitLab's once glab is signed in to it: `command` does it.
+ */
+function noForgeText(otherHosts: readonly string[]): { text: string; command: string | null } {
+  if (!otherHosts.length) return { text: 'No GitHub or GitLab remote', command: null };
+  return {
+    text: `${otherHosts.join(', ')}: not a server known as GitHub or GitLab. If it is GitLab, run`,
+    command: `glab auth login --hostname ${otherHosts[0]}`,
+  };
+}
+
+export { GIT_VIEW_LABELS, isGitView, forgeOfGitView, gitViewsFor, gitViewFor, noForgeText };

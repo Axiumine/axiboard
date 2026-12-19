@@ -13,7 +13,7 @@ import type { GitView, KnowledgeView, ProjectTab, ScrollKey, SessionsMode, Sessi
  */
 export type ProjectUi = {
   tab: ProjectTab;
-  /** The Git tab's view: History (the default), Worktrees, Pull Requests or Actions. */
+  /** The Git tab's view: History (the default), or another the shown repository has. */
   gitView?: GitView;
   /**
    * The repository (folder path) the Git tab's views share, as on the desktop: the primary one, which Actions
@@ -25,10 +25,11 @@ export type ProjectUi = {
   /** Node Knowledge: the view and the attached folder it shows. */
   knowledgeView?: KnowledgeView;
   knowledgeFolder?: string;
-  /** Pull Requests: the GitHub remote chosen per repository (folder path), when there are several. */
+  /** GitHub: the remote chosen per repository (folder path), when there are several. */
   pullRemotes?: Record<string, string>;
-  /** GitLab: its view (merge requests, issues, pipelines) and the GitLab remote chosen per repository (folder path), when there are several. */
+  /** What the bar of the GitLab view showed, while GitLab was one view (parseGitView reads it). */
   gitlabView?: GitlabView;
+  /** GitLab: the remote chosen per repository (folder path), when there are several. */
   gitlabRemotes?: Record<string, string>;
   /** The session the Session tab shows; it outlives a switch to another tab, as on the desktop. */
   session?: string | null;

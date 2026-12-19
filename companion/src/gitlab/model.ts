@@ -5,9 +5,12 @@
 // and the rules of the lists, the actions and the log. Pure: no screen, no call.
 
 import type {
-  GitlabFailure, IssueEvent, IssueHead, IssueMessage, JobRow, MergeRequestAnswer, MergeRequestHead, MergeRequestRow, MrApprovals,
+  GitlabFailure, IssueEvent, IssueHead, IssueMessage, IssueRow, JobRow, MergeRequestAnswer, MergeRequestHead, MergeRequestRow, MrApprovals,
   MrTimelineItem, PipelineRow, StatusAnswer,
 } from '@axiboard/shared/remote/dto-gitlab';
+
+import { factsOf, marksOf, type IssueEntry, type IssueLine, type IssuePage, type RepoRef } from '@/issues/model';
+import type { Notice } from '@/issues/notices';
 
 export type {
   GitlabFailure, IssueAnswer, IssueEditAnswer, IssueEvent, IssueHead, IssueMessage, IssueRow, IssuesAnswer, JobAnswer, JobLogAnswer, JobRow,
@@ -15,25 +18,19 @@ export type {
   MrLabel, MrNote, MrPerson, MrPipeline, MrTimelineItem, PipelineAnswer, PipelineRow, PipelineStage, PipelinesAnswer, PipelinesEditAnswer, StatusAnswer,
 } from '@axiboard/shared/remote/dto-gitlab';
 
-/** Where the GitLab view reads: the project, the folder of its repository, the remote chosen there (none: the default). */
-export type GitlabRef = { projectId: string; folder: string; remote: string | undefined };
+export type GitlabRef = RepoRef;
 
-export type GitlabView = 'mrs' | 'issues' | 'pipelines';
-
-export const GITLAB_VIEWS: readonly { key: GitlabView; label: string }[] = [
-  { key: 'mrs', label: 'Merge requests' },
-  { key: 'issues', label: 'Issues' },
-  { key: 'pipelines', label: 'Pipelines' },
-];
+const GITLAB_VIEWS = ['mrs', 'issues', 'pipelines'] as const;
+export type GitlabView = (typeof GITLAB_VIEWS)[number];
 
 /** The view a saved value names, else the first. */
 export function parseGitlabView(value: unknown): GitlabView {
-  return GITLAB_VIEWS.find((view) => view.key === value)?.key ?? 'mrs';
+  return GITLAB_VIEWS.find((view) => view === value) ?? 'mrs';
 }
 
 // --- What the tab can show of a folder ---
 
-/** Whether the Git tab offers GitLab for a folder: its project is on GitLab (signed in or not). Not while unknown, or without glab. */
+/** Whether a folder is on GitLab (signed in or not), for a computer that does not tell the services itself. Not while unknown, or without glab. */
 export function gitlabOffered(status: StatusAnswer | undefined): boolean {
   return !!status && 'state' in status && (status.state === 'ready' || status.state === 'signed-out');
 }
@@ -85,8 +82,6 @@ export function labelColor(color: string): string | null {
 
 // --- What happened: the line over the list ---
 
-export type Notice = { kind: 'busy' | 'ok' | 'error'; text: string };
-
 /** The notice for an answer to a change: what GitLab said, or `done`; for a failure, its error, or `failed`. */
 export function noticeOf(answer: { ok?: boolean; error?: string; message?: string }, done: string, failed: string): Notice {
   return answer.ok ? { kind: 'ok', text: answer.message || done } : { kind: 'error', text: answer.error || failed };
@@ -110,14 +105,6 @@ export const MR_STATES = [
 ] as const;
 
 export type MrState = (typeof MR_STATES)[number]['key'];
-
-export const ISSUE_STATES = [
-  { key: 'opened', label: 'Open' },
-  { key: 'closed', label: 'Closed' },
-  { key: 'all', label: 'All' },
-] as const;
-
-export type IssueState = (typeof ISSUE_STATES)[number]['key'];
 
 export type Tone = 'good' | 'bad' | 'warn' | 'muted';
 export type Badge = { text: string; tone: Tone };
@@ -239,9 +226,6 @@ export function issueAction(head: IssueHead): IssueAction | null {
   return head.can.reopen ? 'reopen' : null;
 }
 
-/** An issue's timeline entry is a comment (not a system event). */
-export const isMessage = (item: IssueMessage | IssueEvent): item is IssueMessage => item.kind === 'comment';
-
 const EVENT_VERBS: Record<string, string> = {
   closed: 'closed this issue', reopened: 'reopened this issue', title: 'changed the title', description: 'changed the description',
   milestone: 'changed the milestone', assignee: 'changed the assignees', label: 'changed the labels', system: '',
@@ -257,6 +241,32 @@ export function issueEventLine(event: IssueEvent): string {
   const what = event.message || EVENT_VERBS[event.type] || event.type.replace(/[-_]/g, ' ');
   const renamed = event.type === 'renamed' && event.from && event.to ? ` from ${event.from} to ${event.to}` : '';
   return `${event.actor} ${what}${renamed}${event.subject ? ` ${event.subject}` : ''}`.trim();
+}
+
+/** A row of the issues as the app draws it (issues/model.ts). */
+export function gitlabLine(row: IssueRow): IssueLine {
+  return {
+    number: row.number, title: row.title, open: row.state === 'OPEN', author: row.author, at: row.updatedAt ?? row.createdAt,
+    comments: row.comments, assignees: row.assignees.map((person) => person.login), labels: row.labels, confidential: row.confidential,
+  };
+}
+
+export function gitlabPage(head: IssueHead): IssuePage {
+  return {
+    number: head.number, title: head.title, url: head.url, open: head.state === 'OPEN', confidential: head.confidential,
+    byline: `${head.reference || `#${head.number}`} · ${head.message.author}`, marks: marksOf(head.locked && 'locked'), createdAt: head.createdAt,
+    labels: head.labels, facts: factsOf(head.assignees, head.milestone?.title, head.dueDate), body: head.message.body,
+  };
+}
+
+/** An entry of an issue's notes: GitLab's system notes are its events. */
+export function gitlabEntry(item: IssueMessage | IssueEvent, at: number): IssueEntry {
+  if (item.kind === 'event') return { kind: 'event', key: `e${at}`, text: issueEventLine(item), at: item.createdAt };
+  return {
+    kind: 'comment', key: `m${item.id}`, byline: item.authorName || item.author, at: item.createdAt,
+    marks: marksOf(item.editedAt && 'edited', item.internal && 'internal'), body: item.body,
+    reactions: item.reactions.map((reaction) => `:${reaction.name}: ${reaction.count}`).join('  '),
+  };
 }
 
 // --- Pipelines and jobs ---

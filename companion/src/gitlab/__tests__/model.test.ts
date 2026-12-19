@@ -3,7 +3,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
-  bucketOf, durationText, errorTitle, eventLine, failureText, gitlabOffered, isActive, isMessage, ISSUE_ACTION_COPY, issueAction, issueEventLine, jobActions,
+  bucketOf, durationText, errorTitle, eventLine, failureText, gitlabOffered, gitlabEntry, gitlabLine, gitlabPage, isActive, ISSUE_ACTION_COPY, issueAction, issueEventLine, jobActions,
   jobCounts, labelColor, logLines, MR_ACTION_COPY, mergeAdvice, mrActions, mrBadges, mrCountText, mrEditParams, mrKind, mrPart, noticeOf, openThreads,
   parseGitlabView, pipelineActions, pipelineTitle, pollDelay, positionText, statusProblem, statusWords, webAddress,
   type IssueHead, type MergeRequestAnswer, type MergeRequestHead, type MergeRequestRow, type MrApprovals, type StatusAnswer,
@@ -180,10 +180,29 @@ describe('issues', () => {
     expect(ISSUE_ACTION_COPY.close.destructive).toBe(true);
   });
 
-  it('tells a message from an event and words an event', () => {
+  it('puts a row, the head and a note in the shape the app draws', () => {
+    const person = { id: '1', login: 'bob', name: 'Bob', avatar: null };
+    const milestone = { id: 'm', number: 1, title: '1.0', dueOn: null, state: 'active' };
+    const row = {
+      number: 7, title: 'A bug', url: '', state: 'CLOSED' as const, createdAt: '2026-12-01', closedAt: null, updatedAt: null, author: 'ann', authorAvatar: null, comments: 1, upvotes: 0,
+      mergeRequests: 0, confidential: true, locked: false, dueDate: null, weight: null, type: 'issue', labels: [], assignees: [person], milestone: null,
+    };
+    expect(gitlabLine(row)).toMatchObject({ open: false, at: '2026-12-01', assignees: ['bob'], confidential: true });
+    expect(gitlabLine({ ...row, state: 'OPEN', updatedAt: '2026-12-02' })).toMatchObject({ open: true, at: '2026-12-02' });
+    expect(gitlabPage(issue())).toMatchObject({ open: true, byline: '#7 · ann', marks: '', facts: [] });
+    expect(gitlabPage(issue({ reference: 'acme/widgets#7', locked: true, assignees: [person], milestone, dueDate: '2026-12-31' }))).toMatchObject({
+      byline: 'acme/widgets#7 · ann', marks: ' · locked', facts: ['Assigned to bob', 'Milestone: 1.0', 'Due 2026-12-31'],
+    });
+    const { message } = issue();
+    expect(gitlabEntry(message, 0)).toMatchObject({ kind: 'comment', key: 'mdescription', byline: 'Ann', marks: '', reactions: '' });
+    expect(gitlabEntry({ ...message, authorName: '', editedAt: 'x', internal: true, reactions: [{ name: 'thumbsup', count: 2, mine: false, mineId: null, users: [] }] }, 0)).toMatchObject({
+      byline: 'ann', marks: ' · edited · internal', reactions: ':thumbsup: 2',
+    });
+  });
+
+  it('words an event', () => {
     const event = { kind: 'event' as const, type: 'closed', actor: 'ann', createdAt: null };
-    expect(isMessage(event)).toBe(false);
-    expect(isMessage(issue().message)).toBe(true);
+    expect(gitlabEntry(event, 3)).toMatchObject({ kind: 'event', key: 'e3', text: issueEventLine(event), at: event.createdAt });
     expect(issueEventLine(event)).toBe('ann closed this issue');
     expect(issueEventLine({ ...event, type: 'label', message: 'added the bug label', subject: 'now' })).toBe('ann added the bug label now');
     expect(issueEventLine({ ...event, type: 'moved-to' })).toBe('ann moved to');

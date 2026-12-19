@@ -119,6 +119,9 @@ export default function RootLayout() {
             <Stack.Screen name="actions/runners" options={{ title: 'Runners' }} />
             <Stack.Screen name="actions/deployments" options={{ title: 'Deployments' }} />
             <Stack.Screen name="actions/file" options={{ title: 'Workflow file' }} />
+            {/* An issue of GitHub, and a comment on it; then GitLab's pages. */}
+            <Stack.Screen name="issues/[number]" options={{ title: 'Issue' }} />
+            <Stack.Screen name="issues/write" options={{ title: 'Comment' }} />
             <Stack.Screen name="gitlab/mr/[iid]" options={{ title: 'Merge request' }} />
             <Stack.Screen name="gitlab/issue/[number]" options={{ title: 'Issue' }} />
             <Stack.Screen name="gitlab/pipeline/[id]" options={{ title: 'Pipeline' }} />

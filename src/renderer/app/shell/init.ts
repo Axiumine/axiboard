@@ -24,6 +24,8 @@ import { onAppRestored } from '../../views/overview/overview';
 import { revealSessionInProjects } from '../../views/project-page/reveal';
 import { refreshSidebar } from './sidebar-controls';
 import { loadProjects, restorePersistedTerminalProcesses } from './projects';
+import { afterActiveSessionsPoll } from './running';
+import { attachRunningSessions } from './attach-running';
 import { showSession } from '../../terminal/terminal-manager';
 import { selectSession } from '../../views/stopped-session/stopped-session';
 import { openRawTerminalSession, tellTerminalFailed } from '../../views/dialogs/session-launch';
@@ -81,7 +83,7 @@ function restoreActiveSession(): void {
 
 /**
  * The start once the projects are read: a project or session window starts its own page, the main window opens the tab
- * the user was last working in and restores the task view, the raw terminals, the grid and the active session. Each step
+ * the user was last working in and restores the task view, the raw terminals, the running sessions, the grid and the active session. Each step
  * is on its own: one that fails (a terminal that cannot be opened) is reported (app/step.ts) and the next ones still run,
  * and the Overview is told the restore is over whatever happened, or it would never get ready. When the projects could
  * not be read, the steps that need them are left out: the task view, the grid and the active session would find nothing
@@ -98,6 +100,9 @@ async function restoreWorkspace(): Promise<void> {
   if (loaded) await stepAsync('task view', restoreActiveTaskView);
   await stepAsync('raw terminals', restorePersistedTerminalProcesses);
   if (loaded) {
+    // The sessions herdr-core kept running, and the ones main started: a terminal each, hidden, before the grid is built.
+    await stepAsync('running sessions', () => attachRunningSessions());
+    afterActiveSessionsPoll(ids => { void attachRunningSessions(ids); });
     // Restore grid view preference before opening sessions so they enter grid mode
     step('grid view', () => { if (!activeTaskView() && app.gridViewActive) showGridView(); });
     step('active session', restoreActiveSession);

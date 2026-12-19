@@ -6,7 +6,7 @@
         "main": {
           "placeholder": "display:none",
           "terminal-area": "display:none",
-          "terminal-header": "display:none",
+          "terminal-header": "shown",
           "grid-viewer": "display:none",
           "stats-viewer": "display:none",
           "memory-viewer": "display:none",
@@ -48,11 +48,11 @@
         "searchBar": ""
       },
       "terminalHeaderHtml": [
-        "<div id=\"terminal-header\" style=\"display: none\">",
+        "<div id=\"terminal-header\">",
         "  <div id=\"terminal-header-info\">",
-        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-name\">Add search to the list</span>",
         "    <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
-        "    <span id=\"terminal-header-id\"></span>",
+        "    <span id=\"terminal-header-id\">a2</span>",
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
@@ -62,10 +62,10 @@
         "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘P)\" type=\"button\"></button>",
         "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
         "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
-        "    <button aria-label=\"Split\" hidden=\"\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
-        "    <button aria-label=\"Open in new window\" hidden=\"\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
+        "    <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
+        "    <button aria-label=\"Open in new window\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
         "    <button id=\"terminal-stop-btn\" title=\"Stop process\"></button>",
-        "    <button aria-label=\"More\" hidden=\"\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
+        "    <button aria-label=\"More\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
         "  </div>",
         "</div>"
       ],
@@ -174,7 +174,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 13
     }
   ]
 }

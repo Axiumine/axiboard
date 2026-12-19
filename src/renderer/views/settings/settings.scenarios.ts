@@ -105,7 +105,22 @@ export function dropPage(): void {
   delete w.AppFont;
 }
 
-export const body = (): HTMLElement => document.getElementById('settings-viewer-body') as HTMLElement;
+/**
+ * Draws the page once and lets it go, as a test file loads (`await drawOnce(...)` at its top level). The first page a file
+ * draws takes about twice as long as the next ones, about two seconds on a loaded computer, and the loading of a file has no
+ * time limit: each test then pays only for its own page.
+ */
+export async function drawOnce(open: () => Promise<unknown>, close: () => void): Promise<void> {
+  resetPage();
+  try {
+    await open();
+  } finally {
+    close();
+    dropPage();
+  }
+}
+
+export const body =(): HTMLElement => document.getElementById('settings-viewer-body') as HTMLElement;
 export const q = (selector: string): HTMLElement => body().querySelector<HTMLElement>(selector) as HTMLElement;
 export const qi = (selector: string): HTMLInputElement => body().querySelector<HTMLInputElement>(selector) as HTMLInputElement;
 export const qs = (selector: string): HTMLSelectElement => body().querySelector<HTMLSelectElement>(selector) as HTMLSelectElement;

@@ -71,9 +71,55 @@ test('every change is one fixed gh api graphql call, its texts only in the varia
 });
 
 test('every kind has a case, and reviewers replace the whole set', () => {
-  const covered = new Set([...CASES.map(([p]) => p.kind), 'rerun', 'rerun-job']);
+  const covered = new Set([...CASES.map(([p]) => p.kind), 'create', 'rerun', 'rerun-job']);
   assert.deepEqual([...covered].sort(), Object.keys(edits.KINDS).sort());
   assert.match(edits.KINDS.reviewers.mutation, /union: false/);
+});
+
+const MADE = { createPullRequest: { pullRequest: { id: 'PR_1', number: 12, url: 'https://github.com/acme/widgets/pull/12' } } };
+const reply = (...data) => (args, opts, n) => ({ code: 0, stderr: '', stdout: JSON.stringify({ data: data[n - 1] }) });
+
+test('create reads the repository id, then makes the pull request and says which one it is', async () => {
+  const calls = setup(reply({ repository: { id: 'R_1' } }, MADE));
+  const result = await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x', title: '  Add x  ', body: 'Why', draft: true });
+  assert.deepEqual(result, { ok: true, kind: 'create', message: 'Pull request #12 created as a draft.', number: 12, url: 'https://github.com/acme/widgets/pull/12' });
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].input.query, /^query/);
+  assert.deepEqual(calls[0].input.variables, { owner: 'acme', repo: 'widgets' });
+  assert.match(calls[1].input.query, /^mutation[\s\S]*createPullRequest/);
+  assert.deepEqual(calls[1].input.variables, { repositoryId: 'R_1', base: 'main', head: 'feat/x', title: 'Add x', body: 'Why', draft: true });
+  assert.equal(calls[1].opts.timeoutMs, pr.ACTION_TIMEOUT_MS);
+});
+
+test('create without a description or a draft flag sends none, and copes with an answer that names nothing', async () => {
+  const calls = setup(reply({ repository: { id: 'R_1' } }, MADE));
+  assert.deepEqual(await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x', title: 'Add x' }),
+    { ok: true, kind: 'create', message: 'Pull request #12 created.', number: 12, url: 'https://github.com/acme/widgets/pull/12' });
+  assert.deepEqual(calls[1].input.variables, { repositoryId: 'R_1', base: 'main', head: 'feat/x', title: 'Add x', body: null, draft: false });
+  for (const answer of [{ createPullRequest: { pullRequest: null } }, { done: {} }]) {
+    setup(reply({ repository: { id: 'R_1' } }, answer));
+    assert.deepEqual(await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x', title: 'Add x' }),
+      { ok: true, kind: 'create', message: 'Pull request created.', number: null, url: null });
+  }
+});
+
+test('create stops before the mutation when the repository id cannot be read, and runs nothing for two equal or bad branches', async () => {
+  let calls = setup(reply({ repository: {} }));
+  const noId = await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x', title: 'Add x' });
+  assert.equal(noId.code, 'gh-failed');
+  assert.equal(calls.length, 1);
+  calls = setup(() => ({ code: 1, stderr: 'HTTP 502', stdout: '' }));
+  const failed = await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x', title: 'Add x' });
+  assert.ok(failed.error);
+  assert.equal(calls.length, 1);
+  calls = setup();
+  assert.deepEqual(await edits.edit(DIR, { kind: 'create', base: 'main', head: 'main', title: 'Add x' }), { error: 'Choose two different branches.', code: 'bad-request' });
+  for (const bad of [{ head: 'a..b' }, { base: '-x' }, { title: ' ' }, { draft: 'yes' }, { body: 7 }]) {
+    const answer = await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x', title: 'Add x', ...bad });
+    assert.equal(answer.code, 'bad-request', JSON.stringify(bad));
+  }
+  assert.equal((await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x' })).code, 'bad-request');
+  assert.equal(calls.length, 0);
 });
 
 test('re-runs are a POST whose path holds only the id', async () => {

@@ -71,23 +71,6 @@
       ],
       "calls": [
         {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "a1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "claude"
-            }
-          ]
-        },
-        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -115,27 +98,6 @@
           "method": "getEffectiveSettings",
           "args": [
             "/work/alpha"
-          ]
-        },
-        {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
-          "method": "getEffectiveSettings",
-          "args": [
-            "/work/alpha"
-          ]
-        },
-        {
-          "method": "openTerminal",
-          "args": [
-            "b1",
-            "/work/alpha",
-            false,
-            {
-              "runtime": "codex"
-            }
           ]
         },
         {
@@ -169,18 +131,12 @@
           ]
         },
         {
-          "method": "getActiveSessions",
-          "args": []
-        },
-        {
           "method": "getHarnesses",
           "args": []
         }
       ],
       "terminal": [
-        "term#1 created",
         "term#1 focus",
-        "term#2 created",
         "term#2 focus"
       ],
       "windowCloses": [],
@@ -281,7 +237,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 17
+      "pendingTimers": 18
     },
     {
       "step": "again: back",
@@ -466,7 +422,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "Cmd+Shift+]: the next session",
@@ -484,7 +440,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "Cmd+Shift+[: the previous one",
@@ -502,7 +458,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "Cmd+Down in the search box moves its cursor, not the session",
@@ -520,7 +476,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "a key a terminal already handled is left alone",
@@ -583,7 +539,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 19
     }
   ]
 }

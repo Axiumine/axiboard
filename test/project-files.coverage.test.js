@@ -86,6 +86,22 @@ test('a file is opened by the system where the project allows it, and the refusa
   await assert.rejects(files.openFileExternally(path.join(root, 'a.txt'), root, { openPath: async () => 'no program for this file' }), /no program for this file/);
 });
 
+test('a file the system is still opening when the wait ends is taken as opened, so the page always gets its reply', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'project-files-slow-open-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'a.txt'), 'x');
+  const file = path.join(root, 'a.txt');
+  const real = fs.realpathSync(file);
+  const never = { openPath: () => new Promise(() => {}) };
+  assert.deepEqual(await files.openFileExternally(file, null, never, 10), { filePath: real, unconfirmed: true });
+  const lateFailure = { openPath: () => new Promise((resolve, reject) => setTimeout(reject, 30, new Error('late'))) };
+  assert.deepEqual(await files.openFileExternally(file, null, lateFailure, 5), { filePath: real, unconfirmed: true });
+  await new Promise(resolve => setTimeout(resolve, 50));
+  await assert.rejects(files.openFileExternally(file, null, { openPath: async () => { throw new Error('boom'); } }), /boom/);
+  assert.deepEqual(await files.openFileExternally(file, null, { openPath: () => '' }), { filePath: real });
+  assert.equal(files.OPEN_PATH_WAIT_MS, 10000);
+});
+
 test('a picture is read with the version of its bytes when that is asked for, and the folders come first in whatever order the folder lists them', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'project-files-cov-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

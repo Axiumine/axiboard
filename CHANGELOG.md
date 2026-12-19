@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A scheduled task can run once, at a date and time: pick **Once** in the task's dialog and the date and time. It starts one session at that minute and stays in the list as done (move its date to arm it again); with **Catch up on missed runs** on, which a new one-time task starts with, it starts at the next launch if Axiboard was closed then. Sessions can make one with the new `schedule_task` tool, for work the user wants done later: it is checked as `start_session` is, takes the folder's own settings when it runs, shows in the user's scheduled tasks, and is turned off with **Let sessions start other sessions**. Axiboard Mobile and Axiboard Remote show a one-time task with its date.
+- Scheduled tasks have a calendar: **Calendar…**, in the menu of a project's Schedules button and of a folder's clock, shows a month with what is planned on each day (a one-time task on its date, a repeating one on each day it will run, and the ones that run every few minutes or every hour as one entry a day), and under it the runs of the chosen day. A one-time task that ran stays on its day as done, and one whose time went by with no run as missed. A run opens its task's dialog.
+
 ### Fixed
 
 - In the software factory, correcting the check command (or the base branch) of a folder in the settings makes the next Retry read the folder again, instead of repeating "No check command" for up to 10 minutes.

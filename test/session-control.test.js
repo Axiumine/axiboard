@@ -214,7 +214,7 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
       listProjectFolders: projectDb.listProjectFolders,
       listTracks: projectDb.listTracks,
       resolveScheduleContext: realProject('resolveScheduleContext'),
-      isInside: realProjects.isInside,
+      isInside: realProjects.isInside, listSchedules: () => [], createSchedule: spec => ({ ok: true, schedule: { id: 'task', runAt: spec.runAt } }),
       listProjectSessions: id => app.projectSessions[id] || [],
       hasSessions: folder => app.sessionFolders.has(folder),
     },
@@ -1933,7 +1933,7 @@ test('tools() are the tools of session-control-tools.js, and each one can be cal
     send_message: { to: 'sibling', subject: 'Task: parser', body: 'Write it.' }, claim_files: { paths: ['src/'] },
   };
   args.show_ui = { title: 'Pick', ui: 'root = Stack([t])\nt = TextContent("Hi")' };
-  args.notify_user = { title: 'Tests pass' };
+  args.notify_user = { title: 'Tests pass' }; args.schedule_task = { name: 'Later', prompt: 'Do the work', at: new Date(Date.now() + 7 * 86400000).toISOString() };
   args.update_plan = { changes: [{ op: 'add_todo', text: 'Later' }] }; args.search_sessions = { query: 'parser' };
   for (const { name } of TOOLS) assert.equal((await app.call('lead', name, args[name])).ok, true, name);
 });

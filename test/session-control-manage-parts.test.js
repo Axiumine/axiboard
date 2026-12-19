@@ -187,6 +187,19 @@ test('schedules: those of the project and of its folders, without their options'
   assert.deepEqual([(await app.part('schedules')).items.length, (await app.part('schedules')).inOtherProjects], [4, 0]);
 });
 
+test('schedules: a one-shot says when it runs, has its next run until it has run, and then none', async () => {
+  const world = createWorld();
+  const runAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  runAt.setSeconds(0, 0);
+  const once = (id, extra) => ({ id, name: id, projectId: 'app', trackId: null, cwd: null, prompt: 'Do it', every: 'once', runAt: runAt.toISOString(), atHour: null, atMinute: null, cli: null, enabled: true, paused: null, sessionConfig: {}, sourceFile: null, lastRunAt: null, ...extra });
+  world.schedules = [once('later'), once('done', { lastRunAt: runAt.toISOString() })];
+  const [later, done] = (await createManageApp(world).part('schedules')).items;
+  const day = runAt.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  assert.deepEqual([later.runs, later.next], [`once on ${day} at ${runAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`, runAt.toISOString()]);
+  assert.equal(done.next, undefined);
+  assert.equal(done.lastRun, runAt.toISOString());
+});
+
 test('a part that cannot be read says so, and the others are there', async () => {
   const world = createWorld();
   world.handlers['get-harnesses'] = () => { throw new Error('/Users/demo/secret'); };

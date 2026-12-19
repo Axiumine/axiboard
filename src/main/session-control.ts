@@ -22,7 +22,8 @@ import path from 'path';
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
 import { LaunchLimits, type LimitSettings } from './launch-limits';
 import { createManageControl } from './manage/manage-control';
-import type { ManageSources } from './manage/manage-types';
+import type { ManageSources, ScheduleStore } from './manage/manage-types';
+import { NOT_OPEN, TURNED_OFF } from './session-control-messages';
 import { ReadScope, levelOf } from './manage/read-scope';
 import type { FollowedSession } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
@@ -115,7 +116,7 @@ interface SessionControlDeps {
     isInside(folder: string, parent: string): boolean;
     listProjectSessions(projectId: string, archived?: boolean): ProjectSessionRow[];
     hasSessions(folder: string): boolean;
-  };
+  } & ScheduleStore;
   liveState: (id: string) => ControlLiveState | null | undefined;
   liveStates: () => ControlLiveState[];
   readTail: (id: string, n: number) => Promise<{ messages?: Message[]; error?: string }>;
@@ -152,9 +153,7 @@ const RESERVED_NAMES = [LEAD, ALL, OWNER, PARENT];
 const DEFAULT_CLI = 'claude';
 const CLI_NAMES = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
 
-const NOT_OPEN = 'This session is not open in Axiboard. Open it there to use these tools.';
 const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
-const TURNED_OFF = 'Starting sessions is turned off for this folder.';
 const NOT_IN_SQUAD = 'That session is not in your squad.';
 const NO_TOOLS = "That session does not have Axiboard's tools, so it cannot read messages.";
 const NOT_YOURS_TO_STOP = 'You can only stop sessions you started, or that they started.';
@@ -543,7 +542,7 @@ export function createSessionControl({
     stateOf: live.stateOf, projectOf: (id, folder) => placeOf(id, folder).project, unread: () => app?.unread() ?? [],
   });
   const manage = createManageControl({
-    app: app as ManageSources, db, projects, plans, reads, scope, limits, settingsOf, liveStates, stateOf: live.stateOf, refuse, log,
+    app: app as ManageSources, db, projects, plans, reads, scope, limits, settingsOf, liveStates, stateOf: live.stateOf, refuse, log, runningSession, settingsFor, isCliEnabled, destination, checkedPrompt,
     squadOf: id => [id, ...db.squadMembers(db.getMeta(id)?.squadId ?? '').map(member => member.sessionId)],
   });
 
@@ -757,8 +756,7 @@ export function createSessionControl({
     show_ui: showUi,
     read_plan: (caller, args: PlanReadOptions) => (args.everyProject ? readEveryPlan(args) : readPlan(caller, args)),
     update_plan: updatePlan,
-    read_axiboard: manage.readAxiboard,
-    search_sessions: manage.searchSessions,
+    ...manage,
   };
 
   async function call(callerId: string, name: string, args: unknown, context?: { signal?: AbortSignal }): Promise<CallOutcome> {

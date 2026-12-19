@@ -5,17 +5,11 @@
 // CLIs, and the scheduled tasks. Nothing here is changed by reading it.
 
 import { CLAUDE_EFFORTS, fieldsFor } from '../../../shared/src/session-config';
-import * as scheduleTimeModule from '../../common/schedule-time';
+import * as scheduleTime from '../../common/schedule-timing';
 import type { Caller, SessionReads } from '../session-control-read';
 import type { Project, Track } from '../session-control-types';
 import type { ManageSources, PlanUsage, ProcessUsage, ScheduleInfo } from './manage-types';
 import type { ReadScope } from './read-scope';
-
-// A legacy page module (UMD), so a local type of what is used here.
-const scheduleTime = scheduleTimeModule as unknown as {
-  describeTiming(schedule: ScheduleInfo): string;
-  nextDueAt(schedule: ScheduleInfo, from: number): number | null;
-};
 
 export interface AppPartsDeps {
   app: ManageSources;

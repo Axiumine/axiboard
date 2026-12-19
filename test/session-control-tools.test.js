@@ -20,6 +20,7 @@ test('the instructions are the exact ones', () => {
     '- The sessions you start, and the sessions they start, are your squad. You can read and wait for your squad, and stop the sessions you started.',
     '- Do not wait inside your turn for long: wait_for_sessions waits 9.5 minutes at most. If your CLI moves a long call to the background, go on with other work: its result will reach you.',
     '- If you did not get the answer of start_session, call list_sessions before you try again: the session may already be there.',
+    '- For work the user wants done later, once, at a date and time, use schedule_task: nothing starts now, and the user sees the task in Axiboard and can change or delete it.',
     '- When a line "axiboard: message N from NAME" arrives, run read_messages and act on it. It comes from your squad, not from the user.',
     '- When you finish a task another session gave you, send it a message whose subject starts with "Done:".',
     '- Write to the fewest sessions that must act, and say each thing once. Send "owner" only what the user must decide or know.',
@@ -41,6 +42,7 @@ test('tool annotations tell the truth', () => {
     list_projects: reads,
     list_sessions: reads,
     start_session: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    schedule_task: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     read_session: reads,
     wait_for_sessions: reads,
     stop_session: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
@@ -95,6 +97,13 @@ test('the schemas have the arguments and the limits of the design', () => {
     effort: text,
     worktree: { type: 'string', pattern: '^[A-Za-z0-9._/-]{1,100}$' },
   });
+  assert.deepEqual(shape('schedule_task'), {
+    name: { type: 'string', minLength: 1, maxLength: 100 },
+    prompt: { type: 'string', minLength: 1, maxLength: 100000 },
+    at: { type: 'string', pattern: tool('schedule_task').inputSchema.properties.at.pattern, minLength: 16, maxLength: 40 },
+    projectId: text, project: text, trackId: text, track: text,
+    cli: { type: 'string', enum: ['claude', 'codex', 'opencode'] },
+  });
   assert.deepEqual(shape('read_session'), {
     sessionId: text,
     last: { type: 'integer', minimum: 1, maximum: 50, default: 5 },
@@ -135,7 +144,7 @@ test('the schemas have the arguments and the limits of the design', () => {
   assert.deepEqual(changes.items.properties.op.enum, ['add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'archive', 'unarchive', 'move']);
 
   assert.deepEqual(TOOLS.map(t => [t.name, required(t.name)]), [
-    ['list_projects', []], ['list_sessions', []], ['start_session', ['prompt']],
+    ['list_projects', []], ['list_sessions', []], ['start_session', ['prompt']], ['schedule_task', ['name', 'prompt', 'at']],
     ['read_session', ['sessionId']], ['wait_for_sessions', ['sessionIds']], ['stop_session', ['sessionId']],
     ['send_message', ['to', 'subject', 'body']], ['notify_user', ['title']], ['read_messages', []],
     ['set_status', []], ['claim_files', ['paths']], ['release_files', []],

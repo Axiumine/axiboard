@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What runs the tools of manage-tools.ts: read_axiboard, one part or more at a
-// time, and search_sessions.
+// time, and search_sessions; and schedule_task, which session-control-tools.ts
+// describes.
 
 import type { Caller } from '../session-control-read';
 import { AppParts, type AppPartsDeps } from './app-parts';
+import type { ScheduleStore } from './manage-types';
 import { PARTS, type Part } from './manage-tools';
+import { createScheduleTask, type ScheduleTaskDeps } from './schedule-task';
 import { SessionParts, type SessionPartsDeps } from './session-parts';
 import { SessionSearch } from './session-search';
 
-interface ManageControlDeps extends SessionPartsDeps, Omit<AppPartsDeps, 'named' | 'projects'> {
-  projects: SessionPartsDeps['projects'] & AppPartsDeps['projects'];
+interface ManageControlDeps extends SessionPartsDeps, Omit<AppPartsDeps, 'named' | 'projects'>, Omit<ScheduleTaskDeps, 'projects'> {
+  projects: SessionPartsDeps['projects'] & AppPartsDeps['projects'] & ScheduleStore;
   squadOf: (callerId: string) => string[];
   refuse: (message: string) => never;
   log: { error: (...args: unknown[]) => void };
@@ -45,10 +48,12 @@ export function createManageControl(deps: ManageControlDeps) {
     }
   }
 
+  // The tools by name, as session-control.ts runs them.
   return {
-    readAxiboard: async (caller: Caller, { parts = USUAL }: { parts?: Part[] }) => Object.fromEntries(
+    read_axiboard: async (caller: Caller, { parts = USUAL }: { parts?: Part[] }) => Object.fromEntries(
       await Promise.all(PARTS.filter(part => parts.includes(part)).map(part => readPart(part, caller))),
     ),
-    searchSessions: (caller: Caller, args: Parameters<SessionSearch['search']>[1]) => search.search(caller, args),
+    search_sessions: (caller: Caller, args: Parameters<SessionSearch['search']>[1]) => search.search(caller, args),
+    schedule_task: createScheduleTask(deps),
   };
 }

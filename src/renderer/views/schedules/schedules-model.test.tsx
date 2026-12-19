@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const stubs = vi.hoisted(() => ({
   showScheduleDialog: vi.fn(),
+  showScheduleCalendar: vi.fn(),
   showContextMenu: vi.fn(),
   launchNewSession: vi.fn(),
   loadProjects: vi.fn(),
@@ -14,6 +15,7 @@ const stubs = vi.hoisted(() => ({
 }));
 
 vi.mock('./ScheduleDialog', () => ({ showScheduleDialog: stubs.showScheduleDialog }));
+vi.mock('./ScheduleCalendar', () => ({ showScheduleCalendar: stubs.showScheduleCalendar }));
 vi.mock('../../ui/context-menu', () => ({ showContextMenu: stubs.showContextMenu }));
 vi.mock('../../app/shell/open-session', () => ({ launchNewSession: stubs.launchNewSession }));
 vi.mock('../../app/shell/projects', () => ({ loadProjects: stubs.loadProjects }));
@@ -219,7 +221,7 @@ test('the Sessions-tab clock opens the dialog when the folder has no schedule, e
   await model.loadSchedules();
   model.showFolderScheduleMenu('/work/dir', anchor);
   const [items, options] = stubs.showContextMenu.mock.calls[0] as [ScheduleMenuItem[], { anchor: Element }];
-  expect(rowsOf(items)).toEqual(['Scheduled tasks', 'Gamma', '---', 'New scheduled task…']);
+  expect(rowsOf(items)).toEqual(['Scheduled tasks', 'Gamma', '---', 'New scheduled task…', 'Calendar…']);
   expect(options.anchor).toBe(anchor);
 });
 
@@ -233,16 +235,40 @@ test('the project button opens the dialog when the project has none, else rows g
   const project = { id: 'p', tracks: [{ id: 't1', name: 'Track one' }, { id: 't2', name: 'Track two' }] };
   model.showProjectScheduleMenu(project, anchor);
   const items = stubs.showContextMenu.mock.calls[0]?.[0] as ScheduleMenuItem[];
-  expect(rowsOf(items)).toEqual(['General', 'Alpha', 'Track one', 'Beta', '---', 'New scheduled task…']);
-  items.at(-1)?.onClick?.();
+  expect(rowsOf(items)).toEqual(['General', 'Alpha', 'Track one', 'Beta', '---', 'New scheduled task…', 'Calendar…']);
+  items.at(-2)?.onClick?.();
   expect(stubs.showScheduleDialog).toHaveBeenLastCalledWith({ projectId: 'p', trackId: null, project });
+});
+
+interface CalendarCall { title: string; schedules: Schedule[]; skipped: number; onOpen(schedule: Schedule): void }
+const calendarCall = (index: number): CalendarCall => stubs.showScheduleCalendar.mock.calls[index]?.[0] as CalendarCall;
+
+test('the Calendar row opens the calendar with the schedules that are on, and how many are not shown', async () => {
+  await model.loadSchedules();
+  const anchor = document.createElement('button');
+  model.showFolderScheduleMenu('/work/dir', anchor);
+  const folderItems = stubs.showContextMenu.mock.calls[0]?.[0] as ScheduleMenuItem[];
+  folderItems.at(-1)?.onClick?.();
+  expect(stubs.showScheduleCalendar).toHaveBeenLastCalledWith(expect.objectContaining({ schedules: [C], skipped: 0 }));
+  expect(calendarCall(0).title).toBe('work/dir');
+
+  const project = { id: 'p', name: 'Demo', status: 'done' };
+  model.showProjectScheduleMenu(project, anchor);
+  (stubs.showContextMenu.mock.calls[1]?.[0] as ScheduleMenuItem[]).at(-1)?.onClick?.();
+  expect(stubs.showScheduleCalendar).toHaveBeenLastCalledWith(expect.objectContaining({ schedules: [], skipped: 2, title: 'Demo' }));
+  calendarCall(1).onOpen(A);
+  expect(stubs.showScheduleDialog).toHaveBeenLastCalledWith({ schedule: A, project });
+
+  model.showProjectScheduleMenu({ id: 'p' }, anchor);
+  (stubs.showContextMenu.mock.calls[2]?.[0] as ScheduleMenuItem[]).at(-1)?.onClick?.();
+  expect(calendarCall(2).title).toBe('this project');
 });
 
 test('a project without tracks lists its schedules under General', async () => {
   await model.loadSchedules();
   model.showProjectScheduleMenu({ id: 'p' }, document.createElement('button'));
   const items = stubs.showContextMenu.mock.calls[0]?.[0] as ScheduleMenuItem[];
-  expect(rowsOf(items)).toEqual(['General', 'Alpha', '---', 'New scheduled task…']);
+  expect(rowsOf(items)).toEqual(['General', 'Alpha', '---', 'New scheduled task…', 'Calendar…']);
 });
 
 test('the clock button is tinted and badged by how many schedules it has', () => {
@@ -314,4 +340,16 @@ test('the default launch goes through the shell\'s launchNewSession', async () =
   const target = { projectPath: '/p' };
   await model.scheduleCalls.launchNewSession(target, { a: 1 }, { focus: false });
   expect(stubs.launchNewSession).toHaveBeenCalledWith(target, { a: 1 }, { focus: false });
+});
+
+test('a one-shot with no next run is done when it ran and missed when it did not; the rest never run', () => {
+  expect(model.noNextRunLabel({ every: 'once', lastRunAt: '2026-01-01T00:00:00.000Z' })).toBe('done');
+  expect(model.noNextRunLabel({ every: 'once', lastRunAt: null })).toBe('missed');
+  expect(model.noNextRunLabel({ every: 'day', lastRunAt: '2026-01-01T00:00:00.000Z' })).toBe('never');
+  expect(model.noNextRunLabel({})).toBe('never');
+  const past = new Date(Date.now() - 86400000).toISOString();
+  expect(model.scheduleNextRunLabel({ id: 'o', name: 'O', enabled: true, every: 'once', runAt: past, lastRunAt: past })).toBe('done');
+  expect(model.scheduleNextRunLabel({ id: 'o', name: 'O', enabled: true, every: 'once', runAt: past })).toBe('missed');
+  const later = new Date(Date.now() + 5 * 86400000).toISOString();
+  expect(model.scheduleNextRunLabel({ id: 'o', name: 'O', enabled: true, every: 'once', runAt: later })).toMatch(/\S/);
 });

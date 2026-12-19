@@ -51,8 +51,10 @@ export type ProjectFolder = { path: string; mode: 'in-place' | 'worktree'; sourc
 
 export type Schedule = {
   id: string; name: string; prompt: string; projectId: string | null; trackId: string | null; cwd: string | null;
-  every: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'cron';
+  every: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once' | 'cron';
   atHour: number | null; atMinute: number | null; weekday: number | null; cron: string | null;
+  /** `every = 'once'`: the instant of its one run, ISO text; none from an older desktop. */
+  runAt?: string | null;
   cli: string | null; enabled: boolean; lastRunAt: string | null; sessionConfig?: Record<string, Record<string, unknown>>;
 };
 

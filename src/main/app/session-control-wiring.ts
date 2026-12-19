@@ -137,6 +137,8 @@ export class SessionControlWiring {
         listProjects: () => db.listProjects(),
         listProjectFolders: id => db.listProjectFolders(id),
         listTracks: id => db.listTracks(id),
+        listSchedules: () => projects.listSchedules(),
+        createSchedule: spec => projects.createSchedule(spec),
         resolveScheduleContext: projects.resolveScheduleContext as unknown as ControlDeps['projects']['resolveScheduleContext'],
         isInside: projects.isInside,
         listProjectSessions: (id, archived) => this.projectSessionRows(id, archived),

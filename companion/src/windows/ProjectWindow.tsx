@@ -7,6 +7,7 @@ import type { Rename } from '@/components/project/actions';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
 import { GitTab } from '@/components/project/tabs/GitTab';
 import { EnvTab } from '@/components/project/tabs/EnvTab';
+import { FactoryTab } from '@/components/project/tabs/FactoryTab';
 import { KnowledgeTab } from '@/components/project/tabs/KnowledgeTab';
 import { OverviewTab } from '@/components/project/tabs/OverviewTab';
 import { PlanTab } from '@/components/project/tabs/PlanTab';
@@ -47,6 +48,7 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,
     git: <GitTab project={project} active={tab === 'git'} />,
+    factory: <FactoryTab project={project} active={tab === 'factory'} />,
     knowledge: <KnowledgeTab project={project} active={tab === 'knowledge'} />,
     env: <EnvTab project={project} active={tab === 'env'} />,
     // Another tab chosen from here shows in this window; Session stays in the main one.

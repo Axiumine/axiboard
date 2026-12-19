@@ -275,3 +275,26 @@ test('a reset is shown only when the window gives a reset time, and credits and 
   assert.deepEqual(u.credits, { balance: null, unlimited: false, hasCredits: true });
   assert.equal(u.resetCredits, 0);
 });
+
+test('how Codex is logged in: a ChatGPT plan, an API key, or not at all (and never the key itself)', async () => {
+  const mode = async (auth) => { let found; await withCodexHome(auth, () => codexReply(200, {}), async () => { found = codexAuth.getAuthMode(); }); return found; };
+  assert.equal(await mode({ auth_mode: 'chatgpt', tokens: { access_token: 'a' } }), 'chatgpt');
+  assert.equal(await mode({ tokens: { access_token: 'a' } }), 'chatgpt');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- a made-up value of a test
+  assert.equal(await mode({ auth_mode: 'apikey', OPENAI_API_KEY: 'sk-x' }), 'apikey');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- a made-up value of a test
+  assert.equal(await mode({ auth_mode: 'apikey' }), 'apikey');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- a made-up value of a test
+  assert.equal(await mode({ OPENAI_API_KEY: 'sk-x' }), 'apikey');
+  assert.equal(await mode({ OPENAI_API_KEY: '' }), null);
+  assert.equal(await mode({ tokens: {} }), null);
+  assert.equal(await mode({}), null);
+  assert.equal(await mode(null), null);
+  const prev = process.env.CODEX_HOME;
+  try {
+    process.env.CODEX_HOME = '/definitely/not/a/codex/home';
+    assert.equal(codexAuth.getAuthMode(), null);
+  } finally {
+    if (prev === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prev;
+  }
+});

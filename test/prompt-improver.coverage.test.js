@@ -8,7 +8,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 
-const { createPromptImprover, runThroughShell, turnOf, COMMAND_TEXT } = require(srcPaths.file('prompt-improver'));
+const { createPromptImprover, turnOf, COMMAND_TEXT } = require(srcPaths.file('prompt-improver'));
+const { runThroughShell } = require(srcPaths.file('shell-run'));
 
 /** A child process as `spawn` gives it: the streams are event emitters, and a test says when it ends. */
 function fakeChild({ kill = () => {} } = {}) {

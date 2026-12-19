@@ -9,7 +9,8 @@ const assert = require('node:assert/strict');
 const os = require('node:os');
 const { EventEmitter } = require('node:events');
 
-const { createPromptImprover, runThroughShell, turnsFromEntries } = require(srcPaths.file('prompt-improver'));
+const { createPromptImprover, turnsFromEntries } = require(srcPaths.file('prompt-improver'));
+const { runThroughShell } = require(srcPaths.file('shell-run'));
 
 const ANSWER = { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: '<improved_prompt>Better prompt</improved_prompt>' }), stderr: '' };
 const OPENCODE_ANSWER = { code: 0, stdout: JSON.stringify({ type: 'text', part: { text: '<improved_prompt>From OpenCode</improved_prompt>' } }), stderr: '' };

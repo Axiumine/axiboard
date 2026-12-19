@@ -14,6 +14,7 @@ OUT="${AX_DRIVER_OUT:-${TMP%/}/axiboard-desktop-driver}"
 TRANSCRIPT="$OUT/driver.out"
 TIMEOUT="${AX_DRIVER_TIMEOUT:-120}"
 PLAYWRIGHT_VERSION="1.49.1"
+MAX_LINE=1000
 
 answers() { grep -c -- '^---$' "$TRANSCRIPT" 2>/dev/null || true; }
 
@@ -30,7 +31,10 @@ case "${1:-}" in
     : > "$TRANSCRIPT"
     prefix=""
     if [ "$(uname)" = "Linux" ] && [ -z "${DISPLAY:-}" ]; then prefix="xvfb-run -a"; fi
-    cmd="AX_DRIVER_OUT=$(printf %q "$OUT") AX_DRIVER_DEPS=$(printf %q "$DEPS") $prefix node $(printf %q "$HERE/driver.mjs") 2>&1 | tee -a $(printf %q "$TRANSCRIPT")"
+    # tmux new-session starts from the environment of the tmux server, not of this shell: every variable that tells the app
+    # where its data is goes in the command, so drivers started side by side never share one data folder (and its lock).
+    if [ -n "${AXIBOARD_DATA_DIR:-}" ]; then data="AXIBOARD_DATA_DIR=$(printf %q "$AXIBOARD_DATA_DIR")"; else data="unset AXIBOARD_DATA_DIR;"; fi
+    cmd="$data AX_DRIVER_OUT=$(printf %q "$OUT") AX_DRIVER_DEPS=$(printf %q "$DEPS") $prefix node $(printf %q "$HERE/driver.mjs") 2>&1 | tee -a $(printf %q "$TRANSCRIPT")"
     tmux new-session -d -s "$SESSION" -x 200 -y 50 "$cmd"
     for _ in $(seq 1 30); do
       [ "$(answers)" -gt 0 ] && break
@@ -40,6 +44,8 @@ case "${1:-}" in
     ;;
   send)
     [ -n "${2:-}" ] || { echo 'usage: drive.sh send "<command>"'; exit 1; }
+    # The tty of the driver holds a line of 1023 characters at most: a longer one wedges it until Ctrl-U.
+    [ "${#2}" -lt "$MAX_LINE" ] || { echo "the command is ${#2} characters: a line must stay under $MAX_LINE (split it in steps)"; exit 1; }
     tmux has-session -t "$SESSION" 2>/dev/null || { echo "not running: drive.sh start first"; exit 1; }
     before="$(answers)"
     tmux send-keys -t "$SESSION" -l "$2"

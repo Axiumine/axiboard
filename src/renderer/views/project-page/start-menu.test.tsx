@@ -12,6 +12,8 @@ const bags = await vi.hoisted(async () => {
 vi.mock('./shell-page', () => ({ call: bags.call }));
 vi.mock('./tabs-calls', () => ({ own: bags.own }));
 vi.mock('./tabs-page', () => ({ more: bags.more }));
+const factory = vi.hoisted(() => ({ actOnFactory: vi.fn() }));
+vi.mock('../factory/marks', () => factory);
 
 import { LAUNCH_CLIS, harnessLabel } from '../../ui/utils';
 import type { MenuItem } from '../../ui/context-menu';
@@ -65,6 +67,64 @@ describe('showStartItemMenu', () => {
     own.startItemRows.mockReturnValue([]);
     showStartItemMenu({ id: 'p2', tracks: [{ id: 't2', name: 'Beta', status: 'done' }] } as unknown as ShellProject, 'todos', 'Call', 'p', anchor);
     showStartItemMenu({ id: 'p3' } as unknown as ShellProject, 'todos', 'Call', 'p', anchor);
+    for (const [items] of call.showContextMenu.mock.calls as Array<[MenuItem[]]>) {
+      expect(items).toEqual([{ head: 'Start a session on this' }]);
+    }
+  });
+});
+
+describe('Build with the factory', () => {
+  /** A Start button in a row, with the mark of the factory beside it when `key` is given. */
+  function rowWith(key?: string): HTMLElement {
+    const row = document.createElement('div');
+    if (key) {
+      const mark = document.createElement('button');
+      mark.setAttribute('data-factory-key', key);
+      row.append(mark);
+    }
+    const start = document.createElement('button');
+    row.append(start);
+    return start;
+  }
+  const itemsOf = (): MenuItem[] => (must(call.showContextMenu.mock.calls[0]) as [MenuItem[]])[0];
+
+  test('is the first row when the item of the row has a mark, and enqueues the item', async () => {
+    own.startItemRows.mockReturnValue([]);
+    factory.actOnFactory.mockClear();
+    showStartItemMenu(project, 'plan', 'Build', 'prompt', rowWith('plan:i1'));
+    const items = itemsOf();
+    expect(items.map(item => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Build with the factory', '-', 'Start a session on this', '-', 'In a track', 'Alpha', 'Gamma']);
+    await items[0]?.onClick?.();
+    expect(factory.actOnFactory).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:i1'] });
+  });
+
+  test('is there for a Start button that carries the key itself (an issue of the Issues view), as work item issue:<number>', async () => {
+    own.startItemRows.mockReturnValue([]);
+    factory.actOnFactory.mockClear();
+    const start = rowWith();
+    start.setAttribute('data-factory-key', 'issue:7');
+    showStartItemMenu(project, 'issues', 'owner/repo#7', 'prompt', start);
+    const items = itemsOf();
+    expect(items[0]?.label).toBe('Build with the factory');
+    await items[0]?.onClick?.();
+    expect(factory.actOnFactory).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['issue:7'] });
+  });
+
+  test('is never there for what the factory cannot take: an issue or a merge request of the GitLab tab, even beside a mark', () => {
+    own.startItemRows.mockReturnValue([]);
+    for (const kind of ['gitlab-issues', 'gitlab-mrs']) {
+      call.showContextMenu.mockClear();
+      const start = rowWith('issue:7');
+      start.setAttribute('data-factory-key', 'issue:7');
+      showStartItemMenu(project, kind, 'group/project#7', 'prompt', start);
+      expect(itemsOf().map(item => item.label ?? item.head)).not.toContain('Build with the factory');
+    }
+  });
+
+  test('is not there when the row has no mark (the factory is off, a job works on the item), or the anchor has no parent', () => {
+    own.startItemRows.mockReturnValue([]);
+    showStartItemMenu({ id: 'p3' } as unknown as ShellProject, 'todos', 'Call', 'p', rowWith());
+    showStartItemMenu({ id: 'p3' } as unknown as ShellProject, 'todos', 'Call', 'p', document.createElement('button'));
     for (const [items] of call.showContextMenu.mock.calls as Array<[MenuItem[]]>) {
       expect(items).toEqual([{ head: 'Start a session on this' }]);
     }

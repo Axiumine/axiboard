@@ -4,6 +4,7 @@
 // sessions started on it, the tools of its address and Start, as a todo has it. A click opens its page.
 import type { KeyboardEvent, ReactElement } from 'react';
 import { PICONS } from '../../ui/icons';
+import { useIssueFactoryKey } from '../factory/issue-key';
 import { relative } from '../pull-requests/commits-checks-helpers';
 import { PrLinkTools } from '../pull-requests/list';
 import { issueKey, issuePrompt } from './model';
@@ -39,6 +40,8 @@ function Meta({ issue }: Readonly<{ issue: Issue }>): ReactElement {
 /** The tools of an issue's address and its Start button, on a row and on its page. */
 export function IssueTools({ source, issue }: Readonly<{ source: IssueSource; issue: Pick<Issue, 'number' | 'title' | 'url'> }>): ReactElement {
   const title = `#${issue.number} ${issue.title}`;
+  // The factory's key, when it could build this issue: the Start menu then has "Build with the factory" (start-menu.ts).
+  const factoryKey = useIssueFactoryKey(source.project.id, source.repoPath, issue.number);
   const live = {
     copyUrl: () => { void window.api.writeClipboard(issue.url); },
     openHere: () => pageDeps.openHere(issue.url, title),
@@ -53,7 +56,7 @@ export function IssueTools({ source, issue }: Readonly<{ source: IssueSource; is
   return (
     <>
       <PrLinkTools pr={issue} icons={PICONS} live={live} noun="Issue" />
-      <button type="button" className="ws-item-start" title="Start a session on this issue" aria-label={`Start a session on issue #${issue.number}`} onClick={start}>
+      <button type="button" className="ws-item-start" title="Start a session on this issue" aria-label={`Start a session on issue #${issue.number}`} data-factory-key={factoryKey ?? undefined} onClick={start}>
         <Svg className="iss-icon" html={PICONS.play(10)} />
       </button>
     </>

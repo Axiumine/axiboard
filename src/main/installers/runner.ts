@@ -16,7 +16,7 @@ import type { Installer } from '../../common/installers/model';
 import { backgroundPrompt, cliName, engineFor, readResult } from '../../common/installers/prompt';
 import type { InstallerCli, InstallResult } from '../../common/installers/prompt';
 import type { InstallerRun } from '../../common/installers/state';
-import type { ShellResult } from '../prompt-improver';
+import type { ShellResult } from '../shell-run';
 import { failureMessage, opencodeCleanupSpec, parseClaude, parseCodex, parseOpencode } from '../prompt-improver-runners';
 import type { Parsed, RunSpec } from '../prompt-improver-runners';
 import type { InstallerRunnerDeps, InstallerRunnerLike, RunPlace, Started } from './types';

@@ -116,6 +116,11 @@ export function knowledgeChangedKeys(payload: unknown): string[][] {
   return [['knowledge'], ['knowledge-data'], ['knowledge-config'], ['knowledge-binary']];
 }
 
+/** The query a factory-changed event reads again (remote-factory.ts): the project's, or every project's without an id. */
+export function factoryChangedKey(payload: unknown): string[] {
+  return typeof payload === 'string' && payload ? ['factory', payload] : ['factory'];
+}
+
 /** Whether the computer is connected and offers `method` (older desktops lack newer ones). */
 export function hasCapability(status: ConnectionStatus, method: string): boolean {
   return status.state === 'online' && status.hello.methods.includes(method);
@@ -250,6 +255,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         }
         if (event === 'project-plan-changed') {
           queryClient.invalidateQueries({ queryKey: ['project-plan', args[0]] });
+          return;
+        }
+        if (event === 'factory-changed') {
+          // A job moved, a question came, or the factory was paused, on the computer or from another phone.
+          queryClient.invalidateQueries({ queryKey: factoryChangedKey(args[0]) });
           return;
         }
         if (event === 'knowledge-changed') {

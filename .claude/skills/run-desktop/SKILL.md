@@ -45,6 +45,15 @@ $D stop
 | `wait <ms>` | pause |
 | `quit` | close the app (`stop` does it too) |
 
+A command is one line, and the driver's terminal takes at most 1023 characters of it: a longer line
+wedges the driver until Ctrl-U (and a Ctrl-C then kills the driver and the app). Keep every `send`
+under 1000 characters; `drive.sh send` refuses a longer one. Split a long `eval` in steps that keep
+their state in the page (a variable on `document.body.dataset`, for example).
+
+Drivers started side by side each need their own `AXIBOARD_DATA_DIR` (and `AX_DRIVER_SESSION`, and
+`AX_DRIVER_OUT` for their own logs): `start` passes `AXIBOARD_DATA_DIR` into the tmux command itself, so
+it is the one of the shell that starts the driver, never the one an earlier driver left in the tmux server.
+
 The main process's output and every window's console go to
 `$($D where)/app.log`: look there after something fails.
 

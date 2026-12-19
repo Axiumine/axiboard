@@ -73,6 +73,7 @@ export const text = (value: unknown): string | null => (typeof value === 'string
 export function absolute(host: string, url: unknown): string | null {
   const given = text(url);
   if (!given) return null;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed, anchored prefix
   const whole = given.startsWith('/') && !given.startsWith('//') ? `https://${host}${given}` : given;
   return /^https?:\/\//i.test(whole) ? whole : null;
 }

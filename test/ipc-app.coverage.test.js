@@ -233,27 +233,37 @@ test('a stats refresh that is running is joined, an error of the refresh is logg
   assert.equal((await w.invoke('refresh-stats', '/nope')).usage._error, true);
 });
 
-test('the usage of an account is kept for a minute, fetched again on force or after it, and a failure answers {}', async () => {
-  mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+/** Runs `fn` with the app's usage cache (usage-cache.ts, the status bar's and the factory's) answering as `transformed` does. */
+async function withUsage(transformed, fn) {
+  const { claudeUsage } = require(srcPaths.file('usage-cache'));
+  const real = claudeUsage.transformed;
+  claudeUsage.transformed = transformed;
+  try {
+    await fn();
+  } finally {
+    claudeUsage.transformed = real;
+  }
+}
+
+test('the usage is asked of the shared cache for the account folder, forced only by a literal true, and a failure answers {}', async () => {
   const asked = [];
-  const w = world({ fetchAndTransformUsage: async (dir) => { asked.push(dir ?? null); return dir ? { usage: asked.length } : null; } });
-  assert.deepEqual(await w.invoke('get-usage'), {}, 'the app own account: nothing from the API is {}');
-  assert.deepEqual(await w.invoke('get-usage', work), { usage: 2 });
-  assert.deepEqual(await w.invoke('get-usage', work), { usage: 2 });
-  mock.timers.setTime(1_059_000);
-  await w.invoke('get-usage', work);
-  assert.equal(asked.length, 2, 'still kept at 59 s');
-  mock.timers.setTime(1_060_000);
-  assert.deepEqual(await w.invoke('get-usage', work), { usage: 3 });
-  assert.deepEqual(await w.invoke('get-usage', work, true), { usage: 4 });
-  assert.deepEqual(await w.invoke('get-usage', work, 'yes'), { usage: 4 }, 'only a literal true forces');
-  assert.equal((await w.invoke('get-usage', '/nope'))._error, true);
-  assert.deepEqual(await world({ harnessEnabled: () => false }).invoke('get-usage'), {});
-  const failing = world({ fetchAndTransformUsage: async () => { throw new Error('limit'); } });
-  assert.deepEqual(await failing.invoke('get-usage', work), {});
-  assert.deepEqual(failing.log.errors, ['Error fetching usage:']);
-  const nothing = world({ fetchAndTransformUsage: async () => null });
-  assert.deepEqual(await nothing.invoke('get-usage', work), {});
+  await withUsage(async (dir, force) => { asked.push([dir ?? null, force]); return dir ? { usage: dir } : null; }, async () => {
+    const w = world();
+    assert.deepEqual(await w.invoke('get-usage'), {}, 'the app own account: nothing from the API is {}');
+    assert.deepEqual(await w.invoke('get-usage', work), { usage: path.join(home, '.claude-work') });
+    await w.invoke('get-usage', work, true);
+    await w.invoke('get-usage', work, 'yes');
+    const folder = path.join(home, '.claude-work');
+    assert.deepEqual(asked, [[null, false], [folder, false], [folder, true], [folder, false]]);
+    assert.equal((await w.invoke('get-usage', '/nope'))._error, true);
+    assert.equal(asked.length, 4, 'an account that is gone is not asked for');
+    assert.deepEqual(await world({ harnessEnabled: () => false }).invoke('get-usage'), {});
+  });
+  await withUsage(async () => { throw new Error('limit'); }, async () => {
+    const failing = world();
+    assert.deepEqual(await failing.invoke('get-usage', work), {});
+    assert.deepEqual(failing.log.errors, ['Error fetching usage:']);
+  });
 });
 
 test('the codex usage is fetched only for a CLI that is on, and a failure answers {}', async () => {

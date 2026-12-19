@@ -35,8 +35,10 @@ function rig(routes, { remoteUrl = 'git@gitlab.com:acme/widgets.git', hosts = HO
     runGlab: async (args, opts = {}) => {
       if (args[0] === 'auth') return { stdout: hosts, stderr: '', code: 0 };
       const graphql = args[1] === 'graphql';
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed patterns of the test rig
       const method = graphql ? 'POST' : args[args.indexOf('-X') + 1];
       const input = opts.input ? JSON.parse(opts.input) : null;
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed patterns of the test rig
       const endpoint = args[1];
       calls.push({ method, endpoint, input, args });
       const route = routes.find(([pattern]) => pattern.test(`${method} ${endpoint}`));

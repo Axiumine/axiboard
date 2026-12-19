@@ -238,16 +238,20 @@ export async function fetchUsage(configDir?: ConfigDir): Promise<ApiUsage | Rate
   return await res.json() as ApiUsage;
 }
 
+/** What the status bar shows of an answer of the usage endpoint (`fetchUsage`): the usage, or why there is none. */
+export function transformUsageAnswer(raw: ApiUsage | RateLimited | null): UsageResult | RateLimited | { _error: true; message: string } {
+  if (raw === null) {
+    return { _error: true, message: 'Could not fetch usage (no token or API error)' };
+  }
+  if ((raw as RateLimited | undefined)?._rateLimited) {
+    return { _rateLimited: true, retryAfterSeconds: (raw as RateLimited).retryAfterSeconds };
+  }
+  return transformUsageResponse(raw as ApiUsage);
+}
+
 export async function fetchAndTransformUsage(configDir?: ConfigDir): Promise<UsageResult | RateLimited | { _error: true; message: string }> {
   try {
-    const raw = await fetchUsage(configDir);
-    if (raw === null) {
-      return { _error: true, message: 'Could not fetch usage (no token or API error)' };
-    }
-    if ((raw as RateLimited | undefined)?._rateLimited) {
-      return { _rateLimited: true, retryAfterSeconds: (raw as RateLimited).retryAfterSeconds };
-    }
-    return transformUsageResponse(raw as ApiUsage);
+    return transformUsageAnswer(await fetchUsage(configDir));
   } catch (err) {
     return { _error: true, message: errorMessage(err) };
   }

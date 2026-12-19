@@ -24,6 +24,8 @@ import type { ShellFolder, ShellProject } from './shell-state';
 import { own } from './tabs-calls';
 import { more } from './tabs-page';
 import { alertOnTarget } from '../../ui/overlay-target';
+import { RowFactoryMark } from '../factory/FactoryMark';
+import { FactoryCard } from './FactoryCard';
 
 const MORE_TODOS = 8;
 
@@ -84,6 +86,7 @@ function SideTodo({ project, todo, side }: CardProps & { todo: Todo }): ReactEle
         }}
       />
       <EditableText project={project} kind="todos" item={todo} noDoubleClick={readOnly} afterSave={() => own.loadProjectFiles(project, { force: true })} />
+      <RowFactoryMark projectId={project.id} source="todo" id={todo.id} />
       <button
         type="button"
         className="ws-item-start"
@@ -306,6 +309,7 @@ export function SideCards({ project, side }: CardProps): ReactElement {
     <>
       <PlanCard project={project} />
       <TodosCard project={project} side={side} />
+      <FactoryCard project={project} />
       <RecentFilesCard project={project} />
       <FoldersCard project={project} />
       <div className="ws-card kn-side-card" id="ws-kn-card" hidden></div>

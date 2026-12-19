@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A run of the prompt improver (prompt-improver.ts runThroughShell) that is
+// A run of the prompt improver (shell-run.ts runThroughShell) that is
 // timed out or cancelled ends the whole tree of the shell and is over even
 // when the tree keeps the pipes of the child open, so that the session is not
 // "already being improved" for ever and the installers' queue goes on. Also
@@ -10,7 +10,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 
-const { runThroughShell, createPromptImprover } = require(srcPaths.file('prompt-improver'));
+const { createPromptImprover } = require(srcPaths.file('prompt-improver'));
+const { runThroughShell } = require(srcPaths.file('shell-run'));
 const { endTree } = require(srcPaths.file('kill-tree'));
 
 function fakeChild(options = {}) {

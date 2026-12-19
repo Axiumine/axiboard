@@ -1,7 +1,6 @@
 {
   "version": 1,
   "counts": {
-    "scripts/after-pack-gh.js::TS2532": 1,
     "scripts/after-pack-licenses.js::TS2532": 1,
     "scripts/knowledge-routing-check.js::TS18048": 1,
     "scripts/knowledge-routing-check.js::TS2322": 4,

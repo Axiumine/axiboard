@@ -24,9 +24,6 @@
     "preserve-caught-error": {
       "count": 1
     },
-    "sonarjs/file-permissions": {
-      "count": 2
-    },
     "sonarjs/no-nested-assignment": {
       "count": 1
     }

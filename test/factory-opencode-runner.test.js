@@ -273,6 +273,19 @@ test('a builder, a missing model, a model of another provider or a missing key n
   assert.equal(shellCalls(builder.calls).length, 0);
 });
 
+test('the log starts at the first JSON line: the banner of the login shell is left out, in every round, and the key stays out of what is kept', async () => {
+  const banner = 'Welcome to host-1\nip: 10.0.0.1\n';
+  const first = answer({ decision: 'ACCEPT' });
+  const split = setup({ rounds: [{ chunks: [banner, first.slice(0, 20), first.slice(20)], stdout: first }] });
+  assert.equal((await split.run()).ok, true);
+  assert.equal(split.logs.map(([, chunk]) => chunk).join(''), first);
+  const echo = failure({ type: 'provider.auth', status: 401, message: `bad key ${SENTINEL}` });
+  const keyed = setup({ rounds: [{ chunks: [`${banner}${echo}`], stdout: echo }] });
+  await keyed.run();
+  assert.ok(keyed.logs.every(([, chunk]) => !chunk.includes(SENTINEL) && !chunk.includes('Welcome')));
+  assert.ok(keyed.logs.some(([, chunk]) => chunk.includes('[key]')));
+});
+
 test('a folder too big to check for links, or a failure of the run itself, ends the stage in plain words and the scratch folder is removed', async () => {
   const big = setup({ rounds: [], folder: { links: [], secrets: [], tooBig: true } });
   const bigResult = await big.run();

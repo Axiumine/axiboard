@@ -19,6 +19,7 @@ import type { OpenCodeRun } from './opencode-args';
 import { classifyError, createOpenCodeReader } from './opencode-events';
 import type { OpenCodeReading } from './opencode-events';
 import type { FolderScan } from './opencode-folder';
+import { createLogFilter } from './stage-stream';
 import { schemaProblem } from './stage-validate';
 
 interface OpenCodeRunnerDeps {
@@ -111,6 +112,8 @@ async function runRound(context: Context, prompt: string, spent: number): Promis
   const reader = createOpenCodeReader();
   let stop: (() => void) | null = null;
   let overBudget = false;
+  // The login shell's startup files may print a banner first: the log begins at the first JSON line (stage-stream.ts).
+  const log = createLogFilter((text) => { if (spec.logFile !== undefined) deps.appendLog?.(spec.logFile, scrubbed(text, key)); });
   const remaining = Math.max(MIN_ROUND_MS, spec.timeoutMs - (deps.now() - context.startedAt));
   const shell = await deps.run({
     cli: 'opencode', binary: deps.binary(), args: opencodeArgs(run), stdin: prompt, cwd: spec.cwd, env, launch: spec.launch,
@@ -121,7 +124,7 @@ async function runRound(context: Context, prompt: string, spent: number): Promis
     },
     onStdout: (chunk) => {
       reader.push(chunk);
-      if (spec.logFile !== undefined) deps.appendLog?.(spec.logFile, scrubbed(chunk, key));
+      log(chunk);
       if (!overBudget && spent + reader.reading().costUsd > spec.maxBudgetUsd) {
         overBudget = true;
         stop?.();

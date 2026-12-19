@@ -194,6 +194,15 @@ test('a command runs in cmd on Windows, is stopped by kill, and by the group on 
   assert.deepEqual(calls, [['/bin/sh', ['-lc', 'echo hi'], true], ['cmd.exe', ['/d', '/s', '/c', 'echo hi'], false]]);
 });
 
+test('a command that fails and then closes is answered once, with its first answer', async (t) => {
+  const child = fakeChild();
+  t.mock.method(childProcess, 'spawn', () => child);
+  const answer = worktrees.runUserCommand('echo hi', os.tmpdir());
+  child.emit('error', new Error('spawn failed'));
+  child.emit('close', 0);
+  assert.deepEqual(await answer, { ok: false, code: null, timedOut: false, output: 'spawn failed' });
+});
+
 test('a hook that takes too long, or cannot be started, says so in the answer of the command that runs it', { skip }, async (t) => {
   const env = await setup(t);
   const wt = await makeWorktree(t, env, 'topic');

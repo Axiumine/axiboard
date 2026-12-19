@@ -79,6 +79,25 @@ describe('tabWithWindow', () => {
   });
 });
 
+describe('quotes in an attribute', () => {
+  test('a path or a name with quotes stays inside its attribute: the folder chip and the header of a window', () => {
+    maybe.repoWebLinkHtml.mockReturnValue('');
+    const chip = parse(folderChipHtml(project, folder('/demo/say "hi"/it\'s'))).querySelector<HTMLElement>('.ws-chip');
+    expect(chip?.dataset.path).toBe('/demo/say "hi"/it\'s');
+    expect(chip?.title).toBe('/demo/say "hi"/it\'s');
+    expect(chip?.querySelector('.ws-chip-x')?.getAttribute('aria-label')).toBe('Detach it\'s');
+    expect(chip?.querySelectorAll('[onmouseover]').length).toBe(0);
+    mocks.model.mockReturnValue({ label: 'Overview', tabs: true, state: null });
+    call.markHtml.mockReturnValue('');
+    const quoted = { id: 'p2', name: 'x" onmouseover="alert(1)' } as unknown as ShellProject;
+    const body = parse(projectWindowHeaderHtml(quoted, 'plan'));
+    expect(body.querySelector('.ws-title')?.getAttribute('title')).toBe('x" onmouseover="alert(1)');
+    expect(body.querySelector('.ws-title')?.hasAttribute('onmouseover')).toBe(false);
+    expect(body.querySelector('nav')?.getAttribute('aria-label')).toBe('Tabs of x" onmouseover="alert(1)');
+    expect(body.querySelector('nav')?.hasAttribute('onmouseover')).toBe(false);
+  });
+});
+
 describe('projectWindowHeaderHtml', () => {
   test('a window of tabs shows the strip, with the tab that is open marked, and the state of the project', () => {
     mocks.model.mockReturnValue({ label: 'Overview', tabs: true, state: 'working' });

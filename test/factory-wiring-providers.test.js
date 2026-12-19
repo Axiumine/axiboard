@@ -166,17 +166,65 @@ test('a consent that is taken back puts its stages back on Claude Code, whatever
   assert.deepEqual(cliRuns(r, 'opencode'), []);
 });
 
-test('the code graph is read by Claude Code only: its server is in the run, the prompt names the graph, and Codex and OpenCode are told to use their own tools', async (t) => {
+/** One JSON-RPC call to the graph server a run was given, with the token of its environment. */
+async function askServer(spec, method, params, token = spec.env.AXIBOARD_GRAPH_TOKEN) {
+  const config = JSON.parse(spec.args[spec.args.indexOf('--mcp-config') + 1]).mcpServers['codebase-memory-mcp'];
+  const answer = await fetch(config.url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
+  return { status: answer.status, json: answer.status === 200 ? await answer.json() : null };
+}
+
+const CBM_TOOLS = [
+  { name: 'search_graph', description: 'Find symbols.', inputSchema: { type: 'object', properties: { project: { type: 'string' }, query: { type: 'string' } }, required: ['project'] } },
+  { name: 'list_projects', description: 'Every project.', inputSchema: { type: 'object', properties: {} } },
+];
+
+test('the code graph is read by Claude Code only: its server is in the run, confined to the graph of the job, and Codex and OpenCode are told to use their own tools', async (t) => {
   const graph = { names: { '/repo': 'repo-graph' }, indexed: { '/repo': true } };
-  const ask = (tool, args) => (tool === 'index_status' && args.project === 'repo-graph' ? { status: 'ready', root_path: '/repo', indexed_at: WHEN } : { projects: [] });
-  const claude = rig(t, { graphs: graph, cbmBinary: '/opt/bin/cbm', cbm: ask });
+  const ask = (tool, args) => {
+    if (tool === 'index_status' && args.project === 'repo-graph') return { status: 'ready', root_path: '/repo', indexed_at: WHEN };
+    return tool === 'search_graph' ? { rows: [[`found in ${args.project}`]] } : { projects: [] };
+  };
+  const during = [];
+  const claude = rig(t, {
+    graphs: graph, cbmBinary: '/opt/bin/cbm', cbm: ask, cbmTools: CBM_TOOLS,
+    duringRun: async (spec) => {
+      if (spec.binary !== '/opt/bin/claude' || !spec.args.includes('--mcp-config')) return;
+      during.push({
+        listed: (await askServer(spec, 'tools/list', {})).json.result.tools.map((tool) => tool.name),
+        own: (await askServer(spec, 'tools/call', { name: 'search_graph', arguments: { query: 'x' } })).json.result.content[0].text,
+        another: (await askServer(spec, 'tools/call', { name: 'search_graph', arguments: { query: 'x', project: 'another-repo' } })).json.result,
+        listing: (await askServer(spec, 'tools/call', { name: 'list_projects', arguments: {} })).json.result,
+        wrong: (await askServer(spec, 'tools/list', {}, 'x'.repeat(43))).status,
+        spec,
+      });
+    },
+  });
   await enable(claude, SETTINGS);
   await action(claude, { op: 'enqueue', keys: ['todo:t1'] });
   await until(() => jobsOf(claude).some((one) => one.stage === 'pr-ready'), 'pr-ready');
   const run = claude.shell.find((spec) => spec.binary === '/opt/bin/claude');
-  assert.match(run.stdin, /Always pass project "repo-graph"/);
+  assert.match(run.stdin, /pass no "project"/);
   assert.equal(run.args.includes('--mcp-config'), true);
-  assert.match(run.args[run.args.indexOf('--mcp-config') + 1], /\/opt\/bin\/cbm/);
+  const config = JSON.parse(run.args[run.args.indexOf('--mcp-config') + 1]);
+  assert.match(config.mcpServers['codebase-memory-mcp'].url, /^http:\/\/127\.0\.0\.1:\d+\/mcp$/);
+  assert.equal(config.mcpServers['codebase-memory-mcp'].headers.Authorization, 'Bearer ${AXIBOARD_GRAPH_TOKEN}');
+  assert.match(run.env.AXIBOARD_GRAPH_TOKEN, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(run.args.join('\n').includes(run.env.AXIBOARD_GRAPH_TOKEN), false, 'the token is not in the arguments');
+  assert.ok(during.length > 0, 'a judge ran with a graph');
+  const [first] = during;
+  assert.deepEqual(first.listed, ['search_graph']);
+  assert.equal(first.own, JSON.stringify({ rows: [['found in repo-graph']] }));
+  assert.equal(first.another.isError, true);
+  assert.match(first.another.content[0].text, /Do not pass "project"/);
+  assert.equal(first.listing.isError, true);
+  assert.equal(first.wrong, 401);
+  assert.deepEqual(claude.cbm.filter(([tool]) => tool === 'search_graph').map(([, args]) => args.project), ['repo-graph', ...Array(claude.cbm.filter(([tool]) => tool === 'search_graph').length - 1).fill('repo-graph')]);
+  // The run is over: its token is dead.
+  assert.equal((await askServer(first.spec, 'ping', {})).status, 401);
+  claude.factory.stop();
+  await assert.rejects(() => askServer(first.spec, 'ping', {}, first.spec.env.AXIBOARD_GRAPH_TOKEN));
 
   const codex = rig(t, { graphs: graph, cbmBinary: '/opt/bin/cbm', cbm: ask, codex: process.execPath, codexRuns: [OUTPUTS.intake], runs: others, codexUsage: USAGE });
   await enable(codex, { ...SETTINGS, providers: { intake: 'codex' } });

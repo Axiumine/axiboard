@@ -5,7 +5,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { claudeArgs } = require(srcPaths.file('factory/claude-args'));
+const { GRAPH_TOKEN_ENV, claudeArgs } = require(srcPaths.file('factory/claude-args'));
 
 const BASE = {
   cwd: '/work', prompt: 'the prompt', model: 'opus', jsonSchema: '{"type":"object"}', maxBudgetUsd: 2,
@@ -72,11 +72,10 @@ test('a builder is not limited to the three reading tools', () => {
   assert.ok(!args.includes('--tools') && !args.includes('--allowedTools'));
 });
 
-const GRAPH = { binary: '/opt/bin/cbm', folder: '/main/repo' };
-// Only the tools whose answer is names and paths: CBM's tools take any project of the cache as their `project`, so the ones that
-// return source text or run a free query (get_code_snippet, search_code, query_graph) would read other repositories.
+const GRAPH = { url: 'http://127.0.0.1:41234/mcp' };
+// Every tool the factory's graph server offers: all of them read, and all of them are bound to the graph of the job (graph-tools.ts).
 const READ_TOOLS = [
-  'search_graph', 'trace_path', 'get_architecture', 'check_index_coverage', 'get_file_outline',
+  'search_graph', 'trace_path', 'get_architecture', 'get_file_outline', 'check_index_coverage', 'get_code_snippet', 'search_code', 'query_graph', 'get_graph_schema',
 ].map(tool => `mcp__codebase-memory-mcp__${tool}`);
 const WRITE_TOOLS = ['index_repository', 'delete_project', 'manage_adr', 'ingest_traces'].map(tool => `mcp__codebase-memory-mcp__${tool}`);
 const after = (args, flag) => args[args.indexOf(flag) + 1];
@@ -89,27 +88,27 @@ test('every run says --strict-mcp-config, so that no server of the user starts i
   }
 });
 
-test('with a graph the one server is CBM, started in the main folder with the analysis profile', () => {
+test('with a graph the one server is the factory\'s own, over HTTP, and its token is a variable the CLI expands, never an argument', () => {
   for (const mode of ['judge', 'builder']) {
-    const args = claudeArgs({ ...BASE, mode, graph: GRAPH });
+    const args = claudeArgs({ ...BASE, mode, graph: GRAPH, env: { AXIBOARD_GRAPH_TOKEN: 'a-secret-token' } });
     assert.equal(args.indexOf('--mcp-config'), args.indexOf('--strict-mcp-config') + 1, mode);
     assert.deepEqual(JSON.parse(after(args, '--mcp-config')), {
       mcpServers: {
-        'codebase-memory-mcp': {
-          command: '/bin/sh',
-          args: ['-c', 'cd "$1" && exec "$2" "$3"', 'sh', '/main/repo', '/opt/bin/cbm', '--tool-profile=analysis'],
-        },
+        'codebase-memory-mcp': { type: 'http', url: 'http://127.0.0.1:41234/mcp', headers: { Authorization: 'Bearer ${AXIBOARD_GRAPH_TOKEN}' } },
       },
     });
+    assert.ok(!args.join('\n').includes('a-secret-token'), 'the token is not in the arguments');
+    assert.ok(!args.join('\n').includes('/bin/sh'), 'CBM is not started by the run');
   }
+  assert.equal(GRAPH_TOKEN_ENV, 'AXIBOARD_GRAPH_TOKEN');
 });
 
-test('a judge with a graph is allowed the reading tools of CBM by name, and not one that writes', () => {
+test('a judge with a graph is allowed the tools of the server by name, and not one that writes or lists the projects', () => {
   const args = claudeArgs({ ...BASE, mode: 'judge', addDirs: ['/jobs/a'], graph: GRAPH });
   const allowed = args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--disallowedTools'));
   assert.deepEqual(allowed, ['Read(//work/**)', 'Read(//jobs/a/**)', ...READ_TOOLS]);
   for (const tool of WRITE_TOOLS) assert.ok(!args.includes(tool));
-  for (const tool of ['get_code_snippet', 'search_code', 'query_graph', 'list_projects']) assert.ok(!args.includes(`mcp__codebase-memory-mcp__${tool}`), tool);
+  for (const tool of ['list_projects', 'compare_graphs', 'detect_changes', 'index_status']) assert.ok(!args.includes(`mcp__codebase-memory-mcp__${tool}`), tool);
   assert.deepEqual(args.slice(args.indexOf('--tools'), args.indexOf('--tools') + 4), ['--tools', 'Read', 'Grep', 'Glob']);
 });
 

@@ -18,6 +18,7 @@ import { createFactoryEngine } from '../factory/engine';
 import type { EngineDeps, FactoryEngine } from '../factory/engine-types';
 import { createGitOps } from '../factory/git-ops';
 import { createFactoryGraph } from '../factory/graph';
+import { createGraphServer } from '../factory/graph-server';
 import { runGit } from '../factory/git-run';
 import { createGithub } from '../factory/github';
 import { systemMachine } from '../factory/machine';
@@ -160,6 +161,8 @@ interface Parts {
   limit: ReturnType<typeof createLimitHold>;
   /** The code graph of the stages and the worktrees (factory/graph.ts). */
   graph: ReturnType<typeof createFactoryGraph>;
+  /** The server that confines each run to the graph of its job (factory/graph-server.ts), on the same CBM session. */
+  graphServer: ReturnType<typeof createGraphServer>;
 }
 
 /** OpenCode as the app has it: its key in the app's settings, its program on the computer, OpenRouter through the global fetch. */
@@ -219,6 +222,7 @@ function partsOf(deps: FactoryWiringDeps, io: FactoryIo, projectIds: () => strin
     limit,
     opencode: opencodeOf(deps, io, { limit, offered }),
     graph: graphOf(deps, io),
+    graphServer: createGraphServer({ cbm: deps.cbm, log: (message) => deps.log.warn('[factory]', message) }),
     store,
     files: createJobFiles(path.join(deps.dataDir, 'factory', 'jobs')),
     gitOps: createGitOps(io.git),
@@ -262,6 +266,7 @@ function stagesOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): EngineD
     runAgent: agentRunnerOf(deps, parts, io),
     gitOps: parts.gitOps,
     graph: parts.graph,
+    graphServer: parts.graphServer,
     settings: (projectId) => store.settings(projectId),
     launchFor: parts.launchFor,
     baseRef: (job) => baseRefFor(parts, job),
@@ -370,6 +375,8 @@ export function buildFactory(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Factory
     stop: () => {
       engine.stop();
       unbind();
+      // Every token of a run dies with the app.
+      parts.graphServer.stop().catch((err: unknown) => deps.log.warn('[factory] code graph server stop', err));
     },
   };
 }

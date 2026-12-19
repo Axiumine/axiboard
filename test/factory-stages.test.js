@@ -223,11 +223,20 @@ test('the check of an answer goes down to nested objects, and tells what it cann
   assert.equal(schemaProblem({}, { type: 'object', required: [3] }), null);
 });
 
-test('a hook for the kill function goes through to the run', async () => {
+test('a hook for the kill function goes through to the run: the engine gets the function that stops the run', async () => {
   const { stages, specs } = setup({ answers: [ok(INTAKE)] });
-  const onKill = () => {};
-  await stages.intake(makeJob(), { onKill });
-  assert.equal(specs[0].onKill, onKill);
+  let given;
+  await stages.intake(makeJob(), { onKill: (kill) => { given = kill; } });
+  let killed = 0;
+  specs[0].onKill(() => { killed += 1; });
+  given();
+  assert.equal(killed, 1);
+});
+
+test('a run with no hook for the kill function has no onKill in its spec', async () => {
+  const { stages, specs } = setup({ answers: [ok(INTAKE)] });
+  await stages.intake(makeJob());
+  assert.ok(!('onKill' in specs[0]));
 });
 
 test('the spec runs a judge in the worktree and writes spec.md', async () => {

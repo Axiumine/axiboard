@@ -80,11 +80,11 @@ test('the graph of a worktree is named after the main graph and the job', () => 
 
 // --- the graph a job's runs read ---
 
-test('a job reads the main folder graph: its name, its date, whether the base branch moved, and the server to start', async () => {
+test('a job reads the main folder graph: its name, its date, whether the base branch moved, and no server of its own (the graph server is bound to it)', async () => {
   const rig = createRig({ graphs: [MAIN] });
   const found = await rig.graph.forJob(JOB, 'origin/main');
   assert.deepEqual(found, {
-    name: 'app-main', indexedAt: '2026-12-18T09:30:00Z', stale: false, scope: 'folder', binary: '/bin/cbm', folder: '/repos/app',
+    name: 'app-main', indexedAt: '2026-12-18T09:30:00Z', stale: false, scope: 'folder',
   });
   assert.deepEqual(rig.calls.find(c => c[0] === 'git'), ['git', ['log', '-1', '--format=%cI', 'origin/main'], '/repos/app']);
 });
@@ -130,7 +130,7 @@ test('a graph that CBM does not call ready, or that has no folder, is none', asy
   assert.equal(await nothing.graph.forJob(JOB, 'main'), null);
   const undated = createRig({ graphs: [MAIN], over: { index_status: async () => ({ status: 'ready', root_path: '/repos/app' }) } });
   assert.deepEqual(await undated.graph.forJob(JOB, 'main'), {
-    name: 'app-main', indexedAt: null, stale: true, scope: 'folder', binary: '/bin/cbm', folder: '/repos/app',
+    name: 'app-main', indexedAt: null, stale: true, scope: 'folder',
   });
 });
 
@@ -147,7 +147,7 @@ test('a job whose worktree has a graph of its own reads that one, as its setup l
   const own = { name: 'app-main-wt-job-0f3a9c1e', root: JOB.worktree, at: '2026-12-18T09:45:00Z' };
   const rig = createRig({ graphs: [MAIN, own] });
   assert.deepEqual(await rig.graph.forJob(JOB, 'origin/main'), {
-    name: own.name, indexedAt: own.at, stale: false, scope: 'worktree', binary: '/bin/cbm', folder: '/repos/app',
+    name: own.name, indexedAt: own.at, stale: false, scope: 'worktree',
   });
   assert.equal(rig.calls.some(c => c[0] === 'git'), false, 'no commit to compare with');
 });

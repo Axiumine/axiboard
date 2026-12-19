@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const prompts = require(srcPaths.file('src/main/factory/prompts'));
+const { GRAPH_TOOL_NAMES } = require(srcPaths.file('src/main/factory/graph-tools'));
 
 const CONTEXT = {
   jobDir: '/jobs/p1/7-add-filter',
@@ -203,16 +204,23 @@ test('a run on Codex or OpenCode is told to use its own file tools, whatever gra
   }
 });
 
-test('every stage with a graph names it, its date, its tools, and says it shows the code before the job', () => {
+test('every stage with a graph says its date, its tools and that they are bound to this repository, and that it shows the code before the job', () => {
   for (const fn of EVERY_PROMPT) {
     const text = fn(withContext({ graph: GRAPH }));
     includesAll(text, [
-      '## Code graph', 'project "app-main"', 'indexed on 2026-12-18T09:30:00Z', 'the code before this job\'s change', 'mcp__codebase-memory-mcp__search_graph',
-      'trace_path', 'Never try to index, delete or edit a graph', 'and no other project', 'holds other projects too',
+      '## Code graph', 'indexed on 2026-12-18T09:30:00Z', 'the code before this job\'s change', 'mcp__codebase-memory-mcp__search_graph',
+      'trace_path', 'Never try to index, delete or edit a graph', 'pass no "project"', 'ask for nothing outside this repository',
+      'mcp__codebase-memory-mcp__get_code_snippet', 'mcp__codebase-memory-mcp__search_code', 'mcp__codebase-memory-mcp__query_graph',
     ]);
-    assert.ok(!text.includes('get_code_snippet') && !text.includes('query_graph') && !text.includes('search_code'));
+    assert.ok(!text.includes('project "app-main"') && !text.includes('holds other projects'));
+    assert.ok(!text.includes('mcp__codebase-memory-mcp__index_repository') && !text.includes('list_projects'));
     assert.ok(!text.includes('older than'));
   }
+});
+
+test('the tools the prompt lists are the ones the graph server offers', () => {
+  const text = prompts.specPrompt(withContext({ graph: GRAPH }));
+  for (const tool of GRAPH_TOOL_NAMES) assert.ok(text.includes(`mcp__codebase-memory-mcp__${tool}`), tool);
 });
 
 test('a graph older than the base branch is said to be, and a date CBM does not give is said too', () => {
@@ -224,7 +232,7 @@ test('a graph older than the base branch is said to be, and a date CBM does not 
 
 test('the graph of a worktree is said to show the worktree as its setup left it', () => {
   const text = prompts.buildPrompt(withContext({ graph: { ...GRAPH, name: 'app-wt-job-1', scope: 'worktree' } }));
-  includesAll(text, ['project "app-wt-job-1"', 'the worktree of this job as its setup left it, before any change the builder made']);
+  includesAll(text, ['the worktree of this job as its setup left it, before any change the builder made']);
 });
 
 test('the graph section comes after what the stage reads, and the builder prompt still never names item.md', () => {

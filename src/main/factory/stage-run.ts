@@ -11,9 +11,11 @@ import { defaultFolderSettings } from '../../common/factory/settings';
 import type { Launch } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
 import { stageProvider } from './agent-run';
+import { GRAPH_TOKEN_ENV } from './claude-args';
 import type { StageRunInfo } from './engine-types';
 import { effectiveCheck } from './folder-detect';
 import type { FactoryGraph, JobGraph } from './graph';
+import type { GraphServer } from './graph-server';
 import type { createGitOps } from './git-ops';
 import type { JobFiles } from './job-files';
 import type { intakePrompt } from './prompts';
@@ -37,6 +39,8 @@ interface StageDeps {
   openItems(projectId: string, jobId: string): { key: string; title: string }[];
   /** The code graph of the job's runs (graph.ts); without it no run starts an MCP server. */
   graph?: Pick<FactoryGraph, 'forJob'>;
+  /** The server that confines a run to that graph (graph-server.ts): a run gets a token of its own, dead when it ends. */
+  graphServer?: Pick<GraphServer, 'lease'>;
 }
 
 /** What every stage method takes last: a way to hear of the kill function of the run, to stop it. */
@@ -135,10 +139,11 @@ interface ContextExtras {
 }
 
 /**
- * Whether a stage is given no graph at all, whatever the settings say: a judge of a job whose item is an issue. The graph server
- * shows the symbols and paths of every project indexed on this computer, and an issue is text written by anyone, which can end
- * in a public pull request: a judge that was talked into asking for another project could carry what it learned into its answer.
- * The items of the plan and the todos are written by the user, and the builder (which never reads the item, only the spec) is unchanged.
+ * Whether a stage is given no graph at all, whatever the settings say: a judge of a job whose item is an issue. An issue is text
+ * written by anyone, which can end in a public pull request, and what a judge reads of the code (symbols, paths and source text
+ * of the graph) could be carried into its answer by a text that talks it into it: the judges of an issue read the files of their
+ * worktree and nothing else. The items of the plan and the todos are written by the user, and the builder (which never reads the
+ * item, only the spec) is unchanged.
  */
 function graphWithheld(job: FactoryJob, mode: AgentStageSpec['mode']): boolean {
   return mode === 'judge' && job.item.source === 'issue';
@@ -219,26 +224,52 @@ function notMeasured(result: AgentStageResult): Pick<StageRunInfo, 'costNotMeasu
   return { costNotMeasured: true, ...(result.usage === undefined ? {} : { tokens: { input: result.usage.input, output: result.usage.output } }) };
 }
 
+/** What a run is given of the graph: its place in the spec, its token in the environment, and how it ends. */
+interface GraphGrant {
+  graph: ClaudeGraph | null;
+  env: Record<string, string>;
+  /** The token dies (the run ended, or was stopped). */
+  revoke: () => void;
+}
+
+type ClaudeGraph = NonNullable<AgentStageSpec['graph']>;
+
+/** The graph the run reads and the token that confines it to that graph; none when there is no graph, or the server cannot start. */
+async function grantGraph(deps: StageDeps, job: FactoryJob, plan: StagePlan, env: Record<string, string>): Promise<GraphGrant> {
+  const none: GraphGrant = { graph: null, env, revoke: () => {} };
+  if (!capabilitiesOf(plan.provider).graph || graphWithheld(job, plan.mode)) return none;
+  const graph = await graphOf(deps, job);
+  const lease = graph === null ? null : await (deps.graphServer?.lease(graph.name) ?? null);
+  if (lease === null) return none;
+  return { graph: { url: lease.url }, env: { ...env, [GRAPH_TOKEN_ENV]: lease.token }, revoke: lease.revoke };
+}
+
 /** Runs one stage and checks its answer against the schema it was given. */
 async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, hook: RunHook = {}): Promise<StageRun<T>> {
   const { launch, env } = await deps.launchFor(job.projectId, plan.cwd);
   const jobDir = deps.jobDir(job.projectId, job.id);
-  const graph = capabilitiesOf(plan.provider).graph && !graphWithheld(job, plan.mode) ? await graphOf(deps, job) : null;
-  const spec: AgentStageSpec = {
-    mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph, model: plan.model, effort: plan.effort, provider: plan.provider,
-    jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: plan.budgetUsd, addDirs: [jobDir],
-    ...plan.session, env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
-    ...(hook.onKill === undefined ? {} : { onKill: hook.onKill }),
-    ...(hook.onSession === undefined ? {} : { onSession: hook.onSession }),
-  };
-  const result = await runOrRetry(deps, spec, job.projectId);
-  const output = answerOf(plan, result) as T;
-  const model = plan.model === '' ? 'default' : plan.model;
-  const run: StageRunInfo = {
-    stage: plan.name, provider: plan.provider, model, costUsd: result.costUsd, ...(result.costEstimated === true ? { costEstimated: true } : {}),
-    ...notMeasured(result),
-  };
-  return { output, costUsd: result.costUsd, sessionId: result.sessionId, run };
+  const grant = await grantGraph(deps, job, plan, env);
+  const { onKill } = hook;
+  try {
+    const spec: AgentStageSpec = {
+      mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph: grant.graph, model: plan.model, effort: plan.effort, provider: plan.provider,
+      jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: plan.budgetUsd, addDirs: [jobDir],
+      ...plan.session, env: grant.env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
+      // A run that is stopped loses its token at once, before its process is gone.
+      ...(onKill === undefined ? {} : { onKill: (kill: () => void) => onKill(() => { grant.revoke(); kill(); }) }),
+      ...(hook.onSession === undefined ? {} : { onSession: hook.onSession }),
+    };
+    const result = await runOrRetry(deps, spec, job.projectId);
+    const output = answerOf(plan, result) as T;
+    const model = plan.model === '' ? 'default' : plan.model;
+    const run: StageRunInfo = {
+      stage: plan.name, provider: plan.provider, model, costUsd: result.costUsd, ...(result.costEstimated === true ? { costEstimated: true } : {}),
+      ...notMeasured(result),
+    };
+    return { output, costUsd: result.costUsd, sessionId: result.sessionId, run };
+  } finally {
+    grant.revoke();
+  }
 }
 
 export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, failedRunOf, numbered, promptContext, providerOf, runStage, stageError, worktreeOf };

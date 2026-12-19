@@ -17,19 +17,24 @@
 // The code graph (codebase-memory-mcp, CBM), verified with the real CLI and CBM 0.13 (specs of 2026-12-18, "Prova del 18/12"):
 // a `claude` that starts in a worktree starts the CBM server registered in the user's settings in that folder, and CBM's
 // auto_index then writes a graph of the worktree that nobody deletes. So every run says --strict-mcp-config: only the servers
-// of --mcp-config start, and without a graph none does (the agent reads with Read, Grep and Glob). With a graph, the one
-// server is CBM, started in the main folder (the `cwd` field of an MCP configuration is not honoured, so a shell changes folder
-// first) with --tool-profile=analysis, which leaves out index_repository, delete_project, manage_adr and ingest_traces. A judge
-// is allowed the reading tools by name (not the ones that return source text: the graph server is not confined to one
-// project, see GRAPH_READ_TOOLS); a builder (bypassPermissions allows every tool) has the four writing ones denied too.
+// of --mcp-config start, and without a graph none does (the agent reads with Read, Grep and Glob). With a graph, the one server
+// is the factory's own (graph-server.ts), over HTTP on the loopback of the app, under CBM's usual name so that the tools keep
+// theirs. It is confined to the graph of the run's job, which the app names: a call never names a project, and the tools that write
+// are not offered. Its token is not an argument (`ps` shows arguments to every user of the computer): the header of the
+// configuration says `${AXIBOARD_GRAPH_TOKEN}`, which the CLI expands from its environment (verified with claude 2.1.353 in
+// --mcp-config given as a string), and the run's env carries the token (stage-run.ts). A judge is allowed the server's tools by name;
+// a builder (bypassPermissions allows every tool) has the four that write denied too, which the server does not offer anyway.
 
 import type { Launch } from '../shell-run';
+import { GRAPH_TOOL_NAMES } from './graph-tools';
 
-/** The code graph a run reads: CBM's program, and the main folder it starts in (the folder its graph is of). */
-interface GraphServer {
-  binary: string;
-  folder: string;
+/** The code graph a run reads: the address of the factory's graph server. Its token is in the run's environment, under GRAPH_TOKEN_ENV. */
+interface GraphAccess {
+  url: string;
 }
+
+/** The environment variable that holds the token of a run's graph server; the CLI expands it in the header of the MCP configuration. */
+const GRAPH_TOKEN_ENV = 'AXIBOARD_GRAPH_TOKEN';
 
 /** One headless stage run. */
 interface ClaudeStageSpec {
@@ -43,7 +48,7 @@ interface ClaudeStageSpec {
   maxBudgetUsd: number;
   addDirs: string[];
   /** The code graph the run reads; none starts no MCP server at all. */
-  graph?: GraphServer | null;
+  graph?: GraphAccess | null;
   /** A new builder conversation. */
   sessionId?: string;
   /** An earlier builder conversation to go on with (wins over sessionId). */
@@ -75,23 +80,15 @@ function folderRead(folder: string): string {
 
 const SERVER_NAME = 'codebase-memory-mcp';
 const toolNames = (tools: string[]): string[] => tools.map((tool) => `mcp__${SERVER_NAME}__${tool}`);
-/**
- * What a judge may ask the graph. Every CBM tool takes the `project` it reads as a free argument, and nothing technical limits it
- * to the job's own graph (verified: another project's name returns its symbols and paths). So a judge gets only the tools whose
- * answer is names, paths and structure, never the ones that return source text or run a free query (get_code_snippet,
- * search_code, query_graph): a text that tells it to look into another repository must not return that repository's code.
- */
-const GRAPH_READ_TOOLS = toolNames(['search_graph', 'trace_path', 'get_architecture', 'check_index_coverage', 'get_file_outline']);
-/** What changes or deletes a graph: never, whatever a text a run reads says. */
+/** What a judge may ask the graph: every tool the server offers (graph-tools.ts), all of them reading, all of them confined to the job's graph. */
+const GRAPH_READ_TOOLS = toolNames(GRAPH_TOOL_NAMES);
+/** What changes or deletes a graph: never, whatever a text a run reads says (the server does not offer them either). */
 const GRAPH_WRITE_TOOLS = toolNames(['index_repository', 'delete_project', 'manage_adr', 'ingest_traces']);
 
 /** The MCP flags: only the servers named here start, and without a graph that is none. */
-function mcpFlags(graph: GraphServer | null | undefined): string[] {
+function mcpFlags(graph: GraphAccess | null | undefined): string[] {
   if (!graph) return ['--strict-mcp-config'];
-  const server = {
-    command: '/bin/sh',
-    args: ['-c', 'cd "$1" && exec "$2" "$3"', 'sh', graph.folder, graph.binary, '--tool-profile=analysis'],
-  };
+  const server = { type: 'http', url: graph.url, headers: { Authorization: `Bearer \${${GRAPH_TOKEN_ENV}}` } };
   return ['--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers: { [SERVER_NAME]: server } })];
 }
 
@@ -129,5 +126,5 @@ function claudeArgs(spec: ClaudeStageSpec): string[] {
   ];
 }
 
-export { claudeArgs };
-export type { ClaudeStageSpec, GraphServer };
+export { GRAPH_TOKEN_ENV, claudeArgs };
+export type { ClaudeStageSpec, GraphAccess };

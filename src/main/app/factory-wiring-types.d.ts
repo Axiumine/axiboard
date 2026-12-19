@@ -9,6 +9,7 @@ import type { MachineReading } from '../factory/engine-types';
 import type { SafeStorageLike } from './factory-opencode';
 import type { GitOutput } from '../factory/git-run';
 import type { GraphDeps } from '../factory/graph';
+import type { GraphServerDeps } from '../factory/graph-server';
 import type { ModelsDeps } from '../factory/openrouter-models';
 import type { createGithub } from '../factory/github';
 import type { Wrappers } from '../ipc/handler-types';
@@ -46,8 +47,8 @@ export interface FactoryWiringDeps {
   /** The app's settings (db.getSetting, db.setSetting): the OpenRouter key is kept in them, encrypted. */
   getSetting: (key: string) => unknown;
   setSetting: (key: string, value: unknown) => void;
-  /** The app's one session with codebase-memory-mcp (cbm-client.ts): the factory asks it for the graphs of its worktrees. */
-  cbm: { call: GraphDeps['client']['call']; refresh: () => { path: string; ok: boolean } | null };
+  /** The app's one session with codebase-memory-mcp (cbm-client.ts): the factory asks it for the graphs of its worktrees, and the graph server for what the runs read. */
+  cbm: { call: GraphDeps['client']['call']; request: GraphServerDeps['cbm']['request']; refresh: () => { path: string; ok: boolean } | null };
   /** knowledge.ts: the name and the state of the graph the Node Knowledge tab keeps for a folder. */
   knowledge: { settingsFor: (projectId: string) => { names: Partial<Record<string, string>>; indexed: Partial<Record<string, true>> } };
 }

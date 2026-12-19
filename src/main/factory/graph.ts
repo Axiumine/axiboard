@@ -4,7 +4,8 @@
 //
 // By default the judges and the builder of a job read the graph of the repository's main folder (the one the Node Knowledge tab
 // keeps), which shows the code before the job's change; `forJob` says which graph that is, when CBM indexed it and whether the
-// base branch has moved on since. A folder may also ask for a graph of each job's worktree (`indexWorktree`), made after the
+// base branch has moved on since. A run reaches it only through the factory's graph server (graph-server.ts), which is bound to
+// that one graph. A folder may also ask for a graph of each job's worktree (`indexWorktree`), made after the
 // worktree's setup and deleted with it: it costs about the size of the main graph in disk, so it needs twice that in free
 // space and never more graphs than the concurrency.
 //
@@ -15,7 +16,6 @@
 
 import path from 'node:path';
 import type { FactoryJob } from '../../common/factory/types';
-import type { GraphServer } from './claude-args';
 import type { PromptGraph } from './prompts';
 
 type Dict = Record<string, unknown>;
@@ -45,8 +45,8 @@ interface GraphDeps {
   log: (message: string) => void;
 }
 
-/** The graph a run reads: what the prompt says of it, and where its server starts. */
-type JobGraph = PromptGraph & GraphServer;
+/** The graph a run reads: its name, and what the prompt says of it. The run reaches it through the graph server (graph-server.ts). */
+type JobGraph = PromptGraph;
 
 type WorktreeGraph = { indexed: true; name: string } | { indexed: false; reason: string };
 
@@ -152,11 +152,9 @@ async function ownGraph(deps: GraphDeps, job: FactoryJob): Promise<PromptGraph |
 
 /** Which graph a job's runs read: its worktree's when it has one, else the folder's; none when there is no CBM or no graph. */
 async function graphForJob(deps: GraphDeps, job: FactoryJob, baseRef: string): Promise<JobGraph | null> {
-  const binary = deps.platform === 'win32' ? null : deps.binary();
-  if (binary === null) return null;
+  if (deps.platform === 'win32' || deps.binary() === null) return null;
   try {
-    const graph = (await ownGraph(deps, job)) ?? (await folderGraph(deps, job, baseRef));
-    return graph === null ? null : { ...graph, binary, folder: job.folder };
+    return (await ownGraph(deps, job)) ?? (await folderGraph(deps, job, baseRef));
   } catch (err) {
     deps.log(`factory: code graph of ${job.folder}: ${messageOf(err)}`);
     return null;

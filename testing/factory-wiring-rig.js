@@ -72,6 +72,8 @@ function rig(t, over = {}) {
     // The app's session with CBM: `over.cbm(tool, args)` answers a call, and `over.cbmBinary` is where its program is.
     cbm: {
       call: async (tool, args) => { seen.cbm.push([tool, args]); return over.cbm ? over.cbm(tool, args) : { projects: [] }; },
+      // tools/list, which the graph server reads (`over.cbmTools` is CBM's list of tools).
+      request: async (method) => ({ tools: method === 'tools/list' ? (over.cbmTools ?? []) : [] }),
       refresh: () => (over.cbmBinary === undefined ? null : { path: over.cbmBinary, ok: true }),
     },
     knowledge: { settingsFor: () => over.graphs ?? { names: {}, indexed: {} } },
@@ -110,6 +112,8 @@ function rig(t, over = {}) {
         spec.onStdout?.(text);
         return { code: 0, stdout: text, stderr: '', timedOut: false, cancelled: false };
       }
+      // A test may act while a run of Claude Code is going on (read the code graph server, say).
+      await over.duringRun?.(spec);
       const next = runs.shift();
       if (next === 'fail') return FAILED;
       // A string that is JSON is the CLI's own result line, as it printed it.

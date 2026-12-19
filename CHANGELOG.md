@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-12-19
+
 ### Added
 
 - A scheduled task can run once, at a date and time: pick **Once** in the task's dialog and the date and time. It starts one session at that minute and stays in the list as done (move its date to arm it again); with **Catch up on missed runs** on, which a new one-time task starts with, it starts at the next launch if Axiboard was closed then. Sessions can make one with the new `schedule_task` tool, for work the user wants done later: it is checked as `start_session` is, takes the folder's own settings when it runs, shows in the user's scheduled tasks, and is turned off with **Let sessions start other sessions**. Axiboard Mobile and Axiboard Remote show a one-time task with its date.

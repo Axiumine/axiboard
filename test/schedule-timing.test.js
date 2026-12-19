@@ -87,3 +87,20 @@ test('onceStatus: planned until its minute, done when it ran, missed when the mi
   assert.equal(T.onceStatus(once(RUN, { lastRunAt: at(2026, 12, 20, 8, 0).toISOString() }), now), 'planned', 'a run by hand before its time');
   assert.equal(T.onceStatus({ every: 'once' }, now), 'missed', 'no date');
 });
+
+test('a schedule-time namespace without a default export is read as the API itself', () => {
+  const timeFile = require.resolve(srcPaths.file('src/common/schedule-time.ts'));
+  const timingFile = require.resolve(srcPaths.file('src/common/schedule-timing.ts'));
+  const saved = { time: require.cache[timeFile], timing: require.cache[timingFile] };
+  // `__esModule` makes the interop hand the module over as it is, with no `default`: a bundler's view of a module with named exports.
+  require.cache[timeFile] = { id: timeFile, filename: timeFile, loaded: true, exports: { __esModule: true, ...S } };
+  delete require.cache[timingFile];
+  try {
+    const fresh = require(timingFile);
+    assert.deepEqual(fresh.PRESETS, T.PRESETS);
+    assert.equal(fresh.describeTiming({ every: 'day', atHour: 9, atMinute: 30 }), S.describeTiming({ every: 'day', atHour: 9, atMinute: 30 }));
+  } finally {
+    require.cache[timeFile] = saved.time;
+    require.cache[timingFile] = saved.timing;
+  }
+});

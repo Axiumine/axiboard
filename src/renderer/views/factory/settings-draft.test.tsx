@@ -18,7 +18,7 @@ describe('the draft of the settings', () => {
     });
     expect(draft.folders[A]).toMatchObject({ baseBranch: '' });
     expect(draft.folders[A]).toEqual(folderDraftOf(settingsOf(), A));
-    expect(folderDraftOf(settingsOf(), A).protectedPaths.split('\n')).toContain('.github/**');
+    expect(folderDraftOf(settingsOf(), A).protectedPaths).toBe('');
   });
 
   test('hours, bots, the default folder and a folder block are read as they are', () => {

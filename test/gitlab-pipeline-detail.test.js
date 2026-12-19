@@ -181,3 +181,16 @@ test('raw answers on a host with a port name it in GITLAB_HOST, as glab refuses 
   assert.equal(answer.ok, true);
   assert.deepEqual([calls[0].args, calls[0].env], [['api', 'projects/1/jobs/5/trace'], { GITLAB_HOST: 'localhost:8929' }]);
 });
+
+test('a log from a runner that stamps its lines is shown without the stamps, and keeps its colours and sections', async () => {
+  const stamped = '2026-12-19T11:13:17.104385Z 00O Running with gitlab-runner\n'
+    + '2026-12-19T11:13:17.438195Z 00O+section_start:1797678755:step_script\r\u001b[0K\n'
+    + '2026-12-19T11:13:17.737289Z 01O \u001b[32;1m$ echo hi\u001b[0;m\n'
+    + '2026-12-19T11:13:17.737290Z 02E oops\n'
+    + 'a line with no stamp\n';
+  fake.install(endpoint => (endpoint === '/jobs/101/trace' ? { stdout: '', stderr: '', code: 0, data: Buffer.from(stamped, 'utf8') } : null));
+  const log = await jobs.jobLog('/code/widgets', { jobId: 101 });
+  assert.equal(log.text, 'Running with gitlab-runner\nsection_start:1797678755:step_script\r\u001b[0K\n\u001b[32;1m$ echo hi\u001b[0;m\noops\na line with no stamp\n');
+  assert.equal(jobs.withoutStamps('2026-12-19T11:13:17Z 7fE x'), 'x', 'a stamp with no fraction, another stream number');
+  assert.equal(jobs.withoutStamps('not a stamp 00O x'), 'not a stamp 00O x');
+});

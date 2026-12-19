@@ -158,8 +158,19 @@ export async function trace(dir: string, opts: unknown = {}): Promise<{ ok: true
   return !answer.ok && answer.code === 'not-found' ? { error: NO_LOG, code: 'not-found' } : answer;
 }
 
+// A runner of GitLab 18 and later writes each line of the log after a timestamp and a mark: "2026-12-19T11:13:17.104385Z 00O text"
+// (O for the output, E for the error stream; a "+" in place of the space after it says the line goes on). GitLab's own page hides them.
+const STAMP = /^\d{4}-\d{2}-\d{2}T[\d:.]{8,32}Z [0-9a-f]{2}[OE][+ ]/gm;
+
+/** A log without the timestamp and the mark in front of each line. */
+export function withoutStamps(text: string): string {
+  return text.replace(STAMP, '');
+}
+
 /** A job's log as GitLab keeps it (colour codes and sections in it): { ok, text, truncated } or { error, code }. */
 export async function jobLog(dir: string, opts: unknown = {}): Promise<{ ok: true; text: string; truncated: boolean } | Failed> {
   const answer = await trace(dir, opts);
-  return answer.ok ? { ok: true, ...keepEnd(answer.data) } : answer;
+  if (!answer.ok) return answer;
+  const kept = keepEnd(answer.data);
+  return { ok: true, text: withoutStamps(kept.text), truncated: kept.truncated };
 }

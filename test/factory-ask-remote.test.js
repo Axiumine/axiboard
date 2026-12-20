@@ -91,6 +91,6 @@ test('every action the judge may propose, by the schema it is given, is one the 
     const { proposal: made } = await offered(proposal, job);
     assert.equal(isAction(made.action), true, name);
     // The description is the engine's, and the action is what it will run: nothing the judge added rides along.
-    assert.deepEqual(Object.keys(made.action).filter((key) => !['op', 'jobId', 'action', 'text', 'keys', 'on', 'stage'].includes(key)), [], name);
+    assert.deepEqual(Object.keys(made.action).filter((key) => !['op', 'jobId', 'action', 'text', 'keys', 'level', 'on', 'stage'].includes(key)), [], name);
   }
 });

@@ -16,7 +16,7 @@ import { allow, allowEvent } from './remote-api';
 import { MAX_FILE_CHARS, isAction, isFileOptions, isId, isJobFileName, isJobId, isSettingsPatch, nonBlank } from './remote-factory-checks';
 import { fields, isBool, oneOf, optional } from './remote-checks';
 import { toStateDto } from './remote-factory-dto';
-import { ACTION_LIMITS } from '../common/factory/action-limits';
+import { ACTION_LIMITS, JOB_MOVED_ON } from '../common/factory/action-limits';
 import { autonomyOfSettings, raisesAutonomy } from '../common/factory/settings';
 import { LEVEL_CHANGED } from '../../shared/src/factory-consent-text';
 import { autonomyLabel } from '../../shared/src/factory-labels';
@@ -44,7 +44,7 @@ interface RemoteFactoryDeps {
 
 const NOT_RUNNING = { error: 'The factory is not running on this computer.' };
 const NO_PROJECT = { error: 'There is no such project.' };
-const MOVED_ON = { error: 'This job moved on since you looked: refresh and look again.' };
+const MOVED_ON = { error: JOB_MOVED_ON };
 const NO_FOLDER = { error: "That folder is not one of the project's folders." };
 const NO_OPENROUTER = { error: 'OpenCode is not set up in this app.' };
 

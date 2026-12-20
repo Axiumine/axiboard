@@ -4,7 +4,7 @@
 // the validated action itself, in plain words (the job's title, the words that will be sent, the work items with their
 // titles), never from what the model called the action: the model reads job titles that strangers wrote, so its label could
 // say one thing and the action do another.
-import type { FactoryJob, HumanAction, WorkItem } from '../../common/factory/types';
+import type { FactoryJob, FactoryLevel, HumanAction, WorkItem } from '../../common/factory/types';
 
 const TITLE_CHARS = 120;
 
@@ -45,10 +45,17 @@ function itemLine(item: Pick<WorkItem, 'key' | 'title' | 'source' | 'provenance'
   return `- ${item.key}: ${titled(item.title)}${warning}`;
 }
 
-/** What queueing work items does: each becomes a job that builds code and opens a pull request. */
-function describeEnqueue(items: Pick<WorkItem, 'key' | 'title' | 'source' | 'provenance'>[]): string {
+/** What a job does at each level it may run at. */
+const LEVEL_DOES: Readonly<Record<FactoryLevel, string>> = {
+  spec: 'each one is written up as a spec by an agent, and the build waits for your approval',
+  pr: 'each one is built by an agent, which writes code and opens a pull request',
+  merge: 'each one is built by an agent, which writes code, opens a pull request and merges it when the checks pass',
+};
+
+/** What queueing work items does at `level`: each becomes a job, and the level says how far it goes. */
+function describeEnqueue(items: Pick<WorkItem, 'key' | 'title' | 'source' | 'provenance'>[], level: FactoryLevel): string {
   const many = items.length === 1 ? 'this work item as a job' : `these ${items.length} work items as jobs`;
-  return `Queue ${many}; each one is built by an agent, which writes code and opens a pull request:\n${items.map(itemLine).join('\n')}`;
+  return `Queue ${many}; ${LEVEL_DOES[level]}:\n${items.map(itemLine).join('\n')}`;
 }
 
 const PAUSE = 'Pause the factory: no new stage starts until you resume it. Running stages go on.';

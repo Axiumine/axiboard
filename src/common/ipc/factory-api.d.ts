@@ -7,7 +7,8 @@ export type { FactoryModels, FactoryPreflight };
 /** What the Factory tab asks of the engine (src/main/factory/ipc.ts). */
 export type FactoryActionRequest =
   | { op: 'enqueue'; keys: string[]; level?: FactoryLevel; folder?: string }
-  | { op: 'job'; jobId: string; action: HumanAction }
+  /** `stage` is the one the request was made for (a proposal of Ask the factory names it): the job is left alone when it is in another. */
+  | { op: 'job'; jobId: string; action: HumanAction; stage?: string }
   | { op: 'pause'; on: boolean }
   | { op: 'stop-all' }
   | { op: 'mark'; key: string; on: boolean }

@@ -24,3 +24,6 @@ export const ACTION_LIMITS = {
   /** Characters of the OpenRouter key (the keys are about 70). */
   secret: 500,
 } as const;
+
+/** What an action on a job answers when the job is no longer in the stage the request was made for. */
+export const JOB_MOVED_ON = 'This job moved on since you looked: refresh and look again.';

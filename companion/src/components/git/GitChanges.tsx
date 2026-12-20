@@ -60,7 +60,7 @@ export function GitChanges({ projectId, folder, title }: { projectId: string; fo
           ),
         }}
       />
-      <ScrollView refreshControl={pull}>
+      <ScrollView refreshControl={pull} keyboardShouldPersistTaps="handled">
         {info.isLoading ? <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} /> : null}
         {info.data?.error ? <Text style={styles.empty}>{info.data.error}</Text> : null}
         {!info.isLoading && !repositories.length && !info.data?.error

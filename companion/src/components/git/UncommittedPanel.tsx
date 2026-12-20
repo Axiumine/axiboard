@@ -64,7 +64,7 @@ export function UncommittedPanel({ projectId, folder, repoName, onClose, onShown
         ) : null}
         <IconButton icon="close" label="Close the changes" onPress={onClose} />
       </View>
-      <ScrollView nestedScrollEnabled style={{ maxHeight: scrollHeight }}>{content}</ScrollView>
+      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: scrollHeight }}>{content}</ScrollView>
     </DetailsFrame>
   );
 }

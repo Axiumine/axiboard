@@ -385,6 +385,7 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
       >
       <FlatList
         ref={list}
+        keyboardShouldPersistTaps="handled"
         style={{ width: contentWidth }}
         data={history}
         keyExtractor={(row) => row.hash}

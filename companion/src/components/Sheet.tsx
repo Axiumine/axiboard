@@ -2,8 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 
 import { useWindowInsets } from '@/layout/bottomInset';
+import { sheetBounds } from '@/layout/sheet';
+import { useWindowHeight } from '@/layout/size';
 import { menuPlace, type MenuPlace } from '@/shell/pointer';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
@@ -29,6 +32,8 @@ export function menuStyle({ x, y, width, height }: MenuPlace): ViewStyle {
  */
 export function Sheet({ visible, title, options, onClose, children, footer, closeLabel = 'Cancel' }: { visible: boolean; title?: string; options?: SheetOption[]; onClose: () => void; children?: ReactNode; footer?: string; closeLabel?: string }) {
   const insets = useWindowInsets();
+  const height = useWindowHeight();
+  const keyboard = useKeyboardState((state) => (state.isVisible ? state.height : 0));
   // Where the pointer was as it opened: it moves on while the menu is open.
   const [place, setPlace] = useState<MenuPlace | null>(null);
   const [wasVisible, setWasVisible] = useState(false);
@@ -36,13 +41,13 @@ export function Sheet({ visible, title, options, onClose, children, footer, clos
     setWasVisible(visible);
     if (visible) setPlace(children ? null : menuPlace());
   }
-  const shape = !ON_COMPUTER ? { paddingBottom: insets.bottom + spacing.sm } : place ? [styles.menu, menuStyle(place)] : [styles.menu, styles.card];
+  const shape = !ON_COMPUTER ? sheetBounds({ height, top: insets.top, bottom: insets.bottom }, keyboard) : place ? [styles.menu, menuStyle(place)] : [styles.menu, styles.card];
   return (
-    <Modal visible={visible} transparent animationType={ON_COMPUTER ? 'none' : 'slide'} onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={ON_COMPUTER ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Pressable style={[styles.backdrop, ON_COMPUTER && !!place && styles.clear]} onPress={onClose} accessibilityLabel="Close" />
       <View style={[styles.sheet, shape]}>
         {title ? <Text style={styles.title} numberOfLines={2}>{title}</Text> : null}
-        <ScrollView style={styles.list}>
+        <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
           {children}
           {options?.map((option, index) => (
             <Pressable

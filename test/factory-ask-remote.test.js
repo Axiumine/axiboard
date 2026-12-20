@@ -10,6 +10,7 @@ const { createRig } = require('../testing/factory-engine-rig');
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
 const { bindRemoteFactory } = require(srcPaths.file('remote-factory'));
 const { ACTION_LIMITS } = require(srcPaths.file('src/common/factory/action-limits'));
+const { isAction } = require(srcPaths.file('remote-factory-checks'));
 
 const reply = (proposal) => ({ ok: true, structured: { answer: 'Fine.', proposal: { label: 'Do it', ...proposal } }, costUsd: 0, sessionId: null, denials: [], durationMs: 1, error: null, timedOut: false, cancelled: false });
 
@@ -29,9 +30,9 @@ const SCENARIOS = [
   ['stop-all', { op: 'stop-all' }, {}],
 ];
 
-/** What the engine offers for a proposal of the judge. */
-async function offered(proposal, job) {
-  const h = createRig({ runAgent: async () => reply(proposal) });
+/** What the engine offers for a proposal of the judge; `asked` collects what the judge was asked. */
+async function offered(proposal, job, asked = []) {
+  const h = createRig({ runAgent: async (...args) => { asked.push(args); return reply(proposal); } });
   h.enable();
   for (const key of KEYS) h.item(key);
   h.job(job);
@@ -76,4 +77,20 @@ test('the proposal that reaches the phone carries the description the engine wro
   assert.equal(proposal.label, 'Pause', 'the judge\'s label is only a label');
   assert.match(proposal.description, /Reject/i, 'the engine says what the action does');
   assert.deepEqual([proposal.action.op, proposal.action.jobId], ['job', '001-job']);
+});
+
+test('every action the judge may propose, by the schema it is given, is one the scenarios above offer, and each one the engine makes passes the phone\'s check', async () => {
+  const asked = [];
+  await offered({ op: 'pause' }, {}, asked);
+  const { properties } = JSON.parse(asked[0][1].jsonSchema).properties.proposal.anyOf[1];
+  const covered = SCENARIOS.map(([, proposal]) => [proposal.op, proposal.action].filter(Boolean).join(':'));
+  const possible = properties.op.enum.flatMap((op) => (op === 'job' ? properties.action.enum.map((action) => `job:${action}`) : [op]));
+  assert.deepEqual([...new Set(possible)].filter((name) => !covered.includes(name)), [], 'a kind of proposal no scenario offers');
+  assert.equal(possible.length, 9);
+  for (const [name, proposal, job] of SCENARIOS) {
+    const { proposal: made } = await offered(proposal, job);
+    assert.equal(isAction(made.action), true, name);
+    // The description is the engine's, and the action is what it will run: nothing the judge added rides along.
+    assert.deepEqual(Object.keys(made.action).filter((key) => !['op', 'jobId', 'action', 'text', 'keys', 'on', 'stage'].includes(key)), [], name);
+  }
 });

@@ -200,7 +200,7 @@
       "repo": "axiboard"
     },
     "afterPack": "scripts/after-pack.js",
-    "afterAllArtifactBuild": "./scripts/sign-mac.mjs",
+    "artifactBuildCompleted": "./scripts/sign-mac.mjs",
     "mac": {
       "target": [
         {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Signs and notarizes the Mac app (electron-builder's build.mac.sign and build.afterAllArtifactBuild).
+// Signs and notarizes the Mac app (electron-builder's build.mac.sign and build.artifactBuildCompleted).
 //
 // A release is signed with Axiboard's Developer ID Application certificate, a certificate of Apple's. macOS takes each
 // release as the same app, because the identity of a Developer ID app is its team (its designated requirement names the
@@ -16,7 +16,7 @@
 // and the Developer ID. Each nested program (gh, glab, herdr-core, node-pty's helper, better-sqlite3, Electron's
 // helpers) is signed with them one by one, by @electron/osx-sign. electron-builder sends the app to Apple and staples the
 // ticket to it when APPLE_API_KEY (the path of the key file), APPLE_API_KEY_ID and APPLE_API_ISSUER are set; the dmg is
-// sent, and stapled, after the build (afterAllArtifactBuild), because electron-builder does not.
+// sent, and stapled, as it is made (artifactBuildCompleted), because electron-builder does not.
 import { X509Certificate } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -94,23 +94,22 @@ function notaryKey({ APPLE_API_KEY: key, APPLE_API_KEY_ID: id, APPLE_API_ISSUER:
 }
 
 /**
- * Signs each dmg, sends it to Apple, waits for the answer and staples the ticket to it: the app inside is notarized by
- * electron-builder, the dmg is another file to Apple. A build without the Developer ID or without the key leaves it as it is.
- * @param {{ artifactPaths: string[] }} result what electron-builder made
+ * Signs a dmg, sends it to Apple, waits for the answer and staples the ticket to it: the app inside is notarized by
+ * electron-builder, the dmg is another file to Apple. Called for each file electron-builder has made, while the keychain of
+ * the build still holds the certificate (electron-builder deletes it when the build ends, before afterAllArtifactBuild runs). A build without the
+ * Developer ID or without the key leaves the dmg as it is.
+ * @param {{ file: string, packager: { codeSigningInfo: { value: Promise<{ keychainFile?: string | null }> } } }} built
  * @param {{ run?: Run, env?: Env }} [tools]
- * @returns {Promise<string[]>} no new file
+ * @returns {Promise<void>}
  */
-export async function afterAllArtifactBuild({ artifactPaths }, { run = execFileSync, env = process.env } = {}) {
-  const dmgs = artifactPaths.filter((file) => file.endsWith('.dmg'));
+export async function artifactBuildCompleted({ file, packager }, { run = execFileSync, env = process.env } = {}) {
   const key = notaryKey(env);
-  if (!dmgs.length || !env.CSC_LINK || !key) return [];
-  const identity = developerId(run, undefined);
-  for (const dmg of dmgs) {
-    console.info(`  • notarizing  file=${basename(dmg)}`);
-    run('/usr/bin/codesign', ['--sign', identity, '--timestamp', dmg]);
-    const answer = JSON.parse(String(run(XCRUN, ['notarytool', 'submit', dmg, ...key, '--wait', '--output-format', 'json'])));
-    if (answer.status !== 'Accepted') throw new Error(`Apple did not accept ${basename(dmg)}: ${answer.status}. Why: xcrun notarytool log ${answer.id}`);
-    run(XCRUN, ['stapler', 'staple', dmg]);
-  }
-  return [];
+  if (!file.endsWith('.dmg') || !env.CSC_LINK || !key) return;
+  const { keychainFile } = await packager.codeSigningInfo.value;
+  const keychain = keychainFile || undefined;
+  console.info(`  \u2022 notarizing  file=${basename(file)}`);
+  run('/usr/bin/codesign', ['--sign', developerId(run, keychain), '--timestamp', ...(keychain ? ['--keychain', keychain] : []), file]);
+  const answer = JSON.parse(String(run(XCRUN, ['notarytool', 'submit', file, ...key, '--wait', '--output-format', 'json'])));
+  if (answer.status !== 'Accepted') throw new Error(`Apple did not accept ${basename(file)}: ${answer.status}. Why: xcrun notarytool log ${answer.id}`);
+  run(XCRUN, ['stapler', 'staple', file]);
 }

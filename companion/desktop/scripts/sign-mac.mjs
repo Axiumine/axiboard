@@ -5,9 +5,9 @@
 // packages of the desktop app.
 import { signAsync as signApp } from '@electron/osx-sign';
 
-import { afterAllArtifactBuild, sign as signWithDeveloperId } from '../../../scripts/sign-mac.mjs';
+import { artifactBuildCompleted, sign as signWithDeveloperId } from '../../../scripts/sign-mac.mjs';
 
-export { afterAllArtifactBuild };
+export { artifactBuildCompleted };
 
 /**
  * @param {import('@electron/osx-sign').SignOptions} options

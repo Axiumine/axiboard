@@ -12,7 +12,7 @@ const remote = existsSync(path.join(REMOTE, 'node_modules/@electron/osx-sign')) 
 remote('Axiboard Remote signs and notarizes as Axiboard does, through the osx-sign of its own package', async () => {
   const wrapper = await import('../companion/desktop/scripts/sign-mac.mjs');
   const root = await import('../scripts/sign-mac.mjs');
-  assert.equal(wrapper.afterAllArtifactBuild, root.afterAllArtifactBuild);
+  assert.equal(wrapper.artifactBuildCompleted, root.artifactBuildCompleted);
   const { AXIBOARD_RELEASE_BUILD, APPLE_API_KEY } = process.env;
   delete process.env.AXIBOARD_RELEASE_BUILD;
   delete process.env.APPLE_API_KEY;
@@ -24,6 +24,6 @@ remote('Axiboard Remote signs and notarizes as Axiboard does, through the osx-si
   }
   const build = require('../companion/desktop/package.json').build;
   assert.equal(build.mac.sign, './scripts/sign-mac.mjs');
-  assert.equal(build.afterAllArtifactBuild, './scripts/sign-mac.mjs');
+  assert.equal(build.artifactBuildCompleted, './scripts/sign-mac.mjs');
   assert.equal(build.mac.notarize, undefined);
 });

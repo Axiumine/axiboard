@@ -113,50 +113,63 @@ test('without the tools it is given, it signs with the system\'s and osx-sign', 
 });
 
 const KEY_ENV = { CSC_LINK: 'x', APPLE_API_KEY: '/tmp/AuthKey.p8', APPLE_API_KEY_ID: 'KEYID', APPLE_API_ISSUER: 'ISSUER' };
-const DMGS = ['/dist/Axiboard-1.2.3-arm64.dmg', '/dist/Axiboard-1.2.3-arm64.zip', '/dist/Axiboard-1.2.3-x64.dmg'];
+const DMG = '/dist/Axiboard-1.2.3-arm64.dmg';
+/** What electron-builder gives when it has made a file: the file, and the packager whose keychain holds the certificate. */
+const made = (file, keychainFile = KEYCHAIN) => ({ file, packager: { codeSigningInfo: { value: Promise.resolve({ keychainFile }) } } });
+const accepted = (status) => (file, args) => (args[0] === 'notarytool' ? `{"status":"${status}","id":"abc-123"}` : '');
 
-test('each dmg is signed, sent to Apple, waited for and stapled; the zip and the other files are left alone', async (t) => {
+test('a dmg is signed, sent to Apple, waited for and stapled, with the keychain of the build', async (t) => {
   const info = t.mock.method(console, 'info', () => {});
-  const { afterAllArtifactBuild } = await load();
-  const { asked, run } = fakeRun({ all: ['team'], others: (file, args) => (args[0] === 'notarytool' ? '{"status":"Accepted","id":"abc"}' : '') });
-  const made = await afterAllArtifactBuild({ artifactPaths: DMGS }, { run, env: KEY_ENV });
-  assert.deepEqual(made, []);
-  const key = ['--key', '/tmp/AuthKey.p8', '--key-id', 'KEYID', '--issuer', 'ISSUER'];
-  const per = (dmg) => [
-    ['/usr/bin/codesign', '--sign', hashOf('team'), '--timestamp', dmg],
-    ['/usr/bin/xcrun', 'notarytool', 'submit', dmg, ...key, '--wait', '--output-format', 'json'],
-    ['/usr/bin/xcrun', 'stapler', 'staple', dmg],
-  ];
-  assert.deepEqual(asked.slice(0, 2).map(([, command]) => command), ['find-identity', 'find-certificate']);
-  assert.deepEqual(asked.slice(2), [...per(DMGS[0]), ...per(DMGS[2])]);
-  assert.equal(info.mock.callCount(), 2);
+  const { artifactBuildCompleted } = await load();
+  const { asked, run } = fakeRun({ all: ['team'], others: accepted('Accepted') });
+  await artifactBuildCompleted(made(DMG), { run, env: KEY_ENV });
+  assert.deepEqual(asked, [
+    ['/usr/bin/security', 'find-identity', '-p', 'codesigning', KEYCHAIN],
+    ['/usr/bin/security', 'find-certificate', '-a', '-p', KEYCHAIN],
+    ['/usr/bin/codesign', '--sign', hashOf('team'), '--timestamp', '--keychain', KEYCHAIN, DMG],
+    ['/usr/bin/xcrun', 'notarytool', 'submit', DMG, '--key', '/tmp/AuthKey.p8', '--key-id', 'KEYID', '--issuer', 'ISSUER', '--wait', '--output-format', 'json'],
+    ['/usr/bin/xcrun', 'stapler', 'staple', DMG],
+  ]);
+  assert.equal(info.mock.callCount(), 1);
+});
+
+test('without a keychain of its own, a dmg is signed with what the user\'s search list holds', async (t) => {
+  t.mock.method(console, 'info', () => {});
+  const { artifactBuildCompleted } = await load();
+  const { asked, run } = fakeRun({ all: ['team'], others: accepted('Accepted') });
+  await artifactBuildCompleted(made(DMG, null), { run, env: KEY_ENV });
+  assert.deepEqual(asked.slice(0, 3), [
+    ['/usr/bin/security', 'find-identity', '-p', 'codesigning'],
+    ['/usr/bin/security', 'find-certificate', '-a', '-p'],
+    ['/usr/bin/codesign', '--sign', hashOf('team'), '--timestamp', DMG],
+  ]);
 });
 
 test('a dmg that Apple does not accept stops the build, and says where to read why', async (t) => {
   t.mock.method(console, 'info', () => {});
-  const { afterAllArtifactBuild } = await load();
-  const { asked, run } = fakeRun({ all: ['team'], others: (file, args) => (args[0] === 'notarytool' ? '{"status":"Invalid","id":"abc-123"}' : '') });
-  await assert.rejects(afterAllArtifactBuild({ artifactPaths: DMGS }, { run, env: KEY_ENV }), /Apple did not accept Axiboard-1.2.3-arm64.dmg: Invalid. Why: xcrun notarytool log abc-123/);
+  const { artifactBuildCompleted } = await load();
+  const { asked, run } = fakeRun({ all: ['team'], others: accepted('Invalid') });
+  await assert.rejects(artifactBuildCompleted(made(DMG), { run, env: KEY_ENV }), /Apple did not accept Axiboard-1.2.3-arm64.dmg: Invalid. Why: xcrun notarytool log abc-123/);
   assert.equal(asked.some(([, command]) => command === 'stapler'), false);
 });
 
-test('a build without the Developer ID or without the key sends nothing to Apple', async () => {
-  const { afterAllArtifactBuild } = await load();
+test('a file that is not a dmg, a build without the Developer ID and one without the key send nothing to Apple', async () => {
+  const { artifactBuildCompleted } = await load();
   const { asked, run } = fakeRun({ all: ['team'] });
-  assert.deepEqual(await afterAllArtifactBuild({ artifactPaths: DMGS }, { run, env: { ...KEY_ENV, CSC_LINK: '' } }), []);
-  assert.deepEqual(await afterAllArtifactBuild({ artifactPaths: DMGS }, { run, env: { CSC_LINK: 'x', APPLE_API_KEY: '/tmp/AuthKey.p8' } }), []);
-  assert.deepEqual(await afterAllArtifactBuild({ artifactPaths: ['/dist/a.zip'] }, { run, env: KEY_ENV }), []);
+  await artifactBuildCompleted(made('/dist/Axiboard-1.2.3-arm64.zip'), { run, env: KEY_ENV });
+  await artifactBuildCompleted(made(DMG), { run, env: { ...KEY_ENV, CSC_LINK: '' } });
+  await artifactBuildCompleted(made(DMG), { run, env: { CSC_LINK: 'x', APPLE_API_KEY: '/tmp/AuthKey.p8' } });
   assert.deepEqual(asked, []);
 });
 
-test('without the tools it is given, a build with no dmg does nothing', async () => {
-  const { afterAllArtifactBuild } = await load();
-  assert.deepEqual(await afterAllArtifactBuild({ artifactPaths: ['/dist/a.zip'] }), []);
+test('without the tools it is given, a file that is not a dmg is left alone', async () => {
+  const { artifactBuildCompleted } = await load();
+  assert.equal(await artifactBuildCompleted(made('/dist/Axiboard-1.2.3-arm64.zip')), undefined);
 });
 
 test('electron-builder signs with it, notarizes the app with the key it is given, and the dmg after the build', () => {
   assert.equal(pkg.build.mac.sign, './scripts/sign-mac.mjs');
-  assert.equal(pkg.build.afterAllArtifactBuild, './scripts/sign-mac.mjs');
+  assert.equal(pkg.build.artifactBuildCompleted, './scripts/sign-mac.mjs');
   assert.equal(pkg.build.mac.identity, '-');
   assert.equal(pkg.build.mac.hardenedRuntime, true);
   assert.equal(pkg.build.mac.notarize, undefined);

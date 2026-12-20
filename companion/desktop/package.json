@@ -45,7 +45,7 @@
       }
     ],
     "publish": null,
-    "afterAllArtifactBuild": "./scripts/sign-mac.mjs",
+    "artifactBuildCompleted": "./scripts/sign-mac.mjs",
     "npmRebuild": false,
     "electronFuses": {
       "runAsNode": false,

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Alert } from 'react-native';
 
 import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
@@ -42,4 +44,30 @@ export async function factoryAction(projectId: string, action: FactoryRemoteActi
 /** A question in plain words; the answer may propose one action, which runs only when the user confirms it. */
 export function askFactory(projectId: string, text: string): Promise<FactoryAskAnswerDto> {
   return act<FactoryAskAnswerDto>('ask-factory', [projectId, text], { timeoutMs: 120_000 });
+}
+
+/**
+ * What a button of the Factory tab does to the factory: the action is sent, the state is read again, and the computer's refusal is
+ * told in an alert. `busy` is true while one is on its way, so the buttons wait. `send` answers what the computer answered, or null
+ * when it refused.
+ */
+export function useFactorySend(projectId: string): { busy: boolean; send: (action: FactoryRemoteAction) => Promise<FactoryActionAnswer | null> } {
+  const [busy, setBusy] = useState(false);
+  const send = async (action: FactoryRemoteAction): Promise<FactoryActionAnswer | null> => {
+    setBusy(true);
+    try {
+      const answer = await factoryAction(projectId, action);
+      if ('error' in answer) {
+        Alert.alert('That did not work', answer.error);
+        return null;
+      }
+      return answer;
+    } catch (err: any) {
+      Alert.alert('That did not work', err.message);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, send };
 }

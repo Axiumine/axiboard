@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { Pressable, StyleSheet, Text } from 'react-native';
+
+import { colors, spacing } from '@/theme';
+
+/** The button of the Factory tab: a label on a raised pill, dimmed while the tab waits for the computer. */
+export function FactoryButton({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.button, disabled && styles.off, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }}>
+      <Text style={[styles.text, danger && { color: colors.danger }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 8, backgroundColor: colors.raised },
+  text: { color: colors.accent, fontSize: 14, fontWeight: '600' },
+  off: { opacity: 0.4 },
+  pressed: { opacity: 0.6 },
+});

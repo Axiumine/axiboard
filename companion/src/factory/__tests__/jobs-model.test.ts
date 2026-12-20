@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { DONE_SHOWN, SEEN, buttonRequest, SUPERVISE, boardOf, composerOf, directRequest, hasWords, inboxOf, inboxRow, jobById, jobRow, overviewLine, reportOf, waitingMeta, wordsRequest } from '../jobs-model';
+import { DONE_SHOWN, SEEN, buttonRequest, boardOf, composerOf, directRequest, hasWords, inboxOf, inboxRow, jobById, jobRow, overviewLine, reportButtons, reportOf, waitingMeta, wordsRequest } from '../jobs-model';
 import { NOW, makeJob, makeState } from '../testing/jobs';
 
 describe('a job of the board', () => {
@@ -84,9 +84,17 @@ describe('the report', () => {
     expect(groups?.map((group) => group.label)).toEqual(['Merged']);
   });
 
-  it('has two plain requests: seen, and the step down to the pull request', () => {
+  it('has two buttons on a computer that has the whole tab: seen, and the step down to the pull request for a project that merges alone', () => {
+    expect(reportButtons(true, makeState({ level: 'pr' }))).toEqual([{ label: 'Got it', request: SEEN }]);
     expect(SEEN).toEqual({ op: 'seen' });
-    expect(SUPERVISE).toEqual({ op: 'autonomy', to: 'pr' });
+    expect(reportButtons(true, makeState({ level: 'merge', autonomy: 'merge' }))).toEqual([
+      { label: 'Got it', request: SEEN }, { label: 'Switch to L2 To the pull request', request: { op: 'autonomy', from: 'merge', to: 'pr' } },
+    ]);
+  });
+
+  it('names no level seen when the state names none, and draws no button for a computer that has only the reduced tab (it refuses both requests)', () => {
+    expect(reportButtons(true, makeState({ level: 'merge' })).at(1)?.request).toEqual({ op: 'autonomy', to: 'pr' });
+    expect(reportButtons(false, makeState({ level: 'merge', autonomy: 'merge' }))).toEqual([]);
   });
 });
 

@@ -57,14 +57,14 @@ describe('confirmationOf', () => {
 });
 
 describe('autonomyAction', () => {
-  it('names the level, and the project name typed for L3', () => {
-    expect(autonomyAction('assisted', false, '', false)).toEqual({ op: 'autonomy', to: 'assisted' });
-    expect(autonomyAction('merge', true, 'Demo', false)).toEqual({ op: 'autonomy', to: 'merge', typed: 'Demo' });
+  it('names the level the user saw and the one chosen, and the project name typed for L3', () => {
+    expect(autonomyAction({ from: 'pr', to: 'assisted' }, undefined, false)).toEqual({ op: 'autonomy', from: 'pr', to: 'assisted' });
+    expect(autonomyAction({ from: 'pr', to: 'merge' }, 'Demo', false)).toEqual({ op: 'autonomy', from: 'pr', to: 'merge', typed: 'Demo' });
   });
 
   it('asks to queue the marked work at once', () => {
-    expect(autonomyAction('pr', false, '', true)).toEqual({ op: 'autonomy', to: 'pr', runNow: true });
-    expect(autonomyAction('merge', true, 'Demo', true)).toEqual({ op: 'autonomy', to: 'merge', typed: 'Demo', runNow: true });
+    expect(autonomyAction({ from: 'assisted', to: 'pr' }, undefined, true)).toEqual({ op: 'autonomy', from: 'assisted', to: 'pr', runNow: true });
+    expect(autonomyAction({ from: 'pr', to: 'merge' }, 'Demo', true)).toEqual({ op: 'autonomy', from: 'pr', to: 'merge', typed: 'Demo', runNow: true });
   });
 });
 

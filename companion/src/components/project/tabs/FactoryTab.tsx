@@ -36,7 +36,7 @@ function Full({ project, state, now, active, view, onView, form, onForm }: {
       <FactoryViewBar views={views} active={shown} onChange={onView} />
       {shown === 'settings' ? <FactorySettings project={project} state={state} form={form} onForm={onForm} /> : null}
       {shown === 'timeline' ? <FactoryTimeline project={project} state={state} now={now} active={active} /> : null}
-      {shown === 'jobs' ? <>{run}<FactoryJobsSection project={project} state={state} now={now} active={active} /></> : null}
+      {shown === 'jobs' ? <>{run}<FactoryJobsSection project={project} state={state} now={now} full active={active} /></> : null}
       {queue.element}
     </>
   );
@@ -74,7 +74,7 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
         <>
           <Text style={styles.empty}>{reducedText(true)}</Text>
           <FactoryRunSectionReduced project={project} state={state} />
-          <FactoryJobsSection project={project} state={state} now={now} active={active} />
+          <FactoryJobsSection project={project} state={state} now={now} full={false} active={active} />
         </>
       ) : null}
     </ScrollView>

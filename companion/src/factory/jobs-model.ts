@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import {
   cardChips, cardNotes, clipReason, columnsOf, factoryCardText, formatAge, isLocalReady, issueNumberOf, jobCostText, localMergeHint, needsYou, prOfJob, prReady, queuedNote, readyGroupLabel, rejectedReason, reportGroups,
-  sourceLine, stageLabelOf, waitingCount, type CardChip, type ReportGroup,
+  REPORT_SEEN, sourceLine, stageLabelOf, superviseLabel, waitingCount, type CardChip, type ReportGroup,
 } from '@axiboard/shared/factory-board-model';
 import { COMPOSERS, MODE_OF, ROW_ACTION_LABELS, SPEC_HELP, isSpecReview, questionOf, reasonOf, rowActions, type ComposerMode, type RowAction } from '@axiboard/shared/factory-job-actions';
-import type { FactoryJobDto, FactoryRemoteAction, FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
+import type { FactoryAutonomyDto, FactoryJobDto, FactoryRemoteAction, FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 
 // The jobs of the Factory tab as the screen draws them: the report of what happened while the user was away, what waits for the
 // user, and the board by stage. Every word and rule is the desktop's (@axiboard/shared/factory-*); this only reads the phone's job
@@ -152,9 +152,11 @@ export function directRequest(job: Pick<FactoryJobDto, 'id' | 'stage'>, op: 'app
   return { op: 'job', jobId: job.id, action: { op }, stage: job.stage };
 }
 
-/** Whether the report's step down to L2 or the seen button has been pressed: both are plain requests. */
+/** The seen button's request. */
 export const SEEN: FactoryRemoteAction = { op: 'seen' };
-export const SUPERVISE: FactoryRemoteAction = { op: 'autonomy', to: 'pr' };
+
+/** The step down to the pull request: it names the level the phone saw, when the state says it, so a level that moved on is left alone. */
+const superviseAction = (from: FactoryAutonomyDto | undefined): FactoryRemoteAction => ({ op: 'autonomy', ...(from === undefined ? {} : { from }), to: 'pr' });
 
 /** The jobs the state has no job for are not listed: `find` a job of the state by its id. */
 export function jobById(state: FactoryStateDto, id: string | null): FactoryJobDto | undefined {
@@ -170,4 +172,16 @@ export function waitingMeta(state: FactoryStateDto | undefined): string | undefi
 /** The Overview's Factory row: how many jobs need the user and how many are ready; nothing while the factory is off. */
 export function overviewLine(state: FactoryStateDto | undefined): string | null {
   return state?.enabled ? factoryCardText(state.jobs) : null;
+}
+
+export type ReportButton = { label: string; request: FactoryRemoteAction };
+
+/**
+ * The buttons of the report: Got it, and the step down to the pull request for a project that merges alone. Only a computer that has
+ * the whole tab takes them (an older one refuses both ops), so the reduced tab draws the report as lines.
+ */
+export function reportButtons(full: boolean, state: Pick<FactoryStateDto, 'level' | 'autonomy'>): ReportButton[] {
+  if (!full) return [];
+  const supervise = superviseLabel(state.level);
+  return [{ label: REPORT_SEEN, request: SEEN }, ...(supervise === null ? [] : [{ label: supervise, request: superviseAction(state.autonomy) }])];
 }

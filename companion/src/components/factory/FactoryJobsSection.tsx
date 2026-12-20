@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { boardOf, inboxOf, jobById, reportOf } from '@/factory/jobs-model';
+import { boardOf, inboxOf, jobById, reportButtons, reportOf } from '@/factory/jobs-model';
 import { useOpenJob } from '@/factory/job-store';
 import { useAreaWidth } from '@/layout/size';
 import type { Project } from '@/projects/model';
@@ -21,7 +21,7 @@ import { FactoryReport } from './FactoryReport';
 const WIDE = 744;
 
 /** The report, what waits for the user and the board by stage: the desktop's inbox and board as lists. Tapping a job opens it. */
-function JobsList({ project, state, now, onOpen }: { project: Project; state: FactoryStateDto; now: number; onOpen: (jobId: string) => void }) {
+function JobsList({ project, state, now, full, onOpen }: { project: Project; state: FactoryStateDto; now: number; full: boolean; onOpen: (jobId: string) => void }) {
   const { ask, busy, send, element } = useJobWords(project.id);
   const [showAll, setShowAll] = useState(false);
   const report = reportOf(state);
@@ -30,7 +30,7 @@ function JobsList({ project, state, now, onOpen }: { project: Project; state: Fa
   const cut = board.reduce((sum, column) => sum + column.more, 0);
   return (
     <>
-      {report ? <FactoryReport groups={report} level={state.level} busy={busy} onSend={(action) => { void send(action); }} /> : null}
+      {report ? <FactoryReport groups={report} buttons={reportButtons(full, state)} busy={busy} onSend={(action) => { void send(action); }} /> : null}
       {parts.map((part) => (
         <Section key={part.key} title={`${part.label} · ${part.rows.length}`}>
           {part.rows.map((row) => {
@@ -59,14 +59,15 @@ function JobsList({ project, state, now, onOpen }: { project: Project; state: Fa
  * The jobs of the Factory tab: the report of what happened while the user was away, what waits for them (answer, approve a spec,
  * ask for changes, retry, send feedback, reject, merge a branch by hand) and the board by stage, with the desktop's words. A job opens
  * on a screen of its own, with "‹ Jobs" to go back; on a computer with a wide window it opens beside the list. `active` is false
- * while the tab is behind another: its job's live log is not read then.
+ * while the tab is behind another: its job's live log is not read then. `full` is whether the computer has the whole tab: when it has
+ * not, the report is read only (an older computer refuses its buttons).
  */
-export function FactoryJobsSection({ project, state, now, active = true }: { project: Project; state: FactoryStateDto; now: number; active?: boolean }) {
+export function FactoryJobsSection({ project, state, now, full, active = true }: { project: Project; state: FactoryStateDto; now: number; full: boolean; active?: boolean }) {
   const [openId, open] = useOpenJob(project.id);
   const width = useAreaWidth();
   const wide = ON_COMPUTER && width >= WIDE;
   const job = jobById(state, openId);
-  const list = <JobsList project={project} state={state} now={now} onOpen={open} />;
+  const list = <JobsList project={project} state={state} now={now} full={full} onOpen={open} />;
   if (!job) return list;
   const detail = <FactoryJobDetail projectId={project.id} job={job} watching={active} onBack={() => open(null)} />;
   return wide ? <View style={styles.beside}><View style={styles.pane}>{list}</View><View style={styles.pane}>{detail}</View></View> : detail;

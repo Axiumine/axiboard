@@ -43,7 +43,7 @@ function Confirmation({ project, from, to, mergedCount, marked, onClose }: { pro
   const { ready, changed } = applyState({ typed: change.typed, text: typed, projectName: project.name, busy, error });
   const choice = runChoice(marked);
   const apply = async (runNow: boolean) => {
-    if (ready && (await run(autonomyAction(to, change.typed, typed, runNow)))) onClose();
+    if (ready && (await run(autonomyAction({ from, to }, change.typed ? typed : undefined, runNow)))) onClose();
   };
   return (
     <FactoryEnableSheet

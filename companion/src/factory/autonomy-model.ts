@@ -43,9 +43,12 @@ export function confirmationOf(from: FactoryAutonomy, to: FactoryAutonomy, merge
   return { ...change, intro: fromLine(from, change), title: `${autonomyLabel(to)} — ${projectName}` };
 }
 
-/** The request of Apply (and of Apply and run): the name goes only where the engine asks for it. */
-export function autonomyAction(to: FactoryAutonomy, typedRequired: boolean, typed: string, runNow: boolean): FactoryRemoteAction {
-  return { op: 'autonomy', to, ...(typedRequired ? { typed } : {}), ...(runNow ? { runNow } : {}) };
+/**
+ * The request of Apply (and of Apply and run): it names the level the user saw, so the computer leaves it alone when the level moved
+ * on, and the project's name only where the engine asks for it (`typed` is undefined elsewhere).
+ */
+export function autonomyAction(move: { from: FactoryAutonomy; to: FactoryAutonomy }, typed: string | undefined, runNow: boolean): FactoryRemoteAction {
+  return { op: 'autonomy', from: move.from, to: move.to, ...(typed === undefined ? {} : { typed }), ...(runNow ? { runNow } : {}) };
 }
 
 /** Whether the engine's answer says the level changed meanwhile: the confirmation is out of date. */

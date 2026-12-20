@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+### Changed
+
+- On a Mac, this version takes as its next one also a version signed with an Apple Developer ID, which the next ones will be: from this version the update goes by itself, from an older one it has to be installed by hand once.
+
 ## [1.19.0] - 2026-12-20
 
 ### Added

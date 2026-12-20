@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, issueKeyOf, formatAge, formatCost, formatTokens, isLocalReady, jobCostText, localMergeHint, mergeHint, needsYou, queuedNote, prReady, readyGroupLabel, reviewChips, stageLabelOf, stillWaiting } from '../../../../shared/src/factory-board-model';
+import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, issueKeyOf, formatAge, formatCost, formatTokens, isLocalReady, jobCostText, localMergeHint, mergeHint, needsYou, queuedNote, prReady, readyGroupLabel, reviewChips, stageLabelOf, stillWaiting, BANNER_LABELS, REPORT_SEEN, REPORT_TITLE, WAITING_TITLE, bannerText, cardChips, cardNotes, clipReason, factoryCardText, issueNumberOf, jobOfPr, markChipTitle, markTitle, openJobOf, prOfJob, rejectedReason, reportGroups, sourceLine, superviseLabel, waitingCount, NO_JOBS } from '../../../../shared/src/factory-board-model';
 import { NOW, makeItem, makeJob } from './factory.scenarios';
 
 describe('the board columns', () => {
@@ -233,5 +233,120 @@ describe('a job of the phone, which holds the same facts under other names', () 
     expect(issueKeyOf(factory({ defaultFolder: '/other' }), '/r', 7)).toBeNull();
     expect(issueKeyOf(factory({ jobs: [{ stage: 'build', itemKey: 'issue:7' }] }), '/r', 7)).toBeNull();
     expect(issueKeyOf(factory({ jobs: [{ stage: 'merged', itemKey: 'issue:7' }] }), '/r', 7)).toBe('issue:7');
+  });
+});
+
+describe('the count of the tab and the card of the Overview', () => {
+  const jobs = [makeJob({ id: 'a', stage: 'needs-info' }), makeJob({ id: 'b', stage: 'pr-ready' }), makeJob({ id: 'c', stage: 'pr-ready' }), makeJob({ id: 'd', stage: 'build' })];
+
+  test('count the jobs that need the user and the ones that are ready', () => {
+    expect(waitingCount(jobs)).toBe(3);
+    expect(waitingCount([])).toBe(0);
+    expect(factoryCardText(jobs)).toBe('Factory: 1 need you, 2 ready');
+    expect(WAITING_TITLE).toBe('Jobs that need you');
+    expect(NO_JOBS).toBe('No jobs yet. Choose work with Run the queue.');
+  });
+});
+
+describe('the mark of a work item', () => {
+  const jobs = [makeJob({ id: 'a', stage: 'merged', item: makeItem({ key: 'todo:1' }) }), makeJob({ id: 'b', stage: 'build', item: makeItem({ key: 'todo:1' }) }), { stage: 'spec' as const, itemKey: 'plan:7' }];
+
+  test('finds the job that works on it, in either shape of a job', () => {
+    expect(openJobOf(jobs, 'todo:1')).toBe(jobs[1]);
+    expect(openJobOf(jobs, 'plan:7')).toBe(jobs[2]);
+    expect(openJobOf(jobs, 'todo:9')).toBeUndefined();
+    expect(openJobOf(jobs.slice(0, 1), 'todo:1')).toBeUndefined();
+  });
+
+  test('has its titles', () => {
+    expect(markChipTitle('Build')).toBe('The factory works on this: Build');
+    expect(markTitle(true)).toBe('Marked for the factory');
+    expect(markTitle(false)).toBe('Mark for the factory');
+  });
+});
+
+describe('the pull request of a job', () => {
+  test('is read in either shape', () => {
+    expect(prOfJob({ pr: { number: 4, url: 'u' } })).toEqual({ number: 4, url: 'u' });
+    expect(prOfJob({ prNumber: 5, prUrl: 'v' })).toEqual({ number: 5, url: 'v' });
+    expect(prOfJob({ prNumber: 5 })).toEqual({ number: 5 });
+    expect(prOfJob({})).toBeUndefined();
+  });
+
+  test('is matched by its number and its folder or address', () => {
+    const jobs = [
+      makeJob({ id: 'a', pr: { number: 4, url: 'https://x/pull/4' }, folder: '/work/app' }),
+      { id: 'b', stage: 'pr-ready' as const, prNumber: 4, prUrl: 'https://y/pull/4', folder: '/other' },
+      { id: 'c', stage: 'pr-ready' as const, prNumber: 6 },
+    ];
+    expect(jobOfPr(jobs, { repoPath: '/work/app', pr: { number: 4 } })?.id).toBe('a');
+    expect(jobOfPr(jobs, { repoPath: '/nowhere', pr: { number: 4, url: 'https://y/pull/4' } })?.id).toBe('b');
+    expect(jobOfPr(jobs, { repoPath: '/nowhere', pr: { number: 4 } })).toBeUndefined();
+    expect(jobOfPr(jobs, { repoPath: '/work/app', pr: { number: 9 } })).toBeUndefined();
+    expect(jobOfPr(jobs, { repoPath: '/work/app', pr: { number: 6 } })).toBeUndefined();
+  });
+
+  test('has the words of the banner', () => {
+    expect(bannerText('Export CSV')).toBe('Made by the factory for Export CSV');
+    expect(BANNER_LABELS).toEqual({ open: 'Open the job', feedback: 'Send feedback', reject: 'Reject' });
+  });
+});
+
+describe('the lines of a card', () => {
+  test('name the source, with the number of an issue', () => {
+    expect(sourceLine('plan', '3')).toBe('Plan');
+    expect(sourceLine('issue', '12')).toBe('Issue #12');
+    expect(sourceLine('issue', undefined)).toBe('Issue');
+    expect(issueNumberOf('issue:12')).toBe('12');
+    expect(issueNumberOf('todo:12')).toBeUndefined();
+    expect(issueNumberOf(undefined)).toBeUndefined();
+  });
+
+  test('say the risk and the round, when there are any', () => {
+    expect(cardNotes({ risk: 'high', round: 2, roundLimit: 3 })).toEqual({ risk: 'Risk high', round: 'Round 2/3' });
+    expect(cardNotes({ round: 0, roundLimit: 3 })).toEqual({ risk: null, round: null });
+  });
+
+  test('list the gate and the reviewers', () => {
+    expect(cardChips({ reviews: {} })).toEqual([]);
+    expect(cardChips({ gate: 'FAIL', reviewers: { code: 'opus', ux: 'opus' }, reviews: { code: 'PASS' } })).toEqual([
+      { key: 'gate', text: 'Gate FAIL', tone: 'fail', kind: 'gate' },
+      { key: 'code', text: 'code PASS', tone: 'pass', kind: 'review' },
+      { key: 'ux', text: 'ux pending', tone: 'pending', kind: 'review' },
+    ]);
+  });
+
+  test('clip the reason of a rejection to one line', () => {
+    expect(clipReason('  a\n  b  ')).toBe('a b');
+    expect(clipReason('x'.repeat(150))).toBe(`${'x'.repeat(99)}…`);
+    expect(rejectedReason({ stage: 'rejected', question: 'No' })).toBe('No');
+    expect(rejectedReason({ stage: 'rejected' })).toBeNull();
+    expect(rejectedReason({ stage: 'build', question: 'No' })).toBeNull();
+  });
+});
+
+describe('the report of what happened while the user was away', () => {
+  const report = {
+    since: 's', merged: [{ jobId: 'm', title: 'Merged one' }], prReady: [{ jobId: 'r', title: 'Ready one' }], needsYou: [{ jobId: 'n', title: 'Asks' }, { jobId: 'gone', title: 'Answered' }],
+    stopped: [{ jobId: 's', title: 'Stopped one', why: 'quota' }], decided: [{ jobId: 'd', title: 'Decided one', decision: 'went on' }],
+  };
+
+  test('is in groups, the ready one named by the jobs and the waiting ones only while they wait', () => {
+    const jobs = [makeJob({ id: 'r', stage: 'pr-ready', pr: { number: 1, url: 'u' } }), makeJob({ id: 'n', stage: 'needs-info' }), makeJob({ id: 'gone', stage: 'build' })];
+    expect(reportGroups(report, jobs).map(group => [group.label, group.rows.map(row => row.jobId)])).toEqual([
+      ['Merged', ['m']], ['Pull requests ready', ['r']], ['Needs you', ['n']], ['Stopped', ['s']], ['Decided alone', ['d']],
+    ]);
+    expect(reportGroups(report, jobs)[3]?.rows[0]?.note).toBe('quota');
+  });
+
+  test('leaves out a group with no row, and calls a ready job with no pull request by its own name', () => {
+    const jobs = [makeJob({ id: 'r', stage: 'pr-ready' })];
+    expect(reportGroups({ ...report, merged: [], stopped: [], decided: [], needsYou: [] }, jobs).map(group => group.label)).toEqual(['Ready for you']);
+  });
+
+  test('has its words and the step down of a project that merges alone', () => {
+    expect([REPORT_TITLE, REPORT_SEEN]).toEqual(['While you were away', 'Got it']);
+    expect(superviseLabel('merge')).toBe('Switch to L2 To the pull request');
+    expect(superviseLabel('pr')).toBeNull();
   });
 });

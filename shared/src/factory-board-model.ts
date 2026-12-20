@@ -5,8 +5,8 @@
 // state (FactoryJobView) or a job of what the phone reads (FactoryJobDto, shared/src/remote/dto-factory.ts), which holds the same
 // facts under other names (a pull request is `pr` or `prNumber`, the work item's key is `item.key` or `itemKey`).
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { FactorySettings, FactoryStage, ReviewerRole, ReviewState } from './factory-types';
-import { STAGE_LABELS } from './factory-labels';
+import type { FactorySettings, FactorySource, FactoryStage, ReviewerRole, ReviewState } from './factory-types';
+import { SOURCE_LABELS, STAGE_LABELS, autonomyLabel } from './factory-labels';
 
 /** What the rules of a stage's name read of a job. */
 interface JobStage {
@@ -209,6 +209,147 @@ function issueKeyOf(factory: { enabled: boolean; defaultFolder: string | null; j
   return busyKeys(factory.jobs).has(key) ? null : key;
 }
 
+
+/** How many jobs wait for the user: a question, a decision, or a branch or pull request to merge. The label of the tab shows it. */
+function waitingCount(jobs: readonly DatedJob[]): number {
+  return needsYou(jobs).length + prReady(jobs).length;
+}
+
+/** The title of the count on the tab's label. */
+const WAITING_TITLE = 'Jobs that need you';
+
+/** The Overview's Factory card: how many jobs need the user and how many pull requests are ready. */
+function factoryCardText(jobs: readonly DatedJob[]): string {
+  return `Factory: ${needsYou(jobs).length} need you, ${prReady(jobs).length} ready`;
+}
+
+/** What a work item key is when a job has it: the desktop's job holds the item, the phone's holds only the key. */
+type KeyedJob = { stage: FactoryStage; item?: { key: string }; itemKey?: string };
+
+const keyOfJob = (job: KeyedJob): string | undefined => job.item?.key ?? job.itemKey;
+
+/** The job that works on a work item, when it is not over. */
+function openJobOf<J extends KeyedJob>(jobs: readonly J[], key: string): J | undefined {
+  return jobs.find(job => keyOfJob(job) === key && !FINAL_STAGES.includes(job.stage));
+}
+
+/** The title of the chip a row shows while a job works on its item. */
+const markChipTitle = (stageLabel: string): string => `The factory works on this: ${stageLabel}`;
+
+/** The title of the mark of a row, ticked or not. */
+const markTitle = (marked: boolean): string => (marked ? 'Marked for the factory' : 'Mark for the factory');
+
+/** The pull request of a job in either shape, with its address when there is one. */
+function prOfJob(job: { pr?: { number: number; url: string }; prNumber?: number; prUrl?: string }): { number: number; url?: string } | undefined {
+  if (job.pr !== undefined) return job.pr;
+  if (job.prNumber === undefined) return undefined;
+  return job.prUrl === undefined ? { number: job.prNumber } : { number: job.prNumber, url: job.prUrl };
+}
+
+/** A job and the folder it works in, for the banner over a pull request. */
+interface PrJob extends KeyedJob {
+  pr?: { number: number; url: string };
+  prNumber?: number;
+  prUrl?: string;
+  folder?: string;
+}
+
+/** The job whose pull request this is: the same number, in the same repository (its address, or its folder). */
+function jobOfPr<J extends PrJob>(jobs: readonly J[], { repoPath, pr }: { repoPath: string; pr: { number: number; url?: string } }): J | undefined {
+  return jobs.find((job) => {
+    const own = prOfJob(job);
+    return own?.number === pr.number && (job.folder === repoPath || (pr.url !== undefined && own.url === pr.url));
+  });
+}
+
+/** The words of the banner over a pull request the factory made, and of its buttons. */
+const BANNER_LABELS = { open: 'Open the job', feedback: 'Send feedback', reject: 'Reject' } as const;
+
+const bannerText = (title: string): string => `Made by the factory for ${title}`;
+
+/** The first line of a work item that has a number: an issue is "Issue #12". */
+const sourceLine = (source: FactorySource, id: string | undefined): string => (source === 'issue' && id ? `${SOURCE_LABELS[source]} #${id}` : SOURCE_LABELS[source]);
+
+/** The number of an issue from the key of its work item (`issue:12`), or undefined for another key. */
+function issueNumberOf(key: string | undefined): string | undefined {
+  return key?.startsWith('issue:') ? key.slice('issue:'.length) : undefined;
+}
+
+/** The longest a rejection's reason is shown on a card. */
+const REASON_MAX = 100;
+
+/** Why a job was rejected, on one line (the whole reason is in the title and the job's panel). */
+function clipReason(reason: string): string {
+  const line = reason.replace(/\s+/g, ' ').trim();
+  return line.length > REASON_MAX ? `${line.slice(0, REASON_MAX - 1)}…` : line;
+}
+
+/** The reason a rejected job was rejected with, or null for any other job (the question field holds it). */
+const rejectedReason = (job: { stage: FactoryStage; question?: string }): string | null => (job.stage === 'rejected' && job.question ? job.question : null);
+
+/** One chip of a card: a gate or a reviewer's verdict, with the tone it is drawn in. */
+interface CardChip {
+  key: string;
+  text: string;
+  /** The words the style is named by: pass, fail, changes or pending. */
+  tone: string;
+  kind: 'gate' | 'review';
+}
+
+/** The gate and the reviewers' verdicts of a card, in order. */
+function cardChips(job: { gate?: 'PASS' | 'FAIL'; reviewers?: Partial<Record<ReviewerRole, unknown>>; reviews: Partial<Record<ReviewerRole, ReviewState>> }): CardChip[] {
+  const gate: CardChip[] = job.gate ? [{ key: 'gate', text: `Gate ${job.gate}`, tone: job.gate.toLowerCase(), kind: 'gate' }] : [];
+  return [...gate, ...reviewChips(job).map(({ role, state }) => ({ key: role, text: `${role} ${state}`, tone: state.toLowerCase(), kind: 'review' as const }))];
+}
+
+/** The risk and the round of a card, as words. */
+function cardNotes(job: { risk?: string; round: number; roundLimit: number }): { risk: string | null; round: string | null } {
+  return { risk: job.risk ? `Risk ${job.risk}` : null, round: job.round >= 1 ? `Round ${job.round}/${job.roundLimit}` : null };
+}
+
+/** The groups of a report ("While you were away") with their rows: what the user reads of what the factory did alone. */
+const REPORT_TITLE = 'While you were away';
+const REPORT_SEEN = 'Got it';
+
+/** The step down from merging alone offered with the report, or null when the project does not merge alone. */
+const superviseLabel = (level: string): string | null => (level === 'merge' ? `Switch to ${autonomyLabel('pr')}` : null);
+
+interface ReportRow {
+  jobId: string;
+  title: string;
+  note?: string;
+}
+
+interface ReportGroup {
+  label: string;
+  rows: ReportRow[];
+}
+
+/** The groups of the report, each with its rows; the ready ones are named by the jobs now, and the ones that wait only while they do. */
+function reportGroups(
+  report: {
+    merged: readonly ReportRow[];
+    prReady: readonly ReportRow[];
+    needsYou: readonly ReportRow[];
+    stopped: readonly { jobId: string; title: string; why: string }[];
+    decided: readonly { jobId: string; title: string; decision: string }[];
+  },
+  jobs: readonly (DatedJob & { id: string })[],
+): ReportGroup[] {
+  const ready = readyGroupLabel(report.prReady.flatMap(row => jobs.filter(job => job.id === row.jobId)));
+  const groups: ReportGroup[] = [
+    { label: 'Merged', rows: [...report.merged] },
+    { label: ready, rows: [...report.prReady] },
+    { label: 'Needs you', rows: stillWaiting(report.needsYou, jobs) },
+    { label: 'Stopped', rows: report.stopped.map(({ jobId, title, why }) => ({ jobId, title, note: why })) },
+    { label: 'Decided alone', rows: report.decided.map(({ jobId, title, decision }) => ({ jobId, title, note: decision })) },
+  ];
+  return groups.filter(group => group.rows.length > 0);
+}
+
+/** What the board and the Gantt view say when the project has no job. */
+const NO_JOBS = 'No jobs yet. Choose work with Run the queue.';
+
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /**
@@ -226,5 +367,9 @@ function queuedNote(
   return null;
 }
 
-export { BOARD_COLUMNS, columnsOf, needsYou, prReady, FINAL_STAGES, busyKeys, isLocalReady, LOCAL_READY_LABEL, stageLabelOf, readyGroupLabel, localMergeHint, canFeedback, MERGES_NEEDED, hasPr, issueKeyOf, mergeHint, formatCost, formatTokens, notMeasuredText, jobCostText, formatAge, reviewChips, queuedNote, runCostText, stillWaiting };
-export type { BoardColumn, ColumnJobs, DatedJob, JobStage };
+export {
+  BOARD_COLUMNS, columnsOf, needsYou, prReady, FINAL_STAGES, busyKeys, isLocalReady, LOCAL_READY_LABEL, stageLabelOf, readyGroupLabel, localMergeHint, canFeedback, MERGES_NEEDED, hasPr, issueKeyOf, mergeHint,
+  formatCost, formatTokens, notMeasuredText, jobCostText, formatAge, reviewChips, queuedNote, runCostText, stillWaiting, waitingCount, NO_JOBS, WAITING_TITLE, factoryCardText, openJobOf, markChipTitle, markTitle,
+  prOfJob, jobOfPr, BANNER_LABELS, bannerText, sourceLine, issueNumberOf, clipReason, rejectedReason, cardChips, cardNotes, REPORT_TITLE, REPORT_SEEN, superviseLabel, reportGroups,
+};
+export type { BoardColumn, CardChip, ColumnJobs, DatedJob, JobStage, ReportGroup, ReportRow };

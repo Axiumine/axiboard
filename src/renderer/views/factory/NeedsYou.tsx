@@ -11,8 +11,9 @@ import { SOURCE_LABELS } from '../../../../shared/src/factory-labels';
 import { Markdown } from './Markdown';
 import { LocalMergeNote } from './LocalMergeNote';
 import { isLocalReady, needsYou, prReady, readyGroupLabel } from '../../../../shared/src/factory-board-model';
-import { COMPOSERS, SPEC_HELP, isSpecReview, questionOf, reasonOf, rowActions } from '../../../../shared/src/factory-job-actions';
+import { COMPOSERS, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_HELP, SPEC_LABELS, isSpecReview, questionOf, reasonOf, rowActions, specToggleLabel, wordsOf } from '../../../../shared/src/factory-job-actions';
 import type { ComposerMode, RowAction } from '../../../../shared/src/factory-job-actions';
+import { FILE_NOTES } from '../../../../shared/src/factory-log-text';
 import { useTabState } from './tab-state';
 import { useJobFile } from './use-job-file';
 
@@ -23,11 +24,6 @@ export interface NeedsYouProps {
 }
 
 type Mode = ComposerMode;
-
-function actionOf(mode: Mode, text: string): HumanAction {
-  if (mode === 'answer') return { op: 'answer', text };
-  return mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text };
-}
 
 interface RowActionsProps {
   readonly job: FactoryJobView;
@@ -40,17 +36,17 @@ interface RowActionsProps {
 function RowActions({ job, busy, onMode, onDirect, onOpen }: Readonly<RowActionsProps>): ReactElement {
   const button = (label: string, run: () => void): ReactElement => <button key={label} type="button" className="fx-btn" disabled={busy} onClick={run}>{label}</button>;
   const buttons: Readonly<Record<RowAction, ReactElement>> = {
-    answer: button('Answer', () => onMode('answer')),
-    'approve-spec': button('Approve spec', () => onDirect({ op: 'approve-spec' })),
-    changes: button('Ask for changes', () => onMode('changes')),
-    retry: button('Retry', () => onDirect({ op: 'retry' })),
-    feedback: button('Feedback', () => onMode('feedback')),
-    reject: button('Reject', () => onMode('reject')),
+    answer: button(ROW_ACTION_LABELS.answer, () => onMode('answer')),
+    'approve-spec': button(ROW_ACTION_LABELS['approve-spec'], () => onDirect({ op: 'approve-spec' })),
+    changes: button(ROW_ACTION_LABELS.changes, () => onMode('changes')),
+    retry: button(ROW_ACTION_LABELS.retry, () => onDirect({ op: 'retry' })),
+    feedback: button(ROW_ACTION_LABELS.feedback, () => onMode('feedback')),
+    reject: button(ROW_ACTION_LABELS.reject, () => onMode('reject')),
   };
   return (
     <div className="fx-row-actions">
       {rowActions(job).map(action => buttons[action])}
-      {button('Open', () => onOpen(job))}
+      {button(OPEN_LABEL, () => onOpen(job))}
       {job.pr && <a className="fx-row-pr" href={job.pr.url} target="_blank" rel="noreferrer">Open PR</a>}
     </div>
   );
@@ -62,13 +58,13 @@ function SpecPreview({ projectId, job }: Readonly<{ projectId: string; job: Fact
   const answer = useJobFile(projectId, job.id, open ? 'spec.md' : null, job.updatedAt);
   let body: ReactElement | null = null;
   if (open) {
-    if (answer === null) body = <div className="fx-file-note">Loading…</div>;
+    if (answer === null) body = <div className="fx-file-note">{FILE_NOTES.loading}</div>;
     else if ('error' in answer) body = <div className="fx-file-note fx-error" role="alert">{answer.error}</div>;
-    else body = answer.text === null ? <div className="fx-file-note">The spec is not there.</div> : <Markdown text={answer.text} className="fx-file-markdown fx-spec-preview" />;
+    else body = answer.text === null ? <div className="fx-file-note">{SPEC_LABELS.missing}</div> : <Markdown text={answer.text} className="fx-file-markdown fx-spec-preview" />;
   }
   return (
     <div className="fx-spec">
-      <button type="button" className="fx-link-btn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide the spec' : 'Show the spec'}</button>
+      <button type="button" className="fx-link-btn" aria-expanded={open} onClick={() => setOpen(!open)}>{specToggleLabel(open)}</button>
       {body}
     </div>
   );
@@ -78,7 +74,7 @@ function NeedsYouRow({ projectId, job, onOpen }: Readonly<{ projectId: string; j
   const [mode, setMode] = useTabState<Mode | null>(projectId, `row:${job.id}:mode`, null);
   const { busy, error, runJob } = useFactoryActions(projectId);
   const send = async (text: string): Promise<void> => {
-    if (mode && await runJob(job.id, actionOf(mode, text))) {
+    if (mode && await runJob(job.id, wordsOf(mode, text))) {
       forgetComposer(projectId, `row:${job.id}:${mode}`);
       setMode(null);
     }

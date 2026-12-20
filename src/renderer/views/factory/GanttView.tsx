@@ -7,7 +7,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
 import { ganttModel } from '../../../../shared/src/factory-gantt-model';
 import type { GanttBar } from '../../../../shared/src/factory-gantt-model';
-import { stageLabelOf } from '../../../../shared/src/factory-board-model';
+import { NO_JOBS, stageLabelOf } from '../../../../shared/src/factory-board-model';
 import { useNow } from './use-now';
 
 export interface GanttViewProps {
@@ -29,7 +29,7 @@ function Bar({ bar }: Readonly<{ bar: GanttBar }>): ReactElement {
 }
 
 export function GanttView({ jobs, now, onOpen }: Readonly<GanttViewProps>): ReactElement {
-  if (jobs.length === 0) return <div className="fx-gantt fx-gantt-empty">No jobs yet. Choose work with Run the queue.</div>;
+  if (jobs.length === 0) return <div className="fx-gantt fx-gantt-empty">{NO_JOBS}</div>;
   const { rows, ticks, slots } = ganttModel(jobs, now);
   return (
     <div className="fx-gantt" style={vars({ '--fx-slots': slots })} role="group" aria-label="Stage times">

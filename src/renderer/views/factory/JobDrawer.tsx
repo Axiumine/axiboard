@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The side panel of one job: where it is, its files, and what the user can do to it.
+import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
 import { useGlobalEvent } from '../sidebar/owner-document';
@@ -8,11 +9,10 @@ import { Composer, forgetComposer } from './Composer';
 import { useFactoryActions } from './job-actions';
 import { JobFiles } from './JobFiles';
 import { JobRuns } from './JobRuns';
-import { LEVEL_LABELS, PROVIDER_LABELS } from '../../../../shared/src/factory-labels';
 import { LiveLog } from './LiveLog';
 import { LocalMergeNote } from './LocalMergeNote';
-import { isLocalReady, jobCostText, stageLabelOf } from '../../../../shared/src/factory-board-model';
-import { COMPOSERS, drawerActions } from '../../../../shared/src/factory-job-actions';
+import { isLocalReady } from '../../../../shared/src/factory-board-model';
+import { COMPOSERS, DRAWER_ACTION_LABELS, builtOnClaude, builtOnNote, drawerActions, factsOf, rejectedNote } from '../../../../shared/src/factory-job-actions';
 import type { DrawerAction } from '../../../../shared/src/factory-job-actions';
 import { useTabState } from './tab-state';
 
@@ -25,27 +25,27 @@ export interface JobDrawerProps {
 function Facts({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   return (
     <dl className="fx-facts">
-      <dt>Stage</dt><dd>{stageLabelOf(job)}</dd>
-      <dt>Level</dt><dd>{LEVEL_LABELS[job.level]}</dd>
-      <dt>Folder</dt><dd className="fx-fact-path">{job.folder}</dd>
-      {job.branch && <><dt>Branch</dt><dd className="fx-fact-path">{job.branch}</dd></>}
-      {job.pr && <><dt>Pull request</dt><dd><a href={job.pr.url} target="_blank" rel="noreferrer">PR #{job.pr.number}</a></dd></>}
-      <dt>Cost</dt><dd>{jobCostText(job)}</dd>
+      {factsOf(job).map(fact => (
+        <Fragment key={fact.label}>
+          <dt>{fact.label}</dt>
+          <dd className={fact.path ? 'fx-fact-path' : undefined}>{fact.url ? <a href={fact.url} target="_blank" rel="noreferrer">{fact.value}</a> : fact.value}</dd>
+        </Fragment>
+      ))}
     </dl>
   );
 }
 
 /** The builder's session button, and the provider that built the job when it is not Claude Code: only Claude Code sessions open in Axiboard. */
 function BuilderSession({ job, busy, onOpen }: Readonly<{ job: FactoryJobView; busy: boolean; onOpen: () => void }>): ReactElement {
-  const builder = job.builderProvider ?? 'claude';
+  const note = builtOnNote(job);
   return (
     <>
       {job.builderSessionId && (
-        <button type="button" className="fx-btn" disabled={busy || builder !== 'claude'} title={builder === 'claude' ? undefined : 'Opens Claude Code sessions only'} onClick={onOpen}>
+        <button type="button" className="fx-btn" disabled={busy || !builtOnClaude(job)} title={builtOnClaude(job) ? undefined : 'Opens Claude Code sessions only'} onClick={onOpen}>
           Open session
         </button>
       )}
-      {builder === 'claude' ? null : <span className="fx-hint fx-builder-provider">Built on {PROVIDER_LABELS[builder]}</span>}
+      {note === null ? null : <span className="fx-hint fx-builder-provider">{note}</span>}
     </>
   );
 }
@@ -62,10 +62,10 @@ function Actions({ projectId, job }: Readonly<{ projectId: string; job: FactoryJ
     }
   };
   const buttons: Readonly<Record<DrawerAction, ReactElement>> = {
-    stop: button('Stop', () => { void runJob(job.id, { op: 'stop' }); }),
-    retry: button('Retry', () => { void runJob(job.id, { op: 'retry' }); }),
-    feedback: button('Feedback', () => setMode('feedback')),
-    reject: button('Reject', () => setMode('reject')),
+    stop: button(DRAWER_ACTION_LABELS.stop, () => { void runJob(job.id, { op: 'stop' }); }),
+    retry: button(DRAWER_ACTION_LABELS.retry, () => { void runJob(job.id, { op: 'retry' }); }),
+    feedback: button(DRAWER_ACTION_LABELS.feedback, () => setMode('feedback')),
+    reject: button(DRAWER_ACTION_LABELS.reject, () => setMode('reject')),
   };
   return (
     <section className="fx-drawer-actions" aria-label="Actions">
@@ -97,7 +97,7 @@ export function JobDrawer({ projectId, job, onClose }: Readonly<JobDrawerProps>)
         <h3 className="fx-drawer-title">{job.item.title}</h3>
         <button type="button" className="fx-btn fx-drawer-close" onClick={onClose}>Close</button>
       </header>
-      {job.stage === 'rejected' && job.question ? <div className="fx-drawer-reason fx-hint">Rejected: {job.question}</div> : null}
+      {rejectedNote(job) === null ? null : <div className="fx-drawer-reason fx-hint">{rejectedNote(job)}</div>}
       <Facts job={job} />
       <JobRuns job={job} />
       {isLocalReady(job) ? <LocalMergeNote job={job} /> : null}

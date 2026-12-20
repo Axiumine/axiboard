@@ -12,7 +12,9 @@ import { LevelSelect } from './LevelSelect';
 import { busyKeys, mergeHint } from '../../../../shared/src/factory-board-model';
 import { QueueOrder } from './QueueOrder';
 import { QueueRows } from './QueueRows';
-import { SOURCES, inOrder, moveKey, orderedKeys, sourceOf, titleOf } from '../../../../shared/src/factory-queue-lists';
+import {
+  DEFAULT_FOLDER, FILTER_PLACEHOLDER, FOLDER_LABEL, LEVEL_FIELD, SOURCES, TAB_LABELS, inOrder, issueFolderHint, moveKey, orderedKeys, queueTitle, runLabel, sourceOf, titleOf, toggled,
+} from '../../../../shared/src/factory-queue-lists';
 import { useWorkLists } from './queue-lists';
 import { useFactoryRequest } from './use-request';
 
@@ -30,8 +32,6 @@ export interface QueuePickerOptions {
   /** Jobs of the project merged so far: merging alone waits for 10. */
   mergedCount: number;
 }
-
-const TAB_LABELS: Readonly<Record<FactorySource, string>> = { plan: 'Plan', todo: 'Todos', issue: 'Issues' };
 
 function Tabs({ tab, onTab }: Readonly<{ tab: FactorySource; onTab: (source: FactorySource) => void }>): ReactElement {
   return (
@@ -53,9 +53,9 @@ function FolderSelect({ folders, value, onChange }: Readonly<{ folders: readonly
   if (folders.length === 0) return null;
   return (
     <label className="fx-level-field fx-folder-field">
-      <span>Folder</span>
-      <select className="settings-select" aria-label="Folder" value={value} onChange={event => onChange(event.target.value)}>
-        <option value="">Default folder</option>
+      <span>{FOLDER_LABEL}</span>
+      <select className="settings-select" aria-label={FOLDER_LABEL} value={value} onChange={event => onChange(event.target.value)}>
+        <option value="">{DEFAULT_FOLDER}</option>
         {folders.map(folder => <option key={folder} value={folder}>{folder}</option>)}
       </select>
     </label>
@@ -64,16 +64,8 @@ function FolderSelect({ folders, value, onChange }: Readonly<{ folders: readonly
 
 /** A folder chosen for a run that has an issue in it: the issue ignores it, so it is refused. */
 function IssueFolderHint({ folder, keys }: Readonly<{ folder: string; keys: readonly string[] }>): ReactElement | null {
-  if (folder === '' || !keys.some(key => key.startsWith('issue:'))) return null;
-  return <div className="fx-hint">An issue is built in the folder of its repository (the default folder): choose the default folder to run it.</div>;
-}
-
-/** `picked` with `key` ticked or unticked; a radio holds only the one picked. */
-function toggled(picked: ReadonlySet<string>, key: string, radio: boolean): Set<string> {
-  const next = new Set(radio ? [] : picked);
-  if (picked.has(key) && !radio) next.delete(key);
-  else next.add(key);
-  return next;
+  const hint = issueFolderHint(folder, keys);
+  return hint === null ? null : <div className="fx-hint">{hint}</div>;
 }
 
 function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, jobs, mergedCount, onClose }: QueuePickerOptions & { onClose: () => void }): ReactElement {
@@ -107,20 +99,20 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, job
   };
 
   return (
-    <DialogFrame title={radio ? 'Run one item' : 'Run the queue'} onClose={onClose} onSubmit={() => { void start(); }}>
+    <DialogFrame title={queueTitle(radio)} onClose={onClose} onSubmit={() => { void start(); }}>
       <Tabs tab={tab} onTab={setTab} />
-      <input className="settings-input fx-filter" type="text" aria-label="Filter" placeholder="Filter by title" value={filter} onChange={event => setFilter(event.target.value)} />
+      <input className="settings-input fx-filter" type="text" aria-label="Filter" placeholder={FILTER_PLACEHOLDER} value={filter} onChange={event => setFilter(event.target.value)} />
       <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={new Set(keys)} busy={withJob} onPick={pick} onRetry={() => load(tab, true)} onTrust={(login) => { void trust(login); }} />
       {!radio && keys.length > 1 ? <QueueOrder keys={keys} titleOf={key => titleOf(lists, key)} onMove={(key, delta) => setOrder(moveKey(keys, key, delta))} /> : null}
       <FolderSelect folders={folders} value={folder} onChange={setFolder} />
       <IssueFolderHint folder={folder} keys={keys} />
       <label className="fx-level-field">
-        <span>Level for this run</span>
-        <LevelSelect value={level} label="Level for this run" highest={projectLevel} mergeLocked={lock !== null} onChange={setLevel} />
+        <span>{LEVEL_FIELD}</span>
+        <LevelSelect value={level} label={LEVEL_FIELD} highest={projectLevel} mergeLocked={lock !== null} onChange={setLevel} />
       </label>
       {lock === null ? null : <div className="fx-hint">{lock}</div>}
       <ErrorLine error={error} />
-      <DialogActions label={radio ? 'Run' : `Run ${keys.length}`} disabled={!ready} onCancel={onClose} onSubmit={() => { void start(); }} />
+      <DialogActions label={runLabel(radio, keys.length)} disabled={!ready} onCancel={onClose} onSubmit={() => { void start(); }} />
     </DialogFrame>
   );
 }

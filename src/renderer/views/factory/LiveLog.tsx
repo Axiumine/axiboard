@@ -5,24 +5,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
 import { factoryApi } from './api';
-import { liveLogName, logTail } from '../../../../shared/src/factory-log-text';
-
-export const LOG_POLL_MS = 3000;
+import { LOG_POLL_MS, liveLogText, readLiveLog } from '../../../../shared/src/factory-log-text';
 
 type Got = { key: string; text: string } | null;
 
-/**
- * One read of the log of the job's stage: what to keep, `undefined` to leave what is kept (a read that cannot be made, or one
- * that came after the view went), or the empty text when there is no log file yet or none with a line (which the view tells
- * from a read that has not come back).
- */
-async function readLog(projectId: string, job: Pick<FactoryJobView, 'id' | 'stage' | 'round'>, isLive: () => boolean): Promise<string | undefined> {
-  const listed = await factoryApi().readFactoryJobFile(projectId, job.id, '');
-  if (!isLive() || 'error' in listed) return undefined;
-  const name = liveLogName(listed.names, job.stage, job.round);
-  const file = name === null ? null : await factoryApi().readFactoryJobFile(projectId, job.id, name);
-  if (!isLive() || (file !== null && 'error' in file)) return undefined;
-  return file === null || file.text === null ? '' : logTail(file.text).join('\n');
+/** One read of the log of the job's stage (the rules are shared with the phone: shared/src/factory-log-text.ts). */
+function readLog(projectId: string, job: Pick<FactoryJobView, 'id' | 'stage' | 'round'>, isLive: () => boolean): Promise<string | undefined> {
+  return readLiveLog(name => factoryApi().readFactoryJobFile(projectId, job.id, name), job, isLive);
 }
 
 /** The end of the log the job's stage writes (empty when it has no lines); null until the first read. Reads only while `active`. */
@@ -67,7 +56,7 @@ export function LiveLog({ projectId, job }: Readonly<{ projectId: string; job: F
   return (
     <section className="fx-live" aria-label="Live log">
       <h4 className="fx-drawer-head">Live log</h4>
-      <pre className="fx-live-log" ref={pre} tabIndex={0}>{text === '' ? 'No output yet.' : text ?? 'Waiting for output…'}</pre>
+      <pre className="fx-live-log" ref={pre} tabIndex={0}>{liveLogText(text)}</pre>
     </section>
   );
 }

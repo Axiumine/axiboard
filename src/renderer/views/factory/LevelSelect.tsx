@@ -3,8 +3,7 @@
 import type { ReactElement } from 'react';
 import type { FactoryLevel } from '../../../common/factory/types';
 import { LEVEL_LABELS } from '../../../../shared/src/factory-labels';
-
-const LEVELS = Object.keys(LEVEL_LABELS) as FactoryLevel[];
+import { levelsUpTo } from '../../../../shared/src/factory-queue-lists';
 
 interface LevelSelectProps {
   value: FactoryLevel;
@@ -18,7 +17,7 @@ interface LevelSelectProps {
 
 /** How far a run goes: the levels up to `highest`, with their words. */
 export function LevelSelect({ value, label, highest = 'merge', mergeLocked = false, onChange }: Readonly<LevelSelectProps>): ReactElement {
-  const offered = LEVELS.slice(0, LEVELS.indexOf(highest) + 1);
+  const offered = levelsUpTo(highest);
   return (
     <select className="settings-select fx-level" aria-label={label} value={value} onChange={event => onChange(event.target.value as FactoryLevel)}>
       {offered.map(level => <option key={level} value={level} disabled={mergeLocked && level === 'merge'}>{LEVEL_LABELS[level]}</option>)}

@@ -105,4 +105,49 @@ function logTail(text: string, count = 200): string[] {
   return raw.flatMap(readable).slice(-count);
 }
 
-export { liveLogName, logTail };
+/** How often the log of a running stage is read again. */
+const LOG_POLL_MS = 3000;
+
+/** The most characters of a log a phone reads each time: the end of it (the computer cuts from the next whole line). */
+const LOG_TAIL_CHARS = 60_000;
+
+/** What the live log says before it has lines, and while it has not been read. */
+const LOG_EMPTY = 'No output yet.';
+const LOG_WAITING = 'Waiting for output…';
+
+/** The text of the live log box: the lines, "No output yet." for a log with none, "Waiting for output…" until the first read. */
+const liveLogText = (text: string | null): string => (text === '' ? LOG_EMPTY : text ?? LOG_WAITING);
+
+/** What a screen says of the files of a job while it reads them, and when there is nothing to show. */
+const FILE_NOTES = {
+  loading: 'Loading…',
+  missing: 'This file is not there.',
+  empty: 'No files yet.',
+  /** A file is cut at the computer when it is too long to send whole. */
+  cut: '…(cut: the end of the file is on the computer)',
+} as const;
+
+/** What the computer answers to a read of a job's file: the names, and the text of the one asked for (null when it is not there). */
+type FileAnswer = { names: string[]; text: string | null; truncated?: true } | { error: string };
+
+/**
+ * One read of the log of the job's stage: what to keep, `undefined` to leave what is kept (a read that cannot be made, or one
+ * that came after the view went), or the empty text when there is no log file yet or none with a line (which the view tells
+ * from a read that has not come back). `read` asks the computer for a file ('' for the names), `tail` for the end of it only.
+ */
+async function readLiveLog(
+  read: (name: string, tail?: number) => Promise<FileAnswer>,
+  job: { stage: FactoryStage; round: number },
+  isLive: () => boolean,
+  tail?: number,
+): Promise<string | undefined> {
+  const listed = await read('');
+  if (!isLive() || 'error' in listed) return undefined;
+  const name = liveLogName(listed.names, job.stage, job.round);
+  const file = name === null ? null : await read(name, tail);
+  if (!isLive() || (file !== null && 'error' in file)) return undefined;
+  return file === null || file.text === null ? '' : logTail(file.text).join('\n');
+}
+
+export { FILE_NOTES, LOG_EMPTY, LOG_POLL_MS, LOG_TAIL_CHARS, LOG_WAITING, liveLogName, liveLogText, logTail, readLiveLog };
+export type { FileAnswer };

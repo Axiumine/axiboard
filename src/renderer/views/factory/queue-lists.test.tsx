@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { inOrder, moveKey, orderedKeys, sourceOf, titleOf } from '../../../../shared/src/factory-queue-lists';
+import {
+  DEFAULT_FOLDER, EMPTY, FILTER_PLACEHOLDER, FOLDER_LABEL, ISSUE_FOLDER_HINT, JOB_TITLE, LEVEL_FIELD, LOADING, NO_MATCH, OUTSIDE_AUTHOR, TAB_LABELS, TRUST_BUTTON, TRY_AGAIN, canTrust, fromOutside, inOrder, issueFolderHint, issueMeta, labeledByText, levelsUpTo,
+  matching, moveKey, orderedKeys, queueTitle, runLabel, sourceOf, titleOf, toggled, trustQuestion, untrustedLabeler,
+} from '../../../../shared/src/factory-queue-lists';
 import type { Lists } from './queue-lists';
 import { itemOf } from './panels.scenarios';
 
@@ -64,5 +67,72 @@ describe('sourceOf', () => {
     expect(sourceOf('plan:7')).toBe('plan');
     expect(sourceOf('issue:7')).toBe('issue');
     expect(sourceOf('other:7')).toBeUndefined();
+  });
+});
+
+describe('the words of the picker', () => {
+  test('are the desktop dialog\'s', () => {
+    expect(TAB_LABELS).toEqual({ plan: 'Plan', todo: 'Todos', issue: 'Issues' });
+    expect([FILTER_PLACEHOLDER, NO_MATCH, FOLDER_LABEL, DEFAULT_FOLDER, LEVEL_FIELD, LOADING, TRY_AGAIN]).toEqual([
+      'Filter by title', 'Nothing matches the filter.', 'Folder', 'Default folder', 'Level for this run', 'Loading...', 'Try again',
+    ]);
+    expect(EMPTY.issue).toBe('No open issues with the factory label.');
+    expect([queueTitle(false), queueTitle(true), runLabel(false, 3), runLabel(true, 1)]).toEqual(['Run the queue', 'Run one item', 'Run 3', 'Run']);
+  });
+
+  test('a run goes no further than the project\'s level', () => {
+    expect(levelsUpTo('spec')).toEqual(['spec']);
+    expect(levelsUpTo('pr')).toEqual(['spec', 'pr']);
+    expect(levelsUpTo('merge')).toEqual(['spec', 'pr', 'merge']);
+  });
+
+  test('an issue is built in the default folder', () => {
+    expect(issueFolderHint('', ['issue:3'])).toBeNull();
+    expect(issueFolderHint('/work/app', ['plan:3'])).toBeNull();
+    expect(issueFolderHint('/work/app', ['plan:3', 'issue:3'])).toBe(ISSUE_FOLDER_HINT);
+  });
+});
+
+describe('the rows of the picker', () => {
+  const provenance = (patch = {}) => ({ trusted: false, ...patch });
+
+  test('say who labeled an issue the autopilot may not start', () => {
+    expect(untrustedLabeler({ provenance: provenance({ labeledBy: 'sentry[bot]' }) })).toBe('sentry[bot]');
+    expect(untrustedLabeler({ provenance: provenance() })).toBeNull();
+    expect(untrustedLabeler({ provenance: provenance({ labeledBy: 'sentry[bot]', trusted: true }) })).toBeNull();
+    expect(labeledByText('x')).toBe('Labeled by x');
+    expect([TRUST_BUTTON, OUTSIDE_AUTHOR, JOB_TITLE]).toEqual(['Trust this bot', 'outside author', 'This item already has a job']);
+  });
+
+  test('tell an author from outside', () => {
+    expect(fromOutside({ provenance: provenance({ authorAssociation: 'NONE' }) })).toBe(true);
+    expect(fromOutside({ provenance: provenance() })).toBe(true);
+    expect(fromOutside({ provenance: provenance({ authorAssociation: 'MEMBER' }) })).toBe(false);
+    expect(fromOutside({ provenance: provenance({ authorAssociation: 'NONE', trusted: true }) })).toBe(false);
+  });
+
+  test('trust only a bot, after the question', () => {
+    expect(canTrust('sentry[bot]')).toBe(true);
+    expect(canTrust('someone')).toBe(false);
+    expect(trustQuestion('sentry[bot]')).toBe('Trust sentry[bot]? From now on an issue it labels starts by itself, at the levels that start work alone.');
+  });
+
+  test('an issue has its number and its author', () => {
+    expect(issueMeta({ id: '12', provenance: provenance({ author: 'ann' }) })).toBe('#12 · @ann');
+    expect(issueMeta({ id: '12', provenance: provenance() })).toBe('#12');
+  });
+
+  test('a radio holds one pick and a box toggles', () => {
+    expect([...toggled(new Set(['a']), 'b', true)]).toEqual(['b']);
+    expect([...toggled(new Set(['a']), 'a', true)]).toEqual(['a']);
+    expect([...toggled(new Set(['a']), 'b', false)]).toEqual(['a', 'b']);
+    expect([...toggled(new Set(['a', 'b']), 'a', false)]).toEqual(['b']);
+  });
+
+  test('the filter matches the title, whatever the case', () => {
+    const items = [{ key: 'a', title: 'Export CSV' }, { key: 'b', title: 'Fix login' }];
+    expect(matching(items, ' csv ').map(item => item.key)).toEqual(['a']);
+    expect(matching(items, '')).toHaveLength(2);
+    expect(matching(items, 'zzz')).toEqual([]);
   });
 });

@@ -4,8 +4,7 @@
 import type { ReactElement } from 'react';
 import type { FactoryJobView, FactoryLevel, FactoryReport } from '../../../common/factory/types';
 import { factoryApi } from './api';
-import { autonomyLabel } from '../../../../shared/src/factory-labels';
-import { readyGroupLabel, stillWaiting } from '../../../../shared/src/factory-board-model';
+import { REPORT_SEEN, REPORT_TITLE, reportGroups, superviseLabel } from '../../../../shared/src/factory-board-model';
 import { useFactoryRequest } from './use-request';
 
 export interface ReportCardProps {
@@ -48,16 +47,12 @@ export function ReportCard({ projectId, report, level, jobs, onDone }: Readonly<
   // Through the action of the dialog, not a save of the settings: the open jobs that were to merge go to a pull request, and the consent goes.
   const supervise = (): void => { void run(() => factoryApi().factoryAction(projectId, { op: 'autonomy', to: 'pr' })); };
   return (
-    <section className="fx-report" aria-label="While you were away">
-      <h3 className="fx-section-head">While you were away</h3>
-      <Group label="Merged" rows={report.merged} />
-      <Group label={readyGroupLabel(report.prReady.flatMap(row => jobs.filter(job => job.id === row.jobId)))} rows={report.prReady} />
-      <Group label="Needs you" rows={stillWaiting(report.needsYou, jobs)} />
-      <Group label="Stopped" rows={report.stopped.map(({ jobId, title, why }) => ({ jobId, title, note: why }))} />
-      <Group label="Decided alone" rows={report.decided.map(({ jobId, title, decision }) => ({ jobId, title, note: decision }))} />
+    <section className="fx-report" aria-label={REPORT_TITLE}>
+      <h3 className="fx-section-head">{REPORT_TITLE}</h3>
+      {reportGroups(report, jobs).map(group => <Group key={group.label} label={group.label} rows={group.rows} />)}
       <div className="fx-report-actions">
-        <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={seen}>Got it</button>
-        {level === 'merge' ? <button type="button" className="fx-btn" disabled={busy} onClick={supervise}>{`Switch to ${autonomyLabel('pr')}`}</button> : null}
+        <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={seen}>{REPORT_SEEN}</button>
+        {superviseLabel(level) === null ? null : <button type="button" className="fx-btn" disabled={busy} onClick={supervise}>{superviseLabel(level)}</button>}
       </div>
       {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
     </section>

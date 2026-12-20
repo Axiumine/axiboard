@@ -3,13 +3,10 @@
 // The mark of the factory on a row of the plan or of the todos: a toggle that marks the item for the
 // next run of the queue, or, once a job works on it, the stage the job is in.
 import type { ReactElement } from 'react';
-import type { FactoryStage } from '../../../common/factory/types';
 import { Icon } from '../../ui/Icon';
-import { stageLabelOf } from '../../../../shared/src/factory-board-model';
+import { markChipTitle, markTitle, openJobOf, stageLabelOf } from '../../../../shared/src/factory-board-model';
 import { actOnFactory, useFactoryProject } from './marks';
 import type { FactoryProject } from './marks';
-
-export const FINAL: readonly FactoryStage[] = ['merged', 'rejected', 'stopped'];
 
 interface MarkProps {
   projectId: string;
@@ -20,8 +17,8 @@ interface MarkProps {
 
 export function FactoryMark({ projectId, itemKey, factory }: Readonly<MarkProps>): ReactElement | null {
   if (!factory?.enabled) return null;
-  const job = factory.jobs.find(candidate => candidate.item.key === itemKey && !FINAL.includes(candidate.stage));
-  if (job) return <span className="fx-mark-chip" title={`The factory works on this: ${stageLabelOf(job)}`}>{stageLabelOf(job)}</span>;
+  const job = openJobOf(factory.jobs, itemKey);
+  if (job) return <span className="fx-mark-chip" title={markChipTitle(stageLabelOf(job))}>{stageLabelOf(job)}</span>;
   const marked = factory.marks.has(itemKey);
   return (
     <button
@@ -29,7 +26,7 @@ export function FactoryMark({ projectId, itemKey, factory }: Readonly<MarkProps>
       className={'fx-mark' + (marked ? ' on' : '')}
       data-factory-key={itemKey}
       aria-pressed={marked}
-      title={marked ? 'Marked for the factory' : 'Mark for the factory'}
+      title={markTitle(marked)}
       onClick={e => { e.preventDefault(); e.stopPropagation(); void actOnFactory(projectId, { op: 'mark', key: itemKey, on: !marked }); }}
     ><Icon name="sparkle" size={11} /></button>
   );

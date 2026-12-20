@@ -8,7 +8,8 @@ import type { FactoryJobView } from '../../../common/factory/types';
 import { Composer, forgetComposer } from '../factory/Composer';
 import { useFactoryActions } from '../factory/job-actions';
 import { useFactoryProject } from '../factory/marks';
-import { canFeedback } from '../../../../shared/src/factory-board-model';
+import { BANNER_LABELS, FINAL_STAGES, bannerText, canFeedback, jobOfPr } from '../../../../shared/src/factory-board-model';
+import { COMPOSERS } from '../../../../shared/src/factory-job-actions';
 import { wantJob } from '../factory/pending-job';
 import { useTabState } from '../factory/tab-state';
 import { showProjectTab } from '../project-page/routing';
@@ -21,13 +22,6 @@ export interface FactoryPrBannerProps {
 }
 
 type Mode = 'feedback' | 'reject';
-
-const FINAL = ['merged', 'rejected', 'stopped'];
-
-/** The job whose pull request this is: the same number, in the same repository (its URL, or its folder). */
-function jobOf(jobs: readonly FactoryJobView[], { repoPath, pr }: Pick<FactoryPrBannerProps, 'repoPath' | 'pr'>): FactoryJobView | undefined {
-  return jobs.find(job => job.pr?.number === pr.number && (job.folder === repoPath || (pr.url !== undefined && job.pr.url === pr.url)));
-}
 
 function Banner({ projectId, job }: Readonly<{ projectId: string; job: FactoryJobView }>): ReactElement {
   const [mode, setMode] = useTabState<Mode | null>(projectId, `banner:${job.id}:mode`, null);
@@ -46,14 +40,14 @@ function Banner({ projectId, job }: Readonly<{ projectId: string; job: FactoryJo
   return (
     <div className="fx-pr-banner" role="note">
       <div className="fx-pr-banner-row">
-        <span className="fx-pr-banner-text">{`Made by the factory for ${job.item.title}`}</span>
-        {button('Open the job', open)}
-        {canFeedback(job) && button('Send feedback', () => setMode('feedback'))}
-        {!FINAL.includes(job.stage) && button('Reject', () => setMode('reject'))}
+        <span className="fx-pr-banner-text">{bannerText(job.item.title)}</span>
+        {button(BANNER_LABELS.open, open)}
+        {canFeedback(job) && button(BANNER_LABELS.feedback, () => setMode('feedback'))}
+        {!FINAL_STAGES.includes(job.stage) && button(BANNER_LABELS.reject, () => setMode('reject'))}
       </div>
       {mode !== null && (
         <Composer
-          key={mode} projectId={projectId} slot={`banner:${job.id}:${mode}`} label={mode === 'reject' ? 'Why reject it?' : 'What should change?'} submitLabel={mode === 'reject' ? 'Reject' : 'Send feedback'}
+          key={mode} projectId={projectId} slot={`banner:${job.id}:${mode}`} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit}
           busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)}
         />
       )}
@@ -64,6 +58,6 @@ function Banner({ projectId, job }: Readonly<{ projectId: string; job: FactoryJo
 
 export function FactoryPrBanner({ projectId, repoPath, pr }: Readonly<FactoryPrBannerProps>): ReactElement | null {
   const factory = useFactoryProject(projectId);
-  const job = factory?.enabled ? jobOf(factory.jobs, { repoPath, pr }) : undefined;
+  const job = factory?.enabled ? jobOfPr(factory.jobs, { repoPath, pr }) : undefined;
   return job === undefined ? null : <Banner projectId={projectId} job={job} />;
 }

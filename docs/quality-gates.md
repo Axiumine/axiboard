@@ -42,6 +42,8 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | release tag | JetBrains inspections | Qodana (`npm run qodana`, `qodana.yaml`) | `failureConditions` of `qodana.yaml`: zero problems of any severity and 100% total coverage; no baseline (`.qodana-baseline.sarif.json` is empty on purpose); left out, with a warning, while there is no `QODANA_TOKEN` |
 | release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (76) |
 | release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
+| release tag | the five Apple signing secrets of the `macos-signing` environment | `scripts/apple-signing.sh check` (the `signing` job, first after the tag) | all five are there |
+| release tag | the Mac apps, the dmg and the apps in the zips | `scripts/check-mac-release.sh`: `codesign --verify --deep --strict`, `spctl -a -vv`, `xcrun stapler validate`, the team, the hardened runtime, the designated requirement | signed by the team, notarized, stapled |
 
 A pull request from outside is a fork's or Dependabot's: it runs the suites of the apps it reaches (`.github/actions/scope`).
 
@@ -54,17 +56,18 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 | Step | Job | Time |
 |---|---|---|
 | 1 | `tag`: the tag is on `main` and is the version the files carry | seconds |
-| 2 | `qodana` | 16 min |
-| 3 | `dependency-review` | seconds |
-| 4 | `semgrep` | seconds |
-| 5 | `codeql` | 3 min |
-| 6 | `companion` | 2 min |
-| 7 | `check` | 10 min |
-| 8 | `mutation` | 2 h 6 min |
-| 9 | the builds, side by side, with the end-to-end tests of the Linux app | 18 min |
-| 10 | the draft release | |
+| 2 | `signing`: the Apple secrets of the Mac builds are all there | seconds |
+| 3 | `qodana` | 16 min |
+| 4 | `dependency-review` | seconds |
+| 5 | `semgrep` | seconds |
+| 6 | `codeql` | 3 min |
+| 7 | `companion` | 2 min |
+| 8 | `check` | 10 min |
+| 9 | `mutation` | 2 h 6 min |
+| 10 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
+| 11 | the draft release | |
 
-Qodana is first because it is the strictest gate, mutation testing last because it is the longest. Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation`. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
+Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest. Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation`. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
 
 ## Ratchets: 100% as the target, never less than today
 

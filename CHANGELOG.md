@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A job that was stopped (Stop all) no longer stays marked Active on the Factory tab, on the computer or on a phone, after its process has ended.
 - On Android, the dialogs and sheets with a text field (the Factory's words boxes and consents, the commit message, the prompts that ask for a name or a line) stay above the keyboard instead of under it, with their field and buttons in sight, also with the phone held sideways, where the keyboard no longer takes the field over.
+- On the Factory tab of Axiboard Mobile and Axiboard Remote, Pause, Resume, Stop all and the other buttons answer as soon as the computer did. When the connection went quiet they stayed dimmed for about a minute, until the state they had changed was read again, and said nothing.
 
 ## [1.19.0] - 2026-12-20
 

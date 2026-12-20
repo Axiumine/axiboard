@@ -39,12 +39,20 @@ export function useFactoryFull(): boolean {
   return useCapability('get-factory-work-items');
 }
 
-/** An action on the factory, then its state read again; the computer's refusal is thrown. */
+/**
+ * The state of a project's factory, read again. Not waited for: it can take a minute to give up (20 seconds a try, and a retry) when the
+ * connection has gone quiet, and a button that waits for it is dead all that time, while the answer it waits for is already in.
+ */
+function readAgain(projectId: string): void {
+  void queryClient.invalidateQueries({ queryKey: ['factory', projectId] });
+}
+
+/** An action on the factory, then its state read again (in the background); the computer's refusal is thrown. */
 export async function factoryAction(projectId: string, action: FactoryRemoteAction): Promise<FactoryActionAnswer> {
   try {
     return await act<FactoryActionAnswer>('factory-action', [projectId, action]);
   } finally {
-    await queryClient.invalidateQueries({ queryKey: ['factory', projectId] });
+    readAgain(projectId);
   }
 }
 
@@ -62,7 +70,7 @@ export async function saveFactorySettings(projectId: string, patch: FactorySetti
   try {
     return await act<FactorySaveAnswer>('save-factory-settings', [projectId, patch]);
   } finally {
-    await queryClient.invalidateQueries({ queryKey: ['factory', projectId] });
+    readAgain(projectId);
   }
 }
 
@@ -82,6 +90,19 @@ export function askFactory(projectId: string, text: string): Promise<FactoryAskA
 }
 
 /**
+ * Runs `work` with the buttons' busy flag up, and puts it down however `work` ends (it answers, it is refused, it throws): a flag
+ * that stayed up would leave Pause, Resume and every other button of the tab dead until the app was restarted.
+ */
+export async function whileBusy<T>(setBusy: (busy: boolean) => void, work: () => Promise<T>): Promise<T> {
+  setBusy(true);
+  try {
+    return await work();
+  } finally {
+    setBusy(false);
+  }
+}
+
+/**
  * What a button of the Factory tab does to the factory: the action is sent, the state is read again, and the computer's refusal is
  * told in an alert. `busy` is true while one is on its way, so the buttons wait. `send` answers what the computer answered, or null
  * when it refused.
@@ -89,9 +110,7 @@ export function askFactory(projectId: string, text: string): Promise<FactoryAskA
 export function useFactorySend(projectId: string): { busy: boolean; send: (action: FactoryRemoteAction) => Promise<FactoryActionAnswer | null> } {
   const [busy, setBusy] = useState(false);
   const send = async (action: FactoryRemoteAction): Promise<FactoryActionAnswer | null> => {
-    setBusy(true);
-    const answer = await settle(projectId, action);
-    setBusy(false);
+    const answer = await whileBusy(setBusy, () => settle(projectId, action));
     if ('error' in answer) {
       Alert.alert('That did not work', answer.error);
       return null;
@@ -109,10 +128,8 @@ export function useFactoryRequest(projectId: string): { busy: boolean; error: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = async (action: FactoryRemoteAction): Promise<FactoryActionAnswer | null> => {
-    setBusy(true);
     setError(null);
-    const answer = await settle(projectId, action);
-    setBusy(false);
+    const answer = await whileBusy(setBusy, () => settle(projectId, action));
     if ('error' in answer) {
       setError(answer.error);
       return null;

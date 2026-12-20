@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { queryClient } from '@/remote/query';
-import { factoryModels, factoryPreflight, saveFactorySettings, settle } from '../queries';
+import { factoryModels, factoryPreflight, saveFactorySettings, settle, whileBusy } from '../queries';
 
 const mockRequest = jest.fn<(method: string, params?: unknown[], options?: unknown) => Promise<unknown>>();
 
@@ -15,6 +15,7 @@ jest.mock('@/store/connection', () => ({
 }));
 
 beforeEach(() => {
+  jest.restoreAllMocks();
   mockRequest.mockReset();
   queryClient.clear();
 });
@@ -26,6 +27,13 @@ describe('settle', () => {
     await expect(settle('p1', { op: 'pause', on: true })).resolves.toEqual({ ok: true });
     expect(mockRequest).toHaveBeenCalledWith('factory-action', ['p1', { op: 'pause', on: true }], undefined);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['factory', 'p1'] });
+  });
+
+  it('answers as soon as the computer did, however long the state takes to be read again (the buttons wait for the answer, not for that)', async () => {
+    // A state that is read again over a connection that has gone quiet takes a minute to give up: 20 seconds a try, and a retry.
+    jest.spyOn(queryClient, 'invalidateQueries').mockReturnValue(new Promise<void>(() => {}));
+    mockRequest.mockResolvedValue({ ok: true });
+    await expect(settle('p1', { op: 'pause', on: true })).resolves.toEqual({ ok: true });
   });
 
   it("tells the computer's refusal as the computer wrote it", async () => {
@@ -40,6 +48,12 @@ describe('settle', () => {
 });
 
 describe('saveFactorySettings', () => {
+  it('answers as soon as the computer did, as settle does', async () => {
+    jest.spyOn(queryClient, 'invalidateQueries').mockReturnValue(new Promise<void>(() => {}));
+    mockRequest.mockResolvedValue({ ok: true, settings: {} });
+    await expect(saveFactorySettings('p1', {})).resolves.toEqual({ ok: true, settings: {} });
+  });
+
   it('sends the patch and gives back the settings the computer kept', async () => {
     const settings = { concurrency: 2 };
     mockRequest.mockResolvedValue({ ok: true, settings });
@@ -68,5 +82,19 @@ describe('the checks and the model list', () => {
     expect(mockRequest).toHaveBeenLastCalledWith('factory-models', ['openrouter', { refresh: false }], { timeoutMs: 60_000 });
     await factoryModels(true);
     expect(mockRequest).toHaveBeenLastCalledWith('factory-models', ['openrouter', { refresh: true }], { timeoutMs: 60_000 });
+  });
+});
+
+describe('whileBusy', () => {
+  it('raises the flag for the work and puts it down when the work answers', async () => {
+    const flags: boolean[] = [];
+    await expect(whileBusy((busy) => flags.push(busy), async () => { expect(flags).toEqual([true]); return 'done'; })).resolves.toBe('done');
+    expect(flags).toEqual([true, false]);
+  });
+
+  it('puts the flag down when the work throws, so no button stays dead', async () => {
+    const flags: boolean[] = [];
+    await expect(whileBusy((busy) => flags.push(busy), () => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+    expect(flags).toEqual([true, false]);
   });
 });

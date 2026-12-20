@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-20
+
 ### Added
 
 - The Factory tab of Axiboard Mobile and Axiboard Remote does what the one on the computer does, with the same words and the same confirmations: it turns the factory on, gives and takes back the consents, changes the level of autonomy and the settings (folders, limits, hours, models, budgets, Codex, OpenCode and the OpenRouter key), chooses the work to build, marks work, trusts a bot, and follows a job with its files and its live log. It needs this version on the computer too; with an older Axiboard there it shows the shorter tab and says to update Axiboard on the computer.

@@ -18,7 +18,8 @@ import { KnowledgeTab } from '@/components/project/tabs/KnowledgeTab';
 import { EnvTab } from '@/components/project/tabs/EnvTab';
 import { folderChips } from '@/files/model';
 import { useGitInfo } from '@/git/info-query';
-import { useFactorySupported } from '@/factory/queries';
+import { waitingMeta } from '@/factory/jobs-model';
+import { useFactoryState, useFactorySupported } from '@/factory/queries';
 import { useKnowledgeSupported } from '@/knowledge/queries';
 import { useEnvSupported } from '@/env/queries';
 import { OverviewTab } from '@/components/project/tabs/OverviewTab';
@@ -83,6 +84,8 @@ export default function ProjectScreen() {
   // Env too (useEnvSupported), and the software factory (useFactorySupported).
   const env = useEnvSupported();
   const factory = useFactorySupported();
+  // The Factory tab's count: the jobs that wait for the user, from the state the tab reads (nothing asked twice).
+  const factoryCount = waitingMeta(useFactoryState(id).data);
   const tabs = useMemo(
     () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env)),
     [hasSessions, factory, knowledge, env],
@@ -99,12 +102,12 @@ export default function ProjectScreen() {
     return <View style={styles.center}>{isLoading ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.empty}>This project is gone.</Text>}</View>;
   }
 
-  const meta = planTabMeta(plan.data);
+  const meta = factoryCount ? { ...planTabMeta(plan.data), factory: factoryCount } : planTabMeta(plan.data);
 
   const attachFolder = () => router.push({ pathname: '/folders', params: { projectId: project.id } });
 
   const bodies: Record<ProjectTab, ReactNode> = {
-    overview: <OverviewTab project={project} now={now} run={run} onRename={setRename} onRefresh={refresh} />,
+    overview: <OverviewTab project={project} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={selectTab} />,
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,

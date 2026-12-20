@@ -17,9 +17,9 @@ export function IssueIcon({ open, size = 18 }: { open: boolean; size?: number })
   return <Ionicons name={open ? 'radio-button-on' : 'checkmark-circle'} size={size} color={open ? colors.running : '#b48cf0'} accessibilityLabel={open ? 'Open' : 'Closed'} />;
 }
 
-const Row = memo(function Row({ row, onPress }: { row: IssueLine; onPress: (row: IssueLine) => void }) {
+const Row = memo(function Row({ row, onPress, onLongPress }: { row: IssueLine; onPress: (row: IssueLine) => void; onLongPress?: (row: IssueLine) => void }) {
   return (
-    <Pressable onPress={() => onPress(row)} style={({ pressed }) => [p.row, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={`Issue ${row.number}: ${row.title}`}>
+    <Pressable onPress={() => onPress(row)} onLongPress={onLongPress ? () => onLongPress(row) : undefined} style={({ pressed }) => [p.row, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={`Issue ${row.number}: ${row.title}`}>
       <IssueIcon open={row.open} />
       <View style={p.flex}>
         <Text style={p.title} numberOfLines={2}>{row.confidential ? '🔒 ' : ''}{row.title}</Text>
@@ -35,7 +35,7 @@ const Row = memo(function Row({ row, onPress }: { row: IssueLine; onPress: (row:
 export type Paged = { error: Error | null; refetch: () => unknown; hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown };
 
 /** The issues of a repository, a page at a time, by state: Open, Closed, All. Tapping one opens its page. */
-export function IssueListView({ query, rows, state, onState, counts, onOpen, onReload }: {
+export function IssueListView({ query, rows, state, onState, counts, onOpen, onLongPress, onReload }: {
   query: Paged;
   /** Undefined until the first page came. */
   rows: readonly IssueLine[] | undefined;
@@ -43,6 +43,8 @@ export function IssueListView({ query, rows, state, onState, counts, onOpen, onR
   onState: (state: IssueState) => void;
   counts: string;
   onOpen: (row: IssueLine) => void;
+  /** What a long press on a row does (a menu of what can be done to the issue). */
+  onLongPress?: (row: IssueLine) => void;
   onReload: () => unknown;
 }) {
   const online = useConnection((c) => c.status.state === 'online');
@@ -58,7 +60,7 @@ export function IssueListView({ query, rows, state, onState, counts, onOpen, onR
       <FlatList
         data={rows ?? []}
         keyExtractor={(row) => String(row.number)}
-        renderItem={({ item }) => <Row row={item} onPress={onOpen} />}
+        renderItem={({ item }) => <Row row={item} onPress={onOpen} onLongPress={onLongPress} />}
         refreshControl={pull}
         ListEmptyComponent={rows && !query.error ? <Text style={styles.empty}>No {ISSUE_STATES.find((item) => item.key === state)?.label.toLowerCase()} issues.</Text> : undefined}
         ListFooterComponent={query.hasNextPage ? <ShowMore query={query} /> : undefined}

@@ -3,6 +3,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { FactoryJobBanner } from '@/components/factory/FactoryJobBanner';
 import { formStyles } from '@/components/form';
 import { PullRequestDetail } from '@/components/pulls/PullRequestDetail';
 import { useCapability } from '@/store/connection';
@@ -24,9 +25,11 @@ export default function PullRequestScreen() {
     );
   }
   return (
-    <>
+    <View style={formStyles.screen}>
       <Stack.Screen options={{ title: `#${n}` }} />
+      {/* A pull request the software factory made says so, and has its job's buttons (nothing for any other). */}
+      <FactoryJobBanner projectId={projectId} repoPath={folder} pr={{ number: n }} />
       <PullRequestDetail pullRef={{ projectId, folder, remote: remote || undefined, number: n }} title={title} />
-    </>
+    </View>
   );
 }

@@ -41,7 +41,7 @@ function openingTag(code, start) {
 /** The vertical scrollers of a file: the opening tags of its ScrollViews and FlatLists that are not horizontal. */
 function verticalScrollers(code) {
   const tags = [];
-  for (const match of code.matchAll(/(?<!\w)<(ScrollView|FlatList)\b/g)) {
+  for (const match of code.matchAll(/(?<!\w)<(?:ScrollView|FlatList)\b/g)) {
     const tag = openingTag(code, match.index);
     if (!/\bhorizontal\b/.test(tag)) tags.push(tag);
   }

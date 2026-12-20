@@ -190,6 +190,13 @@ function scanAndSay({ plan, options, deps, out }) {
   return plan.report ? 0 : status;
 }
 
+/**
+ * Where the folder of the result is made: the runner's own temporary folder in GitHub Actions, this computer's otherwise.
+ * On one of our runners the container does not see the job's /tmp: Semgrep wrote its result where the job could not read
+ * it, and the gate failed with nothing found.
+ */
+const temporaryFolder = () => process.env.RUNNER_TEMP || tmpdir();
+
 /** Answers the exit status. `deps` is for tests: `root`, `run`, `scan`, `now`. */
 export async function main(argv, given = {}) {
   const deps = { root: ROOT, run, scan, now: () => performance.now(), ...given };
@@ -197,7 +204,7 @@ export async function main(argv, given = {}) {
   const plan = planOf(options, deps);
   if (plan.problem !== undefined) return fail(plan.problem);
 
-  const out = mkdtempSync(`${tmpdir()}${sep}axiboard-semgrep-`);
+  const out = mkdtempSync(`${temporaryFolder()}${sep}axiboard-semgrep-`);
   try {
     return scanAndSay({ plan, options, deps, out });
   } finally {

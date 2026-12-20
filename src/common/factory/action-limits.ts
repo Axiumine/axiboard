@@ -15,4 +15,12 @@ export const ACTION_LIMITS = {
   reason: 2000,
   /** Characters of a question to the factory. */
   question: 2000,
+  /** Characters of the project's name typed to confirm a consent or a step up (a project's name is shorter). */
+  typed: 200,
+  /** Characters of a GitHub login (39, and `[bot]` after a bot's). */
+  login: 100,
+  /** Characters of a path of the computer. */
+  path: 4096,
+  /** Characters of the OpenRouter key (the keys are about 70). */
+  secret: 500,
 } as const;

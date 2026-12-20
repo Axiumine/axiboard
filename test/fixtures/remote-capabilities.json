@@ -155,6 +155,14 @@
   "params": 2,
   "kind": "run"
  },
+ "factory-models": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "factory-preflight": {
+  "params": 2,
+  "kind": "run"
+ },
  "fit-terminal": {
   "params": 3,
   "kind": "local"
@@ -253,6 +261,10 @@
  },
  "get-factory-state": {
   "params": 1,
+  "kind": "run"
+ },
+ "get-factory-work-items": {
+  "params": 2,
   "kind": "run"
  },
  "get-file-timeline": {
@@ -687,6 +699,10 @@
   "params": 3,
   "kind": "run"
  },
+ "read-factory-job-file": {
+  "params": 4,
+  "kind": "run"
+ },
  "read-listed-file": {
   "params": 1,
   "kind": "local"
@@ -758,6 +774,10 @@
  "run-schedule": {
   "params": 1,
   "kind": "local"
+ },
+ "save-factory-settings": {
+  "params": 2,
+  "kind": "run"
  },
  "save-listed-file": {
   "params": 3,

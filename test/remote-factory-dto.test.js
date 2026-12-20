@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The phone's copy of what it reads of the factory (shared/src/remote/dto-factory.ts) against the desktop's types
+// The phone's copy of what it reads of the factory (shared/src/remote/dto-factory.ts) against the engine's types
 // (shared/src/factory-types.ts): the keys of one are what the other makes, and what is left out is said.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,11 +14,18 @@ const { JOB_FIELDS, toJobDto, toStateDto } = require(srcPaths.file('remote-facto
 const ROOT = path.join(__dirname, '..');
 const parse = (file) => ts.createSourceFile(file, fs.readFileSync(path.join(ROOT, file), 'utf8'), ts.ScriptTarget.Latest, true);
 
-/** The names of an interface's or type literal's members, following `extends` within the file. */
+/** The member names of a type: a literal's own, those of each part of an intersection and of a `Partial<...>` of a named type. */
+function typeKeys(source, type) {
+  if (ts.isIntersectionTypeNode(type)) return type.types.flatMap((part) => typeKeys(source, part));
+  if (ts.isTypeReferenceNode(type)) return keysOf(source, (type.typeArguments?.[0] ?? type).typeName.text);
+  return type.members.map((member) => member.name.text);
+}
+
+/** The names of an interface's or type's members, following `extends` within the file. */
 function keysOf(source, name) {
   const found = source.statements.find((node) => (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name.text === name);
   assert.ok(found, name);
-  const own = (ts.isInterfaceDeclaration(found) ? found.members : found.type.members).map((member) => member.name.text);
+  const own = ts.isInterfaceDeclaration(found) ? found.members.map((member) => member.name.text) : typeKeys(source, found.type);
   const parents = (found.heritageClauses ?? []).flatMap((clause) => clause.types.map((type) => type.expression.text));
   return [...own, ...parents.flatMap((parent) => keysOf(source, parent))].sort();
 }
@@ -36,7 +43,7 @@ test('the phone\'s job has the fields the desktop makes, and no other', () => {
 
 test('what a phone may not read stays out of its job', () => {
   const left = Object.entries(JOB_FIELDS).filter(([, made]) => made.length === 0).map(([key]) => key).sort();
-  assert.deepEqual(left, ['baseBranch', 'branch', 'builderProvider', 'builderSessionId', 'createdAt', 'dependsOn', 'folder', 'projectId', 'reviewers', 'stages', 'startedAt', 'surfaces', 'touches', 'worktree']);
+  assert.deepEqual(left, ['dependsOn', 'projectId', 'startedAt', 'surfaces', 'touches']);
 });
 
 test('the report and the quota are the same on both sides', () => {
@@ -51,7 +58,8 @@ test('the report and the quota are the same on both sides', () => {
 test('the state a phone reads has the keys of FactoryStateDto, and a job made from every field has them all', () => {
   const full = {
     id: 'j', projectId: 'p', seq: 1, item: { key: 'issue:1', source: 'issue', id: '1', title: 'T', body: 'B', url: 'https://x/1', provenance: { trusted: true } },
-    folder: '/f', stage: 'build', resumeStage: 'gate', level: 'pr', round: 1, roundLimit: 3, risk: 'low', surfaces: [], reviewers: {}, reviews: { code: 'PASS' }, gate: 'PASS',
+    folder: '/f', stage: 'build', resumeStage: 'gate', level: 'pr', round: 1, roundLimit: 3, risk: 'low', surfaces: [], reviewers: { code: 'opus' }, reviews: { code: 'PASS' }, gate: 'PASS',
+    stages: [{ stage: 'build', startedAt: 'b' }], builderProvider: 'codex',
     baseBranch: 'main', branch: 'job/j', worktree: '/w', parentJobId: 'q', dependsOn: [], pr: { number: 4, url: 'https://x/pull/4' }, builderSessionId: 's',
     question: 'Q?', humanReason: 'error', error: 'failed in /w and /f', costUsd: 1, createdAt: 'a', startedAt: 'b', updatedAt: 'c', endedAt: 'd', active: true,
     runs: [{ stage: 'build', provider: 'codex', model: 'gpt-x', costUsd: 0.1, costEstimated: true, at: 'e' }],
@@ -62,6 +70,9 @@ test('the state a phone reads has the keys of FactoryStateDto, and a job made fr
     quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null }, running: 1, startedToday: 1, mergedCount: 2, waitingFor: 'resources',
     providerPause: { codex: { reason: 'Quota used up', until: 'later' } },
     report: { since: 's', merged: [], prReady: [], needsYou: [], stopped: [], decided: [] },
+    defaultFolder: '/f', folders: [{ path: '/f', baseBranch: 'main', baseAuto: true, checkCommand: '', checkAuto: true, submodules: false }],
+    providers: { codex: { available: true, version: '1', auth: 'chatgpt', supported: true }, opencode: { available: false, version: null }, openrouterKey: false },
+    providerQuota: { codex: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null } }, resources: { load: 1, cpus: 2, freeMb: 3 },
   });
   assert.deepEqual(Object.keys(state).sort(), keysOf(phone, 'FactoryStateDto'));
 });
@@ -128,4 +139,15 @@ test('33: the reason of a provider pause and the why of a stopped job in the rep
   assert.deepEqual(dto.report.merged, [{ jobId: 'a', title: 'A' }]);
   assert.equal(JSON.stringify(dto).includes('/home/me'), false);
   assert.equal(toStateDto({ ...state, providerPause: undefined, report: undefined }).providerPause, undefined);
+});
+
+test('the whole settings reach the phone, with no path in the sentence of a pause, and with no secret in them', () => {
+  const settings = { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5, folders: { '/home/me/repo': { checkCommand: 'npm test' } }, paused: true, pausedWhy: 'Three failures in /home/me/repo/x.' };
+  const state = { projectId: 'p', settings, paused: true, jobs: [], marks: ['todo:1'], quota: null, running: 0, startedToday: 0 };
+  const dto = toStateDto(state);
+  assert.equal(dto.settings.pausedWhy, 'Three failures in [path].');
+  assert.equal(dto.settings.folders['/home/me/repo'].checkCommand, 'npm test');
+  assert.deepEqual([dto.marks, dto.defaultFolder, dto.folders], [['todo:1'], null, []]);
+  assert.equal('pausedWhy' in toStateDto({ ...state, settings: { ...settings, pausedWhy: undefined } }).settings, true);
+  assert.ok(!/key|token|secret/i.test(JSON.stringify(Object.keys(dto.settings))));
 });

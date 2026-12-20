@@ -149,7 +149,7 @@
     "codemirror-lang-ruby": "^0.4.4",
     "codemirror-lang-zig": "^0.1.0",
     "dependency-cruiser": "^18.9.1",
-    "dompurify": "3.5.1",
+    "dompurify": "3.5.2",
     "electron": "^43.9.2",
     "electron-builder": "^26.18.1",
     "electron-reloader": "^1.2.3",

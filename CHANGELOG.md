@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- DOMPurify, which cleans the HTML of the markdown the app shows (pull requests, issues, chats, notes), is at 3.5.2: 3.5.1 has a known flaw (CVE-2026-155438) with an option Axiboard does not use.
+
 ## [1.20.0] - 2026-12-20
 
 ### Added

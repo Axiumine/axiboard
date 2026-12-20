@@ -8,11 +8,9 @@ const { createRig } = require('../testing/factory-engine-rig');
 
 const CONSENT_AT = '2026-12-01T00:00:00.000Z';
 const NOW = '2026-12-18T10:00:00.000Z';
-const MERGE_LOCK = { error: 'Wait for 10 merged jobs before merging alone.' };
 const TYPE_NAME = { error: 'Type the name of the project to confirm.' };
 
 const settingsOf = (h) => h.engine.state(h.P).settings;
-const merged = (h, count = 10) => { for (let seq = 1; seq <= count; seq += 1) h.job({ seq, stage: 'merged' }); };
 
 test('a new project is at the level where a person starts each job and the work goes to the pull request', () => {
   const h = createRig();
@@ -43,16 +41,14 @@ test('raising to the level where a person starts the jobs asks for nothing', asy
   h.cleanup();
 });
 
-test('merging alone needs the name of the project typed and 10 merged jobs, and records both consents', async () => {
+test('merging alone is open from the first job: it needs the name of the project typed, and records both consents', async () => {
   const h = createRig();
   h.enable({ autonomy: 'assisted' });
+  assert.deepEqual(h.engine.state(h.P).jobs, [], 'the project has merged no job');
   assert.deepEqual(await h.engine.setAutonomy(h.P, 'merge'), TYPE_NAME);
   assert.deepEqual(await h.engine.setAutonomy(h.P, 'merge', { typed: 'proj' }), TYPE_NAME, 'the name as it is');
-  assert.deepEqual(await h.engine.setAutonomy(h.P, 'merge', { typed: 'Proj' }), MERGE_LOCK);
   assert.equal(settingsOf(h).autonomy, 'assisted', 'a refused change changes nothing');
-  merged(h, 9);
-  assert.deepEqual(await h.engine.setAutonomy(h.P, 'merge', { typed: 'Proj' }), MERGE_LOCK, 'nine are not ten');
-  h.job({ seq: 10, stage: 'merged' });
+  assert.deepEqual(h.names('notifyProject'), [], 'a refused change tells nobody');
   assert.deepEqual(await h.engine.setAutonomy(h.P, 'merge', { typed: 'Proj' }), { ok: true, autonomy: { from: 'assisted', to: 'merge' }, jobs: [] });
   const settings = settingsOf(h);
   assert.deepEqual([settings.autonomy, settings.level, settings.autopilot], ['merge', 'merge', true]);
@@ -60,9 +56,22 @@ test('merging alone needs the name of the project typed and 10 merged jobs, and 
   h.cleanup();
 });
 
+test('turning merging alone on tells the user once, and where to lower it; staying at it, or going down, tells nothing', async () => {
+  const h = createRig();
+  h.enable({ autonomy: 'pr', autopilotConsentAt: CONSENT_AT });
+  await h.engine.setAutonomy(h.P, 'merge', { typed: 'Proj' });
+  assert.deepEqual(h.names('notifyProject'), [[
+    'notifyProject', h.P,
+    'Merging alone is on: the factory now merges the pull requests its approver approves, and nobody reads them first. To lower it, choose another level of autonomy in the Factory tab, on the computer or on a phone.',
+  ]]);
+  await h.engine.setAutonomy(h.P, 'merge', { typed: 'Proj' });
+  await h.engine.setAutonomy(h.P, 'pr');
+  assert.equal(h.names('notifyProject').length, 1, 'nothing changed, or it went down');
+  h.cleanup();
+});
+
 test('from the pull request to merging alone keeps the consent of the autopilot as it was, and asks again for the name', async () => {
   const h = createRig();
-  merged(h);
   h.enable({ autonomy: 'pr', autopilotConsentAt: CONSENT_AT, mergeConsentAt: CONSENT_AT });
   assert.deepEqual(await h.engine.setAutonomy(h.P, 'merge'), TYPE_NAME, 'a consent given before does not stand in for the typed name');
   assert.equal((await h.engine.setAutonomy(h.P, 'merge', { typed: 'Proj' })).ok, true);
@@ -72,7 +81,6 @@ test('from the pull request to merging alone keeps the consent of the autopilot 
 
 test('a project with no name cannot be merged alone', async () => {
   const h = createRig({ projectName: () => null });
-  merged(h);
   h.enable();
   assert.deepEqual(await h.engine.setAutonomy(h.P, 'merge', { typed: 'null' }), TYPE_NAME);
   assert.deepEqual(await h.engine.setAutonomy(h.P, 'merge'), TYPE_NAME);

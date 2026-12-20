@@ -9,9 +9,9 @@ import { AUTONOMY_LEVELS } from '../../../../shared/src/factory-labels';
 
 afterEach(cleanup);
 
-function setup(value: FactoryAutonomy = 'assisted', mergeLock: string | null = null) {
+function setup(value: FactoryAutonomy = 'assisted') {
   const onPick = vi.fn();
-  render(<AutonomySelect value={value} mergeLock={mergeLock} onPick={onPick} />);
+  render(<AutonomySelect value={value} onPick={onPick} />);
   return { onPick };
 }
 
@@ -63,21 +63,17 @@ describe('the list', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 
-  test('a locked L3 shows why, and cannot be picked or reached', () => {
-    const { onPick } = setup('assisted', 'After 10 merged jobs (now 4).');
+  test('L3 is a level like the others: it says what it does, and can be picked and reached from the first day', () => {
+    const { onPick } = setup('assisted');
     fireEvent.click(combo());
     const merge = option(3);
-    expect(merge.getAttribute('aria-disabled')).toBe('true');
-    expect(merge.title).toBe(`${AUTONOMY_LEVELS[3]?.description} After 10 merged jobs (now 4).`);
-    expect(merge.querySelector('em')?.textContent).toBe('After 10 merged jobs (now 4).');
-    fireEvent.click(merge);
+    expect(merge.getAttribute('aria-disabled')).toBeNull();
+    expect(merge.title).toBe(AUTONOMY_LEVELS[3]?.description);
+    expect(merge.querySelector('em')).toBeNull();
     fireEvent.mouseEnter(merge);
-    expect(onPick).not.toHaveBeenCalled();
-    expect(combo().getAttribute('aria-activedescendant')).toBe(option(1).id);
-    key('ArrowDown');
-    key('ArrowDown');
-    key('ArrowDown');
-    expect(combo().getAttribute('aria-activedescendant')).toBe(option(2).id);
+    expect(combo().getAttribute('aria-activedescendant')).toBe(merge.id);
+    fireEvent.click(merge);
+    expect(onPick).toHaveBeenCalledWith('merge');
   });
 });
 

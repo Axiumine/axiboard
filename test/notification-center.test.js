@@ -94,6 +94,18 @@ test('turned off, or with too many to read, the agent is told why', () => {
   assert.ok(h.centre.send('b', { kind: 'agent', title: 'T', body: '' }).id, 'another session may');
 });
 
+test('what the user must learn of is delivered even when agents are turned off or have too many to read', () => {
+  const off = harness({ settings: { notifyAgents: false } });
+  const { id } = off.centre.send('a', { kind: 'agent', title: 'Merging alone is on', body: '' }, { always: true });
+  assert.equal(off.unread().length, 1);
+  assert.equal(off.store.get(id).title, 'Merging alone is on');
+
+  const h = harness();
+  for (let i = 0; i < MAX_UNREAD_SENT; i++) h.centre.send('a', { kind: 'agent', title: `T${i}`, body: '' });
+  assert.ok(h.centre.send('a', { kind: 'agent', title: 'Merged by itself', body: '' }, { always: true }).id);
+  assert.ok(h.centre.send('a', { kind: 'agent', title: 'one more', body: '' }, {}).error, 'an empty choice changes nothing');
+});
+
 test("opening a session reads its own alerts, and leaves what its agent sent", () => {
   const h = harness();
   h.raise('a');

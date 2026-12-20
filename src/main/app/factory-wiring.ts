@@ -120,15 +120,29 @@ function projectsOf(deps: FactoryWiringDeps, io: Pick<FactoryIo, 'exists'>, stor
   };
 }
 
-/** What the factory tells the user, through the notification centre, as an agent's notification. */
-function notifyOf(deps: FactoryWiringDeps, projectName: (projectId: string) => string | null): EngineDeps['notify'] {
-  return (projectId, job, _kind, text) => {
-    const answer = deps.notifications.send(job.builderSessionId ?? `factory-${job.id}`, {
-      kind: 'agent',
-      title: `Factory: ${projectName(projectId) ?? projectId}`,
-      body: text,
-    });
-    if ('error' in answer) deps.log.warn('[factory] notification', answer.error);
+/**
+ * One notice of the factory, through the notification centre, as an agent's notification of `sessionId`, titled with the
+ * project's name. What the user must learn of (a merge made alone, merging alone turned on) is not held back by the choice
+ * about notifications from agents, nor by the unread cap of the session.
+ */
+function tell(deps: FactoryWiringDeps, notice: { sessionId: string; projectId: string; body: string; always: boolean }, projectName: (projectId: string) => string | null): void {
+  const { sessionId, projectId, body, always } = notice;
+  const title = `Factory: ${projectName(projectId) ?? projectId}`;
+  const answer = deps.notifications.send(sessionId, { kind: 'agent', title, body }, { always });
+  if ('error' in answer) deps.log.warn('[factory] notification', answer.error);
+}
+
+/** What the factory tells the user about a job, through the notification centre. */
+export function notifyOf(deps: FactoryWiringDeps, projectName: (projectId: string) => string | null): EngineDeps['notify'] {
+  return (projectId, job, kind, text) => {
+    tell(deps, { sessionId: job.builderSessionId ?? `factory-${job.id}`, projectId, body: text, always: kind === 'merged-alone' }, projectName);
+  };
+}
+
+/** What the factory tells the user about a project (not one of its jobs), through the notification centre. */
+function notifyProjectOf(deps: FactoryWiringDeps, projectName: (projectId: string) => string | null): EngineDeps['notifyProject'] {
+  return (projectId, text) => {
+    tell(deps, { sessionId: `factory-${projectId}`, projectId, body: text, always: true }, projectName);
   };
 }
 
@@ -340,6 +354,7 @@ function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, proj
     setupWorktree: createSetup(run),
     planOps: planOpsOf(deps),
     notify: notifyOf(deps, project.projectName),
+    notifyProject: notifyProjectOf(deps, project.projectName),
     emit: (projectId) => deps.emit(CHANNEL, projectId),
     openSession: openSessionOf(deps),
     runAgent: runAgentOf(deps, parts, io),

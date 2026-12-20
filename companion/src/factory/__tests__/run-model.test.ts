@@ -96,16 +96,12 @@ describe('runView', () => {
     ]);
   });
 
-  it('names the level of autonomy with its description, and what keeps L3 closed', () => {
+  it('names the level of autonomy with its description, whatever the jobs merged so far', () => {
     const view = full({ mergedCount: 4 });
     expect(view.autonomy).toBe('assisted');
     expect(view.autonomyLabel).toBe('L1 Assisted');
     expect(view.autonomyNote).toMatch(/goes on by itself to the pull request/);
-    expect(view.mergeLock).toBe('After 10 merged jobs (now 4).');
-  });
-
-  it('keeps no lock once ten jobs were merged', () => {
-    expect(full({ mergedCount: 10 }).mergeLock).toBeNull();
+    expect(view).not.toHaveProperty('mergeLock');
   });
 
   it('shows the pause button as Resume while paused, and Stop all only while a job runs', () => {

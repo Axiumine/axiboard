@@ -258,11 +258,13 @@ class NotificationCenter implements NotificationCenterLike {
     this.#tell();
   }
 
-  /** An agent's notification: { id }, or the sentence that tells it why not. */
-  send(sessionId: string, { kind, title, body }: SentNotification): { id: number } | { error: string } {
+  /** An agent's notification: { id }, or the sentence that tells it why not. With `always` the choice about agents and the cap do not hold it back (the factory's, of what the user must learn of). */
+  send(sessionId: string, { kind, title, body }: SentNotification, options: { always?: boolean } = {}): { id: number } | { error: string } {
     const { store, settings, about, isSeen } = this.#deps;
-    if (!settings().notifyAgents) return { error: TURNED_OFF };
-    if (store.unreadSent(sessionId) >= MAX_UNREAD_SENT) return { error: TOO_MANY };
+    if (options.always !== true) {
+      if (!settings().notifyAgents) return { error: TURNED_OFF };
+      if (store.unreadSent(sessionId) >= MAX_UNREAD_SENT) return { error: TOO_MANY };
+    }
     const at = this.#now();
     const { session: name, project } = about(sessionId);
     const session = name || 'A session';

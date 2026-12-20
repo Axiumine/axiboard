@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The consents and the settings of the factory engine (src/main/factory/engine-settings.ts): what a patch may not set, the
-// 10 merged jobs for merging alone, how a level and an autopilot of an older page turn into the autonomy, taking a consent back,
+// typed consent for merging alone, how a level and an autopilot of an older page turn into the autonomy, taking a consent back,
 // trusting a bot, and the mark of the user's last look.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -47,28 +47,23 @@ test('a pause, a look and the count of failed jobs are kept when the settings ar
   h.cleanup();
 });
 
-test('merging alone waits for 10 merged jobs, and more than one job at a time does not', () => {
+test('merging alone needs the typed consent and nothing else: no merged job, and the user is told once that it is on', () => {
   const h = createRig();
   h.enable({ mergeConsentAt: CONSENT_AT });
   assert.equal(h.engine.saveSettings(h.P, { concurrency: 2 }).ok, true, 'concurrency needs no merged job');
-  assert.deepEqual(h.engine.saveSettings(h.P, { level: 'merge' }), { error: 'Wait for 10 merged jobs before merging alone.' });
-  assert.deepEqual(h.engine.saveSettings(h.P, { autonomy: 'merge' }), { error: 'Wait for 10 merged jobs before merging alone.' });
+  assert.equal(h.names('notifyProject').length, 0, 'a save that does not raise the level tells nobody');
+  assert.equal(h.engine.saveSettings(h.P, { level: 'merge' }).settings.autonomy, 'merge', 'no merged job is needed');
+  assert.deepEqual(h.names('notifyProject').map(call => call[1]), [h.P]);
+  assert.equal(h.engine.saveSettings(h.P, { autonomy: 'merge', issueLabel: 'x' }).ok, true);
+  assert.equal(h.names('notifyProject').length, 1, 'saved again at the same level: nothing changed');
   assert.equal(h.engine.saveSettings(h.P, { concurrency: 1, level: 'spec' }).ok, true);
   // A lower level takes the typed consent away, as the dialog's step down does: it is given again to go back up.
   assert.deepEqual(h.engine.saveSettings(h.P, { level: 'merge' }), { error: 'Merging alone needs your typed consent.' });
+  assert.equal(h.names('notifyProject').length, 1, 'a refused save tells nobody');
   assert.deepEqual(h.engine.consent(h.P, 'merge', 'Proj'), { ok: true });
-  for (let i = 1; i <= 9; i += 1) h.job({ seq: i, stage: 'merged' });
-  h.job({ seq: 10, stage: 'rejected' });
-  assert.equal('error' in h.engine.saveSettings(h.P, { level: 'merge' }), true, 'nine merged jobs are not ten');
-  assert.equal(h.engine.state(h.P).mergedCount, 9);
-  h.job({ seq: 11, stage: 'merged' });
-  assert.equal(h.engine.saveSettings(h.P, { concurrency: 2, level: 'merge' }).ok, true);
-  assert.equal(h.engine.state(h.P).mergedCount, 10);
-  // What is already above the threshold is not refused again when another field is saved, and lowering is free.
-  for (const job of h.engine.state(h.P).jobs.filter(j => j.stage === 'merged')) h.deps.store.saveJob({ ...job, stage: 'rejected' });
+  assert.equal(h.engine.saveSettings(h.P, { level: 'merge' }).ok, true);
+  assert.equal(h.names('notifyProject').length, 2, 'it went down and up again');
   assert.equal(h.engine.state(h.P).mergedCount, 0);
-  assert.equal(h.engine.saveSettings(h.P, { issueLabel: 'x' }).ok, true);
-  assert.equal(h.engine.saveSettings(h.P, { concurrency: 1 }).ok, true);
   h.cleanup();
 });
 

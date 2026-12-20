@@ -254,7 +254,6 @@ describe('concurrency', () => {
     expect(input('Concurrency').max).toBe('8');
     expect(screen.getByText('Jobs that run at once (1-8).')).toBeInTheDocument();
     expect(input('Highest concurrency').value).toBe('8');
-    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
   });
 
   test('without a highest value in the settings the field stops at 8, as the engine does', () => {

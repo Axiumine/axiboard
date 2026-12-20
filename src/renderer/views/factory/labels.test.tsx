@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { PROVIDER_STAGES } from '../../../../shared/src/factory-settings';
 import { AUTONOMY_LEVELS, MODEL_DEFAULTS, PHASE_HELP, PROVIDER_LABELS, PROVIDER_ORDER, STAGE_HELP, autonomyInfo, autonomyLabel } from '../../../../shared/src/factory-labels';
 import {
-  AGREE_LABEL, AUTOPILOT_POINTS, CONSENT_ROW_TEXT, CONSENT_TEXT, INTRO_TEXT, LEVEL_CHANGED, MERGE_POINTS, NOTHING_MARKED, TURN_OFF_TEXT, TYPED_LABEL, autonomyChange, fromLine, runLabel,
+  AGREE_LABEL, AUTOPILOT_POINTS, CONSENT_ROW_TEXT, CONSENT_TEXT, INTRO_TEXT, LEVEL_CHANGED, MERGE_POINTS, MERGE_RISKS, NOTHING_MARKED, TURN_OFF_TEXT, TYPED_LABEL, autonomyChange, fromLine, runLabel,
 } from '../../../../shared/src/factory-consent-text';
 
 describe('the levels of autonomy', () => {
@@ -39,34 +39,53 @@ describe('the stages that have a provider', () => {
 
 describe('what a change of level does', () => {
   test('going up one step names only what that step gives', () => {
-    expect(autonomyChange('manual', 'assisted', 0).points).toEqual([expect.stringMatching(/go on to the pull request/)]);
-    expect(autonomyChange('assisted', 'pr', 0).points).toEqual([expect.stringMatching(/start work by itself/)]);
-    expect(autonomyChange('pr', 'merge', 0).points).toEqual([expect.stringMatching(/merge the pull requests/)]);
+    expect(autonomyChange('manual', 'assisted').points).toEqual([expect.stringMatching(/go on to the pull request/)]);
+    expect(autonomyChange('assisted', 'pr').points).toEqual([expect.stringMatching(/start work by itself/)]);
+    expect(autonomyChange('pr', 'merge').points).toEqual([expect.stringMatching(/merge the pull requests/)]);
   });
 
   test('going up several steps names each of them, with what the user must know', () => {
-    const change = autonomyChange('manual', 'merge', 3);
+    const change = autonomyChange('manual', 'merge');
     expect(change.points).toHaveLength(3);
     expect(change.intro).toBe('Going up to L3 With merge changes what runs without you:');
     expect(change.typed).toBe(true);
-    expect(change.extras.map(extra => extra.title)).toEqual(['While it runs by itself', 'Merging alone']);
+    expect(change.extras.map(extra => extra.title)).toEqual(['While it runs by itself', 'Merging alone', 'The risks']);
     expect(change.extras[0]?.points).toBe(AUTOPILOT_POINTS);
-    expect(change.extras[1]?.points).toEqual([...MERGE_POINTS, 'Jobs of this project merged so far: 3 of 10.']);
+    expect(change.extras[1]?.points).toBe(MERGE_POINTS);
+    expect(change.extras[2]).toBe(MERGE_RISKS);
   });
 
   test('going down names what stops, and asks for nothing', () => {
-    const change = autonomyChange('merge', 'manual', 20);
+    const change = autonomyChange('merge', 'manual');
     expect(change.points).toHaveLength(3);
     expect(change.intro).toBe('Going down to L0 Manual changes what stops:');
     expect(change.extras).toEqual([]);
     expect(change.typed).toBe(false);
-    expect(autonomyChange('pr', 'assisted', 0).points).toEqual([expect.stringMatching(/stop starting work by itself/)]);
+    expect(autonomyChange('pr', 'assisted').points).toEqual([expect.stringMatching(/stop starting work by itself/)]);
   });
 
   test('the consent texts speak of the levels', () => {
     expect(AUTOPILOT_POINTS).toHaveLength(6);
     expect(CONSENT_TEXT.autopilot.intro).toMatch(/L2 To the pull request and L3 With merge/);
     expect(CONSENT_TEXT.merge.points).toBe(MERGE_POINTS);
+    expect(CONSENT_TEXT.merge.extras).toEqual([MERGE_RISKS]);
+  });
+});
+
+describe('the risks of merging alone', () => {
+  test('are said in plain words, under one title, and the list of levels says in a line what L3 does', () => {
+    expect(MERGE_RISKS.title).toBe('The risks');
+    expect(MERGE_RISKS.points).toEqual([
+      'Nobody reads a change before it is on the base branch. The reviewers are agents, and they can miss the same mistake as the builder.',
+      "The checks are only as good as the project's tests: with few tests, wrong code can pass them.",
+      'Other jobs build on what was merged, so a mistake found late costs more to undo.',
+      'Where a merge deploys, a mistake goes live.',
+      'A merge is undone with git revert. Each merge sends you a notice that says how to undo it.',
+    ]);
+    expect(MERGE_POINTS.join(' ')).not.toMatch(/\b10\b|ten /);
+    expect(autonomyInfo('merge').description).toBe(
+      'The full autopilot: it starts work by itself and merges the pull requests its approver lets through, with nobody reading them first, on base branches that require pull requests.',
+    );
   });
 });
 
@@ -100,6 +119,6 @@ describe('the words around the consents', () => {
   });
 
   test('the confirmation starts from where the level was', () => {
-    expect(fromLine('assisted', autonomyChange('assisted', 'pr', 0))).toBe('From L1 Assisted. Going up to L2 To the pull request changes what runs without you:');
+    expect(fromLine('assisted', autonomyChange('assisted', 'pr'))).toBe('From L1 Assisted. Going up to L2 To the pull request changes what runs without you:');
   });
 });

@@ -2,39 +2,37 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { AUTOPILOT_POINTS, MERGE_POINTS } from '@axiboard/shared/factory-consent-text';
+import { AUTOPILOT_POINTS, MERGE_POINTS, MERGE_RISKS } from '@axiboard/shared/factory-consent-text';
 import { applyState, autonomyAction, confirmationOf, levelChanged, levelRowLabel, levelRows, pickOutcome, runChoice } from '../autonomy-model';
 
 describe('levelRows', () => {
   it('lists the four levels with their words, the current one marked', () => {
-    const rows = levelRows('assisted', 12);
+    const rows = levelRows('assisted');
     expect(rows.map((row) => row.label)).toEqual(['L0 Manual', 'L1 Assisted', 'L2 To the pull request', 'L3 With merge']);
     expect(rows.map((row) => row.current)).toEqual([false, true, false, false]);
     expect(rows[3]?.description).toMatch(/full autopilot/);
   });
 
-  it('closes L3 until ten jobs were merged, and says how many are', () => {
-    expect(levelRows('assisted', 4).map((row) => row.lock)).toEqual([null, null, null, 'After 10 merged jobs (now 4).']);
-    expect(levelRows('assisted', 10).map((row) => row.lock)).toEqual([null, null, null, null]);
+  it('leaves L3 open from the first day: it says what it does, with nobody reading the pull requests first', () => {
+    const [, , , merge] = levelRows('assisted');
+    expect(merge).toEqual(expect.objectContaining({ value: 'merge', current: false }));
+    expect(merge?.description).toMatch(/with nobody reading them first/);
+    expect(merge).not.toHaveProperty('lock');
   });
 });
 
 describe('pickOutcome', () => {
-  it('does nothing for the level it is at, opens the confirmation for another, and tells a closed level', () => {
-    const rows = levelRows('pr', 3);
+  it('does nothing for the level it is at, and opens the confirmation for any other, L3 included', () => {
+    const rows = levelRows('pr');
     expect(pickOutcome(rows[2]!)).toBe('same');
     expect(pickOutcome(rows[1]!)).toBe('confirm');
-    expect(pickOutcome(rows[3]!)).toBe('closed');
-  });
-
-  it('opens the confirmation of L3 once it is open', () => {
-    expect(pickOutcome(levelRows('pr', 10)[3]!)).toBe('confirm');
+    expect(pickOutcome(rows[3]!)).toBe('confirm');
   });
 });
 
 describe('confirmationOf', () => {
   it('going up to L2 says what will run without you, and its limits, and asks for no name', () => {
-    const view = confirmationOf('assisted', 'pr', 12, 'Demo');
+    const view = confirmationOf('assisted', 'pr', 'Demo');
     expect(view.title).toBe('L2 To the pull request — Demo');
     expect(view.intro).toBe('From L1 Assisted. Going up to L2 To the pull request changes what runs without you:');
     expect(view.points).toEqual([expect.stringMatching(/start work by itself/)]);
@@ -42,14 +40,14 @@ describe('confirmationOf', () => {
     expect(view.typed).toBe(false);
   });
 
-  it('going up to L3 asks for the name, lists the merge rules and where the ten jobs are', () => {
-    const view = confirmationOf('pr', 'merge', 12, 'Demo');
+  it('going up to L3 asks for the name, lists the merge rules and explains the risks, with no count of merged jobs', () => {
+    const view = confirmationOf('pr', 'merge', 'Demo');
     expect(view.typed).toBe(true);
-    expect(view.extras).toEqual([{ title: 'Merging alone', points: [...MERGE_POINTS, 'Jobs of this project merged so far: 12 of 10.'] }]);
+    expect(view.extras).toEqual([{ title: 'Merging alone', points: MERGE_POINTS }, MERGE_RISKS]);
   });
 
   it('going down says what stops', () => {
-    const view = confirmationOf('merge', 'assisted', 12, 'Demo');
+    const view = confirmationOf('merge', 'assisted', 'Demo');
     expect(view.intro).toMatch(/Going down to L1 Assisted changes what stops/);
     expect(view.extras).toEqual([]);
     expect(view.typed).toBe(false);

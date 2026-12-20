@@ -6,10 +6,18 @@ import { autonomyLabel } from './factory-labels';
 
 type ConsentWhat = 'enable' | 'autopilot' | 'merge' | 'unprotected';
 
+/** A titled list of lines, shown under the points of a consent or of a change of level. */
+interface TextBlock {
+  title: string;
+  points: readonly string[];
+}
+
 interface ConsentText {
   title: string;
   intro: string;
   points: readonly string[];
+  /** More that the user reads before agreeing, each under its own title (the risks of merging alone). */
+  extras?: readonly TextBlock[];
   /** The user types the project's name to agree. */
   typed: boolean;
 }
@@ -27,10 +35,22 @@ const AUTOPILOT_POINTS: readonly string[] = [
 /** What merging alone means (L3), in the words of the consent and of the level's dialog. */
 const MERGE_POINTS: readonly string[] = [
   'It merges the pull requests the approver approves, after the checks pass twice.',
-  'It merges only on base branches that require pull requests: the base protection rules are checked before every merge.',
-  'It merges only after 10 jobs of this project were merged.',
+  'It merges only on base branches that require pull requests: the base protection rules are checked when the merge starts and again right before it.',
   "It never merges into Axiboard's own repository in this version.",
+  'Where it cannot merge (a folder with no GitHub remote, or a base branch that does not require pull requests), a job stops at its pull request and its notice says why.',
 ];
+
+/** What merging alone risks, in plain words: shown under "The risks" when the user goes to L3 and in the consent that allows it. */
+const MERGE_RISKS: TextBlock = {
+  title: 'The risks',
+  points: [
+    'Nobody reads a change before it is on the base branch. The reviewers are agents, and they can miss the same mistake as the builder.',
+    "The checks are only as good as the project's tests: with few tests, wrong code can pass them.",
+    'Other jobs build on what was merged, so a mistake found late costs more to undo.',
+    'Where a merge deploys, a mistake goes live.',
+    'A merge is undone with git revert. Each merge sends you a notice that says how to undo it.',
+  ],
+};
 
 interface Capabilities {
   starts: boolean;
@@ -63,20 +83,20 @@ interface AutonomyChange {
   /** What changes, one line each. */
   points: readonly string[];
   /** What the user should know before work runs by itself or merges: a title and its lines, each. */
-  extras: readonly { title: string; points: readonly string[] }[];
+  extras: readonly TextBlock[];
   intro: string;
   /** Going to L3: the user types the project's name. */
   typed: boolean;
 }
 
 /** What changes when the level goes from `from` to `to`: what will run without the user, or what will stop. */
-function autonomyChange(from: FactoryAutonomy, to: FactoryAutonomy, mergedCount: number): AutonomyChange {
+function autonomyChange(from: FactoryAutonomy, to: FactoryAutonomy): AutonomyChange {
   const gained = CAPABILITY_KEYS.filter(key => CAPABILITIES[to][key] && !CAPABILITIES[from][key]);
   const lost = CAPABILITY_KEYS.filter(key => CAPABILITIES[from][key] && !CAPABILITIES[to][key]);
   const label = autonomyLabel(to);
   const extras = [
     ...(gained.includes('starts') ? [{ title: 'While it runs by itself', points: AUTOPILOT_POINTS }] : []),
-    ...(gained.includes('merges') ? [{ title: 'Merging alone', points: [...MERGE_POINTS, `Jobs of this project merged so far: ${mergedCount} of 10.`] }] : []),
+    ...(gained.includes('merges') ? [{ title: 'Merging alone', points: MERGE_POINTS }, MERGE_RISKS] : []),
   ];
   return {
     intro: gained.length > 0 ? `Going up to ${label} changes what runs without you:` : `Going down to ${label} changes what stops:`,
@@ -110,6 +130,7 @@ const CONSENT_TEXT: Readonly<Record<ConsentWhat, ConsentText>> = {
     title: 'Allow merging alone',
     intro: 'At L3 With merge the factory merges by itself:',
     points: MERGE_POINTS,
+    extras: [MERGE_RISKS],
     typed: true,
   },
   unprotected: {
@@ -175,6 +196,6 @@ function fromLine(from: FactoryAutonomy, change: Pick<AutonomyChange, 'intro'>):
 }
 
 export {
-  AGREE_LABEL, AUTOPILOT_POINTS, CONSENT_ROW_TEXT, CONSENT_TEXT, INTRO_TEXT, LEVEL_CHANGED, MERGE_POINTS, NOTHING_MARKED, TURN_OFF_TEXT, TYPED_LABEL, autonomyChange, fromLine, runLabel,
+  AGREE_LABEL, AUTOPILOT_POINTS, CONSENT_ROW_TEXT, CONSENT_TEXT, INTRO_TEXT, LEVEL_CHANGED, MERGE_POINTS, MERGE_RISKS, NOTHING_MARKED, TURN_OFF_TEXT, TYPED_LABEL, autonomyChange, fromLine, runLabel,
 };
-export type { AutonomyChange, ConsentRowText, ConsentText, ConsentWhat };
+export type { AutonomyChange, ConsentRowText, ConsentText, ConsentWhat, TextBlock };

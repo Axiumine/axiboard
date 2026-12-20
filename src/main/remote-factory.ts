@@ -5,7 +5,7 @@
 // (factory-preflight), the models of OpenRouter (factory-models), the files of a job (read-factory-job-file) and Ask the factory
 // (ask-factory, answered by the Factory tab's own handler). A phone does what the Factory tab does, over the same encrypted
 // connection that can already open a terminal: consents, the level of autonomy, settings, providers, trusted bots, queueing and
-// marking work. The engine keeps every rule of its own (the project's name typed for merging alone, ten merged jobs, a protected
+// marking work. The engine keeps every rule of its own (the project's name typed for merging alone, a protected
 // base branch, never Axiboard's own repository, consent before anything runs), and every field is checked before the engine
 // hears of it (remote-factory-checks.ts): an op or a field that is not listed there is refused, and a folder the settings or a check
 // name must be one of the project's own (or one its settings already held). The OpenRouter key goes in and is

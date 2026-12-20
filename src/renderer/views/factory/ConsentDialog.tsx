@@ -8,6 +8,7 @@ import { DialogActions, DialogFrame, ErrorLine, openDialog } from './dialog';
 import { factoryApi } from './api';
 import { AGREE_LABEL, CONSENT_TEXT, TYPED_LABEL } from '../../../../shared/src/factory-consent-text';
 import type { ConsentWhat } from '../../../../shared/src/factory-consent-text';
+import { Points, TextBlocks } from './TextBlocks';
 import { useFactoryRequest } from './use-request';
 
 interface ConsentOptions {
@@ -41,9 +42,8 @@ function ConsentDialog({ projectId, projectName, what, onClose }: ConsentOptions
     <DialogFrame title={`${text.title} — ${projectName}`} onClose={onClose} onSubmit={() => { void agree(); }}>
       <div className="fx-consent">
         <p className="fx-consent-intro">{text.intro}</p>
-        <ul className="fx-points">
-          {text.points.map(point => <li key={point}>{point}</li>)}
-        </ul>
+        <Points points={text.points} />
+        <TextBlocks blocks={text.extras ?? []} />
         {text.typed ? <Typed projectName={projectName} value={typed} onChange={setTyped} /> : null}
       </div>
       <ErrorLine error={error} />

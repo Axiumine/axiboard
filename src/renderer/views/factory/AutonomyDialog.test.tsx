@@ -4,7 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { FactoryAutonomy } from '../../../common/factory/types';
 import { showAutonomyDialog } from './AutonomyDialog';
-import { AUTOPILOT_POINTS, MERGE_POINTS } from '../../../../shared/src/factory-consent-text';
+import { AUTOPILOT_POINTS, MERGE_POINTS, MERGE_RISKS } from '../../../../shared/src/factory-consent-text';
 import { installApi, restoreApi } from './panels.scenarios';
 
 afterEach(() => {
@@ -14,9 +14,9 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function open(from: FactoryAutonomy, to: FactoryAutonomy, factoryAction = vi.fn().mockResolvedValue({ ok: true }), counts: { mergedCount?: number; marked?: number } = {}) {
+function open(from: FactoryAutonomy, to: FactoryAutonomy, factoryAction = vi.fn().mockResolvedValue({ ok: true }), counts: { marked?: number } = {}) {
   installApi({ factoryAction });
-  showAutonomyDialog({ projectId: 'p1', projectName: 'Demo', from, to, mergedCount: counts.mergedCount ?? 12, marked: counts.marked ?? 2 });
+  showAutonomyDialog({ projectId: 'p1', projectName: 'Demo', from, to, marked: counts.marked ?? 2 });
   return factoryAction;
 }
 
@@ -37,14 +37,17 @@ describe('what changes', () => {
     expect(screen.queryByText('Merging alone')).toBeNull();
   });
 
-  test('going up to L3 asks for the project name and lists the merge rules, the 10 jobs and where they are', () => {
-    open('pr', 'merge', undefined, { mergedCount: 4 });
+  test('going up to L3 asks for the project name, lists the merge rules and explains the risks, whatever the jobs merged so far', () => {
+    open('pr', 'merge');
     expect(screen.getByText(/It will merge the pull requests its approver lets through/)).toBeInTheDocument();
     expect(screen.queryByText(/It will start work by itself/)).toBeNull();
     expect(screen.queryByText('While it runs by itself')).toBeNull();
     expect(screen.getByText('Merging alone')).toBeInTheDocument();
     for (const point of MERGE_POINTS) expect(screen.getByText(point)).toBeInTheDocument();
-    expect(screen.getByText('Jobs of this project merged so far: 4 of 10.')).toBeInTheDocument();
+    expect(screen.queryByText(/merged so far/)).toBeNull();
+    expect(screen.queryByText(/10 jobs/)).toBeNull();
+    expect(screen.getByText('The risks')).toBeInTheDocument();
+    for (const point of MERGE_RISKS.points) expect(screen.getByText(point)).toBeInTheDocument();
     expect(screen.getByLabelText('Project name')).toBeInTheDocument();
   });
 
@@ -88,10 +91,10 @@ describe('Apply', () => {
   });
 
   test('the error the engine answers stays on screen, and nothing closes', async () => {
-    const factoryAction = open('pr', 'merge', vi.fn().mockResolvedValue({ error: 'Wait for 10 merged jobs before merging alone.' }), { mergedCount: 2 });
+    const factoryAction = open('pr', 'merge', vi.fn().mockResolvedValue({ error: 'Type the name of the project to confirm.' }));
     type('Demo');
     fireEvent.click(apply());
-    expect(await screen.findByText('Wait for 10 merged jobs before merging alone.')).toBeInTheDocument();
+    expect(await screen.findByText('Type the name of the project to confirm.')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(factoryAction).toHaveBeenCalledTimes(1);
   });

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, issueKeyOf, formatAge, formatCost, formatTokens, isLocalReady, jobCostText, localMergeHint, mergeHint, needsYou, queuedNote, prReady, readyGroupLabel, reviewChips, stageLabelOf, stillWaiting, BANNER_LABELS, REPORT_SEEN, REPORT_TITLE, WAITING_TITLE, bannerText, cardChips, cardNotes, clipReason, factoryCardText, issueNumberOf, jobOfPr, markChipTitle, markTitle, openJobOf, prOfJob, rejectedReason, reportGroups, sourceLine, superviseLabel, waitingCount, NO_JOBS } from '../../../../shared/src/factory-board-model';
+import { BOARD_COLUMNS, FINAL_STAGES, busyKeys, canFeedback, columnsOf, issueKeyOf, formatAge, formatCost, formatTokens, isLocalReady, jobCostText, localMergeHint, needsYou, queuedNote, prReady, readyGroupLabel, reviewChips, stageLabelOf, stillWaiting, BANNER_LABELS, REPORT_SEEN, REPORT_TITLE, WAITING_TITLE, bannerText, cardChips, cardNotes, clipReason, factoryCardText, issueNumberOf, jobOfPr, markChipTitle, markTitle, openJobOf, prOfJob, rejectedReason, reportGroups, sourceLine, superviseLabel, waitingCount, NO_JOBS } from '../../../../shared/src/factory-board-model';
 import { NOW, makeItem, makeJob } from './factory.scenarios';
 
 describe('the board columns', () => {
@@ -109,16 +109,6 @@ describe('canFeedback', () => {
     expect(canFeedback(makeJob({ stage: 'pr-ready' }))).toBe(false);
     expect(canFeedback(makeJob({ stage: 'build', worktree: '/wt' }))).toBe(false);
     expect(canFeedback(makeJob({ stage: 'needs-info', worktree: '/wt' }))).toBe(false);
-  });
-});
-
-describe('mergeHint', () => {
-  test('says how far the project is until it has merged enough jobs', () => {
-    expect(MERGES_NEEDED).toBe(10);
-    expect(mergeHint(0)).toBe('After 10 merged jobs (now 0).');
-    expect(mergeHint(9)).toBe('After 10 merged jobs (now 9).');
-    expect(mergeHint(10)).toBeNull();
-    expect(mergeHint(25)).toBeNull();
   });
 });
 

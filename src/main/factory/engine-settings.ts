@@ -7,16 +7,13 @@ import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryAutonomy, FactorySettings, ProviderStage, StageProvider } from '../../common/factory/types';
 import type { EngineCtx } from './engine-core';
 import { interruptKey, jobKey } from './engine-core';
+import { mergeAloneIsOn } from './engine-notices';
 import { providerOfStage } from './engine-provider';
-import { mergedCount } from './engine-report';
 import { codexProblem } from './provider-status';
 import type { Done } from './engine-types';
 
 /** Set by the engine alone (`consent`, the pause, `seen`, the breaker): never by a patch of the settings. */
 const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'pausedWhy', 'seenAt', 'failedInARow', 'providerConsents', 'opencodeOffered'];
-
-/** Merged jobs a project needs before it may merge alone. */
-const MERGES_NEEDED = 10;
 
 /** The longest login of GitHub (an app's has `[bot]` after it). */
 const MAX_LOGIN = 39;
@@ -237,21 +234,6 @@ function settingsProblem(settings: FactorySettings): string | null {
   return null;
 }
 
-/** Whether the project has merged the jobs it needs to merge alone. */
-function earned(ctx: EngineCtx, projectId: string): boolean {
-  return mergedCount(ctx.deps.store.listJobs(projectId)) >= MERGES_NEEDED;
-}
-
-/** Why a run may not merge alone yet (the project has not merged 10 jobs), or null. */
-function mergeLockProblem(ctx: EngineCtx, projectId: string): string | null {
-  return earned(ctx, projectId) ? null : `Wait for ${MERGES_NEEDED} merged jobs before merging alone.`;
-}
-
-/** What is raised before the project has earned it: merging alone. */
-function thresholdProblem(ctx: EngineCtx, projectId: string, before: FactorySettings, after: FactorySettings): string | null {
-  return after.level === 'merge' && before.level !== 'merge' ? mergeLockProblem(ctx, projectId) : null;
-}
-
 /**
  * The settings a patch makes. The level of autonomy decides `level` and `autopilot`: a patch that names it wins, and one that
  * names only `level` or `autopilot` (a page that does not know the autonomy yet) changes the autonomy through them.
@@ -279,12 +261,13 @@ function saveSettings(
   const move = { from: autonomyOfSettings(before), to: autonomyOfSettings(asked) };
   const lowering = raisesAutonomy(move.to, move.from);
   const settings = lowering ? lowerSettings(before, asked) : asked;
-  const problem = settingsProblem(settings) ?? thresholdProblem(ctx, projectId, before, settings);
+  const problem = settingsProblem(settings);
   if (problem !== null) return { error: problem };
   store.saveSettings(projectId, settings);
   if (preflightReads(before) !== preflightReads(settings)) forgetPreflights(ctx, projectId);
   if (settings.issueLabel !== before.issueLabel || JSON.stringify(settings.trustedBots) !== JSON.stringify(before.trustedBots)) ctx.issuePolls.delete(projectId);
   if (lowering) lowerJobs(ctx, projectId, move);
+  if (move.to === 'merge' && move.from !== 'merge') mergeAloneIsOn(ctx.deps, projectId);
   emit(projectId);
   ctx.wake();
   return { ok: true, settings };
@@ -313,4 +296,4 @@ function trustBot(ctx: EngineCtx, projectId: string, login: string): Done {
   return { ok: true };
 }
 
-export { consent, forgetPreflights, lowerJobs, lowerSettings, mergeLockProblem, offerOpencode, providerConsent, revoke, saveSettings, seen, trustBot, usesAutopilot };
+export { consent, forgetPreflights, lowerJobs, lowerSettings, offerOpencode, providerConsent, revoke, saveSettings, seen, trustBot, usesAutopilot };

@@ -11,7 +11,6 @@ import { factoryApi } from './api';
 import { showAutonomyDialog } from './AutonomyDialog';
 import { AutonomySelect } from './AutonomySelect';
 import { autonomyInfo } from '../../../../shared/src/factory-labels';
-import { mergeHint } from '../../../../shared/src/factory-board-model';
 import { ProviderPauseChips } from './ProviderPauseChips';
 import { useFactoryRequest } from './use-request';
 import type { FactoryRequest } from './use-request';
@@ -62,12 +61,11 @@ const needsOpenApp = (): boolean => window.api.platform === 'win32' || window.ap
 export function RunBar({ projectId, projectName, state, onPick }: Readonly<RunBarProps>): ReactElement {
   const request = useFactoryRequest();
   const { settings } = state;
-  const lock = mergeHint(state.mergedCount ?? 0);
   const autonomy = autonomyOfSettings(settings);
   const alone = autonomy === 'pr' || autonomy === 'merge';
 
   const pickAutonomy = (to: FactoryAutonomy): void => {
-    if (to !== autonomy) showAutonomyDialog({ projectId, projectName, from: autonomy, to, mergedCount: state.mergedCount ?? 0, marked: state.marks.length });
+    if (to !== autonomy) showAutonomyDialog({ projectId, projectName, from: autonomy, to, marked: state.marks.length });
   };
 
   return (
@@ -79,7 +77,7 @@ export function RunBar({ projectId, projectName, state, onPick }: Readonly<RunBa
         <span className="fx-slots">{slotsText(state.running, settings.concurrency)}</span>
         <label className="fx-level-field">
           <span>{RUN_TEXT.autonomy}</span>
-          <AutonomySelect value={autonomy} mergeLock={lock} onPick={pickAutonomy} />
+          <AutonomySelect value={autonomy} onPick={pickAutonomy} />
         </label>
         <span className="fx-quota">{quotaText(state.quota)}</span>
         <span className="fx-today">{todayText(state.startedToday, settings.dailyJobs)}</span>
@@ -87,7 +85,6 @@ export function RunBar({ projectId, projectName, state, onPick }: Readonly<RunBa
       </div>
       <div className="fx-hint fx-runbar-note">{autonomyInfo(autonomy).description}</div>
       {alone && needsOpenApp() ? <div className="fx-hint fx-runbar-note fx-autopilot-open">{OPEN_APP_NOTE}</div> : null}
-      {lock === null ? null : <div className="fx-hint fx-runbar-note">{lock}</div>}
     </>
   );
 }

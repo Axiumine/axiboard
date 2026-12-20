@@ -112,14 +112,6 @@ function canFeedback(job: { stage: FactoryStage; worktree?: string; hasWorktree?
   return (job.worktree !== undefined || job.hasWorktree === true) && (job.stage === 'pr-ready' || job.stage === 'needs-human');
 }
 
-/** The merged jobs a project needs before it may merge alone. */
-const MERGES_NEEDED = 10;
-
-/** The hint under merging alone, which waits for MERGES_NEEDED merged jobs, or null once it is open. */
-function mergeHint(mergedCount: number): string | null {
-  return mergedCount < MERGES_NEEDED ? `After ${MERGES_NEEDED} merged jobs (now ${mergedCount}).` : null;
-}
-
 /** A cost in dollars: '$0.42', '<$0.01', '$0'. */
 function formatCost(usd: number): string {
   if (usd <= 0) return '$0';
@@ -368,7 +360,7 @@ function queuedNote(
 }
 
 export {
-  BOARD_COLUMNS, columnsOf, needsYou, prReady, FINAL_STAGES, busyKeys, isLocalReady, LOCAL_READY_LABEL, stageLabelOf, readyGroupLabel, localMergeHint, canFeedback, MERGES_NEEDED, hasPr, issueKeyOf, mergeHint,
+  BOARD_COLUMNS, columnsOf, needsYou, prReady, FINAL_STAGES, busyKeys, isLocalReady, LOCAL_READY_LABEL, stageLabelOf, readyGroupLabel, localMergeHint, canFeedback, hasPr, issueKeyOf,
   formatCost, formatTokens, notMeasuredText, jobCostText, formatAge, reviewChips, queuedNote, runCostText, stillWaiting, waitingCount, NO_JOBS, WAITING_TITLE, factoryCardText, openJobOf, markChipTitle, markTitle,
   prOfJob, jobOfPr, BANNER_LABELS, bannerText, sourceLine, issueNumberOf, clipReason, rejectedReason, cardChips, cardNotes, REPORT_TITLE, REPORT_SEEN, superviseLabel, reportGroups,
 };

@@ -158,7 +158,7 @@ test('a merge that GitHub shows late is waited for, and then told as a merge mad
   await h.settle();
   assert.equal(h.stage('001-job'), 'merged');
   assert.deepEqual(h.names('sleep'), [['sleep', 2000], ['sleep', 2000]]);
-  assert.match(h.notices().at(-1), /^merged\|Merged by itself into main: Item t1\. Pull request #7\..*git revert -m 1 fffffff\.$/);
+  assert.match(h.notices().at(-1), /^merged-alone\|Merged by itself into main: Item t1\. Pull request #7\..*git revert -m 1 fffffff\.$/);
   h.cleanup();
 });
 

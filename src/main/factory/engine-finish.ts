@@ -110,7 +110,7 @@ async function finishMerged(ctx: EngineCtx, job: FactoryJob, alone?: MergedAlone
     drop: ['worktree'],
     ...(alone === undefined ? {} : { silent: true, data: { alone: true, ...(alone.commit === null ? {} : { commit: alone.commit }) } }),
   });
-  if (alone !== undefined) ctx.deps.notify(job.projectId, merged, 'merged', mergedAloneText(job, alone));
+  if (alone !== undefined) ctx.deps.notify(job.projectId, merged, 'merged-alone', mergedAloneText(job, alone));
   await removeTree(ctx, job);
   tickPlan(ctx, job);
   await sweepStacked(ctx, job.projectId);

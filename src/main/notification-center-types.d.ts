@@ -101,7 +101,8 @@ export interface NotificationCenterDeps {
 /** The notification center, as the windows, the phones, the sessions and the alerts use it. */
 export interface NotificationCenterLike {
   record(alert: SaidAlert): void;
-  send(sessionId: string, sent: SentNotification): { id: number } | { error: string };
+  /** `always` delivers it whatever the user chose for agents and however many of the session they have not read: for what they must learn of. */
+  send(sessionId: string, sent: SentNotification, options?: { always?: boolean }): { id: number } | { error: string };
   receive(devices: readonly string[], received: ReceivedNotification): Map<string, UserNotification>;
   open(id: number): { opened: boolean };
   page(box: NotificationBox, before?: PageStart | null, device?: string | null): NotificationPage;

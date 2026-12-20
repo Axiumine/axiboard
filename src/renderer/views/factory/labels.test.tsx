@@ -80,7 +80,7 @@ describe('the risks of merging alone', () => {
       "The checks are only as good as the project's tests: with few tests, wrong code can pass them.",
       'Other jobs build on what was merged, so a mistake found late costs more to undo.',
       'Where a merge deploys, a mistake goes live.',
-      'A merge is undone with git revert. Each merge sends you a notice, unless you turned off notifications from agents.',
+      'A merge is undone with git revert. Each merge sends you a notice that says how to undo it.',
     ]);
     expect(MERGE_POINTS.join(' ')).not.toMatch(/\b10\b|ten /);
     expect(autonomyInfo('merge').description).toBe(

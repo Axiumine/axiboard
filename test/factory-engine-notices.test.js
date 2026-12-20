@@ -36,7 +36,7 @@ test('the merge the engine makes alone is told once, with the pull request, the 
   const { notices, job } = await mergedWith([{ status: 'M', path: 'src/a.ts' }], COMMIT);
   assert.equal(job.stage, 'merged');
   assert.deepEqual(notices, [
-    'merged|Merged by itself into main: Item t1. Pull request #7. Nobody read it before it was merged. No test changed with it. To undo it, run git revert -m 1 abcdef0.',
+    'merged-alone|Merged by itself into main: Item t1. Pull request #7. Nobody read it before it was merged. No test changed with it. To undo it, run git revert -m 1 abcdef0.',
   ]);
 });
 

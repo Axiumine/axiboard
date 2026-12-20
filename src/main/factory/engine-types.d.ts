@@ -100,7 +100,8 @@ interface Sources {
   trustedIssues(projectId: string): Promise<WorkItem[]>;
 }
 
-type Notice = 'needs-info' | 'needs-human' | 'pr-ready' | 'merged' | 'rejected' | 'paused';
+/** `merged-alone` is a merge the engine made itself: the user must learn of it, whatever they chose for notifications from agents. */
+type Notice = 'needs-info' | 'needs-human' | 'pr-ready' | 'merged' | 'merged-alone' | 'rejected' | 'paused';
 
 interface EngineDeps {
   store: FactoryStore;

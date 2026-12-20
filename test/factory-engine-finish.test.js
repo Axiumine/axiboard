@@ -53,7 +53,7 @@ test('the engine merges: it syncs with the base, gates again, pushes and merges 
   assert.deepEqual(h.names('sleep'), [], 'GitHub showed the commit at once');
   assert.deepEqual(h.names('removeWorktree'), [['removeWorktree', '/repo', '/wt/job', { deleteBranch: 'job/001-job' }]]);
   assert.deepEqual(h.names('planOps'), [['planOps', 'p1', [{ op: 'set_done', id: 't1', done: true }]]]);
-  assert.deepEqual(h.notices(), ['merged|Merged by itself into main: Item t1. Pull request #7. Nobody read it before it was merged. No test changed with it. To undo it, run git revert -m 1 on the merge commit of the pull request.']);
+  assert.deepEqual(h.notices(), ['merged-alone|Merged by itself into main: Item t1. Pull request #7. Nobody read it before it was merged. No test changed with it. To undo it, run git revert -m 1 on the merge commit of the pull request.']);
   assert.deepEqual(h.names('notify').map((call) => call[1]), ['p1'], 'one notice for the merge');
   h.cleanup();
 });

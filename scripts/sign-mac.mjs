@@ -1,57 +1,116 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Signs the Mac app (electron-builder's build.mac.sign, for each architecture).
+// Signs and notarizes the Mac app (electron-builder's build.mac.sign and build.afterAllArtifactBuild).
 //
-// A release is signed with Axiboard's own certificate, so that macOS takes the next one as the same app: the updater can
-// put it in place of the running one (src/main/app-updates.ts), and the permissions and the Keychain access given to the
-// app stay. The certificate is self-signed, not Apple's: a first download is still asked about by Gatekeeper.
+// A release is signed with Axiboard's Developer ID Application certificate, a certificate of Apple's. macOS takes each
+// release as the same app, because the identity of a Developer ID app is its team (its designated requirement names the
+// team, `codesign -d -r-`): the updater can put a release in place of the running one (src/main/app-updates.ts), the
+// permissions and the Keychain access given to the app stay, and Gatekeeper opens a download without a question once
+// Apple has notarized it.
 //
 // electron-builder puts the certificate of CSC_LINK (a .p12 file, or its content in base64) and CSC_KEY_PASSWORD in a
-// keychain of the build, but picks from it only certificates that the computer trusts: this one is picked here. Without
+// keychain of the build, but picks from it only a certificate it can name: this one is picked here, by its team. Without
 // CSC_LINK the app is signed ad hoc, as any build made from the source: it runs, and does not replace itself.
+//
+// Notarization asks for four things of everything in the app: the hardened runtime, a secure timestamp, the entitlements
+// and the Developer ID. Each nested program (gh, glab, herdr-core, node-pty's helper, better-sqlite3, Electron's
+// helpers) is signed with them one by one, by @electron/osx-sign. electron-builder sends the app to Apple and staples the
+// ticket to it when APPLE_API_KEY (the path of the key file), APPLE_API_KEY_ID and APPLE_API_ISSUER are set; the dmg is
+// sent, and stapled, after the build (afterAllArtifactBuild), because electron-builder does not.
+import { X509Certificate } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { sign as signBundle } from '@electron/osx-sign';
+import { createRequire } from 'node:module';
+import { basename } from 'node:path';
+
+/** The Apple team of Axiboard's Developer ID: the identity of the app, whichever certificate of it signs. */
+export const TEAM = '8WSJPMPR2V';
+
+const SECURITY = '/usr/bin/security';
+const XCRUN = '/usr/bin/xcrun';
 
 /**
- * The SHA-1 fingerprint of the certificate, in the identity of every release: macOS refuses to update an installed app to
- * one signed with another. It changes only on purpose, and then every Mac installs that release by hand.
+ * @typedef {(file: string, args: string[]) => string | Buffer} Run
+ * @typedef {Record<string, string | undefined>} Env
  */
-export const CERTIFICATE = '1508338FE055DB3C4808007CBB3C5ABFC7D4F72D';
 
-/** The Apple team whose Developer ID signs the versions after this one. */
-export const NEXT_TEAM = '8WSJPMPR2V';
-const APP_ID = 'com.axiumine.axiboard';
+/** The SHA-1 fingerprint of a certificate, as codesign names it. */
+const fingerprint = (/** @type {X509Certificate} */ cert) => cert.fingerprint.replaceAll(':', '');
 
 /**
- * What the app takes as its next version (its designated requirement, which the updater asks macOS about): one signed with
- * this certificate, or with a Developer ID of that team (the two fields are Apple's marks of one). So a Mac that has this
- * version goes to the first one signed with the Developer ID by itself.
+ * The SHA-1 of the Developer ID Application certificate of the team that has its key in the keychain (the search list
+ * of the user when there is none). A certificate is renewed: of several, the one that lasts longest.
+ * @param {Run} run
+ * @param {string | undefined} keychain
+ * @returns {string}
  */
-const REQUIREMENT =
-  `=designated => identifier "${APP_ID}" and (certificate leaf = H"${CERTIFICATE}" or (anchor apple generic` +
-  ' and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' +
-  ` and certificate leaf[subject.OU] = "${NEXT_TEAM}"))`;
+export function developerId(run, keychain) {
+  const where = keychain ? [keychain] : [];
+  const withKey = new Set(String(run(SECURITY, ['find-identity', '-p', 'codesigning', ...where])).match(/(?<=\) )[0-9A-F]{40}(?= )/g));
+  const pems = String(run(SECURITY, ['find-certificate', '-a', '-p', ...where])).match(/-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----/g) ?? [];
+  const ours = pems
+    .map((pem) => new X509Certificate(pem))
+    .filter((cert) => withKey.has(fingerprint(cert)) && /^OU=(.+)$/m.exec(cert.subject)?.[1] === TEAM && /^CN=Developer ID Application: /m.test(cert.subject))
+    .sort((a, b) => Date.parse(b.validTo) - Date.parse(a.validTo));
+  const [best] = ours;
+  if (!best) throw new Error(`CSC_LINK does not hold a Developer ID Application certificate of the Apple team ${TEAM}, with its key: a build signed with another one would not be the same app, and no installed app could be updated to it.`);
+  return fingerprint(best);
+}
+
+/**
+ * Loaded when it is needed, so that Axiboard Remote's build, which signs with its own copy, does not need this repository's packages.
+ * @param {import('@electron/osx-sign').SignOptions} options
+ */
+const signBundle = (options) => createRequire(import.meta.url)('@electron/osx-sign').sign(options);
 
 /**
  * @param {import('@electron/osx-sign').SignOptions} options what electron-builder would sign with
  * @param {unknown} [_packager]
- * @param {{ run?: (file: string, args: string[]) => string | Buffer, signApp?: typeof signBundle }} [tools]
+ * @param {{ run?: Run, env?: Env, signApp?: (options: import('@electron/osx-sign').SignOptions) => Promise<void> }} [tools]
  * @returns {Promise<void>}
  */
-export async function sign(options, _packager, { run = execFileSync, signApp = signBundle } = {}) {
-  const { keychain } = options;
-  if (keychain && !String(run('/usr/bin/security', ['find-identity', '-p', 'codesigning', keychain])).includes(CERTIFICATE)) {
-    throw new Error(`CSC_LINK does not hold Axiboard's certificate (SHA-1 ${CERTIFICATE}): no installed app could be updated to this build.`);
-  }
+export async function sign(options, _packager, { run = execFileSync, env = process.env, signApp = signBundle } = {}) {
+  const { keychain, optionsForFile } = options;
   if (!keychain) {
+    // Apple would reject an app that is not signed with the Developer ID, after minutes of waiting.
+    if (env.AXIBOARD_RELEASE_BUILD === '1') throw new Error('This is a release build (AXIBOARD_RELEASE_BUILD=1) and has no CSC_LINK: it must be signed with the Developer ID.');
+    if (env.APPLE_API_KEY) throw new Error('APPLE_API_KEY is set and CSC_LINK is not: Apple notarizes only an app signed with the Developer ID.');
     await signApp(options);
     return;
   }
-  const { app, optionsForFile } = options;
   await signApp({
     ...options,
-    identity: CERTIFICATE,
-    // The requirement is the app's own: the programs inside it have their names, and keep the one codesign gives them.
-    optionsForFile: (file, about) => ({ ...optionsForFile?.(file, about), ...(file === app ? { requirements: REQUIREMENT } : {}) }),
+    identity: developerId(run, keychain),
+    // The hardened runtime on every program in the app, whatever the configuration says: Apple refuses one without it.
+    optionsForFile: (file, about) => ({ ...optionsForFile?.(file, about), hardenedRuntime: true }),
   });
+}
+
+/**
+ * What notarytool needs to sign in to Apple with the App Store Connect key, or null without it.
+ * @param {Env} env
+ */
+function notaryKey({ APPLE_API_KEY: key, APPLE_API_KEY_ID: id, APPLE_API_ISSUER: issuer }) {
+  return key && id && issuer ? ['--key', key, '--key-id', id, '--issuer', issuer] : null;
+}
+
+/**
+ * Signs each dmg, sends it to Apple, waits for the answer and staples the ticket to it: the app inside is notarized by
+ * electron-builder, the dmg is another file to Apple. A build without the Developer ID or without the key leaves it as it is.
+ * @param {{ artifactPaths: string[] }} result what electron-builder made
+ * @param {{ run?: Run, env?: Env }} [tools]
+ * @returns {Promise<string[]>} no new file
+ */
+export async function afterAllArtifactBuild({ artifactPaths }, { run = execFileSync, env = process.env } = {}) {
+  const dmgs = artifactPaths.filter((file) => file.endsWith('.dmg'));
+  const key = notaryKey(env);
+  if (!dmgs.length || !env.CSC_LINK || !key) return [];
+  const identity = developerId(run, undefined);
+  for (const dmg of dmgs) {
+    console.info(`  • notarizing  file=${basename(dmg)}`);
+    run('/usr/bin/codesign', ['--sign', identity, '--timestamp', dmg]);
+    const answer = JSON.parse(String(run(XCRUN, ['notarytool', 'submit', dmg, ...key, '--wait', '--output-format', 'json'])));
+    if (answer.status !== 'Accepted') throw new Error(`Apple did not accept ${basename(dmg)}: ${answer.status}. Why: xcrun notarytool log ${answer.id}`);
+    run(XCRUN, ['stapler', 'staple', dmg]);
+  }
+  return [];
 }

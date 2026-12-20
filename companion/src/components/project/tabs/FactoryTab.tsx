@@ -67,7 +67,7 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
   const state = query.data;
   const full = fullStateOf(offered, state);
   return (
-    <ScrollView {...scroll} refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView {...scroll} refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
       {query.isLoading && !state ? <ActivityIndicator color={colors.accent} style={styles.loading} /> : null}
       {query.error ? <Text style={styles.error}>{(query.error as Error).message}</Text> : null}
       {full && !full.settings.enabled ? <FactoryEnable project={project} /> : null}

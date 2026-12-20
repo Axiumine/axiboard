@@ -7,7 +7,7 @@ import { jobById } from '@/factory/jobs-model';
 import { useOpenJob } from '@/factory/job-store';
 import { useAreaWidth } from '@/layout/size';
 import type { Project } from '@/projects/model';
-import { colors, spacing } from '@/theme';
+import { chrome, colors, spacing } from '@/theme';
 import { NO_JOBS } from '@axiboard/shared/factory-board-model';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import { Section } from '../project/Section';
@@ -21,7 +21,7 @@ function Bar({ bar, slot }: { bar: TimelineBar; slot: number }) {
   }
   return (
     <View style={[styles.bar, bar.kind === 'running' ? styles.running : styles.done, { left: percent(bar.from), width: percent(bar.span) }]} accessibilityLabel={bar.title}>
-      {bar.text === null ? null : <Text style={styles.barText} numberOfLines={1}>{bar.text}</Text>}
+      {bar.text === null ? null : <Text style={[styles.barText, bar.kind === 'running' && styles.onRunning]} numberOfLines={1}>{bar.text}</Text>}
     </View>
   );
 }
@@ -73,8 +73,10 @@ const styles = StyleSheet.create({
   stage: { color: colors.textFaint, fontSize: 12 },
   bar: { position: 'absolute', top: 0, height: 22, borderRadius: 4, justifyContent: 'center', paddingHorizontal: 4, overflow: 'hidden' },
   done: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.accent },
-  running: { backgroundColor: colors.accent, opacity: 0.85 },
+  // A fill with its own text, as a button has, so the label of the running bar can be read.
+  running: { backgroundColor: chrome.button.background },
   planned: { borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
-  barText: { color: colors.text, fontSize: 10 },
-  plannedText: { color: colors.textFaint, fontSize: 10, textAlign: 'center' },
+  barText: { color: colors.text, fontSize: 11 },
+  onRunning: { color: chrome.button.text, fontWeight: '600' },
+  plannedText: { color: colors.textFaint, fontSize: 11, textAlign: 'center' },
 });

@@ -48,7 +48,7 @@ const NOT_IN_APP = new Set([
   'barcode-detector', 'react-dom', 'react-native-web',
   // Tools, types and tests.
   '@types/jest', '@types/react', 'esbuild', 'eslint', 'eslint-config-expo', 'expo-build-properties', 'jest', 'jest-expo',
-  'js-yaml', 'patch-package', 'subset-font', 'typescript',
+  'js-yaml', 'patch-package', 'subset-font', 'test-renderer', 'typescript',
 ]);
 
 const OUT = path.join(root, 'src', 'licenses', 'licenses.generated.ts');

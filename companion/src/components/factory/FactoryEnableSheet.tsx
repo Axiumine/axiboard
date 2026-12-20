@@ -83,7 +83,11 @@ function Body({ intro, points, extras = [], typed, error, actions }: SheetProps)
   return (
     <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
       {tight ? null : text}
-      {tight ? <View style={styles.row}>{field}<View style={styles.buttons}>{buttons}</View></View> : field}
+      {/* The field keeps its place in the tree whether the dialog is packed or not: a field that moves is mounted again and loses its focus. */}
+      <View style={tight ? styles.row : undefined}>
+        {field}
+        {tight ? <View style={styles.buttons}>{buttons}</View> : null}
+      </View>
       <ErrorText>{error}</ErrorText>
       {tight ? text : buttons}
     </ScrollView>

@@ -63,7 +63,8 @@ export function TextPrompt({ visible, title, message, placeholder, initialValue 
         <View style={[styles.dialog, tight && styles.dialogTight]}>
           <Text style={styles.title}>{title}</Text>
           {message && !tight ? <Text style={styles.message}>{message}</Text> : null}
-          {tight ? <View style={styles.row}>{field}{buttons}</View> : <>{field}{buttons}</>}
+          {/* One row view whichever way the dialog is packed: a field that changes place is mounted again, loses its focus, and its autoFocus raises the keyboard again. */}
+          <View style={tight ? styles.row : styles.stack}>{field}{buttons}</View>
         </View>
       </ModalKeyboard>
     </Modal>
@@ -77,6 +78,7 @@ const styles = StyleSheet.create({
   backdropTight: { padding: spacing.sm },
   dialogTight: { padding: spacing.sm, gap: spacing.xs, maxWidth: 640 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  stack: { gap: spacing.md },
   grow: { flex: 1 },
   title: { color: colors.text, fontSize: 16, fontWeight: '600' },
   message: { color: colors.textDim, fontSize: 13, lineHeight: 18 },

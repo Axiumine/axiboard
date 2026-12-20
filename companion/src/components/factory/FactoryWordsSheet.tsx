@@ -49,7 +49,11 @@ function Words({ title, message, placeholder, confirm, destructive, error, busy,
   return (
     <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
       {message && !tight ? <Text style={styles.message}>{message}</Text> : null}
-      {tight ? <View style={styles.row}><View style={styles.grow}>{field}</View><View style={styles.send}>{send}</View></View> : <>{field}</>}
+      {/* The box keeps its place in the tree whether the dialog is packed or not: a box that moves is mounted again and loses its focus. */}
+      <View style={tight ? styles.row : undefined}>
+        <View style={tight ? styles.grow : undefined}>{field}</View>
+        {tight ? <View style={styles.send}>{send}</View> : null}
+      </View>
       <ErrorText>{error}</ErrorText>
       {tight ? null : send}
     </ScrollView>

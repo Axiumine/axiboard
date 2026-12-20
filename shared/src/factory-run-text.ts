@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the run bar of the Factory tab says: why no new stage starts, the quota, the slots and the day's jobs. The desktop's bar and
 // the phone's say the same things in the same words. Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { FactoryState, QuotaView } from './factory-types';
+import { PROVIDER_LABELS } from './factory-labels';
+import type { FactoryState, QuotaView, StageProvider } from './factory-types';
 
 const PAUSED_BY = { quota: 'Paused: quota', unreadable: 'Paused: quota unreadable' } as const;
 
@@ -56,5 +57,19 @@ const todayText = (startedToday: number, dailyJobs: number): string => `Today ${
 /** What to tell where nothing runs unless the app is open (Windows and Linux have no background service). */
 const OPEN_APP_NOTE = 'Works only while Axiboard is open.';
 
-export { OPEN_APP_NOTE, PAUSED_BY, machineText, quotaText, runChips, slotsText, todayText };
+/** The words of the run bar's buttons and of what it asks. */
+const RUN_TEXT = {
+  queue: 'Run the queue',
+  one: 'Run one item...',
+  pause: 'Pause',
+  resume: 'Resume',
+  stopAll: 'Stop all',
+  stopQuestion: 'Stop every running job?',
+  autonomy: 'Autonomy',
+} as const;
+
+/** The chip of a provider that takes no new stage (its quota is used up, or it needs a login), with the engine's reason. */
+const providerPauseText = (provider: StageProvider, reason: string): string => `${PROVIDER_LABELS[provider]} paused: ${reason}`;
+
+export { OPEN_APP_NOTE, PAUSED_BY, RUN_TEXT, machineText, providerPauseText, quotaText, runChips, slotsText, todayText };
 export type { RunChip, RunFacts };

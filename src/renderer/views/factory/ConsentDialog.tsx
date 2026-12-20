@@ -6,7 +6,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { DialogActions, DialogFrame, ErrorLine, openDialog } from './dialog';
 import { factoryApi } from './api';
-import { CONSENT_TEXT } from '../../../../shared/src/factory-consent-text';
+import { AGREE_LABEL, CONSENT_TEXT, TYPED_LABEL } from '../../../../shared/src/factory-consent-text';
 import type { ConsentWhat } from '../../../../shared/src/factory-consent-text';
 import { useFactoryRequest } from './use-request';
 
@@ -19,7 +19,7 @@ interface ConsentOptions {
 function Typed({ projectName, value, onChange }: Readonly<{ projectName: string; value: string; onChange: (text: string) => void }>): ReactElement {
   return (
     <label className="fx-typed">
-      <span>Type the project name to confirm: <strong>{projectName}</strong></span>
+      <span>{TYPED_LABEL}: <strong>{projectName}</strong></span>
       <input className="settings-input" type="text" aria-label="Project name" autoComplete="off" value={value} onChange={event => onChange(event.target.value)} />
     </label>
   );
@@ -47,7 +47,7 @@ function ConsentDialog({ projectId, projectName, what, onClose }: ConsentOptions
         {text.typed ? <Typed projectName={projectName} value={typed} onChange={setTyped} /> : null}
       </div>
       <ErrorLine error={error} />
-      <DialogActions label="I agree" disabled={!ready} onCancel={onClose} onSubmit={() => { void agree(); }} />
+      <DialogActions label={AGREE_LABEL} disabled={!ready} onCancel={onClose} onSubmit={() => { void agree(); }} />
     </DialogFrame>
   );
 }

@@ -3,7 +3,7 @@
 // The chips of the run bar for a provider that is paused (its quota or login failed): 'Codex paused: <reason>'.
 import type { ReactElement } from 'react';
 import type { FactoryState, ProviderPause, StageProvider } from '../../../common/factory/types';
-import { PROVIDER_LABELS } from '../../../../shared/src/factory-labels';
+import { providerPauseText } from '../../../../shared/src/factory-run-text';
 
 export function ProviderPauseChips({ state }: Readonly<{ state: FactoryState }>): ReactElement | null {
   const pause = state.providerPause ?? {};
@@ -13,7 +13,7 @@ export function ProviderPauseChips({ state }: Readonly<{ state: FactoryState }>)
     <span className="fx-run-status">
       {paused.map(([provider, { reason, until }]) => (
         <span key={provider} className="fx-paused fx-paused-chip" title={until === undefined ? undefined : `Until ${new Date(until).toLocaleString()}`}>
-          {PROVIDER_LABELS[provider]} paused: {reason}
+          {providerPauseText(provider, reason)}
         </span>
       ))}
     </span>

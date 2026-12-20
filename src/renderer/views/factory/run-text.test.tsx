@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { machineText, quotaText, runChips, slotsText, todayText } from '../../../../shared/src/factory-run-text';
+import { OPEN_APP_NOTE, RUN_TEXT, machineText, providerPauseText, quotaText, runChips, slotsText, todayText } from '../../../../shared/src/factory-run-text';
 import type { RunFacts } from '../../../../shared/src/factory-run-text';
 
 describe('the run bar', () => {
@@ -28,5 +28,19 @@ describe('the run bar', () => {
     ]);
     expect(runChips(facts({ quota: { ...quota, pausedBy: 'unreadable' } }))).toEqual([{ key: 'quota', label: 'Paused: quota unreadable' }]);
     expect(runChips(facts({ waitingFor: 'resources' }))).toEqual([{ key: 'machine', label: 'Waiting for CPU or memory', title: machineText(undefined) }]);
+  });
+});
+
+describe('the buttons of the run bar', () => {
+  test('say the same on every screen', () => {
+    expect(RUN_TEXT).toEqual({
+      queue: 'Run the queue', one: 'Run one item...', pause: 'Pause', resume: 'Resume', stopAll: 'Stop all', stopQuestion: 'Stop every running job?', autonomy: 'Autonomy',
+    });
+    expect(OPEN_APP_NOTE).toBe('Works only while Axiboard is open.');
+  });
+
+  test('a paused provider names itself and the reason', () => {
+    expect(providerPauseText('codex', 'quota used up')).toBe('Codex paused: quota used up');
+    expect(providerPauseText('opencode', 'login')).toBe('OpenCode paused: login');
   });
 });

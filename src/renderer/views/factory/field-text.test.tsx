@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
 import {
-  CHECK_RULE, COMMIT_STYLE_OPTIONS, FIELD_LIMITS, FIELD_TEXT, SWITCH_TEXT, automaticText, baseHint, blankNote, builtInOf, builtInTitle, checkHint, concurrencyHint, foundBase, foundCheck, limitsText,
+  CHECK_RULE, COMMIT_STYLE_OPTIONS, FIELD_LIMITS, FORM_TEXT, FIELD_TEXT, SWITCH_TEXT, automaticText, baseHint, blankNote, builtInOf, builtInTitle, checkHint, concurrencyHint, foundBase, foundCheck, limitsText,
   preflightKind, preflightLevelText, protectedHint,
 } from '../../../../shared/src/factory-field-text';
 import type { FolderView } from '../../../common/factory/types';
@@ -63,5 +63,21 @@ describe('the check of a folder', () => {
     expect(preflightKind({ key: 'a', ok: false, text: 't' })).toBe('failed');
     expect(preflightLevelText(null, String)).toBe('No job can run here yet.');
     expect(preflightLevelText('pr', level => `<${level}>`)).toBe('Highest level: <pr>');
+  });
+});
+
+describe('the words around the fields', () => {
+  test('the budgets say their range as the limits hold it', () => {
+    expect(FORM_TEXT.judge.title).toContain(String(FIELD_LIMITS.judgeUsd.max));
+    expect(FORM_TEXT.build.title).toContain(String(FIELD_LIMITS.buildUsd.max));
+    expect([FORM_TEXT.judge.name, FORM_TEXT.build.name]).toEqual(['Judge', 'Build']);
+    expect([FORM_TEXT.judge.label, FORM_TEXT.build.label]).toEqual(['Judge budget', 'Build budget']);
+  });
+
+  test('the machine room, the hours and the check have their words', () => {
+    expect(FORM_TEXT.maxLoad).toEqual({ label: 'Highest load per CPU', placeholder: 'Load / CPU' });
+    expect(FORM_TEXT.minMemory).toEqual({ label: 'Lowest free memory in MB', placeholder: 'Free MB' });
+    expect(FORM_TEXT.hours).toEqual({ from: 'From hour', to: 'To hour', between: 'to' });
+    expect(FORM_TEXT.checkFolder).toBe('Check this folder');
   });
 });

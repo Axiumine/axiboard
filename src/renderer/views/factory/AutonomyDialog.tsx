@@ -7,7 +7,7 @@ import type { ReactElement } from 'react';
 import type { FactoryAutonomy } from '../../../common/factory/types';
 import type { FactoryActionRequest } from '../../../common/ipc/factory-api';
 import { factoryApi } from './api';
-import { autonomyChange } from '../../../../shared/src/factory-consent-text';
+import { LEVEL_CHANGED, NOTHING_MARKED, TYPED_LABEL, autonomyChange, fromLine, runLabel } from '../../../../shared/src/factory-consent-text';
 import { DialogFrame, ErrorLine, openDialog } from './dialog';
 import { autonomyLabel } from '../../../../shared/src/factory-labels';
 import { useFactoryRequest } from './use-request';
@@ -21,17 +21,6 @@ interface AutonomyOptions {
   mergedCount: number;
   /** Items marked for the factory: the ones "Apply and run" queues (it queues nothing else). */
   marked: number;
-}
-
-/** The answer of an engine that changed the level and could not queue the work: the level is saved, so this dialog is out of date. */
-const LEVEL_CHANGED = 'The level is now';
-
-const NOTHING_MARKED = 'Nothing is marked: mark items in the plan, the todos or the issues, or use Run the queue.';
-
-function runLabel(marked: number): string {
-  if (marked === 0) return 'Apply and run the marked items now';
-  const items = marked === 1 ? 'item' : 'items';
-  return `Apply and run ${marked} marked ${items} now`;
 }
 
 function Points({ points }: Readonly<{ points: readonly string[] }>): ReactElement {
@@ -54,7 +43,7 @@ function AutonomyDialog({ projectId, projectName, from, to, mergedCount, marked,
   return (
     <DialogFrame title={`${autonomyLabel(to)} — ${projectName}`} onClose={onClose} onSubmit={() => { void apply(false); }}>
       <div className="fx-consent">
-        <p className="fx-consent-intro">{`From ${autonomyLabel(from)}. ${change.intro}`}</p>
+        <p className="fx-consent-intro">{fromLine(from, change)}</p>
         <Points points={change.points} />
         {change.extras.map(extra => (
           <div key={extra.title}>
@@ -64,7 +53,7 @@ function AutonomyDialog({ projectId, projectName, from, to, mergedCount, marked,
         ))}
         {change.typed ? (
           <label className="fx-typed">
-            <span>Type the project name to confirm: <strong>{projectName}</strong></span>
+            <span>{TYPED_LABEL}: <strong>{projectName}</strong></span>
             <input className="settings-input" type="text" aria-label="Project name" autoComplete="off" value={typed} onChange={event => setTyped(event.target.value)} />
           </label>
         ) : null}

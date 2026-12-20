@@ -123,5 +123,58 @@ const CONSENT_TEXT: Readonly<Record<ConsentWhat, ConsentText>> = {
   },
 };
 
-export { AUTOPILOT_POINTS, MERGE_POINTS, autonomyChange, CONSENT_TEXT };
-export type { ConsentWhat, ConsentText, AutonomyChange };
+/** What the Factory tab says before the factory is turned on, and the button that opens its consent. */
+const INTRO_TEXT = {
+  title: 'Software factory',
+  paragraphs: [
+    'The factory takes a piece of work (a plan item, a todo or a GitHub issue) from intake to a pull request, alone: it writes the spec, builds the change in a worktree, runs your checks, has it reviewed and goes as far as the level you choose.',
+    'Nothing runs until you enable it, and you can pause or stop it at any time.',
+  ],
+  enable: 'Enable the factory...',
+} as const;
+
+/** The button that gives a consent. */
+const AGREE_LABEL = 'I agree';
+
+/** The label of the field where the project's name is typed to agree. */
+const TYPED_LABEL = 'Type the project name to confirm';
+
+interface ConsentRowText {
+  what: Exclude<ConsentWhat, 'enable'>;
+  /** The button that asks for the consent; the autopilot's is the level of autonomy. */
+  allow: string | null;
+  revoke: string;
+}
+
+/** The consents of the settings: the button that gives each, and the one that takes it back. */
+const CONSENT_ROW_TEXT: readonly ConsentRowText[] = [
+  { what: 'merge', allow: 'Allow merging alone...', revoke: 'Revoke merging alone' },
+  { what: 'unprotected', allow: 'Work without branch protection...', revoke: 'Revoke working without branch protection' },
+  { what: 'autopilot', allow: null, revoke: 'Revoke the autopilot consent' },
+];
+
+/** The button that turns the factory off, and what it asks first. */
+const TURN_OFF_TEXT = { button: 'Turn the factory off', question: 'Turn the factory off for this project?' } as const;
+
+/** What the engine answers when the level changed while the user was reading the change. */
+const LEVEL_CHANGED = 'The level is now';
+
+/** Why "Apply and run" is off: it queues only what is marked. */
+const NOTHING_MARKED = 'Nothing is marked: mark items in the plan, the todos or the issues, or use Run the queue.';
+
+/** The button that applies a level and queues the marked work. */
+function runLabel(marked: number): string {
+  if (marked === 0) return 'Apply and run the marked items now';
+  const items = marked === 1 ? 'item' : 'items';
+  return `Apply and run ${marked} marked ${items} now`;
+}
+
+/** The first line of the confirmation of a level: where it comes from, then what changes. */
+function fromLine(from: FactoryAutonomy, change: Pick<AutonomyChange, 'intro'>): string {
+  return `From ${autonomyLabel(from)}. ${change.intro}`;
+}
+
+export {
+  AGREE_LABEL, AUTOPILOT_POINTS, CONSENT_ROW_TEXT, CONSENT_TEXT, INTRO_TEXT, LEVEL_CHANGED, MERGE_POINTS, NOTHING_MARKED, TURN_OFF_TEXT, TYPED_LABEL, autonomyChange, fromLine, runLabel,
+};
+export type { AutonomyChange, ConsentRowText, ConsentText, ConsentWhat };

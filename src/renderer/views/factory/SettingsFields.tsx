@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { DEFAULT_MAX_CONCURRENCY } from '../../../common/factory/settings';
 import type { FactorySettings, ProviderStatus } from '../../../common/factory/types';
 import {
-  CONCURRENCY_WARNING_TEXT, FIELD_LIMITS, FIELD_TEXT, SWITCH_TEXT, automaticText, concurrencyHint, limitsText,
+  CONCURRENCY_WARNING_TEXT, FIELD_LIMITS, FIELD_TEXT, FORM_TEXT, SWITCH_TEXT, automaticText, concurrencyHint, limitsText,
 } from '../../../../shared/src/factory-field-text';
 import { Field } from './Field';
 import { StageRows } from './StageRows';
@@ -64,8 +64,8 @@ export function LimitFields({ draft, onChange }: Readonly<FieldsProps>): ReactEl
         <NumberBox label="Highest concurrency" value={draft.maxConcurrency} min={FIELD_LIMITS.maxConcurrency.min} max={FIELD_LIMITS.maxConcurrency.max} onChange={maxConcurrency => onChange({ maxConcurrency })} />
       </Field>
       <Field label={FIELD_TEXT.machineRoom.label} hint={FIELD_TEXT.machineRoom.hint}>
-        <NumberBox label="Highest load per CPU" value={draft.maxLoadPerCpu} min={FIELD_LIMITS.maxLoadPerCpu.min} max={FIELD_LIMITS.maxLoadPerCpu.max} step={FIELD_LIMITS.maxLoadPerCpu.step} placeholder="Load / CPU" onChange={maxLoadPerCpu => onChange({ maxLoadPerCpu })} />
-        <NumberBox label="Lowest free memory in MB" value={draft.minFreeMemoryMb} min={FIELD_LIMITS.minFreeMemoryMb.min} max={FIELD_LIMITS.minFreeMemoryMb.max} step={FIELD_LIMITS.minFreeMemoryMb.step} placeholder="Free MB" onChange={minFreeMemoryMb => onChange({ minFreeMemoryMb })} />
+        <NumberBox label={FORM_TEXT.maxLoad.label} value={draft.maxLoadPerCpu} min={FIELD_LIMITS.maxLoadPerCpu.min} max={FIELD_LIMITS.maxLoadPerCpu.max} step={FIELD_LIMITS.maxLoadPerCpu.step} placeholder={FORM_TEXT.maxLoad.placeholder} onChange={maxLoadPerCpu => onChange({ maxLoadPerCpu })} />
+        <NumberBox label={FORM_TEXT.minMemory.label} value={draft.minFreeMemoryMb} min={FIELD_LIMITS.minFreeMemoryMb.min} max={FIELD_LIMITS.minFreeMemoryMb.max} step={FIELD_LIMITS.minFreeMemoryMb.step} placeholder={FORM_TEXT.minMemory.placeholder} onChange={minFreeMemoryMb => onChange({ minFreeMemoryMb })} />
       </Field>
       <Field label={FIELD_TEXT.maxRounds.label} hint={FIELD_TEXT.maxRounds.hint}>
         <NumberBox label="Max rounds" value={draft.maxRounds} min={FIELD_LIMITS.maxRounds.min} max={FIELD_LIMITS.maxRounds.max} onChange={maxRounds => onChange({ maxRounds })} />
@@ -106,9 +106,9 @@ export function HoursField({ draft, onChange }: Readonly<FieldsProps>): ReactEle
       </label>
       {draft.anyHours ? null : (
         <span className="fx-hours">
-          <NumberBox label="From hour" value={draft.hoursFrom} min={FIELD_LIMITS.hour.min} max={FIELD_LIMITS.hour.max} onChange={hoursFrom => onChange({ hoursFrom })} />
-          <span>to</span>
-          <NumberBox label="To hour" value={draft.hoursTo} min={FIELD_LIMITS.hour.min} max={FIELD_LIMITS.hour.max} onChange={hoursTo => onChange({ hoursTo })} />
+          <NumberBox label={FORM_TEXT.hours.from} value={draft.hoursFrom} min={FIELD_LIMITS.hour.min} max={FIELD_LIMITS.hour.max} onChange={hoursFrom => onChange({ hoursFrom })} />
+          <span>{FORM_TEXT.hours.between}</span>
+          <NumberBox label={FORM_TEXT.hours.to} value={draft.hoursTo} min={FIELD_LIMITS.hour.min} max={FIELD_LIMITS.hour.max} onChange={hoursTo => onChange({ hoursTo })} />
         </span>
       )}
     </Field>
@@ -127,8 +127,8 @@ export function CostFields({ draft, onChange, settings, providers }: Readonly<Co
         <StageRows draft={draft} onChange={onChange} settings={settings} providers={providers} />
       </Field>
       <Field label={FIELD_TEXT.budgets.label} hint={FIELD_TEXT.budgets.hint}>
-        <label className="fx-model"><span>Judge</span><NumberBox label="Judge budget" value={draft.judgeUsd} min={FIELD_LIMITS.judgeUsd.min} max={FIELD_LIMITS.judgeUsd.max} title="More than 0, up to 20 dollars" onChange={judgeUsd => onChange({ judgeUsd })} /></label>
-        <label className="fx-model"><span>Build</span><NumberBox label="Build budget" value={draft.buildUsd} min={FIELD_LIMITS.buildUsd.min} max={FIELD_LIMITS.buildUsd.max} title="More than 0, up to 100 dollars" onChange={buildUsd => onChange({ buildUsd })} /></label>
+        <label className="fx-model"><span>{FORM_TEXT.judge.name}</span><NumberBox label={FORM_TEXT.judge.label} value={draft.judgeUsd} min={FIELD_LIMITS.judgeUsd.min} max={FIELD_LIMITS.judgeUsd.max} title={FORM_TEXT.judge.title} onChange={judgeUsd => onChange({ judgeUsd })} /></label>
+        <label className="fx-model"><span>{FORM_TEXT.build.name}</span><NumberBox label={FORM_TEXT.build.label} value={draft.buildUsd} min={FIELD_LIMITS.buildUsd.min} max={FIELD_LIMITS.buildUsd.max} title={FORM_TEXT.build.title} onChange={buildUsd => onChange({ buildUsd })} /></label>
       </Field>
     </>
   );

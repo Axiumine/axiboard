@@ -9,7 +9,7 @@ import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { Field } from './Field';
 import { showProviderConsentDialog } from './ProviderConsentDialog';
-import { OFFER_OPENCODE, PROVIDER_CONSENT, codexLine, opencodeLine, providerQuotaLine } from '../../../../shared/src/factory-provider-text';
+import { KEY_TEXT, OFFER_OPENCODE, PROVIDER_CONSENT, PROVIDER_FIELDS, canAllow, codexLine, keyPlaceholder, opencodeLine, providerQuotaLine, savedText, usesOpenCode } from '../../../../shared/src/factory-provider-text';
 import type { ConsentProvider } from '../../../../shared/src/factory-provider-text';
 import { useFactoryRequest } from './use-request';
 import type { FactoryRequest } from './use-request';
@@ -24,12 +24,6 @@ interface SectionProps {
   quota?: FactoryState['providerQuota'] | undefined;
 }
 
-/** Whether the provider can be allowed at all: it is on this computer and can run stages. */
-function usable(provider: ConsentProvider, status: ProviderStatus | undefined): boolean {
-  if (status === undefined) return false;
-  return provider === 'codex' ? status.codex.supported : status.opencode.available;
-}
-
 /** The button that gives a provider's consent or takes it back (after asking). */
 function ConsentButton({ provider, request, ...rest }: Readonly<SectionProps & { provider: ConsentProvider; request: FactoryRequest }>): ReactElement {
   const text = PROVIDER_CONSENT[provider];
@@ -39,7 +33,7 @@ function ConsentButton({ provider, request, ...rest }: Readonly<SectionProps & {
   };
   if (settings.providerConsents?.[provider]) return <button type="button" className="fx-btn" disabled={request.busy} onClick={revoke}>{text.revoke}</button>;
   return (
-    <button type="button" className="fx-btn" disabled={!usable(provider, providers)} onClick={() => showProviderConsentDialog({ projectId, projectName, provider })}>
+    <button type="button" className="fx-btn" disabled={!canAllow(provider, providers)} onClick={() => showProviderConsentDialog({ projectId, projectName, provider })}>
       {text.allow}
     </button>
   );
@@ -50,9 +44,6 @@ function Refusal({ request }: Readonly<{ request: Pick<FactoryRequest, 'error' |
   if (request.error === null || request.busy) return null;
   return <div className="fx-error" role="alert">{request.error}</div>;
 }
-
-/** What the key line says: that it is saved, and, until this form saves again, that this computer could not read the one that was. */
-const savedText = (done: boolean | null, unreadable: boolean): string => (done === null && unreadable ? 'Saved, but this computer cannot read it: save it again' : 'Saved');
 
 /** The OpenRouter key: typed once, kept encrypted by the app, and never shown again. */
 function OpenRouterKey({ projectId, saved, unreadable }: Readonly<{ projectId: string; saved: boolean; unreadable: boolean }>): ReactElement {
@@ -75,15 +66,15 @@ function OpenRouterKey({ projectId, saved, unreadable }: Readonly<{ projectId: s
   };
   const has = done ?? saved;
   return (
-    <Field label="OpenRouter key" hint="Lets OpenCode reach OpenRouter's models. It is kept encrypted by the app, for every project, and is never shown again.">
+    <Field label={KEY_TEXT.label} hint={KEY_TEXT.hint}>
       <input
-        className="settings-input fx-key" type="password" aria-label="OpenRouter key" autoComplete="off" placeholder={has ? 'Replace the saved key' : 'sk-or-...'}
+        className="settings-input fx-key" type="password" aria-label={KEY_TEXT.label} autoComplete="off" placeholder={keyPlaceholder(has)}
         readOnly={saving} value={key} onChange={event => setKey(event.target.value)}
       />
-      <button type="button" className="fx-btn" disabled={busy || key.trim() === ''} onClick={() => { void send(key.trim()); }}>{saving ? 'Saving...' : 'Save key'}</button>
-      {has ? <button type="button" className="fx-btn" disabled={busy} onClick={() => { void send(null); }}>Forget key</button> : null}
+      <button type="button" className="fx-btn" disabled={busy || key.trim() === ''} onClick={() => { void send(key.trim()); }}>{saving ? KEY_TEXT.saving : KEY_TEXT.save}</button>
+      {has ? <button type="button" className="fx-btn" disabled={busy} onClick={() => { void send(null); }}>{KEY_TEXT.forget}</button> : null}
       {has && !saving ? <span className="fx-saved" role="status">{savedText(done, unreadable)}</span> : null}
-      {saving ? <div className="fx-hint" role="status">The computer may ask for your permission in a window of its own. Allow it there to finish saving the key.</div> : null}
+      {saving ? <div className="fx-hint" role="status">{KEY_TEXT.waiting}</div> : null}
       <Refusal request={{ error, busy }} />
     </Field>
   );
@@ -95,11 +86,6 @@ function QuotaLine({ view }: Readonly<{ view: QuotaView | undefined }>): ReactEl
   return line === null ? null : <span className="fx-provider-line fx-provider-quota">{line}</span>;
 }
 
-/** Whether the project's settings put a stage on OpenCode or hold its consent: turning the offer off then changes something. */
-function usesOpenCode({ providers, providerConsents }: FactorySettings): boolean {
-  return providerConsents?.opencode !== undefined || Object.values(providers ?? {}).includes('opencode');
-}
-
 /** The one switch of OpenCode: off by default, and while it is off nothing else of OpenCode shows. */
 function OfferSwitch({ projectId, settings, request }: Readonly<{ projectId: string; settings: FactorySettings; request: FactoryRequest }>): ReactElement {
   const change = (on: boolean): void => {
@@ -107,7 +93,7 @@ function OfferSwitch({ projectId, settings, request }: Readonly<{ projectId: str
     void request.run(() => factoryApi().factoryAction(projectId, { op: 'opencode-offered', on }));
   };
   return (
-    <Field label="Experimental" hint={OFFER_OPENCODE.hint}>
+    <Field label={PROVIDER_FIELDS.offer} hint={OFFER_OPENCODE.hint}>
       <label className="fx-check-field">
         <input type="checkbox" checked={settings.opencodeOffered === true} disabled={request.busy} onChange={event => change(event.target.checked)} />
         <span>{OFFER_OPENCODE.label}</span>
@@ -120,7 +106,7 @@ function OfferSwitch({ projectId, settings, request }: Readonly<{ projectId: str
 function OpenCodeFields(props: Readonly<SectionProps & { request: FactoryRequest }>): ReactElement {
   return (
     <>
-      <Field label="OpenCode" hint="Runs stages on the models of OpenRouter and other providers. What it reads goes to the provider of the model.">
+      <Field label={PROVIDER_FIELDS.opencode.label} hint={PROVIDER_FIELDS.opencode.hint}>
         <span className="fx-provider-line">{opencodeLine(props.providers)}</span>
         <QuotaLine view={props.quota?.opencode} />
         <ConsentButton {...props} provider="opencode" />
@@ -133,9 +119,9 @@ function OpenCodeFields(props: Readonly<SectionProps & { request: FactoryRequest
 export function ProviderSection(props: Readonly<SectionProps>): ReactElement {
   const request = useFactoryRequest();
   return (
-    <section className="fx-providers" aria-label="Providers">
-      <div className="fx-providers-title">Providers</div>
-      <Field label="Codex" hint="Runs stages through the Codex CLI. What it reads goes to OpenAI.">
+    <section className="fx-providers" aria-label={PROVIDER_FIELDS.title}>
+      <div className="fx-providers-title">{PROVIDER_FIELDS.title}</div>
+      <Field label={PROVIDER_FIELDS.codex.label} hint={PROVIDER_FIELDS.codex.hint}>
         <span className="fx-provider-line">{codexLine(props.providers)}</span>
         <QuotaLine view={props.quota?.codex} />
         <ConsentButton {...props} provider="codex" request={request} />

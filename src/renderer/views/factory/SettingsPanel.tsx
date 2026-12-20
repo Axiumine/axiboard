@@ -11,6 +11,7 @@ import { showConsentDialog } from './ConsentDialog';
 import { FolderSection } from './FolderSection';
 import { ProviderSection } from './ProviderSection';
 import { CostFields, HoursField, LimitFields, ViewField, WhereFields } from './SettingsFields';
+import { CONSENT_ROW_TEXT, TURN_OFF_TEXT } from '../../../../shared/src/factory-consent-text';
 import { blankNote } from '../../../../shared/src/factory-field-text';
 import { adjustedFields, adjustedNote } from '../../../../shared/src/factory-settings-adjusted';
 import { blankFields, draftOf, folderBlock, rebase, settingsPatch } from '../../../../shared/src/factory-settings-draft';
@@ -38,35 +39,27 @@ interface SettingsProps {
 
 type Consent = 'merge' | 'unprotected' | 'autopilot';
 
-interface ConsentRow {
-  what: Consent;
-  /** When the user agreed, or undefined. */
-  given: (settings: FactorySettings) => string | undefined;
-  /** The button that asks for the consent; the autopilot's is its switch. */
-  allow: string | null;
-  revoke: string;
-}
-
-const CONSENT_ROWS: readonly ConsentRow[] = [
-  { what: 'merge', given: settings => settings.mergeConsentAt, allow: 'Allow merging alone...', revoke: 'Revoke merging alone' },
-  { what: 'unprotected', given: settings => settings.unprotectedConsentAt, allow: 'Work without branch protection...', revoke: 'Revoke working without branch protection' },
-  { what: 'autopilot', given: settings => settings.autopilotConsentAt, allow: null, revoke: 'Revoke the autopilot consent' },
-];
+/** When the user agreed to each consent, or undefined. */
+const GIVEN: Readonly<Record<Consent, (settings: FactorySettings) => string | undefined>> = {
+  merge: settings => settings.mergeConsentAt,
+  unprotected: settings => settings.unprotectedConsentAt,
+  autopilot: settings => settings.autopilotConsentAt,
+};
 
 /** What each typed consent offers (to give it, or to take it back), and the switch that turns the factory off. */
 function Consents({ projectId, projectName, settings }: Readonly<Pick<SettingsProps, 'projectId' | 'projectName' | 'settings'>>): ReactElement {
   const { error, run } = useFactoryRequest();
   const revoke = (what: 'enable' | Consent): void => { void run(() => factoryApi().factoryAction(projectId, { op: 'revoke', what })); };
   const turnOff = (): void => {
-    if (confirmOnTarget('Turn the factory off for this project?')) revoke('enable');
+    if (confirmOnTarget(TURN_OFF_TEXT.question)) revoke('enable');
   };
   return (
     <div className="fx-consents">
-      {CONSENT_ROWS.map(({ what, given, allow, revoke: revokeLabel }) => {
-        if (given(settings)) return <button key={what} type="button" className="fx-btn" onClick={() => revoke(what)}>{revokeLabel}</button>;
+      {CONSENT_ROW_TEXT.map(({ what, allow, revoke: revokeLabel }) => {
+        if (GIVEN[what](settings)) return <button key={what} type="button" className="fx-btn" onClick={() => revoke(what)}>{revokeLabel}</button>;
         return allow === null ? null : <button key={what} type="button" className="fx-btn" onClick={() => showConsentDialog({ projectId, projectName, what })}>{allow}</button>;
       })}
-      <button type="button" className="fx-btn fx-btn-danger" onClick={turnOff}>Turn the factory off</button>
+      <button type="button" className="fx-btn fx-btn-danger" onClick={turnOff}>{TURN_OFF_TEXT.button}</button>
       {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
     </div>
   );

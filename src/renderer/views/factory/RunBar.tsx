@@ -5,7 +5,7 @@ import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 import { autonomyOfSettings } from '../../../common/factory/settings';
 import type { FactoryAutonomy, FactoryState } from '../../../common/factory/types';
-import { OPEN_APP_NOTE, quotaText, runChips, slotsText, todayText } from '../../../../shared/src/factory-run-text';
+import { OPEN_APP_NOTE, RUN_TEXT, quotaText, runChips, slotsText, todayText } from '../../../../shared/src/factory-run-text';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { showAutonomyDialog } from './AutonomyDialog';
@@ -26,16 +26,16 @@ export interface RunBarProps {
 function Buttons({ projectId, state, onPick, request }: Pick<RunBarProps, 'projectId' | 'state' | 'onPick'> & { request: FactoryRequest }): ReactElement {
   const { run } = request;
   const stopAll = (): void => {
-    if (confirmOnTarget('Stop every running job?')) void run(() => factoryApi().factoryAction(projectId, { op: 'stop-all' }));
+    if (confirmOnTarget(RUN_TEXT.stopQuestion)) void run(() => factoryApi().factoryAction(projectId, { op: 'stop-all' }));
   };
   return (
     <div className="fx-run-buttons">
-      <button type="button" className="fx-btn fx-btn-primary" onClick={() => onPick('queue')}>Run the queue</button>
-      <button type="button" className="fx-btn" onClick={() => onPick('one')}>Run one item...</button>
+      <button type="button" className="fx-btn fx-btn-primary" onClick={() => onPick('queue')}>{RUN_TEXT.queue}</button>
+      <button type="button" className="fx-btn" onClick={() => onPick('one')}>{RUN_TEXT.one}</button>
       <button type="button" className="fx-btn" onClick={() => { void run(() => factoryApi().factoryAction(projectId, { op: 'pause', on: !state.paused })); }}>
-        {state.paused ? 'Resume' : 'Pause'}
+        {state.paused ? RUN_TEXT.resume : RUN_TEXT.pause}
       </button>
-      {state.running > 0 ? <button type="button" className="fx-btn fx-btn-danger" onClick={stopAll}>Stop all</button> : null}
+      {state.running > 0 ? <button type="button" className="fx-btn fx-btn-danger" onClick={stopAll}>{RUN_TEXT.stopAll}</button> : null}
     </div>
   );
 }
@@ -78,7 +78,7 @@ export function RunBar({ projectId, projectName, state, onPick }: Readonly<RunBa
         <ProviderPauseChips state={state} />
         <span className="fx-slots">{slotsText(state.running, settings.concurrency)}</span>
         <label className="fx-level-field">
-          <span>Autonomy</span>
+          <span>{RUN_TEXT.autonomy}</span>
           <AutonomySelect value={autonomy} mergeLock={lock} onPick={pickAutonomy} />
         </label>
         <span className="fx-quota">{quotaText(state.quota)}</span>

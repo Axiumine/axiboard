@@ -3,7 +3,9 @@
 import { describe, expect, test } from 'vitest';
 import { PROVIDER_STAGES } from '../../../../shared/src/factory-settings';
 import { AUTONOMY_LEVELS, MODEL_DEFAULTS, PHASE_HELP, PROVIDER_LABELS, PROVIDER_ORDER, STAGE_HELP, autonomyInfo, autonomyLabel } from '../../../../shared/src/factory-labels';
-import { AUTOPILOT_POINTS, CONSENT_TEXT, MERGE_POINTS, autonomyChange } from '../../../../shared/src/factory-consent-text';
+import {
+  AGREE_LABEL, AUTOPILOT_POINTS, CONSENT_ROW_TEXT, CONSENT_TEXT, INTRO_TEXT, LEVEL_CHANGED, MERGE_POINTS, NOTHING_MARKED, TURN_OFF_TEXT, TYPED_LABEL, autonomyChange, fromLine, runLabel,
+} from '../../../../shared/src/factory-consent-text';
 
 describe('the levels of autonomy', () => {
   test('are four, from L0 to L3, each with its words', () => {
@@ -65,5 +67,39 @@ describe('what a change of level does', () => {
     expect(AUTOPILOT_POINTS).toHaveLength(6);
     expect(CONSENT_TEXT.autopilot.intro).toMatch(/L2 To the pull request and L3 With merge/);
     expect(CONSENT_TEXT.merge.points).toBe(MERGE_POINTS);
+  });
+});
+
+describe('the words around the consents', () => {
+  test('the introduction says what the factory does and offers to enable it', () => {
+    expect(INTRO_TEXT.title).toBe('Software factory');
+    expect(INTRO_TEXT.paragraphs).toHaveLength(2);
+    expect(INTRO_TEXT.paragraphs[0]).toMatch(/from intake to a pull request/);
+    expect(INTRO_TEXT.paragraphs[1]).toBe('Nothing runs until you enable it, and you can pause or stop it at any time.');
+    expect(INTRO_TEXT.enable).toBe('Enable the factory...');
+  });
+
+  test('the buttons and the typed field have the same words everywhere', () => {
+    expect(AGREE_LABEL).toBe('I agree');
+    expect(TYPED_LABEL).toBe('Type the project name to confirm');
+    expect(TURN_OFF_TEXT).toEqual({ button: 'Turn the factory off', question: 'Turn the factory off for this project?' });
+  });
+
+  test('the settings offer to give and to take back the typed consents, and the autopilot one only to take back', () => {
+    expect(CONSENT_ROW_TEXT.map(row => row.what)).toEqual(['merge', 'unprotected', 'autopilot']);
+    expect(CONSENT_ROW_TEXT.map(row => row.allow)).toEqual(['Allow merging alone...', 'Work without branch protection...', null]);
+    expect(CONSENT_ROW_TEXT.map(row => row.revoke)).toEqual(['Revoke merging alone', 'Revoke working without branch protection', 'Revoke the autopilot consent']);
+  });
+
+  test('Apply and run counts the marked items, and says why it is off when none is marked', () => {
+    expect(runLabel(0)).toBe('Apply and run the marked items now');
+    expect(runLabel(1)).toBe('Apply and run 1 marked item now');
+    expect(runLabel(2)).toBe('Apply and run 2 marked items now');
+    expect(NOTHING_MARKED).toMatch(/Nothing is marked/);
+    expect(LEVEL_CHANGED).toBe('The level is now');
+  });
+
+  test('the confirmation starts from where the level was', () => {
+    expect(fromLine('assisted', autonomyChange('assisted', 'pr', 0))).toBe('From L1 Assisted. Going up to L2 To the pull request changes what runs without you:');
   });
 });

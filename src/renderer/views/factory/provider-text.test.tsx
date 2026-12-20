@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { PROVIDER_CONSENT, codexLine, opencodeLine, providerQuotaLine } from '../../../../shared/src/factory-provider-text';
+import { KEY_TEXT, PROVIDER_CONSENT, PROVIDER_FIELDS, canAllow, codexLine, keyPlaceholder, opencodeLine, providerQuotaLine, savedText, usesOpenCode } from '../../../../shared/src/factory-provider-text';
 import { statusOf } from './provider.scenarios';
 
 describe('what the user agrees to', () => {
@@ -66,5 +66,44 @@ describe('the quota of a provider', () => {
   test('says when the provider is paused for its quota, and until when it is known', () => {
     expect(providerQuotaLine({ ...view, pausedBy: 'quota' })).toBe('Paused: quota used up.');
     expect(providerQuotaLine({ ...view, pausedBy: 'quota', resetsAt: '2026-12-19T00:00:00.000Z' })).toMatch(/^Paused: quota used up until .+\.$/);
+  });
+});
+
+describe('the providers section', () => {
+  test('names the section and each provider, and what it is for', () => {
+    expect(PROVIDER_FIELDS.title).toBe('Providers');
+    expect(PROVIDER_FIELDS.codex.hint).toMatch(/goes to OpenAI/);
+    expect(PROVIDER_FIELDS.opencode.hint).toMatch(/provider of the model/);
+    expect(PROVIDER_FIELDS.offer).toBe('Experimental');
+  });
+
+  test('the key field says what it keeps, and that a saved key is replaced, not shown', () => {
+    expect(KEY_TEXT.label).toBe('OpenRouter key');
+    expect(KEY_TEXT.hint).toMatch(/never shown again/);
+    expect(keyPlaceholder(false)).toBe('sk-or-...');
+    expect(keyPlaceholder(true)).toBe('Replace the saved key');
+    expect([KEY_TEXT.save, KEY_TEXT.saving, KEY_TEXT.forget]).toEqual(['Save key', 'Saving...', 'Forget key']);
+    expect(KEY_TEXT.waiting).toMatch(/may ask for your permission/);
+  });
+
+  test('says the key is saved, and that the computer cannot read one it kept until the form saves it again', () => {
+    expect(savedText(null, false)).toBe('Saved');
+    expect(savedText(true, true)).toBe('Saved');
+    expect(savedText(null, true)).toMatch(/cannot read it: save it again/);
+  });
+
+  test('a provider can be allowed when it is here and can run stages', () => {
+    expect(canAllow('codex', undefined)).toBe(false);
+    expect(canAllow('codex', statusOf({ codex: { available: true, version: '1', auth: null, supported: true } }))).toBe(true);
+    expect(canAllow('codex', statusOf({ codex: { available: true, version: '1', auth: null, supported: false } }))).toBe(false);
+    expect(canAllow('opencode', statusOf({ opencode: { available: true, version: null } }))).toBe(true);
+    expect(canAllow('opencode', statusOf({ opencode: { available: false, version: null } }))).toBe(false);
+  });
+
+  test('OpenCode is in use when a stage runs on it or the project holds its consent', () => {
+    expect(usesOpenCode({})).toBe(false);
+    expect(usesOpenCode({ providers: { build: 'codex' } })).toBe(false);
+    expect(usesOpenCode({ providers: { review: 'opencode' } })).toBe(true);
+    expect(usesOpenCode({ providerConsents: { opencode: '2026-12-18T10:00:00.000Z' } })).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the user agrees to when a project's code may go to Codex or through OpenCode, and what each provider is on this computer.
-import type { ProviderStatus, QuotaView } from './factory-types';
+import type { FactorySettings, ProviderStatus, QuotaView } from './factory-types';
 
 type ConsentProvider = 'codex' | 'opencode';
 
@@ -83,5 +83,42 @@ function providerQuotaLine(view: QuotaView | undefined): string | null {
   return `Quota 5h ${percentOf(view.sessionPercent)} · week ${percentOf(view.weekPercent)}`;
 }
 
-export { PROVIDER_CONSENT, codexLine, OFFER_OPENCODE, opencodeLine, providerQuotaLine };
+/** The title of the providers section and what each provider's line is for. */
+const PROVIDER_FIELDS = {
+  title: 'Providers',
+  codex: { label: 'Codex', hint: 'Runs stages through the Codex CLI. What it reads goes to OpenAI.' },
+  opencode: { label: 'OpenCode', hint: 'Runs stages on the models of OpenRouter and other providers. What it reads goes to the provider of the model.' },
+  offer: 'Experimental',
+} as const;
+
+/** The words of the OpenRouter key field. */
+const KEY_TEXT = {
+  label: 'OpenRouter key',
+  hint: "Lets OpenCode reach OpenRouter's models. It is kept encrypted by the app, for every project, and is never shown again.",
+  placeholderSaved: 'Replace the saved key',
+  placeholderNew: 'sk-or-...',
+  save: 'Save key',
+  saving: 'Saving...',
+  forget: 'Forget key',
+  waiting: 'The computer may ask for your permission in a window of its own. Allow it there to finish saving the key.',
+} as const;
+
+/** The placeholder of the key field: it holds a saved key or not. */
+const keyPlaceholder = (saved: boolean): string => (saved ? KEY_TEXT.placeholderSaved : KEY_TEXT.placeholderNew);
+
+/** What the key line says: that it is saved, and, until the form saves again, that the computer could not read the one that was. */
+const savedText = (done: boolean | null, unreadable: boolean): string => (done === null && unreadable ? 'Saved, but this computer cannot read it: save it again' : 'Saved');
+
+/** Whether the provider can be allowed at all: it is on this computer and can run stages. */
+function canAllow(provider: ConsentProvider, status: ProviderStatus | undefined): boolean {
+  if (status === undefined) return false;
+  return provider === 'codex' ? status.codex.supported : status.opencode.available;
+}
+
+/** Whether the project's settings put a stage on OpenCode or hold its consent: turning the offer off then changes something. */
+function usesOpenCode({ providers, providerConsents }: Pick<FactorySettings, 'providers' | 'providerConsents'>): boolean {
+  return providerConsents?.opencode !== undefined || Object.values(providers ?? {}).includes('opencode');
+}
+
+export { KEY_TEXT, OFFER_OPENCODE, PROVIDER_CONSENT, PROVIDER_FIELDS, canAllow, codexLine, keyPlaceholder, opencodeLine, providerQuotaLine, savedText, usesOpenCode };
 export type { ConsentProvider, ProviderConsentText };

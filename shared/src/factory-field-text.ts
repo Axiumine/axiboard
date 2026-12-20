@@ -149,8 +149,18 @@ function blankNote(names: readonly string[]): string {
   return `Left as ${one ? 'it was' : 'they were'}, because ${one ? 'it was' : 'they were'} blank: ${names.join(', ')}.`;
 }
 
+/** The words of the form that are not a field's label: the placeholders of the machine room, the budgets and the hours. */
+const FORM_TEXT = {
+  checkFolder: 'Check this folder',
+  maxLoad: { label: 'Highest load per CPU', placeholder: 'Load / CPU' },
+  minMemory: { label: 'Lowest free memory in MB', placeholder: 'Free MB' },
+  judge: { name: 'Judge', label: 'Judge budget', title: 'More than 0, up to 20 dollars' },
+  build: { name: 'Build', label: 'Build budget', title: 'More than 0, up to 100 dollars' },
+  hours: { from: 'From hour', to: 'To hour', between: 'to' },
+} as const;
+
 export {
-  CHECK_RULE, COMMIT_STYLE_OPTIONS, CONCURRENCY_WARNING_TEXT, FIELD_LIMITS, FIELD_TEXT, FOUND, NO_REMOTE_TEXT, SWITCH_TEXT, automaticText, baseHint, blankNote, builtInOf, builtInTitle,
+  CHECK_RULE, FORM_TEXT, COMMIT_STYLE_OPTIONS, CONCURRENCY_WARNING_TEXT, FIELD_LIMITS, FIELD_TEXT, FOUND, NO_REMOTE_TEXT, SWITCH_TEXT, automaticText, baseHint, blankNote, builtInOf, builtInTitle,
   checkHint, concurrencyHint, foundBase, foundCheck, limitsText, preflightKind, preflightLevelText, protectedHint,
 };
 export type { FieldText, FolderFields, Limits, PreflightItem };

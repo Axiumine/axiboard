@@ -33,4 +33,25 @@ function copyText(readAt: string, stale: boolean): string {
   return `Read ${new Date(readAt).toLocaleString()}${stale ? ' (older copy: reading the list again failed)' : ''}`;
 }
 
-export { filterModels, priceText, contextText, copyText };
+/** The words of the model picker. */
+const PICKER_TEXT = {
+  title: 'Choose an OpenRouter model',
+  all: 'All',
+  freeOnly: 'Free only',
+  filterLabel: 'Filter models',
+  filter: 'Filter by name',
+  refresh: 'Refresh',
+  loading: 'Loading the models...',
+  none: 'No model matches.',
+  freeNote: "Free models: the provider's data policy is not guaranteed, and OpenRouter allows about 50 free requests a day.",
+  noTools: 'This model cannot call tools, which a stage needs to read files and give its answer',
+  choose: 'Choose',
+  chosen: 'Chosen',
+  close: 'Close',
+  columns: ['Model', 'In $/M', 'Out $/M', 'Context', 'Tools'],
+} as const;
+
+/** When a model goes away, as the picker says it: the day. */
+const expiresText = (expiresAt: string): string => `Expires ${expiresAt.slice(0, 10)}`;
+
+export { PICKER_TEXT, contextText, copyText, expiresText, filterModels, priceText };

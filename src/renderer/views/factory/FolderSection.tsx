@@ -7,7 +7,7 @@ import type { FactoryPreflight, FolderView } from '../../../common/factory/types
 import { factoryApi } from './api';
 import { Field } from './Field';
 import {
-  COMMIT_STYLE_OPTIONS, FIELD_TEXT, NO_REMOTE_TEXT, SWITCH_TEXT, baseHint, builtInOf, builtInTitle, checkHint, foundBase, foundCheck, preflightKind, preflightLevelText, protectedHint,
+  COMMIT_STYLE_OPTIONS, FIELD_TEXT, FORM_TEXT, NO_REMOTE_TEXT, SWITCH_TEXT, baseHint, builtInOf, builtInTitle, checkHint, foundBase, foundCheck, preflightKind, preflightLevelText, protectedHint,
 } from '../../../../shared/src/factory-field-text';
 import { LEVEL_LABELS } from '../../../../shared/src/factory-labels';
 import { useFactoryRequest } from './use-request';
@@ -55,7 +55,7 @@ function Check({ projectId, folder }: Readonly<{ projectId: string; folder: stri
   };
   return (
     <div className="fx-check">
-      <button type="button" className="fx-btn" disabled={busy} onClick={() => { void check(); }}>Check this folder</button>
+      <button type="button" className="fx-btn" disabled={busy} onClick={() => { void check(); }}>{FORM_TEXT.checkFolder}</button>
       {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
       {result === null ? null : <PreflightResult result={result} />}
     </div>

@@ -35,8 +35,9 @@ const AUTOPILOT_POINTS: readonly string[] = [
 /** What merging alone means (L3), in the words of the consent and of the level's dialog. */
 const MERGE_POINTS: readonly string[] = [
   'It merges the pull requests the approver approves, after the checks pass twice.',
-  'It merges only on base branches that require pull requests: the base protection rules are checked before every merge.',
+  'It merges only on base branches that require pull requests: the base protection rules are checked when the merge starts and again right before it.',
   "It never merges into Axiboard's own repository in this version.",
+  'Where it cannot merge (a folder with no GitHub remote, or a base branch that does not require pull requests), a job stops at its pull request and its notice says why.',
 ];
 
 /** What merging alone risks, in plain words: shown under "The risks" when the user goes to L3 and in the consent that allows it. */

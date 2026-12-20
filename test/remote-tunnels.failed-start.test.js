@@ -3,6 +3,7 @@
 // A tunnel program that cannot be started (src/main/remote-tunnels.ts): it only reports an error, or spawn throws at
 // once. The status then says it is not running, and why, and it is started again with the back-off of an exit.
 const srcPaths = require('../testing/paths');
+const { fakeSecrets } = require('../testing/fake-secrets');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
@@ -40,15 +41,14 @@ function plannedSpawn(plan) {
   return { spawn, children };
 }
 
-function setup(plan) {
+async function setup(plan) {
   const settings = new Map();
   const { spawn, children } = plannedSpawn(plan);
   const warns = [];
   const tunnels = createRemoteTunnels({
     getSetting: (key) => (settings.has(key) ? JSON.parse(settings.get(key)) : null),
     setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
-    encrypt: (text) => `enc(${text})`,
-    decrypt: (text) => text.replace(/^enc\((.*)\)$/, '$1'),
+    secrets: fakeSecrets().secrets,
     spawn,
     fetch: async () => { throw new Error('no network in this test'); },
     log: { info() {}, warn: (line) => warns.push(line), error() {} },
@@ -58,10 +58,11 @@ function setup(plan) {
     restartDelaysMs: [5, 10],
     onChange: () => {},
   });
-  tunnels.setupNgrok({ authtoken: 'token' });
+  await tunnels.setupNgrok({ authtoken: 'token' });
   return { tunnels, children, warns };
 }
 
+const settle = () => new Promise((resolve) => setImmediate(resolve));
 const tick = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Waits for something that is tried again after a pause, however slow the computer is. */
 async function until(condition) {
@@ -72,9 +73,10 @@ const afterErrors = () => new Promise((resolve) => setImmediate(() => setImmedia
 const published = (url) => `${JSON.stringify({ lvl: 'info', msg: 'started tunnel', url })}\n`;
 
 test('a program that cannot start is not running, says why, and is started again with the back-off, until it runs', async (t) => {
-  const { tunnels, children, warns } = setup(['never starts', 'never starts', 'never starts', 'runs']);
+  const { tunnels, children, warns } = await setup(['never starts', 'never starts', 'never starts', 'runs']);
   t.after(() => tunnels.stop());
   tunnels.start();
+  await settle();
   await afterErrors();
   assert.deepEqual([tunnels.status().ngrok.running, tunnels.status().ngrok.error], [false, 'spawn ngrok ENOENT']);
   await until(() => children.length >= 4);
@@ -90,9 +92,10 @@ test('a program that cannot start is not running, says why, and is started again
 });
 
 test('a spawn that throws, at the start and later from the timer, is told in the status and tried again', async (t) => {
-  const { tunnels, children, warns } = setup([new Error('spawn E2BIG'), new Error('spawn E2BIG'), 'runs']);
+  const { tunnels, children, warns } = await setup([new Error('spawn E2BIG'), new Error('spawn E2BIG'), 'runs']);
   t.after(() => tunnels.stop());
   assert.doesNotThrow(() => tunnels.start());
+  await settle();
   assert.deepEqual([tunnels.status().ngrok.running, tunnels.status().ngrok.error], [false, 'spawn E2BIG']);
   await until(() => children.length >= 1);
   assert.equal(children.length, 1);
@@ -101,9 +104,10 @@ test('a spawn that throws, at the start and later from the timer, is told in the
 });
 
 test('a process that has no pipes because the system is out of file handles is not running, and is started again', async (t) => {
-  const { tunnels, children } = setup(['no pipes', 'runs']);
+  const { tunnels, children } = await setup(['no pipes', 'runs']);
   t.after(() => tunnels.stop());
   tunnels.start();
+  await settle();
   await afterErrors();
   assert.deepEqual([tunnels.status().ngrok.running, tunnels.status().ngrok.error], [false, 'spawn ngrok EMFILE']);
   await until(() => children.length >= 2);
@@ -112,9 +116,10 @@ test('a process that has no pipes because the system is out of file handles is n
 });
 
 test('an error of a process that runs is shown, and the process is left alone', async (t) => {
-  const { tunnels, children } = setup(['runs']);
+  const { tunnels, children } = await setup(['runs']);
   t.after(() => tunnels.stop());
   tunnels.start();
+  await settle();
   children[0].emit('error', new Error('kill EPERM'));
   assert.deepEqual([tunnels.status().ngrok.running, tunnels.status().ngrok.error], [true, 'kill EPERM']);
   await tick(40);
@@ -122,8 +127,9 @@ test('an error of a process that runs is shown, and the process is left alone', 
 });
 
 test('turning access off while a start is waiting to be tried again leaves it off', async () => {
-  const { tunnels, children } = setup(['never starts', 'runs']);
+  const { tunnels, children } = await setup(['never starts', 'runs']);
   tunnels.start();
+  await settle();
   await afterErrors();
   tunnels.stop();
   await tick(40);

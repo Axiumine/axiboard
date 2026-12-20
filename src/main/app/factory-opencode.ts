@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // factory-opencode.ts: OpenCode as a provider of the factory's judges, put together from what the app has: the runner for
 // createAgentRunner (opencode-runner.ts), OpenRouter's model list (kept in the data folder) and the quota of the key, the key
-// itself (kept encrypted with the system keychain in the app's settings, passed to a run only in its environment, never sent back
+// itself (kept sealed by the app's secret box in its settings, passed to a run only in its environment, never sent back
 // to a page or a phone) and what the settings show of this computer (is OpenCode there, which version, is a key saved).
 // Everything the app owns is handed in: main.ts is not touched, and the wiring decides where the stores come from.
 
@@ -16,11 +16,11 @@ import type { StageRunner } from '../factory/agent-stage';
 import { scanFolder } from '../factory/opencode-folder';
 import { runOpenCodeStage } from '../factory/opencode-runner';
 import { createOpenRouterKey } from '../factory/openrouter-key';
-import type { SafeStorageLike } from '../factory/openrouter-key';
 import { createOpenRouterModels } from '../factory/openrouter-models';
 import type { ModelsDeps } from '../factory/openrouter-models';
 import { createOpenRouterQuota } from '../factory/openrouter-quota';
 import type { OpenRouterPause } from '../factory/openrouter-quota';
+import type { SecretBox } from '../secret-box';
 import type { ShellResult, ShellRun } from '../shell-run';
 
 interface OpenCodeServiceDeps {
@@ -30,8 +30,8 @@ interface OpenCodeServiceDeps {
   offered: () => boolean;
   getSetting: (key: string) => unknown;
   setSetting: (key: string, value: unknown) => void;
-  /** Electron's safeStorage, got when it is first needed (a lazy require of electron where the app wires it). */
-  safeStorage: () => SafeStorageLike;
+  /** The app's secret box, got when it is first needed (a lazy require of electron where the app wires it). */
+  secrets: () => SecretBox;
   fetch: ModelsDeps['fetch'];
   runShell: (spec: ShellRun) => Promise<ShellResult>;
   findBinary: (name: string, options: { pathEnv: string }) => string | null;
@@ -95,7 +95,7 @@ function createVersionCache(deps: Pick<OpenCodeServiceDeps, 'version' | 'env' | 
 }
 
 function createOpenCodeService(deps: OpenCodeServiceDeps) {
-  const key = createOpenRouterKey({ getSetting: deps.getSetting, setSetting: deps.setSetting, safeStorage: deps.safeStorage, log: deps.log, now: () => deps.now().getTime() });
+  const key = createOpenRouterKey({ getSetting: deps.getSetting, setSetting: deps.setSetting, secrets: deps.secrets, log: deps.log, now: () => deps.now().getTime() });
   const versions = createVersionCache(deps);
   const clock = (): number => deps.now().getTime();
   const quota = createOpenRouterQuota({ fetch: deps.fetch, key: key.read, now: clock });
@@ -137,4 +137,4 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
 }
 
 export { createOpenCodeService, probeVersion };
-export type { OpenCodeServiceDeps, SafeStorageLike };
+export type { OpenCodeServiceDeps };

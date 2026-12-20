@@ -4,6 +4,7 @@
 // a tunnel and a DNS record that exist already, a tunnel for another port, ngrok taken away, and the server that moves
 // to another port.
 const srcPaths = require('../testing/paths');
+const { fakeSecrets } = require('../testing/fake-secrets');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
@@ -48,8 +49,7 @@ function setup({ fetch, port = 47100 } = {}) {
   const tunnels = createRemoteTunnels({
     getSetting: (key) => (settings.has(key) ? JSON.parse(settings.get(key)) : null),
     setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
-    encrypt: (text) => `enc(${text})`,
-    decrypt: (text) => text.replace(/^enc\((.*)\)$/, '$1'),
+    secrets: fakeSecrets().secrets,
     spawn,
     fetch: fetch || (async () => { throw new Error('no network in this test'); }),
     log: { info() {}, warn() {}, error() {} },
@@ -62,6 +62,7 @@ function setup({ fetch, port = 47100 } = {}) {
   return { tunnels, settings, children, state };
 }
 
+const settle = () => new Promise((resolve) => setImmediate(resolve));
 const tick = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const ZONE = { 'GET /zones?name=example.com': ok([{ id: 'zone1', name: 'example.com', account: { id: 'acc1' } }]) };
@@ -77,6 +78,7 @@ test('cloudflared lines that are errors are shown, a refused token is not tried 
   const { tunnels, children } = setup({ fetch: cf.fetch });
   await tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' });
   tunnels.start();
+  await settle();
   children[0].print('2026-11-04T21:00:00Z INF Starting tunnel\n', 'stderr');
   assert.equal(tunnels.status().cloudflare.error, null);
   children[0].print('2026-11-04T21:00:01Z ERR failed to connect to the edge\n', 'stderr');
@@ -125,6 +127,7 @@ test('a tunnel for another port is not started, and says which port to set it up
   await tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' });
   state.port = 47200;
   tunnels.start();
+  await settle();
   assert.equal(children.length, 0);
   assert.match(tunnels.status().cloudflare.error, /points to port 47100: set Cloudflare up again for port 47200/);
   tunnels.stop();
@@ -133,11 +136,14 @@ test('a tunnel for another port is not started, and says which port to set it up
 test('ngrok taken away is stopped and forgotten; a server on another port restarts the agents that are set up', async () => {
   const { tunnels, children, settings } = setup();
   tunnels.portChanged();
+  await settle();
   assert.equal(children.length, 0, 'nothing runs while access is off');
-  tunnels.setupNgrok({ authtoken: 't' });
+  await tunnels.setupNgrok({ authtoken: 't' });
   tunnels.start();
+  await settle();
   assert.equal(children.length, 1);
   tunnels.portChanged();
+  await settle();
   await tick();
   assert.equal(children[0].killed, true);
   assert.equal(children.length, 2, 'ngrok starts again for the new port');
@@ -178,9 +184,9 @@ test('a setup that is not complete says what is missing, in the order it is need
   await assert.rejects(tunnels.setupCloudflare({ apiToken: 't' }), /Write the domain, like example\.com\./);
   await assert.rejects(tunnels.setupCloudflare({ apiToken: 't', domain: 'not a domain' }), /Write the domain, like example\.com\./);
   await assert.rejects(tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com' }), /The name must be one word/);
-  assert.throws(() => tunnels.setupNgrok({}), /Paste your ngrok authtoken\./);
-  assert.throws(() => tunnels.setupNgrok({ authtoken: ' ' }), /Paste your ngrok authtoken\./);
-  assert.throws(() => tunnels.setupNgrok({ authtoken: 't', domain: 'not a domain' }), /Write the domain alone/);
+  await assert.rejects(tunnels.setupNgrok({}), /Paste your ngrok authtoken\./);
+  await assert.rejects(tunnels.setupNgrok({ authtoken: ' ' }), /Paste your ngrok authtoken\./);
+  await assert.rejects(tunnels.setupNgrok({ authtoken: 't', domain: 'not a domain' }), /Write the domain alone/);
 });
 
 test('a Cloudflare tunnel set up while remote access is on starts at once', async () => {
@@ -190,6 +196,7 @@ test('a Cloudflare tunnel set up while remote access is on starts at once', asyn
   });
   const { tunnels, children } = setup({ fetch: cf.fetch });
   tunnels.start();
+  await settle();
   assert.equal(children.length, 0);
   await tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' });
   await tick();
@@ -202,8 +209,9 @@ test('a Cloudflare tunnel set up while remote access is on starts at once', asyn
 
 test('ngrok lines that are not JSON, not errors or no error are ignored, and its errors are told with their code unless the code is all', async () => {
   const { tunnels, children } = setup();
-  tunnels.setupNgrok({ authtoken: 't' });
+  await tunnels.setupNgrok({ authtoken: 't' });
   tunnels.start();
+  await settle();
   const say = (entry) => children[0].print(`${typeof entry === 'string' ? entry : JSON.stringify(entry)}\n`);
   for (const ignored of ['not json at all', { lvl: 'info', msg: 'a message' }, { lvl: 'eror', err: '<nil>' }, { lvl: 'eror' }]) say(ignored);
   assert.equal(tunnels.status().ngrok.error, null);

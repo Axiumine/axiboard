@@ -10,12 +10,15 @@
 //
 // Stored under `remoteTunnels`: { cloudflare: { hostname, accountId, zoneId,
 // tunnelId, recordId, port, token }, ngrok: { domain, token } }. The tokens
-// (the tunnel's own, ngrok's authtoken) are encrypted with the system keychain
-// first. Cloudflare's API token is used to set the tunnel up and then dropped.
+// (the tunnel's own, ngrok's authtoken) are sealed by the app's secret box
+// (secret-box.ts) first. The box is asynchronous, so an agent starts when its
+// token has been opened, and the app goes on meanwhile. Cloudflare's API token
+// is used to set the tunnel up and then dropped.
 
 import fs from 'fs';
 import path from 'path';
 import { findBinary } from './find-binary';
+import type { SecretBox } from './secret-box';
 
 const CF_API = 'https://api.cloudflare.com/client/v4';
 const RESTART_DELAYS_MS = [1000, 2000, 5000, 10_000, 30_000, 60_000];
@@ -72,7 +75,7 @@ function lineReader(onLine: (line: string) => void): (chunk: Buffer | string) =>
 /** What runAgent tells its caller: a line of output, the end of the process (or that it never began), and a fault of a process that runs. */
 interface AgentEvents {
   onLine: (line: string) => void;
-  onEnd: (proc: AgentProcess, patch: Partial<AgentState>, how: string) => void;
+  onEnd: (proc: AgentProcess | null, patch: Partial<AgentState>, how: string) => void;
   onError: (message: string) => void;
 }
 
@@ -90,9 +93,30 @@ function runAgent(spawn: Spawn, spec: CommandSpec, { onLine, onEnd, onError }: A
   return proc;
 }
 
+/** What a start came to: the process, or the message that says why there is none; null when it is no longer wanted or its failure was told to `onEnd`. */
+type Started = { proc: AgentProcess; error?: undefined } | { proc: null; error: string } | null;
+
+/** Asks for the command (it may take a while, to open a token) and starts the agent, unless `stale()` says it is no longer wanted. */
+async function startAgent(command: () => CommandSpec | Promise<CommandSpec>, spawn: Spawn, events: AgentEvents, stale: () => boolean): Promise<Started> {
+  let spec: CommandSpec | Error;
+  try {
+    spec = await command();
+  } catch (err) {
+    spec = err as Error;
+  }
+  if (stale()) return null;
+  if (spec instanceof Error) return { proc: null, error: spec.message };
+  try {
+    return { proc: runAgent(spawn, spec, events) };
+  } catch (err) {
+    events.onEnd(null, { error: (err as Error).message }, 'could not be started');
+    return null;
+  }
+}
+
 /**
  * One agent process, kept running while wanted. `command()` gives what to run
- * (or throws a message to show), and `parse(line)` turns its output into
+ * (or throws a message to show; it may take a while, to open a token), and `parse(line)` turns its output into
  * { url } once it publishes and { error } when it complains; { refused: true }
  * too when its token was turned down, and then it is not started again until
  * its settings change or access is turned on again.
@@ -100,7 +124,7 @@ function runAgent(spawn: Spawn, spec: CommandSpec, { onLine, onEnd, onError }: A
 function supervise({ name, spawn, command, parse, log, onChange, restartDelaysMs }: {
   name: string;
   spawn: Spawn;
-  command: () => CommandSpec;
+  command: () => CommandSpec | Promise<CommandSpec>;
   parse: (line: string) => ParseResult | null;
   log: Logger;
   onChange: () => void;
@@ -109,6 +133,7 @@ function supervise({ name, spawn, command, parse, log, onChange, restartDelaysMs
   let child: AgentProcess | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let wanted = false;
+  let attempt = 0; // counts the starts and the stops: a start that finds it changed while it waited for its command is no longer wanted
   let failures = 0;
   let refused = false;
   let state: AgentState = { running: false, url: null, error: null };
@@ -136,22 +161,17 @@ function supervise({ name, spawn, command, parse, log, onChange, restartDelaysMs
     set(patch);
   };
 
+  async function begin(mine: number) {
+    const started = await startAgent(command, spawn, { onLine, onEnd: ended, onError: (error) => set({ error }) }, () => mine !== attempt);
+    if (started === null) return;
+    child = started.proc;
+    set(started.proc ? { running: true, url: null } : { running: false, url: null, error: started.error });
+  }
+
   function launch() {
     timer = null;
-    let spec: CommandSpec;
-    try {
-      spec = command();
-    } catch (err) {
-      set({ running: false, url: null, error: (err as Error).message });
-      return;
-    }
-    try {
-      child = runAgent(spawn, spec, { onLine, onEnd: ended, onError: (error) => set({ error }) });
-    } catch (err) {
-      ended(null, { error: (err as Error).message }, 'could not be started');
-      return;
-    }
-    set({ running: true, url: null });
+    attempt += 1;
+    void begin(attempt);
   }
 
   return {
@@ -162,6 +182,7 @@ function supervise({ name, spawn, command, parse, log, onChange, restartDelaysMs
     },
     stop() {
       wanted = false;
+      attempt += 1;
       clearTimeout(timer as ReturnType<typeof setTimeout>);
       timer = null;
       const proc = child;
@@ -198,14 +219,49 @@ function cloudflareError(status: number, error: CloudflareApiError | undefined, 
   return `Cloudflare: ${error?.message || `HTTP ${status}`}`;
 }
 
+/** The tunnels' settings as `createTokens` needs them. */
+interface TokenDeps {
+  secrets: () => SecretBox;
+  config: () => TunnelSettings;
+  save: (patch: Partial<TunnelSettings>) => void;
+  /** Whether remote access is on. */
+  active: () => boolean;
+  log: Logger;
+}
+
+/**
+ * The token of a tunnel, opened in the mode that sealed it. A token that was sealed in another mode (an earlier version's
+ * safeStorage, a build made on this computer) is sealed again in this build's mode once it has been read; a read that fails
+ * leaves it as it was, and the error says so where the tunnel's status shows it.
+ */
+function createTokens({ secrets, config, save, active, log }: TokenDeps): (name: keyof TunnelSettings) => Promise<string> {
+  /** Puts the token back sealed in this build's mode, unless it changed meanwhile or access went off (best effort). */
+  async function sealAgain(name: keyof TunnelSettings, old: string, plain: string) {
+    try {
+      const fresh = await secrets().seal(plain);
+      const now = config()[name];
+      if (active() && now?.token === old) save({ [name]: { ...now, token: fresh } });
+    } catch (err) {
+      log.warn(`[tunnel] the ${name} token could not be sealed again: ${(err as Error).message}`);
+    }
+  }
+  return async (name) => {
+    const stored = (config()[name] as CloudflareSettings | NgrokSettings).token;
+    const opened = await secrets().open(stored).catch((error: unknown) => {
+      throw new Error(`The ${name === 'cloudflare' ? 'Cloudflare' : 'ngrok'} token could not be read (${(error as Error).message}). Allow the keychain when it asks, or set the tunnel up again.`);
+    });
+    if (opened.reseal) void sealAgain(name, stored, opened.plain);
+    return opened.plain;
+  };
+}
+
 function createRemoteTunnels({
-  getSetting, setSetting, encrypt, decrypt, spawn, fetch, log, port, configDir,
+  getSetting, setSetting, secrets, spawn, fetch, log, port, configDir,
   findBinary: find = findBinary, restartDelaysMs = RESTART_DELAYS_MS, onChange = () => {},
 }: {
   getSetting: (key: string) => unknown;
   setSetting: (key: string, value: unknown) => void;
-  encrypt: (plain: string) => string;
-  decrypt: (stored: string) => string;
+  secrets: () => SecretBox;
   spawn: Spawn;
   fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string | undefined }) => Promise<{ status: number; json(): Promise<unknown> }>;
   log: Logger;
@@ -222,6 +278,7 @@ function createRemoteTunnels({
     for (const key of Object.keys(next) as (keyof TunnelSettings)[]) if (next[key] === undefined) delete next[key];
     setSetting('remoteTunnels', next);
   };
+  const tokenOf = createTokens({ secrets, config, save, active: () => active, log });
   const binary = (name: string) => {
     const found = find(name);
     if (!found) throw new Error(`${name} is not installed. Install it with: brew install ${name}`);
@@ -230,10 +287,10 @@ function createRemoteTunnels({
 
   const cloudflare = supervise({
     name: 'cloudflared', spawn, log, onChange, restartDelaysMs,
-    command: () => {
+    command: async () => {
       const cf = config().cloudflare as CloudflareSettings;
       if (cf.port !== port()) throw new Error(`The tunnel points to port ${cf.port}: set Cloudflare up again for port ${port()}.`);
-      return { bin: binary('cloudflared'), args: ['tunnel', '--no-autoupdate', 'run'], env: { TUNNEL_TOKEN: decrypt(cf.token) } };
+      return { bin: binary('cloudflared'), args: ['tunnel', '--no-autoupdate', 'run'], env: { TUNNEL_TOKEN: await tokenOf('cloudflare') } };
     },
     parse: (line: string) => {
       if (/Registered tunnel connection/.test(line)) return { url: `wss://${config().cloudflare?.hostname}`, error: null };
@@ -254,12 +311,12 @@ function createRemoteTunnels({
   };
   const ngrok = supervise({
     name: 'ngrok', spawn, log, onChange, restartDelaysMs,
-    command: () => {
+    command: async () => {
       const ng = config().ngrok as NgrokSettings;
       const bin = binary('ngrok');
       const args = ['http', String(port()), '--log', 'stdout', '--log-format', 'json', '--config', ngrokConfig()];
       if (ng.domain) args.push('--url', `https://${ng.domain}`);
-      return { bin, args, env: { NGROK_AUTHTOKEN: decrypt(ng.token) } };
+      return { bin, args, env: { NGROK_AUTHTOKEN: await tokenOf('ngrok') } };
     },
     parse: (line: string) => {
       let entry: NgrokEntry;
@@ -356,7 +413,7 @@ function createRemoteTunnels({
       ? records[0]
       : await cf<DnsRecord>(apiToken, 'POST', `/zones/${zone.id}/dns_records`, { type: 'CNAME', name: hostname, content: content(tunnelId), proxied: true }, { step: 'creating the DNS record', need: DNS_EDIT });
 
-    save({ cloudflare: { hostname, accountId, zoneId: zone.id, tunnelId, recordId: record.id, port: port(), token: encrypt(token as string) } });
+    save({ cloudflare: { hostname, accountId, zoneId: zone.id, tunnelId, recordId: record.id, port: port(), token: await secrets().seal(token as string) } });
     log.info(`[tunnel] Cloudflare set up for ${hostname}`);
     cloudflare.reset();
     if (active) cloudflare.restart();
@@ -379,12 +436,12 @@ function createRemoteTunnels({
   }
 
   /** ngrok with the account's authtoken, on its own free domain unless one is given. */
-  function setupNgrok({ authtoken, domain }: { authtoken?: string; domain?: string }) {
+  async function setupNgrok({ authtoken, domain }: { authtoken?: string; domain?: string }) {
     const token = String(authtoken || '').trim();
     if (!token) throw new Error('Paste your ngrok authtoken.');
     const own = String(domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
     if (own && !DOMAIN_RE.test(own)) throw new Error('Write the domain alone, like name.ngrok-free.app, or leave it empty.');
-    save({ ngrok: { domain: own || null, token: encrypt(token) } });
+    save({ ngrok: { domain: own || null, token: await secrets().seal(token) } });
     ngrok.reset();
     if (active) ngrok.restart();
     return status();

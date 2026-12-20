@@ -190,7 +190,7 @@
     "src/main/remote-server.ts::function::createRemoteServer.handleConnection": 79,
     "src/main/remote-server.ts::function::createRemoteServer.handleConnection.ws.on()": 54,
     "src/main/remote-tunnels.ts::function::createRemoteTunnels": 207,
-    "src/main/remote-tunnels.ts::function::supervise": 85,
+    "src/main/remote-tunnels.ts::function::supervise": 82,
     "src/main/remote-tunnels.ts::params::createRemoteTunnels.cf": 5,
     "src/main/repo-scan.ts::function::findRepositories": 80,
     "src/main/repo-scan.ts::nesting::findRepositories.visit": 5,

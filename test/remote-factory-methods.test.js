@@ -10,21 +10,21 @@ const { createRemoteApi } = require(srcPaths.file('remote-api'));
 const { bindRemoteFactory } = require(srcPaths.file('remote-factory'));
 
 /** A fake engine that records what it is asked, and an API over the methods remote-factory.ts allows. */
-function setup(t, texts = {}, folders = [{ path: '/home/me/repo' }]) {
+function setup(t, texts = {}) {
   const calls = [];
   const settings = { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5, folders: { '/in/settings': {} } };
   const engine = {
-    state: () => ({ projectId: 'p1', settings, paused: false, running: 0, startedToday: 0, quota: null, marks: [], jobs: [], folders }),
+    state: () => ({ projectId: 'p1', settings, paused: false, running: 0, startedToday: 0, quota: null, marks: [], jobs: [] }),
     workItems: async (...args) => { calls.push(['workItems', ...args]); return [{ key: 'issue:3', source: 'issue', id: '3', title: 'An issue', body: 'THE BODY', provenance: { trusted: false, labeledBy: 'sentry[bot]' } }]; },
     saveSettings: (...args) => { calls.push(['saveSettings', ...args]); return { ok: true, settings }; },
     preflight: async (...args) => { calls.push(['preflight', ...args]); return { ok: true, local: false, maxLevel: 'pr', repo: 'a/b', items: [] }; },
     readFile: (...args) => { calls.push(['readFile', ...args]); return texts[args[2]] ?? null; },
   };
   const files = { list: (...args) => { calls.push(['list', ...args]); return ['spec.md', 'round-1/checks.md']; } };
-  const unbind = bindRemoteFactory({ engine, files, projectIds: () => ['p1'] });
+  const unbind = bindRemoteFactory({ engine, files, projectIds: () => ['p1'], projectFolders: () => ['/home/me/repo'] });
   t.after(unbind);
   const handlers = { 'factory-models': { fn: async (_event, ...args) => ({ models: [], args }) } };
-  return { api: createRemoteApi({ getHandler: (channel) => handlers[channel] }), calls };
+  return { api: createRemoteApi({ getHandler: (channel) => handlers[channel] }), calls, settings };
 }
 
 test('a phone lists the work the factory could take, without the text stages read', async (t) => {
@@ -80,10 +80,10 @@ test('a phone saves no consent, no level of autonomy, no pause, and no value the
 test('a phone checks only the folders the project has', async (t) => {
   const { api, calls } = setup(t);
   assert.equal((await api.call('factory-preflight', ['p1', '/home/me/repo'])).result.maxLevel, 'pr');
-  assert.equal((await api.call('factory-preflight', ['p1', '/in/settings'])).result.ok, true);
-  assert.deepEqual(calls.map(([name, , folder]) => [name, folder]), [['preflight', '/home/me/repo'], ['preflight', '/in/settings']]);
+  assert.deepEqual(calls.map(([name, , folder]) => [name, folder]), [['preflight', '/home/me/repo']]);
   calls.length = 0;
-  assert.deepEqual(await api.call('factory-preflight', ['p1', '/etc']), { result: { error: "That folder is not one of the project's folders." } });
+  // A folder only the settings hold is not the project's: saving one there does not make it checkable.
+  for (const folder of ['/etc', '/in/settings']) assert.deepEqual(await api.call('factory-preflight', ['p1', folder]), { result: { error: "That folder is not one of the project's folders." } });
   assert.equal((await api.call('factory-preflight', ['p1', ''])).error, 'Wrong parameter 2 for factory-preflight');
   assert.equal((await api.call('factory-preflight', ['p1', '/'.padEnd(4098, 'a')])).error, 'Wrong parameter 2 for factory-preflight');
   assert.deepEqual(await api.call('factory-preflight', ['nope', '/home/me/repo']), { result: { error: 'There is no such project.' } });
@@ -132,7 +132,17 @@ test('the model list of OpenRouter goes to the tab\'s handler, with its options 
   assert.equal((await api.call('factory-models', ['openrouter', { other: true }])).error, 'Wrong parameter 2 for factory-models');
 });
 
-test('a state that lists no folders leaves the folders of the settings to check', async (t) => {
-  const { api } = setup(t, {}, null);
-  assert.equal((await api.call('factory-preflight', ['p1', '/in/settings'])).result.ok, true);
+test('a phone saves no default folder and no folder settings outside the project, but keeps those the settings already hold', async (t) => {
+  const { api, calls, settings } = setup(t);
+  const outside = { error: "That folder is not one of the project's folders." };
+  assert.deepEqual(await api.call('save-factory-settings', ['p1', { defaultFolder: '/etc' }]), { result: outside });
+  assert.deepEqual(await api.call('save-factory-settings', ['p1', { folders: { '/etc': { checkCommand: 'echo hi' } } }]), { result: outside });
+  assert.deepEqual(await api.call('save-factory-settings', ['p1', { defaultFolder: '/home/me/repo', folders: { '/home/me/repo': {}, '/etc': {} } }]), { result: outside });
+  assert.deepEqual(calls, []);
+  // The project's folder, none, and what the settings already hold are kept as they are.
+  settings.defaultFolder = '/old/repo';
+  for (const patch of [{ defaultFolder: '/home/me/repo' }, { defaultFolder: '' }, { defaultFolder: '/old/repo' }, { folders: { '/in/settings': {} } }, { folders: {} }, {}]) {
+    assert.equal((await api.call('save-factory-settings', ['p1', patch])).result.ok, true, JSON.stringify(patch));
+  }
+  assert.equal(calls.length, 6);
 });

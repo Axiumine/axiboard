@@ -7,7 +7,8 @@
 // connection that can already open a terminal: consents, the level of autonomy, settings, providers, trusted bots, queueing and
 // marking work. The engine keeps every rule of its own (the project's name typed for merging alone, ten merged jobs, a protected
 // base branch, never Axiboard's own repository, consent before anything runs), and every field is checked before the engine
-// hears of it (remote-factory-checks.ts): an op or a field that is not listed there is refused. The OpenRouter key goes in and is
+// hears of it (remote-factory-checks.ts): an op or a field that is not listed there is refused, and a folder the settings or a check
+// name must be one of the project's own (or one its settings already held). The OpenRouter key goes in and is
 // never sent back. The engine is handed over when the factory is built (bindRemoteFactory, factory-wiring.ts); the methods
 // answer { error } before that. Phones hear 'factory-changed' with the project's id.
 
@@ -20,7 +21,7 @@ import type { FactoryAnswer } from '../common/ipc/factory-api';
 import type { FactoryLevel, FactorySource, WorkItem } from '../common/factory/types';
 import type { FactoryEngine } from './factory/engine-types';
 import type { JobFiles } from './factory/job-files';
-import type { FactoryActionAnswer, FactoryJobFileDto, FactoryJobFileOptions, FactoryRemoteAction, FactoryStateDto, FactoryWorkItemDto } from '../../shared/src/remote/dto-factory';
+import type { FactoryActionAnswer, FactoryJobFileDto, FactoryJobFileOptions, FactoryRemoteAction, FactorySettingsPatchDto, FactoryStateDto, FactoryWorkItemDto } from '../../shared/src/remote/dto-factory';
 
 /** What the phone's methods use of the engine, and the projects it may name. */
 interface RemoteFactoryDeps {
@@ -34,6 +35,8 @@ interface RemoteFactoryDeps {
   /** The OpenRouter key, kept by the app: it can be set and forgotten from here, and is never read back. */
   openrouter?: { setKey(key: string | null): Promise<FactoryAnswer> };
   projectIds(): string[];
+  /** The folders (absolute paths) of the project's repositories: the only ones a phone may name. */
+  projectFolders(projectId: string): string[];
 }
 
 const NOT_RUNNING = { error: 'The factory is not running on this computer.' };
@@ -119,21 +122,24 @@ async function getWorkItems(_client: unknown, projectId: string, source: Factory
   return 'error' in deps ? deps : (await deps.engine.workItems(projectId, source)).map(listed);
 }
 
-function saveSettings(_client: unknown, projectId: string, patch: unknown) {
-  const deps = depsFor(projectId);
-  return 'error' in deps ? deps : deps.engine.saveSettings(projectId, patch);
+/** Whether the patch names a default folder or folder settings that are not the project's, and that the settings did not already hold. */
+function namesOutsideFolder(deps: RemoteFactoryDeps, projectId: string, patch: FactorySettingsPatchDto): boolean {
+  const { settings } = deps.engine.state(projectId);
+  const known = new Set([...deps.projectFolders(projectId), ...Object.keys(settings.folders), ...(settings.defaultFolder ? [settings.defaultFolder] : [])]);
+  const named = [...(patch.defaultFolder ? [patch.defaultFolder] : []), ...Object.keys(patch.folders ?? {})];
+  return named.some(folder => !known.has(folder));
 }
 
-/** The folders the project's factory knows: the ones it found in the project and the ones its settings hold. */
-function knownFolders(deps: RemoteFactoryDeps, projectId: string): string[] {
-  const state = deps.engine.state(projectId);
-  return [...(state.folders ?? []).map(folder => folder.path), ...Object.keys(state.settings.folders)];
+function saveSettings(_client: unknown, projectId: string, patch: FactorySettingsPatchDto) {
+  const deps = depsFor(projectId);
+  if ('error' in deps) return deps;
+  return namesOutsideFolder(deps, projectId, patch) ? NO_FOLDER : deps.engine.saveSettings(projectId, patch);
 }
 
 async function preflight(_client: unknown, projectId: string, folder: string) {
   const deps = depsFor(projectId);
   if ('error' in deps) return deps;
-  return knownFolders(deps, projectId).includes(folder) ? deps.engine.preflight(projectId, folder) : NO_FOLDER;
+  return deps.projectFolders(projectId).includes(folder) ? deps.engine.preflight(projectId, folder) : NO_FOLDER;
 }
 
 /** The text a read of a job's file carries: the whole of it up to the limit, or its last `tail` characters from the next line. */

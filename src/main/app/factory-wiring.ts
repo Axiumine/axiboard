@@ -371,7 +371,7 @@ export function buildFactory(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Factory
   }));
   followPlans(deps, engine);
   // A paired phone reaches the engine through remote-factory.ts, which checks every field it sends: it does what the tab does.
-  const unbind = bindRemoteFactory({ engine, files: parts.files, openrouter: { setKey: parts.opencode.setKey }, projectIds: project.projectIds });
+  const unbind = bindRemoteFactory({ engine, files: parts.files, openrouter: { setKey: parts.opencode.setKey }, projectIds: project.projectIds, projectFolders: project.projectFolders });
   return {
     start: () => {
       // The graphs of worktrees that are gone (an earlier run was cut short) are deleted once, before the engine makes new ones.

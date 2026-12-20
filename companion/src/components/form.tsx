@@ -100,16 +100,26 @@ export function SelectRow({ title, choices, selected, onSelect, placeholder = 'C
   );
 }
 
-/** A checkbox of the desktop's dialogs: a switch with its label and a line of help. */
+/**
+ * A checkbox of the desktop's dialogs: a switch with its label and a line of help. The whole row is the switch, as the label of a
+ * checkbox is on the desktop, and a screen reader hears one switch with its name and its state.
+ */
 export function SwitchRow({ label, help, value, onChange, disabled }: { label: ReactNode; help?: ReactNode; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
   return (
-    <View style={[styles.switchRow, disabled && { opacity: 0.5 }]}>
+    <Pressable
+      onPress={() => onChange(!value)}
+      disabled={disabled}
+      style={[styles.switchRow, disabled && { opacity: 0.5 }]}
+      accessibilityRole="switch"
+      accessibilityLabel={typeof label === 'string' ? label : undefined}
+      accessibilityState={{ checked: value, disabled: !!disabled }}
+    >
       <View style={styles.flex}>
         <Text style={styles.switchLabel}>{label}</Text>
         {help ? <Text style={styles.switchHelp}>{help}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: colors.accent }} />
-    </View>
+      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: colors.accent }} accessible={false} importantForAccessibility="no" />
+    </Pressable>
   );
 }
 

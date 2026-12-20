@@ -131,6 +131,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "edit-issue": {
+  "params": 3,
+  "kind": "channel"
+ },
  "edit-plan-item": {
   "params": 5,
   "kind": "local"
@@ -355,6 +359,14 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-issue": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-issues": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-knowledge-binary": {
   "params": 0,
   "kind": "channel"
@@ -393,6 +405,10 @@
  },
  "get-project-disk-usage": {
   "params": 1,
+  "kind": "channel"
+ },
+ "get-project-forges": {
+  "params": 2,
   "kind": "channel"
  },
  "get-project-git-diff": {

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab as a whole: reading the repositories, the folders that are no repository, the empty state of each
-// thing that can be missing, the bar of views once the project is ready, and the remote picked among several.
+// GitLab in the Git tab, as a whole: reading the repositories, the folders that are no repository, the empty state of each
+// thing that can be missing, the view once the project is ready, and the remote picked among several.
 import { fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { flush, PATH, PROJECT, ready, setUpWorld, target, tearDownWorld } from '../../../../testing/gitlab-kit';
 import type { World } from '../../../../testing/gitlab-kit';
 import { GitlabController } from './controller';
 import { GitlabTab, Missing } from './GitlabTab';
+import { resetGitlabTabStates } from './model';
 import { pageDeps } from './page-deps';
 
 let world: World;
@@ -112,22 +113,20 @@ describe('what can be missing', () => {
 });
 
 describe('a project that is ready', () => {
-  test('has the bar of views, merge requests first, and a view not there yet says so', async () => {
+  test('shows the view the Git tab asks for, with no bar of its own', async () => {
     const { container, pick } = await draw();
-    const tabs = [...container.querySelectorAll<HTMLElement>('.git-workspace-nav-btn')];
-    expect(tabs.map(tab => tab.textContent)).toEqual(['Merge Requests', 'Issues', 'Pipelines']);
-    expect(tabs.map(tab => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+    expect(container.querySelector('.git-workspace-nav')).toBeNull();
     expect(pick('#gitlab-view .git-tab-title').textContent).toBe('Merge requests');
-    fireEvent.click(container.querySelector('#gitlab-pipelines-tab') as HTMLElement);
-    expect(container.querySelector('#gitlab-pipelines-tab')?.getAttribute('aria-selected')).toBe('true');
-    expect(pick('#gitlab-view #gitlab-pipelines')).not.toBeNull();
+    const pipelines = await draw((ctl) => { ctl.state.view = 'pipelines'; });
+    expect(pipelines.pick('#gitlab-view #gitlab-pipelines')).not.toBeNull();
   });
 
   test('has no remote picker for one remote, and one for several', async () => {
-    expect((await draw()).container.querySelector('.session-filter-select')).toBeNull();
+    expect((await draw()).container.querySelector('.gitlab-remote')).toBeNull();
+    resetGitlabTabStates();
     world.api.getGitlabStatus.mockResolvedValue(ready({ remotes: [{ name: 'origin', host: 'gitlab.com', slug: 'acme/widgets' }, { name: 'upstream', host: 'gitlab.com', slug: 'org/widgets' }] }));
     const { pick, ctl } = await draw();
-    const select = pick('.session-filter-select') as HTMLSelectElement;
+    const select = pick('.gitlab-remote select') as HTMLSelectElement;
     expect([...select.options].map(option => option.textContent)).toEqual(['origin (acme/widgets)', 'upstream (org/widgets)']);
     fireEvent.change(select, { target: { value: 'upstream' } });
     await flush();
@@ -137,8 +136,8 @@ describe('a project that is ready', () => {
 });
 
 test('a seam that was not filled stops the tab with a plain message', async () => {
-  pageDeps.repoPaths = () => { throw new Error('The GitLab tab is not set up'); };
+  pageDeps.repoPaths = () => { throw new Error('The GitLab views are not set up'); };
   const ctl = new GitlabController(PROJECT);
   render(<GitlabTab ctl={ctl} />);
-  await expect(ctl.open()).rejects.toThrow('The GitLab tab is not set up');
+  await expect(ctl.open()).rejects.toThrow('The GitLab views are not set up');
 });

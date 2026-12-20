@@ -31,7 +31,7 @@ function makeEnv(values: Record<string, unknown> = {}): { env: ListEnv; m: Mocks
     resolveDefaultSessionOptions: vi.fn(() => Promise.resolve({})),
     snoozeMenuItems: vi.fn(() => [{ label: 'Snooze' }]),
     starIconSvg: vi.fn(() => '<svg></svg>'),
-    PROJECT_WINDOW_TAB_LABELS: { files: 'Files', git: 'GitHub', settings: 'Settings' },
+    PROJECT_WINDOW_TAB_LABELS: { files: 'Files', git: 'Git', settings: 'Settings' },
     ...values,
   }));
   const get = (name: string | symbol): unknown => {

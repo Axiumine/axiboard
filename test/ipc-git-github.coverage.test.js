@@ -5,7 +5,10 @@ const srcPaths = require('../testing/paths');
 const { fakeIpc, wrappers, recorder } = require('../testing/fake-ipc');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const git = require(srcPaths.file('ipc/git'));
 const github = require(srcPaths.file('ipc/github'));
 
@@ -265,6 +268,30 @@ function issuesWorld({ attached = '/attached', remotes = [{ name: 'origin', url:
   }));
   return { ipc, asked, listed, sent };
 }
+
+test('get-project-forges tells the services of the project\'s repositories, and asks glab again only when told to', async () => {
+  const glab = require(srcPaths.file('src/main/gitlab/glab'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-ipc-forges-'));
+  let asked = 0;
+  glab.init({ runGlab: async () => { asked++; return { code: 0, stderr: '', stdout: JSON.stringify({ hosts: [{ host: 'git.example.com', token_source: 'keyring' }] }) }; } });
+  // eslint-disable-next-line sonarjs/no-os-command-from-path -- the tests run the git on PATH, in a temporary repository
+  const run = (...args) => execFileSync('git', args);
+  try {
+    run('init', '-q', root);
+    run('-C', root, 'remote', 'add', 'origin', 'git@git.example.com:team/app.git');
+    const ipc = fakeIpc();
+    const listed = [];
+    github.register(ipc.ipcMain, wrappers, () => ({ projects: { projectGitFolders: (id) => { listed.push(id); return [{ path: root, mode: 'in-place' }]; } } }));
+    const expected = { ok: true, repositories: [{ path: root, github: false, gitlab: true, otherHosts: [] }] };
+    assert.deepEqual(await ipc.invoke('get-project-forges', 'p1', { fresh: true }), expected);
+    for (const opts of [undefined, null, {}, { fresh: 'yes' }]) assert.deepEqual(await ipc.invoke('get-project-forges', 'p1', opts), expected);
+    assert.equal(asked, 1);
+    assert.deepEqual(listed, ['p1', 'p1', 'p1', 'p1', 'p1']);
+  } finally {
+    glab.init({});
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('get-issues lists the issues of an attached folder, with the query or the default', async () => {
   const { ipc, asked, listed, sent } = issuesWorld();

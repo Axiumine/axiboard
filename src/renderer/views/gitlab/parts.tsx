@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The small pieces the GitLab tab draws everywhere: the empty and the reading states.
+// The small pieces GitLab's views draw everywhere: the empty and the reading states.
 import type { ReactElement, ReactNode } from 'react';
 
 export const Empty = ({ title, children }: Readonly<{ title: string; children?: ReactNode }>): ReactElement => (

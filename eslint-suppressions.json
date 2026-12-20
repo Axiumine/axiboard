@@ -6549,9 +6549,6 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
     "complexity": {
       "count": 6
     },
@@ -6574,7 +6571,7 @@
       "count": 2
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 17
+      "count": 16
     }
   },
   "src/renderer/views/actions/tab/controller.ts": {
@@ -8411,10 +8408,10 @@
   },
   "src/renderer/views/git-workspace/GitWorkspaceParts.tsx": {
     "@typescript-eslint/unbound-method": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 2
+      "count": 1
     }
   },
   "src/renderer/views/git-workspace/git-workspace.golden.test.tsx": {
@@ -8459,7 +8456,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 19
+      "count": 18
     },
     "complexity": {
       "count": 3

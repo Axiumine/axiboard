@@ -304,7 +304,7 @@ export function Checks({ entry, openLogs, logs, canOpenActions, icons, live }: C
                 <span className="pr-check-tools">
                   {canLog ? <button type="button" className="ws-ghost ws-ghost--sm" data-act="check-log" data-job={check.id as Id} aria-expanded={logOpen} onClick={live ? () => live.log(check.id as Id) : undefined}>{logOpen ? 'Hide log' : 'Log'}</button> : null}
                   {canLog ? <RerunButton act="rerun-job" data={{ job: check.id as Id }} params={{ kind: 'rerun-job', jobId: Number(check.id) }} live={live}>Re-run</RerunButton> : null}
-                  {check.actions && check.runId && canOpenActions ? <button type="button" className="ws-ghost ws-ghost--sm" data-act="check-actions" data-run={check.runId} data-job={check.id || ''} title="Open this job in the GitHub tab's Actions view" onClick={live ? () => live.actions(check.runId as Id, Number(check.id) || null) : undefined}>Open in Actions</button> : null}
+                  {check.actions && check.runId && canOpenActions ? <button type="button" className="ws-ghost ws-ghost--sm" data-act="check-actions" data-run={check.runId} data-job={check.id || ''} title="Open this job in the Git tab's Actions view" onClick={live ? () => live.actions(check.runId as Id, Number(check.id) || null) : undefined}>Open in Actions</button> : null}
                   {isWebUrl(check.url) ? <button type="button" className="ws-ghost ws-ghost--sm" data-act="check-details" data-url={check.url as string} onClick={live ? () => live.details(check.url as string) : undefined}>Details</button> : null}
                 </span>
                 {logOpen ? <div className="pr-check-log"><JobLogView log={logs.get(check.id as Id)} id={check.id as Id} live={live} /></div> : null}

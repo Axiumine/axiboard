@@ -75,8 +75,7 @@
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"plan\" type=\"button\">Plan</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"todos\" type=\"button\">Todos</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"files\" type=\"button\">Files</button>",
-        "          <button aria-current=\"page\" class=\"active ws-window-tab-btn\" data-window-tab=\"git\" type=\"button\">GitHub</button>",
-        "          <button class=\"ws-window-tab-btn\" data-window-tab=\"gitlab\" type=\"button\">GitLab</button>",
+        "          <button aria-current=\"page\" class=\"active ws-window-tab-btn\" data-window-tab=\"git\" type=\"button\">Git</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"factory\" type=\"button\">Factory</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\" type=\"button\">Node Knowledge</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"env\" type=\"button\">Preload</button>",
@@ -156,7 +155,7 @@
         "otherFolders": [],
         "expandedLists": [],
         "groupMode": "time",
-        "title": "Alpha · GitHub"
+        "title": "Alpha · Git"
       },
       "focus": "body",
       "projectWindow": {
@@ -190,7 +189,7 @@
         "otherFolders": [],
         "expandedLists": [],
         "groupMode": "time",
-        "title": "Alpha · GitHub"
+        "title": "Alpha · Git"
       },
       "focus": "body",
       "pin": 1,

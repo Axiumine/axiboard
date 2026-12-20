@@ -6,7 +6,7 @@ import type { LiveState, Session } from '@/sessions/model';
 import {
   baseChoices, createSpec, createdText, existingChoices, FILTERS, filterMatches, findWorktree, folderFor, formRef, mergedChoices, parentFolder, patternsList, patternsText,
   previewTemplate, prunedText, refFolderName, remoteLocalName, removeReady, rowPath, runningSessionChoices, sessionActivity, sessionsByWorktree, shortPath, sortWorktrees, startPointChoices,
-  selectedGroups, selectOnlyGroup, SORT_ORDERS, START_OPTIONS, summaryText, toggleGroup, toggleGroupSelection, groupKey, groupSelected, visibleRepositories, worktreeBadges, worktreeLabel, worktreeMatches, worktreeTime,
+  selectedGroups, SORT_ORDERS, START_OPTIONS, summaryText, toggleGroup, toggleGroupSelection, groupKey, groupSelected, visibleRepositories, worktreeBadges, worktreeLabel, worktreeMatches, worktreeTime,
   type Branches, type CreateForm, type Worktree, type WorktreeRepository,
 } from '../model';
 
@@ -314,10 +314,6 @@ test('the first repository is shown when the selection names none of them', () =
   expect(selectedGroups(repos, ['/w/docs']).map((r) => r.name)).toEqual(['app']);
   expect(selectedGroups(repos, []).map((r) => r.name)).toEqual(['app']);
   expect(selectedGroups([], ['/w/app'])).toEqual([]);
-});
-
-test('a tap on a name selects that repository only', () => {
-  expect(selectOnlyGroup(libRepo)).toEqual({ primary: '/w/lib', paths: ['/w/lib'] });
 });
 
 test('ticking adds a repository in the project order, and unticking takes all its folders away', () => {

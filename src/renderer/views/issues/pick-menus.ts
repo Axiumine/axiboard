@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The two pickers the Issues view of the GitHub tab and the one of the GitLab tab draw the same: the popover of labels or
+// The two pickers the GitHub and the GitLab issues views draw the same: the popover of labels or
 // people, and the menu of milestones.
 import { showContextMenu } from '../../ui/context-menu';
 import { PICONS } from '../../ui/icons';

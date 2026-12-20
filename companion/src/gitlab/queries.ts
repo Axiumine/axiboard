@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { create } from 'zustand';
 
+import type { IssueState } from '@/issues/model';
+import { projectNotices } from '@/issues/notices';
 import { queryClient } from '@/remote/query';
 import { useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
 import {
   isActive, pollDelay,
-  type GitlabRef, type Notice, type IssueAnswer, type IssueEditAnswer, type IssueState, type IssuesAnswer, type JobAnswer, type JobLogAnswer,
+  type GitlabRef, type IssueAnswer, type IssueEditAnswer, type IssuesAnswer, type JobAnswer, type JobLogAnswer,
   type MergeRequestAnswer, type MergeRequestEditAnswer, type MergeRequestsAnswer, type MrState, type PipelineAnswer, type PipelinesAnswer,
   type PipelinesEditAnswer, type StatusAnswer,
 } from './model';
@@ -207,21 +208,4 @@ export async function editPipelines(ref: GitlabRef, params: Record<string, unkno
 
 // --- What happened: the line over the list ---
 
-export const useGitlabNotices = create<{ byProject: Record<string, Notice | null> }>(() => ({ byProject: {} }));
-
-/** How long a line that says something was done stays over the pages of the project. */
-export const NOTICE_MS = 6000;
-
-export function setGitlabNotice(projectId: string, notice: Notice | null) {
-  useGitlabNotices.setState((state) => ({ byProject: { ...state.byProject, [projectId]: notice } }));
-  // The line is the project's, not a page's: left alone, "Merged." would still be over the next issue. A failure stays until closed.
-  if (notice?.kind === 'ok') {
-    setTimeout(() => {
-      if (useGitlabNotices.getState().byProject[projectId] === notice) setGitlabNotice(projectId, null);
-    }, NOTICE_MS);
-  }
-}
-
-export function useGitlabNotice(projectId: string): Notice | null {
-  return useGitlabNotices((s) => s.byProject[projectId] ?? null);
-}
+export const { useNotices: useGitlabNotices, useNotice: useGitlabNotice, setNotice: setGitlabNotice } = projectNotices();

@@ -139,6 +139,7 @@
   "handle get-plans",
   "handle get-process-usage",
   "handle get-project-disk-usage",
+  "handle get-project-forges",
   "handle get-project-git-commit-message",
   "handle get-project-git-diff",
   "handle get-project-git-graph",

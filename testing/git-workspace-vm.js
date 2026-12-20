@@ -15,7 +15,7 @@
 const srcPaths = require('./paths');
 
 const NAMES = [
-  'gitTabState', 'projectGitView', 'setProjectGitView', 'gitWorkspaceNavHtml', 'renderProjectGitWorkspace',
+  'gitTabState', 'projectGitView', 'setProjectGitView', 'renderProjectGitWorkspace',
   'gitDiffLines', 'buildGitChangeTree', 'gitTreeRows', 'gitChangesConfirm',
 ];
 

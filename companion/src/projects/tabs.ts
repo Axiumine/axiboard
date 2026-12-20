@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { GIT_VIEW_LABELS, gitViewFor, gitViewsFor, isGitView, type Forges, type GitViewId } from '@axiboard/shared/git-views';
+
+import { parseGitlabView } from '@/gitlab/model';
+
 export type ProjectTab = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'factory' | 'knowledge' | 'env' | 'settings';
 
 /**
@@ -63,29 +67,22 @@ export function swipeTab(
 }
 
 /**
- * The Git tab's views: History | Worktrees | Pull Requests | Actions, History
- * first and the one a project opens on. The working tree's changes are the
- * "Uncommitted Changes" row of History. Pull Requests is "PRs" here, so the
- * four fit across a phone. GitLab joins them for a repository on GitLab.
+ * The Git tab's views, the desktop's (shared/git-views.ts): History and Worktrees, then those of the service the shown
+ * repository is on, GitHub's (GH Pull Requests, GH Issues, GH Actions), GitLab's (GLab Merge Requests, GLab Issues, GLab
+ * Pipelines), or both. History is first, and the one a project opens on; the working tree's changes are its
+ * "Uncommitted Changes" row.
  */
-export type GitView = 'history' | 'worktrees' | 'pulls' | 'actions' | 'gitlab';
+export type GitView = GitViewId;
 
-export const GIT_VIEWS: readonly { key: GitView; label: string; a11y?: string }[] = [
-  { key: 'history', label: 'History' },
-  { key: 'worktrees', label: 'Worktrees' },
-  { key: 'pulls', label: 'PRs', a11y: 'Pull Requests' },
-  { key: 'actions', label: 'Actions' },
-];
+/** The views the Git tab shows for a repository. `forges` null: not known yet. A desktop that cannot give GitHub's issues to a phone has no view of them. */
+export function gitViews(forges: Forges | null, open: GitView, issues: boolean): { key: GitView; label: string }[] {
+  return gitViewsFor(forges, open).filter((key) => key !== 'issues' || issues).map((key) => ({ key, label: GIT_VIEW_LABELS[key] }));
+}
 
-/**
- * GitLab, the fifth view, offered only for a project whose repository is on GitLab (the status says so): a project on
- * GitHub has no use for it.
- */
-export const GITLAB_VIEW: { key: GitView; label: string } = { key: 'gitlab', label: 'GitLab' };
-
-/** The views the Git tab shows: the four, and GitLab when the repository is on it. */
-export function gitViews(withGitlab: boolean): readonly { key: GitView; label: string; a11y?: string }[] {
-  return withGitlab ? [...GIT_VIEWS, GITLAB_VIEW] : GIT_VIEWS;
+/** The view shown of a repository: the one open, or the one in its place on the service the repository is on, or History. */
+export function gitViewOn(open: GitView, forges: Forges | null, issues: boolean): GitView {
+  const view = gitViewFor(open, forges);
+  return view === 'issues' && !issues ? 'history' : view;
 }
 
 /** Tabs that became views of the Git tab, for links made before. */
@@ -100,11 +97,14 @@ export function parseTab(value: unknown): ProjectTab {
   return PROJECT_TABS.find((tab) => tab.key === value)?.key ?? 'overview';
 }
 
-/** The Git view a route param or saved state asks for, if it names one (or one of the old tabs or views): else null. */
-export function parseGitView(value: unknown): GitView | null {
+/**
+ * The Git view a route param or saved state asks for, if it names one (or one of the old tabs or views): else null.
+ * GitLab was one view with a bar of its own: `gitlabView` is what that bar showed.
+ */
+export function parseGitView(value: unknown, gitlabView?: unknown): GitView | null {
   if (typeof value !== 'string') return null;
-  if (value === GITLAB_VIEW.key) return GITLAB_VIEW.key;
-  return GIT_VIEWS.find((view) => view.key === value)?.key ?? MOVED_TO_GIT[value] ?? MERGED_VIEWS[value] ?? null;
+  if (value === 'gitlab') return `gitlab-${parseGitlabView(gitlabView)}`;
+  return isGitView(value) ? value : MOVED_TO_GIT[value] ?? MERGED_VIEWS[value] ?? null;
 }
 
 /** How the Sessions tab shows the project's sessions: one session, or the cards of all of them (the desktop's Split and Cards). */

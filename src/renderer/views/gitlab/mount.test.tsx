@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab as the project page calls it: the body's class, one tree for each body, and the tree a project leaves behind.
+// GitLab's views as the Git tab calls them: the body's class, one tree for each body, and the tree a project leaves behind.
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { flush, setUpWorld, tearDownWorld } from '../../../../testing/gitlab-kit';
 import { isMounted, mountIsland, unmountIsland } from '../../app/mount';
-import { GITLAB_BODY_CLASS, renderGitlabTab } from './mount';
+import { gitlabTabState } from './model';
+import type { GitlabView } from './model';
+import { GITLAB_BODY_CLASS, renderGitlabView } from './mount';
 
 vi.mock('../../app/mount', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../app/mount')>();
@@ -21,18 +23,22 @@ afterEach(() => {
 
 const newBody = (): HTMLElement => document.body.appendChild(document.createElement('div'));
 
-async function draw(project: string, body: HTMLElement): Promise<void> {
-  act(() => { renderGitlabTab({ id: project }, body); });
+async function draw(project: string, body: HTMLElement, view: GitlabView = 'mrs'): Promise<void> {
+  act(() => { renderGitlabView({ id: project }, body, view); });
   await flush();
 }
 
 describe('the body', () => {
-  test('gets the classes of the GitLab tab and the view drawn in it', async () => {
+  test('gets the classes of a Git view, and the view asked for is drawn in it', async () => {
     const body = newBody();
     await draw('mount-a', body);
     expect(body.className).toBe(GITLAB_BODY_CLASS);
     expect(body.querySelector('#gitlab-view')).not.toBeNull();
     expect(mountIsland).toHaveBeenCalledWith(body, expect.anything(), { sync: true });
+    expect(body.querySelector('#gitlab-view .git-tab-title')?.textContent).toBe('Merge requests');
+    await draw('mount-a', body, 'pipelines');
+    expect(gitlabTabState('mount-a').view).toBe('pipelines');
+    expect(body.querySelector('#gitlab-view #gitlab-pipelines')).not.toBeNull();
   });
 
   test('a body drawn into again keeps its tree', async () => {

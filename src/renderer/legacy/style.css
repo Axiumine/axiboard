@@ -5858,9 +5858,9 @@ button.cm-status-item:disabled { cursor: default; }
 }
 .ws-tabs::-webkit-scrollbar { display: none; }
 .ws-tabs > * { flex-shrink: 0; }
-.ws-tabs.more-right, .kn-nav.more-right, .editor-tab-bar.more-right { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-.ws-tabs.more-left, .kn-nav.more-left, .editor-tab-bar.more-left { mask-image: linear-gradient(to right, transparent, #000 28px); }
-.ws-tabs.more-left.more-right, .kn-nav.more-left.more-right, .editor-tab-bar.more-left.more-right { mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.ws-tabs.more-right, .git-workspace-nav.more-right, .editor-tab-bar.more-right { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.ws-tabs.more-left, .git-workspace-nav.more-left, .editor-tab-bar.more-left { mask-image: linear-gradient(to right, transparent, #000 28px); }
+.ws-tabs.more-left.more-right, .git-workspace-nav.more-left.more-right, .editor-tab-bar.more-left.more-right { mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
 /* A scrolling bar and its arrows (projects-view.js addScrollArrows): each over the end that has more, on its fade. */
 .tabs-scroll { position: relative; display: flex; max-width: 100%; min-width: 0; }
 .tabs-scroll > .ws-tabs { flex: 1; }
@@ -6354,17 +6354,47 @@ button.cm-status-item:disabled { cursor: default; }
   flex-direction: column;
 }
 
+/* The repositories, on top; under them the bar of the views the shown one has. */
+.git-workspace-repos {
+  flex: 0 0 auto;
+  display: flex;
+  padding: 10px 28px 0;
+  background: var(--axc-plain-ffffff03);
+}
+
 .git-workspace-subnav {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
   padding: 10px 28px;
   border-bottom: 1px solid var(--axc-border-ffffff0e);
   background: var(--axc-plain-ffffff03);
 }
 
+/* Why a repository has no view of GitHub or GitLab. */
+.git-workspace-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  color: var(--axc-plain-7a7a90);
+  font-size: 11px;
+}
+.git-workspace-note code { color: var(--axc-plain-b0b0c4); user-select: text; }
+
+/* A narrow window scrolls the views sideways, as the project's tabs (ScrollingTabs). */
 .git-workspace-nav {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
   border: 1px solid var(--axc-border-ffffff17);
   border-radius: 7px;
   background: var(--axc-plain-ffffff06-2);
@@ -6379,9 +6409,11 @@ button.cm-status-item:disabled { cursor: default; }
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
+.git-workspace-nav::-webkit-scrollbar { display: none; }
 .git-workspace-nav-btn:hover { color: var(--axc-plain-bcbccc); }
 .git-workspace-nav-btn.active { color: var(--axc-plain-d8d8e8); background: rgb(from var(--accent) r g b / 0.16); }
 
@@ -6392,6 +6424,9 @@ button.cm-status-item:disabled { cursor: default; }
 }
 
 .git-tab-body { padding: 20px 28px 28px; }
+/* The repositories of Worktrees are on top of the tab. */
+#wt-tabs:empty { display: none; }
+.gitlab-remote { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 
 .git-tab-shell {
   width: 100%;
@@ -10782,11 +10817,7 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 
 /* ---- Node Knowledge tab (project-knowledge-view.js) ---- */
 .kn-body .mono, .kn-table td, .kn-mono { font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 11px; }
-.kn-subnav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-/* A narrow window scrolls the views sideways, as the project's tabs (projects-view.js bindScrollingTabs). */
-.kn-nav { max-width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-.kn-nav::-webkit-scrollbar { display: none; }
-.kn-nav .git-workspace-nav-btn { white-space: nowrap; }
+.kn-subnav { justify-content: space-between; }
 .kn-subnav-side { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .kn-folder-select { max-width: 260px; }
 .kn-folder-one { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--axc-plain-b0b0c4); }

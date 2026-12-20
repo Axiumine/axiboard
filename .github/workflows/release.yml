@@ -11,7 +11,7 @@ name: Release
 #   sessions running when the app quits, but the one for Windows on Arm,
 #   which herdr-core has no build for; and every app, Windows too, the GitHub
 #   CLI (scripts/after-pack-gh.js) for the Pull Requests view and the GitLab
-#   CLI (scripts/after-pack-glab.js) for the GitLab tab.
+#   CLI (scripts/after-pack-glab.js) for GitLab's views.
 # - Windows: an installer for x64 and for arm64, unsigned.
 # - Linux: an AppImage, a deb and a pacman package, x64.
 # - With each of them the feed installed apps update from (latest*.yml, and the
@@ -536,7 +536,7 @@ jobs:
           done
 
       # scripts/after-pack-glab.js puts the GitLab CLI in every app, or stops
-      # the build: the GitLab tab runs it when the computer has none.
+      # the build: GitLab's views run it when the computer has none.
       - name: glab is in the app
         run: |
           shopt -s nullglob

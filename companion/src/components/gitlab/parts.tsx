@@ -2,14 +2,16 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { actionStyles } from '@/components/actions/parts';
+import { pillStyles } from '@/components/issues/parts';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
-import { bucketOf, labelColor, statusWords, webAddress, type Badge, type Bucket, type GitlabRef, type MrKind, type MrLabel, type Tone } from '@/gitlab/model';
-import { colors, spacing } from '@/theme';
+import { bucketOf, statusWords, webAddress, type Badge, type Bucket, type GitlabRef, type MrKind, type Tone } from '@/gitlab/model';
+import { colors } from '@/theme';
 
 export { actionStyles as s };
+export { LabelPills, Loading, partStyles, Problem } from '@/components/issues/parts';
 
 const BUCKET_ICONS: Record<Bucket, { name: keyof typeof Ionicons.glyphMap; color: string }> = {
   success: { name: 'checkmark-circle', color: colors.running },
@@ -55,23 +57,6 @@ export function Pills({ badges }: { badges: readonly Badge[] }) {
           <Text style={[styles.pillText, { color: TONES[badge.tone].color }]}>{badge.text}</Text>
         </View>
       ))}
-    </View>
-  );
-}
-
-/** A project's labels: the name on GitLab's colour, or on the surface when it sent none. */
-export function LabelPills({ labels }: { labels: readonly (MrLabel | { name: string; color: string })[] }) {
-  if (!labels.length) return null;
-  return (
-    <View style={styles.pills}>
-      {labels.map((label) => {
-        const tint = labelColor(label.color);
-        return (
-          <View key={label.name} style={[styles.pill, { backgroundColor: tint ? `${tint}33` : 'rgba(255,255,255,0.07)', borderColor: tint ?? 'transparent', borderWidth: tint ? StyleSheet.hairlineWidth : 0 }]}>
-            <Text style={[styles.pillText, { color: colors.text }]} numberOfLines={1}>{label.name}</Text>
-          </View>
-        );
-      })}
     </View>
   );
 }
@@ -122,32 +107,6 @@ export function openWrite(ref: GitlabRef, target: 'mr' | 'issue', number: number
   router.push({ pathname: '/gitlab/write', params: { ...refParams(ref), target, number: String(number), thread: thread ?? '' } });
 }
 
-export function Loading({ text }: { text: string }) {
-  return <View style={s.loading}><ActivityIndicator color={colors.accent} /><Text style={s.emptyText}>{text}</Text></View>;
-}
-
-export function Problem({ title, text, onRetry }: { title: string; text: string; onRetry?: () => void }) {
-  return (
-    <View style={s.center}>
-      <Text style={s.emptyTitle}>{title}</Text>
-      <Text style={s.emptyText}>{text}</Text>
-      {onRetry ? <Pressable onPress={onRetry} accessibilityRole="button"><Text style={s.link}>Try again</Text></Pressable> : null}
-    </View>
-  );
-}
-
-export const partStyles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  title: { color: colors.text, fontSize: 15, fontWeight: '600', lineHeight: 20 },
-  meta: { color: colors.textFaint, fontSize: 12, marginTop: 3 },
-  flex: { flex: 1, minWidth: 0 },
-  more: { alignItems: 'center', paddingVertical: spacing.lg },
-});
-
 const s = actionStyles;
 
-const styles = StyleSheet.create({
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 4 },
-  pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, maxWidth: 220 },
-  pillText: { fontSize: 11.5, fontWeight: '600' },
-});
+const styles = pillStyles;

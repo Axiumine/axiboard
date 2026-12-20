@@ -101,7 +101,7 @@ describe('the default environment', () => {
 });
 
 describe('the ways out', () => {
-  test('Remove worktree… and Open in the GitHub tab go on to their own; the tab is busy while the panel is up', async () => {
+  test('Remove worktree… and Open in the Git tab go on to their own; the tab is busy while the panel is up', async () => {
     const first = (await open()).done;
     expect(wtTabState(project.id).dialogOpen).toBe(true);
     fireEvent.click(button('remove'));

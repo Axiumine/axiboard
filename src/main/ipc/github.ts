@@ -9,11 +9,16 @@
 // `get` when a page asks.
 
 import type { BrowserWindow, Dialog, Shell, WebContents } from 'electron';
+// What of the Issues view a paired phone may use: its module registers the phone's whitelist when it loads (main.ts is
+// over its line cap, so it is loaded here, as the GitLab one is in gitlab.ts).
+import '../remote-issues';
 import { githubStar } from '../github-star';
 import { register as registerGitlab } from './gitlab';
+import { folderChecker } from './gitlab-common';
 import * as issueDetail from '../issue-detail';
 import * as issueEdits from '../issue-edits';
 import * as issues from '../issues';
+import { projectForges } from '../repo-forges';
 import type { IpcMainLike, Wrappers } from './handler-types';
 
 type Method = (...args: unknown[]) => unknown;
@@ -40,6 +45,7 @@ export interface GithubDeps {
     Method
   > & {
     requireGitFolder(id: unknown, folderPath: string): { path: string };
+    projectGitFolders(id: unknown): { path: string }[];
     downloadProjectActionsArtifact(id: unknown, folderPath: string, opts: object): Promise<Saved | null | undefined>;
     saveProjectActionsLog(id: unknown, folderPath: string, opts: object): Promise<Saved | null | undefined>;
   };
@@ -66,6 +72,11 @@ interface LogOptions {
 export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappers, get: () => GithubDeps): void {
   // Whether the account in use has starred Axiboard's own repository (github-star.ts).
   ipcMain.handle('get-github-star', () => githubStar());
+  // Which services each repository of the project is on: the Git tab shows the views it has (repo-forges.ts).
+  ipcMain.handle('get-project-forges', guarded((id: unknown, opts: unknown) => {
+    const fresh = (opts as { fresh?: unknown } | null | undefined)?.fresh === true;
+    return projectForges(get().projects.projectGitFolders(id).map(folder => folder.path), { fresh });
+  }));
   ipcMain.handle('get-pull-requests', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequests(id, String(folderPath || ''), opts || {})));
   ipcMain.handle('get-pull-requests-page', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestsPage(id, String(folderPath || ''), opts || {})));
   ipcMain.handle('get-pull-request-files', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestFiles(id, String(folderPath || ''), opts || {})));
@@ -85,13 +96,7 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('get-pull-request-texts', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestTexts(id, String(folderPath || ''), opts || {})));
   // Every other change to a pull request (pull-request-edits.js).
   ipcMain.handle('edit-pull-request', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectPullRequest(id, String(folderPath || ''), params || {})));
-  // --- IPC: Issues view (issues.ts, issue-detail.ts, issue-edits.ts), after the same attached-folder check ---
-  const folderOf = (id: unknown, folderPath: unknown): string => get().projects.requireGitFolder(id, typeof folderPath === 'string' ? folderPath : '').path;
-  ipcMain.handle('get-issues', guarded((id: unknown, folderPath: unknown, opts: unknown) => issues.list(folderOf(id, folderPath), opts || {})));
-  ipcMain.handle('get-issue', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.detail(folderOf(id, folderPath), opts || {})));
-  ipcMain.handle('get-issue-candidates', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.candidates(folderOf(id, folderPath), opts || {})));
-  ipcMain.handle('get-issue-templates', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.templates(folderOf(id, folderPath), opts || {})));
-  ipcMain.handle('edit-issue', guarded((id: unknown, folderPath: unknown, params: unknown) => issueEdits.edit(folderOf(id, folderPath), params || {})));
+  registerIssues(ipcMain, guarded, get);
   // --- IPC: Actions tab (actions.js, through the GitHub CLI) ---
   ipcMain.handle('get-actions-workflows', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsWorkflows(id, String(folderPath || ''), opts || {})));
   ipcMain.handle('get-actions-runs', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRuns(id, String(folderPath || ''), opts || {})));
@@ -109,8 +114,18 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   // Every change to GitHub Actions (actions-edits.js).
   ipcMain.handle('edit-actions', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectActions(id, String(folderPath || ''), params || {})));
   registerDownloads(ipcMain, guardedEvent, get);
-  // The GitLab tab's channels (gitlab.ts) go with these: the same folder check, the same wrappers.
+  // GitLab's channels (gitlab.ts) go with these: the same folder check, the same wrappers.
   registerGitlab(ipcMain, { guarded, guardedEvent }, get);
+}
+
+/** The Issues view (issues.ts, issue-detail.ts, issue-edits.ts), after the same attached-folder check. */
+function registerIssues(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => GithubDeps): void {
+  const folderOf = folderChecker(get);
+  ipcMain.handle('get-issues', guarded((id: unknown, folderPath: unknown, opts: unknown) => issues.list(folderOf(id, folderPath), opts || {})));
+  ipcMain.handle('get-issue', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.detail(folderOf(id, folderPath), opts || {})));
+  ipcMain.handle('get-issue-candidates', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.candidates(folderOf(id, folderPath), opts || {})));
+  ipcMain.handle('get-issue-templates', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.templates(folderOf(id, folderPath), opts || {})));
+  ipcMain.handle('edit-issue', guarded((id: unknown, folderPath: unknown, params: unknown) => issueEdits.edit(folderOf(id, folderPath), params || {})));
 }
 
 /**

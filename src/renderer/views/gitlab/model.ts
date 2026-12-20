@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's data: what main answers about a folder (src/main/gitlab/status.ts), and what a project keeps of
-// it while the app runs: the repositories, the one shown, its status and the view picked.
+// The data of GitLab's views in the Git tab: what main answers about a folder (src/main/gitlab/status.ts), and what a
+// project keeps of it while the app runs: the repositories, the one shown, its status and the view on screen.
 import type { GitlabRepository } from './page-deps';
 
-/** The views of the tab, in the order of its bar. */
-export const GITLAB_VIEWS = ['mrs', 'issues', 'pipelines'] as const;
-export type GitlabView = (typeof GITLAB_VIEWS)[number];
-export const GITLAB_LABELS: Record<GitlabView, string> = { mrs: 'Merge Requests', issues: 'Issues', pipelines: 'Pipelines' };
+/** GitLab's views: GLab Merge Requests, GLab Issues and GLab Pipelines in the bar of the Git tab. */
+export type GitlabView = 'mrs' | 'issues' | 'pipelines';
 
 export interface GitlabTarget {
   remote: string;
@@ -37,6 +35,8 @@ export interface RepoStatus {
   loading: boolean;
   /** The remote the user picked among the project's GitLab remotes, or null for the default one. */
   remote: string | null;
+  /** When the status was read; 0 before it was. */
+  readAt: number;
 }
 
 export interface GitlabTabState {
@@ -80,5 +80,3 @@ export function gitlabTabState(projectId: string): GitlabTabState {
 export function resetGitlabTabStates(): void {
   states.clear();
 }
-
-export const isGitlabView = (value: unknown): value is GitlabView => (GITLAB_VIEWS as readonly unknown[]).includes(value);

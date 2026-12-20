@@ -272,7 +272,7 @@ test('a build for a platform or an arch glab has none for ships nothing and says
     const lines = [];
     const context = { electronPlatformName: 'linux', arch: 0, appOutDir: 'out', packager: { appInfo: { productFilename: 'App' } } };
     assert.equal(await glab.afterPack(context, { env: {}, log: (line) => lines.push(line) }), null);
-    assert.deepEqual(lines, ['  • glab: none for linux-ia32; the GitLab tab needs one installed on the computer there']);
+    assert.deepEqual(lines, ['  • glab: none for linux-ia32; the GitLab views need one installed on the computer there']);
     assert.equal(await glab.afterPack({ ...context, arch: 'riscv' }, { env: {}, log: (line) => lines.push(line) }), null);
     assert.match(lines[1], /none for linux-riscv/);
   } finally {

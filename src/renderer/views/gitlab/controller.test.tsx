@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's controller: what it reads when the tab shows, when it reads again, the folder and the remote
+// GitLab's controller: what it reads when the tab shows, when it reads again, the folder and the remote
 // picked, and a status that cannot be read.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { flush, PATH, PROJECT, ready, setUpWorld, target, tearDownWorld } from '../../../../testing/gitlab-kit';
@@ -120,16 +120,21 @@ describe('picking', () => {
     expect(new GitlabController(PROJECT).repoStatus('/code/gadgets').remote).toBe('upstream');
   });
 
-  test('a view is picked and the listeners are told, until they leave', () => {
+  test('the listeners are told of a change, until they leave', () => {
     const ctl = new GitlabController(PROJECT);
     const heard = vi.fn();
     const leave = ctl.subscribe(heard);
-    ctl.pickView('issues');
-    expect(ctl.state.view).toBe('issues');
+    ctl.bump();
     expect(heard).toHaveBeenCalledTimes(1);
     expect(ctl.getVersion()).toBe(1);
     leave();
-    ctl.pickView('pipelines');
+    ctl.bump();
     expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  test('another view of the same project, with a controller of its own, does not ask glab again for a minute', async () => {
+    await new GitlabController(PROJECT).open();
+    await new GitlabController(PROJECT).open();
+    expect(world.api.getGitlabStatus).toHaveBeenCalledTimes(1);
   });
 });

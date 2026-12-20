@@ -110,7 +110,7 @@ describe('Build with the factory', () => {
     expect(factory.actOnFactory).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['issue:7'] });
   });
 
-  test('is never there for what the factory cannot take: an issue or a merge request of the GitLab tab, even beside a mark', () => {
+  test('is never there for what the factory cannot take: an issue or a merge request of GitLab, even beside a mark', () => {
     own.startItemRows.mockReturnValue([]);
     for (const kind of ['gitlab-issues', 'gitlab-mrs']) {
       call.showContextMenu.mockClear();

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the GitLab tab is tied to when the page starts: the repositories of the Pull Requests view, the Start menu, the web
+// What GitLab's views are tied to when the page starts: the repositories of the Pull Requests view, the Start menu, the web
 // panel and the plan's sessions badge.
 import type { ReactElement } from 'react';
 import { expect, test, vi } from 'vitest';
@@ -49,11 +49,11 @@ test('a tab that was not set up says so, and has no badge', async () => {
   vi.resetModules();
   const fresh = await import('./page-deps');
   const project = { id: 'p1' };
-  expect(() => fresh.pageDeps.repoPaths(project)).toThrow('The GitLab tab is not set up');
-  expect(() => fresh.pageDeps.loadRepositories(project, { repositories: null })).toThrow('The GitLab tab is not set up');
-  expect(() => fresh.pageDeps.startMenu(project, 'gitlab-issues', { itemText: 'x', prompt: 'y' }, document.createElement('i'))).toThrow('The GitLab tab is not set up');
-  expect(() => fresh.pageDeps.openHere('https://x.test/', 'X')).toThrow('The GitLab tab is not set up');
-  expect(() => fresh.pageDeps.startMenu(project, 'gitlab-mrs', { itemText: 'x', prompt: 'y' }, document.body)).toThrow('The GitLab tab is not set up');
+  expect(() => fresh.pageDeps.repoPaths(project)).toThrow('The GitLab views are not set up');
+  expect(() => fresh.pageDeps.loadRepositories(project, { repositories: null })).toThrow('The GitLab views are not set up');
+  expect(() => fresh.pageDeps.startMenu(project, 'gitlab-issues', { itemText: 'x', prompt: 'y' }, document.createElement('i'))).toThrow('The GitLab views are not set up');
+  expect(() => fresh.pageDeps.openHere('https://x.test/', 'X')).toThrow('The GitLab views are not set up');
+  expect(() => fresh.pageDeps.startMenu(project, 'gitlab-mrs', { itemText: 'x', prompt: 'y' }, document.body)).toThrow('The GitLab views are not set up');
   expect(fresh.pageDeps.Badge({ text: 'x' })).toBeNull();
   expect(fresh.pageDeps.SessionBadge({ links: [], kind: 'gitlab-mrs', text: 'x' })).toBeNull();
   expect(fresh.pageDeps.gitDiffLines('a < b && c > d', { filename: 'x' })).toBe('a &lt; b &amp;&amp; c &gt; d');

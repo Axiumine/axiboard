@@ -69,6 +69,14 @@ test('bounds that make no sense are dropped, the window itself is kept', () => {
   ]);
 });
 
+test('a window of the GitLab tab, kept by an older Axiboard, opens on the Git tab, once for a project', () => {
+  const bounds = { x: 10, y: 20, width: 900, height: 700 };
+  assert.deepEqual(windowsToRestore([{ kind: 'project', projectId: 'p1', tab: 'gitlab', bounds }, { kind: 'project', projectId: 'p1', tab: 'git' }, { kind: 'project', projectId: 'p2', tab: 'gitlab' }, { kind: 'project', projectId: 'p3' }], options), [
+    { kind: 'project', projectId: 'p1', tab: 'git', bounds },
+    { kind: 'project', projectId: 'p2', tab: 'git' },
+  ]);
+});
+
 test('nothing saved, or something that is not a list, opens nothing; the list has a limit', () => {
   assert.deepEqual(windowsToRestore(undefined, options), []);
   assert.deepEqual(windowsToRestore({ kind: 'stats' }, options), []);

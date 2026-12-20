@@ -15,7 +15,7 @@ import * as repoTabsModule from '../worktrees/repo-tabs';
 import { FICONS } from '../files-common/icons';
 import { terminalBeforeScripts } from '../../terminal/legacy-page';
 import { gitWorkspaceBeforeScripts } from '../git-workspace/legacy-page';
-import { API, ASSETS, LINEAR, NOW, PROJECT, SCENARIOS, SHOP, graphOf, hashOf } from './golden-scenarios';
+import { API, ASSETS, LINEAR, NOW, PROJECT, SCENARIOS, SHOP, getProjectForges, graphOf, hashOf } from './golden-scenarios';
 import type { GgProject } from './golden-scenarios';
 
 const require = createRequire(import.meta.url);
@@ -130,7 +130,7 @@ export async function openView(golden: Golden, scenario: string): Promise<View> 
   const spec = SCENARIOS[scenario];
   if (!spec) throw new Error(`no scenario ${scenario}`);
   const project = spec.project ?? PROJECT;
-  const results = typeof spec.results === 'function' ? spec.results() : spec.results;
+  const results = { getProjectForges, ...(typeof spec.results === 'function' ? spec.results() : spec.results) };
   const workspace = await gitWorkspaceBeforeScripts();
   const terminals = terminalBeforeScripts();
   const view = await golden.loadLegacy({

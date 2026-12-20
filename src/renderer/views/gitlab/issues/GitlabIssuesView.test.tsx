@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's Issues view as the tab mounts it: it reads the list of the project's remote, opens an issue and the new issue
+// GitLab's Issues view as the tab mounts it: it reads the list of the project's remote, opens an issue and the new issue
 // page, and starts again on another remote.
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';

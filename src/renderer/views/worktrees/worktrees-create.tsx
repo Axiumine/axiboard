@@ -144,7 +144,7 @@ export function createDialogHtml(
       <button type="button" class="ws-btn ws-btn--sm" id="wt-c-browse" title="Pick the folder to put the worktree in">Choose…</button>
     </div>
     <div class="add-project-hint wt-hint">From the folder template in Worktree settings. Change it freely.</div>
-    ${wtCheckHtml('wt-c-attach', 'Attach to the project', 'Listed with the project\'s folders and in the GitHub tab, and added to new sessions of the project.')}
+    ${wtCheckHtml('wt-c-attach', 'Attach to the project', 'Listed with the project\'s folders and in the Git tab, and added to new sessions of the project.')}
     <div id="wt-c-env"></div>
     ${settings.copyPatterns?.length ? `<div class="add-project-hint wt-hint">Also copies what matches <span class="mono">${escapeHtml(settings.copyPatterns.join(', '))}</span>.</div>` : ''}
     ${settings.postCreateCmd ? wtCheckHtml('wt-c-post', `Then run <code>${escapeHtml(settings.postCreateCmd)}</code>`, 'In the new worktree, before anything opens there.', true) : ''}

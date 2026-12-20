@@ -4,7 +4,7 @@
 // the new issue page.
 import { useEffect, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
-import { RepoTabs } from '../../ui/RepoTabs';
+import { WorkspaceRepoTabs } from '../git-workspace/WorkspaceRepoTabs';
 import type { IssuesController } from './controller';
 import { IssueList } from './IssueList';
 import { IssuePage } from './IssuePage';
@@ -18,7 +18,7 @@ export function IssuesTab({ ctl }: Readonly<{ ctl: IssuesController }>): ReactEl
   const repos = ctl.state.repositories || [];
   const repo = ctl.selectedRepo();
   if (!repo) return <Empty title="No folders attached">Attach a repository to this project to see its issues here.</Empty>;
-  const picker = <RepoTabs repos={repos} selection={{ primary: repo.path, paths: [repo.path] }} onOnly={picked => ctl.pickRepo(picked.path)} />;
+  const picker = <WorkspaceRepoTabs projectId={ctl.project.id} view="issues" repos={repos} selection={{ primary: repo.path, paths: [repo.path] }} onOnly={picked => ctl.pickRepo(picked.path)} />;
   if (repo.git === false) {
     return <div className="git-tab-shell pr-shell">{picker}<Empty title="Not a Git repository">{repo.path}</Empty></div>;
   }

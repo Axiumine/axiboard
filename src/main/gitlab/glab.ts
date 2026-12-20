@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// glab.ts — running the GitLab CLI for the GitLab tab.
+// glab.ts — running the GitLab CLI for GitLab's views.
 //
 // The app keeps no GitLab credentials: `glab` already holds the user's login
 // (gitlab.com and self-managed hosts alike, in the system keychain or in
@@ -80,7 +80,7 @@ export const READ_TIMEOUT_MS = 30_000;
 export const ACTION_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
-export const GLAB_MISSING = 'The GitLab CLI (glab) is needed for the GitLab tab. Install it with "brew install glab", then sign in with "glab auth login".';
+export const GLAB_MISSING = 'The GitLab CLI (glab) is needed to show GitLab here. Install it with "brew install glab", then sign in with "glab auth login".';
 
 let run: RunGlab = defaultRunGlab;
 let find: (name: string) => string | null = findBinary;

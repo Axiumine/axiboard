@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's Pipelines view channels (src/main/gitlab/pipeline*.ts): the list, a pipeline, a job and its log,
+// GitLab's Pipelines view channels (src/main/gitlab/pipeline*.ts): the list, a pipeline, a job and its log,
 // the CI file and the run form, the Manage lists, every change, and the two downloads, whose destination comes only
 // from the system's own dialog shown here, never from the renderer. Every handler first checks the folder against
 // the project (gitlab-common.ts).

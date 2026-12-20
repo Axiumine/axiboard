@@ -299,7 +299,7 @@ test('the tab is the active one while its project is shown on the Git tab\'s His
   pageDeps.projectTab = () => 'files';
   expect(gitGraphStillActive(project)).toBe(false);
   pageDeps.projectTab = () => 'git';
-  pageDeps.projectGitView = () => 'changes';
+  pageDeps.projectGitView = () => 'worktrees';
   expect(gitGraphStillActive(project)).toBe(false);
   pageDeps.selectedProject = () => undefined;
   expect(gitGraphStillActive(project)).toBe(false);

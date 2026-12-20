@@ -13,7 +13,7 @@
 import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { pageDeps } from './page-deps';
-import { RepoTabs } from '../../ui/RepoTabs';
+import { WorkspaceRepoTabs } from '../git-workspace/WorkspaceRepoTabs';
 import type { Icons } from './commits-checks-helpers';
 import { PrDetail } from './detail';
 import { FactoryPrBanner } from './FactoryPrBanner';
@@ -70,7 +70,7 @@ function Reading(): ReactElement {
 function Picker({ ctl, picker }: { ctl: PrTabCtl; picker: PickerSnap }): ReactElement | null {
   if (!picker) return null;
   return (
-    <RepoTabs repos={picker.repos} selection={picker.selection} multi colors={picker.colors} onOnly={repo => ctl.actions.pickOnly(repo as Repository)} onToggle={repo => ctl.actions.toggleRepo(repo as Repository)} />
+    <WorkspaceRepoTabs projectId={ctl.project.id} view="pulls" repos={picker.repos} selection={picker.selection} multi colors={picker.colors} onOnly={repo => ctl.actions.pickOnly(repo as Repository)} onToggle={repo => ctl.actions.toggleRepo(repo as Repository)} />
   );
 }
 

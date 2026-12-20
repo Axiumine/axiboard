@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// One change to GitHub or GitLab, as the Issues views and the merge requests view of the GitLab tab make it.
+// One change to GitHub or GitLab, as the Issues views and the merge requests view of GitLab make it.
 
 /** What a change's answer says: whether it worked, why not, and a line to show when it did. */
 interface ChangeAnswer {

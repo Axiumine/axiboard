@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it, test } from '@jest/globals';
 
-import { GIT_VIEWS, gitViews, PROJECT_TABS, hasSessionsTab, parseGitView, parseSessionView, parseTab, planTabMeta, sessionsModeFor, swipeTab } from '../tabs';
+import { gitViewOn, gitViews, PROJECT_TABS, hasSessionsTab, parseGitView, parseSessionView, parseTab, planTabMeta, sessionsModeFor, swipeTab } from '../tabs';
 
 describe('parseTab', () => {
   it('returns a known key as it is', () => {
@@ -32,12 +32,19 @@ describe('parseGitView', () => {
     expect(parseGitView('worktrees')).toBe('worktrees');
     expect(parseGitView('history')).toBe('history');
     expect(parseGitView('pulls')).toBe('pulls');
-    expect(parseGitView('gitlab')).toBe('gitlab');
+    expect(parseGitView('issues')).toBe('issues');
+    expect(parseGitView('gitlab-pipelines')).toBe('gitlab-pipelines');
     expect(parseGitView('gitgraph')).toBe('history');
     // The Changes view is the History's Uncommitted Changes row now.
     expect(parseGitView('changes')).toBe('history');
     expect(parseGitView('git')).toBeNull();
     expect(parseGitView(undefined)).toBeNull();
+  });
+
+  it('opens the view of GitLab that was open while GitLab was one view', () => {
+    expect(parseGitView('gitlab', 'pipelines')).toBe('gitlab-pipelines');
+    expect(parseGitView('gitlab')).toBe('gitlab-mrs');
+    expect(parseGitView('history', 'pipelines')).toBe('history');
   });
 });
 
@@ -45,17 +52,32 @@ describe('PROJECT_TABS', () => {
   it('lists the tabs in the desktop order', () => {
     expect(PROJECT_TABS.map((t) => t.label)).toEqual(['Overview', 'Sessions', 'Plan', 'Todos', 'Files', 'Git', 'Factory', 'Node Knowledge', 'Preload', 'Settings']);
   });
-
-  it('puts History, Worktrees, Pull Requests and Actions under Git, History first', () => {
-    expect(GIT_VIEWS.map((v) => v.label)).toEqual(['History', 'Worktrees', 'PRs', 'Actions']);
-    expect(GIT_VIEWS.map((v) => v.a11y ?? v.label)).toEqual(['History', 'Worktrees', 'Pull Requests', 'Actions']);
-  });
 });
 
-describe('gitViews', () => {
-  it('adds GitLab, last, only for a repository that is on it', () => {
-    expect(gitViews(false)).toBe(GIT_VIEWS);
-    expect(gitViews(true).map((v) => v.label)).toEqual(['History', 'Worktrees', 'PRs', 'Actions', 'GitLab']);
+describe('the views of the Git tab', () => {
+  const GITHUB = { github: true, gitlab: false };
+  const GITLAB = { github: false, gitlab: true };
+  const labels = (...args: Parameters<typeof gitViews>) => gitViews(...args).map((view) => view.label);
+
+  it('are the desktop\'s, by the service the repository is on', () => {
+    expect(labels(GITHUB, 'history', true)).toEqual(['History', 'Worktrees', 'GH Pull Requests', 'GH Issues', 'GH Actions']);
+    expect(labels(GITLAB, 'history', true)).toEqual(['History', 'Worktrees', 'GLab Merge Requests', 'GLab Issues', 'GLab Pipelines']);
+    expect(labels({ github: false, gitlab: false }, 'history', true)).toEqual(['History', 'Worktrees']);
+    expect(labels(null, 'pulls', true)).toEqual(['History', 'Worktrees', 'GH Pull Requests', 'GH Issues', 'GH Actions']);
+  });
+
+  it('leave out GH Issues on a computer that cannot give them to a phone', () => {
+    expect(labels(GITHUB, 'issues', false)).toEqual(['History', 'Worktrees', 'GH Pull Requests', 'GH Actions']);
+    expect(gitViewOn('issues', GITHUB, false)).toBe('history');
+    expect(gitViewOn('gitlab-issues', GITHUB, false)).toBe('history');
+    expect(gitViewOn('issues', GITLAB, false)).toBe('gitlab-issues');
+  });
+
+  it('go to the same place on the other service', () => {
+    expect(gitViewOn('issues', GITLAB, true)).toBe('gitlab-issues');
+    expect(gitViewOn('gitlab-mrs', GITHUB, true)).toBe('pulls');
+    expect(gitViewOn('worktrees', GITLAB, true)).toBe('worktrees');
+    expect(gitViewOn('actions', null, true)).toBe('actions');
   });
 });
 

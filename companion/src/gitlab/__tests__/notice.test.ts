@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { NOTICE_MS, setGitlabNotice, useGitlabNotices } from '@/gitlab/queries';
+import { setGitlabNotice, useGitlabNotices } from '@/gitlab/queries';
+import { NOTICE_MS } from '@/issues/notices';
 
 jest.mock('@/remote/query', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
 jest.mock('@/store/connection', () => ({ useConnection: jest.fn() }));

@@ -34,7 +34,7 @@ const FACTORY_KINDS: ReadonlySet<string> = new Set(['plan', 'todos', 'issues']);
  * mark beside the Start button, which a row draws only while the project's factory is on and no job
  * works on the item, or the one the Start button itself carries (an issue of the Issues view has no mark:
  * it says only that the factory could build it). Only the plan, the todos and the issues of GitHub have one: the factory reads
- * no issue or merge request of GitLab, so the menus of the GitLab tab never offer it.
+ * no issue or merge request of GitLab, so the menus of GitLab's views never offer it.
  */
 function factoryRows(project: ShellProject, kind: string, anchor: Element): Array<Record<string, unknown>> {
   if (!FACTORY_KINDS.has(kind)) return [];

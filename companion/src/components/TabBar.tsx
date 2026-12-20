@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { chrome } from '@/theme';
+import { useRevealActive } from './useRevealActive';
 
 const FADE = 28;
 
@@ -27,51 +27,18 @@ export function TabBar<K extends string>({ tabs, active, onChange, meta, dots, o
   onPopOut?: (tab: K) => void;
   popOut?: readonly K[];
 }) {
-  const scroller = useRef<ScrollViewInstance>(null);
-  const spans = useRef<Partial<Record<K, { x: number; width: number }>>>({});
-  const [width, setWidth] = useState(0);
-  const [content, setContent] = useState(0);
-  const [atEnd, setAtEnd] = useState(false);
-  const offsetRef = useRef(0);
-  const sizes = useRef({ width: 0, content: 0 });
-  const revealed = useRef(false);
-
-  const reveal = () => {
-    const span = spans.current[active];
-    if (!span || !width) return;
-    const left = offsetRef.current;
-    // The first reveal (opening the page) jumps; later ones, from a tap, animate.
-    const animated = revealed.current;
-    revealed.current = true;
-    // Leave the neighbour peeking out, so there is something to scroll towards.
-    if (span.x - FADE < left) scroller.current?.scrollTo({ x: Math.max(0, span.x - FADE), animated });
-    else if (span.x + span.width + FADE > left + width) scroller.current?.scrollTo({ x: span.x + span.width + FADE - width, animated });
-  };
-  useEffect(reveal, [active, width, content]);
-
-  // Only the fade's visibility is state, so scrolling the row re-renders nothing unless that flips.
-  const updateEnd = () => setAtEnd(offsetRef.current + sizes.current.width >= sizes.current.content - 1);
-
-  const overflowing = content > width + 1;
-  const showFade = overflowing && !atEnd;
+  const { more, onBarLayout, onTabLayout, scroll } = useRevealActive(active, FADE);
 
   return (
-    <View style={styles.bar} onLayout={(e) => { const w = e.nativeEvent.layout.width; sizes.current.width = w; setWidth(w); updateEnd(); }} accessibilityRole="tablist">
-      <ScrollView
-        ref={scroller}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        scrollEventThrottle={32}
-        onScroll={(e) => { offsetRef.current = e.nativeEvent.contentOffset.x; updateEnd(); }}
-        onContentSizeChange={(w) => { sizes.current.content = w; setContent(w); updateEnd(); }}
-      >
+    <View style={styles.bar} onLayout={onBarLayout} accessibilityRole="tablist">
+      <ScrollView {...scroll}>
         {tabs.map(({ key, label }) => {
           const selected = key === active;
           return (
             <Pressable
               key={key}
               onPress={() => onChange(key)}
-              onLayout={(e) => { spans.current[key] = { x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width }; }}
+              onLayout={onTabLayout(key)}
               style={styles.tab}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
@@ -90,7 +57,7 @@ export function TabBar<K extends string>({ tabs, active, onChange, meta, dots, o
           );
         })}
       </ScrollView>
-      {showFade ? (
+      {more ? (
         <View style={styles.fade} pointerEvents="none">
           <Svg width={FADE} height="100%">
             <Defs>

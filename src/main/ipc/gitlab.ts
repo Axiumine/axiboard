@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's channels, through the GitLab CLI (src/main/gitlab/). Every handler first checks, through
+// GitLab's channels, through the GitLab CLI (src/main/gitlab/). Every handler first checks, through
 // projects.requireGitFolder, that the folder is one attached to the project, and runs glab outside it. The views'
 // own channels are in gitlab-mrs.ts, gitlab-issues.ts and gitlab-pipelines.ts.
 
-// What of the GitLab tab a paired phone may use (not the downloads): its module registers the phone's whitelist when it
+// What of GitLab's views a paired phone may use (not the downloads): its module registers the phone's whitelist when it
 // loads, as main.ts loads the other remote-*.ts modules (main.ts is over its line cap, so the GitLab one is loaded here).
 import '../remote-gitlab';
 import { projectStatus } from '../gitlab/status';

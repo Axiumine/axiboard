@@ -165,6 +165,7 @@ export const API_TABLE = {
   getSideAnswers: { kind: 'invoke', channel: 'get-side-answers', args: [] },
   setSideAnswers: { kind: 'invoke', channel: 'set-side-answers', args: ['on'] },
   getProjectGitStatus: { kind: 'invoke', channel: 'get-project-git-status', args: ['id', 'opts'] },
+  getProjectForges: { kind: 'invoke', channel: 'get-project-forges', args: ['id', 'opts'] },
   getProjectGitInfo: { kind: 'invoke', channel: 'get-project-git-info', args: ['id'] },
   initProjectFolderGit: { kind: 'invoke', channel: 'init-project-folder-git', args: ['id'] },
   getProjectGitDiff: { kind: 'invoke', channel: 'get-project-git-diff', args: ['id', 'folderPath', 'filePath', 'side'] },

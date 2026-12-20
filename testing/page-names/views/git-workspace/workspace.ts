@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The page globals of views/git-workspace/workspace.ts (project-git-view.js's helpers), for the tests that drive a page
-// by them (testing/page-names/README.md). gitWorkspaceNavHtml is not: nothing called it by name.
+// by them (testing/page-names/README.md).
 import {
   buildGitChangeTree, gitChangesConfirm, gitDiffLines, gitTabState, gitTreeRows, projectGitView, renderProjectGitWorkspace,
   setProjectGitView,

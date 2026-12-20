@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The GitLab tab's data: a state for each project, the remote a folder was given, and the views' names.
+// GitLab's data: a state for each project, the remote a folder was given, and the views' names.
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { GITLAB_LABELS, GITLAB_VIEWS, gitlabTabState, isGitlabView, resetGitlabTabStates, saveRemote, savedRemote } from './model';
+import { gitlabTabState, resetGitlabTabStates, saveRemote, savedRemote } from './model';
 
 beforeEach(() => { localStorage.clear(); resetGitlabTabStates(); });
 afterEach(() => { localStorage.clear(); resetGitlabTabStates(); });
@@ -32,12 +32,4 @@ test('a store that cannot be read or written leaves no remote and no error', () 
   expect(() => saveRemote('p1', '/a', 'origin')).not.toThrow();
   localStorage.setItem('axiboard.gitlab.remotes.p1', JSON.stringify({ '/a': 5 }));
   expect(savedRemote('p1', '/a')).toBeNull();
-});
-
-test('the views are merge requests, issues and pipelines, each with its words', () => {
-  expect([...GITLAB_VIEWS]).toEqual(['mrs', 'issues', 'pipelines']);
-  expect(GITLAB_VIEWS.map(view => GITLAB_LABELS[view])).toEqual(['Merge Requests', 'Issues', 'Pipelines']);
-  expect(isGitlabView('mrs')).toBe(true);
-  expect(isGitlabView('pulls')).toBe(false);
-  expect(isGitlabView(undefined)).toBe(false);
 });

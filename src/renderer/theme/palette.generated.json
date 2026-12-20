@@ -1051,13 +1051,13 @@
    "kind": "plain",
    "text": "#a8a8bc"
   },
-  "--axc-border-ffffff0e": {
-   "kind": "border",
-   "text": "rgba(255,255,255,0.055)"
-  },
   "--axc-plain-ffffff03": {
    "kind": "plain",
    "text": "rgba(255,255,255,0.012)"
+  },
+  "--axc-border-ffffff0e": {
+   "kind": "border",
+   "text": "rgba(255,255,255,0.055)"
   },
   "--axc-plain-ffffff06-2": {
    "kind": "plain",

@@ -13,8 +13,9 @@ import { useQueueSheet } from '@/components/factory/FactoryQueueSheet';
 import { FactoryTimeline } from '@/components/factory/FactoryTimeline';
 import { FactoryViewBar } from '@/components/factory/FactoryViewBar';
 import { useOpenJob } from '@/factory/job-store';
+import { useAreaWidth } from '@/layout/size';
 import { useFactoryFull, useFactoryState, useFactorySupported } from '@/factory/queries';
-import { factoryViews, fullStateOf, reducedText, shownView, type FactoryView, type FullState } from '@/factory/run-model';
+import { factoryViews, fullStateOf, jobBesideList, reducedText, shownView, type FactoryView, type FullState } from '@/factory/run-model';
 import type { Project } from '@/projects/model';
 import { useMinute } from '@/projects/queries';
 import { colors, spacing } from '@/theme';
@@ -29,8 +30,9 @@ function Full({ project, state, now, active, view, onView, form, onForm }: {
   const queue = useQueueSheet(project, state);
   const [openId] = useOpenJob(project.id);
   const shown = shownView(views, view, openId);
-  // A job that is open takes the tab, as the desktop's panel takes its side: the run section is behind it.
-  const run = openId ? null : <FactoryRunSection project={project} state={state} onPick={queue.open} />;
+  // A job that is open takes the tab on a narrow screen: the run section is behind it. Beside the list, as the desktop's panel takes its side, the run section stays.
+  const beside = jobBesideList(useAreaWidth());
+  const run = openId && !beside ? null : <FactoryRunSection project={project} state={state} onPick={queue.open} />;
   return (
     <>
       <FactoryViewBar views={views} active={shown} onChange={onView} />

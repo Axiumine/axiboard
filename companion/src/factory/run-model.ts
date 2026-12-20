@@ -4,6 +4,7 @@ import { mergeHint } from '@axiboard/shared/factory-board-model';
 import { autonomyInfo, autonomyLabel } from '@axiboard/shared/factory-labels';
 import { OPEN_APP_NOTE, RUN_TEXT, providerPauseText, quotaText, runChips, slotsText, todayText, type RunChip } from '@axiboard/shared/factory-run-text';
 import { autonomyOfSettings } from '@axiboard/shared/factory-settings';
+import { layoutClass } from '@/layout/size';
 import type { FactoryAutonomy, FactorySettings, StageProvider } from '@axiboard/shared/factory-types';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 
@@ -20,6 +21,12 @@ export const isFullState = (state: FactoryStateDto): state is FullState => state
  * Otherwise null, and the tab is the reduced one.
  */
 export const fullStateOf = (offered: boolean, state: FactoryStateDto | undefined): FullState | null => (offered && state !== undefined && isFullState(state) ? state : null);
+
+/**
+ * Whether a job opens beside the list, as the desktop's panel does, in a window `width` dp wide: a full tablet or a wide window of
+ * Axiboard Remote, not a phone. The run section stays above the list then; on a narrow screen the job takes the tab.
+ */
+export const jobBesideList = (width: number): boolean => layoutClass(width) === 'expanded';
 
 export type FactoryView = 'jobs' | 'timeline' | 'settings';
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { defaultFactorySettings } from '@axiboard/shared/factory-settings';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
-import { OPEN_APP_NOTE_SHOWN_ON, REDUCED_NOTE, REDUCED_MISSING, factoryViews, fullStateOf, isFullState, openAppNote, reducedText, runView, shownView } from '../run-model';
+import { OPEN_APP_NOTE_SHOWN_ON, REDUCED_NOTE, REDUCED_MISSING, factoryViews, fullStateOf, isFullState, jobBesideList, openAppNote, reducedText, runView, shownView } from '../run-model';
 
 const state = (over: Partial<FactoryStateDto> = {}): FactoryStateDto => ({
   projectId: 'p1', rev: '1', enabled: true, level: 'pr', paused: false, autopilot: false, running: 0, concurrency: 3, startedToday: 0, dailyJobs: 5, quota: null, jobs: [],
@@ -113,6 +113,13 @@ describe('runView', () => {
     expect(full({ paused: true }).pauseLabel).toBe('Resume');
     expect(full().canStop).toBe(false);
     expect(full({ running: 2 }).canStop).toBe(true);
+  });
+});
+
+describe('where a job opens', () => {
+  it('beside the list from a full tablet up, and in place of the tab on a phone or a small tablet', () => {
+    expect([360, 599, 600, 743].map(jobBesideList)).toEqual([false, false, false, false]);
+    expect([744, 1024, 1600].map(jobBesideList)).toEqual([true, true, true]);
   });
 });
 

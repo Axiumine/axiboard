@@ -5,9 +5,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { boardOf, inboxOf, jobById, reportButtons, reportOf } from '@/factory/jobs-model';
 import { useOpenJob } from '@/factory/job-store';
+import { jobBesideList } from '@/factory/run-model';
 import { useAreaWidth } from '@/layout/size';
 import type { Project } from '@/projects/model';
-import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 import { NO_JOBS } from '@axiboard/shared/factory-board-model';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
@@ -16,9 +16,6 @@ import { FactoryJobDetail } from './FactoryJobDetail';
 import { FactoryBoardRow, FactoryInboxRow } from './FactoryJobRow';
 import { useJobWords } from './FactoryJobWords';
 import { FactoryReport } from './FactoryReport';
-
-/** The width from which a job opens beside the list, as the desktop's panel does, on a computer (Axiboard Remote). */
-const WIDE = 744;
 
 /** The report, what waits for the user and the board by stage: the desktop's inbox and board as lists. Tapping a job opens it. */
 function JobsList({ project, state, now, full, onOpen }: { project: Project; state: FactoryStateDto; now: number; full: boolean; onOpen: (jobId: string) => void }) {
@@ -58,14 +55,14 @@ function JobsList({ project, state, now, full, onOpen }: { project: Project; sta
 /**
  * The jobs of the Factory tab: the report of what happened while the user was away, what waits for them (answer, approve a spec,
  * ask for changes, retry, send feedback, reject, merge a branch by hand) and the board by stage, with the desktop's words. A job opens
- * on a screen of its own, with "‹ Jobs" to go back; on a computer with a wide window it opens beside the list. `active` is false
+ * on a screen of its own, with "‹ Jobs" to go back; in a wide window (a tablet, or Axiboard Remote on a computer) it opens beside the list. `active` is false
  * while the tab is behind another: its job's live log is not read then. `full` is whether the computer has the whole tab: when it has
  * not, the report is read only (an older computer refuses its buttons).
  */
 export function FactoryJobsSection({ project, state, now, full, active = true }: { project: Project; state: FactoryStateDto; now: number; full: boolean; active?: boolean }) {
   const [openId, open] = useOpenJob(project.id);
   const width = useAreaWidth();
-  const wide = ON_COMPUTER && width >= WIDE;
+  const wide = jobBesideList(width);
   const job = jobById(state, openId);
   const list = <JobsList project={project} state={state} now={now} full={full} onOpen={open} />;
   if (!job) return list;

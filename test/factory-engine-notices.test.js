@@ -77,7 +77,7 @@ test('a merge that is held back says what to do: the notice carries the sentence
   await h.settle();
   assert.equal(h.stage('001-job'), 'pr-ready');
   assert.deepEqual(h.notices(), [
-    'pr-ready|Pull request ready: Item t1. Merging alone is no longer allowed here (the consent was taken back, or the base branch lost its protection), so the engine leaves the merge to you.',
+    'pr-ready|Pull request ready: Item t1. main does not require pull requests, so the engine leaves the merge to you. Turn on its protection on GitHub to let the factory merge alone.',
   ]);
   h.cleanup();
 });

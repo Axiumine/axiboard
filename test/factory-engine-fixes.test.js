@@ -137,7 +137,7 @@ test('6 and 17: a job that waits to merge when the consent is taken back goes to
   await h.settle();
   const job = h.get('001-job');
   assert.equal(job.stage, 'pr-ready');
-  assert.match(job.question, /no longer allowed/);
+  assert.match(job.question, /Merging alone was turned off for this job/);
   assert.deepEqual(h.names('mergePr'), []);
   assert.deepEqual(h.names('runGate'), []);
   assert.deepEqual(h.names('markReady').length, 1, 'the pull request is made ready for the person');

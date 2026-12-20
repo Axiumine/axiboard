@@ -142,6 +142,7 @@ test('a parent branch that conflicts sends the child to a person, with the detai
   assert.ok(!job.question.includes('/Users'));
   assert.equal(h.deps.files.read(h.P, '002-job', 'merge-conflict.log'), 'CONFLICT in /Users/me/repo/a.ts\n');
   assert.deepEqual(h.names('stage:build'), []);
+  assert.equal(h.notices().at(-1), `needs-human|Needs your decision: ${job.question}`, 'a conflict at build time is not told as a merge that needs the person');
   h.cleanup();
 });
 

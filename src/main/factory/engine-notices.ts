@@ -67,11 +67,16 @@ function readyText(job: FactoryJob): string {
   return job.question === undefined ? head : `${head}. ${job.question}`;
 }
 
+/** Whether the job came to a person from the merge step: only then is there a merge for the person to make. A conflict at build time is a plain decision. */
+function failedMerging(job: FactoryJob): boolean {
+  return job.humanReason === 'merge' && job.stages?.at(-2)?.stage === 'merging';
+}
+
 /** The notice of a stage a person has to act on, and of a job that ended. A merge that was held back or failed says what to do. */
 const NOTICES: Partial<Record<FactoryStage, (job: FactoryJob) => [Notice, string]>> = {
   'needs-info': (job) => ['needs-info', `Needs your answer: ${String(job.question)}`],
   'needs-human': (job) =>
-    job.humanReason === 'merge'
+    failedMerging(job)
       ? ['needs-human', `The merge needs you: ${job.item.title}. ${String(job.question)} Merge it yourself, or open the job and send it back.`]
       : ['needs-human', `Needs your decision: ${String(job.question)}`],
   'pr-ready': (job) => ['pr-ready', readyText(job)],

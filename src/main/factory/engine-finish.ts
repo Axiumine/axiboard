@@ -7,14 +7,15 @@ import type { FactoryJob } from '../../common/factory/types';
 import { branchOf, offBranch } from './engine-build';
 import type { EngineCtx, Run } from './engine-core';
 import {
+  Abandoned,
   apply,
   baseRefFor,
   commit,
   currentJob,
-  freshPreflight,
   guard,
   jobKey,
   killOpts,
+  messageOf,
   moveTo,
   needsHuman,
   outcomeMove,
@@ -23,17 +24,17 @@ import {
   stackedParent,
   treeOf,
 } from './engine-core';
+import { LEVEL_LOWERED, mergeNote } from './engine-cap';
 import { alive, pause } from './engine-guard';
 import type { MergedAlone } from './engine-notices';
 import { mergedAloneText, testsAmong } from './engine-notices';
+import { publicText } from './engine-text';
 import { dependencyGone } from './engine-wait';
 
 const RECONCILE_MS = 5 * 60 * 1000;
 /** Before a merge GitHub is asked up to this many times, this far apart, whether it shows the pushed commit. */
 const POLL_TRIES = 5;
 const POLL_MS = 2000;
-const NO_LONGER_ALLOWED =
-  'Merging alone is no longer allowed here (the consent was taken back, or the base branch lost its protection), so the engine leaves the merge to you.';
 const STACKED_NOTE =
   'This job is stacked on another job that is not merged yet, so the engine does not merge it. Merge it after its parent.';
 
@@ -115,10 +116,19 @@ async function finishMerged(ctx: EngineCtx, job: FactoryJob, alone?: MergedAlone
   await sweepStacked(ctx, job.projectId);
 }
 
-/** The merge commit of a pull request that GitHub shows merged, or what it says instead. */
-async function mergedOnGithub(ctx: EngineCtx, repo: string, number: number): Promise<{ commit: string | null } | { error: string }> {
-  const view = await ctx.deps.github.prView(repo, number);
-  return view.state === 'MERGED' ? { commit: view.mergeCommit ?? null } : { error: 'GitHub did not merge the pull request.' };
+/** What a merge attempt came to: the merge commit, a problem, or a reason to leave the merge to a person. */
+type MergeResult = { commit: string | null } | { error: string } | { held: string };
+
+/** The merge commit of a pull request that GitHub shows merged: asked up to 5 times, 2 seconds apart (a merge queue or a delay shows it late); or what it says instead. */
+async function mergedOnGithub(ctx: EngineCtx, target: { repo: string; number: number }): Promise<MergeResult> {
+  const sleep = ctx.deps.sleep ?? pause;
+  for (let attempt = 0; attempt < POLL_TRIES; attempt += 1) {
+    if (attempt > 0) await sleep(POLL_MS);
+    const view = await ctx.deps.github.prView(target.repo, target.number);
+    if (view.state === 'MERGED') return { commit: view.mergeCommit ?? null };
+    if (view.state === 'CLOSED') break;
+  }
+  return { error: 'GitHub did not merge the pull request.' };
 }
 
 /** The branch takes in the base branch and passes the gate again; the base head it took, or what went wrong. */
@@ -166,8 +176,14 @@ async function awaitPr(ctx: EngineCtx, target: { repo: string; number: number },
   return problem;
 }
 
-/** The commit goes to the remote, the pull request is made ready and, once GitHub shows it, merged; the merge commit, or what went wrong. */
-async function mergeOnGithub(run: Run, job: FactoryJob, target: { repo: string; number: number; draft: boolean }): Promise<{ commit: string | null } | { error: string }> {
+/** Why the job may no longer merge alone: its level and the consent it stands on are as they were, and GitHub still allows it (read again); null when it may. */
+async function heldBack(ctx: EngineCtx, job: FactoryJob): Promise<string | null> {
+  if (currentJob(ctx, job).level !== 'merge') return LEVEL_LOWERED;
+  return mergeNote(ctx, job, 'fresh');
+}
+
+/** The commit goes to the remote, the pull request is made ready and, once GitHub shows it and still allows it, merged; the merge commit, or what went wrong. */
+async function mergeOnGithub(run: Run, job: FactoryJob, target: { repo: string; number: number; draft: boolean }): Promise<MergeResult> {
   const { ctx } = run;
   const { github, gitOps } = ctx.deps;
   const off = await offBranch(ctx, job);
@@ -179,15 +195,28 @@ async function mergeOnGithub(run: Run, job: FactoryJob, target: { repo: string; 
   if (target.draft) await github.markReady(target.repo, target.number);
   const problem = await awaitPr(ctx, target, job, head);
   if (problem !== null) return { error: problem };
+  // The checks and the polling took minutes: the protection of the base branch is read again, right before the merge.
+  const held = await heldBack(ctx, job);
+  if (held !== null) return { held };
   alive(run);
   await github.mergePr(target.repo, target.number, head);
-  return mergedOnGithub(ctx, target.repo, target.number);
+  return mergedOnGithub(ctx, target);
 }
 
-/** Whether the job may still merge alone: its level and the consent it stands on are as they were, and GitHub still allows it. */
-async function mayMerge(ctx: EngineCtx, job: FactoryJob): Promise<boolean> {
-  if (currentJob(ctx, job).level !== 'merge' || ctx.deps.store.settings(job.projectId).mergeConsentAt === undefined) return false;
-  return (await freshPreflight(ctx, job.projectId, job.folder)).maxLevel === 'merge';
+/** The sync and the merge; a failure of git or GitHub is a problem for the person, with the words of the engine and no path of this computer. */
+async function attemptMerge(run: Run, job: FactoryJob, target: { repo: string; number: number; draft: boolean }): Promise<MergeResult> {
+  try {
+    const unstable = await syncUntilStable(run, job);
+    return unstable === null ? await mergeOnGithub(run, job, target) : { error: unstable };
+  } catch (err) {
+    if (err instanceof Abandoned) throw err;
+    return { error: publicText(messageOf(err)) || 'Git or GitHub refused the merge.' };
+  }
+}
+
+/** The job goes back to a ready pull request, with the reason the engine leaves the merge to the person. */
+async function leaveToPerson(run: Run, job: FactoryJob, data: Record<string, unknown>, question: string): Promise<void> {
+  await commit(run, job, { kind: 'merging', t: { ...moveTo(job, 'pr-ready'), question }, data });
 }
 
 async function mergingStep(run: Run, job: FactoryJob): Promise<void> {
@@ -201,17 +230,12 @@ async function mergingStep(run: Run, job: FactoryJob): Promise<void> {
     await finishMerged(ctx, job);
     return;
   }
-  if (!(await mayMerge(ctx, job))) {
-    await commit(run, job, { kind: 'merging', t: { ...moveTo(job, 'pr-ready'), question: NO_LONGER_ALLOWED }, data: { allowed: false } });
-    return;
-  }
-  if (stackedParent(ctx, job) !== undefined) {
-    await commit(run, job, { kind: 'merging', t: { ...moveTo(job, 'pr-ready'), question: STACKED_NOTE }, data: { stacked: true } });
-    return;
-  }
-  const unstable = await syncUntilStable(run, job);
-  const merged = unstable === null ? await mergeOnGithub(run, job, { repo, number, draft: view.isDraft }) : { error: unstable };
-  if (!('error' in merged)) {
+  const held = await heldBack(ctx, job);
+  if (held !== null) return leaveToPerson(run, job, { allowed: false }, held);
+  if (stackedParent(ctx, job) !== undefined) return leaveToPerson(run, job, { stacked: true }, STACKED_NOTE);
+  const merged = await attemptMerge(run, job, { repo, number, draft: view.isDraft });
+  if ('held' in merged) return leaveToPerson(run, job, { allowed: false }, merged.held);
+  if ('commit' in merged) {
     await finishMerged(ctx, job, { commit: merged.commit, tests: await testsTouched(ctx, job) });
     return;
   }

@@ -104,10 +104,10 @@ function draftOf(settings: FactorySettings, folders: readonly string[], views: r
   };
 }
 
-/** A number typed in a box; undefined for a blank or a word. */
+/** A number typed in a box; undefined for a blank or a word. A comma is a decimal point: the keyboard of a phone types it so in many languages. */
 function finite(text: string): number | undefined {
   const trimmed = text.trim();
-  const value = Number(trimmed);
+  const value = Number(trimmed.replace(',', '.'));
   return trimmed !== '' && Number.isFinite(value) ? value : undefined;
 }
 
@@ -170,10 +170,13 @@ const BLANK_KEYS: readonly TextField[] = [
   'issueLabel', 'concurrency', 'maxConcurrency', 'maxLoadPerCpu', 'minFreeMemoryMb', 'maxRounds', 'dailyJobs', 'quotaPausePercent', 'judgeUsd', 'buildUsd',
 ];
 
-/** The fields of the form that were left blank: a save keeps the value they have (a blank is no value), and the form says so. */
+/** Whether a field of the form says nothing a save can use: a blank label, a blank or a word where a number goes. */
+const unusable = (draft: Draft, key: TextField): boolean => (key === 'issueLabel' ? draft.issueLabel.trim() === '' : finite(draft[key]) === undefined);
+
+/** The fields of the form that were left blank or are no number: a save keeps the value they have (that is no value), and the form says so. */
 function blankFields(draft: Draft): string[] {
-  const blank = BLANK_KEYS.filter(key => draft[key].trim() === '').map(key => FIELD_NAMES[key]);
-  const hours = !draft.anyHours && (draft.hoursFrom.trim() === '' || draft.hoursTo.trim() === '');
+  const blank = BLANK_KEYS.filter(key => unusable(draft, key)).map(key => FIELD_NAMES[key]);
+  const hours = !draft.anyHours && (finite(draft.hoursFrom) === undefined || finite(draft.hoursTo) === undefined);
   return hours ? [...blank, 'Hours'] : blank;
 }
 

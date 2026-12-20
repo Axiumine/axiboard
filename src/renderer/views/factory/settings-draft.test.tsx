@@ -5,7 +5,7 @@ import { builtInProtectedPaths } from '../../../common/factory/protected-paths';
 import { defaultFolderSettings, normalizeFactorySettings } from '../../../common/factory/settings';
 import type { FolderView } from '../../../common/factory/types';
 import { settingsOf, storedSettingsOf } from './panels.scenarios';
-import { draftOf, folderBlock, folderDraftOf, rebase, settingsPatch } from '../../../../shared/src/factory-settings-draft';
+import { blankFields, draftOf, folderBlock, folderDraftOf, rebase, settingsPatch } from '../../../../shared/src/factory-settings-draft';
 import type { Draft } from '../../../../shared/src/factory-settings-draft';
 
 const A = '/work/app';
@@ -127,6 +127,21 @@ describe('the patch', () => {
 
   test('a blank or a word in a number box, and a blank label, change nothing', () => {
     expect(patch({ concurrency: '', maxRounds: 'many', issueLabel: '  ', defaultFolder: '' })).toEqual({});
+  });
+
+  test('a comma is a decimal point, as a phone keyboard types it in many languages', () => {
+    expect(patch({ judgeUsd: '0,5', buildUsd: '3,5' })).toEqual({ budgets: { judgeUsd: 0.5, buildUsd: 3.5 } });
+    expect(patch({ maxLoadPerCpu: '0,9', minFreeMemoryMb: '2048' })).toEqual({ resources: { maxLoadPerCpu: 0.9, minFreeMemoryMb: 2048 } });
+    expect(patch({ judgeUsd: '1,2,3', buildUsd: '3' })).toEqual({});
+  });
+
+  test('the fields a save leaves as they were are the blank ones and the ones that are no number, never a number with a comma', () => {
+    const full = draftOf(settingsOf({ resources: { maxLoadPerCpu: 0.8, minFreeMemoryMb: 1024 } }), [A]);
+    expect(blankFields({ ...full, judgeUsd: '0,5', buildUsd: ' 3 ', hoursFrom: '9' })).toEqual([]);
+    expect(blankFields({ ...full, issueLabel: ' ', concurrency: '', dailyJobs: 'many', judgeUsd: '1,2,3' })).toEqual(['Issue label', 'Concurrency', 'Daily jobs', 'Judge budget']);
+    expect(blankFields({ ...full, anyHours: false, hoursFrom: '9', hoursTo: 'late' })).toEqual(['Hours']);
+    expect(blankFields({ ...full, anyHours: false, hoursFrom: '', hoursTo: '18' })).toEqual(['Hours']);
+    expect(blankFields({ ...full, anyHours: true, hoursFrom: '', hoursTo: 'late' })).toEqual([]);
   });
 
   test('the models and the budgets', () => {

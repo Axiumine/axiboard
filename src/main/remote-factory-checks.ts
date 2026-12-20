@@ -5,7 +5,7 @@
 // ACTION_LIMITS, shared with the tab's handler and with Ask the factory), and an op or a field that is not listed here is
 // refused: the engine fits the numbers and keeps every rule of its own (the typed name, ten merged jobs, the protected base).
 import type { Check } from './remote-api';
-import { arrayOf, fields, isBool, isPlainObject, isString, isText, oneOf, optional } from './remote-checks';
+import { arrayOf, fields, isBool, isInt, isPlainObject, isString, isText, oneOf, optional } from './remote-checks';
 import { ACTION_LIMITS } from '../common/factory/action-limits';
 
 const STAGES = ['queued', 'intake', 'needs-info', 'spec', 'build', 'gate', 'review', 'approve', 'merging', 'pr-ready', 'needs-human', 'merged', 'rejected', 'stopped'];
@@ -20,6 +20,8 @@ const MAX_FOLDERS = 50;
 const MAX_LIST = 200;
 /** A number a form sends is any finite one: the engine fits it to the limits and says what it changed. */
 const MAX_NUMBER = 1e9;
+/** The most of a job's file one answer carries; a log is read by its tail. */
+const MAX_FILE_CHARS = 1_000_000;
 
 const isId = isString(200);
 const isKey = isString(ACTION_LIMITS.key);
@@ -118,6 +120,6 @@ const isSettingsPatch: Check = fields({
 });
 
 /** How a job file is read: nothing, or the last `tail` characters. */
-const isFileOptions: Check = fields({ tail: isNumber });
+const isFileOptions: Check = fields({ tail: isInt(1, MAX_FILE_CHARS) });
 
-export { isAction, isFileOptions, isId, isJobFileName, isJobId, isSettingsPatch, nonBlank };
+export { MAX_FILE_CHARS, isAction, isFileOptions, isId, isJobFileName, isJobId, isSettingsPatch, nonBlank };

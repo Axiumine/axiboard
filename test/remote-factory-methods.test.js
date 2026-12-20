@@ -104,6 +104,10 @@ test('a phone reads the files of a job: the names, then one text, cut when it is
   const whole = (await api.call('read-factory-job-file', ['p1', 'j', 'big.log'])).result;
   assert.equal(whole.text.length, 1_000_000);
   assert.equal(whole.truncated, true);
+  // The most a tail may ask for is the cap of a whole read, and it is the end of the file.
+  const end = (await api.call('read-factory-job-file', ['p1', 'j', 'big.log', { tail: 1_000_000 }])).result;
+  assert.equal(end.text.length, 1_000_000);
+  assert.equal(end.truncated, true);
 });
 
 test('a phone names a job and a file that cannot leave the job\'s folder, and a tail that makes sense', async (t) => {
@@ -115,7 +119,7 @@ test('a phone names a job and a file that cannot leave the job\'s folder, and a 
   for (const name of ['../spec.md', '/etc/passwd', 'a/b/c.md', 'spec.txt', 'Spec.md', 'x'.repeat(201), 5]) {
     assert.equal((await asked('j', name)).error, 'Wrong parameter 3 for read-factory-job-file', String(name));
   }
-  for (const options of [{ tail: 'x' }, { tail: 1e10 }, { other: 1 }, 5, []]) assert.equal((await asked('j', 'spec.md', options)).error, 'Wrong parameter 4 for read-factory-job-file', JSON.stringify(options));
+  for (const options of [{ tail: 'x' }, { tail: 1e10 }, { tail: 1_000_001 }, { tail: 0 }, { tail: -1 }, { tail: -5 }, { tail: 0.5 }, { other: 1 }, 5, []]) assert.equal((await asked('j', 'spec.md', options)).error, 'Wrong parameter 4 for read-factory-job-file', JSON.stringify(options));
   assert.deepEqual(await api.call('read-factory-job-file', ['nope', 'j', 'spec.md']), { result: { error: 'There is no such project.' } });
 });
 

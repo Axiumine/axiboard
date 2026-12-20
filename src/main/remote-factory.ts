@@ -12,7 +12,7 @@
 // answer { error } before that. Phones hear 'factory-changed' with the project's id.
 
 import { allow, allowEvent } from './remote-api';
-import { isAction, isFileOptions, isId, isJobFileName, isJobId, isSettingsPatch, nonBlank } from './remote-factory-checks';
+import { MAX_FILE_CHARS, isAction, isFileOptions, isId, isJobFileName, isJobId, isSettingsPatch, nonBlank } from './remote-factory-checks';
 import { fields, isBool, oneOf, optional } from './remote-checks';
 import { toStateDto } from './remote-factory-dto';
 import { ACTION_LIMITS } from '../common/factory/action-limits';
@@ -41,8 +41,6 @@ const NO_PROJECT = { error: 'There is no such project.' };
 const MOVED_ON = { error: 'This job moved on since you looked: refresh and look again.' };
 const NO_FOLDER = { error: "That folder is not one of the project's folders." };
 const NO_OPENROUTER = { error: 'OpenCode is not set up in this app.' };
-/** The most of a job's file one answer carries; a log is read by its tail. */
-const MAX_FILE_CHARS = 1_000_000;
 
 const sources = oneOf('plan', 'todo', 'issue');
 

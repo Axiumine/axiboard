@@ -11,8 +11,18 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const FOLDERS = ['shared/src', 'companion/src'];
 const SOURCE_EXTENSIONS = ['.ts', '.tsx'];
-const SKIP = /(^|\/)(node_modules|__tests__|testing)\/|\.test\.tsx?$|\.generated\./;
+const SKIPPED_FOLDERS = ['node_modules', '__tests__', 'testing'];
 const BANNED = /\.(toSorted|toReversed|toSpliced)\(/;
+
+/**
+ * @param {string} relative the path of a source file, relative to the repository root
+ * @returns {boolean} true for what the walk leaves out: the tests, the folders of tools and the generated files
+ */
+function skipped(relative) {
+  const parts = relative.split('/');
+  const name = parts[parts.length - 1];
+  return parts.slice(0, -1).some(part => SKIPPED_FOLDERS.includes(part)) || name.endsWith('.test.ts') || name.endsWith('.test.tsx') || relative.includes('.generated.');
+}
 
 /**
  * @param {string} relative the path to walk, relative to the repository root
@@ -22,7 +32,7 @@ function walk(relative, out) {
   const full = path.join(ROOT, relative);
   if (fs.statSync(full).isDirectory()) {
     for (const name of fs.readdirSync(full)) walk(`${relative}/${name}`, out);
-  } else if (SOURCE_EXTENSIONS.includes(path.extname(relative)) && !SKIP.test(relative)) out.push(relative);
+  } else if (SOURCE_EXTENSIONS.includes(path.extname(relative)) && !skipped(relative)) out.push(relative);
   return out;
 }
 

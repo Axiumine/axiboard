@@ -39,7 +39,7 @@ import { run } from './run-program.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const RULESETS = ['p/typescript', 'p/javascript', 'p/react', 'p/nodejsscan', 'p/secrets'];
-export const IMAGE = 'semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8';
+export const IMAGE = 'semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402';
 
 const FLAGS = { '--report': 'report', '--docker': 'docker' };
 const VALUES = { '--baseline': 'baseline', '--output': 'output' };

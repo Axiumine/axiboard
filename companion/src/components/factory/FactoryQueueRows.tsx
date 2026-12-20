@@ -3,12 +3,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { QueueBody, QueueRow } from '@/factory/queue-model';
+import type { QueueRow } from '@/factory/queue-model';
 import { colors, spacing } from '@/theme';
 import { TRUST_BUTTON, TRY_AGAIN } from '@axiboard/shared/factory-queue-lists';
 
 /** One work item: a check box (the queue) or a radio (one item). A row that has a job is grey with its stage and cannot be picked. */
-function Row({ row, radio, onPick, onTrust }: { row: QueueRow; radio: boolean; onPick: (key: string) => void; onTrust: (login: string) => void }) {
+export function FactoryQueueRow({ row, radio, onPick, onTrust }: { row: QueueRow; radio: boolean; onPick: (key: string) => void; onTrust: (login: string) => void }) {
   const taken = row.jobStage !== null;
   const icon = radio ? (row.checked ? 'radio-button-on' : 'radio-button-off') : row.checked ? 'checkbox' : 'square-outline';
   return (
@@ -38,23 +38,14 @@ function Row({ row, radio, onPick, onTrust }: { row: QueueRow; radio: boolean; o
   );
 }
 
-/** The items of one tab: loading, failed (with a retry), empty, or the rows that match the filter. */
-export function FactoryQueueRows({ body, radio, onPick, onTrust, onRetry }: {
-  body: QueueBody;
-  radio: boolean;
-  onPick: (key: string) => void;
-  onTrust: (login: string) => void;
-  onRetry: () => void;
-}) {
-  if (body.kind === 'note') {
-    return (
-      <View style={styles.note}>
-        <Text style={[styles.meta, body.error && styles.error]}>{body.text}</Text>
-        {body.retry ? <Pressable onPress={onRetry} accessibilityRole="button"><Text style={styles.retry}>{TRY_AGAIN}</Text></Pressable> : null}
-      </View>
-    );
-  }
-  return <View>{body.rows.map((row) => <Row key={row.key} row={row} radio={radio} onPick={onPick} onTrust={onTrust} />)}</View>;
+/** What the list of one tab says when it has no rows: it is loading, it failed (with a retry), or nothing matches the filter. */
+export function FactoryQueueNote({ text, error, retry, onRetry }: { text: string; error: boolean; retry: boolean; onRetry: () => void }) {
+  return (
+    <View style={styles.note}>
+      <Text style={[styles.meta, error && styles.error]}>{text}</Text>
+      {retry ? <Pressable onPress={onRetry} accessibilityRole="button"><Text style={styles.retry}>{TRY_AGAIN}</Text></Pressable> : null}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, Field, Hint, Label, PrimaryButton, SelectRow } from '@/components/form';
 import { bodyOf, enqueueRequest, folderChoices, levelChoices, loadedOf, runKeys, sourcesOfMarks, startPicked, trustRequest, type WorkLists } from '@/factory/queue-model';
@@ -17,7 +17,7 @@ import {
 import type { FactoryLevel, FactorySource } from '@axiboard/shared/factory-types';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import { FactoryButton } from './FactoryButton';
-import { FactoryQueueRows } from './FactoryQueueRows';
+import { FactoryQueueNote, FactoryQueueRow } from './FactoryQueueRows';
 
 export type QueueMode = 'queue' | 'one';
 
@@ -56,7 +56,7 @@ function QueueBody({ project, state, mode, onClose }: { project: Project; state:
   const queries = { plan: useWorkItems(project.id, 'plan', tab === 'plan' || marked.includes('plan')), todo: useWorkItems(project.id, 'todo', tab === 'todo' || marked.includes('todo')), issue: useWorkItems(project.id, 'issue', tab === 'issue' || marked.includes('issue')) };
   const lists: WorkLists = Object.fromEntries(SOURCES.map((source) => [source, loadedOf(queries[source])]));
   const keys = runKeys(lists, picked, order, state.jobs, one);
-  const { choices, lock } = levelChoices(state.level, state.mergedCount);
+  const levels = levelChoices(state.level, state.mergedCount);
   const hint = issueFolderHint(folder, keys);
   const body = bodyOf(tab, lists[tab], filter, new Set(keys), state.jobs);
 
@@ -69,35 +69,52 @@ function QueueBody({ project, state, mode, onClose }: { project: Project; state:
     if (await send(enqueueRequest(keys, level, folder))) onClose();
   };
 
+  const retry = () => { void queryClient.invalidateQueries({ queryKey: ['factory', project.id, 'work', tab] }); };
+  // The rows are a list that draws what is on the screen (a plan or the todos can hold hundreds), with the choices after them, and
+  // the button that runs is fixed under it, so it is never at the end of a long list.
+  const top = (
+    <>
+      <Chips items={SOURCES.map((source) => ({ key: source, label: TAB_LABELS[source] }))} selected={tab} onSelect={setTab} />
+      <Field value={filter} onChangeText={setFilter} placeholder={FILTER_PLACEHOLDER} accessibilityLabel="Filter" />
+      {body.kind === 'note' ? <FactoryQueueNote text={body.text} error={body.error} retry={body.retry} onRetry={retry} /> : null}
+    </>
+  );
+  const choices = (
+    <>
+      {!one && keys.length > 1 ? <Order keys={keys} lists={lists} onMove={(key, delta) => setOrder(moveKey(keys, key, delta))} /> : null}
+      {(state.folders ?? []).length > 0 ? (
+        <>
+          <Label>{FOLDER_LABEL}</Label>
+          <SelectRow title={FOLDER_LABEL} choices={folderChoices(state.folders)} selected={folder} onSelect={setFolder} />
+          {hint === null ? null : <Hint>{hint}</Hint>}
+        </>
+      ) : null}
+      <Label>{LEVEL_FIELD}</Label>
+      <SelectRow title={LEVEL_FIELD} choices={levels.choices} selected={level} onSelect={(key) => setLevel(key as FactoryLevel)} disabledReason={() => levels.lock ?? ''} />
+      {levels.lock === null ? null : <Hint>{levels.lock}</Hint>}
+    </>
+  );
+
   return (
     <>
       <View style={styles.header}>
         <Text style={styles.title}>{queueTitle(one)}</Text>
         <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button"><Text style={styles.cancel}>Cancel</Text></Pressable>
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Chips items={SOURCES.map((source) => ({ key: source, label: TAB_LABELS[source] }))} selected={tab} onSelect={setTab} />
-        <Field value={filter} onChangeText={setFilter} placeholder={FILTER_PLACEHOLDER} accessibilityLabel="Filter" />
-        <FactoryQueueRows
-          body={body}
-          radio={one}
-          onPick={(key) => setPicked(toggled(picked, key, one))}
-          onTrust={trust}
-          onRetry={() => { void queryClient.invalidateQueries({ queryKey: ['factory', project.id, 'work', tab] }); }}
-        />
-        {!one && keys.length > 1 ? <Order keys={keys} lists={lists} onMove={(key, delta) => setOrder(moveKey(keys, key, delta))} /> : null}
-        {(state.folders ?? []).length > 0 ? (
-          <>
-            <Label>{FOLDER_LABEL}</Label>
-            <SelectRow title={FOLDER_LABEL} choices={folderChoices(state.folders)} selected={folder} onSelect={setFolder} />
-            {hint === null ? null : <Hint>{hint}</Hint>}
-          </>
-        ) : null}
-        <Label>{LEVEL_FIELD}</Label>
-        <SelectRow title={LEVEL_FIELD} choices={choices} selected={level} onSelect={(key) => setLevel(key as FactoryLevel)} disabledReason={() => lock ?? ''} />
-        {lock === null ? null : <Hint>{lock}</Hint>}
+      <FlatList
+        data={body.kind === 'rows' ? body.rows : []}
+        keyExtractor={(row) => row.key}
+        renderItem={({ item }) => <FactoryQueueRow row={item} radio={one} onPick={(key) => setPicked(toggled(picked, key, one))} onTrust={trust} />}
+        ListHeaderComponent={top}
+        ListFooterComponent={choices}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        extraData={picked}
+      />
+      <View style={styles.footer}>
         <PrimaryButton label={runLabel(one, keys.length)} busy={busy} disabled={keys.length === 0} onPress={() => { void run(); }} />
-      </ScrollView>
+      </View>
     </>
   );
 }
@@ -130,7 +147,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: spacing.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   title: { color: colors.text, fontSize: 17, fontWeight: '600' },
   cancel: { color: colors.accent, fontSize: 15 },
-  content: { padding: spacing.lg, gap: spacing.sm, paddingBottom: 48 },
+  content: { padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.lg },
+  footer: { padding: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   order: { gap: spacing.xs, marginTop: spacing.sm },
   orderRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   orderTitle: { flex: 1, color: colors.text, fontSize: 14 },

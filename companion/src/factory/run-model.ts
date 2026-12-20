@@ -94,6 +94,9 @@ function notesOf(chips: readonly RunChip[]): string[] {
   });
 }
 
+/** The line of a provider's pause: what paused it and, when the engine knows it, until when (the desktop's chip says it as its tooltip). */
+export const pauseLine = (pause: ProviderPauseView): string => (pause.until === undefined ? pause.text : `${pause.text} (until ${new Date(pause.until).toLocaleString()})`);
+
 /** The pauses of the providers, in the order the engine lists them. */
 function pausesOf(pause: FactoryStateDto['providerPause']): ProviderPauseView[] {
   return (Object.entries(pause ?? {}) as [StageProvider, { reason: string; until?: string }][]).map(([key, { reason, until }]) => ({

@@ -4,7 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { defaultFactorySettings } from '@axiboard/shared/factory-settings';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
-import { OPEN_APP_NOTE_SHOWN_ON, REDUCED_NOTE, REDUCED_MISSING, factoryViews, fullStateOf, isFullState, jobBesideList, openAppNote, reducedText, runView, shownView } from '../run-model';
+import { OPEN_APP_NOTE_SHOWN_ON, REDUCED_NOTE, REDUCED_MISSING, factoryViews, fullStateOf, isFullState, jobBesideList, openAppNote, pauseLine, reducedText, runView, shownView } from '../run-model';
 
 const state = (over: Partial<FactoryStateDto> = {}): FactoryStateDto => ({
   projectId: 'p1', rev: '1', enabled: true, level: 'pr', paused: false, autopilot: false, running: 0, concurrency: 3, startedToday: 0, dailyJobs: 5, quota: null, jobs: [],
@@ -113,6 +113,14 @@ describe('runView', () => {
     expect(full({ paused: true }).pauseLabel).toBe('Resume');
     expect(full().canStop).toBe(false);
     expect(full({ running: 2 }).canStop).toBe(true);
+  });
+});
+
+describe('the line of a provider pause', () => {
+  it('says until when the pause lasts, as the desktop does when the pointer rests on its chip, and nothing more when the engine does not know', () => {
+    expect(pauseLine({ key: 'codex', text: 'Codex paused: login' })).toBe('Codex paused: login');
+    const until = '2026-12-20T18:00:00.000Z';
+    expect(pauseLine({ key: 'opencode', text: 'OpenCode paused: quota used up', until })).toBe(`OpenCode paused: quota used up (until ${new Date(until).toLocaleString()})`);
   });
 });
 

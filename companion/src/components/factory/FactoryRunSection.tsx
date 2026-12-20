@@ -4,7 +4,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { STOP_ALL, pauseRequest } from '@/factory/model';
 import { useComputerPlatform, useFactorySend } from '@/factory/queries';
-import { openAppNote, runView, type FullState } from '@/factory/run-model';
+import { openAppNote, pauseLine, runView, type FullState } from '@/factory/run-model';
 import type { Project } from '@/projects/model';
 import { colors, spacing } from '@/theme';
 import { RUN_TEXT } from '@axiboard/shared/factory-run-text';
@@ -38,7 +38,7 @@ export function FactoryRunSection({ project, state, onPick }: { project: Project
       <Section title="Factory">
         <Text style={styles.status}>{view.headline}</Text>
         {view.notes.map((note) => <Text key={note} style={styles.why}>{note}</Text>)}
-        {view.providerPauses.map((pause) => <Text key={pause.key} style={styles.why}>{pause.text}</Text>)}
+        {view.providerPauses.map((pause) => <Text key={pause.key} style={styles.why}>{pauseLine(pause)}</Text>)}
         <Text style={styles.meta}>{view.slots} · {view.quota} · {view.today}</Text>
         <View style={styles.actions}>
           {onPick ? <FactoryButton label={RUN_TEXT.queue} disabled={busy} onPress={() => onPick('queue')} /> : null}

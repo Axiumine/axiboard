@@ -172,8 +172,11 @@ export type FactoryRemoteAction =
   | { op: 'pause'; on: boolean }
   | { op: 'stop-all' }
   | { op: 'mark'; key: string; on: boolean }
-  /** An older phone names `manual` or `assisted` only: stepping down. Going up names the project's name for `merge`. */
-  | { op: 'autonomy'; to: FactoryAutonomyDto; typed?: string; /** Queue the marked work at once. */ runNow?: boolean }
+  /**
+   * `from` is the level the phone saw: the computer refuses when it is at another one. A phone that names none (an older phone,
+   * which steps down only) is refused when the change is a raise. Going up to `merge` names the project's name.
+   */
+  | { op: 'autonomy'; from?: FactoryAutonomyDto; to: FactoryAutonomyDto; typed?: string; /** Queue the marked work at once. */ runNow?: boolean }
   /** Without `level`, a project that merges alone queues to the pull request (an older phone never named one); `folder` is one of the project's. */
   | { op: 'enqueue'; keys: string[]; level?: FactoryLevelDto; folder?: string }
   | { op: 'consent'; what: FactoryConsentWhat; /** The project's name, for the two typed consents. */ typed?: string }

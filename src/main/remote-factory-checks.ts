@@ -67,7 +67,7 @@ const isAction = byOp(new Map<string, Check>([
   ['pause', fields({ op: oneOf('pause'), on: isBool }, ['op', 'on'])],
   ['stop-all', noArguments('stop-all')],
   ['mark', fields({ op: oneOf('mark'), key: isKey, on: isBool }, ['op', 'key', 'on'])],
-  ['autonomy', fields({ op: oneOf('autonomy'), to: oneOf(...AUTONOMIES), typed: optional(isText(ACTION_LIMITS.typed)), runNow: optional(isBool) }, ['op', 'to'])],
+  ['autonomy', fields({ op: oneOf('autonomy'), from: optional(oneOf(...AUTONOMIES)), to: oneOf(...AUTONOMIES), typed: optional(isText(ACTION_LIMITS.typed)), runNow: optional(isBool) }, ['op', 'to'])],
   ['enqueue', fields({ op: oneOf('enqueue'), keys: arrayOf(isKey, ACTION_LIMITS.keys), level: optional(oneOf(...LEVELS)), folder: optional(isString(ACTION_LIMITS.path)) }, ['op', 'keys'])],
   ['consent', fields({ op: oneOf('consent'), what: oneOf(...CONSENTS), typed: optional(isText(ACTION_LIMITS.typed)) }, ['op', 'what'])],
   ['revoke', fields({ op: oneOf('revoke'), what: oneOf(...CONSENTS) }, ['op', 'what'])],

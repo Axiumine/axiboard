@@ -137,16 +137,38 @@ test('a phone sets the level of autonomy, up or down, with what the engine asks 
     return [reply, calls.filter(([name]) => name === 'setAutonomy')];
   };
   assert.deepEqual(await set({ to: 'manual' }), [{ result: { ok: true, autonomy: { from: 'assisted', to: 'manual' }, jobs: [] } }, [['setAutonomy', 'p1', 'manual', {}]]]);
-  assert.deepEqual((await set({ to: 'merge', typed: 'Project', runNow: true }))[1], [['setAutonomy', 'p1', 'merge', { typed: 'Project', runNow: true }]]);
-  assert.deepEqual((await set({ to: 'pr', runNow: false }))[1], [['setAutonomy', 'p1', 'pr', { runNow: false }]]);
+  assert.deepEqual((await set({ from: 'assisted', to: 'merge', typed: 'Project', runNow: true }))[1], [['setAutonomy', 'p1', 'merge', { typed: 'Project', runNow: true }]]);
+  assert.deepEqual((await set({ from: 'assisted', to: 'pr', runNow: false }))[1], [['setAutonomy', 'p1', 'pr', { runNow: false }]]);
   state.autonomyAnswer = { error: 'Type the name of the project to confirm.' };
-  assert.deepEqual(await set({ to: 'merge' }), [{ result: { error: 'Type the name of the project to confirm.' } }, [['setAutonomy', 'p1', 'merge', {}]]]);
+  assert.deepEqual(await set({ from: 'assisted', to: 'merge' }), [{ result: { error: 'Type the name of the project to confirm.' } }, [['setAutonomy', 'p1', 'merge', {}]]]);
+});
+
+test('a change of the level names the level the phone saw: one that moved on is left alone, and without it only a step down is made', async (t) => {
+  const { api, calls, state } = setup(t);
+  const set = async (action) => {
+    calls.length = 0;
+    const reply = await api.call('factory-action', ['p1', { op: 'autonomy', ...action }]);
+    return [reply.result, calls.some(([name]) => name === 'setAutonomy')];
+  };
+  // The engine is at L1 and the phone looked when it was at L0, or at L3: nothing is raised or lowered on a view that is out of date.
+  assert.deepEqual(await set({ from: 'manual', to: 'pr' }), [{ error: 'The level is now L1 Assisted. Look again.' }, false]);
+  assert.deepEqual(await set({ from: 'merge', to: 'manual' }), [{ error: 'The level is now L1 Assisted. Look again.' }, false]);
+  // A raise with no level seen is one an older phone never made: refused. A step down or the same level goes through.
+  assert.deepEqual(await set({ to: 'pr' }), [{ error: 'Update Axiboard on this phone to raise the level of autonomy.' }, false]);
+  assert.deepEqual(await set({ to: 'merge', typed: 'Project' }), [{ error: 'Update Axiboard on this phone to raise the level of autonomy.' }, false]);
+  assert.equal((await set({ to: 'manual' }))[1], true);
+  assert.equal((await set({ to: 'assisted', runNow: true }))[1], true);
+  assert.equal((await set({ from: 'assisted', to: 'pr' }))[1], true);
+  // Settings that name no autonomy still have one, from the level and the autopilot.
+  delete state.settings.autonomy;
+  assert.equal((await set({ from: 'assisted', to: 'manual' }))[1], true);
+  assert.equal((await set({ from: 'manual', to: 'pr' }))[1], false);
 });
 
 test('a phone names no level that does not exist, and no other field of the op', async (t) => {
   const { api, calls } = setup(t);
   for (const bad of [{ op: 'autonomy', to: 'spec' }, { op: 'autonomy', to: 'full' }, { op: 'autonomy' }, { op: 'autonomy', to: 'manual', typed: 7 }, { op: 'autonomy', to: 'manual', typed: 'x'.repeat(201) },
-    { op: 'autonomy', to: 'manual', runNow: 'yes' }, { op: 'autonomy', to: 'manual', extra: true }, { op: 'trust-bot' }, { op: 'trust-bot', login: '' }, { op: 'trust-bot', login: 'x'.repeat(101) }]) {
+    { op: 'autonomy', to: 'manual', runNow: 'yes' }, { op: 'autonomy', to: 'manual', extra: true }, { op: 'autonomy', from: 'spec', to: 'manual' }, { op: 'autonomy', from: 5, to: 'manual' }, { op: 'trust-bot' }, { op: 'trust-bot', login: '' }, { op: 'trust-bot', login: 'x'.repeat(101) }]) {
     assert.equal((await api.call('factory-action', ['p1', bad])).error, 'Wrong parameter 2 for factory-action', JSON.stringify(bad));
   }
   assert.deepEqual(calls, []);

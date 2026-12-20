@@ -24,7 +24,7 @@ const REQUESTS = (key) => [
   ['factory-action', ['p1', { op: 'provider-key', provider: 'openrouter', key: 'short' }]],
   ['factory-action', ['p1', { op: 'provider-key', provider: 'openrouter', key: LONG_KEY }]],
   ['factory-action', ['p1', { op: 'consent', what: 'merge', typed: WRONG_NAME }]],
-  ['factory-action', ['p1', { op: 'autonomy', to: 'merge', typed: WRONG_NAME }]],
+  ['factory-action', ['p1', { op: 'autonomy', from: 'assisted', to: 'merge', typed: WRONG_NAME }]],
   ['factory-action', ['p1', { op: 'consent', what: 'unprotected', typed: WRONG_NAME }]],
   ['factory-action', ['p1', { op: 'provider-consent', provider: 'opencode', on: true }]],
   ['get-factory-state', ['p1']],

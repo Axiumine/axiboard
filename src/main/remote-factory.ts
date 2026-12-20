@@ -17,8 +17,11 @@ import { MAX_FILE_CHARS, isAction, isFileOptions, isId, isJobFileName, isJobId, 
 import { fields, isBool, oneOf, optional } from './remote-checks';
 import { toStateDto } from './remote-factory-dto';
 import { ACTION_LIMITS } from '../common/factory/action-limits';
+import { autonomyOfSettings, raisesAutonomy } from '../common/factory/settings';
+import { LEVEL_CHANGED } from '../../shared/src/factory-consent-text';
+import { autonomyLabel } from '../../shared/src/factory-labels';
 import type { FactoryAnswer } from '../common/ipc/factory-api';
-import type { FactoryLevel, FactorySource, WorkItem } from '../common/factory/types';
+import type { FactoryAutonomy, FactoryLevel, FactorySource, WorkItem } from '../common/factory/types';
 import type { FactoryEngine } from './factory/engine-types';
 import type { JobFiles } from './factory/job-files';
 import type { FactoryActionAnswer, FactoryJobFileDto, FactoryJobFileOptions, FactoryRemoteAction, FactorySettingsPatchDto, FactoryStateDto, FactoryWorkItemDto } from '../../shared/src/remote/dto-factory';
@@ -74,6 +77,15 @@ function phoneLevel(projectLevel: FactoryLevel, asked: FactoryLevel | null | und
   return projectLevel === 'merge' ? 'pr' : projectLevel;
 }
 
+/**
+ * Why the level cannot be changed on what the phone saw, or null. A phone that names the level it saw is left alone when the
+ * engine is at another one; one that names none (an older phone) may step down but never up: a raise is always of a level seen.
+ */
+function levelProblem(now: FactoryAutonomy, from: FactoryAutonomy | undefined, to: FactoryAutonomy): { error: string } | null {
+  if (from === undefined) return raisesAutonomy(now, to) ? { error: 'Update Axiboard on this phone to raise the level of autonomy.' } : null;
+  return from === now ? null : { error: `${LEVEL_CHANGED} ${autonomyLabel(now)}. Look again.` };
+}
+
 /** What each op does to the engine, the one answer of the factory (`{ ok }` or `{ error }`). */
 type Perform<Op extends FactoryRemoteAction['op']> = (deps: RemoteFactoryDeps, projectId: string, action: Extract<FactoryRemoteAction, { op: Op }>) => FactoryActionAnswer | Promise<FactoryActionAnswer>;
 
@@ -84,8 +96,9 @@ const PERFORM: { [Op in FactoryRemoteAction['op']]: Perform<Op> } = {
   pause: ({ engine }, projectId, { on }) => { engine.pause(projectId, on); return { ok: true }; },
   mark: ({ engine }, projectId, { key, on }) => { engine.setMark(projectId, key, on); return { ok: true }; },
   'stop-all': ({ engine }, projectId) => { engine.stopAll(projectId); return { ok: true }; },
-  autonomy: ({ engine }, projectId, { to, typed, runNow }) =>
-    engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),
+  autonomy: ({ engine }, projectId, { from, to, typed, runNow }) =>
+    levelProblem(autonomyOfSettings(engine.state(projectId).settings), from, to)
+    ?? engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),
   consent: ({ engine }, projectId, { what, typed }) => engine.consent(projectId, what, typed),
   revoke: ({ engine }, projectId, { what }) => engine.revoke(projectId, what),
   'provider-consent': ({ engine }, projectId, { provider, on }) => engine.providerConsent(projectId, provider, on),

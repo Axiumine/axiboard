@@ -40,6 +40,11 @@ function atLevel(r, autonomy, extra = {}) {
   r.store.saveSettings('p1', { ...settings, ...extra, enabled: true, enabledAt: WHEN, autonomy, autopilotConsentAt: WHEN, folders: SETTINGS.folders, defaultFolder: '/repo' });
 }
 
+/** A change of the level as the phone makes it: from the level it saw, which is the engine's now. */
+async function seeing(phone, change) {
+  return phone.act({ op: 'autonomy', from: (await phone.state()).autonomy, ...change });
+}
+
 test('a phone turns the factory on with the consent of the tab, and the engine records it', async (t) => {
   const r = rig(t);
   const phone = phoneWith(r);
@@ -56,14 +61,14 @@ test('a phone cannot raise the autonomy to merging alone without the typed name 
   const r = rig(t);
   const phone = phoneWith(r);
   await enable(r);
-  assert.deepEqual(await phone.act({ op: 'autonomy', to: 'merge' }), { error: TYPED });
-  assert.deepEqual(await phone.act({ op: 'autonomy', to: 'merge', typed: 'alpha' }), { error: TYPED });
-  assert.deepEqual(await phone.act({ op: 'autonomy', to: 'merge', typed: 'Alpha' }), { error: MERGE_LOCKED });
+  assert.deepEqual(await seeing(phone, { to: 'merge'  }), { error: TYPED });
+  assert.deepEqual(await seeing(phone, { to: 'merge', typed: 'alpha'  }), { error: TYPED });
+  assert.deepEqual(await seeing(phone, { to: 'merge', typed: 'Alpha'  }), { error: MERGE_LOCKED });
   merged(r, 9);
-  assert.deepEqual(await phone.act({ op: 'autonomy', to: 'merge', typed: 'Alpha' }), { error: MERGE_LOCKED });
+  assert.deepEqual(await seeing(phone, { to: 'merge', typed: 'Alpha'  }), { error: MERGE_LOCKED });
   assert.notEqual((await phone.state()).autonomy, 'merge');
   saveOther(r, '10', 'merged');
-  const raised = await phone.act({ op: 'autonomy', to: 'merge', typed: 'Alpha' });
+  const raised = await seeing(phone, { to: 'merge', typed: 'Alpha'  });
   assert.deepEqual([raised.ok, raised.autonomy.to, raised.jobs], [true, 'merge', []]);
   const state = await phone.state();
   assert.equal(state.autonomy, 'merge');
@@ -92,7 +97,7 @@ test('a phone that lowers the autonomy from merging alone takes the consents bac
   const phone = phoneWith(r);
   merged(r, 10);
   await enable(r);
-  assert.equal((await phone.act({ op: 'autonomy', to: 'merge', typed: 'Alpha' })).ok, true);
+  assert.equal((await seeing(phone, { to: 'merge', typed: 'Alpha'  })).ok, true);
   saveOther(r, '11', 'build');
   r.store.saveJob({ ...r.store.listJobs('p1').find((job) => job.id === '0011-other'), level: 'merge' });
   const lowered = await phone.act({ op: 'autonomy', to: 'pr' });
@@ -105,7 +110,7 @@ test('a phone that lowers the autonomy from merging alone takes the consents bac
   assert.equal((await phone.act({ op: 'autonomy', to: 'assisted' })).ok, true);
   assert.equal((await phone.state()).settings.autopilotConsentAt, undefined);
   // Taking the consent back is the same path.
-  assert.equal((await phone.act({ op: 'autonomy', to: 'merge', typed: 'Alpha' })).ok, true);
+  assert.equal((await seeing(phone, { to: 'merge', typed: 'Alpha'  })).ok, true);
   assert.deepEqual(await phone.act({ op: 'revoke', what: 'merge' }), { ok: true });
   assert.equal((await phone.state()).autonomy, 'pr');
 });

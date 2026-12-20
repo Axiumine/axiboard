@@ -26,53 +26,49 @@ function github(h) {
   return merged;
 }
 
+/** A gate that takes a moment, and counts how many run together: `seen.peak`, and `seen.order` for the names of the jobs it ran for. */
+function slowGate(h) {
+  const seen = { active: 0, peak: 0, order: [] };
+  h.state.gate = async ({ job }) => {
+    seen.active += 1;
+    seen.peak = Math.max(seen.peak, seen.active);
+    seen.order.push(`gate ${job.id}`);
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    seen.active -= 1;
+    return { report: { pass: true, exitCode: 0, seconds: 1, commit: HEAD, protected: [], scriptsChanged: false, logTail: '' }, log: 'ok\n' };
+  };
+  return seen;
+}
+
 test('two jobs that merge into the same base branch merge one after the other, the second on top of the first', async () => {
   const h = rig({ concurrency: 2 });
   github(h);
-  const order = [];
-  let active = 0;
-  let peak = 0;
-  h.state.gate = async ({ job }) => {
-    active += 1;
-    peak = Math.max(peak, active);
-    order.push(`gate ${job.id}`);
-    await new Promise((resolve) => setImmediate(resolve));
-    await new Promise((resolve) => setImmediate(resolve));
-    active -= 1;
-    return { report: { pass: true, exitCode: 0, seconds: 1, commit: HEAD, protected: [], scriptsChanged: false, logTail: '' }, log: 'ok\n' };
-  };
+  const seen = slowGate(h);
   const mergePr = h.deps.github.mergePr;
-  h.deps.github.mergePr = async (repo, number, head) => { order.push(`merge ${number}`); return mergePr(repo, number, head); };
+  h.deps.github.mergePr = async (repo, number, head) => { seen.order.push(`merge ${number}`); return mergePr(repo, number, head); };
   h.job(merging(1));
   h.job(merging(2));
   await h.settle();
   assert.equal(h.stage('001-job'), 'merged');
   assert.equal(h.stage('002-job'), 'merged');
-  assert.equal(peak, 1, 'the checks of the two jobs never ran together');
-  assert.deepEqual(order, ['gate 001-job', 'merge 7', 'gate 002-job', 'merge 8']);
+  assert.equal(seen.peak, 1, 'the checks of the two jobs never ran together');
+  assert.deepEqual(seen.order, ['gate 001-job', 'merge 7', 'gate 002-job', 'merge 8']);
   h.cleanup();
 });
 
-test('two jobs that merge into different base branches or folders do not wait for each other', async () => {
+test('two jobs that merge into different base branches do not wait for each other', async () => {
   const h = rig({ concurrency: 2 });
-  github(h);
-  let active = 0;
-  let peak = 0;
-  h.state.gate = async () => {
-    active += 1;
-    peak = Math.max(peak, active);
-    await new Promise((resolve) => setImmediate(resolve));
-    await new Promise((resolve) => setImmediate(resolve));
-    active -= 1;
-    return { report: { pass: true, exitCode: 0, seconds: 1, commit: HEAD, protected: [], scriptsChanged: false, logTail: '' }, log: 'ok\n' };
-  };
+  const seen = slowGate(h);
   h.job(merging(1));
   h.job(merging(2, { baseBranch: 'release' }));
-  h.deps.github.prView = async (repo, number) => view(number, h.names('mergePr').some((call) => call[2] === number) ? 'MERGED' : 'OPEN', number === 8 ? { baseRefName: 'release' } : {});
+  const merged = new Set();
+  h.deps.github.mergePr = async (repo, number) => { merged.add(number); };
+  h.deps.github.prView = async (repo, number) => view(number, merged.has(number) ? 'MERGED' : 'OPEN', number === 8 ? { baseRefName: 'release' } : {});
   await h.settle();
   assert.equal(h.stage('001-job'), 'merged');
   assert.equal(h.stage('002-job'), 'merged');
-  assert.equal(peak, 2);
+  assert.equal(seen.peak, 2);
   h.cleanup();
 });
 

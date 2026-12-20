@@ -8,8 +8,9 @@ const paths = require('../testing/paths');
 
 const { matchesGlob } = require(paths.file('src/common/factory/escalation'));
 const {
-  autonomyOfSettings, autopilotConsent, DEFAULT_MAX_CONCURRENCY, defaultFactorySettings, defaultFolderSettings, effectiveProtectedPaths, maxConcurrencyOf, normalizeFactorySettings, raisesAutonomy, resourceLimits,
+  autonomyOfSettings, autopilotConsent, DEFAULT_MAX_CONCURRENCY, defaultFactorySettings, defaultFolderSettings, effectiveProtectedPaths, normalizeFactorySettings, raisesAutonomy, resourceLimits,
 } = require(paths.file('src/common/factory/settings'));
+const { maxConcurrencyOf } = require(paths.file('shared/src/factory-settings'));
 const { allRepositoryProtectedPaths, builtInProtectedPaths, repositoryProtectedDirs, repositoryProtectedPaths } = require(paths.file('src/common/factory/protected-paths'));
 
 /** What normalizing nothing gives: the defaults, with the autonomy their level and autopilot stand for. */

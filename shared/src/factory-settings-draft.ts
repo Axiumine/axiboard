@@ -219,18 +219,40 @@ function touchedFolders(form: Form): Map<string, FolderDraft> {
   return new Map(Object.entries(form.draft.folders).filter(([folder, block]) => differs(block, saved.get(folder))));
 }
 
+/** The fields of the draft that hold a value for each of several parts (the stages, the fields of a folder), each part kept on its own. */
+const PARTED: readonly (keyof Draft)[] = ['models', 'providers', 'providerModels'];
+
+/**
+ * `fresh` with the parts the user changed in `edited` (against `was`): a part that nobody else touched since follows the stored
+ * value, so a change made elsewhere is not written back over. A part the user took away stays away.
+ */
+function withTouchedParts<T extends object>(was: T | undefined, edited: T, fresh: T): T {
+  if (!differs(was, fresh)) return edited;
+  const before = (was ?? {}) as Record<string, unknown>;
+  const after = edited as Record<string, unknown>;
+  const stored = fresh as Record<string, unknown>;
+  const parts = new Set([...Object.keys(stored), ...Object.keys(before), ...Object.keys(after)]);
+  const kept = [...parts].flatMap((part) => {
+    const value = differs(after[part], before[part]) ? after[part] : stored[part];
+    return value === undefined ? [] : [[part, value] as const];
+  });
+  return Object.fromEntries(kept) as T;
+}
+
 /**
  * The form once the settings it was made from are no longer the stored ones (the engine wrote its own fields, a save came
- * from elsewhere): what the user did not touch follows the stored settings, what they edited stays as typed.
+ * from elsewhere): what the user did not touch follows the stored settings, what they edited stays as typed, down to the part
+ * of a field that holds one for each stage and to the field of a folder.
  */
 function rebase(form: Form, fresh: Draft): Form {
   if (!differs(form.saved, fresh)) return form;
   const draft: Draft = { ...fresh };
   for (const key of Object.keys(fresh) as (keyof Draft)[]) {
-    if (key !== 'folders' && differs(form.draft[key], form.saved[key])) Object.assign(draft, { [key]: form.draft[key] });
+    if (key === 'folders' || !differs(form.draft[key], form.saved[key])) continue;
+    Object.assign(draft, { [key]: PARTED.includes(key) ? withTouchedParts(form.saved[key] as object, form.draft[key] as object, fresh[key] as object) : form.draft[key] });
   }
   const touched = touchedFolders(form);
-  draft.folders = Object.fromEntries(Object.entries(fresh.folders).map(([folder, block]) => [folder, touched.get(folder) ?? block]));
+  draft.folders = Object.fromEntries(Object.entries(fresh.folders).map(([folder, block]) => [folder, withTouchedParts(form.saved.folders[folder], touched.get(folder) ?? block, block)]));
   return { saved: fresh, draft };
 }
 

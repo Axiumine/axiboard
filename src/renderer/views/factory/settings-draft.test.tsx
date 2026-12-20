@@ -200,6 +200,38 @@ describe('rebase', () => {
   });
 });
 
+describe('rebase of a field that holds a value for each of several parts', () => {
+  const was = settingsOf({ providers: { spec: 'codex', build: 'codex' }, providerModels: { spec: 'gpt-5.5' } });
+  const saved = draftOf(was, [A, B]);
+
+  test('the models the user did not change follow the stored ones, so a change made elsewhere is not undone', () => {
+    const form = { saved, draft: { ...saved, models: { ...saved.models, build: 'fable' as const } } };
+    const fresh = draftOf(settingsOf({ models: { ...was.models, intake: 'haiku' } }), [A, B]);
+    const next = rebase(form, fresh);
+    expect(next.draft.models).toEqual({ ...was.models, intake: 'haiku', build: 'fable' });
+    expect(settingsPatch(next.saved, next.draft, settingsOf())).toEqual({ models: { ...was.models, intake: 'haiku', build: 'fable' } });
+  });
+
+  test('the stage a user took off Codex stays off, the one they gave a model stays, and the others follow the stored ones', () => {
+    const form = { saved, draft: { ...saved, providers: { spec: 'codex' as const }, providerModels: { spec: 'gpt-5.5', build: 'gpt-6.2-sol' } } };
+    const fresh = draftOf(settingsOf({ providers: { spec: 'codex', build: 'codex', review: 'codex' }, providerModels: { spec: 'gpt-6-luna' } }), [A, B]);
+    const next = rebase(form, fresh);
+    expect(next.draft.providers).toEqual({ spec: 'codex', review: 'codex' });
+    expect(next.draft.providerModels).toEqual({ spec: 'gpt-6-luna', build: 'gpt-6.2-sol' });
+  });
+
+  test('a folder keeps the fields the user changed and takes the others from the stored block', () => {
+    const edited = { ...folderDraftOf(was, A), checkCommand: 'npm test' };
+    const form = { saved, draft: { ...saved, folders: { ...saved.folders, [A]: edited } } };
+    const held = { ...defaultFolderSettings(), baseBranch: 'trunk', setupCommand: 'npm ci' };
+    const next = rebase(form, draftOf(settingsOf({ folders: { [A]: held } }), [A, B]));
+    expect(next.draft.folders[A]).toMatchObject({ checkCommand: 'npm test', baseBranch: 'trunk', setupCommand: 'npm ci' });
+    // A folder the form did not have yet comes as it is stored.
+    const another = rebase({ saved, draft: { ...saved, folders: { ...saved.folders, '/work/new': edited } } }, draftOf(settingsOf({ folders: { [A]: held } }), [A, B, '/work/new']));
+    expect(another.draft.folders['/work/new']).toMatchObject({ checkCommand: 'npm test' });
+  });
+});
+
 describe('the providers of the stages', () => {
   test('are read from the settings, none when the settings hold none', () => {
     expect(draftOf(settingsOf(), [A])).toMatchObject({ providers: {}, providerModels: {} });

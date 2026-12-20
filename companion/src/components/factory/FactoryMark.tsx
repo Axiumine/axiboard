@@ -20,7 +20,7 @@ export function FactoryMark({ factory, itemKey, busy, onSend }: { factory: Facto
     <Pressable
       onPress={() => onSend(view.request)}
       disabled={busy}
-      hitSlop={8}
+      hitSlop={11}
       style={[styles.mark, view.on && styles.markOn]}
       accessibilityRole="button"
       accessibilityLabel={view.title}

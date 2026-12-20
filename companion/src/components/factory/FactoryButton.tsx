@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 
 /** The button of the Factory tab: a label on a raised pill, dimmed while the tab waits for the computer. */
@@ -14,7 +15,7 @@ export function FactoryButton({ label, onPress, disabled, danger }: { label: str
 }
 
 const styles = StyleSheet.create({
-  button: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 8, backgroundColor: colors.raised },
+  button: { minHeight: ON_COMPUTER ? 40 : 44, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 8, backgroundColor: colors.raised },
   text: { color: colors.accent, fontSize: 14, fontWeight: '600' },
   off: { opacity: 0.4 },
   pressed: { opacity: 0.6 },

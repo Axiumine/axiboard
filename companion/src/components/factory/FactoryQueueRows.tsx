@@ -58,14 +58,15 @@ export function FactoryQueueRows({ body, radio, onPick, onTrust, onRetry }: {
 }
 
 const styles = StyleSheet.create({
-  row: { paddingVertical: spacing.sm, gap: spacing.xs },
+  row: {},
   taken: { opacity: 0.5 },
-  pick: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  // The whole row is the target: it is the way to choose work on a phone, and it is tapped most.
+  pick: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, minHeight: 44, paddingVertical: spacing.sm },
   text: { flex: 1, gap: 2 },
   title: { color: colors.text, fontSize: 15 },
   meta: { color: colors.textFaint, fontSize: 12 },
   warn: { color: colors.attention, fontSize: 12 },
-  trust: { alignSelf: 'flex-start', marginLeft: 28 },
+  trust: { alignSelf: 'flex-start', marginLeft: 28, minHeight: 44, justifyContent: 'center' },
   trustText: { color: colors.accent, fontSize: 13, fontWeight: '600' },
   note: { paddingVertical: spacing.md, gap: spacing.xs },
   error: { color: colors.danger },

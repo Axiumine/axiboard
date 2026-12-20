@@ -65,6 +65,21 @@ test('the OpenRouter key and the typed name are in no answer and no error of any
   assert.equal(everything.includes(WRONG_NAME), false);
 });
 
+test('in a build made on a Mac the key a phone sends is sealed with the key of the app, and the box opens it again', async (t) => {
+  const { createSecretBox } = require(paths.file('secret-box'));
+  const toolKey = { get: async () => Buffer.alloc(32, 7) };
+  const secrets = createSecretBox({ mode: 'tool', safeStorage: () => { throw new Error('safeStorage is not used in tool mode'); }, toolKey, random: () => Buffer.alloc(12, 3) });
+  const r = rig(t, { opencode: process.execPath, secrets: () => secrets });
+  const api = phoneOf(r);
+  await enable(r);
+  await api.call('factory-action', ['p1', { op: 'opencode-offered', on: true }]);
+  assert.deepEqual(await api.call('factory-action', ['p1', { op: 'provider-key', provider: 'openrouter', key: KEY }]), { result: { ok: true } });
+  const kept = r.keptSettings.get('factoryOpenrouterKey');
+  assert.match(kept, /^tool1:[A-Za-z0-9+/]+=*$/);
+  assert.equal(JSON.stringify([...r.keptSettings.values()]).includes(KEY), false);
+  assert.deepEqual(await secrets.open(kept), { plain: KEY, reseal: false });
+});
+
 test('a key a computer cannot keep, and a key offered where OpenCode is not offered, are refused without saying the key', async (t) => {
   for (const over of [{ keychain: false, opencode: process.execPath }, {}]) {
     const r = rig(t, over);

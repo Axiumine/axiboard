@@ -131,7 +131,7 @@ function rig(t, over = {}) {
     env: { PATH: '/usr/bin' }, home: '/home/me', now: () => new Date(clock), newId: () => 'session-new',
     // OpenRouter answers what `over.fetch(url)` says; the keychain is a reversible stand-in.
     fetch: async (url, init) => { seen.fetched.push([url, init.headers]); return over.fetch ? over.fetch(url) : { ok: false, status: 500, json: async () => ({}) }; },
-    secrets: systemSecrets(() => ({
+    secrets: over.secrets ?? systemSecrets(() => ({
       isAsyncEncryptionAvailable: async () => over.keychain !== false,
       encryptStringAsync: async (text) => Buffer.from(`sealed:${text}`),
       decryptStringAsync: async (data) => ({ result: data.toString().replace(/^sealed:/, ''), shouldReEncrypt: false }),

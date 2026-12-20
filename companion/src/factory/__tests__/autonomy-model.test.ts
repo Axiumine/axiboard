@@ -3,7 +3,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { AUTOPILOT_POINTS, MERGE_POINTS } from '@axiboard/shared/factory-consent-text';
-import { applyState, autonomyAction, confirmationOf, levelChanged, levelRows, pickOutcome, runChoice } from '../autonomy-model';
+import { applyState, autonomyAction, confirmationOf, levelChanged, levelRowLabel, levelRows, pickOutcome, runChoice } from '../autonomy-model';
 
 describe('levelRows', () => {
   it('lists the four levels with their words, the current one marked', () => {
@@ -53,6 +53,12 @@ describe('confirmationOf', () => {
     expect(view.intro).toMatch(/Going down to L1 Assisted changes what stops/);
     expect(view.extras).toEqual([]);
     expect(view.typed).toBe(false);
+  });
+});
+
+describe('the row of the level', () => {
+  it('is read with the level and what it does', () => {
+    expect(levelRowLabel('Autonomy', { autonomyLabel: 'L1 Assisted', autonomyNote: 'Jobs wait for you.' })).toBe('Autonomy: L1 Assisted. Jobs wait for you.');
   });
 });
 

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
-import { applyState, autonomyAction, confirmationOf, levelRows, pickOutcome, runChoice, type LevelRow } from '@/factory/autonomy-model';
+import { applyState, autonomyAction, confirmationOf, levelRowLabel, levelRows, pickOutcome, runChoice, type LevelRow } from '@/factory/autonomy-model';
 import { useFactoryRequest } from '@/factory/queries';
 import type { RunView } from '@/factory/run-model';
 import type { Project } from '@/projects/model';
@@ -68,7 +68,7 @@ export function FactoryAutonomy({ project, view, mergedCount, marked }: { projec
   };
   return (
     <>
-      <Pressable onPress={() => setChoosing(true)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${RUN_TEXT.autonomy}: ${view.autonomyLabel}`}>
+      <Pressable onPress={() => setChoosing(true)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={levelRowLabel(RUN_TEXT.autonomy, view)}>
         <View style={styles.flex}>
           <Text style={styles.caption}>{RUN_TEXT.autonomy}</Text>
           <Text style={styles.value}>{view.autonomyLabel}</Text>

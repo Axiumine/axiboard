@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { REAL_SLOTS, SLOT, share, slotWidth, timelineOf } from '../gantt-model';
+import { REAL_SLOTS, SLOT, rowLabel, share, slotWidth, timelineOf } from '../gantt-model';
 import { NOW, makeJob } from '../testing/jobs';
 
 describe('the Timeline', () => {
@@ -57,5 +57,15 @@ describe('the width of a slot', () => {
   it('is never below a readable bar, whatever the width', () => {
     expect(slotWidth(40, 7)).toBe(8);
     expect(slotWidth(0, 7)).toBe(8);
+  });
+});
+
+describe('a row read by a screen reader', () => {
+  it('says the job, its stage and every bar with how long it took or that it is still to come', () => {
+    const job = makeJob({ stage: 'build', createdAt: '2026-12-18T10:00:00Z', stages: [{ stage: 'intake', startedAt: '2026-12-18T10:00:00Z', endedAt: '2026-12-18T10:30:00Z' }, { stage: 'build', startedAt: '2026-12-18T10:30:00Z' }] });
+    const row = timelineOf([job], NOW).rows[0];
+    const label = rowLabel(row as NonNullable<typeof row>);
+    expect(label.startsWith('Add the thing. Build. ')).toBe(true);
+    for (const bar of (row as NonNullable<typeof row>).bars) expect(label).toContain(bar.title);
   });
 });

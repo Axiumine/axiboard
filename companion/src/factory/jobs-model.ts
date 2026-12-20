@@ -39,6 +39,12 @@ const queueState = (state: FactoryStateDto) => ({
   startedToday: state.startedToday, running: state.running, paused: state.paused, settings: { dailyJobs: state.dailyJobs, concurrency: state.concurrency },
 });
 
+/** What a screen reader says of a row of the board: all that the row draws, in the order it draws it. */
+export function jobLabel(row: JobRow): string {
+  const parts = [row.title, row.source, row.stage, row.risk, row.round, row.reason, row.waiting, ...row.chips.map((chip) => chip.text), row.cost, row.age, row.pr, row.active ? 'Active' : null];
+  return parts.filter(Boolean).join('. ');
+}
+
 export function jobRow(job: FactoryJobDto, state: FactoryStateDto, now: number): JobRow {
   const { risk, round } = cardNotes(job);
   const reason = rejectedReason(job);

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { slotWidth, timelineOf, type TimelineBar } from '@/factory/gantt-model';
+import { rowLabel, slotWidth, timelineOf, type TimelineBar } from '@/factory/gantt-model';
 import { jobById } from '@/factory/jobs-model';
 import { useOpenJob } from '@/factory/job-store';
 import { useAreaWidth } from '@/layout/size';
@@ -46,7 +46,7 @@ export function FactoryTimeline({ project, state, now, active = true }: { projec
         <View style={{ width: slots * slot }} />
       </View>
       {rows.map((row) => (
-        <Pressable key={row.id} onPress={() => open(row.id)} style={({ pressed }) => [styles.row, pressed && styles.pressed, !row.running && styles.over]} accessibilityRole="button" accessibilityLabel={`${row.title}, ${row.stage}`}>
+        <Pressable key={row.id} onPress={() => open(row.id)} style={({ pressed }) => [styles.row, pressed && styles.pressed, !row.running && styles.over]} accessibilityRole="button" accessibilityLabel={rowLabel(row)}>
           <Text style={styles.title} numberOfLines={1}>{row.title}</Text>
           <Text style={styles.stage}>{row.stage}</Text>
           <View style={styles.track}>

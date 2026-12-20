@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChatMarkdown } from '@/components/chat/ChatMarkdown';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
-import { buttonRequest, type InboxRow, type JobRow } from '@/factory/jobs-model';
+import { buttonRequest, jobLabel, type InboxRow, type JobRow } from '@/factory/jobs-model';
 import { fileView } from '@/factory/job-model';
 import { useJobFile } from '@/factory/work-queries';
 import { useAreaWidth } from '@/layout/size';
@@ -80,7 +80,7 @@ export function FactoryInboxRow({ projectId, row, job, busy, onWords, onSend, on
 /** A job of the board: its title, where it is, how its checks and reviews stand. Tapping it opens the job. */
 export function FactoryBoardRow({ row, onOpen }: { row: JobRow; onOpen: (jobId: string) => void }) {
   return (
-    <Pressable onPress={() => onOpen(row.id)} style={({ pressed }) => [styles.board, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${row.title}, ${row.stage}`}>
+    <Pressable onPress={() => onOpen(row.id)} style={({ pressed }) => [styles.board, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={jobLabel(row)}>
       <Text style={styles.title} numberOfLines={2}>{row.title}</Text>
       <Text style={styles.meta}>{[row.source, row.stage, row.risk, row.round].filter(Boolean).join(' · ')}</Text>
       {row.reason === null ? null : <Text style={styles.meta} numberOfLines={1}>{row.reason}</Text>}

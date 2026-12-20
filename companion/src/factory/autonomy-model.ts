@@ -29,6 +29,9 @@ export function levelRows(current: FactoryAutonomy, mergedCount: number): LevelR
   }));
 }
 
+/** What a screen reader says of the row of the level: its name, the level and what the level does. */
+export const levelRowLabel = (caption: string, view: { autonomyLabel: string; autonomyNote: string }): string => `${caption}: ${view.autonomyLabel}. ${view.autonomyNote}`;
+
 /** What choosing a level does: nothing for the one it is at, nothing yet for one that is closed, else it opens the confirmation. */
 export function pickOutcome(row: LevelRow): 'same' | 'closed' | 'confirm' {
   if (row.current) return 'same';

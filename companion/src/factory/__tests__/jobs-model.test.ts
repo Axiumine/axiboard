@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { DONE_SHOWN, SEEN, buttonRequest, boardOf, composerOf, directRequest, hasWords, inboxOf, inboxRow, jobById, jobRow, overviewLine, reportButtons, reportOf, waitingMeta, wordsRequest } from '../jobs-model';
+import { DONE_SHOWN, SEEN, buttonRequest, boardOf, jobLabel, composerOf, directRequest, hasWords, inboxOf, inboxRow, jobById, jobRow, overviewLine, reportButtons, reportOf, waitingMeta, wordsRequest } from '../jobs-model';
 import { NOW, makeJob, makeState } from '../testing/jobs';
 
 describe('a job of the board', () => {
@@ -12,6 +12,14 @@ describe('a job of the board', () => {
       source: 'Issue #12', title: 'Add the thing', stage: 'Build', risk: 'Risk high', round: 'Round 1/3', cost: '$0.50', age: '1h', pr: 'PR #3', active: true, reason: null, waiting: null,
     });
     expect(row.chips.map((chip) => chip.text)).toEqual(['Gate PASS', 'code CHANGES']);
+  });
+
+  it('is read by a screen reader with all it draws: the source, stage, risk, round, why it waits, the checks, the cost, age, pull request and whether it is active', () => {
+    const row = jobRow(makeJob({ source: 'issue', itemKey: 'issue:12', risk: 'high', gate: 'PASS', reviewers: { code: 'opus' }, reviews: { code: 'CHANGES' }, prNumber: 3, active: true }), makeState(), NOW);
+    expect(jobLabel(row)).toBe('Add the thing. Issue #12. Build. Risk high. Round 1/3. Gate PASS. code CHANGES. $0.50. 1h. PR #3. Active');
+    const queued = jobRow(makeJob({ stage: 'queued', round: 0 }), makeState({ paused: false, startedToday: 5 }), NOW);
+    expect(jobLabel(queued)).toBe('Add the thing. Todo. Queued. Waiting: the daily limit of 5 jobs is reached. $0.50. 1h');
+    expect(jobLabel(jobRow(makeJob({ stage: 'rejected', question: 'Too\nbig' }), makeState(), NOW))).toContain('Rejected. Round 1/3. Too big.');
   });
 
   it('says a branch with no pull request is "Branch ready", and has no round before it starts', () => {

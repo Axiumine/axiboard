@@ -47,6 +47,9 @@ export function slotWidth(width: number, slots: number): number {
   return Math.max(SLOT_FLOOR, Math.min(SLOT, Math.floor(width / (slots + REAL_SLOTS))));
 }
 
+/** What a screen reader says of a row: the job and its stage, then each bar with what it is (how long it took, or still to come). */
+export const rowLabel = (row: TimelineRow): string => [row.title, row.stage, ...row.bars.map((bar) => bar.title)].join('. ');
+
 /** A share of the track as the number a style takes, to five places. */
 export const share = (value: number): number => Number(value.toFixed(5));
 

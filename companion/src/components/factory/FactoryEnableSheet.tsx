@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 
 import { ErrorText, PrimaryButton } from '@/components/form';
 import { DialogButton, DialogFrame, useDialogSpace } from '@/components/notifications/DialogFrame';
 import { typedFirst } from '@/layout/sheet';
 import { TYPED_LABEL } from '@axiboard/shared/factory-consent-text';
 import { chrome, colors, spacing } from '@/theme';
+
+/** How long (ms) a dialog that packed itself is held at its top, while Android scrolls to the field in use. */
+const HOLD_TOP_MS = 700;
 
 /** A button of the sheet: what it says, what it does, and, while it cannot be pressed, why. */
 export type AgreeAction = { label: string; onPress: () => void; disabled?: boolean; hint?: string | null; busy?: boolean };
@@ -55,9 +58,18 @@ type SheetProps = {
  */
 function Body({ intro, points, extras = [], typed, error, actions }: SheetProps) {
   const tight = typedFirst(useDialogSpace()) && !!typed;
-  // The name and the buttons come to the top as the dialog packs: it shows its top again, not where they were scrolled to.
+  // The name and the buttons come to the top as the dialog packs: it shows its top again, not where they were scrolled to. Android
+  // scrolls to the field in use for a moment after, as the keyboard comes up, to where the field was before it moved: the dialog is
+  // held at its top for that moment, until the user takes the scroll over.
   const body = useRef<ScrollViewInstance>(null);
-  useEffect(() => { body.current?.scrollTo({ y: 0, animated: false }); }, [tight]);
+  const heldUntil = useRef(0);
+  useEffect(() => {
+    heldUntil.current = Date.now() + HOLD_TOP_MS;
+    body.current?.scrollTo({ y: 0, animated: false });
+  }, [tight]);
+  const hold = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (event.nativeEvent.contentOffset.y > 0 && Date.now() < heldUntil.current) body.current?.scrollTo({ y: 0, animated: false });
+  };
   const text = (
     <>
       <Text style={styles.intro}>{intro}</Text>
@@ -86,7 +98,7 @@ function Body({ intro, points, extras = [], typed, error, actions }: SheetProps)
     </View>
   ));
   return (
-    <ScrollView ref={body} style={styles.body} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={body} style={styles.body} keyboardShouldPersistTaps="handled" scrollEventThrottle={16} onScroll={hold} onScrollBeginDrag={() => { heldUntil.current = 0; }}>
       {tight ? null : text}
       {/* The field keeps its place in the tree whether the dialog is packed or not: a field that moves is mounted again and loses its focus. */}
       <View style={tight ? styles.row : undefined}>

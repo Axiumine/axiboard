@@ -84,4 +84,30 @@ describe('the dialogs of the Factory tab with a field', () => {
     await act(async () => { renderer.render(sheet()); });
     expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
   });
+
+  it('hold the top of a packed dialog against the scroll Android makes to the field in use, until the user scrolls it', async () => {
+    mockRoom = { keyboard: 0, room: 600, tight: false };
+    const renderer = createRoot();
+    const sheet = () => (
+      <FactoryEnableSheet
+        title="Work without protection" intro="The words they agree to" points={['One']} error={null} onClose={() => {}}
+        typed={{ name: 'alpha', value: '', onChange: () => {} }}
+        actions={[{ label: 'I agree', disabled: true, busy: false, onPress: () => {} }]}
+      />
+    );
+    await act(async () => { renderer.render(sheet()); });
+    mockRoom = { keyboard: 283, room: 181, tight: true };
+    await act(async () => { renderer.render(sheet()); });
+    const scrollTo = ScrollView.prototype.scrollTo as unknown as jest.Mock;
+    const body = () => renderer.container.queryAll((node) => node.type === 'RCTScrollView')[0]?.props;
+    scrollTo.mockClear();
+    body()?.onScroll({ nativeEvent: { contentOffset: { y: 121 } } });
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+    scrollTo.mockClear();
+    body()?.onScroll({ nativeEvent: { contentOffset: { y: 0 } } });
+    expect(scrollTo).not.toHaveBeenCalled();
+    body()?.onScrollBeginDrag();
+    body()?.onScroll({ nativeEvent: { contentOffset: { y: 40 } } });
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
 });

@@ -45,7 +45,7 @@ export function FactoryJobDetail({ projectId, job, watching, onBack }: { project
         <Section title="Runs">
           {detail.runs.map((run) => (
             <View key={run.key} style={styles.run}>
-              <Text style={styles.value}>{run.stage} · {run.provider}</Text>
+              <Text style={styles.runStage}>{run.stage} · {run.provider}</Text>
               <Text style={styles.label}>{run.model} · {run.cost}</Text>
             </View>
           ))}
@@ -87,5 +87,7 @@ const styles = StyleSheet.create({
   value: { color: colors.text, fontSize: 13, flexShrink: 1, textAlign: 'right' },
   link: { color: colors.accent },
   run: { paddingVertical: 3 },
+  // Both lines of a run start at the left, under each other: a run is not a fact, whose value is at the right.
+  runStage: { color: colors.text, fontSize: 13 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

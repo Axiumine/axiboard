@@ -33,8 +33,30 @@ test('with the certificate in the build\'s keychain the app is signed with it, n
   assert.match(CERTIFICATE, /^[0-9A-F]{40}$/);
   const options = { ...APP, keychain: '/tmp/build.keychain' };
   const { asked, given } = await signed(options, `  1) ${CERTIFICATE} "Axiboard" (CSSMERR_TP_NOT_TRUSTED)\n     1 identities found\n`);
-  assert.deepEqual(given, { ...options, identity: CERTIFICATE });
+  const { optionsForFile, ...rest } = given;
+  assert.deepEqual(rest, { ...options, identity: CERTIFICATE });
+  assert.equal(typeof optionsForFile, 'function');
   assert.deepEqual(asked, [['/usr/bin/security', 'find-identity', '-p', 'codesigning', '/tmp/build.keychain']]);
+});
+
+test('the app itself, and nothing inside it, takes as its next version one signed with this certificate or with the Developer ID to come', async () => {
+  const { CERTIFICATE, NEXT_TEAM } = await load();
+  assert.match(NEXT_TEAM, /^[0-9A-Z]{10}$/);
+  const asked = [];
+  const optionsForFile = (file, about) => { asked.push([file, about]); return { entitlements: `${file}.plist` }; };
+  const identities = `  1) ${CERTIFICATE} "Axiboard"\n`;
+  const { given } = await signed({ ...APP, keychain: '/tmp/build.keychain', optionsForFile }, identities);
+
+  const main = given.optionsForFile(APP.app, { about: 'the app' });
+  assert.equal(main.entitlements, '/dist/Axiboard.app.plist');
+  assert.equal(main.requirements, `=designated => identifier "${pkg.build.appId}" and (certificate leaf = H"${CERTIFICATE}" or (anchor apple generic`
+    + ` and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "${NEXT_TEAM}"))`);
+  assert.deepEqual(given.optionsForFile('/dist/Axiboard.app/Contents/MacOS/x', {}), { entitlements: '/dist/Axiboard.app/Contents/MacOS/x.plist' });
+  assert.deepEqual(asked[0], [APP.app, { about: 'the app' }]);
+
+  const { given: bare } = await signed({ ...APP, keychain: '/tmp/build.keychain' }, identities);
+  assert.deepEqual(Object.keys(bare.optionsForFile(APP.app, {})), ['requirements']);
+  assert.deepEqual(bare.optionsForFile('/dist/Axiboard.app/Contents/MacOS/x', {}), {});
 });
 
 test('another certificate stops the build: no installed app could be updated to it', async () => {

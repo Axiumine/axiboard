@@ -18,6 +18,20 @@ import { sign as signBundle } from '@electron/osx-sign';
  */
 export const CERTIFICATE = '1508338FE055DB3C4808007CBB3C5ABFC7D4F72D';
 
+/** The Apple team whose Developer ID signs the versions after this one. */
+export const NEXT_TEAM = '8WSJPMPR2V';
+const APP_ID = 'com.axiumine.axiboard';
+
+/**
+ * What the app takes as its next version (its designated requirement, which the updater asks macOS about): one signed with
+ * this certificate, or with a Developer ID of that team (the two fields are Apple's marks of one). So a Mac that has this
+ * version goes to the first one signed with the Developer ID by itself.
+ */
+const REQUIREMENT =
+  `=designated => identifier "${APP_ID}" and (certificate leaf = H"${CERTIFICATE}" or (anchor apple generic` +
+  ' and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' +
+  ` and certificate leaf[subject.OU] = "${NEXT_TEAM}"))`;
+
 /**
  * @param {import('@electron/osx-sign').SignOptions} options what electron-builder would sign with
  * @param {unknown} [_packager]
@@ -29,5 +43,15 @@ export async function sign(options, _packager, { run = execFileSync, signApp = s
   if (keychain && !String(run('/usr/bin/security', ['find-identity', '-p', 'codesigning', keychain])).includes(CERTIFICATE)) {
     throw new Error(`CSC_LINK does not hold Axiboard's certificate (SHA-1 ${CERTIFICATE}): no installed app could be updated to this build.`);
   }
-  await signApp(keychain ? { ...options, identity: CERTIFICATE } : options);
+  if (!keychain) {
+    await signApp(options);
+    return;
+  }
+  const { app, optionsForFile } = options;
+  await signApp({
+    ...options,
+    identity: CERTIFICATE,
+    // The requirement is the app's own: the programs inside it have their names, and keep the one codesign gives them.
+    optionsForFile: (file, about) => ({ ...optionsForFile?.(file, about), ...(file === app ? { requirements: REQUIREMENT } : {}) }),
+  });
 }

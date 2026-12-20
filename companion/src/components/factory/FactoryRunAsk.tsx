@@ -3,13 +3,13 @@
 import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
-import { TextPrompt } from '@/components/TextPrompt';
 import { proposalConfirmation } from '@/factory/model';
 import { askFactory, useAskSupported } from '@/factory/queries';
 import { colors, spacing } from '@/theme';
 import type { FactoryActionAnswer, FactoryAskAnswerDto, FactoryRemoteAction } from '@axiboard/shared/remote/dto-factory';
 import { Section } from '../project/Section';
 import { FactoryButton } from './FactoryButton';
+import { FactoryWordsSheet } from './FactoryWordsSheet';
 
 /**
  * Ask the factory: a question in plain words, and an answer that may propose one action. The action runs only when the user
@@ -20,6 +20,7 @@ export function useFactoryAsk(projectId: string, send: (action: FactoryRemoteAct
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState<FactoryAskAnswerDto | null>(null);
   const [waiting, setWaiting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // The judge's label is only a label: the user reads and confirms what the engine says the action does.
   const confirmProposal = (proposal: NonNullable<FactoryAskAnswerDto['proposal']>) => {
@@ -29,16 +30,20 @@ export function useFactoryAsk(projectId: string, send: (action: FactoryRemoteAct
       { text: 'Run it', onPress: () => { void send(proposal.action as FactoryRemoteAction); setAsked(null); } },
     ]);
   };
+  // The question box stays open with the words in it until the computer answered; its refusal is shown under the words.
   const ask = async (text: string) => {
     setWaiting(true);
+    setError(null);
     try {
       setAsked(await askFactory(projectId, text));
+      setAsking(false);
     } catch (err: any) {
-      Alert.alert('That did not work', err.message);
+      setError(err.message);
     } finally {
       setWaiting(false);
     }
   };
+  const closeAsk = () => { setError(null); setAsking(false); };
 
   const button = supported ? <FactoryButton label="Ask the factory" disabled={busy || waiting} onPress={() => setAsking(true)} /> : null;
   const answer = (
@@ -53,15 +58,9 @@ export function useFactoryAsk(projectId: string, send: (action: FactoryRemoteAct
           </View>
         </Section>
       ) : null}
-      <TextPrompt
-        visible={asking}
-        title="Ask the factory"
-        placeholder="What happened to the last job?"
-        confirm="Ask"
-        canSubmit={(value) => value.trim() !== ''}
-        onClose={() => setAsking(false)}
-        onSubmit={(text) => { void ask(text); }}
-      />
+      {asking ? (
+        <FactoryWordsSheet title="Ask the factory" placeholder="What happened to the last job?" confirm="Ask" error={error} busy={waiting} onSend={(text) => { void ask(text); }} onClose={closeAsk} />
+      ) : null}
     </>
   );
   return { button, answer };

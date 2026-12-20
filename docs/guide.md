@@ -756,6 +756,24 @@ The release workflow has them as the secrets `MACOS_CERTIFICATE_BASE64` and `MAC
 
 The macOS build uses custom entitlements in `build/entitlements.mac.plist` to allow JIT and unsigned memory execution, which the native modules require.
 
+### Where the app keeps its secrets
+
+The tokens of the Cloudflare and ngrok tunnels, the OpenRouter key and, in Axiboard Remote, the keys of the paired computers are never stored as text. `src/main/secret-box.ts` seals each of them, in one of two modes, and the sealed value says which one made it. A value is always read in the mode that sealed it, whatever the build's own mode; when the read went well it is sealed again in the build's mode. A read that is refused or fails leaves the value as it was, and says so in plain words (the tunnel's status, the log, the OpenRouter key's "save it again").
+
+| Mode | Where the key is | Stored value | Used by |
+|---|---|---|---|
+| `system` | Electron's `safeStorage`: the system keychain (the `Axiboard Safe Storage` entry on a Mac), DPAPI on Windows, libsecret on Linux | The bytes of `safeStorage` in base64, with no prefix, as every earlier version wrote them | A build the release workflow made (`AXIBOARD_RELEASE_BUILD=1` when it is bundled), and every build on Windows and Linux |
+| `tool` (Mac only) | A random 256-bit key of the app, in an entry of the login keychain called `Axiboard secret key`, made and read with Apple's `/usr/bin/security` | `tool1:` and the base64 of the nonce, the tag and the text sealed with AES-256-GCM (a fresh nonce each time) | Any other build on a Mac: one made on that computer and installed by hand |
+
+The mode is a constant written into the bundle when it is built (`scripts/build-main.mjs`, and `companion/desktop/scripts/build.mjs` for Axiboard Remote). A variable of the environment of a running app changes nothing. Nothing waits for a keychain with the main process: every call is asynchronous, and a tunnel starts when its token has been opened, while the app goes on.
+
+What each mode protects from:
+
+- `system` ties the key to the app's signature. Another program cannot read it without the system asking the user. A Mac allows the key to an app by who signed it: a build signed ad hoc is a new app for every version, so the login password is asked after every update, while the builds of a release are signed with the same Developer ID and the system asks once, not at each version.
+- `tool` never asks, whatever build reads it, because the entry belongs to `/usr/bin/security`, which every build calls. The price is that **another program of the same user can read the key without a question**, by running `security find-generic-password` itself, and so open what is sealed with it. The entry protects the secrets from a copy of the data folder or of the database (a backup, a synchronised folder), not from a program running as the user.
+
+The entry of the installed app has the account `default`. The development app, a test package and any run with `AXIBOARD_DATA_DIR` have an account named after their data folder, so none of them reads or replaces the installed app's key (Axiboard Remote does the same with `AXIBOARD_REMOTE_DATA_DIR`, under its own name, `Axiboard Remote secret key`). The key is made once and never replaced: if it is deleted from the keychain, what was sealed with it cannot be read, and the secret has to be saved again.
+
 ### Releasing
 
 Releases are driven by git tags. The GitHub Actions workflow builds for all platforms and publishes to GitHub Releases:

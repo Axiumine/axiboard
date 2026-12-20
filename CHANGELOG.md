@@ -7,10 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-
 ### Changed
 
 - On a Mac, this version takes as its next one also a version signed with an Apple Developer ID, which the next ones will be: from this version the update goes by itself, from an older one it has to be installed by hand once.
+- On a Mac, a build made on the computer and installed by hand no longer asks for the login password after every update: it keeps its secrets (the tunnel tokens, the OpenRouter key and, in Axiboard Remote, the keys of the paired computers) with a key of its own in the login keychain, made and read by Apple's own `security` tool. The builds of a release keep using the system keychain. A secret saved by an earlier version is read as it was and sealed again in the build's way, and one that cannot be read is left untouched and said so. Windows and Linux are as before. `docs/guide.md` tells what each way protects from.
+- The tunnels no longer freeze the app at start while the system keychain asks: a tunnel starts when its token has been read.
 
 ## [1.19.0] - 2026-12-20
 

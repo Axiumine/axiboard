@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { applyState, autonomyAction, confirmationOf, levelRowLabel, levelRows, pickOutcome, runChoice, type LevelRow } from '@/factory/autonomy-model';
@@ -60,11 +60,18 @@ function Confirmation({ project, from, to, mergedCount, marked, onClose }: { pro
 /** The row of the level of autonomy: tapping opens the four levels, and choosing another opens what it changes. */
 export function FactoryAutonomy({ project, view, mergedCount, marked }: { project: Project; view: Pick<RunView, 'autonomy' | 'autonomyLabel' | 'autonomyNote'>; mergedCount: number; marked: number }) {
   const [choosing, setChoosing] = useState(false);
-  const [target, setTarget] = useState<Autonomy | null>(null);
+  // The level the user saw when they chose, kept: the state moves on as soon as the computer took the change.
+  const [target, setTarget] = useState<{ from: Autonomy; to: Autonomy } | null>(null);
   const rows = levelRows(view.autonomy, mergedCount);
   const pick = (row: LevelRow) => {
+    const outcome = pickOutcome(row);
+    // A level that is closed says why and leaves the list open, as the desktop's list does.
+    if (outcome === 'closed') {
+      Alert.alert(row.label, row.lock ?? undefined);
+      return;
+    }
     setChoosing(false);
-    if (pickOutcome(row) === 'confirm') setTarget(row.value);
+    if (outcome === 'confirm') setTarget({ from: view.autonomy, to: row.value });
   };
   return (
     <>
@@ -77,7 +84,7 @@ export function FactoryAutonomy({ project, view, mergedCount, marked }: { projec
         <Text style={styles.chevron}>›</Text>
       </Pressable>
       <Sheet visible={choosing} title={RUN_TEXT.autonomy} onClose={() => setChoosing(false)}><Levels rows={rows} onPick={pick} /></Sheet>
-      {target ? <Confirmation project={project} from={view.autonomy} to={target} mergedCount={mergedCount} marked={marked} onClose={() => setTarget(null)} /> : null}
+      {target ? <Confirmation project={project} from={target.from} to={target.to} mergedCount={mergedCount} marked={marked} onClose={() => setTarget(null)} /> : null}
     </>
   );
 }

@@ -3,7 +3,7 @@
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ErrorText, PrimaryButton } from '@/components/form';
-import { DialogButton, DialogFrame } from '@/components/notifications/DialogFrame';
+import { DialogButton, DialogFrame, useDialogTight } from '@/components/notifications/DialogFrame';
 import { TYPED_LABEL } from '@axiboard/shared/factory-consent-text';
 import { chrome, colors, spacing } from '@/theme';
 
@@ -26,7 +26,16 @@ function Points({ points }: { points: readonly string[] }) {
  * dialogs say the same, word for word), then, for the two consents that weaken a safeguard and for L3, the project's name to type.
  * The engine's refusal is shown under the text as the engine wrote it. `closeLabel` is Cancel, or Close once there is nothing to apply.
  */
-export function FactoryEnableSheet({ title, intro, points, extras = [], typed, error, actions, closeLabel = 'Cancel', onClose }: {
+export function FactoryEnableSheet(props: SheetProps) {
+  const { title, closeLabel = 'Cancel', onClose } = props;
+  return (
+    <DialogFrame title={title} onClose={onClose} actions={<DialogButton label={closeLabel} onPress={onClose} />}>
+      <Body {...props} />
+    </DialogFrame>
+  );
+}
+
+type SheetProps = {
   title: string;
   intro: string;
   points: readonly string[];
@@ -36,36 +45,48 @@ export function FactoryEnableSheet({ title, intro, points, extras = [], typed, e
   actions: readonly AgreeAction[];
   closeLabel?: string;
   onClose: () => void;
-}) {
+};
+
+/**
+ * What the dialog shows. With the keyboard taking most of the window (a phone held sideways) and a name to type, the name and the
+ * buttons come first, the text they agree to after them: the field in use and its buttons stay in sight, the text scrolls.
+ */
+function Body({ intro, points, extras = [], typed, error, actions }: SheetProps) {
+  const tight = useDialogTight() && !!typed;
+  const text = (
+    <>
+      <Text style={styles.intro}>{intro}</Text>
+      <Points points={points} />
+      {extras.map((extra) => (
+        <View key={extra.title}>
+          <Text style={styles.intro}>{extra.title}</Text>
+          <Points points={extra.points} />
+        </View>
+      ))}
+    </>
+  );
+  const field = typed ? (
+    <View style={[styles.typed, tight && styles.grow]}>
+      <Text style={styles.intro}>{TYPED_LABEL}: <Text style={styles.name}>{typed.name}</Text></Text>
+      <TextInput
+        disableFullscreenUI value={typed.value} onChangeText={typed.onChange} autoCapitalize="none" autoCorrect={false} spellCheck={false} placeholder={typed.name}
+        placeholderTextColor={chrome.input.placeholder} style={styles.input} accessibilityLabel="Project name"
+      />
+    </View>
+  ) : null;
+  const buttons = actions.map((action) => (
+    <View key={action.label}>
+      <PrimaryButton compact={tight} label={action.label} disabled={action.disabled} busy={action.busy} onPress={action.onPress} />
+      {action.hint ? <Text style={styles.hint}>{action.hint}</Text> : null}
+    </View>
+  ));
   return (
-    <DialogFrame title={title} onClose={onClose} actions={<DialogButton label={closeLabel} onPress={onClose} />}>
-      <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-        <Text style={styles.intro}>{intro}</Text>
-        <Points points={points} />
-        {extras.map((extra) => (
-          <View key={extra.title}>
-            <Text style={styles.intro}>{extra.title}</Text>
-            <Points points={extra.points} />
-          </View>
-        ))}
-        {typed ? (
-          <View style={styles.typed}>
-            <Text style={styles.intro}>{TYPED_LABEL}: <Text style={styles.name}>{typed.name}</Text></Text>
-            <TextInput
-              disableFullscreenUI value={typed.value} onChangeText={typed.onChange} autoCapitalize="none" autoCorrect={false} spellCheck={false} placeholder={typed.name}
-              placeholderTextColor={chrome.input.placeholder} style={styles.input} accessibilityLabel="Project name"
-            />
-          </View>
-        ) : null}
-        <ErrorText>{error}</ErrorText>
-        {actions.map((action) => (
-          <View key={action.label}>
-            <PrimaryButton label={action.label} disabled={action.disabled} busy={action.busy} onPress={action.onPress} />
-            {action.hint ? <Text style={styles.hint}>{action.hint}</Text> : null}
-          </View>
-        ))}
-      </ScrollView>
-    </DialogFrame>
+    <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+      {tight ? null : text}
+      {tight ? <View style={styles.row}>{field}<View style={styles.buttons}>{buttons}</View></View> : field}
+      <ErrorText>{error}</ErrorText>
+      {tight ? text : buttons}
+    </ScrollView>
   );
 }
 
@@ -75,6 +96,9 @@ const styles = StyleSheet.create({
   points: { gap: spacing.xs, marginTop: spacing.xs },
   point: { color: colors.text, fontSize: 14, lineHeight: 20 },
   typed: { marginTop: spacing.md },
+  grow: { flex: 1, marginTop: 0 },
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  buttons: { gap: spacing.xs },
   name: { color: colors.text, fontWeight: '600' },
   input: { color: chrome.input.text, backgroundColor: chrome.input.background, borderRadius: 8, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15, marginTop: spacing.sm, ...chrome.input.frame },
   hint: { color: colors.textFaint, fontSize: 12, lineHeight: 17, marginTop: spacing.xs },

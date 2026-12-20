@@ -3,7 +3,7 @@
 // What a paired phone may send to the factory, checked field by field before the engine hears of it: the ops of factory-action
 // and the patch of the settings it may save. A phone does what the Factory tab does, with the same limits (the sizes are
 // ACTION_LIMITS, shared with the tab's handler and with Ask the factory), and an op or a field that is not listed here is
-// refused: the engine fits the numbers and keeps every rule of its own (the typed name, ten merged jobs, the protected base).
+// refused: the engine fits the numbers and keeps every rule of its own (the typed name, the protected base).
 import type { Check } from './remote-api';
 import { arrayOf, fields, isBool, isInt, isPlainObject, isString, isText, oneOf, optional } from './remote-checks';
 import { ACTION_LIMITS } from '../common/factory/action-limits';

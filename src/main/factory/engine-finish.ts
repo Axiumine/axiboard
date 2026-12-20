@@ -8,6 +8,7 @@ import { branchOf, offBranch } from './engine-build';
 import type { EngineCtx, Run } from './engine-core';
 import {
   apply,
+  baseRefFor,
   commit,
   currentJob,
   freshPreflight,
@@ -23,6 +24,8 @@ import {
   treeOf,
 } from './engine-core';
 import { alive, pause } from './engine-guard';
+import type { MergedAlone } from './engine-notices';
+import { mergedAloneText, testsAmong } from './engine-notices';
 import { dependencyGone } from './engine-wait';
 
 const RECONCILE_MS = 5 * 60 * 1000;
@@ -85,17 +88,37 @@ async function sweepStacked(ctx: EngineCtx, projectId: string): Promise<void> {
   }
 }
 
-/** A job whose pull request is merged: it ends, its worktree goes, its plan entry is ticked, its children move on. */
-async function finishMerged(ctx: EngineCtx, job: FactoryJob): Promise<void> {
-  apply(ctx, job, { kind: 'merged', t: moveTo(job, 'merged'), drop: ['worktree'] });
+/** How many files of tests the merged change touched, or null when git cannot say (the notice then says so: it never guesses). */
+async function testsTouched(ctx: EngineCtx, job: FactoryJob): Promise<number | null> {
+  try {
+    const changes = await ctx.deps.gitOps.changes(treeOf(job), await baseRefFor(ctx.deps, job));
+    return testsAmong(changes.map((change) => change.path));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A job whose pull request is merged: it ends, its worktree goes, its plan entry is ticked, its children move on. A merge the
+ * engine made itself (`alone`) is told with a notice of its own, once, instead of the plain one a person's merge gets.
+ */
+async function finishMerged(ctx: EngineCtx, job: FactoryJob, alone?: MergedAlone): Promise<void> {
+  const merged = apply(ctx, job, {
+    kind: 'merged',
+    t: moveTo(job, 'merged'),
+    drop: ['worktree'],
+    ...(alone === undefined ? {} : { silent: true, data: { alone: true, ...(alone.commit === null ? {} : { commit: alone.commit }) } }),
+  });
+  if (alone !== undefined) ctx.deps.notify(job.projectId, merged, 'merged', mergedAloneText(job, alone));
   await removeTree(ctx, job);
   tickPlan(ctx, job);
   await sweepStacked(ctx, job.projectId);
 }
 
-/** What to do about a pull request that GitHub shows merged. */
-async function mergedOnGithub(ctx: EngineCtx, repo: string, number: number): Promise<boolean> {
-  return (await ctx.deps.github.prView(repo, number)).state === 'MERGED';
+/** The merge commit of a pull request that GitHub shows merged, or what it says instead. */
+async function mergedOnGithub(ctx: EngineCtx, repo: string, number: number): Promise<{ commit: string | null } | { error: string }> {
+  const view = await ctx.deps.github.prView(repo, number);
+  return view.state === 'MERGED' ? { commit: view.mergeCommit ?? null } : { error: 'GitHub did not merge the pull request.' };
 }
 
 /** The branch takes in the base branch and passes the gate again; the base head it took, or what went wrong. */
@@ -143,22 +166,22 @@ async function awaitPr(ctx: EngineCtx, target: { repo: string; number: number },
   return problem;
 }
 
-/** The commit goes to the remote, the pull request is made ready and, once GitHub shows it, merged; null, or what went wrong. */
-async function mergeOnGithub(run: Run, job: FactoryJob, target: { repo: string; number: number; draft: boolean }): Promise<string | null> {
+/** The commit goes to the remote, the pull request is made ready and, once GitHub shows it, merged; the merge commit, or what went wrong. */
+async function mergeOnGithub(run: Run, job: FactoryJob, target: { repo: string; number: number; draft: boolean }): Promise<{ commit: string | null } | { error: string }> {
   const { ctx } = run;
   const { github, gitOps } = ctx.deps;
   const off = await offBranch(ctx, job);
-  if (off !== null) return off;
+  if (off !== null) return { error: off };
   const head = await gitOps.head(treeOf(job));
   alive(run);
   await gitOps.push(treeOf(job), branchOf(job));
   alive(run);
   if (target.draft) await github.markReady(target.repo, target.number);
   const problem = await awaitPr(ctx, target, job, head);
-  if (problem !== null) return problem;
+  if (problem !== null) return { error: problem };
   alive(run);
   await github.mergePr(target.repo, target.number, head);
-  return (await mergedOnGithub(ctx, target.repo, target.number)) ? null : 'GitHub did not merge the pull request.';
+  return mergedOnGithub(ctx, target.repo, target.number);
 }
 
 /** Whether the job may still merge alone: its level and the consent it stands on are as they were, and GitHub still allows it. */
@@ -186,11 +209,13 @@ async function mergingStep(run: Run, job: FactoryJob): Promise<void> {
     await commit(run, job, { kind: 'merging', t: { ...moveTo(job, 'pr-ready'), question: STACKED_NOTE }, data: { stacked: true } });
     return;
   }
-  const error = (await syncUntilStable(run, job)) ?? (await mergeOnGithub(run, job, { repo, number, draft: view.isDraft }));
-  if (error === null) {
-    await finishMerged(ctx, job);
+  const unstable = await syncUntilStable(run, job);
+  const merged = unstable === null ? await mergeOnGithub(run, job, { repo, number, draft: view.isDraft }) : { error: unstable };
+  if (!('error' in merged)) {
+    await finishMerged(ctx, job, { commit: merged.commit, tests: await testsTouched(ctx, job) });
     return;
   }
+  const { error } = merged;
   const t = outcomeMove(ctx, job, { stage: 'merging', ok: false, error });
   await commit(run, job, { kind: 'merging', t, data: { error } });
 }

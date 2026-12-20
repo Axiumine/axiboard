@@ -19,8 +19,9 @@ import type {
   StageSpan,
 } from '../../common/factory/types';
 import { trackBreaker } from './engine-breaker';
+import { NOTICES } from './engine-notices';
 import { publicText } from './engine-text';
-import type { EngineDeps, MachineReading, Notice, PreflightResult, StageOpts } from './engine-types';
+import type { EngineDeps, MachineReading, PreflightResult, StageOpts } from './engine-types';
 
 const PREFLIGHT_MS = 10 * 60 * 1000;
 
@@ -220,17 +221,6 @@ function killOpts(run: Run): StageOpts {
     },
   };
 }
-
-const NOTICES: Partial<Record<FactoryStage, (job: FactoryJob) => [Notice, string]>> = {
-  'needs-info': (job) => ['needs-info', `Needs your answer: ${String(job.question)}`],
-  'needs-human': (job) => ['needs-human', `Needs your decision: ${String(job.question)}`],
-  'pr-ready': (job) => [
-    'pr-ready',
-    `${job.pr === undefined ? 'Branch ready' : 'Pull request ready'}: ${job.item.title}`,
-  ],
-  merged: (job) => ['merged', `Merged: ${job.item.title}`],
-  rejected: (job) => ['rejected', `Rejected: ${job.item.title}`],
-};
 
 function notice(ctx: EngineCtx, before: FactoryJob, after: FactoryJob): void {
   const make = NOTICES[after.stage];

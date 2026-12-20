@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The report of the factory: what happened since the user last looked at the tab (the morning report), and how many
-// jobs of a project were merged (merging alone waits for 10).
+// jobs of a project were merged (the report and Ask show it; no level waits for it).
 import type { FactoryJob, FactoryReport, FactorySettings } from '../../common/factory/types';
 import type { EngineDeps } from './engine-types';
 

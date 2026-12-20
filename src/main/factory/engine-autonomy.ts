@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The level of autonomy of a project's factory, changed in one step from the Factory tab's dialog (or lowered from a phone).
 // Raising it is a decision of the person: to the pull request records the consent of the autopilot, merging alone needs the
-// project's name typed, the 10 merged jobs, and records its own consent. Lowering never asks for anything: it switches off
+// project's name typed and records its own consent (and tells the user, through a notice, that it is on). Lowering never asks for anything: it switches off
 // what the lower level does not use. The answer says what changed. None of it throws.
 import { autonomyOfSettings, raisesAutonomy } from '../../common/factory/settings';
 import type { FactoryAutonomy, FactorySettings } from '../../common/factory/types';
 import { enqueue } from './engine-actions';
 import type { EngineCtx } from './engine-core';
-import { forgetPreflights, lowerJobs, lowerSettings, mergeLockProblem, usesAutopilot } from './engine-settings';
+import { mergeAloneIsOn } from './engine-notices';
+import { forgetPreflights, lowerJobs, lowerSettings, usesAutopilot } from './engine-settings';
 import type { AutonomyAnswer } from './engine-types';
 
 interface AutonomyOpts {
@@ -22,8 +23,7 @@ interface AutonomyOpts {
 function problemWith(ctx: EngineCtx, projectId: string, move: { from: FactoryAutonomy; to: FactoryAutonomy }, typed: string | undefined): string | null {
   if (move.to !== 'merge' || move.from === 'merge') return null;
   const name = ctx.deps.projectName(projectId);
-  if (name === null || typed !== name) return 'Type the name of the project to confirm.';
-  return mergeLockProblem(ctx, projectId);
+  return name === null || typed !== name ? 'Type the name of the project to confirm.' : null;
 }
 
 /** The settings at the new level: a step up records the consents it stands on, a step down drops the ones it no longer uses. */
@@ -60,6 +60,7 @@ async function setAutonomy(ctx: EngineCtx, projectId: string, to: FactoryAutonom
     store.saveSettings(projectId, movedTo(before, from, to, now().toISOString()));
     if (!raisesAutonomy(from, to)) lowerJobs(ctx, projectId, { from, to });
     forgetPreflights(ctx, projectId);
+    if (to === 'merge') mergeAloneIsOn(ctx.deps, projectId);
     emit(projectId);
     ctx.wake();
   }

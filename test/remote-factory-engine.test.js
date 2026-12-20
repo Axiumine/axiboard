@@ -14,7 +14,6 @@ const { createRemoteApi } = require(paths.file('remote-api'));
 const { FactoryStore } = require(paths.file('src/main/factory/store'));
 
 const TYPED = 'Type the name of the project to confirm.';
-const MERGE_LOCKED = 'Wait for 10 merged jobs before merging alone.';
 const WHEN = '2026-12-18T09:00:00.000Z';
 
 /** The phone's API over the handlers the rig's factory registered (what main.ts hands the remote API). */
@@ -27,11 +26,6 @@ function phoneWith(r) {
   const act = async (action) => { const answer = await call('factory-action', 'p1', action); return answer.result ?? { rejected: answer.error }; };
   const state = async () => (await call('get-factory-state', 'p1')).result;
   return { api, call, act, state };
-}
-
-/** `count` jobs the project has merged. */
-function merged(r, count) {
-  for (let i = 1; i <= count; i += 1) saveOther(r, String(i), 'merged');
 }
 
 /** An enabled project that works to the pull request, with the consents that level stands on. */
@@ -57,17 +51,13 @@ test('a phone turns the factory on with the consent of the tab, and the engine r
   assert.equal((await phone.state()).settings.enabledAt, undefined);
 });
 
-test('a phone cannot raise the autonomy to merging alone without the typed name and ten merged jobs: the engine says why', async (t) => {
+test('a phone cannot raise the autonomy to merging alone without the typed name: the engine says why; with it, no merged job is needed', async (t) => {
   const r = rig(t);
   const phone = phoneWith(r);
   await enable(r);
   assert.deepEqual(await seeing(phone, { to: 'merge'  }), { error: TYPED });
   assert.deepEqual(await seeing(phone, { to: 'merge', typed: 'alpha'  }), { error: TYPED });
-  assert.deepEqual(await seeing(phone, { to: 'merge', typed: 'Alpha'  }), { error: MERGE_LOCKED });
-  merged(r, 9);
-  assert.deepEqual(await seeing(phone, { to: 'merge', typed: 'Alpha'  }), { error: MERGE_LOCKED });
   assert.notEqual((await phone.state()).autonomy, 'merge');
-  saveOther(r, '10', 'merged');
   const raised = await seeing(phone, { to: 'merge', typed: 'Alpha'  });
   assert.deepEqual([raised.ok, raised.autonomy.to, raised.jobs], [true, 'merge', []]);
   const state = await phone.state();
@@ -95,7 +85,6 @@ test('a phone cannot give the consent to merge alone with another name, nor the 
 test('a phone that lowers the autonomy from merging alone takes the consents back, as the tab does, and the open jobs go back to a pull request', async (t) => {
   const r = rig(t);
   const phone = phoneWith(r);
-  merged(r, 10);
   await enable(r);
   assert.equal((await seeing(phone, { to: 'merge', typed: 'Alpha'  })).ok, true);
   saveOther(r, '11', 'build');
@@ -115,7 +104,7 @@ test('a phone that lowers the autonomy from merging alone takes the consents bac
   assert.equal((await phone.state()).autonomy, 'pr');
 });
 
-test('a phone that queues work names a level and a folder: the level is held to the autonomy and to the ten merged jobs, the folder to the project\'s', async (t) => {
+test('a phone that queues work names a level and a folder: the level is held to the autonomy and the consent, the folder to the project\'s', async (t) => {
   const r = rig(t);
   const phone = phoneWith(r);
   await enable(r);
@@ -125,16 +114,13 @@ test('a phone that queues work names a level and a folder: the level is held to 
   assert.deepEqual(await enqueue({ folder: '/etc' }), { error: "That folder is not one of the project's folders." });
   assert.deepEqual(await enqueue({ level: 'merge', folder: '/etc' }), { error: 'Merging alone needs your typed consent in the Factory settings.' });
   atLevel(r, 'merge', { mergeConsentAt: WHEN, level: 'merge' });
-  assert.deepEqual(await enqueue({ level: 'merge' }), { error: MERGE_LOCKED });
-  assert.equal(r.store.listJobs('p1').length, 0, 'nothing was queued');
   // A phone that names no level (an older one) never merges alone, whatever the project's level.
   const old = await enqueue({});
   assert.equal(old.ok, true);
   assert.equal(r.store.listJobs('p1')[0].level, 'pr');
   assert.equal(r.store.listJobs('p1')[0].folder, '/repo');
-  // Ten merged jobs open the level to a phone that asks for it, in another folder of the project.
-  merged(r, 10);
-  r.store.saveJob({ ...r.store.listJobs('p1')[0], stage: 'merged' });
+  // The level is open from the first job to a phone that asks for it, in another folder of the project (once the first job is off the key).
+  r.store.saveJob({ ...r.store.listJobs('p1')[0], stage: 'rejected' });
   assert.equal((await enqueue({ level: 'merge', folder: '/second' })).ok, true);
   const [asked] = r.store.listJobs('p1').filter((job) => job.level === 'merge');
   assert.deepEqual([asked.folder, asked.level], ['/second', 'merge']);

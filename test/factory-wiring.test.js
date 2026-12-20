@@ -97,6 +97,19 @@ test('a stage that cannot run puts the job in front of the user, who is told thr
   assert.deepEqual(r.warned.find(([tag]) => tag === '[factory] notification'), ['[factory] notification', 'Notifications from agents are turned off.']);
 });
 
+test('turning merging alone on is told through the notification centre, as the project and not as a job, and a refusal of the centre is logged', async (t) => {
+  const r = rig(t, { send: { error: 'Notifications from agents are turned off.' } });
+  await enable(r);
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'autonomy', to: 'merge', typed: 'Alpha' }), { ok: true, autonomy: { from: 'assisted', to: 'merge' }, jobs: [] });
+  assert.equal(r.sent.length, 1);
+  assert.equal(r.sent[0][0], 'factory-p1');
+  assert.equal(r.sent[0][1].title, 'Factory: Alpha');
+  assert.match(r.sent[0][1].body, /^Merging alone is on: .*To lower it, choose another level of autonomy in the Factory tab/);
+  assert.deepEqual(r.warned.find(([tag]) => tag === '[factory] notification'), ['[factory] notification', 'Notifications from agents are turned off.']);
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'autonomy', to: 'pr' }), { ok: true, autonomy: { from: 'merge', to: 'pr' }, jobs: [] });
+  assert.equal(r.sent.length, 1, 'going down tells nothing');
+});
+
 test('a project removed while its job runs is named by its id in the notification', async (t) => {
   const r = rig(t);
   await enable(r);

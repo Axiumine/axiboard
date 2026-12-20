@@ -36,7 +36,7 @@ async function packsWithoutMountingTheFieldAgain(sheet: () => React.ReactElement
 describe('the dialogs of the Factory tab with a field', () => {
   it('keep the box of words when the dialog packs itself for the keyboard and when it unpacks', async () => {
     await packsWithoutMountingTheFieldAgain(() => (
-      <FactoryWordsSheet title="Answer" confirm="Send" error={null} busy={false} onSend={() => {}} onClose={() => {}} />
+      <FactoryWordsSheet title="Answer" confirm="Send" text="" onText={() => {}} error={null} busy={false} onSend={() => {}} onClose={() => {}} />
     ));
   });
 

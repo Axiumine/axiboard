@@ -24,7 +24,7 @@ export function FactoryJobDetail({ projectId, job, watching, onBack }: { project
   const openSession = useOpenSession();
   // A computer older than the files of a job has neither its live log nor its files to show.
   const files = useCapability('read-factory-job-file');
-  const { ask, busy, send, element } = useJobWords(projectId);
+  const { ask, busy, send, element } = useJobWords(projectId, 'detail');
   return (
     <View>
       <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back to the jobs">

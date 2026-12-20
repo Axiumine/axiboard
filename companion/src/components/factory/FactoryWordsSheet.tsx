@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorText, Field, PrimaryButton } from '@/components/form';
@@ -11,8 +10,8 @@ import { colors, spacing } from '@/theme';
 /**
  * The box of words of the Factory tab (an answer, feedback, the changes asked of a spec, the reason to reject, the question to ask):
  * a few lines, a new line on Return, and a Send button. It stays open with the words in it until the computer took the request, and
- * shows the computer's refusal under the box, as the desktop's composer does. The caller draws it only while the user writes, so each
- * time it opens the box is empty. With the keyboard taking most of the window (a phone held sideways) the box and the Send button
+ * shows the computer's refusal under the box, as the desktop's composer does. The caller draws it only while the user writes, and keeps
+ * the words (`text`), so a box that is drawn again, after the computer was gone for a while, has them still. With the keyboard taking most of the window (a phone held sideways) the box and the Send button
  * share a row, and the side note goes: the box and the button stay in sight.
  */
 export function FactoryWordsSheet(props: WordsProps) {
@@ -24,6 +23,8 @@ export function FactoryWordsSheet(props: WordsProps) {
 }
 
 type WordsProps = {
+  text: string;
+  onText: (text: string) => void;
   title: string;
   message?: string | undefined;
   placeholder?: string | undefined;
@@ -36,12 +37,11 @@ type WordsProps = {
 };
 
 /** The words box and its button, inside the dialog: it knows whether the dialog is packed. */
-function Words({ title, message, placeholder, confirm, destructive, error, busy, onSend }: WordsProps) {
-  const [text, setText] = useState('');
+function Words({ text, onText, title, message, placeholder, confirm, destructive, error, busy, onSend }: WordsProps) {
   const tight = useDialogTight();
   const field = (
     <Field
-      value={text} onChangeText={setText} multiline numberOfLines={tight ? 1 : 4} autoFocus autoCapitalize="sentences" autoCorrect spellCheck
+      value={text} onChangeText={onText} multiline numberOfLines={tight ? 1 : 4} autoFocus autoCapitalize="sentences" autoCorrect spellCheck
       placeholder={placeholder} style={[styles.input, tight && styles.inputTight]} accessibilityLabel={title}
     />
   );

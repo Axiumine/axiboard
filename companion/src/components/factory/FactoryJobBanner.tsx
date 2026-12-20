@@ -23,7 +23,7 @@ function showJob(projectId: string, jobId: string): void {
  */
 export function FactoryJobBanner({ projectId, repoPath, pr }: { projectId: string; repoPath: string; pr: { number: number; url?: string } }) {
   const banner = bannerOf(useFactoryState(projectId).data, repoPath, pr);
-  const { ask, busy, element } = useJobWords(projectId);
+  const { ask, busy, element } = useJobWords(projectId, 'banner');
   if (banner === null) return null;
   return (
     <View style={styles.box} accessibilityRole="summary">

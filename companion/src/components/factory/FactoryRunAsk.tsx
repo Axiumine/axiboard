@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
 import { ChatMarkdown } from '@/components/chat/ChatMarkdown';
 
+import { useAsking } from '@/factory/job-store';
 import { proposalConfirmation } from '@/factory/model';
 import { askFactory, useAskSupported } from '@/factory/queries';
 import { useAreaWidth } from '@/layout/size';
@@ -26,7 +27,9 @@ function AnswerText({ text }: { text: string }) {
  */
 export function useFactoryAsk(projectId: string, send: (action: FactoryRemoteAction) => Promise<FactoryActionAnswer | null>, busy: boolean) {
   const supported = useAskSupported();
-  const [asking, setAsking] = useState(false);
+  // The question is kept outside the tab, which goes while the computer is gone: it is there when the computer is back.
+  const [question, setQuestion] = useAsking(projectId);
+  const asking = question !== null;
   const [asked, setAsked] = useState<FactoryAskAnswerDto | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,16 +52,16 @@ export function useFactoryAsk(projectId: string, send: (action: FactoryRemoteAct
     setError(null);
     try {
       setAsked(await askFactory(projectId, text));
-      setAsking(false);
+      setQuestion(null);
     } catch (err: any) {
       setError(err.message);
     } finally {
       setWaiting(false);
     }
   };
-  const closeAsk = () => { setError(null); setAsking(false); };
+  const closeAsk = () => { setError(null); setQuestion(null); };
 
-  const button = supported ? <FactoryButton label="Ask the factory" disabled={busy || waiting} onPress={() => setAsking(true)} /> : null;
+  const button = supported ? <FactoryButton label="Ask the factory" disabled={busy || waiting} onPress={() => setQuestion('')} /> : null;
   const answer = (
     <>
       {waiting && !asking ? <ActivityIndicator color={colors.accent} accessibilityLabel="Asking the factory" style={styles.waiting} /> : null}
@@ -73,7 +76,7 @@ export function useFactoryAsk(projectId: string, send: (action: FactoryRemoteAct
         </Section>
       ) : null}
       {asking ? (
-        <FactoryWordsSheet title="Ask the factory" placeholder="What happened to the last job?" confirm="Ask" error={error} busy={waiting} onSend={(text) => { void ask(text); }} onClose={closeAsk} />
+        <FactoryWordsSheet title="Ask the factory" placeholder="What happened to the last job?" confirm="Ask" text={question} onText={setQuestion} error={error} busy={waiting} onSend={(text) => { void ask(text); }} onClose={closeAsk} />
       ) : null}
     </>
   );

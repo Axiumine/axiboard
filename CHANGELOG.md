@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android, with the phone held sideways, a dialog with a text field (the prompt that asks for a line, the Factory's words box, the project name typed to agree) no longer asks for the keyboard again each time you hide it, and its Cancel and OK buttons close it: the field is no longer mounted again when the dialog packs itself for the keyboard.
 - On Android, a tap on a dialog's button (Cancel, Add, Commit) with the keyboard up reaches the button at once: on a project's tabs, in Settings and in the Git views, the first tap no longer only hides the keyboard.
 - On a phone with a short screen, the dialogs that ask you to type the project's name (work without branch protection, L3) show the name and the button first when the keyboard is up, so the button is not left out of sight under the name being typed, and the dialog shows its top again when it packs instead of staying scrolled to the text.
+- On the Factory tab of Axiboard Mobile and Axiboard Remote, the words you were writing to a job (an answer, feedback, a reason to reject) or in Ask the factory are no longer lost when the connection to the computer drops and comes back: the box is open again with your words in it.
 
 ## [1.19.0] - 2026-12-20
 

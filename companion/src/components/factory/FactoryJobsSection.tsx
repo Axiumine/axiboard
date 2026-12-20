@@ -18,7 +18,7 @@ import { FactoryReport } from './FactoryReport';
 
 /** The report, what waits for the user and the board by stage: the desktop's inbox and board as lists. Tapping a job opens it. */
 function JobsList({ project, state, now, full, onOpen }: { project: Project; state: FactoryStateDto; now: number; full: boolean; onOpen: (jobId: string) => void }) {
-  const { ask, busy, send, element } = useJobWords(project.id);
+  const { ask, busy, send, element } = useJobWords(project.id, 'list');
   const [showAll, setShowAll] = useState(false);
   const report = reportOf(state);
   const parts = inboxOf(state.jobs);

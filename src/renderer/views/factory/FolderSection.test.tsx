@@ -6,7 +6,7 @@ import type { FolderView } from '../../../common/factory/types';
 import type { FactoryPreflight } from '../../../common/ipc/factory-api';
 import { installApi, restoreApi, settingsOf } from './panels.scenarios';
 import { FolderSection } from './FolderSection';
-import { folderDraftOf } from './settings-draft';
+import { folderDraftOf } from '../../../../shared/src/factory-settings-draft';
 
 afterEach(restoreApi);
 

@@ -7,7 +7,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { actionStyles as s } from '@/components/actions/parts';
 import { Chips } from '@/components/form';
 import { refParams } from '@/components/gitlab/parts';
-import { countsText, githubLine, type IssueState, type RepoRef } from '@/issues/model';
+import { Sheet } from '@/components/Sheet';
+import { BUILD_LABEL, buildRequest, issueBuildKey } from '@/factory/mark-model';
+import { useFactoryMarks } from '@/factory/mark-queries';
+import { useFactorySend } from '@/factory/queries';
+import { countsText, githubLine, type IssueLine, type IssueState, type RepoRef } from '@/issues/model';
 import { reloadGithubIssues, useGithubIssues } from '@/issues/queries';
 import { useProjectUi } from '@/projects/ui-store';
 import { spacing } from '@/theme';
@@ -25,6 +29,11 @@ export function GithubIssues({ projectId, folder, active }: { projectId: string;
   const rows = useMemo(() => pages?.flatMap((page) => (page.items ?? []).map(githubLine)), [pages]);
   const first = pages?.[0];
   const choices = first?.remotes ?? [];
+  // A long press on an issue offers what the desktop's Start menu does: the factory builds it, while no job works on it.
+  const factory = useFactoryMarks(projectId);
+  const { send } = useFactorySend(projectId);
+  const [menu, setMenu] = useState<IssueLine | null>(null);
+  const buildKey = menu ? issueBuildKey(factory, folder, menu.number) : null;
   return (
     <View style={s.screen}>
       {choices.length > 1 ? (
@@ -40,7 +49,15 @@ export function GithubIssues({ projectId, folder, active }: { projectId: string;
         onState={setState}
         counts={countsText(first?.openCount, first?.closedCount)}
         onOpen={(row) => router.push({ pathname: '/issues/[number]', params: { number: String(row.number), ...refParams(ref), title: row.title } })}
+        onLongPress={factory?.enabled ? setMenu : undefined}
         onReload={() => reloadGithubIssues(ref)}
+      />
+      <Sheet
+        visible={menu !== null}
+        title={menu ? `#${menu.number} ${menu.title}` : ''}
+        options={buildKey && factory ? [{ label: BUILD_LABEL, onPress: () => { void send(buildRequest(buildKey, factory)); } }] : []}
+        footer={buildKey ? undefined : 'The factory cannot build this one: a job already works on it, or it reads its issues from another folder.'}
+        onClose={() => setMenu(null)}
       />
     </View>
   );

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ModalKeyboard } from '@/components/ModalKeyboard';
+import { useDialogRoom } from '@/layout/useModalKeyboard';
 import { canCommitWith, clearCommitDraft, commitDraft, MAX_MESSAGE, setCommitDraft } from '@/git/commit';
 import { commitStaged } from '@/git/stage-requests';
 import { colors, spacing } from '@/theme';
@@ -32,6 +34,8 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
   const [message, setMessage] = useState(() => commitDraft(projectId, folder));
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
+  // With the keyboard taking most of the window (a phone held sideways) the buttons go up beside the title, and the summary goes.
+  const { tight } = useDialogRoom();
 
   const change = (text: string) => {
     setMessage(text);
@@ -54,37 +58,41 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
   const close = () => { if (!running) onClose(); };
   const ready = canCommitWith(message) && !running;
 
+  const buttons = (
+    <View style={styles.actions}>
+      {running ? <ActivityIndicator size="small" color={colors.accent} /> : null}
+      <Pressable onPress={close} disabled={running} style={[styles.button, running && styles.off]} accessibilityRole="button">
+        <Text style={[styles.buttonText, { color: colors.textDim }]}>Cancel</Text>
+      </Pressable>
+      <Pressable onPress={submit} disabled={!ready} style={[styles.button, !ready && styles.off]} accessibilityRole="button" accessibilityState={{ disabled: !ready }}>
+        <Text style={styles.buttonText}>{running ? 'Committing…' : 'Commit'}</Text>
+      </Pressable>
+    </View>
+  );
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <View style={styles.dialog}>
-          <Text style={styles.title}>Commit</Text>
-          {summary ? <Text style={styles.summary}>{summary}</Text> : null}
+    <Modal visible transparent animationType="fade" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
+      <ModalKeyboard style={[styles.backdrop, tight && styles.backdropTight]}>
+        <View style={[styles.dialog, tight && styles.dialogTight]}>
+          {tight ? <View style={styles.head}><Text style={styles.title}>Commit</Text>{buttons}</View> : <Text style={styles.title}>Commit</Text>}
+          {summary && !tight ? <Text style={styles.summary}>{summary}</Text> : null}
           <TextInput
             value={message}
             onChangeText={change}
             editable={!running}
             autoFocus
+            disableFullscreenUI
             multiline
             maxLength={MAX_MESSAGE}
             placeholder="Message"
             placeholderTextColor={colors.textFaint}
             textAlignVertical="top"
-            style={styles.input}
+            style={[styles.input, tight && styles.inputTight]}
             accessibilityLabel="Commit message"
           />
-          {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
-          <View style={styles.actions}>
-            {running ? <ActivityIndicator size="small" color={colors.accent} /> : null}
-            <Pressable onPress={close} disabled={running} style={[styles.button, running && styles.off]} accessibilityRole="button">
-              <Text style={[styles.buttonText, { color: colors.textDim }]}>Cancel</Text>
-            </Pressable>
-            <Pressable onPress={submit} disabled={!ready} style={[styles.button, !ready && styles.off]} accessibilityRole="button" accessibilityState={{ disabled: !ready }}>
-              <Text style={styles.buttonText}>{running ? 'Committing…' : 'Commit'}</Text>
-            </Pressable>
-          </View>
+          {error ? <Text style={styles.error} accessibilityRole="alert" numberOfLines={tight ? 1 : undefined}>{error}</Text> : null}
+          {tight ? null : buttons}
         </View>
-      </KeyboardAvoidingView>
+      </ModalKeyboard>
     </Modal>
   );
 }
@@ -92,6 +100,9 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.xl },
   dialog: { backgroundColor: colors.raised, borderRadius: 14, padding: spacing.lg, gap: spacing.md },
+  backdropTight: { padding: spacing.sm },
+  dialogTight: { padding: spacing.sm, gap: spacing.xs },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   title: { color: colors.text, fontSize: 16, fontWeight: '600' },
   summary: { color: colors.textDim, fontSize: 13 },
   input: {
@@ -106,6 +117,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: colors.surface,
   },
+  inputTight: { minHeight: 44, maxHeight: 64 },
   error: { color: colors.danger, fontSize: 13, lineHeight: 18 },
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
   button: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },

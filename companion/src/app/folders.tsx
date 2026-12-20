@@ -67,6 +67,7 @@ export default function FolderPickerScreen() {
       <Text style={styles.path} numberOfLines={2}>{here || ' '}</Text>
       {listing.data?.error ? <Text style={styles.error}>{listing.data.error}</Text> : null}
       <FlatList
+        keyboardShouldPersistTaps="handled"
         data={[...(listing.data?.parent ? [{ name: '..', path: listing.data.parent }] : []), ...(listing.data?.folders || [])]}
         keyExtractor={(item) => item.path}
         renderItem={({ item }) => (

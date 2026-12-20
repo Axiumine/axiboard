@@ -13,7 +13,7 @@
 
 import type { ShellResult, ShellRun } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
-import { capabilitiesOf } from '../../common/factory/capabilities';
+import { capabilitiesOf } from '../../../shared/src/factory-capabilities';
 import { opencodeArgs, opencodeConfig, opencodeEnv, modelProblem } from './opencode-args';
 import type { OpenCodeRun } from './opencode-args';
 import { classifyError, createOpenCodeReader } from './opencode-events';

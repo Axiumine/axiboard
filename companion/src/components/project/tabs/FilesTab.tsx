@@ -554,6 +554,7 @@ export function FilesTab({ project }: { project: Project }) {
   const list = (
     <FlatList
       data={rows}
+      keyboardShouldPersistTaps="handled"
       extraData={picked}
       keyExtractor={(row) => row.entry.relativePath}
       refreshControl={pull}

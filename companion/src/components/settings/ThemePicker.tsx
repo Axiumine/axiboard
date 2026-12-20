@@ -6,6 +6,7 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native
 
 import { filterThemes, themeRows } from '@/app-theme/picker';
 import { Field } from '@/components/form';
+import { ModalKeyboard } from '@/components/ModalKeyboard';
 import { useWindowInsets } from '@/layout/bottomInset';
 import { chrome, colors, spacing } from '@/theme';
 
@@ -43,7 +44,7 @@ export function ThemePicker({ title, choices, selected, onSelect }: {
         <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
-        <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <ModalKeyboard style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
           <View style={styles.header}>
             <Text style={styles.title} numberOfLines={1}>{title}</Text>
             <Pressable onPress={close} style={styles.close} accessibilityRole="button" accessibilityLabel="Close">
@@ -84,7 +85,7 @@ export function ThemePicker({ title, choices, selected, onSelect }: {
               );
             }}
           />
-        </View>
+        </ModalKeyboard>
       </Modal>
     </>
   );

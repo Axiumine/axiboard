@@ -7,10 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Factory tab of Axiboard Mobile and Axiboard Remote does what the one on the computer does, with the same words and the same confirmations: it turns the factory on, gives and takes back the consents, changes the level of autonomy and the settings (folders, limits, hours, models, budgets, Codex, OpenCode and the OpenRouter key), chooses the work to build, marks work, trusts a bot, and follows a job with its files and its live log. It needs this version on the computer too; with an older Axiboard there it shows the shorter tab and says to update Axiboard on the computer.
+- Each pull request the factory merges by itself at L3 sends a notice of its own, to the computer and to the paired phones: it merged alone into the base branch, the pull request's number, that nobody read it before, whether a test changed with it, and the `git revert -m 1` line that undoes it.
+- Turning L3 on for a project, from the computer or from a phone, sends a notice that says so and where to lower it.
 
 ### Changed
 
 - On a Mac, this version takes as its next one also a version signed with an Apple Developer ID, which the next ones will be: from this version the update goes by itself, from an older one it has to be installed by hand once.
+- Merging alone (L3 With merge) is open from the first day, for a project and for a single run, on the computer and on a phone: the wait for ten merged jobs, with its lock and its hint, is gone. The other rules stay: the project's name typed, a base branch that requires pull requests (checked when the merge starts and again right before it), the checks run twice, the approver, the mandatory escalations, the protected paths, the daily cap, and never Axiboard's own repository.
+- Going to L3, and the consent *Allow merging alone*, explain **The risks** in plain words: nobody reads a change before it is merged, the reviewers are agents that can miss the same mistake, the checks are only as good as the project's tests, other jobs build on what was merged, a merge that deploys goes live, and a merge is undone with `git revert`.
+- Marking work at the level that merges alone is no longer refused from a phone: it works as it does on the computer. The factory keeps its own rules whoever asks: the project's name typed, a protected base branch, and never Axiboard's own repository.
+- A merge that is held back, or fails, says in its notice why and what to do: merge it yourself, or open the job and send it back. A refusal of git or GitHub is told the same way, with no path of the computer, and a job that cannot merge alone (no GitHub remote, a base branch that does not require pull requests) says why in the notice of its ready pull request.
+- The notice of a merge made alone and the one of turning L3 on reach you even when you turned off notifications from agents.
+
+### Fixed
+
+- Jobs that merge into the same base branch of the same folder now merge one at a time, each on top of the one before: two could pass their checks together and merge without a check on the two changes together.
+- A job that was stopped (Stop all) no longer stays marked Active on the Factory tab, on the computer or on a phone, after its process has ended.
+- On Android, the dialogs and sheets with a text field (the Factory's words boxes and consents, the commit message, the prompts that ask for a name or a line) stay above the keyboard instead of under it, with their field and buttons in sight, also with the phone held sideways, where the keyboard no longer takes the field over.
+- On the Factory tab of Axiboard Mobile and Axiboard Remote, Pause, Resume, Stop all and the other buttons answer as soon as the computer did. When the connection went quiet they stayed dimmed for about a minute, until the state they had changed was read again, and said nothing.
+- On Android, with the phone held sideways, a dialog with a text field (the prompt that asks for a line, the Factory's words box, the project name typed to agree) no longer asks for the keyboard again each time you hide it, and its Cancel and OK buttons close it: the field is no longer mounted again when the dialog packs itself for the keyboard.
+- On Android, a tap on a dialog's button (Cancel, Add, Commit) with the keyboard up reaches the button at once: on a project's tabs, in Settings and in the Git views, the first tap no longer only hides the keyboard.
+- On a phone with a short screen, the dialogs that ask you to type the project's name (work without branch protection, L3) show the name and the button first when the keyboard is up, so the button is not left out of sight under the name being typed, and the dialog shows its top again when it packs instead of staying scrolled to the text.
+- On the Factory tab of Axiboard Mobile and Axiboard Remote, the words you were writing to a job (an answer, feedback, a reason to reject) or in Ask the factory are no longer lost when the connection to the computer drops and comes back: the box is open again with your words in it.
+- On Android, opening Axiboard Mobile again right after leaving it with Back no longer ends in a crash at the first tap that opens a screen (a project, a session): the new screen no longer loses its navigation to the old one being taken away.
 
 ## [1.19.0] - 2026-12-20
 

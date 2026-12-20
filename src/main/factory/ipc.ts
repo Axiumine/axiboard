@@ -5,7 +5,7 @@
 // phone) and is checked by hand here; a wrong one gets `{ error }`, never an exception reaching the engine.
 import path from 'node:path';
 import type { FactoryActionRequest, FactoryAnswer, FactoryModels } from '../../common/ipc/factory-api';
-import { ACTION_LIMITS } from '../../common/factory/action-limits';
+import { ACTION_LIMITS, JOB_MOVED_ON } from '../../common/factory/action-limits';
 import type { FactoryAutonomy, FactoryLevel, FactorySource, HumanAction } from '../../common/factory/types';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { FactoryEngine } from './engine';
@@ -86,7 +86,14 @@ function enqueueOf(raw: Raw): FactoryActionRequest | null {
 
 function jobOf(raw: Raw): FactoryActionRequest | null {
   const action = humanOf(raw.action);
-  return isText(raw.jobId) && action !== null ? { op: 'job', jobId: raw.jobId, action } : null;
+  if (!isText(raw.jobId) || action === null) return null;
+  return isText(raw.stage) ? { op: 'job', jobId: raw.jobId, action, stage: raw.stage } : { op: 'job', jobId: raw.jobId, action };
+}
+
+/** Whether the job is in another stage than the one the request was made for (a request that names none, or a job not listed, is not stale). */
+function movedOn(engine: FactoryEngine, projectId: string, jobId: string, stage: string | undefined): boolean {
+  const now = stage === undefined ? undefined : engine.state(projectId).jobs.find((job) => job.id === jobId)?.stage;
+  return now !== undefined && now !== stage;
 }
 
 function revokeOf(raw: Raw): FactoryActionRequest | null {
@@ -157,7 +164,7 @@ type Perform = (engine: FactoryEngine, projectId: string, request: FactoryAction
 const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, projectId: string, request: Request<Op>, deps: FactoryIpcDeps) => FactoryAnswer | Promise<FactoryAnswer> } = {
   enqueue: (engine, projectId, { keys, level, folder }) =>
     engine.enqueue(projectId, keys, { ...(level === undefined ? {} : { level }), ...(folder === undefined ? {} : { folder }) }),
-  job: (engine, projectId, { jobId, action }) => engine.act(projectId, jobId, action),
+  job: (engine, projectId, { jobId, action, stage }) => (movedOn(engine, projectId, jobId, stage) ? { error: JOB_MOVED_ON } : engine.act(projectId, jobId, action)),
   consent: (engine, projectId, { what, typed }) => engine.consent(projectId, what, typed),
   revoke: (engine, projectId, { what }) => engine.revoke(projectId, what),
   'open-session': (engine, projectId, { jobId }) => engine.openSession(projectId, jobId),

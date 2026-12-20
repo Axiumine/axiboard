@@ -59,7 +59,7 @@ test('local mode builds to a ready branch: no remote, no push, no pull request, 
   assert.deepEqual(h.names('markReady'), []);
   assert.deepEqual(h.names('remoteRefs'), []);
   assert.equal(h.names('addWorktree')[0][1].startPoint, 'main');
-  assert.deepEqual(h.notices(), ['pr-ready|Branch ready: Item t1']);
+  assert.deepEqual(h.notices(), ['pr-ready|Branch ready: Item t1. This folder has no GitHub remote, so there is no pull request to merge. Merge the branch yourself.']);
   h.cleanup();
 });
 

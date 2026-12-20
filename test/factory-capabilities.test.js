@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// src/common/factory/capabilities.ts: what each provider can do, and the places that read it instead of a provider's name.
+// shared/src/factory-capabilities.ts: what each provider can do, and the places that read it instead of a provider's name.
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { capabilitiesOf } = require(srcPaths.file('src/common/factory/capabilities'));
+const { capabilitiesOf } = require(srcPaths.file('shared/src/factory-capabilities'));
 const { normalizeFactorySettings } = require(srcPaths.file('src/common/factory/settings'));
 
 test('every provider says what it can do: Claude Code everything, Codex everything but the graph, OpenCode only to judge', () => {

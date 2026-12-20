@@ -18,7 +18,8 @@ import { KnowledgeTab } from '@/components/project/tabs/KnowledgeTab';
 import { EnvTab } from '@/components/project/tabs/EnvTab';
 import { folderChips } from '@/files/model';
 import { useGitInfo } from '@/git/info-query';
-import { useFactorySupported } from '@/factory/queries';
+import { waitingMeta } from '@/factory/jobs-model';
+import { useFactoryState, useFactorySupported } from '@/factory/queries';
 import { useKnowledgeSupported } from '@/knowledge/queries';
 import { useEnvSupported } from '@/env/queries';
 import { OverviewTab } from '@/components/project/tabs/OverviewTab';
@@ -34,7 +35,7 @@ import { RenamePrompt } from '@/components/project/RenamePrompt';
 import { Sheet } from '@/components/Sheet';
 import { openNote } from '@/notes/panel';
 import { projectSessions } from '@/projects/model';
-import { PROJECT_TABS, planTabMeta, type ProjectTab } from '@/projects/tabs';
+import { PROJECT_TABS, planTabMeta, shownTab, type ProjectTab } from '@/projects/tabs';
 import { ProjectSessionContext } from '@/projects/open-session';
 import { act, useMinute, useProject, useProjectPlan } from '@/projects/queries';
 import { rowState } from '@/sessions/model';
@@ -62,10 +63,23 @@ export default function ProjectScreen() {
   const running = useConnection((s) => !!project && projectSessions(project).some((x) => isLive(s.live[x.sessionId])));
   const nav = useProjectTab(id, running);
   const canPopOut = useCanOpenWindows();
-  const { tab, selectTab, sessionId, hasSessions, mode, showMode } = nav;
+  const { selectTab, sessionId, hasSessions, mode, showMode } = nav;
   const cards = mode === 'cards';
   const cardsPage = useCardsPage();
   const sessionState = useConnection((s) => (sessionId ? rowState(sessionId, s.live[sessionId], s.notices) : 'idle'));
+  // Node Knowledge only when the computer offers it (a desktop older than it does not).
+  const knowledge = useKnowledgeSupported();
+  // Env too (useEnvSupported), and the software factory (useFactorySupported).
+  const env = useEnvSupported();
+  const factory = useFactorySupported();
+  // The Factory tab's count: the jobs that wait for the user, from the state the tab reads (nothing asked twice).
+  const factoryCount = waitingMeta(useFactoryState(id).data);
+  const tabs = useMemo(
+    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env)),
+    [hasSessions, factory, knowledge, env],
+  );
+  // The tab the bar has: one the computer no longer offers (it went away) shows Overview until it is back.
+  const tab = shownTab(tabs, nav.tab);
   // A tab is built when first visited and kept, so its scroll, sheets and queries survive switching.
   const [visited, setVisited] = useState<ProjectTab[]>([tab]);
   if (!visited.includes(tab)) setVisited([...visited, tab]);
@@ -78,15 +92,6 @@ export default function ProjectScreen() {
   const [rename, setRename] = useState<Rename | null>(null);
 
   const refresh = useCallback(() => Promise.all([refetch(), plan.refetch()]), [refetch, plan]);
-  // Node Knowledge only when the computer offers it (a desktop older than it does not).
-  const knowledge = useKnowledgeSupported();
-  // Env too (useEnvSupported), and the software factory (useFactorySupported).
-  const env = useEnvSupported();
-  const factory = useFactorySupported();
-  const tabs = useMemo(
-    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env)),
-    [hasSessions, factory, knowledge, env],
-  );
   // The folders button's chips: the branch git reports, else the one the project stored (what is cached is enough here).
   const gitInfo = useGitInfo(id, false);
   const chips = useMemo(() => (project ? folderChips(project, gitInfo.data?.repositories) : []), [project, gitInfo.data?.repositories]);
@@ -99,12 +104,12 @@ export default function ProjectScreen() {
     return <View style={styles.center}>{isLoading ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.empty}>This project is gone.</Text>}</View>;
   }
 
-  const meta = planTabMeta(plan.data);
+  const meta = factoryCount ? { ...planTabMeta(plan.data), factory: factoryCount } : planTabMeta(plan.data);
 
   const attachFolder = () => router.push({ pathname: '/folders', params: { projectId: project.id } });
 
   const bodies: Record<ProjectTab, ReactNode> = {
-    overview: <OverviewTab project={project} now={now} run={run} onRename={setRename} onRefresh={refresh} />,
+    overview: <OverviewTab project={project} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={selectTab} />,
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,

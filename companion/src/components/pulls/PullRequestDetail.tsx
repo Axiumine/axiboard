@@ -708,7 +708,7 @@ function JobLog({ pullRef, jobId }: { pullRef: PullRef; jobId: number }) {
   return (
     <View>
       {shown.cut || log.data.truncated ? <Text style={styles.logNoteText}>Only the end of the log is shown.</Text> : null}
-      <ScrollView ref={box} nestedScrollEnabled style={styles.log} onContentSizeChange={() => box.current?.scrollToEnd({ animated: false })}>
+      <ScrollView ref={box} nestedScrollEnabled keyboardShouldPersistTaps="handled" style={styles.log} onContentSizeChange={() => box.current?.scrollToEnd({ animated: false })}>
         <ScrollView horizontal nestedScrollEnabled contentContainerStyle={styles.logContent}>
           <View>
             {shown.lines.map((line, i) => (

@@ -13,7 +13,7 @@ const {
   BUILDER, FAILED, GITHUB, MERGED, OUTPUTS, SETTINGS, claudePrompt, enable, jobsOf, quiet, rig, saveOther, savePrReady, stageOf, until, untilAsync,
 } = require('../testing/factory-wiring-rig');
 
-const { createFactory, openSessionOf } = require(paths.file('src/main/app/factory-wiring'));
+const { createFactory, notifyOf, openSessionOf } = require(paths.file('src/main/app/factory-wiring'));
 
 
 test('the eight channels of the tab are registered, and the engine answers them', async (t) => {
@@ -55,7 +55,7 @@ test('a todo goes through intake, spec, build, gate, review and approval to a re
   assert.match(fs.readFileSync(path.join(r.dataDir, 'factory', 'jobs', 'p1', job.id, 'intake.log'), 'utf8'), /"type":"result"/);
   assert.ok(r.seen.usage >= 1);
   assert.deepEqual(r.emitted.at(-1), ['factory-changed', 'p1']);
-  assert.deepEqual(r.sent.at(-1), [BUILDER, { kind: 'agent', title: 'Factory: Alpha', body: `Branch ready: ${job.item.title}` }]);
+  assert.deepEqual(r.sent.at(-1), [BUILDER, { kind: 'agent', title: 'Factory: Alpha', body: `Branch ready: ${job.item.title}` }, { always: false }]);
 });
 
 test('with no claude found on the computer a stage still runs it by name, through the user\'s own shell', async (t) => {
@@ -94,7 +94,35 @@ test('a stage that cannot run puts the job in front of the user, who is told thr
   assert.equal(r.sent.at(-1)[0], `factory-${job.id}`);
   assert.equal(r.sent.at(-1)[1].title, 'Factory: Alpha');
   assert.match(r.sent.at(-1)[1].body, /^Needs your decision: .*boom/);
+  assert.deepEqual(r.sent.at(-1)[2], { always: false }, 'the ordinary notices of a job follow the choice about agents');
   assert.deepEqual(r.warned.find(([tag]) => tag === '[factory] notification'), ['[factory] notification', 'Notifications from agents are turned off.']);
+});
+
+test('turning merging alone on is told through the notification centre, as the project and not as a job, and a refusal of the centre is logged', async (t) => {
+  const r = rig(t, { send: { error: 'Notifications from agents are turned off.' } });
+  await enable(r);
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'autonomy', to: 'merge', typed: 'Alpha' }), { ok: true, autonomy: { from: 'assisted', to: 'merge' }, jobs: [] });
+  assert.equal(r.sent.length, 1);
+  assert.equal(r.sent[0][0], 'factory-p1');
+  assert.equal(r.sent[0][1].title, 'Factory: Alpha');
+  assert.match(r.sent[0][1].body, /^Merging alone is on: .*To lower it, choose another level of autonomy in the Factory tab/);
+  assert.deepEqual(r.warned.find(([tag]) => tag === '[factory] notification'), ['[factory] notification', 'Notifications from agents are turned off.']);
+  assert.deepEqual(r.sent[0][2], { always: true }, 'it is delivered whatever the user chose for agents: a person who did not turn it on must learn of it');
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'autonomy', to: 'pr' }), { ok: true, autonomy: { from: 'merge', to: 'pr' }, jobs: [] });
+  assert.equal(r.sent.length, 1, 'going down tells nothing');
+});
+
+test('a merge the engine made alone is told whatever the user chose for agents, and a plain notice of a job is not', () => {
+  const sent = [];
+  const deps = { notifications: { send: (...args) => { sent.push(args); return { id: 1 }; } }, log: { warn() {} } };
+  const notify = notifyOf(deps, () => 'Alpha');
+  const job = { id: '001-job', builderSessionId: 'builder-1' };
+  notify('p1', job, 'merged-alone', 'Merged by itself into main: Item t1.');
+  notify('p1', job, 'merged', 'Merged: Item t1');
+  assert.deepEqual(sent, [
+    ['builder-1', { kind: 'agent', title: 'Factory: Alpha', body: 'Merged by itself into main: Item t1.' }, { always: true }],
+    ['builder-1', { kind: 'agent', title: 'Factory: Alpha', body: 'Merged: Item t1' }, { always: false }],
+  ]);
 });
 
 test('a project removed while its job runs is named by its id in the notification', async (t) => {

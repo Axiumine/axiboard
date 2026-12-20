@@ -4,8 +4,9 @@
 import type { ReactElement } from 'react';
 import { factoryApi } from './api';
 import { DialogActions, DialogFrame, ErrorLine, openDialog } from './dialog';
-import { PROVIDER_CONSENT } from './provider-text';
-import type { ConsentProvider } from './provider-text';
+import { PROVIDER_CONSENT } from '../../../../shared/src/factory-provider-text';
+import { AGREE_LABEL } from '../../../../shared/src/factory-consent-text';
+import type { ConsentProvider } from '../../../../shared/src/factory-provider-text';
 import { useFactoryRequest } from './use-request';
 
 interface ConsentOptions {
@@ -30,7 +31,7 @@ function ProviderConsentDialog({ projectId, projectName, provider, onClose }: Co
         </ul>
       </div>
       <ErrorLine error={error} />
-      <DialogActions label="I agree" disabled={busy} onCancel={onClose} onSubmit={() => { void agree(); }} />
+      <DialogActions label={AGREE_LABEL} disabled={busy} onCancel={onClose} onSubmit={() => { void agree(); }} />
     </DialogFrame>
   );
 }

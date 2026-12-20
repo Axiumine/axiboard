@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { defaultFolderSettings, normalizeFactorySettings } from '../../../common/factory/settings';
 import type { FactorySettings } from '../../../common/factory/types';
-import { PHASE_HELP } from './labels';
+import { PHASE_HELP } from '../../../../shared/src/factory-labels';
 import { installApi, restoreApi, settingsOf, storedSettingsOf } from './panels.scenarios';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -254,7 +254,6 @@ describe('concurrency', () => {
     expect(input('Concurrency').max).toBe('8');
     expect(screen.getByText('Jobs that run at once (1-8).')).toBeInTheDocument();
     expect(input('Highest concurrency').value).toBe('8');
-    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
   });
 
   test('without a highest value in the settings the field stops at 8, as the engine does', () => {

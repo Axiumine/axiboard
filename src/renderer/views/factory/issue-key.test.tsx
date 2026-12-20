@@ -3,7 +3,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { ReactElement } from 'react';
-import { issueFactoryKey, useIssueFactoryKey } from './issue-key';
+import { issueKeyOf as issueFactoryKey } from '../../../../shared/src/factory-board-model';
+import { useIssueFactoryKey } from './issue-key';
 import type { FactoryProject } from './marks';
 import { makeItem, makeJob } from './factory.scenarios';
 import { installApi, restoreApi, stateOf } from './panels.scenarios';

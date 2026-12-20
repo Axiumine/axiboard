@@ -119,7 +119,7 @@ export function RunnersView({ actionsRef }: { actionsRef: ActionsRef }) {
   return (
     <View style={s.screen}>
       <Stack.Screen options={{ title: 'Runners' }} />
-      <ScrollView refreshControl={pull} contentContainerStyle={styles.content}>
+      <ScrollView refreshControl={pull} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {!answer ? <Loading text="Reading runners…" /> : !answer.ok ? <Failed code={answer.code} error={answer.error} retry={() => runners.refetch()} /> : (
           <>
             {!answer.admin ? <Text style={[s.emptyText, styles.pad]}>{'GitHub shows a repository\'s self-hosted runners to its admins only, and your account is not one of them here.'}</Text>
@@ -177,7 +177,7 @@ export function DeploymentsView({ actionsRef }: { actionsRef: ActionsRef }) {
   const pull = usePullRefresh(() => deployments.refetch());
   const answer = deployments.data;
   return (
-    <ScrollView style={s.screen} refreshControl={pull} contentContainerStyle={styles.content}>
+    <ScrollView style={s.screen} refreshControl={pull} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Deployments' }} />
       {!answer ? <Loading text="Reading deployments…" /> : !answer.ok ? <Failed code={answer.code} error={answer.error} retry={() => deployments.refetch()} /> : (
         <>
@@ -233,7 +233,7 @@ export function WorkflowFileView({ actionsRef, path, gitRef, title }: { actionsR
     <View style={s.screen}>
       <Stack.Screen options={{ title: title || 'Workflow file' }} />
       {!answer ? <Loading text="Reading the workflow file…" /> : !answer.ok ? <Failed code={answer.code} error={answer.error} retry={() => file.refetch()} /> : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <View style={s.section}>
             <Text style={s.mono}>{answer.path} @ {/^[0-9a-f]{40}$/.test(answer.ref) ? shortSha(answer.ref) : answer.ref}</Text>
             {answer.error ? <Text style={[s.faint, { color: colors.attention }]}>{answer.error}</Text> : null}

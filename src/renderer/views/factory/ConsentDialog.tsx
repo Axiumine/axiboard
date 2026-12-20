@@ -6,8 +6,9 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { DialogActions, DialogFrame, ErrorLine, openDialog } from './dialog';
 import { factoryApi } from './api';
-import { CONSENT_TEXT } from './consent-text';
-import type { ConsentWhat } from './consent-text';
+import { AGREE_LABEL, CONSENT_TEXT, TYPED_LABEL } from '../../../../shared/src/factory-consent-text';
+import type { ConsentWhat } from '../../../../shared/src/factory-consent-text';
+import { Points, TextBlocks } from './TextBlocks';
 import { useFactoryRequest } from './use-request';
 
 interface ConsentOptions {
@@ -19,7 +20,7 @@ interface ConsentOptions {
 function Typed({ projectName, value, onChange }: Readonly<{ projectName: string; value: string; onChange: (text: string) => void }>): ReactElement {
   return (
     <label className="fx-typed">
-      <span>Type the project name to confirm: <strong>{projectName}</strong></span>
+      <span>{TYPED_LABEL}: <strong>{projectName}</strong></span>
       <input className="settings-input" type="text" aria-label="Project name" autoComplete="off" value={value} onChange={event => onChange(event.target.value)} />
     </label>
   );
@@ -41,13 +42,12 @@ function ConsentDialog({ projectId, projectName, what, onClose }: ConsentOptions
     <DialogFrame title={`${text.title} — ${projectName}`} onClose={onClose} onSubmit={() => { void agree(); }}>
       <div className="fx-consent">
         <p className="fx-consent-intro">{text.intro}</p>
-        <ul className="fx-points">
-          {text.points.map(point => <li key={point}>{point}</li>)}
-        </ul>
+        <Points points={text.points} />
+        <TextBlocks blocks={text.extras ?? []} />
         {text.typed ? <Typed projectName={projectName} value={typed} onChange={setTyped} /> : null}
       </div>
       <ErrorLine error={error} />
-      <DialogActions label="I agree" disabled={!ready} onCancel={onClose} onSubmit={() => { void agree(); }} />
+      <DialogActions label={AGREE_LABEL} disabled={!ready} onCancel={onClose} onSubmit={() => { void agree(); }} />
     </DialogFrame>
   );
 }

@@ -10,7 +10,11 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
-import type { FactoryActionAnswer, FactoryAskAnswerDto, FactoryRemoteAction, FactoryStateDto } from './dto-factory';
+import type {
+  FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto,
+  FactoryStateDto, FactoryWorkItemDto,
+} from './dto-factory';
+import type { FactorySource } from '../factory-types';
 import type { ClaudeAccountsAnswer, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
@@ -294,7 +298,13 @@ type RemoteMethods = {
   // remote-factory.js
   'ask-factory': { params: [p1: string, p2: string]; result: FactoryAskAnswerDto | { error: string } };
   'factory-action': { params: [p1: string, p2: FactoryRemoteAction]; result: FactoryActionAnswer };
+  // The methods that let a phone do what the Factory tab does: a computer that lists them sends the full state (the hello says).
+  'factory-models': { params: [p1: 'openrouter', p2?: { refresh?: boolean }]; result: FactoryModelsDto | { error: string } };
+  'factory-preflight': { params: [p1: string, p2: string]; result: FactoryPreflightDto | { error: string } };
   'get-factory-state': { params: [p1: string]; result: FactoryStateDto | { error: string } };
+  'get-factory-work-items': { params: [p1: string, p2: FactorySource]; result: FactoryWorkItemDto[] | { error: string } };
+  'read-factory-job-file': { params: [p1: string, p2: string, p3: string, p4?: FactoryJobFileOptions]; result: FactoryJobFileDto | { error: string } };
+  'save-factory-settings': { params: [p1: string, p2: FactorySettingsPatchDto]; result: FactorySaveAnswer };
 };
 
 type RemoteMethod = keyof RemoteMethods;

@@ -26,6 +26,7 @@ import {
   treeOf,
 } from './engine-core';
 import { diffWasCut } from './diff-cut';
+import { mergeNote } from './engine-cap';
 import { alive } from './engine-guard';
 import { hasSubmodules } from './folder-detect';
 import { dependencyGone, holdForOverlap, stackableOn } from './engine-wait';
@@ -226,16 +227,15 @@ async function reviewStep(run: Run, job: FactoryJob): Promise<void> {
 }
 
 /**
- * The level a job is approved at: merging alone needs GitHub, a preflight that allows it, and the consent as it is now (the
- * job and the settings are read again: the consent may have been taken back while the approver ran).
+ * The level a job is approved at, and why it is lower than the one it asked for: merging alone needs GitHub, a preflight
+ * that allows it, and the consent as it is now (the job and the settings are read again: the consent may have been taken back
+ * while the approver ran).
  */
-async function levelFor(ctx: EngineCtx, job: FactoryJob): Promise<FactoryLevel> {
+async function levelFor(ctx: EngineCtx, job: FactoryJob): Promise<{ level: FactoryLevel; note?: string }> {
   const { level } = currentJob(ctx, job);
-  if (level !== 'merge') return level;
-  if (ctx.deps.store.settings(job.projectId).mergeConsentAt === undefined) return 'pr';
-  if ((await ctx.deps.repoOf(job.folder)) === null) return 'pr';
-  const preflight = await cachedPreflight(ctx, job.projectId, job.folder);
-  return preflight.maxLevel === 'merge' ? 'merge' : 'pr';
+  if (level !== 'merge') return { level };
+  const note = await mergeNote(ctx, job, 'cached');
+  return note === null ? { level } : { level: 'pr', note };
 }
 
 /** The rules of the engine that send a change to a person whatever the approver said. */
@@ -254,11 +254,11 @@ async function mandatoryReasons(ctx: EngineCtx, job: FactoryJob): Promise<string
 const CUT_NOTE =
   'The diff the reviewers read was cut, so the engine does not merge this job on its own. Look at the whole change before you merge.';
 
-/** The level the approval takes effect at, and the note when a cut diff held the job back from merging alone. */
+/** The level the approval takes effect at, and the note when a guard held the job back from merging alone: a cut diff, or the one `levelFor` gives. */
 async function approvedAt(ctx: EngineCtx, job: FactoryJob): Promise<{ level: FactoryLevel; note?: string }> {
-  const level = await levelFor(ctx, job);
+  const approved = await levelFor(ctx, job);
   const cut = diffWasCut(ctx.deps.files.read(job.projectId, job.id, `round-${job.round}/diff.patch`));
-  return level === 'merge' && cut ? { level: 'pr', note: CUT_NOTE } : { level };
+  return approved.level === 'merge' && cut ? { level: 'pr', note: CUT_NOTE } : approved;
 }
 
 async function approveStep(run: Run, job: FactoryJob): Promise<void> {

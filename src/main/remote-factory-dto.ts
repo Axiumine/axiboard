@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A project's factory as a paired phone reads it (shared/src/remote/dto-factory.ts): the engine's own state minus
-// what a phone has no use for and must not get: the folders and worktrees of the computer, the builder's session,
-// the issue's full text and the settings. JOB_FIELDS says, for each field of a job, which fields of the DTO it
-// becomes; the types make the table complete, and test/remote-factory-dto.test.js checks it against both files.
+// what a phone has no use for and must not get: the job's worktree, the issue's full text and the dependencies the
+// intake found. The settings, the folders, the providers and the marks go whole (no secret is in them). JOB_FIELDS says,
+// for each field of a job, which fields of the DTO it becomes; the types make the table complete, and
+// test/remote-factory-dto.test.js checks it against both files.
 import { createHash } from 'node:crypto';
-import type { FactoryJobView, FactoryState } from '../common/factory/types';
+import type { FactoryJobView, FactorySettings, FactoryState } from '../common/factory/types';
 import { withoutPaths } from './factory/engine-text';
 import type { FactoryJobDto, FactoryStateDto } from '../../shared/src/remote/dto-factory';
 
@@ -17,8 +18,8 @@ const JOB_FIELDS: Record<keyof FactoryJobView, readonly (keyof FactoryJobDto)[]>
   id: ['id'],
   projectId: [],
   seq: ['seq'],
-  item: ['title', 'source', 'itemUrl'],
-  folder: [],
+  item: ['title', 'source', 'itemUrl', 'itemKey'],
+  folder: ['folder'],
   stage: ['stage'],
   resumeStage: ['resumeStage'],
   level: ['level'],
@@ -26,25 +27,25 @@ const JOB_FIELDS: Record<keyof FactoryJobView, readonly (keyof FactoryJobDto)[]>
   roundLimit: ['roundLimit'],
   risk: ['risk'],
   surfaces: [],
-  reviewers: [],
+  reviewers: ['reviewers'],
   reviews: ['reviews'],
   gate: ['gate'],
-  baseBranch: [],
-  branch: [],
-  worktree: [],
+  baseBranch: ['baseBranch'],
+  branch: ['branch'],
+  worktree: ['hasWorktree'],
   parentJobId: ['parentJobId'],
   dependsOn: [],
   touches: [],
-  builderProvider: [],
+  builderProvider: ['builderProvider'],
   runs: ['runs'],
-  stages: [],
+  stages: ['stages'],
   pr: ['prNumber', 'prUrl'],
-  builderSessionId: [],
+  builderSessionId: ['builderSessionId'],
   question: ['question'],
   humanReason: ['humanReason'],
   error: ['error'],
   costUsd: ['costUsd'],
-  createdAt: [],
+  createdAt: ['createdAt'],
   startedAt: [],
   updatedAt: ['updatedAt'],
   endedAt: ['endedAt'],
@@ -86,6 +87,11 @@ function reportOf(report: FactoryState['report']): FactoryState['report'] {
   return report === undefined ? undefined : { ...report, stopped: report.stopped.map((entry) => ({ ...entry, why: withoutPaths(entry.why) })) };
 }
 
+/** The settings with no path in the sentence the engine wrote for the pause (it can name the provider's own error). */
+function settingsOf(settings: FactorySettings): FactorySettings {
+  return settings.pausedWhy === undefined ? settings : { ...settings, pausedWhy: withoutPaths(settings.pausedWhy) };
+}
+
 function toJobDto(job: FactoryJobView): FactoryJobDto {
   return compact({
     id: job.id,
@@ -93,6 +99,16 @@ function toJobDto(job: FactoryJobView): FactoryJobDto {
     title: job.item.title,
     source: job.item.source,
     itemUrl: job.item.url,
+    itemKey: job.item.key,
+    folder: job.folder,
+    baseBranch: job.baseBranch,
+    branch: job.branch,
+    reviewers: job.reviewers,
+    stages: job.stages,
+    createdAt: job.createdAt,
+    builderProvider: job.builderProvider,
+    builderSessionId: job.builderSessionId,
+    hasWorktree: job.worktree !== undefined,
     stage: job.stage,
     resumeStage: job.resumeStage,
     level: job.level,
@@ -135,6 +151,14 @@ function toStateDto(state: FactoryState): FactoryStateDto {
     quota: state.quota,
     jobs: state.jobs.map(toJobDto),
     report: reportOf(state.report),
+    settings: settingsOf(settings),
+    marks: state.marks,
+    defaultFolder: state.defaultFolder ?? null,
+    folders: state.folders ?? [],
+    providers: state.providers,
+    providerQuota: state.providerQuota,
+    resources: state.resources,
+    platform: process.platform,
   }) as Omit<FactoryStateDto, 'rev'>;
   // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- tells one state from the next, not a security use
   const rev = createHash('sha1').update(JSON.stringify(body)).digest('hex').slice(0, 12);

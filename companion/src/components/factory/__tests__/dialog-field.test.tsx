@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { act } from 'react';
+import { ScrollView } from 'react-native';
 import { describe, expect, it, jest } from '@jest/globals';
 import { createRoot } from 'test-renderer';
 
@@ -64,5 +65,23 @@ describe('the dialogs of the Factory tab with a field', () => {
     const texts = renderer.container.queryAll((node) => node.type === 'Text').map((node) => node.children.join(''));
     expect(texts.indexOf('I agree')).toBeGreaterThan(-1);
     expect(texts.indexOf('I agree')).toBeLessThan(texts.indexOf('The words they agree to'));
+  });
+
+  it('show the top of the dialog again when it packs itself, where the name and its button now are, not where they were scrolled to', async () => {
+    mockRoom = { keyboard: 0, room: 600, tight: false };
+    const renderer = createRoot();
+    const sheet = () => (
+      <FactoryEnableSheet
+        title="Work without protection" intro="The words they agree to" points={['One']} error={null} onClose={() => {}}
+        typed={{ name: 'alpha', value: '', onChange: () => {} }}
+        actions={[{ label: 'I agree', disabled: true, busy: false, onPress: () => {} }]}
+      />
+    );
+    await act(async () => { renderer.render(sheet()); });
+    const scrollTo = ScrollView.prototype.scrollTo as unknown as jest.Mock;
+    scrollTo.mockClear();
+    mockRoom = { keyboard: 283, room: 181, tight: true };
+    await act(async () => { renderer.render(sheet()); });
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
   });
 });

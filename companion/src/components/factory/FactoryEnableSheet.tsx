@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 
 import { ErrorText, PrimaryButton } from '@/components/form';
 import { DialogButton, DialogFrame, useDialogSpace } from '@/components/notifications/DialogFrame';
@@ -54,6 +55,9 @@ type SheetProps = {
  */
 function Body({ intro, points, extras = [], typed, error, actions }: SheetProps) {
   const tight = typedFirst(useDialogSpace()) && !!typed;
+  // The name and the buttons come to the top as the dialog packs: it shows its top again, not where they were scrolled to.
+  const body = useRef<ScrollViewInstance>(null);
+  useEffect(() => { body.current?.scrollTo({ y: 0, animated: false }); }, [tight]);
   const text = (
     <>
       <Text style={styles.intro}>{intro}</Text>
@@ -82,7 +86,7 @@ function Body({ intro, points, extras = [], typed, error, actions }: SheetProps)
     </View>
   ));
   return (
-    <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={body} style={styles.body} keyboardShouldPersistTaps="handled">
       {tight ? null : text}
       {/* The field keeps its place in the tree whether the dialog is packed or not: a field that moves is mounted again and loses its focus. */}
       <View style={tight ? styles.row : undefined}>

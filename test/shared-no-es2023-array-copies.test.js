@@ -10,6 +10,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const FOLDERS = ['shared/src', 'companion/src'];
+const SOURCE_EXTENSIONS = ['.ts', '.tsx'];
 const SKIP = /(^|\/)(node_modules|__tests__|testing)\/|\.test\.tsx?$|\.generated\./;
 const BANNED = /\.(toSorted|toReversed|toSpliced)\(/;
 
@@ -21,7 +22,7 @@ function walk(relative, out) {
   const full = path.join(ROOT, relative);
   if (fs.statSync(full).isDirectory()) {
     for (const name of fs.readdirSync(full)) walk(`${relative}/${name}`, out);
-  } else if (/\.tsx?$/.test(relative) && !SKIP.test(relative)) out.push(relative);
+  } else if (SOURCE_EXTENSIONS.includes(path.extname(relative)) && !SKIP.test(relative)) out.push(relative);
   return out;
 }
 

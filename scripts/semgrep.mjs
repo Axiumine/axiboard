@@ -39,7 +39,7 @@ import { run } from './run-program.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const RULESETS = ['p/typescript', 'p/javascript', 'p/react', 'p/nodejsscan', 'p/secrets'];
-export const IMAGE = 'semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8';
+export const IMAGE = 'semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402';
 
 const FLAGS = { '--report': 'report', '--docker': 'docker' };
 const VALUES = { '--baseline': 'baseline', '--output': 'output' };
@@ -190,6 +190,13 @@ function scanAndSay({ plan, options, deps, out }) {
   return plan.report ? 0 : status;
 }
 
+/**
+ * Where the folder of the result is made: the runner's own temporary folder in GitHub Actions, this computer's otherwise.
+ * On one of our runners the container does not see the job's /tmp: Semgrep wrote its result where the job could not read
+ * it, and the gate failed with nothing found.
+ */
+const temporaryFolder = () => process.env.RUNNER_TEMP || tmpdir();
+
 /** Answers the exit status. `deps` is for tests: `root`, `run`, `scan`, `now`. */
 export async function main(argv, given = {}) {
   const deps = { root: ROOT, run, scan, now: () => performance.now(), ...given };
@@ -197,7 +204,7 @@ export async function main(argv, given = {}) {
   const plan = planOf(options, deps);
   if (plan.problem !== undefined) return fail(plan.problem);
 
-  const out = mkdtempSync(`${tmpdir()}${sep}axiboard-semgrep-`);
+  const out = mkdtempSync(`${temporaryFolder()}${sep}axiboard-semgrep-`);
   try {
     return scanAndSay({ plan, options, deps, out });
   } finally {

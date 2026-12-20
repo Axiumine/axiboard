@@ -222,6 +222,28 @@ test('main: --report counts every finding, quietly, and never fails', async (t) 
   assert.match(lines[0], /^semgrep: 1 finding\(s\), in 1\.0s/);
 });
 
+test('main: on a runner of GitHub Actions the result folder is in RUNNER_TEMP, which the container shares, and it is gone after', async (t) => {
+  const { main } = await load();
+  const { calls, deps } = harness(t, { engines: ['docker'] });
+  const given = process.env.RUNNER_TEMP;
+  const runnerTemp = fs.mkdtempSync(path.join(os.tmpdir(), 'semgrep-runner-'));
+  t.after(() => {
+    if (given === undefined) delete process.env.RUNNER_TEMP;
+    else process.env.RUNNER_TEMP = given;
+    fs.rmSync(runnerTemp, { recursive: true, force: true });
+  });
+  const mountOf = (call) => call.args.find((arg) => arg.endsWith(':/out')).slice(0, -':/out'.length);
+
+  process.env.RUNNER_TEMP = runnerTemp;
+  assert.equal(await main(['--docker'], deps), 1);
+  assert.equal(path.dirname(mountOf(calls.at(-1))), runnerTemp);
+  assert.deepEqual(fs.readdirSync(runnerTemp), []);
+
+  delete process.env.RUNNER_TEMP;
+  assert.equal(await main(['--docker'], deps), 1);
+  assert.equal(path.dirname(mountOf(calls.at(-1))), os.tmpdir());
+});
+
 test('main: the container runs when there is no semgrep, or when --docker asks', async (t) => {
   const { main } = await load();
   const { calls, deps } = harness(t, { engines: ['docker', 'semgrep'] });

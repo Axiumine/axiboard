@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { defaultFactorySettings, normalizeFactorySettings } from '../../../common/factory/settings';
 import type { FactorySettings } from '../../../common/factory/types';
-import { adjustedFields, adjustedNote } from './settings-adjusted';
+import { adjustedFields, adjustedNote } from '../../../../shared/src/factory-settings-adjusted';
 
 /** What the engine answers to a patch: the stored settings with the patch applied and clamped. */
 const answer = (patch: Partial<FactorySettings>): FactorySettings => normalizeFactorySettings({ ...defaultFactorySettings(), ...patch });

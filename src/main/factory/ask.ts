@@ -7,7 +7,7 @@
 // from the validated action (ask-describe.ts), never from the label the judge gave: a job title written by a stranger
 // could make the judge name one action and propose another.
 import { ACTION_LIMITS } from '../../common/factory/action-limits';
-import { STAGE_LABELS } from '../../common/factory/stage-labels';
+import { STAGE_LABELS } from '../../../shared/src/factory-stage-labels';
 import type { FactoryActionRequest } from '../../common/ipc/factory-api';
 import type { FactoryAskAnswer, FactoryJob, FactorySettings, HumanAction, WorkItem } from '../../common/factory/types';
 import { PAUSE, STOP_ALL, describeEnqueue, describeJobAction } from './ask-describe';

@@ -5,7 +5,7 @@
 import type { ReactElement } from 'react';
 import type { FactoryStage } from '../../../common/factory/types';
 import { Icon } from '../../ui/Icon';
-import { stageLabelOf } from './model';
+import { stageLabelOf } from '../../../../shared/src/factory-board-model';
 import { actOnFactory, useFactoryProject } from './marks';
 import type { FactoryProject } from './marks';
 

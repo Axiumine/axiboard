@@ -7,12 +7,13 @@ import type { ReactElement } from 'react';
 import type { FactoryJobView, FactoryLevel, FactorySource } from '../../../common/factory/types';
 import { DialogActions, DialogFrame, ErrorLine, openDialog } from './dialog';
 import { factoryApi } from './api';
-import { SOURCE_LABELS } from './labels';
+import { SOURCE_LABELS } from '../../../../shared/src/factory-labels';
 import { LevelSelect } from './LevelSelect';
-import { busyKeys, mergeHint } from './model';
+import { busyKeys, mergeHint } from '../../../../shared/src/factory-board-model';
 import { QueueOrder } from './QueueOrder';
 import { QueueRows } from './QueueRows';
-import { SOURCES, inOrder, moveKey, orderedKeys, sourceOf, titleOf, useWorkLists } from './queue-lists';
+import { SOURCES, inOrder, moveKey, orderedKeys, sourceOf, titleOf } from '../../../../shared/src/factory-queue-lists';
+import { useWorkLists } from './queue-lists';
 import { useFactoryRequest } from './use-request';
 
 export interface QueuePickerOptions {

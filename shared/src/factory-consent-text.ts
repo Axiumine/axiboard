@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the user agrees to, word for word: the consent dialogs and the level dialog say the same things.
-import type { FactoryAutonomy } from '../../../common/factory/types';
-import { autonomyLabel } from './labels';
+import type { FactoryAutonomy } from './factory-types';
+import { autonomyLabel } from './factory-labels';
 
-export type ConsentWhat = 'enable' | 'autopilot' | 'merge' | 'unprotected';
+type ConsentWhat = 'enable' | 'autopilot' | 'merge' | 'unprotected';
 
-export interface ConsentText {
+interface ConsentText {
   title: string;
   intro: string;
   points: readonly string[];
@@ -15,7 +15,7 @@ export interface ConsentText {
 }
 
 /** The six points of starting work by itself (L2 and L3), in the order the design gives them. */
-export const AUTOPILOT_POINTS: readonly string[] = [
+const AUTOPILOT_POINTS: readonly string[] = [
   'What starts by itself: marked plan items and todos, issues labeled by people with write access or by trusted bots, and production errors that arrive as such issues.',
   "How far it goes: L2 stops at the pull request; only L3 merges, and only with the project's typed consent. The mandatory escalations always stop it.",
   'Its limits: the slots, the quota threshold, the jobs a day and, if you set them, the hours in which it may queue new work.',
@@ -25,7 +25,7 @@ export const AUTOPILOT_POINTS: readonly string[] = [
 ];
 
 /** What merging alone means (L3), in the words of the consent and of the level's dialog. */
-export const MERGE_POINTS: readonly string[] = [
+const MERGE_POINTS: readonly string[] = [
   'It merges the pull requests the approver approves, after the checks pass twice.',
   'It merges only on base branches that require pull requests: the base protection rules are checked before every merge.',
   'It merges only after 10 jobs of this project were merged.',
@@ -59,7 +59,7 @@ const LOSSES: Readonly<Record<keyof Capabilities, string>> = {
   merges: 'It will no longer merge: an approved job stops at its pull request, for you to merge.',
 };
 
-export interface AutonomyChange {
+interface AutonomyChange {
   /** What changes, one line each. */
   points: readonly string[];
   /** What the user should know before work runs by itself or merges: a title and its lines, each. */
@@ -70,7 +70,7 @@ export interface AutonomyChange {
 }
 
 /** What changes when the level goes from `from` to `to`: what will run without the user, or what will stop. */
-export function autonomyChange(from: FactoryAutonomy, to: FactoryAutonomy, mergedCount: number): AutonomyChange {
+function autonomyChange(from: FactoryAutonomy, to: FactoryAutonomy, mergedCount: number): AutonomyChange {
   const gained = CAPABILITY_KEYS.filter(key => CAPABILITIES[to][key] && !CAPABILITIES[from][key]);
   const lost = CAPABILITY_KEYS.filter(key => CAPABILITIES[from][key] && !CAPABILITIES[to][key]);
   const label = autonomyLabel(to);
@@ -86,7 +86,7 @@ export function autonomyChange(from: FactoryAutonomy, to: FactoryAutonomy, merge
   };
 }
 
-export const CONSENT_TEXT: Readonly<Record<ConsentWhat, ConsentText>> = {
+const CONSENT_TEXT: Readonly<Record<ConsentWhat, ConsentText>> = {
   enable: {
     title: 'Turn on the factory',
     intro: 'The factory runs coding agents on the folders of this project. By agreeing you accept that:',
@@ -122,3 +122,6 @@ export const CONSENT_TEXT: Readonly<Record<ConsentWhat, ConsentText>> = {
     typed: true,
   },
 };
+
+export { AUTOPILOT_POINTS, MERGE_POINTS, autonomyChange, CONSENT_TEXT };
+export type { ConsentWhat, ConsentText, AutonomyChange };

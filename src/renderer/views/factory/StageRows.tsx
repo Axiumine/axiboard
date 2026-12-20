@@ -3,10 +3,11 @@
 // One row for each stage that has a provider and a model: who runs it, and on which model.
 import type { ReactElement } from 'react';
 import type { FactorySettings, ModelAlias, ProviderStage, ProviderStatus, StageProvider } from '../../../common/factory/types';
-import { CODEX_SUGGESTIONS, MODEL_DEFAULTS, PROVIDER_LABELS, PROVIDER_STAGES, STAGE_HELP } from './labels';
+import { PROVIDER_STAGES } from '../../../../shared/src/factory-settings';
+import { CODEX_SUGGESTIONS, MODEL_DEFAULTS, PROVIDER_LABELS, STAGE_HELP } from '../../../../shared/src/factory-labels';
 import { showModelPicker } from './ModelPicker';
-import { providerChoices } from './provider-choice';
-import type { Draft } from './settings-draft';
+import { providerChoices } from '../../../../shared/src/factory-provider-choice';
+import type { Draft } from '../../../../shared/src/factory-settings-draft';
 
 const MODELS: readonly ModelAlias[] = ['haiku', 'sonnet', 'opus', 'fable'];
 const OPENROUTER = 'openrouter/';

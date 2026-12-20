@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { inOrder, moveKey, orderedKeys, sourceOf, titleOf } from './queue-lists';
+import { inOrder, moveKey, orderedKeys, sourceOf, titleOf } from '../../../../shared/src/factory-queue-lists';
 import type { Lists } from './queue-lists';
 import { itemOf } from './panels.scenarios';
 

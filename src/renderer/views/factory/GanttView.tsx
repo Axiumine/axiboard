@@ -5,9 +5,9 @@
 // most left needs, so that when no job has any, the real part takes the whole width.
 import type { CSSProperties, ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
-import { ganttModel } from './gantt-model';
-import type { GanttBar } from './gantt-model';
-import { stageLabelOf } from './model';
+import { ganttModel } from '../../../../shared/src/factory-gantt-model';
+import type { GanttBar } from '../../../../shared/src/factory-gantt-model';
+import { stageLabelOf } from '../../../../shared/src/factory-board-model';
 import { useNow } from './use-now';
 
 export interface GanttViewProps {

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import type { ReactElement } from 'react';
 import type { FactoryLevel } from '../../../common/factory/types';
-import { LEVEL_LABELS } from './labels';
+import { LEVEL_LABELS } from '../../../../shared/src/factory-labels';
 
 const LEVELS = Object.keys(LEVEL_LABELS) as FactoryLevel[];
 

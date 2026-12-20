@@ -4,7 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { FactoryAutonomy } from '../../../common/factory/types';
 import { showAutonomyDialog } from './AutonomyDialog';
-import { AUTOPILOT_POINTS, MERGE_POINTS } from './consent-text';
+import { AUTOPILOT_POINTS, MERGE_POINTS } from '../../../../shared/src/factory-consent-text';
 import { installApi, restoreApi } from './panels.scenarios';
 
 afterEach(() => {

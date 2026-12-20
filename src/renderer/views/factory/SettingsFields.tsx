@@ -4,10 +4,13 @@
 import type { ReactElement } from 'react';
 import { DEFAULT_MAX_CONCURRENCY } from '../../../common/factory/settings';
 import type { FactorySettings, ProviderStatus } from '../../../common/factory/types';
+import {
+  CONCURRENCY_WARNING_TEXT, FIELD_LIMITS, FIELD_TEXT, SWITCH_TEXT, automaticText, concurrencyHint, limitsText,
+} from '../../../../shared/src/factory-field-text';
 import { Field } from './Field';
 import { StageRows } from './StageRows';
-import { CONCURRENCY_WARNING } from './settings-draft';
-import type { Draft } from './settings-draft';
+import { CONCURRENCY_WARNING } from '../../../../shared/src/factory-settings-draft';
+import type { Draft } from '../../../../shared/src/factory-settings-draft';
 
 interface FieldsProps {
   draft: Draft;
@@ -26,29 +29,23 @@ interface NumberBoxProps {
   onChange: (text: string) => void;
 }
 
-/** The limits of a box as its title says them: the range, and whole numbers when its step is one. */
-const limitsOf = (min: number, max: number, step: number): string => `${min} to ${max}${Number.isInteger(step) ? ', whole numbers' : ''}`;
-
-function NumberBox({ label, value, min, max, step = 1, placeholder = '', title = limitsOf(min, max, step), onChange }: Readonly<NumberBoxProps>): ReactElement {
+function NumberBox({ label, value, min, max, step = 1, placeholder = '', title = limitsText(min, max, step), onChange }: Readonly<NumberBoxProps>): ReactElement {
   return <input className="settings-input fx-number" type="number" aria-label={label} title={title} min={min} max={max} step={step} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} />;
 }
-
-/** The folder the factory picks by itself, named in the first option of the default folder's list. */
-const automaticText = (automatic: string | null): string => (automatic === null ? 'Automatic' : `Automatic: ${automatic}`);
 
 export function WhereFields({ draft, onChange, folders, automatic }: FieldsProps & { folders: readonly string[]; automatic: string | null }): ReactElement {
   return (
     <>
-      <Field label="Default folder" hint="Where a job works when its source names no folder. Automatic is the project folder when it is a repository, else the first one.">
+      <Field label={FIELD_TEXT.defaultFolder.label} hint={FIELD_TEXT.defaultFolder.hint}>
         <select className="settings-select" aria-label="Default folder" value={draft.defaultFolder} onChange={event => onChange({ defaultFolder: event.target.value })}>
           <option value="">{automaticText(automatic)}</option>
           {folders.map(folder => <option key={folder} value={folder}>{folder}</option>)}
         </select>
       </Field>
-      <Field label="Issue label" hint="The label that puts a GitHub issue in the factory.">
+      <Field label={FIELD_TEXT.issueLabel.label} hint={FIELD_TEXT.issueLabel.hint}>
         <input className="settings-input" type="text" aria-label="Issue label" value={draft.issueLabel} onChange={event => onChange({ issueLabel: event.target.value })} />
       </Field>
-      <Field label="Trusted bots" hint="Logins, separated by commas, whose label starts an issue by itself. A bot that labeled an issue can be trusted from the list of issues.">
+      <Field label={FIELD_TEXT.trustedBots.label} hint={FIELD_TEXT.trustedBots.hint}>
         <input className="settings-input" type="text" aria-label="Trusted bots" value={draft.trustedBots} onChange={event => onChange({ trustedBots: event.target.value })} />
       </Field>
     </>
@@ -59,30 +56,30 @@ export function LimitFields({ draft, onChange }: Readonly<FieldsProps>): ReactEl
   const ceiling = Number(draft.maxConcurrency) || DEFAULT_MAX_CONCURRENCY;
   return (
     <>
-      <Field label="Concurrency" hint={`Jobs that run at once (1-${ceiling}).`}>
-        <NumberBox label="Concurrency" value={draft.concurrency} min={1} max={ceiling} onChange={concurrency => onChange({ concurrency })} />
-        {Number(draft.concurrency) > CONCURRENCY_WARNING ? <div className="fx-warn" role="note">More jobs at once use more of your quota and of this computer</div> : null}
+      <Field label={FIELD_TEXT.concurrency.label} hint={concurrencyHint(ceiling)}>
+        <NumberBox label="Concurrency" value={draft.concurrency} min={FIELD_LIMITS.concurrency.min} max={ceiling} onChange={concurrency => onChange({ concurrency })} />
+        {Number(draft.concurrency) > CONCURRENCY_WARNING ? <div className="fx-warn" role="note">{CONCURRENCY_WARNING_TEXT}</div> : null}
       </Field>
-      <Field label="Highest concurrency" hint="The most the Concurrency field accepts (1-32).">
-        <NumberBox label="Highest concurrency" value={draft.maxConcurrency} min={1} max={32} onChange={maxConcurrency => onChange({ maxConcurrency })} />
+      <Field label={FIELD_TEXT.maxConcurrency.label} hint={FIELD_TEXT.maxConcurrency.hint}>
+        <NumberBox label="Highest concurrency" value={draft.maxConcurrency} min={FIELD_LIMITS.maxConcurrency.min} max={FIELD_LIMITS.maxConcurrency.max} onChange={maxConcurrency => onChange({ maxConcurrency })} />
       </Field>
-      <Field label="Machine room" hint="A new stage starts beside running ones only while the load per CPU is under the first number (0.1-4) and the free memory is over the second (0-1048576 MB). A blank field keeps the value it has.">
-        <NumberBox label="Highest load per CPU" value={draft.maxLoadPerCpu} min={0.1} max={4} step={0.1} placeholder="Load / CPU" onChange={maxLoadPerCpu => onChange({ maxLoadPerCpu })} />
-        <NumberBox label="Lowest free memory in MB" value={draft.minFreeMemoryMb} min={0} max={1048576} step={256} placeholder="Free MB" onChange={minFreeMemoryMb => onChange({ minFreeMemoryMb })} />
+      <Field label={FIELD_TEXT.machineRoom.label} hint={FIELD_TEXT.machineRoom.hint}>
+        <NumberBox label="Highest load per CPU" value={draft.maxLoadPerCpu} min={FIELD_LIMITS.maxLoadPerCpu.min} max={FIELD_LIMITS.maxLoadPerCpu.max} step={FIELD_LIMITS.maxLoadPerCpu.step} placeholder="Load / CPU" onChange={maxLoadPerCpu => onChange({ maxLoadPerCpu })} />
+        <NumberBox label="Lowest free memory in MB" value={draft.minFreeMemoryMb} min={FIELD_LIMITS.minFreeMemoryMb.min} max={FIELD_LIMITS.minFreeMemoryMb.max} step={FIELD_LIMITS.minFreeMemoryMb.step} placeholder="Free MB" onChange={minFreeMemoryMb => onChange({ minFreeMemoryMb })} />
       </Field>
-      <Field label="Max rounds" hint="Rounds of build and review for a job (1-5).">
-        <NumberBox label="Max rounds" value={draft.maxRounds} min={1} max={5} onChange={maxRounds => onChange({ maxRounds })} />
+      <Field label={FIELD_TEXT.maxRounds.label} hint={FIELD_TEXT.maxRounds.hint}>
+        <NumberBox label="Max rounds" value={draft.maxRounds} min={FIELD_LIMITS.maxRounds.min} max={FIELD_LIMITS.maxRounds.max} onChange={maxRounds => onChange({ maxRounds })} />
       </Field>
-      <Field label="Daily jobs" hint="Jobs the factory starts in a day (1-50).">
-        <NumberBox label="Daily jobs" value={draft.dailyJobs} min={1} max={50} onChange={dailyJobs => onChange({ dailyJobs })} />
+      <Field label={FIELD_TEXT.dailyJobs.label} hint={FIELD_TEXT.dailyJobs.hint}>
+        <NumberBox label="Daily jobs" value={draft.dailyJobs} min={FIELD_LIMITS.dailyJobs.min} max={FIELD_LIMITS.dailyJobs.max} onChange={dailyJobs => onChange({ dailyJobs })} />
       </Field>
-      <Field label="Quota pause" hint="Pause when the 5-hour window is this full (percent, 10-100).">
-        <NumberBox label="Quota pause percent" value={draft.quotaPausePercent} min={10} max={100} onChange={quotaPausePercent => onChange({ quotaPausePercent })} />
+      <Field label={FIELD_TEXT.quotaPausePercent.label} hint={FIELD_TEXT.quotaPausePercent.hint}>
+        <NumberBox label="Quota pause percent" value={draft.quotaPausePercent} min={FIELD_LIMITS.quotaPausePercent.min} max={FIELD_LIMITS.quotaPausePercent.max} onChange={quotaPausePercent => onChange({ quotaPausePercent })} />
       </Field>
-      <Field label="Quota unreadable">
+      <Field label={FIELD_TEXT.runWithoutQuota.label}>
         <label className="fx-check-field">
           <input type="checkbox" checked={draft.runWithoutQuota} onChange={event => onChange({ runWithoutQuota: event.target.checked })} />
-          <span>Run when the quota cannot be read</span>
+          <span>{SWITCH_TEXT.runWithoutQuota}</span>
         </label>
       </Field>
     </>
@@ -91,10 +88,10 @@ export function LimitFields({ draft, onChange }: Readonly<FieldsProps>): ReactEl
 
 export function ViewField({ draft, onChange }: Readonly<FieldsProps>): ReactElement {
   return (
-    <Field label="Gantt view" hint="A timeline of the stages of each job, beside the board.">
+    <Field label={FIELD_TEXT.gantt.label} hint={FIELD_TEXT.gantt.hint}>
       <label className="fx-check-field">
         <input type="checkbox" checked={draft.gantt} onChange={event => onChange({ gantt: event.target.checked })} />
-        <span>Offer the Gantt view</span>
+        <span>{SWITCH_TEXT.gantt}</span>
       </label>
     </Field>
   );
@@ -102,16 +99,16 @@ export function ViewField({ draft, onChange }: Readonly<FieldsProps>): ReactElem
 
 export function HoursField({ draft, onChange }: Readonly<FieldsProps>): ReactElement {
   return (
-    <Field label="Hours" hint="The hours the autopilot may start work, local time. Whole hours, 0-23: anything else is read as any time.">
+    <Field label={FIELD_TEXT.hours.label} hint={FIELD_TEXT.hours.hint}>
       <label className="fx-check-field">
         <input type="checkbox" checked={draft.anyHours} onChange={event => onChange({ anyHours: event.target.checked })} />
-        <span>Any time</span>
+        <span>{SWITCH_TEXT.anyHours}</span>
       </label>
       {draft.anyHours ? null : (
         <span className="fx-hours">
-          <NumberBox label="From hour" value={draft.hoursFrom} min={0} max={23} onChange={hoursFrom => onChange({ hoursFrom })} />
+          <NumberBox label="From hour" value={draft.hoursFrom} min={FIELD_LIMITS.hour.min} max={FIELD_LIMITS.hour.max} onChange={hoursFrom => onChange({ hoursFrom })} />
           <span>to</span>
-          <NumberBox label="To hour" value={draft.hoursTo} min={0} max={23} onChange={hoursTo => onChange({ hoursTo })} />
+          <NumberBox label="To hour" value={draft.hoursTo} min={FIELD_LIMITS.hour.min} max={FIELD_LIMITS.hour.max} onChange={hoursTo => onChange({ hoursTo })} />
         </span>
       )}
     </Field>
@@ -126,12 +123,12 @@ interface CostProps extends FieldsProps {
 export function CostFields({ draft, onChange, settings, providers }: Readonly<CostProps>): ReactElement {
   return (
     <>
-      <Field label="Models" hint="Who runs each phase, and on which model, with what the phase is for.">
+      <Field label={FIELD_TEXT.models.label} hint={FIELD_TEXT.models.hint}>
         <StageRows draft={draft} onChange={onChange} settings={settings} providers={providers} />
       </Field>
-      <Field label="Budgets" hint="The most a run of a stage may cost, in dollars (more than 0; up to 20 for a judge and 100 for a build), where the provider reports a cost. Codex has no dollar cap per run: it reports no cost, so its runs show as not measured, and only its time limit holds a run.">
-        <label className="fx-model"><span>Judge</span><NumberBox label="Judge budget" value={draft.judgeUsd} min={0} max={20} title="More than 0, up to 20 dollars" onChange={judgeUsd => onChange({ judgeUsd })} /></label>
-        <label className="fx-model"><span>Build</span><NumberBox label="Build budget" value={draft.buildUsd} min={0} max={100} title="More than 0, up to 100 dollars" onChange={buildUsd => onChange({ buildUsd })} /></label>
+      <Field label={FIELD_TEXT.budgets.label} hint={FIELD_TEXT.budgets.hint}>
+        <label className="fx-model"><span>Judge</span><NumberBox label="Judge budget" value={draft.judgeUsd} min={FIELD_LIMITS.judgeUsd.min} max={FIELD_LIMITS.judgeUsd.max} title="More than 0, up to 20 dollars" onChange={judgeUsd => onChange({ judgeUsd })} /></label>
+        <label className="fx-model"><span>Build</span><NumberBox label="Build budget" value={draft.buildUsd} min={FIELD_LIMITS.buildUsd.min} max={FIELD_LIMITS.buildUsd.max} title="More than 0, up to 100 dollars" onChange={buildUsd => onChange({ buildUsd })} /></label>
       </Field>
     </>
   );

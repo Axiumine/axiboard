@@ -5,7 +5,7 @@ import { act } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { FactoryAutonomy } from '../../../common/factory/types';
 import { AutonomySelect } from './AutonomySelect';
-import { AUTONOMY_LEVELS } from './labels';
+import { AUTONOMY_LEVELS } from '../../../../shared/src/factory-labels';
 
 afterEach(cleanup);
 

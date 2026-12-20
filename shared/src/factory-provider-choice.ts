@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Which providers a stage may be set to: one that is on this computer and that the project agreed to, and for the build only the ones that can build.
-import { capabilitiesOf } from '../../../common/factory/capabilities';
-import type { FactorySettings, ProviderStage, ProviderStatus, StageProvider } from '../../../common/factory/types';
-import { PROVIDER_ORDER } from './labels';
+import { capabilitiesOf } from './factory-capabilities';
+import type { FactorySettings, ProviderStage, ProviderStatus, StageProvider } from './factory-types';
+import { PROVIDER_ORDER } from './factory-labels';
 
-export interface ProviderChoice {
+interface ProviderChoice {
   provider: StageProvider;
   /** Why it is not offered; undefined when it is. */
   reason?: string;
@@ -31,7 +31,7 @@ const NO_CONSENT: Readonly<Record<'codex' | 'opencode', string>> = {
 };
 
 /** The providers for `stage`, each with the reason it is not offered; OpenCode is not even listed until the project offers it. */
-export function providerChoices(stage: ProviderStage, settings: FactorySettings, status: ProviderStatus | undefined): ProviderChoice[] {
+function providerChoices(stage: ProviderStage, settings: FactorySettings, status: ProviderStatus | undefined): ProviderChoice[] {
   return PROVIDER_ORDER.filter((provider) => provider !== 'opencode' || settings.opencodeOffered === true).map((provider): ProviderChoice => {
     if (provider === 'claude') return { provider };
     const missing = provider === 'codex' ? codexReason(status) : opencodeReason(stage, status);
@@ -39,3 +39,6 @@ export function providerChoices(stage: ProviderStage, settings: FactorySettings,
     return reason === undefined ? { provider } : { provider, reason };
   });
 }
+
+export { providerChoices };
+export type { ProviderChoice };

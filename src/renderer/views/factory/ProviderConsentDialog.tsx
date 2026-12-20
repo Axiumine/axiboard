@@ -4,8 +4,8 @@
 import type { ReactElement } from 'react';
 import { factoryApi } from './api';
 import { DialogActions, DialogFrame, ErrorLine, openDialog } from './dialog';
-import { PROVIDER_CONSENT } from './provider-text';
-import type { ConsentProvider } from './provider-text';
+import { PROVIDER_CONSENT } from '../../../../shared/src/factory-provider-text';
+import type { ConsentProvider } from '../../../../shared/src/factory-provider-text';
 import { useFactoryRequest } from './use-request';
 
 interface ConsentOptions {

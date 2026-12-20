@@ -4,7 +4,7 @@
 import type { ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
 import { JobCard } from './JobCard';
-import { columnsOf } from './model';
+import { columnsOf } from '../../../../shared/src/factory-board-model';
 
 export interface BoardProps {
   readonly jobs: readonly FactoryJobView[];

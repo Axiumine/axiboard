@@ -11,9 +11,10 @@ import { showConsentDialog } from './ConsentDialog';
 import { FolderSection } from './FolderSection';
 import { ProviderSection } from './ProviderSection';
 import { CostFields, HoursField, LimitFields, ViewField, WhereFields } from './SettingsFields';
-import { adjustedFields, adjustedNote } from './settings-adjusted';
-import { blankFields, draftOf, folderBlock, rebase, settingsPatch } from './settings-draft';
-import type { Draft, FolderDraft, Form } from './settings-draft';
+import { blankNote } from '../../../../shared/src/factory-field-text';
+import { adjustedFields, adjustedNote } from '../../../../shared/src/factory-settings-adjusted';
+import { blankFields, draftOf, folderBlock, rebase, settingsPatch } from '../../../../shared/src/factory-settings-draft';
+import type { Draft, FolderDraft, Form } from '../../../../shared/src/factory-settings-draft';
 import { useTabState } from './tab-state';
 import { useFactoryRequest } from './use-request';
 
@@ -69,12 +70,6 @@ function Consents({ projectId, projectName, settings }: Readonly<Pick<SettingsPr
       {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
     </div>
   );
-}
-
-/** What a save did with the fields that were blank: nothing, and it says which. */
-function blankNote(names: readonly string[]): string {
-  const one = names.length === 1;
-  return `Left as ${one ? 'it was' : 'they were'}, because ${one ? 'it was' : 'they were'} blank: ${names.join(', ')}.`;
 }
 
 /** What a save did besides saving: the blank fields it left as they were and the numbers it fitted to the limits. */

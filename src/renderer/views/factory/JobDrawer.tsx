@@ -8,10 +8,12 @@ import { Composer, forgetComposer } from './Composer';
 import { useFactoryActions } from './job-actions';
 import { JobFiles } from './JobFiles';
 import { JobRuns } from './JobRuns';
-import { LEVEL_LABELS, PROVIDER_LABELS } from './labels';
+import { LEVEL_LABELS, PROVIDER_LABELS } from '../../../../shared/src/factory-labels';
 import { LiveLog } from './LiveLog';
 import { LocalMergeNote } from './LocalMergeNote';
-import { FINAL_STAGES, canFeedback, isLocalReady, jobCostText, stageLabelOf } from './model';
+import { isLocalReady, jobCostText, stageLabelOf } from '../../../../shared/src/factory-board-model';
+import { COMPOSERS, drawerActions } from '../../../../shared/src/factory-job-actions';
+import type { DrawerAction } from '../../../../shared/src/factory-job-actions';
 import { useTabState } from './tab-state';
 
 export interface JobDrawerProps {
@@ -33,11 +35,6 @@ function Facts({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   );
 }
 
-const COMPOSERS = {
-  reject: { label: 'Why reject it?', submit: 'Reject' },
-  feedback: { label: 'What should change?', submit: 'Send feedback' },
-} as const;
-
 /** The builder's session button, and the provider that built the job when it is not Claude Code: only Claude Code sessions open in Axiboard. */
 function BuilderSession({ job, busy, onOpen }: Readonly<{ job: FactoryJobView; busy: boolean; onOpen: () => void }>): ReactElement {
   const builder = job.builderProvider ?? 'claude';
@@ -54,24 +51,26 @@ function BuilderSession({ job, busy, onOpen }: Readonly<{ job: FactoryJobView; b
 }
 
 function Actions({ projectId, job }: Readonly<{ projectId: string; job: FactoryJobView }>): ReactElement {
-  const [mode, setMode] = useTabState<keyof typeof COMPOSERS | null>(projectId, `drawer:${job.id}:mode`, null);
+  const [mode, setMode] = useTabState<'reject' | 'feedback' | null>(projectId, `drawer:${job.id}:mode`, null);
   const { busy, error, run, runJob } = useFactoryActions(projectId);
-  const open = !FINAL_STAGES.includes(job.stage);
-  const retry = (job.stage === 'needs-human' && job.humanReason === 'error') || job.stage === 'stopped';
-  const button = (label: string, act: () => void): ReactElement => <button type="button" className="fx-btn" disabled={busy} onClick={act}>{label}</button>;
+  const actions = drawerActions(job);
+  const button = (label: string, act: () => void): ReactElement => <button key={label} type="button" className="fx-btn" disabled={busy} onClick={act}>{label}</button>;
   const send = async (text: string): Promise<void> => {
     if (mode !== null && await runJob(job.id, mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text })) {
       forgetComposer(projectId, `drawer:${job.id}:${mode}`);
       setMode(null);
     }
   };
+  const buttons: Readonly<Record<DrawerAction, ReactElement>> = {
+    stop: button('Stop', () => { void runJob(job.id, { op: 'stop' }); }),
+    retry: button('Retry', () => { void runJob(job.id, { op: 'retry' }); }),
+    feedback: button('Feedback', () => setMode('feedback')),
+    reject: button('Reject', () => setMode('reject')),
+  };
   return (
     <section className="fx-drawer-actions" aria-label="Actions">
       <div className="fx-row-actions">
-        {open && button('Stop', () => { void runJob(job.id, { op: 'stop' }); })}
-        {retry && button('Retry', () => { void runJob(job.id, { op: 'retry' }); })}
-        {canFeedback(job) && button('Feedback', () => setMode('feedback'))}
-        {(open || job.stage === 'stopped') && button('Reject', () => setMode('reject'))}
+        {actions.map(action => buttons[action])}
         <BuilderSession job={job} busy={busy} onOpen={() => { void run({ op: 'open-session', jobId: job.id }); }} />
       </div>
       {mode !== null && <Composer key={mode} projectId={projectId} slot={`drawer:${job.id}:${mode}`} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit} busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)} />}

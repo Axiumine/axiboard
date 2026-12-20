@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
-import { localMergeHint } from './model';
+import { localMergeHint } from '../../../../shared/src/factory-board-model';
 
 export function LocalMergeNote({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   const [copied, setCopied] = useState(false);

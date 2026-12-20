@@ -7,7 +7,7 @@ import type { ProviderModel } from '../../../common/factory/types';
 import type { FactoryModels } from '../../../common/ipc/factory-api';
 import { factoryApi } from './api';
 import { DialogFrame, ErrorLine, openDialog } from './dialog';
-import { contextText, copyText, filterModels, priceText } from './model-list';
+import { contextText, copyText, filterModels, priceText } from '../../../../shared/src/factory-model-list';
 import { errorMessage } from './use-request';
 
 interface PickerOptions {

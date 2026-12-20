@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The log a running stage writes, as a person reads it: which file to follow, and its last lines (the raw
 // stream-json of a Claude run turned into its text and the tools it called).
-import type { FactoryStage } from '../../../common/factory/types';
+import type { FactoryStage } from './factory-types';
 
 type Json = Record<string, unknown>;
 
@@ -17,7 +17,7 @@ const FIXED_LOGS: readonly (readonly [string, number])[] = [['intake.log', 0], [
  * The log to follow for a job in `stage`: the newest of intake.log, spec.log, build.log, the reviews of this
  * round and approve.log among `names`, never one of a stage the job has not reached. Null when there is none.
  */
-export function liveLogName(names: readonly string[], stage: FactoryStage, round: number): string | null {
+function liveLogName(names: readonly string[], stage: FactoryStage, round: number): string | null {
   const limit = RANK[stage];
   if (limit === undefined) return null;
   const reviews = names.filter(name => name.startsWith(`round-${round}/review-`) && name.endsWith('.log')).sort((a, b) => a.localeCompare(b));
@@ -100,7 +100,9 @@ function readable(line: string): string[] {
 const RAW_LINES = 600;
 
 /** The last `count` readable lines of a log. */
-export function logTail(text: string, count = 200): string[] {
+function logTail(text: string, count = 200): string[] {
   const raw = text.split('\n').filter(line => line.trim() !== '').slice(-RAW_LINES);
   return raw.flatMap(readable).slice(-count);
 }
+
+export { liveLogName, logTail };

@@ -6,8 +6,8 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { DialogActions, DialogFrame, ErrorLine, openDialog } from './dialog';
 import { factoryApi } from './api';
-import { CONSENT_TEXT } from './consent-text';
-import type { ConsentWhat } from './consent-text';
+import { CONSENT_TEXT } from '../../../../shared/src/factory-consent-text';
+import type { ConsentWhat } from '../../../../shared/src/factory-consent-text';
 import { useFactoryRequest } from './use-request';
 
 interface ConsentOptions {

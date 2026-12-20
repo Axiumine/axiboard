@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { AUTONOMY_LEVELS, MODEL_DEFAULTS, PHASE_HELP, PROVIDER_LABELS, PROVIDER_ORDER, PROVIDER_STAGES, STAGE_HELP, autonomyInfo, autonomyLabel } from './labels';
-import { AUTOPILOT_POINTS, CONSENT_TEXT, MERGE_POINTS, autonomyChange } from './consent-text';
+import { PROVIDER_STAGES } from '../../../../shared/src/factory-settings';
+import { AUTONOMY_LEVELS, MODEL_DEFAULTS, PHASE_HELP, PROVIDER_LABELS, PROVIDER_ORDER, STAGE_HELP, autonomyInfo, autonomyLabel } from '../../../../shared/src/factory-labels';
+import { AUTOPILOT_POINTS, CONSENT_TEXT, MERGE_POINTS, autonomyChange } from '../../../../shared/src/factory-consent-text';
 
 describe('the levels of autonomy', () => {
   test('are four, from L0 to L3, each with its words', () => {

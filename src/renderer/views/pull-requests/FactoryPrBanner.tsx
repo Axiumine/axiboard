@@ -8,7 +8,7 @@ import type { FactoryJobView } from '../../../common/factory/types';
 import { Composer, forgetComposer } from '../factory/Composer';
 import { useFactoryActions } from '../factory/job-actions';
 import { useFactoryProject } from '../factory/marks';
-import { canFeedback } from '../factory/model';
+import { canFeedback } from '../../../../shared/src/factory-board-model';
 import { wantJob } from '../factory/pending-job';
 import { useTabState } from '../factory/tab-state';
 import { showProjectTab } from '../project-page/routing';

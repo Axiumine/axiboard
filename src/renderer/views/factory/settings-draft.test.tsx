@@ -5,8 +5,8 @@ import { builtInProtectedPaths } from '../../../common/factory/protected-paths';
 import { defaultFolderSettings, normalizeFactorySettings } from '../../../common/factory/settings';
 import type { FolderView } from '../../../common/factory/types';
 import { settingsOf, storedSettingsOf } from './panels.scenarios';
-import { draftOf, folderBlock, folderDraftOf, rebase, settingsPatch } from './settings-draft';
-import type { Draft } from './settings-draft';
+import { draftOf, folderBlock, folderDraftOf, rebase, settingsPatch } from '../../../../shared/src/factory-settings-draft';
+import type { Draft } from '../../../../shared/src/factory-settings-draft';
 
 const A = '/work/app';
 const B = '/work/lib';

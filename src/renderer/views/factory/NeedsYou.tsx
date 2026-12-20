@@ -7,10 +7,12 @@ import type { ReactElement } from 'react';
 import type { FactoryJobView, HumanAction } from '../../../common/factory/types';
 import { Composer, forgetComposer } from './Composer';
 import { useFactoryActions } from './job-actions';
-import { REASON_LABELS, SOURCE_LABELS } from './labels';
+import { SOURCE_LABELS } from '../../../../shared/src/factory-labels';
 import { Markdown } from './Markdown';
 import { LocalMergeNote } from './LocalMergeNote';
-import { canFeedback, isLocalReady, needsYou, prReady, readyGroupLabel, stageLabelOf } from './model';
+import { isLocalReady, needsYou, prReady, readyGroupLabel } from '../../../../shared/src/factory-board-model';
+import { COMPOSERS, SPEC_HELP, isSpecReview, questionOf, reasonOf, rowActions } from '../../../../shared/src/factory-job-actions';
+import type { ComposerMode, RowAction } from '../../../../shared/src/factory-job-actions';
 import { useTabState } from './tab-state';
 import { useJobFile } from './use-job-file';
 
@@ -20,30 +22,12 @@ export interface NeedsYouProps {
   readonly onOpen: (job: FactoryJobView) => void;
 }
 
-type Mode = 'answer' | 'feedback' | 'changes' | 'reject';
-
-/** What sending changes at spec review does (the engine writes the spec again and asks for the approval again). */
-const SPEC_HELP = 'The spec will be written again with your words, and you approve it before the build starts.';
-
-const COMPOSERS: Readonly<Record<Mode, { label: string; submit: string }>> = {
-  answer: { label: 'Your answer', submit: 'Send' },
-  feedback: { label: 'What should change?', submit: 'Send feedback' },
-  changes: { label: 'What should change in the spec?', submit: 'Send changes' },
-  reject: { label: 'Why reject it?', submit: 'Reject' },
-};
+type Mode = ComposerMode;
 
 function actionOf(mode: Mode, text: string): HumanAction {
   if (mode === 'answer') return { op: 'answer', text };
   return mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text };
 }
-
-function reasonOf(job: FactoryJobView): string {
-  if (job.stage === 'needs-info') return 'Question';
-  if (job.stage === 'pr-ready') return isLocalReady(job) ? stageLabelOf(job) : 'Ready for review';
-  return job.humanReason ? REASON_LABELS[job.humanReason] : 'Needs you';
-}
-
-const isSpecReview = (job: FactoryJobView): boolean => job.stage === 'needs-human' && job.humanReason === 'spec-review';
 
 interface RowActionsProps {
   readonly job: FactoryJobView;
@@ -54,16 +38,18 @@ interface RowActionsProps {
 }
 
 function RowActions({ job, busy, onMode, onDirect, onOpen }: Readonly<RowActionsProps>): ReactElement {
-  const specReview = isSpecReview(job);
-  const button = (label: string, run: () => void): ReactElement => <button type="button" className="fx-btn" disabled={busy} onClick={run}>{label}</button>;
+  const button = (label: string, run: () => void): ReactElement => <button key={label} type="button" className="fx-btn" disabled={busy} onClick={run}>{label}</button>;
+  const buttons: Readonly<Record<RowAction, ReactElement>> = {
+    answer: button('Answer', () => onMode('answer')),
+    'approve-spec': button('Approve spec', () => onDirect({ op: 'approve-spec' })),
+    changes: button('Ask for changes', () => onMode('changes')),
+    retry: button('Retry', () => onDirect({ op: 'retry' })),
+    feedback: button('Feedback', () => onMode('feedback')),
+    reject: button('Reject', () => onMode('reject')),
+  };
   return (
     <div className="fx-row-actions">
-      {job.stage === 'needs-info' && button('Answer', () => onMode('answer'))}
-      {specReview && button('Approve spec', () => onDirect({ op: 'approve-spec' }))}
-      {specReview && button('Ask for changes', () => onMode('changes'))}
-      {job.stage === 'needs-human' && job.humanReason === 'error' && button('Retry', () => onDirect({ op: 'retry' }))}
-      {!specReview && canFeedback(job) && button('Feedback', () => onMode('feedback'))}
-      {button('Reject', () => onMode('reject'))}
+      {rowActions(job).map(action => buttons[action])}
       {button('Open', () => onOpen(job))}
       {job.pr && <a className="fx-row-pr" href={job.pr.url} target="_blank" rel="noreferrer">Open PR</a>}
     </div>
@@ -86,10 +72,6 @@ function SpecPreview({ projectId, job }: Readonly<{ projectId: string; job: Fact
       {body}
     </div>
   );
-}
-
-function questionOf(job: FactoryJobView): string | undefined {
-  return job.stage === 'pr-ready' ? 'Ready for your review and merge.' : job.question ?? job.error;
 }
 
 function NeedsYouRow({ projectId, job, onOpen }: Readonly<{ projectId: string; job: FactoryJobView; onOpen: (job: FactoryJobView) => void }>): ReactElement {

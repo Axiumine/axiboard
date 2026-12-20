@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a save changed of the numbers the user sent: the engine fits every number to its limits, and the form says which and to what.
 // It is worked out by comparing what was sent with what came back, so the limits live in one place only (the engine's).
-import type { FactorySettings } from '../../../common/factory/types';
-import { FIELD_NAMES } from './settings-draft';
+import type { FactorySettings } from './factory-types';
+import { FIELD_NAMES } from './factory-settings-draft';
 
 type Patch = Partial<FactorySettings>;
 
@@ -37,7 +37,7 @@ function hoursChange(sent: Patch['hours'], stored: FactorySettings['hours']): st
  * With `before` (the settings from before the save), also a number that was not sent and that the engine moved to fit one that was
  * ("Concurrency 5 to 2" after a lower highest concurrency).
  */
-export function adjustedFields(sent: Patch, stored: FactorySettings, before?: FactorySettings): string[] {
+function adjustedFields(sent: Patch, stored: FactorySettings, before?: FactorySettings): string[] {
   const numbers = NUMBER_FIELDS.flatMap(({ name, sent: sentOf, stored: storedOf }) => {
     const now = storedOf(stored);
     const was = sentOf(sent) ?? (before === undefined ? undefined : storedOf(before));
@@ -47,6 +47,8 @@ export function adjustedFields(sent: Patch, stored: FactorySettings, before?: Fa
 }
 
 /** The line that says what a save fitted to the limits, in the tone of the one about blank fields. */
-export function adjustedNote(changes: readonly string[]): string {
+function adjustedNote(changes: readonly string[]): string {
   return `Changed to fit the limits: ${changes.join(', ')}.`;
 }
+
+export { adjustedFields, adjustedNote };

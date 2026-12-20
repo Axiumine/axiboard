@@ -4,7 +4,7 @@
 // Factory tab. Nothing is drawn while the factory is off for the project.
 import type { ReactElement } from 'react';
 import { useFactoryProject } from '../factory/marks';
-import { needsYou, prReady } from '../factory/model';
+import { needsYou, prReady } from '../../../../shared/src/factory-board-model';
 import { own as shell } from './shell-calls';
 import type { ShellProject } from './shell-state';
 

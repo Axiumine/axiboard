@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { formatDuration, ganttModel, PIPELINE, PLANNED_SLOTS, plannedStages } from './gantt-model';
-import type { GanttRow } from './gantt-model';
+import { formatDuration, ganttModel, PIPELINE, PLANNED_SLOTS, plannedStages } from '../../../../shared/src/factory-gantt-model';
+import type { GanttRow } from '../../../../shared/src/factory-gantt-model';
 import { makeJob, NOW } from './factory.scenarios';
 
 function firstRow(jobs: Parameters<typeof ganttModel>[0]): GanttRow {
@@ -182,5 +182,14 @@ describe('ganttModel', () => {
     const queued = makeJob({ id: 'q', stage: 'queued', createdAt: at(30), stages: [{ stage: 'queued', startedAt: at(30) }] });
     expect(ganttModel([building], NOW).slots).toBe(4);
     expect(ganttModel([building, queued], NOW).slots).toBe(PLANNED_SLOTS);
+  });
+});
+
+describe('a job of the phone, which may carry no creation time', () => {
+  test('starts when it was last updated, and its running stage grows to now', () => {
+    const job = { seq: 1, stage: 'build' as const, updatedAt: at(30) };
+    const row = firstRow([job]);
+    expect(row.bars.find(bar => bar.kind === 'running')?.stage).toBe('build');
+    expect(ganttModel([job, { ...job, seq: 2, updatedAt: at(10) }], NOW).rows.map(one => one.job.seq)).toEqual([2, 1]);
   });
 });

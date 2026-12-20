@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { liveLogName, logTail } from './log-text';
+import { liveLogName, logTail } from '../../../../shared/src/factory-log-text';
 
 describe('liveLogName', () => {
   const names = ['intake.log', 'spec.log', 'build.log', 'round-1/review-code.log', 'round-1/review-security.log', 'round-2/review-code.log', 'approve.log', 'spec.md'];
@@ -123,5 +123,12 @@ describe('logTail', () => {
     expect(tail.at(-1)).toBe('line 999');
     expect(logTail(lines.join('\n'), 3)).toEqual(['line 997', 'line 998', 'line 999']);
     expect(logTail('')).toEqual([]);
+  });
+});
+
+describe('events that carry less than they should', () => {
+  test('a Codex item event with no item, an OpenCode text with no part and an event of a type nobody reads, or of none, say nothing', () => {
+    const raw = [{ type: 'item.started' }, { type: 'text' }, { type: 'step_start' }, { type: 5 }].map(one => JSON.stringify(one)).join('\n');
+    expect(logTail(raw)).toEqual([]);
   });
 });

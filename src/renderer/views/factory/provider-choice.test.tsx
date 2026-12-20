@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { providerChoices } from './provider-choice';
+import { providerChoices } from '../../../../shared/src/factory-provider-choice';
 import { settingsOf } from './panels.scenarios';
 import { consentedSettings, statusOf } from './provider.scenarios';
 

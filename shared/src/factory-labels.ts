@@ -1,25 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The words the Factory tab shows for the engine's values.
-import { defaultFactorySettings } from '../../../common/factory/settings';
-import { STAGE_LABELS } from '../../../common/factory/stage-labels';
-import type { FactoryAutonomy, FactoryLevel, FactorySettings, FactorySource, HumanReason, ModelAlias, ProviderStage, StageProvider } from '../../../common/factory/types';
+import { defaultFactorySettings } from './factory-settings';
+import { STAGE_LABELS } from './factory-stage-labels';
+import type { FactoryAutonomy, FactoryLevel, FactorySettings, FactorySource, HumanReason, ModelAlias, ProviderStage, StageProvider } from './factory-types';
 
-export { STAGE_LABELS };
 
-export const LEVEL_LABELS: Readonly<Record<FactoryLevel, string>> = {
+const LEVEL_LABELS: Readonly<Record<FactoryLevel, string>> = {
   spec: 'Approve the spec first',
   pr: 'To the pull request',
   merge: 'Merge when approved',
 };
 
-export const SOURCE_LABELS: Readonly<Record<FactorySource, string>> = {
+const SOURCE_LABELS: Readonly<Record<FactorySource, string>> = {
   plan: 'Plan',
   todo: 'Todo',
   issue: 'Issue',
 };
 
-export const REASON_LABELS: Readonly<Record<HumanReason, string>> = {
+const REASON_LABELS: Readonly<Record<HumanReason, string>> = {
   'spec-review': 'Approve the spec',
   blocked: 'The builder is blocked',
   gate: 'The checks still fail',
@@ -31,7 +30,7 @@ export const REASON_LABELS: Readonly<Record<HumanReason, string>> = {
   safety: 'Stopped for safety',
 };
 
-export interface AutonomyInfo {
+interface AutonomyInfo {
   value: FactoryAutonomy;
   /** L0 to L3. */
   code: string;
@@ -41,7 +40,7 @@ export interface AutonomyInfo {
 }
 
 /** The four levels of autonomy, from the least to the most. */
-export const AUTONOMY_LEVELS: readonly AutonomyInfo[] = [
+const AUTONOMY_LEVELS: readonly AutonomyInfo[] = [
   { value: 'manual', code: 'L0', name: 'Manual', description: 'You start every job. It writes the spec and stops there, for you to approve it. Nothing is built or merged without you.' },
   { value: 'assisted', code: 'L1', name: 'Assisted', description: 'You start every job. It goes on by itself to the pull request and stops there. Nothing is merged without you.' },
   {
@@ -54,20 +53,20 @@ export const AUTONOMY_LEVELS: readonly AutonomyInfo[] = [
   },
 ];
 
-export function autonomyInfo(value: FactoryAutonomy): AutonomyInfo {
+function autonomyInfo(value: FactoryAutonomy): AutonomyInfo {
   return AUTONOMY_LEVELS.find(level => level.value === value) as AutonomyInfo;
 }
 
 /** A level as the combobox and the dialog name it: 'L2 To the pull request'. */
-export function autonomyLabel(value: FactoryAutonomy): string {
+function autonomyLabel(value: FactoryAutonomy): string {
   const { code, name } = autonomyInfo(value);
   return `${code} ${name}`;
 }
 
-export type ModelStage = keyof FactorySettings['models'];
+type ModelStage = keyof FactorySettings['models'];
 
 /** What each phase is for, under its model: the same words on hover. */
-export const PHASE_HELP: Readonly<Record<ModelStage, string>> = {
+const PHASE_HELP: Readonly<Record<ModelStage, string>> = {
   intake: 'Decides whether and how much to build, and may ask you one question.',
   spec: 'Writes what to build and how each part is checked.',
   build: 'Changes the code in its own worktree and commits.',
@@ -75,21 +74,21 @@ export const PHASE_HELP: Readonly<Record<ModelStage, string>> = {
 };
 
 /** The model each phase starts with. */
-export const MODEL_DEFAULTS: Readonly<Record<ModelStage, ModelAlias>> = defaultFactorySettings().models;
-
-/** The stages a provider and a model are chosen for, in the order the settings list them; review stands for every reviewer. */
-export const PROVIDER_STAGES: readonly ProviderStage[] = ['intake', 'spec', 'build', 'review', 'approve'];
+const MODEL_DEFAULTS: Readonly<Record<ModelStage, ModelAlias>> = defaultFactorySettings().models;
 
 /** What each stage is for, review included (PHASE_HELP is the four stages that have a Claude model of their own). */
-export const STAGE_HELP: Readonly<Record<ProviderStage, string>> = {
+const STAGE_HELP: Readonly<Record<ProviderStage, string>> = {
   ...PHASE_HELP,
   review: 'Reads the change, each reviewer on its own role. The provider chosen here runs every reviewer; each one keeps its Claude model.',
 };
 
-export const PROVIDER_LABELS: Readonly<Record<StageProvider, string>> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
+const PROVIDER_LABELS: Readonly<Record<StageProvider, string>> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 
 /** The providers a stage may be set to, Claude Code first. */
-export const PROVIDER_ORDER: readonly StageProvider[] = ['claude', 'codex', 'opencode'];
+const PROVIDER_ORDER: readonly StageProvider[] = ['claude', 'codex', 'opencode'];
 
 /** Models Codex takes after -m: there is no list to read, so these are only suggestions and a blank is Codex's own default. */
-export const CODEX_SUGGESTIONS: readonly string[] = ['gpt-6-luna', 'gpt-5.5', 'gpt-6.2-sol'];
+const CODEX_SUGGESTIONS: readonly string[] = ['gpt-6-luna', 'gpt-5.5', 'gpt-6.2-sol'];
+
+export { STAGE_LABELS, LEVEL_LABELS, SOURCE_LABELS, REASON_LABELS, AUTONOMY_LEVELS, autonomyInfo, autonomyLabel, PHASE_HELP, MODEL_DEFAULTS, STAGE_HELP, PROVIDER_LABELS, PROVIDER_ORDER, CODEX_SUGGESTIONS };
+export type { AutonomyInfo, ModelStage };

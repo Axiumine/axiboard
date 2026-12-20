@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { defaultFolderSettings, normalizeFactorySettings } from '../../../common/factory/settings';
 import type { FactorySettings } from '../../../common/factory/types';
-import { PHASE_HELP } from './labels';
+import { PHASE_HELP } from '../../../../shared/src/factory-labels';
 import { installApi, restoreApi, settingsOf, storedSettingsOf } from './panels.scenarios';
 import { SettingsPanel } from './SettingsPanel';
 

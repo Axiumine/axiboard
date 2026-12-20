@@ -3,7 +3,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { showConsentDialog } from './ConsentDialog';
-import { AUTOPILOT_POINTS } from './consent-text';
+import { AUTOPILOT_POINTS } from '../../../../shared/src/factory-consent-text';
 import { installApi, restoreApi } from './panels.scenarios';
 
 afterEach(() => {

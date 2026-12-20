@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
 import type { FactoryAutonomy } from '../../../common/factory/types';
 import { Popover } from '../../ui/Popover';
-import { AUTONOMY_LEVELS, autonomyInfo, autonomyLabel } from './labels';
+import { AUTONOMY_LEVELS, autonomyInfo, autonomyLabel } from '../../../../shared/src/factory-labels';
 
 interface SelectProps {
   value: FactoryAutonomy;

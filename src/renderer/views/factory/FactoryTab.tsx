@@ -13,7 +13,7 @@ import { showConsentDialog } from './ConsentDialog';
 import { LiveGantt } from './GanttView';
 import { useGitFolders } from './git-folders';
 import { JobDrawer } from './JobDrawer';
-import { queuedNote } from './model';
+import { queuedNote } from '../../../../shared/src/factory-board-model';
 import { NeedsYou } from './NeedsYou';
 import { forgetWantedJob, wantedJob } from './pending-job';
 import { showQueuePicker } from './QueuePicker';

@@ -1,65 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import type {
-  FactoryAskAnswerDto,
-  FactoryHumanReasonDto,
-  FactoryJobDto,
-  FactoryLevelDto,
-  FactoryRemoteAction,
-  FactoryReportDto,
-  FactoryRunDto,
-  FactoryStageDto,
-  FactoryStateDto,
-} from '@axiboard/shared/remote/dto-factory';
+import { BOARD_COLUMNS, formatAge, formatCost, jobCostText } from '@axiboard/shared/factory-board-model';
+import { LEVEL_LABELS, REASON_LABELS, STAGE_LABELS } from '@axiboard/shared/factory-labels';
+import type { FactoryAskAnswerDto, FactoryJobDto, FactoryRemoteAction, FactoryReportDto, FactoryStageDto, FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 
 // What the Factory tab shows of a project's software factory (get-factory-state on the computer), and the requests
-// its buttons send (factory-action). Pure: the tab (components/project/tabs/FactoryTab.tsx) only draws it.
-
-export const STAGE_LABELS: Readonly<Record<FactoryStageDto, string>> = {
-  queued: 'Queued',
-  intake: 'Intake',
-  'needs-info': 'Needs info',
-  spec: 'Spec',
-  build: 'Build',
-  gate: 'Gate',
-  review: 'Review',
-  approve: 'Approve',
-  merging: 'Merging',
-  'pr-ready': 'PR ready',
-  'needs-human': 'Needs you',
-  merged: 'Merged',
-  rejected: 'Rejected',
-  stopped: 'Stopped',
-};
-
-export const LEVEL_LABELS: Readonly<Record<FactoryLevelDto, string>> = {
-  spec: 'Approve the spec first',
-  pr: 'To the pull request',
-  merge: 'Merge when approved',
-};
-
-export const REASON_LABELS: Readonly<Record<FactoryHumanReasonDto, string>> = {
-  'spec-review': 'Approve the spec',
-  blocked: 'The builder is blocked',
-  gate: 'The checks still fail',
-  rounds: 'Reviews still want changes',
-  escalation: 'A decision for you',
-  merge: 'The merge failed',
-  error: 'A stage failed to run',
-  dependency: 'The job it depends on stopped',
-  safety: 'Stopped for safety',
-};
+// its buttons send (factory-action). Pure: the tab (components/project/tabs/FactoryTab.tsx) only draws it. The words, the board's
+// columns and the costs are the desktop's own (@axiboard/shared/factory-*): one copy of each.
 
 /** The groups of the jobs list, in the order of the pipeline. A job waiting for the user is in the inbox, not here. */
-export const JOB_GROUPS: readonly { key: string; label: string; stages: readonly FactoryStageDto[] }[] = [
-  { key: 'queued', label: 'Queued', stages: ['queued'] },
-  { key: 'intake', label: 'Intake', stages: ['intake'] },
-  { key: 'spec', label: 'Spec', stages: ['spec'] },
-  { key: 'build', label: 'Build', stages: ['build', 'gate'] },
-  { key: 'review', label: 'Review', stages: ['review', 'approve'] },
-  { key: 'pr', label: 'PR ready', stages: ['pr-ready', 'merging'] },
-  { key: 'done', label: 'Done', stages: ['merged', 'rejected', 'stopped'] },
-];
+export const JOB_GROUPS = BOARD_COLUMNS;
 
 /** How many finished jobs the list shows: the last ones. */
 export const DONE_SHOWN = 10;
@@ -140,49 +90,11 @@ export function canStopAll(jobs: readonly FactoryJobDto[]): boolean {
   return jobs.some((job) => !FINAL_STAGES.includes(job.stage));
 }
 
-/** A cost in dollars: '$0.42', '<$0.01', '$0'. */
-export function formatCost(usd: number): string {
-  if (usd <= 0) return '$0';
-  return usd < 0.01 ? '<$0.01' : `$${usd.toFixed(2)}`;
-}
-
-/** A count of tokens: '999', '1.2k', '12k', '2.5M'. */
-function formatTokens(count: number): string {
-  if (count < 1000) return String(count);
-  const [unit, letter] = count < 1_000_000 ? [1000, 'k'] : [1_000_000, 'M'];
-  return `${Number((count / unit).toFixed(1))}${letter}`;
-}
-
-/** What the runs of a provider that reports no cost (Codex) add up to: 'not measured', with the tokens the runs read. */
-function notMeasuredText(runs: readonly FactoryRunDto[]): string {
-  const known = runs.flatMap((run) => (run.costNotMeasured === true && run.tokens !== undefined ? [run.tokens] : []));
-  if (known.length === 0) return 'not measured';
-  const input = known.reduce((sum, one) => sum + one.input, 0);
-  const output = known.reduce((sum, one) => sum + one.output, 0);
-  return `not measured (${formatTokens(input)} in, ${formatTokens(output)} out)`;
-}
-
-/** A job's cost: its measured dollars, and "not measured" for the runs of a provider that reports no cost (never $0 for them). */
-function costText(job: Pick<FactoryJobDto, 'costUsd' | 'runs'>): string {
-  const runs = job.runs ?? [];
-  if (!runs.some((run) => run.costNotMeasured === true)) return formatCost(job.costUsd);
-  return job.costUsd > 0 ? `${formatCost(job.costUsd)} + ${notMeasuredText(runs)}` : notMeasuredText(runs);
-}
-
-/** How long ago: 'just now', '5m', '2h', '3d'. */
-export function formatAge(iso: string, now: number): string {
-  const minutes = Math.floor((now - time(iso)) / 60000);
-  if (!Number.isFinite(minutes) || minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
-}
-
 /** The line under a job's title: its stage, round, cost and age. */
 export function jobLine(job: FactoryJobDto, now: number): string {
   const parts = [STAGE_LABELS[job.stage]];
   if (job.round > 0) parts.push(`round ${job.round} of ${job.roundLimit}`);
-  parts.push(costText(job), formatAge(job.updatedAt, now));
+  parts.push(jobCostText(job), formatAge(job.updatedAt, now));
   return parts.join(' · ');
 }
 
@@ -224,3 +136,5 @@ export function reportLines(report: FactoryReportDto | undefined): string[] {
     ...group('Decided alone', report.decided),
   ];
 }
+
+export { LEVEL_LABELS, REASON_LABELS, STAGE_LABELS, formatAge, formatCost };

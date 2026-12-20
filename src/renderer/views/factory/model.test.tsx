@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, formatAge, formatCost, formatTokens, isLocalReady, jobCostText, localMergeHint, mergeHint, needsYou, queuedNote, prReady, readyGroupLabel, reviewChips, stageLabelOf } from './model';
+import { BOARD_COLUMNS, FINAL_STAGES, MERGES_NEEDED, busyKeys, canFeedback, columnsOf, issueKeyOf, formatAge, formatCost, formatTokens, isLocalReady, jobCostText, localMergeHint, mergeHint, needsYou, queuedNote, prReady, readyGroupLabel, reviewChips, stageLabelOf, stillWaiting } from '../../../../shared/src/factory-board-model';
 import { NOW, makeItem, makeJob } from './factory.scenarios';
 
 describe('the board columns', () => {
@@ -192,5 +192,46 @@ describe('queuedNote', () => {
     expect(queuedNote(queued, state({ startedToday: 10, paused: true }))).toBeNull();
     expect(queuedNote(makeJob({ stage: 'build' }), state({ startedToday: 10 }))).toBeNull();
     expect(queuedNote(makeJob({ stage: 'queued', resumeStage: 'build' }), state({ startedToday: 10 }))).toBeNull();
+  });
+});
+
+describe('a job of the phone, which holds the same facts under other names', () => {
+  test('a pull request is its number, a work item its key, a worktree a flag', () => {
+    expect(isLocalReady({ stage: 'pr-ready', prNumber: 3 })).toBe(false);
+    expect(isLocalReady({ stage: 'pr-ready' })).toBe(true);
+    expect(stageLabelOf({ stage: 'pr-ready', prNumber: 3 })).toBe('PR ready');
+    expect(readyGroupLabel([{ stage: 'pr-ready', prNumber: 3 }, { stage: 'pr-ready', pr: {} }])).toBe('Pull requests ready');
+    expect(busyKeys([{ stage: 'build', itemKey: 'todo:1' }, { stage: 'build', item: { key: 'todo:2' } }, { stage: 'merged', itemKey: 'todo:3' }, { stage: 'queued' }])).toEqual(new Map([['todo:1', 'build'], ['todo:2', 'build']]));
+    expect(canFeedback({ stage: 'pr-ready', hasWorktree: true })).toBe(true);
+    expect(canFeedback({ stage: 'pr-ready', hasWorktree: false })).toBe(false);
+    expect(canFeedback({ stage: 'build', hasWorktree: true })).toBe(false);
+    expect(reviewChips({ reviews: { code: 'PASS' } })).toEqual([]);
+    expect(reviewChips({ reviewers: { code: 'opus', ui: 'sonnet' }, reviews: { code: 'PASS' } })).toEqual([{ role: 'code', state: 'PASS' }, { role: 'ui', state: 'pending' }]);
+  });
+
+  test('the hint for a branch that waits for a merge by hand works without the folder or the base branch', () => {
+    expect(localMergeHint({ id: '1-a', branch: 'job/1-a', baseBranch: 'main', folder: '/r' })).toEqual({
+      text: 'Branch ready: merge job/1-a into main yourself (for example git merge job/1-a in the folder); the factory closes the job within 5 minutes after that.',
+      command: 'git -C /r merge --no-ff job/1-a',
+    });
+    expect(localMergeHint({ id: '1-a' })).toEqual({
+      text: 'Branch ready: merge job/1-a into its base branch yourself (for example git merge job/1-a in the folder); the factory closes the job within 5 minutes after that.',
+      command: 'git merge --no-ff job/1-a',
+    });
+  });
+
+  test('a report keeps the jobs that still wait, and the ones the page does not know', () => {
+    const jobs = [makeJob({ id: 'a', stage: 'needs-info' }), makeJob({ id: 'b', stage: 'build' })];
+    expect(stillWaiting([{ jobId: 'a' }, { jobId: 'b' }, { jobId: 'gone' }], jobs)).toEqual([{ jobId: 'a' }, { jobId: 'gone' }]);
+  });
+
+  test('the key of an issue is offered while the factory is on, reads that repository, and has no open job', () => {
+    const factory = (over: object = {}) => ({ enabled: true, defaultFolder: '/r', jobs: [], ...over });
+    expect(issueKeyOf(factory(), '/r', 7)).toBe('issue:7');
+    expect(issueKeyOf(null, '/r', 7)).toBeNull();
+    expect(issueKeyOf(factory({ enabled: false }), '/r', 7)).toBeNull();
+    expect(issueKeyOf(factory({ defaultFolder: '/other' }), '/r', 7)).toBeNull();
+    expect(issueKeyOf(factory({ jobs: [{ stage: 'build', itemKey: 'issue:7' }] }), '/r', 7)).toBeNull();
+    expect(issueKeyOf(factory({ jobs: [{ stage: 'merged', itemKey: 'issue:7' }] }), '/r', 7)).toBe('issue:7');
   });
 });

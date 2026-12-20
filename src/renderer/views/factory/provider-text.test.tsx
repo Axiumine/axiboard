@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { PROVIDER_CONSENT, codexLine, opencodeLine, providerQuotaLine } from './provider-text';
+import { PROVIDER_CONSENT, codexLine, opencodeLine, providerQuotaLine } from '../../../../shared/src/factory-provider-text';
 import { statusOf } from './provider.scenarios';
 
 describe('what the user agrees to', () => {

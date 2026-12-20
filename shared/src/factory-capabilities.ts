@@ -3,9 +3,9 @@
 // What each provider can do for a stage, in one place: the engine, the stage runner and the settings read this record where
 // they once compared provider names, so a provider that learns a new thing (an OpenCode builder, a graph server for Codex) is
 // one line here. Pure: no I/O.
-import type { StageProvider } from './types';
+import type { StageProvider } from './factory-types';
 
-export interface ProviderCapabilities {
+interface ProviderCapabilities {
   /** A later round of a builder can go on in the conversation the first one started. */
   resume: boolean;
   /** It can be the builder: edit the worktree and commit in it. */
@@ -23,6 +23,9 @@ const CAPABILITIES: Readonly<Record<StageProvider, ProviderCapabilities>> = {
   opencode: { resume: false, canCommit: false, graph: false, readOnlyJudge: true },
 };
 
-export function capabilitiesOf(provider: StageProvider): ProviderCapabilities {
+function capabilitiesOf(provider: StageProvider): ProviderCapabilities {
   return CAPABILITIES[provider];
 }
+
+export { capabilitiesOf };
+export type { ProviderCapabilities };

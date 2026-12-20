@@ -4,7 +4,7 @@
 import type { MouseEvent, ReactElement } from 'react';
 import type { FactorySource, FactoryStage, WorkItem } from '../../../common/factory/types';
 import { confirmOnTarget } from '../../ui/overlay-target';
-import { STAGE_LABELS } from './labels';
+import { STAGE_LABELS } from '../../../../shared/src/factory-labels';
 import type { Loaded } from './queue-lists';
 
 const INSIDERS = ['OWNER', 'MEMBER', 'COLLABORATOR'];

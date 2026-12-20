@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The settings form as text the user edits (a draft), and the patch it makes: only the fields the user changed.
-import { defaultFolderSettings, maxConcurrencyOf } from '../../../common/factory/settings';
-import type { FactorySettings, FolderSettings, FolderView, ProviderStage, StageProvider } from '../../../common/factory/types';
-import { PROVIDER_STAGES } from './labels';
+import { PROVIDER_STAGES, defaultFolderSettings, maxConcurrencyOf } from './factory-settings';
+import type { FactorySettings, FolderSettings, FolderView, ProviderStage, StageProvider } from './factory-types';
 
 /** The concurrency above which the form warns that more jobs at once use more quota and more of the computer. */
-export const CONCURRENCY_WARNING = 3;
+const CONCURRENCY_WARNING = 3;
 
-export interface FolderDraft {
+interface FolderDraft {
   checkCommand: string;
   setupCommand: string;
   baseBranch: string;
@@ -18,7 +17,7 @@ export interface FolderDraft {
   protectedPaths: string;
 }
 
-export interface Draft {
+interface Draft {
   defaultFolder: string;
   issueLabel: string;
   /** Comma separated. */
@@ -59,7 +58,7 @@ function ownPaths(held: readonly string[], builtIn: readonly string[] | undefine
  * The form of one folder: what the settings hold for it, or the defaults. The base branch and the check command the
  * factory found by itself (`view`) are blank: a blank field means automatic.
  */
-export function folderDraftOf(settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
+function folderDraftOf(settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
   const held = settings.folders[folder] ?? defaultFolderSettings();
   return {
     ...held,
@@ -70,7 +69,7 @@ export function folderDraftOf(settings: FactorySettings, folder: string, view?: 
 }
 
 /** The block of `folder` in a draft: a folder the draft was made without starts from what the settings hold. */
-export function folderBlock(draft: Draft, settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
+function folderBlock(draft: Draft, settings: FactorySettings, folder: string, view?: FolderView): FolderDraft {
   return draft.folders[folder] ?? folderDraftOf(settings, folder, view);
 }
 
@@ -80,7 +79,7 @@ function providerDraftOf(settings: FactorySettings): Pick<Draft, 'providers' | '
 }
 
 /** The form for `settings`, with a block for each of `folders` (the project's git folders, `views` what the factory found in them). */
-export function draftOf(settings: FactorySettings, folders: readonly string[], views: readonly FolderView[] = []): Draft {
+function draftOf(settings: FactorySettings, folders: readonly string[], views: readonly FolderView[] = []): Draft {
   return {
     defaultFolder: settings.defaultFolder ?? '',
     issueLabel: settings.issueLabel,
@@ -161,7 +160,7 @@ const differs = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.
 
 /** The text fields of the form, by the name the form gives them. */
 type TextField = 'issueLabel' | 'concurrency' | 'maxConcurrency' | 'maxLoadPerCpu' | 'minFreeMemoryMb' | 'maxRounds' | 'dailyJobs' | 'quotaPausePercent' | 'judgeUsd' | 'buildUsd';
-export const FIELD_NAMES: Readonly<Record<TextField, string>> = {
+const FIELD_NAMES: Readonly<Record<TextField, string>> = {
   issueLabel: 'Issue label', concurrency: 'Concurrency', maxConcurrency: 'Highest concurrency', maxLoadPerCpu: 'Highest load per CPU',
   minFreeMemoryMb: 'Lowest free memory', maxRounds: 'Max rounds', dailyJobs: 'Daily jobs', quotaPausePercent: 'Quota pause',
   judgeUsd: 'Judge budget', buildUsd: 'Build budget',
@@ -172,7 +171,7 @@ const BLANK_KEYS: readonly TextField[] = [
 ];
 
 /** The fields of the form that were left blank: a save keeps the value they have (a blank is no value), and the form says so. */
-export function blankFields(draft: Draft): string[] {
+function blankFields(draft: Draft): string[] {
   const blank = BLANK_KEYS.filter(key => draft[key].trim() === '').map(key => FIELD_NAMES[key]);
   const hours = !draft.anyHours && (draft.hoursFrom.trim() === '' || draft.hoursTo.trim() === '');
   return hours ? [...blank, 'Hours'] : blank;
@@ -198,7 +197,7 @@ function foldersPatch(before: Draft, after: Draft, current: FactorySettings): Pa
  * The patch that takes the settings from `before` (the draft as it was loaded or last saved) to `after`: the
  * fields that differ.
  */
-export function settingsPatch(before: Draft, after: Draft, current: FactorySettings): Partial<FactorySettings> {
+function settingsPatch(before: Draft, after: Draft, current: FactorySettings): Partial<FactorySettings> {
   const was = valuesOf(before);
   const now = valuesOf(after);
   const patch: Record<string, unknown> = {};
@@ -209,7 +208,7 @@ export function settingsPatch(before: Draft, after: Draft, current: FactorySetti
 }
 
 /** A form with the settings it was made from (`saved`) and what the user made of them (`draft`). */
-export interface Form {
+interface Form {
   saved: Draft;
   draft: Draft;
 }
@@ -224,7 +223,7 @@ function touchedFolders(form: Form): Map<string, FolderDraft> {
  * The form once the settings it was made from are no longer the stored ones (the engine wrote its own fields, a save came
  * from elsewhere): what the user did not touch follows the stored settings, what they edited stays as typed.
  */
-export function rebase(form: Form, fresh: Draft): Form {
+function rebase(form: Form, fresh: Draft): Form {
   if (!differs(form.saved, fresh)) return form;
   const draft: Draft = { ...fresh };
   for (const key of Object.keys(fresh) as (keyof Draft)[]) {
@@ -234,3 +233,6 @@ export function rebase(form: Form, fresh: Draft): Form {
   draft.folders = Object.fromEntries(Object.entries(fresh.folders).map(([folder, block]) => [folder, touched.get(folder) ?? block]));
   return { saved: fresh, draft };
 }
+
+export { CONCURRENCY_WARNING, folderDraftOf, folderBlock, draftOf, FIELD_NAMES, blankFields, settingsPatch, rebase };
+export type { FolderDraft, Draft, Form };

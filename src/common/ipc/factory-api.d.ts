@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import type { FactoryAskAnswer, FactoryAutonomy, FactoryLevel, FactorySettings, FactorySource, FactoryState, HumanAction, ProviderModel, WorkItem } from '../factory/types';
+import type { FactoryAskAnswer, FactoryAutonomy, FactoryLevel, FactoryModels, FactoryPreflight, FactorySettings, FactorySource, FactoryState, HumanAction, WorkItem } from '../factory/types';
+
+export type { FactoryModels, FactoryPreflight };
 
 /** What the Factory tab asks of the engine (src/main/factory/ipc.ts). */
 export type FactoryActionRequest =
@@ -27,24 +29,6 @@ export type FactoryActionRequest =
 
 /** `autonomy`: the levels a change of autonomy went between. */
 export type FactoryAnswer = { ok: true; jobs?: string[]; autonomy?: { from: FactoryAutonomy; to: FactoryAutonomy } } | { error: string };
-
-/** Whether a folder can take factory jobs, and how far they may go. */
-export interface FactoryPreflight {
-  ok: boolean;
-  /** The folder has no GitHub remote: jobs end at a ready branch. */
-  local: boolean;
-  maxLevel: FactoryLevel | null;
-  repo: string | null;
-  /** `blocking: false` marks a note: when it is not ok it does not hold the folder back (the default is blocking). */
-  items: { key: string; ok: boolean; text: string; blocking?: boolean }[];
-}
-
-/** A provider's model list: the models, when it was read, and whether it is an older copy because reading failed. */
-export interface FactoryModels {
-  models: ProviderModel[];
-  readAt: string;
-  stale: boolean;
-}
 
 /** The part of window.api for the software factory (types.ts has the rest). */
 export interface FactoryApi {

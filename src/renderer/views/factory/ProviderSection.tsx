@@ -9,8 +9,8 @@ import { confirmOnTarget } from '../../ui/overlay-target';
 import { factoryApi } from './api';
 import { Field } from './Field';
 import { showProviderConsentDialog } from './ProviderConsentDialog';
-import { OFFER_OPENCODE, PROVIDER_CONSENT, codexLine, opencodeLine, providerQuotaLine } from './provider-text';
-import type { ConsentProvider } from './provider-text';
+import { OFFER_OPENCODE, PROVIDER_CONSENT, codexLine, opencodeLine, providerQuotaLine } from '../../../../shared/src/factory-provider-text';
+import type { ConsentProvider } from '../../../../shared/src/factory-provider-text';
 import { useFactoryRequest } from './use-request';
 import type { FactoryRequest } from './use-request';
 

@@ -260,7 +260,7 @@ test('a title is shown on one line, cut short, and a lone work item and a strang
 });
 
 const { intakeFile } = require('../src/common/factory/stage-files');
-const { STAGE_LABELS } = require('../src/renderer/views/factory/labels');
+const { STAGE_LABELS } = require('../shared/src/factory-labels');
 
 const INTAKE = { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: true, summary: ['s'], scope: 'Export\nthe list as CSV only.', why: 'w', questions: [], dependsOn: [] };
 

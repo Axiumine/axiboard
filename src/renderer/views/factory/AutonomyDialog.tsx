@@ -7,9 +7,9 @@ import type { ReactElement } from 'react';
 import type { FactoryAutonomy } from '../../../common/factory/types';
 import type { FactoryActionRequest } from '../../../common/ipc/factory-api';
 import { factoryApi } from './api';
-import { autonomyChange } from './consent-text';
+import { autonomyChange } from '../../../../shared/src/factory-consent-text';
 import { DialogFrame, ErrorLine, openDialog } from './dialog';
-import { autonomyLabel } from './labels';
+import { autonomyLabel } from '../../../../shared/src/factory-labels';
 import { useFactoryRequest } from './use-request';
 
 interface AutonomyOptions {

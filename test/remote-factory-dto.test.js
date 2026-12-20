@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The phone's copy of what it reads of the factory (shared/src/remote/dto-factory.ts) against the desktop's types
-// (src/common/factory/types.d.ts): the keys of one are what the other makes, and what is left out is said.
+// (shared/src/factory-types.ts): the keys of one are what the other makes, and what is left out is said.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -23,7 +23,7 @@ function keysOf(source, name) {
   return [...own, ...parents.flatMap((parent) => keysOf(source, parent))].sort();
 }
 
-const desktop = parse('src/common/factory/types.d.ts');
+const desktop = parse('shared/src/factory-types.ts');
 const phone = parse('shared/src/remote/dto-factory.ts');
 
 test('every field of a job is either made into fields of the phone\'s job or left out on purpose', () => {

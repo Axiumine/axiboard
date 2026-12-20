@@ -3,8 +3,8 @@
 // A job on the board: what it is, where it is, how its checks and reviews stand.
 import type { KeyboardEvent, ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
-import { SOURCE_LABELS } from './labels';
-import { formatAge, jobCostText, reviewChips, stageLabelOf } from './model';
+import { SOURCE_LABELS } from '../../../../shared/src/factory-labels';
+import { formatAge, jobCostText, reviewChips, stageLabelOf } from '../../../../shared/src/factory-board-model';
 
 export interface JobCardProps {
   readonly job: FactoryJobView;

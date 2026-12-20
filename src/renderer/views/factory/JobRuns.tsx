@@ -3,18 +3,12 @@
 // What ran each stage of a job: the provider, the model and what the run cost.
 import type { ReactElement } from 'react';
 import type { FactoryJob, StageRunRecord } from '../../../common/factory/types';
-import { PROVIDER_LABELS } from './labels';
-import { formatCost, notMeasuredText } from './model';
+import { PROVIDER_LABELS } from '../../../../shared/src/factory-labels';
+import { runCostText } from '../../../../shared/src/factory-board-model';
 
 /** The runs a job holds, none for a job that has not got the field yet. */
 export function runsOf(job: FactoryJob): readonly StageRunRecord[] {
   return job.runs ?? [];
-}
-
-/** A run's cost: '$0.42', 'estimate' beside it when it was worked out and not billed, and 'not measured' (never $0) for a provider that reports none. */
-export function runCostText(run: Pick<StageRunRecord, 'costUsd' | 'costEstimated' | 'costNotMeasured' | 'tokens'>): string {
-  if (run.costNotMeasured === true) return notMeasuredText(run.tokens);
-  return run.costEstimated === true ? `${formatCost(run.costUsd)} (estimate)` : formatCost(run.costUsd);
 }
 
 export function JobRuns({ job }: Readonly<{ job: FactoryJob }>): ReactElement | null {

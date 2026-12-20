@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { contextText, copyText, filterModels, priceText } from './model-list';
+import { contextText, copyText, filterModels, priceText } from '../../../../shared/src/factory-model-list';
 import { modelOf } from './provider.scenarios';
 
 describe('the filter', () => {

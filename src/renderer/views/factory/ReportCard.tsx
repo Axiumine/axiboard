@@ -4,8 +4,8 @@
 import type { ReactElement } from 'react';
 import type { FactoryJobView, FactoryLevel, FactoryReport } from '../../../common/factory/types';
 import { factoryApi } from './api';
-import { autonomyLabel } from './labels';
-import { needsYou, readyGroupLabel } from './model';
+import { autonomyLabel } from '../../../../shared/src/factory-labels';
+import { readyGroupLabel, stillWaiting } from '../../../../shared/src/factory-board-model';
 import { useFactoryRequest } from './use-request';
 
 export interface ReportCardProps {
@@ -40,16 +40,6 @@ function Group({ label, rows }: Readonly<{ label: string; rows: readonly Row[] }
       </ul>
     </div>
   );
-}
-
-/**
- * The jobs of the report that still wait for the user. The report is the one the tab had when it opened, kept as it was: a job
- * that has moved on since (answered, approved, rejected, stopped) no longer needs anyone. A job the page does not know is kept.
- */
-function stillWaiting(rows: FactoryReport['needsYou'], jobs: readonly FactoryJobView[]): FactoryReport['needsYou'] {
-  const waiting = new Set(needsYou(jobs).map(job => job.id));
-  const known = new Set(jobs.map(job => job.id));
-  return rows.filter(row => waiting.has(row.jobId) || !known.has(row.jobId));
 }
 
 export function ReportCard({ projectId, report, level, jobs, onDone }: Readonly<ReportCardProps>): ReactElement {

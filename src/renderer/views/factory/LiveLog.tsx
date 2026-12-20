@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
 import { factoryApi } from './api';
-import { liveLogName, logTail } from './log-text';
+import { liveLogName, logTail } from '../../../../shared/src/factory-log-text';
 
 export const LOG_POLL_MS = 3000;
 

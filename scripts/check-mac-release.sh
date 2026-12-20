@@ -59,18 +59,16 @@ check_dmg() {
 
 # The zip is what the updater downloads: the app in it must be the stapled one.
 check_zip() {
-  local zip="$1" temp app
+  local zip="$1" temp app inside
   echo "$zip"
   temp=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/zip-check.XXXXXX")
   if ditto -x -k "$zip" "$temp"; then
-    for app in "$temp"/*.app; do
-      if [ -d "$app" ]; then
-        codesign --verify --deep --strict "$app" || problem "$zip: its app fails codesign --verify --deep --strict"
-        signed_by "$app"
-        xcrun stapler validate "$app" > /dev/null || problem "$zip: its app has no stapled notarization ticket"
-      else
-        problem "$zip holds no app"
-      fi
+    inside=("$temp"/*.app)
+    [ "${#inside[@]}" -gt 0 ] || problem "$zip holds no app"
+    for app in "${inside[@]}"; do
+      codesign --verify --deep --strict "$app" || problem "$zip: its app fails codesign --verify --deep --strict"
+      signed_by "$app"
+      xcrun stapler validate "$app" > /dev/null || problem "$zip: its app has no stapled notarization ticket"
     done
   else
     problem "$zip cannot be unpacked"

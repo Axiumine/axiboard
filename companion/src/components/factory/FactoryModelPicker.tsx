@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, ErrorText, Field, Hint } from '@/components/form';
+import { ModalKeyboard } from '@/components/ModalKeyboard';
 import { factoryModels } from '@/factory/queries';
 import { loadedOf, pickerView, type ModelRow } from '@/factory/provider-picker-model';
 import { useWindowInsets } from '@/layout/bottomInset';
@@ -64,8 +65,8 @@ export function FactoryModelPicker({ current, onPick, onClose }: { current: stri
   };
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.page, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom }]}>
+    <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <ModalKeyboard style={[styles.page, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom }]}>
         <View style={styles.head}>
           <Text style={styles.title}>{PICKER_TEXT.title}</Text>
           <FactoryButton label={PICKER_TEXT.close} onPress={onClose} />
@@ -86,7 +87,7 @@ export function FactoryModelPicker({ current, onPick, onClose }: { current: stri
             <FlatList data={view.rows} keyExtractor={(row) => row.id} renderItem={({ item }) => <Row row={item} onPick={pick} />} keyboardShouldPersistTaps="handled" />
           </>
         ) : null}
-      </KeyboardAvoidingView>
+      </ModalKeyboard>
     </Modal>
   );
 }

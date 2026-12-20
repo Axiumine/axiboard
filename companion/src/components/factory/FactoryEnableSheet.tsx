@@ -52,7 +52,7 @@ export function FactoryEnableSheet({ title, intro, points, extras = [], typed, e
           <View style={styles.typed}>
             <Text style={styles.intro}>{TYPED_LABEL}: <Text style={styles.name}>{typed.name}</Text></Text>
             <TextInput
-              value={typed.value} onChangeText={typed.onChange} autoCapitalize="none" autoCorrect={false} spellCheck={false} placeholder={typed.name}
+              disableFullscreenUI value={typed.value} onChangeText={typed.onChange} autoCapitalize="none" autoCorrect={false} spellCheck={false} placeholder={typed.name}
               placeholderTextColor={chrome.input.placeholder} style={styles.input} accessibilityLabel="Project name"
             />
           </View>

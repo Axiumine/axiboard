@@ -3,9 +3,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { runCommand, useCommandCatalog } from '@/catalog/queries';
+import { ModalKeyboard } from '@/components/ModalKeyboard';
 import { useWindowInsets } from '@/layout/bottomInset';
 import type { SessionState } from '@/sessions/model';
 import {
@@ -178,6 +179,7 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
       <View style={styles.searchRow}>
         <Ionicons name="search" size={16} color={colors.textFaint} />
         <TextInput
+          disableFullscreenUI
           value={query}
           onChangeText={(text) => { setQuery(text); setOpenId(null); }}
           placeholder="Search commands"
@@ -215,11 +217,11 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
 export function CommandsSheet({ visible, ...props }: Omit<Parameters<typeof CommandsPanel>[0], 'mode' | 'height'> & { visible: boolean }) {
   const insets = useWindowInsets();
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={props.onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <Modal visible={visible} animationType="slide" onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
+      <ModalKeyboard style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         {/* Made afresh at each opening: no search or open row left from the last time. */}
         {visible ? <CommandsPanel mode="sheet" {...props} /> : null}
-      </KeyboardAvoidingView>
+      </ModalKeyboard>
     </Modal>
   );
 }

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorText, Field, PrimaryButton } from '@/components/form';
-import { DialogButton, DialogFrame } from '@/components/notifications/DialogFrame';
+import { DialogButton, DialogFrame, useDialogTight } from '@/components/notifications/DialogFrame';
 import { hasWords } from '@/factory/jobs-model';
 import { colors, spacing } from '@/theme';
 
@@ -12,9 +12,18 @@ import { colors, spacing } from '@/theme';
  * The box of words of the Factory tab (an answer, feedback, the changes asked of a spec, the reason to reject, the question to ask):
  * a few lines, a new line on Return, and a Send button. It stays open with the words in it until the computer took the request, and
  * shows the computer's refusal under the box, as the desktop's composer does. The caller draws it only while the user writes, so each
- * time it opens the box is empty.
+ * time it opens the box is empty. With the keyboard taking most of the window (a phone held sideways) the box and the Send button
+ * share a row, and the side note goes: the box and the button stay in sight.
  */
-export function FactoryWordsSheet({ title, message, placeholder, confirm, destructive, error, busy, onSend, onClose }: {
+export function FactoryWordsSheet(props: WordsProps) {
+  return (
+    <DialogFrame title={props.title} onClose={props.onClose} actions={<DialogButton label="Cancel" onPress={props.onClose} />}>
+      <Words {...props} />
+    </DialogFrame>
+  );
+}
+
+type WordsProps = {
   title: string;
   message?: string | undefined;
   placeholder?: string | undefined;
@@ -24,20 +33,26 @@ export function FactoryWordsSheet({ title, message, placeholder, confirm, destru
   busy: boolean;
   onSend: (text: string) => void;
   onClose: () => void;
-}) {
+};
+
+/** The words box and its button, inside the dialog: it knows whether the dialog is packed. */
+function Words({ title, message, placeholder, confirm, destructive, error, busy, onSend }: WordsProps) {
   const [text, setText] = useState('');
+  const tight = useDialogTight();
+  const field = (
+    <Field
+      value={text} onChangeText={setText} multiline numberOfLines={tight ? 1 : 4} autoFocus autoCapitalize="sentences" autoCorrect spellCheck
+      placeholder={placeholder} style={[styles.input, tight && styles.inputTight]} accessibilityLabel={title}
+    />
+  );
+  const send = <PrimaryButton compact={tight} label={confirm} danger={destructive} busy={busy} disabled={!hasWords(text)} onPress={() => onSend(text.trim())} />;
   return (
-    <DialogFrame title={title} onClose={onClose} actions={<DialogButton label="Cancel" onPress={onClose} />}>
-      <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-        {message ? <Text style={styles.message}>{message}</Text> : null}
-        <Field
-          value={text} onChangeText={setText} multiline numberOfLines={4} autoFocus autoCapitalize="sentences" autoCorrect spellCheck
-          placeholder={placeholder} style={styles.input} accessibilityLabel={title}
-        />
-        <ErrorText>{error}</ErrorText>
-        <PrimaryButton label={confirm} danger={destructive} busy={busy} disabled={!hasWords(text)} onPress={() => onSend(text.trim())} />
-      </ScrollView>
-    </DialogFrame>
+    <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+      {message && !tight ? <Text style={styles.message}>{message}</Text> : null}
+      {tight ? <View style={styles.row}><View style={styles.grow}>{field}</View><View style={styles.send}>{send}</View></View> : <>{field}</>}
+      <ErrorText>{error}</ErrorText>
+      {tight ? null : send}
+    </ScrollView>
   );
 }
 
@@ -45,4 +60,8 @@ const styles = StyleSheet.create({
   body: { flexGrow: 0 },
   message: { color: colors.textDim, fontSize: 13, lineHeight: 18, marginBottom: spacing.sm },
   input: { minHeight: 96, marginBottom: spacing.sm },
+  inputTight: { minHeight: 44, maxHeight: 88, marginBottom: 0 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  grow: { flex: 1 },
+  send: { minWidth: 96 },
 });

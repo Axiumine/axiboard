@@ -26,10 +26,16 @@ export function ErrorText({ children }: { children: ReactNode }) {
   return children ? <Text style={styles.error} accessibilityLiveRegion="polite">{children}</Text> : null;
 }
 
+/**
+ * A text field. On Android it never takes the screen over (disableFullscreenUI): with little room around a field (a phone held
+ * sideways, its keyboard up) the keyboard would show its own copy of the field over the whole window, and a sheet or a dialog
+ * holding the field, with its buttons, would be hidden under it.
+ */
 export function Field(props: TextInputProps & { mono?: boolean }) {
   const { mono, style, ...rest } = props;
   return (
     <TextInput
+      disableFullscreenUI
       placeholderTextColor={chrome.input.placeholder}
       autoCapitalize="none"
       autoCorrect={false}
@@ -124,10 +130,10 @@ export function SwitchRow({ label, help, value, onChange, disabled }: { label: R
 }
 
 /** The screen's main button: accent, or red for one that removes something. */
-export function PrimaryButton({ label, busyLabel, busy, disabled, danger, onPress }: { label: string; busyLabel?: string; busy?: boolean; disabled?: boolean; danger?: boolean; onPress: () => void }) {
+export function PrimaryButton({ label, busyLabel, busy, disabled, danger, compact, onPress }: { label: string; busyLabel?: string; busy?: boolean; disabled?: boolean; danger?: boolean; compact?: boolean; onPress: () => void }) {
   const off = busy || disabled;
   return (
-    <Pressable onPress={onPress} disabled={off} style={[styles.primary, danger && styles.primaryDanger, off && { opacity: 0.5 }]} accessibilityRole="button" accessibilityState={{ disabled: off, busy }}>
+    <Pressable onPress={onPress} disabled={off} style={[styles.primary, compact && styles.primaryCompact, danger && styles.primaryDanger, off && { opacity: 0.5 }]} accessibilityRole="button" accessibilityState={{ disabled: off, busy }}>
       {busy && !busyLabel ? <ActivityIndicator color={danger ? colors.onDanger : chrome.button.text} /> : <Text style={[styles.primaryText, danger && styles.dangerText]}>{busy ? busyLabel : label}</Text>}
     </Pressable>
   );
@@ -168,6 +174,8 @@ const styles = StyleSheet.create({
   switchLabel: { color: colors.text, fontSize: 15 },
   switchHelp: { color: colors.textFaint, fontSize: 12, lineHeight: 17, marginTop: 2 },
   primary: { backgroundColor: chrome.button.background, borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginTop: spacing.lg, ...chrome.button.frame },
+  // Beside a field, in a dialog packed for little room: no gap above, a line less tall.
+  primaryCompact: { marginTop: 0, paddingVertical: 10 },
   primaryDanger: { backgroundColor: colors.danger },
   primaryText: { color: chrome.button.text, fontSize: 16, fontWeight: '600' },
   dangerText: { color: colors.onDanger },

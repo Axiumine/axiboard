@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
 import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ModalKeyboard } from '@/components/ModalKeyboard';
 import { Chips, Field, Hint, Label, PrimaryButton, SelectRow } from '@/components/form';
 import { bodyOf, enqueueRequest, folderChoices, levelChoices, loadedOf, runKeys, sourcesOfMarks, startPicked, trustRequest, type WorkLists } from '@/factory/queue-model';
 import { useFactorySend } from '@/factory/queries';
@@ -123,10 +124,10 @@ function QueueBody({ project, state, mode, onClose }: { project: Project; state:
 export function FactoryQueueSheet({ project, state, mode, visible, onClose }: { project: Project; state: FactoryStateDto; mode: QueueMode; visible: boolean; onClose: () => void }) {
   const insets = useWindowInsets();
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <ModalKeyboard style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         {visible ? <QueueBody project={project} state={state} mode={mode} onClose={onClose} /> : null}
-      </View>
+      </ModalKeyboard>
     </Modal>
   );
 }

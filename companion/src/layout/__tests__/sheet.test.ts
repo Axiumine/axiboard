@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { sheetBounds } from '../sheet';
+import { dialogRoom, roomUnder, sheetBounds, TIGHT_ROOM } from '../sheet';
 
 const window = { height: 800, top: 24, bottom: 16 };
 
@@ -25,5 +25,42 @@ describe('sheetBounds', () => {
 
   it('never has a negative height', () => {
     expect(sheetBounds({ height: 300, top: 24, bottom: 16 }, 400).maxHeight).toBe(0);
+  });
+});
+
+describe('roomUnder', () => {
+  it('is the gesture bar\'s room while no keyboard is up', () => {
+    expect(roomUnder(24, 0)).toBe(24);
+  });
+
+  it('is the keyboard\'s height once that is deeper, since it already counts the gesture bar', () => {
+    expect(roomUnder(24, 336)).toBe(336);
+  });
+
+  it('is nothing for a window that leaves no room and has no keyboard', () => {
+    expect(roomUnder(0, 0)).toBe(0);
+  });
+});
+
+describe('dialogRoom', () => {
+  it('is what is left above the keyboard under the status bar, and not tight while no keyboard is up', () => {
+    expect(dialogRoom({ height: 360, top: 12 }, 0)).toEqual({ room: 348, tight: false });
+  });
+
+  it('is not tight in a tall window, portrait on a phone', () => {
+    expect(dialogRoom({ height: 914, top: 24 }, 336)).toEqual({ room: 554, tight: false });
+  });
+
+  it('is tight when a phone is held sideways and the keyboard takes two thirds of it', () => {
+    expect(dialogRoom({ height: 360, top: 12 }, 239)).toEqual({ room: 109, tight: true });
+  });
+
+  it('turns tight below TIGHT_ROOM and not at it', () => {
+    expect(dialogRoom({ height: 600, top: 0 }, 600 - TIGHT_ROOM).tight).toBe(false);
+    expect(dialogRoom({ height: 600, top: 0 }, 600 - TIGHT_ROOM + 1).tight).toBe(true);
+  });
+
+  it('never has a negative room', () => {
+    expect(dialogRoom({ height: 300, top: 24 }, 400).room).toBe(0);
   });
 });

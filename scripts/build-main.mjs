@@ -60,6 +60,9 @@ const main = await esbuild.build({
   outdir: 'out',
   packages: 'external',
   external: ['electron', 'original-fs'],
+  // Whether the release workflow makes this build (AXIBOARD_RELEASE_BUILD=1): a constant of the bundle, which decides how the app
+  // seals its secrets (src/main/secret-box.ts). The environment of a running app changes nothing.
+  define: { __AXIBOARD_RELEASE_BUILD__: String(process.env.AXIBOARD_RELEASE_BUILD === '1') },
 });
 
 const builtins = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-20
+
 ### Added
 
 - Axiboard Mobile and Axiboard Remote have GH Issues in a project's Git tab: the issues of a repository on GitHub by state (Open, Closed, All), an issue's page with its description, comments and events, and Comment, Close (as completed or as not planned) and Reopen, as far as your account may. It needs this version on the computer too.
@@ -15,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A project has one **Git** tab again, in place of GitHub and GitLab. The repositories are on top, and under them the views of the one you pick: History and Worktrees, then GH Pull Requests, GH Issues and GH Actions for a repository on GitHub, or GLab Merge Requests, GLab Issues and GLab Pipelines for one on GitLab. A repository on both has both groups; one on neither has only History and Worktrees, with a line that says why and how a GitLab server of your own is made known. Picking a repository on the other service opens the view in the same place there. A window of the GitLab tab that was open opens on Git.
 - The Git tab of Axiboard Mobile and Axiboard Remote is laid out the same: the repositories on top, and the same views with the same names in a bar that scrolls. With an older Axiboard on the computer it shows the views that one offers.
+
+### Fixed
+
+- A GitLab server `glab` holds a login for but cannot reach is said to be unreachable, instead of asking you to sign in again.
+- On the phone, a merge request's event is its first line, a pipeline whose jobs wait says that jobs are waiting and not running, and the line that says a change was done goes away by itself after a few seconds.
+- The GitLab pipelines are no longer read again and again while another view is on screen.
 
 ## [1.18.2] - 2026-12-19
 

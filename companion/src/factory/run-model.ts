@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { mergeHint } from '@axiboard/shared/factory-board-model';
+import { autonomyInfo, autonomyLabel } from '@axiboard/shared/factory-labels';
+import { OPEN_APP_NOTE, RUN_TEXT, providerPauseText, quotaText, runChips, slotsText, todayText, type RunChip } from '@axiboard/shared/factory-run-text';
+import { autonomyOfSettings } from '@axiboard/shared/factory-settings';
+import type { FactoryAutonomy, FactorySettings, StageProvider } from '@axiboard/shared/factory-types';
+import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
+
+// What the run section of the Factory tab shows: the run bar of the desktop (RunBar.tsx), in the desktop's words. Pure: the screen
+// (components/factory/FactoryRunSection.tsx) only draws it. The words are @axiboard/shared/factory-run-text, one copy.
+
+/** A state that holds the settings: the computer lets the phone run the factory. */
+export type FullState = FactoryStateDto & { settings: FactorySettings };
+
+export const isFullState = (state: FactoryStateDto): state is FullState => state.settings !== undefined;
+
+/**
+ * The state of the full Factory tab: only when the computer lists `get-factory-work-items` and its state holds the settings.
+ * Otherwise null, and the tab is the reduced one.
+ */
+export const fullStateOf = (offered: boolean, state: FactoryStateDto | undefined): FullState | null => (offered && state !== undefined && isFullState(state) ? state : null);
+
+export type FactoryView = 'jobs' | 'timeline' | 'settings';
+
+/**
+ * The views of the full tab, in the bar: the jobs, the timeline (when the settings offer the Gantt view and the tab has one to show),
+ * and the settings.
+ */
+export function factoryViews(settings: FactorySettings, offerTimeline: boolean): { key: FactoryView; label: string }[] {
+  return [
+    { key: 'jobs', label: 'Jobs' },
+    ...(offerTimeline && settings.gantt !== false ? [{ key: 'timeline' as const, label: 'Timeline' }] : []),
+    { key: 'settings', label: 'Settings' },
+  ];
+}
+
+export const REDUCED_MISSING = 'The computer does not offer the Factory tab. Update Axiboard on it.';
+export const REDUCED_NOTE = 'The computer does not offer the full Factory tab. Update Axiboard on it.';
+
+/** What the reduced tab says of the computer: it has no Factory tab, or an older one. */
+export const reducedText = (hasState: boolean): string => (hasState ? REDUCED_NOTE : REDUCED_MISSING);
+
+/** A provider that takes no new stage for now: the chip, and until when. */
+export type ProviderPauseView = { key: StageProvider; text: string; until?: string };
+
+export type RunView = {
+  /** The line that says how the factory is: what holds it back, or how many jobs run. */
+  headline: string;
+  chips: RunChip[];
+  /** Under the headline: the other reasons nothing new starts, and what the engine says of each (the breaker, Stop all, the machine's load). */
+  notes: string[];
+  providerPauses: ProviderPauseView[];
+  slots: string;
+  quota: string;
+  today: string;
+  autonomy: FactoryAutonomy;
+  autonomyLabel: string;
+  /** What the level does, in a line. */
+  autonomyNote: string;
+  /** Why L3 cannot be chosen yet (the jobs it waits for), or null once it can. */
+  mergeLock: string | null;
+  pauseLabel: string;
+  /** Stop all has a job to stop. */
+  canStop: boolean;
+};
+
+function headlineOf(chips: readonly RunChip[], running: number, concurrency: number): string {
+  const [first] = chips;
+  if (first) return first.label;
+  return running > 0 ? `Running ${running} of ${concurrency}` : 'Idle';
+}
+
+function notesOf(chips: readonly RunChip[]): string[] {
+  return chips.flatMap((chip, index) => {
+    const detail = chip.why ?? (chip.key === 'machine' ? chip.title : undefined);
+    return [...(index > 0 ? [chip.label] : []), ...(detail === undefined ? [] : [detail])];
+  });
+}
+
+/** The pauses of the providers, in the order the engine lists them. */
+function pausesOf(pause: FactoryStateDto['providerPause']): ProviderPauseView[] {
+  return (Object.entries(pause ?? {}) as [StageProvider, { reason: string; until?: string }][]).map(([key, { reason, until }]) => ({
+    key,
+    text: providerPauseText(key, reason),
+    ...(until === undefined ? {} : { until }),
+  }));
+}
+
+/** The run bar of a project's factory: its status, its limits and the level of autonomy. */
+export function runView(state: FullState): RunView {
+  const { settings } = state;
+  const chips = runChips({ paused: state.paused, pausedWhy: settings.pausedWhy, quota: state.quota, waitingFor: state.waitingFor, resources: state.resources });
+  const autonomy = autonomyOfSettings(settings);
+  return {
+    headline: headlineOf(chips, state.running, settings.concurrency),
+    chips,
+    notes: notesOf(chips),
+    providerPauses: pausesOf(state.providerPause),
+    slots: slotsText(state.running, settings.concurrency),
+    quota: quotaText(state.quota),
+    today: todayText(state.startedToday, settings.dailyJobs),
+    autonomy,
+    autonomyLabel: autonomyLabel(autonomy),
+    autonomyNote: autonomyInfo(autonomy).description,
+    mergeLock: mergeHint(state.mergedCount ?? 0),
+    pauseLabel: state.paused ? RUN_TEXT.resume : RUN_TEXT.pause,
+    canStop: state.running > 0,
+  };
+}
+
+/** The platforms of a computer that has no background service: what starts work by itself runs while Axiboard is open. */
+export const OPEN_APP_NOTE_SHOWN_ON: readonly string[] = ['win32', 'linux'];
+
+/**
+ * The note about the app having to stay open: only where the level starts work by itself (L2, L3), and on a computer that has no
+ * background service. While the platform is not known (the computer does not measure itself, or has not answered yet) the note is shown.
+ */
+export function openAppNote(autonomy: FactoryAutonomy, platform: string | undefined): string | null {
+  if (autonomy !== 'pr' && autonomy !== 'merge') return null;
+  return platform === undefined || OPEN_APP_NOTE_SHOWN_ON.includes(platform) ? OPEN_APP_NOTE : null;
+}

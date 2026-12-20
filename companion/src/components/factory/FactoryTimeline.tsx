@@ -82,8 +82,9 @@ const styles = StyleSheet.create({
   done: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.accent },
   // A fill with its own text, as a button has, so the label of the running bar can be read.
   running: { backgroundColor: chrome.button.background },
-  planned: { borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
+  // A slot is 56 dp at most: with less padding and a smaller font, "PR ready" fits in it whole.
+  planned: { borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', paddingHorizontal: 1 },
   barText: { color: colors.text, fontSize: 11 },
   onRunning: { color: chrome.button.text, fontWeight: '600' },
-  plannedText: { color: colors.textFaint, fontSize: 11, textAlign: 'center' },
+  plannedText: { color: colors.textFaint, fontSize: 10, textAlign: 'center' },
 });

@@ -123,6 +123,8 @@ interface BoxSetup {
   service: string;
   /** AXIBOARD_DATA_DIR (or the Remote app's): a data folder of its own has an entry of its own. */
   dataDir: string | undefined;
+  /** The folder the app uses when the variable is not set: naming it in the variable changes nothing. */
+  defaultDataDir?: string;
   releaseBuild: boolean;
   platform: string;
   safeStorage: () => SafeStorageLike;
@@ -131,9 +133,9 @@ interface BoxSetup {
 }
 
 /** The box of an app: the mode its build asks for on this computer, with the key of its data folder. */
-function createSecretBoxFor({ service, dataDir, releaseBuild, platform, safeStorage, run = runSecurity }: BoxSetup): SecretBox {
+function createSecretBoxFor({ service, dataDir, defaultDataDir, releaseBuild, platform, safeStorage, run = runSecurity }: BoxSetup): SecretBox {
   const mode = secretModeFor(platform, releaseBuild);
-  const toolKey = platform === 'darwin' ? createToolKey({ run, random: randomBytes, entry: keychainEntry(service, dataDir) }) : null;
+  const toolKey = platform === 'darwin' ? createToolKey({ run, random: randomBytes, entry: keychainEntry(service, dataDir, defaultDataDir) }) : null;
   return createSecretBox({ mode, safeStorage, toolKey, random: randomBytes });
 }
 

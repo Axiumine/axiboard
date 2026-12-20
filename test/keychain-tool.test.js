@@ -24,6 +24,13 @@ test('the entry of the installed app is `default`, and any other data folder has
   assert.ok(!dev.account.includes('probe-dev'));
 });
 
+test('a data folder named by the variable that is the default folder has the account of the default one', () => {
+  assert.deepEqual(keychainEntry('Probe', '/tmp/probe-home/.data', '/tmp/probe-home/.data'), { service: 'Probe', account: 'default' });
+  assert.equal(keychainEntry('Probe', '/tmp/probe-home/x/../.data/', '/tmp/probe-home/.data').account, 'default');
+  assert.match(keychainEntry('Probe', '/tmp/probe-dev', '/tmp/probe-home/.data').account, /^data-/);
+  assert.equal(keychainEntry('Probe', undefined, '/tmp/probe-home/.data').account, 'default');
+});
+
 test('a key that is not there is made once, written through the standard input and never in an argument', async () => {
   const security = fakeSecurity();
   const key = make(security);

@@ -31,8 +31,8 @@ function fakeStorage({ available = true, reEncrypt = false, fail = null } = {}) 
   };
 }
 
-function boxOf({ platform = 'darwin', releaseBuild = false, security = fakeSecurity(), storage = fakeStorage(), dataDir = undefined } = {}) {
-  const box = createSecretBoxFor({ service: 'Probe secret key', dataDir, releaseBuild, platform, safeStorage: () => storage, run: security.run });
+function boxOf({ platform = 'darwin', releaseBuild = false, security = fakeSecurity(), storage = fakeStorage(), dataDir = undefined, defaultDataDir = undefined } = {}) {
+  const box = createSecretBoxFor({ service: 'Probe secret key', dataDir, defaultDataDir, releaseBuild, platform, safeStorage: () => storage, run: security.run });
   return { box, security, storage };
 }
 
@@ -162,4 +162,12 @@ test('the real keychain is the one used when no tool is given, and safeStorage i
   assert.equal(got, 0);
   await box.seal(SECRET);
   assert.equal(got, 1);
+});
+
+test('the variable that names the default data folder reads the key of the installed app', async () => {
+  const security = fakeSecurity();
+  const sealed = await boxOf({ security }).box.seal('a');
+  const named = boxOf({ security, dataDir: '/tmp/probe-home/.data', defaultDataDir: '/tmp/probe-home/.data' }).box;
+  assert.equal((await named.open(sealed)).plain, 'a');
+  assert.equal(security.entries.size, 1);
 });

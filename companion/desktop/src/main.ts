@@ -33,6 +33,7 @@ const CRASH_WINDOW_MS = 60_000;
 const MAX_CRASHES = 3;
 // For development, never in a packaged app: the page from Metro (npm run desktop:dev), and data of its own.
 const devUrl = app.isPackaged ? null : process.env.AXIBOARD_REMOTE_URL || null;
+const defaultUserData = app.getPath('userData');
 if (process.env.AXIBOARD_REMOTE_DATA_DIR) app.setPath('userData', path.resolve(process.env.AXIBOARD_REMOTE_DATA_DIR));
 app.setAppUserModelId(APP_ID);
 
@@ -78,6 +79,7 @@ function start() {
   const secrets = createSecretBoxFor({
     service: 'Axiboard Remote secret key',
     dataDir: process.env.AXIBOARD_REMOTE_DATA_DIR,
+    defaultDataDir: defaultUserData,
     releaseBuild: isReleaseBuild(),
     platform,
     safeStorage: () => safeStorage,

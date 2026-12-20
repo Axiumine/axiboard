@@ -58,10 +58,10 @@ const runSecurity: Run = (args, input) => runProgram(SECURITY, args, input, ANSW
 /**
  * The entry of the key of one data folder. The installed app's entry has the account `default`; any other data folder
  * (the development app, a test package, AXIBOARD_DATA_DIR) gets an account of its own, named after its path, so that none
- * of them reads or replaces the installed app's key.
+ * of them reads or replaces the installed app's key. A variable that names the default folder itself is the installed app's.
  */
-function keychainEntry(service: string, dataDir: string | undefined): { service: string; account: string } {
-  if (!dataDir) return { service, account: 'default' };
+function keychainEntry(service: string, dataDir: string | undefined, defaultDir?: string): { service: string; account: string } {
+  if (!dataDir || (defaultDir !== undefined && path.resolve(dataDir) === path.resolve(defaultDir))) return { service, account: 'default' };
   return { service, account: `data-${createHash('sha256').update(path.resolve(dataDir)).digest('hex').slice(0, 16)}` };
 }
 

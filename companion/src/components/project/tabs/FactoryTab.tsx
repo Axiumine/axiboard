@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
@@ -12,7 +11,7 @@ import { FactorySettings } from '@/components/factory/FactorySettings';
 import { useQueueSheet } from '@/components/factory/FactoryQueueSheet';
 import { FactoryTimeline } from '@/components/factory/FactoryTimeline';
 import { FactoryViewBar } from '@/components/factory/FactoryViewBar';
-import { useOpenJob } from '@/factory/job-store';
+import { useFactoryView, useFormDraft, useOpenJob } from '@/factory/job-store';
 import { useAreaWidth } from '@/layout/size';
 import { useFactoryFull, useFactoryState, useFactorySupported } from '@/factory/queries';
 import { closesJob, factoryViews, fullStateOf, jobBesideList, reducedText, shownView, type FactoryView, type FullState } from '@/factory/run-model';
@@ -62,8 +61,9 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
   const scroll = useTabScroll(project.id, 'factory');
   const pull = usePullRefresh(() => query.refetch());
   const now = useMinute();
-  const [view, setView] = useState<FactoryView>('jobs');
-  const [form, setForm] = useState<Form | null>(null);
+  // Kept outside the tab: when the connection drops the tab goes, and the user's edit must be there when it comes back.
+  const [view, setView] = useFactoryView(project.id);
+  const [form, setForm] = useFormDraft(project.id);
 
   if (!supported) {
     return <View style={styles.page}><Text style={styles.empty}>{reducedText(false)}</Text></View>;

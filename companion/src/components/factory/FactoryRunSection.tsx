@@ -3,7 +3,7 @@
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { STOP_ALL, pauseRequest } from '@/factory/model';
-import { useComputerPlatform, useFactorySend } from '@/factory/queries';
+import { useFactorySend } from '@/factory/queries';
 import { openAppNote, pauseLine, runView, type FullState } from '@/factory/run-model';
 import type { Project } from '@/projects/model';
 import { colors, spacing } from '@/theme';
@@ -25,8 +25,7 @@ export function FactoryRunSection({ project, state, onPick }: { project: Project
   const view = runView(state);
   const { busy, send } = useFactorySend(project.id);
   const ask = useFactoryAsk(project.id, send, busy);
-  const platform = useComputerPlatform(view.autonomy === 'pr' || view.autonomy === 'merge');
-  const openNote = openAppNote(view.autonomy, platform);
+  const openNote = openAppNote(view.autonomy, state.platform);
 
   const stopAll = () => Alert.alert(RUN_TEXT.stopQuestion, undefined, [
     { text: 'Cancel', style: 'cancel' },

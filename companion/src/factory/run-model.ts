@@ -133,9 +133,9 @@ export const OPEN_APP_NOTE_SHOWN_ON: readonly string[] = ['win32', 'linux'];
 
 /**
  * The note about the app having to stay open: only where the level starts work by itself (L2, L3), and on a computer that has no
- * background service. While the platform is not known (the computer does not measure itself, or has not answered yet) the note is shown.
+ * background service. While the platform is not known there is no note: on a Mac it would not be true.
  */
 export function openAppNote(autonomy: FactoryAutonomy, platform: string | undefined): string | null {
   if (autonomy !== 'pr' && autonomy !== 'merge') return null;
-  return platform === undefined || OPEN_APP_NOTE_SHOWN_ON.includes(platform) ? OPEN_APP_NOTE : null;
+  return platform !== undefined && OPEN_APP_NOTE_SHOWN_ON.includes(platform) ? OPEN_APP_NOTE : null;
 }

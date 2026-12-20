@@ -129,6 +129,8 @@ export type FactoryFullStateDto = {
   providerQuota?: Partial<Record<FactoryProviderDto, QuotaView>>;
   /** The machine's load and free memory, as the engine last read them. */
   resources?: { load: number; cpus: number; freeMb: number };
+  /** The computer's system (`darwin`, `win32`, `linux`): where the factory needs Axiboard open to work alone, a phone says so. */
+  platform?: string;
 };
 
 /** A project's factory: the settings the phone shows (read only), the jobs and the report. */

@@ -74,6 +74,7 @@ test('the state a phone reads has the keys of FactoryStateDto, and a job made fr
     providers: { codex: { available: true, version: '1', auth: 'chatgpt', supported: true }, opencode: { available: false, version: null }, openrouterKey: false },
     providerQuota: { codex: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null } }, resources: { load: 1, cpus: 2, freeMb: 3 },
   });
+  assert.equal(state.platform, process.platform);
   assert.deepEqual(Object.keys(state).sort(), keysOf(phone, 'FactoryStateDto'));
 });
 

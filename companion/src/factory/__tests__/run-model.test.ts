@@ -144,8 +144,8 @@ describe('openAppNote', () => {
     expect(openAppNote('manual', 'linux')).toBeNull();
   });
 
-  it('says it while the platform is not known, since the work starting alone is what it is about', () => {
-    expect(openAppNote('pr', undefined)).toBe('Works only while Axiboard is open.');
-    expect(openAppNote('assisted', undefined)).toBeNull();
+  it('says nothing while the platform is not known: on a Mac it would not be true', () => {
+    expect(openAppNote('pr', undefined)).toBeNull();
+    expect(openAppNote('merge', undefined)).toBeNull();
   });
 });

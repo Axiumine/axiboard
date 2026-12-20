@@ -7,7 +7,6 @@ import { Alert } from 'react-native';
 import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
-import type { ProcessUsage } from '@axiboard/shared/remote/dto-actions';
 import type {
   FactoryActionAnswer, FactoryAskAnswerDto, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto, FactoryStateDto,
 } from '@axiboard/shared/remote/dto-factory';
@@ -38,20 +37,6 @@ export function useFactoryState(projectId: string | undefined, enabled = true) {
 /** Whether the computer offers the whole Factory tab: its settings, its work and its checks (a desktop older than that has the reduced tab). */
 export function useFactoryFull(): boolean {
   return useCapability('get-factory-work-items');
-}
-
-/** The platform of the computer (`win32`, `linux`, `darwin`), read from what its Task Manager measures; undefined until it answers or when it cannot. */
-export function useComputerPlatform(enabled: boolean): string | undefined {
-  const online = useConnection((s) => s.status.state === 'online');
-  const measured = useCapability('get-process-usage');
-  const query = useQuery({
-    queryKey: ['factory-platform'],
-    queryFn: () => act<ProcessUsage>('get-process-usage', [], { timeoutMs: 20_000 }),
-    select: (usage) => usage.platform,
-    staleTime: Infinity,
-    enabled: online && measured && enabled,
-  });
-  return query.data;
 }
 
 /** An action on the factory, then its state read again; the computer's refusal is thrown. */

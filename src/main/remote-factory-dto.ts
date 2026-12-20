@@ -158,6 +158,7 @@ function toStateDto(state: FactoryState): FactoryStateDto {
     providers: state.providers,
     providerQuota: state.providerQuota,
     resources: state.resources,
+    platform: process.platform,
   }) as Omit<FactoryStateDto, 'rev'>;
   // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- tells one state from the next, not a security use
   const rev = createHash('sha1').update(JSON.stringify(body)).digest('hex').slice(0, 12);

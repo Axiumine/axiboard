@@ -99,6 +99,8 @@ function startStep(ctx: EngineCtx, job: FactoryJob): void {
     runStep(run, job).finally(() => {
       ctx.inflight.delete(key);
       ctx.kills.delete(key);
+      // A job's `active` is whether a step is in flight: the tab and the phone read it again, or a stopped job stays "Active".
+      ctx.deps.emit(job.projectId);
       ctx.wake();
     }),
   );

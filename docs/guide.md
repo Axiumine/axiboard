@@ -741,16 +741,52 @@ sudo pacman -S libxcrypt-compat
 
 ### Code signing
 
-**macOS.** A release is signed with Axiboard's own certificate, self-signed and the same for every version: macOS then takes each release as the same app, so the updater can put it in place of the one before, and the app's permissions and Keychain access stay. It is not an Apple Developer ID, so Gatekeeper still asks about a first download. `scripts/sign-mac.mjs` signs, and holds the fingerprint of the certificate; a build that has another one stops.
+**macOS.** A release is signed with Axiboard's Apple Developer ID (a *Developer ID Application* certificate of the Apple team `8WSJPMPR2V`) and notarized by Apple, the same for every version. That gives four things:
+
+- A download opens without a question: Gatekeeper accepts the dmg and the app as notarized, even offline (the ticket is stapled to both). There is no right-click › Open and no `xattr` any more.
+- The identity of the app is its team: the designated requirement of a Developer ID app names the team (`codesign -d -r- /Applications/Axiboard.app` ends with `certificate leaf[subject.OU] = "8WSJPMPR2V"`), so macOS takes each release as the same app, even when the certificate is renewed. The updater can put a release in place of the one before, and the app's permissions and Keychain access stay.
+- Every program in the app (`gh`, `glab`, `herdr-core`, the helper of `node-pty`, `better-sqlite3`, Electron's helpers) is signed with the hardened runtime, a secure timestamp and `build/entitlements.mac.plist`, which notarization asks for. `herdr-core` and the others run from a copy in the data folder, and the copy keeps its signature and works.
+- The Keychain asks once for the secrets the app keeps there, not at each version (see below).
+
+`scripts/sign-mac.mjs` signs and notarizes. It picks the certificate by its team (the `OU` of the certificate), not by one certificate: a renewed one of the team signs as well, and a build whose `CSC_LINK` holds another team's, another kind of certificate or a certificate without its key stops with a message. It also sends each dmg to Apple, waits, and staples the ticket (electron-builder notarizes the app and does not notarize the dmg). The zips of the updates hold the stapled apps, and `latest-mac.yml` lists the zips only (the dmg is stapled after electron-builder wrote its checksum; the updater never reads it). Without `CSC_LINK` the app is signed ad hoc, as any build made from the source: it runs, and says when there is a new version, but macOS would not let it replace itself: it opens the download page.
 
 | Variable | What it is |
 |---|---|
-| `CSC_LINK` | The certificate with its key: the path of the `.p12` file, or its content in base64 |
+| `CSC_LINK` | The Developer ID Application certificate with its key: the path of the `.p12` file, or its content in base64 |
 | `CSC_KEY_PASSWORD` | The password of the `.p12` file |
+| `APPLE_API_KEY` | The path of the App Store Connect key (`AuthKey_<id>.p8`), which notarizes |
+| `APPLE_API_KEY_ID` | The id of that key |
+| `APPLE_API_ISSUER` | The issuer id of App Store Connect |
+| `AXIBOARD_RELEASE_BUILD` | `1` when the build is a release: how the app keeps its secrets (below). It is read when the app is bundled |
 
-Without them the app is signed ad hoc. It runs, and says when there is a new version, but macOS would not let it replace itself: it opens the download page.
+The signing needs `CSC_LINK`; the notarization needs the three `APPLE_API_*` as well, and a build that has `APPLE_API_KEY` without `CSC_LINK` stops, since Apple refuses an app that is not signed with the Developer ID. A build of the release with no `CSC_LINK` stops too (`AXIBOARD_RELEASE_BUILD=1`).
 
-The release workflow has them as the secrets `MACOS_CERTIFICATE_BASE64` and `MACOS_CERTIFICATE_PASSWORD` of the `macos-signing` environment, which gives them to `main` and to the `v*` tags only; a tag without them stops. Keep a copy of the certificate and its password in a safe place: with another certificate, everybody installs the next version by hand.
+**A release made by GitHub** (a `v*` tag) is signed, notarized and set as a release build. The workflow takes five secrets of the `macos-signing` environment, which gives them to `main` and to the `v*` tags only:
+
+| Secret | What it is |
+|---|---|
+| `APPLE_DEVELOPER_ID_P12_BASE64` | The `.p12` file of the Developer ID Application certificate, in base64 (`base64 -i file.p12`) |
+| `APPLE_DEVELOPER_ID_P12_PASSWORD` | Its password |
+| `APPLE_API_KEY_P8_BASE64` | The App Store Connect key, the `.p8` file, in base64 |
+| `APPLE_API_KEY_ID` | Its key id |
+| `APPLE_API_ISSUER_ID` | The issuer id of the App Store Connect team |
+
+The `signing` job checks them right after the tag, in seconds, and a tag without all five stops there, saying which one is missing, before the hours of gates. A run from the Actions tab on a branch has no environment and no secrets, and builds the Mac apps unsigned. The key file is written in the runner's temporary folder with mode 600, only for the build, and removed by the last step, also when the build failed. After the build, `scripts/check-mac-release.sh` checks before the files go in the draft release: `codesign --verify --deep --strict`, the team and the hardened runtime of every app and of the programs in it, the designated requirement, `spctl -a -vv` (accepted as notarized) and `xcrun stapler validate` for each app, each dmg and the app in each zip. Keep copies of the certificate, its password and the key in a safe place; a certificate renewed by the same team changes nothing for the installed apps, only the secret.
+
+**By hand**, on a Mac that has the certificate and the key, the same build as the release makes:
+
+```bash
+CSC_LINK=/path/to/certificate.p12 CSC_KEY_PASSWORD=... \
+APPLE_API_KEY=/path/to/AuthKey_<id>.p8 APPLE_API_KEY_ID=<id> APPLE_API_ISSUER=<issuer> \
+AXIBOARD_RELEASE_BUILD=1 npm run build:mac
+scripts/check-mac-release.sh dist
+```
+
+Without `AXIBOARD_RELEASE_BUILD=1` the app is signed and notarized all the same, and keeps its secrets the way of a build made on the computer (below).
+
+**Axiboard Remote** (`companion/desktop`) is signed and notarized in the same way, by the same script (`companion/desktop/scripts/sign-mac.mjs` calls it), in the same job of the release, with the same secrets. `npm run desktop:build:mac` in `companion/` signs it with the same variables. It has no automatic update.
+
+**The first version signed with the Developer ID.** Squirrel.Mac, the updater of macOS, takes a new app only if it satisfies the designated requirement of the running one. A Mac with Axiboard 1.19.0 or older, signed with the certificate of Axiboard's own those versions carry, refuses a version signed with the Developer ID. Such a Mac does not know it beforehand: `src/main/app-updates.ts` finds the app signed and lets it update by itself, it shows the new version, and when **Download** is pressed the progress reaches the end and then Settings › Application says "update failed. The download is not signed as this app is: it was not installed." with a **Download page** button, and the app goes on as it was. So **the first version signed with the Developer ID is installed by hand once** on each Mac: download its dmg from the release (the **Download page** button opens it), open it and drag Axiboard over the one in Applications. The system asks once more for the Keychain password and for the permissions of the app, since it is another signature; from then on the updates go by themselves, because the requirement of the new app names the team. The same goes for Axiboard Remote, which updates by hand anyway. Windows and Linux are not touched.
 
 **Windows and Linux** packages are not signed.
 

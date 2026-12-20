@@ -182,7 +182,7 @@ test('a refusal of GitHub or git is a merge that needs the person, in words with
     ['a protection with required reviews', 'mergePr', 'gh pr merge failed: GraphQL: Pull request is not mergeable: the base branch policy prohibits the merge. (mergePullRequest) HTTP 405', /base branch policy prohibits the merge/],
     ['a head that moved', 'mergePr', 'gh pr merge failed: Head branch was modified. Review and try the merge again. HTTP 409', /Head branch was modified/],
     ['a timeout', 'markReady', 'gh pr ready failed: timed out after 30 s', /timed out/],
-    ['a push that git refuses', 'push', 'fatal: unable to access /Users/someone/repo/.git: permission denied', /^fatal: unable to access \[path\]: permission denied$/],
+    ['a push that git refuses', 'push', 'fatal: unable to access /Users/someone/repo/.git: permission denied', /^fatal: unable to access \[path]: permission denied$/],
     ['a text that names no cause', 'push', 'The output is AI-generated.', /^Git or GitHub refused the merge\.$/],
   ];
   for (const [name, where, message, expected] of refusals) {

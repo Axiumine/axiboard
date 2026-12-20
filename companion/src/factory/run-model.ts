@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { NO_JOBS, mergeHint } from '@axiboard/shared/factory-board-model';
+import { NO_JOBS } from '@axiboard/shared/factory-board-model';
 import { autonomyInfo, autonomyLabel } from '@axiboard/shared/factory-labels';
 import { OPEN_APP_NOTE, RUN_TEXT, providerPauseText, quotaText, runChips, slotsText, todayText, type RunChip } from '@axiboard/shared/factory-run-text';
 import { autonomyOfSettings } from '@axiboard/shared/factory-settings';
@@ -86,8 +86,6 @@ export type RunView = {
   autonomyLabel: string;
   /** What the level does, in a line. */
   autonomyNote: string;
-  /** Why L3 cannot be chosen yet (the jobs it waits for), or null once it can. */
-  mergeLock: string | null;
   pauseLabel: string;
   /** Stop all has a job to stop. */
   canStop: boolean;
@@ -134,7 +132,6 @@ export function runView(state: FullState): RunView {
     autonomy,
     autonomyLabel: autonomyLabel(autonomy),
     autonomyNote: autonomyInfo(autonomy).description,
-    mergeLock: mergeHint(state.mergedCount ?? 0),
     pauseLabel: state.paused ? RUN_TEXT.resume : RUN_TEXT.pause,
     canStop: state.running > 0,
   };

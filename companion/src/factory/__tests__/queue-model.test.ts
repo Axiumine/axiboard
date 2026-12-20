@@ -77,19 +77,16 @@ describe('the keys a run takes', () => {
 
 describe('the levels of a run', () => {
   it('go up to the project\'s level', () => {
-    expect(levelChoices('spec', 0).choices.map((choice) => choice.key)).toEqual(['spec']);
-    expect(levelChoices('pr', undefined).choices.map((choice) => choice.label)).toEqual(['Approve the spec first', 'To the pull request']);
+    expect(levelChoices('spec').map((choice) => choice.key)).toEqual(['spec']);
+    expect(levelChoices('pr').map((choice) => choice.label)).toEqual(['Approve the spec first', 'To the pull request']);
   });
 
-  it('close merging alone until ten jobs are merged, and say so', () => {
-    expect(levelChoices('merge', 4)).toEqual({
-      choices: [{ key: 'spec', label: 'Approve the spec first', disabled: false }, { key: 'pr', label: 'To the pull request', disabled: false }, { key: 'merge', label: 'Merge when approved', disabled: true }],
-      lock: 'After 10 merged jobs (now 4).',
-    });
-    expect(levelChoices('merge', 10).lock).toBeNull();
-    // A computer that does not count merged jobs counts none: merging alone stays locked.
-    expect(levelChoices('merge', undefined).choices.find((choice) => choice.key === 'merge')?.disabled).toBe(true);
-    expect(levelChoices('merge', 10).choices[2]?.disabled).toBe(false);
+  it('open merging alone from the first day: no lock, nothing disabled', () => {
+    expect(levelChoices('merge')).toEqual([
+      { key: 'spec', label: 'Approve the spec first' },
+      { key: 'pr', label: 'To the pull request' },
+      { key: 'merge', label: 'Merge when approved' },
+    ]);
   });
 });
 

@@ -46,8 +46,7 @@ export function FactoryRunSection({ project, state, onPick }: { project: Project
           {view.canStop ? <FactoryButton label={RUN_TEXT.stopAll} danger disabled={busy} onPress={stopAll} /> : null}
           {ask.button}
         </View>
-        <FactoryAutonomy project={project} view={view} mergedCount={state.mergedCount ?? 0} marked={(state.marks ?? []).length} />
-        {view.mergeLock ? <Text style={styles.meta}>{view.mergeLock}</Text> : null}
+        <FactoryAutonomy project={project} view={view} marked={(state.marks ?? []).length} />
         {openNote ? <Text style={styles.meta}>{openNote}</Text> : null}
       </Section>
       {ask.answer}

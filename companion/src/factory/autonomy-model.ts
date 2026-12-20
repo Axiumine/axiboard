@@ -1,48 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { LEVEL_CHANGED, NOTHING_MARKED, autonomyChange, fromLine, runLabel, type AutonomyChange } from '@axiboard/shared/factory-consent-text';
-import { mergeHint } from '@axiboard/shared/factory-board-model';
 import { AUTONOMY_LEVELS, autonomyLabel } from '@axiboard/shared/factory-labels';
 import type { FactoryAutonomy } from '@axiboard/shared/factory-types';
 import type { FactoryRemoteAction } from '@axiboard/shared/remote/dto-factory';
 
 // Changing the level of autonomy: the list of the four levels, the confirmation of a change and the request it makes, as the
-// desktop's AutonomySelect and AutonomyDialog do. The engine checks everything again (the project's name for L3, the ten merged jobs).
+// desktop's AutonomySelect and AutonomyDialog do. The engine checks everything again (the project's name for L3).
 
 export type LevelRow = {
   value: FactoryAutonomy;
   label: string;
   description: string;
   current: boolean;
-  /** Why the level cannot be chosen yet (L3 waits for merged jobs), or null. */
-  lock: string | null;
 };
 
-/** The four levels, from L0 to L3, with the one the project is at and what keeps L3 closed. */
-export function levelRows(current: FactoryAutonomy, mergedCount: number): LevelRow[] {
+/** The four levels, from L0 to L3, with the one the project is at. */
+export function levelRows(current: FactoryAutonomy): LevelRow[] {
   return AUTONOMY_LEVELS.map((level) => ({
     value: level.value,
     label: autonomyLabel(level.value),
     description: level.description,
     current: level.value === current,
-    lock: level.value === 'merge' ? mergeHint(mergedCount) : null,
   }));
 }
 
 /** What a screen reader says of the row of the level: its name, the level and what the level does. */
 export const levelRowLabel = (caption: string, view: { autonomyLabel: string; autonomyNote: string }): string => `${caption}: ${view.autonomyLabel}. ${view.autonomyNote}`;
 
-/** What choosing a level does: nothing for the one it is at, nothing yet for one that is closed, else it opens the confirmation. */
-export function pickOutcome(row: LevelRow): 'same' | 'closed' | 'confirm' {
-  if (row.current) return 'same';
-  return row.lock === null ? 'confirm' : 'closed';
+/** What choosing a level does: nothing for the one it is at, else it opens the confirmation. */
+export function pickOutcome(row: LevelRow): 'same' | 'confirm' {
+  return row.current ? 'same' : 'confirm';
 }
 
 export type Confirmation = AutonomyChange & { title: string };
 
 /** What the confirmation of going from `from` to `to` says, and whether it asks for the project's name. */
-export function confirmationOf(from: FactoryAutonomy, to: FactoryAutonomy, mergedCount: number, projectName: string): Confirmation {
-  const change = autonomyChange(from, to, mergedCount);
+export function confirmationOf(from: FactoryAutonomy, to: FactoryAutonomy, projectName: string): Confirmation {
+  const change = autonomyChange(from, to);
   return { ...change, intro: fromLine(from, change), title: `${autonomyLabel(to)} — ${projectName}` };
 }
 

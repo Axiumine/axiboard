@@ -57,7 +57,7 @@ function QueueBody({ project, state, mode, onClose }: { project: Project; state:
   const queries = { plan: useWorkItems(project.id, 'plan', tab === 'plan' || marked.includes('plan')), todo: useWorkItems(project.id, 'todo', tab === 'todo' || marked.includes('todo')), issue: useWorkItems(project.id, 'issue', tab === 'issue' || marked.includes('issue')) };
   const lists: WorkLists = Object.fromEntries(SOURCES.map((source) => [source, loadedOf(queries[source])]));
   const keys = runKeys(lists, picked, order, state.jobs, one);
-  const levels = levelChoices(state.level, state.mergedCount);
+  const levels = levelChoices(state.level);
   const hint = issueFolderHint(folder, keys);
   const body = bodyOf(tab, lists[tab], filter, new Set(keys), state.jobs);
 
@@ -91,8 +91,7 @@ function QueueBody({ project, state, mode, onClose }: { project: Project; state:
         </>
       ) : null}
       <Label>{LEVEL_FIELD}</Label>
-      <SelectRow title={LEVEL_FIELD} choices={levels.choices} selected={level} onSelect={(key) => setLevel(key as FactoryLevel)} disabledReason={() => levels.lock ?? ''} />
-      {levels.lock === null ? null : <Hint>{levels.lock}</Hint>}
+      <SelectRow title={LEVEL_FIELD} choices={levels} selected={level} onSelect={(key) => setLevel(key as FactoryLevel)} />
     </>
   );
 

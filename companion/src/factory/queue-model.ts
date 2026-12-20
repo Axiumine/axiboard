@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { busyKeys, mergeHint } from '@axiboard/shared/factory-board-model';
+import { busyKeys } from '@axiboard/shared/factory-board-model';
 import { LEVEL_LABELS, STAGE_LABELS } from '@axiboard/shared/factory-labels';
 import {
   DEFAULT_FOLDER, EMPTY, JOB_TITLE, LOADING, NO_MATCH, OUTSIDE_AUTHOR, canTrust, fromOutside, inOrder, issueMeta, labeledByText, levelsUpTo, matching, orderedKeys, sourceOf,
@@ -84,12 +84,11 @@ export function runKeys(lists: WorkLists, picked: ReadonlySet<string>, order: re
   return one ? keys.slice(0, 1) : keys;
 }
 
-/** A level a run may be given: its words, and why it cannot be chosen yet (merging alone waits for ten merged jobs). */
-export type LevelChoice = { key: FactoryLevel; label: string; disabled: boolean };
+/** A level a run may be given: its words. Every level up to the project's is open, merging alone from the first day. */
+export type LevelChoice = { key: FactoryLevel; label: string };
 
-export function levelChoices(projectLevel: FactoryLevelDto, mergedCount: number | undefined): { choices: LevelChoice[]; lock: string | null } {
-  const lock = projectLevel === 'merge' ? mergeHint(mergedCount ?? 0) : null;
-  return { choices: levelsUpTo(projectLevel).map((key) => ({ key, label: LEVEL_LABELS[key], disabled: lock !== null && key === 'merge' })), lock };
+export function levelChoices(projectLevel: FactoryLevelDto): LevelChoice[] {
+  return levelsUpTo(projectLevel).map((key) => ({ key, label: LEVEL_LABELS[key] }));
 }
 
 /** The request that runs the keys: at the level chosen, and in the folder chosen unless it is the default one. */

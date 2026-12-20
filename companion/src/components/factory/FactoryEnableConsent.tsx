@@ -25,6 +25,7 @@ export function FactoryEnableConsent({ project, what, onClose }: { project: Proj
       title={`${text.title} — ${project.name}`}
       intro={text.intro}
       points={text.points}
+      extras={text.extras}
       typed={text.typed ? { name: project.name, value: typed, onChange: setTyped } : undefined}
       error={error}
       actions={[{ label: AGREE_LABEL, disabled: !ready, busy, onPress: () => { void agree(); } }]}

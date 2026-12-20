@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { timelineOf, type TimelineBar } from '@/factory/gantt-model';
+import { slotWidth, timelineOf, type TimelineBar } from '@/factory/gantt-model';
 import { jobById } from '@/factory/jobs-model';
 import { useOpenJob } from '@/factory/job-store';
+import { useAreaWidth } from '@/layout/size';
 import type { Project } from '@/projects/model';
 import { colors, spacing } from '@/theme';
 import { NO_JOBS } from '@axiboard/shared/factory-board-model';
@@ -12,14 +13,11 @@ import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import { Section } from '../project/Section';
 import { FactoryJobDetail } from './FactoryJobDetail';
 
-/** How wide a slot of a stage still to come is, in dp. */
-const SLOT = 56;
-
 const percent = (value: number): `${number}%` => `${value * 100}%`;
 
-function Bar({ bar }: { bar: TimelineBar }) {
+function Bar({ bar, slot }: { bar: TimelineBar; slot: number }) {
   if (bar.kind === 'planned') {
-    return <View style={[styles.bar, styles.planned, { left: bar.slot * SLOT, width: SLOT - 3 }]} accessibilityLabel={bar.title}><Text style={styles.plannedText} numberOfLines={1}>{bar.text}</Text></View>;
+    return <View style={[styles.bar, styles.planned, { left: bar.slot * slot, width: slot - 3 }]} accessibilityLabel={bar.title}><Text style={styles.plannedText} numberOfLines={1}>{bar.text}</Text></View>;
   }
   return (
     <View style={[styles.bar, bar.kind === 'running' ? styles.running : styles.done, { left: percent(bar.from), width: percent(bar.span) }]} accessibilityLabel={bar.title}>
@@ -37,21 +35,23 @@ export function FactoryTimeline({ project, state, now, active = true }: { projec
   const [openId, open] = useOpenJob(project.id);
   const job = jobById(state, openId);
   const { rows, ticks, slots } = timelineOf(state.jobs, now);
+  // A slot gives way on a narrow screen, so the bars of the stages that were run always have room.
+  const slot = slotWidth(useAreaWidth() - spacing.lg * 2, slots);
   if (job) return <FactoryJobDetail projectId={project.id} job={job} watching={active} onBack={() => open(null)} />;
   if (rows.length === 0) return <Text style={styles.empty}>{NO_JOBS}</Text>;
   return (
     <Section title="Stage times">
       <View style={styles.axis}>
         <View style={styles.real}>{ticks.map((tick) => <Text key={tick.at} style={[styles.tick, { left: percent(tick.at) }, tick.at === 1 && styles.last]}>{tick.label}</Text>)}</View>
-        <View style={{ width: slots * SLOT }} />
+        <View style={{ width: slots * slot }} />
       </View>
       {rows.map((row) => (
         <Pressable key={row.id} onPress={() => open(row.id)} style={({ pressed }) => [styles.row, pressed && styles.pressed, !row.running && styles.over]} accessibilityRole="button" accessibilityLabel={`${row.title}, ${row.stage}`}>
           <Text style={styles.title} numberOfLines={1}>{row.title}</Text>
           <Text style={styles.stage}>{row.stage}</Text>
           <View style={styles.track}>
-            <View style={styles.real}>{row.bars.filter((bar) => bar.kind !== 'planned').map((bar) => <Bar key={bar.key} bar={bar} />)}</View>
-            <View style={{ width: slots * SLOT }}>{row.bars.filter((bar) => bar.kind === 'planned').map((bar) => <Bar key={bar.key} bar={bar} />)}</View>
+            <View style={styles.real}>{row.bars.filter((bar) => bar.kind !== 'planned').map((bar) => <Bar key={bar.key} bar={bar} slot={slot} />)}</View>
+            <View style={{ width: slots * slot }}>{row.bars.filter((bar) => bar.kind === 'planned').map((bar) => <Bar key={bar.key} bar={bar} slot={slot} />)}</View>
           </View>
         </Pressable>
       ))}

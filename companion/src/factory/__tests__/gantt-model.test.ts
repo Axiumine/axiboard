@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { share, timelineOf } from '../gantt-model';
+import { REAL_SLOTS, SLOT, share, slotWidth, timelineOf } from '../gantt-model';
 import { NOW, makeJob } from '../testing/jobs';
 
 describe('the Timeline', () => {
@@ -37,5 +37,25 @@ describe('the Timeline', () => {
 
   it('rounds a share to five places', () => {
     expect(share(1 / 3)).toBe(0.33333);
+  });
+});
+
+describe('the width of a slot', () => {
+  it('is the full slot where there is room, and leaves the real stages the room of three slots at least where there is not', () => {
+    expect(slotWidth(1000, 7)).toBe(SLOT);
+    expect(slotWidth(328, 0)).toBe(SLOT);
+    for (const width of [320, 360, 411]) {
+      for (const slots of [1, 4, 5, 6, 7]) {
+        const slot = slotWidth(width, slots);
+        expect(width - slots * slot).toBeGreaterThanOrEqual(REAL_SLOTS * slot - 1);
+        expect(slot).toBeLessThanOrEqual(SLOT);
+      }
+    }
+    expect(slotWidth(328, 7)).toBe(32);
+  });
+
+  it('is never below a readable bar, whatever the width', () => {
+    expect(slotWidth(40, 7)).toBe(8);
+    expect(slotWidth(0, 7)).toBe(8);
   });
 });

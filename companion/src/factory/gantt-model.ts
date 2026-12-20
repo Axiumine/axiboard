@@ -33,6 +33,20 @@ export type Timeline = {
   slots: number;
 };
 
+/** How wide a slot of a stage still to come is at most, in dp. */
+export const SLOT = 56;
+/** The slots' worth of room the stages that were run keep, however many stages are still to come. */
+export const REAL_SLOTS = 3;
+const SLOT_FLOOR = 8;
+
+/**
+ * The width of a slot in a track `width` dp wide with `slots` of them: the full slot where there is room, else what leaves the real
+ * part of the track three slots' worth, so the bars of the stages that were run are always there to be seen.
+ */
+export function slotWidth(width: number, slots: number): number {
+  return Math.max(SLOT_FLOOR, Math.min(SLOT, Math.floor(width / (slots + REAL_SLOTS))));
+}
+
 /** A share of the track as the number a style takes, to five places. */
 export const share = (value: number): number => Number(value.toFixed(5));
 

@@ -149,7 +149,7 @@ function readable(bars: GanttBar[]): GanttBar[] {
     end = bar.from + bar.span;
   }
   let limit = 1;
-  for (const bar of wide.toReversed()) {
+  for (const bar of [...wide].reverse()) {
     bar.from = Math.max(0, Math.min(bar.from, limit - bar.span));
     limit = bar.from;
   }
@@ -192,7 +192,8 @@ function ganttModel<J extends GanttJob>(jobs: readonly J[], now: number): GanttM
   const shown = shownJobs(jobs, now);
   const start = axisStart(shown, now);
   const total = Math.max(now - start, MIN_AXIS_MS);
-  const rows = shown.toSorted(byRecency).map(job => ({
+  // Not toSorted: the phone's engine does not have it.
+  const rows = [...shown].sort(byRecency).map(job => ({
     job,
     running: !isOver(job),
     bars: [...readable(realBars(job, now, { start, total })), ...plannedBars(job)],

@@ -27,6 +27,17 @@ describe('the Timeline', () => {
     expect(ticks.map((tick) => tick.label)).toEqual(['2h ago', '1h 30m ago', '1h ago', '30m ago', 'now']);
   });
 
+  it('is drawn by an engine with no toSorted and no toReversed, as the phone\'s Hermes is', () => {
+    const copy = ['toSorted', 'toReversed'].map((name) => [name, Object.getOwnPropertyDescriptor(Array.prototype, name)] as const);
+    for (const [name] of copy) Reflect.deleteProperty(Array.prototype, name);
+    try {
+      const jobs = [makeJob({ id: '001-a', seq: 1, createdAt: '2026-12-18T10:00:00Z' }), makeJob({ id: '002-b', seq: 2, createdAt: '2026-12-18T11:00:00Z' })];
+      expect(timelineOf(jobs, NOW).rows.map((row) => row.id)).toEqual(['002-b', '001-a']);
+    } finally {
+      for (const [name, descriptor] of copy) if (descriptor) Reflect.defineProperty(Array.prototype, name, descriptor);
+    }
+  });
+
   it('names a stage only when its bar is wide enough', () => {
     const job = makeJob({
       stage: 'spec', createdAt: '2026-12-18T10:00:00Z',

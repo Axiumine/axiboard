@@ -9,6 +9,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notificati
 import { pathToFileURL } from 'node:url';
 import { WebSocket } from 'ws';
 
+import { createSecretBoxFor, isReleaseBuild } from '../../../src/main/secret-box';
 import type { FileRef, MessageBox, ShellCommand, ShellNotification } from '../../src/shell/contract';
 import { APP_POLICY, APP_URL, bundleFile, isBundled, linkAmong, PAGE_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
 import { CHANNEL, type ShellInfo, type SyncAnswer } from './channels';
@@ -73,12 +74,18 @@ function start() {
   if (opening) commands.push({ type: 'open-path', path: opening });
 
   const files = createFiles({ document: path.join(userData, 'files'), cache: path.join(userData, 'transfer') });
+  // The mode is the build's: the release workflow's builds use the system keychain, any other build on a Mac its own key (secret-box.ts).
+  const secrets = createSecretBoxFor({
+    service: 'Axiboard Remote secret key',
+    dataDir: process.env.AXIBOARD_REMOTE_DATA_DIR,
+    releaseBuild: isReleaseBuild(),
+    platform,
+    safeStorage: () => safeStorage,
+  });
   const vault = createVault({
     file: path.join(userData, 'computers.json'),
-    cipher: {
-      encrypt: async (text) => (await safeStorage.encryptStringAsync(text)).toString('base64'),
-      decrypt: async (text) => (await safeStorage.decryptStringAsync(Buffer.from(text, 'base64'))).result,
-    },
+    cipher: secrets,
+    warn: (message) => console.warn(message),
   });
   const send = ({ window }: View, channel: string, value: unknown) => { if (!window.isDestroyed()) window.webContents.send(channel, value); };
 

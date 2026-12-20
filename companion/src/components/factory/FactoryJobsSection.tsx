@@ -5,11 +5,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { boardOf, inboxOf, jobById, reportButtons, reportOf } from '@/factory/jobs-model';
 import { useOpenJob } from '@/factory/job-store';
-import { jobBesideList } from '@/factory/run-model';
+import { emptyJobsText, jobBesideList } from '@/factory/run-model';
 import { useAreaWidth } from '@/layout/size';
 import type { Project } from '@/projects/model';
 import { colors, spacing } from '@/theme';
-import { NO_JOBS } from '@axiboard/shared/factory-board-model';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import { Section } from '../project/Section';
 import { FactoryJobDetail } from './FactoryJobDetail';
@@ -46,7 +45,7 @@ function JobsList({ project, state, now, full, onOpen }: { project: Project; sta
           <Text style={styles.moreText}>{showAll ? 'Show fewer finished jobs' : `Show ${cut} more finished ${cut === 1 ? 'job' : 'jobs'}`}</Text>
         </Pressable>
       ) : null}
-      {!state.jobs.length && state.enabled ? <Text style={styles.empty}>{NO_JOBS}</Text> : null}
+      {!state.jobs.length && state.enabled ? <Text style={styles.empty}>{emptyJobsText(full)}</Text> : null}
       {element}
     </>
   );

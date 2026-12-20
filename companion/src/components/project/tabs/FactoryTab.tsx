@@ -15,7 +15,7 @@ import { FactoryViewBar } from '@/components/factory/FactoryViewBar';
 import { useOpenJob } from '@/factory/job-store';
 import { useAreaWidth } from '@/layout/size';
 import { useFactoryFull, useFactoryState, useFactorySupported } from '@/factory/queries';
-import { factoryViews, fullStateOf, jobBesideList, reducedText, shownView, type FactoryView, type FullState } from '@/factory/run-model';
+import { closesJob, factoryViews, fullStateOf, jobBesideList, reducedText, shownView, type FactoryView, type FullState } from '@/factory/run-model';
 import type { Project } from '@/projects/model';
 import { useMinute } from '@/projects/queries';
 import { colors, spacing } from '@/theme';
@@ -28,14 +28,19 @@ function Full({ project, state, now, active, view, onView, form, onForm }: {
 }) {
   const views = factoryViews(state.settings, true);
   const queue = useQueueSheet(project, state);
-  const [openId] = useOpenJob(project.id);
+  const [openId, open] = useOpenJob(project.id);
   const shown = shownView(views, view, openId);
   // A job that is open takes the tab on a narrow screen: the run section is behind it. Beside the list, as the desktop's panel takes its side, the run section stays.
   const beside = jobBesideList(useAreaWidth());
+  // A button of the bar shows its view: a job that would hide it goes back to the list.
+  const change = (next: FactoryView) => {
+    if (openId && closesJob(next, beside)) open(null);
+    onView(next);
+  };
   const run = openId && !beside ? null : <FactoryRunSection project={project} state={state} onPick={queue.open} />;
   return (
     <>
-      <FactoryViewBar views={views} active={shown} onChange={onView} />
+      <FactoryViewBar views={views} active={shown} onChange={change} />
       {shown === 'settings' ? <FactorySettings project={project} state={state} form={form} onForm={onForm} /> : null}
       {shown === 'timeline' ? <FactoryTimeline project={project} state={state} now={now} active={active} /> : null}
       {shown === 'jobs' ? <>{run}<FactoryJobsSection project={project} state={state} now={now} full active={active} /></> : null}

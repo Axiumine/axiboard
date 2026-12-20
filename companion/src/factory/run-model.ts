@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { mergeHint } from '@axiboard/shared/factory-board-model';
+import { NO_JOBS, mergeHint } from '@axiboard/shared/factory-board-model';
 import { autonomyInfo, autonomyLabel } from '@axiboard/shared/factory-labels';
 import { OPEN_APP_NOTE, RUN_TEXT, providerPauseText, quotaText, runChips, slotsText, todayText, type RunChip } from '@axiboard/shared/factory-run-text';
 import { autonomyOfSettings } from '@axiboard/shared/factory-settings';
@@ -50,6 +50,18 @@ export function shownView(views: readonly { key: FactoryView }[], chosen: Factor
   const offered = views.some((one) => one.key === chosen) ? chosen : 'jobs';
   return openJob !== null && offered === 'settings' ? 'jobs' : offered;
 }
+
+/**
+ * Whether a button of the bar of views closes the job that is open. A job takes the tab on a narrow screen, so every button of the bar
+ * goes back to the views; beside the list (or the Timeline) it stays, but the settings are a view of their own.
+ */
+export const closesJob = (next: FactoryView, beside: boolean): boolean => !beside || next === 'settings';
+
+/** What the jobs say when there are none, on a computer that has no Run the queue button (the reduced tab). */
+export const NO_JOBS_REDUCED = 'No jobs yet. Choose work on the computer.';
+
+/** What the board and the Timeline say when the project has no job: the desktop's words, where the tab has the button they name. */
+export const emptyJobsText = (full: boolean): string => (full ? NO_JOBS : NO_JOBS_REDUCED);
 
 export const REDUCED_MISSING = 'The computer does not offer the Factory tab. Update Axiboard on it.';
 export const REDUCED_NOTE = 'The computer does not offer the full Factory tab. Update Axiboard on it.';

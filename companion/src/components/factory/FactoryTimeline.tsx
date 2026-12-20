@@ -6,6 +6,7 @@ import { rowLabel, slotWidth, timelineOf, type TimelineBar } from '@/factory/gan
 import { jobById } from '@/factory/jobs-model';
 import { useOpenJob } from '@/factory/job-store';
 import { useAreaWidth } from '@/layout/size';
+import { jobBesideList } from '@/factory/run-model';
 import type { Project } from '@/projects/model';
 import { chrome, colors, spacing } from '@/theme';
 import { NO_JOBS } from '@axiboard/shared/factory-board-model';
@@ -35,11 +36,14 @@ export function FactoryTimeline({ project, state, now, active = true }: { projec
   const [openId, open] = useOpenJob(project.id);
   const job = jobById(state, openId);
   const { rows, ticks, slots } = timelineOf(state.jobs, now);
+  const area = useAreaWidth();
+  // Beside the Timeline, as the desktop's panel is beside the Gantt view, the job takes half of a wide window.
+  const beside = jobBesideList(area);
   // A slot gives way on a narrow screen, so the bars of the stages that were run always have room.
-  const slot = slotWidth(useAreaWidth() - spacing.lg * 2, slots);
-  if (job) return <FactoryJobDetail projectId={project.id} job={job} watching={active} onBack={() => open(null)} />;
-  if (rows.length === 0) return <Text style={styles.empty}>{NO_JOBS}</Text>;
-  return (
+  const slot = slotWidth((job && beside ? area / 2 : area) - spacing.lg * 2, slots);
+  const detail = job ? <FactoryJobDetail projectId={project.id} job={job} watching={active} onBack={() => open(null)} /> : null;
+  if (detail && !beside) return detail;
+  const chart = rows.length === 0 ? <Text style={styles.empty}>{NO_JOBS}</Text> : (
     <Section title="Stage times">
       <View style={styles.axis}>
         <View style={styles.real}>{ticks.map((tick) => <Text key={tick.at} style={[styles.tick, { left: percent(tick.at) }, tick.at === 1 && styles.last]}>{tick.label}</Text>)}</View>
@@ -57,10 +61,13 @@ export function FactoryTimeline({ project, state, now, active = true }: { projec
       ))}
     </Section>
   );
+  return detail ? <View style={styles.beside}><View style={styles.pane}>{chart}</View><View style={styles.pane}>{detail}</View></View> : chart;
 }
 
 const styles = StyleSheet.create({
   empty: { color: colors.textFaint, fontSize: 13, padding: spacing.lg },
+  beside: { flexDirection: 'row', alignItems: 'flex-start' },
+  pane: { flex: 1 },
   axis: { flexDirection: 'row', height: 16, marginBottom: spacing.xs },
   track: { flexDirection: 'row', height: 24, marginTop: 4 },
   real: { flex: 1, position: 'relative' },

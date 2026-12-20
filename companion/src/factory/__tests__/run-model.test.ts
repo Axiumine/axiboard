@@ -4,7 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { defaultFactorySettings } from '@axiboard/shared/factory-settings';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
-import { OPEN_APP_NOTE_SHOWN_ON, REDUCED_NOTE, REDUCED_MISSING, factoryViews, fullStateOf, isFullState, jobBesideList, openAppNote, pauseLine, reducedText, runView, shownView } from '../run-model';
+import { NO_JOBS_REDUCED, OPEN_APP_NOTE_SHOWN_ON, REDUCED_NOTE, REDUCED_MISSING, closesJob, emptyJobsText, factoryViews, fullStateOf, isFullState, jobBesideList, openAppNote, pauseLine, reducedText, runView, shownView, type FactoryView } from '../run-model';
 
 const state = (over: Partial<FactoryStateDto> = {}): FactoryStateDto => ({
   projectId: 'p1', rev: '1', enabled: true, level: 'pr', paused: false, autopilot: false, running: 0, concurrency: 3, startedToday: 0, dailyJobs: 5, quota: null, jobs: [],
@@ -128,6 +128,24 @@ describe('where a job opens', () => {
   it('beside the list from a full tablet up, and in place of the tab on a phone or a small tablet', () => {
     expect([360, 599, 600, 743].map(jobBesideList)).toEqual([false, false, false, false]);
     expect([744, 1024, 1600].map(jobBesideList)).toEqual([true, true, true]);
+  });
+});
+
+describe('the bar of views while a job is open', () => {
+  it('leaves the job on a narrow screen, where it takes the tab, so a button of the bar always shows its view', () => {
+    expect(['jobs', 'timeline', 'settings'].map((view) => closesJob(view as FactoryView, false))).toEqual([true, true, true]);
+  });
+
+  it('keeps the job beside the list or the Timeline on a wide one, and leaves it for the settings', () => {
+    expect(['jobs', 'timeline', 'settings'].map((view) => closesJob(view as FactoryView, true))).toEqual([false, false, true]);
+  });
+});
+
+describe('what the jobs say when there are none', () => {
+  it('points to Run the queue only where the tab has that button', () => {
+    expect(emptyJobsText(true)).toBe('No jobs yet. Choose work with Run the queue.');
+    expect(emptyJobsText(false)).toBe(NO_JOBS_REDUCED);
+    expect(NO_JOBS_REDUCED).toBe('No jobs yet. Choose work on the computer.');
   });
 });
 

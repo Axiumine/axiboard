@@ -35,6 +35,15 @@ export function factoryViews(settings: FactorySettings, offerTimeline: boolean):
   ];
 }
 
+/**
+ * The view the tab shows: the one the user chose, Jobs when the bar no longer offers it, and Jobs over the settings while a job is
+ * open (the banner over a pull request opens one from another screen).
+ */
+export function shownView(views: readonly { key: FactoryView }[], chosen: FactoryView, openJob: string | null): FactoryView {
+  const offered = views.some((one) => one.key === chosen) ? chosen : 'jobs';
+  return openJob !== null && offered === 'settings' ? 'jobs' : offered;
+}
+
 export const REDUCED_MISSING = 'The computer does not offer the Factory tab. Update Axiboard on it.';
 export const REDUCED_NOTE = 'The computer does not offer the full Factory tab. Update Axiboard on it.';
 

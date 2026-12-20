@@ -4,7 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { defaultFactorySettings } from '@axiboard/shared/factory-settings';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
-import { OPEN_APP_NOTE_SHOWN_ON, REDUCED_NOTE, REDUCED_MISSING, factoryViews, fullStateOf, isFullState, openAppNote, reducedText, runView } from '../run-model';
+import { OPEN_APP_NOTE_SHOWN_ON, REDUCED_NOTE, REDUCED_MISSING, factoryViews, fullStateOf, isFullState, openAppNote, reducedText, runView, shownView } from '../run-model';
 
 const state = (over: Partial<FactoryStateDto> = {}): FactoryStateDto => ({
   projectId: 'p1', rev: '1', enabled: true, level: 'pr', paused: false, autopilot: false, running: 0, concurrency: 3, startedToday: 0, dailyJobs: 5, quota: null, jobs: [],
@@ -25,6 +25,14 @@ describe('the full tab or the reduced one', () => {
     expect(factoryViews(settings, false).map((view) => view.label)).toEqual(['Jobs', 'Settings']);
     expect(factoryViews(settings, true).map((view) => view.key)).toEqual(['jobs', 'timeline', 'settings']);
     expect(factoryViews({ ...settings, gantt: false }, true).map((view) => view.key)).toEqual(['jobs', 'settings']);
+  });
+
+  it('shows the view the user chose, Jobs when it is gone, and Jobs over the settings when a job was opened from another screen', () => {
+    const views = factoryViews({ ...defaultFactorySettings(), gantt: false }, true);
+    expect(shownView(views, 'settings', null)).toBe('settings');
+    expect(shownView(views, 'timeline', null)).toBe('jobs');
+    expect(shownView(views, 'settings', 'job-1')).toBe('jobs');
+    expect(shownView(factoryViews(defaultFactorySettings(), true), 'timeline', 'job-1')).toBe('timeline');
   });
 
   it('tells a state with settings from one without', () => {

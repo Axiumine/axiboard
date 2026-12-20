@@ -87,6 +87,8 @@ describe('the levels of a run', () => {
       lock: 'After 10 merged jobs (now 4).',
     });
     expect(levelChoices('merge', 10).lock).toBeNull();
+    // A computer that does not count merged jobs counts none: merging alone stays locked.
+    expect(levelChoices('merge', undefined).choices.find((choice) => choice.key === 'merge')?.disabled).toBe(true);
     expect(levelChoices('merge', 10).choices[2]?.disabled).toBe(false);
   });
 });

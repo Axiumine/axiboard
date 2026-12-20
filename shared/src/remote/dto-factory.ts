@@ -94,7 +94,7 @@ export type FactoryJobDto = {
 
 export type FactoryReportEntryDto = { jobId: string; title: string };
 
-/** What happened since the user last looked at the Factory tab on the computer. */
+/** What happened since the user last looked at the Factory tab, on the computer or on a phone. */
 export type FactoryReportDto = {
   since: string;
   merged: FactoryReportEntryDto[];
@@ -136,16 +136,16 @@ export type FactoryStateDto = {
   projectId: string;
   /** Changes whenever anything in the state does: a screen can tell a stale view from a fresh one. */
   rev: string;
-  /** The user turned the factory on for this project, on the computer. */
+  /** The user turned the factory on for this project, on the computer or from a paired phone. */
   enabled: boolean;
   level: FactoryLevelDto;
-  /** The level of autonomy; a phone may only lower it. */
+  /** The level of autonomy; a phone changes it as the Factory tab does, with the same confirmations and the engine's own limits. */
   autonomy?: FactoryAutonomyDto;
   /** No new stage starts. */
   paused: boolean;
   /** No new stage starts because the computer is busy (CPU or memory). */
   waitingFor?: 'resources';
-  /** The autopilot picks up plan items and todos by itself; it is switched on the computer only. */
+  /** The autopilot picks up plan items and todos by itself; it is switched on with its consent (the autopilot's own, or the merge consent at the level that merges). */
   autopilot: boolean;
   running: number;
   concurrency: number;

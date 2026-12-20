@@ -9,31 +9,35 @@ import { FactoryJobsSection } from '@/components/factory/FactoryJobsSection';
 import { FactoryRunSection } from '@/components/factory/FactoryRunSection';
 import { FactoryRunSectionReduced } from '@/components/factory/FactoryRunSectionReduced';
 import { FactorySettings } from '@/components/factory/FactorySettings';
+import { useQueueSheet } from '@/components/factory/FactoryQueueSheet';
+import { FactoryTimeline } from '@/components/factory/FactoryTimeline';
 import { FactoryViewBar } from '@/components/factory/FactoryViewBar';
+import { useOpenJob } from '@/factory/job-store';
 import { useFactoryFull, useFactoryState, useFactorySupported } from '@/factory/queries';
-import { factoryViews, fullStateOf, reducedText, type FactoryView, type FullState } from '@/factory/run-model';
+import { factoryViews, fullStateOf, reducedText, shownView, type FactoryView, type FullState } from '@/factory/run-model';
 import type { Project } from '@/projects/model';
 import { useMinute } from '@/projects/queries';
 import { colors, spacing } from '@/theme';
 import type { Form } from '@axiboard/shared/factory-settings-draft';
 import { useTabScroll } from '../useTabScroll';
 
-/** The Factory tab of a computer that has the whole of it: the bar of views, and under it the jobs or the settings. */
-function Full({ project, state, now, view, onView, form, onForm }: {
-  project: Project; state: FullState; now: number; view: FactoryView; onView: (view: FactoryView) => void; form: Form | null; onForm: (form: Form | null) => void;
+/** The Factory tab of a computer that has the whole of it: the bar of views, and under it the jobs, the timeline or the settings. */
+function Full({ project, state, now, active, view, onView, form, onForm }: {
+  project: Project; state: FullState; now: number; active: boolean; view: FactoryView; onView: (view: FactoryView) => void; form: Form | null; onForm: (form: Form | null) => void;
 }) {
-  const views = factoryViews(state.settings, false);
+  const views = factoryViews(state.settings, true);
+  const queue = useQueueSheet(project, state);
+  const [openId] = useOpenJob(project.id);
+  const shown = shownView(views, view, openId);
+  // A job that is open takes the tab, as the desktop's panel takes its side: the run section is behind it.
+  const run = openId ? null : <FactoryRunSection project={project} state={state} onPick={queue.open} />;
   return (
     <>
-      <FactoryViewBar views={views} active={views.some((one) => one.key === view) ? view : 'jobs'} onChange={onView} />
-      {view === 'settings' ? (
-        <FactorySettings project={project} state={state} form={form} onForm={onForm} />
-      ) : (
-        <>
-          <FactoryRunSection project={project} state={state} />
-          <FactoryJobsSection project={project} state={state} now={now} />
-        </>
-      )}
+      <FactoryViewBar views={views} active={shown} onChange={onView} />
+      {shown === 'settings' ? <FactorySettings project={project} state={state} form={form} onForm={onForm} /> : null}
+      {shown === 'timeline' ? <FactoryTimeline project={project} state={state} now={now} active={active} /> : null}
+      {shown === 'jobs' ? <>{run}<FactoryJobsSection project={project} state={state} now={now} active={active} /></> : null}
+      {queue.element}
     </>
   );
 }
@@ -65,12 +69,12 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
       {query.isLoading && !state ? <ActivityIndicator color={colors.accent} style={styles.loading} /> : null}
       {query.error ? <Text style={styles.error}>{(query.error as Error).message}</Text> : null}
       {full && !full.settings.enabled ? <FactoryEnable project={project} /> : null}
-      {full?.settings.enabled ? <Full project={project} state={full} now={now} view={view} onView={setView} form={form} onForm={setForm} /> : null}
+      {full?.settings.enabled ? <Full project={project} state={full} now={now} active={active} view={view} onView={setView} form={form} onForm={setForm} /> : null}
       {state && !full ? (
         <>
           <Text style={styles.empty}>{reducedText(true)}</Text>
           <FactoryRunSectionReduced project={project} state={state} />
-          <FactoryJobsSection project={project} state={state} now={now} />
+          <FactoryJobsSection project={project} state={state} now={now} active={active} />
         </>
       ) : null}
     </ScrollView>

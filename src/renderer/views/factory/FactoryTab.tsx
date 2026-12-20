@@ -13,6 +13,7 @@ import { showConsentDialog } from './ConsentDialog';
 import { LiveGantt } from './GanttView';
 import { useGitFolders } from './git-folders';
 import { JobDrawer } from './JobDrawer';
+import { INTRO_TEXT } from '../../../../shared/src/factory-consent-text';
 import { queuedNote } from '../../../../shared/src/factory-board-model';
 import { NeedsYou } from './NeedsYou';
 import { forgetWantedJob, wantedJob } from './pending-job';
@@ -31,15 +32,11 @@ type Mode = 'queue' | 'one';
 function Intro({ project }: Readonly<{ project: PProject }>): ReactElement {
   return (
     <section className="fx-intro">
-      <h3 className="fx-title">Software factory</h3>
-      <p className="fx-intro-text">
-        The factory takes a piece of work (a plan item, a todo or a GitHub issue) from intake to a pull request, alone: it writes the spec,
-        builds the change in a worktree, runs your checks, has it reviewed and goes as far as the level you choose.
-      </p>
-      <p className="fx-intro-text">Nothing runs until you enable it, and you can pause or stop it at any time.</p>
+      <h3 className="fx-title">{INTRO_TEXT.title}</h3>
+      {INTRO_TEXT.paragraphs.map(paragraph => <p key={paragraph} className="fx-intro-text">{paragraph}</p>)}
       <div>
         <button type="button" className="fx-btn fx-btn-primary" onClick={() => showConsentDialog({ projectId: project.id, projectName: project.name, what: 'enable' })}>
-          Enable the factory...
+          {INTRO_TEXT.enable}
         </button>
       </div>
     </section>

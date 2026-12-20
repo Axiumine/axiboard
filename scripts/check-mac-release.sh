@@ -23,14 +23,15 @@ problem() {
   failed=1
 }
 
-# signed_by <path>: signed with the team's Developer ID, with a secure timestamp and the hardened runtime.
+# signed_by <path> [dmg]: signed with the team's Developer ID, with a secure timestamp and, but for a dmg, which has none,
+# the hardened runtime.
 signed_by() {
   local about
   about=$(codesign -dv --verbose=4 "$1" 2>&1)
   case "$about" in *"TeamIdentifier=$team"*) ;; *) problem "$1 is not signed by the team $team" ;; esac
   case "$about" in *"Authority=Developer ID Application:"*) ;; *) problem "$1 is not signed with a Developer ID Application certificate" ;; esac
   case "$about" in *"Timestamp="*) ;; *) problem "$1 has no secure timestamp" ;; esac
-  case "$about" in *"(runtime)"*) ;; *) problem "$1 has no hardened runtime" ;; esac
+  [ "${2:-}" = dmg ] || case "$about" in *"(runtime)"*) ;; *) problem "$1 has no hardened runtime" ;; esac
 }
 
 check_app() {
@@ -43,7 +44,7 @@ check_app() {
   spctl -a -vv -t exec "$app" 2>&1 | grep -q "source=Notarized Developer ID" || problem "$app: Gatekeeper does not take it as notarized (spctl -a -vv)"
   xcrun stapler validate "$app" > /dev/null || problem "$app: no stapled notarization ticket (xcrun stapler validate)"
   for program in "$app"/Contents/Resources/bin/*; do
-    [ -f "$program" ] && signed_by "$program"
+    [ -f "$program" ] && [ -x "$program" ] && signed_by "$program"
   done
 }
 
@@ -51,7 +52,7 @@ check_dmg() {
   local dmg="$1"
   echo "$dmg"
   codesign --verify --strict "$dmg" || problem "$dmg: codesign --verify fails"
-  signed_by "$dmg"
+  signed_by "$dmg" dmg
   spctl -a -vv -t open --context context:primary-signature "$dmg" 2>&1 | grep -q "source=Notarized Developer ID" || problem "$dmg: Gatekeeper does not take it as notarized (spctl -a -vv)"
   xcrun stapler validate "$dmg" > /dev/null || problem "$dmg: no stapled notarization ticket (xcrun stapler validate)"
 }

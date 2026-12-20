@@ -3,7 +3,8 @@
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ErrorText, PrimaryButton } from '@/components/form';
-import { DialogButton, DialogFrame, useDialogTight } from '@/components/notifications/DialogFrame';
+import { DialogButton, DialogFrame, useDialogSpace } from '@/components/notifications/DialogFrame';
+import { typedFirst } from '@/layout/sheet';
 import { TYPED_LABEL } from '@axiboard/shared/factory-consent-text';
 import { chrome, colors, spacing } from '@/theme';
 
@@ -48,11 +49,11 @@ type SheetProps = {
 };
 
 /**
- * What the dialog shows. With the keyboard taking most of the window (a phone held sideways) and a name to type, the name and the
- * buttons come first, the text they agree to after them: the field in use and its buttons stay in sight, the text scrolls.
+ * What the dialog shows. With the keyboard taking much of the window (a phone held sideways, or a short one) and a name to type, the
+ * name and the buttons come first, the text they agree to after them: the field in use and its buttons stay in sight, the text scrolls.
  */
 function Body({ intro, points, extras = [], typed, error, actions }: SheetProps) {
-  const tight = useDialogTight() && !!typed;
+  const tight = typedFirst(useDialogSpace()) && !!typed;
   const text = (
     <>
       <Text style={styles.intro}>{intro}</Text>

@@ -29,6 +29,18 @@ export function dialogRoom({ height, top }: { height: number; top: number }, key
   return { room, tight: keyboard > 0 && room < TIGHT_ROOM };
 }
 
+/** Under this much room above the keyboard (dp) a dialog that asks for a typed name shows the name and its buttons before the text. */
+export const TYPED_ROOM = 600;
+
+/**
+ * Whether a dialog with a name to type puts the name and its buttons before the text they agree to: with a keyboard up and less room
+ * above it than that text takes (a phone of 411 by 731 dp in portrait, or held sideways), the button would be scrolled out of sight
+ * under the name being typed.
+ */
+export function typedFirst({ keyboard, room }: { keyboard: number; room: number }): boolean {
+  return keyboard > 0 && room < TYPED_ROOM;
+}
+
 /** The room under the sheet's last line, and how tall it may be, with a keyboard `keyboard` dp high (0 when none is up). */
 export function sheetBounds({ height, top, bottom }: SheetWindow, keyboard: number): { paddingBottom: number; maxHeight: number } {
   const lifted = roomUnder(bottom, keyboard);

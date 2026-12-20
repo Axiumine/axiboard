@@ -48,4 +48,21 @@ describe('the dialogs of the Factory tab with a field', () => {
       />
     ));
   });
+
+  it('put the typed name and its button before the text they agree to when the keyboard leaves too little room, packed or not', async () => {
+    mockRoom = { keyboard: 283, room: 424, tight: false };
+    const renderer = createRoot();
+    await act(async () => {
+      renderer.render(
+        <FactoryEnableSheet
+          title="Work without protection" intro="The words they agree to" points={['One']} error={null} onClose={() => {}}
+          typed={{ name: 'alpha', value: '', onChange: () => {} }}
+          actions={[{ label: 'I agree', disabled: true, busy: false, onPress: () => {} }]}
+        />,
+      );
+    });
+    const texts = renderer.container.queryAll((node) => node.type === 'Text').map((node) => node.children.join(''));
+    expect(texts.indexOf('I agree')).toBeGreaterThan(-1);
+    expect(texts.indexOf('I agree')).toBeLessThan(texts.indexOf('The words they agree to'));
+  });
 });

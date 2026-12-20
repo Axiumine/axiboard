@@ -9,12 +9,20 @@ import { useDialogRoom } from '@/layout/useModalKeyboard';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 
-/** Whether the dialog around is packed for little room (see useDialogRoom): what it holds may pack itself too. */
-const Tight = createContext(false);
+type DialogSpace = { tight: boolean; keyboard: number; room: number };
+
+/** What the dialog around has (see useDialogRoom): what it holds may pack itself for it too. */
+const Space = createContext<DialogSpace>({ tight: false, keyboard: 0, room: Infinity });
 
 /** Whether the dialog this is in is packed, so that its content can be too: a field and its button in a row, no side notes. */
 export function useDialogTight(): boolean {
-  return useContext(Tight);
+  return useContext(Space).tight;
+}
+
+/** The keyboard under the dialog this is in and the room above it, for a content that needs more than a packed dialog's. */
+export function useDialogSpace(): { keyboard: number; room: number } {
+  const { keyboard, room } = useContext(Space);
+  return { keyboard, room };
 }
 
 /**
@@ -37,11 +45,11 @@ export function DialogFrame({ title, children, actions, onClose }: { title: stri
           role="dialog"
           accessibilityLabel={title}
         >
-          <Tight.Provider value={tight}>
+          <Space.Provider value={{ tight, keyboard, room }}>
             {tight ? <View style={styles.head}>{heading}<View style={styles.actions}>{actions}</View></View> : heading}
             {children}
             {tight ? null : <View style={styles.actions}>{actions}</View>}
-          </Tight.Provider>
+          </Space.Provider>
         </View>
       </ModalKeyboard>
     </Modal>

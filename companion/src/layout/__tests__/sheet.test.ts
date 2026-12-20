@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { dialogRoom, roomUnder, sheetBounds, TIGHT_ROOM } from '../sheet';
+import { dialogRoom, roomUnder, sheetBounds, TIGHT_ROOM, TYPED_ROOM, typedFirst } from '../sheet';
 
 const window = { height: 800, top: 24, bottom: 16 };
 
@@ -62,5 +62,28 @@ describe('dialogRoom', () => {
 
   it('never has a negative room', () => {
     expect(dialogRoom({ height: 300, top: 24 }, 400).room).toBe(0);
+  });
+});
+
+describe('typedFirst', () => {
+  it('is false while no keyboard is up, whatever the room', () => {
+    expect(typedFirst({ keyboard: 0, room: 100 })).toBe(false);
+  });
+
+  it('is true when the keyboard leaves less room than the dialog\'s text needs: a phone of 411 by 731 dp in portrait', () => {
+    expect(typedFirst({ keyboard: 283, room: 424 })).toBe(true);
+  });
+
+  it('is false in a tall window, where the text, the name and the buttons all fit above the keyboard', () => {
+    expect(typedFirst({ keyboard: 336, room: 700 })).toBe(false);
+  });
+
+  it('turns true below TYPED_ROOM and not at it', () => {
+    expect(typedFirst({ keyboard: 1, room: TYPED_ROOM })).toBe(false);
+    expect(typedFirst({ keyboard: 1, room: TYPED_ROOM - 1 })).toBe(true);
+  });
+
+  it('is true in a window the dialog packs itself for, held sideways', () => {
+    expect(typedFirst({ keyboard: 239, room: 109 })).toBe(true);
   });
 });

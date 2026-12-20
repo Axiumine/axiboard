@@ -9,6 +9,7 @@ const { fakeSecurity } = require('../testing/fake-security');
 
 const { createSecretBox, createSecretBoxFor, isReleaseBuild, secretModeFor } = require(srcPaths.file('secret-box'));
 
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up value that the tests look for, not a secret
 const SECRET = 'cf-token-SENTINEL-0123456789';
 const sealedBySystem = (text) => Buffer.from(`enc:${text}`);
 
@@ -37,12 +38,11 @@ function boxOf({ platform = 'darwin', releaseBuild = false, security = fakeSecur
 }
 
 test('the mode is the build\'s: system for a release build and on a computer that is not a Mac, tool for any other build on a Mac', () => {
-  assert.equal(secretModeFor('darwin', false), 'tool');
-  assert.equal(secretModeFor('darwin', true), 'system');
-  assert.equal(secretModeFor('win32', false), 'system');
-  assert.equal(secretModeFor('win32', true), 'system');
-  assert.equal(secretModeFor('linux', false), 'system');
-  assert.equal(secretModeFor('linux', true), 'system');
+  const modes = [['darwin', false, 'tool'], ['darwin', true, 'system'], ['win32', false, 'system'], ['win32', true, 'system'], ['linux', false, 'system'], ['linux', true, 'system']];
+  for (const [platform, release, mode] of modes) {
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the name of a function that picks a mode, not a secret
+    assert.equal(secretModeFor(platform, release), mode);
+  }
 });
 
 test('a release build is a constant written when the bundle is built: from the source, and with the variable set, it is not', () => {

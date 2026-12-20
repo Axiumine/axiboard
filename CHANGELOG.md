@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Marking work at the level that merges alone is no longer refused from a phone: it works as it does on the computer. The factory keeps its own rules whoever asks: the project's name typed, ten merged jobs, a protected base branch, and never Axiboard's own repository.
 
+### Fixed
+
+- A job that was stopped (Stop all) no longer stays marked Active on the Factory tab, on the computer or on a phone, after its process has ended.
+
 ## [1.19.0] - 2026-12-20
 
 ### Added

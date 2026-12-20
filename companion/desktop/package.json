@@ -16,6 +16,7 @@
     "pack": "node scripts/pack.mjs"
   },
   "devDependencies": {
+    "@electron/osx-sign": "1.3.3",
     "@types/node": "24.19.5",
     "@types/ws": "8.18.2",
     "electron": "45.7.0",
@@ -44,6 +45,7 @@
       }
     ],
     "publish": null,
+    "afterAllArtifactBuild": "./scripts/sign-mac.mjs",
     "npmRebuild": false,
     "electronFuses": {
       "runAsNode": false,
@@ -84,8 +86,8 @@
       "entitlementsInherit": "build/entitlements.mac.plist",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
-      "notarize": false,
       "identity": "-",
+      "sign": "./scripts/sign-mac.mjs",
       "extendInfo": {
         "NSCameraUsageDescription": "Axiboard Remote uses the camera to scan the pairing code shown on the other computer.",
         "NSLocalNetworkUsageDescription": "Axiboard Remote connects to Axiboard on another computer over your local network."

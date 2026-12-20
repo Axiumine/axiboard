@@ -36,7 +36,7 @@ test('a key that is not there is made once, written through the standard input a
   assert.ok(security.calls.some((call) => call.input?.includes(hex)));
   assert.deepEqual(await key.get(true), made);
   assert.deepEqual(await key.get(false), made);
-  assert.equal(security.calls.length, 2, 'one look and one add: the key is kept in memory after');
+  assert.equal(security.calls.length, 3, 'a look and an add, then a look at each seal: reading is from memory');
 });
 
 test('a key that is there is read, by a new run too; reading without permission to make never makes one', async () => {
@@ -89,6 +89,34 @@ test('an entry another run made first is the key, and a vanishing one is an erro
   assert.deepEqual(key, Buffer.from('ab'.repeat(32), 'hex'));
   const gone = { run: async (args) => (args[0] === 'find-generic-password' ? { code: 44, stdout: '', stderr: '' } : { code: 45, stdout: '', stderr: 'exists' }) };
   await assert.rejects(createToolKey({ run: gone.run, random: counter(), entry: ENTRY }).get(true), /did not keep this app's key \(exists\)/);
+});
+
+test('a key kept in memory is put back in the keychain when its entry vanished and a secret is sealed, so a restart still reads it', async () => {
+  const security = fakeSecurity();
+  const key = make(security);
+  const made = await key.get(true);
+  security.entries.clear();
+  assert.deepEqual(await key.get(false), made, 'reading a key from memory asks nothing');
+  assert.equal(security.entries.size, 0);
+  assert.deepEqual(await key.get(true), made, 'sealing again gives the same key');
+  assert.equal(security.entries.size, 1);
+  assert.deepEqual(await make(security, counter()).get(false), made, 'a new run (a restart) reads the key back');
+  const calls = security.calls.length;
+  await key.get(true);
+  assert.equal(security.calls.length, calls + 1, 'with the entry there, a seal only looks at it');
+});
+
+test('putting the key back: an entry another run made meanwhile wins, and a keychain that will not keep it is said in words', async () => {
+  const security = fakeSecurity();
+  const key = make(security);
+  await key.get(true);
+  security.entries.set(`${ENTRY.service}\u0000${ENTRY.account}`, 'cd'.repeat(32));
+  assert.deepEqual(await key.get(true), Buffer.from('cd'.repeat(32), 'hex'), 'an entry that is there is the key, and is not replaced');
+  assert.equal(security.entries.get(`${ENTRY.service}\u0000${ENTRY.account}`), 'cd'.repeat(32));
+  security.entries.clear();
+  const refusing = { run: async (args, input) => (args[0] === '-i' ? { code: 1, stdout: '', stderr: 'read-only' } : security.run(args, input)) };
+  const stuck = createToolKey({ run: refusing.run, random: counter(), entry: ENTRY });
+  await assert.rejects(stuck.get(true), /did not keep this app's key \(read-only\)/);
 });
 
 test('a program is run with its input, and what it prints and its exit code come back', async () => {

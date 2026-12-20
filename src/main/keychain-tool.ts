@@ -81,22 +81,26 @@ function createToolKey({ run, random, entry }: ToolKeyDeps): ToolKey {
     return Buffer.from(hex, 'hex');
   }
 
-  async function make(): Promise<Buffer> {
-    const key = random(KEY_BYTES);
+  /** Writes a key into the entry. Another run may have made it first: its key is the one (never replace an entry). */
+  async function store(key: Buffer): Promise<Buffer> {
     const command = `add-generic-password -s "${entry.service}" -a "${entry.account}" -w ${key.toString('hex')}\n`;
     const added = await run(['-i'], command);
     if (added.code === 0) return key;
-    // Another run made it first: its key is the one (never replace an entry: what it sealed would be lost).
+    // What another run sealed with its key would be lost with a replaced entry.
     const other = added.code === ALREADY_THERE ? await find() : null;
     if (other === null) throw new Error(`The keychain did not keep this app's key (${why(added)}).`);
     return other;
   }
 
   async function load(create: boolean): Promise<Buffer> {
-    if (kept !== null) return kept;
+    if (kept !== null) {
+      // A secret sealed now must be readable after a restart: the entry may have been deleted since the key was read.
+      if (create) kept = (await find()) ?? await store(kept);
+      return kept;
+    }
     const found = await find();
     if (found === null && !create) throw new Error("This app's key is not in the keychain any more, so what was sealed with it cannot be read.");
-    kept = found ?? await make();
+    kept = found ?? await store(random(KEY_BYTES));
     return kept;
   }
 

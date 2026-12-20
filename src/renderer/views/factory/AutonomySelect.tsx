@@ -9,57 +9,46 @@ import { AUTONOMY_LEVELS, autonomyInfo, autonomyLabel } from '../../../../shared
 
 interface SelectProps {
   value: FactoryAutonomy;
-  /** Why L3 cannot be chosen yet (the merged jobs it waits for), or null once it can. */
-  mergeLock: string | null;
   onPick: (level: FactoryAutonomy) => void;
 }
 
 const VALUES: readonly FactoryAutonomy[] = AUTONOMY_LEVELS.map(level => level.value);
 
-/** The level the arrow keys reach from `from`, over the levels that can be chosen; `from` itself at an end. */
-function stepFrom(from: FactoryAutonomy, delta: -1 | 1, isLocked: (level: FactoryAutonomy) => boolean): FactoryAutonomy {
-  const choices = VALUES.filter(level => level === from || !isLocked(level));
-  const target = choices.indexOf(from) + delta;
-  return choices.find((_, index) => index === target) ?? from;
+/** The level the arrow keys reach from `from`; `from` itself at an end. */
+function stepFrom(from: FactoryAutonomy, delta: -1 | 1): FactoryAutonomy {
+  return VALUES[VALUES.indexOf(from) + delta] ?? from;
 }
 
 interface ListProps {
   id: string;
   value: FactoryAutonomy;
   active: FactoryAutonomy;
-  mergeLock: string | null;
-  isLocked: (level: FactoryAutonomy) => boolean;
   onActive: (level: FactoryAutonomy) => void;
   onChoose: (level: FactoryAutonomy) => void;
 }
 
-function Options({ id, value, active, mergeLock, isLocked, onActive, onChoose }: Readonly<ListProps>): ReactElement {
+function Options({ id, value, active, onActive, onChoose }: Readonly<ListProps>): ReactElement {
   return (
     <ul id={`${id}-list`} role="listbox" aria-label="Autonomy" className="fx-autonomy-list">
-      {AUTONOMY_LEVELS.map((level) => {
-        const locked = isLocked(level.value);
-        return (
-          <li
-            key={level.value} id={`${id}-${level.value}`} role="option" aria-selected={level.value === value} aria-disabled={locked}
-            className={level.value === active ? 'fx-autonomy-option active' : 'fx-autonomy-option'} title={locked ? `${level.description} ${mergeLock}` : level.description}
-            onMouseEnter={() => { if (!locked) onActive(level.value); }} onClick={() => { if (!locked) onChoose(level.value); }}
-          >
-            <strong>{autonomyLabel(level.value)}</strong>
-            <span>{level.description}</span>
-            {locked ? <em>{mergeLock}</em> : null}
-          </li>
-        );
-      })}
+      {AUTONOMY_LEVELS.map(level => (
+        <li
+          key={level.value} id={`${id}-${level.value}`} role="option" aria-selected={level.value === value}
+          className={level.value === active ? 'fx-autonomy-option active' : 'fx-autonomy-option'} title={level.description}
+          onMouseEnter={() => onActive(level.value)} onClick={() => onChoose(level.value)}
+        >
+          <strong>{autonomyLabel(level.value)}</strong>
+          <span>{level.description}</span>
+        </li>
+      ))}
     </ul>
   );
 }
 
-export function AutonomySelect({ value, mergeLock, onPick }: Readonly<SelectProps>): ReactElement {
+export function AutonomySelect({ value, onPick }: Readonly<SelectProps>): ReactElement {
   const id = useId();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(value);
-  const isLocked = (level: FactoryAutonomy): boolean => level === 'merge' && mergeLock !== null;
 
   const show = (): void => { setActive(value); setOpen(true); };
   const choose = (level: FactoryAutonomy): void => { setOpen(false); onPick(level); };
@@ -67,7 +56,7 @@ export function AutonomySelect({ value, mergeLock, onPick }: Readonly<SelectProp
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!open) show();
-      else setActive(stepFrom(active, event.key === 'ArrowDown' ? 1 : -1, isLocked));
+      else setActive(stepFrom(active, event.key === 'ArrowDown' ? 1 : -1));
     } else if (event.key === 'Enter' && open) {
       event.preventDefault();
       choose(active);
@@ -91,7 +80,7 @@ export function AutonomySelect({ value, mergeLock, onPick }: Readonly<SelectProp
       </button>
       {open ? (
         <Popover className="fx-autonomy-popover" anchor={anchor as HTMLButtonElement} closeOnEscape onClose={() => setOpen(false)}>
-          <Options id={id} value={value} active={active} mergeLock={mergeLock} isLocked={isLocked} onActive={setActive} onChoose={choose} />
+          <Options id={id} value={value} active={active} onActive={setActive} onChoose={choose} />
         </Popover>
       ) : null}
     </>

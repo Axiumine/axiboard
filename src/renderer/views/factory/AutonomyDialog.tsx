@@ -10,6 +10,7 @@ import { factoryApi } from './api';
 import { LEVEL_CHANGED, NOTHING_MARKED, TYPED_LABEL, autonomyChange, fromLine, runLabel } from '../../../../shared/src/factory-consent-text';
 import { DialogFrame, ErrorLine, openDialog } from './dialog';
 import { autonomyLabel } from '../../../../shared/src/factory-labels';
+import { Points, TextBlocks } from './TextBlocks';
 import { useFactoryRequest } from './use-request';
 
 interface AutonomyOptions {
@@ -17,18 +18,12 @@ interface AutonomyOptions {
   projectName: string;
   from: FactoryAutonomy;
   to: FactoryAutonomy;
-  /** Jobs of the project merged so far: L3 waits for 10. */
-  mergedCount: number;
   /** Items marked for the factory: the ones "Apply and run" queues (it queues nothing else). */
   marked: number;
 }
 
-function Points({ points }: Readonly<{ points: readonly string[] }>): ReactElement {
-  return <ul className="fx-points">{points.map(point => <li key={point}>{point}</li>)}</ul>;
-}
-
-function AutonomyDialog({ projectId, projectName, from, to, mergedCount, marked, onClose }: AutonomyOptions & { onClose: () => void }): ReactElement {
-  const change = autonomyChange(from, to, mergedCount);
+function AutonomyDialog({ projectId, projectName, from, to, marked, onClose }: AutonomyOptions & { onClose: () => void }): ReactElement {
+  const change = autonomyChange(from, to);
   const [typed, setTyped] = useState('');
   const { error, busy, run } = useFactoryRequest();
   const changed = error?.startsWith(LEVEL_CHANGED) === true;
@@ -45,12 +40,7 @@ function AutonomyDialog({ projectId, projectName, from, to, mergedCount, marked,
       <div className="fx-consent">
         <p className="fx-consent-intro">{fromLine(from, change)}</p>
         <Points points={change.points} />
-        {change.extras.map(extra => (
-          <div key={extra.title}>
-            <p className="fx-consent-intro">{extra.title}</p>
-            <Points points={extra.points} />
-          </div>
-        ))}
+        <TextBlocks blocks={change.extras} />
         {change.typed ? (
           <label className="fx-typed">
             <span>{TYPED_LABEL}: <strong>{projectName}</strong></span>

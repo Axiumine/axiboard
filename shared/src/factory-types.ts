@@ -352,7 +352,7 @@ export interface FactoryState {
   quota: QuotaView | null;
   running: number;
   startedToday: number;
-  /** Jobs of this project merged so far (merging alone waits for 10). */
+  /** Jobs of this project merged so far (the report and Ask show it; no level waits for it). */
   mergedCount?: number;
   /** The providers other than Claude Code on this computer. */
   providers?: ProviderStatus;

@@ -78,7 +78,7 @@ describe('JobDrawer', () => {
 
   test('Escape in the list of the autonomy beside the drawer closes the list and leaves the drawer open; the next Escape closes the drawer', async () => {
     const onClose = vi.fn();
-    render(<><AutonomySelect value="assisted" mergeLock={null} onPick={() => undefined} /><JobDrawer projectId="p1" job={makeJob()} onClose={onClose} /></>);
+    render(<><AutonomySelect value="assisted" onPick={() => undefined} /><JobDrawer projectId="p1" job={makeJob()} onClose={onClose} /></>);
     await screen.findByRole('button', { name: 'spec.md' });
     const combobox = screen.getByRole('combobox', { name: 'Autonomy' });
     fireEvent.click(combobox);

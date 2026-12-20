@@ -9,7 +9,7 @@ import { DialogActions, DialogFrame, ErrorLine, openDialog } from './dialog';
 import { factoryApi } from './api';
 import { SOURCE_LABELS } from '../../../../shared/src/factory-labels';
 import { LevelSelect } from './LevelSelect';
-import { busyKeys, mergeHint } from '../../../../shared/src/factory-board-model';
+import { busyKeys } from '../../../../shared/src/factory-board-model';
 import { QueueOrder } from './QueueOrder';
 import { QueueRows } from './QueueRows';
 import {
@@ -29,8 +29,6 @@ export interface QueuePickerOptions {
   folders: readonly string[];
   /** The project's jobs: a work item that has one not over yet cannot be run again. */
   jobs: readonly FactoryJobView[];
-  /** Jobs of the project merged so far: merging alone waits for 10. */
-  mergedCount: number;
 }
 
 function Tabs({ tab, onTab }: Readonly<{ tab: FactorySource; onTab: (source: FactorySource) => void }>): ReactElement {
@@ -68,7 +66,7 @@ function IssueFolderHint({ folder, keys }: Readonly<{ folder: string; keys: read
   return hint === null ? null : <div className="fx-hint">{hint}</div>;
 }
 
-function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, jobs, mergedCount, onClose }: QueuePickerOptions & { onClose: () => void }): ReactElement {
+function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, jobs, onClose }: QueuePickerOptions & { onClose: () => void }): ReactElement {
   const radio = mode === 'one';
   const [tab, setTab] = useState<FactorySource>('plan');
   const [filter, setFilter] = useState('');
@@ -87,7 +85,6 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, job
   const withJob = busyKeys(jobs);
   const shown = inOrder(orderedKeys(lists, picked), order).filter(key => !withJob.has(key));
   const keys = radio ? shown.slice(0, 1) : shown;
-  const lock = projectLevel === 'merge' ? mergeHint(mergedCount) : null;
   const ready = keys.length > 0 && !busy;
   const pick = (key: string): void => setPicked(toggled(picked, key, radio));
   const trust = async (login: string): Promise<void> => {
@@ -108,9 +105,8 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, job
       <IssueFolderHint folder={folder} keys={keys} />
       <label className="fx-level-field">
         <span>{LEVEL_FIELD}</span>
-        <LevelSelect value={level} label={LEVEL_FIELD} highest={projectLevel} mergeLocked={lock !== null} onChange={setLevel} />
+        <LevelSelect value={level} label={LEVEL_FIELD} highest={projectLevel} onChange={setLevel} />
       </label>
-      {lock === null ? null : <div className="fx-hint">{lock}</div>}
       <ErrorLine error={error} />
       <DialogActions label={runLabel(radio, keys.length)} disabled={!ready} onCancel={onClose} onSubmit={() => { void start(); }} />
     </DialogFrame>

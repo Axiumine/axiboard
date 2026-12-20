@@ -3,7 +3,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { showConsentDialog } from './ConsentDialog';
-import { AUTOPILOT_POINTS } from '../../../../shared/src/factory-consent-text';
+import { AUTOPILOT_POINTS, MERGE_POINTS, MERGE_RISKS } from '../../../../shared/src/factory-consent-text';
 import { installApi, restoreApi } from './panels.scenarios';
 
 afterEach(() => {
@@ -41,9 +41,24 @@ describe('what the user agrees to', () => {
   test('merge and unprotected say what they allow', () => {
     open('merge');
     expect(screen.getByText(/after the checks pass twice/)).toBeInTheDocument();
+    for (const point of MERGE_POINTS) expect(screen.getByText(point)).toBeInTheDocument();
+    expect(screen.queryByText(/10 jobs/)).toBeNull();
     document.body.innerHTML = '';
     open('unprotected');
     expect(screen.getByText(/cannot prevent it/)).toBeInTheDocument();
+  });
+});
+
+describe('the risks of merging alone', () => {
+  test('the consent that allows it explains them, under their title, as the level dialog does', () => {
+    open('merge');
+    expect(screen.getByText('The risks')).toBeInTheDocument();
+    for (const point of MERGE_RISKS.points) expect(screen.getByText(point)).toBeInTheDocument();
+  });
+
+  test('the other consents have no such block', () => {
+    open('autopilot');
+    expect(screen.queryByText('The risks')).toBeNull();
   });
 });
 

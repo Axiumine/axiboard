@@ -66,7 +66,7 @@ function Enabled({ project, state, body }: Readonly<{ project: PProject; state: 
   const selected = state.jobs.find(job => job.id === selectedId);
   const { settings } = state;
   const gantt = settings.gantt !== false;
-  const pick = (mode: Mode): void => showQueuePicker({ projectId: project.id, mode, marks: state.marks, level: settings.level, folders: folders ?? [], jobs: state.jobs, mergedCount: state.mergedCount ?? 0 });
+  const pick = (mode: Mode): void => showQueuePicker({ projectId: project.id, mode, marks: state.marks, level: settings.level, folders: folders ?? [], jobs: state.jobs });
   return (
     <div className="fx-layout">
       <div className="fx-main">

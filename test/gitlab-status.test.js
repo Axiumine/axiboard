@@ -96,6 +96,10 @@ test('a host that holds a token but cannot be reached is a failure, not a reques
   const unreachable = await status.projectStatus('/code/w');
   assert.equal(unreachable.state, 'failed');
   assert.doesNotMatch(unreachable.error, /certificate/);
+  assert.match(unreachable.error, /connection refused\.$/);
+  // What glab said may end with a full stop of its own: it is not given a second one.
+  fakeGlab(() => answers(statusJson(host('git.example.com', { state: 'error', token_source: 'config_file', error: `${down}.` }))));
+  assert.match((await status.projectStatus('/code/w')).error, /connection refused\.$/);
   fakeGlab(() => answers(statusJson(host('git.example.com', { state: 'error', token_source: 'config_file', error: 'GET https://git.example.com/api/v4/user: 401 {message: 401 Unauthorized}' }))));
   assert.equal((await status.projectStatus('/code/w')).state, 'signed-out');
 });

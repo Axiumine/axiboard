@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { describe, expect, it } from '@jest/globals';
+
+import { share, timelineOf } from '../gantt-model';
+import { NOW, makeJob } from '../testing/jobs';
+
+describe('the Timeline', () => {
+  it('is empty for no job', () => {
+    expect(timelineOf([], NOW)).toMatchObject({ rows: [], slots: 0 });
+  });
+
+  it('has a row for each job, with the stages it went through as bars and the ones to come as slots', () => {
+    const job = makeJob({
+      stage: 'build', createdAt: '2026-12-18T10:00:00Z',
+      stages: [{ stage: 'intake', startedAt: '2026-12-18T10:00:00Z', endedAt: '2026-12-18T10:30:00Z' }, { stage: 'build', startedAt: '2026-12-18T10:30:00Z' }],
+    });
+    const { rows, ticks, slots } = timelineOf([job], NOW);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: job.id, title: 'Add the thing', stage: 'Build', running: true });
+    const bars = rows[0]?.bars ?? [];
+    expect(bars.map((bar) => [bar.kind, bar.text])).toEqual([['done', 'Intake'], ['running', 'Build'], ['planned', 'Gate'], ['planned', 'Review'], ['planned', 'Approve'], ['planned', 'PR ready']]);
+    expect(bars[0]).toMatchObject({ from: 0, span: 0.25, slot: 0 });
+    expect(bars[2]).toMatchObject({ slot: 0, title: 'Gate: still to come' });
+    expect(bars[5]).toMatchObject({ slot: 3 });
+    expect(slots).toBe(4);
+    expect(ticks.map((tick) => tick.label)).toEqual(['2h ago', '1h 30m ago', '1h ago', '30m ago', 'now']);
+  });
+
+  it('names a stage only when its bar is wide enough', () => {
+    const job = makeJob({
+      stage: 'spec', createdAt: '2026-12-18T10:00:00Z',
+      stages: [{ stage: 'intake', startedAt: '2026-12-18T10:00:00Z', endedAt: '2026-12-18T10:01:00Z' }, { stage: 'spec', startedAt: '2026-12-18T10:01:00Z' }],
+    });
+    expect(timelineOf([job], NOW).rows[0]?.bars[0]?.text).toBeNull();
+  });
+
+  it('rounds a share to five places', () => {
+    expect(share(1 / 3)).toBe(0.33333);
+  });
+});

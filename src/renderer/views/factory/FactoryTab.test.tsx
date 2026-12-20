@@ -127,8 +127,8 @@ describe('the enabled factory', () => {
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByText('Run one item...'));
     expect(picker.mock.calls).toEqual([
-      [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], jobs: [], mergedCount: 4 }],
-      [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], jobs: [], mergedCount: 4 }],
+      [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], jobs: [] }],
+      [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], jobs: [] }],
     ]);
   });
 
@@ -138,12 +138,6 @@ describe('the enabled factory', () => {
     fireEvent.click(screen.getByRole('option', { name: /L3 With merge/ }));
     expect(screen.getByRole('dialog', { name: 'L3 With merge — Shop' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-  });
-
-  test('a state that does not count merged jobs opens the picker with none counted', async () => {
-    setup([enabled({}, { level: 'pr' })]);
-    fireEvent.click(await screen.findByText('Run the queue'));
-    expect(picker.mock.calls[0]?.[0]).toMatchObject({ mode: 'queue', mergedCount: 0 });
   });
 
   test('the body carries the tab class while it is shown', () => {

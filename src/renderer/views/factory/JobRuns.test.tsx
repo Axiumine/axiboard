@@ -3,7 +3,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { makeJob } from './factory.scenarios';
-import { JobRuns, runCostText, runsOf } from './JobRuns';
+import { runCostText } from '../../../../shared/src/factory-board-model';
+import { JobRuns, runsOf } from './JobRuns';
 import type { StageRunRecord } from '../../../common/factory/types';
 
 const run = (over: Partial<StageRunRecord> = {}): StageRunRecord => ({ stage: 'spec', provider: 'claude', model: 'opus', costUsd: 0.42, at: '2026-12-18T10:00:00.000Z', ...over });

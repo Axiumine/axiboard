@@ -8,8 +8,11 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { ReorderItem, ReorderProvider } from '@/components/reorder/Reorder';
 import { SessionActions } from '@/components/SessionActions';
 import { ProjectSessionRow } from '@/components/projects/ListRows';
+import { overviewLine } from '@/factory/jobs-model';
+import { useFactoryState } from '@/factory/queries';
 import { Sheet } from '@/components/Sheet';
 import { pinnedSessions } from '@/projects/drawer';
+import type { ProjectTab } from '@/projects/tabs';
 import { projectSessions, rollupState, scheduleSummary, type Project, type ProjectFolder, type Schedule, type Track } from '@/projects/model';
 import { useOpenSession } from '@/projects/open-session';
 import { pinnedGroup, type OrderGroup } from '@/projects/order';
@@ -30,14 +33,18 @@ import { useTabScroll } from '../useTabScroll';
  * dragged into, by the handle at their end), tracks and their other sessions,
  * the sessions of no track, schedules and folders.
  */
-export function OverviewTab({ project, now, run, onRename, onRefresh }: {
+export function OverviewTab({ project, now, run, onRename, onRefresh, onSelectTab }: {
   project: Project;
   now: number;
   run: Run;
   onRename: (rename: Rename) => void;
   onRefresh: () => unknown;
+  /** Opens another tab of the project: the Factory row goes to the Factory tab. */
+  onSelectTab: (tab: ProjectTab) => void;
 }) {
   const pull = usePullRefresh(onRefresh);
+  // The Factory row: how many jobs need the user and how many are ready, from the state the Factory tab reads; nothing while it is off.
+  const factoryLine = overviewLine(useFactoryState(project.id).data);
   const live = useConnection((s) => s.live);
   const notices = useConnection((s) => s.notices);
   // What each live session uses, as the desktop's track cards show it.
@@ -87,6 +94,12 @@ export function OverviewTab({ project, now, run, onRename, onRefresh }: {
       <ScrollView {...scroll} scrollEnabled={!dragging} refreshControl={pull}>
         {status || state !== 'idle' ? (
           <Text style={styles.status}>{[status, state === 'attention' ? 'a session needs you' : state === 'busy' ? 'working' : state === 'subagent' ? 'a subagent is working' : state === 'unread' ? 'unread' : null].filter(Boolean).join(' · ')}</Text>
+        ) : null}
+
+        {factoryLine ? (
+          <Section title="Factory">
+            <InfoRow title={factoryLine} meta="The jobs and what needs you" onPress={() => onSelectTab('factory')} />
+          </Section>
         ) : null}
 
         {pinned.length ? (

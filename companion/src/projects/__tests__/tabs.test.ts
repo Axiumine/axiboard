@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it, test } from '@jest/globals';
 
-import { gitViewOn, gitViews, PROJECT_TABS, hasSessionsTab, parseGitView, parseSessionView, parseTab, planTabMeta, sessionsModeFor, swipeTab } from '../tabs';
+import { gitViewOn, gitViews, PROJECT_TABS, hasSessionsTab, parseGitView, parseSessionView, parseTab, planTabMeta, sessionsModeFor, shownTab, swipeTab } from '../tabs';
 
 describe('parseTab', () => {
   it('returns a known key as it is', () => {
@@ -156,4 +156,16 @@ test('it shows the opened session unless the cards were asked for, and the cards
   expect(sessionsModeFor('s', 'session')).toBe('session');
   expect(sessionsModeFor('s', 'cards')).toBe('cards');
   expect(sessionsModeFor(null, 'session')).toBe('cards');
+});
+
+describe('shownTab', () => {
+  const tabs = PROJECT_TABS.filter(({ key }) => key !== 'factory');
+
+  it('is the tab asked for when the bar has it', () => {
+    expect(shownTab(tabs, 'git')).toBe('git');
+  });
+
+  it('is Overview when the bar no longer has it, so the page is never blank', () => {
+    expect(shownTab(tabs, 'factory')).toBe('overview');
+  });
 });

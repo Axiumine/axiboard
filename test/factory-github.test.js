@@ -153,13 +153,19 @@ test('createDraftPr reads a long answer with no URL in a blink, and the URL of a
   assert.deepEqual(await other.gh.createDraftPr(REPO, { base: 'main', head: 'h', title: 't', body: 'b' }), { number: 7, url: 'https://git.example.com/code/acme/widgets/pull/7' });
 });
 
-test('prView gives the fields the factory reads', async () => {
-  const view = { number: 8, url: 'u', state: 'OPEN', isDraft: true, headRefOid: OID, baseRefName: 'main', mergeable: 'MERGEABLE', extra: 1 };
+test('prView gives the fields the factory reads, and the merge commit of a merged pull request', async () => {
+  const view = { number: 8, url: 'u', state: 'OPEN', isDraft: true, headRefOid: OID, baseRefName: 'main', mergeable: 'MERGEABLE', mergeCommit: null, extra: 1 };
   const { gh, calls } = setup(json(view));
   const { extra, ...expected } = view;
   assert.equal(extra, 1);
   assert.deepEqual(await gh.prView(REPO, 8), expected);
-  assert.deepEqual(calls[0].args, ['pr', 'view', '8', '-R', REPO, '--json', 'number,url,state,isDraft,headRefOid,baseRefName,mergeable']);
+  assert.deepEqual(calls[0].args, ['pr', 'view', '8', '-R', REPO, '--json', 'number,url,state,isDraft,headRefOid,baseRefName,mergeable,mergeCommit']);
+  const merged = setup(json({ ...view, state: 'MERGED', mergeCommit: { oid: OID } }));
+  assert.equal((await merged.gh.prView(REPO, 8)).mergeCommit, OID);
+  const odd = setup(json({ ...view, state: 'MERGED', mergeCommit: { oid: 'not a commit' } }));
+  assert.equal((await odd.gh.prView(REPO, 8)).mergeCommit, null, 'what is not a commit id is not told');
+  const none = setup(json({ ...view, mergeCommit: undefined }));
+  assert.equal((await none.gh.prView(REPO, 8)).mergeCommit, null);
 });
 
 test('findOpenPr gives the open pull request of a head branch of the repository itself, or null', async () => {

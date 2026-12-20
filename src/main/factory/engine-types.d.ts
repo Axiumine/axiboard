@@ -100,7 +100,8 @@ interface Sources {
   trustedIssues(projectId: string): Promise<WorkItem[]>;
 }
 
-type Notice = 'needs-info' | 'needs-human' | 'pr-ready' | 'merged' | 'rejected' | 'paused';
+/** `merged-alone` is a merge the engine made itself: the user must learn of it, whatever they chose for notifications from agents. */
+type Notice = 'needs-info' | 'needs-human' | 'pr-ready' | 'merged' | 'merged-alone' | 'rejected' | 'paused';
 
 interface EngineDeps {
   store: FactoryStore;
@@ -126,6 +127,8 @@ interface EngineDeps {
   /** projects.planTools().applyOps with by = 'factory'. */
   planOps: (projectId: string, ops: unknown[]) => { ok: true } | { error: string };
   notify: (projectId: string, job: FactoryJob, kind: Notice, text: string) => void;
+  /** A notice about the project, not about a job (merging alone was turned on). */
+  notifyProject: (projectId: string, text: string) => void;
   /** 'factory-changed'. */
   emit: (projectId: string) => void;
   openSession: (job: FactoryJob) => Promise<{ ok: true } | { error: string }>;

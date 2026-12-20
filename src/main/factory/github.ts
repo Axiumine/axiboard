@@ -74,7 +74,7 @@ const WRITE_ROLES = ['admin', 'maintain', 'write'];
 const REPO_WRITE_ROLES = ['ADMIN', 'MAINTAIN', 'WRITE'];
 /** The edit time of a comment that GitHub did not list: later than any label. */
 const UNKNOWN_EDIT = '9999-12-31T23:59:59Z';
-const PR_FIELDS = 'number,url,state,isDraft,headRefOid,baseRefName,mergeable';
+const PR_FIELDS = 'number,url,state,isDraft,headRefOid,baseRefName,mergeable,mergeCommit';
 
 function target(repo: string): Target {
   const parts = repo.split('/');
@@ -226,9 +226,15 @@ async function findOpenPr(run: RunGh, repo: string, head: string): Promise<{ num
   return found ? { number: found.number as number, url: found.url as string } : null;
 }
 
+/** The commit GitHub made of a merged pull request (`{ oid }`), or null while there is none or when it is not a commit id. */
+function mergeCommitOf(value: unknown): string | null {
+  const oid = (value as { oid?: unknown } | null)?.oid;
+  return typeof oid === 'string' && OID.test(oid) ? oid : null;
+}
+
 async function prView(run: RunGh, repo: string, n: number) {
   const r = parse(await ok(run, ['pr', 'view', number(n), '-R', target(repo).repo, '--json', PR_FIELDS]), 'the pull request') as Json;
-  return { number: r.number as number, url: r.url as string, state: r.state as string, isDraft: r.isDraft as boolean, headRefOid: r.headRefOid as string, baseRefName: r.baseRefName as string, mergeable: r.mergeable as string };
+  return { number: r.number as number, url: r.url as string, state: r.state as string, isDraft: r.isDraft as boolean, headRefOid: r.headRefOid as string, baseRefName: r.baseRefName as string, mergeable: r.mergeable as string, mergeCommit: mergeCommitOf(r.mergeCommit) };
 }
 
 async function markReady(run: RunGh, repo: string, n: number): Promise<void> {

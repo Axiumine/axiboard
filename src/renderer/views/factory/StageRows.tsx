@@ -3,13 +3,12 @@
 // One row for each stage that has a provider and a model: who runs it, and on which model.
 import type { ReactElement } from 'react';
 import type { FactorySettings, ModelAlias, ProviderStage, ProviderStatus, StageProvider } from '../../../common/factory/types';
-import { CODEX_SUGGESTIONS, MODEL_DEFAULTS, PROVIDER_LABELS, PROVIDER_STAGES, STAGE_HELP } from './labels';
+import { PROVIDER_STAGES } from '../../../../shared/src/factory-settings';
+import { CODEX_SUGGESTIONS, PROVIDER_LABELS, STAGE_HELP } from '../../../../shared/src/factory-labels';
 import { showModelPicker } from './ModelPicker';
-import { providerChoices } from './provider-choice';
-import type { Draft } from './settings-draft';
+import { CLAUDE_MODELS, STAGE_TEXT, chooseProvider, claudeOptionLabel, codexModel, openRouterId, openRouterModel, providerChoices } from '../../../../shared/src/factory-provider-choice';
+import type { Draft } from '../../../../shared/src/factory-settings-draft';
 
-const MODELS: readonly ModelAlias[] = ['haiku', 'sonnet', 'opus', 'fable'];
-const OPENROUTER = 'openrouter/';
 const CODEX_LIST = 'fx-codex-models';
 
 interface RowsProps {
@@ -23,22 +22,16 @@ interface RowProps extends Omit<RowsProps, 'settings' | 'providers'> {
   stage: ProviderStage;
 }
 
-/** A copy of `record` with `stage` set to `value`, or left out when `value` is undefined. */
-function withStage<T>(record: Partial<Record<ProviderStage, T>>, stage: ProviderStage, value: T | undefined): Partial<Record<ProviderStage, T>> {
-  const rest = Object.fromEntries(Object.entries(record).filter(([key]) => key !== stage));
-  return value === undefined ? rest : { ...rest, [stage]: value };
-}
-
 /** The model of a stage on Claude Code: a select, except for review, whose reviewers keep the model of their own role. */
 function ClaudeModel({ stage, draft, onChange }: Readonly<RowProps>): ReactElement {
-  if (stage === 'review') return <span className="fx-hint">Each reviewer keeps its Claude model</span>;
+  if (stage === 'review') return <span className="fx-hint">{STAGE_TEXT.reviewKeeps}</span>;
   const alias = stage;
   return (
     <select
       className="settings-select" aria-label={`Model for ${stage}`} aria-describedby={`fx-help-${stage}`} value={draft.models[alias]}
       onChange={event => onChange({ models: { ...draft.models, [alias]: event.target.value as ModelAlias } })}
     >
-      {MODELS.map(model => <option key={model} value={model}>{model === MODEL_DEFAULTS[alias] ? `${model} (default)` : model}</option>)}
+      {CLAUDE_MODELS.map(model => <option key={model} value={model}>{claudeOptionLabel(model, alias)}</option>)}
     </select>
   );
 }
@@ -49,8 +42,8 @@ function CodexModel({ stage, draft, onChange }: Readonly<RowProps>): ReactElemen
     <>
       <input
         className="settings-input fx-codex-model" type="text" list={CODEX_LIST} aria-label={`Model for ${stage}`} aria-describedby={`fx-help-${stage}`}
-        placeholder="Codex default" value={draft.providerModels[stage] ?? ''}
-        onChange={event => onChange({ providerModels: withStage(draft.providerModels, stage, event.target.value.trim() === '' ? undefined : event.target.value) })}
+        placeholder={STAGE_TEXT.codexPlaceholder} value={draft.providerModels[stage] ?? ''}
+        onChange={event => onChange(codexModel(draft, stage, event.target.value))}
       />
       <datalist id={CODEX_LIST}>{CODEX_SUGGESTIONS.map(model => <option key={model} value={model} />)}</datalist>
     </>
@@ -62,13 +55,13 @@ function OpenCodeModel({ stage, draft, onChange }: Readonly<RowProps>): ReactEle
   const chosen = draft.providerModels[stage];
   const pick = (): void => {
     showModelPicker({
-      current: chosen?.startsWith(OPENROUTER) ? chosen.slice(OPENROUTER.length) : null,
-      onPick: id => onChange({ providerModels: withStage(draft.providerModels, stage, `${OPENROUTER}${id}`) }),
+      current: openRouterId(chosen),
+      onPick: id => onChange(openRouterModel(draft, stage, id)),
     });
   };
   return (
     <button type="button" className="fx-btn fx-model-button" aria-label={`Model for ${stage}`} aria-describedby={`fx-help-${stage}`} title={chosen} onClick={pick}>
-      <span className="fx-model-button-text">{chosen === undefined ? 'Choose a model...' : chosen}</span>
+      <span className="fx-model-button-text">{chosen === undefined ? STAGE_TEXT.chooseModel : chosen}</span>
     </button>
   );
 }
@@ -83,11 +76,7 @@ function StageRow({ stage, settings, providers, draft, onChange }: Readonly<RowP
   const provider = draft.providers[stage] ?? 'claude';
   const Control = MODEL_CONTROLS[provider];
   const choose = (next: StageProvider): void => {
-    onChange({
-      providers: withStage(draft.providers, stage, next === 'claude' ? undefined : next),
-      // A model belongs to the provider it was picked for.
-      providerModels: withStage(draft.providerModels, stage, undefined),
-    });
+    onChange(chooseProvider(draft, stage, next));
   };
   return (
     <div className="fx-stage-row">

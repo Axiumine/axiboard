@@ -99,8 +99,18 @@ function startStep(ctx: EngineCtx, job: FactoryJob): void {
     runStep(run, job).finally(() => {
       ctx.inflight.delete(key);
       ctx.kills.delete(key);
+      // A job's `active` is whether a step is in flight: the tab and the phone read it again, or a stopped job stays "Active".
+      ctx.deps.emit(job.projectId);
       ctx.wake();
     }),
+  );
+}
+
+/** Whether another job of the project is at the merge step now into the same base branch of the same folder: merges go one at a time, each on top of the one before. */
+function mergeBusy(ctx: EngineCtx, holding: readonly FactoryJob[], job: FactoryJob): boolean {
+  return (
+    job.stage === 'merging' &&
+    holding.some((other) => other.id !== job.id && other.stage === 'merging' && other.folder === job.folder && other.baseBranch === job.baseBranch && ctx.inflight.has(jobKey(other)))
   );
 }
 
@@ -117,7 +127,7 @@ function startSteps(ctx: EngineCtx, projectId: string, settings: FactorySettings
   for (const job of holding) {
     if (running >= settings.concurrency) return;
     const waitsForQuota = AGENT_STAGES.has(job.stage) && providerBlocked(ctx, gates.quota, { provider: providerOfStage(settings, job.stage), projectId });
-    if (ctx.inflight.has(jobKey(job)) || waitsForQuota) continue;
+    if (ctx.inflight.has(jobKey(job)) || waitsForQuota || mergeBusy(ctx, holding, job)) continue;
     // The first stage always starts (a busy machine must not stop the factory for good); the next ones wait for room.
     if (running + elsewhere > 0 && gates.busy) {
       gates.held = true;

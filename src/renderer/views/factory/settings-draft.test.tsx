@@ -5,8 +5,8 @@ import { builtInProtectedPaths } from '../../../common/factory/protected-paths';
 import { defaultFolderSettings, normalizeFactorySettings } from '../../../common/factory/settings';
 import type { FolderView } from '../../../common/factory/types';
 import { settingsOf, storedSettingsOf } from './panels.scenarios';
-import { draftOf, folderBlock, folderDraftOf, rebase, settingsPatch } from './settings-draft';
-import type { Draft } from './settings-draft';
+import { blankFields, draftOf, folderBlock, folderDraftOf, rebase, settingsPatch } from '../../../../shared/src/factory-settings-draft';
+import type { Draft } from '../../../../shared/src/factory-settings-draft';
 
 const A = '/work/app';
 const B = '/work/lib';
@@ -129,6 +129,21 @@ describe('the patch', () => {
     expect(patch({ concurrency: '', maxRounds: 'many', issueLabel: '  ', defaultFolder: '' })).toEqual({});
   });
 
+  test('a comma is a decimal point, as a phone keyboard types it in many languages', () => {
+    expect(patch({ judgeUsd: '0,5', buildUsd: '3,5' })).toEqual({ budgets: { judgeUsd: 0.5, buildUsd: 3.5 } });
+    expect(patch({ maxLoadPerCpu: '0,9', minFreeMemoryMb: '2048' })).toEqual({ resources: { maxLoadPerCpu: 0.9, minFreeMemoryMb: 2048 } });
+    expect(patch({ judgeUsd: '1,2,3', buildUsd: '3' })).toEqual({});
+  });
+
+  test('the fields a save leaves as they were are the blank ones and the ones that are no number, never a number with a comma', () => {
+    const full = draftOf(settingsOf({ resources: { maxLoadPerCpu: 0.8, minFreeMemoryMb: 1024 } }), [A]);
+    expect(blankFields({ ...full, judgeUsd: '0,5', buildUsd: ' 3 ', hoursFrom: '9' })).toEqual([]);
+    expect(blankFields({ ...full, issueLabel: ' ', concurrency: '', dailyJobs: 'many', judgeUsd: '1,2,3' })).toEqual(['Issue label', 'Concurrency', 'Daily jobs', 'Judge budget']);
+    expect(blankFields({ ...full, anyHours: false, hoursFrom: '9', hoursTo: 'late' })).toEqual(['Hours']);
+    expect(blankFields({ ...full, anyHours: false, hoursFrom: '', hoursTo: '18' })).toEqual(['Hours']);
+    expect(blankFields({ ...full, anyHours: true, hoursFrom: '', hoursTo: 'late' })).toEqual([]);
+  });
+
   test('the models and the budgets', () => {
     expect(patch({ models: { ...base.models, build: 'opus' } })).toEqual({ models: { ...settings.models, build: 'opus' } });
     expect(patch({ judgeUsd: '3.5', buildUsd: '12' })).toEqual({ budgets: { judgeUsd: 3.5, buildUsd: 12 } });
@@ -197,6 +212,38 @@ describe('rebase', () => {
     expect(next.draft.folders[B]).toMatchObject({ baseBranch: 'trunk' });
     expect(Object.keys(next.draft.folders)).toEqual([A, B, '/work/new']);
     expect(Object.keys(rebase(form, draftOf(was, [B])).draft.folders)).toEqual([B]);
+  });
+});
+
+describe('rebase of a field that holds a value for each of several parts', () => {
+  const was = settingsOf({ providers: { spec: 'codex', build: 'codex' }, providerModels: { spec: 'gpt-5.5' } });
+  const saved = draftOf(was, [A, B]);
+
+  test('the models the user did not change follow the stored ones, so a change made elsewhere is not undone', () => {
+    const form = { saved, draft: { ...saved, models: { ...saved.models, build: 'fable' as const } } };
+    const fresh = draftOf(settingsOf({ models: { ...was.models, intake: 'haiku' } }), [A, B]);
+    const next = rebase(form, fresh);
+    expect(next.draft.models).toEqual({ ...was.models, intake: 'haiku', build: 'fable' });
+    expect(settingsPatch(next.saved, next.draft, settingsOf())).toEqual({ models: { ...was.models, intake: 'haiku', build: 'fable' } });
+  });
+
+  test('the stage a user took off Codex stays off, the one they gave a model stays, and the others follow the stored ones', () => {
+    const form = { saved, draft: { ...saved, providers: { spec: 'codex' as const }, providerModels: { spec: 'gpt-5.5', build: 'gpt-6.2-sol' } } };
+    const fresh = draftOf(settingsOf({ providers: { spec: 'codex', build: 'codex', review: 'codex' }, providerModels: { spec: 'gpt-6-luna' } }), [A, B]);
+    const next = rebase(form, fresh);
+    expect(next.draft.providers).toEqual({ spec: 'codex', review: 'codex' });
+    expect(next.draft.providerModels).toEqual({ spec: 'gpt-6-luna', build: 'gpt-6.2-sol' });
+  });
+
+  test('a folder keeps the fields the user changed and takes the others from the stored block', () => {
+    const edited = { ...folderDraftOf(was, A), checkCommand: 'npm test' };
+    const form = { saved, draft: { ...saved, folders: { ...saved.folders, [A]: edited } } };
+    const held = { ...defaultFolderSettings(), baseBranch: 'trunk', setupCommand: 'npm ci' };
+    const next = rebase(form, draftOf(settingsOf({ folders: { [A]: held } }), [A, B]));
+    expect(next.draft.folders[A]).toMatchObject({ checkCommand: 'npm test', baseBranch: 'trunk', setupCommand: 'npm ci' });
+    // A folder the form did not have yet comes as it is stored.
+    const another = rebase({ saved, draft: { ...saved, folders: { ...saved.folders, '/work/new': edited } } }, draftOf(settingsOf({ folders: { [A]: held } }), [A, B, '/work/new']));
+    expect(another.draft.folders['/work/new']).toMatchObject({ checkCommand: 'npm test' });
   });
 });
 

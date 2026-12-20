@@ -43,7 +43,7 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
   }
 
   const bodies: Record<WindowTab, ReactNode> = {
-    overview: <OverviewTab project={project} now={now} run={run} onRename={setRename} onRefresh={refresh} />,
+    overview: <OverviewTab project={project} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={(next) => { if (next !== 'session') onTab(next); }} />,
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,

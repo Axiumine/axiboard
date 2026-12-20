@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { describe, expect, test } from 'vitest';
-import { liveLogName, logTail } from './log-text';
+import { describe, expect, test, vi } from 'vitest';
+import type { FileAnswer } from '../../../../shared/src/factory-log-text';
+import { FILE_NOTES, LOG_EMPTY, LOG_POLL_MS, LOG_TAIL_CHARS, LOG_WAITING, liveLogName, liveLogText, logTail, readLiveLog } from '../../../../shared/src/factory-log-text';
 
 describe('liveLogName', () => {
   const names = ['intake.log', 'spec.log', 'build.log', 'round-1/review-code.log', 'round-1/review-security.log', 'round-2/review-code.log', 'approve.log', 'spec.md'];
@@ -123,5 +124,50 @@ describe('logTail', () => {
     expect(tail.at(-1)).toBe('line 999');
     expect(logTail(lines.join('\n'), 3)).toEqual(['line 997', 'line 998', 'line 999']);
     expect(logTail('')).toEqual([]);
+  });
+});
+
+describe('events that carry less than they should', () => {
+  test('a Codex item event with no item, an OpenCode text with no part and an event of a type nobody reads, or of none, say nothing', () => {
+    const raw = [{ type: 'item.started' }, { type: 'text' }, { type: 'step_start' }, { type: 5 }].map(one => JSON.stringify(one)).join('\n');
+    expect(logTail(raw)).toEqual([]);
+  });
+});
+
+describe('the live log box', () => {
+  test('says "No output yet." for an empty log and waits for the first read', () => {
+    expect(liveLogText('')).toBe(LOG_EMPTY);
+    expect(liveLogText(null)).toBe(LOG_WAITING);
+    expect(liveLogText('> Edit')).toBe('> Edit');
+    expect([LOG_EMPTY, LOG_WAITING, LOG_POLL_MS, LOG_TAIL_CHARS]).toEqual(['No output yet.', 'Waiting for output…', 3000, 60000]);
+    expect(FILE_NOTES.loading).toBe('Loading…');
+  });
+});
+
+describe('readLiveLog', () => {
+  const job = { stage: 'build' as const, round: 1 };
+  const line = JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'Working' }] } });
+  const alive = () => true;
+  /** A computer that answers the names with `names` and any file with `file`. */
+  const computer = (names: FileAnswer, file: FileAnswer) => vi.fn((name: string) => Promise.resolve(name === '' ? names : file));
+  const listing = { names: ['spec.log', 'build.log'], text: null };
+
+  test('reads the names, then the end of the log of the stage', async () => {
+    const read = computer(listing, { names: [], text: `${line}\n` });
+    expect(await readLiveLog(read, job, alive, 500)).toBe('Working');
+    expect(read.mock.calls).toEqual([[''], ['build.log', 500]]);
+  });
+
+  test('is empty when the stage has no log yet or the log has no text', async () => {
+    expect(await readLiveLog(computer({ names: ['spec.md'], text: null }, listing), job, alive)).toBe('');
+    expect(await readLiveLog(computer(listing, { names: [], text: null }), job, alive)).toBe('');
+  });
+
+  test('leaves what is kept when a read fails or comes after the view went', async () => {
+    expect(await readLiveLog(computer({ error: 'no' }, listing), job, alive)).toBeUndefined();
+    expect(await readLiveLog(computer(listing, listing), job, () => false)).toBeUndefined();
+    expect(await readLiveLog(computer(listing, { error: 'gone' }), job, alive)).toBeUndefined();
+    let calls = 0;
+    expect(await readLiveLog(computer(listing, listing), job, () => ++calls < 2)).toBeUndefined();
   });
 });

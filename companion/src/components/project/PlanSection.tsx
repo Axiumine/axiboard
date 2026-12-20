@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { buildKeyOf, itemKeyOf } from '@/factory/mark-model';
+import { useFactoryMarks } from '@/factory/mark-queries';
+import { useFactorySend } from '@/factory/queries';
 import { phaseItemPrompt, phasePrompt, todoPrompt, type Phase, type PlanItem, type ProjectPlan } from '@/projects/model';
 import { hasArchive, keepShowsArchived, phaseKey, shelvesOf, showsArchived } from '@/projects/plan';
 import { act } from '@/projects/queries';
 import { colors, spacing } from '@/theme';
+import { FactoryMark } from '../factory/FactoryMark';
 import { Sheet } from '../Sheet';
 import { TextPrompt } from '../TextPrompt';
 import type { StartRequest } from './StartSheet';
@@ -40,6 +44,13 @@ export function PlanSection({ projectId, data, part, onChanged, onStart }: {
   const [editing, setEditing] = useState<Selected | null>(null);
   const [adding, setAdding] = useState<File | null>(null);
   const { plan, todos } = data;
+  // The factory's marks on the rows: read from the state the Factory tab reads, and nothing at all while the factory is off.
+  const factory = useFactoryMarks(projectId);
+  const factorySend = useFactorySend(projectId);
+  const mark = (source: 'plan' | 'todo', id: string | undefined, done: boolean) => (done ? null : (
+    <FactoryMark factory={factory} itemKey={itemKeyOf(source, id)} busy={factorySend.busy} onSend={(action) => { void factorySend.send(action); }} />
+  ));
+  const buildKey = (source: 'plan' | 'todo', id: string | undefined) => buildKeyOf(factory, itemKeyOf(source, id));
   const shelves = shelvesOf(data);
   const inFiles = data.store !== 'db';
 
@@ -53,18 +64,24 @@ export function PlanSection({ projectId, data, part, onChanged, onStart }: {
   const toggleArchived = () => { keepShowsArchived(!showArchived); setShowArchived(!showArchived); };
 
   const startFor = (target: Selected): StartRequest => target.file === 'todos'
-    ? { title: target.item.text, prompt: todoPrompt(data, target.item), planItem: { file: 'todos', itemText: target.item.text } }
+    ? { title: target.item.text, prompt: todoPrompt(data, target.item), planItem: { file: 'todos', itemText: target.item.text }, factoryKey: buildKey('todo', target.item.id) }
     : target.phase && !target.phase.single
-      ? { title: target.item.text, prompt: phaseItemPrompt(data, target.phase, target.item), planItem: { file: 'plan', itemText: target.item.text } }
-      : { title: target.item.text, prompt: phasePrompt(data, target.phase || { title: target.item.text, line: target.item.line, headingDone: null, items: [], ticked: 0, done: target.item.done }), planItem: { file: 'plan', itemText: target.item.text } };
+      ? { title: target.item.text, prompt: phaseItemPrompt(data, target.phase, target.item), planItem: { file: 'plan', itemText: target.item.text }, factoryKey: buildKey('plan', target.item.id) }
+      : {
+        title: target.item.text,
+        prompt: phasePrompt(data, target.phase || { title: target.item.text, line: target.item.line, headingDone: null, items: [], ticked: 0, done: target.item.done }),
+        planItem: { file: 'plan', itemText: target.item.text },
+        factoryKey: buildKey('plan', target.phase?.id),
+      };
 
   const todoRow = (item: PlanItem) => (
-    <ItemRow key={item.id ?? item.line} item={item} onTick={(done) => tick('todos', item, done)} onLongPress={() => setSelected({ file: 'todos', item })} />
+    <ItemRow key={item.id ?? item.line} item={item} mark={mark('todo', item.id, item.done)} onTick={(done) => tick('todos', item, done)} onLongPress={() => setSelected({ file: 'todos', item })} />
   );
   const phaseRow = (phase: Phase) => phase.single ? (
     <ItemRow
       key={phaseKey(phase)}
       item={{ line: phase.line, text: phase.title, done: phase.done }}
+      mark={mark('plan', phase.id, phase.done || !!phase.archivedAt)}
       onTick={(done) => tick('plan', { line: phase.line, text: phase.title }, done)}
       onLongPress={() => setSelected({ file: 'plan', item: { line: phase.line, text: phase.title, done: phase.done }, phase })}
     />
@@ -79,6 +96,7 @@ export function PlanSection({ projectId, data, part, onChanged, onStart }: {
       >
         <Check done={phase.done} onPress={() => tick('plan', { line: phase.line, text: phase.title }, !phase.done)} />
         <Text style={[styles.phaseTitle, phase.done && styles.doneText]} numberOfLines={2}>{phase.title}</Text>
+        {mark('plan', phase.id, phase.done || !!phase.archivedAt)}
         <Text style={styles.count}>{phase.ticked}/{phase.items.length}</Text>
         <Ionicons name={isOpen(phase) ? 'chevron-down' : 'chevron-forward'} size={14} color={colors.textFaint} />
       </Pressable>
@@ -87,6 +105,7 @@ export function PlanSection({ projectId, data, part, onChanged, onStart }: {
           key={item.id ?? item.line}
           item={item}
           indent
+          mark={mark('plan', item.id, item.done)}
           onTick={(done) => tick('plan', item, done)}
           onLongPress={() => setSelected({ file: 'plan', item, phase })}
         />
@@ -134,7 +153,7 @@ export function PlanSection({ projectId, data, part, onChanged, onStart }: {
         options={selectedPhase ? [
           {
             label: 'Start a session on this phase',
-            onPress: () => onStart({ title: selectedPhase.title, prompt: phasePrompt(data, selectedPhase), planItem: { file: 'plan', itemText: selectedPhase.title } }),
+            onPress: () => onStart({ title: selectedPhase.title, prompt: phasePrompt(data, selectedPhase), planItem: { file: 'plan', itemText: selectedPhase.title }, factoryKey: buildKey('plan', selectedPhase.id) }),
           },
           // By its id: an archive is kept by a computer that has the plan in its database.
           ...(hasArchive(data) && selectedPhase.id ? [{
@@ -181,11 +200,12 @@ function ShowRow({ label, count, on, onPress }: { label: string; count: number; 
   );
 }
 
-function ItemRow({ item, indent, onTick, onLongPress }: { item: PlanItem; indent?: boolean; onTick: (done: boolean) => void; onLongPress: () => void }) {
+function ItemRow({ item, indent, mark, onTick, onLongPress }: { item: PlanItem; indent?: boolean; mark?: ReactNode; onTick: (done: boolean) => void; onLongPress: () => void }) {
   return (
     <Pressable onLongPress={onLongPress} style={({ pressed }) => [styles.item, indent && styles.indent, pressed && styles.pressed]}>
       <Check done={item.done} onPress={() => onTick(!item.done)} />
       <Text style={[styles.itemText, item.done && styles.doneText]}>{item.text}</Text>
+      {mark}
     </Pressable>
   );
 }

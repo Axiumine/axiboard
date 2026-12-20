@@ -27,6 +27,9 @@ export const PROJECT_TABS: readonly { key: ProjectTab; label: string }[] = [
   { key: 'settings', label: 'Settings' },
 ];
 
+/** The tab the page shows: the one asked for, or Overview when the bar no longer has it (the computer went, and with it the Factory tab). */
+export const shownTab = (tabs: readonly { key: ProjectTab }[], asked: ProjectTab): ProjectTab => (tabs.some(({ key }) => key === asked) ? asked : 'overview');
+
 /**
  * The notes after the Plan and Todos tabs, as on the desktop: the phases done
  * of all (`3/7`) and the number of open todos. Nothing for a tab with nothing

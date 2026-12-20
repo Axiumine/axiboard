@@ -13,7 +13,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup(state: FactoryState = stateOf({ mergedCount: 10 }), calls: Parameters<typeof installApi>[0] = {}) {
+function setup(state: FactoryState = stateOf(), calls: Parameters<typeof installApi>[0] = {}) {
   const api = installApi({
     factoryAction: vi.fn().mockResolvedValue({ ok: true }),
     saveFactorySettings: vi.fn().mockResolvedValue({ ok: true }),
@@ -173,31 +173,17 @@ describe('the autonomy', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  test('L3 waits for 10 merged jobs, with the hint', () => {
-    setup(stateOf({ mergedCount: 4 }));
+  test('L3 is open from the first day: no lock, no hint, whatever the jobs merged so far', () => {
+    setup(stateOf({ mergedCount: 0 }));
     fireEvent.click(combo());
-    expect(screen.getByRole('option', { name: /L3 With merge/ }).getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getAllByText('After 10 merged jobs (now 4).').length).toBeGreaterThan(1);
+    expect(screen.getByRole('option', { name: /L3 With merge/ }).getAttribute('aria-disabled')).toBeNull();
+    expect(screen.queryByText(/merged jobs/)).toBeNull();
   });
 
-  test('L3 is open from 10 merged jobs, with no hint', () => {
-    setup(stateOf({ mergedCount: 10 }));
-    fireEvent.click(combo());
-    expect(screen.getByRole('option', { name: /L3 With merge/ }).getAttribute('aria-disabled')).toBe('false');
-    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
-  });
-
-  test('the hint is a note line under the run bar, not a part of the control', () => {
-    const { container } = render(<RunBar projectId="p1" projectName="Demo" state={stateOf({ mergedCount: 4 })} onPick={vi.fn()} />);
-    const note = screen.getByText('After 10 merged jobs (now 4).');
-    expect(note.classList.contains('fx-runbar-note')).toBe(true);
-    expect(note.parentElement).toBe(container);
-    expect(container.querySelector('.fx-runbar')?.contains(note)).toBe(false);
-  });
-
-  test('counts none when the state has no count', () => {
-    setup(stateOf());
-    expect(screen.getByText('After 10 merged jobs (now 0).')).toBeInTheDocument();
+  test('a state with no count of merged jobs shows no hint either', () => {
+    const { container } = render(<RunBar projectId="p1" projectName="Demo" state={stateOf()} onPick={vi.fn()} />);
+    expect(container.querySelectorAll('.fx-runbar-note')).toHaveLength(1);
+    expect(container.textContent).not.toMatch(/merged jobs/);
   });
 
   test('on Windows and Linux a level that starts work by itself says it works only while Axiboard is open', () => {
@@ -219,17 +205,17 @@ describe('the autonomy', () => {
   });
 
   test('on Windows a level that merges says it too', () => {
-    const api = setup(stateOf({ mergedCount: 10 }, { level: 'merge', autopilot: true })).api as unknown as { platform?: string };
+    const api = setup(stateOf({}, { level: 'merge', autopilot: true })).api as unknown as { platform?: string };
     api.platform = 'win32';
     cleanup();
-    render(<RunBar projectId="p1" projectName="Demo" state={stateOf({ mergedCount: 10 }, { level: 'merge', autopilot: true })} onPick={vi.fn()} />);
+    render(<RunBar projectId="p1" projectName="Demo" state={stateOf({}, { level: 'merge', autopilot: true })} onPick={vi.fn()} />);
     expect(screen.getByText('Works only while Axiboard is open.')).toBeInTheDocument();
   });
 });
 
 describe('a provider that is paused', () => {
   test('has its chip in the bar', () => {
-    setup({ ...stateOf({ mergedCount: 10 }), providerPause: { codex: { reason: 'quota used up' } } });
+    setup({ ...stateOf(), providerPause: { codex: { reason: 'quota used up' } } });
     expect(screen.getByText('Codex paused: quota used up')).toBeInTheDocument();
   });
 });

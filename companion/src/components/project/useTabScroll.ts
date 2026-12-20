@@ -32,6 +32,8 @@ export function useTabScroll(projectId: string, tab: ScrollKey) {
 
   return {
     ref,
+    // A dialog with a field under this ScrollView would get no tap on its buttons while the keyboard is up (modal-taps.test.js says why).
+    keyboardShouldPersistTaps: 'handled' as const,
     onLayout: (event: LayoutChangeEvent) => { sizes.current.layout = event.nativeEvent.layout.height; restore(); },
     onContentSizeChange: (_width: number, height: number) => { sizes.current.content = height; restore(); },
     onScrollBeginDrag: () => { settled.current = true; },

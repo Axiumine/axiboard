@@ -1,67 +1,54 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A project's software factory for a paired phone: its state (get-factory-state), what a person does to it
-// (factory-action) and Ask the factory (ask-factory, answered by the Factory tab's own handler). A phone may answer
-// a job, send feedback, approve a spec, retry, reject or stop it, queue work, mark it, pause the factory, stop
-// everything, lower the level of autonomy and take back the consent that the project's code goes to Codex or OpenCode. It may never give a consent (typed on the computer), change a
-// setting (a setting can be a shell command), raise the autonomy, trust a bot, queue work to merge alone, open a session or
-// read a job's files: those ops are not in the list, and a request that names one is refused before the engine is called.
-// The engine is handed over when the factory is built (bindRemoteFactory, factory-wiring.ts); the methods
+// A project's software factory for a paired phone: its state (get-factory-state), what a person does to it (factory-action),
+// the work it could take (get-factory-work-items), its settings (save-factory-settings), the check of a folder
+// (factory-preflight), the models of OpenRouter (factory-models), the files of a job (read-factory-job-file) and Ask the factory
+// (ask-factory, answered by the Factory tab's own handler). A phone does what the Factory tab does, over the same encrypted
+// connection that can already open a terminal: consents, the level of autonomy, settings, providers, trusted bots, queueing and
+// marking work. The engine keeps every rule of its own (the project's name typed for merging alone, a protected
+// base branch, never Axiboard's own repository, consent before anything runs), and every field is checked before the engine
+// hears of it (remote-factory-checks.ts): an op or a field that is not listed there is refused, and a folder the settings or a check
+// name must be one of the project's own (or one its settings already held). The OpenRouter key goes in and is
+// never sent back. The engine is handed over when the factory is built (bindRemoteFactory, factory-wiring.ts); the methods
 // answer { error } before that. Phones hear 'factory-changed' with the project's id.
 
-import { allow, allowEvent, type Check } from './remote-api';
-import { fields, isBool, isPlainObject, isString, isText, oneOf, optional, arrayOf } from './remote-checks';
+import { allow, allowEvent } from './remote-api';
+import { MAX_FILE_CHARS, isAction, isFileOptions, isId, isJobFileName, isJobId, isSettingsPatch, nonBlank } from './remote-factory-checks';
+import { fields, isBool, oneOf, optional } from './remote-checks';
 import { toStateDto } from './remote-factory-dto';
-import { ACTION_LIMITS } from '../common/factory/action-limits';
+import { ACTION_LIMITS, JOB_MOVED_ON } from '../common/factory/action-limits';
 import { autonomyOfSettings, raisesAutonomy } from '../common/factory/settings';
-import type { FactoryLevel } from '../common/factory/types';
+import { LEVEL_CHANGED } from '../../shared/src/factory-consent-text';
+import { autonomyLabel } from '../../shared/src/factory-labels';
+import type { FactoryAnswer } from '../common/ipc/factory-api';
+import type { FactoryAutonomy, FactoryLevel, FactorySource, WorkItem } from '../common/factory/types';
 import type { FactoryEngine } from './factory/engine-types';
-import type { FactoryActionAnswer, FactoryRemoteAction, FactoryStateDto } from '../../shared/src/remote/dto-factory';
+import type { JobFiles } from './factory/job-files';
+import type { FactoryActionAnswer, FactoryJobFileDto, FactoryJobFileOptions, FactoryRemoteAction, FactorySettingsPatchDto, FactoryStateDto, FactoryWorkItemDto } from '../../shared/src/remote/dto-factory';
 
 /** What the phone's methods use of the engine, and the projects it may name. */
 interface RemoteFactoryDeps {
-  engine: Pick<FactoryEngine, 'state' | 'enqueue' | 'act' | 'pause' | 'stopAll' | 'setMark' | 'setAutonomy' | 'providerConsent'>;
+  engine: Pick<
+    FactoryEngine,
+    | 'state' | 'enqueue' | 'act' | 'pause' | 'stopAll' | 'setMark' | 'setAutonomy' | 'providerConsent' | 'consent' | 'revoke' | 'trustBot' | 'offerOpencode' | 'seen'
+    | 'workItems' | 'saveSettings' | 'preflight' | 'readFile'
+  >;
+  /** The names of a job's files. */
+  files: Pick<JobFiles, 'list'>;
+  /** The OpenRouter key, kept by the app: it can be set and forgotten from here, and is never read back. */
+  openrouter?: { setKey(key: string | null): Promise<FactoryAnswer> };
   projectIds(): string[];
+  /** The folders (absolute paths) of the project's repositories: the only ones a phone may name. */
+  projectFolders(projectId: string): string[];
 }
 
 const NOT_RUNNING = { error: 'The factory is not running on this computer.' };
 const NO_PROJECT = { error: 'There is no such project.' };
-const MOVED_ON = { error: 'This job moved on since you looked: refresh and look again.' };
-const RAISE_ON_COMPUTER = { error: 'Raising the autonomy is done on the computer.' };
-const MARK_ON_COMPUTER = { error: 'Work that is marked here merges alone: mark it on the computer.' };
+const MOVED_ON = { error: JOB_MOVED_ON };
+const NO_FOLDER = { error: "That folder is not one of the project's folders." };
+const NO_OPENROUTER = { error: 'OpenCode is not set up in this app.' };
 
-const STAGES = ['queued', 'intake', 'needs-info', 'spec', 'build', 'gate', 'review', 'approve', 'merging', 'pr-ready', 'needs-human', 'merged', 'rejected', 'stopped'];
-
-const isId = isString(200);
-const isKey = isString(ACTION_LIMITS.key);
-const nonBlank = (max: number): Check => v => typeof v === 'string' && v.trim() !== '' && v.length <= max;
-
-/** A check that picks the one of `checks` named by the value's `op`; an op not in the list is refused. */
-const byOp = (checks: Map<string, Check>): Check => v => isPlainObject(v) && typeof v.op === 'string' && checks.get(v.op)?.(v) === true;
-
-const noArguments = (op: string): Check => fields({ op: oneOf(op) }, ['op']);
-
-const isJobAction = byOp(new Map<string, Check>([
-  ['answer', fields({ op: oneOf('answer'), text: nonBlank(ACTION_LIMITS.text) }, ['op', 'text'])],
-  ['feedback', fields({ op: oneOf('feedback'), text: nonBlank(ACTION_LIMITS.text) }, ['op', 'text'])],
-  ['reject', fields({ op: oneOf('reject'), reason: isText(ACTION_LIMITS.reason) }, ['op', 'reason'])],
-  ['approve-spec', noArguments('approve-spec')],
-  ['retry', noArguments('retry')],
-  ['stop', noArguments('stop')],
-]));
-
-// Never consent, revoke, trust-bot, seen, open-session, provider-consent on or opencode-offered (OpenCode is turned on at the computer): nothing here names them, and an op that is not here is refused.
-const isAction = byOp(new Map<string, Check>([
-  ['job', fields({ op: oneOf('job'), jobId: isId, action: isJobAction, stage: optional(oneOf(...STAGES)) }, ['op', 'jobId', 'action'])],
-  ['pause', fields({ op: oneOf('pause'), on: isBool }, ['op', 'on'])],
-  ['stop-all', noArguments('stop-all')],
-  ['mark', fields({ op: oneOf('mark'), key: isKey, on: isBool }, ['op', 'key', 'on'])],
-  // Down only: the check below refuses a step up, and the level `merge` or `pr` is not a value a phone may name.
-  ['autonomy', fields({ op: oneOf('autonomy'), to: oneOf('manual', 'assisted') }, ['op', 'to'])],
-  ['enqueue', fields({ op: oneOf('enqueue'), keys: arrayOf(isKey, ACTION_LIMITS.keys), level: optional(oneOf('spec', 'pr')) }, ['op', 'keys'])],
-  // Taking the consent back only: giving it is typed on the computer.
-  ['provider-consent', fields({ op: oneOf('provider-consent'), provider: oneOf('codex', 'opencode'), on: oneOf(false) }, ['op', 'provider', 'on'])],
-]));
+const sources = oneOf('plan', 'todo', 'issue');
 
 let bound: RemoteFactoryDeps | null = null;
 
@@ -84,42 +71,42 @@ function depsFor(projectId: string): RemoteFactoryDeps | Bad {
 /** The job's stage on the computer now, or undefined for a job it does not know. */
 const stageOf = (deps: RemoteFactoryDeps, projectId: string, jobId: string) => deps.engine.state(projectId).jobs.find(job => job.id === jobId)?.stage;
 
-/** The level of work a phone queues: the one it names, else the project's, but never merging alone (that is typed on the computer). */
+/** The level of work a phone queues: the one it names, else the project's, but an older phone (it names none) never merges alone. */
 function phoneLevel(projectLevel: FactoryLevel, asked: FactoryLevel | null | undefined): FactoryLevel {
   if (asked) return asked;
   return projectLevel === 'merge' ? 'pr' : projectLevel;
 }
 
-/** Lowers the level of autonomy; a phone never raises it (that asks for consent, typed on the computer). */
-async function lowerAutonomy(engine: RemoteFactoryDeps['engine'], projectId: string, to: 'manual' | 'assisted'): Promise<FactoryActionAnswer> {
-  if (raisesAutonomy(autonomyOfSettings(engine.state(projectId).settings), to)) return RAISE_ON_COMPUTER;
-  const answer = await engine.setAutonomy(projectId, to, {});
-  return 'error' in answer ? answer : { ok: true };
+/**
+ * Why the level cannot be changed on what the phone saw, or null. A phone that names the level it saw is left alone when the
+ * engine is at another one; one that names none (an older phone) may step down but never up: a raise is always of a level seen.
+ */
+function levelProblem(now: FactoryAutonomy, from: FactoryAutonomy | undefined, to: FactoryAutonomy): { error: string } | null {
+  if (from === undefined) return raisesAutonomy(now, to) ? { error: 'Update Axiboard on this phone to raise the level of autonomy.' } : null;
+  return from === now ? null : { error: `${LEVEL_CHANGED} ${autonomyLabel(now)}. Look again.` };
 }
 
-async function perform({ engine }: RemoteFactoryDeps, projectId: string, action: FactoryRemoteAction): Promise<FactoryActionAnswer> {
-  switch (action.op) {
-    case 'job':
-      return engine.act(projectId, action.jobId, action.action);
-    case 'enqueue':
-      return engine.enqueue(projectId, action.keys, { level: phoneLevel(engine.state(projectId).settings.level, action.level) });
-    case 'pause':
-      engine.pause(projectId, action.on);
-      return { ok: true };
-    case 'mark':
-      // The autopilot queues a mark at the project's level: at the level that merges alone, a mark from a phone would be work that does.
-      if (action.on && engine.state(projectId).settings.level === 'merge') return MARK_ON_COMPUTER;
-      engine.setMark(projectId, action.key, action.on);
-      return { ok: true };
-    case 'stop-all':
-      engine.stopAll(projectId);
-      return { ok: true };
-    case 'autonomy':
-      return lowerAutonomy(engine, projectId, action.to);
-    case 'provider-consent':
-      return engine.providerConsent(projectId, action.provider, false);
-  }
-}
+/** What each op does to the engine, the one answer of the factory (`{ ok }` or `{ error }`). */
+type Perform<Op extends FactoryRemoteAction['op']> = (deps: RemoteFactoryDeps, projectId: string, action: Extract<FactoryRemoteAction, { op: Op }>) => FactoryActionAnswer | Promise<FactoryActionAnswer>;
+
+const PERFORM: { [Op in FactoryRemoteAction['op']]: Perform<Op> } = {
+  job: ({ engine }, projectId, { jobId, action }) => engine.act(projectId, jobId, action),
+  enqueue: ({ engine }, projectId, { keys, level, folder }) =>
+    engine.enqueue(projectId, keys, { level: phoneLevel(engine.state(projectId).settings.level, level), ...(folder === undefined ? {} : { folder }) }),
+  pause: ({ engine }, projectId, { on }) => { engine.pause(projectId, on); return { ok: true }; },
+  mark: ({ engine }, projectId, { key, on }) => { engine.setMark(projectId, key, on); return { ok: true }; },
+  'stop-all': ({ engine }, projectId) => { engine.stopAll(projectId); return { ok: true }; },
+  autonomy: ({ engine }, projectId, { from, to, typed, runNow }) =>
+    levelProblem(autonomyOfSettings(engine.state(projectId).settings), from, to)
+    ?? engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),
+  consent: ({ engine }, projectId, { what, typed }) => engine.consent(projectId, what, typed),
+  revoke: ({ engine }, projectId, { what }) => engine.revoke(projectId, what),
+  'provider-consent': ({ engine }, projectId, { provider, on }) => engine.providerConsent(projectId, provider, on),
+  'opencode-offered': ({ engine }, projectId, { on }) => engine.offerOpencode(projectId, on),
+  'provider-key': ({ openrouter }, _projectId, { key }) => openrouter?.setKey(key) ?? NO_OPENROUTER,
+  'trust-bot': ({ engine }, projectId, { login }) => engine.trustBot(projectId, login),
+  seen: ({ engine }, projectId) => { engine.seen(projectId); return { ok: true }; },
+};
 
 /** An action on a job asks for the stage the phone saw, when it says: a job that moved on is left alone. */
 function stale(deps: RemoteFactoryDeps, projectId: string, action: FactoryRemoteAction): boolean {
@@ -131,7 +118,8 @@ function stale(deps: RemoteFactoryDeps, projectId: string, action: FactoryRemote
 async function factoryAction(_client: unknown, projectId: string, action: FactoryRemoteAction): Promise<FactoryActionAnswer> {
   const deps = depsFor(projectId);
   if ('error' in deps) return deps;
-  return stale(deps, projectId, action) ? MOVED_ON : perform(deps, projectId, action);
+  if (stale(deps, projectId, action)) return MOVED_ON;
+  return (PERFORM[action.op] as Perform<typeof action.op>)(deps, projectId, action);
 }
 
 function getFactoryState(_client: unknown, projectId: string): FactoryStateDto | Bad {
@@ -139,10 +127,64 @@ function getFactoryState(_client: unknown, projectId: string): FactoryStateDto |
   return 'error' in deps ? deps : toStateDto(deps.engine.state(projectId));
 }
 
+/** A work item as the phone lists it: without its text. */
+const listed = (item: WorkItem): FactoryWorkItemDto => Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'body')) as FactoryWorkItemDto;
+
+async function getWorkItems(_client: unknown, projectId: string, source: FactorySource): Promise<FactoryWorkItemDto[] | Bad> {
+  const deps = depsFor(projectId);
+  return 'error' in deps ? deps : (await deps.engine.workItems(projectId, source)).map(listed);
+}
+
+/** Whether the patch names a default folder or folder settings that are not the project's, and that the settings did not already hold. */
+function namesOutsideFolder(deps: RemoteFactoryDeps, projectId: string, patch: FactorySettingsPatchDto): boolean {
+  const { settings } = deps.engine.state(projectId);
+  const known = new Set([...deps.projectFolders(projectId), ...Object.keys(settings.folders), ...(settings.defaultFolder ? [settings.defaultFolder] : [])]);
+  const named = [...(patch.defaultFolder ? [patch.defaultFolder] : []), ...Object.keys(patch.folders ?? {})];
+  return named.some(folder => !known.has(folder));
+}
+
+function saveSettings(_client: unknown, projectId: string, patch: FactorySettingsPatchDto) {
+  const deps = depsFor(projectId);
+  if ('error' in deps) return deps;
+  return namesOutsideFolder(deps, projectId, patch) ? NO_FOLDER : deps.engine.saveSettings(projectId, patch);
+}
+
+async function preflight(_client: unknown, projectId: string, folder: string) {
+  const deps = depsFor(projectId);
+  if ('error' in deps) return deps;
+  return deps.projectFolders(projectId).includes(folder) ? deps.engine.preflight(projectId, folder) : NO_FOLDER;
+}
+
+/** The text a read of a job's file carries: the whole of it up to the limit, or its last `tail` characters from the next line. */
+function cutText(text: string, options: FactoryJobFileOptions | undefined): Pick<FactoryJobFileDto, 'text' | 'truncated'> {
+  const tail = options?.tail;
+  if (tail !== undefined && text.length > tail) {
+    const end = text.slice(-tail);
+    const line = end.indexOf('\n');
+    return { text: line < 0 ? end : end.slice(line + 1), truncated: true };
+  }
+  return text.length > MAX_FILE_CHARS ? { text: text.slice(0, MAX_FILE_CHARS), truncated: true } : { text };
+}
+
+/** The names of a job's files, and the text of the one asked for ('' asks for the names only). */
+function readJobFile(_client: unknown, projectId: string, ...rest: [jobId: string, name: string, options?: FactoryJobFileOptions]): FactoryJobFileDto | Bad {
+  const [jobId, name, options] = rest;
+  const deps = depsFor(projectId);
+  if ('error' in deps) return deps;
+  const names = deps.files.list(projectId, jobId);
+  const text = name === '' ? null : deps.engine.readFile(projectId, jobId, name);
+  return text === null ? { names, text: null } : { names, ...cutText(text, options) };
+}
+
 allow('get-factory-state', [isId], { run: getFactoryState });
 allow('factory-action', [isId, isAction], { run: factoryAction });
-// Answered by the Factory tab's own handler (IPC 'ask-factory'): it only proposes, and a proposal runs through factory-action.
+allow('get-factory-work-items', [isId, sources], { run: getWorkItems });
+allow('save-factory-settings', [isId, isSettingsPatch], { run: saveSettings });
+allow('factory-preflight', [isId, nonBlank(ACTION_LIMITS.path)], { run: preflight });
+allow('read-factory-job-file', [isId, isJobId, isJobFileName, optional(isFileOptions)], { run: readJobFile });
+// Answered by the Factory tab's own handlers (IPC): the question only proposes, and a proposal runs through factory-action; the model list is OpenRouter's.
 allow('ask-factory', [isId, nonBlank(ACTION_LIMITS.question)]);
+allow('factory-models', [oneOf('openrouter'), optional(fields({ refresh: isBool }))]);
 allowEvent('factory-changed');
 
 export { bindRemoteFactory };

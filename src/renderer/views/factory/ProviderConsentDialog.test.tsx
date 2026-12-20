@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { installApi, restoreApi } from './panels.scenarios';
 import { showProviderConsentDialog } from './ProviderConsentDialog';
 import { deferred } from './provider.scenarios';
-import { PROVIDER_CONSENT } from './provider-text';
+import { PROVIDER_CONSENT } from '../../../../shared/src/factory-provider-text';
 
 afterEach(() => {
   // Escape closes every dialog a test left open (each one listens on the document).

@@ -26,7 +26,7 @@ export function SettingsScroll({ children, ...props }: ScrollViewProps) {
     row.measureLayout(content.current, (_x, y) => scroller.current?.scrollTo({ y: Math.max(0, y - ABOVE), animated: true }));
   }, []);
   return (
-    <ScrollView ref={scroller} innerViewRef={content} {...props}>
+    <ScrollView ref={scroller} innerViewRef={content} keyboardShouldPersistTaps="handled" {...props}>
       <Reveal.Provider value={reveal}>{children}</Reveal.Provider>
     </ScrollView>
   );

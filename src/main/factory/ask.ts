@@ -7,7 +7,7 @@
 // from the validated action (ask-describe.ts), never from the label the judge gave: a job title written by a stranger
 // could make the judge name one action and propose another.
 import { ACTION_LIMITS } from '../../common/factory/action-limits';
-import { STAGE_LABELS } from '../../common/factory/stage-labels';
+import { STAGE_LABELS } from '../../../shared/src/factory-stage-labels';
 import type { FactoryActionRequest } from '../../common/ipc/factory-api';
 import type { FactoryAskAnswer, FactoryJob, FactorySettings, HumanAction, WorkItem } from '../../common/factory/types';
 import { PAUSE, STOP_ALL, describeEnqueue, describeJobAction } from './ask-describe';
@@ -157,7 +157,8 @@ function jobRequest(ctx: EngineCtx, projectId: string, raw: Dict): Offer {
   const human = humanOf(raw);
   if ('error' in human) return human;
   const move = humanMove(ctx, job, human.action);
-  return 'error' in move ? move : { request: { op: 'job', jobId: job.id, action: human.action }, description: describeJobAction(job, human.action) };
+  // The request names the stage the description was written for: a job that moved on is left alone, wherever the request is confirmed.
+  return 'error' in move ? move : { request: { op: 'job', jobId: job.id, action: human.action, stage: job.stage }, description: describeJobAction(job, human.action) };
 }
 
 async function enqueueRequest(ctx: EngineCtx, projectId: string, raw: Dict): Promise<Offer> {
@@ -175,7 +176,9 @@ async function enqueueRequest(ctx: EngineCtx, projectId: string, raw: Dict): Pro
     if (item === null) return { error: missingItem(key) };
     items.push(item);
   }
-  return { request: { op: 'enqueue', keys }, description: describeEnqueue(items) };
+  // The level the jobs will run at is named in the action, so the sentence the user confirms is what runs, on the computer and on a phone.
+  const { level } = ctx.deps.store.settings(projectId);
+  return { request: { op: 'enqueue', keys, level }, description: describeEnqueue(items, level) };
 }
 
 /** The request a proposal stands for, or the reason it cannot be offered. */

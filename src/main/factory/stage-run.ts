@@ -6,7 +6,7 @@
 
 import path from 'path';
 import type { FactoryJob, FactorySettings, FolderSettings, ProviderStage, ReviewerRole, StageProvider } from '../../common/factory/types';
-import { capabilitiesOf } from '../../common/factory/capabilities';
+import { capabilitiesOf } from '../../../shared/src/factory-capabilities';
 import { defaultFolderSettings } from '../../common/factory/settings';
 import type { Launch } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';

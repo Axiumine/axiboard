@@ -3,8 +3,7 @@
 // A job on the board: what it is, where it is, how its checks and reviews stand.
 import type { KeyboardEvent, ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
-import { SOURCE_LABELS } from './labels';
-import { formatAge, jobCostText, reviewChips, stageLabelOf } from './model';
+import { cardChips, cardNotes, clipReason, formatAge, jobCostText, rejectedReason, sourceLine, stageLabelOf } from '../../../../shared/src/factory-board-model';
 
 export interface JobCardProps {
   readonly job: FactoryJobView;
@@ -15,35 +14,28 @@ export interface JobCardProps {
 
 function CardMeta({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   const { item } = job;
+  const { risk, round } = cardNotes(job);
   return (
     <div className="fx-card-meta">
-      <span className="fx-card-source">{SOURCE_LABELS[item.source]}{item.source === 'issue' ? ` #${item.id}` : ''}</span>
+      <span className="fx-card-source">{sourceLine(item.source, item.id)}</span>
       <span className="fx-card-stage">{stageLabelOf(job)}</span>
-      {job.risk && <span className={`fx-card-risk fx-risk-${job.risk}`}>Risk {job.risk}</span>}
-      {job.round >= 1 && <span className="fx-card-round">Round {job.round}/{job.roundLimit}</span>}
+      {risk !== null && <span className={`fx-card-risk fx-risk-${job.risk}`}>{risk}</span>}
+      {round !== null && <span className="fx-card-round">{round}</span>}
     </div>
   );
 }
 
-/** Why a job was rejected, on one line (the whole reason is in the title and the drawer). */
-const REASON_MAX = 100;
-const clipReason = (reason: string): string => {
-  const line = reason.replace(/\s+/g, ' ').trim();
-  return line.length > REASON_MAX ? `${line.slice(0, REASON_MAX - 1)}…` : line;
-};
-
 function CardReason({ job }: Readonly<{ job: FactoryJobView }>): ReactElement | null {
-  if (job.stage !== 'rejected' || !job.question) return null;
-  return <div className="fx-card-meta fx-card-reason" title={job.question}>{clipReason(job.question)}</div>;
+  const reason = rejectedReason(job);
+  return reason === null ? null : <div className="fx-card-meta fx-card-reason" title={reason}>{clipReason(reason)}</div>;
 }
 
 function CardChips({ job }: Readonly<{ job: FactoryJobView }>): ReactElement | null {
-  const reviews = reviewChips(job);
-  if (!job.gate && reviews.length === 0) return null;
+  const chips = cardChips(job);
+  if (chips.length === 0) return null;
   return (
     <div className="fx-card-chips">
-      {job.gate && <span className={`fx-chip fx-chip-gate fx-chip-${job.gate.toLowerCase()}`}>Gate {job.gate}</span>}
-      {reviews.map(({ role, state }) => <span key={role} className={`fx-chip fx-chip-review fx-chip-${state.toLowerCase()}`}>{role} {state}</span>)}
+      {chips.map(chip => <span key={chip.key} className={`fx-chip fx-chip-${chip.kind} fx-chip-${chip.tone}`}>{chip.text}</span>)}
     </div>
   );
 }

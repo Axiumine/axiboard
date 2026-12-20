@@ -4,7 +4,7 @@
 import type { ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
 import { JobCard } from './JobCard';
-import { columnsOf } from './model';
+import { NO_JOBS, columnsOf } from '../../../../shared/src/factory-board-model';
 
 export interface BoardProps {
   readonly jobs: readonly FactoryJobView[];
@@ -14,7 +14,7 @@ export interface BoardProps {
 }
 
 export function Board({ jobs, onOpen, waiting }: Readonly<BoardProps>): ReactElement {
-  if (jobs.length === 0) return <div className="fx-board fx-board-empty">No jobs yet. Choose work with Run the queue.</div>;
+  if (jobs.length === 0) return <div className="fx-board fx-board-empty">{NO_JOBS}</div>;
   return (
     <div className="fx-board">
       {columnsOf(jobs).map(column => (

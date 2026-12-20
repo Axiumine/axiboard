@@ -37,7 +37,7 @@ function setup() {
   const files = { list: rec('list', () => ['item.md', 'spec.md']) };
   const ipc = fakeIpc();
   registerFactory(ipc.ipcMain, wrappers, () => ({ engine, files, projectIds: () => ['p1', 'p2'] }));
-  return { ipc, calls, files };
+  return { ipc, engine, calls, files };
 }
 
 const CHANNELS = ['get-factory-state', 'get-factory-work-items', 'factory-action', 'save-factory-settings', 'read-factory-job-file', 'factory-preflight', 'ask-factory'];
@@ -147,6 +147,19 @@ test('factory-action job: each of the six human actions, built from the checked 
   ];
   for (const bad of bads) assert.deepEqual(await ipc.invoke('factory-action', 'p1', bad), WRONG_ACTION);
   assert.equal(calls.length, actions.length);
+});
+
+test('factory-action job: a request that names the stage it was made for is left alone when the job is in another one', async () => {
+  const { ipc, calls, engine } = setup();
+  engine.state = (id) => ({ projectId: id, jobs: [{ id: '001-a', stage: 'needs-human' }] });
+  const stop = (extra) => ipc.invoke('factory-action', 'p1', { op: 'job', jobId: '001-a', action: { op: 'stop' }, ...extra });
+  assert.deepEqual(await stop({ stage: 'build' }), { error: 'This job moved on since you looked: refresh and look again.' });
+  assert.deepEqual(calls, []);
+  assert.deepEqual(await stop({ stage: 'needs-human' }), { ok: true });
+  // No stage is no check, and a job the engine does not list is the engine's to answer.
+  assert.deepEqual(await stop({}), { ok: true });
+  assert.deepEqual(await ipc.invoke('factory-action', 'p1', { op: 'job', jobId: 'gone', action: { op: 'stop' }, stage: 'build' }), { ok: true });
+  assert.deepEqual(calls.map(([name, , id]) => [name, id]), [['act', '001-a'], ['act', '001-a'], ['act', 'gone']]);
 });
 
 test('factory-action pause, mark, stop-all and open-session', async () => {

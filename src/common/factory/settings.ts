@@ -3,9 +3,17 @@
 // The settings of a project's software factory: the defaults, and the one place
 // that turns whatever was stored (or sent by a page) into a complete, clamped
 // FactorySettings. Pure: no I/O.
-import { capabilitiesOf } from './capabilities';
+import { capabilitiesOf } from '../../../shared/src/factory-capabilities';
+import {
+  AUTONOMY_SETTINGS, DEFAULT_MAX_CONCURRENCY, DEFAULT_RESOURCES, PROVIDER_STAGES, autonomyOf, defaultFactorySettings, defaultFolderSettings,
+} from '../../../shared/src/factory-settings';
 import { builtInProtectedPaths, ownProtectedPaths } from './protected-paths';
 import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ModelAlias, ProviderStage, StageProvider } from './types';
+
+// The defaults and the small questions asked of settings are shared with the phone; the engine reads them here, with the rest.
+export {
+  DEFAULT_MAX_CONCURRENCY, PROVIDER_STAGES, autonomyOfSettings, autopilotConsent, defaultFactorySettings, defaultFolderSettings, raisesAutonomy, resourceLimits,
+} from '../../../shared/src/factory-settings';
 
 const LEVELS: readonly FactoryLevel[] = ['spec', 'pr', 'merge'];
 const AUTONOMIES: readonly FactoryAutonomy[] = ['manual', 'assisted', 'pr', 'merge'];
@@ -15,16 +23,13 @@ const COMMIT_STYLES: readonly FolderSettings['commitStyle'][] = ['conventional',
 const MAX_JUDGE_USD = 20;
 const MAX_BUILD_USD = 100;
 const MODEL_STAGES = ['intake', 'spec', 'build', 'approve'] as const;
-export const PROVIDER_STAGES: readonly ProviderStage[] = ['intake', 'spec', 'build', 'review', 'approve'];
 const PROVIDERS: readonly StageProvider[] = ['claude', 'codex', 'opencode'];
 const CONSENT_PROVIDERS = ['codex', 'opencode'] as const;
 /** The longest model name kept (OpenRouter's ids are far shorter). */
 const MAX_PROVIDER_MODEL_CHARS = 200;
-/** The highest concurrency ceiling a user may set, and the ceiling when none is set. */
+/** The highest concurrency ceiling a user may set. */
 const MAX_CONCURRENCY_LIMIT = 32;
-export const DEFAULT_MAX_CONCURRENCY = 8;
 const MAX_FREE_MEMORY_MB = 1_048_576;
-const DEFAULT_RESOURCES = { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 };
 
 type Raw = Record<string, unknown>;
 
@@ -62,87 +67,9 @@ function filled(value: unknown, fallback: string): string {
   return isText(value) && value.trim() !== '' ? value : fallback;
 }
 
-export function defaultFolderSettings(): FolderSettings {
-  return {
-    checkCommand: '',
-    setupCommand: '',
-    // '' is automatic: the factory finds the base branch in the repository (origin/HEAD, then the checked out branch).
-    baseBranch: '',
-    // The user's own paths: the built-in ones are not copied here (protected-paths.ts).
-    protectedPaths: [],
-    commitStyle: 'free',
-    worktreeGraph: false,
-  };
-}
-
 /** The paths a job may not change in any repository: the built-in ones always apply, and the folder's own list is added to them (the repository's own files: gate.ts). */
 export function effectiveProtectedPaths(folder: Pick<FolderSettings, 'protectedPaths'>): string[] {
   return [...new Set([...builtInProtectedPaths(), ...folder.protectedPaths])];
-}
-
-/** What each level of autonomy is for the two settings that follow from it. */
-const AUTONOMY_SETTINGS: Record<FactoryAutonomy, { level: FactoryLevel; autopilot: boolean }> = {
-  manual: { level: 'spec', autopilot: false },
-  assisted: { level: 'pr', autopilot: false },
-  pr: { level: 'pr', autopilot: true },
-  merge: { level: 'merge', autopilot: true },
-};
-
-const AUTONOMY_RANK: Record<FactoryAutonomy, number> = { manual: 0, assisted: 1, pr: 2, merge: 3 };
-
-/** Whether `to` is a step up from `from`. */
-export function raisesAutonomy(from: FactoryAutonomy, to: FactoryAutonomy): boolean {
-  return AUTONOMY_RANK[to] > AUTONOMY_RANK[from];
-}
-
-/** The autonomy that stored settings of before the four levels stand for (`level` and `autopilot` only). */
-function autonomyOf(level: FactoryLevel, autopilot: boolean): FactoryAutonomy {
-  if (level === 'spec') return 'manual';
-  if (level === 'merge') return 'merge';
-  return autopilot ? 'pr' : 'assisted';
-}
-
-/** The autonomy of a set of settings: the one it names, else the one its level and autopilot stand for. */
-export function autonomyOfSettings(settings: Pick<FactorySettings, 'autonomy' | 'level' | 'autopilot'>): FactoryAutonomy {
-  return settings.autonomy ?? autonomyOf(settings.level, settings.autopilot);
-}
-
-/** The highest the concurrency may be: the setting, or the default while the settings hold none. */
-export function maxConcurrencyOf(settings: Pick<FactorySettings, 'maxConcurrency'>): number {
-  return settings.maxConcurrency ?? DEFAULT_MAX_CONCURRENCY;
-}
-
-/** What the machine must have for a new stage to start beside a running one. */
-export function resourceLimits(settings: Pick<FactorySettings, 'resources'>): NonNullable<FactorySettings['resources']> {
-  return settings.resources ?? DEFAULT_RESOURCES;
-}
-
-/** The consent the autopilot stands on: its own, or the typed consent of merging alone, which implies it. */
-export function autopilotConsent(settings: Pick<FactorySettings, 'autopilotConsentAt' | 'mergeConsentAt' | 'autonomy'>): string | undefined {
-  return settings.autopilotConsentAt ?? (settings.autonomy === 'merge' ? settings.mergeConsentAt : undefined);
-}
-
-/** The defaults; `autonomy` is not set: it follows from `level` and `autopilot`, and `normalizeFactorySettings` writes it. */
-export function defaultFactorySettings(): FactorySettings {
-  return {
-    enabled: false,
-    level: 'pr',
-    autopilot: false,
-    folders: {},
-    issueLabel: 'factory',
-    trustedBots: [],
-    concurrency: 3,
-    maxConcurrency: DEFAULT_MAX_CONCURRENCY,
-    resources: { ...DEFAULT_RESOURCES },
-    gantt: true,
-    maxRounds: 3,
-    dailyJobs: 5,
-    quotaPausePercent: 80,
-    runWithoutQuota: false,
-    hours: null,
-    models: { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' },
-    budgets: { judgeUsd: 2, buildUsd: 10 },
-  };
 }
 
 function normalizeFolder(raw: unknown): FolderSettings {

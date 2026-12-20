@@ -3,7 +3,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { FactorySettings, ProviderStatus } from '../../../common/factory/types';
-import { STAGE_HELP } from './labels';
+import { STAGE_HELP } from '../../../../shared/src/factory-labels';
 import { installApi, restoreApi, settingsOf } from './panels.scenarios';
 import { consentedSettings, modelOf, statusOf } from './provider.scenarios';
 import { SettingsPanel } from './SettingsPanel';

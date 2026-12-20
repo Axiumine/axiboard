@@ -9,7 +9,6 @@ import { jobId } from '../../common/factory/work-item';
 import type { EngineCtx, Moved } from './engine-core';
 import { apply, guard, interruptKey, jobKey, messageOf, removeTree, rounds } from './engine-core';
 import { baseBranchFor } from './engine-folders';
-import { mergeLockProblem } from './engine-settings';
 import { publicText } from './engine-text';
 import type { Done } from './engine-types';
 import { holdForOverlap, holdStopped } from './engine-wait';
@@ -84,24 +83,20 @@ function untrustedItem(key: string): string {
   return `${key} is not trusted any more: it was changed after it was labeled. A person has to start it.`;
 }
 
-/** Why the level a request names is refused: no merge consent, above the project's autonomy, or merge still locked. */
-function levelProblem(ctx: EngineCtx, projectId: string, settings: FactorySettings, level: FactoryLevel | undefined): string | null {
+/** Why the level a request names is refused: no merge consent, or above the project's autonomy. */
+function levelProblem(settings: FactorySettings, level: FactoryLevel | undefined): string | null {
   if ((level ?? settings.level) === 'merge' && settings.mergeConsentAt === undefined) {
     return 'Merging alone needs your typed consent in the Factory settings.';
   }
   if (level === undefined) return null;
-  if (LEVEL_RANK[level] > LEVEL_RANK[settings.level]) {
-    return `This project's autonomy stops at ${LEVEL_WORDS[settings.level]}: raise it first.`;
-  }
-  // The picker locks this level until 10 jobs were merged; a request that names it is held to the same rule.
-  return level === 'merge' ? mergeLockProblem(ctx, projectId) : null;
+  return LEVEL_RANK[level] > LEVEL_RANK[settings.level] ? `This project's autonomy stops at ${LEVEL_WORDS[settings.level]}: raise it first.` : null;
 }
 
 /** Why a request to queue work is refused before anything is read, or null. */
 function enqueueProblem(ctx: EngineCtx, { projectId, opts }: Request): string | null {
   const settings = ctx.deps.store.settings(projectId);
   if (!settings.enabled) return 'The factory is not enabled for this project.';
-  const level = levelProblem(ctx, projectId, settings, opts.level);
+  const level = levelProblem(settings, opts.level);
   if (level !== null) return level;
   if (opts.folder !== undefined && !ctx.deps.projectFolders(projectId).includes(opts.folder)) {
     return "That folder is not one of the project's folders.";

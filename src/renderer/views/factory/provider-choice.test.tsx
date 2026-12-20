@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { providerChoices } from './provider-choice';
+import {
+  CLAUDE_MODELS, OPENROUTER_PREFIX, STAGE_TEXT, chooseProvider, claudeOptionLabel, codexModel, openRouterId, openRouterModel, providerChoices, withStage,
+} from '../../../../shared/src/factory-provider-choice';
 import { settingsOf } from './panels.scenarios';
 import { consentedSettings, statusOf } from './provider.scenarios';
 
@@ -47,5 +49,45 @@ describe('the providers a stage may be set to', () => {
   test('the build never offers OpenCode, however ready it is', () => {
     expect(reasons('build').opencode).toBe('The OpenCode builder is not ready yet');
     expect(reasons('build').codex).toBeUndefined();
+  });
+});
+
+describe('the model of a stage', () => {
+  test('the Claude models are four, and the one a stage starts with says so', () => {
+    expect(CLAUDE_MODELS).toEqual(['haiku', 'sonnet', 'opus', 'fable']);
+    expect(claudeOptionLabel('opus', 'intake')).toBe('opus (default)');
+    expect(claudeOptionLabel('haiku', 'intake')).toBe('haiku');
+    expect(claudeOptionLabel('sonnet', 'build')).toBe('sonnet (default)');
+  });
+
+  test('has words for a reviewer, for Codex and for an empty OpenCode choice', () => {
+    expect(STAGE_TEXT).toEqual({ reviewKeeps: 'Each reviewer keeps its Claude model', codexPlaceholder: 'Codex default', chooseModel: 'Choose a model...' });
+  });
+
+  test('an OpenRouter model is named with its prefix in the settings, and without it in the picker', () => {
+    expect(OPENROUTER_PREFIX).toBe('openrouter/');
+    expect(openRouterId('openrouter/acme/coder')).toBe('acme/coder');
+    expect(openRouterId('gpt-6-luna')).toBeNull();
+    expect(openRouterId(undefined)).toBeNull();
+  });
+
+  test('a stage is set or left out of a record', () => {
+    expect(withStage({ build: 'a', spec: 'b' }, 'build', 'c')).toEqual({ spec: 'b', build: 'c' });
+    expect(withStage({ build: 'a', spec: 'b' }, 'build', undefined)).toEqual({ spec: 'b' });
+  });
+
+  test('choosing a provider clears the model of the stage, and Claude Code is no choice at all', () => {
+    const draft = { providers: { build: 'codex' as const, spec: 'codex' as const }, providerModels: { build: 'gpt-5.5', spec: 'gpt-6-luna' } };
+    expect(chooseProvider(draft, 'build', 'opencode')).toEqual({ providers: { spec: 'codex', build: 'opencode' }, providerModels: { spec: 'gpt-6-luna' } });
+    expect(chooseProvider(draft, 'build', 'claude')).toEqual({ providers: { spec: 'codex' }, providerModels: { spec: 'gpt-6-luna' } });
+  });
+
+  test('a Codex model is typed, and a blank is its own default', () => {
+    expect(codexModel({ providers: {}, providerModels: {} }, 'build', 'gpt-5.5')).toEqual({ providerModels: { build: 'gpt-5.5' } });
+    expect(codexModel({ providers: {}, providerModels: { build: 'gpt-5.5' } }, 'build', '  ')).toEqual({ providerModels: {} });
+  });
+
+  test('an OpenCode model is picked from the list', () => {
+    expect(openRouterModel({ providers: {}, providerModels: {} }, 'review', 'acme/coder')).toEqual({ providerModels: { review: 'openrouter/acme/coder' } });
   });
 });

@@ -5,21 +5,22 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FactoryJobView } from '../../../common/factory/types';
+import { FILE_NOTES } from '../../../../shared/src/factory-log-text';
 import { Markdown } from './Markdown';
 import { useJobFile } from './use-job-file';
 import type { FileAnswer } from './use-job-file';
 
 function FileView({ name, answer }: Readonly<{ name: string; answer: FileAnswer | null }>): ReactElement {
-  if (answer === null) return <div className="fx-file-note">Loading…</div>;
+  if (answer === null) return <div className="fx-file-note">{FILE_NOTES.loading}</div>;
   if ('error' in answer) return <div className="fx-file-note fx-error" role="alert">{answer.error}</div>;
-  if (answer.text === null) return <div className="fx-file-note">This file is not there.</div>;
+  if (answer.text === null) return <div className="fx-file-note">{FILE_NOTES.missing}</div>;
   return name.endsWith('.md') ? <Markdown text={answer.text} /> : <pre className="fx-file-text">{answer.text}</pre>;
 }
 
 function FileNames({ answer, selected, onPick }: Readonly<{ answer: FileAnswer | null; selected: string | null; onPick: (name: string) => void }>): ReactElement {
-  if (answer === null) return <div className="fx-file-note">Loading…</div>;
+  if (answer === null) return <div className="fx-file-note">{FILE_NOTES.loading}</div>;
   if ('error' in answer) return <div className="fx-file-note fx-error" role="alert">{answer.error}</div>;
-  if (answer.names.length === 0) return <div className="fx-file-note">No files yet.</div>;
+  if (answer.names.length === 0) return <div className="fx-file-note">{FILE_NOTES.empty}</div>;
   return (
     <ul className="fx-file-list">
       {answer.names.map(name => (

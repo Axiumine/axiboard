@@ -29,7 +29,7 @@ function open(options: Partial<QueuePickerOptions> = {}, lists: Record<string, W
     getFactoryWorkItems: vi.fn((_id: string, source: string) => Promise.resolve(lists[source] ?? ({ plan: PLAN, todo: TODOS, issue: ISSUES } as Record<string, WorkItem[]>)[source])),
     factoryAction: vi.fn().mockResolvedValue({ ok: true }),
   });
-  showQueuePicker({ projectId: 'p1', mode: 'queue', marks: [], level: 'pr', folders: [], jobs: [], mergedCount: 10, ...options });
+  showQueuePicker({ projectId: 'p1', mode: 'queue', marks: [], level: 'pr', folders: [], jobs: [], ...options });
   return api;
 }
 
@@ -329,26 +329,19 @@ describe('the level of a run', () => {
     expect(offered()).toEqual(['Approve the spec first', 'To the pull request', 'Merge when approved']);
   });
 
-  test('says nothing about merged jobs below merge', async () => {
-    open({ level: 'pr', marks: ['plan:a'], mergedCount: 0 });
+  test('says nothing about merged jobs, at any level', async () => {
+    open({ level: 'pr', marks: ['plan:a'] });
     await screen.findByText('Dark theme');
-    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
+    expect(screen.queryByText(/merged jobs/)).toBeNull();
   });
 });
 
 describe('merging alone', () => {
-  test('the level for the run cannot be merge before 10 merged jobs, and says so', async () => {
-    open({ level: 'merge', marks: ['plan:a'], mergedCount: 3 });
-    await screen.findByText('Dark theme');
-    expect(screen.getByRole<HTMLOptionElement>('option', { name: 'Merge when approved' }).disabled).toBe(true);
-    expect(screen.getByText('After 10 merged jobs (now 3).')).toBeInTheDocument();
-  });
-
-  test('from 10 merged jobs it is open', async () => {
-    open({ level: 'merge', marks: ['plan:a'], mergedCount: 10 });
+  test('the level for the run can be merge from the first day, with no lock and no hint', async () => {
+    open({ level: 'merge', marks: ['plan:a'] });
     await screen.findByText('Dark theme');
     expect(screen.getByRole<HTMLOptionElement>('option', { name: 'Merge when approved' }).disabled).toBe(false);
-    expect(screen.queryByText(/After 10 merged jobs/)).toBeNull();
+    expect(screen.queryByText(/merged jobs/)).toBeNull();
   });
 });
 

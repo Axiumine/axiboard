@@ -295,6 +295,25 @@ test('stop-all stops the jobs in a running stage and kills them, and leaves the 
   h.cleanup();
 });
 
+test('a stopped job that was running is announced again when its step has ended, so no one is left with it as active', async () => {
+  const h = createRig();
+  h.enable({ concurrency: 1 });
+  const gate = h.gate();
+  h.deps.stages.impl.intake = async (job, opts) => { opts.onKill(() => undefined); await gate.promise; return h.deps.stages.impl.spec(); };
+  h.job({ seq: 1 });
+  await h.engine.tick();
+  await tick();
+  h.engine.stopAll(h.P);
+  assert.equal(h.engine.state(h.P).jobs[0].active, true, 'the process is still on its way out');
+  await tick();
+  const announced = h.names('emit').length;
+  gate.release();
+  await tick();
+  assert.equal(h.engine.state(h.P).jobs[0].active, false);
+  assert.ok(h.names('emit').length > announced, 'a phone and a tab read the state again once the step is gone');
+  h.cleanup();
+});
+
 test('consent sets the timestamp of the flag it gives', () => {
   const h = createRig();
   h.engine.saveSettings(h.P, {});

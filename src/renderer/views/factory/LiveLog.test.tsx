@@ -4,7 +4,8 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { makeJob } from './factory.scenarios';
 import { installApi, restoreApi } from './panels.scenarios';
-import { LiveLog, LOG_POLL_MS } from './LiveLog';
+import { LOG_POLL_MS } from '../../../../shared/src/factory-log-text';
+import { LiveLog } from './LiveLog';
 
 const readFactoryJobFile = vi.fn();
 const running = (patch = {}) => makeJob({ stage: 'build', active: true, round: 1, ...patch });

@@ -14,18 +14,30 @@ interface MergedAlone {
   tests: number | null;
 }
 
-/** What makes a path a test: a `test`, `tests`, `__tests__`, `spec` or `e2e` folder; a name like `a.test.ts`, `a.spec.ts`, `a_test.go`, `a_spec.rb`, `test_a.py`; or one that ends in `Test`, `Tests` or `Spec`. */
+/** The extensions of files of code: a document, an image or a data file under a folder of tests is not a test. */
+const CODE_EXTENSIONS: ReadonlySet<string> = new Set(
+  'js jsx mjs cjs ts tsx mts cts py go rs java kt kts swift rb php cs c cc cpp h hpp scala ex exs dart vue svelte lua sh'.split(' '),
+);
+
+/** Whether the path is a file of code. */
+function isCode(path: string): boolean {
+  return CODE_EXTENSIONS.has(path.slice(path.lastIndexOf('.') + 1).toLowerCase());
+}
+
+/** What makes a file of code a test: in a `test`, `tests`, `__tests__`, `spec`, `specs` or `e2e` folder (or one that starts like `tests-e2e`, or ends in `.Tests`); named like `a.test.ts`, `a.tests.js`, `a.spec.ts`, `a_test.go`, `a_tests.go`, `a_spec.rb`, `test_a.py`; or ending in `Test`, `Tests` or `Spec` (`FooTest.java`). */
 const TEST_PATTERNS: readonly RegExp[] = [
-  /(^|\/)(tests?|Tests?|__tests__|specs?|e2e)\//,
-  /\.(test|spec)\.[^/]+$/,
+  /(^|\/)(?:__tests__|tests?|specs?|e2e)\//i,
+  /(^|\/)(?:tests?|specs?|e2e)[-_.][^/]*\//i,
+  /(^|\/)[^/]*\.tests?\//i,
+  /\.(?:tests?|spec)\.[^/]+$/i,
   /(^|\/)test_[^/]*$/,
-  /_(test|spec)\.[^/]+$/,
-  /[a-z0-9](Tests?|Spec)\.[A-Za-z]+$/,
+  /_(?:tests?|spec)\.[^/]+$/i,
+  /[a-z0-9](?:Tests?|Spec)\.[A-Za-z]+$/,
 ];
 
 /** How many of the changed paths are tests. */
 function testsAmong(paths: readonly string[]): number {
-  return new Set(paths.filter((path) => TEST_PATTERNS.some((pattern) => pattern.test(path)))).size;
+  return new Set(paths.filter((path) => isCode(path) && TEST_PATTERNS.some((pattern) => pattern.test(path)))).size;
 }
 
 /** What the notice says about the tests of a merge: none changed, how many did, or that git could not tell. */

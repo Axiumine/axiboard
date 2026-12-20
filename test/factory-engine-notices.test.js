@@ -104,9 +104,15 @@ test('paths of tests: folders and file names of the usual languages, and nothing
   const tests = [
     'test/a.js', 'tests/a.py', 'src/__tests__/a.ts', 'spec/a_spec.rb', 'e2e/login.ts', 'a/b/c.test.ts', 'a/b/c.spec.tsx', 'pkg/a_test.go',
     'pkg/test_a.py', 'Sources/Tests/AppTests.swift', 'app/src/test/java/FooTest.java', 'lib/a_spec.rb',
+    'src/foo.tests.js', 'Foo.Tests/Bar.cs', 'pkg/a_tests.go', 'tests-e2e/a.ts', 'src/Foo.Spec.ts',
   ];
   assert.equal(testsAmong(tests), tests.length);
   const others = ['src/latest/a.ts', 'src/contest.ts', 'src/testing.ts', 'src/attest.js', 'README.md', 'src/protest/a.ts'];
   assert.equal(testsAmong(others), 0);
   assert.equal(testsAmong(['test/a.js', 'test/a.js']), 1, 'a path counts once');
+});
+
+test('documents and data under a folder of tests are not test files', () => {
+  const docs = ['specs/auth-design.md', 'docs/ApiSpec.md', 'e2e/readme.md', 'test/fixtures/data.json', 'tests/notes.txt', 'spec/plan.png'];
+  assert.equal(testsAmong(docs), 0);
 });

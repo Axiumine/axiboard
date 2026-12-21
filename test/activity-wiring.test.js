@@ -97,8 +97,8 @@ test('a review is started where the project\'s sessions start, with the id of a 
 test('a review the user scheduled is prepared when it starts, and the pages hear of it', () => {
   const { log, parts, app } = rig();
   commit(parts.service.store, { sessionId: 's1', projectPath: app }, [call('a', at(1), 'Bash', 'ls')]);
-  const { schedule } = parts.schedules.resolveScheduleLaunch('weekly');
-  assert.equal(parts.schedules.recordScheduleRun('weekly', 'review-2'), true);
+  const { schedule } = parts.scheduling.resolveScheduleLaunch('weekly');
+  assert.equal(parts.scheduling.recordScheduleRun('weekly', 'review-2'), true);
   const [saved] = parts.service.store.reviews('p1');
   assert.equal(saved.sessionId, 'review-2');
   assert.ok(schedule.prompt.includes(`(review ${saved.id})`));

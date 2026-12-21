@@ -158,6 +158,8 @@ interface ActivityPage {
   /** A session's from its first; everything else the newest first. */
   actions: ActivityAction[];
   more: boolean;
+  /** The titles of their sessions, by id: a search finds sessions the overview does not list. */
+  titles?: Record<string, string>;
 }
 
 /** What the history of a project can hold, in the order it is written. */

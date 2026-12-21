@@ -30,7 +30,8 @@ export function ActivitySearchView({ project, period, overview, onOpen, signal, 
   const asked = useAfterPause(text.trim());
   const query = useActionSearch(project.id, { text: asked, errorsOnly, signal, period, enabled: true });
   const actions = actionsOf(query.data?.pages);
-  const titles = new Map((overview?.sessions ?? []).map(({ sessionId, title }) => [sessionId, title || 'Session']));
+  // The overview lists a hundred sessions: the pages have the titles of the others.
+  const titles = new Map([...(query.data?.pages ?? []).flatMap((page) => Object.entries(page.titles ?? {})), ...(overview?.sessions ?? []).map(({ sessionId, title }) => [sessionId, title || 'Session'] as const)]);
   return (
     <Section title="Search the actions">
       <Field

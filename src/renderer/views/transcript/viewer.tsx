@@ -160,7 +160,7 @@ export async function showJsonlViewer(session: TranscriptSession, call?: WantedC
   renderEntries(entries, call && findCall(entries, call));
 
   // The call that was asked for, else the bottom, so the most recent messages are visible
-  const found = el('jsonlViewerBody').querySelector('.jsonl-tool-found');
+  const found = call && el('jsonlViewerBody').querySelector('.jsonl-tool-found');
   if (found) keepInView(found);
   else el('jsonlViewerBody').scrollTop = el('jsonlViewerBody').scrollHeight;
   search?.refresh();

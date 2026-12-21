@@ -30,7 +30,7 @@ afterEach(() => { restore(); vi.useRealTimers(); });
 
 /** Where makeAction() happened. */
 const CALL = { id: 'c1', at: makeAction().at };
-const pages = (patch: Partial<ActionPages> = {}): ActionPages => ({ actions: [], more: false, loading: false, loadingMore: false, error: null, showMore: vi.fn(), retry: vi.fn(), ...patch });
+const pages = (patch: Partial<ActionPages> = {}): ActionPages => ({ actions: [], titles: {}, more: false, loading: false, loadingMore: false, error: null, showMore: vi.fn(), retry: vi.fn(), ...patch });
 
 describe('ActionRow', () => {
   test('the hour, the tool, the target, how it ended and how long it took', () => {
@@ -186,6 +186,17 @@ describe('SearchSection', () => {
     expect(opened.conversation).toHaveBeenLastCalledWith('s1', 'Fix the export', CALL);
     fireEvent.click(must(other));
     expect(opened.conversation).toHaveBeenLastCalledWith('abcdef123456', 'Session abcdef12', CALL);
+  });
+
+  test('a session the tab does not list has the title that came with the page, and with the next one', async () => {
+    searchActivity
+      .mockResolvedValueOnce({ ...makePage([makeAction({ id: 9, sessionId: 'old-1' })], true), titles: { 'old-1': 'Older work' } })
+      .mockResolvedValueOnce({ ...makePage([makeAction({ id: 8, sessionId: 'old-2' })]), titles: { 'old-2': 'Oldest work' } });
+    render(<SearchSection {...props()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Oldest work' }));
+    expect(opened.conversation).toHaveBeenCalledWith('old-2', 'Oldest work');
+    expect(screen.getByRole('button', { name: 'Older work' })).toBeInTheDocument();
   });
 
   test('a signal is named over the list and asked with the rest, until it is taken away', async () => {

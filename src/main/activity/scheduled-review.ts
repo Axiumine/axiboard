@@ -12,23 +12,21 @@ import { prepareReview, type PreparedReview, type ReviewDeps } from './review';
 type Launch = { error: string } | { error?: undefined; schedule: { prompt?: string }; target: { projectPath: string; projectId: string | null } };
 
 /** The two moments of a schedule's start (projects.ts): what is to be started, and that it was. */
-export interface ScheduleStarts<L extends Launch = Launch> {
-  resolveScheduleLaunch(scheduleId: string): L | { error: string };
+interface ScheduleStarts {
+  resolveScheduleLaunch(scheduleId: string): Launch;
   recordScheduleRun(scheduleId: string | null | undefined, sessionId: string): boolean;
 }
 
 export const isReviewPrompt = (prompt: string | undefined): boolean => prompt?.trim() === REVIEW_PROMPT;
 
-const withPrompt = <L extends Launch>(launch: L, prompt: string): L => ({ ...launch, schedule: { ...(launch as { schedule: object }).schedule, prompt } });
-
 const NO_PROJECT = 'A review reads the sessions of a project: schedule it in one.';
 
-export function withReviews<L extends Launch>(
-  starts: ScheduleStarts<L>, deps: Omit<ReviewDeps, 'launcher' | 'placeOf'>, changed: (projectId: string) => void,
-): ScheduleStarts<L> {
+/** The projects, with their schedules' start as it is here: everything else is theirs, as it is when it is asked for. */
+export function withReviews<P extends object>(projects: P, deps: Omit<ReviewDeps, 'launcher' | 'placeOf'>, changed: (projectId: string) => void): P {
+  const starts = projects as unknown as ScheduleStarts;
   /** The reviews that are about to start, by their schedule: they are kept once their session has an id. */
   const waiting = new Map<string, PreparedReview['review']>();
-  return {
+  const own: ScheduleStarts = {
     resolveScheduleLaunch(scheduleId) {
       let launch = starts.resolveScheduleLaunch(scheduleId);
       if (launch.error === undefined && isReviewPrompt(launch.schedule.prompt)) {
@@ -38,7 +36,7 @@ export function withReviews<L extends Launch>(
           launch = prepared;
         } else {
           waiting.set(scheduleId, prepared.review);
-          launch = withPrompt(launch, prepared.prompt);
+          launch = { ...launch, schedule: { ...launch.schedule, prompt: prepared.prompt } };
         }
       }
       return launch;
@@ -54,4 +52,5 @@ export function withReviews<L extends Launch>(
       return starts.recordScheduleRun(scheduleId, sessionId);
     },
   };
+  return Object.create(projects, Object.getOwnPropertyDescriptors(own)) as P;
 }

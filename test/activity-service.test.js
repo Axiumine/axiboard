@@ -152,6 +152,15 @@ test('the range has its end only when one was given', () => {
   assert.deepEqual(rangeOf(['a'], { since: 's', until: 'u' }), { sessionIds: ['a'], since: 's', until: 'u' });
 });
 
+test('a page of a search has the title each of its sessions has now', () => {
+  const { service, seed } = setup();
+  seed('found', APP, [call('f', at(1), 'Bash', 'make found')]);
+  seed('other', APP, [call('o', at(1), 'Bash', 'ls')]);
+  const page = service.search('p-app', { text: 'found' });
+  assert.deepEqual(page.titles, { found: 'Read found' });
+  assert.deepEqual(service.search('p-app', { text: 'nothing like it' }).titles, {});
+});
+
 test('the reviews of a project come with the todos that carry their mark, without it', () => {
   const todos = [
     { id: 't1', text: `Write a script for the build (review r1)`, done: false },

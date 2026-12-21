@@ -136,7 +136,10 @@ export class ActivityService {
   }
 
   search(projectId: string, search: ActivitySearch): ActivityPage {
-    return this.queries.search(this.sessionsOf(projectId).map(({ sessionId }) => sessionId), search);
+    const known = this.sessionsOf(projectId);
+    const page = this.queries.search(known.map(({ sessionId }) => sessionId), search);
+    const found = new Set(page.actions.map(({ sessionId }) => sessionId));
+    return { ...page, titles: Object.fromEntries(known.filter(({ sessionId }) => found.has(sessionId)).map(session => [session.sessionId, this.titleOf(session)])) };
   }
 
   // --- The reviews of the harness ---

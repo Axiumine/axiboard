@@ -196,7 +196,9 @@
         "selectSession",
         "showSession",
         "launchNewSession",
-        "openRawTerminalSession"
+        "openRawTerminalSession",
+        "openConversation",
+        "openStartedSession"
       ],
       "bodyClass": "",
       "labels": {

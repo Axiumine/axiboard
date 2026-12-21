@@ -59,7 +59,7 @@ function SearchBar({ tools, filter, onFilter }: Readonly<Pick<SearchSectionProps
 
 export function SearchSection({ projectId, tools, sessions, filter, onFilter, since, onOpenSession, round }: Readonly<SearchSectionProps>): ReactElement {
   const pages = useActionPages(projectId, searchOf(filter, since === undefined ? {} : { since }), round);
-  const titleOf = (sessionId: string): string => sessions.find(one => one.sessionId === sessionId)?.title ?? `Session ${sessionId.slice(0, 8)}`;
+  const titleOf = (sessionId: string): string => sessions.find(one => one.sessionId === sessionId)?.title ?? pages.titles[sessionId] ?? `Session ${sessionId.slice(0, 8)}`;
   const sessionOf = ({ sessionId }: ActivityAction): { title: string; onOpen: () => void } => {
     const title = titleOf(sessionId);
     // A session the list does not hold (older than the period, or past the hundred) opens as a conversation.

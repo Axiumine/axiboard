@@ -16,7 +16,7 @@ import type { PrdSpec } from '../activity/history-prd';
 import { registerActivity } from '../activity/ipc';
 import { redact } from '../activity/redact';
 import type { ReviewDeps } from '../activity/review';
-import { withReviews, type ScheduleStarts } from '../activity/scheduled-review';
+import { withReviews } from '../activity/scheduled-review';
 import { ActivityService } from '../activity/service';
 import type { Sink } from '../broadcast';
 import type { DbModule } from '../main-types';
@@ -46,11 +46,9 @@ export interface ActivityWiringDeps {
   appVersion: string;
 }
 
-type ScheduleLaunch = Exclude<ReturnType<typeof Projects.resolveScheduleLaunch>, { error: string }>;
-
 export interface ActivityParts extends ActivitySource {
-  /** The schedules' start, in which a review is prepared: for whoever starts them, in place of the projects' own. */
-  schedules: ScheduleStarts<ScheduleLaunch>;
+  /** The projects, for whoever starts a schedule: a review of the harness is prepared as it starts (activity/scheduled-review.ts). */
+  scheduling: typeof Projects;
   /** The indexing worker read some more of the transcripts. */
   onRead(progress: { read: number; left: number }): void;
 }
@@ -165,7 +163,7 @@ export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): 
   const tell = atMostEvery(TELL_MS, () => { emit(CHANGED, null); });
   return {
     service,
-    schedules: withReviews(projects as unknown as ScheduleStarts<ScheduleLaunch>, { ...reviewing, service }, changed),
+    scheduling: withReviews(projects as typeof Projects, { ...reviewing, service }, changed),
     onRead(progress) {
       reading.onRead(progress);
       if (progress.read) tell();

@@ -19,7 +19,7 @@ const mockNext = jest.fn();
 const mockOnSignal = jest.fn();
 let mockSettings: ReturnType<typeof settings> | undefined;
 let mockSupported = true;
-let mockPages: { actions: ReturnType<typeof action>[]; more: boolean }[] | undefined;
+let mockPages: { actions: ReturnType<typeof action>[]; more: boolean; titles?: Record<string, string> }[] | undefined;
 const mockTimelineCalls: unknown[][] = [];
 const mockSearchCalls: unknown[][] = [];
 
@@ -245,6 +245,12 @@ describe('the search in the actions', () => {
     await pressText(renderer, 'Only the errors');
     expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: true, signal: null, period: '7', enabled: true }]);
     expect(texts(renderer)).toContain('No action matches.');
+  });
+
+  it('names a session the overview does not list by the title that came with the page', async () => {
+    mockPages = [{ actions: [action({ sessionId: 'old' })], more: false, titles: { old: 'Older work' } }];
+    const renderer = await show(<ActivitySearchView signal={null} onSignal={mockOnSignal} project={project()} period="all" overview={overview()} onOpen={() => {}} />);
+    expect(texts(renderer).join('\n')).toMatch(/Older work/);
   });
 
   it('shows only the actions of a signal, named, until it is taken away', async () => {

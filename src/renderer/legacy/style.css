@@ -2992,7 +2992,7 @@ button.cm-status-item:disabled { cursor: default; }
   animation: jsonl-tool-found 3s ease-out;
 }
 @keyframes jsonl-tool-found {
-  0%, 60% { outline-color: var(--axc-plain-a8b9f0); }
+  0%, 60% { outline-color: var(--axc-border-a8b9f0); }
 }
 
 .jsonl-tool-header {

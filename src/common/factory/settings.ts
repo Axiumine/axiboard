@@ -34,6 +34,7 @@ const MAX_FREE_MEMORY_MB = 1_048_576;
 type Raw = Record<string, unknown>;
 
 const isRecord = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string';
 /** An absolute path, POSIX or Windows. */
 const isAbsolute = (value: string): boolean => /^(\/|[A-Za-z]:[\\/])/.test(value);
@@ -60,7 +61,7 @@ function ranged(value: unknown, [min, max]: readonly [number, number], fallback:
 }
 
 function texts(value: unknown, fallback: readonly string[]): string[] {
-  return Array.isArray(value) ? value.filter((entry): entry is string => isText(entry) && entry !== '') : [...fallback];
+  return isList(value) ? value.filter((entry): entry is string => isText(entry) && entry !== '') : [...fallback];
 }
 
 function filled(value: unknown, fallback: string): string {
@@ -97,7 +98,7 @@ function normalizeFolders(raw: unknown): Record<string, FolderSettings> {
 function normalizeHours(raw: unknown): FactorySettings['hours'] {
   if (!isRecord(raw)) return null;
   const { from, to } = raw;
-  const valid = (hour: unknown): hour is number => Number.isInteger(hour) && (hour as number) >= 0 && (hour as number) <= 23;
+  const valid = (hour: unknown): hour is number => typeof hour === 'number' && Number.isInteger(hour) && hour >= 0 && hour <= 23;
   return valid(from) && valid(to) ? { from, to } : null;
 }
 

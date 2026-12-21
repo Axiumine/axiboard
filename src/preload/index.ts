@@ -18,6 +18,9 @@ import type { LicenseDocumentsApi, Unsubscribe, WindowApi } from '../common/ipc/
 type Forwarded = (...args: unknown[]) => unknown;
 type Callback = (...args: unknown[]) => void;
 
+const isCallback = (value: unknown): value is Callback => typeof value === 'function';
+const isMemberName = (name: string): name is TableMemberName => Object.hasOwn(API_TABLE, name);
+
 /** The first `count` arguments, undefined where the caller gave fewer: what named parameters forwarded. */
 const take = (args: unknown[], count: number): unknown[] => Array.from({ length: count }, (_, i) => args[i]);
 
@@ -38,13 +41,16 @@ function fromTable(entry: IpcMember): Forwarded {
     case 'sendSync':
       return (...args) => ipcRenderer.sendSync(channel, ...take(args, count));
     case 'on':
-      return (callback) => listen(channel, (_event, ...args) => (callback as Callback)(...take(args, count)));
+      return (callback) => listen(channel, (_event, ...args) => {
+        if (!isCallback(callback)) throw new TypeError('callback is not a function');
+        callback(...take(args, count));
+      });
   }
 }
 
 const table = Object.fromEntries(
-  (Object.keys(API_TABLE) as TableMemberName[]).map((name) => [name, fromTable(API_TABLE[name])]),
-) as Record<TableMemberName, Forwarded>;
+  Object.keys(API_TABLE).filter(isMemberName).map((name): [string, Forwarded] => [name, fromTable(API_TABLE[name])]),
+);
 
 const licenseDocuments: LicenseDocumentsApi = {
   list: () => ipcRenderer.invoke('license-documents-list'),
@@ -62,7 +68,7 @@ const byHand = {
   onKnowledgeChanged: (callback: (payload: unknown) => void) => listen('knowledge-changed', (_event, payload) => callback(payload || {})),
   onHarnessesChanged: (callback: () => void) => listen('harnesses-changed', () => callback()),
   onProjectsChanged: (callback: (reason: unknown) => void) => listen('projects-changed', (_event, reason) => callback(reason || 'project')),
-  getPathForFile: (file: unknown) => webUtils.getPathForFile(file as File),
+  getPathForFile: (file: File) => webUtils.getPathForFile(file),
   platform: process.platform,
   licenseDocuments,
 };
@@ -74,6 +80,6 @@ type Extra = Exclude<Built, keyof WindowApi>;
 const complete: [Missing, Extra] extends [never, never] ? true : { missing: Missing; extra: Extra } = true;
 void complete;
 
-const api = { ...table, ...byHand } as unknown as WindowApi;
+const api = { ...table, ...byHand };
 
 contextBridge.exposeInMainWorld('api', api);

@@ -13,13 +13,15 @@ function workItemKey(source: FactorySource, id: string): string {
   return `${source}:${id}`;
 }
 
+const isSource = (value: string): value is FactorySource => SOURCES.includes(value);
+
 /** The source and the id of a key, or null when it is not one. */
 function parseWorkItemKey(key: string): { source: FactorySource; id: string } | null {
   const colon = key.indexOf(':');
   const source = key.slice(0, colon);
   const id = key.slice(colon + 1);
-  if (colon < 0 || id === '' || !SOURCES.includes(source)) return null;
-  return { source: source as FactorySource, id };
+  if (colon < 0 || id === '' || !isSource(source)) return null;
+  return { source, id };
 }
 
 const flagged = (text: string): boolean => attributionProblems(text).length > 0;

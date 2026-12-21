@@ -3,6 +3,7 @@
 // transcript-reads.ts, the main thread's side of the transcript worker, against a fake worker thread: what it asks, what
 // it does with the answers, a worker that fails or does not answer, reads that are one read, and the worker let go.
 const srcPaths = require('../testing/paths');
+require('../testing/compiler-worker'); // before the fake Worker of these tests
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');

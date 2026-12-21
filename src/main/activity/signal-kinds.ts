@@ -9,11 +9,16 @@ import type { SignalKind } from '../../../shared/src/activity-types';
 const LOOKING = ['ls', 'cat', 'echo', 'pwd', 'head', 'tail', 'which', 'grep', 'rg', 'find', 'sed -n', 'sleep', 'git status', 'git log', 'git diff', 'git show', 'git branch'];
 const LOOKS = LOOKING.map(command => `a.gist = '${command}' OR a.gist LIKE '${command} %'`).join(' OR ');
 
-const RUNNER = `CASE
-  WHEN a.gist LIKE 'python3 -c%' OR a.gist LIKE 'python -c%' OR a.gist LIKE 'python3 - <<%' OR a.gist LIKE 'python - <<%' THEN 'python'
-  WHEN a.gist LIKE 'node -e%' OR a.gist LIKE 'node --input-type%' OR a.gist LIKE 'node - <<%' THEN 'node'
-  WHEN a.gist LIKE 'ruby -e%' THEN 'ruby'
-  WHEN a.gist LIKE 'perl -e%' THEN 'perl' END`;
+/** How a script written in the command starts, for LIKE: `_` is the letter of an option before it (python3 -I - <<EOF). */
+const PYTHON = [' -c%', ' -_ -c%', ' - %<<%', ' -_ - %<<%'];
+const SCRIPTS: Record<string, string[]> = {
+  python: [...PYTHON.map(start => `python3${start}`), ...PYTHON.map(start => `python${start}`)],
+  node: ['node -e%', 'node -p%', 'node --input-type%', 'node - %<<%'],
+  ruby: ['ruby -e%'],
+  perl: ['perl -e%'],
+};
+const startsWith = (starts: string[]): string => starts.map(start => `a.gist LIKE '${start}'`).join(' OR ');
+const RUNNER = ['CASE', ...Object.entries(SCRIPTS).map(([runner, starts]) => `WHEN ${startsWith(starts)} THEN '${runner}'`), 'END'].join(' ');
 
 /** What makes a signal of each kind: its subject, the actions it is made of, and how many it takes. */
 export const KINDS: Record<SignalKind, { subject: string; where: string; having: string }> = {

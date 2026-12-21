@@ -10,15 +10,16 @@ import type { PProject } from '../projects/types';
 import { showScheduleDialog } from '../schedules/ScheduleDialog';
 import { selectSession } from '../stopped-session/stopped-session';
 import { showJsonlViewer } from '../transcript/viewer';
+import type { WantedCall } from '../transcript/wanted-call';
 
 /** How long a started session is waited for in the app's list, and how often it is looked for. */
 export const WAIT_TRIES = 8;
 export const WAIT_MS = 400;
 
-/** The transcript of a session in the message viewer, at the call `callId` if it has it; `title` names a session the app does not know (an old one). */
-export function openConversation(sessionId: string, title: string, callId?: string): void {
-  if (projectWindow()) void window.api.runInMainWindow('openConversation', [sessionId, title, callId]);
-  else void showJsonlViewer(sessionMap().get(sessionId) ?? { sessionId, name: title }, callId);
+/** The transcript of a session in the message viewer, at one of its calls when it is named; `title` names a session the app does not know (an old one). */
+export function openConversation(sessionId: string, title: string, call?: WantedCall): void {
+  if (projectWindow()) void window.api.runInMainWindow('openConversation', [sessionId, title, call]);
+  else void showJsonlViewer(sessionMap().get(sessionId) ?? { sessionId, name: title }, call);
 }
 
 /** The session a review started: shown when it is open, picked when the list has it, looked for a little while when it does not yet. */

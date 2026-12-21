@@ -28,6 +28,8 @@ beforeEach(() => {
 });
 afterEach(() => { restore(); vi.useRealTimers(); });
 
+/** Where makeAction() happened. */
+const CALL = { id: 'c1', at: makeAction().at };
 const pages = (patch: Partial<ActionPages> = {}): ActionPages => ({ actions: [], more: false, loading: false, loadingMore: false, error: null, showMore: vi.fn(), retry: vi.fn(), ...patch });
 
 describe('ActionRow', () => {
@@ -117,7 +119,7 @@ describe('Timeline', () => {
     await waitFor(() => expect(document.querySelectorAll('.ac-action')).toHaveLength(1));
     expect(searchActivity).toHaveBeenCalledWith('p1', { sessionId: 's1', limit: 100 });
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
-    expect(opened.conversation).toHaveBeenCalledWith('s1', 'Fix the export', 'c1');
+    expect(opened.conversation).toHaveBeenCalledWith('s1', 'Fix the export', CALL);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Only errors' }));
     await waitFor(() => expect(screen.getByText('No action of this session failed.')).toBeInTheDocument());
     expect(searchActivity).toHaveBeenLastCalledWith('p1', { sessionId: 's1', state: 'error', limit: 100 });
@@ -181,9 +183,9 @@ describe('SearchSection', () => {
     expect(opened.conversation).toHaveBeenCalledWith('abcdef123456', 'Session abcdef12');
     const [known, other] = screen.getAllByRole('button', { name: 'Show' });
     fireEvent.click(must(known));
-    expect(opened.conversation).toHaveBeenLastCalledWith('s1', 'Fix the export', 'c1');
+    expect(opened.conversation).toHaveBeenLastCalledWith('s1', 'Fix the export', CALL);
     fireEvent.click(must(other));
-    expect(opened.conversation).toHaveBeenLastCalledWith('abcdef123456', 'Session abcdef12', 'c1');
+    expect(opened.conversation).toHaveBeenLastCalledWith('abcdef123456', 'Session abcdef12', CALL);
   });
 
   test('a signal is named over the list and asked with the rest, until it is taken away', async () => {

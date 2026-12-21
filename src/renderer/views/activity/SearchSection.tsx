@@ -77,7 +77,7 @@ export function SearchSection({ projectId, tools, sessions, filter, onFilter, si
             <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => onFilter({ ...filter, signal: null })}>Show every action</button>
           </div>
         ) : null}
-        <ActionList pages={pages} sessionOf={sessionOf} onShow={({ sessionId, callId }) => openConversation(sessionId, titleOf(sessionId), callId)} empty={isFiltering(filter) ? 'No action matches.' : 'No action in this period.'} />
+        <ActionList pages={pages} sessionOf={sessionOf} onShow={({ sessionId, callId, at }) => openConversation(sessionId, titleOf(sessionId), { id: callId, at })} empty={isFiltering(filter) ? 'No action matches.' : 'No action in this period.'} />
       </div>
     </section>
   );

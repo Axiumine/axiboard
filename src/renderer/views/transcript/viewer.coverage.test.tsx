@@ -154,15 +154,31 @@ describe('a conversation opened at one of its calls', () => {
   afterEach(() => { page.api = before; app.activeSessionId = null; });
 
   test('brings the call into view and marks it', async () => {
-    await showJsonlViewer({ sessionId: 's1' }, 'a');
+    await showJsonlViewer({ sessionId: 's1' }, { id: 'a', at: '' });
     const marked = [...document.querySelectorAll('.jsonl-tool-found')];
     expect(marked.map(one => one.textContent)).toEqual(shown);
     expect(shown[0]).toContain('echo a');
     expect(byId('jsonl-viewer-body').scrollTop).toBe(0);
   });
 
+  test('keeps the call in view as the pictures load, until the user scrolls or opens another conversation', async () => {
+    const body = byId('jsonl-viewer-body');
+    const load = (): void => { must(body.firstElementChild).dispatchEvent(new Event('load')); };
+    await showJsonlViewer({ sessionId: 's1' }, { id: 'a', at: '' });
+    load();
+    expect(shown).toHaveLength(2);
+    body.dispatchEvent(new Event('wheel'));
+    load();
+    expect(shown).toHaveLength(2);
+    await showJsonlViewer({ sessionId: 's1' }, { id: 'b', at: '' });
+    expect(shown).toHaveLength(3);
+    await showJsonlViewer({ sessionId: 's1' });
+    load();
+    expect(shown).toHaveLength(3);
+  });
+
   test('shows its end when it has no such call, or none is asked for', async () => {
-    for (const wanted of ['gone', undefined]) {
+    for (const wanted of [{ id: 'gone', at: '' }, undefined]) {
       byId('jsonl-viewer-body').scrollTop = 0;
       await showJsonlViewer({ sessionId: 's1' }, wanted);
       expect(document.querySelector('.jsonl-tool-found')).toBeNull();

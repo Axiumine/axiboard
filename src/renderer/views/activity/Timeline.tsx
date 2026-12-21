@@ -19,7 +19,7 @@ export function Timeline({ projectId, session, round }: Readonly<{ projectId: st
         <span className="ws-flex"></span>
         <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => openConversation(session.sessionId, session.title)}>Open the conversation</button>
       </div>
-      <ActionList pages={pages} onShow={({ callId }) => openConversation(session.sessionId, session.title, callId)} empty={onlyErrors ? 'No action of this session failed.' : 'This session has no action in the period.'} />
+      <ActionList pages={pages} onShow={({ callId, at }) => openConversation(session.sessionId, session.title, { id: callId, at })} empty={onlyErrors ? 'No action of this session failed.' : 'This session has no action in the period.'} />
     </div>
   );
 }

@@ -19,6 +19,8 @@ import type { MessageSearch } from './message-search';
 import { describeEntries } from './entries';
 import type { JsonlEntry } from './entries';
 import { Transcript } from './Transcript';
+import { findCall } from './wanted-call';
+import type { WantedCall } from './wanted-call';
 import { queryAllInPage, queryInPage } from '../sidebar/owner-document';
 
 /** The part of a session row the viewer reads. */
@@ -44,6 +46,8 @@ export const viewerSeams: {
   renderEntries: ((entries: JsonlEntry[], toolId?: string) => void) | null;
 } = { setBodyMessage: null, createSearch: null, renderEntries: null };
 let viewRequest = 0;
+/** While a call is kept in view: ended by the user's own scrolling, or by another conversation. */
+let keeping: AbortController | null = null;
 
 /** The message search of the viewer, null until it was opened once (the legacy `jsonlSearch`). */
 export function getJsonlSearch(): MessageSearch | null {
@@ -95,6 +99,7 @@ export function onJsonlFindKey(event: KeyboardEvent): void {
 /** Bring up the viewer for a session, with nothing in it yet; returns the request for isJsonlViewCurrent. */
 export function openJsonlViewer(session: TranscriptSession): number {
   search?.close(false);
+  keeping?.abort();
   const request = ++viewRequest;
   hideStoppedSession();
   leaveTaskLogView();
@@ -123,8 +128,18 @@ export function isJsonlViewCurrent(request: number, session: { sessionId: string
   return request === viewRequest && app.activeSessionId === session.sessionId && el('jsonlViewer').style.display !== 'none';
 }
 
-/** The whole conversation ("View messages"), at its end or at the call `toolId`. A stopped session's last messages: stopped-session. */
-export async function showJsonlViewer(session: TranscriptSession, toolId?: string): Promise<void> {
+/** Brings a call into view, again as the pictures of the conversation load and push it away. */
+function keepInView(found: Element): void {
+  const body = el('jsonlViewerBody');
+  const { signal } = keeping = new AbortController();
+  const show = (): void => { found.scrollIntoView({ block: 'center' }); };
+  body.addEventListener('load', show, { capture: true, signal });
+  for (const type of ['wheel', 'pointerdown', 'keydown']) body.addEventListener(type, () => keeping?.abort(), { signal, passive: true });
+  show();
+}
+
+/** The whole conversation ("View messages"), at its end or at one of its calls. A stopped session's last messages: stopped-session. */
+export async function showJsonlViewer(session: TranscriptSession, call?: WantedCall): Promise<void> {
   const request = openJsonlViewer(session);
 
   let result: TranscriptReply;
@@ -141,11 +156,12 @@ export async function showJsonlViewer(session: TranscriptSession, toolId?: strin
     return;
   }
 
-  renderEntries(result.entries || [], toolId);
+  const entries = result.entries || [];
+  renderEntries(entries, call && findCall(entries, call));
 
   // The call that was asked for, else the bottom, so the most recent messages are visible
   const found = el('jsonlViewerBody').querySelector('.jsonl-tool-found');
-  if (found) found.scrollIntoView({ block: 'center' });
+  if (found) keepInView(found);
   else el('jsonlViewerBody').scrollTop = el('jsonlViewerBody').scrollHeight;
   search?.refresh();
 }

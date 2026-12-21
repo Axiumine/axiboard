@@ -22,6 +22,8 @@ vi.mock('../transcript/viewer', () => ({ showJsonlViewer: h.viewer }));
 import { installApi, makeProject } from './activity.scenarios';
 import { WAIT_MS, WAIT_TRIES, openConversation, openStartedSession, scheduleReview } from './open-session';
 
+const CALL = { id: 'call-7', at: '2026-12-01T10:00:00.000Z' };
+
 beforeEach(() => {
   h.sessions.clear();
   h.open.clear();
@@ -40,8 +42,8 @@ describe('openConversation', () => {
     h.sessions.set('s1', known);
     openConversation('s1', 'A title');
     expect(h.viewer).toHaveBeenCalledWith(known, undefined);
-    openConversation('s1', 'A title', 'call-7');
-    expect(h.viewer).toHaveBeenLastCalledWith(known, 'call-7');
+    openConversation('s1', 'A title', CALL);
+    expect(h.viewer).toHaveBeenLastCalledWith(known, CALL);
   });
 
   test('names a session the app does not know by the title the tab has', () => {
@@ -86,10 +88,10 @@ describe('in a project window', () => {
   test('the main window shows the conversation and the started session', () => {
     h.window = { projectId: 'p1' };
     const restore = installApi({ runInMainWindow: h.run });
-    openConversation('s1', 'A title', 'call-7');
+    openConversation('s1', 'A title', CALL);
     openStartedSession('s2');
     restore();
-    expect(h.run.mock.calls).toEqual([['openConversation', ['s1', 'A title', 'call-7']], ['openStartedSession', ['s2']]]);
+    expect(h.run.mock.calls).toEqual([['openConversation', ['s1', 'A title', CALL]], ['openStartedSession', ['s2']]]);
     expect(h.viewer).not.toHaveBeenCalled();
   });
 });

@@ -4,9 +4,10 @@
 // viewer, the terminal manager, the list's picks), which import most of the app and so the project page back: the page hands them
 // over when it installs (install.ts), and the tab calls them from here, a module that imports nothing but types.
 import type { PProject } from '../projects/types';
+import type { WantedCall } from '../transcript/wanted-call';
 
 export interface Openers {
-  conversation: (sessionId: string, title: string, callId?: string) => void;
+  conversation: (sessionId: string, title: string, call?: WantedCall) => void;
   started: (sessionId: string) => void;
   schedule: (project: PProject) => void;
 }
@@ -18,8 +19,8 @@ export function setOpeners(next: Openers | null): void {
 }
 
 /** The transcript of a session in the message viewer, at one of its calls when it is named; `title` is for a session the app does not know. */
-export function openConversation(sessionId: string, title: string, callId?: string): void {
-  current?.conversation(sessionId, title, callId);
+export function openConversation(sessionId: string, title: string, call?: WantedCall): void {
+  current?.conversation(sessionId, title, call);
 }
 
 /** The session a review started, shown as a picked one is. */

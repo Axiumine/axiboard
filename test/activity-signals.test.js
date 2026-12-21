@@ -69,6 +69,14 @@ test('scripts written in the command and thrown away are told by their runner', 
   assert.equal(script[1].count, 4);
 });
 
+test('a script is known with the options and the arguments round it, and a file that is run is not one', () => {
+  const scripts = ["python3 -I - <<'E'\nprint(1)\nE", 'python3 - "$D" <<EOF\nprint(2)\nEOF', 'python3 -I -c "print(3)"', 'python -I - "$D" <<EOF\nEOF'];
+  const files = ['python3 tools/plan.py -c plan.json', 'python3 -I tools/plan.py', 'node testing/run.mjs -e x'];
+  const signals = setup(Object.fromEntries(['s1', 's2', 's3'].map(id => [id, [...scripts, ...files].flatMap(command => calls(1, 'Bash', command))])))({ sessionIds: all });
+  assert.deepEqual(signals.filter(({ kind }) => kind === 'throwaway-script').map(({ subject, count }) => [subject, count]), [['python', 12]]);
+  assert.deepEqual(signals.filter(({ kind }) => kind === 'repeated-command').map(({ subject }) => subject).sort(), [...files].sort());
+});
+
 test('a tool that fails one time in ten, in ten calls or more', () => {
   const signals = setup({
     s1: [

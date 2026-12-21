@@ -328,7 +328,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
     },
   });
   const w = env.window;
-  const doc = env.document;
+  const doc = env.window.document;
   const { makeEntry, know } = env.__tools;
   const original = env.__original;
   if (!opts.keepLoad) {

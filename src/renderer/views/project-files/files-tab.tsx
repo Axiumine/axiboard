@@ -72,7 +72,7 @@ import { applyFilesViewFileAction, openFileInWindow } from '../files/files-view'
 import { applyBrowserFileAction, canManageBrowserEntry } from '../files/file-panel';
 import { saveRefused, saveWritten } from '../viewer/save-answer';
 import type { PanelSaved, SaveAnswer } from '../viewer/save-answer';
-import { filesSearchHeadHandlers, focusFilesSearch, openFilesSearch, renderFilesSearch } from './search';
+import { filesSearchHeadHandlers, focusFilesSearch, openFilesSearch, renderFilesSearch, type SearchOptions } from './search';
 import { launchNewSession as launchNewSessionChain, openSession as openSessionChain } from '../../app/shell/open-session';
 
 // --- What the tab reads of the rest of the page ---
@@ -135,7 +135,7 @@ export interface FilesEnv {
   applyFilesViewFileAction(change: FileActionChange): unknown;
   applyBrowserFileAction(change: FileActionChange): unknown;
   canManageBrowserEntry(root: string, rel: string): boolean;
-  openFilesSearch(project: FilesProject, options: { root: string; include: string }): void;
+  openFilesSearch(project: FilesProject, options: { root: string; include: string; find?: Partial<SearchOptions> }): void;
   focusFilesSearch(body: Element): void;
   filesSearchHeadHandlers(project: FilesProject, root: string, body: HTMLElement): Record<string, () => unknown>;
   renderFilesSearch(project: FilesProject, root: string, element: HTMLElement | null): void;

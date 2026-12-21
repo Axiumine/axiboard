@@ -22,6 +22,12 @@ function makeFolder(files) {
   return root;
 }
 
+/** Make a folder a Git checkout that knows `files`. */
+function gitCheckout(root, files) {
+  spawnSync('git', ['init', '-q'], { cwd: root });
+  spawnSync('git', ['add', ...files], { cwd: root });
+}
+
 const read = (root, name) => fs.readFileSync(path.join(root, name), 'utf8');
 
 test('buildSearchRegExp: match case, whole word, regex, and a readable error', () => {
@@ -116,9 +122,38 @@ test('searchRoot finds matches by line with context, honours include/exclude and
 test('in a Git checkout the search leaves out what .gitignore ignores', { skip: !haveGit && 'git not installed' }, () => {
   const root = makeFolder({ '.gitignore': 'out/\n', 'out/x.txt': 'needle\n', 'in.txt': 'needle\n', 'new.txt': 'needle\n' });
   try {
-    spawnSync('git', ['init', '-q'], { cwd: root });
-    spawnSync('git', ['add', 'in.txt', '.gitignore'], { cwd: root });
+    gitCheckout(root, ['in.txt', '.gitignore']);
     assert.deepEqual(search.searchRoot(root, { query: 'needle' }).files.map(f => f.path), ['in.txt', 'new.txt']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('with includeIgnored the search reads what .gitignore ignores too, but not the dependency and build folders', { skip: !haveGit && 'git not installed' }, () => {
+  const root = makeFolder({
+    '.gitignore': '.env\nlocal/\nnode_modules/\ndist/\n.venv/\n',
+    '.env': 'API_KEY=needle\n', 'local/build': 'needle\n', 'in.txt': 'needle\n',
+    'node_modules/dep/a.js': 'needle\n', 'dist/app.js': 'needle\n', 'pkg/.venv/lib.py': 'needle\n',
+  });
+  try {
+    gitCheckout(root, ['in.txt', '.gitignore']);
+    const paths = options => search.searchRoot(root, { query: 'needle', ...options }).files.map(f => f.path);
+    assert.deepEqual(paths({}), ['in.txt']);
+    assert.deepEqual(paths({ includeIgnored: true }), ['.env', 'in.txt', 'local/build']);
+    assert.deepEqual(paths({ includeIgnored: true, include: '.env' }), ['.env']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('an ignored list Git could not give is empty', () => {
+  assert.deepEqual(require(srcPaths.file('search-ignored')).outsideToolFolders(null), []);
+});
+
+test('with includeIgnored a folder outside Git is searched as before', () => {
+  const root = makeFolder({ '.env': 'needle\n', 'node_modules/dep/a.js': 'needle\n' });
+  try {
+    assert.deepEqual(search.searchRoot(root, { query: 'needle', includeIgnored: true }).files.map(f => f.path), ['.env']);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   filesUi: vi.fn(() => ({ root: '/r' })),
   filesState: vi.fn(() => ({ selected: 'a.ts' })),
   openFileInProjectEditor: vi.fn(() => 'opened'),
+  openFilesSearch: vi.fn(),
   showProjectTab: vi.fn(() => 'shown'),
   flashSaved: vi.fn(() => 'flashed'),
   projectViewerEl: vi.fn(() => 'viewer'),
@@ -28,6 +29,7 @@ vi.mock('../../ui/form-dialog', () => ({ openFormDialog: mocks.openFormDialog })
 vi.mock('../dialogs/session-launch', () => ({ resolveDefaultSessionOptions: mocks.resolveDefaultSessionOptions }));
 vi.mock('../project-files/files-tab', () => ({
   projectEditors: new Map([['p', 'editor']]),
+  filesEnv: { openFilesSearch: mocks.openFilesSearch },
   filesState: mocks.filesState,
   filesUi: mocks.filesUi,
   openFileInProjectEditor: mocks.openFileInProjectEditor,
@@ -76,5 +78,7 @@ describe('the entries of pageDeps', () => {
     expect(mocks.filesState).toHaveBeenCalledWith(project, '/r');
     expect(pageDeps.openFileInProjectEditor(project, 'a.ts', { root: '/r' })).toBe('opened');
     expect(mocks.openFileInProjectEditor).toHaveBeenCalledWith(project, 'a.ts', { root: '/r' });
+    pageDeps.openFilesSearch(project, { root: '/r', include: '', find: { query: 'q' } });
+    expect(mocks.openFilesSearch).toHaveBeenCalledWith(project, { root: '/r', include: '', find: { query: 'q' } });
   });
 });

@@ -42,7 +42,7 @@ export const KINDS: Record<SignalKind, { subject: string; where: string; having:
 /** The order they are told in: what is worth the most first. */
 export const SIGNAL_KINDS: readonly SignalKind[] = ['repeated-command', 'throwaway-script', 'retried', 'failing-tool', 'reread-file'];
 
-export const isSignalKind = (value: unknown): value is SignalKind => SIGNAL_KINDS.includes(value as SignalKind);
+export const isSignalKind = (value: unknown): value is SignalKind => SIGNAL_KINDS.some(kind => kind === value);
 
 /** The actions of a signal, whose subject is `@subject`. Of a tool that fails, only the calls that did. */
 export const ofSignal = (kind: SignalKind): string => (

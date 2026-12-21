@@ -97,3 +97,10 @@ test('a usage bucket that cannot be read is logged and left out, and the others 
     global.fetch = realFetch;
   }
 });
+
+test('a usage body that is JSON null is no usage, and no answer at all reads as an empty one', async (t) => {
+  const { fetchUsage, transformUsageAnswer } = load(() => '{"claudeAiOauth":{"accessToken":"k"}}');
+  t.mock.method(global, 'fetch', async () => ({ status: 200, ok: true, json: async () => null }));
+  assert.equal(await fetchUsage(), null);
+  assert.deepEqual(transformUsageAnswer(undefined), {});
+});

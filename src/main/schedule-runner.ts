@@ -8,6 +8,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { readHead } from './jsonl-scan';
+import { messageOf } from '../common/unknown-values';
+
+// This file stays CommonJS: main requires it, and the tests read what it exports.
+declare const module: { exports: unknown };
 
 /** Frontmatter values: a string, or one level of nested `key: value` lines. */
 type FrontmatterValue = string | Record<string, string>;
@@ -94,11 +98,13 @@ function cronFieldMatches(field: string, value: number): boolean {
   return parseInt(field, 10) === value;
 }
 
+const isFive = (parts: string[]): parts is [string, string, string, string, string] => parts.length === 5;
+
 /** Check if a 5-field cron expression matches the current time. */
 function cronMatches(cronExpr: string, now: Date): boolean {
   const parts = cronExpr.trim().split(/\s+/);
-  if (parts.length !== 5) return false;
-  const [minute, hour, dom, month, dow] = parts as [string, string, string, string, string];
+  if (!isFive(parts)) return false;
+  const [minute, hour, dom, month, dow] = parts;
   return (
     cronFieldMatches(minute, now.getMinutes()) &&
     cronFieldMatches(hour, now.getHours()) &&
@@ -187,7 +193,7 @@ function scanSchedules(log?: ScanLog | null): LegacySchedule[] {
               cli: meta.cli || {}, prompt: body,
             });
           } catch (err) {
-            if (log) log.warn(`[schedule] Failed to parse ${file}:`, (err as Error).message);
+            if (log) log.warn(`[schedule] Failed to parse ${file}:`, messageOf(err));
           }
         }
       } catch {}

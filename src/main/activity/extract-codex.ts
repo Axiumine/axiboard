@@ -8,6 +8,7 @@
 // in the rollouts of older versions. Tools are named as Claude Code names them.
 import { keep, patchedFiles, targetsOf, withoutDocuments } from './targets';
 import { countOf, isRecord, parseLine, recordOf, textOf, type CallEvent, type LineReader, type ResultEvent, type Sink, type TokenCounts, type TranscriptOf } from './events';
+import { isList } from '../../common/unknown-values';
 
 interface Totals { input: number; cached: number; written: number; output: number }
 
@@ -31,7 +32,7 @@ const SHELL = /(?:^|[\\/])(?:ba|z|da|fi)?sh$/;
 /** The command as it was written, without the shell Codex runs it in. */
 function commandOf(command: unknown): string {
   if (typeof command === 'string') return withoutDocuments(command);
-  if (!Array.isArray(command)) return '';
+  if (!isList(command)) return '';
   const words = command.map(textOf);
   return withoutDocuments(SHELL.test(words[0] ?? '') && words.length === 3 ? words.slice(2).join(' ') : words.join(' '));
 }
@@ -55,7 +56,7 @@ function callOf(payload: Record<string, unknown>, at: string, agent: string | nu
 
 const outputText = (output: unknown): string => {
   if (typeof output === 'string') return output;
-  return Array.isArray(output) ? output.map(part => textOf(recordOf(part).text)).join('\n') : '';
+  return isList(output) ? output.map(part => textOf(recordOf(part).text)).join('\n') : '';
 };
 
 /** Whether the answer says the command failed: an exit code that is not 0. */
@@ -72,7 +73,7 @@ function durationOf(duration: unknown): number | undefined {
 
 /** The files of a change, as a list or by their paths. */
 function changedFiles(changes: unknown): string[] {
-  const files = Array.isArray(changes) ? changes.map(change => textOf(recordOf(change).path)) : Object.keys(recordOf(changes));
+  const files = isList(changes) ? changes.map(change => textOf(recordOf(change).path)) : Object.keys(recordOf(changes));
   return files.filter(Boolean).map(keep);
 }
 

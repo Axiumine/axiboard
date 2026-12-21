@@ -6,6 +6,7 @@
 // entries, as entries of their own that an app which does not know them skips.
 
 import fs from 'fs';
+import { fieldsOf } from '../common/unknown-values';
 import { readAnswers } from './side-answers';
 
 export interface SideQuestionEntry {
@@ -26,7 +27,7 @@ function readInto(bySession: Map<string, SideQuestionEntry[]>, file: string): Ma
     // Most lines are other prompts: not worth parsing.
     if (!line.includes('/btw')) continue;
     try {
-      const { display, sessionId, timestamp } = JSON.parse(line);
+      const { display, sessionId, timestamp } = fieldsOf(JSON.parse(line));
       const at = Number(timestamp);
       if (typeof display !== 'string' || !ASKED.test(display) || typeof sessionId !== 'string' || !Number.isFinite(at)) continue;
       const asked = bySession.get(sessionId) || [];

@@ -68,13 +68,15 @@ test('a replace job shares its gate with this thread: what it changed is counted
 test('a job the search cannot run comes back as an error', async () => {
   for (const type of ['search', 'replace']) {
     const bad = await run({ type, root: os.tmpdir(), options: null });
-    assert.equal(bad.ok, false, type);
-    assert.match(bad.error, /null/, type);
+    assert.deepEqual(bad, { ok: false, error: 'Not a search job' }, type);
   }
 });
 
 test('no job at all comes back as an error, not as a hung worker', async () => {
   const none = await run(undefined);
-  assert.equal(none.ok, false);
-  assert.equal(typeof none.error, 'string');
+  assert.deepEqual(none, { ok: false, error: 'Not a search job' });
+});
+
+test('loaded outside a worker thread it refuses to run', () => {
+  assert.throws(() => require(appPaths.worker('search-files')), /search-files must run in a worker thread/);
 });

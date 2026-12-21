@@ -118,13 +118,13 @@ export function createSessionLauncher({ openTerminal, effectiveSettings, session
 
     if (mode === 'resume' || mode === 'fork') {
       const row = getCachedSession(spec.sessionId);
-      if (!row) return { error: 'Session not found' };
+      if (!row || spec.sessionId === undefined) return { error: 'Session not found' };
       projectPath = row.projectPath;
       options = { ...(spec.options || defaultOptions(projectPath)) };
       if (row.runtime) options.runtime = row.runtime;
       if (mode === 'resume') {
         if (isRunning(spec.sessionId)) return { sessionId: spec.sessionId, alreadyRunning: true };
-        sessionId = spec.sessionId as string;
+        sessionId = spec.sessionId;
         isNew = false;
       } else {
         sessionId = crypto.randomUUID();

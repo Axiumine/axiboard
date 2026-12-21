@@ -24,6 +24,7 @@ import * as codex from './codex';
 import * as opencode from './opencode';
 import PARSER_HASHES from './parser-hash.generated.json';
 import type { CliModule, CliPart, CommandEntry, Pages, SnapshotSource, SourceSpec } from './types';
+import { fieldOf, fieldsIn, isList, isObject } from '../../../common/unknown-values';
 
 export type { CliModule, CliPart, CommandEntry, CommandFlags, EntryKind, EntrySource, Pages, SnapshotSource, SourceSpec } from './types';
 
@@ -122,6 +123,8 @@ export function samePages(part: CliPart | null | undefined, cli: string, pages: 
   return given.length > 0 && given.every((s) => part.sources[s.id] && part.sources[s.id].sha256 === sha256(pages[s.id]));
 }
 
+const isEntry = (value: unknown): value is CommandEntry => isObject(value);
+
 /** What is wrong with a snapshot, as messages; empty when it can be used. */
 export function validateSnapshot(snapshot: SnapshotLike | null | undefined): string[] {
   const problems: string[] = [];
@@ -129,16 +132,23 @@ export function validateSnapshot(snapshot: SnapshotLike | null | undefined): str
   for (const [cli, part] of Object.entries(snapshot.clis || {})) {
     const mod = commandsOf(cli);
     if (!mod) { problems.push(`${cli}: unknown CLI`); continue; }
-    if (!part || !Array.isArray(part.entries)) { problems.push(`${cli}: no entries`); continue; }
-    for (const e of part.entries as Partial<CommandEntry>[]) {
-      const where = `${cli}: ${e && e.id}`;
-      if (!e || typeof e.id !== 'string' || !e.id.startsWith(`${cli}:`)) problems.push(`${where}: bad id`);
-      else if (e.cli !== cli) problems.push(`${where}: cli is ${e.cli}`);
-      if (!KINDS.has(e.kind as string)) problems.push(`${where}: kind ${e.kind}`);
-      if (!SOURCES.has(e.source as string)) problems.push(`${where}: source ${e.source}`);
-      for (const key of ['command', 'name', 'description'] as const) if (typeof e[key] !== 'string' || !e[key]) problems.push(`${where}: no ${key}`);
+    if (!part || !isList(part.entries)) { problems.push(`${cli}: no entries`); continue; }
+    for (const entry of part.entries) {
+      const e = fieldsIn(entry);
+      const where = `${cli}: ${String(entry && e.id)}`;
+      if (!entry || typeof e.id !== 'string' || !e.id.startsWith(`${cli}:`)) problems.push(`${where}: bad id`);
+      else if (e.cli !== cli) problems.push(`${where}: cli is ${String(e.cli)}`);
+      // Read with fieldOf: an entry that is nothing at all fails here.
+      const kind = fieldOf(entry, 'kind');
+      const source = fieldOf(entry, 'source');
+      if (!KINDS.has(String(kind))) problems.push(`${where}: kind ${String(kind)}`);
+      if (!SOURCES.has(String(source))) problems.push(`${where}: source ${String(source)}`);
+      for (const key of ['command', 'name', 'description']) {
+        const text = fieldOf(entry, key);
+        if (typeof text !== 'string' || !text) problems.push(`${where}: no ${key}`);
+      }
     }
-    problems.push(...mod.sanity(part.entries as CommandEntry[]).map((p) => `${cli}: ${p}`));
+    problems.push(...mod.sanity(part.entries.filter(isEntry)).map((p) => `${cli}: ${p}`));
   }
   return problems;
 }

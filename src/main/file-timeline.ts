@@ -10,6 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import * as git from './git';
 import { resolveProjectEntry } from './project-files';
+import { messageOf } from '../common/unknown-values';
 
 interface Location {
   repoRoot: string;
@@ -101,7 +102,7 @@ export async function getFileTimeline(projectPath: string, relativePath: string)
   let output = '';
   try { output = await git.run(args, repoRoot); } catch (err: unknown) {
     // A repository without commits has no history yet.
-    if (!/does not have any commits|bad default revision|unknown revision/i.test((err as Error).message)) throw err;
+    if (!/does not have any commits|bad default revision|unknown revision/i.test(messageOf(err))) throw err;
   }
   const entries = parseLog(output);
   // Folders get every file of theirs in --name-status; keep the folder as the path.

@@ -116,13 +116,14 @@ function isFailure(result: object): result is GlabError {
   return 'error' in result;
 }
 
-/** What a finished `glab api -i` run says: the answer, or the failure in plain words. */
-function readRest<T>(result: GlabResult, host: string): RestResult<T> {
+/** What a finished `glab api -i` run says: the answer, or the failure in plain words. `T` is what the endpoint answers, as its caller knows it. */
+function readRest<T>(result: GlabResult, host: string): RestResult<T>;
+function readRest(result: GlabResult, host: string): RestResult<unknown> {
   if (result.code !== 0) return glabFailure(result, host);
   const answer = splitAnswer(result.stdout);
   const parsed = answer ? parseJson(answer.body) : null;
   if (!answer || !parsed) return { error: UNREADABLE, code: 'glab-failed' };
-  return { ok: true, status: answer.status, json: parsed.json as T, headers: answer.headers, nextPage: numberHeader(answer.headers, 'x-next-page'), total: numberHeader(answer.headers, 'x-total') };
+  return { ok: true, status: answer.status, json: parsed.json, headers: answer.headers, nextPage: numberHeader(answer.headers, 'x-next-page'), total: numberHeader(answer.headers, 'x-total') };
 }
 
 /** The arguments of a REST call: the endpoint, the host, the headers wanted, the method and, with a body, stdin as its source. */
@@ -159,12 +160,13 @@ function graphqlMessage(errors: GraphqlAnswer<unknown>['errors']): string {
 }
 
 /** What a finished `glab api graphql` run says: its data, or the failure in plain words. */
-function readGraphql<T>(result: GlabResult, host: string): GraphqlResult<T> {
+function readGraphql<T>(result: GlabResult, host: string): GraphqlResult<T>;
+function readGraphql(result: GlabResult, host: string): GraphqlResult<unknown> {
   if (result.code !== 0) return glabFailure(result, host);
-  const answer = (parseJson(result.stdout)?.json ?? null) as GraphqlAnswer<T> | null;
+  const answer: GraphqlAnswer<object> | null = parseJson(result.stdout)?.json ?? null;
   if (!answer) return { error: UNREADABLE, code: 'glab-failed' };
   if (answer.errors?.length && !answer.data) return { error: graphqlMessage(answer.errors), code: 'glab-failed' };
-  return { ok: true, data: (answer.data ?? {}) as T };
+  return { ok: true, data: answer.data ?? {} };
 }
 
 /** One GraphQL query or mutation on `host`, with its variables. The answer is its `data`, or the failure in plain words. */

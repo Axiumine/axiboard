@@ -16,6 +16,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { codeOf, fieldsOf } from '../common/unknown-values';
 import { readProjectFileForPhone, saveProjectFile } from './remote-files';
 import { fileLookup, inTurns, missed } from './file-lookup';
 
@@ -43,12 +44,12 @@ export async function probeFile(filePath: string): Promise<void> {
 }
 
 function unreachable(err: unknown): Failure {
-  const code = (err as NodeJS.ErrnoException | null)?.code;
+  const code = codeOf(err);
   if (code === 'EPERM' || code === 'EACCES') {
     return { ok: false, code, error: 'macOS does not let Axiboard open this file: allow it in System Settings › Privacy & Security' };
   }
   if (code === 'ENOENT') return { ok: false, code, error: 'The file does not exist' };
-  return { ok: false, error: (err as Error)?.message || String(err) };
+  return { ok: false, error: String(fieldsOf(err).message || err) };
 }
 
 /** The file's real path when `paths` hold it; else why not. That a path does not answer is told only of one listed as asked. */

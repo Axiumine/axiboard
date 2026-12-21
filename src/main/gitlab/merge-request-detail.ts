@@ -14,6 +14,7 @@ import { currentUser, targetFor, targetSummary } from './mr-target';
 import type { TargetOutcome } from './mr-target';
 import { bool, dig, rows } from '../gql-read';
 import type { Node } from '../gql-read';
+import { fieldsIn, isWhole } from '../../common/unknown-values';
 
 /** The most pages read of a long list (a hundred entries each); the answer says when there was more. */
 export const MAX_PAGES = 5;
@@ -29,7 +30,7 @@ export interface DetailOptions {
   pipeline?: unknown;
 }
 
-const isId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
+const isId = (value: unknown): value is number => isWhole(value) && Number.isSafeInteger(value) && value > 0;
 const isPart = (value: unknown): value is Part => (PARTS as readonly unknown[]).includes(value);
 
 const mrEndpoint = (target: Target, iid: number, rest = ''): string => projectEndpoint(target, `/merge_requests/${iid}${rest}`);
@@ -66,7 +67,7 @@ async function overview(target: Target, iid: number) {
     currentUser(target.host),
   ]);
   if ('error' in mr) return mr;
-  const head = headOf((mr.json ?? {}) as Node, base);
+  const head = headOf(fieldsIn(mr.json), base);
   if (labels) head.labels = labels;
   const timeline = 'error' in discussions
     ? { items: [], truncated: false, error: discussions.error }

@@ -7,6 +7,7 @@
 import { toolCall } from '../harnesses/opencode-tool-names';
 import { targetsOf } from './targets';
 import { countOf, isRecord, recordOf, textOf, type Sink, type TranscriptOf } from './events';
+import { isList } from '../../common/unknown-values';
 
 export interface OpencodeMessage {
   id: string;
@@ -47,7 +48,7 @@ export function readOpencodeMessages(messages: readonly OpencodeMessage[], sink:
     if (message.type !== 'assistant') continue;
     const data = recordOf(message.data);
     readUsage(data, iso(recordOf(data.time).created, message.time_created), sink);
-    const parts: unknown[] = Array.isArray(data.content) ? data.content : [];
+    const parts = isList(data.content) ? data.content : [];
     for (const part of parts.filter(isRecord)) {
       if (part.type === 'tool') readTool(part, message, { agent, sink });
     }

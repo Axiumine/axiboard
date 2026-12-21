@@ -330,7 +330,7 @@ printf '%s\\0' "$@"
       app.events.push(event);
       app.onEvent?.(...event);
     }));
-    const context = vm.createContext({
+    const context = vm.createContext({ ...require(P.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
       URL, bypassLoopbackProxy, SettingsModel: require(P.file('public/settings-model.js')), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
       require: name => (name.startsWith('.') ? require(P.fromMain(name)) : require(name)),
       path, os, process: Object.create(process, { platform: { value: platform } }), console: { log: quiet, error: quiet }, log,

@@ -60,13 +60,12 @@ function stripAnsi(text: unknown): string {
 /** The last line that says what went wrong, from a CLI's stderr. */
 function errorLine(stderr: unknown): string {
   const lines = stripAnsi(stderr).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const l = lines[i]!;
+  for (const l of [...lines].reverse()) {
     if (/\berror\b|failed|not found|denied|unauthori[sz]ed|forbidden|invalid|expired|log ?in|rate limit|quota|token/i.test(l)) {
       return l.replace(/^.*?\bERROR:?\s*/, '').replace(/^Error:\s*/, '').slice(0, 300);
     }
   }
-  return lines.length ? lines[lines.length - 1]!.slice(0, 300) : '';
+  return lines.slice(-1).join('').slice(0, 300);
 }
 
 // --- Claude Code ---
@@ -83,8 +82,8 @@ function claudeSpec({ model }: { model?: string } = {}): RunSpec {
 /** `{ text }` or `{ error }` from `claude -p --output-format json`: the last JSON line of type result. */
 function parseClaude({ stdout, stderr, code }: RunOutput): Parsed {
   const lines = String(stdout || '').split(/\r?\n/);
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const line = lines[i]!.trim();
+  for (const raw of lines.reverse()) {
+    const line = raw.trim();
     if (!line.startsWith('{')) continue;
     let d: { type?: unknown; is_error?: unknown; subtype?: unknown; result?: unknown } | null;
     try { d = JSON.parse(line); } catch { continue; }
@@ -98,7 +97,7 @@ function parseClaude({ stdout, stderr, code }: RunOutput): Parsed {
 // --- Codex ---
 
 function codexSpec({ model, outFile }: { model?: string; outFile?: string | null } = {}): RunSpec {
-  const args = ['exec', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '-o', outFile as string];
+  const args = ['exec', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '-o', String(outFile)];
   if (model) args.push('-m', model);
   args.push('-');
   return { cli: 'codex', binary: 'codex', args, env: { CODEX_INTERNAL_ORIGINATOR_OVERRIDE: 'axiboard_improver' } };
@@ -113,9 +112,10 @@ function parseCodex({ fileText, stderr, code }: { fileText?: string; stderr?: st
 // --- OpenCode ---
 
 function opencodeSpec({ model, sessionId }: { model?: string; sessionId?: string | null } = {}): RunSpec {
-  const args = ['run', '--session', sessionId as string, '--format', 'json'];
+  const id = String(sessionId);
+  const args = ['run', '--session', id, '--format', 'json'];
   if (model) args.push('-m', model);
-  return { cli: 'opencode', binary: 'opencode', args, env: {}, helperSession: sessionId as string };
+  return { cli: 'opencode', binary: 'opencode', args, env: {}, helperSession: id };
 }
 
 /** A line of `opencode run --format json`, as far as it is read here. */

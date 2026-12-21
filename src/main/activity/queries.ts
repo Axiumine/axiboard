@@ -9,6 +9,7 @@ import type {
 } from '../../../shared/src/activity-types';
 import { ofSignal } from './signal-kinds';
 import { dayOf, type SessionFacts } from './store';
+import { present } from '../../common/present';
 
 /** Which actions: those of these sessions, from a time up to another (not included). */
 export interface Range {
@@ -100,7 +101,7 @@ export class ActivityQueries {
   }
 
   totals(range: Range): ActivityTotals {
-    return this.#stmts.totals.get(paramsOf(range)) as ActivityTotals;
+    return present(this.#stmts.totals.get(paramsOf(range)), 'totals');
   }
 
   tools(range: Range): ActivityTool[] {

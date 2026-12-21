@@ -28,6 +28,7 @@ import path from 'path';
 import * as yaml from 'js-yaml';
 import { firstSentences, slug } from './harnesses/commands/markdown';
 import { safeName } from '../../shared/src/command-catalog-model';
+import { fieldsOf, isRecord, isList } from '../common/unknown-values';
 
 /** The parts of `fs` this module reads with (a fake can stand in for it). */
 export type FsImpl = Pick<typeof fs, 'openSync' | 'readSync' | 'closeSync' | 'readFileSync' | 'readdirSync' | 'statSync' | 'existsSync'>;
@@ -124,7 +125,7 @@ export function readFrontmatter(text: unknown, { lenient = false }: { lenient?: 
   let data: FrontmatterData | null = null;
   try {
     const parsed = yaml.load(m[1], { json: true });
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed as FrontmatterData;
+    if (isRecord(parsed)) data = parsed;
   } catch {}
   if (!data) return { data: lenient ? plain : {}, body: String(text).slice(m[0].length) };
   data = { ...data };
@@ -305,7 +306,7 @@ function activePlugins({ configDir, projectDir, fsImpl }: { configDir: string; p
   return out;
 }
 
-const asList = (v: unknown): string[] => (Array.isArray(v) ? v : typeof v === 'string' ? [v] : []).filter((p): p is string => typeof p === 'string');
+const asList = (v: unknown): string[] => (isList(v) ? v : [v]).filter((p): p is string => typeof p === 'string');
 
 function scanPlugin(plugin: ActivePlugin, fsImpl: FsImpl): LocalEntry[] {
   const { name, dir, manifest } = plugin;
@@ -341,8 +342,7 @@ function mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl }: { conf
   const out: LocalEntry[] = [];
   const seen = new Set<string>();
   const add = (servers: unknown, scope: string, origin: string): void => {
-    if (!servers || typeof servers !== 'object') return;
-    for (const [name, spec] of Object.entries(servers as Record<string, unknown>)) {
+    for (const [name, spec] of Object.entries(isList(servers) ? servers : fieldsOf(servers))) {
       const safe = safeName(name);
       if (!safe || seen.has(safe)) continue;
       seen.add(safe);
@@ -389,14 +389,13 @@ export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = 
   const shownFile = env.CLAUDE_CONFIG_DIR ? `${shown}/.claude.json` : '~/.claude.json';
   const dirs = projectDirs(cwd, fsImpl);
   const projectDir = dirs[0] || null;
-  const rel = (from: string | null) => (p: string): string => path.relative(from as string, p) || '.';
 
   const skills: LocalEntry[] = [];
   const commands: LocalEntry[] = [];
   // Personal over project (an enterprise folder is not read: it belongs to the organisation's setup).
   skills.push(...scanSkills(path.join(configDir, 'skills'), { source: 'user', origin: (n) => `${shown}/skills/${n}`, fsImpl }));
   for (const dir of dirs) {
-    skills.push(...scanSkills(path.join(dir, '.claude', 'skills'), { source: 'project', origin: (n) => `${rel(projectDir)(path.join(dir, '.claude', 'skills', n))}`, fsImpl }));
+    skills.push(...scanSkills(path.join(dir, '.claude', 'skills'), { source: 'project', origin: (n) => path.relative(String(projectDir), path.join(dir, '.claude', 'skills', n)) || '.', fsImpl }));
   }
   // An added folder's skill gets the folder's name as a prefix when its name is taken.
   for (const added of addDirs) {

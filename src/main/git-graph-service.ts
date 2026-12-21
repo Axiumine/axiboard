@@ -24,6 +24,7 @@ import { buildUncommitted, workingTreeStatus } from './git-graph-uncommitted';
 import type { GraphChangedFile, GraphUncommitted, UncommittedGit } from './git-graph-uncommitted';
 import { readWorkingFile } from './git-graph-working-file';
 import { untrackedLineCounts } from './git-untracked-stats';
+import { fieldsOf, messageOf, isList } from '../common/unknown-values';
 
 // --- Types ---
 
@@ -545,12 +546,12 @@ export async function getProjectGitGraph(dir: string, opts: GraphOptions = {}) {
 
   let stashes: GraphStash[] = [];
   if (opts.showStashes !== false) {
-    try { stashes = await git.stashList(dir); } catch (err) { log.info?.('[git-graph] stashList failed', (err as Error).message); }
+    try { stashes = await git.stashList(dir); } catch (err) { log.info?.('[git-graph] stashList failed', messageOf(err)); }
   }
 
   let uncommitted: GraphUncommitted | null = null;
   if (opts.showUncommittedChanges !== false) {
-    try { uncommitted = await buildUncommitted(git, dir); } catch (err) { log.info?.('[git-graph] uncommitted diff failed', (err as Error).message); }
+    try { uncommitted = await buildUncommitted(git, dir); } catch (err) { log.info?.('[git-graph] uncommitted diff failed', messageOf(err)); }
   }
 
   // `commits` here is real commits only — see the note above
@@ -614,7 +615,7 @@ async function diffNameStatusAndStat(dir: string, fromRev: unknown, toRevOrNull:
       : Promise.resolve(''),
   ]);
 
-  const statusByPath = new Map<string, GraphChangedFile>();
+  const statusByPath = new Map<string, GraphChangedFile>(), byName: ReadonlyMap<string | undefined, GraphChangedFile> = statusByPath; // a row cut short names none
   const nsFields = nameStatusRaw.split('\0').filter(Boolean);
   for (let i = 0; i < nsFields.length; i += 1) {
     const code = nsFields[i];
@@ -637,7 +638,7 @@ async function diffNameStatusAndStat(dir: string, fromRev: unknown, toRevOrNull:
     if (filePath === undefined) { filePath = nsNum[++i]; }
     let oldPath: string | undefined;
     if (filePath === '' || filePath === undefined) { oldPath = nsNum[++i]; filePath = nsNum[++i]; }
-    const entry = statusByPath.get(filePath as string) || statusByPath.get(oldPath as string);
+    const entry = byName.get(filePath) || byName.get(oldPath);
     if (entry) {
       entry.insertions = ins === '-' ? 0 : Number(ins) || 0;
       entry.deletions = del === '-' ? 0 : Number(del) || 0;
@@ -713,20 +714,19 @@ export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, 
 
 // --- Repo config ---
 
-function readExternalConfigFile(dir: string): Dict | null {
+function readExternalConfigFile(dir: string): object | null {
   try {
     const file = path.join(dir, EXTERNAL_CONFIG_FILE);
     const stat = fs.statSync(file);
     if (!stat.isFile() || stat.size > EXTERNAL_CONFIG_MAX_BYTES) return null;
-    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (!parsed || typeof parsed !== 'object') return null;
-    return parsed as Dict;
+    const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return parsed && typeof parsed === 'object' ? parsed : null;
   } catch { return null; }
 }
 
 function pickExternalFields(raw: object): Dict {
   const out: Dict = {};
-  for (const key of EXTERNAL_CONFIG_FIELDS) if (key in raw) out[key] = (raw as Dict)[key];
+  for (const key of EXTERNAL_CONFIG_FIELDS) if (key in raw) out[key] = Reflect.get(raw, key);
   return out;
 }
 
@@ -739,8 +739,9 @@ function hashExternalFields(fields: Dict): string {
   return crypto.createHash('sha256').update(JSON.stringify(fields)).digest('hex');
 }
 
-function sameHashSet(a: string[] | null | undefined, b: string[] | null | undefined): boolean {
-  const sortedA = [...(a || [])].sort().join(',');
+/** `a` comes from the stored config: what is not a list there holds no hash. */
+function sameHashSet(a: unknown, b: string[] | null | undefined): boolean {
+  const sortedA = [...(isList(a) ? a : [])].sort().join(',');
   const sortedB = [...(b || [])].sort().join(',');
   return sortedA === sortedB;
 }
@@ -755,17 +756,18 @@ function sameHashSet(a: string[] | null | undefined, b: string[] | null | undefi
  * surviving even after trust is later revoked.
  */
 async function getStoredRepoConfigBase(dir: string): Promise<GraphRepoConfig> {
-  const stored = store().getSetting(repoConfigKey(dir)) as Partial<GraphRepoConfig> | null | undefined;
+  const saved = store().getSetting(repoConfigKey(dir));
+  const stored = fieldsOf(saved);
   let rootHashes: string[];
   try { rootHashes = await git.rootCommitHashes(dir); } catch (err) {
     // A git that gave no answer is not a repository with no commits: what is
     // stored stays as it is, and nothing is written, for the repository that
     // holds this path is not known.
-    log.info?.('[git-graph] root commits unreadable', (err as Error).message);
+    log.info?.('[git-graph] root commits unreadable', messageOf(err));
     return { ...DEFAULT_REPO_CONFIG, ...stored };
   }
 
-  if (!stored || !sameHashSet(stored.rootCommitHashes, rootHashes)) {
+  if (!saved || !sameHashSet(stored.rootCommitHashes, rootHashes)) {
     // No stored config yet, or a different repository now occupies this path
     // — never inherit its settings.
     const fresh = { ...DEFAULT_REPO_CONFIG, rootCommitHashes: rootHashes };
@@ -845,11 +847,11 @@ const isFiniteNumberOrNull: Validator = (v) => v === null || isFiniteNumber(v);
 const isNonEmptyString: Validator = (v) => typeof v === 'string';
 const isStringOrNull: Validator = (v) => v === null || typeof v === 'string';
 const isPlainObject = (v: unknown): v is Dict => !!v && typeof v === 'object' && !Array.isArray(v);
-const isArrayOfStrings: Validator = (v) => Array.isArray(v) && v.every((item) => typeof item === 'string');
-const isEnumOf = (...values: string[]): Validator => (v) => values.includes(v as string);
+const isArrayOfStrings: Validator = (v) => isList(v) && v.every((item) => typeof item === 'string');
+const isEnumOf = (...values: string[]): Validator => (v) => values.some((known) => known === v);
 
 /** {name: string, templateUrl: string}[] — git-graph.customPullRequestProviders. */
-const isCustomPullRequestProviderList: Validator = (v) => Array.isArray(v)
+const isCustomPullRequestProviderList: Validator = (v) => isList(v)
   && v.every((entry) => isPlainObject(entry) && typeof entry.name === 'string' && typeof entry.templateUrl === 'string');
 
 const REPO_CONFIG_VALIDATORS: Record<string, Validator> = {
@@ -974,26 +976,20 @@ export async function getGitGraphUserDetails(dir: string) {
 // --- Global preferences ---
 
 function mergeOneLevel<T extends object>(base: T, patch: object): Mutable<T> {
-  const baseDict = base as Dict;
-  const patchDict = patch as Dict;
-  const out: Dict = { ...baseDict };
-  for (const key of Object.keys(patchDict)) {
-    const value = patchDict[key];
-    const baseValue = baseDict[key];
-    if (value && typeof value === 'object' && !Array.isArray(value) && baseValue && typeof baseValue === 'object' && !Array.isArray(baseValue)) {
-      out[key] = { ...baseValue, ...value };
-    } else {
-      out[key] = value;
-    }
+  const out: Mutable<T> = { ...base };
+  const overrides: [string, unknown][] = Object.entries(patch);
+  for (const [key, value] of overrides) {
+    const baseValue: unknown = Reflect.get(base, key);
+    Reflect.set(out, key, isPlainObject(value) && isPlainObject(baseValue) ? { ...baseValue, ...value } : value);
   }
-  return out as Mutable<T>;
+  return out;
 }
 
 export function getGitGraphGlobalPreferences() {
-  const stored = store().getSetting(GLOBAL_PREFS_KEY) as Partial<GraphGlobalPrefs> | null | undefined;
-  const preferences = mergeOneLevel(DEFAULT_GLOBAL_PREFS, stored || {});
-  if (stored && stored.dialogDefaults) {
-    preferences.dialogDefaults = mergeOneLevel(DEFAULT_GLOBAL_PREFS.dialogDefaults, stored.dialogDefaults);
+  const stored = fieldsOf(store().getSetting(GLOBAL_PREFS_KEY));
+  const preferences = mergeOneLevel(DEFAULT_GLOBAL_PREFS, stored);
+  if (stored.dialogDefaults) {
+    preferences.dialogDefaults = mergeOneLevel(DEFAULT_GLOBAL_PREFS.dialogDefaults, fieldsOf(stored.dialogDefaults));
   }
   return { ok: true, preferences };
 }
@@ -1054,7 +1050,7 @@ export function setGitGraphGlobalPreferences(patch: Dict = {}) {
   validateGlobalPrefsPatch(patch);
   const current = getGitGraphGlobalPreferences().preferences;
   const next = mergeOneLevel(current, patch);
-  if (patch.dialogDefaults) next.dialogDefaults = mergeOneLevel(current.dialogDefaults, patch.dialogDefaults as Dict);
+  if (patch.dialogDefaults) next.dialogDefaults = mergeOneLevel(current.dialogDefaults, fieldsOf(patch.dialogDefaults));
   store().setSetting(GLOBAL_PREFS_KEY, next);
   return { ok: true, preferences: next };
 }
@@ -1098,7 +1094,7 @@ export async function getGitGraphAvatarUrl(dir: string, email: string) {
     const url = await avatars.getAvatarUrl(email, { originUrl: origin ? origin.url : null, repoConfig: config });
     return { ok: true, url };
   } catch (err) {
-    log.info?.('[git-graph] avatar lookup failed', (err as Error).message);
+    log.info?.('[git-graph] avatar lookup failed', messageOf(err));
     return { ok: true, url: null };
   }
 }
@@ -1124,7 +1120,7 @@ export async function runGitGraphAction(dir: string, actionId: string, params?: 
   try {
     actions = loadGitActions().ACTIONS;
   } catch (err) {
-    return { error: `Git actions are unavailable: ${(err as Error).message}` };
+    return { error: `Git actions are unavailable: ${messageOf(err)}` };
   }
   const entry = actions && actions[actionId];
   if (!entry || typeof entry.run !== 'function') {
@@ -1149,7 +1145,7 @@ export async function runGitGraphAction(dir: string, actionId: string, params?: 
   } catch (err) {
     if (record.timedOut) return { error: `git-graph: "${actionId}" timed out` };
     if (record.cancelled) return { error: `git-graph: "${actionId}" was cancelled` };
-    return { error: (err as Error | undefined)?.message || String(err) };
+    return { error: fieldsOf(err).message ? messageOf(err) : String(err) };
   } finally {
     clearTimeout(timer);
     inFlight.delete(dir);
@@ -1198,7 +1194,7 @@ function computeFingerprint(commonDir: string, gitDir: string = commonDir): stri
   let count = 0;
   const stack: string[] = [refsRoot];
   while (stack.length && count < REFS_WALK_MAX_ENTRIES) {
-    const current = stack.pop() as string;
+    const current = String(stack.pop());
     let entries: fs.Dirent[];
     try { entries = fs.readdirSync(current, { withFileTypes: true }); } catch { continue; }
     for (const entry of entries) {
@@ -1242,7 +1238,7 @@ async function readWorkingTree(folderPath: string, state: WatchState): Promise<v
   try {
     signature = crypto.createHash('sha1').update(await workingTreeStatus(git, folderPath)).digest('hex');
   } catch (err) {
-    log.info?.('[git-graph] working tree status failed', (err as Error).message);
+    log.info?.('[git-graph] working tree status failed', messageOf(err));
     return;
   }
   if (watches.get(folderPath) !== state || signature === state.statusSignature) return;

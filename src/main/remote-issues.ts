@@ -17,8 +17,8 @@ import { fields, isPath, isPlainObject, isString, isText, optional, type Check }
 
 const isId = isString(200);
 // A remote's name, never something that reads as an option.
-const isRemote: Check = v => isString(200)(v) && !(v as string).startsWith('-');
-const isNumber: Check = v => Number.isInteger(v) && (v as number) > 0 && (v as number) < 1e9;
+const isRemote: Check = v => typeof v === 'string' && isString(200)(v) && !v.startsWith('-');
+const isNumber: Check = v => typeof v === 'number' && Number.isInteger(v) && v > 0 && v < 1e9;
 const isCursor = isString(500);
 
 const LIST_OPTS = optional(fields({ remote: optional(isRemote), query: optional(isText(MAX_QUERY_LENGTH)), after: optional(isCursor) }));

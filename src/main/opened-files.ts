@@ -14,6 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileLookup, inTurns, listsChanged, lookEach, missed } from './file-lookup';
+import { fieldsOf, isList } from '../common/unknown-values';
 
 interface OpenedEntry { filePath: string; openedAt: string }
 interface OpenedFilesState { opened: OpenedEntry[]; pinned: string[]; pinnedProjects: string[] }
@@ -77,17 +78,19 @@ function capOpened(opened: OpenedEntry[], pinned: string[]): OpenedEntry[] {
 }
 
 /** The stored value as it should be: known fields, absolute paths, no repeats. */
+
 function normalizeOpenedFiles(value: unknown): OpenedFilesState {
   const source: { opened?: unknown; pinned?: unknown; pinnedProjects?: unknown } = value && typeof value === 'object' ? value : {};
   const pinned = uniqueValid(source.pinned, isFilePath, MAX_PINNED_FILES);
   const pinnedProjects = uniqueValid(source.pinnedProjects, isProjectKey, MAX_PINNED_PROJECTS);
   const opened: OpenedEntry[] = [];
   const seen = new Set<string>();
-  for (const entry of (Array.isArray(source.opened) ? source.opened : []) as Array<{ filePath?: unknown; openedAt?: unknown } | null>) {
-    const filePath = entry && entry.filePath;
+  for (const item of isList(source.opened) ? source.opened : []) {
+    const entry = fieldsOf(item);
+    const filePath = entry.filePath;
     if (!isFilePath(filePath) || seen.has(filePath)) continue;
     seen.add(filePath);
-    opened.push({ filePath, openedAt: validDate(entry?.openedAt) ? entry.openedAt : new Date(0).toISOString() });
+    opened.push({ filePath, openedAt: validDate(entry.openedAt) ? entry.openedAt : new Date(0).toISOString() });
   }
   return { opened: capOpened(opened, pinned), pinned, pinnedProjects };
 }
@@ -184,6 +187,10 @@ async function describeFile(filePath: string, { home = '', stat = fileLookup.sta
   return { filePath, filename: path.basename(filePath), displayPath: displayFolder(filePath, home), modified, exists, ...away };
 }
 
+/** A row of a file nothing has been found about yet. */
+const notLookedUp = (filePath: string, home?: string): DescribedFile => (
+  { filePath, filename: path.basename(filePath), displayPath: displayFolder(filePath, home), modified: null, exists: false });
+
 /**
  * What the renderer gets: every opened and pinned file described. `read` gives
  * the stored value, and is asked again once the files are looked up, so the
@@ -197,7 +204,8 @@ async function describeOpenedFiles(read: () => unknown, options: DescribeOptions
   // A file that is opened and pinned is looked up on disk once.
   return lookEach(paths, filePath => describeFile(filePath, options), (looked) => {
     const current = normalizeOpenedFiles(read());
-    const describe = (filePath: string): DescribedFile => ({ ...(looked.get(filePath) as DescribedFile) });
+    // Every path of the lists was looked up (lookEach): what was found of it is what its row says.
+    const describe = (filePath: string): DescribedFile => Object.assign(notLookedUp(filePath, options.home), looked.get(filePath));
     return {
       opened: current.opened.map(entry => ({ ...describe(entry.filePath), openedAt: entry.openedAt })),
       pinned: current.pinned.map(describe),

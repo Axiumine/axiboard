@@ -15,23 +15,25 @@ interface IpcMainLike {
 
 import type { BrowserWindow, IpcMainEvent } from 'electron';
 import type { MessageWindowDb, MessageWindowOptions, MessageWindowRow, MessageWindows } from '../message-windows';
-import type { TranscriptEntry } from '../transcript-reader';
+import type { SideQuestionEntry } from '../side-questions';
 import type { TranscriptReads } from '../transcript-reads';
 import type Database from 'better-sqlite3';
 import { register as registerSessionLaunches } from './session-launches';
+import { isList, messageIn } from '../../common/unknown-values';
 
 /** A session in main.js's activeSessions, as these handlers read it. */
 interface ActiveSession {
   exited?: boolean;
   stopRequested?: boolean;
   runtime?: string;
-  pty: { kill(): void };
+  projectPath: string;
+  pty: { kill(): void; relabel?(labels: Record<string, string>): void };
 }
 
 /** A session's row in the cache, as these handlers read it. */
 interface CachedSession {
   runtime?: string;
-  summary?: string;
+  summary?: string | null;
 }
 
 /** What OpenCode's service answers when it stopped a session's agent (opencode-tools.js). */
@@ -60,7 +62,7 @@ export interface SessionsDeps {
   notifyRendererProjectsChanged(scope?: string): void;
   opencodeTools: { stop(sessionId: string, session: ActiveSession): Promise<StoppedAgent | null | undefined> | null };
   searchByType(type: unknown, query: unknown, limit: number, titleOnly: boolean): unknown;
-  sideQuestions(sessionId: string): TranscriptEntry[];
+  sideQuestions(sessionId: string): SideQuestionEntry[];
   sessionAlerts: { noticesChanged(notices: unknown): void; refresh(): void };
   sessionLauncher: { launch(spec: object): unknown };
   sessionNotices: { publish(notices: unknown): void };
@@ -83,15 +85,17 @@ async function readOf(ctx: SessionsDeps, sessionId: string, read: (row: CachedSe
   try {
     return await read(row);
   } catch (err) {
-    return { error: (err as Error).message };
+    return { error: messageIn(err) };
   }
 }
+
+const isText = (value: unknown): value is string => typeof value === 'string';
 
 export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // --- IPC: search ---
   ipcMain.handle('search-session-ids', (_event: unknown, query: unknown, sessionIds: unknown) => {
     const { dbModule } = ctx;
-    if (typeof query !== 'string' || !Array.isArray(sessionIds) || sessionIds.some(id => typeof id !== 'string')) return [];
+    if (typeof query !== 'string' || !isList(sessionIds) || !sessionIds.every(isText)) return [];
     return dbModule.searchSessionIds(query, sessionIds);
   });
 
@@ -107,7 +111,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // The last message of each session asked for, cut at 300 characters: { [id]: text }.
   ipcMain.handle('get-session-previews', (_event: unknown, sessionIds: unknown) => {
     const { dbModule, messageWindows } = ctx;
-    if (!Array.isArray(sessionIds) || sessionIds.some(id => typeof id !== 'string')) return {};
+    if (!isList(sessionIds) || !sessionIds.every(isText)) return {};
     const previews: Record<string, string> = {};
     for (const row of dbModule.getMessageWindows(sessionIds)) {
       previews[row.sessionId] = messageWindows.lastMessageText(messageWindows.parseMessageWindows(row), 300);
@@ -147,7 +151,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
       if (!agent) return { ok: true };
       if (agent.stopped) return { ok: true, automations: agent.automations };
       return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true, automations: agent.automations };
-    }, (err) => {
+    }, (err: unknown) => {
       log.error('[opencode] could not stop a session through its service', err);
       closeTerminal();
       return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true };
@@ -168,7 +172,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // (pinned-order.js), from the sidebar or a phone.
   ipcMain.handle('set-pinned-order', (_event: unknown, sessionIds: unknown) => {
     const { notifyRendererProjectsChanged, setPinnedOrder } = ctx;
-    if (!Array.isArray(sessionIds) || !sessionIds.every(id => typeof id === 'string')) return { error: 'The order is a list of sessions' };
+    if (!isList(sessionIds) || !sessionIds.every(isText)) return { error: 'The order is a list of sessions' };
     setPinnedOrder(sessionIds);
     notifyRendererProjectsChanged('sessions');
     return { ok: true };

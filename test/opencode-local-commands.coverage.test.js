@@ -143,3 +143,10 @@ test('the list stops at 400 entries: commands first, then skills, then servers',
   fs.writeFileSync(path.join(home, '.config', 'opencode', 'opencode.json'), JSON.stringify({ commands: Object.fromEntries(Array.from({ length: 400 }, (_, i) => [`c${i}`, {}])), mcp: { servers: { db: { url: 'https://x.example.com' } } } }));
   assert.equal(scanOpencodeLocal({ home, env: {} }).length, 400);
 });
+
+test('commands written as a list are named by their place', (t) => {
+  const home = tempDir(t);
+  write(path.join(home, '.config', 'opencode', 'opencode.json'), JSON.stringify({ command: [{ template: 'Run it' }] }));
+  const entries = scanOpencodeLocal({ home, env: {} });
+  assert.deepEqual(entries.map((entry) => [entry.command, entry.description]), [['/0', 'Run it']]);
+});

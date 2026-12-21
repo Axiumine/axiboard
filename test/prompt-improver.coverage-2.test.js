@@ -148,3 +148,8 @@ test('OpenCode: a helper session that is deleted cleanly and a delete that fails
   assert.deepEqual(failing.warned, ['[prompt-improver] cleanup opencode is gone']);
   assert.deepEqual(quiet.warned, []);
 });
+
+test('a run that fails with an error without words answers with the error itself', async () => {
+  const { deps } = setup({ run: () => { throw new Error(''); } });
+  assert.deepEqual(await createPromptImprover(deps).improve('s1', 'fix it'), { ok: false, error: 'Error' });
+});

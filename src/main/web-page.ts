@@ -99,7 +99,7 @@ export type WebPageMenuItem =
 /** The items of the menu a right click opens on such a page. */
 export function webPageMenuItems(
   params: WebPageMenuParams = {},
-  { openExternal, copy }: WebPageMenuActions = {} as WebPageMenuActions,
+  { openExternal, copy }: WebPageMenuActions,
 ): WebPageMenuItem[] {
   const items: WebPageMenuItem[] = [];
   const link = typeof params.linkURL === 'string' && /^https?:\/\//i.test(params.linkURL) ? params.linkURL : '';

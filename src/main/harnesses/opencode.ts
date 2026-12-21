@@ -26,7 +26,7 @@ import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
 import { toolCall } from './opencode-tool-names';
 import { decodeField, statusFields } from './status-record';
-import type { Harness, LaunchArgsInput, PendingLaunch, TitleState, EntriesSince, SessionRow } from './types';
+import type { Harness, LaunchArgsInput, PendingLaunch, TitleState, EntriesSince, SessionRow } from './types'; import { fieldOf, fieldsIn, isList } from '../../common/unknown-values';
 
 // --- Local types ---
 
@@ -178,7 +178,7 @@ function openDatabase(file: string): Db {
     const { DatabaseSync } = require('node:sqlite') as typeof import('node:sqlite');
     return new DatabaseSync(file, { readOnly: true, timeout: BUSY_TIMEOUT_MS });
   } catch (err) {
-    const code = (err as { code?: unknown } | null | undefined)?.code;
+    const { code } = fieldsIn(err);
     if (code !== 'ERR_UNKNOWN_BUILTIN_MODULE' && code !== 'MODULE_NOT_FOUND') throw err;
     const Database = require('better-sqlite3') as typeof import('better-sqlite3');
     return new Database(file, { readonly: true, fileMustExist: true, timeout: BUSY_TIMEOUT_MS });
@@ -196,9 +196,9 @@ function closeDb(): void {
  * inode, while this connection stays open.
  */
 function readTables(c: Conn): void {
-  const schema = (c.db.prepare('PRAGMA schema_version').get() as { schema_version: unknown }).schema_version;
+  const schema = fieldOf(c.db.prepare('PRAGMA schema_version').get(), 'schema_version');
   if (schema === c.schema) return;
-  const names = new Set((c.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map(r => r.name));
+  const names = new Set(c.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(row => fieldOf(row, 'name')));
   c.schema = schema;
   c.hasTables = names.has('session_v2') && names.has('session_message');
   c.hasParts = names.has('session_part');
@@ -239,12 +239,12 @@ function stmt(sql: string): Statement | null {
 
 // Errors propagate. The few readers for which "nothing" is a safe answer
 // (a launch not recorded yet, a session to read again) catch them themselves.
-function all<T>(sql: string, ...params: unknown[]): T[] {
-  return (stmt(sql)?.all(...params) as T[] | undefined) || [];
+function all<T>(sql: string, ...params: unknown[]): T[]; function all(sql: string, ...params: unknown[]): unknown[] { // `T`: what the SELECT names
+  return stmt(sql)?.all(...params) || [];
 }
 
-function get<T>(sql: string, ...params: unknown[]): T | null {
-  return (stmt(sql)?.get(...params) as T | undefined) || null;
+function get<T>(sql: string, ...params: unknown[]): T | null; function get(sql: string, ...params: unknown[]): unknown {
+  return stmt(sql)?.get(...params) || null;
 }
 
 /** Accepts a folder key with or without the prefix, like folderPath gets it. */
@@ -313,9 +313,9 @@ function sessionStamp(row: Partial<SessionRow> | null | undefined): string | nul
 
 // --- Messages ---
 
-function parseData<T extends object>(data: unknown): T {
-  if (typeof data !== 'string') return (data || {}) as T;
-  try { return JSON.parse(data) as T; } catch { return {} as T; }
+function parseData<T extends object>(data: unknown): T; function parseData(data: unknown): unknown { // `T` is what OpenCode keeps in that column
+  if (typeof data !== 'string') return data || {};
+  try { return JSON.parse(data); } catch { return {}; }
 }
 
 /** The parts stored as rows for these messages, by message id. Empty unless OpenCode's part_rows option is on. */
@@ -323,8 +323,8 @@ function partRowsFor(sessionId: string): Map<string, Part[]> {
   const byMessage = new Map<string, Part[]>();
   if (!getDb()?.hasParts) return byMessage;
   for (const r of all<{ message_id: string; data: unknown }>('SELECT message_id, data FROM session_part WHERE session_id = ? ORDER BY message_id, ordinal', sessionId)) {
-    if (!byMessage.has(r.message_id)) byMessage.set(r.message_id, []);
-    byMessage.get(r.message_id)!.push(parseData<Part>(r.data));
+    const parts = byMessage.get(r.message_id) || []; byMessage.set(r.message_id, parts);
+    parts.push(parseData<Part>(r.data));
   }
   return byMessage;
 }
@@ -334,13 +334,13 @@ function withParts(rows: MessageRow[], parts: Map<string, Part[]>) {
   return rows.map(r => {
     const data = parseData<MessageData>(r.data);
     const extra = parts.get(r.id);
-    if (extra?.length) data.content = [...extra, ...(Array.isArray(data.content) ? data.content : [])];
+    if (extra?.length) data.content = [...extra, ...(isList(data.content) ? data.content : [])];
     return { id: r.id, type: r.type, seq: r.seq, time_created: r.time_created, data };
   });
 }
 
 function partsOf(data: MessageData | null | undefined): Array<Part | null | undefined> {
-  return Array.isArray(data?.content) ? data.content : [];
+  const content = data?.content; return isList(content) ? content.filter((part): part is Part | null | undefined => part === undefined || typeof part === 'object') : [];
 }
 
 function assistantText(data: MessageData): string {
@@ -512,7 +512,7 @@ function readMessagesSince(sessionId: string | undefined, cursor: number): { mes
 
   const rows = all<MessageRow>(`SELECT id, type, seq, time_created, data FROM session_message
     WHERE session_id = ? AND seq > ? ORDER BY seq`, sessionId, start);
-  const messages = withParts(rows, rows.length ? partRowsFor(sessionId as string) : new Map<string, Part[]>());
+  const messages = withParts(rows, rows.length ? partRowsFor(String(sessionId)) : new Map<string, Part[]>());
 
   let lastConversation = -1;
   messages.forEach((m, i) => { if (CONVERSATION.has(m.type)) lastConversation = i; });
@@ -708,4 +708,4 @@ const harness = {
 
 // Checked against the interface without the excess-property check: each
 // harness also exports helpers of its own.
-module.exports = harness satisfies Harness;
+Object.assign(module, { exports: harness satisfies Harness }); // module.exports itself would be untyped (`any`)

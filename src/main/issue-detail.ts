@@ -8,7 +8,7 @@
 // The comments and most events are shaped by pull-request-detail.ts, the same ones a pull request has; the
 // events only an issue has (closing with a reason, milestones, locks, pins, references) are shaped here.
 
-import { bool, dig, labelOf, nodes, num, personOf, rows, str, text } from './gql-read';
+import { bool, dig, isObject, labelOf, nodes, num, personOf, rows, str, text } from './gql-read';
 import type { Node } from './gql-read';
 import * as prDetail from './pull-request-detail';
 import * as pr from './pull-requests';
@@ -199,9 +199,9 @@ async function load(dir: string, remote: string | null, number: number, after: s
   const { failure, data } = await read(dir, remote, DETAIL_QUERY, { number, after, full });
   if (failure) return failure;
   const issue = dig(data, 'repository', 'issue');
-  if (typeof issue !== 'object' || issue === null) return NOT_FOUND;
+  if (!isObject(issue)) return NOT_FOUND;
   const canWrite = pr.repositoryInfo({ viewerPermission: str(dig(data, 'repository', 'viewerPermission')) }).canWrite;
-  return { ok: true as const, number, timeline: timelineOf(dig(issue, 'timelineItems')), ...(full && { issue: headOf(issue as Node, canWrite) }) };
+  return { ok: true as const, number, timeline: timelineOf(dig(issue, 'timelineItems')), ...(full && { issue: headOf(issue, canWrite) }) };
 }
 
 /**

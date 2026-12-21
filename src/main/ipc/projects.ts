@@ -18,6 +18,8 @@ import type { BrowserWindow, IpcMainInvokeEvent, OpenDialogOptions, OpenDialogRe
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import type * as ProjectsModule from '../projects';
+import type { Guarded } from './handler-types';
+import { messageIn } from '../../common/unknown-values';
 
 type Projects = typeof ProjectsModule;
 
@@ -38,9 +40,6 @@ interface ActiveSession {
   stopRequested?: boolean;
   pty: { kill(): void };
 }
-
-/** main.js's guarded: an IPC handler that logs and returns { error } on a throw. */
-type Guarded = <A extends unknown[], R>(fn: (...args: A) => R) => (event: unknown, ...args: A) => Promise<Awaited<R> | { error: string }>;
 
 export interface ProjectsDeps {
   activeSessions: Map<string, ActiveSession>;
@@ -148,10 +147,10 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
 
       // Seed a minimal .jsonl so deriveProjectPath can read the cwd
       if (!fs.readdirSync(folderPath).some(f => f.endsWith('.jsonl'))) {
-        const seedId = require('crypto').randomUUID();
+        const { randomUUID }: typeof import('crypto') = require('crypto'); const seedId = randomUUID();
         const seedFile = path.join(folderPath, seedId + '.jsonl');
         const now = new Date().toISOString();
-        const line = JSON.stringify({ type: 'user', cwd: projectPath, sessionId: seedId, uuid: require('crypto').randomUUID(), timestamp: now, message: { role: 'user', content: 'New project' } });
+        const line = JSON.stringify({ type: 'user', cwd: projectPath, sessionId: seedId, uuid: randomUUID(), timestamp: now, message: { role: 'user', content: 'New project' } });
         fs.writeFileSync(seedFile, line + '\n');
       }
 
@@ -162,7 +161,7 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
 
       return { ok: true, folder, projectPath };
     } catch (err) {
-      return { error: (err as Error).message };
+      return { error: messageIn(err) };
     }
   });
   // --- IPC: remove-project ---
@@ -181,7 +180,7 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
       notifyRendererProjectsChanged();
       return { ok: true };
     } catch (err) {
-      return { error: (err as Error).message };
+      return { error: messageIn(err) };
     }
   });
   ipcMain.handle('get-project-tree', ctx.guarded((showArchived: unknown) => {

@@ -214,3 +214,10 @@ test('no more than 600 commands are listed, and no server is added after them', 
   assert.equal(entries.length, 600);
   assert.equal(entries.some((e) => e.kind === 'mcp'), false);
 });
+
+test('MCP servers written as a list are listed by their place', (t) => {
+  const { home, repo, cwd } = layout(t);
+  write(path.join(repo, '.mcp.json'), JSON.stringify({ mcpServers: [{ command: 'first' }] }));
+  const servers = scanClaudeLocal({ cwd, home, env: {} }).filter((entry) => entry.kind === 'mcp');
+  assert.deepEqual(servers.map((entry) => [entry.name, entry.description]), [['0', 'MCP server (project): stdio: first.']]);
+});

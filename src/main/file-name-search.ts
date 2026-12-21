@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { GIT_READ_TIMEOUT_MS, didNotAnswer, execGit } from './git-exec';
+import { isList } from '../common/unknown-values';
 
 /** A file found by name: its path, the folder it was found in, and its path from that folder. */
 export interface FileNameMatch {
@@ -39,6 +40,7 @@ const SKIPPED_NAMES = new Set([
 
 const lists = new Map<string, { at: number; promise: Promise<string[]> }>();
 
+
 /** What git lists, nothing when it did not answer in time (a walk would wait on the same folder), null when it cannot list. */
 function gitFiles(folder: string): Promise<string[] | null> {
   return new Promise<string[] | null>(resolve => {
@@ -55,7 +57,7 @@ async function walkFiles(folder: string): Promise<string[]> {
   const queue = [''];
   const deadline = Date.now() + WALK_BUDGET_MS;
   while (queue.length && out.length < MAX_FILES && Date.now() < deadline) {
-    const rel = queue.shift() as string;
+    const rel = String(queue.shift());
     let entries: fs.Dirent[];
     try { entries = await fs.promises.readdir(path.join(folder, rel), { withFileTypes: true }); } catch { continue; }
     for (const entry of entries) {
@@ -79,7 +81,7 @@ function folderFiles(folder: string, now: number = Date.now()): Promise<string[]
     .catch(() => []);
   lists.delete(folder);
   lists.set(folder, { at: now, promise });
-  if (lists.size > MAX_CACHED_FOLDERS) lists.delete(lists.keys().next().value as string);
+  if (lists.size > MAX_CACHED_FOLDERS) lists.delete(String(lists.keys().next().value));
   return promise;
 }
 
@@ -107,7 +109,7 @@ export function wantedSuffix(reference: unknown): string | null {
  */
 export async function findFilesByName(reference: unknown, folders: unknown): Promise<FileNameMatch[]> {
   const wanted = wantedSuffix(reference);
-  if (!wanted || !Array.isArray(folders)) return [];
+  if (!wanted || !isList(folders)) return [];
   const home = os.homedir();
   const usable: string[] = [];
   for (const folder of folders) {

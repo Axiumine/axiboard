@@ -22,8 +22,10 @@
 
 import { once } from 'events';
 import http from 'http';
-import type { AddressInfo, Socket } from 'net';
+import type { Socket } from 'net';
 import { finished } from 'stream';
+import { codeOf, fieldsOf } from '../common/unknown-values';
+import { listeningPort } from './listening-port';
 import type { ControlTokens } from './session-control-tokens';
 import type { SessionControl } from './session-control';
 import { INSTRUCTIONS } from './session-control-tools';
@@ -64,7 +66,7 @@ const ENDPOINT = '/mcp';
 const MAX_BODY_BYTES = 1024 * 1024;
 // How long a refused client may go on sending before its connection closes.
 const LINGER_MS = 500;
-const PORT_NOT_AVAILABLE = new Set(['EADDRINUSE', 'EACCES']);
+const PORT_NOT_AVAILABLE = new Set<string | undefined>(['EADDRINUSE', 'EACCES']);
 
 // --- JSON-RPC ---
 
@@ -82,8 +84,8 @@ function messageKind(message: unknown): 'request' | 'notification' | 'response' 
 
 /** The id of the request that a message cancels, or undefined when it is not a cancellation. */
 export function cancelledRequest(message: unknown): unknown {
-  if (messageKind(message) !== 'notification' || (message as RpcMessage).method !== 'notifications/cancelled') return undefined;
-  return ((message as RpcMessage).params as { requestId?: unknown } | null | undefined)?.requestId;
+  if (messageKind(message) !== 'notification' || fieldsOf(message).method !== 'notifications/cancelled') return undefined;
+  return fieldsOf(fieldsOf(message).params).requestId;
 }
 
 function isToolCall(params: unknown): params is { name: string; arguments?: Record<string, unknown> } {
@@ -108,9 +110,9 @@ export function createRpcHandler({ control, log, appVersion }: { control: Sessio
   }
 
   function initialize(params: unknown) {
-    const asked = (params as { protocolVersion?: unknown } | null | undefined)?.protocolVersion as string;
+    const asked = PROTOCOL_VERSIONS.find(version => version === fieldsOf(params).protocolVersion);
     return {
-      protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
+      protocolVersion: asked ?? PROTOCOL_VERSIONS[0],
       capabilities: { tools: {} },
       serverInfo: { name: 'axiboard', version: appVersion },
       instructions: INSTRUCTIONS,
@@ -130,11 +132,11 @@ export function createRpcHandler({ control, log, appVersion }: { control: Sessio
 
   return async function handleRpc(message: unknown, context: RpcContext): Promise<RpcAnswer | null> {
     const kind = messageKind(message);
-    const id = (message as RpcMessage | null | undefined)?.id;
+    const { id } = fieldsOf(message);
     if (!kind) return { jsonrpc: '2.0', id: isId(id) ? id : null, error: INVALID_REQUEST };
     if (kind !== 'request') return null;
     try {
-      return { jsonrpc: '2.0', id, ...await answerTo(message as RpcMessage, context) };
+      return { jsonrpc: '2.0', id, ...await answerTo(fieldsOf(message), context) };
     } catch (err) {
       log.error('[session-control] could not answer a request', err);
       return { jsonrpc: '2.0', id, error: INTERNAL_ERROR };
@@ -159,7 +161,7 @@ export function refusalStatus(req: http.IncomingMessage): number | null {
   const port = req.socket.localPort;
   const isOurHost = hosts.length === 1 && [`${HOST}:${port}`, `localhost:${port}`].includes(hosts[0]);
   if (headerValues(req, 'origin').length > 0 || !isOurHost) return 403;
-  if ((req.url as string).split('?')[0] !== ENDPOINT) return 404;
+  if (String(req.url).split('?')[0] !== ENDPOINT) return 404;
   return req.method === 'POST' ? null : 405;
 }
 
@@ -206,7 +208,7 @@ export function readBody(req: http.IncomingMessage, res: http.ServerResponse): P
   return new Promise<string | null>((resolve, reject) => {
     let chunks: Buffer[] = [];
     let size = 0;
-    req.on('data', (chunk) => {
+    req.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size <= MAX_BODY_BYTES) {
         chunks.push(chunk);
@@ -229,11 +231,11 @@ export async function listen(server: http.Server, port: number, signal: AbortSig
   try {
     await once(server, 'listening', { signal });
   } catch (err) {
-    if (port === 0 || !PORT_NOT_AVAILABLE.has((err as NodeJS.ErrnoException).code as string)) throw err;
+    if (port === 0 || !PORT_NOT_AVAILABLE.has(codeOf(err))) throw err;
     return listen(server, 0, signal);
   }
   signal.throwIfAborted(); // stopped in the meantime
-  return (server.address() as AddressInfo).port;
+  return listeningPort(server);
 }
 
 /**
@@ -265,7 +267,7 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
     const cancelledId = cancelledRequest(message);
     if (cancelledId !== undefined) abortCalls(call => call.token === token && call.id === cancelledId);
 
-    const call = { socket, token, id: (message as RpcMessage | null | undefined)?.id, controller: new AbortController() };
+    const call = { socket, token, id: fieldsOf(message).id, controller: new AbortController() };
     calls.add(call);
     try {
       return await handleRpc(message, { resolveCaller: () => control.checkCaller(sessionId), signal: call.controller.signal });
@@ -311,7 +313,7 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
 
   function onRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
     let isAccepted = false;
-    handleRequest(req, res, () => { isAccepted = true; }).catch((err) => {
+    handleRequest(req, res, () => { isAccepted = true; }).catch((err: unknown) => {
       // Before that, anybody may have sent it, as often as they like.
       if (isAccepted) log.error('[session-control] could not handle a request', err);
       if (res.headersSent) res.destroy();
@@ -341,7 +343,7 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
     // Node would answer a request with an Expect by itself, before any check.
     server.on('checkContinue', onRequest);
     server.on('checkExpectation', onRequest);
-    const opened = { server, port: null, starting: new AbortController() } as Opened;
+    const opened: Opened = { server, port: null, starting: new AbortController(), started: Promise.resolve(wantedPort) };
     // Not the request's or the answer's own events: the request's 'close' comes
     // as soon as its body is read, and an answer may still be waiting its turn.
     server.on('connection', (socket: Socket) => {
@@ -354,7 +356,7 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
     opened.started = listen(server, wantedPort, opened.starting.signal).then((port) => {
       opened.port = port;
       return port;
-    }).catch((err) => {
+    }).catch((err: unknown) => {
       if (current === opened) current = null;
       throw err;
     });

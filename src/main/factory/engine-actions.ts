@@ -298,9 +298,11 @@ function stopAll(ctx: EngineCtx, projectId: string): void {
   const { store, emit } = ctx.deps;
   for (const job of store.listJobs(projectId).filter((one) => RUNNING_STAGES.has(one.stage))) {
     // A job in a running stage is never final, so stopping it is never refused.
-    const { t } = humanMove(ctx, job, { op: 'stop' }) as { t: Moved };
-    apply(ctx, job, { kind: 'human', t, data: { op: 'stop' } });
-    interrupt(ctx, job);
+    const move = humanMove(ctx, job, { op: 'stop' });
+    if ('t' in move) {
+      apply(ctx, job, { kind: 'human', t: move.t, data: { op: 'stop' } });
+      interrupt(ctx, job);
+    }
   }
   store.saveSettings(projectId, { ...store.settings(projectId), paused: true, pausedWhy: 'Paused by Stop all.' });
   emit(projectId);

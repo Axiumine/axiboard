@@ -38,9 +38,9 @@ export interface ConversationPart {
 
 /** What readViewerEntriesSince asks of a harness. */
 export interface TranscriptHarness {
-  readEntriesSince?: (row: unknown, cursor: number) => TranscriptRead;
+  readEntriesSince?: (row: unknown, cursor: number) => TranscriptRead<TranscriptEntry>;
   transcriptPath: (row: unknown) => string;
-  toViewerEntries: (entries: unknown[]) => unknown[];
+  toViewerEntries: (entries: unknown[]) => TranscriptEntry[];
 }
 
 /**
@@ -112,7 +112,7 @@ export async function readFromEnd<T>(filePath: string, enough: (entries: unknown
  * keeps its sessions in a database, asked of the harness itself. The cursor is
  * opaque to callers either way: a byte offset, or the harness's own position.
  */
-export async function readViewerEntriesSince(harness: TranscriptHarness, row: unknown, cursor: number = 0): Promise<TranscriptRead> {
+export async function readViewerEntriesSince(harness: TranscriptHarness, row: unknown, cursor: number = 0): Promise<TranscriptRead<TranscriptEntry>> {
   if (typeof harness.readEntriesSince === 'function') return harness.readEntriesSince(row, cursor || 0);
   const read = await readTranscriptSince(harness.transcriptPath(row), cursor || 0);
   return { entries: harness.toViewerEntries(read.entries), cursor: read.cursor, reset: read.reset };

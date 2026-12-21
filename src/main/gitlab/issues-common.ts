@@ -7,6 +7,7 @@
 import { glabHosts, knownHosts } from './hosts';
 import { resolveProject } from './remote';
 import type { ProjectTarget } from './remote';
+import { isList, isObject } from '../../common/unknown-values';
 
 /** A failure in words the view can show as they are. */
 export interface Failure {
@@ -60,7 +61,7 @@ export function summary(target: ProjectTarget) {
 
 export type Json = Record<string, unknown>;
 
-export const rec = (value: unknown): Json | null => (typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Json : null);
+export const rec = (value: unknown): Json | null => (isObject(value) && !isList(value) ? value : null);
 /** An object, or an empty one for what is none: GitLab's lists are read item by item without a check of each. */
 export const obj = (value: unknown): Json => rec(value) ?? {};
 export const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);

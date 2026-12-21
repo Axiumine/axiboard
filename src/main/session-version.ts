@@ -18,6 +18,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { fieldsOf } from '../common/unknown-values';
 
 /** The parts of fs these readers use (a test hands in its own). */
 interface VersionFs {
@@ -93,7 +94,7 @@ export function codexSessionVersion(file: string, { fsImpl = fs as VersionFs }: 
 export function codexInstalledVersion({ home = os.homedir(), env = process.env, fsImpl = fs as VersionFs }: HomeOptions & { env?: NodeJS.ProcessEnv } = {}): string | null {
   const codexHome = env.CODEX_HOME ? path.resolve(env.CODEX_HOME) : path.join(home, '.codex');
   try {
-    const v = JSON.parse(fsImpl.readFileSync(path.join(codexHome, 'models_cache.json'), 'utf8')).client_version;
+    const v = fieldsOf(JSON.parse(fsImpl.readFileSync(path.join(codexHome, 'models_cache.json'), 'utf8'))).client_version;
     const match = typeof v === 'string' ? v.match(/^\d+\.\d+\.\d+/) : null;
     return match ? match[0] : null;
   } catch {

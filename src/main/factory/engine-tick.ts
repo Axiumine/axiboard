@@ -28,6 +28,7 @@ import type { QuotaViews } from './engine-provider';
 import { approveStep, intakeStep, reviewStep, specStep } from './engine-steps';
 import type { MachineReading } from './engine-types';
 import { waitVerdict } from './engine-wait';
+import { fieldsOf } from '../../common/unknown-values';
 
 type Step = (run: Run, job: FactoryJob) => Promise<void>;
 
@@ -40,6 +41,7 @@ const STEPS = {
   approve: approveStep,
   merging: mergingStep,
 } satisfies Record<string, Step>;
+const isStep = (stage: string): stage is keyof typeof STEPS => Object.hasOwn(STEPS, stage);
 
 /** The stages that spend the user's quota: the gate and the merge run without it. */
 const AGENT_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>(['intake', 'spec', 'build', 'review', 'approve']);
@@ -61,7 +63,7 @@ interface Slots {
 
 /** The dollars a failed run still cost, when the error says. */
 function costOf(err: unknown): number {
-  const cost = (err as { costUsd?: unknown } | null)?.costUsd;
+  const cost = fieldsOf(err).costUsd;
   return typeof cost === 'number' ? cost : 0;
 }
 
@@ -83,7 +85,8 @@ async function failStep(run: Run, job: FactoryJob, err: unknown): Promise<void> 
 async function runStep(run: Run, job: FactoryJob): Promise<void> {
   await guard(run.ctx, `${job.stage} of ${job.id}`, async () => {
     try {
-      await STEPS[job.stage as keyof typeof STEPS](run, job);
+      // Every running stage has its step (RUNNING_STAGES).
+      if (isStep(job.stage)) await STEPS[job.stage](run, job);
     } catch (err) {
       await failStep(run, job, err);
     }
@@ -146,8 +149,8 @@ function moveWaiting(ctx: EngineCtx, job: FactoryJob, slots: Slots): boolean {
     apply(ctx, job, { kind: 'dependency', t: needsHuman(job, 'dependency', question) });
     return true;
   }
-  const resume = job.resumeStage as FactoryStage;
-  if (verdict.kind === 'wait' || slots.free <= 0 || !canMove('queued', resume)) return false;
+  const resume = job.resumeStage;
+  if (verdict.kind === 'wait' || slots.free <= 0 || resume === undefined || !canMove('queued', resume)) return false;
   apply(ctx, job, { kind: 'start', t: moveTo(job, resume), patch: verdict.patch });
   slots.free -= 1;
   return true;

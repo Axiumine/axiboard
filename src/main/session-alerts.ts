@@ -9,6 +9,8 @@
 // session is looked at, answered or gone; `session-alert-cleared` then takes
 // the notifications back.
 
+import { fieldsOf } from '../common/unknown-values';
+
 // A turn's end waits a moment: a blocked CLI goes idle just before it says what
 // it asks, and a CLI between two steps goes idle and busy again.
 export const FINISHED_DELAY_MS = 1500;
@@ -48,7 +50,7 @@ export interface SessionAlertsDeps {
   unreadSessions?: () => string[];
   now?: () => number;
   setTimer?: (callback: () => void, ms: number) => Timer;
-  clearTimer?: (timer: Timer | null) => void;
+  clearTimer?: (timer: Timer) => void;
 }
 
 /** What the window marks (session-notices.js). */
@@ -62,7 +64,7 @@ interface AlertState {
   /** Its CLI has ended. */
   over: boolean;
   said: boolean;
-  pending: { alert: SessionAlert; timer: Timer | null } | null;
+  pending: { alert: SessionAlert; timer: Timer } | null;
   alert: SaidAlert | null;
 }
 
@@ -85,10 +87,13 @@ interface AlertEvents {
   rekey: (id: string, newId: unknown) => void;
 }
 
+/** The words or the id an event carries, none when it carries none. */
+const textOf = (value: unknown, text = String(value)): string | undefined => (value ? text : undefined);
+
 /** The app's events as what they mean for the alerts. */
 function createRouter(on: AlertEvents) {
   const toNotification = (id: string, args: unknown[]): void => {
-    if (args[2] === 'attention') on.attention(id, (args[1] as string) || ATTENTION_BODY);
+    if (args[2] === 'attention') on.attention(id, textOf(args[1]) ?? ATTENTION_BODY);
     else if (args[2] === 'idle') on.finished(id);
     else if (args[2] === 'answered') on.answered(id);
   };
@@ -96,10 +101,10 @@ function createRouter(on: AlertEvents) {
     ['cli-busy-state', (id, args) => { on.busyChanged(id, !!args[1]); }],
     ['terminal-notification', toNotification],
     ['mcp-open-diff', (id, args) => {
-      on.attention(id, `Wants to change ${baseName((args[2] as { oldFilePath?: unknown } | undefined)?.oldFilePath) || 'a file'}`, args[1] as string | undefined);
+      on.attention(id, `Wants to change ${baseName(fieldsOf(args[2]).oldFilePath) || 'a file'}`, textOf(args[1]));
     }],
-    ['mcp-close-tab', (id, args) => { on.diffGone(id, args[1] as string | undefined); }],
-    ['mcp-diff-resolved', (id, args) => { on.diffGone(id, args[1] as string | undefined); }],
+    ['mcp-close-tab', (id, args) => { on.diffGone(id, textOf(args[1])); }],
+    ['mcp-diff-resolved', (id, args) => { on.diffGone(id, textOf(args[1])); }],
     ['mcp-close-all-diffs', (id) => { on.diffGone(id); }],
     ['process-exited', (id) => { on.exited(id); }],
     ['session-detected', (id, args) => { on.rekey(id, args[1]); }],
@@ -137,7 +142,7 @@ function createMarksFollower(gone: (id: string) => void) {
  */
 export function createSessionAlerts({
   emit, titleOf, isLooking, onPhone, show, close, wanted = () => true, record = () => {}, seen = () => {}, unreadSessions = () => [],
-  now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout as (timer: Timer | null) => void,
+  now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout,
 }: SessionAlertsDeps) {
   // session id → { busy, over, said, pending: { alert, timer } | null, alert | null }
   // `said`: this turn's end or question is spoken for, until the CLI works again.

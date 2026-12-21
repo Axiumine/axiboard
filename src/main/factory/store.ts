@@ -7,6 +7,7 @@
 import type Database from 'better-sqlite3';
 import { normalizeFactorySettings } from '../../common/factory/settings';
 import type { FactoryJob, FactorySettings } from '../../common/factory/types';
+import { fieldsOf } from '../../common/unknown-values';
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS factory_jobs (
@@ -89,10 +90,17 @@ function parse(text: string): unknown {
   try { return JSON.parse(text); } catch { return undefined; }
 }
 
+// A row's JSON is the app's own writing (saveJob): it is read as what was written, not checked field by field.
+const readJob: (data: string) => FactoryJob | null = JSON.parse;
+
 /** The job a row holds, or null when its JSON is damaged. */
 function jobOf(row: { data: string }): FactoryJob | null {
-  const value = parse(row.data);
-  return typeof value === 'object' && value !== null ? value as FactoryJob : null;
+  try {
+    const job = readJob(row.data);
+    return typeof job === 'object' ? job : null;
+  } catch {
+    return null;
+  }
 }
 
 export class FactoryStore {
@@ -124,7 +132,7 @@ export class FactoryStore {
 
   /** The number of the next job of a project: one after the highest, 1 when there is none. */
   nextSeq(projectId: string): number {
-    return (this.#stmts.maxSeq.get(projectId) as { seq: number }).seq + 1;
+    return Number(fieldsOf(this.#stmts.maxSeq.get(projectId)).seq) + 1;
   }
 
   addEvent(projectId: string, jobId: string, kind: string, data: unknown): void {

@@ -36,6 +36,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { isPosixShell, quoteArgForShell } from './shell-profiles';
+import { codeOf } from '../common/unknown-values';
+import type { Choice } from './opencode-sessions';
 
 export const SCRIPT_NAME = 'opencode-launch.sh';
 export const NOT_STARTED = 'Axiboard could not set the model for this session, so OpenCode was not started.';
@@ -167,7 +169,7 @@ function lookAt(file: string): fs.Stats | null {
   try {
     return fs.lstatSync(file);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    if (codeOf(err) === 'ENOENT') return null;
     throw err;
   }
 }
@@ -296,7 +298,7 @@ const NOT_WAITING: Record<string, string> = {
 /** What the script (or the command, for `plain`) wrote: { stateHome, kind }, or null when it is not that. */
 function parseState(text: unknown): { stateHome: string; kind: string } | null {
   if (typeof text !== 'string' || text.length > MAX_STATE_BYTES) return null;
-  const [stateHome, kind] = text.split('\n') as [string, string];
+  const [stateHome = '', kind = ''] = text.split('\n');
   if (!path.isAbsolute(stateHome) || stateHome.includes('\0') || !(kind === 'recent' || kind === 'old' || Object.hasOwn(NOT_WAITING, kind))) return null;
   return { stateHome, kind };
 }
@@ -319,7 +321,7 @@ export interface PrepareOptions {
 
 export type StepResult = { ok: true } | { ok: false; error: string; refusal?: string };
 
-export type ChooseResult = { ok: true; model?: string; variant?: string } | { ok: false; error: string; refusal?: string };
+export type ChooseResult = Choice;
 
 /** The part of the connection (opencode-service, opencode-sessions, opencode-mcp-host) that is used here. */
 export interface PrepareLink {

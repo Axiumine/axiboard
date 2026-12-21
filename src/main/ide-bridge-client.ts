@@ -10,6 +10,8 @@
 // had saved; the calls that wait come again after the welcome.
 import fs from 'node:fs';
 import net from 'node:net';
+import { isRecord } from '../common/unknown-values';
+import { isFromBridge, type FromBridge } from './ide-bridge-incoming';
 import { BRIDGE_PROTOCOL, bridgeFiles, controlAddress, line, lineReader } from './ide-bridge-protocol';
 import type { AppMessage, BridgeInfo, BridgeMessage, BridgeServerInfo, RpcError } from './ide-bridge-protocol';
 
@@ -113,7 +115,7 @@ export function createIdeBridgeClient(opts: BridgeClientOptions) {
     }
   }
 
-  function dispatch(message: BridgeMessage): void {
+  function dispatch(message: FromBridge): void {
     switch (message.t) {
       case 'opened':
       case 'failed': {
@@ -126,17 +128,15 @@ export function createIdeBridgeClient(opts: BridgeClientOptions) {
         return;
       }
       case 'call':
-        opts.onCall(message.key, message.callId, message.name, message.args || {});
+        opts.onCall(message.key, message.callId, message.name, isRecord(message.args) ? message.args : {});
         return;
       case 'cli':
         opts.onCli?.(message.key, message.connected);
-        return;
-      default:
     }
   }
 
   /** The messages a connection brought after its welcome, until it is taken (or dropped, for a bridge that hands over). */
-  interface Inbox { queued: BridgeMessage[]; live: boolean }
+  interface Inbox { queued: FromBridge[]; live: boolean }
 
   /** Say hello on `s` and wait for the welcome; what comes after it waits in `inbox`. */
   function handshake(s: net.Socket, secret: string, inbox: Inbox): Promise<Welcome | null> {
@@ -144,16 +144,16 @@ export function createIdeBridgeClient(opts: BridgeClientOptions) {
       let got: Welcome | null = null;
       const timer = setTimeout(() => { if (!got) { s.destroy(); resolve(null); } }, 5_000);
       const read = lineReader((raw) => {
-        const message = raw as BridgeMessage;
+        if (!isFromBridge(raw)) return;
         if (!got) {
-          if (message?.t !== 'welcome') return;
-          got = message;
+          if (raw.t !== 'welcome') return;
+          got = raw;
           clearTimeout(timer);
-          resolve(message);
+          resolve(raw);
           return;
         }
-        if (inbox.live) dispatch(message);
-        else inbox.queued.push(message);
+        if (inbox.live) dispatch(raw);
+        else inbox.queued.push(raw);
       }, () => s.destroy());
       s.on('data', read);
       s.once('close', () => {
@@ -205,12 +205,13 @@ export function createIdeBridgeClient(opts: BridgeClientOptions) {
     for (const message of inbox.queued.splice(0)) dispatch(message);
   }
 
+  function startBridge(): Promise<net.Socket | null> {
+    opts.spawnBridge();
+    return waitForBridge();
+  }
+
   async function connectOnce(): Promise<boolean> {
-    let s = await tryConnect();
-    if (!s) {
-      opts.spawnBridge();
-      s = await waitForBridge();
-    }
+    const s = await tryConnect() ?? await startBridge();
     if (!s || stopped) { s?.destroy(); return false; }
     const info = readInfo();
     if (!info) { s.destroy(); return false; }
@@ -225,10 +226,9 @@ export function createIdeBridgeClient(opts: BridgeClientOptions) {
     // Another version: it hands its servers over to a bridge of ours.
     log.info(`[ide-bridge] replacing the bridge of ${w.version} (protocol ${w.protocol})`);
     s.write(line({ t: 'shutdown', handover: true }));
-    await new Promise<void>((resolve) => { if (s!.destroyed) resolve(); else s!.once('close', () => resolve()); });
+    await new Promise<void>((resolve) => { if (s.destroyed) resolve(); else s.once('close', () => resolve()); });
     await waitUntilGone();
-    opts.spawnBridge();
-    const next = await waitForBridge();
+    const next = await startBridge();
     if (!next || stopped) { next?.destroy(); return false; }
     const nextInfo = readInfo();
     if (!nextInfo) { next.destroy(); return false; }
@@ -243,7 +243,7 @@ export function createIdeBridgeClient(opts: BridgeClientOptions) {
   /** Connected, or the reason it is not after trying once (then it tries again by itself). */
   function connect(): Promise<boolean> {
     if (socket && welcome) return Promise.resolve(true);
-    connecting ??= connectOnce().catch((err) => {
+    connecting ??= connectOnce().catch((err: unknown) => {
       log.error('[ide-bridge] could not connect', err);
       return false;
     }).then((ok) => {

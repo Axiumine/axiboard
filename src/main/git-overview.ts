@@ -15,6 +15,8 @@
 // late once, and is read as any other from then on. One that stops answering
 // has OVERVIEW_WAIT_MS again.
 
+import { fieldsOf, messageOf } from '../common/unknown-values';
+
 /** How long the overview waits for one repository. */
 const OVERVIEW_WAIT_MS = 15_000;
 
@@ -101,7 +103,7 @@ function answerInTime(dir: string, { read, waitMs = OVERVIEW_WAIT_MS, patient = 
  */
 function notRead(err: unknown): object {
   return {
-    git: true, error: (err as Error | null)?.message || String(err),
+    git: true, error: fieldsOf(err).message ? messageOf(err) : String(err),
     branch: 'unavailable', detached: false, head: '', dirty: false, ahead: null, behind: null, operation: null,
     changes: [], stats: { insertions: 0, deletions: 0 }, commits: [],
   };

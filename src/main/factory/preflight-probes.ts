@@ -20,6 +20,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ProviderStatus } from '../../common/factory/types';
+import { fieldsOf } from '../../common/unknown-values';
 
 interface RunOutput {
   code: number;
@@ -101,7 +102,7 @@ const OWNER_AND_REPO = /^([\w.-]+)\/([\w.-]+)$/;
 
 /** owner/repo from a repository value of package.json: `owner/repo`, `github:owner/repo` or a GitHub URL; null for anything else. */
 function ownerRepo(value: unknown): string | null {
-  const text = typeof value === 'string' ? value : (value as { url?: unknown } | null)?.url;
+  const text = typeof value === 'string' ? value : fieldsOf(value).url;
   if (typeof text !== 'string') return null;
   const trimmed = text.trim();
   const prefix = GITHUB_PREFIXES.find((known) => known.test(trimmed));

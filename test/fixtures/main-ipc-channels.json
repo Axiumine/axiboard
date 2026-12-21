@@ -222,6 +222,7 @@
   "handle list-drafts",
   "handle list-env-files",
   "handle list-project-directory",
+  "handle list-project-file-names",
   "handle list-project-tasks",
   "handle list-recent-project-files",
   "handle list-schedules",

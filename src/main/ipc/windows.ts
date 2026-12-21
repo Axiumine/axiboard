@@ -70,7 +70,7 @@ function tellStartFailed(ctx: WindowsDeps, event: IpcMainInvokeEvent, windowId: 
 interface Zoomable { getZoomLevel(): number; setZoomLevel(level: number): void }
 
 /** A page's zoom, as the View menu's roles change it: half a level in (1) or out (-1), or back to the start (0); anything else, nothing. */
-export function zoomPage(page: Zoomable | null | undefined, step: unknown): void {
+function zoomPage(page: Zoomable | null | undefined, step: unknown): void {
   if (!page || (step !== 1 && step !== -1 && step !== 0)) return;
   page.setZoomLevel(step === 0 ? 0 : page.getZoomLevel() + step / 2);
 }

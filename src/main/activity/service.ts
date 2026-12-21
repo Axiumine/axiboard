@@ -18,7 +18,7 @@ import { ActivityStore, type SavedReview } from './store';
 /** What is known of a session elsewhere: its name, which may have changed since it was read. */
 interface SessionTitles {
   getMeta(sessionId: string): { name?: string | null } | null;
-  getCachedSessionInfo(sessionId: string): { customTitle?: string | null; aiTitle?: string | null; summary?: string | null } | null;
+  getCachedSessionInfo(sessionId: string): { customTitle?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string | null } | null;
 }
 
 export interface ActivityServiceDeps {
@@ -66,6 +66,12 @@ export class ActivityService {
   projectOf(sessionId: string): string | null | undefined {
     const known = this.queries.sessions().find(session => session.sessionId === sessionId);
     return known && createOwnership(this.#deps.db)(sessionId, known.projectPath);
+  }
+
+  /** Whether what a session does is kept: only when it is in a project. */
+  isKept(sessionId: string): boolean {
+    const { db } = this.#deps;
+    return createOwnership(db)(sessionId, db.getCachedSessionInfo(sessionId)?.projectPath) !== null;
   }
 
   /** The title a session has now, or the one it had when it was read. */

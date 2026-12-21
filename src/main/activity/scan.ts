@@ -106,7 +106,7 @@ export class ActivityScan {
     const stamps = this.#deps.store.stamps();
     const rows = this.#deps.db.getAllCached().filter(row => !folders || folders.has(row.folder));
     const all = [...rows.flatMap(row => sourcesOf(row, this.#deps.getHarness(row.runtime))), ...this.#codexAgents(folders, stamps)];
-    const found = all.filter(({ path, stamp }) => stamps.get(path) !== stamp).toSorted((a, b) => b.changedAt - a.changedAt);
+    const found = all.filter(({ path, stamp, facts }) => stamps.get(path) !== stamp && this.#ownerOf(facts.sessionId, facts.projectPath) !== null).toSorted((a, b) => b.changedAt - a.changedAt);
     // The latest first, and before what already waits: a session that works now is seen now, whatever is left of the past.
     const paths = new Set(found.map(source => source.path));
     this.#waiting = [...found, ...this.#waiting.filter(source => !paths.has(source.path))];
@@ -148,10 +148,13 @@ export class ActivityScan {
 
   // --- Reading ---
 
-  /** Whether the project of a session keeps an index: asked again before each part is saved, as the user may turn it off meanwhile. */
+  /**
+   * Whether a session is of a project that keeps an index: asked again before each part is saved, as the user may turn it off
+   * meanwhile. One in no project has nowhere to be shown, and those of a deleted project are not read again.
+   */
   #isWanted({ facts }: Source): boolean {
     const owner = this.#ownerOf(facts.sessionId, facts.projectPath);
-    return owner === null || !this.#deps.store.turnedOff().get(owner)?.has('index');
+    return owner !== null && !this.#deps.store.turnedOff().get(owner)?.has('index');
   }
 
   async #read(source: Source): Promise<void> {

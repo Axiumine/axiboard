@@ -76,6 +76,7 @@ const SCHEMA = `
     scope TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS activity_reviews_project ON activity_reviews (projectId, at);
+  CREATE TABLE IF NOT EXISTS activity_gone (sessionId TEXT PRIMARY KEY);
 `;
 
 /** A transcript, or a session of OpenCode's database, as far as it was read. */

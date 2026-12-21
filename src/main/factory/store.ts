@@ -75,6 +75,7 @@ function prepareAll(db: Database.Database) {
     `),
     marks: db.prepare<[string], { itemKey: string }>('SELECT itemKey FROM factory_marks WHERE projectId = ? ORDER BY itemKey'),
     mark: db.prepare<[string, string, string]>('INSERT OR REPLACE INTO factory_marks (projectId, itemKey, at) VALUES (?, ?, ?)'),
+    forget: ['factory_jobs', 'factory_events', 'factory_settings', 'factory_marks'].map(table => db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`)),
     unmark: db.prepare<[string, string]>('DELETE FROM factory_marks WHERE projectId = ? AND itemKey = ?'),
     quota: db.prepare<[string], { data: string }>('SELECT data FROM factory_quota WHERE key = ?'),
     saveQuota: db.prepare<[string, string, string]>(`
@@ -154,6 +155,11 @@ export class FactoryStore {
     // eslint-disable-next-line sonarjs/no-selector-parameter -- the contract of the store is setMark(projectId, key, on): the engine and the IPC call it so
     if (on) this.#stmts.mark.run(projectId, key, this.#now().toISOString());
     else this.#stmts.unmark.run(projectId, key);
+  }
+
+  /** Deletes all there is of a project; its jobs' files are job-files.ts's. */
+  forgetProject(projectId: string): void {
+    for (const table of this.#stmts.forget) table.run(projectId);
   }
 
   /** The last good usage reading kept for an account (its config folder), as it was saved; undefined when there is none. */

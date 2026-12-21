@@ -5,58 +5,25 @@
 // quit does. better-sqlite3 is built for Electron's ABI: each check runs under
 // Electron as Node, with a data folder of its own.
 const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { spawn } = require('node:child_process');
-const paths = require('../testing/paths');
+const { file, underElectron: run } = require('../testing/electron-db');
 
-const file = name => JSON.stringify(paths.file(name));
-
-/** Runs `script` with the open database; `ALL ASSERTIONS RAN` is what it prints at its end. */
-async function underElectron(script) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-compact-'));
-  const home = path.join(dir, 'home');
-  fs.mkdirSync(home);
-  const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: path.join(dir, 'data'), HOME: home, USERPROFILE: home, CODEX_HOME: path.join(home, '.codex'), XDG_DATA_HOME: path.join(home, '.local', 'share') };
-  for (const name of ['CLAUDE_CONFIG_DIR', 'OPENCODE_DB']) delete env[name];
-  try {
-    const child = spawn(require('electron'), ['-e', `
-      const assert = require('node:assert/strict');
-      const fs = require('node:fs');
-      const path = require('node:path');
-      const db = require(${file('db')});
-      const { database } = db;
-      const compacting = require(${file('src/main/maintenance/compact')});
-      const { SessionIndexer } = require(${file('session-indexer')});
-      const { FactoryStore } = require(${file('src/main/factory/store')});
-      const { createLaunchStore } = require(${file('src/main/app/session-launch-store')});
-      const { DatabaseMaintenance } = require(${file('src/main/maintenance/service')});
-      const DB = path.join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db');
-      const words = (seed, count) => Array.from({ length: count }, (_, i) => 'word' + ((seed * 7919 + i * 104729) % 1000003).toString(36)).join(' ');
-      /** Texts that are written again and again, as those of a session that works. */
-      const fill = (rounds, sessions = 20, count = 3000) => {
-        for (let round = 0; round < rounds; round++) {
-          db.upsertSearchEntries(Array.from({ length: sessions }, (_, i) => ({ id: 's' + i, type: 'session', folder: 'f', title: 'Session ' + i, body: words(round * 100 + i, count) + ' elephant' })));
-        }
-      };
-      const alive = setInterval(() => {}, 1000);
-      (async () => {
-        ${script}
-        clearInterval(alive);
-        console.log('ALL ASSERTIONS RAN');
-      })().catch(err => { console.error(err); process.exit(1); });
-    `], { cwd: path.join(__dirname, '..'), env });
-    let out = '';
-    for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { out += chunk; });
-    const status = await new Promise((resolve) => { child.on('close', resolve); });
-    assert.equal(status, 0, out);
-    assert.match(out, /ALL ASSERTIONS RAN/);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-}
+/** Runs `script` with the modules of the compaction, and texts to fill the search index with. */
+const underElectron = script => run(`
+  const compacting = require(${file('src/main/maintenance/compact')});
+  const { SessionIndexer } = require(${file('session-indexer')});
+  const { FactoryStore } = require(${file('src/main/factory/store')});
+  const { createLaunchStore } = require(${file('src/main/app/session-launch-store')});
+  const { DatabaseMaintenance } = require(${file('src/main/maintenance/service')});
+  const DB = path.join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db');
+  const words = (seed, count) => Array.from({ length: count }, (_, i) => 'word' + ((seed * 7919 + i * 104729) % 1000003).toString(36)).join(' ');
+  /** Texts that are written again and again, as those of a session that works. */
+  const fill = (rounds, sessions = 20, count = 3000) => {
+    for (let round = 0; round < rounds; round++) {
+      db.upsertSearchEntries(Array.from({ length: sessions }, (_, i) => ({ id: 's' + i, type: 'session', folder: 'f', title: 'Session ' + i, body: words(round * 100 + i, count) + ' elephant' })));
+    }
+  };
+  ${script}
+`);
 
 test('the database', { concurrency: 3 }, async (t) => {
   await Promise.all([

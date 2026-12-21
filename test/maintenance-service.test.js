@@ -170,7 +170,8 @@ test('main.ts gives it the settings\' questions, a weekly look, and what makes a
   let closed = 0;
   const maintenance = createMaintenance({ handle: (channel, listener) => { handlers.set(channel, listener); }, on: () => undefined }, {
     powerMonitor,
-    db: { database, getSetting: key => settings[key], setSetting: (key, value) => { settings[key] = value; } },
+    db: { database, DATA_DIR: '/nowhere', listProjects: () => [], getAllMeta: () => new Map(), getAllCached: () => [], getSetting: key => settings[key], setSetting: (key, value) => { settings[key] = value; } },
+    projects: { onProjectDeleted: () => undefined }, activity: { queries: { sessions: () => [] } },
     wrappers: { guarded: fn => async (_event, ...args) => fn(...args) },
     emit: (...args) => { emitted.push(args); }, isUpdating: () => updating,
     indexer: { maintain: async (job) => { jobs.push(job.kind); return job.kind === 'compact' ? { compacted: { before: 2, after: 1, ms: 1 } } : { done: true }; }, close: async () => { closed++; } },
@@ -184,7 +185,7 @@ test('main.ts gives it the settings\' questions, a weekly look, and what makes a
   assert.deepEqual(emitted, [['database-changed'], ['database-changed']]);
   mock.timers.tick(10 * 60 * 1000);
   await new Promise((resolve) => { setImmediate(resolve); });
-  assert.deepEqual(jobs, ['compact', 'merge-search']);
+  assert.deepEqual(jobs, ['forget-gone', 'compact', 'merge-search'], 'the sessions of a deleted project first: the fake database has some');
   mock.timers.tick(7 * DAY);
   await new Promise((resolve) => { setImmediate(resolve); });
   assert.equal(jobs.filter(kind => kind === 'merge-search').length > 1, true);

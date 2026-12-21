@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the database and the data folder hold of a project beside its own rows
+// (db.ts deletes those): the activity of its sessions and the jobs of its
+// software factory. They go with the project. The transcripts of its sessions
+// are the CLIs', and stay.
+import type Database from 'better-sqlite3';
+import { giveUpProject } from '../activity/forget';
+import { createOwnership, type OwnershipDb } from '../activity/ownership';
+import type { ActivityQueries } from '../activity/queries';
+import type { JobFiles } from '../factory/job-files';
+import type { FactoryStore } from '../factory/store';
+import type { BeforeDelete } from '../project-hooks';
+
+export interface ProjectDataDeps {
+  database: Database.Database;
+  db: OwnershipDb & { getAllCached(): { sessionId: string; projectPath?: string | null }[] };
+  queries: Pick<ActivityQueries, 'sessions'>;
+  factory: Pick<FactoryStore, 'listJobs' | 'forgetProject'>;
+  files: Pick<JobFiles, 'remove'>;
+}
+
+/** The jobs that are over. A stopped one is not: it can be resumed, and keeps its worktree. */
+const OVER: ReadonlySet<string> = new Set(['merged', 'rejected']);
+const NAMED = 3;
+
+export class ProjectData {
+  readonly #deps: ProjectDataDeps;
+
+  constructor(deps: ProjectDataDeps) {
+    this.#deps = deps;
+  }
+
+  /** Keeps a project whose factory has work that is not over: its worktrees would be left with nobody to finish or remove them. */
+  beforeDelete({ id, name }: { id: string; name: string }): BeforeDelete {
+    const { database, factory } = this.#deps;
+    const open = factory.listJobs(id).filter(({ stage }) => !OVER.has(stage));
+    if (open.length > 0) {
+      const names = open.slice(0, NAMED).map(({ id: job }) => job).join(', ');
+      const more = open.length > NAMED ? ` and ${open.length - NAMED} more` : '';
+      return { error: `${name} was not removed: its software factory has jobs that are not over (${names}${more}). Let them finish, or reject them, then remove the project.` };
+    }
+    // Asked for now: once the project is gone, nothing says whose they were.
+    const sessionIds = this.#sessionsOf(id);
+    return {
+      clean: () => {
+        giveUpProject(database, id, sessionIds);
+        factory.forgetProject(id);
+      },
+    };
+  }
+
+  /** Once the project is deleted: the files of its jobs. */
+  afterDelete(projectId: string): void {
+    this.#deps.files.remove(projectId);
+  }
+
+  /** The sessions of a project: those with some activity, whatever is left of their transcripts, and those in the lists. */
+  #sessionsOf(projectId: string): Set<string> {
+    const { db, queries } = this.#deps;
+    const ownerOf = createOwnership(db);
+    const all = [...queries.sessions(), ...db.getAllCached()];
+    return new Set(all.filter(({ sessionId, projectPath }) => ownerOf(sessionId, projectPath) === projectId).map(({ sessionId }) => sessionId));
+  }
+}

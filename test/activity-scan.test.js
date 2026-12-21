@@ -216,7 +216,7 @@ test('a transcript that was replaced by another, or shrank, is read again from i
   assert.deepEqual(actionsOf(count).map(([, , , target]) => target), ['only']);
 });
 
-test('a project with the index off is not read, and the others are', async () => {
+test('a project with the index off is not read, nor a session in no project, and the others are', async () => {
   const other = path.join(dir, 'other');
   fs.mkdirSync(other);
   const one = write(path.join(dir, 'proj', 's1.jsonl'), [callLine('a', 1)]);
@@ -229,8 +229,8 @@ test('a project with the index off is not read, and the others are', async () =>
   store.saveSetting('p1', 'index', 'off');
   store.saveSetting('p2', 'cost', 'off');
   scan.note();
-  assert.equal((await scan.work(1000)).read, 3);
-  assert.deepEqual(actionsOf(count).map(([sessionId]) => sessionId).sort(), ['s2', 's3']);
+  assert.equal((await scan.work(1000)).read, 2, 'the one in no project does not even wait');
+  assert.deepEqual(actionsOf(count).map(([sessionId]) => sessionId), ['s2']);
 });
 
 test('a session filed under a project is of it, wherever it ran', async () => {
@@ -336,7 +336,7 @@ test('without a pause or a clock of its own it reads with the real ones', async 
   const { database, store } = activityDb();
   const scan = new ActivityScan({
     store, getHarness: () => ({ id: 'claude', available: () => false, transcriptPath: row => row.sessionFile }), log: console,
-    db: { listProjects: () => [], getAllMeta: () => new Map(), getAllCached: () => [sessionRow(file)] },
+    db: { listProjects: () => [{ id: 'p1', root: app }], getAllMeta: () => new Map(), getAllCached: () => [sessionRow(file)] },
   });
   scan.note();
   assert.deepEqual(await scan.work(1000), { read: 1, left: 0 });

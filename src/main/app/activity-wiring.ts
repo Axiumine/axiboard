@@ -25,6 +25,7 @@ import { FactoryStore } from '../factory/store';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { ActivitySource } from '../manage/activity-tools';
 import { parseMessageWindows } from '../message-windows';
+import { onSessionFiled } from '../project-hooks';
 import type * as Projects from '../projects';
 import type { TranscriptReads } from '../transcript-reads';
 import '../remote-activity';
@@ -32,7 +33,7 @@ import '../remote-activity';
 /** What main.ts has when this is made. What it keeps in a `let` comes as a function. */
 export interface ActivityWiringDeps {
   db: DbModule;
-  projects: Pick<typeof Projects, 'planTools' | 'resolveScheduleContext' | 'resolveScheduleLaunch' | 'recordScheduleRun'>;
+  projects: Pick<typeof Projects, 'onProjectCreated' | 'planTools' | 'resolveScheduleContext' | 'resolveScheduleLaunch' | 'recordScheduleRun'>;
   indexer: { activity(scope?: 'found' | 'all'): unknown };
   launcher: ReviewDeps['launcher'];
   settingsFor: ReviewDeps['settingsFor'];
@@ -121,8 +122,17 @@ function historySources({ db, projects, appVersion }: ActivityWiringDeps): Omit<
   };
 }
 
+/** What becomes of the sessions: one gets its real id, and more of them may be of a project, the only ones that are read. */
+function followSessions({ addSink, projects }: ActivityWiringDeps, { store }: ActivityService, readAgain: () => void): void {
+  addSink((channel, [oldId, newId]) => {
+    if (channel === 'session-detected') store.rekeyReview(String(oldId), String(newId));
+  });
+  projects.onProjectCreated(readAgain);
+  onSessionFiled(readAgain);
+}
+
 export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): ActivityParts {
-  const { db, projects, indexer, transcripts, wrappers, dialog, windowOf, downloads, emit, addSink, settingsFor, launcher } = deps;
+  const { db, projects, indexer, transcripts, wrappers, dialog, windowOf, downloads, emit, settingsFor, launcher } = deps;
   const reading = new Reading();
   const service = new ActivityService({
     database: db.database, db, progress: () => reading.progress(),
@@ -137,11 +147,11 @@ export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): 
   };
 
   const changed = (projectId: string): void => { emit(CHANGED, projectId); };
+  const readAgain = (): void => { void indexer.activity('all'); };
   const reviewing = { settingsFor, now: () => new Date(), newId: () => randomUUID().slice(0, 8) };
 
   registerActivity(ipcMain, wrappers, {
-    service, projectOf, changed,
-    readAgain: () => { void indexer.activity('all'); },
+    service, projectOf, changed, readAgain,
     review: {
       ...reviewing, launcher, placeOf: projectId => (projects.resolveScheduleContext as unknown as (place: { projectId: string; trackId: null }) => ReturnType<ReviewDeps['placeOf']>)({ projectId, trackId: null }),
     },
@@ -156,9 +166,7 @@ export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): 
       return canceled || !filePath ? null : filePath;
     },
   });
-  addSink((channel, [oldId, newId]) => {
-    if (channel === 'session-detected') service.store.rekeyReview(String(oldId), String(newId));
-  });
+  followSessions(deps, service, readAgain);
 
   const tell = atMostEvery(TELL_MS, () => { emit(CHANGED, null); });
   return {

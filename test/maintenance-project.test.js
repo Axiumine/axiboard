@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What goes with a project that is deleted (src/main/maintenance/project-data.ts,
+// src/main/activity/forget.ts), on the app's own database, as main.ts puts it
+// together (src/main/app/maintenance-wiring.ts).
+const { test } = require('node:test');
+const { file, underElectron: run } = require('../testing/electron-db');
+
+const SETUP = `
+  const { ActivityStore } = require(${file('src/main/activity/store')});
+  const { ActivityQueries } = require(${file('src/main/activity/queries')});
+  const { hasGone } = require(${file('src/main/activity/forget')});
+  const { FactoryStore } = require(${file('src/main/factory/store')});
+  const { createJobFiles } = require(${file('src/main/factory/job-files')});
+  const { askBeforeDelete } = require(${file('src/main/project-hooks')});
+  const { createMaintenance } = require(${file('src/main/app/maintenance-wiring')});
+  const { SessionIndexer } = require(${file('session-indexer')});
+  const store = new ActivityStore(database);
+  const factory = new FactoryStore(database);
+  const files = createJobFiles(path.join(db.DATA_DIR, 'factory', 'jobs'));
+  const at = n => new Date(Date.UTC(2026, 11, 1, 10, 0, n)).toISOString();
+  const count = (table, where = '1') => database.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE ' + where).get().n;
+  /** A session that did some things. */
+  const did = (sessionId, projectPath, actions) => {
+    const cursor = store.open('/t/' + sessionId + '.jsonl', { sessionId, agent: null, head: 'h', size: 10 });
+    store.commit({ ...cursor, offset: 10, stamp: 's' }, { sessionId, cli: 'claude', projectPath, title: sessionId }, [
+      ...Array.from({ length: actions }, (_, i) => ({ kind: 'call', id: 'c' + i, at: at(i % 60), tool: 'Bash', targets: ['ls'], agent: null })),
+      { kind: 'usage', at: at(1), model: 'm', responses: 1, tokens: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cacheWriteLong: 0 } },
+    ]);
+  };
+  const job = (projectId, seq, stage) => {
+    const id = seq + '-job';
+    factory.saveJob({ projectId, id, seq, stage, item: { title: 'Job ' + seq }, updatedAt: at(0) });
+    factory.addEvent(projectId, id, 'k', {});
+    files.write(projectId, id, 'spec.md', 'x');
+  };
+  for (const id of ['p1', 'p2']) {
+    db.insertProject({ id, name: id.toUpperCase(), slug: id, root: '/work/' + id, created: 'c', modified: 'c' });
+    db.insertTrack({ id: 't-' + id, projectId: id, name: 'T', created: 'c' });
+    store.saveSetting(id, 'cost', 'off');
+    store.addReview({ id: 'r-' + id, projectId: id, sessionId: 'x', at: at(0), scope: { sessionIds: [], until: at(0) } });
+    factory.saveSettings(id, factory.settings(id));
+    factory.setMark(id, 'todo:1', true);
+    job(id, 1, 'merged');
+  }
+  did('in-folder', '/work/p1/api', 12001);
+  did('filed', '/elsewhere', 3);
+  did('other', '/work/p2', 4);
+  db.setSessionAssignment('filed', 'p1', null);
+  db.upsertCachedSessions([{ sessionId: 'quiet', folder: 'f', projectPath: '/work/p1' }]);
+  store.open('/t/quiet.jsonl', { sessionId: 'quiet', agent: null, head: 'h', size: 10 });
+  const indexer = new SessionIndexer({ projectsDir: path.join(process.env.AXIBOARD_DATA_DIR, 'projects') });
+  const listeners = [];
+  const wire = () => createMaintenance({ handle() {}, on() {} }, {
+    powerMonitor: { on() {} }, db, projects: { onProjectDeleted: hear => listeners.push(hear) },
+    activity: { queries: new ActivityQueries(database) }, wrappers: { guarded: fn => fn }, emit() {}, isUpdating: () => false, indexer, log: console,
+  });
+  /** The part of projects.ts that deletes: the question, the rows, and the news. */
+  const remove = (id) => {
+    const before = askBeforeDelete(db.getProject(id));
+    if (before.error) return before.error;
+    db.deleteProject(id, before.clean);
+    return null;
+  };
+  const tables = database.prepare("SELECT m.name FROM sqlite_schema m JOIN pragma_table_info(m.name) c ON c.name = 'projectId' WHERE m.type = 'table'").all().map(row => row.name);
+`;
+const underElectron = script => run(`${SETUP}\n${script}`);
+
+test('a project that is deleted', { concurrency: 3 }, async (t) => {
+  await Promise.all([
+    t.test('nothing of it is left, and the others keep all they have', () => underElectron(`
+      wire();
+      assert.ok(tables.includes('factory_jobs') && tables.includes('activity_reviews') && tables.includes('plan_entries'), tables.join());
+      assert.equal(remove('p1'), null);
+      for (const table of tables) assert.equal(count(table, "projectId = 'p1'"), 0, table);
+      assert.deepEqual(database.prepare('SELECT sessionId FROM activity_gone ORDER BY 1').all().map(row => row.sessionId), ['filed', 'in-folder', 'quiet']);
+      listeners[0]({ projectId: 'p1' });
+      assert.deepEqual(fs.readdirSync(path.join(db.DATA_DIR, 'factory', 'jobs')), ['p2']);
+      await indexer.maintain({ kind: 'forget-gone' });
+      for (const table of ['activity_actions', 'activity_usage', 'activity_files', 'activity_sessions']) {
+        assert.deepEqual(database.prepare('SELECT DISTINCT sessionId FROM ' + table).all().map(row => row.sessionId), ['other'], table);
+      }
+      assert.equal(count('activity_actions'), 4);
+      assert.equal(hasGone(database), false);
+      for (const table of ['activity_off', 'activity_reviews', 'factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'tracks']) assert.equal(count(table, "projectId = 'p2'"), 1, table);
+      assert.equal(count('session_cache'), 1, 'its sessions stay in the lists');
+      await indexer.close();
+    `)),
+    t.test('it is kept while its factory has work that is not over', () => underElectron(`
+      wire();
+      for (const [seq, stage] of [[2, 'stopped'], [3, 'queued']]) job('p1', seq, stage);
+      assert.equal(remove('p1'), 'P1 was not removed: its software factory has jobs that are not over (2-job, 3-job). Let them finish, or reject them, then remove the project.');
+      for (const [seq, stage] of [[4, 'build'], [5, 'pr-ready'], [6, 'rejected']]) job('p1', seq, stage);
+      assert.match(remove('p1'), /\\(2-job, 3-job, 4-job and 1 more\\)/);
+      assert.equal(db.getProject('p1').name, 'P1');
+      assert.equal(count('activity_gone'), 0);
+      for (const seq of [2, 3, 4, 5]) job('p1', seq, 'rejected');
+      assert.equal(remove('p1'), null);
+    `)),
+    t.test('what an app that quit did not delete is deleted at the next start; a deletion that fails changes nothing', () => underElectron(`
+      wire();
+      const before = askBeforeDelete(db.getProject('p1'));
+      assert.throws(() => db.deleteProject('p1', () => { before.clean(); throw new Error('no'); }), /no/);
+      assert.deepEqual([db.getProject('p1').name, count('activity_gone'), count('factory_jobs')], ['P1', 0, 2]);
+      assert.equal(remove('p1'), null);
+      assert.equal(count('activity_actions', "sessionId = 'in-folder'"), 12001);
+      wire().start(); // the next start
+      for (let waited = 0; hasGone(database); waited += 20) {
+        assert.ok(waited < 20000, 'not in time');
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      assert.equal(count('activity_actions'), 4);
+      await indexer.close();
+    `)),
+  ]);
+});

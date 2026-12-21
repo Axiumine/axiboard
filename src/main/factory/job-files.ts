@@ -25,6 +25,8 @@ export interface JobFiles {
   read(projectId: string, jobId: string, name: string): string | null;
   /** The files of the job, relative to its folder, sorted. */
   list(projectId: string, jobId: string): string[];
+  /** Deletes the files of a job, or of every job of a project. */
+  remove(projectId: string, jobId?: string): void;
 }
 
 function checkIds(projectId: string, jobId: string): void {
@@ -71,6 +73,9 @@ export function createJobFiles(root: string): JobFiles {
     },
     list(projectId, jobId) {
       return filesUnder(dir(projectId, jobId)).sort((a, b) => Number(a > b) - Number(a < b));
+    },
+    remove(projectId, jobId) {
+      fs.rmSync(jobId === undefined ? path.dirname(dir(projectId, 'any')) : dir(projectId, jobId), { recursive: true, force: true });
     },
   };
 }

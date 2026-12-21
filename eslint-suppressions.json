@@ -9637,13 +9637,7 @@
     }
   },
   "src/renderer/views/project-flows/flows.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
     "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
       "count": 1
     },
     "complexity": {

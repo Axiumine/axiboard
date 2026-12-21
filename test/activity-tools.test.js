@@ -137,15 +137,26 @@ test('read_activity: no cost or no signals when the project turned them off', as
   assert.equal(answer.totals.actions, 4);
 });
 
-test('read_activity: a session that is in no project has everything it did', async () => {
+test('read_activity: nothing is kept of a session that is in no project, and it is said', async () => {
   const world = createWorld({ agentSessionsRead: 'all' });
   addSession(world, 'loner', { folder: '/Users/demo/free' });
   world.rows.set('loner', { sessionId: 'loner' });
   const app = createManageApp(world);
   await app.use('read_activity');
-  commit(world.activity.service.store, { sessionId: 'loner', projectPath: '/Users/demo/free' }, [call('a', at(1), 'Bash', 'ls'), usage(at(1), 'claude-opus-4-5', { input: 1 })]);
-  const answer = await app.use('read_activity', { sessionId: 'loner' }, 'loner');
-  assert.equal(answer.totals.actions, 1);
+  const refusal = 'This session is in no project: what is done is kept only for the sessions of a project.';
+  assert.equal(await app.refused('read_activity', { sessionId: 'loner' }, 'loner'), refusal);
+  assert.equal(await app.refused('search_actions', { sessionId: 'loner' }, 'loner'), refusal);
+});
+
+test('read_activity: a session of a project that did nothing yet has nothing, and no refusal', async () => {
+  const world = createWorld({ agentSessionsRead: 'all' });
+  addSession(world, 'fresh', { folder: APP });
+  world.rows.set('fresh', { sessionId: 'fresh' });
+  world.cached.set('fresh', { projectPath: APP });
+  const app = createManageApp(world);
+  await app.use('read_activity');
+  const answer = await app.use('read_activity', { sessionId: 'fresh' }, 'fresh');
+  assert.equal(answer.totals.actions, 0);
   assert.ok('usage' in answer && 'signals' in answer);
 });
 

@@ -76,6 +76,11 @@ test('an answer that is an error, one that comes late, and a page without the ca
   api.getDatabaseSpace.mockResolvedValue(STATE);
   render(<DatabaseSection />).unmount();
   await settle();
+  api.getDatabaseSpace.mockResolvedValue(undefined as never);
+  const stand = render(<DatabaseSection />);
+  await settle();
+  expect(said('sv-database-space')).toBe('Reading…');
+  stand.unmount();
   (window as unknown as { api: unknown }).api = {};
   render(<DatabaseSection />);
   await settle();

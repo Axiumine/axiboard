@@ -7,8 +7,7 @@
 // TSX_TSCONFIG_PATH points tsx at testing/tsconfig.node-tests.json.
 // AXIBOARD_GUARD_FROM_SOURCE makes the root agent-guard.js stub run
 // src/main/agent-guard instead of the built out/main/agent-guard.js.
-// --test-timeout and --test-force-exit (testing/node-test-flags.mjs): a test that never ends fails, and a file that
-// leaves a handle open exits; a flag given here comes later and wins.
+// --test-timeout (testing/node-test-flags.mjs): a test that never ends fails; a flag given here comes later and wins.
 // --no-sparkplug (passed on to every test file's process): with V8's baseline
 // compiler, a GC while a large classic bundle runs in a vm context sometimes
 // crashes the process (SIGSEGV in ClearStaleLeftTrimmedPointerVisitor, from

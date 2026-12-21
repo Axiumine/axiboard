@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-21
+
 ### Added
 
 - A project has an **Activity** tab: what its agents did, read from the transcripts of Claude Code, Codex and OpenCode, the past ones and the subagents' too. Every tool call with its target, how it ended and how long it took; the tools used most, the commands that come back, a search, and the timeline of each session, with the way to where each action happened in the conversation. Axiboard keeps no answer of a tool, and masks the secrets it recognises in commands.

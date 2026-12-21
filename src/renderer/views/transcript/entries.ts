@@ -66,6 +66,7 @@ export interface ToolBlockView {
   summary: string | null;
   /** null: no content area at all (an empty one is [] ). */
   content: ContentView[] | null;
+  isFound?: true; // the call the viewer was opened for
 }
 
 export type ItemView =
@@ -395,7 +396,7 @@ function toolResultParts(resultData: unknown): ContentView[] {
 // ---- Entries ----
 
 /** What one entry shows, or null when it shows nothing. Takes the results its calls claim out of `toolResultMap`. */
-export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap | null): EntryView | null {
+export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap | null, wanted?: string): EntryView | null {
   // Synthetic local command entry from mergeLocalCommandEntries
   if (entry._localCmd) return { kind: 'tool', block: renderLocalCommand(entry._localCmd) };
 
@@ -479,7 +480,7 @@ export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap |
         toolResultMap.delete(block.id); // mark as claimed
         tool.content = [...(tool.content || []), ...toolResultParts(resultData)];
       }
-      items.push({ kind: 'tool', block: tool });
+      items.push({ kind: 'tool', block: wanted && block.id === wanted ? { ...tool, isFound: true } : tool });
     } else if (block.type === 'tool_result') {
       // Skip if already claimed by a tool_use above
       if (block.tool_use_id && toolResultMap && !toolResultMap.has(block.tool_use_id)) continue;
@@ -488,13 +489,12 @@ export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap |
     }
   }
 
-  // Skip entries with no visible content
-  if (!items.length) return null;
+  if (!items.length) return null; // no visible content
   return { kind: 'message', visual, items };
 }
 
-/** Everything the viewer shows for `rawEntries`, in order. */
-export function describeEntries(rawEntries: JsonlEntry[]): EntryView[] {
+/** Everything the viewer shows for `rawEntries`, in order; the call with the id `wanted`, if there is one, is marked. */
+export function describeEntries(rawEntries: JsonlEntry[], wanted?: string): EntryView[] {
   // Merge consecutive local command entries (caveat + bash-input + stdout/stderr)
   const entries = mergeLocalCommandEntries(rawEntries);
 
@@ -512,7 +512,7 @@ export function describeEntries(rawEntries: JsonlEntry[]): EntryView[] {
 
   const views: EntryView[] = [];
   for (const entry of entries) {
-    const view = describeEntry(entry, toolResultMap);
+    const view = describeEntry(entry, toolResultMap, wanted);
     if (view) views.push(view);
   }
   return views;

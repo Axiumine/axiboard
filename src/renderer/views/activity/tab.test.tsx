@@ -121,8 +121,8 @@ describe('ActivityTab', () => {
   test('a press on a signal asks the search for its actions and takes the user there', async () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: /npm run build/ }));
-    await waitFor(() => expect(searchActivity).toHaveBeenLastCalledWith('p1', expect.objectContaining({ text: 'npm run build' })));
-    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search the actions' }).value).toBe('npm run build');
+    await waitFor(() => expect(searchActivity).toHaveBeenLastCalledWith('p1', expect.objectContaining({ signal: { kind: 'repeated-command', subject: 'npm run build' } })));
+    expect(screen.getByText('Signal: npm run build')).toBeInTheDocument();
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 

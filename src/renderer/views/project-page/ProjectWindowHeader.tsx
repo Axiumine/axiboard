@@ -4,6 +4,7 @@
 // projectWindowHeaderHtml). A tab's window shows the other tabs too, to move to one of them in
 // place; a comparison, a file and the note show only what they were opened for.
 import type { ReactElement } from 'react';
+import { useActivitySettings } from '../activity/use-activity-settings';
 import { pathBasename } from '../projects/helpers';
 import { HeaderStatusDot } from './HeaderStatusDot';
 import { htmlElements } from './html-elements';
@@ -43,6 +44,9 @@ export function windowHeaderModel(project: ShellProject, tabName: string): Windo
  */
 export function ProjectWindowHeader({ model, draw = 0 }: { model: WindowHeaderModel; draw?: number }): ReactElement {
   const { project, tabName, label, tabs, state } = model;
+  // As on the project's page: the Activity tab is there unless the project turned it off.
+  const { settings } = useActivitySettings(project.id);
+  const hidden = settings !== null && !(settings.view && settings.index) ? 'activity' : null;
   return (
     <div className="ws-header ws-header--window">
       <div className="ws-title-row">
@@ -54,7 +58,7 @@ export function ProjectWindowHeader({ model, draw = 0 }: { model: WindowHeaderMo
         </div>
         {tabs ? (
           <nav className="ws-window-tabs" aria-label={`Tabs of ${project.name}`}>
-            {PROJECT_WINDOW_TAB_ORDER.map(tab => (
+            {PROJECT_WINDOW_TAB_ORDER.filter(tab => tab !== hidden).map(tab => (
               <button
                 key={tab}
                 type="button"

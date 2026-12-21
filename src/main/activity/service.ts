@@ -11,7 +11,8 @@ import type {
 } from '../../../shared/src/activity-types';
 import { createOwnership, type OwnershipDb } from './ownership';
 import { ActivityQueries, type KnownSession, type Range } from './queries';
-import { createSignals, SIGNAL_KINDS, type FindSignals } from './signals';
+import { SIGNAL_KINDS } from './signal-kinds';
+import { createSignals, type FindSignals } from './signals';
 import { ActivityStore, type SavedReview } from './store';
 
 /** What is known of a session elsewhere: its name, which may have changed since it was read. */
@@ -59,6 +60,12 @@ export class ActivityService {
   sessionsOf(projectId: string): KnownSession[] {
     const ownerOf = createOwnership(this.#deps.db);
     return this.queries.sessions().filter(({ sessionId, projectPath }) => ownerOf(sessionId, projectPath) === projectId);
+  }
+
+  /** The project of a session that has something, null when it is in none; undefined for a session with nothing. */
+  projectOf(sessionId: string): string | null | undefined {
+    const known = this.queries.sessions().find(session => session.sessionId === sessionId);
+    return known && createOwnership(this.#deps.db)(sessionId, known.projectPath);
   }
 
   /** The title a session has now, or the one it had when it was read. */

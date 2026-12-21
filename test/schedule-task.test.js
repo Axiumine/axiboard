@@ -135,3 +135,11 @@ test('what the schedules refuse is said as it is, and a call with no answer has 
   state.createResult = { error: undefined };
   assert.equal(refusal(call, {}), 'Axiboard could not schedule this task.');
 });
+
+test('a review of the harness is the user\'s to schedule', () => {
+  const { made, call } = setup();
+  assert.match(refusal(call, { prompt: ' /review-sessions ' }), /^Only the user can schedule a review/);
+  assert.deepEqual(made, []);
+  call({ prompt: 'Say what /review-sessions does' });
+  assert.equal(made.length, 1);
+});

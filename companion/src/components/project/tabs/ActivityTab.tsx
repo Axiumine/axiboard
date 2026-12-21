@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ACTIVITY_VIEWS, PERIODS, offText, parseActivityView, parsePeriod, type ActivityPeriod, type ActivityView } from '@/activity/model';
+import { ACTIVITY_VIEWS, PERIODS, offText, parseActivityView, parsePeriod, type ActivityPeriod, type ActivityView, type PickedSignal } from '@/activity/model';
 import { useActivity, useActivitySupported } from '@/activity/queries';
 import { ActivityOverviewView } from '@/components/activity/ActivityOverview';
 import { ActivitySearchView } from '@/components/activity/ActivitySearch';
@@ -26,6 +26,7 @@ export function ActivityTab({ project, active = true }: { project: Project; acti
   const [savedView, patch] = useProjectUi(project.id, (u) => u.activityView);
   const [savedPeriod] = useProjectUi(project.id, (u) => u.activityPeriod);
   const [openId] = useProjectUi(project.id, (u) => u.activitySession);
+  const [signal] = useProjectUi(project.id, (u) => u.activitySignal);
   const view = parseActivityView(savedView);
   const period = parsePeriod(savedPeriod);
   const query = useActivity(project.id, period, active && supported);
@@ -39,6 +40,8 @@ export function ActivityTab({ project, active = true }: { project: Project; acti
   const off = overview ? offText(overview.settings) : null;
   const open = (sessionId: string | null) => patch({ activitySession: sessionId, ...(sessionId ? { activityView: 'sessions' as const } : {}) });
 
+  const pick = (picked: PickedSignal | null) => patch({ activitySignal: picked, activityView: 'search' });
+
   return (
     <ScrollView {...scroll} refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <View style={activityStyles.bar}>
@@ -49,9 +52,9 @@ export function ActivityTab({ project, active = true }: { project: Project; acti
       {query.isLoading && !overview ? <Loading /> : null}
       <View style={styles.error}><Failure error={query.error} /></View>
       {off ? <Text style={styles.off}>{off}</Text> : null}
-      {overview && !off && view === 'overview' ? <ActivityOverviewView project={project} overview={overview} /> : null}
+      {overview && !off && view === 'overview' ? <ActivityOverviewView project={project} overview={overview} onSignal={pick} /> : null}
       {overview && !off && view === 'sessions' ? <ActivitySessionsView project={project} overview={overview} openId={openId ?? null} onOpen={open} /> : null}
-      {!off && view === 'search' && !(query.isLoading && !overview) ? <ActivitySearchView project={project} period={period} overview={overview} onOpen={open} /> : null}
+      {!off && view === 'search' && !(query.isLoading && !overview) ? <ActivitySearchView project={project} period={period} overview={overview} onOpen={open} signal={signal ?? null} onSignal={pick} /> : null}
     </ScrollView>
   );
 }

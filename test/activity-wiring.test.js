@@ -44,6 +44,8 @@ function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {} } = {}
     db,
     projects: {
       planTools: () => ({ read: (id) => { log.planReads.push(id); return plan; } }),
+      resolveScheduleLaunch: () => ({ schedule: { id: 'weekly', prompt: '/review-sessions' }, target: { projectPath: app, projectId: 'p1' }, runtime: 'claude' }),
+      recordScheduleRun: () => true,
       resolveScheduleContext: (place) => { log.places.push(place); return { target: { projectPath: app } }; },
     },
     indexer: { activity: (scope) => { log.again.push(scope); } },
@@ -90,6 +92,17 @@ test('a review is started where the project\'s sessions start, with the id of a 
   const [saved] = parts.service.store.reviews('p1');
   assert.match(saved.id, /^[0-9a-f]{8}$/);
   assert.ok(log.launches[0].initialPrompt.includes(`(review ${saved.id})`));
+});
+
+test('a review the user scheduled is prepared when it starts, and the pages hear of it', () => {
+  const { log, parts, app } = rig();
+  commit(parts.service.store, { sessionId: 's1', projectPath: app }, [call('a', at(1), 'Bash', 'ls')]);
+  const { schedule } = parts.schedules.resolveScheduleLaunch('weekly');
+  assert.equal(parts.schedules.recordScheduleRun('weekly', 'review-2'), true);
+  const [saved] = parts.service.store.reviews('p1');
+  assert.equal(saved.sessionId, 'review-2');
+  assert.ok(schedule.prompt.includes(`(review ${saved.id})`));
+  assert.deepEqual(log.emitted, [['activity-changed', 'p1']]);
 });
 
 test('the todos of a review are read from the plan, and none when the plan cannot be read', async () => {

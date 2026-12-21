@@ -11,7 +11,7 @@ import {
 
 const at = (hour: number, minute = 0, second = 0): string => new Date(2026, 2, 2, hour, minute, second).toISOString();
 
-const action = (over: Partial<ActivityAction> = {}): ActivityAction => ({ id: 1, sessionId: 's1', agent: null, at: at(14, 3, 9), tool: 'Bash', target: 'npm test', state: 'ok', durationMs: 1500, ...over });
+const action = (over: Partial<ActivityAction> = {}): ActivityAction => ({ id: 1, sessionId: 's1', agent: null, callId: 'c1', at: at(14, 3, 9), tool: 'Bash', target: 'npm test', state: 'ok', durationMs: 1500, ...over });
 const usage = (over: Partial<ActivityUsage> = {}): ActivityUsage => ({ model: 'model-a', input: 1200, output: 800, cacheRead: 50_000, cacheWrite: 2000, responses: 12, costUsd: 1.5, ...over });
 const settings = (over: Partial<ActivitySettings> = {}): ActivitySettings => ({ index: true, cost: true, view: true, review: true, ...over });
 
@@ -118,12 +118,14 @@ describe('the tokens', () => {
 
   it('give a week its tokens and cost, and a bar as long as its share of the dearest week', () => {
     const weeks: ActivityWeek[] = [
-      { week: '2026-03-02', input: 1000, output: 500, cacheRead: 0, cacheWrite: 0, costUsd: 2 },
-      { week: '2026-03-09', input: 100, output: 100, cacheRead: 0, cacheWrite: 0, costUsd: 0.5 },
+      { week: '2026-03-02', input: 1000, output: 500, cacheRead: 0, cacheWrite: 0, costUsd: 2, unpriced: 0 },
+      { week: '2026-03-09', input: 100, output: 100, cacheRead: 0, cacheWrite: 0, costUsd: 0.5, unpriced: 3 },
     ];
     expect(weekRow(weeks[0]!)).toEqual({ key: '2026-03-02', title: 'Week of 2 Mar', detail: '1.5 k tokens', cost: '$2.00' });
     expect(weekShares(weeks)).toEqual([1, 0.25]);
-    expect(weekShares([{ ...weeks[0]!, costUsd: 0 }])).toEqual([0]);
+    expect(weekRow(weeks[1]!).cost).toBe('$0.50 and more');
+    expect(weekShares(weeks.map((week) => ({ ...week, costUsd: 0 })))).toEqual([1, 200 / 1500]);
+    expect(weekShares([{ ...weeks[0]!, input: 0, output: 0, costUsd: 0 }])).toEqual([0]);
     expect(weekShares([])).toEqual([]);
   });
 });
@@ -179,6 +181,9 @@ describe('the pages of actions', () => {
     expect(actionSearch({ text: '  git push ', errorsOnly: false })).toEqual({ limit: 50, text: 'git push' });
     expect(actionSearch({ text: '   ', errorsOnly: true, since: '2026-03-01T00:00:00.000Z', after: 7 })).toEqual({ limit: 50, state: 'error', since: '2026-03-01T00:00:00.000Z', after: 7 });
     expect(actionSearch({ text: 'x'.repeat(300), errorsOnly: false }).text).toHaveLength(200);
+    const signal = { kind: 'reread-file' as const, subject: '/work/demo/a.ts' };
+    expect(actionSearch({ text: '', errorsOnly: false, signal })).toEqual({ limit: 50, signal });
+    expect(actionSearch({ text: '', errorsOnly: false, signal: null })).toEqual({ limit: 50 });
   });
 });
 

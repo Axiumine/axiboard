@@ -200,3 +200,28 @@ test('the three tools are described for the agents that read them', () => {
   assert.deepEqual(tools.read_action.inputSchema.required, ['id']);
   for (const name of ['search_actions', 'read_activity', 'read_action']) assert.ok(tools[name].description.length > 40, name);
 });
+
+test('a session whose transcript is gone is still read by those who may read its project', async () => {
+  const gone = async (settings) => {
+    const { app, store, service } = await setup(settings);
+    commit(store, { sessionId: 'gone', projectPath: APP }, [call('g1', at(3), 'Bash', 'make gone'), result('g1', at(3, 11))]);
+    commit(store, { sessionId: 'gone-shop', projectPath: SHOP }, [call('g2', at(3), 'Bash', 'make shop')]);
+    const idOf = sessionId => service.queries.search([sessionId], {}).actions[0].id;
+    return { app, id: idOf('gone'), shopId: idOf('gone-shop') };
+  };
+  const squad = await gone({});
+  assert.equal((await squad.app.use('search_actions', { text: 'gone' })).actions.length, 0);
+  assert.match(await squad.app.refused('search_actions', { sessionId: 'gone' }), /not in your squad/);
+  assert.match(await squad.app.refused('read_action', { id: squad.id }), /no action with this id/);
+
+  const project = await gone({ agentSessionsRead: 'project' });
+  assert.deepEqual(targets(await project.app.use('search_actions', { text: 'gone' })), ['make gone']);
+  assert.deepEqual(targets(await project.app.use('search_actions', { sessionId: 'gone' })), ['make gone']);
+  assert.equal((await project.app.use('read_action', { id: project.id })).sessionId, 'gone');
+  assert.match(await project.app.refused('read_action', { id: project.shopId }), /no action with this id/);
+  assert.match(await project.app.refused('search_actions', { sessionId: 'gone-shop' }), /not in your project/);
+
+  const everything = await gone({ agentSessionsRead: 'all' });
+  assert.equal((await everything.app.use('read_action', { id: everything.shopId })).sessionId, 'gone-shop');
+  assert.match(await everything.app.refused('search_actions', { sessionId: 'nobody' }), /no session with this id/);
+});

@@ -145,7 +145,7 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
     knowledge: { sessionLaunch: () => ({}) },
     BrowserWindow: { fromWebContents: () => null }, confirmFolderTrust: async () => {},
     startMcpServer: async (id) => { app.ideServers.push(id); return { port: 1 }; },
-    hcEngine: engine,
+    hcEngine: engine, activity: { schedules: {} },
     pty: { spawn: (file, args, options) => { app.started.push({ command: args.at(-1), cwd: options.cwd }); return {}; } },
     createTerminalActivity: () => null, startTerminalActivitySweep: () => app.others.push('sweep'),
     claimKnownClaudeId: id => app.claimed.push(id),

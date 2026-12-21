@@ -255,7 +255,6 @@
     "src/main/projects.ts::exports::registerWorktreeFolder": 1,
     "src/main/projects.ts::exports::renderProjectPullRequestMarkdown": 1,
     "src/main/projects.ts::exports::requireAttachedFolder": 1,
-    "src/main/projects.ts::exports::resolveScheduleLaunch": 1,
     "src/main/projects.ts::exports::retryPlanMigration": 1,
     "src/main/projects.ts::exports::runProjectGitGraphAction": 1,
     "src/main/projects.ts::exports::runProjectPullRequestAction": 1,

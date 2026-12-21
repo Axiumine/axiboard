@@ -325,6 +325,15 @@ describe('messages', () => {
     expect(call()).toMatchObject({ items: [{ block: { content: [{ kind: 'cmd' }] } }] });
   });
 
+  it('only the call that is wanted is marked', () => {
+    const entries = [{ type: 'assistant', message: { content: [toolUse('Bash', { command: 'ls' }, 'a'), toolUse('Bash', { command: 'pwd' }, 'b'), toolUse('Bash', {})] } }];
+    const marks = (wanted?: string) => describeEntries(entries, wanted).flatMap(view => (view.kind === 'message' ? view.items.map(item => item.kind === 'tool' && item.block.isFound) : []));
+    expect(marks('b')).toEqual([undefined, true, undefined]);
+    expect(marks('nobody')).toEqual([undefined, undefined, undefined]);
+    expect(marks()).toEqual([undefined, undefined, undefined]);
+    expect(marks('')).toEqual([undefined, undefined, undefined]);
+  });
+
   it('a result with no text, or with text only, adds only what it has; a call without a content area gets one', () => {
     const results = new Map<string, unknown>([['a', ''], ['b', 'only text']]);
     const read = (id: string) => describeEntry({ type: 'assistant', message: { content: [toolUse('Glob', { pattern: 'x' }, id)] } }, results);

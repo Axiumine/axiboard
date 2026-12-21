@@ -16,6 +16,7 @@ const mockOpenSession = jest.fn();
 const mockReview = jest.fn<(projectId: string) => Promise<string>>();
 const mockSave = jest.fn<(projectId: string, use: string, on: boolean) => Promise<unknown>>();
 const mockNext = jest.fn();
+const mockOnSignal = jest.fn();
 let mockSettings: ReturnType<typeof settings> | undefined;
 let mockSupported = true;
 let mockPages: { actions: ReturnType<typeof action>[]; more: boolean }[] | undefined;
@@ -67,17 +68,22 @@ const alertButton = (text: string) => (alert.mock.calls.at(-1)?.[2] ?? []).find(
 
 describe('Review the sessions', () => {
   it('lists the signals in the desktop\'s words and the reviews with their todos', async () => {
-    const all = texts(await show(<ActivityReview project={project()} overview={overview()} />));
+    const all = texts(await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview()} />));
     expect(all).toEqual(expect.arrayContaining(['npm test', 'run 6 times in 2 sessions: a script or a tool could do it', 'Reviews of the harness']));
     expect(all.join('\n')).toMatch(/20 sessions read · 1 todo proposed\n○ Add a test script/);
   });
 
+  it('hands over the signal that is tapped', async () => {
+    await pressText(await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview()} />), 'npm test');
+    expect(mockOnSignal).toHaveBeenCalledWith({ kind: 'repeated-command', subject: 'npm test' });
+  });
+
   it('says that nothing stands out when there is no signal', async () => {
-    expect(texts(await show(<ActivityReview project={project()} overview={overview({ signals: [], reviews: [] })} />))).toContain('Nothing stands out yet.');
+    expect(texts(await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview({ signals: [], reviews: [] })} />))).toContain('Nothing stands out yet.');
   });
 
   it('asks before it starts a session, and starts nothing when the user cancels', async () => {
-    const renderer = await show(<ActivityReview project={project()} overview={overview()} />);
+    const renderer = await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview()} />);
     await pressText(renderer, 'Review the sessions');
     expect(alert).toHaveBeenCalledWith('Review the sessions?', expect.stringMatching(/starts a session/), expect.any(Array));
     expect(mockReview).not.toHaveBeenCalled();
@@ -86,7 +92,7 @@ describe('Review the sessions', () => {
 
   it('starts the review once confirmed and opens its session, as the app opens a session elsewhere', async () => {
     mockReview.mockResolvedValue('s42');
-    const renderer = await show(<ActivityReview project={project()} overview={overview()} />);
+    const renderer = await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview()} />);
     await pressText(renderer, 'Review the sessions');
     await act(async () => { alertButton('Start the review')?.onPress?.(); });
     expect(mockReview).toHaveBeenCalledWith('p1');
@@ -95,7 +101,7 @@ describe('Review the sessions', () => {
 
   it('says what the computer refused when the review does not start, and opens nothing', async () => {
     mockReview.mockRejectedValue(new Error('There is nothing to review yet.'));
-    const renderer = await show(<ActivityReview project={project()} overview={overview()} />);
+    const renderer = await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview()} />);
     await pressText(renderer, 'Review the sessions');
     await act(async () => { alertButton('Start the review')?.onPress?.(); });
     expect(alert).toHaveBeenLastCalledWith('The review did not start', 'There is nothing to review yet.');
@@ -103,11 +109,11 @@ describe('Review the sessions', () => {
   });
 
   it('opens the session of a review that is on the phone, and not one that is gone', async () => {
-    const renderer = await show(<ActivityReview project={project()} overview={overview()} />);
+    const renderer = await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview()} />);
     const when = texts(renderer).find((text) => /^[A-Z][a-z]{2} \d+ Mar, \d\d:\d\d$/.test(text)) ?? '';
     expect(await pressText(renderer, when)).toBe(true);
     expect(mockOpenSession).toHaveBeenCalledWith('s9');
-    const gone = await show(<ActivityReview project={project({ sessions: [] })} overview={overview()} />);
+    const gone = await show(<ActivityReview onSignal={mockOnSignal} project={project({ sessions: [] })} overview={overview()} />);
     expect(await pressText(gone, when)).toBe(false);
   });
 });
@@ -223,9 +229,9 @@ describe('the search in the actions', () => {
   it('lists the latest actions with the session of each, and opens that session\'s timeline on a tap', async () => {
     mockPages = [{ actions: [action({ id: 7, target: 'git push' })], more: true }];
     const opened: string[] = [];
-    const renderer = await show(<ActivitySearchView project={project()} period="30" overview={overview()} onOpen={(id) => opened.push(id)} />);
+    const renderer = await show(<ActivitySearchView signal={null} onSignal={mockOnSignal} project={project()} period="30" overview={overview()} onOpen={(id) => opened.push(id)} />);
     expect(texts(renderer).join('\n')).toMatch(/Fix the importer/);
-    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: false, period: '30', enabled: true }]);
+    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: false, signal: null, period: '30', enabled: true }]);
     await pressText(renderer, 'git push');
     expect(opened).toEqual(['s1']);
     await pressText(renderer, 'Show more');
@@ -234,18 +240,28 @@ describe('the search in the actions', () => {
 
   it('asks for only the errors, and says when nothing matches', async () => {
     mockPages = [{ actions: [], more: false }];
-    const renderer = await show(<ActivitySearchView project={project()} period="7" overview={undefined} onOpen={() => {}} />);
+    const renderer = await show(<ActivitySearchView signal={null} onSignal={mockOnSignal} project={project()} period="7" overview={undefined} onOpen={() => {}} />);
     expect(texts(renderer)).toContain('No action was read in this period.');
     await pressText(renderer, 'Only the errors');
-    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: true, period: '7', enabled: true }]);
+    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: true, signal: null, period: '7', enabled: true }]);
     expect(texts(renderer)).toContain('No action matches.');
+  });
+
+  it('shows only the actions of a signal, named, until it is taken away', async () => {
+    mockPages = [{ actions: [], more: false }];
+    const signal = { kind: 'throwaway-script' as const, subject: 'python' };
+    const renderer = await show(<ActivitySearchView signal={signal} onSignal={mockOnSignal} project={project()} period="7" overview={undefined} onOpen={() => {}} />);
+    expect(mockSearchCalls.at(-1)?.[1]).toEqual(expect.objectContaining({ signal }));
+    expect(texts(renderer)).toEqual(expect.arrayContaining(['Signal: Scripts in python, written in the command', 'No action matches.']));
+    await pressText(renderer, 'Show every action');
+    expect(mockOnSignal).toHaveBeenCalledWith(null);
   });
 
   it('asks for the words once the typing pauses, not at each key', async () => {
     jest.useFakeTimers();
     try {
       mockPages = [{ actions: [], more: false }];
-      const renderer = await show(<ActivitySearchView project={project()} period="30" overview={overview()} onOpen={() => {}} />);
+      const renderer = await show(<ActivitySearchView signal={null} onSignal={mockOnSignal} project={project()} period="30" overview={overview()} onOpen={() => {}} />);
       const field = renderer.container.queryAll((node) => node.type === 'TextInput')[0];
       await act(async () => { field?.props.onChangeText('git'); });
       expect(mockSearchCalls.at(-1)?.[1]).toEqual(expect.objectContaining({ text: '' }));

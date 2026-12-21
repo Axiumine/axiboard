@@ -185,3 +185,32 @@ test('a review is kept with what it was given to read, newest first, and follows
   assert.deepEqual(store.reviewed('tmp-1'), []);
   assert.deepEqual(store.reviewed('real-1').sort(), ['a', 'b', 'c']);
 });
+
+test('a correction of an answer is paid as the part of the whole answer it is', () => {
+  const { database, store } = activityDb();
+  const before = { input: 90_000, output: 0, cacheRead: 0, cacheWrite: 0, cacheWriteLong: 0 };
+  // 90,000 tokens at the short rate, then 20,000 more: the whole answer is over the 100,000 of the long one.
+  commit(store, {}, [usage(at(1), 'claude-haiku-5-5', before), usage(at(1), 'claude-haiku-5-5', { input: 20_000 }, { responses: 0, before })]);
+  const [{ costUsd, input, responses }] = rows(database, 'SELECT * FROM activity_usage');
+  assert.deepEqual([input, responses], [110_000, 1]);
+  assert.ok(Math.abs(costUsd - 0.055) < 1e-9, String(costUsd));
+  commit(store, { sessionId: 's2' }, [usage(at(1), 'made-up-model', { input: 1 }, { responses: 0, before })]);
+  assert.equal(rows(database, "SELECT costUsd FROM activity_usage WHERE sessionId = 's2'")[0].costUsd, null);
+});
+
+test('the tokens of an answer that is a copy of another transcript of the session are counted once', () => {
+  const { database, store } = activityDb();
+  const answer = (id, minute) => [
+    usage(at(1, 10, minute), 'claude-opus-4-5', { output: 10 }, { answer: id }),
+    { ...call(`call-${id}`, at(1, 10, minute), 'Bash', id), answer: id },
+    usage(at(1, 10, minute), 'claude-opus-4-5', { output: 5 }, { answer: id, responses: 0 }),
+  ];
+  commit(store, { path: '/t/a.jsonl', agent: 'a' }, [...answer('m1', 1), ...answer('m2', 2)]);
+  commit(store, { path: '/t/b.jsonl', agent: 'b' }, [...answer('m1', 1), ...answer('m2', 2), ...answer('m3', 3)]);
+  // Another session with the same call is another matter: a fork is told by its reader.
+  commit(store, { path: '/t/c.jsonl', sessionId: 's2' }, answer('m1', 1));
+  assert.deepEqual(rows(database, 'SELECT sessionId, SUM(output) AS output, SUM(responses) AS responses FROM activity_usage GROUP BY sessionId ORDER BY sessionId'), [
+    { sessionId: 's1', output: 45, responses: 3 }, { sessionId: 's2', output: 15, responses: 1 },
+  ]);
+  assert.deepEqual(rows(database, "SELECT target FROM activity_actions WHERE sessionId = 's1' ORDER BY id"), [{ target: 'm1' }, { target: 'm2' }, { target: 'm3' }]);
+});

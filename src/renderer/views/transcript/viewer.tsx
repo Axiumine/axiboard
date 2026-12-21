@@ -41,7 +41,7 @@ let search: MessageSearch | null = null;
 export const viewerSeams: {
   setBodyMessage: ((text: string) => void) | null;
   createSearch: ((viewer: HTMLElement, body: HTMLElement) => MessageSearch) | null;
-  renderEntries: ((entries: JsonlEntry[]) => void) | null;
+  renderEntries: ((entries: JsonlEntry[], toolId?: string) => void) | null;
 } = { setBodyMessage: null, createSearch: null, renderEntries: null };
 let viewRequest = 0;
 
@@ -123,8 +123,8 @@ export function isJsonlViewCurrent(request: number, session: { sessionId: string
   return request === viewRequest && app.activeSessionId === session.sessionId && el('jsonlViewer').style.display !== 'none';
 }
 
-/** The whole conversation ("View messages"). A stopped session's last messages: stopped-session. */
-export async function showJsonlViewer(session: TranscriptSession): Promise<void> {
+/** The whole conversation ("View messages"), at its end or at the call `toolId`. A stopped session's last messages: stopped-session. */
+export async function showJsonlViewer(session: TranscriptSession, toolId?: string): Promise<void> {
   const request = openJsonlViewer(session);
 
   let result: TranscriptReply;
@@ -141,22 +141,24 @@ export async function showJsonlViewer(session: TranscriptSession): Promise<void>
     return;
   }
 
-  renderEntries(result.entries || []);
+  renderEntries(result.entries || [], toolId);
 
-  // Scroll to the bottom so the most recent messages are visible
-  el('jsonlViewerBody').scrollTop = el('jsonlViewerBody').scrollHeight;
+  // The call that was asked for, else the bottom, so the most recent messages are visible
+  const found = el('jsonlViewerBody').querySelector('.jsonl-tool-found');
+  if (found) found.scrollIntoView({ block: 'center' });
+  else el('jsonlViewerBody').scrollTop = el('jsonlViewerBody').scrollHeight;
   search?.refresh();
 }
 
 /** renderJsonlEntries as the page has it now (a wrapper or a stand-in is the one used). */
-export function renderEntries(entries: JsonlEntry[]): void {
-  (viewerSeams.renderEntries ?? renderJsonlEntries)(entries);
+export function renderEntries(entries: JsonlEntry[], toolId?: string): void {
+  (viewerSeams.renderEntries ?? renderJsonlEntries)(entries, toolId);
 }
 
-/** Draw the entries in the viewer, in place of what it shows. */
-export function renderJsonlEntries(rawEntries: JsonlEntry[]): void {
+/** Draw the entries in the viewer, in place of what it shows; the call `toolId` is marked. */
+export function renderJsonlEntries(rawEntries: JsonlEntry[], toolId?: string): void {
   emptyBody();
-  const views = describeEntries(rawEntries);
+  const views = describeEntries(rawEntries, toolId);
   if (views.length === 0) {
     setBodyMessage('No messages found in this session.');
     return;

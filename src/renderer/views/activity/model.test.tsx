@@ -82,7 +82,7 @@ describe('formats', () => {
 describe('the filter', () => {
   test('it asks for what is set, within a scope', () => {
     expect(searchOf(NO_FILTER)).toEqual({});
-    expect(searchOf({ text: '  npm  ', tool: 'Bash', onlyErrors: true }, { since: '2026-12-01T00:00:00.000Z' })).toEqual({ text: 'npm', tool: 'Bash', state: 'error', since: '2026-12-01T00:00:00.000Z' });
+    expect(searchOf({ ...NO_FILTER, text: '  npm  ', tool: 'Bash', onlyErrors: true }, { since: '2026-12-01T00:00:00.000Z' })).toEqual({ text: 'npm', tool: 'Bash', state: 'error', since: '2026-12-01T00:00:00.000Z' });
     expect(searchOf({ ...NO_FILTER, text: ' ' }, { sessionId: 's1' })).toEqual({ sessionId: 's1' });
   });
 
@@ -94,12 +94,11 @@ describe('the filter', () => {
     expect(isFiltering({ ...NO_FILTER, onlyErrors: true })).toBe(true);
   });
 
-  test('a signal is asked as its words, or its tool and its errors', () => {
-    expect(filterOfSignal(makeSignal())).toEqual({ ...NO_FILTER, text: 'npm run build' });
-    expect(filterOfSignal(makeSignal({ kind: 'throwaway-script', subject: 'python' }))).toEqual({ ...NO_FILTER, text: 'python' });
-    expect(filterOfSignal(makeSignal({ kind: 'retried', subject: 'make' }))).toEqual({ ...NO_FILTER, text: 'make', onlyErrors: true });
-    expect(filterOfSignal(makeSignal({ kind: 'failing-tool', subject: 'Edit' }))).toEqual({ ...NO_FILTER, tool: 'Edit', onlyErrors: true });
-    expect(filterOfSignal(makeSignal({ kind: 'reread-file', subject: 'src/a.ts' }))).toEqual({ ...NO_FILTER, text: 'src/a.ts', tool: 'Read' });
+  test('a signal is asked as itself, whatever was searched before', () => {
+    const filter = filterOfSignal(makeSignal({ kind: 'reread-file', subject: 'src/a.ts' }));
+    expect(filter).toEqual({ ...NO_FILTER, signal: { kind: 'reread-file', subject: 'src/a.ts' } });
+    expect(searchOf(filter, { since: 'x' })).toEqual({ signal: { kind: 'reread-file', subject: 'src/a.ts' }, since: 'x' });
+    expect(isFiltering(filter)).toBe(true);
   });
 });
 

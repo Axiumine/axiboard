@@ -3,13 +3,14 @@
 // The bar over the tab: the period, the totals in one line, the review, and a quiet line while the past is still being read.
 import type { ReactElement } from 'react';
 import type { ActivityOverview } from '../../../../shared/src/activity-types';
+import type { PProject } from '../projects/types';
 import { totalsText } from './format';
 import { PERIODS } from './period';
 import type { Period } from './period';
 import { ReviewButton } from './ReviewButton';
 
 export interface ActivityBarProps {
-  projectId: string;
+  project: PProject;
   overview: ActivityOverview;
   period: Period;
   onPeriod: (period: Period) => void;
@@ -17,7 +18,7 @@ export interface ActivityBarProps {
   refreshing: boolean;
 }
 
-export function ActivityBar({ projectId, overview, period, onPeriod, refreshing }: Readonly<ActivityBarProps>): ReactElement {
+export function ActivityBar({ project, overview, period, onPeriod, refreshing }: Readonly<ActivityBarProps>): ReactElement {
   const { progress, settings } = overview;
   return (
     <div className="ac-bar">
@@ -27,7 +28,7 @@ export function ActivityBar({ projectId, overview, period, onPeriod, refreshing 
         </div>
         <span className={`ac-totals${refreshing ? ' is-stale' : ''}`}>{totalsText(overview)}</span>
         <span className="ws-flex"></span>
-        {settings.review ? <ReviewButton projectId={projectId} /> : null}
+        {settings.review ? <ReviewButton project={project} /> : null}
       </div>
       {progress === null ? null : <div className="ac-progress" role="status">Reading past sessions: {progress.done.toLocaleString('en-US')} of {progress.total.toLocaleString('en-US')} transcripts</div>}
     </div>

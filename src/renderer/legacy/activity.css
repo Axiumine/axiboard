@@ -142,6 +142,9 @@ ul.ac-card { padding: 4px 0; }
 .ac-search { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
 .ac-search-text { flex: 1 1 260px; min-width: 0; height: 28px; }
 .ac-search-tool { flex: 0 1 200px; height: 28px; }
+.ac-search-signal { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; color: var(--axc-plain-a8a8bc); }
+.ac-search-signal-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-search-signal > button { flex: 0 0 auto; }
 
 /* --- The settings group and the history dialog --- */
 #ws-set-activity .ws-row { grid-template-columns: minmax(0, 1fr) auto; }

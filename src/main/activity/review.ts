@@ -3,10 +3,12 @@
 // "Review the sessions": starts a session in the project that reads what the
 // past ones did and proposes, as todos, what would make the next ones work
 // better. What it may read is fixed before it starts: the sessions there are,
-// up to now, without itself. It uses the project's plan, so it runs only when
-// the user asks (the button, or a schedule of theirs).
+// up to now, without itself and without the reviews before it. It uses the
+// project's plan, so it runs only when the user asks (the button here, or a
+// schedule of theirs: scheduled-review.ts).
 import type { ActivityService } from './service';
 import { reviewMark } from './service';
+import type { SavedReview } from './store';
 
 export interface ReviewDeps {
   service: ActivityService;
@@ -50,23 +52,35 @@ Write each proposal as a todo with update_plan (add_todo), in the language the p
 Do not change any file. End with a few lines that say what you found and what you proposed.`;
 }
 
-/** Starts a review, and remembers what it was given to read. */
-export async function startReview(deps: ReviewDeps, projectId: string): Promise<{ sessionId: string } | { error: string }> {
-  const { service, launcher } = deps;
+/** A review that can start: what its session is told, and what is kept of it once the session has an id. */
+export interface PreparedReview {
+  prompt: string;
+  review: Omit<SavedReview, 'sessionId'>;
+}
+
+/** What a review of a project would read, now, for a session that starts in `folder`; or why there can be none. */
+export function prepareReview({ service, settingsFor, now, newId }: Omit<ReviewDeps, 'launcher' | 'placeOf'>, projectId: string, folder: string): PreparedReview | { error: string } {
   const settings = service.settings(projectId);
   if (!settings.index || !settings.review) return { error: REVIEW_OFF };
-  const { target, error } = deps.placeOf(projectId);
-  if (error) return { error };
-  if (!deps.settingsFor(target.projectPath).agentSessions) return { error: TOOLS_OFF };
+  if (!settingsFor(folder).agentSessions) return { error: TOOLS_OFF };
 
-  const at = deps.now().toISOString();
-  const known = service.sessionsOf(projectId).map(({ sessionId }) => sessionId);
+  const at = now().toISOString();
+  const reviews = new Set(service.store.reviews(projectId).map(({ sessionId }) => sessionId));
+  const known = service.sessionsOf(projectId).map(({ sessionId }) => sessionId).filter(sessionId => !reviews.has(sessionId));
   const sessionIds = service.queries.sessionRows({ sessionIds: known, until: at }, SESSIONS).map(({ sessionId }) => sessionId);
   if (!sessionIds.length) return { error: NOTHING };
+  const id = newId();
+  return { prompt: reviewPrompt({ id, sessionIds, until: at }), review: { id, projectId, at, scope: { sessionIds, until: at } } };
+}
 
-  const id = deps.newId();
-  const launched = await launcher.launch({ mode: 'new', projectPath: target.projectPath, projectId, trackId: null, initialPrompt: reviewPrompt({ id, sessionIds, until: at }) });
+/** Starts a review, and remembers what it was given to read. */
+export async function startReview(deps: ReviewDeps, projectId: string): Promise<{ sessionId: string } | { error: string }> {
+  const { target, error } = deps.placeOf(projectId);
+  if (error) return { error };
+  const prepared = prepareReview(deps, projectId, target.projectPath);
+  if ('error' in prepared) return prepared;
+  const launched = await deps.launcher.launch({ mode: 'new', projectPath: target.projectPath, projectId, trackId: null, initialPrompt: prepared.prompt });
   if (!launched.sessionId) return { error: launched.error ?? NOT_STARTED };
-  service.store.addReview({ id, projectId, sessionId: launched.sessionId, at, scope: { sessionIds, until: at } });
+  deps.service.store.addReview({ ...prepared.review, sessionId: launched.sessionId });
   return { sessionId: launched.sessionId };
 }

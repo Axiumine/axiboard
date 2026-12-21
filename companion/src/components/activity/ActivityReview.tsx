@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import { REVIEW_CONFIRM, conversationOpens, reviewRow } from '@/activity/model';
+import { REVIEW_CONFIRM, conversationOpens, reviewRow, type PickedSignal } from '@/activity/model';
 import { reviewActivity } from '@/activity/queries';
 import type { Project } from '@/projects/model';
 import { useOpenSession } from '@/projects/open-session';
@@ -12,8 +12,8 @@ import type { ActivityOverview } from '@axiboard/shared/activity-types';
 import { Section } from '../project/Section';
 import { ActivityButton, Empty, Line, Note, activityStyles } from './ActivityParts';
 
-/** The signals the actions say by themselves, and the reviews of the harness done on them, with the button that starts one. */
-export function ActivityReview({ project, overview }: { project: Project; overview: ActivityOverview }) {
+/** The signals the actions say by themselves (a tap on one shows its actions in the search), and the reviews of the harness done on them, with the button that starts one. */
+export function ActivityReview({ project, overview, onSignal }: { project: Project; overview: ActivityOverview; onSignal: (signal: PickedSignal) => void }) {
   const openSession = useOpenSession();
   const [busy, setBusy] = useState(false);
   const { signals, reviews } = overview;
@@ -38,7 +38,8 @@ export function ActivityReview({ project, overview }: { project: Project; overvi
       <Section title="Signals">
         {signals.length ? signals.map((signal) => {
           const { subject, detail } = signalText(signal);
-          return <Line key={`${signal.kind}:${signal.subject}`} title={subject} detail={detail} mono={signal.kind === 'repeated-command' || signal.kind === 'reread-file'} />;
+          const { kind } = signal;
+          return <Line key={`${kind}:${signal.subject}`} title={subject} detail={detail} mono={kind === 'repeated-command' || kind === 'reread-file'} onPress={() => onSignal({ kind, subject: signal.subject })} />;
         }) : <Empty>Nothing stands out yet.</Empty>}
         <Note>Counted from the actions, with no model: what they show, not a verdict.</Note>
         <View style={activityStyles.actions}>

@@ -29,6 +29,8 @@ export interface ScheduleDialogOptions {
   trackId?: string | null;
   cwd?: string | null;
   project?: ScheduleProject | null;
+  /** What a new schedule starts from, for the user to change. */
+  draft?: Pick<Schedule, 'name' | 'prompt' | 'every'> | null;
 }
 
 type Configs = Record<string, Record<string, unknown>>;
@@ -100,7 +102,7 @@ interface DialogProps extends ScheduleDialogOptions {
 }
 
 function ScheduleDialog(props: DialogProps): ReactElement {
-  const { schedule = null, projectId = null, trackId = null, cwd = null, project = null, initialConfigs, onClose } = props;
+  const { schedule = null, projectId = null, trackId = null, cwd = null, project = null, draft = null, initialConfigs, onClose } = props;
   const editing = !!schedule;
   const isProject = editing ? !!schedule.projectId : !!projectId;
   const tracks = (project?.tracks || []).filter(t => t.status !== 'done' || t.id === schedule?.trackId);
@@ -120,7 +122,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   const configRequest = useRef<Promise<void> | null>(null);
   const configReady = useRef(false);
   const modeValue = useRef('defaults');
-  const everyValue = useRef(schedule?.every || 'day');
+  const everyValue = useRef((schedule ?? draft)?.every || 'day');
   const closed = useRef(false);
   const started = useRef(false);
 
@@ -317,7 +319,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
         <h3>{editing ? 'Edit scheduled task' : 'New scheduled task'} — {where}</h3>
         <div className="settings-field settings-field-wide">
           <div className="settings-field-info"><span className="settings-label">Name</span></div>
-          <div className="settings-field-control"><input ref={nameRef} type="text" className="settings-input" id="sd-name" placeholder="e.g. Morning digest" defaultValue={schedule?.name || ''} /></div>
+          <div className="settings-field-control"><input ref={nameRef} type="text" className="settings-input" id="sd-name" placeholder="e.g. Morning digest" defaultValue={(schedule ?? draft)?.name || ''} /></div>
         </div>
         {isProject && (
           <div className="settings-field">
@@ -353,7 +355,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
         </div>
         <div className="settings-field settings-field-wide">
           <div className="settings-field-info"><span className="settings-label">Prompt</span><div className="settings-description">{fromFile ? 'Imported from a schedule file. The file stays the source of truth; this prompt only points at it.' : 'Sent as the first message of each session it starts. It runs without any history, so say everything.'}</div></div>
-          <div className="settings-field-control"><textarea ref={promptRef} className="settings-input sd-prompt" id="sd-prompt" rows={6} placeholder="What should the session do?" defaultValue={schedule?.prompt || ''} /></div>
+          <div className="settings-field-control"><textarea ref={promptRef} className="settings-input sd-prompt" id="sd-prompt" rows={6} placeholder="What should the session do?" defaultValue={(schedule ?? draft)?.prompt || ''} /></div>
         </div>
         <div className="settings-field">
           <div className="settings-field-info"><span className="settings-label">CLI</span></div>
@@ -401,7 +403,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
 }
 
 /** Open the dialog in the page's body, as legacy does; it removes itself when it closes. */
-export function showScheduleDialog({ schedule = null, projectId = null, trackId = null, cwd = null, project = null }: ScheduleDialogOptions = {}): void {
+export function showScheduleDialog({ schedule = null, projectId = null, trackId = null, cwd = null, project = null, draft = null }: ScheduleDialogOptions = {}): void {
   // What the schedule's settings make of themselves is known before anything shows, as legacy did (it throws to the caller).
   const initialConfigs = SessionConfig.normalizeByCli(schedule?.sessionConfig || {}) as Configs;
   const container = document.createElement('div');
@@ -411,5 +413,5 @@ export function showScheduleDialog({ schedule = null, projectId = null, trackId 
     unmountIsland(container);
     container.remove();
   };
-  mountIsland(container, <ScheduleDialog schedule={schedule} projectId={projectId} trackId={trackId} cwd={cwd} project={project} initialConfigs={initialConfigs} onClose={onClose} />, { sync: true });
+  mountIsland(container, <ScheduleDialog schedule={schedule} projectId={projectId} trackId={trackId} cwd={cwd} project={project} draft={draft} initialConfigs={initialConfigs} onClose={onClose} />, { sync: true });
 }

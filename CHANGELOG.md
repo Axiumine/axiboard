@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A project has an **Activity** tab: what its agents did, read from the transcripts of Claude Code, Codex and OpenCode, the past ones and the subagents' too. Every tool call with its target, how it ended and how long it took; the tools used most, the commands that come back, a search, and the timeline of each session. Axiboard keeps no answer of a tool, and masks the secrets it recognises in commands.
+- A project has an **Activity** tab: what its agents did, read from the transcripts of Claude Code, Codex and OpenCode, the past ones and the subagents' too. Every tool call with its target, how it ended and how long it took; the tools used most, the commands that come back, a search, and the timeline of each session, with the way to where each action happened in the conversation. Axiboard keeps no answer of a tool, and masks the secrets it recognises in commands.
 - Tokens and cost for each session, model and week, at the prices of the API: a measure to compare with, not what a plan costs.
-- **Review the sessions**, in the Activity tab, starts a session that reads what the past ones did and proposes, as todos of the project, the scripts, skills and lines of `CLAUDE.md` that would make the next ones work better. The tab also counts signals by itself, with no model.
+- **Review the sessions**, in the Activity tab, starts a session that reads what the past ones did and proposes, as todos of the project, the scripts, skills and lines of `CLAUDE.md` that would make the next ones work better; **Schedule...** makes it a scheduled task, such as every Monday. The tab also counts signals by itself, with no model, and shows the actions of each one.
 - **Download the history**, in a project's Settings, writes a Markdown file with the parts and the days you choose: a PRD put together from the brief, the plan, the factory's specs and the todos, a summary, the signals, the reviews, and the sessions with their first prompt, files, commands and timeline.
 - Each part can be turned off in a project's Settings; turning the index off deletes what is kept of the project.
 - Sessions have three more tools: `search_actions`, `read_activity` and `read_action`.

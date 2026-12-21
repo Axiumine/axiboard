@@ -6,7 +6,7 @@ import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
 import type { ActivityOverview, ActivityPage, ActivitySettings, ActivityUse } from '@axiboard/shared/activity-types';
-import { actionSearch, activityParams, nextAfter, timelineSearch, type ActivityPeriod } from './model';
+import { actionSearch, activityParams, nextAfter, timelineSearch, type ActivityPeriod, type PickedSignal } from './model';
 
 // What the agents did in a project, on the computer (remote-activity.ts): the overview of a period, the search in the actions, the
 // project's four switches and the review of the harness. Every query starts with ['activity', projectId]: the computer's
@@ -67,14 +67,14 @@ export function useTimeline(projectId: string, sessionId: string | null, errorsO
 }
 
 /** A search in the actions of the period, the newest first, a page at a time; blank words are the latest actions. */
-export function useActionSearch(projectId: string, { text, errorsOnly, period, enabled }: { text: string; errorsOnly: boolean; period: ActivityPeriod; enabled: boolean }) {
+export function useActionSearch(projectId: string, { text, errorsOnly, signal, period, enabled }: { text: string; errorsOnly: boolean; signal: PickedSignal | null; period: ActivityPeriod; enabled: boolean }) {
   const reading = useReading();
   return useInfiniteQuery({
-    queryKey: ['activity', projectId, 'search', text, errorsOnly, period],
+    queryKey: ['activity', projectId, 'search', text, errorsOnly, signal, period],
     initialPageParam: undefined as number | undefined,
     queryFn: ({ pageParam }) => {
       const since = activityParams(projectId, period, Date.now())[1].since;
-      return page(projectId, actionSearch({ text, errorsOnly, since, after: pageParam }));
+      return page(projectId, actionSearch({ text, errorsOnly, signal, since, after: pageParam }));
     },
     getNextPageParam: nextAfter,
     enabled: reading && enabled,

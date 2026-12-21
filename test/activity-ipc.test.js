@@ -58,6 +58,9 @@ test('a search keeps what is understood and leaves out the rest', () => {
   assert.deepEqual(searchOf({ text: '   ', tool: 5, state: 'weird', after: 0, limit: 1.5 }), {});
   assert.deepEqual(searchOf({ after: -3, limit: '5' }), {});
   for (const raw of [null, undefined, 'text', [1], 7]) assert.deepEqual(searchOf(raw), {});
+  const signal = { kind: 'retried', subject: ' npm test ' };
+  assert.deepEqual(searchOf({ signal: { ...signal, count: 3 } }), { signal });
+  for (const wrong of [null, 'retried', { kind: 'retried' }, { kind: 'nope', subject: 'x' }, { subject: 'x' }]) assert.deepEqual(searchOf({ signal: wrong }), {});
   for (const state of ['open', 'ok', 'error', 'stopped']) assert.equal(searchOf({ state }).state, state);
 });
 

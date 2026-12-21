@@ -6,7 +6,8 @@ const assert = require('node:assert/strict');
 const { activityDb, at, by, call, commit, plain, result } = require('../testing/activity-rig');
 const paths = require('../testing/paths');
 
-const { createSignals, SIGNAL_KINDS } = require(paths.file('src/main/activity/signals'));
+const { createSignals } = require(paths.file('src/main/activity/signals'));
+const { SIGNAL_KINDS } = require(paths.file('src/main/activity/signal-kinds'));
 
 let n = 0;
 /** `count` calls of one tool, each ending as `states` say (the last one repeats). */
@@ -140,4 +141,31 @@ test('only the kinds asked for are looked for', () => {
   assert.deepEqual(kinds(find({ sessionIds: all }, ['reread-file'])), ['reread-file:/Users/demo/a.ts']);
   assert.deepEqual(find({ sessionIds: all }, []), []);
   assert.deepEqual(SIGNAL_KINDS, ['repeated-command', 'throwaway-script', 'retried', 'failing-tool', 'reread-file']);
+});
+
+// --- The actions a signal is made of ---
+
+test('a search by a signal finds the actions it was counted from, and no other that has its words', () => {
+  const { database, store, queries } = activityDb();
+  const deploy = ['make deploy', 'cd /x && make deploy 2>&1 | tail -3', 'make deploy --all'];
+  for (const sessionId of ['s1', 's2', 's3']) {
+    commit(store, { sessionId }, [
+      ...deploy.flatMap(command => calls(1, 'Bash', command)),
+      ...calls(4, 'Bash', 'node -e "1"'), ...calls(1, 'Bash', 'echo node'),
+      ...calls(4, 'Read', '/Users/demo/a.ts'), ...calls(1, 'Read', '/Users/demo/a.tsx'), ...calls(1, 'Grep', '/Users/demo/a.ts'),
+      ...calls(4, 'WebFetch', 'https://example.com', { states: ['error', 'ok'] }),
+    ]);
+  }
+  commit(store, { sessionId: 's4' }, retries('make test'));
+  const found = Object.fromEntries(createSignals(database)({ sessionIds: all }).map(signal => [`${signal.kind}:${signal.subject}`, signal]));
+  const search = (kind, subject, more = {}) => queries.search(all, { signal: { kind, subject }, limit: 100, ...more }).actions;
+  for (const [name, { kind, subject, count, errors, actions }] of Object.entries(found)) {
+    const shown = search(kind, subject);
+    assert.equal(shown.length, kind === 'failing-tool' ? errors : count, name);
+    if (kind !== 'failing-tool') assert.deepEqual(actions.filter(id => !shown.some(action => action.id === id)), [], name);
+  }
+  assert.ok(found['repeated-command:make deploy'] && found['throwaway-script:node'] && found['reread-file:/Users/demo/a.ts'] && found['failing-tool:WebFetch'] && found['retried:make test']);
+  assert.ok(search('failing-tool', 'WebFetch').every(({ state }) => state === 'error'));
+  assert.equal(search('repeated-command', 'make deploy', { sessionId: 's1' }).length, found['repeated-command:make deploy'].count / 3);
+  assert.deepEqual(search('repeated-command', 'nothing like it'), []);
 });

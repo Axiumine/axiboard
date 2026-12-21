@@ -116,13 +116,13 @@ test('each signal says which actions it was seen in, the newest first and at mos
   assert.deepEqual([...signal.actions].sort((a, b) => b - a), signal.actions);
 });
 
-test('each kind tells five at most, the ones seen in more sessions first', () => {
+test('each kind tells three at most, the ones seen in more sessions first', () => {
   const events = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].flatMap(name => calls(10, 'Read', `/Users/demo/${name}.ts`));
   const popular = calls(10, 'Read', '/Users/demo/z.ts');
   const signals = setup({ s1: [...events, ...popular], s2: calls(1, 'Read', '/Users/demo/z.ts') })({ sessionIds: all });
-  assert.equal(signals.length, 5);
+  assert.equal(signals.length, 3);
   assert.equal(signals[0].subject, '/Users/demo/z.ts');
-  assert.deepEqual(signals.slice(1).map(({ subject }) => subject), ['/Users/demo/a.ts', '/Users/demo/b.ts', '/Users/demo/c.ts', '/Users/demo/d.ts']);
+  assert.deepEqual(signals.slice(1).map(({ subject }) => subject), ['/Users/demo/a.ts', '/Users/demo/b.ts']);
 });
 
 test('only the sessions and the days asked for count', () => {

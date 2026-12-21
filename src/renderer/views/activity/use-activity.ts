@@ -26,7 +26,8 @@ export interface ActivityLoad {
 
 interface Loaded { overview: ActivityOverview | null; error: string | null; period: Period }
 
-export function useActivity(projectId: string, period: Period): ActivityLoad {
+/** `isShown` says whether the tab is in the page: what changes while it is not is read when it is drawn again. */
+export function useActivity(projectId: string, period: Period, isShown: () => boolean): ActivityLoad {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [round, setRound] = useState(0);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -50,7 +51,7 @@ export function useActivity(projectId: string, period: Period): ActivityLoad {
   }, [api, projectId, period, round]);
 
   useIpcEvent(api?.onActivityChanged, changed => {
-    if (settle.current !== null || (changed !== null && changed !== projectId)) return;
+    if (settle.current !== null || (changed !== null && changed !== projectId) || !isShown()) return;
     settle.current = setTimeout(() => { settle.current = null; setRound(before => before + 1); }, SETTLE_MS);
   });
   useEffect(() => () => { if (settle.current !== null) clearTimeout(settle.current); }, []);

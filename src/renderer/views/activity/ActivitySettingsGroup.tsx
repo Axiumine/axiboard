@@ -41,7 +41,7 @@ export function ActivitySettingsGroup({ projectId }: Readonly<{ projectId: strin
         })}
         {error === null ? null : <div className="ws-item ac-error" role="alert">{error}</div>}
         <div className="ws-row" id="ws-set-activity-history">
-          <div className="ws-row-k"><b>History of the project</b><span>A file with the brief, the sessions and what they did, to keep or to hand over. Without the index only the brief and the legend can be written.</span></div>
+          <div className="ws-row-k"><b>History of the project</b><span>A file with the brief, the sessions and what they did, to keep or to hand over. Without the index only the PRD and the legend can be written.</span></div>
           <div className="ws-row-v"><button type="button" className="ws-ghost ws-ghost--sm" onClick={() => showHistoryDialog(projectId)}>Download the history…</button></div>
         </div>
       </div>

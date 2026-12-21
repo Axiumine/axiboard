@@ -80,7 +80,16 @@ function costText(usage: readonly ActivityUsage[]): string {
 }
 
 const times = (count: number, one: string): string => `${count.toLocaleString('en-US')} ${one}${count === 1 ? '' : 's'}`;
-const percent = (part: number, whole: number): string => `${whole ? Math.round((part / whole) * 100) : 0}%`;
+
+/** A share in a hundred; one that is there and rounds to nothing is less than 1%. */
+function percent(part: number, whole: number): string {
+  if (!whole) return '0%';
+  const share = Math.round((part / whole) * 100);
+  return share === 0 && part > 0 ? '<1%' : `${share}%`;
+}
+
+/** What an action was aimed at, for a line that has no room: a command without the folder it goes into first. */
+const shortTarget = (target: string): string => target.replace(/^cd [^;&|]+(?:&&|;)\s*(?=\S)/, '');
 
 /** A signal in a line: what it is about, and what was seen. */
 function signalText({ kind, subject, count, sessions, errors }: ActivitySignal): { subject: string; detail: string } {
@@ -95,5 +104,5 @@ function signalText({ kind, subject, count, sessions, errors }: ActivitySignal):
 }
 
 export {
-  ACTIVITY_USES, HISTORY_SECTIONS, cliLabel, costText, costTotal, formatCost, formatDuration, formatTokens, percent, signalText, times, tokenTotal, toolLabel,
+  ACTIVITY_USES, HISTORY_SECTIONS, cliLabel, costText, costTotal, formatCost, formatDuration, formatTokens, percent, shortTarget, signalText, times, tokenTotal, toolLabel,
 };

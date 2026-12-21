@@ -8,7 +8,7 @@ import type { ActivitySignal, SignalKind } from '../../../shared/src/activity-ty
 import type { Range } from './queries';
 
 /** How many of each kind are told, the most frequent first. */
-const EACH = 5;
+const EACH = 3;
 const SAMPLES = 5;
 /** Commands that only look, or wait: run often, and worth no tool of their own. */
 const LOOKING = ['ls', 'cat', 'echo', 'pwd', 'head', 'tail', 'which', 'grep', 'rg', 'find', 'sed -n', 'sleep', 'git status', 'git log', 'git diff', 'git show', 'git branch'];

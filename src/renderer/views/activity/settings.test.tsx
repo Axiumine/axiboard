@@ -126,7 +126,7 @@ describe('the history dialog', () => {
     expect(box('Summary')).toBeEnabled();
   });
 
-  test('without the index only the brief and the legend can be had', async () => {
+  test('without the index only the PRD and the legend can be had', async () => {
     getActivitySettings.mockResolvedValue({ ...ALL_ON, index: false });
     await dialog();
     await waitFor(() => expect(box('Summary')).toBeDisabled());

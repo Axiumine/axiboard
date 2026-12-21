@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { ACTIVITY_USES, cliLabel, costText, formatCost, formatDuration, formatTokens, times, tokenTotal, toolLabel } from '@axiboard/shared/activity-text';
+import { ACTIVITY_USES, cliLabel, costText, formatCost, formatDuration, formatTokens, shortTarget, times, tokenTotal, toolLabel } from '@axiboard/shared/activity-text';
 import type {
   ActionState, ActivityAction, ActivityOverview, ActivityProgress, ActivitySearch, ActivitySession, ActivitySettings, ActivityUsage, ActivityUse, ActivityWeek,
 } from '@axiboard/shared/activity-types';
@@ -141,7 +141,7 @@ export function actionRow(action: ActivityAction): ActionRow {
     glyph: STATE_GLYPHS[action.state],
     state: action.state,
     tool,
-    target: action.target,
+    target: shortTarget(action.target),
     duration,
     agent: action.agent,
     label: `${hourOf(action.at)} ${tool}${action.target ? ` ${action.target}` : ''}, ${STATE_WORDS[action.state]}${duration ? `, ${duration}` : ''}${by}`,

@@ -143,6 +143,12 @@ test('formatting: durations, tokens and costs', () => {
   assert.equal(text.formatCost(1234.5), '$1,234.50');
   assert.equal(text.percent(1, 4), '25%');
   assert.equal(text.percent(1, 0), '0%');
+  assert.equal(text.percent(0, 400), '0%');
+  assert.equal(text.percent(1, 400), '<1%');
+  assert.equal(text.shortTarget('cd /Users/demo/app && npm test'), 'npm test');
+  assert.equal(text.shortTarget('cd /Users/demo/app; npm test'), 'npm test');
+  assert.equal(text.shortTarget('cd /Users/demo/app'), 'cd /Users/demo/app');
+  assert.equal(text.shortTarget('npm test && cd ..'), 'npm test && cd ..');
   assert.equal(text.times(1, 'session'), '1 session');
   assert.equal(text.times(1500, 'action'), '1,500 actions');
   assert.equal(text.tokenTotal({ input: 1, output: 2, cacheRead: 3, cacheWrite: 4 }), 10);

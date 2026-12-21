@@ -101,10 +101,12 @@ export class ActivityScan {
     this.#folders = new Set();
     this.#ownerOf = createOwnership(this.#deps.db);
     const stamps = this.#deps.store.stamps();
-    const waiting = new Set(this.#waiting.map(source => source.path));
     const rows = this.#deps.db.getAllCached().filter(row => !folders || folders.has(row.folder));
-    const found = [...rows.flatMap(row => sourcesOf(row, this.#deps.getHarness(row.runtime))), ...this.#codexAgents(folders, stamps)];
-    this.#waiting.push(...found.filter(({ path, stamp }) => stamps.get(path) !== stamp && !waiting.has(path)));
+    const all = [...rows.flatMap(row => sourcesOf(row, this.#deps.getHarness(row.runtime))), ...this.#codexAgents(folders, stamps)];
+    const found = all.filter(({ path, stamp }) => stamps.get(path) !== stamp).toSorted((a, b) => b.changedAt - a.changedAt);
+    // The latest first, and before what already waits: a session that works now is seen now, whatever is left of the past.
+    const paths = new Set(found.map(source => source.path));
+    this.#waiting = [...found, ...this.#waiting.filter(source => !paths.has(source.path))];
   }
 
   /** The rollouts of Codex's subagents, which are in no list: those that are new, or have grown. */
@@ -119,11 +121,11 @@ export class ActivityScan {
     return files.flatMap((file) => {
       const agent = codex.sessionIdFromPath(file);
       const stamp = stampOf(file);
-      if (!agent || !stamp || listed.has(agent) || stamps.get(file) === stamp) return [];
+      if (!agent || !stamp || listed.has(agent) || stamps.get(file) === stamp.stamp) return [];
       const row = listed.get(this.#sessionOfThread(codexParent(file), listed, sessionOf) ?? '');
       if (!row) return [];
       sessionOf.set(agent, row.sessionId);
-      return [{ path: file, stamp, agent, facts: factsOf(row) }];
+      return [{ path: file, ...stamp, agent, facts: factsOf(row) }];
     });
   }
 

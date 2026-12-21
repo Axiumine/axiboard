@@ -3,7 +3,7 @@
 // The Activity tab of a project page: what the agents did in the project, its tokens and cost, the signals of what could go
 // better and the reviews of the harness, the sessions with their timelines, and a search in the actions. The tab reads again,
 // quietly, when more of the past was read; what the user opened and typed stays when the page draws the tab again.
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ReactElement } from 'react';
 import type { ActivityOverview, ActivitySignal } from '../../../../shared/src/activity-types';
 import type { PProject } from '../projects/types';
@@ -58,7 +58,10 @@ function Sections({ project, overview, period, round }: Readonly<{ project: PPro
 
 export function ActivityTab({ project, body, onLeave }: Readonly<{ project: PProject; body: HTMLElement; onLeave: () => void }>): ReactElement {
   const [period, setPeriod] = useTabState<Period>(project.id, 'period', 'month');
-  const { overview, error, refreshing, round, retry } = useActivity(project.id, period);
+  const root = useRef<HTMLDivElement>(null);
+  // Another tab drawn in the same body takes this one's elements out of the page, and leaves it running: it does nothing then.
+  const isShown = useCallback(() => root.current?.isConnected === true, []);
+  const { overview, error, refreshing, round, retry } = useActivity(project.id, period, isShown);
   const { settings } = useActivitySettings(project.id);
   // The body is the page's: the sheet pads it while this tab is in it.
   useEffect(() => {
@@ -67,13 +70,18 @@ export function ActivityTab({ project, body, onLeave }: Readonly<{ project: PPro
   }, [body]);
   // The tab was turned off while it is open: the page goes back to the Overview.
   const hidden = settings !== null && !(settings.view && settings.index);
-  useEffect(() => { if (hidden) onLeave(); }, [hidden, onLeave]);
+  useEffect(() => {
+    if (!hidden) return undefined;
+    // After this draw: the page draws the Overview at once, which React does not do inside another draw.
+    const timer = setTimeout(() => { if (isShown()) onLeave(); }, 0);
+    return () => clearTimeout(timer);
+  }, [hidden, isShown, onLeave]);
 
   const failed = error === null ? null : <div className="ac-error" role="alert">{error} <button type="button" className="ac-link" onClick={retry}>Try again</button></div>;
-  if (overview === null) return <div className="ac-root">{failed ?? <div className="ac-note">Loading the activity...</div>}</div>;
+  if (overview === null) return <div className="ac-root" ref={root}>{failed ?? <div className="ac-note">Loading the activity...</div>}</div>;
   const empty = overview.totals.actions === 0 && overview.sessions.length === 0;
   return (
-    <div className="ac-root">
+    <div className="ac-root" ref={root}>
       {failed}
       <ActivityBar projectId={project.id} overview={overview} period={period} onPeriod={setPeriod} refreshing={refreshing} />
       {empty

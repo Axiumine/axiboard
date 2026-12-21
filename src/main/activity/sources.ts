@@ -24,6 +24,8 @@ export interface Source {
   path: string;
   /** Changes when there is more to read. */
   stamp: string;
+  /** When it last changed (ms since the epoch). */
+  changedAt: number;
   agent: string | null;
   facts: SessionFacts;
 }
@@ -35,10 +37,10 @@ export const OPENCODE = 'opencode:';
 export const READ_AS = 'v1';
 
 /** What a file is now, or null when it is not there. */
-export function stampOf(file: string): string | null {
+export function stampOf(file: string): Pick<Source, 'stamp' | 'changedAt'> | null {
   try {
     const { size, mtimeMs } = fs.statSync(file);
-    return `${READ_AS}:${size}:${mtimeMs}`;
+    return { stamp: `${READ_AS}:${size}:${mtimeMs}`, changedAt: mtimeMs };
   } catch {
     return null;
   }
@@ -58,7 +60,7 @@ export const factsOf = (row: ListedSession): SessionFacts => ({
 
 function fileSource(file: string, agent: string | null, facts: SessionFacts): Source[] {
   const stamp = stampOf(file);
-  return stamp === null ? [] : [{ path: file, stamp, agent, facts }];
+  return stamp === null ? [] : [{ path: file, ...stamp, agent, facts }];
 }
 
 function claudeSources(row: ListedSession, file: string): Source[] {
@@ -72,9 +74,10 @@ function claudeSources(row: ListedSession, file: string): Source[] {
 
 function opencodeSources(row: ListedSession, harness: Harness & OpencodeSource): Source[] {
   const facts = factsOf(row);
-  const source = (sessionId: string, agent: string | null): Source => ({
-    path: `${OPENCODE}${sessionId}`, stamp: `${READ_AS}:${harness.sessionStamp?.({ sessionId }) ?? ''}`, agent, facts,
-  });
+  const source = (sessionId: string, agent: string | null): Source => {
+    const changed = String(harness.sessionStamp?.({ sessionId }) ?? '');
+    return { path: `${OPENCODE}${sessionId}`, stamp: `${READ_AS}:${changed}`, changedAt: Date.parse(changed) || 0, agent, facts };
+  };
   return [source(row.sessionId, null), ...harness.childSessionIds(row.sessionId).map(id => source(id, id))];
 }
 

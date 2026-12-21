@@ -10,6 +10,8 @@ import { PAGE, useActionPages } from './use-action-pages';
 
 let restore: (() => void) | null = null;
 afterEach(() => { restore?.(); restore = null; vi.useRealTimers(); });
+/** The tab is in the page. */
+const SHOWN = (): boolean => true;
 const flush = (): Promise<void> => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 describe('useActivitySettings', () => {
@@ -76,7 +78,7 @@ describe('useActivity', () => {
       .mockResolvedValueOnce(makeOverview())
       .mockImplementationOnce(() => pending.promise);
     restore = installApi({ getActivity });
-    const { result, rerender } = renderHook(({ period }) => useActivity('p1', period), { initialProps: { period: 'all' as 'all' | 'week' } });
+    const { result, rerender } = renderHook(({ period }) => useActivity('p1', period, SHOWN), { initialProps: { period: 'all' as 'all' | 'week' } });
     expect(result.current.overview).toBeNull();
     await waitFor(() => expect(result.current.overview?.totals.actions).toBe(20));
     expect(getActivity).toHaveBeenLastCalledWith('p1', undefined);
@@ -93,7 +95,7 @@ describe('useActivity', () => {
   test('an error with an overview keeps the overview; try again reads it once more', async () => {
     const getActivity = vi.fn().mockResolvedValueOnce(makeOverview()).mockResolvedValueOnce({ error: 'Index is busy.' }).mockRejectedValueOnce(new Error('down')).mockResolvedValue(makeOverview());
     restore = installApi({ getActivity });
-    const { result, rerender } = renderHook(({ period }) => useActivity('p1', period), { initialProps: { period: 'all' as 'all' | 'month' | 'week' } });
+    const { result, rerender } = renderHook(({ period }) => useActivity('p1', period, SHOWN), { initialProps: { period: 'all' as 'all' | 'month' | 'week' } });
     await waitFor(() => expect(result.current.overview).not.toBeNull());
     rerender({ period: 'month' });
     await waitFor(() => expect(result.current.error).toBe('Index is busy.'));
@@ -108,7 +110,7 @@ describe('useActivity', () => {
   test('an error with nothing read shows no overview, and try again starts from the loading', async () => {
     const getActivity = vi.fn().mockResolvedValueOnce({ error: 'No project.' }).mockResolvedValue(makeOverview());
     restore = installApi({ getActivity });
-    const { result } = renderHook(() => useActivity('p1', 'all'));
+    const { result } = renderHook(() => useActivity('p1', 'all', SHOWN));
     await waitFor(() => expect(result.current.error).toBe('No project.'));
     expect(result.current.overview).toBeNull();
     act(() => result.current.retry());
@@ -118,7 +120,7 @@ describe('useActivity', () => {
 
   test('says so where there is no activity', async () => {
     restore = installApi({});
-    const { result } = renderHook(() => useActivity('p1', 'all'));
+    const { result } = renderHook(() => useActivity('p1', 'all', SHOWN));
     await waitFor(() => expect(result.current.error).toMatch(/not available/));
   });
 
@@ -126,7 +128,7 @@ describe('useActivity', () => {
     const changes = changeListeners();
     const getActivity = vi.fn().mockResolvedValue(makeOverview());
     restore = installApi({ getActivity, onActivityChanged: changes.api });
-    const { result, unmount } = renderHook(() => useActivity('p1', 'all'));
+    const { result, unmount } = renderHook(() => useActivity('p1', 'all', SHOWN));
     await waitFor(() => expect(result.current.overview).not.toBeNull());
     vi.useFakeTimers();
     act(() => changes.fire('other'));
@@ -146,7 +148,7 @@ describe('useActivity', () => {
     const first = deferred();
     const getActivity = vi.fn().mockImplementationOnce(() => first.promise).mockResolvedValue(makeOverview({ totals: { sessions: 1, actions: 7, errors: 0, agents: 0 } }));
     restore = installApi({ getActivity });
-    const { result, rerender } = renderHook(({ period }) => useActivity('p1', period), { initialProps: { period: 'all' as 'all' | 'week' } });
+    const { result, rerender } = renderHook(({ period }) => useActivity('p1', period, SHOWN), { initialProps: { period: 'all' as 'all' | 'week' } });
     rerender({ period: 'week' });
     await waitFor(() => expect(result.current.overview?.totals.actions).toBe(7));
     await act(async () => { first.resolve(makeOverview()); await Promise.resolve(); });

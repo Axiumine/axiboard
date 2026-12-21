@@ -24,7 +24,9 @@ const row = (extra = {}) => ({ sessionId: 's1', folder: 'f', projectPath: '/User
 
 test('a stamp says what a file is now, and nothing for a file that is not there', () => {
   const file = write(path.join(dir, 'a.jsonl'), 'abc');
-  assert.ok(sources.stampOf(file).startsWith(`${sources.READ_AS}:3:`));
+  const { stamp, changedAt } = sources.stampOf(file);
+  assert.equal(stamp, `${sources.READ_AS}:3:${changedAt}`);
+  assert.equal(changedAt, fs.statSync(file).mtimeMs);
   assert.equal(sources.stampOf(path.join(dir, 'missing')), null);
 });
 

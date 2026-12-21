@@ -102,6 +102,29 @@ test('what was read is not read again while the transcript is the same', async (
   assert.equal(count('activity_files')[0].stamp.startsWith(`${READ_AS}:`), true);
 });
 
+test('the latest transcripts are read first, and what changes now goes before what is left of the past', async () => {
+  const file = name => path.join(dir, name, `${name}.jsonl`);
+  const at = (name, minute) => { fs.utimesSync(write(file(name), [callLine(name, 1, name)]), new Date(2026, 0, 1, 0, minute), new Date(2026, 0, 1, 0, minute)); };
+  at('old', 1);
+  at('newer', 3);
+  at('middle', 2);
+  const row = name => sessionRow(file(name), { sessionId: name, folder: name });
+  let clock = 0;
+  const { scan, state, count } = world({ rows: ['old', 'newer', 'middle'].map(row), timing: { now: () => clock++ } });
+  const read = () => count('activity_actions').map(({ target }) => target);
+  scan.note();
+  // The clock goes on at each look: a turn of two reads one transcript.
+  await scan.work(2);
+  assert.deepEqual(read(), ['newer']);
+  at('live', 9);
+  state.rows = [...state.rows, row('live')];
+  scan.note(['live']);
+  await scan.work(2);
+  assert.deepEqual(read(), ['newer', 'live']);
+  assert.equal((await scan.work(1000)).left, 0);
+  assert.deepEqual(read(), ['newer', 'live', 'middle', 'old']);
+});
+
 test('a line that is half written waits for its end', async () => {
   const file = write(path.join(dir, 'proj', 's1.jsonl'), [callLine('a', 1)]);
   const half = JSON.stringify(callLine('b', 2, 'pwd'));

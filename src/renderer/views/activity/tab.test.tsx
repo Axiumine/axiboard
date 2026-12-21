@@ -184,6 +184,19 @@ describe('ActivityTab', () => {
     await waitFor(() => expect(onLeave).toHaveBeenCalled());
   });
 
+  test('with another tab drawn in its place it reads nothing more, and does not take the page to the Overview', async () => {
+    const onLeave = vi.fn();
+    await open({ onLeave });
+    const reads = getActivity.mock.calls.length;
+    document.querySelector('.ac-root')?.parentElement?.remove();
+    getActivitySettings.mockResolvedValue({ ...ALL_ON, index: false });
+    act(() => changes.fire('p1'));
+    await waitFor(() => expect(getActivitySettings.mock.results.length).toBeGreaterThan(1));
+    await act(() => new Promise(resolve => { setTimeout(resolve, 600); }));
+    expect(onLeave).not.toHaveBeenCalled();
+    expect(getActivity.mock.calls).toHaveLength(reads);
+  });
+
   test('without the index it leaves too', async () => {
     getActivitySettings.mockResolvedValue({ ...ALL_ON, index: false });
     const onLeave = vi.fn();

@@ -10,6 +10,6 @@ test('the notification center sits just before the settings, and opens in a wind
   const page = document.createElement('div');
   mountIsland(page, <SidebarStrip />, { sync: true });
   const tabs = [...page.querySelectorAll<HTMLElement>('.sidebar-tab')];
-  expect(tabs.map(tab => tab.dataset.tip)).toEqual(['Projects', 'Sessions', 'Plans', 'Files', 'Stats', 'Task Manager', 'Notifications', 'Global settings']);
+  expect(tabs.map(tab => tab.dataset.tip)).toEqual(['Projects', 'Sessions', 'Plans', 'Files', 'Stats', 'Command palette', 'Task Manager', 'Notifications', 'Global settings']);
   expect(tabs.map(tab => tab.dataset.window).filter(Boolean)).toEqual(['stats', 'task-manager', 'notifications']);
 });

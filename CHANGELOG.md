@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The command palette**: `Cmd+Shift+P` (`Ctrl+Shift+P` on Windows and Linux) runs any command of Settings › Shortcuts by its name, among the ones that can run where you are, with their keys beside them and the last ones used first. Without the `>` in front it finds a file of the project, as Go to File does.
+- The palette also has the Files tab's searches (in the files, the ignored ones too, Replace, Go to file), Check for updates, and, once something is typed, the tabs of the project on screen, the projects and the open sessions to go to by name. A button in the sidebar's strip opens it too.
 - A new untitled file can be opened from the command palette too.
 
 ### Changed

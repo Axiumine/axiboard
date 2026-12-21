@@ -8,14 +8,16 @@ import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { fileIconHtml } from '../../ui/file-icons';
 import { placeOverlay } from '../../ui/overlay-target';
-import { isMacPlatform } from '../files-common/keys';
+import { filesKeyHint, isMacPlatform } from '../files-common/keys';
 import { projectViewerEl } from '../project-page/shell-state';
 import { projectHelpers } from '../projects/helpers-island';
 import { activeElementInPage } from '../sidebar/owner-document';
 import { currentFilesRoot, filesRoots, filesUi, openFileInProjectEditor, renderFilesTab } from './files-tab';
 import { Html } from './HtmlNodes';
 import { matchFiles } from './quick-open-match';
-import { matchCommands, paletteCommands, rememberCommand } from '../palette/palette-commands';
+import { appCommands, matchCommands, paletteCommands, rememberCommand } from '../palette/palette-commands';
+import { paletteJumps } from '../palette/palette-jumps';
+import { openFilesSearch } from './search';
 import type { PaletteCommand } from '../palette/palette-commands';
 import { currentPlace } from '../../app/nav/current-place';
 import { projectOf } from '../../app/shortcuts/new-here';
@@ -36,6 +38,8 @@ interface QuickOpenProps {
   /** None out of a project: only the commands then. */
   files: FilesSource | null;
   commands: PaletteCommand[];
+  /** The places it goes to by name, among the commands once something is typed. */
+  jumps: PaletteCommand[];
   /** What the field starts with: '>' for the commands. */
   initial: string;
   onRun: (command: PaletteCommand) => void;
@@ -99,14 +103,19 @@ function useFiles(source: FilesSource | null): { files: QuickOpenFile[] | null |
 
 type Found = { kind: 'file'; file: QuickOpenFile } | { kind: 'command'; command: PaletteCommand };
 
-function QuickOpen({ files: source, commands, initial, onRun, onClose }: Readonly<QuickOpenProps>) {
+/** The rows for the field's text: after a > the commands (with the places once something is typed), else the project's files. */
+function foundFor(query: string, commands: PaletteCommand[], jumps: PaletteCommand[], files: QuickOpenFile[] | null | undefined): Found[] {
+  if (!query.startsWith('>')) return matchFiles(files ?? [], query).map(file => ({ kind: 'file', file }));
+  const typed = query.slice(1);
+  return matchCommands(typed.trim() ? [...commands, ...jumps] : commands, typed).map(command => ({ kind: 'command', command }));
+}
+
+function QuickOpen({ files: source, commands, jumps, initial, onRun, onClose }: Readonly<QuickOpenProps>) {
   const { files, failed } = useFiles(source);
   const [query, setQuery] = useState(initial);
   const [selected, setSelected] = useState(0);
   const asCommands = query.startsWith('>');
-  const found = useMemo((): Found[] => (asCommands
-    ? matchCommands(commands, query.slice(1)).map(command => ({ kind: 'command', command }))
-    : matchFiles(files ?? [], query).map(file => ({ kind: 'file', file }))), [asCommands, commands, files, query]);
+  const found = useMemo(() => foundFor(query, commands, jumps, files), [query, commands, jumps, files]);
   const input = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => { input.current?.focus(); }, []);
 
@@ -162,6 +171,17 @@ function filesOf(project: TabProject, body: HTMLElement | null, close: () => voi
   return { labels, reading: readFiles([...labels.keys()]), open: (file) => { close(); void showFile(project, body, file); } };
 }
 
+/** The palette's commands of a project's Files tab. */
+function filesCommands(project: TabProject, body: HTMLElement | null): PaletteCommand[] {
+  const own = (id: string, label: string, keys: string, run: () => unknown): PaletteCommand => ({ id: `files:${id}`, label, group: 'Files', keys, run });
+  return [
+    own('go-to-file', 'Go to file', filesKeyHint('⌘P', 'Ctrl+P'), () => { openQuickOpen(project, body); }),
+    own('search', 'Search in files', filesKeyHint('⇧⌘F', 'Ctrl+Shift+F'), () => { openFilesSearch(project); }),
+    own('search-ignored', 'Search in files, ignored files included', '', () => { openFilesSearch(project, { find: { includeIgnored: true } }); }),
+    own('replace', 'Replace in files', filesKeyHint('⇧⌘H', 'Ctrl+Shift+H'), () => { openFilesSearch(project, { replace: true }); }),
+  ];
+}
+
 let shown: HTMLElement | null = null;
 
 /**
@@ -183,7 +203,7 @@ export function openQuickOpen(project: TabProject | null, body: HTMLElement | nu
   overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) { event.preventDefault(); close(); } });
   const files = project ? filesOf(project, body, close) : null;
   const onRun = (command: PaletteCommand): void => { close(); rememberCommand(command.id); void command.run(); };
-  mountIsland(overlay, <QuickOpen files={files} commands={paletteCommands()} initial={initial} onRun={onRun} onClose={close} />, { sync: true });
+  mountIsland(overlay, <QuickOpen files={files} commands={paletteCommands(undefined, [...(project ? filesCommands(project, body) : []), ...appCommands()])} jumps={paletteJumps()} initial={initial} onRun={onRun} onClose={close} />, { sync: true });
 }
 
 /** The Files tab of the project on screen, when it shows. */

@@ -4,7 +4,7 @@
 // that can run where the user is, each with the keys it has now, the ones used last first, and how well a typed text names them.
 // What each runs is what its keys run: run.ts's, or for the keys other modules hear (the Overview, the order of the sessions,
 // Commands, Improve prompt, a new untitled file) the call those modules make.
-import { COMMANDS, isCommandId } from '../../../common/shortcuts/commands';
+import { COMMANDS } from '../../../common/shortcuts/commands';
 import type { CommandId } from '../../../common/shortcuts/commands';
 import { showKeys } from '../../../common/shortcuts/keys';
 import { currentPlace } from '../../app/nav/current-place';
@@ -21,7 +21,8 @@ import { improverMain } from '../prompt-improver/PromptImproverMain';
 import { inOrder } from '../project-files/quick-open-match';
 
 export interface PaletteCommand {
-  id: CommandId;
+  /** A command of Settings › Shortcuts by its id; the palette's own ones and the places it goes to have ids of their own. */
+  id: string;
   label: string;
   group: string;
   /** Its keys as this system writes them, or ''. */
@@ -73,26 +74,34 @@ function availableHere({ id, group }: (typeof COMMANDS)[number], place: Place | 
 }
 
 /** The commands used last, the last one first. */
-function recentCommands(): CommandId[] {
+function recentCommands(): string[] {
   let saved: unknown;
   try { saved = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); } catch { saved = []; }
-  return Array.isArray(saved) ? saved.filter(isCommandId) : [];
+  return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
 }
 
-export function rememberCommand(id: CommandId): void {
+export function rememberCommand(id: string): void {
   localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recentCommands().filter(each => each !== id)].slice(0, RECENT_KEPT)));
 }
 
-/** The commands for where the user is: in a session Improve prompt first, then the ones used last, then the rest in their order. */
-export function paletteCommands(place: Place | null = currentPlace()): PaletteCommand[] {
+/**
+ * The commands for where the user is, with `more` (the palette's own ones for the place) after them: in a session Improve prompt
+ * first, then the ones used last, then the rest in their order.
+ */
+export function paletteCommands(place: Place | null = currentPlace(), more: PaletteCommand[] = []): PaletteCommand[] {
   const mac = platformIsMac();
   const here = COMMANDS.filter(command => availableHere(command, place)).flatMap((command): PaletteCommand[] => {
     const run = RUN[command.id] ?? ELSEWHERE[command.id];
     return run ? [{ id: command.id, label: command.label, group: command.group, keys: showKeys(keysNow(command.id), mac), run }] : [];
-  });
-  const first: CommandId[] = [...(inSession(place) ? ['improve-prompt' as const] : []), ...recentCommands()];
-  const rank = (id: CommandId): number => (first.includes(id) ? first.indexOf(id) : first.length);
+  }).concat(more);
+  const first: string[] = [...(inSession(place) ? ['improve-prompt' as const] : []), ...recentCommands()];
+  const rank = (id: string): number => (first.includes(id) ? first.indexOf(id) : first.length);
   return here.map((command, at) => ({ command, at })).sort((a, b) => rank(a.command.id) - rank(b.command.id) || a.at - b.at).map(({ command }) => command);
+}
+
+/** The palette's own commands of the app, beside those of Settings › Shortcuts. */
+export function appCommands(): PaletteCommand[] {
+  return [{ id: 'app:check-updates', label: 'Check for updates', group: 'App', keys: '', run: () => window.api.updaterCheck() }];
 }
 
 /** How well a command answers what was typed: 0 is best, -1 not at all. */

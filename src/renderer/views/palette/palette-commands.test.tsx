@@ -33,7 +33,8 @@ vi.mock('../prompt-improver/PromptImproverMain', () => ({
 }));
 
 import type { Place } from '../../app/nav/current-place';
-import { matchCommands, paletteCommands, rememberCommand } from './palette-commands';
+import { must } from '../../../../testing/dom-query';
+import { appCommands, matchCommands, paletteCommands, rememberCommand } from './palette-commands';
 
 const SESSION = { kind: 'session', session: { sessionId: 's1' }, project: { id: 'p1' } } as unknown as Place;
 const PROJECT = { kind: 'project', project: { id: 'p1' }, tab: 'files' } as unknown as Place;
@@ -104,12 +105,12 @@ describe('the ones used last', () => {
     expect(ids(PROJECT)[0]).not.toBe('settings');
     localStorage.setItem('commandPalette.recent', '{"a":1}');
     expect(ids(PROJECT)[0]).not.toBe('settings');
-    localStorage.setItem('commandPalette.recent', '["nothing", "back"]');
+    localStorage.setItem('commandPalette.recent', '["nothing", 5, "back"]');
     expect(ids(PROJECT)[0]).toBe('back');
   });
 
   test('keep six, without the same twice', () => {
-    for (const id of ['new', 'back', 'settings', 'fork', 'project-git', 'commands', 'session-overview']) rememberCommand(id as never);
+    for (const id of ['new', 'back', 'settings', 'fork', 'project-git', 'commands', 'session-overview']) rememberCommand(id);
     expect(JSON.parse(localStorage.getItem('commandPalette.recent') ?? '')).toEqual(['session-overview', 'commands', 'project-git', 'fork', 'settings', 'back']);
   });
 });
@@ -141,6 +142,22 @@ describe('what each one runs', () => {
     expect(h.ran).toEqual(['fork', 'overview', 'step -1', 'step 1', 'commands', 'improve']);
     run('new-untitled-file');
     expect(openUntitledFile).toHaveBeenCalledOnce();
+  });
+
+  test('the palette’s own commands come after, and the ones used last of them first too', () => {
+    const own = { id: 'files:search', label: 'Search in files', group: 'Files', keys: '', run: () => undefined };
+    expect(paletteCommands(PROJECT, [own]).at(-1)).toBe(own);
+    rememberCommand('files:search');
+    expect(paletteCommands(PROJECT, [own])[0]).toBe(own);
+  });
+
+  test('the palette’s own command of the app looks for updates', () => {
+    const updaterCheck = vi.fn();
+    (window as unknown as { api: unknown }).api = { updaterCheck };
+    const check = must(appCommands()[0]);
+    expect(check).toMatchObject({ id: 'app:check-updates', label: 'Check for updates', group: 'App', keys: '' });
+    check.run();
+    expect(updaterCheck).toHaveBeenCalledOnce();
   });
 
   test('a command without a runner in this window is not offered', () => {

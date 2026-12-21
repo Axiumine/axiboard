@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   place: null as object | null,
   remember: vi.fn(),
   ran: [] as string[],
+  searched: [] as unknown[][],
   commands: [] as { id: string; label: string; group: string; keys: string; run: () => void }[],
 }));
 vi.mock('./files-tab', () => ({
@@ -28,8 +29,11 @@ vi.mock('../project-page/shell-state', () => ({ projectViewerEl: () => h.viewer 
 vi.mock('../project-page/routing', () => ({ showProjectTab: h.showTab }));
 vi.mock('../../app/nav/current-place', () => ({ currentPlace: () => h.place }));
 vi.mock('../../app/shortcuts/new-here', () => ({ projectOf: (place: { project?: object } | null) => place?.project ?? null }));
+vi.mock('./search', async (original) => ({ ...await original<object>(), openFilesSearch: (...args: unknown[]) => { h.searched.push(args); } }));
+vi.mock('../palette/palette-jumps', () => ({ paletteJumps: () => [{ id: 'project:p2', label: 'Go to project Api', group: 'Projects', keys: '', run: () => { h.ran.push('api'); } }] }));
 vi.mock('../palette/palette-commands', () => ({
-  paletteCommands: () => h.commands,
+  appCommands: () => [{ id: 'app:check-updates', label: 'Check for updates', group: 'App', keys: '', run: () => { h.ran.push('updates'); } }],
+  paletteCommands: (_place: unknown, more: unknown[]) => [...h.commands, ...more],
   matchCommands: (commands: { label: string }[], query: string) => commands.filter(command => command.label.toLowerCase().includes(query.trim().toLowerCase())),
   rememberCommand: h.remember,
 }));
@@ -74,6 +78,7 @@ beforeEach(() => {
   h.showTab.mockClear();
   h.remember.mockClear();
   h.ran = [];
+  h.searched = [];
   h.place = null;
   h.commands = [
     { id: 'settings', label: 'Settings', group: 'App', keys: '', run: () => { h.ran.push('settings'); } },
@@ -197,7 +202,7 @@ describe('the command palette', () => {
     act(() => { openCommandPalette(); });
     await act(() => Promise.resolve());
     expect(input().value).toBe('>');
-    expect(rows()).toEqual(['SettingsApp', 'Improve promptSession⇧⌘B']);
+    expect(rows()).toEqual(['SettingsApp', 'Improve promptSession⇧⌘B', 'Go to fileFilesCtrl+P', 'Search in filesFilesCtrl+Shift+F', 'Search in files, ignored files includedFiles', 'Replace in filesFilesCtrl+Shift+H', 'Check for updatesApp']);
     expect(listProjectFileNames).toHaveBeenCalledOnce();
     fireEvent.change(input(), { target: { value: '>improve' } });
     expect(rows()).toEqual(['Improve promptSession⇧⌘B']);
@@ -214,6 +219,31 @@ describe('the command palette', () => {
     fireEvent.change(input(), { target: { value: '>' } });
     fireEvent.click(must(document.querySelector('.quick-open-overlay [role="option"]')));
     expect(h.ran).toEqual(['settings']);
+  });
+
+  test('the Files tab’s commands search, search the ignored files, replace, and go to a file', () => {
+    h.place = { kind: 'project', project };
+    const choose = (label: string) => {
+      act(() => { openCommandPalette(); });
+      fireEvent.change(input(), { target: { value: `>${label}` } });
+      fireEvent.keyDown(input(), { key: 'Enter' });
+    };
+    choose('Search in files');
+    choose('ignored files included');
+    choose('Replace in files');
+    expect(h.searched).toEqual([[project], [project, { find: { includeIgnored: true } }], [project, { replace: true }]]);
+    choose('Go to file');
+    expect(input().value).toBe('');
+    expect(input().placeholder).toBe('Go to file, or > for the commands');
+  });
+
+  test('the places it goes to come with the commands once something is typed, not before', () => {
+    act(() => { openCommandPalette(); });
+    expect(rows()).not.toContain('Go to project ApiProjects');
+    fireEvent.change(input(), { target: { value: '>api' } });
+    expect(rows()).toEqual(['Go to project ApiProjects']);
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(h.ran).toEqual(['api']);
   });
 
   test('out of a project, deleting the > says there are no files to look in', () => {

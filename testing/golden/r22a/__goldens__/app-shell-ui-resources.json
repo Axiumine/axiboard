@@ -1147,6 +1147,7 @@
           "plans:",
           "memory:",
           "stats:",
+          "command-palette-btn:",
           "task-manager-tab:open.selected",
           "notifications-btn:",
           "global-settings-btn:"
@@ -1222,6 +1223,7 @@
           "plans:",
           "memory:",
           "stats:",
+          "command-palette-btn:",
           "task-manager-tab:open.selected",
           "notifications-btn:",
           "global-settings-btn:"

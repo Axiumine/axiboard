@@ -8,6 +8,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { FormDialog } from '../../ui/FormDialog';
 import { PrChangeBaseBody, PrReviewBody, openPrOverlay } from './detail-dialogs';
 import type { BranchesResult, ReviewForm } from './detail-dialogs';
+import { queryOf } from '../../../../testing/test-dom';
 
 const PR = { title: 'Add widgets', number: 7, head: 'feature', base: 'main' };
 const choices = (result: BranchesResult, pr: { head?: string; base?: string }) => (result.branches ?? []).filter(name => name !== pr.head && name !== pr.base);
@@ -28,7 +29,7 @@ describe('Review changes', () => {
     const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="pr-review-event"]')];
     expect(radios.map(r => [r.value, r.disabled, r.checked])).toEqual([['COMMENT', false, true], ['APPROVE', false, false], ['REQUEST_CHANGES', false, false]]);
     expect(document.querySelector('.gg-field-hint')).toBeNull();
-    act(() => { fireEvent.change(document.getElementById('pr-review-body') as HTMLTextAreaElement, { target: { value: 'Looks good' } }); });
+    act(() => { fireEvent.change(queryOf(document, '#pr-review-body', HTMLTextAreaElement), { target: { value: 'Looks good' } }); });
     act(() => { fireEvent.click(radios.at(1) ?? document.body); });
     expect(form).toEqual({ body: 'Looks good', event: 'APPROVE' });
     handle.close();
@@ -45,9 +46,9 @@ describe('Review changes', () => {
 
   test('without a form nothing is kept', () => {
     const handle = open({});
-    act(() => { fireEvent.change(document.getElementById('pr-review-body') as HTMLTextAreaElement, { target: { value: 'x' } }); });
+    act(() => { fireEvent.change(queryOf(document, '#pr-review-body', HTMLTextAreaElement), { target: { value: 'x' } }); });
     act(() => { fireEvent.click(document.querySelectorAll('input[name="pr-review-event"]').item(2)); });
-    expect((document.getElementById('pr-review-body') as HTMLTextAreaElement).value).toBe('x');
+    expect((queryOf(document, '#pr-review-body', HTMLTextAreaElement)).value).toBe('x');
     handle.close();
   });
 });
@@ -95,7 +96,7 @@ describe('Change base, the cases of its list', () => {
   test('an answer that comes after a newer question, or after the dialog closed, is dropped', async () => {
     const pending: Array<(value: BranchesResult) => void> = [];
     const handle = open(() => new Promise<BranchesResult>((resolve) => { pending.push(resolve); }));
-    const input = document.getElementById('pr-base-search') as HTMLInputElement;
+    const input = queryOf(document, '#pr-base-search', HTMLInputElement);
     await act(async () => { fireEvent.input(input, { target: { value: 'rel' } }); await new Promise<void>((done) => { setTimeout(done, 300); }); });
     expect(pending).toHaveLength(2);
     await act(async () => { pending[1]?.({ ok: true, branches: ['release'] }); await Promise.resolve(); });

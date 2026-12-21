@@ -23,6 +23,8 @@ import { findBinary, pathWithHomebrew } from '../find-binary';
 import { locateCli } from '../locate-cli';
 import type { CliLocation } from '../locate-cli';
 import { buildPtyEnv } from '../pty-env';
+import { fieldOf, fieldsIn, isObject } from '../../common/unknown-values';
+import { narrowed } from '../../common/narrow';
 
 
 /** Which glab ran: its path and where it came from (locateGlab). */
@@ -137,15 +139,14 @@ export function locateGlab(options: LocateGlabOptions = {}): GlabLocation | null
 }
 
 function missingError(): Error & { code: string } {
-  const err = new Error(GLAB_MISSING) as Error & { code: string };
-  err.code = 'glab-missing';
-  return err;
+  return Object.assign(new Error(GLAB_MISSING), { code: 'glab-missing' });
 }
 
 /** Why glab could not be started: not found (glab-missing), or the error as it came. */
+const isFailure = (err: unknown): err is Error => isObject(err) && typeof err.message === 'string';
+
 function startFailure(err: unknown): Error {
-  const failed = err as NodeJS.ErrnoException;
-  return failed.code === 'ENOENT' ? missingError() : failed;
+  return fieldOf(err, 'code') === 'ENOENT' ? missingError() : narrowed(err, isFailure, 'an error of a start');
 }
 
 /** What the child's pipes collected, and the first thing that went wrong with it. */
@@ -263,7 +264,7 @@ export function glabFailure(result: GlabResult, host?: string): GlabError {
 
 /** A thrown error (glab missing, timed out, could not start) as a result. */
 export function thrownFailure(err: unknown): GlabError {
-  const e = err as { code?: unknown; message?: unknown } | null | undefined;
-  if (e && e.code === 'glab-missing') return { error: GLAB_MISSING, code: 'glab-missing' };
-  return { error: ((e && e.message) as string) || String(err), code: 'glab-failed' };
+  const e = fieldsIn(err);
+  if (e.code === 'glab-missing') return { error: GLAB_MISSING, code: 'glab-missing' };
+  return { error: String(e.message || err), code: 'glab-failed' };
 }

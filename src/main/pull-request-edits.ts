@@ -14,6 +14,8 @@
 // whose path holds nothing but a validated id.
 
 import * as pr from './pull-requests';
+import { fieldsOf, isRecord, isList } from '../common/unknown-values';
+import { num } from './gql-read';
 
 export const MAX_TITLE = 256;
 export const MAX_BODY = 65536; // GitHub's own limit for a body
@@ -58,19 +60,19 @@ type Fields = {
 };
 
 /** One kind of change (see KINDS). */
-interface Kind {
+interface Kind<F = Fields> {
   fields: Record<string, Check>;
   optional?: string[];
   repository?: boolean;
-  check?: (p: Fields) => string | null;
-  mutation?: string | ((p: Fields) => string);
-  variables?: (p: Fields) => Record<string, unknown>;
-  rest?: (p: Fields, repo: string) => string;
+  check?: (p: F) => string | null;
+  mutation?: string | ((p: F) => string);
+  variables?: (p: F) => Record<string, unknown>;
+  rest?: (p: F, repo: string) => string;
   /** The repository's own id is read first and given to `variables` as `repositoryId`. */
   needsRepositoryId?: boolean;
   /** What the view gets besides the sentence, from the mutation's answer. */
   extra?: (data: Record<string, unknown>) => Record<string, unknown>;
-  done: (p: Fields, data?: Record<string, unknown>) => string;
+  done: (p: F, data?: Record<string, unknown>) => string;
 }
 
 /** What gh needs to name the repository of a pull request. */
@@ -90,9 +92,9 @@ export const isText: Check = v => isBody(v) && v.trim().length > 0;
 const isHash: Check = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
 const isPath: Check = v => typeof v === 'string' && v.length > 0 && v.length <= 4096 && !v.includes('\0');
 export const isBool: Check = v => typeof v === 'boolean';
-const isJobId: Check = v => Number.isSafeInteger(v) && (v as number) > 0;
-export const oneOf = (...values: string[]): Check => v => values.includes(v as string);
-export const listOf = (check: Check): Check => v => Array.isArray(v) && v.length <= MAX_LIST && v.every(check);
+const isJobId: Check = v => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
+export const oneOf = (...values: string[]): Check => v => values.some(known => known === v);
+export const listOf = (check: Check): Check => v => isList(v) && v.length <= MAX_LIST && v.every(check);
 // A GitHub login (a bot's ends in [bot]) and a team's slug.
 const isLogin: Check = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot])?$/.test(v);
 const isTeamSlug: Check = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(v);
@@ -111,6 +113,58 @@ export function isBranchName(v: unknown): boolean {
 const ISSUE_COMMENT = 'issue';
 const REVIEW_COMMENT = 'review-comment';
 const REVIEW = 'review';
+
+/** What the kinds the Issues view runs too read of a change's fields. */
+type CommentFields = Pick<Fields, 'type' | 'id' | 'body'>;
+
+const COMMENT_KINDS = {
+  'comment-edit': {
+    // A review's own text may be emptied; a comment's may not.
+    fields: { type: oneOf(ISSUE_COMMENT, REVIEW_COMMENT, REVIEW), id: isNodeId, body: isBody },
+    check: p => (p.type === REVIEW || p.body.trim() ? null : 'A comment cannot be empty.'),
+    mutation: p => {
+      if (p.type === ISSUE_COMMENT) return 'mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { clientMutationId } }';
+      if (p.type === REVIEW_COMMENT) return 'mutation($id: ID!, $body: String!) { updatePullRequestReviewComment(input: { pullRequestReviewCommentId: $id, body: $body }) { clientMutationId } }';
+      return 'mutation($id: ID!, $body: String!) { updatePullRequestReview(input: { pullRequestReviewId: $id, body: $body }) { clientMutationId } }';
+    },
+    variables: p => ({ id: p.id, body: p.body }),
+    done: () => 'Comment saved.',
+  },
+  'comment-delete': {
+    fields: { type: oneOf(ISSUE_COMMENT, REVIEW_COMMENT), id: isNodeId },
+    mutation: p => (p.type === ISSUE_COMMENT
+      ? 'mutation($id: ID!) { deleteIssueComment(input: { id: $id }) { clientMutationId } }'
+      : 'mutation($id: ID!) { deletePullRequestReviewComment(input: { id: $id }) { clientMutationId } }'),
+    variables: p => ({ id: p.id }),
+    done: () => 'Comment deleted.',
+  },
+  'comment-hide': {
+    fields: { id: isNodeId, reason: oneOf(...HIDE_REASONS) },
+    mutation: 'mutation($id: ID!, $reason: ReportedContentClassifiers!) { minimizeComment(input: { subjectId: $id, classifier: $reason }) { clientMutationId } }',
+    done: () => 'Comment hidden.',
+  },
+  'comment-unhide': {
+    fields: { id: isNodeId },
+    mutation: 'mutation($id: ID!) { unminimizeComment(input: { subjectId: $id }) { clientMutationId } }',
+    done: () => 'Comment shown again.',
+  },
+} satisfies Record<string, Kind<CommentFields>>;
+
+const REACTION_KINDS = {
+  react: {
+    fields: { subjectId: isNodeId, content: oneOf(...REACTIONS) },
+    mutation: 'mutation($subjectId: ID!, $content: ReactionContent!) { addReaction(input: { subjectId: $subjectId, content: $content }) { clientMutationId } }',
+    done: () => '',
+  },
+  unreact: {
+    fields: { subjectId: isNodeId, content: oneOf(...REACTIONS) },
+    mutation: 'mutation($subjectId: ID!, $content: ReactionContent!) { removeReaction(input: { subjectId: $subjectId, content: $content }) { clientMutationId } }',
+    done: () => '',
+  },
+} satisfies Record<string, Kind<CommentFields>>;
+
+/** The comments' and reactions' kinds, which issue-edits.ts takes as they are. */
+export const SHARED_KINDS = { ...COMMENT_KINDS, ...REACTION_KINDS };
 
 /**
  * Each kind: `fields` (name → check), `optional` field names, `repository`
@@ -140,11 +194,11 @@ export const KINDS: Record<string, Kind> = {
 }`,
     variables: p => ({ repositoryId: p.repositoryId, base: p.base, head: p.head, title: p.title.trim(), body: p.body || null, draft: !!p.draft }),
     extra: data => {
-      const made = (data.createPullRequest as { pullRequest?: { number?: number; url?: string } } | undefined)?.pullRequest;
-      return { number: made?.number ?? null, url: made?.url ?? null };
+      const made = fieldsOf(fieldsOf(data.createPullRequest).pullRequest);
+      return { number: made.number ?? null, url: made.url ?? null };
     },
     done: (p, data) => {
-      const number = (data?.createPullRequest as { pullRequest?: { number?: number } } | undefined)?.pullRequest?.number;
+      const number = num(fieldsOf(fieldsOf(fieldsOf(data).createPullRequest).pullRequest).number);
       if (!number) return 'Pull request created.';
       return p.draft ? `Pull request #${number} created as a draft.` : `Pull request #${number} created.`;
     },
@@ -160,36 +214,7 @@ export const KINDS: Record<string, Kind> = {
     mutation: 'mutation($pullRequestId: ID!, $body: String!) { addComment(input: { subjectId: $pullRequestId, body: $body }) { clientMutationId } }',
     done: () => 'Comment added.',
   },
-  'comment-edit': {
-    // A review's own text may be emptied; a comment's may not.
-    fields: { type: oneOf(ISSUE_COMMENT, REVIEW_COMMENT, REVIEW), id: isNodeId, body: isBody },
-    check: p => (p.type === REVIEW || p.body.trim() ? null : 'A comment cannot be empty.'),
-    mutation: p => ({
-      [ISSUE_COMMENT]: 'mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { clientMutationId } }',
-      [REVIEW_COMMENT]: 'mutation($id: ID!, $body: String!) { updatePullRequestReviewComment(input: { pullRequestReviewCommentId: $id, body: $body }) { clientMutationId } }',
-      [REVIEW]: 'mutation($id: ID!, $body: String!) { updatePullRequestReview(input: { pullRequestReviewId: $id, body: $body }) { clientMutationId } }',
-    } as Record<string, string>)[p.type],
-    variables: p => ({ id: p.id, body: p.body }),
-    done: () => 'Comment saved.',
-  },
-  'comment-delete': {
-    fields: { type: oneOf(ISSUE_COMMENT, REVIEW_COMMENT), id: isNodeId },
-    mutation: p => (p.type === ISSUE_COMMENT
-      ? 'mutation($id: ID!) { deleteIssueComment(input: { id: $id }) { clientMutationId } }'
-      : 'mutation($id: ID!) { deletePullRequestReviewComment(input: { id: $id }) { clientMutationId } }'),
-    variables: p => ({ id: p.id }),
-    done: () => 'Comment deleted.',
-  },
-  'comment-hide': {
-    fields: { id: isNodeId, reason: oneOf(...HIDE_REASONS) },
-    mutation: 'mutation($id: ID!, $reason: ReportedContentClassifiers!) { minimizeComment(input: { subjectId: $id, classifier: $reason }) { clientMutationId } }',
-    done: () => 'Comment hidden.',
-  },
-  'comment-unhide': {
-    fields: { id: isNodeId },
-    mutation: 'mutation($id: ID!) { unminimizeComment(input: { subjectId: $id }) { clientMutationId } }',
-    done: () => 'Comment shown again.',
-  },
+  ...COMMENT_KINDS,
   'thread-reply': {
     fields: { threadId: isNodeId, body: isText },
     mutation: 'mutation($threadId: ID!, $body: String!) { addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $threadId, body: $body }) { clientMutationId } }',
@@ -205,16 +230,7 @@ export const KINDS: Record<string, Kind> = {
     mutation: 'mutation($threadId: ID!) { unresolveReviewThread(input: { threadId: $threadId }) { clientMutationId } }',
     done: () => 'Conversation unresolved.',
   },
-  react: {
-    fields: { subjectId: isNodeId, content: oneOf(...REACTIONS) },
-    mutation: 'mutation($subjectId: ID!, $content: ReactionContent!) { addReaction(input: { subjectId: $subjectId, content: $content }) { clientMutationId } }',
-    done: () => '',
-  },
-  unreact: {
-    fields: { subjectId: isNodeId, content: oneOf(...REACTIONS) },
-    mutation: 'mutation($subjectId: ID!, $content: ReactionContent!) { removeReaction(input: { subjectId: $subjectId, content: $content }) { clientMutationId } }',
-    done: () => '',
-  },
+  ...REACTION_KINDS,
   review: {
     // A review the account started on GitHub and left pending is the one submitted.
     fields: { pullRequestId: isNodeId, event: oneOf(...REVIEW_EVENTS), body: isBody, pendingReviewId: isNodeId },
@@ -309,25 +325,28 @@ function readFields(checks: Record<string, (v: unknown) => boolean>, input: Reco
   return { fields };
 }
 
+/** The first field the kind needs that `values` does not have. */
+const missingOf = (kind: CheckableKind<never>, values: Record<string, unknown>): string | undefined => Object.keys(kind.fields).find(key => values[key] === undefined && !(kind.optional || []).includes(key));
+
+/** Whether `values`, which readFields gave (each one passed its check), has every field the kind needs: what Fields says it has. */
+const hasEveryField = <Fields>(kind: CheckableKind<Fields>, values: Record<string, unknown>): values is Record<string, unknown> & Fields => missingOf(kind, values) === undefined;
+
 /**
  * The fields of a change once checked, or { error }: only the kind's own fields
  * (and `remote`, `kind`). `kinds` is the table of kinds; `unknownKind` starts
  * the refusal of a kind that is not in it.
  */
 export function checkChangeParams<Kind extends CheckableKind<Fields>, Fields>(kinds: Record<string, Kind>, params: unknown, unknownKind: string): { error: string } | { spec: Kind; fields: Fields } {
-  if (!params || typeof params !== 'object' || Array.isArray(params)) return { error: 'Nothing to change' };
-  const input = params as Record<string, unknown>;
-  const kind = String(input.kind);
+  if (!isRecord(params)) return { error: 'Nothing to change' };
+  const kind = String(params.kind);
   const spec = Object.hasOwn(kinds, kind) ? kinds[kind] : null;
   if (!spec) return { error: `${unknownKind}: ${kind}` };
-  const read = readFields(spec.fields, input, kind);
+  const read = readFields(spec.fields, params, kind);
   if ('error' in read) return read;
-  const missing = Object.keys(spec.fields).find(key => read.fields[key] === undefined && !(spec.optional || []).includes(key));
-  if (missing !== undefined) return { error: `A ${kind} change needs ${missing}` };
-  const checkedFields = read.fields as unknown as Fields;
-  const refused = spec.check?.(checkedFields);
+  if (!hasEveryField<Fields>(spec, read.fields)) return { error: `A ${kind} change needs ${String(missingOf(spec, read.fields))}` };
+  const refused = spec.check?.(read.fields);
   if (refused) return { error: refused };
-  return { spec, fields: checkedFields };
+  return { spec, fields: read.fields };
 }
 
 export function checkParams(params: unknown): { error: string } | { spec: Kind; fields: Fields } {
@@ -346,7 +365,7 @@ export function editFailure(failure: Failure): Failure {
 }
 
 async function runRest(target: Target, path: string): Promise<Failure | { ok: true }> {
-  let result;
+  let result: pr.GhResult;
   try {
     result = await pr.run(['api', '--hostname', target.host, '--method', 'POST', path], { timeoutMs: pr.ACTION_TIMEOUT_MS });
   } catch (err) {
@@ -381,7 +400,7 @@ async function runChange(spec: Kind, fields: Fields, target: Target): Promise<Ra
     if ('error' in repository) return editFailure(repository);
     given.repositoryId = repository.id;
   }
-  const mutation = typeof spec.mutation === 'function' ? spec.mutation(given) : (spec.mutation as string);
+  const mutation = typeof spec.mutation === 'function' ? spec.mutation(given) : String(spec.mutation);
   const variables = spec.variables ? spec.variables(given) : given;
   const answer = await pr.graphql(target, mutation, variables, pr.ACTION_TIMEOUT_MS, { repository: false });
   return answer.ok ? { ok: true, data: answer.data } : editFailure(answer);
@@ -392,7 +411,7 @@ export async function edit(dir: string, params: Record<string, unknown> = {}): P
   const checked = checkParams(params);
   if ('error' in checked) return { error: checked.error, code: 'bad-request' };
   const { spec, fields } = checked;
-  const { target, failure } = await pr.targetFor(dir, (params.remote as string | undefined) || null);
+  const { target, failure } = await pr.targetFor(dir, typeof params.remote === 'string' ? params.remote : null);
   if (failure) return failure;
   if (spec.repository && !pr.claim(dir)) return { error: 'Another pull request action is still running for this repository.', code: 'busy' };
   try {

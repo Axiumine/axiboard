@@ -15,6 +15,7 @@ interface IpcMainLike {
 import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent, webContents as electronWebContents } from 'electron';
 import type { createWindowPin } from '../app/window-pin';
 import type { createSessionWindows } from '../session-windows';
+import { isList } from '../../common/unknown-values';
 
 export interface WindowsDeps {
   bringForward(win: BrowserWindow): void;
@@ -35,7 +36,7 @@ export interface WindowsDeps {
 function runInMainWindow(ctx: WindowsDeps, event: IpcMainInvokeEvent, name: unknown, args: unknown): boolean {
   const { PROJECT_WINDOW_RUN, bringForward, projectWindows } = ctx;
   const fromProjectWindow = [...projectWindows.values()].some(win => !win.isDestroyed() && win.webContents === event.sender);
-  if (!fromProjectWindow || !PROJECT_WINDOW_RUN.has(name) || !Array.isArray(args)) return false;
+  if (!fromProjectWindow || !PROJECT_WINDOW_RUN.has(name) || !isList(args)) return false;
   if (!ctx.mainWindow || ctx.mainWindow.isDestroyed()) return false;
   bringForward(ctx.mainWindow);
   ctx.mainWindow.webContents.send('project-window-run', name, args, event.sender.id);

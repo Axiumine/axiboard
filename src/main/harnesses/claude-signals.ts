@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { decodeField, statusFields } from './status-record';
 import { DEFAULT_ACCOUNT } from '../claude-accounts';
 import type { LiveStatus, StatusReport } from '../cli-state';
+import { fieldOf } from '../../common/unknown-values';
 
 const textOf = (said: unknown): string => (typeof said === 'string' ? said : '');
 
@@ -128,7 +129,7 @@ function runs(pid: unknown): boolean {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
+    return fieldOf(error, 'code') === 'EPERM';
   }
 }
 

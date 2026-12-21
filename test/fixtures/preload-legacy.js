@@ -607,6 +607,7 @@ contextBridge.exposeInMainWorld('api', {
   promptImproverApplied: (id, result) => ipcRenderer.send('prompt-improver-applied', id, result),
   listProjectDirectory: (projectPath, relativePath) => ipcRenderer.invoke('list-project-directory', projectPath, relativePath),
   readProjectFile: (projectPath, relativePath) => ipcRenderer.invoke('read-project-file', projectPath, relativePath),
+  listProjectFileNames: (folders) => ipcRenderer.invoke('list-project-file-names', folders),
   searchProjectFiles: (root, options) => ipcRenderer.invoke('search-project-files', root, options),
   replaceInProjectFiles: (root, options) => ipcRenderer.invoke('replace-in-project-files', root, options),
   manageProjectEntry: (projectPath, relativePath, action, newName) => ipcRenderer.invoke('manage-project-entry', projectPath, relativePath, action, newName),
@@ -657,5 +658,12 @@ contextBridge.exposeInMainWorld('api', {
   downloadHistory: (projectId, request) => ipcRenderer.invoke('download-history', projectId, request),
   onActivityChanged: (callback) => {
     ipcRenderer.on('activity-changed', (_event, projectId) => callback(projectId));
+  },
+  getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
+  compactDatabase: () => ipcRenderer.invoke('compact-database'),
+  getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),
+  deleteOldProjectData: (projectId, day, parts) => ipcRenderer.invoke('delete-old-project-data', projectId, day, parts),
+  onDatabaseChanged: (callback) => {
+    ipcRenderer.on('database-changed', () => callback());
   },
 });

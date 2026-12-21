@@ -6,6 +6,7 @@
 // breaker does not count it. One of its stages that succeeds lifts the pause.
 import type { FactoryJob, FactorySettings, FactoryStage, FactoryState, ProviderPause, ProviderStage, QuotaView, StageProvider } from '../../common/factory/types';
 import { PROVIDER_NAMES, stageProvider } from './agent-run';
+import { PROVIDER_ORDER } from '../../../shared/src/factory-labels';
 import type { EngineCtx, Run } from './engine-core';
 import { commit, messageOf } from './engine-core';
 import { costOf, failedRunOf } from './stage-run';
@@ -51,7 +52,7 @@ function activePause(ctx: EngineCtx, provider: StageProvider, projectId: string)
 
 /** The pauses that last now, as the tab shows them; undefined when there is none. */
 function pausesView(ctx: EngineCtx, projectId: string): Partial<Record<StageProvider, ProviderPause>> | undefined {
-  const active = (Object.keys(PROVIDER_NAMES) as StageProvider[]).flatMap((provider) => {
+  const active = PROVIDER_ORDER.flatMap((provider) => {
     const pause = activePause(ctx, provider, projectId);
     return pause === undefined ? [] : [[provider, pause] as const];
   });

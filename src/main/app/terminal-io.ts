@@ -9,21 +9,20 @@ import { resizePty, writePty } from './pty-guard';
 
 interface IoSession {
   exited?: boolean;
-  realSessionId?: string | null;
+  realSessionId?: string;
   remoteFit?: unknown;
   desktopSize?: { cols: number; rows: number };
-  pty: { resize(cols: number, rows: number): void; write(data: string): void };
-  [field: string]: unknown;
+  pty: { resize(cols: number, rows: number): void; write(data: string): void; cols?: number; rows?: number };
 }
 
-export interface RemoteTerminalsDeps {
-  activeSessions: Map<string, IoSession>;
-  terminalFanout: { resized(session: IoSession, cols: number, rows: number): void };
+export interface RemoteTerminalsDeps<S extends IoSession = IoSession> {
+  activeSessions: Map<string, S>;
+  terminalFanout: { resized(session: S, cols: number, rows: number): void };
 }
 
-export function createRemoteTerminals(get: () => RemoteTerminalsDeps) {
+export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerminalsDeps<S>) {
   /** A live session, by the id the caller has for it. */
-  function liveSession(sessionId: string): IoSession | null {
+  function liveSession(sessionId: string): S | null {
     const { activeSessions } = get();
     const session = activeSessions.get(sessionId);
     return session && !session.exited ? session : null;
@@ -34,14 +33,14 @@ export function createRemoteTerminals(get: () => RemoteTerminalsDeps) {
    * buffering for a moment: the phone often types right after, and that
    * output must reach the replay; a redrawn prompt in it is the lesser harm.
    */
-  function resizeForRemote(session: IoSession, cols: number, rows: number): void {
+  function resizeForRemote(session: S, cols: number, rows: number): void {
     const { terminalFanout } = get();
     resizePty(session, cols, rows);
     terminalFanout.resized(session, cols, rows);
   }
 
   /** Give a PTY the window's size back, if this phone had fitted it to its screen. */
-  function releaseRemoteFit(session: IoSession, client: unknown): { cols: number; rows: number } | null {
+  function releaseRemoteFit(session: S, client: unknown): { cols: number; rows: number } | null {
     if (session.remoteFit !== client) return null;
     session.remoteFit = null;
     const { cols, rows } = session.desktopSize || { cols: 120, rows: 30 };

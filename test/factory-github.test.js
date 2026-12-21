@@ -301,3 +301,16 @@ test('a bad repository or number is refused before gh is called', async () => {
   for (const n of [0, -1, 1.5, NaN]) await assert.rejects(gh.markReady(REPO, n), /Not an issue or pull request number/);
   assert.equal(calls.length, 0);
 });
+
+test('an answer that leaves out what was asked for is an error, not an empty answer', async () => {
+  await assert.rejects(setup(json(null)).gh.prView(REPO, 1), /gh left out a part of its answer/);
+  await assert.rejects(setup(json({})).gh.listLabeledIssues(REPO, 'factory'), /gh gave no list/);
+});
+
+test('issue does not trust a comment GitHub gave no edit time for', async () => {
+  const comment = { id: 'c1', author: { login: 'ann' }, body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER' };
+  const view = json({ number: 7, title: 'T', body: 'B', url: 'u', author: { login: 'ann' }, state: 'OPEN', comments: [comment] });
+  const page = { data: { repository: { issue: { lastEditedAt: null, comments: { nodes: [{ id: 'c1' }] } } } } };
+  const { gh } = setup(view, json({ author_association: 'NONE' }), json([page]));
+  assert.equal((await gh.issue(REPO, 7)).comments[0].editedAt, '9999-12-31T23:59:59Z');
+});

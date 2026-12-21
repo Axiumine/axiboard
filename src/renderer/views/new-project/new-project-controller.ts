@@ -279,7 +279,7 @@ export class NewProjectController {
   }
 
   async browse(): Promise<void> {
-    const picked = (await window.api.browseFolders(this.folders.at(-1)?.path)) as string[] | null | undefined;
+    const picked = (await window.api.browseFolders(this.folders.at(-1)?.path));
     await Promise.all((picked || []).map(folder => this.addFolder(folder)));
   }
 

@@ -372,7 +372,7 @@ describe('the folders and projects of sessions', () => {
     expect([ctx.isOpen('S1-0000'), ctx.isOpen('nope'), ctx.isRunning('S1-0000'), ctx.isRunning('S5-0000')]).toEqual([true, false, true, false]);
     expect([ctx.needsInput('S4-0000'), ctx.isBusy('S2-0000'), ctx.isResponseReady('S6-0000')]).toEqual([true, true, false]);
     expect(ctx.excludeIds?.has('S1-0000')).toBe(true);
-    expect(ctx.launchGroupOf?.(makeSession(0) as never)).toEqual({ key: 'none', label: 'None' });
+    expect(ctx.launchGroupOf(makeSession(0) as never)).toEqual({ key: 'none', label: 'None' });
     expect(ctx.previousOrder).toBeUndefined();
     expect(ov.overviewContext({ resort: false }).excludeIds?.size).toBe(0);
   });

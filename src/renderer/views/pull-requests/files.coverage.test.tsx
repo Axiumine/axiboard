@@ -11,9 +11,11 @@ import { pageDeps } from './page-deps';
 import { pageHas } from './page-has';
 import { prParseSearch } from './search';
 import type { Answer, FilesEntry, PrFile, TextDiff } from './tab';
+import { first } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const file = (path: string, extra: Partial<PrFile> = {}): PrFile => ({ path, status: 'modified', insertions: 2, deletions: 1, patch: '@@ -1 +1 @@\n-a\n+b', ...extra });
-const el = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const el = (selector: string): HTMLElement => first(document, selector);
 const all = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
 
 type DiffAnswer = TextDiff & Answer;
@@ -52,7 +54,7 @@ describe('a file\'s diff', () => {
     const failed = file('a.ts', { patch: '', textDiff: { error: 'HTTP 502' } });
     const { container } = render(<PrPatch file={failed} onRetry={onRetry} />);
     expect(container.querySelector('.is-error span')?.textContent).toBe('HTTP 502');
-    fireEvent.click(container.querySelector('[data-act="diff-retry"]') as HTMLElement);
+    fireEvent.click(first(container, '[data-act="diff-retry"]'));
     expect(onRetry).toHaveBeenCalledTimes(1);
     const large = file('b.ts', { patch: '', tooLarge: true, textDiff: { error: 'x' } });
     expect(render(<PrPatch file={large} />).container.textContent).not.toContain('HTTP');
@@ -100,9 +102,9 @@ describe('the files of a pull request', () => {
     expect(render(<PrFiles entry={{ loading: true }} />).container.textContent).toContain('Reading the changed files');
     const live = makeLive();
     const failed = render(<PrFiles entry={{ error: 'offline' }} live={live} />).container;
-    fireEvent.click(failed.querySelector('[data-act="files-retry"]') as HTMLElement);
+    fireEvent.click(first(failed, '[data-act="files-retry"]'));
     expect(live.retry).toHaveBeenCalledTimes(1);
-    fireEvent.click(render(<PrFiles entry={{ error: 'offline' }} />).container.querySelector('[data-act="files-retry"]') as HTMLElement);
+    fireEvent.click(first(render(<PrFiles entry={{ error: 'offline' }} />).container, '[data-act="files-retry"]'));
     expect(render(<PrFiles entry={{}} />).container.textContent).toBe('No files changed.');
   });
 
@@ -126,15 +128,15 @@ describe('the files of a pull request', () => {
     const files = [file('src/a.ts'), file('src/deep/b.ts'), file('README.md', { status: 'added' })];
     const { container } = render(<PrFiles entry={entry(files)} closedFolders={closed} live={live} />);
     expect(container.querySelectorAll('.pr-folder').length).toBeGreaterThan(0);
-    const folder = container.querySelector('.pr-folder') as HTMLElement;
-    const key = folder.getAttribute('data-folder') as string;
+    const folder = first(container, '.pr-folder');
+    const key = String(folder.getAttribute('data-folder'));
     fireEvent.click(folder);
     expect(closed.has(key)).toBe(true);
     fireEvent.click(folder);
     expect(closed.has(key)).toBe(false);
     expect(live.repaint).toHaveBeenCalledTimes(2);
     expect(render(<PrFiles entry={entry(files)} view="list" />).container.querySelector('.pr-folder')).toBeNull();
-    fireEvent.click(render(<PrFiles entry={entry(files)} />).container.querySelector('.pr-folder') as HTMLElement);
+    fireEvent.click(first(render(<PrFiles entry={entry(files)} />).container, '.pr-folder'));
   });
 
   test('Expand all opens every diff and folder, Collapse all closes the diffs, a view change is stored and told once', () => {
@@ -171,7 +173,7 @@ describe('a file', () => {
     const live = makeLive();
     const openPaths = new Set<string>();
     render(<PrFiles entry={{ files: [file('src/new.ts', { status: 'renamed', oldPath: 'src/old.ts' }), file('top.ts', { status: 'weird' })] }} view="list" open={openPaths} live={live} />);
-    const [first, second] = all('.pr-file') as [HTMLElement, HTMLElement];
+    const [first, second] = unchecked<[HTMLElement, HTMLElement]>(all('.pr-file'));
     expect(first.querySelector('.pr-file-name')?.textContent).toBe('new.ts');
     expect(first.querySelector('.pr-file-dir')?.textContent).toContain('src');
     expect(first.querySelector('.pr-file-from')?.textContent).toBe('from src/old.ts');
@@ -234,7 +236,7 @@ describe('what the page lacks', () => {
   });
 
   test('a file with an empty path has an empty name, and a file icon the page gives nothing for is none', () => {
-    vi.spyOn(pageDeps, 'fileIconHtml').mockReturnValue(undefined as unknown as string);
+    vi.spyOn(pageDeps, 'fileIconHtml').mockReturnValue(unchecked<string>(undefined));
     render(<PrFiles entry={{ files: [file('')] }} view="list" />);
     expect(el('.pr-file-name').textContent).toBe('');
   });
@@ -269,7 +271,7 @@ describe('a diff GitHub gave no patch for', () => {
 
   test('an answer that is not ok, with or without a message, is the error, and Retry asks again', async () => {
     const live = makeLive();
-    live.loadDiff.mockResolvedValueOnce({ ok: false, error: 'HTTP 404' }).mockResolvedValueOnce(null as unknown as DiffAnswer).mockResolvedValue({ ok: true, binary: true });
+    live.loadDiff.mockResolvedValueOnce({ ok: false, error: 'HTTP 404' }).mockResolvedValueOnce(unchecked<DiffAnswer>(null)).mockResolvedValue({ ok: true, binary: true });
     render(<PrFiles entry={{ files: [bare('a.bin')] }} view="list" live={live} />);
     fireEvent.click(el('.pr-file'));
     await flush();

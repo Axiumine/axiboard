@@ -32,6 +32,8 @@ vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => stand.helpe
 vi.mock('../web/WebPage', () => ({ openWebPagePanel: stand.openWebPagePanel }));
 
 import { pageDeps, pageHas } from './page-deps';
+import type { GgRepo } from '../git-graph/types';
+import { unchecked } from '../../../../testing/stand-in';
 
 beforeEach(() => { vi.clearAllMocks(); });
 
@@ -65,10 +67,10 @@ describe('the seams', () => {
 
   test('the Git Graph\'s repositories: the list, the loader that fills the holder, the sorter and the state', async () => {
     expect(pageDeps.gitGraphRepoList({ id: 'p1' })).toEqual([{ path: '/demo/a' }]);
-    const holder: { repositories?: unknown[] } = {};
+    const holder: { repositories?: GgRepo[] } = {};
     await expect(pageDeps.gitGraphLoadRepositories({ id: 'p1' }, holder)).resolves.toBeUndefined();
     expect(holder.repositories).toEqual([{ path: '/demo/a' }]);
-    expect(pageDeps.gitGraphSortRepositories([1, 2], 'name')).toEqual([2, 1]);
+    expect(pageDeps.gitGraphSortRepositories(unchecked([1, 2]), 'name')).toEqual([2, 1]);
     expect(stand.gitGraphSortRepositories).toHaveBeenCalledWith([1, 2], 'name');
     expect(pageDeps.gitGraphState('p9')).toEqual({ repositoryDropdownOrder: 'name', selectedRepo: 'p9' });
   });

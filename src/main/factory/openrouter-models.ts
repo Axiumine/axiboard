@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ProviderModel } from '../../common/factory/types';
 import type { FactoryModels } from '../../common/ipc/factory-api';
+import { fieldsOf, messageOf, isList } from '../../common/unknown-values';
 
 type Dict = Record<string, unknown>;
 
@@ -29,7 +30,7 @@ const FETCH_TIMEOUT_MS = 20_000;
 const PER_MILLION = 1_000_000;
 
 const isDict = (value: unknown): value is Dict => typeof value === 'object' && value !== null && !Array.isArray(value);
-const words = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : []);
+const words = (value: unknown): string[] => (isList(value) ? value.filter((one): one is string => typeof one === 'string') : []);
 
 /** A price in USD per token as a number, or null when it is not a plain one. */
 function priceOf(value: unknown): number | null {
@@ -96,7 +97,7 @@ function aliasKey(raw: Dict): string | null {
 
 /** The models of an answer of the API: the usable ones, each model once. */
 function modelsOf(answer: unknown): ProviderModel[] {
-  const raw = isDict(answer) && Array.isArray(answer.data) ? (answer.data as unknown[]).filter(isDict) : [];
+  const raw = isDict(answer) && isList(answer.data) ? answer.data.filter(isDict) : [];
   const ids = new Set(raw.filter((one) => aliasKey(one) === null).map((one) => one.id));
   const seen = new Set<string>();
   const models: ProviderModel[] = [];
@@ -132,19 +133,22 @@ const STORED_FIELDS: Record<string, (value: unknown) => boolean> = {
   structuredOutputs: (value) => typeof value === 'boolean',
 };
 
+/** Whether an entry has the fields of a model, each of its kind. */
+const isStored = (raw: unknown): raw is ProviderModel =>
+  isDict(raw) && Object.entries(STORED_FIELDS).every(([field, valid]) => valid(raw[field])) && (raw.expiresAt === undefined || typeof raw.expiresAt === 'string');
+
 /** A model as the copy on disk keeps it, or null for an entry that is not one (the file is not trusted). */
 function storedOf(raw: unknown): ProviderModel | null {
-  if (!isDict(raw) || !Object.entries(STORED_FIELDS).every(([field, valid]) => valid(raw[field]))) return null;
-  if (raw.expiresAt !== undefined && typeof raw.expiresAt !== 'string') return null;
-  const { id, name, free, contextLength, promptUsd, completionUsd, tools, structuredOutputs, expiresAt } = raw as unknown as ProviderModel;
+  if (!isStored(raw)) return null;
+  const { id, name, free, contextLength, promptUsd, completionUsd, tools, structuredOutputs, expiresAt } = raw;
   return { id, name, free, contextLength, promptUsd, completionUsd, tools, structuredOutputs, ...(expiresAt === undefined ? {} : { expiresAt }) };
 }
 
 function readCopy(file: string): Copy | null {
   try {
     const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (!isDict(parsed) || typeof parsed.readAt !== 'string' || !Array.isArray(parsed.models) || Number.isNaN(Date.parse(parsed.readAt))) return null;
-    return { readAt: parsed.readAt, models: (parsed.models as unknown[]).map(storedOf).filter((one): one is ProviderModel => one !== null) };
+    if (!isDict(parsed) || typeof parsed.readAt !== 'string' || !isList(parsed.models) || Number.isNaN(Date.parse(parsed.readAt))) return null;
+    return { readAt: parsed.readAt, models: parsed.models.map(storedOf).filter((one): one is ProviderModel => one !== null) };
   } catch {
     return null;
   }
@@ -171,7 +175,7 @@ async function download(deps: ModelsDeps): Promise<ProviderModel[] | string> {
     const models = modelsOf(await answer.json());
     return models.length > 0 ? models : 'OpenRouter sent a list with no model in it.';
   } catch (error) {
-    return (error as Error).name === 'AbortError' ? 'OpenRouter did not answer in time.' : `OpenRouter could not be reached (${(error as Error).message}).`;
+    return fieldsOf(error).name === 'AbortError' ? 'OpenRouter did not answer in time.' : `OpenRouter could not be reached (${messageOf(error)}).`;
   } finally {
     clearTimeout(timer);
   }

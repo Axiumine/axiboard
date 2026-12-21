@@ -71,7 +71,7 @@ function Content({ view }: { view: ContentView }): ReactElement {
 function ToolBlock({ block }: { block: ToolBlockView }): ReactElement {
   const painter = usePainter();
   return (
-    <div className="jsonl-tool-block">
+    <div className={`jsonl-tool-block${block.isFound ? ' jsonl-tool-found' : ''}`}>
       <div className="jsonl-tool-header">
         <span className="jsonl-tool-bullet" style={painter.style({ color: block.color })}>●</span>
         <span className="jsonl-tool-name">{block.label}</span>

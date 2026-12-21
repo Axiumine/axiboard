@@ -5,8 +5,8 @@
 // side, a session listed under its project in the search results. What a row shows (RowData) is
 // worked out here and rendered by ProjectList.tsx; what they ask of the other scripts comes through
 // the environment.
+import { present } from '../../../common/present';
 import { projectSnoozed, projectWokeAt, snoozeWakeDescription } from '../../../../shared/src/snooze';
-import type { Snoozable } from '../../../../shared/src/snooze';
 import { compareByRank } from '../../../../shared/src/pinned-order';
 import { escapeHtml, formatDate } from '../../ui/utils';
 import { projectDrawerOpen, projectDrawerStats } from './drawers-model';
@@ -27,10 +27,10 @@ export function projectSortTime(project: PProject): number {
   // leaving the violet dot to carry the whole signal. The wake time is a real
   // timestamp, so it decays like any other event, and opening the project
   // clears it back to its natural position along with the dot.
-  const woke = projectWokeAt(project as unknown as Snoozable, Date.now());
+  const woke = projectWokeAt(project, Date.now());
   if (woke) best = Math.max(best, Date.parse(woke));
   if (best) return best;
-  const t = new Date((project.lastActivity as string | number | undefined) || (project.modified as string | number | undefined) || 0).getTime();
+  const t = new Date(project.lastActivity || project.modified || 0).getTime();
   return Number.isFinite(t) ? t : 0;
 }
 
@@ -64,8 +64,8 @@ export function projectRowStats(project: PProject): RowStat[] {
 export function projectSublineTail(project: PProject): string {
   const state = E.groupState(E.projectSessionsAll(project));
   if (state === 'attention') return 'needs input';
-  if (projectSnoozed(project as unknown as Snoozable, Date.now())) return `wakes ${snoozeWakeDescription(project.snoozedUntil as string)}`;
-  if (projectWokeAt(project as unknown as Snoozable, Date.now())) return `woke ${formatDate(new Date(project.snoozedUntil as string))}`;
+  if (projectSnoozed(project, Date.now())) return `wakes ${snoozeWakeDescription(String(project.snoozedUntil))}`;
+  if (projectWokeAt(project, Date.now())) return `woke ${formatDate(new Date(String(project.snoozedUntil)))}`;
   if (projectSortTime(project)) return formatDate(new Date(projectSortTime(project)));
   return '';
 }
@@ -122,14 +122,14 @@ export function updateProjectTaskIndicator(row: Element, project: PProject): voi
   badge.style.display = count ? '' : 'none';
   badge.title = `${count} task${count === 1 ? '' : 's'} running`;
   badge.setAttribute('aria-label', badge.title);
-  (badge.querySelector('.proj-task-running-count') as HTMLElement).textContent = count ? String(count) : '';
+  present(badge.querySelector('.proj-task-running-count'), 'running count').textContent = count ? String(count) : '';
   standIn('syncProjectSide', syncProjectSide)(row, project);
 }
 
 /** Task events can affect several projects when they share an attached folder. */
 export function updateProjectTaskIndicators(projectPath: string): void {
   queryAllInPage<HTMLElement>('.proj-row[data-project-id]').forEach(row => {
-    const project = E.findTreeProject(row.dataset.projectId as string);
+    const project = E.findTreeProject(String(row.dataset.projectId));
     if (!project || (project.root !== projectPath && !(project.folders || []).some(f => f.path === projectPath))) return;
     updateProjectTaskIndicator(row, project);
   });
@@ -165,10 +165,10 @@ export function projectListGroups(projects: PProject[], { isSnoozed, sortTime }:
   }
   const byEvent = (a: PProject, b: PProject): number => sortTime(b) - sortTime(a);
   const starFirst = (a: PProject, b: PProject): number => (b.starred ? 1 : 0) - (a.starred ? 1 : 0);
-  starred.sort(compareByRank((p: PProject) => p.starRank as number | null | undefined, byEvent));
+  starred.sort(compareByRank((p: PProject) => p.starRank, byEvent));
   active.sort(byEvent);
   done.sort((a, b) => starFirst(a, b) || byEvent(a, b));
-  snoozed.sort((a, b) => starFirst(a, b) || Date.parse(a.snoozedUntil as string) - Date.parse(b.snoozedUntil as string));
+  snoozed.sort((a, b) => starFirst(a, b) || Date.parse(String(a.snoozedUntil)) - Date.parse(String(b.snoozedUntil)));
   return { starred, active, snoozed, done };
 }
 
@@ -177,7 +177,7 @@ export async function toggleProjectStar(project: PProject): Promise<void> {
   const starred = !project.starred;
   project.starred = starred;
   standIn('renderProjectList', renderProjectList)();
-  const result = await window.api.updateProject(project.id, { starred }) as { error?: string } | undefined;
+  const result = await window.api.updateProject(project.id, { starred });
   if (result?.error) {
     project.starred = !starred;
     standIn('renderProjectList', renderProjectList)();

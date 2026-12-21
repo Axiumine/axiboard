@@ -152,6 +152,17 @@ test('a subagent that starts from the conversation of another has its calls coun
   assert.deepEqual(count('activity_actions').map(({ target }) => target).sort(), ['id', 'ls', 'pwd']);
 });
 
+test('the tokens of the conversation a subagent starts from are counted once too', async () => {
+  const use = id => [{ type: 'tool_use', id: `c-${id}`, name: 'Bash', input: { command: id } }];
+  const file = write(path.join(dir, 'proj', 's1.jsonl'), [answerLine('m0', 1, 1, use('m0'))]);
+  write(path.join(dir, 'proj', 's1', 'subagents', 'agent-aa.jsonl'), [answerLine('m1', 2, 10, use('m1'))]);
+  write(path.join(dir, 'proj', 's1', 'subagents', 'agent-bb.jsonl'), [answerLine('m1', 2, 10, use('m1')), answerLine('m2', 3, 100, use('m2'))]);
+  const { scan, count } = world({ rows: [sessionRow(file)] });
+  await scan.work(1000);
+  assert.equal(count('activity_usage').reduce((sum, { output }) => sum + output, 0), 111);
+  assert.equal(count('activity_usage').reduce((sum, { responses }) => sum + responses, 0), 3);
+});
+
 test('the latest transcripts are read first, and what changes now goes before what is left of the past', async () => {
   const file = name => path.join(dir, name, `${name}.jsonl`);
   const at = (name, minute) => { fs.utimesSync(write(file(name), [callLine(name, 1, name)]), new Date(2026, 0, 1, 0, minute), new Date(2026, 0, 1, 0, minute)); };
@@ -205,7 +216,7 @@ test('a transcript that was replaced by another, or shrank, is read again from i
   assert.deepEqual(actionsOf(count).map(([, , , target]) => target), ['only']);
 });
 
-test('a project with the index off is not read, and the others are', async () => {
+test('a project with the index off is not read, nor a session in no project, and the others are', async () => {
   const other = path.join(dir, 'other');
   fs.mkdirSync(other);
   const one = write(path.join(dir, 'proj', 's1.jsonl'), [callLine('a', 1)]);
@@ -218,8 +229,8 @@ test('a project with the index off is not read, and the others are', async () =>
   store.saveSetting('p1', 'index', 'off');
   store.saveSetting('p2', 'cost', 'off');
   scan.note();
-  assert.equal((await scan.work(1000)).read, 3);
-  assert.deepEqual(actionsOf(count).map(([sessionId]) => sessionId).sort(), ['s2', 's3']);
+  assert.equal((await scan.work(1000)).read, 2, 'the one in no project does not even wait');
+  assert.deepEqual(actionsOf(count).map(([sessionId]) => sessionId), ['s2']);
 });
 
 test('a session filed under a project is of it, wherever it ran', async () => {
@@ -325,7 +336,7 @@ test('without a pause or a clock of its own it reads with the real ones', async 
   const { database, store } = activityDb();
   const scan = new ActivityScan({
     store, getHarness: () => ({ id: 'claude', available: () => false, transcriptPath: row => row.sessionFile }), log: console,
-    db: { listProjects: () => [], getAllMeta: () => new Map(), getAllCached: () => [sessionRow(file)] },
+    db: { listProjects: () => [{ id: 'p1', root: app }], getAllMeta: () => new Map(), getAllCached: () => [sessionRow(file)] },
   });
   scan.note();
   assert.deepEqual(await scan.work(1000), { read: 1, left: 0 });
@@ -420,6 +431,19 @@ test('Codex is looked into only for its own folders, and only when it is there',
   assert.deepEqual(await other.scan.work(1000), { read: 0, left: 0 });
   other.scan.note(['codex/2026/12']);
   assert.deepEqual(await other.scan.work(1000), { read: 1, left: 0 });
+});
+
+test('a rollout of Codex with no session of the lists is opened once, and found when its parent is listed', async (t) => {
+  const { scan, state, count } = codexWorld({ 'thread-d': rollout('thread-late', 'd', 'echo orphan'), 'thread-e': rollout(null, 'e', 'echo own') });
+  await scan.work(1000);
+  const open = t.mock.method(fs, 'openSync');
+  scan.note();
+  assert.deepEqual([await scan.work(1000), open.mock.callCount()], [{ read: 0, left: 0 }, 0]);
+  const late = write(path.join(dir, 'codex', '2026', '12', 'rollout-thread-late.jsonl'), rollout(null, 'l', 'echo late'));
+  state.rows = [...state.rows, sessionRow(late, { sessionId: 'thread-late', folder: 'codex/2026/12', runtime: 'codex' })];
+  scan.note();
+  assert.deepEqual(await scan.work(1000), { read: 2, left: 0 });
+  assert.ok(actionsOf(count).some(([sessionId, agent]) => sessionId === 'thread-late' && agent === 'thread-d'));
 });
 
 // --- OpenCode ---

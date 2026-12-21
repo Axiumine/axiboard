@@ -8,10 +8,11 @@
 
 import type * as OsModule from 'os';
 import type { IpcMainLike } from './handler-types';
+import { messageIn } from '../../common/unknown-values';
 
 interface ServerStatus {
   running: boolean;
-  port: number;
+  port: number | null;
 }
 
 interface QrCode {
@@ -43,8 +44,8 @@ export interface RemoteDeps {
     removeNgrok(): unknown;
   };
   remoteAuth: {
-    startPairing(options?: { asLink?: boolean }): { code: string; expiresAt: number };
-    identity(): { publicKey: string };
+    startPairing(options?: { asLink?: boolean }): { code: Uint8Array; expiresAt: number };
+    identity(): { publicKey: Uint8Array };
     accessKey(): string;
     cancelPairing(): void;
     listDevices(): unknown;
@@ -80,7 +81,7 @@ export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
     if (remoteServer.status().running) {
       const moved = await moveRemoteAccess(port);
       // The server says why when it does not run; it is tried again while access is on.
-      if (!moved.running) return { error: moved.error as string };
+      if (!moved.running) return { error: moved.error };
     }
     return remoteAccessStatus();
   });
@@ -106,7 +107,7 @@ export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
       if (provider === 'ngrok') return { status: await remoteTunnels.setupNgrok(params) };
       return { error: 'Unknown tunnel' };
     } catch (err) {
-      return { error: (err as Error).message };
+      return { error: messageIn(err) };
     }
   });
   ipcMain.handle('remote-tunnel-remove', async (_event: unknown, provider: unknown, params: TunnelParams = {}) => {
@@ -116,7 +117,7 @@ export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
       if (provider === 'ngrok') return { status: remoteTunnels.removeNgrok() };
       return { error: 'Unknown tunnel' };
     } catch (err) {
-      return { error: (err as Error).message };
+      return { error: messageIn(err) };
     }
   });
   ipcMain.handle('remote-access-cancel-pairing', () => { get().remoteAuth.cancelPairing(); return true; });

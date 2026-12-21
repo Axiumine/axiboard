@@ -145,7 +145,7 @@ async function indexTree(run: Run, job: FactoryJob): Promise<void> {
   // A job stopped or rejected meanwhile: the graph CBM went on to make has no worktree to belong to (a rejection removed the
   // worktree and forgot the graph before it existed), so it is forgotten again, and the step ends.
   if (outdated(run)) {
-    if (job.worktree !== undefined) await guard(ctx, `forget the code graph of ${job.worktree}`, async () => { await graph.forget(job.worktree as string); });
+    if (job.worktree !== undefined) await guard(ctx, `forget the code graph of ${job.worktree}`, async () => { await graph.forget(String(job.worktree)); });
     alive(run);
   }
 }

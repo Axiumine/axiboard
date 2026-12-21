@@ -10,7 +10,7 @@
 // node) the moment the user left and came back to this tab. Resolving the
 // active project/state/body fresh, at event time, means one listener stays
 // correct across the whole session.
-import type { GgProject, GgState } from './types';
+import type { GgProject } from './types';
 import { gitGraphIsMulti, gitGraphShownRepos, gitGraphTabState } from './state';
 import { pageDeps } from './page-deps';
 import { gitGraphLoadGraph, gitGraphReloadSlice, gitGraphStillActive } from './data';
@@ -19,11 +19,8 @@ import { gitGraphIsUncommittedOpen } from './details';
 
 let gitGraphWatcherBound = false;
 
-/** The page's events as the preload gives them (each on* returns an unsubscribe, which this view never used). */
-interface GitGraphEvents {
-  onGitGraphRepoChanged?: (handler: (folderPath: string, info?: { workingTree?: boolean } | null) => void) => unknown;
-  onGitGraphActionProgress?: (handler: (event?: { folderPath?: string; actionId?: unknown; text?: string }) => void) => unknown;
-}
+/** The page's events as the preload gives them (each on* returns an unsubscribe, which this view never used); a page may have neither. */
+type GitGraphEvents = Partial<Pick<Window['api'], 'onGitGraphRepoChanged' | 'onGitGraphActionProgress'>>;
 
 /** The project of the tab on screen: the project page's selectedProject(). */
 function activeProject(): GgProject | null {
@@ -34,7 +31,7 @@ export function gitGraphEnsureWatcherBound(): void {
   if (gitGraphWatcherBound) return;
   gitGraphWatcherBound = true;
   if (typeof window === 'undefined' || !window.api) return;
-  const api = window.api as unknown as GitGraphEvents;
+  const api: GitGraphEvents = window.api;
 
   if (typeof api.onGitGraphRepoChanged === 'function') {
     api.onGitGraphRepoChanged((folderPath, info) => {
@@ -68,7 +65,7 @@ export function gitGraphEnsureWatcherBound(): void {
     api.onGitGraphActionProgress(({ folderPath, actionId, text } = {}) => {
       const project = activeProject();
       if (!project || !gitGraphStillActive(project)) return;
-      const state = gitGraphTabState.get(project.id) as (GgState & { progress: { folderPath?: string; actionId?: unknown; text?: string } | null }) | undefined;
+      const state = gitGraphTabState.get(project.id);
       if (!state || !state.progress || folderPath !== (state.progress.folderPath || state.selectedRepo) || actionId !== state.progress.actionId) return;
       state.progress.text = text;
       // The bar's text redraws (GitGraphProgressBar), not the whole tab.

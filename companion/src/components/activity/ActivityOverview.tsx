@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { COST_NOTE, totalsOf, usageRow, weekRow, weekShares } from '@/activity/model';
+import { COST_NOTE, totalsOf, usageRow, weekRow, weekShares, type PickedSignal } from '@/activity/model';
 import type { Project } from '@/projects/model';
 import { colors, spacing } from '@/theme';
 import { percent, times, toolLabel } from '@axiboard/shared/activity-text';
@@ -87,14 +87,14 @@ function Commands({ overview }: { overview: Overview }) {
 }
 
 /** The Overview view: the totals of the period, the signals and reviews, the tokens and cost, the tools and the commands that come back. */
-export function ActivityOverviewView({ project, overview }: { project: Project; overview: Overview }) {
+export function ActivityOverviewView({ project, overview, onSignal }: { project: Project; overview: Overview; onSignal: (signal: PickedSignal) => void }) {
   const { settings } = overview;
   return (
     <>
       <Section title="Totals">
         <StatGrid stats={totalsOf(overview)} />
       </Section>
-      {settings.review ? <ActivityReview project={project} overview={overview} /> : null}
+      {settings.review ? <ActivityReview project={project} overview={overview} onSignal={onSignal} /> : null}
       {settings.cost ? <Costs overview={overview} /> : null}
       <Tools overview={overview} />
       <Commands overview={overview} />

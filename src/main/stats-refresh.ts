@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import fs from 'node:fs';
+import { isRecord } from '../common/unknown-values';
 
 /** A pty-like session: what node-pty's spawn gives back. */
 interface Disposable {
@@ -83,7 +84,7 @@ export function runStatsCommand({ spawn, shell, args, options, timeoutMs = 10000
         if (key === '\r') confirmed = true;
         else moved = true;
         output = '';
-        try { p!.write(key); }
+        try { p?.write(key); }
         catch { finish('Could not confirm the folder trust prompt.'); }
       }, delay);
     }
@@ -117,8 +118,8 @@ export function runStatsCommand({ spawn, shell, args, options, timeoutMs = 10000
 
 function readStatsCache(cachePath: string): StatsCache | null {
   try {
-    const stats = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-    if (!stats || typeof stats !== 'object' || Array.isArray(stats)) return null;
+    const stats: unknown = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+    if (!isRecord(stats)) return null;
     return { stats, mtimeMs: fs.statSync(cachePath).mtimeMs };
   } catch {
     return null;
@@ -146,7 +147,7 @@ export async function refreshStatsCache(cachePath: string, run: () => Promise<St
       const current = typeof lastDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lastDate)
         && lastDate >= yesterday.toISOString().slice(0, 10);
       const advanced = !before || after.mtimeMs > before.mtimeMs
-        || (typeof lastDate === 'string' && lastDate > (before.stats.lastComputedDate as string));
+        || (typeof lastDate === 'string' && typeof before.stats.lastComputedDate === 'string' && lastDate > before.stats.lastComputedDate);
       if (!current && !advanced) error = 'Stats cache did not advance after refreshing.';
     }
   }

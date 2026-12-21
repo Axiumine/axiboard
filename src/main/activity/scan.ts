@@ -16,8 +16,10 @@ import { claudeReader } from './extract-claude';
 import { codexReader } from './extract-codex';
 import { readOpencodeMessages } from './extract-opencode';
 import { createOwnership, type OwnerOf, type OwnershipDb } from './ownership';
-import { claudeAnswers, codexParent, factsOf, OPENCODE, READ_AS, sourcesOf, stampOf, type ListedSession, type OpencodeSource, type Source } from './sources';
+import { claudeAnswers, codexParent, factsOf, isOpencodeSource, OPENCODE, READ_AS, sourcesOf, stampOf, type ListedSession, type Source } from './sources';
 import type { ActivityStore, FileCursor } from './store';
+import { present } from '../../common/present';
+import { narrowed } from '../../common/narrow';
 
 export interface ScanDb extends OwnershipDb {
   getAllCached(): ListedSession[];
@@ -63,6 +65,8 @@ export class ActivityScan {
   #folders: Set<string> | null = null;
   #waiting: Source[] = [];
   #ownerOf: OwnerOf = () => null;
+  /** The parent of each rollout of Codex that is of no listed session, as the rollout was then: it is not opened again to ask. */
+  readonly #parents = new Map<string, { stamp: string; parent: string | null }>();
 
   constructor(deps: ScanDeps) {
     this.#deps = deps;
@@ -82,7 +86,7 @@ export class ActivityScan {
     const end = this.#now() + budgetMs;
     let read = 0;
     while (this.#waiting.length && this.#now() < end) {
-      const source = this.#waiting.shift() as Source;
+      const source = present(this.#waiting.shift(), 'transcript to read');
       try {
         await this.#read(source);
       } catch (err) {
@@ -104,7 +108,7 @@ export class ActivityScan {
     const stamps = this.#deps.store.stamps();
     const rows = this.#deps.db.getAllCached().filter(row => !folders || folders.has(row.folder));
     const all = [...rows.flatMap(row => sourcesOf(row, this.#deps.getHarness(row.runtime))), ...this.#codexAgents(folders, stamps)];
-    const found = all.filter(({ path, stamp }) => stamps.get(path) !== stamp).toSorted((a, b) => b.changedAt - a.changedAt);
+    const found = all.filter(({ path, stamp, facts }) => stamps.get(path) !== stamp && this.#ownerOf(facts.sessionId, facts.projectPath) !== null).toSorted((a, b) => b.changedAt - a.changedAt);
     // The latest first, and before what already waits: a session that works now is seen now, whatever is left of the past.
     const paths = new Set(found.map(source => source.path));
     this.#waiting = [...found, ...this.#waiting.filter(source => !paths.has(source.path))];
@@ -123,11 +127,19 @@ export class ActivityScan {
       const agent = codex.sessionIdFromPath(file);
       const stamp = stampOf(file);
       if (!agent || !stamp || listed.has(agent) || stamps.get(file) === stamp.stamp) return [];
-      const row = listed.get(this.#sessionOfThread(codexParent(file), listed, sessionOf) ?? '');
+      const row = listed.get(this.#sessionOfThread(this.#parentOf(file, stamp.stamp), listed, sessionOf) ?? '');
       if (!row) return [];
       sessionOf.set(agent, row.sessionId);
       return [{ path: file, ...stamp, agent, facts: factsOf(row) }];
     });
+  }
+
+  #parentOf(file: string, stamp: string): string | null {
+    const known = this.#parents.get(file);
+    if (known?.stamp === stamp) return known.parent;
+    const parent = codexParent(file);
+    this.#parents.set(file, { stamp, parent });
+    return parent;
   }
 
   /** The listed session a thread is, or comes from. */
@@ -138,10 +150,13 @@ export class ActivityScan {
 
   // --- Reading ---
 
-  /** Whether the project of a session keeps an index: asked again before each part is saved, as the user may turn it off meanwhile. */
+  /**
+   * Whether a session is of a project that keeps an index: asked again before each part is saved, as the user may turn it off
+   * meanwhile. One in no project has nowhere to be shown, and those of a deleted project are not read again.
+   */
   #isWanted({ facts }: Source): boolean {
     const owner = this.#ownerOf(facts.sessionId, facts.projectPath);
-    return owner === null || !this.#deps.store.turnedOff().get(owner)?.has('index');
+    return owner !== null && !this.#deps.store.turnedOff().get(owner)?.has('index');
   }
 
   async #read(source: Source): Promise<void> {
@@ -152,7 +167,9 @@ export class ActivityScan {
 
   #save(source: Source, cursor: FileCursor, events: ActivityEvent[]): boolean {
     if (!this.#isWanted(source)) return false;
-    this.#deps.store.commit(cursor, source.facts, events);
+    // What the user deleted of the project's past does not come back, whenever its transcripts are read again.
+    const since = this.#deps.store.keptSince(present(this.#ownerOf(source.facts.sessionId, source.facts.projectPath), 'project of the session'));
+    this.#deps.store.commit(cursor, source.facts, events.filter(({ at }) => at >= since));
     return true;
   }
 
@@ -197,7 +214,7 @@ export class ActivityScan {
 
   #readOpencode(source: Source): void {
     const sessionId = source.path.slice(OPENCODE.length);
-    const harness = this.#deps.getHarness('opencode') as Harness & OpencodeSource;
+    const harness = narrowed(this.#deps.getHarness('opencode'), isOpencodeSource, 'OpenCode');
     const open = (size: number): FileCursor => this.#deps.store.open(source.path, { sessionId: source.facts.sessionId, agent: source.agent, head: READ_AS, size });
     let cursor = open(Infinity);
     const { messages, cursor: next, reset } = harness.readMessagesSince(sessionId, cursor.offset);

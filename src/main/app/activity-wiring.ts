@@ -16,14 +16,16 @@ import type { PrdSpec } from '../activity/history-prd';
 import { registerActivity } from '../activity/ipc';
 import { redact } from '../activity/redact';
 import type { ReviewDeps } from '../activity/review';
+import { withReviews } from '../activity/scheduled-review';
 import { ActivityService } from '../activity/service';
 import type { Sink } from '../broadcast';
-import type { DbModule } from '../main-types';
+import type { DbModule, ScheduleReaders } from '../main-types';
 import { createJobFiles } from '../factory/job-files';
 import { FactoryStore } from '../factory/store';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { ActivitySource } from '../manage/activity-tools';
 import { parseMessageWindows } from '../message-windows';
+import { onSessionFiled } from '../project-hooks';
 import type * as Projects from '../projects';
 import type { TranscriptReads } from '../transcript-reads';
 import '../remote-activity';
@@ -31,7 +33,7 @@ import '../remote-activity';
 /** What main.ts has when this is made. What it keeps in a `let` comes as a function. */
 export interface ActivityWiringDeps {
   db: DbModule;
-  projects: Pick<typeof Projects, 'planTools' | 'resolveScheduleContext'>;
+  projects: typeof Projects & ScheduleReaders;
   indexer: { activity(scope?: 'found' | 'all'): unknown };
   launcher: ReviewDeps['launcher'];
   settingsFor: ReviewDeps['settingsFor'];
@@ -46,6 +48,8 @@ export interface ActivityWiringDeps {
 }
 
 export interface ActivityParts extends ActivitySource {
+  /** The projects, for whoever starts a schedule: a review of the harness is prepared as it starts (activity/scheduled-review.ts). */
+  scheduling: typeof Projects;
   /** The indexing worker read some more of the transcripts. */
   onRead(progress: { read: number; left: number }): void;
 }
@@ -118,8 +122,17 @@ function historySources({ db, projects, appVersion }: ActivityWiringDeps): Omit<
   };
 }
 
+/** What becomes of the sessions: one gets its real id, and more of them may be of a project, the only ones that are read. */
+function followSessions({ addSink, projects }: ActivityWiringDeps, { store }: ActivityService, readAgain: () => void): void {
+  addSink((channel, [oldId, newId]) => {
+    if (channel === 'session-detected') store.rekeyReview(String(oldId), String(newId));
+  });
+  projects.onProjectCreated(readAgain);
+  onSessionFiled(readAgain);
+}
+
 export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): ActivityParts {
-  const { db, projects, indexer, transcripts, wrappers, dialog, windowOf, downloads, emit, addSink } = deps;
+  const { db, projects, indexer, transcripts, wrappers, dialog, windowOf, downloads, emit, settingsFor, launcher } = deps;
   const reading = new Reading();
   const service = new ActivityService({
     database: db.database, db, progress: () => reading.progress(),
@@ -133,17 +146,18 @@ export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): 
     return project && { id: project.id, name: project.name, folders: [project.root, ...db.listProjectFolders(projectId).map(folder => folder.path)] };
   };
 
+  const changed = (projectId: string): void => { emit(CHANGED, projectId); };
+  const readAgain = (): void => { void indexer.activity('all'); };
+  const reviewing = { settingsFor, now: () => new Date(), newId: () => randomUUID().slice(0, 8) };
+
   registerActivity(ipcMain, wrappers, {
-    service, projectOf,
-    readAgain: () => { void indexer.activity('all'); },
-    changed: (projectId) => { emit(CHANGED, projectId); },
+    service, projectOf, changed, readAgain,
     review: {
-      launcher: deps.launcher, settingsFor: deps.settingsFor, now: () => new Date(), newId: () => randomUUID().slice(0, 8),
-      placeOf: projectId => (projects.resolveScheduleContext as unknown as (place: { projectId: string; trackId: null }) => ReturnType<ReviewDeps['placeOf']>)({ projectId, trackId: null }),
+      ...reviewing, launcher, placeOf: projectId => projects.resolveScheduleContext({ projectId, trackId: null }),
     },
     history: historySources(deps),
     async askWhere(event, name) {
-      const win = windowOf((event as IpcMainInvokeEvent).sender);
+      const win = windowOf(event.sender);
       if (!win) return null;
       const { canceled, filePath } = await dialog.showSaveDialog(win, {
         title: 'Download the history', defaultPath: path.join(downloads(), name), filters: [{ name: 'Markdown', extensions: ['md'] }],
@@ -152,13 +166,12 @@ export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): 
       return canceled || !filePath ? null : filePath;
     },
   });
-  addSink((channel, [oldId, newId]) => {
-    if (channel === 'session-detected') service.store.rekeyReview(String(oldId), String(newId));
-  });
+  followSessions(deps, service, readAgain);
 
   const tell = atMostEvery(TELL_MS, () => { emit(CHANGED, null); });
   return {
     service,
+    scheduling: withReviews(projects, { ...reviewing, service }, changed),
     onRead(progress) {
       reading.onRead(progress);
       if (progress.read) tell();

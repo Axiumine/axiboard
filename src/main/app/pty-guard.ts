@@ -4,6 +4,7 @@
 // may be ending. node-pty throws when it is written or resized after that, and
 // a throw in an ipcMain listener or a timer is an uncaught exception of the main
 // process. These are the one place that says so and goes on.
+import { messageIn } from '../../common/unknown-values';
 
 /** The session's PTY, as written to. */
 interface WritableSession {
@@ -21,7 +22,7 @@ function attempt(what: string, run: () => void): boolean {
     run();
     return true;
   } catch (err) {
-    console.warn(`[pty] ${what} failed, its program may have just ended`, (err as Error).message);
+    console.warn(`[pty] ${what} failed, its program may have just ended`, messageIn(err));
     return false;
   }
 }

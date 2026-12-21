@@ -50,6 +50,7 @@ export function defaultApi(): Api {
     onUpdaterEvent: vi.fn(() => () => {}),
     getUpdaterState: vi.fn(ok({ mode: 'auto', phase: 'idle' })),
     updaterCheck: vi.fn(ok(undefined)),
+    getDatabaseSpace: vi.fn(ok({ bytes: 209715200, freeBytes: 0, compacting: false, parts: [{ part: 'search', bytes: 209715200 }] })),
     openPath: vi.fn(),
     openExternal: vi.fn(),
     removeProject: vi.fn(ok(undefined)),

@@ -8,13 +8,14 @@
 // (ipc-registry.js). Channels that act on the desktop itself (native dialogs,
 // Finder, the clipboard, the updater) are deliberately absent.
 
+import { fieldsOf, isList } from '../common/unknown-values';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
 
 // --- Parameter checks ---
 
 export type { Check };
 /** A method a module implements itself: called with the calling phone first. Any typed parameters fit. */
-export type LocalMethod = (...args: never[]) => unknown;
+export type LocalMethod = { run(...args: unknown[]): unknown }['run']; // written as a method, so that typed parameters fit
 
 interface MethodSpec {
   channel: string;
@@ -53,7 +54,7 @@ export function allow(
 const isLaunchRuntime: Check = (r) => r === 'terminal' || (require('./harnesses') as { allHarnesses(): { id: string; buildLaunchArgs?: unknown }[] }).allHarnesses().some(h => h.id === r && h.buildLaunchArgs);
 
 const isLaunchSpec: Check = (v) => isPlainObject(v)
-  && ['new', 'resume', 'fork'].includes(v.mode as string)
+  && oneOf('new', 'resume', 'fork')(v.mode)
   && optional(isId)(v.sessionId)
   && optional(isPath)(v.projectPath)
   && optional(isId)(v.projectId)
@@ -62,7 +63,7 @@ const isLaunchSpec: Check = (v) => isPlainObject(v)
   && optional(isString(100000))(v.initialPrompt)
   && optional(isPlainObject)(v.options)
   // Started on a phase or a todo of the project's plan, or by a schedule.
-  && optional((p) => isPlainObject(p) && ['plan', 'todos'].includes(p.file as string) && isString(2000)(p.itemText))(v.planItem)
+  && optional((p) => isPlainObject(p) && oneOf('plan', 'todos')(p.file) && isString(2000)(p.itemText))(v.planItem)
   && optional(isId)(v.scheduleId);
 
 // Sessions
@@ -161,7 +162,7 @@ allow('create-folder', [isPath, isString(255)], { local: true });
 // a plan that moved meanwhile is not changed in the wrong place.
 const isPlanFile = oneOf('plan', 'todos');
 const isLine = isInt(0, 1_000_000);
-const isItemText: Check = v => isString(2000)(v) && !/[\r\n]/.test(v as string);
+const isItemText: Check = v => typeof v === 'string' && isString(2000)(v) && !/[\r\n]/.test(v);
 allow('get-project-plan', [isId]);
 allow('set-plan-item', [isId, isPlanFile, isLine, isBool, isString(2000)], { local: true });
 allow('edit-plan-item', [isId, isPlanFile, isLine, isItemText, isString(2000)], { local: true });
@@ -325,16 +326,17 @@ const EVENTS = new Set([
 
 /** What the window's IPC registry holds for a channel (ipc-registry.js). */
 interface RemoteHandler {
-  fn: (...args: never[]) => unknown;
+  fn: LocalMethod;
 }
 type Implementation = { local: LocalMethod; fn?: undefined } | { fn: RemoteHandler['fn']; local?: undefined };
+const localImplementation = (local: LocalMethod | undefined): Implementation | null => (local ? { local } : null);
 
 export function createRemoteApi({ getHandler, localMethods = {} }: {
   getHandler: (channel: string) => RemoteHandler | null | undefined;
   localMethods?: Record<string, LocalMethod | undefined>;
 }) {
   const implementation = (spec: MethodSpec): Implementation | null | undefined => (spec.run ? { local: spec.run }
-    : spec.local ? (localMethods[spec.channel] ? { local: localMethods[spec.channel] as LocalMethod } : null)
+    : spec.local ? localImplementation(localMethods[spec.channel])
     : getHandler(spec.channel));
 
   /** The methods this desktop actually has: listed here and implemented. */
@@ -348,18 +350,18 @@ export function createRemoteApi({ getHandler, localMethods = {} }: {
     if (!spec) return { error: `Not available remotely: ${method}` };
     const handler = implementation(spec);
     if (!handler) return { error: `Not available on this desktop: ${method}` };
-    const args = params === undefined ? [] : params;
-    if (!Array.isArray(args) || args.length > spec.params.length) return { error: `Wrong parameters for ${method}` };
+    const args: unknown = params === undefined ? [] : params;
+    if (!isList(args) || args.length > spec.params.length) return { error: `Wrong parameters for ${method}` };
     for (let i = 0; i < spec.params.length; i++) {
       let ok = false;
       try { ok = spec.params[i](args[i]); } catch {}
       if (!ok) return { error: `Wrong parameter ${i + 1} for ${method}` };
     }
     try {
-      const result = handler.local ? await (handler.local as (...a: unknown[]) => unknown)(client, ...args) : await (handler.fn as (...a: unknown[]) => unknown)(null, ...args);
+      const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...args);
       return { result: forPhone(method, result) };
     } catch (err) {
-      return { error: (err as Error | null | undefined)?.message || String(err) };
+      return { error: String(fieldsOf(err).message || err) };
     }
   }
 

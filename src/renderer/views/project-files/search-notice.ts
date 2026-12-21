@@ -12,6 +12,13 @@ interface ReplaceAnswer {
 
 const plural = (count: number | undefined, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
+/** The line the Search view shows when nothing matches: what it did not look in. */
+export function noResultsText(includeIgnored: boolean): string {
+  return includeIgnored
+    ? 'No results found. Check the files to include and to exclude.'
+    : 'No results found. Files ignored by Git are not searched: turn on “Include ignored files” to look in them too.';
+}
+
 /** The line the Search view shows after a replace. */
 export function replaceNotice(answer: ReplaceAnswer): string {
   const skipped = answer.skipped ?? [];

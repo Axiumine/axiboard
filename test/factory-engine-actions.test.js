@@ -409,6 +409,19 @@ test('the autopilot queues what is marked and what trusted issues ask for, once 
   h.cleanup();
 });
 
+test('the autopilot does not start again a work item whose job was deleted, and its number is not used again', async () => {
+  const h = createRig();
+  h.enable({ autopilot: true, autopilotConsentAt: CONSENT_AT });
+  h.job({ item: h.item('todo:old'), stage: 'rejected' });
+  h.item('todo:new');
+  h.deps.store.deleteJobs(h.P, h.deps.store.listJobs(h.P));
+  h.engine.setMark(h.P, 'todo:old', true);
+  h.engine.setMark(h.P, 'todo:new', true);
+  await h.settle();
+  assert.deepEqual(h.engine.state(h.P).jobs.map(({ id, item }) => [id, item.key]), [['002-item-new', 'todo:new']]);
+  h.cleanup();
+});
+
 test('the autopilot does nothing without its consent, off the hours or with the day used up', async () => {
   const cases = [
     { name: 'off', patch: { autopilot: false } },

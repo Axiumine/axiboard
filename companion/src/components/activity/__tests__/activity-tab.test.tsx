@@ -62,6 +62,16 @@ describe('the Activity tab', () => {
     expect(texts(renderer)).toEqual(expect.arrayContaining(['Fix the importer', 'Write the docs']));
   });
 
+  it('takes a tap on a signal to the search of its actions, and back to every action', async () => {
+    const renderer = await show();
+    expect(await pressText(renderer, 'npm test')).toBe(true);
+    expect(useProjectUiStore.getState().get('p1')).toEqual(expect.objectContaining({ activityView: 'search', activitySignal: { kind: 'repeated-command', subject: 'npm test' } }));
+    expect(texts(renderer)).toContain('Signal: npm test');
+    expect(await pressText(renderer, 'Show every action')).toBe(true);
+    expect(useProjectUiStore.getState().get('p1').activitySignal).toBeNull();
+    expect(texts(renderer)).not.toContain('Signal: npm test');
+  });
+
   it('says how far the past is read while there is still some to read', async () => {
     mockQuery = { ...mockQuery, data: overview({ progress: { done: 12, total: 340 } }) };
     expect(texts(await show())).toContain('Reading past sessions: 12 of 340 transcripts');

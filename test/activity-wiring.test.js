@@ -15,6 +15,7 @@ const paths = require('../testing/paths');
 const { createActivity } = require(paths.file('src/main/app/activity-wiring'));
 const { FactoryStore } = require(paths.file('src/main/factory/store'));
 const { createJobFiles } = require(paths.file('src/main/factory/job-files'));
+const { sessionFiled } = require(paths.file('src/main/project-hooks'));
 const { createRemoteApi } = require(paths.file('src/main/remote-api'));
 
 let dir;
@@ -43,7 +44,10 @@ function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {} } = {}
   const parts = createActivity(ipc.ipcMain, {
     db,
     projects: {
+      onProjectCreated: (hear) => { log.created = hear; },
       planTools: () => ({ read: (id) => { log.planReads.push(id); return plan; } }),
+      resolveScheduleLaunch: () => ({ schedule: { id: 'weekly', prompt: '/review-sessions' }, target: { projectPath: app, projectId: 'p1' }, runtime: 'claude' }),
+      recordScheduleRun: () => true,
       resolveScheduleContext: (place) => { log.places.push(place); return { target: { projectPath: app } }; },
     },
     indexer: { activity: (scope) => { log.again.push(scope); } },
@@ -90,6 +94,17 @@ test('a review is started where the project\'s sessions start, with the id of a 
   const [saved] = parts.service.store.reviews('p1');
   assert.match(saved.id, /^[0-9a-f]{8}$/);
   assert.ok(log.launches[0].initialPrompt.includes(`(review ${saved.id})`));
+});
+
+test('a review the user scheduled is prepared when it starts, and the pages hear of it', () => {
+  const { log, parts, app } = rig();
+  commit(parts.service.store, { sessionId: 's1', projectPath: app }, [call('a', at(1), 'Bash', 'ls')]);
+  const { schedule } = parts.scheduling.resolveScheduleLaunch('weekly');
+  assert.equal(parts.scheduling.recordScheduleRun('weekly', 'review-2'), true);
+  const [saved] = parts.service.store.reviews('p1');
+  assert.equal(saved.sessionId, 'review-2');
+  assert.ok(schedule.prompt.includes(`(review ${saved.id})`));
+  assert.deepEqual(log.emitted, [['activity-changed', 'p1']]);
 });
 
 test('the todos of a review are read from the plan, and none when the plan cannot be read', async () => {
@@ -253,4 +268,13 @@ test('a phone is refused what is not well formed, and the history, which stays o
   assert.equal(await refused('save-activity-setting', ['p1', 'cost', 'yes']), 'Wrong parameter 3 for save-activity-setting');
   assert.equal(await refused('download-history', ['p1', {}]), 'Not available remotely: download-history');
   assert.deepEqual(calls, []);
+});
+
+test('the transcripts are looked at again when a project is made, and when a session is filed under one', () => {
+  const { log } = rig();
+  assert.deepEqual(log.again, []);
+  log.created({ projectId: 'p2' });
+  assert.deepEqual(log.again, ['all']);
+  sessionFiled();
+  assert.deepEqual(log.again, ['all', 'all']);
 });

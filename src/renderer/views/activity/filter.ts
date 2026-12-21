@@ -7,30 +7,20 @@ export interface ActionFilter {
   text: string;
   tool: string;
   onlyErrors: boolean;
+  /** Only the actions a signal was counted from. */
+  signal: ActivitySearch['signal'] | null;
 }
 
-export const NO_FILTER: ActionFilter = { text: '', tool: '', onlyErrors: false };
+export const NO_FILTER: ActionFilter = { text: '', tool: '', onlyErrors: false, signal: null };
 
 /** The question for the engine: the filter, within a period and a session when they are given. */
-export function searchOf({ text, tool, onlyErrors }: ActionFilter, scope: { since?: string; sessionId?: string } = {}): ActivitySearch {
+export function searchOf({ text, tool, onlyErrors, signal }: ActionFilter, scope: { since?: string; sessionId?: string } = {}): ActivitySearch {
   const asked = text.trim();
-  return { ...(asked ? { text: asked } : {}), ...(tool ? { tool } : {}), ...(onlyErrors ? { state: 'error' as const } : {}), ...scope };
+  return { ...(asked ? { text: asked } : {}), ...(tool ? { tool } : {}), ...(onlyErrors ? { state: 'error' as const } : {}), ...(signal ? { signal } : {}), ...scope };
 }
 
 /** Whether the filter asks for anything. */
-export const isFiltering = ({ text, tool, onlyErrors }: ActionFilter): boolean => text.trim() !== '' || tool !== '' || onlyErrors;
+export const isFiltering = ({ text, tool, onlyErrors, signal }: ActionFilter): boolean => text.trim() !== '' || tool !== '' || onlyErrors || !!signal;
 
-/**
- * The actions a signal is about, as the search can ask for them: the engine looks for text in the target and the tool, so a
- * command or a file is found by its words, a tool by its name. It is the same count as the signal's to the extent the words are not
- * found in other actions too.
- */
-export function filterOfSignal({ kind, subject }: ActivitySignal): ActionFilter {
-  switch (kind) {
-    case 'repeated-command':
-    case 'throwaway-script': return { ...NO_FILTER, text: subject };
-    case 'retried': return { ...NO_FILTER, text: subject, onlyErrors: true };
-    case 'failing-tool': return { ...NO_FILTER, tool: subject, onlyErrors: true };
-    case 'reread-file': return { ...NO_FILTER, text: subject, tool: 'Read' };
-  }
-}
+/** The actions a signal was counted from, and no other that has its words. */
+export const filterOfSignal = ({ kind, subject }: ActivitySignal): ActionFilter => ({ ...NO_FILTER, signal: { kind, subject } });

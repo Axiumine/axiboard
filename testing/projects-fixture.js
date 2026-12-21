@@ -55,11 +55,12 @@ function makeFakeDb({ global = {} } = {}) {
       }
       return 1;
     },
-    deleteProject: (id) => {
+    deleteProject: (id, clean) => {
       rows.projects = rows.projects.filter(r => r.id !== id);
       rows.folders = rows.folders.filter(f => f.projectId !== id);
       rows.tracks = rows.tracks.filter(t => t.projectId !== id);
       for (const [sid, m] of rows.meta) if (m.projectId === id) rows.meta.set(sid, { projectId: null, trackId: null });
+      clean?.();
     },
     listProjectFolders: (projectId) => rows.folders.filter(f => f.projectId === projectId).sort((a, b) => a.sortOrder - b.sortOrder),
     listAllProjectFolders: () => rows.folders.slice(),

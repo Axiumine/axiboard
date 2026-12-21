@@ -51,7 +51,7 @@ export interface FlowSession {
   summary?: string | null;
   trackId?: string | null;
   formerTrackName?: string | null;
-  archived?: number;
+  archived?: number | boolean;
   type?: string;
   [key: string]: unknown;
 }

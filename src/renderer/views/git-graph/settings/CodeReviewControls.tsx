@@ -16,7 +16,7 @@ export function GitGraphCodeReviewControls({ state }: { state: SettingsState }) 
   const label = state.codeReview && state.codeReview.key === key ? 'End Code Review' : 'Start Code Review';
   const toggle = () => {
     if (!ctx) return;
-    const current = ctx.state as unknown as SettingsState;
+    const current: SettingsState = ctx.state;
     if (current.codeReview) void gitGraphEndCodeReview(ctx.project, current, ctx.body);
     else void gitGraphStartCodeReview(ctx.project, current, ctx.body);
   };

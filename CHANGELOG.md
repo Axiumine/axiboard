@@ -9,14 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A project has an **Activity** tab: what its agents did, read from the transcripts of Claude Code, Codex and OpenCode, the past ones and the subagents' too. Every tool call with its target, how it ended and how long it took; the tools used most, the commands that come back, a search, and the timeline of each session. Axiboard keeps no answer of a tool, and masks the secrets it recognises in commands.
+- A project has an **Activity** tab: what its agents did, read from the transcripts of Claude Code, Codex and OpenCode, the past ones and the subagents' too. Every tool call with its target, how it ended and how long it took; the tools used most, the commands that come back, a search, and the timeline of each session, with the way to where each action happened in the conversation. Axiboard keeps no answer of a tool, and masks the secrets it recognises in commands.
 - Tokens and cost for each session, model and week, at the prices of the API: a measure to compare with, not what a plan costs.
-- **Review the sessions**, in the Activity tab, starts a session that reads what the past ones did and proposes, as todos of the project, the scripts, skills and lines of `CLAUDE.md` that would make the next ones work better. The tab also counts signals by itself, with no model.
+- **Review the sessions**, in the Activity tab, starts a session that reads what the past ones did and proposes, as todos of the project, the scripts, skills and lines of `CLAUDE.md` that would make the next ones work better; **Schedule...** makes it a scheduled task, such as every Monday. The tab also counts signals by itself, with no model, and shows the actions of each one.
 - **Download the history**, in a project's Settings, writes a Markdown file with the parts and the days you choose: a PRD put together from the brief, the plan, the factory's specs and the todos, a summary, the signals, the reviews, and the sessions with their first prompt, files, commands and timeline.
 - Each part can be turned off in a project's Settings; turning the index off deletes what is kept of the project.
 - Sessions have three more tools: `search_actions`, `read_activity` and `read_action`.
 - Axiboard Mobile and Axiboard Remote have the Activity tab and its switches, with this version on the computer.
+- Settings › Application has a **Database** section: how much Axiboard's database takes on the disk, how much of it is empty and what fills the rest, with **Compact now** to give the empty part back. The file only grew until now. Axiboard also compacts it when it quits, if a fifth of it and at least 50 MB are empty, and merges the search index once a week.
+- A project's Settings have a **Data** group: about how much of the database is of the project, and **Delete old data…**, which deletes its activity, the factory's jobs that are over and the archive of its plan from before a day you choose, after saying how much there is of each. What was deleted is not read again from the transcripts. **Download the history…** is in the Activity tab too.
+- Axiboard Mobile and Axiboard Remote have the Database section and the Data group too, with this version on the computer.
 - GH Actions, in a project's Git tab, has a Pending jobs page (under Management): every job of the repository that has not started, with how long it has waited and why (runners busy or offline, no runner with its labels, waiting for approval, a concurrency group, GitHub's own queue), as the Axirunners dashboard shows it but read through the GitHub CLI with your own login, with no GitHub App and no exporter. The Columns button chooses which columns the table shows, and the choice is kept.
+- **Go to File** in a project's Files tab: `Cmd+P` (`Ctrl+P` on Windows and Linux) finds a file by a part of its name or path, in all the project's folders, and opens it. The files Git ignores, such as `.env`, are among them.
+- The search of a project's Files tab has **Include ignored files**: it looks in the files Git ignores too, such as `.env`, which it left out without saying so. `node_modules` and the build folders stay out.
 
 ### Changed
 
@@ -27,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Removing a project deletes what the database holds of it: the activity of its agents, the reviews, and the jobs of its software factory with their files. They stayed for good. A project whose factory has jobs that are not over is not removed, and says which. Only the sessions of a project are read into the activity.
+- Node Knowledge: a search in the code that finds nothing says that the graph leaves out the files Git ignores, and opens the same search over them in the Files tab.
 - A Claude session is no longer said to have finished while it still works: Claude Code 2.1.348 marks its title idle in the middle of a turn, and Axiboard now waits for the end its progress report gives, so the real end of the turn is announced.
 - On a new install, a project made before any Claude session shows in the list, and so do projects whose folders have no session yet, as soon as the first index of the sessions is done.
 - Axiboard Mobile: a drag on the terminal scrolls a program that fills the screen (Claude Code in full screen, OpenCode, vim) back to the start of its history. It moved only the part of the screen that does not fit on the phone.

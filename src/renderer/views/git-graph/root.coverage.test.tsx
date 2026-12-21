@@ -11,7 +11,9 @@ import {
   gitGraphDraw, gitGraphDrawCount, gitGraphDrawInBody, gitGraphHoldHost, gitGraphHostStyle, gitGraphHostStyleOf, gitGraphNotify,
   gitGraphUndraw, gitGraphUndrawInBody, useGgDraw, useGitGraphTopic,
 } from './root';
-import type { GgProject, GgState } from './types';
+import { first } from '../../../../testing/must';
+import { callLoosely } from '../../../../testing/git-graph/kit';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -22,8 +24,8 @@ const p = (text: string): ReactElement => <p>{text}</p>;
 
 test('what is not an element is left as it is, by a draw and by taking the root away', () => {
   for (const nothing of [null, undefined, document.createTextNode('text')]) {
-    expect(() => { gitGraphDraw(nothing as never, p('x')); }).not.toThrow();
-    expect(() => { gitGraphUndraw(nothing as never); }).not.toThrow();
+    expect(() => { callLoosely(gitGraphDraw, nothing, p('x')); }).not.toThrow();
+    expect(() => { callLoosely(gitGraphUndraw, nothing); }).not.toThrow();
   }
   expect(gitGraphDrawCount(null)).toBe(0);
   expect(gitGraphDrawCount(undefined)).toBe(0);
@@ -55,7 +57,7 @@ test('an element drawn as a part of the tab hands its handlers the project, the 
   const el = host();
   const seen: unknown[] = [];
   function Probe(): ReactElement { seen.push(useGgDraw()); return <i />; }
-  const ctx = { project: { id: 'p' } as unknown as GgProject, state: {} as GgState, body: el };
+  const ctx = { project: { id: 'p' }, state: stateWith(), body: el };
   gitGraphDraw(el, <Probe />, { ctx });
   gitGraphDraw(el, <Probe />, { ctx, keep: true });
   expect(seen[0]).toMatchObject({ project: { id: 'p' }, body: el, draw: 1 });
@@ -98,7 +100,7 @@ test('a draw lets go of the roots inside the element and of the roots of tabs th
   gitGraphDraw(gone, p('tab'));
   gone.remove();
   gitGraphDraw(outer, <div id="slot" />);
-  const slot = outer.querySelector('#slot') as HTMLElement;
+  const slot = first(outer, '#slot');
   gitGraphDraw(slot, p('inside'));
   gitGraphDraw(outer, p('next'));
   expect(outer.innerHTML).toBe('<p>next</p>');

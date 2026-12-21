@@ -29,6 +29,11 @@ import * as MenuCtx from './menu-ctx';
 import * as Data from './data';
 import { pageDeps } from './page-deps';
 import { encodeForGolden, equivGolden } from './equiv-golden';
+import type { GgSlice, GgState } from './types';
+import { must } from '../../../../testing/must';
+import { callLoosely, invoke } from '../../../../testing/git-graph/kit';
+import { sanitize } from '../../../../testing/git-graph/sanitize';
+import { fieldsIn } from '../../../common/unknown-values';
 
 // The painting side, recorded: [name, ...arguments after project/state/body].
 const hoisted = vi.hoisted(() => {
@@ -73,8 +78,8 @@ afterAll(() => eq.save());
 const { log } = hoisted;
 
 type Fn = (...args: unknown[]) => unknown;
-type Mod = Record<string, Fn>;
-const G = globalThis as unknown as Record<string, unknown>;
+type Mod = typeof Render & typeof State & typeof Helpers & typeof MenuCtx & typeof Data;
+const G: Record<string, unknown> = globalThis;
 
 // The modules ask the page through page-deps.ts. This page lacks, when the scenario deletes the global, what the
 // legacy code did without it: no selected project, no tab, no repository tabs' selection (the primary alone), nothing done.
@@ -101,7 +106,7 @@ bindPageDeps(pageDeps, pageLacking(() => G, {
   },
 }));
 
-const TS: Mod = { ...Render, ...State, ...Helpers, ...MenuCtx, ...Data } as unknown as Mod;
+const TS: Mod = { ...Render, ...State, ...Helpers, ...MenuCtx, ...Data };
 const STUBBED = [
   ['gitGraphPaint', 3], ['gitGraphClearForSelection', 1], ['gitGraphCompareBase', 1], ['gitGraphCompareWithSelected', 3],
   ['gitGraphSetSelecting', 3], ['gitGraphToggleChecked', 3], ['gitGraphOpenDetails', 3], ['gitGraphOpenFileDiff', 3],
@@ -119,7 +124,7 @@ function loadLegacy(): Mod {
   const stubs = STUBBED.map(([name, skipCount]) => `function ${name}(...args) { return globalThis.__ggStub('${name}', ${skipCount})(...args); }`).join('\n');
   const source = `${lines.join('\n')}\n${stubs}\nmodule.exports = {${[...EXTRA, ...Object.keys(TS).filter(n => /^(gitGraph|renderProject|GG_)/.test(n))
     .map(n => `...(typeof ${n} === 'undefined' ? {} : { ${n} })`)].join(',')}};`;
-  const module = { exports: {} as Mod };
+  const module: { exports: Mod } = { exports: TS };
   new Function('module', 'exports', 'require', source)(module, module.exports, require);
   return module.exports;
 }
@@ -162,23 +167,10 @@ interface Env {
   /** A body for the tab, in the document. */
   body: HTMLElement;
   /** A state for PROJECT, set up the same way for both. */
-  state: (setup?: (s: Record<string, unknown>) => void) => Record<string, unknown>;
+  state: (setup?: (s: GgState) => void) => GgState;
 }
 
 const flush = async (): Promise<void> => { for (let i = 0; i < 6; i += 1) await new Promise(resolve => setTimeout(resolve, 0)); };
-
-/** Replace functions (and DOM nodes) by markers so results can be compared. */
-function sanitize(value: unknown, seen = new WeakSet<object>()): unknown {
-  if (typeof value === 'function') return '[fn]';
-  if (!value || typeof value !== 'object') return value;
-  if (value instanceof Node) return value;
-  if (seen.has(value)) return '[cycle]';
-  seen.add(value);
-  if (value instanceof Map) return new Map([...value].map(([k, v]) => [k, sanitize(v, seen)]));
-  if (value instanceof Set) return new Set([...value].map(v => sanitize(v, seen)));
-  if (Array.isArray(value)) return value.map(v => sanitize(v, seen));
-  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, sanitize(v, seen)]));
-}
 
 const SETTINGS_STUBS = ['gitGraphApplyRepoConfigToState', 'gitGraphApplyRepoConfigToSlice', 'gitGraphApplyOnLoadSelection', 'gitGraphApplyGlobalPrefsToState',
   'gitGraphMaybePromptTrust', 'gitGraphPatchRepoConfig', 'gitGraphPatchRepoConfigFor', 'gitGraphPatchGlobalPrefs', 'gitGraphSetFileReviewed',
@@ -203,7 +195,7 @@ async function run(impl: 'legacy' | 'ts', setup: Setup, scenario: (env: Env) => 
       return Promise.resolve(responder ? responder(...args) : { ok: true });
     };
   }
-  (window as unknown as { api: unknown }).api = api;
+  Reflect.set(window, 'api', api);
   G.__ggStub = (name: string, skipCount: number) => hoisted.stub(name, skipCount);
   G.selectedProject = () => (setup.inactive ? { id: 'other' } : PROJECT);
   G.projectTab = () => 'git';
@@ -231,7 +223,7 @@ async function run(impl: 'legacy' | 'ts', setup: Setup, scenario: (env: Env) => 
     m,
     body,
     state: (init) => {
-      const s = m.gitGraphState('p1') as Record<string, unknown>;
+      const s = m.gitGraphState('p1');
       init?.(s);
       return s;
     },
@@ -244,10 +236,10 @@ async function run(impl: 'legacy' | 'ts', setup: Setup, scenario: (env: Env) => 
 }
 
 /** The scenario gives the same observable result on both. */
-async function same(setup: Setup, scenario: (env: Env) => unknown): Promise<{ value: unknown; calls: unknown[]; log: unknown[][] }> {
+async function same(setup: Setup, scenario: (env: Env) => unknown): Promise<Record<string, unknown>> {
   const legacy = eq.capturing ? await run('legacy', setup, scenario) : null;
-  const want = eq.next(() => legacy) as { value: unknown; calls: unknown[]; log: unknown[][]; body: string; storage: string };
-  const ts = encodeForGolden(await run('ts', setup, scenario)) as typeof want;
+  const want = fieldsIn(eq.next(() => legacy));
+  const ts = fieldsIn(encodeForGolden(await run('ts', setup, scenario)));
   expect(ts.value).toEqual(want.value);
   expect(ts.calls).toEqual(want.calls);
   expect(ts.log).toEqual(want.log);
@@ -256,7 +248,7 @@ async function same(setup: Setup, scenario: (env: Env) => unknown): Promise<{ va
   return want;
 }
 
-const renderGlobals = (): Mod => (eq.capturing ? require(LEGACY_RENDER) as Mod : { ...Render } as unknown as Mod);
+const renderGlobals = (): Record<string, unknown> => (eq.capturing ? fieldsIn(require(LEGACY_RENDER)) : { ...Render });
 
 beforeEach(() => {
   G.escapeAttr = escapeAttr;
@@ -277,7 +269,7 @@ afterEach(() => {
 });
 
 /** A state with several repositories shown and a loaded History, set up the same way on both. */
-const multiSetup = (s: Record<string, unknown>): void => {
+const multiSetup = (s: GgState): void => {
   s.repositories = [{ path: '/work/shop' }, { path: '/work/shop-api' }, { path: '/work/shop-docs', git: false }];
   s.selectedRepo = '/work/shop';
   s.selectedRepos = ['/work/shop', '/work/shop-api'];
@@ -302,17 +294,17 @@ describe('state.ts', () => {
 
   test('gitGraphApi calls the bridge, and degrades when it lacks the method', { skip }, async () => {
     await same({ responders: { getProjectGitInfo: () => ({ ok: true, repositories: [] }) }, noApi: ['getGitGraphRemotes'] }, async ({ m }) => [
-      await (m.gitGraphApi('getProjectGitInfo', 'p1') as Promise<unknown>),
-      await (m.gitGraphApi('getGitGraphRemotes', 'p1', '/work/shop') as Promise<unknown>),
-      await (m.gitGraphApi('nothing') as Promise<unknown>),
+      await m.gitGraphApi('getProjectGitInfo', 'p1'),
+      await m.gitGraphApi('getGitGraphRemotes', 'p1', '/work/shop'),
+      await m.gitGraphApi('nothing'),
     ]);
     // No bridge at all.
     for (const impl of eq.capturing ? ['legacy', 'ts'] as const : ['ts'] as const) {
       const out = await run(impl, {}, async ({ m }) => {
-        const saved = (window as unknown as { api: unknown }).api;
-        (window as unknown as { api: unknown }).api = undefined;
-        const result = await (m.gitGraphApi('getProjectGitInfo') as Promise<unknown>);
-        (window as unknown as { api: unknown }).api = saved;
+        const saved: unknown = Reflect.get(window, 'api');
+        Reflect.set(window, 'api', undefined);
+        const result = await m.gitGraphApi('getProjectGitInfo');
+        Reflect.set(window, 'api', saved);
         return result;
       });
       expect(out.value).toEqual([{ error: 'getProjectGitInfo is not available yet' }, []]);
@@ -342,11 +334,11 @@ describe('state.ts', () => {
     for (const noRepoSelection of [false, true]) {
       await same({ noRepoSelection }, ({ m, state }) => {
         const single = state((s) => { s.repositories = REPOS; s.selectedRepo = '/work/shop-api'; });
-        const multi = m.gitGraphState('p2') as Record<string, unknown>;
+        const multi = m.gitGraphState('p2');
         multiSetup(multi);
-        multi.slices = new Map([['/work/shop', { path: '/work/shop', tag: 'r0', refs: { heads: [] } }], ['/work/shop-api', { path: '/work/shop-api', tag: 'r1' }]]);
+        Object.assign(multi, { slices: new Map([['/work/shop', { path: '/work/shop', tag: 'r0', refs: { heads: [] } }], ['/work/shop-api', { path: '/work/shop-api', tag: 'r1' }]]) });
         multi.detailsData = { repoPath: '/work/shop-api' };
-        const empty = m.gitGraphState('p3') as Record<string, unknown>;
+        const empty = m.gitGraphState('p3');
         return {
           selection: [m.gitGraphSelection(single), m.gitGraphSelection(multi), m.gitGraphSelection(empty)],
           shown: [m.gitGraphShownRepos(single), m.gitGraphShownRepos(multi), m.gitGraphShownRepos(empty)],
@@ -372,14 +364,14 @@ describe('state.ts', () => {
         x.repoConfig = { issueLinking: null };
         x.branchSelection = ['main']; x.tagSelection = ['v1']; x.showTags = false; x.showStashesPref = false; x.includeReflogCommits = true;
       });
-      const slices = s.slices as Map<string, Record<string, unknown>>;
+      const slices = s.slices;
       m.gitGraphSyncSlices(s, m.gitGraphShownRepos(s));
       const afterSync = new Map([...slices].map(([k, v]) => [k, { ...v }]));
-      slices.get('/work/shop-api')!.branchSelection = ['dev'];
-      slices.get('/work/shop-api')!.repoConfig = { x: 1 };
-      slices.get('/work/shop-api')!.refs = { heads: [{ name: 'dev' }] };
-      slices.get('/work/shop-api')!.remotes = [{ name: 'origin' }];
-      slices.get('/work/shop-api')!.rawCommits = [{ hash: 'a1' }];
+      must(slices.get('/work/shop-api')).branchSelection = ['dev'];
+      must(slices.get('/work/shop-api')).repoConfig = { x: 1 };
+      must(slices.get('/work/shop-api')).refs = { heads: [{ name: 'dev' }] };
+      must(slices.get('/work/shop-api')).remotes = [{ name: 'origin' }];
+      must(slices.get('/work/shop-api')).rawCommits = [{ hash: 'a1' }];
       s.selectedRepo = '/work/shop-api';
       m.gitGraphAdoptPrimary(s);
       const adopted = { ...s, slices: undefined };
@@ -388,7 +380,7 @@ describe('state.ts', () => {
       s.selectedRepo = 'gone';
       m.gitGraphAdoptPrimary(s);
       m.gitGraphMirrorPrimary(s);
-      return { fresh: m.gitGraphNewSlice('/x'), afterSync, adopted, left, copy: (() => { const t: Record<string, unknown> = {}; m.gitGraphCopySettings(s, t); return t; })() };
+      return { fresh: m.gitGraphNewSlice('/x'), afterSync, adopted, left, copy: (() => { const t: Record<string, unknown> = {}; callLoosely(m.gitGraphCopySettings, s, t); return t; })() };
     });
   });
 });
@@ -403,7 +395,7 @@ describe('helpers.ts', () => {
     await same({}, ({ m }) => {
       const out: unknown[] = [];
       for (const [query, cs] of [['', false], ['cart', false], ['cart', true], ['Cart', true], ['main', false], ['V1', false], ['shop-api', false], ['def456', false], ['2025-01-02', false], ['nothing', false]] as [string, boolean][]) {
-        out.push(m.gitGraphFindMatches(rows, query, cs));
+        out.push(callLoosely(m.gitGraphFindMatches, rows, query, cs));
       }
       const calls: string[] = [];
       const hook = (name: string, result: boolean) => () => { calls.push(name); return result; };
@@ -417,10 +409,10 @@ describe('helpers.ts', () => {
       const area = document.createElement('textarea');
       const div = document.createElement('div');
       const editable = { tagName: 'DIV', isContentEditable: true };
-      out.push([m.gitGraphIsEditableTarget(null), m.gitGraphIsEditableTarget(input), m.gitGraphIsEditableTarget(area), m.gitGraphIsEditableTarget(div), m.gitGraphIsEditableTarget(editable)]);
+      out.push([m.gitGraphIsEditableTarget(null), m.gitGraphIsEditableTarget(input), m.gitGraphIsEditableTarget(area), m.gitGraphIsEditableTarget(div), callLoosely(m.gitGraphIsEditableTarget, editable)]);
       const host = document.createElement('div');
       host.innerHTML = '<span data-gg-kind="branch" data-gg-hash="h1" data-gg-ref-name="main" data-gg-remote="origin" data-gg-ref-type="remote" data-gg-file-path="a/b.txt"><i id="inner"></i></span><b id="plain"></b>';
-      out.push([m.gitGraphReadTargetData(host.querySelector('#inner')), m.gitGraphReadTargetData(host.querySelector('#plain')), m.gitGraphReadTargetData(null), m.gitGraphReadTargetData({} as Element)]);
+      out.push([m.gitGraphReadTargetData(host.querySelector('#inner')), m.gitGraphReadTargetData(host.querySelector('#plain')), m.gitGraphReadTargetData(null), callLoosely(m.gitGraphReadTargetData, {})]);
       return { out, calls };
     });
   });
@@ -438,15 +430,15 @@ describe('menu-ctx.ts', () => {
     await same({}, ({ m, state }) => {
       const s = state((x) => {
         x.refs = GRAPH.refs;
-        x.detailsData = { repoPath: '/work/shop', mode: 'single', kind: 'commit', hash: 'r0:abc', commit: { shortHash: 'abc' }, files: [{ path: 'a.txt', status: 'deleted' }] };
+        Object.assign(x, { detailsData: { repoPath: '/work/shop', mode: 'single', kind: 'commit', hash: 'r0:abc', commit: { shortHash: 'abc' }, files: [{ path: 'a.txt', status: 'deleted' }] } });
         x.repositories = REPOS; x.selectedRepo = '/work/shop';
       });
       const compare = { ...s, detailsData: { mode: 'compare', toHash: 'r0:#uncommitted', files: [] } };
       return {
-        keys: [m.gitGraphAllBranchKeys(s), m.gitGraphAllBranchKeys({ refs: null, repoConfig: null })],
+        keys: [m.gitGraphAllBranchKeys(s), callLoosely(m.gitGraphAllBranchKeys, { refs: null, repoConfig: null })],
         defaultRemote: [m.gitGraphDefaultRemoteName(null), m.gitGraphDefaultRemoteName([]), m.gitGraphDefaultRemoteName([{ name: 'up' }, { name: 'origin' }]), m.gitGraphDefaultRemoteName([{ name: 'up' }])],
         byLocal: [m.gitGraphRemoteBranchesByLocalName(GRAPH.refs), m.gitGraphRemoteBranchesByLocalName(null)],
-        fileCtx: [m.gitGraphBuildFileCtx(s, 'a.txt'), m.gitGraphBuildFileCtx(s, 'missing.txt'), m.gitGraphBuildFileCtx(compare, 'b.txt'), m.gitGraphBuildFileCtx(m.gitGraphState('p9') as Record<string, unknown>, 'x')],
+        fileCtx: [m.gitGraphBuildFileCtx(s, 'a.txt'), m.gitGraphBuildFileCtx(s, 'missing.txt'), m.gitGraphBuildFileCtx(compare, 'b.txt'), m.gitGraphBuildFileCtx(m.gitGraphState('p9'), 'x')],
         children: m.gitGraphComputeChildren(GRAPH.commits),
         childrenNone: m.gitGraphComputeChildren(null),
       };
@@ -466,11 +458,11 @@ describe('menu-ctx.ts', () => {
     });
     await same(init, async ({ m, state }) => {
       const s = state(multiSetup);
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
-      const slice = (s.slices as Map<string, Record<string, unknown>>).get('/work/shop-api')!;
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
+      const slice = must(s.slices.get('/work/shop-api'));
       m.gitGraphToggleBranchKey(PROJECT, s, document.body, 'dev', true, '/work/shop-api');
       await flush();
-      await (m.gitGraphCommitSelections(PROJECT, s, document.body, 'tags', [{ path: '/work/shop', next: ['v1'] }, { path: '/work/shop-api', next: [] }]) as Promise<void>);
+      await m.gitGraphCommitSelections(PROJECT, s, document.body, 'tags', [{ path: '/work/shop', next: ['v1'] }, { path: '/work/shop-api', next: [] }]);
       return [slice.branchSelection, slice.tagSelection, s.tagSelection, s.branchSelection];
     });
   });
@@ -479,10 +471,10 @@ describe('menu-ctx.ts', () => {
     await same({ responders: { getProjectGitGraph: API_GRAPH } }, async ({ m, state }) => {
       const s = state(multiSetup);
       s.globalPrefs = { dialogDefaults: { a: 1 }, contextMenuActionsVisibility: { b: false } };
-      s.codeReview = { key: 'k', reviewedPaths: ['a'] };
+      Object.assign(s, { codeReview: { key: 'k', reviewedPaths: ['a'] } });
       s.checkedHashes = new Set(['r1:x']);
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
-      s.detailsData = { repoPath: '/work/shop', mode: 'single', kind: 'commit', hash: 'r0:c3', commit: { shortHash: 'c3' }, files: [{ path: 'a.txt', status: 'added' }] };
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
+      Object.assign(s, { detailsData: { repoPath: '/work/shop', mode: 'single', kind: 'commit', hash: 'r0:c3', commit: { shortHash: 'c3' }, files: [{ path: 'a.txt', status: 'added' }] } });
       const out: unknown[] = [];
       const kinds: [Record<string, string>, string?][] = [
         [{ kind: 'commit', hash: 'r0:c3' }], [{ kind: 'uncommitted', hash: 'r0:#uncommitted' }], [{ kind: 'commit', hash: 'r0:nothing' }],
@@ -492,7 +484,7 @@ describe('menu-ctx.ts', () => {
       ];
       for (const [attrs, href] of kinds) {
         const el = targetEl(attrs, href);
-        const data = m.gitGraphReadTargetData(el) as Record<string, unknown>;
+        const data = must(m.gitGraphReadTargetData(el));
         const repo = m.gitGraphTargetRepo(s, data);
         out.push(repo);
         if (repo) {
@@ -501,7 +493,7 @@ describe('menu-ctx.ts', () => {
           out.push(Object.keys(noTarget));
         }
         const ctx: Record<string, unknown> = {};
-        m.gitGraphPopulateTargetField(ctx, s, data, s.slices && (s.slices as Map<string, unknown>).get('/work/shop') as never);
+        m.gitGraphPopulateTargetField(ctx, s, data, s.slices.get('/work/shop'));
         out.push(ctx);
       }
       m.gitGraphPopulateTargetField({}, s, null);
@@ -513,28 +505,28 @@ describe('menu-ctx.ts', () => {
     for (const multi of [false, true]) {
       await same({ responders: { getProjectGitGraph: API_GRAPH } }, async ({ m, state }) => {
         const s = state((x) => { x.repositories = REPOS; x.selectedRepo = '/work/shop'; x.selectedRepos = multi ? ['/work/shop', '/work/shop-api'] : ['/work/shop']; });
-        await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
+        await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
         hoisted.holder.compareBase = { hash: multi ? 'r1:a2' : 'c3', other: 1 };
         const repo = multi ? { path: '/work/shop-api' } : { path: '/work/shop' };
-        const ctx = m.gitGraphBuildMenuCtx(PROJECT, s, document.body, repo) as Record<string, (...args: unknown[]) => unknown>;
+        const ctx = m.gitGraphBuildMenuCtx(PROJECT, s, document.body, repo);
         const out: unknown[] = [ctx.compareBase, ctx.head, ctx.localBranches, ctx.selectedBranchKeys, ctx.remotes, ctx.defaultBranch, ctx.hasUntrackedFiles, ctx.codeReview];
-        out.push(ctx.isChecked('a2'));
-        ctx.onColumnVisibilityChange('author', false);
-        ctx.onCommitsOrderChange('topo');
-        ctx.onSelectBranch('feature/x');
-        ctx.onUnselectBranch('feature/x');
-        ctx.onSelectForCompare('a2');
+        out.push(invoke(ctx, 'isChecked', 'a2'));
+        invoke(ctx, 'onColumnVisibilityChange', 'author', false);
+        invoke(ctx, 'onCommitsOrderChange', 'topo');
+        invoke(ctx, 'onSelectBranch', 'feature/x');
+        invoke(ctx, 'onUnselectBranch', 'feature/x');
+        invoke(ctx, 'onSelectForCompare', 'a2');
         s.selecting = true;
-        ctx.onSelectForCompare('a2');
-        ctx.onCompare('a2');
-        ctx.onMarkFileReviewed('a.txt', true);
-        ctx.onViewDiff({ path: 'a.txt' });
-        ctx.onViewFileAtRevision({ path: 'a.txt' });
-        ctx.onViewDiffWithWorkingFile({ path: 'a.txt' });
-        out.push(await (ctx.onOpenFile({ path: 'rel.txt', absolutePath: '/work/shop/rel.txt' }) as Promise<unknown>));
-        out.push(await (ctx.onOpenFile({ path: 'rel.txt' }) as Promise<unknown>));
-        ctx.onActionError('boom');
-        ctx.refresh();
+        invoke(ctx, 'onSelectForCompare', 'a2');
+        invoke(ctx, 'onCompare', 'a2');
+        invoke(ctx, 'onMarkFileReviewed', 'a.txt', true);
+        invoke(ctx, 'onViewDiff', { path: 'a.txt' });
+        invoke(ctx, 'onViewFileAtRevision', { path: 'a.txt' });
+        invoke(ctx, 'onViewDiffWithWorkingFile', { path: 'a.txt' });
+        out.push(await invoke(ctx, 'onOpenFile', { path: 'rel.txt', absolutePath: '/work/shop/rel.txt' }));
+        out.push(await invoke(ctx, 'onOpenFile', { path: 'rel.txt' }));
+        invoke(ctx, 'onActionError', 'boom');
+        invoke(ctx, 'refresh');
         await flush();
         out.push(s.error, s.columns, s.order);
         // onOpenSourceControlView is no longer the legacy one (it opened the
@@ -551,18 +543,19 @@ describe('menu-ctx.ts', () => {
       await same({ menus }, ({ m, state }) => {
         const s = state((x) => { x.repositories = REPOS; x.selectedRepo = '/work/shop'; x.rows = [{ hash: 'c3', shortHash: 'c3', parents: [], subject: 's' }]; });
         const out: unknown[] = [];
-        for (const attrs of [{ kind: 'commit', hash: 'c3' }, { kind: 'branch', 'ref-type': 'remote', hash: 'c3', 'ref-name': 'main' }, { kind: 'nothing' }, { kind: 'column-header' }]) {
-          const el = targetEl(attrs as Record<string, string>);
+        const attrsList: Record<string, string>[] = [{ kind: 'commit', hash: 'c3' }, { kind: 'branch', 'ref-type': 'remote', hash: 'c3', 'ref-name': 'main' }, { kind: 'nothing' }, { kind: 'column-header' }];
+        for (const attrs of attrsList) {
+          const el = targetEl(attrs);
           const data = m.gitGraphReadTargetData(el);
-          out.push(m.gitGraphDispatchContextMenu(el, { ctx: 1 }, { x: 1, y: 2 }, data as never));
+          out.push(m.gitGraphDispatchContextMenu(el, { ctx: 1 }, { x: 1, y: 2 }, data));
           out.push(m.gitGraphDispatchContextMenu(el, { ctx: 1 }, { x: 1, y: 2 }));
           m.gitGraphOpenContextMenu(PROJECT, s, document.body, el, { x: 3, y: 4 });
         }
         m.gitGraphOpenContextMenu(PROJECT, s, document.body, document.createElement('div'), { x: 0, y: 0 });
-        m.gitGraphOpenContextMenu(PROJECT, m.gitGraphState('empty') as never, document.body, targetEl({ kind: 'column-header' }), { x: 0, y: 0 });
+        m.gitGraphOpenContextMenu(PROJECT, m.gitGraphState('empty'), document.body, targetEl({ kind: 'column-header' }), { x: 0, y: 0 });
         // The menus file's own reader and dispatcher, when it is loaded.
         G.gitGraphReadTargetAttrs = (el: HTMLElement) => ({ kind: el.dataset.ggKind, hash: el.dataset.ggHash || null });
-        G.gitGraphShowContextMenu = (el: unknown, ctx: Record<string, unknown>, position: unknown) => { log.push(['showMenu', position, Object.keys(sanitize(ctx) as object)]); };
+        G.gitGraphShowContextMenu = (el: unknown, ctx: Record<string, unknown>, position: unknown) => { log.push(['showMenu', position, Object.keys(fieldsIn(sanitize(ctx)))]); };
         m.gitGraphOpenContextMenu(PROJECT, s, document.body, targetEl({ kind: 'commit', hash: 'c3' }), { x: 5, y: 6 });
         m.gitGraphOpenContextMenu(PROJECT, s, document.body, targetEl({ kind: 'column-header' }), { x: 5, y: 6 });
         delete G.gitGraphReadTargetAttrs; delete G.gitGraphShowContextMenu;
@@ -574,16 +567,17 @@ describe('menu-ctx.ts', () => {
   test('double click: commit, branch, remote half, several repositories', { skip }, async () => {
     await same({ responders: { getProjectGitGraph: API_GRAPH } }, async ({ m, state }) => {
       const s = state(multiSetup);
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       const out: unknown[] = [];
       G.gitGraphShowCheckoutCommitDialog = (opts: Record<string, unknown>) => { log.push(['checkoutDialog', { ...opts, refresh: typeof opts.refresh }]); };
-      G.gitGraphRunImmediateAction = (env: Record<string, unknown>, action: string, params: unknown) => { log.push(['immediate', { ...env, refresh: '[fn]', onActionError: '[fn]' }, action, params]); (env.onActionError as (m: string) => void)('x'); (env.refresh as () => void)(); };
+      G.gitGraphRunImmediateAction = (env: Record<string, unknown>, action: string, params: unknown) => { log.push(['immediate', { ...env, refresh: '[fn]', onActionError: '[fn]' }, action, params]); invoke(env, 'onActionError', 'x'); invoke(env, 'refresh'); };
       const ctx = { projectId: 'p1', repoPath: '/work/shop', localBranchNames: new Set(['main']) };
-      for (const attrs of [
+      const clicked: Record<string, string>[] = [
         { kind: 'commit', hash: 'r0:c3' }, { kind: 'commit', hash: 'r1:a2' }, { kind: 'commit', hash: 'c3' }, { kind: 'branch', hash: 'r1:a2', 'ref-name': 'dev' },
         { kind: 'branch', hash: 'c3', 'ref-name': 'main' }, { kind: 'remote-branch', hash: 'c3', 'ref-name': 'main' }, { kind: 'remote-branch', hash: 'c3', 'ref-name': 'nope' },
         { kind: 'remote-branch', hash: 'r1:a2', 'ref-name': 'dev' }, { kind: 'remote-branch', hash: 'r1:a2', 'ref-name': 'main' }, { kind: 'tag', hash: 'c3', 'ref-name': 'v1' },
-      ]) out.push(m.gitGraphHandleDoubleClick(PROJECT, s, document.body, targetEl(attrs as Record<string, string>), ctx));
+      ];
+      for (const attrs of clicked) out.push(m.gitGraphHandleDoubleClick(PROJECT, s, document.body, targetEl(attrs), ctx));
       out.push(m.gitGraphHandleDoubleClick(PROJECT, s, document.body, document.createElement('div'), ctx));
       out.push(m.gitGraphHandleDoubleClick(PROJECT, s, document.body, targetEl({ kind: 'branch', hash: 'c3', 'ref-name': 'main' }), { ...ctx, localBranchNames: undefined }));
       await flush();
@@ -602,19 +596,19 @@ describe('data.ts', () => {
   test('layout and rows: merged rows, multi rows, recompute, slice helpers', { skip }, async () => {
     await same({ responders: { getProjectGitGraph: API_GRAPH } }, async ({ m, state }) => {
       const s = state((x) => { x.repositories = REPOS; x.selectedRepo = '/work/shop'; });
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       const single = { rows: s.rows, layout: s.layout, children: s.childrenByHash, merged: m.gitGraphMergedRows(s) };
-      const multi = m.gitGraphState('p2') as Record<string, unknown>;
+      const multi = m.gitGraphState('p2');
       multiSetup(multi);
-      await (m.gitGraphLoadGraph(PROJECT, multi, document.body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, multi, document.body, { reset: true });
       const rows = m.gitGraphMultiRows(multi);
-      const sliceA = (multi.slices as Map<string, Record<string, unknown>>).get('/work/shop-api')!;
+      const sliceA = must(multi.slices.get('/work/shop-api'));
       multi.firstParentOnly = true;
       m.gitGraphRecomputeLayout(multi);
       return {
         single, multiRows: rows, multi: { rows: multi.rows, layout: multi.layout, held: multi.multiHeld, lists: multi.multiLists, hasMore: multi.hasMore, children: multi.childrenByHash },
-        query: [m.gitGraphSliceQuery(multi, sliceA, { skip: 3, limit: 50, refsUnchanged: true }), m.gitGraphSliceQuery(single as never, sliceA, { skip: 0, limit: 1, refsUnchanged: false })],
-        limits: [m.gitGraphPerRepoLimit(multi, 2), m.gitGraphPerRepoLimit(multi, 0), m.gitGraphPerRepoLimit({ initialLoad: 0 }, 5), m.gitGraphPerRepoLimit({ initialLoad: 5000 }, 3)],
+        query: [m.gitGraphSliceQuery(multi, sliceA, { skip: 3, limit: 50, refsUnchanged: true }), callLoosely(m.gitGraphSliceQuery, single, sliceA, { skip: 0, limit: 1, refsUnchanged: false })],
+        limits: [m.gitGraphPerRepoLimit(multi, 2), m.gitGraphPerRepoLimit(multi, 0), callLoosely(m.gitGraphPerRepoLimit, { initialLoad: 0 }, 5), callLoosely(m.gitGraphPerRepoLimit, { initialLoad: 5000 }, 3)],
         same: [m.gitGraphSameStringSet(['a', 'b'], ['b', 'a']), m.gitGraphSameStringSet(['a'], ['a', 'b']), m.gitGraphSameStringSet(['a', 'c'], ['a', 'b'])],
       };
     });
@@ -622,7 +616,7 @@ describe('data.ts', () => {
 
   test('applying a slice answer: stale, failed, loaded, appended', { skip }, async () => {
     await same({}, ({ m }) => {
-      const fresh = (): Record<string, unknown> => m.gitGraphNewSlice('/work/shop') as Record<string, unknown>;
+      const fresh = (): GgSlice => m.gitGraphNewSlice('/work/shop');
       const out: unknown[] = [];
       const a = fresh(); a.request = 2;
       out.push(m.gitGraphApplySliceResult(a, 1, GRAPH, true), a);
@@ -640,13 +634,13 @@ describe('data.ts', () => {
     await same({ responders: infoOk }, async ({ m, state }) => {
       const s = state();
       const out: unknown[] = [m.gitGraphRepoList(PROJECT), m.gitGraphRepoList({ id: 'x' }), m.gitGraphRepoList({ id: 'x', root: '', folders: [{ path: '/a' }, { path: '/a' }] })];
-      out.push(await (m.gitGraphLoadRepositories(PROJECT, s) as Promise<unknown>), s.repositories);
+      out.push(await m.gitGraphLoadRepositories(PROJECT, s), s.repositories);
       return out;
     });
     for (const result of [{ ok: false }, { ok: true, repositories: [{ path: '/n', git: false }] }, { error: 'x' }]) {
       await same({ responders: { getProjectGitInfo: () => result } }, async ({ m, state }) => {
         const s = state();
-        return [await (m.gitGraphLoadRepositories(PROJECT, s) as Promise<unknown>), s.repositories];
+        return [await m.gitGraphLoadRepositories(PROJECT, s), s.repositories];
       });
     }
   });
@@ -661,47 +655,47 @@ describe('data.ts', () => {
     await same({ responders }, async ({ m, state }) => {
       const s = state((x) => { x.repositories = REPOS; });
       const body = document.body;
-      const out: unknown[] = [await (m.gitGraphLoadGraph(PROJECT, s, body) as Promise<unknown>)];
+      const out: unknown[] = [await callLoosely(m.gitGraphLoadGraph, PROJECT, s, body)];
       await flush();
       out.push({ ...s, slices: undefined });
-      await (m.gitGraphLoadGraph(PROJECT, s, body, { reset: false }) as Promise<void>);
-      out.push(s.skip, (s.rawCommits as unknown[]).length);
-      await (m.gitGraphLoadGraph(PROJECT, s, body, { reset: true, keepScroll: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, body, { reset: false });
+      out.push(s.skip, must(s.rawCommits).length);
+      await m.gitGraphLoadGraph(PROJECT, s, body, { reset: true, keepScroll: true });
       out.push(s.skip, s.loading, s.loadingMore, s.stale);
       s.pendingFocusHash = 'c2';
-      await (m.gitGraphLoadGraph(PROJECT, s, body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, body, { reset: true });
       out.push(s.selectedHash, s.pendingFocusHash);
-      s.initialLoad = 0; s.loadedKey = undefined;
-      await (m.gitGraphLoadGraph(PROJECT, s, body, { reset: true }) as Promise<void>);
+      s.initialLoad = 0; delete s.loadedKey;
+      await m.gitGraphLoadGraph(PROJECT, s, body, { reset: true });
       out.push(s.loadedKey);
       return out;
     });
     await same({ responders: { getProjectGitGraph: () => ({ ok: false, error: 'nope' }) } }, async ({ m, state }) => {
       const s = state((x) => { x.repositories = REPOS; });
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       const first = [s.error, s.loading];
-      return [first, await (m.gitGraphLoadGraph(PROJECT, state(), document.body, {}) as Promise<void>)];
+      return [first, await callLoosely(m.gitGraphLoadGraph, PROJECT, state(), document.body, {})];
     });
     await same({ responders: { getProjectGitGraph: () => ({ ok: false }) } }, async ({ m, state }) => {
       const s = state((x) => { x.repositories = REPOS; });
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       return s.error;
     });
     await same({ responders: { getProjectGitGraph: () => Promise.reject(new Error('exploded')) } }, async ({ m, state }) => {
       const s = state((x) => { x.repositories = REPOS; });
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       return [s.error, s.loading];
     });
     await same({ noApi: ['getProjectGitGraph'] }, async ({ m, state }) => {
       const s = state((x) => { x.repositories = REPOS; });
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       return s.error;
     });
     // A newer request makes the older answer stale.
     await same({ responders: { getProjectGitGraph: API_GRAPH } }, async ({ m, state }) => {
       const s = state((x) => { x.repositories = REPOS; });
-      const first = m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>;
-      const second = m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>;
+      const first = m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
+      const second = m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       await Promise.all([first, second]);
       return [s.request, s.rows];
     });
@@ -710,7 +704,7 @@ describe('data.ts', () => {
   test('focus pending: found, load more, give up, other repository', { skip }, async () => {
     await same({ responders: { getProjectGitGraph: API_GRAPH } }, async ({ m, state }) => {
       const s = state(multiSetup);
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       const out: unknown[] = [];
       m.gitGraphFocusPending(PROJECT, s, document.body);
       s.pendingFocusHash = 'a1'; s.pendingFocusRepo = '/work/shop-api';
@@ -736,49 +730,49 @@ describe('data.ts', () => {
       const s = state(multiSetup);
       const body = document.body;
       const out: unknown[] = [];
-      await (m.gitGraphLoadGraph(PROJECT, s, body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, body, { reset: true });
       await flush();
-      out.push({ ...s, slices: [...(s.slices as Map<string, unknown>)] });
-      await (m.gitGraphLoadGraph(PROJECT, s, body, { reset: false }) as Promise<void>);
-      out.push(s.hasMore, s.loadingMore, [...(s.slices as Map<string, Record<string, unknown>>).values()].map(x => x.rawCommits));
-      await (m.gitGraphLoadGraph(PROJECT, s, body, { reset: true, keepScroll: true }) as Promise<void>);
-      await (m.gitGraphReloadSlice(PROJECT, s, body, '/work/shop-api', { keepScroll: true }) as Promise<void>);
-      await (m.gitGraphReloadSlice(PROJECT, s, body, '/work/shop-api', {}) as Promise<void>);
-      await (m.gitGraphReloadSlice(PROJECT, s, body, '/work/shop', {}) as Promise<void>);
+      out.push({ ...s, slices: [...s.slices] });
+      await m.gitGraphLoadGraph(PROJECT, s, body, { reset: false });
+      out.push(s.hasMore, s.loadingMore, [...s.slices.values()].map(x => x.rawCommits));
+      await m.gitGraphLoadGraph(PROJECT, s, body, { reset: true, keepScroll: true });
+      await m.gitGraphReloadSlice(PROJECT, s, body, '/work/shop-api', { keepScroll: true });
+      await m.gitGraphReloadSlice(PROJECT, s, body, '/work/shop-api', {});
+      await m.gitGraphReloadSlice(PROJECT, s, body, '/work/shop', {});
       out.push(s.error, s.stale);
       // Load More with nothing the merge needs more of.
       s.multiLists = []; s.multiHeld = {};
-      const slices = [...(s.slices as Map<string, unknown>).values()];
-      out.push(await (m.gitGraphLoadMoreMulti(PROJECT, s, body, slices, s.request) as Promise<unknown>), s.hasMore);
+      const slices = [...s.slices.values()];
+      out.push(await callLoosely(m.gitGraphLoadMoreMulti, PROJECT, s, body, slices, s.request), s.hasMore);
       // The primary is not one that can be shown.
       s.selectedRepo = '/work/shop-docs';
-      await (m.gitGraphLoadGraph(PROJECT, s, body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, body, { reset: true });
       out.push(s.selectedRepo);
       // A reload of a repository not among the slices is a normal load.
-      await (m.gitGraphReloadSlice(PROJECT, s, body, '/elsewhere', { keepScroll: false }) as Promise<void>);
+      await m.gitGraphReloadSlice(PROJECT, s, body, '/elsewhere', { keepScroll: false });
       return out;
     });
     // Every repository fails; a stale answer; a slice's config failing.
     await same({ responders: { ...responders, getProjectGitGraph: () => ({ ok: false, error: 'down' }) } }, async ({ m, state }) => {
       const s = state(multiSetup);
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       return [s.error, s.loading];
     });
     await same({ responders: { ...responders, getProjectGitGraph: (_id: unknown, p: unknown) => (p === '/work/shop' ? GRAPH : { ok: false, error: 'bad' }), getGitGraphRepoConfig: (_id: unknown, p: unknown) => { return p === '/work/shop-api' ? Promise.reject(new Error('cfg')) : { ok: false }; } } }, async ({ m, state }) => {
       const s = state(multiSetup);
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
-      return [s.error, [...(s.slices as Map<string, Record<string, unknown>>).values()].map(x => [x.error, x.configLoaded])];
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
+      return [s.error, [...s.slices.values()].map(x => [x.error, x.configLoaded])];
     });
     await same({ responders }, async ({ m, state }) => {
       const s = state(multiSetup);
-      const a = m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>;
-      const b = m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>;
+      const a = m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
+      const b = m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       await Promise.all([a, b]);
       return [s.request, s.rows];
     });
     await same({ responders: { ...responders, getProjectGitGraph: () => Promise.reject(new Error('exploded')) } }, async ({ m, state }) => {
       const s = state(multiSetup);
-      await (m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true }) as Promise<void>);
+      await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
       return [s.error, s.loading];
     });
   });
@@ -823,7 +817,7 @@ describe('data.ts', () => {
       m.renderProjectGitGraphTab(PROJECT, body);
       out.push(body.innerHTML, body.className);
       await flush();
-      const s = m.gitGraphState('p1') as Record<string, unknown>;
+      const s = m.gitGraphState('p1');
       out.push({ ...s, slices: undefined });
       // Cached: paints again.
       m.renderProjectGitGraphTab(PROJECT, body);
@@ -859,7 +853,7 @@ describe('data.ts', () => {
     await same({ responders, inactive: true }, async ({ m, body }) => {
       m.renderProjectGitGraphTab(PROJECT, body);
       await flush();
-      return [body.innerHTML, (m.gitGraphState('p1') as Record<string, unknown>).rows];
+      return [body.innerHTML, (m.gitGraphState('p1')).rows];
     });
   });
 });

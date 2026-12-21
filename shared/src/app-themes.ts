@@ -38,10 +38,10 @@ type SyntaxKind =
 
 interface AppTheme extends AppThemeInfo {
   /** The theme's VS Code colours, by their keys ('editor.background' …). */
-  readonly colors: Readonly<Record<string, string>>;
+  readonly colors: Readonly<DATA.ThemeData['colors']>;
   readonly syntax: Readonly<Record<SyntaxKind, string>>;
   /** The 16 ANSI terminal colours: black … white, then the bright ones. */
-  readonly ansi: readonly string[];
+  readonly ansi: Readonly<DATA.ThemeData['ansi']>;
 }
 
 interface Recolor {
@@ -215,8 +215,8 @@ function listAppThemes(): AppThemeInfo[] {
 }
 
 /** A theme by its id; null for the default theme and for an unknown id. */
-function getAppTheme(id: string | null | undefined): AppTheme | null {
-  return byId.get(id as string) || null;
+function getAppTheme(id: unknown): AppTheme | null {
+  return byId.get(String(id)) || null;
 }
 
 /** Whether a theme is a light one. The default theme (null) is dark. */
@@ -246,10 +246,9 @@ function part(text: string, whole: number): number {
 }
 
 function hue(text: string): number {
-  const m = /^(.*?)(deg|grad|rad|turn)?$/i.exec(text)!;
-  if (!NUMBER.test(m[1])) return NaN;
-  const unit = (m[2] || 'deg').toLowerCase();
-  const degrees = Number(m[1]) * (({ deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 }) as Record<string, number>)[unit];
+  const digits = text.replace(/(?:deg|grad|rad|turn)$/i, '');
+  if (!NUMBER.test(digits)) return NaN;
+  const degrees = Number(digits) * (({ deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 }) as Record<string, number>)[text.slice(digits.length).toLowerCase() || 'deg'];
   return ((degrees % 360) + 360) % 360;
 }
 
@@ -286,6 +285,13 @@ function parseColor(input: unknown): Rgba | null {
   // In the space syntax saturation and lightness may be plain numbers out of 100.
   const [s, l] = args.slice(1, 3).map(v => part(v.endsWith('%') ? v : `${v}%`, 1));
   return [h, s, l].some(Number.isNaN) ? null : fromHsl(h, clamp(s, 0, 1), clamp(l, 0, 1), clamp(a, 0, 1));
+}
+
+/** parseColor of a colour that must be one (a theme's, or one made here); throws for anything else. */
+function themeColor(value: unknown): Rgba {
+  const color = parseColor(value);
+  if (!color) throw new Error(`Not a colour: ${String(value)}`);
+  return color;
 }
 
 const hex2 = (v: number): string => byte(v).toString(16).padStart(2, '0');
@@ -393,8 +399,7 @@ function contrastRatio(foreground: string, background: string): number {
   return back && front ? ratio(over(front, back), back) : 1;
 }
 
-const ON_DARK = parseColor('#ffffff')!;
-const ON_LIGHT = parseColor(APP_BACKGROUND)!;
+const ON_LIGHT = themeColor(APP_BACKGROUND);
 
 /**
  * The colour of text on a solid fill (an accent button, a status chip):
@@ -405,7 +410,7 @@ function readableOn(fill: string, backdrop: string = APP_BACKGROUND): string {
   const parsed = parseColor(fill);
   if (!parsed) return '#ffffff';
   const solid = over(parsed, parseColor(backdrop) || ON_LIGHT);
-  const white = ratio(ON_DARK, solid);
+  const white = ratio(WHITE, solid);
   return white >= 3 || white >= ratio(ON_LIGHT, solid) ? '#ffffff' : APP_BACKGROUND;
 }
 
@@ -418,8 +423,8 @@ function baseOf(theme: AppTheme): Base {
   if (base) return base;
   const light = isLight(theme);
   const hc = isHighContrast(theme);
-  const bg = withAlpha(parseColor(theme.colors['editor.background'])!, 1);
-  const fg = over(parseColor(theme.colors['editor.foreground'])!, bg);
+  const bg = withAlpha(themeColor(theme.colors['editor.background']), 1);
+  const fg = over(themeColor(theme.colors['editor.foreground']), bg);
   const end = light ? BLACK : WHITE;
   // The two steps above the window's background: the side bar's and the raised surfaces'.
   const surface1 = hc ? bg : mix(bg, fg, 0.035);
@@ -488,7 +493,7 @@ function accentOf(theme: AppTheme | null): string {
     ...['activityBarBadge.background', 'tab.activeBorderTop', 'tab.activeBorder', 'focusBorder', 'button.background']
       .map(key => theme.colors[key]),
     theme.syntax.function, theme.syntax.keyword,
-  ].map(parseColor).filter(Boolean).map(c => over(c as Rgba, base.bg));
+  ].map(parseColor).filter((c): c is Rgba => c !== null).map(c => over(c, base.bg));
   // No grey, and nothing that all but vanishes on the background.
   const found = candidates.find(c => toLch(c).C >= NEUTRAL_CHROMA && ratio(c, base.bg) >= 1.5) || candidates[candidates.length - 1];
   accent = toHex(legible(found, [base.bg], 3, base.light));
@@ -511,13 +516,13 @@ function mapColor(base: Base, accent: Rgba, c: Rgba, property: string): Rgba {
   }
   if (c.r === 255 && c.g === 255 && c.b === 255) {
     if (c.a >= 1) return base.strong;
-    if (base.hc && border) return base.contrastBorder!;
+    if (base.contrastBorder && border) return base.contrastBorder;
     return withAlpha(base.text, base.hc ? c.a * 2 : c.a);
   }
   if (isAccentLiteral(c)) return withAlpha(accent, c.a);
   let lch = toLch(c);
   if (lch.C < NEUTRAL_CHROMA) {
-    if (base.hc && border && lch.L <= SURFACE_LIGHTNESS) return base.contrastBorder!;
+    if (base.contrastBorder && border && lch.L <= SURFACE_LIGHTNESS) return base.contrastBorder;
     return fromLab(neutral(base, lch.L), c.a);
   }
   if (lch.C >= ACCENT_MIN_CHROMA && lch.h >= ACCENT_HUES[0] && lch.h <= ACCENT_HUES[1]) {
@@ -663,13 +668,13 @@ function scanColors(css: string): Use[] {
   function finish({ selector, declarations }: Block): void {
     const selectors = selector.replace(/\/\*[\s\S]*?\*\//g, '').split(',').map(s => s.trim().replace(/\s+/g, ' '));
     const background = declarations.filter(d => d.property === 'background' || d.property === 'background-color').pop();
-    let fill: FillInfo | null = null;
+    let fill: FillInfo | null | undefined = null;
     if (background) {
       fill = fillOf(background.value);
       for (const s of selectors) if (s && s.search(STATES) < 0) fills.set(s, fill);
     } else if (selector) {
       const inherited = selectors.map(s => (s.search(STATES) < 0 ? null : fills.get(s.replace(STATES, ''))));
-      if (inherited.every(f => f && !f.paper)) fill = inherited[0] as FillInfo | null;
+      if (inherited.every(f => f && !f.paper)) fill = inherited[0];
     }
     for (const { property, value, start, end } of declarations) {
       if (SKIPPED.test(property)) continue;
@@ -681,14 +686,14 @@ function scanColors(css: string): Use[] {
         if (dark) uses.push({ start: start + dark[1].length, end: start + dark[0].length, slot: { kind: 'scheme', text: dark[2] } });
       } else if (property === '--accent') {
         const important = IMPORTANT.exec(value);
-        const from = start + /^\s*/.exec(value)![0].length;
+        const from = start + value.length - value.trimStart().length;
         const to = important ? end - important[0].length : end;
         uses.push({ start: from, end: Math.max(from, to), slot: { kind: 'accentDecl', text: css.slice(from, Math.max(from, to)) } });
       } else {
         const color = isText && fill ? parseColor(value.replace(IMPORTANT, '')) : null;
-        if (color && color.a > 0 && toLch(color).C < NEUTRAL_CHROMA) {
+        if (fill && color && color.a > 0 && toLch(color).C < NEUTRAL_CHROMA) {
           // Grey, white or black text on a solid fill: whatever reads on the fill as it is now.
-          const on: { accent: true } | { color: string } = fill!.accent ? { accent: true } : { color: fill!.color as string };
+          const on: { accent: true } | { color: string } = fill.color ? { color: fill.color } : { accent: true };
           scanValue(value, start, text => ({ kind: 'onFill', text, alpha: color.a, fill: on }), uses);
         } else {
           const border = BORDER_PROPERTY.test(kebab(property));
@@ -714,7 +719,7 @@ function scanColors(css: string): Use[] {
       if (c === '{') stack.push(block(css.slice(start, i)));
       else {
         declare(start, i);
-        if (c === '}' && stack.length > 1) finish(stack.pop()!);
+        if (c === '}' && stack.length > 1) stack.splice(-1).forEach(finish);
       }
       start = i + 1;
     }
@@ -725,7 +730,7 @@ function scanColors(css: string): Use[] {
     return uses;
   }
   declare(start, css.length);
-  while (stack.length) finish(stack.pop()!);
+  while (stack.length) stack.splice(-1).forEach(finish);
   return uses.sort((a, b) => a.start - b.start);
 }
 
@@ -740,7 +745,7 @@ function paintSlot(slot: Slot, { recolor, accent, bg, light }: Painter): string 
     case 'border': return recolor.color(slot.text, 'border');
     case 'onFill': {
       const under = 'accent' in slot.fill ? toHex(accent) : recolor.color(slot.fill.color, 'background-color');
-      return toHex(withAlpha(parseColor(readableOn(under, bg))!, slot.alpha));
+      return toHex(withAlpha(themeColor(readableOn(under, bg)), slot.alpha));
     }
     case 'accentDecl': return toHex(accent);
     case 'scheme': return light ? 'light' : slot.text;
@@ -786,54 +791,54 @@ const KEPT_RECOLORS = 8;
 function createRecolor(theme: AppTheme | null): Recolor {
   if (!theme) return IDENTITY;
   const key = theme.id;
-  let recolor: Recolor | undefined = recolors.get(key);
-  if (recolor) {
+  const kept = recolors.get(key);
+  if (kept) {
     // The most recently used last: the first is the one to forget.
     recolors.delete(key);
-    recolors.set(key, recolor);
-    return recolor;
+    recolors.set(key, kept);
+    return kept;
   }
   const base = baseOf(theme);
-  const accent = parseColor(accentOf(theme))!;
-
+  const accent = themeColor(accentOf(theme));
   const colors = new Map<string, unknown>();
   const texts = new Map<string, string>();
-  recolor = Object.freeze({
-    /** One literal colour; anything else (var(), currentColor, a relative colour) comes back as it is. */
-    color(value: unknown, property?: string): unknown {
-      if (typeof value !== 'string') return value;
-      const name = property ? kebab(property) : '';
-      // Only borders are mapped differently, so only they are kept apart.
-      const slot = BORDER_PROPERTY.test(name) ? `border ${value}` : value;
-      let out = colors.get(slot);
-      if (out === undefined) {
-        const parsed = parseColor(value);
-        if (!parsed || parsed.a === 0) out = value;
-        else {
-          const next = mapColor(base, accent, parsed, name);
-          const same = next.r === parsed.r && next.g === parsed.g && next.b === parsed.b && next.a === parsed.a;
-          // A hex colour stays one (code may append to it), a function stays a function.
-          out = same ? value : (/^\s*(?:rgb|hsl)/i.test(value) ? toFunction(next) : toHex(next));
-        }
-        colors.set(slot, out);
+  /** One literal colour; anything else (var(), currentColor, a relative colour) comes back as it is. */
+  function color<T>(value: T, property?: string): T;
+  function color(value: unknown, property?: string): unknown {
+    if (typeof value !== 'string') return value;
+    const name = property ? kebab(property) : '';
+    // Only borders are mapped differently, so only they are kept apart.
+    const slot = BORDER_PROPERTY.test(name) ? `border ${value}` : value;
+    let out = colors.get(slot);
+    if (out === undefined) {
+      const parsed = parseColor(value);
+      if (!parsed || parsed.a === 0) out = value;
+      else {
+        const next = mapColor(base, accent, parsed, name);
+        const same = next.r === parsed.r && next.g === parsed.g && next.b === parsed.b && next.a === parsed.a;
+        // A hex colour stays one (code may append to it), a function stays a function.
+        out = same ? value : (/^\s*(?:rgb|hsl)/i.test(value) ? toFunction(next) : toHex(next));
       }
-      return out;
-    },
-    /** A style sheet, a list of declarations or a value. Selectors, url()s, strings and font names are not touched. */
-    text(css: unknown): unknown {
-      if (typeof css !== 'string') return css;
-      let out = texts.get(css);
-      if (out === undefined) {
-        out = paintCss(css, painters.get(recolor as Recolor)!);
-        texts.set(css, out);
-      }
-      return out;
-    },
-  }) as unknown as Recolor;
-  painters.set(recolor, { recolor, accent, bg: toHex(base.bg), light: base.light });
-  recolors.set(key, recolor);
-  if (recolors.size > KEPT_RECOLORS) recolors.delete(recolors.keys().next().value as string);
-  return recolor;
+      colors.set(slot, out);
+    }
+    return out;
+  }
+  /** A style sheet, a list of declarations or a value. Selectors, url()s, strings and font names are not touched. */
+  function text<T>(css: T): T;
+  function text(css: unknown): unknown {
+    if (typeof css !== 'string') return css;
+    let out = texts.get(css);
+    if (out === undefined) {
+      out = paintCss(css, painter);
+      texts.set(css, out);
+    }
+    return out;
+  }
+  const painter: Painter = { recolor: Object.freeze({ color, text }), accent, bg: toHex(base.bg), light: base.light };
+  painters.set(painter.recolor, painter);
+  recolors.set(key, painter.recolor);
+  for (const oldest of [...recolors.keys()].slice(0, -KEPT_RECOLORS)) recolors.delete(oldest);
+  return painter.recolor;
 }
 
 // ── Palettes ───────────────────────────────────────────────────────
@@ -851,12 +856,12 @@ function regionColors(theme: AppTheme | null): RegionColors | null {
   if (!theme) return null;
   const base = baseOf(theme);
   const c = theme.colors;
-  const first = (...values: (string | false | undefined)[]): string => values.find(Boolean) as string;
-  const solid = (value: string): Rgba => over(parseColor(value)!, base.bg);
-  const opaque = (value: string, under: string = c['editor.background']): string => (parseColor(value)!.a >= 1 ? value : toHex(over(parseColor(value)!, solid(under))));
+  const first = (...values: (string | false | undefined)[]): string => values.reduce<string>((found, value) => found || value || '', '');
+  const solid = (value: string): Rgba => over(themeColor(value), base.bg);
+  const opaque = (value: string, under: string = c['editor.background']): string => (themeColor(value).a >= 1 ? value : toHex(over(themeColor(value), solid(under))));
   const textOn = (value: string, background: string, min: number = 3): string => {
     const back = solid(background);
-    const front = over(parseColor(value)!, back);
+    const front = over(themeColor(value), back);
     if (ratio(front, back) >= min) return value;
     return toHex(legible(front, [back], min, luminance(back) > 0.18));
   };
@@ -866,7 +871,7 @@ function regionColors(theme: AppTheme | null): RegionColors | null {
   const contrast = base.hc ? c.contrastBorder : undefined;
   // panel.border can be an accent line (Dracula's purple) that VS Code draws around the panel
   // alone: it separates the other regions only when it is as quiet as a separator.
-  const quiet = (value: string | undefined): string | undefined => (value && ratio(over(parseColor(value)!, base.bg), base.bg) < 2.5 ? value : undefined);
+  const quiet = (value: string | undefined): string | undefined => (value && ratio(over(themeColor(value), base.bg), base.bg) < 2.5 ? value : undefined);
   const border = first(contrast, c['sideBar.border'], quiet(c['panel.border']), toHex(mix(base.bg, base.fg, 0.16)));
   const accent = accentOf(theme);
   const sideBar = c['sideBar.background'];
@@ -875,9 +880,9 @@ function regionColors(theme: AppTheme | null): RegionColors | null {
   // A high contrast theme outlines a selected row instead of filling it with its editor's solid
   // selection, and a selection all but the side bar's own colour (Solarized Light) would not
   // show: a tint of the accent for both.
-  const shows = base.hc ? Boolean(listed) : ratio(over(parseColor(listSelection)!, solid(sideBar)), solid(sideBar)) >= 1.1;
-  const selection = shows ? listSelection : toHex(withAlpha(parseColor(accent)!, base.hc ? 0.3 : 0.22));
-  const selectionSolid = toHex(over(parseColor(selection)!, solid(sideBar)));
+  const shows = base.hc ? Boolean(listed) : ratio(over(themeColor(listSelection), solid(sideBar)), solid(sideBar)) >= 1.1;
+  const selection = shows ? listSelection : toHex(withAlpha(themeColor(accent), base.hc ? 0.3 : 0.22));
+  const selectionSolid = toHex(over(themeColor(selection), solid(sideBar)));
   const selectionText = first(shows && c['list.activeSelectionForeground'], c['sideBar.foreground'], foreground);
   const button = opaque(c['button.background']);
   const buttonText = first(c['button.foreground'], readableOn(button));
@@ -940,7 +945,7 @@ function regionColors(theme: AppTheme | null): RegionColors | null {
     button: {
       background: button,
       foreground: textOn(buttonText, button),
-      hoverBackground: opaque(first(c['button.hoverBackground'], toHex(mix(parseColor(button)!, base.fg, 0.12)))),
+      hoverBackground: opaque(first(c['button.hoverBackground'], toHex(mix(themeColor(button), base.fg, 0.12)))),
       border: first(c['button.border'], contrast, 'transparent'),
     },
     badge: { background: badge, foreground: textOn(badgeText, badge) },
@@ -951,13 +956,10 @@ function regionColors(theme: AppTheme | null): RegionColors | null {
 
 /** `selection`, made translucent when text on it would not read. */
 function readableSelection(selection: string, text: Rgba, bg: Rgba): string {
-  const parsed = parseColor(selection)!;
+  const parsed = themeColor(selection);
   if (ratio(text, over(parsed, bg)) >= 3) return selection;
   return toHex(withAlpha(parsed, parsed.a * 0.35));
 }
-
-const ANSI_NAMES = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'];
-const bright = (name: string): string => `bright${name[0].toUpperCase()}${name.slice(1)}`;
 
 /** The theme of an xterm.js terminal (ITheme); null for the default theme. */
 function terminalPalette(theme: AppTheme): TerminalPalette;
@@ -967,27 +969,19 @@ function terminalPalette(theme: AppTheme | null): TerminalPalette | null {
   const base = baseOf(theme);
   const c = theme.colors;
   const background = c['terminal.background'] || c['editor.background'];
-  const back = over(parseColor(background)!, base.bg);
-  const foreground = toHex(over(parseColor(c['terminal.foreground'] || c['editor.foreground'])!, back));
+  const back = over(themeColor(background), base.bg);
+  const foreground = toHex(over(themeColor(c['terminal.foreground'] || c['editor.foreground']), back));
   const selection = c['editor.selectionBackground'];
   // High contrast themes keep a solid selection and recolour the text on it, as VS Code does.
   const selected = base.hc
     ? { selectionBackground: selection, selectionForeground: base.light ? '#ffffff' : '#000000' }
-    : { selectionBackground: readableSelection(selection, parseColor(foreground)!, back) };
-  const palette: Record<string, string | undefined> = {
-    background,
-    foreground,
-    cursor: toHex(over(parseColor(c['editorCursor.foreground'] || foreground)!, back)),
-    cursorAccent: background,
-    ...selected,
-    selectionInactiveBackground: c['editor.inactiveSelectionBackground']
-      || toHex(withAlpha(parseColor(selected.selectionBackground)!, parseColor(selected.selectionBackground)!.a * 0.6)),
+    : { selectionBackground: readableSelection(selection, themeColor(foreground), back) };
+  const [black, red, green, yellow, blue, magenta, cyan, white, brightBlack, brightRed, brightGreen, brightYellow, brightBlue, brightMagenta, brightCyan, brightWhite] = theme.ansi;
+  return {
+    background, foreground, cursor: toHex(over(themeColor(c['editorCursor.foreground'] || foreground), back)), cursorAccent: background, ...selected,
+    selectionInactiveBackground: c['editor.inactiveSelectionBackground'] || toHex(withAlpha(themeColor(selected.selectionBackground), themeColor(selected.selectionBackground).a * 0.6)),
+    black, brightBlack, red, brightRed, green, brightGreen, yellow, brightYellow, blue, brightBlue, magenta, brightMagenta, cyan, brightCyan, white, brightWhite,
   };
-  ANSI_NAMES.forEach((name, i) => {
-    palette[name] = theme.ansi[i];
-    palette[bright(name)] = theme.ansi[i + 8];
-  });
-  return palette as unknown as TerminalPalette;
 }
 
 // Which of a theme's syntax colours each kind of code takes: Lezer tags
@@ -1017,6 +1011,13 @@ const CODE_RULES: [CodeKind, string[], CodeTokenStyle?][] = [
   [null, ['strikethrough'], { textDecoration: 'line-through' }],
 ];
 
+/** The style of each kind of code: the theme's colour, comments in italics. */
+const tokenStyles = (s: AppTheme['syntax']): Record<SyntaxKind, CodeTokenStyle> => ({
+  comment: { color: s.comment, fontStyle: 'italic' }, keyword: { color: s.keyword }, control: { color: s.control }, string: { color: s.string },
+  number: { color: s.number }, constant: { color: s.constant }, function: { color: s.function }, variable: { color: s.variable }, type: { color: s.type },
+  operator: { color: s.operator }, tag: { color: s.tag }, attribute: { color: s.attribute }, regex: { color: s.regex }, invalid: { color: s.invalid },
+});
+
 /**
  * The colours of the editors and of highlighted code; null for the default
  * theme. `tokens` has a style per kind of code, `rules` the same by Lezer tag.
@@ -1027,15 +1028,15 @@ function editorPalette(theme: AppTheme | null): EditorPalette | null {
   if (!theme) return null;
   const base = baseOf(theme);
   const c = theme.colors;
-  const accent = parseColor(accentOf(theme))!;
+  const accent = themeColor(accentOf(theme));
   const background = c['editor.background'];
   const foreground = toHex(base.fg);
   const selection = readableSelection(c['editor.selectionBackground'], base.fg, base.bg);
-  const faded = (color: string, k: number): string => toHex(withAlpha(parseColor(color)!, parseColor(color)!.a * k));
+  const faded = (color: string, k: number): string => toHex(withAlpha(themeColor(color), themeColor(color).a * k));
   // The line of the cursor is drawn over the selection, so it must let it show:
   // an opaque colour becomes the translucent one that looks the same on the background.
   let lineHighlight = c['editor.lineHighlightBackground'] || toHex(withAlpha(base.fg, 0.05));
-  const line = parseColor(lineHighlight)!;
+  const line = themeColor(lineHighlight);
   if (line.a >= 1) {
     const twice = (k: 'r' | 'g' | 'b'): number => byte(line[k] * 2 - base.bg[k]);
     lineHighlight = toHex(rgba(twice('r'), twice('g'), twice('b'), 0.5));
@@ -1043,10 +1044,6 @@ function editorPalette(theme: AppTheme | null): EditorPalette | null {
   const widgetBackground = c['editorWidget.background'] || c['sideBar.background'];
   const border = c.contrastBorder || c['editorWidget.border'] || c['panel.border'] || toHex(mix(base.bg, base.fg, 0.16));
   const lineNumber = c['editorLineNumber.foreground'] || toHex(mix(base.bg, base.fg, 0.45));
-  const tokens = {} as Record<SyntaxKind, CodeTokenStyle>;
-  for (const [name, color] of Object.entries(theme.syntax)) {
-    tokens[name as SyntaxKind] = name === 'comment' ? { color, fontStyle: 'italic' } : { color };
-  }
   return {
     dark: !base.light,
     background,
@@ -1067,7 +1064,7 @@ function editorPalette(theme: AppTheme | null): EditorPalette | null {
     accent: toHex(accent),
     border,
     widget: { background: widgetBackground, foreground, border },
-    tokens,
+    tokens: tokenStyles(theme.syntax),
     rules: CODE_RULES.map(([kind, tags, extra]) => ({
       tags: [...tags],
       style: { ...(kind ? { color: kind === 'foreground' ? foreground : theme.syntax[kind] } : null), ...extra },
@@ -1081,12 +1078,15 @@ function codeRules(): { kind: CodeKind; tags: string[] }[] {
 }
 
 /** The Lezer tags a rule of editorPalette names, from @lezer/highlight's `tags`. */
-function lezerTags<Tag>(names: readonly string[], tags: object): Tag[] {
-  const tag = (name: string): Tag => {
+function lezerTags<Tag>(names: readonly string[], tags: Readonly<Record<string, unknown>>): Tag[];
+function lezerTags(names: readonly string[], tags: Readonly<Record<string, unknown>>): unknown[] {
+  return names.map(function tag(name: string): unknown {
     const call = /^(\w+)\((.+)\)$/.exec(name);
-    return call ? (tags as Record<string, (inner: Tag) => Tag>)[call[1]](tag(call[2])) : (tags as Record<string, Tag>)[name];
-  };
-  return names.map(tag);
+    const found = tags[call?.[1] ?? name];
+    if (!call) return found;
+    if (typeof found !== 'function') throw new TypeError(`Not a modifier of tags: ${name}`);
+    return found.call(tags, tag(call[2]));
+  });
 }
 
 const LICENSE_NOTICES = DATA.LICENSE_NOTICES;

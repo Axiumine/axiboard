@@ -14,7 +14,9 @@ const entry = (over: Record<string, unknown>): GgLayoutEntry => ({ lane: 0, colo
 
 test('a stash with no hash, message or date goes just above the commit it was taken from, which has only an author date', () => {
   const base = row('base', { authorDate: '2025-01-01T00:00:00Z' });
-  const rows = gitGraphBuildLayoutInput([base], [{ baseCommitHash: 'base', index: 0 }], null, null);
+  const stash = { hash: '', baseCommitHash: 'base', index: 0 };
+  Reflect.deleteProperty(stash, 'hash');
+  const rows = gitGraphBuildLayoutInput([base], [stash], null, null);
   expect(rows.map(r => r.hash)).toEqual([undefined, 'base']);
   expect(rows[0]).toMatchObject({ kind: 'stash', shortHash: '', subject: '', stashIndex: 0 });
   expect(rows[1]).toMatchObject({ kind: 'commit' });

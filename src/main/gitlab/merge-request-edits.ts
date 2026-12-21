@@ -14,6 +14,7 @@ import { targetFor } from './mr-target';
 import { checkChangeParams, isBody, isBool, isBranchName, isText, isTitle, listOf } from '../pull-request-edits';
 import type { GlabError } from './glab';
 import { dig, num, str } from '../gql-read';
+import { fieldsIn, isWhole } from '../../common/unknown-values';
 
 /** The fields of a change, once checkChangeParams has accepted them. */
 interface Fields {
@@ -61,8 +62,8 @@ interface Kind {
   result?: (answer: unknown) => unknown;
 }
 
-const isId = (v: unknown): boolean => Number.isSafeInteger(v) && (v as number) > 0;
-const isIdOrZero = (v: unknown): boolean => Number.isSafeInteger(v) && (v as number) >= 0;
+const isId = (v: unknown): boolean => isWhole(v) && Number.isSafeInteger(v) && v > 0;
+const isIdOrZero = (v: unknown): boolean => isWhole(v) && Number.isSafeInteger(v) && v >= 0;
 const isSha = (v: unknown): boolean => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
 const isDiscussion = (v: unknown): boolean => typeof v === 'string' && /^[0-9a-f]{8,64}$/i.test(v);
 const isLabel = (v: unknown): boolean => typeof v === 'string' && v.length > 0 && v.length <= 255 && !/[,\r\n]/.test(v);
@@ -259,7 +260,7 @@ export async function edit(dir: string, params: unknown = {}) {
   const checked = checkParams(params);
   if ('error' in checked) return { error: checked.error, code: 'bad-request' };
   const { spec, fields } = checked;
-  const input = params as Record<string, unknown>;
+  const input = fieldsIn(params);
   const found = await targetFor(dir, typeof input.remote === 'string' ? input.remote : null);
   if (found.failure) return found.failure;
   const request = spec.request(fields);

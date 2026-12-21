@@ -14,7 +14,9 @@ import { GitGraphNoFolders } from './paint';
 import { gitGraphDraw } from './root';
 import { pageDeps } from './page-deps';
 import { gitRepoName } from '../git-changes/changes-model';
-import type { GgRepo, GgRow, GgState } from './types';
+import type { GgRepo, GgState } from './types';
+import { first, must } from '../../../../testing/must';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const ROOT = '/home/u/Axiboard/shop';
 const tick = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
@@ -41,7 +43,7 @@ test('the project folder\'s repository stays the first tab whatever the order', 
 test('a repository is called by its label, else by its folder\'s name', () => {
   expect(gitRepoName({ path: ROOT, label: 'project' })).toBe('project');
   expect(gitRepoName({ path: '/work/alpha' })).toBe('alpha');
-  const state = { repositories: [{ path: ROOT, label: 'project' }, { path: '/work/alpha' }] } as unknown as GgState;
+  const state = stateWith({ repositories: [{ path: ROOT, label: 'project' }, { path: '/work/alpha' }] });
   expect(gitGraphRepoName(state, ROOT)).toBe('project');
   expect(gitGraphRepoName(state, '/work/alpha')).toBe('alpha');
   expect(gitGraphRepoName(state, '/elsewhere/beta')).toBe('beta');
@@ -51,7 +53,7 @@ test('Find matches a row by the name the History gives its repository', () => {
   const rows = [
     { hash: 'r0:a1', subject: 'Plan', repoPath: ROOT },
     { hash: 'r1:b2', subject: 'Code', repoPath: '/work/alpha' },
-  ] as GgRow[];
+  ];
   const names: Record<string, string> = { [ROOT]: 'project', '/work/alpha': 'alpha' };
   expect(gitGraphFindMatches(rows, 'project', false, path => names[path] ?? '')).toEqual([0]);
   // Without names: the folder's.
@@ -61,9 +63,9 @@ test('Find matches a row by the name the History gives its repository', () => {
 /** The empty state drawn as the tab draws it, with a project and a fake window.api. */
 function drawEmpty(state: GgState, answer: unknown) {
   const calls: unknown[][] = [];
-  (window as unknown as { api: Record<string, unknown> }).api = {
+  Reflect.set(window, 'api', {
     initProjectFolderGit: (...args: unknown[]) => { calls.push(args); return Promise.resolve(answer); },
-  };
+  });
   vi.spyOn(pageDeps, 'selectedProject').mockReturnValue(null);
   const body = document.createElement('div');
   document.body.appendChild(body);
@@ -84,7 +86,7 @@ test('no repository and the project folder not one: the empty state offers git i
   const button = body.querySelector<HTMLButtonElement>('#gg-project-git-btn');
   expect(button?.textContent).toBe('Init Git in project folder');
   expect(button?.title).toContain(ROOT);
-  button!.click();
+  must(button, 'git init button').click();
   await tick();
   expect(calls).toEqual([['p-folder']]);
   expect(state.projectFolder).toEqual({ path: ROOT, git: true });
@@ -101,7 +103,7 @@ test('a failed git init is said beside the button, which stays', async () => {
   state.repositories = [];
   state.projectFolder = { path: ROOT, git: false };
   const { body, draw } = drawEmpty(state, { ok: false, error: 'permission denied' });
-  body.querySelector<HTMLButtonElement>('#gg-project-git-btn')!.click();
+  first(body, '#gg-project-git-btn').click();
   await tick();
   expect(state.projectFolderError).toBe('permission denied');
   expect(state.projectFolder).toEqual({ path: ROOT, git: false });

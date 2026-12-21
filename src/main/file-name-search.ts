@@ -18,6 +18,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { GIT_READ_TIMEOUT_MS, didNotAnswer, execGit } from './git-exec';
+import { outsideToolFolders } from './search-ignored';
+import { isList } from '../common/unknown-values';
 
 /** A file found by name: its path, the folder it was found in, and its path from that folder. */
 export interface FileNameMatch {
@@ -39,11 +41,12 @@ const SKIPPED_NAMES = new Set([
 
 const lists = new Map<string, { at: number; promise: Promise<string[]> }>();
 
+
 /** What git lists, nothing when it did not answer in time (a walk would wait on the same folder), null when it cannot list. */
-function gitFiles(folder: string): Promise<string[] | null> {
+function gitFiles(folder: string, which: string[]): Promise<string[] | null> {
   return new Promise<string[] | null>(resolve => {
     // Somebody waits for the file a link names: no longer than for a quick read, though the list can be long.
-    execGit(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], folder, (err, stdout) => {
+    execGit(['ls-files', '-z', ...which, '--exclude-standard'], folder, (err, stdout) => {
       if (!err) resolve([...new Set(String(stdout).split('\0').filter(Boolean))]);
       else resolve(didNotAnswer(err) ? [] : null);
     }, { maxBuffer: 256 * 1024 * 1024, readTimeoutMs: GIT_READ_TIMEOUT_MS });
@@ -55,7 +58,7 @@ async function walkFiles(folder: string): Promise<string[]> {
   const queue = [''];
   const deadline = Date.now() + WALK_BUDGET_MS;
   while (queue.length && out.length < MAX_FILES && Date.now() < deadline) {
-    const rel = queue.shift() as string;
+    const rel = String(queue.shift());
     let entries: fs.Dirent[];
     try { entries = await fs.promises.readdir(path.join(folder, rel), { withFileTypes: true }); } catch { continue; }
     for (const entry of entries) {
@@ -69,17 +72,22 @@ async function walkFiles(folder: string): Promise<string[]> {
   return out;
 }
 
+/** The folder's files, relative with '/' separators, read now; with `ignored`, the ones Git ignores too, but not what tools download or build. */
+export async function readFolderFiles(folder: string, { ignored = false }: { ignored?: boolean } = {}): Promise<string[]> {
+  const [known, more] = await Promise.all([gitFiles(folder, ['--cached', '--others']), ignored ? gitFiles(folder, ['--others', '--ignored']) : null]);
+  const files = known ? known.concat(outsideToolFolders(more)) : await walkFiles(folder);
+  // A path that ends with a slash is a repository inside this one.
+  return files.filter(rel => !rel.endsWith('/') && !rel.split('/').some(part => SKIPPED_NAMES.has(part))).slice(0, MAX_FILES);
+}
+
 /** The folder's files, relative with '/' separators; cached for a while. */
 function folderFiles(folder: string, now: number = Date.now()): Promise<string[]> {
   const cached = lists.get(folder);
   if (cached && now - cached.at < LIST_TTL_MS) return cached.promise;
-  const promise = gitFiles(folder)
-    .then(files => files || walkFiles(folder))
-    .then(files => files.filter(rel => !rel.split('/').some(part => SKIPPED_NAMES.has(part))).slice(0, MAX_FILES))
-    .catch(() => []);
+  const promise = readFolderFiles(folder).catch(() => []);
   lists.delete(folder);
   lists.set(folder, { at: now, promise });
-  if (lists.size > MAX_CACHED_FOLDERS) lists.delete(lists.keys().next().value as string);
+  if (lists.size > MAX_CACHED_FOLDERS) lists.delete(String(lists.keys().next().value));
   return promise;
 }
 
@@ -107,7 +115,7 @@ export function wantedSuffix(reference: unknown): string | null {
  */
 export async function findFilesByName(reference: unknown, folders: unknown): Promise<FileNameMatch[]> {
   const wanted = wantedSuffix(reference);
-  if (!wanted || !Array.isArray(folders)) return [];
+  if (!wanted || !isList(folders)) return [];
   const home = os.homedir();
   const usable: string[] = [];
   for (const folder of folders) {

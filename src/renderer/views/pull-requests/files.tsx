@@ -16,7 +16,7 @@
 // (`live.loadDiff`) when the file opens, kept on the file, and shown when it
 // comes, in whichever place shows the files by then.
 import { useLayoutEffect, useReducer, useRef, useState } from 'react';
-import type { CSSProperties, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { pageDeps } from './page-deps';
 import { pageHas } from './page-has';
@@ -25,7 +25,7 @@ import { usePaintStamp } from './paint-stamp';
 import { gitDiffLines } from '../git-workspace/workspace';
 import { Marked } from './search-marked';
 import { prFileHit, prGlobMatches } from './search';
-import type { GlobTerm, Search } from './search';
+import type { Search } from './search';
 import {
   PR_STATUS_LETTERS, picons, prFileRows, prNeedsTextDiff, prPlural, setPrFileView, prFileView,
 } from './tab';
@@ -187,11 +187,11 @@ function FileRow({ index, file, depth, tree, openPaths, viewed, search, live }: 
   // In the tree the folders say where a file is; the list says it after the name.
   const where = tree ? '' : mark(dir);
   const hit = searching && prFileHit(file.path, search);
-  const byPattern = hit && search!.terms.some(t => t.kind === 'glob' && prGlobMatches(t as GlobTerm, file.path));
+  const byPattern = hit && search.terms.some(t => t.kind === 'glob' && prGlobMatches(t, file.path));
   // A pull request's files (not a commit's) can be marked as viewed, as on GitHub.
   const seen = viewed ? viewed[file.path] : null;
   const button = (
-    <button type="button" className={`pr-file${tree ? ' tree' : ''}${open ? ' open' : ''}${seen === 'VIEWED' ? ' is-viewed' : ''}${hit ? ' is-hit' : ''}`} data-file={index} aria-expanded={open} style={{ '--depth': depth } as CSSProperties} title={title} onClick={live ? toggle : undefined}>
+    <button type="button" className={`pr-file${tree ? ' tree' : ''}${open ? ' open' : ''}${seen === 'VIEWED' ? ' is-viewed' : ''}${hit ? ' is-hit' : ''}`} data-file={index} aria-expanded={open} style={{ '--depth': depth }} title={title} onClick={live ? toggle : undefined}>
       <span className="pr-chevron">{icon('chevronRight', 10)}</span>
       <span className={`git-file-code ${file.status ?? ''}`}>{PR_STATUS_LETTERS[file.status || ''] || 'M'}</span>
       <Icon svg={fileIcon} />
@@ -248,7 +248,7 @@ export function PrFiles({ entry, open = NO_PATHS, view = 'tree', closedFolders =
           className="pr-folder"
           data-folder={row.key}
           aria-expanded={!row.collapsed}
-          style={{ '--depth': row.depth } as CSSProperties}
+          style={{ '--depth': row.depth }}
           title={row.key}
           onClick={live ? () => {
             if (closedFolders.has(row.key)) closedFolders.delete(row.key); else closedFolders.add(row.key);

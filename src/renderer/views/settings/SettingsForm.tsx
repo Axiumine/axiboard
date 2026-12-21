@@ -6,6 +6,7 @@
 // for a folder. Same ids, classes, attributes, text and order as the legacy
 // page; settings-panel.js's behaviour (behaviour.ts) works on what it draws.
 import { ClaudeSection } from './ClaudeSection';
+import { DatabaseSection } from './DatabaseSection';
 import * as React from 'react';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import * as SettingsModel from '../../../../shared/src/settings-model';
@@ -322,7 +323,15 @@ function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
           <input type="number" className="settings-input settings-input-compact" id="sv-ide-base-port" min="1024" max="65535" defaultValue={String(fieldValue('ideBasePort'))} />
         </Field>
       </div>
+      <AboutSections repositoryUrl={repositoryUrl} />
+    </>
+  );
+}
 
+/** What is about Axiboard itself: its licences and versions, its database, how to support it. */
+function AboutSections({ repositoryUrl }: Readonly<{ repositoryUrl: string }>) {
+  return (
+    <>
       <div className="settings-section">
         <div className="settings-section-title">About &amp; licenses</div>
         <Field label="Licenses" description="The licence of Axiboard and of the software it ships.">
@@ -337,6 +346,8 @@ function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
           <button className="settings-check-updates-btn" id="sv-github-btn" title={repositoryUrl}>Open on GitHub</button>
         </Field>
       </div>
+
+      <DatabaseSection />
 
       <div className="settings-section">
         <div className="settings-section-title">Support</div>

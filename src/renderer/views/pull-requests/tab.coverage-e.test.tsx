@@ -10,6 +10,9 @@ import { PrTabCtl } from './tab-ctl';
 import { pageHas } from './page-deps';
 import { installApi, installSeams, listAnswer, mountTab, one, pageAnswer, pr, settle, REPO_A, REPO_B, all } from '../../../../testing/pull-requests-tab-coverage-kit';
 import type { Mounted, Seams } from '../../../../testing/pull-requests-tab-coverage-kit';
+import { queryOf } from '../../../../testing/test-dom';
+import { callsOf, first } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 let current: Mounted | null = null;
 let seams: Seams | null = null;
@@ -22,7 +25,7 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
   pageHas.gitGraph = true;
-  delete (window as unknown as { api?: unknown }).api;
+  delete (unchecked<{ api?: unknown }>(window)).api;
 });
 
 async function open(options?: Parameters<typeof mountTab>[0]): Promise<Mounted> {
@@ -37,7 +40,7 @@ const click = async (element: Element): Promise<void> => {
 };
 
 type MenuItem = { label?: string; head?: string; disabled?: boolean; onClick?: () => void };
-const lastMenu = (t: Mounted): MenuItem[] => t.seams.showContextMenu.mock.calls.at(-1)?.at(0) as MenuItem[];
+const lastMenu = (t: Mounted): MenuItem[] => unchecked<MenuItem[]>(callsOf(t.seams.showContextMenu).at(-1)?.at(0));
 
 const both = (state: { repositories: { path: string }[] | null; selectedRepo: string | null; selectedRepos: string[] }): void => {
   state.repositories = [{ path: REPO_A }, { path: REPO_B }];
@@ -65,7 +68,7 @@ describe('Retry and Load more, one repository', () => {
       pageAnswer([closed(1)], { totalCount: 3 }),
     ];
     const t = await open({ prepare: (state) => { state.filter = ['closed']; }, answers: { getPullRequests: () => Promise.resolve(listAnswer([])), getPullRequestsPage: () => Promise.resolve(pages.shift()) } });
-    const asked = (): unknown => t.api.getPullRequestsPage.mock.calls.at(-1)?.at(2);
+    const asked = (): unknown => callsOf(t.api.getPullRequestsPage).at(-1)?.at(2);
     expect(one('.pr-footer.is-error', t.body).textContent).toContain('rate limited');
     await click(one('[data-act="page-retry"]', t.body));
     expect(asked()).toEqual({ remote: 'origin', states: ['CLOSED'], first: 10 });
@@ -109,9 +112,9 @@ describe('Retry and Load more, several repositories', () => {
     });
     expect(one('.pr-footer.is-error', t.body).textContent).toContain('B page failed');
     await click(one('[data-act="page-retry"][data-repo="1"]', t.body));
-    expect(t.api.getPullRequestsPage.mock.calls.at(-1)?.slice(0, 2)).toEqual([t.project.id, REPO_B]);
+    expect(callsOf(t.api.getPullRequestsPage).at(-1)?.slice(0, 2)).toEqual([t.project.id, REPO_B]);
     await click(one('[data-act="page-more"]', t.body));
-    expect(t.api.getPullRequestsPage.mock.calls.at(-1)?.slice(0, 3)).toEqual([t.project.id, REPO_A, { remote: 'origin', states: ['CLOSED'], first: 10, after: 'A1' }]);
+    expect(callsOf(t.api.getPullRequestsPage).at(-1)?.slice(0, 3)).toEqual([t.project.id, REPO_A, { remote: 'origin', states: ['CLOSED'], first: 10, after: 'A1' }]);
     expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['3', '2', '9']);
   });
 
@@ -127,7 +130,7 @@ describe('Retry and Load more, several repositories', () => {
     act(() => { items.at(2)?.onClick?.(); });
     await settle();
     expect(t.api.getPullRequests).toHaveBeenLastCalledWith(t.project.id, REPO_A, { remote: 'fork' });
-    expect(t.seams.showContextMenu.mock.calls.at(-1)?.at(1)).toEqual({ anchor: one('#pr-remotes', t.body) });
+    expect(callsOf(t.seams.showContextMenu).at(-1)?.at(1)).toEqual({ anchor: one('#pr-remotes', t.body) });
   });
 });
 
@@ -153,7 +156,7 @@ describe('Prompt', () => {
     await click(one('#pr-prompt', two.body));
     expect(lastMenu(two).at(0)?.head).toBe('2 pull requests shown');
     act(() => { lastMenu(two).at(1)?.onClick?.(); });
-    const text = String(two.api.writeClipboard.mock.calls.at(-1)?.at(0));
+    const text = String(callsOf(two.api.writeClipboard).at(-1)?.at(0));
     expect(text.match(/Get the information about this pull request/g)).toHaveLength(2);
     const bare = prTabState('prompt-without-repositories');
     bare.repositories = [];
@@ -190,15 +193,15 @@ describe('the tab\'s actions, as the controller calls them', () => {
     expect(document.querySelectorAll('.gg-dialog-overlay')).toHaveLength(1);
     await settle();
     expect(api.getPullRequestBranches).toHaveBeenCalledWith(project.id, REPO_A, { query: null });
-    const fill = (id: string, value: string): void => { act(() => { fireEvent.input(document.getElementById(id) as HTMLInputElement, { target: { value } }); }); };
+    const fill = (id: string, value: string): void => { act(() => { fireEvent.input(queryOf(document, `#${id}`, HTMLInputElement), { target: { value } }); }); };
     fill('pr-new-head', 'feat');
     fill('pr-new-title', 'Add x');
-    const loaded = api.getPullRequests.mock.calls.length;
-    await click(document.querySelector('.gg-dialog-primary') as Element);
+    const loaded = callsOf(api.getPullRequests).length;
+    await click(first(document, '.gg-dialog-primary'));
     expect(api.editPullRequest).toHaveBeenCalledWith(project.id, REPO_A, { kind: 'create', base: 'main', head: 'feat', title: 'Add x', body: '', draft: false });
     expect(ctl.state.dialogOpen).toBe(false);
     expect(ctl.state.notice).toEqual({ kind: 'ok', text: 'Pull request #12 created.' });
-    expect(api.getPullRequests.mock.calls.length).toBeGreaterThan(loaded);
+    expect(callsOf(api.getPullRequests).length).toBeGreaterThan(loaded);
     expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
   });
 
@@ -207,16 +210,16 @@ describe('the tab\'s actions, as the controller calls them', () => {
     api.getPullRequestBranches.mockResolvedValue({ ok: true, branches: ['main'], defaultBranch: 'main' });
     api.editPullRequest.mockResolvedValue({ ok: true });
     ctl.actions.openNew();
-    await click(document.querySelector('.gg-dialog-cancel') as Element);
+    await click(first(document, '.gg-dialog-cancel'));
     expect(ctl.state.dialogOpen).toBe(false);
     expect(ctl.state.notice).toBeNull();
     expect(api.editPullRequest).not.toHaveBeenCalled();
     ctl.actions.openNew();
     await settle();
     for (const [id, value] of [['pr-new-head', 'feat'], ['pr-new-title', 'Add x']] as const) {
-      act(() => { fireEvent.input(document.getElementById(id) as HTMLInputElement, { target: { value } }); });
+      act(() => { fireEvent.input(queryOf(document, `#${id}`, HTMLInputElement), { target: { value } }); });
     }
-    await click(document.querySelector('.gg-dialog-primary') as Element);
+    await click(first(document, '.gg-dialog-primary'));
     expect(ctl.state.notice).toEqual({ kind: 'ok', text: 'Pull request created.' });
     ctl.state.repositories = [];
     ctl.state.selectedRepo = null;
@@ -271,7 +274,7 @@ describe('the tab\'s actions, as the controller calls them', () => {
     data.page = { ...data.page, key: 'CLOSED', loaded: true, hasNextPage: true, endCursor: 'P2' };
     ctl.actions.pageMore();
     expect(api.getPullRequestsPage).toHaveBeenLastCalledWith(project.id, REPO_A, { states: ['CLOSED'], first: 10, after: 'P2' });
-    const calls = api.getPullRequestsPage.mock.calls.length;
+    const calls = callsOf(api.getPullRequestsPage).length;
     ctl.state.repositories = [];
     ctl.actions.pageMore();
     ctl.actions.pageRetry(null);

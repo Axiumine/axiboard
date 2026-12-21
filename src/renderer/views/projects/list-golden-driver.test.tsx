@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
 import { TIMEOUT, golden, runTwin, skip } from './list-golden-driver';
+import { unchecked } from '../../../../testing/stand-in';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -23,8 +24,8 @@ describe('runTwin', () => {
     }, 'list');
     expect(ticked).toBe(25);
     expect(matched).toHaveBeenCalledTimes(1);
-    const [name, value] = must(matched.mock.calls[0]) as [string, { steps: Array<{ label: string }> }];
+    const [name, value] = must(matched.mock.calls[0]);
     expect(name).toBe('list-clock');
-    expect(value.steps.map(step => step.label)).toEqual(['end']);
+    expect(unchecked<{ steps: Array<{ label: string }> }>(value).steps.map(step => step.label)).toEqual(['end']);
   });
 });

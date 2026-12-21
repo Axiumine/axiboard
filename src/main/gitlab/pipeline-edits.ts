@@ -13,6 +13,7 @@ import { isId, isRef, num, rec, textOrNull } from './pipelines-common';
 import type { Failed, Rec } from './pipelines-common';
 import { targetFor } from './pipelines-target';
 import type { Method } from './api';
+import { isList } from '../../common/unknown-values';
 
 type Check = (value: unknown) => boolean;
 
@@ -64,7 +65,7 @@ const isTimezone: Check = v => typeof v === 'string' && TIMEZONE.test(v);
 
 /** The variables of a run: at most 50, each a name GitLab takes with a text, a name once. */
 const isVariables: Check = (v) => {
-  if (!Array.isArray(v) || v.length > MAX_VARIABLES) return false;
+  if (!isList(v) || v.length > MAX_VARIABLES) return false;
   const items = v.map(rec);
   const keys = items.map(item => item.key);
   return items.every(item => typeof item.key === 'string' && KEY.test(item.key) && typeof item.value === 'string' && item.value.length <= MAX_VALUE

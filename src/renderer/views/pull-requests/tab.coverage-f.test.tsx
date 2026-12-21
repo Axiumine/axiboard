@@ -10,6 +10,8 @@ import { PrTabCtl } from './tab-ctl';
 import { prdState } from './detail';
 import { installApi, installSeams, listAnswer, mountTab, one, pr, settle, REPO_A } from '../../../../testing/pull-requests-tab-coverage-kit';
 import type { Mounted, Seams } from '../../../../testing/pull-requests-tab-coverage-kit';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { instance } from '../../../../testing/must';
 
 let current: Mounted | null = null;
 let seams: Seams | null = null;
@@ -21,7 +23,7 @@ afterEach(() => {
   cleanup();
   document.body.replaceChildren();
   vi.restoreAllMocks();
-  delete (window as unknown as { api?: unknown }).api;
+  delete (unchecked<{ api?: unknown }>(window)).api;
 });
 
 async function open(options?: Parameters<typeof mountTab>[0]): Promise<Mounted> {
@@ -35,7 +37,7 @@ const TITLED = (extra: Record<string, unknown> = {}) => ({
   editPullRequest: () => Promise.resolve({ ok: true }),
   ...extra,
 });
-const field = (t: Mounted): HTMLInputElement => one('.pr-item[data-pr="7"] .pr-title-input', t.body) as HTMLInputElement;
+const field = (t: Mounted): HTMLInputElement => instance(one('.pr-item[data-pr="7"] .pr-title-input', t.body), HTMLInputElement);
 const edit = async (t: Mounted): Promise<void> => {
   act(() => { fireEvent.click(one('.pr-item[data-pr="7"] [data-act="title-edit"]', t.body)); });
   await settle();
@@ -119,7 +121,7 @@ describe('saving the title', () => {
     expect(t.body.querySelector('.pr-title-input')).toBeNull();
     act(() => { fireEvent.click(one('.pr-item[data-pr="6"] [data-act="title-edit"]', t.body)); });
     await settle();
-    const input = one('.pr-item[data-pr="6"] .pr-title-input', t.body) as HTMLInputElement;
+    const input = instance(one('.pr-item[data-pr="6"] .pr-title-input', t.body), HTMLInputElement);
     type(input, 'Another');
     await press(input, 'Enter');
     expect(one('.pr-item[data-pr="6"] .pr-title-error', t.body).textContent).toBe('Refresh the list, then try again.');
@@ -169,7 +171,7 @@ describe('prSaveTitle itself', () => {
   test('without a draft the title of the row is the text; an answer for a repository since replaced is dropped', async () => {
     const { data, project, state, run } = setup();
     const slow: ((value: unknown) => void)[] = [];
-    window.api = { editPullRequest: () => new Promise((resolve) => { slow.push(resolve); }) } as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({ editPullRequest: () => new Promise((resolve) => { slow.push(resolve); }) });
     const row = pr(7, { title: 'Same' });
     data.titleEdit = { number: 7, busy: false, error: '' };
     await run(row);
@@ -225,9 +227,9 @@ describe('the row\'s live handlers', () => {
     const sent = { ...pr(5) };
     Reflect.deleteProperty(sent, 'url');
     const quiet = rowLiveFor(ctl, REPO_A, sent);
-    window.api = {} as typeof window.api;
+    window.api = partly<typeof window.api>({});
     expect(() => { quiet.copyUrl(); quiet.openWindow(); quiet.openBrowser(); }).not.toThrow();
-    delete (window as unknown as { api?: unknown }).api;
+    delete (unchecked<{ api?: unknown }>(window)).api;
     expect(() => { quiet.copyUrl(); quiet.openWindow(); quiet.openBrowser(); }).not.toThrow();
   });
 });

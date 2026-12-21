@@ -418,6 +418,26 @@
         "          </div>",
         "        </div>",
         "        <div class=\"ws-sec\">",
+        "          <span>Data</span>",
+        "        </div>",
+        "        <div class=\"ws-card\" id=\"ws-set-data\">",
+        "          <div class=\"ws-row\">",
+        "            <div class=\"ws-row-k\">",
+        "              <b>Space</b>",
+        "              <span id=\"ws-set-data-space\">Reading…</span>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"ws-row\" id=\"ws-set-data-old\">",
+        "            <div class=\"ws-row-k\">",
+        "              <b>Old data</b>",
+        "              <span>Deletes what Axiboard keeps of this project from before a day you choose: the activity, the factory's jobs that are over and the archive of the plan. The transcripts and the sessions stay.</span>",
+        "            </div>",
+        "            <div class=\"ws-row-v\">",
+        "              <button class=\"ws-ghost ws-ghost--sm\" type=\"button\">Delete old data…</button>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"ws-sec\">",
         "          <span>Language servers</span>",
         "          <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-set-lsp-detect\" title=\"Look at the project's folders again and turn on the servers of new languages\" type=\"button\">Detect again</button>",
         "        </div>",
@@ -495,6 +515,18 @@
           ]
         },
         {
+          "method": "getProjectData",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onDatabaseChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getActivitySettings",
           "args": [
             "p1"
@@ -502,6 +534,18 @@
         },
         {
           "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getProjectData",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onDatabaseChanged",
           "args": [
             "[fn]"
           ]
@@ -972,6 +1016,26 @@
         "            </div>",
         "            <div class=\"ws-row-v\">",
         "              <button class=\"ws-ghost ws-ghost--sm\" type=\"button\">Download the history…</button>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"ws-sec\">",
+        "          <span>Data</span>",
+        "        </div>",
+        "        <div class=\"ws-card\" id=\"ws-set-data\">",
+        "          <div class=\"ws-row\">",
+        "            <div class=\"ws-row-k\">",
+        "              <b>Space</b>",
+        "              <span id=\"ws-set-data-space\">The data of a project cannot be read here.</span>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"ws-row\" id=\"ws-set-data-old\">",
+        "            <div class=\"ws-row-k\">",
+        "              <b>Old data</b>",
+        "              <span>Deletes what Axiboard keeps of this project from before a day you choose: the activity, the factory's jobs that are over and the archive of the plan. The transcripts and the sessions stay.</span>",
+        "            </div>",
+        "            <div class=\"ws-row-v\">",
+        "              <button class=\"ws-ghost ws-ghost--sm\" type=\"button\">Delete old data…</button>",
         "            </div>",
         "          </div>",
         "        </div>",

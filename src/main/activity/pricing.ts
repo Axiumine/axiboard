@@ -98,6 +98,14 @@ function priceOf(model: string): Price | null {
 
 const MILLION = 1e6;
 
+const plus = (a: TokenCounts, b: TokenCounts): TokenCounts => ({
+  input: a.input + b.input,
+  output: a.output + b.output,
+  cacheRead: a.cacheRead + b.cacheRead,
+  cacheWrite: a.cacheWrite + b.cacheWrite,
+  cacheWriteLong: a.cacheWriteLong + b.cacheWriteLong,
+});
+
 /** What an answer cost, or null for a model with no known price. */
 export function costOf(model: string, tokens: TokenCounts, isFast = false): number | null {
   const price = priceOf(model);
@@ -107,4 +115,11 @@ export function costOf(model: string, tokens: TokenCounts, isFast = false): numb
   const cost = (tokens.input * rates.input + tokens.output * rates.output + tokens.cacheRead * rates.cacheRead
     + tokens.cacheWrite * rates.cacheWrite + tokens.cacheWriteLong * rates.cacheWriteLong) / MILLION;
   return isFast ? cost * (price.fast ?? 1) : cost;
+}
+
+/** What a correction adds to the cost of an answer of which `before` was counted: the prompt of the whole answer says its rates. */
+export function costOfMore(model: string, tokens: TokenCounts, { before, isFast }: { before: TokenCounts; isFast?: boolean }): number | null {
+  const whole = costOf(model, plus(before, tokens), isFast);
+  const counted = costOf(model, before, isFast);
+  return whole === null || counted === null ? null : whole - counted;
 }

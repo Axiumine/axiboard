@@ -9,6 +9,7 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn() }));
 import { alertOnTarget } from '../../ui/overlay-target';
 import { createSessionLaunches } from './session-launches';
 import type { PSession } from './types';
+import { partly } from '../../../../testing/stand-in';
 
 const sessions: PSession[] = [
   { sessionId: 'lead', name: 'Fix parser', squadName: 'lead' },
@@ -43,7 +44,7 @@ describe('the launch menu rows', () => {
 
   test('the squad\'s messages open in a window, or the reason they cannot is shown', async () => {
     const { env, launches } = make();
-    window.api = { getSquadStory: vi.fn().mockResolvedValueOnce({ file: '/demo/story.md' }).mockResolvedValueOnce({ error: 'no story yet' }) } as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({ getSquadStory: vi.fn().mockResolvedValueOnce({ file: '/demo/story.md' }).mockResolvedValueOnce({ error: 'no story yet' }) });
     await launches.openSquadMessages({ sessionId: 'lead' });
     expect(env.openFileInWindow).toHaveBeenCalledWith('/demo/story.md');
     await launches.openSquadMessages({ sessionId: 'lead' });

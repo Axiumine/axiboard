@@ -3,7 +3,7 @@
 // The Git Graph's page-deps.ts: every entry hands what it is given to the one function it stands for, looked up when it
 // is called, and a value entry gives the object itself. The modules it reaches are replaced by mocks that count their calls.
 // Run: npx vitest run src/renderer/views/git-graph/page-deps.coverage.test.tsx
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi, type MockInstance } from 'vitest';
 
 const helpers = vi.hoisted(() => ({
   selectedProject: vi.fn(() => ({ id: 'p' })), projectTab: vi.fn(() => 'git'), setProjectTab: vi.fn(),
@@ -55,6 +55,8 @@ import * as Render from './render';
 import * as Settings from './settings/settings';
 import * as State from './state';
 import { pageDeps } from './page-deps';
+import { callLoosely } from '../../../../testing/git-graph/kit';
+import { fieldsIn } from '../../../common/unknown-values';
 
 const namespaces: Record<string, object> = {
   layout, contextMenu, utils, sessionLaunch, commitDialog, workspace, links, projectHelpers, overview, repoTabs,
@@ -62,16 +64,16 @@ const namespaces: Record<string, object> = {
 };
 
 /** Every mocked function of the modules page-deps reaches, by the module and the name it was exported under. */
-function mocked(): Map<unknown, string> {
-  const found = new Map<unknown, string>();
+function mocked(): Map<MockInstance<(...args: unknown[]) => unknown>, string> {
+  const found = new Map<MockInstance<(...args: unknown[]) => unknown>, string>();
   for (const [space, ns] of Object.entries(namespaces)) {
-    for (const [key, value] of Object.entries(ns)) if (vi.isMockFunction(value)) found.set(value, `${space}.${key}`);
+    for (const [key, value] of Object.entries(fieldsIn(ns))) if (vi.isMockFunction(value)) found.set(value, `${space}.${key}`);
   }
   return found;
 }
 
 const targets = mocked();
-const callsOf = (): string[] => [...targets].filter(([fn]) => vi.mocked(fn as () => void).mock.calls.length > 0).map(([, name]) => name);
+const callsOf = (): string[] => [...targets].filter(([fn]) => fn.mock.calls.length > 0).map(([, name]) => name);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -92,7 +94,7 @@ test('every function entry calls the one function it stands for, and only that o
   expect(functions.length).toBeGreaterThan(70);
   for (const [name, entry] of functions) {
     vi.clearAllMocks();
-    (entry as (...args: unknown[]) => unknown)({ id: 'p' }, 'x');
+    callLoosely(entry, { id: 'p' }, 'x');
     const called = callsOf();
     expect(called, name).toHaveLength(1);
     const expected = RENAMED[name] ?? called[0];
@@ -102,9 +104,10 @@ test('every function entry calls the one function it stands for, and only that o
 });
 
 test('the arguments reach the function as they were given, and what it answers is answered back', () => {
-  vi.mocked(Data.gitGraphLoadGraph).mockReturnValue('loaded' as never);
-  const args = [{ id: 'p' }, { state: 1 }, document.body, { reset: true }] as never[];
-  expect((pageDeps.gitGraphLoadGraph as (...a: unknown[]) => unknown)(...args)).toBe('loaded');
+  const loaded = Promise.resolve();
+  vi.mocked(Data.gitGraphLoadGraph).mockReturnValue(loaded);
+  const args = [{ id: 'p' }, { state: 1 }, document.body, { reset: true }] as const;
+  expect(pageDeps.gitGraphLoadGraph(...args)).toBe(loaded);
   expect(Data.gitGraphLoadGraph).toHaveBeenCalledWith(...args);
 });
 

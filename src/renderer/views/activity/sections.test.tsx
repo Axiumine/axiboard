@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The sections of the tab: the bar and the review button, the signals and reviews, tokens and cost, the tools and the commands.
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/dom-query';
-import { ALL_ON, installApi, makeOverview, makeReview, makeSignal, makeUsage, makeWeek } from './activity.scenarios';
+import { ALL_ON, installApi, makeOverview, makeProject, makeReview, makeSignal, makeUsage, makeWeek } from './activity.scenarios';
 
-const opened = vi.hoisted(() => ({ conversation: vi.fn(), started: vi.fn() }));
-vi.mock('./openers', () => ({ openConversation: opened.conversation, openStartedSession: opened.started }));
+const opened = vi.hoisted(() => ({ conversation: vi.fn(), started: vi.fn(), schedule: vi.fn() }));
+vi.mock('./openers', () => ({ openConversation: opened.conversation, openStartedSession: opened.started, scheduleReview: opened.schedule }));
 
 import { ActivityBar } from './ActivityBar';
 import { CostSection } from './CostSection';
@@ -28,7 +28,7 @@ afterEach(() => restore());
 
 describe('ReviewButton', () => {
   test('starts the review and shows the session it started', async () => {
-    render(<ReviewButton projectId="p1" />);
+    render(<ReviewButton project={makeProject()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Review the sessions' }));
     expect(screen.getByRole('button', { name: 'Starting...' })).toBeDisabled();
     await waitFor(() => expect(opened.started).toHaveBeenCalledWith('new1'));
@@ -39,7 +39,7 @@ describe('ReviewButton', () => {
 
   test('a review that could not start says why, beside the button, and a new press clears it', async () => {
     reviewActivity.mockResolvedValueOnce({ error: 'Nothing to review yet.' }).mockRejectedValueOnce(new Error('The launcher is gone.'));
-    render(<ReviewButton projectId="p1" />);
+    render(<ReviewButton project={makeProject()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Review the sessions' }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Nothing to review yet.'));
     fireEvent.click(screen.getByRole('button', { name: 'Review the sessions' }));
@@ -48,10 +48,18 @@ describe('ReviewButton', () => {
     expect(opened.started).not.toHaveBeenCalled();
   });
 
+  test('"Schedule..." opens the dialog of a scheduled task for the project', () => {
+    const project = makeProject();
+    render(<ReviewButton project={project} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule...' }));
+    expect(opened.schedule).toHaveBeenCalledWith(project);
+    expect(reviewActivity).not.toHaveBeenCalled();
+  });
+
   test('says so where there is no activity', async () => {
     restore();
     restore = installApi({});
-    render(<ReviewButton projectId="p1" />);
+    render(<ReviewButton project={makeProject()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Review the sessions' }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not available/));
   });
@@ -60,7 +68,7 @@ describe('ReviewButton', () => {
 describe('ActivityBar', () => {
   test('the period, the totals and the review', () => {
     const onPeriod = vi.fn();
-    render(<ActivityBar projectId="p1" overview={makeOverview()} period="month" onPeriod={onPeriod} refreshing={false} />);
+    render(<ActivityBar project={makeProject()} overview={makeOverview()} period="month" onPeriod={onPeriod} refreshing={false} />);
     expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }));
@@ -71,9 +79,19 @@ describe('ActivityBar', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  test('the history button opens the dialog that downloads it', async () => {
+    restore();
+    restore = installApi({ reviewActivity, getActivitySettings: vi.fn().mockResolvedValue(ALL_ON) });
+    render(<ActivityBar project={makeProject()} overview={makeOverview()} period="month" onPeriod={vi.fn()} refreshing={false} />);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Download the history…' })); });
+    const dialog = await screen.findByRole('dialog', { name: 'Download the history' });
+    act(() => { fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' })); });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   test('a quiet line while the past is being read; no review where it is off; stale totals while the new ones come', () => {
     const overview = makeOverview({ progress: { done: 1200, total: 3400 }, settings: { ...ALL_ON, review: false } });
-    render(<ActivityBar projectId="p1" overview={overview} period="all" onPeriod={vi.fn()} refreshing />);
+    render(<ActivityBar project={makeProject()} overview={overview} period="all" onPeriod={vi.fn()} refreshing />);
     expect(screen.getByRole('status').textContent).toBe('Reading past sessions: 1,200 of 3,400 transcripts');
     expect(screen.queryByRole('button', { name: 'Review the sessions' })).toBeNull();
     expect(document.querySelector('.ac-totals')).toHaveClass('is-stale');
@@ -163,6 +181,19 @@ describe('CostSection and WeekChart', () => {
     const bars = [...document.querySelectorAll<HTMLElement>('.ac-chart-bar')];
     expect(bars[1]?.style.height).toBe('2%');
     expect(screen.getByText(/^Cost by week, at the prices of the API/)).toBeInTheDocument();
+  });
+
+  test('a week with a model of no known price says its cost is more, and one with nothing else that it is not known', () => {
+    render(<WeekChart weeks={[makeWeek({ costUsd: 0.4, unpriced: 3 }), makeWeek({ week: '2026-12-21', costUsd: 0, unpriced: 1 })]} />);
+    const titles = [...document.querySelectorAll('.ac-chart-col')].map(one => one.getAttribute('title')?.split('\n')[2]);
+    expect(titles).toEqual(['$0.40 and more', 'not known']);
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Tokens by week: 2 weeks, the highest $0.40, without the models whose price is not known');
+    expect(document.querySelector<HTMLElement>('.ac-chart-bar')?.style.height).toBe('100%');
+  });
+
+  test('weeks with nothing at all have no bar', () => {
+    render(<WeekChart weeks={[makeWeek({ costUsd: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 })]} />);
+    expect(document.querySelector<HTMLElement>('.ac-chart-bar')?.style.height).toBe('0%');
   });
 
   test('one week is "1 week"', () => {

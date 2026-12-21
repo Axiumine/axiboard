@@ -5,6 +5,7 @@
 // what it runs with is decided when it runs: the settings of its folder. The
 // number of tasks that wait is kept small, so that a loop cannot fill the
 // user's list.
+import { isReviewPrompt } from '../activity/scheduled-review';
 import { NOT_OPEN, TURNED_OFF } from '../session-control-messages';
 import type { Cli, ControlLiveState, Project } from '../session-control-types';
 import type { ScheduleStore } from './manage-types';
@@ -31,6 +32,8 @@ export interface ScheduleTaskDeps {
   destination: (callerId: string, callerFolder: string, args: ScheduleArgs) => { project: Project | null | undefined; trackId: string | null; folder: string };
   checkedPrompt: (prompt: string) => string;
 }
+
+const USER_ONLY = 'Only the user can schedule a review of the harness: they do it from the Activity tab of the project.';
 
 /** How far ahead a task may be, and how many one-time tasks may wait at once. */
 export const MAX_AHEAD_MS = 366 * 24 * 60 * 60 * 1000;
@@ -59,6 +62,7 @@ export function createScheduleTask({ projects, refuse, runningSession, settingsF
 
   return function scheduleTask(caller: { id: string }, args: ScheduleArgs) {
     const prompt = checkedPrompt(args.prompt);
+    if (isReviewPrompt(prompt)) refuse(USER_ONLY);
     const session = runningSession(caller.id) ?? refuse(NOT_OPEN);
     if (!settingsFor(session.projectPath).agentSessions) refuse(TURNED_OFF);
     const at = instantOf(args.at);

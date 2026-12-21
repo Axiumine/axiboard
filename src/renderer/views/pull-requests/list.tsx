@@ -12,11 +12,13 @@
 // `icons` (PICONS), and, while a search runs, `markHtml` (prMarkHtml: the title
 // with the words marked, as sanitized-by-construction HTML) and `whereText`
 // (prSearchWhereText), which belong to the search (pull-request-search.js).
-import { Fragment, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from 'react';
+import { present } from '../../../common/present';
+import { elementOf } from '../../ui/event-target';
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactElement, type ReactNode, type Ref } from 'react';
 import type { Icons } from './commits-checks-helpers';
 import { Fresh } from './paint-stamp';
 import { Marked } from './search-marked';
-import type { MaybeSearch } from './search';
+import type { Search as SearchLike, WhereLike } from './search';
 import {
   PR_ICONS, PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE, PR_STATE_LABELS,
   plural, prEmptyText, prMergeBlock, prMergeLists, prPageStates, prPagedWords, prRowMenuItems,
@@ -25,10 +27,7 @@ import {
 } from './list-helpers';
 import { usePainter } from '../../theme/react';
 
-/** The search as the list reads it: its words, and the text it was typed as. */
-export type SearchLike = { terms: readonly unknown[]; raw?: string };
-/** Where a search found its words beyond the title (prSearchMatch). */
-export type WhereLike = { files: readonly string[] };
+export type { SearchLike, WhereLike };
 
 export type ListDeps = {
   icons: Icons;
@@ -203,7 +202,7 @@ function PrTitleEditField({ pr, edit, icons, live }: { pr: Pick<PullRequest, 'nu
 export function PrRepoTag({ tag }: { tag: RepoTag }): ReactElement | null {
   const painter = usePainter();
   if (!tag || !tag.name) return null;
-  const style = tag.color ? painter.style({ '--repo-color': tag.color } as CSSProperties) : undefined;
+  const style = tag.color ? painter.style({ '--repo-color': tag.color }) : undefined;
   return <span className="pr-repo" style={style} title={tag.title || tag.name}>{tag.name}</span>;
 }
 
@@ -243,7 +242,7 @@ export function PrRow({ pr, deps, expanded = false, repo = null, now = new Date(
     title = (
       <>
         {searching && deps.markHtml && search
-          ? <span className="pr-title"><Marked text={pr.title} search={search as MaybeSearch} /></span>
+          ? <span className="pr-title"><Marked text={pr.title} search={search} /></span>
           : <span className="pr-title">{pr.title}</span>}
         {pr.viewerCanUpdate
           ? (
@@ -262,7 +261,7 @@ export function PrRow({ pr, deps, expanded = false, repo = null, now = new Date(
         className="pr-row" data-act="toggle" role="button" tabIndex={0} aria-expanded={expanded}
         onClick={live
           ? (event) => {
-            if ((event.target as Element).closest('[data-act="merge"], [data-act="more"], .pr-link-tools, .pr-merge-wrap, .pr-title-edit, [data-act="title-edit"]')) return;
+            if (elementOf(event.target)?.closest('[data-act="merge"], [data-act="more"], .pr-link-tools, .pr-merge-wrap, .pr-title-edit, [data-act="title-edit"]')) return;
             live.toggle();
           }
           : undefined}
@@ -341,7 +340,7 @@ export function PrFooter({ data, filter, narrowed = false }: { data: { page: Pag
 export type StatusView = Pick<ShownView, 'search' | 'read' | 'unread'> & { items: readonly unknown[] };
 
 type Texts = NonNullable<RepoData['texts']>;
-export type SearchPart = { texts: Texts; candidates: readonly PullRequest[] };
+export type SearchPart = { texts: RepoData['texts']; candidates: readonly PullRequest[] };
 
 /**
  * The line over the rows while the search runs: how far it has read, or why it
@@ -362,9 +361,9 @@ export function PrSearchStatusLine({ view, parts }: { view: StatusView; parts: r
   let failed = 0;
   let error = '';
   for (const { texts, candidates } of parts) {
-    const count = candidates.filter(pr => texts.failed.has(pr.number) && !texts.map?.has(pr.number)).length;
+    const count = candidates.filter(pr => present(texts, 'texts').failed.has(pr.number) && !texts?.map?.has(pr.number)).length;
     failed += count;
-    if (count && texts.error && !error) error = texts.error;
+    if (count && texts?.error && !error) error = texts.error;
   }
   let inner: ReactNode;
   if (failed && error) {
@@ -545,7 +544,7 @@ export function PrMultiList({ entries, merged, state, now = new Date(), deps, re
     if (failed.length === entries.length) return <>{entries.map(entry => <Fragment key={entry.path}>{renderError(entry.data, entry)}</Fragment>)}</>;
     return <div className="git-loading"><span className="git-loading-dot"></span>Reading pull requests…</div>;
   }
-  const parts: SearchPart[] = read.map(entry => ({ texts: entry.data.texts as Texts, candidates: merged.views.get(entry.path)?.candidates ?? [] }));
+  const parts: SearchPart[] = read.map(entry => ({ texts: entry.data.texts, candidates: merged.views.get(entry.path)?.candidates ?? [] }));
   const waitingForPage = prPageStates(filter).length > 0 && read.some(entry => !entry.data.page.loaded);
   const empty = prEmptyText(filter, { people: merged.people, search: search ? search.raw : '' });
   let rows: ReactNode = null;

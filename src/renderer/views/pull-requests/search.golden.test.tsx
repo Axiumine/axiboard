@@ -9,6 +9,7 @@
 // renderToStaticMarkup and normalized, must equal the legacy prMarkHtml markup.
 // Run: npx vitest run src/renderer/views/pull-requests/search.golden.test.tsx
 /// <reference types="node" />
+import { golden } from '../../../../testing/golden-api';
 import '../../../../testing/pull-requests-page-setup';
 import { test, expect } from 'vitest';
 import path from 'node:path';
@@ -17,17 +18,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as search from './search';
 import { prMarkIn } from '../../../../testing/pull-requests-mark-dom';
 import { Marked as MarkedComponent } from './search-marked';
+import { must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const require = createRequire(import.meta.url);
 // The module, with the DOM marking the view no longer runs (testing/pull-requests-mark-dom.ts).
 const ts = { ...search, prMarkIn };
-interface Golden {
-  missingDeps(): string;
-  normalizeHtml(html: string, opts?: { whitespace?: 'trim' | 'collapse' | 'preserve' }): string;
-  expectGolden(name: string, value: unknown, opts: { dir: string }): void;
-  matchGolden(name: string, value: unknown, opts: { dir: string }): void;
-}
-const golden = require('../../../../testing/golden/index.js') as Golden;
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
 
@@ -88,7 +84,7 @@ function plainSearch(s: ReturnType<Api['prParseSearch']>): Json {
 }
 
 function jsdomDocument(): Document {
-  const { JSDOM } = require('jsdom') as { JSDOM: new (html: string) => { window: { document: Document } } };
+  const { JSDOM } = unchecked<{ JSDOM: new (html: string) => { window: { document: Document } } }>(require('jsdom'));
   return new JSDOM('<!doctype html><body></body></html>').window.document;
 }
 
@@ -100,21 +96,21 @@ function characterize(api: Api, escape: (t: unknown) => string): Record<string, 
     const re = api.prGlobRegExp(p);
     return [String(p), { source: re.source, flags: re.flags, tests: FILES.filter(f => re.test(f)) }];
   }));
-  out.prParseSearch = Object.fromEntries(SEARCHES.map(s => [JSON.stringify(s), plainSearch(parsed.get(s)!)]));
+  out.prParseSearch = Object.fromEntries(SEARCHES.map(s => [JSON.stringify(s), plainSearch(must(parsed.get(s)))]));
   out.prParseSearchOddInputs = [null, undefined, 0, 12].map(v => plainSearch(api.prParseSearch(v)));
 
   out.prGlobMatches = Object.fromEntries(SEARCHES.flatMap(s => {
-    const globs = parsed.get(s)!.terms.filter(t => t.kind === 'glob');
-    return globs.map((t, i) => [`${JSON.stringify(s)}#${i}`, FILES.map(f => [f, api.prGlobMatches(t as Parameters<Api['prGlobMatches']>[0], f)])]);
+    const globs = must(parsed.get(s)).terms.filter(t => t.kind === 'glob');
+    return globs.map((t, i) => [`${JSON.stringify(s)}#${i}`, FILES.map(f => [f, api.prGlobMatches(unchecked<Parameters<Api['prGlobMatches']>[0]>(t), f)])]);
   }));
   out.prGlobMatchesOddPath = (() => {
-    const t = parsed.get('*.sql')!.terms[0] as Parameters<Api['prGlobMatches']>[0];
+    const t = unchecked<Parameters<Api['prGlobMatches']>[0]>(must(parsed.get('*.sql')).terms[0]);
     return [null, undefined, 0].map(p => api.prGlobMatches(t, p));
   })();
 
   const match: Record<string, Json> = {};
   for (const [pn, pr] of Object.entries(PRS)) for (const [tn, texts] of Object.entries(TEXTS_CASES)) for (const s of SEARCHES) {
-    match[`${pn} | ${tn} | ${JSON.stringify(s)}`] = api.prSearchMatch(pr as never, texts as never, parsed.get(s)!);
+    match[`${pn} | ${tn} | ${JSON.stringify(s)}`] = api.prSearchMatch(unchecked(pr), unchecked(texts), must(parsed.get(s)));
   }
   match['no search | null'] = api.prSearchMatch(PR, TEXTS, null);
   match['no search | undefined'] = api.prSearchMatch(PR, null, undefined);
@@ -134,7 +130,7 @@ function characterize(api: Api, escape: (t: unknown) => string): Record<string, 
     undefined, null, {}, { title: true, body: false, comments: 0, files: [] }, { body: true, comments: 0, files: [] },
     { body: true, comments: 1, files: ['a'] }, { body: false, comments: 2, files: ['a', 'b'] }, { body: true, comments: 3, files: ['a', 'b', 'c'] },
     { comments: 1 }, { files: ['a'] }, { comments: 1, files: ['a'] }, { body: true, files: ['a', 'b'] },
-  ].map(w => [w ?? null, api.prSearchWhereText(w as never)]);
+  ].map(w => [w ?? null, api.prSearchWhereText(unchecked(w))]);
 
   out.prSearchEscape = [...MARK_TEXTS, null, undefined, 0, '&amp; <>"'].map(t => [t ?? null, escape(t)]);
 
@@ -142,16 +138,16 @@ function characterize(api: Api, escape: (t: unknown) => string): Record<string, 
   const ranges: Record<string, Json> = {};
   for (const s of SEARCHES) for (const t of MARK_TEXTS) {
     const key = `${JSON.stringify(s)} | ${JSON.stringify(t)}`;
-    ranges[key] = api.prSearchRanges(t, parsed.get(s)!);
+    ranges[key] = api.prSearchRanges(t, must(parsed.get(s)));
     marks[key] = {
-      html: api.prMarkHtml(t, parsed.get(s)!),
-      wholeHtml: api.prMarkHtml(t, parsed.get(s)!, { whole: true }),
+      html: api.prMarkHtml(t, must(parsed.get(s))),
+      wholeHtml: api.prMarkHtml(t, must(parsed.get(s)), { whole: true }),
     };
   }
   out.prSearchRanges = { ...ranges, 'no search': api.prSearchRanges('login', null), 'undefined search': api.prSearchRanges('login', undefined), 'null text': api.prSearchRanges(null, parsed.get('login')) };
   out.prMarkHtml = { ...marks, 'null text': { html: api.prMarkHtml(null, parsed.get('login')), wholeHtml: api.prMarkHtml(null, parsed.get('login'), { whole: true }) }, 'no search': { html: api.prMarkHtml('a<b', null) } };
 
-  out.prFileHit = Object.fromEntries(SEARCHES.map(s => [JSON.stringify(s), FILES.map(f => [f, api.prFileHit(f, parsed.get(s)!)])]));
+  out.prFileHit = Object.fromEntries(SEARCHES.map(s => [JSON.stringify(s), FILES.map(f => [f, api.prFileHit(f, must(parsed.get(s)))])]));
   out.prFileHitNoSearch = [api.prFileHit('a', null), api.prFileHit('a', undefined)];
 
   out.prMarkIn = (() => {
@@ -183,16 +179,16 @@ function characterize(api: Api, escape: (t: unknown) => string): Record<string, 
   out.prPeopleLabel = PEOPLE.map(p => [p ?? null, api.prPeopleLabel(p)]);
   out.prTogglePerson = [
     [['bob'], 'alice'], [['bob', 'alice'], 'bob'], [[], 'x'], [null, 'x'], [undefined, 'x'], [['x'], 'x'],
-  ].map(([p, l]) => [p ?? null, l, api.prTogglePerson(p as string[] | null, l as string)]);
+  ].map(([p, l]) => [p ?? null, l, api.prTogglePerson(unchecked<string[] | null>(p), String(l))]);
   out.prByPeople = [{ author: 'bob' }, { author: null }, {}].flatMap(pr => PEOPLE.map(p => [pr, p ?? null, api.prByPeople(pr, p)]));
 
   out.PR_PROMPTS = api.PR_PROMPTS;
-  out.prRepoRef = Object.fromEntries(Object.entries(REPOS).map(([k, r]) => [k, api.prRepoRef(r as never)]));
+  out.prRepoRef = Object.fromEntries(Object.entries(REPOS).map(([k, r]) => [k, api.prRepoRef(unchecked(r))]));
   const prompts: Record<string, Json> = {};
   for (const [rn, repo] of Object.entries(REPOS)) for (const kind of ['numbers', 'titles', 'other']) {
-    prompts[`${rn} | ${kind} | list`] = api.prPromptText(kind, LIST, repo as never);
-    prompts[`${rn} | ${kind} | one`] = api.prPromptText(kind, LIST.slice(0, 1), repo as never);
-    prompts[`${rn} | ${kind} | none`] = api.prPromptText(kind, [], repo as never);
+    prompts[`${rn} | ${kind} | list`] = api.prPromptText(kind, LIST, unchecked(repo));
+    prompts[`${rn} | ${kind} | one`] = api.prPromptText(kind, LIST.slice(0, 1), unchecked(repo));
+    prompts[`${rn} | ${kind} | none`] = api.prPromptText(kind, [], unchecked(repo));
   }
   prompts['null prs'] = api.prPromptText('numbers', null, REPO);
   prompts['undefined prs'] = api.prPromptText('titles', undefined, REPO);

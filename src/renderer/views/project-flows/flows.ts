@@ -14,6 +14,7 @@ import {
 } from '../../../../shared/src/snooze';
 import { flowDialogs } from './flows-dialogs';
 import type { FlowDialogs, MarkDoneWorktree } from './flows-dialogs';
+import { askRemoveProject, isRemoveProjectWord } from './remove-project';
 import type {
   FlowFolder, FlowProject, FlowSchedule, FlowSession, FlowTrack, FlowsEnv, RunningWork,
 } from './flows-env';
@@ -85,9 +86,6 @@ export interface ProjectFlows {
   confirmRemoveProject(project: FlowProject): Promise<boolean>;
   removeProjectFlow(project: FlowProject): Promise<void>;
 }
-
-/** A project is removed only once "delete" is typed, so it is never one click away. */
-export const REMOVE_PROJECT_WORD = 'delete';
 
 export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDialogs): ProjectFlows {
   let projectWakeTimer: number | null = null;
@@ -445,38 +443,10 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
       });
     },
 
-    /** Whether what was typed confirms a removal: the word, in any case, spaces around it ignored. */
-    isRemoveProjectWord(value) {
-      return String(value || '').trim().toLowerCase() === REMOVE_PROJECT_WORD;
-    },
+    isRemoveProjectWord,
 
     /** Ask before a project is removed; resolves true once the user typed the word and confirmed. */
-    confirmRemoveProject(project) {
-      return new Promise<boolean>((resolve) => {
-        let input: HTMLInputElement | null = null;
-        const handle = env.gitGraphOpenDialog({
-          title: `Remove ${project.name} from Axiboard?`,
-          bodyHtml: `<p class="ws-remove-text">The folder <span class="mono">${escapeHtml(project.root || '')}</span> and all its sessions stay on disk. The project's tracks and schedules are removed with it.</p>
-        <label class="new-project-label" for="ws-remove-word">Type <strong>${REMOVE_PROJECT_WORD}</strong> to confirm</label>
-        <div class="folder-input-row"><input type="text" id="ws-remove-word" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${REMOVE_PROJECT_WORD}" aria-label="Type ${REMOVE_PROJECT_WORD} to confirm"></div>`,
-          primaryLabel: 'Remove project',
-          primaryDanger: true,
-          focusSelector: '#ws-remove-word',
-          onSubmit: async () => {
-            if (!f.isRemoveProjectWord(input && input.value)) throw new Error(`Type ${REMOVE_PROJECT_WORD} to remove the project.`);
-            handle.close();
-            resolve(true);
-          },
-          onCancel: () => resolve(false),
-        });
-        const field = handle.dialog.querySelector<HTMLInputElement>('#ws-remove-word') as HTMLInputElement;
-        input = field;
-        const primary = handle.dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary') as HTMLButtonElement;
-        const sync = (): void => { primary.disabled = !f.isRemoveProjectWord(field.value); };
-        field.addEventListener('input', sync);
-        sync();
-      });
-    },
+    confirmRemoveProject: project => askRemoveProject(options => env.gitGraphOpenDialog(options), project),
 
     async removeProjectFlow(project) {
       if (!(await f.confirmRemoveProject(project))) return;

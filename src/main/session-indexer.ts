@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { Worker } from 'node:worker_threads';
+import type { MaintenanceJob, MaintenanceResult } from './maintenance/jobs';
 
 /** What a job asks the index-sessions worker to do. */
 interface JobArgs {
@@ -9,6 +10,8 @@ interface JobArgs {
   harnessId?: string;
   /** Read the actions in the transcripts for a while (activity/scan.ts): of what the passes before found, or of everything. */
   activity?: 'found' | 'all';
+  /** Work on the database itself (maintenance/jobs.ts). */
+  maintain?: MaintenanceJob;
 }
 
 /** The worker's answer to a job (index-sessions.js posts { type: 'done', ...result }). */
@@ -18,6 +21,8 @@ interface IndexResult {
   count?: number;
   /** After a turn of reading the actions: the transcripts read, and those left for the next turns. */
   activity?: { read: number; left: number };
+  /** What came of the work on the database. */
+  maintained?: MaintenanceResult;
   [field: string]: unknown;
 }
 
@@ -107,7 +112,8 @@ class SessionIndexer {
     // A full pass already covers this request. Watcher events still queue a
     // follow-up folder refresh, including changes to folders already scanned.
     if (this.current?.key === 'populate' || this.current?.key === 'reconcile') return this.current.promise;
-    if (this.pending.has('populate')) return this.pending.get('populate')!.promise;
+    const populate = this.pending.get('populate');
+    if (populate) return populate.promise;
     return this.enqueue('reconcile', {});
   }
   folder(folder: string): Promise<IndexResult> { return this.enqueue(`folder:${folder}`, { folders: [folder] }); }
@@ -115,8 +121,15 @@ class SessionIndexer {
   /** Reads the actions in the transcripts, those of every session when `scope` is 'all'. The lists of sessions come first, always. */
   activity(scope: 'found' | 'all' = 'found'): Promise<IndexResult> { return this.enqueue(`activity:${scope}`, { activity: scope }); }
 
+  /** Does some work on the database, between the other jobs. */
+  async maintain(job: MaintenanceJob): Promise<MaintenanceResult> {
+    const { maintained, error } = await this.enqueue(`maintain:${JSON.stringify(job)}`, { maintain: job });
+    return maintained ?? { error: String(error) };
+  }
+
   enqueue(key: string, args: JobArgs): Promise<IndexResult> {
-    if (this.pending.has(key)) return this.pending.get(key)!.promise;
+    const queued = this.pending.get(key);
+    if (queued) return queued.promise;
     let resolve!: (result: IndexResult) => void;
     const promise = new Promise<IndexResult>(r => { resolve = r; });
     this.pending.set(key, { key, args, resolve, promise });
@@ -174,7 +187,7 @@ class SessionIndexer {
     this.watch();
     if (message.type === 'progress') {
       if (this.current) this.current.reportedProgress = true;
-      this.tell(() => this.onStatus((message as { text: string }).text, 'active'));
+      this.tell(() => this.onStatus(String(message.text), 'active'));
       return;
     }
     if (message.type === 'done' && this.current) this.finish(this.current, message as { type: string } & IndexResult);
@@ -200,7 +213,7 @@ class SessionIndexer {
   /** The actions are read after the sessions, a turn at a time behind the other jobs, until none is left. */
   readActions(job: Job, msg: IndexResult): void {
     const { onActivity } = this;
-    if (!onActivity || msg.error || job.args.harnessId) return;
+    if (!onActivity || msg.error || job.args.harnessId || job.args.maintain) return;
     const { activity } = msg;
     if (activity) this.tell(() => onActivity(activity));
     if (!activity || activity.left > 0) void this.activity();
@@ -277,5 +290,4 @@ class SessionIndexer {
   }
 }
 
-const api = { SessionIndexer };
-module.exports = api;
+export { SessionIndexer };

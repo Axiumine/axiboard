@@ -11,13 +11,14 @@ import type {
 } from '../../../shared/src/activity-types';
 import { createOwnership, type OwnershipDb } from './ownership';
 import { ActivityQueries, type KnownSession, type Range } from './queries';
-import { createSignals, SIGNAL_KINDS, type FindSignals } from './signals';
+import { SIGNAL_KINDS } from './signal-kinds';
+import { createSignals, type FindSignals } from './signals';
 import { ActivityStore, type SavedReview } from './store';
 
 /** What is known of a session elsewhere: its name, which may have changed since it was read. */
 interface SessionTitles {
   getMeta(sessionId: string): { name?: string | null } | null;
-  getCachedSessionInfo(sessionId: string): { customTitle?: string | null; aiTitle?: string | null; summary?: string | null } | null;
+  getCachedSessionInfo(sessionId: string): { customTitle?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string | null } | null;
 }
 
 export interface ActivityServiceDeps {
@@ -59,6 +60,18 @@ export class ActivityService {
   sessionsOf(projectId: string): KnownSession[] {
     const ownerOf = createOwnership(this.#deps.db);
     return this.queries.sessions().filter(({ sessionId, projectPath }) => ownerOf(sessionId, projectPath) === projectId);
+  }
+
+  /** The project of a session that has something, null when it is in none; undefined for a session with nothing. */
+  projectOf(sessionId: string): string | null | undefined {
+    const known = this.queries.sessions().find(session => session.sessionId === sessionId);
+    return known && createOwnership(this.#deps.db)(sessionId, known.projectPath);
+  }
+
+  /** Whether what a session does is kept: only when it is in a project. */
+  isKept(sessionId: string): boolean {
+    const { db } = this.#deps;
+    return createOwnership(db)(sessionId, db.getCachedSessionInfo(sessionId)?.projectPath) !== null;
   }
 
   /** The title a session has now, or the one it had when it was read. */
@@ -129,7 +142,10 @@ export class ActivityService {
   }
 
   search(projectId: string, search: ActivitySearch): ActivityPage {
-    return this.queries.search(this.sessionsOf(projectId).map(({ sessionId }) => sessionId), search);
+    const known = this.sessionsOf(projectId);
+    const page = this.queries.search(known.map(({ sessionId }) => sessionId), search);
+    const found = new Set(page.actions.map(({ sessionId }) => sessionId));
+    return { ...page, titles: Object.fromEntries(known.filter(({ sessionId }) => found.has(sessionId)).map(session => [session.sessionId, this.titleOf(session)])) };
   }
 
   // --- The reviews of the harness ---

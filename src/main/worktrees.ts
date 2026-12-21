@@ -25,6 +25,7 @@ import os from 'os';
 import path from 'path';
 import type { Readable } from 'stream';
 import { buildPtyEnv } from './pty-env';
+import { codeOf, fieldsOf, isList } from '../common/unknown-values';
 
 // --- Shapes of what this module is handed or reads ---
 
@@ -266,7 +267,7 @@ export interface WorktreeSettings {
 }
 
 export function normalizeSettings(raw?: unknown): WorktreeSettings {
-  const source: Record<string, unknown> = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  const source = fieldsOf(raw);
   const template = typeof source.pathTemplate === 'string' && source.pathTemplate.trim()
     ? source.pathTemplate.trim().slice(0, 500)
     : DEFAULT_PATH_TEMPLATE;
@@ -278,9 +279,7 @@ export function normalizeSettings(raw?: unknown): WorktreeSettings {
     preRemoveCmd: cleanCommand(source.preRemoveCmd),
     startAfterCreate: typeof source.startAfterCreate === 'string' && START_OPTIONS.has(source.startAfterCreate) ? source.startAfterCreate : 'none',
     sortOrder: typeof source.sortOrder === 'string' && SORT_ORDERS.has(source.sortOrder) ? source.sortOrder : 'default',
-    collapsedGroups: Array.isArray(source.collapsedGroups)
-      ? source.collapsedGroups.filter((id): id is string => typeof id === 'string' && id.length < 1000).slice(0, 100)
-      : [],
+    collapsedGroups: isList(source.collapsedGroups) ? source.collapsedGroups.filter((id): id is string => typeof id === 'string' && id.length < 1000).slice(0, 100) : [],
   };
 }
 
@@ -298,7 +297,7 @@ export function getSettings(projectId: string) {
 export function setSettings(projectId: string, patch?: unknown) {
   requireProject(projectId);
   const current = normalizeSettings(db.getSetting(SETTINGS_PREFIX + projectId));
-  const next = normalizeSettings({ ...current, ...(patch && typeof patch === 'object' ? patch as Record<string, unknown> : {}) });
+  const next = normalizeSettings({ ...current, ...fieldsOf(patch) });
   db.setSetting(SETTINGS_PREFIX + projectId, next);
   return { ok: true, settings: next };
 }
@@ -344,8 +343,8 @@ export function findNestedRepos(root: string): string[] {
   const found: string[] = [];
   const queue: Array<{ dir: string; depth: number }> = [{ dir: root, depth: 0 }];
   let visited = 0;
-  while (queue.length && visited < SCAN_MAX_DIRS && found.length < SCAN_MAX_REPOS) {
-    const { dir, depth } = queue.shift() as { dir: string; depth: number };
+  for (let next = queue.shift(); next && visited < SCAN_MAX_DIRS && found.length < SCAN_MAX_REPOS; next = queue.shift()) {
+    const { dir, depth } = next;
     visited += 1;
     if (depth > 0 && hasGitEntry(dir)) { found.push(dir); continue; }
     if (depth >= SCAN_DEPTH) continue;
@@ -639,7 +638,7 @@ function ensureParentDirs(target: string, name: string): void {
   let parent = target;
   for (const part of name.split('/').slice(0, -1)) {
     parent = path.join(parent, part);
-    try { fs.mkdirSync(parent); } catch (err) { if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err; }
+    try { fs.mkdirSync(parent); } catch (err) { if (codeOf(err) !== 'EEXIST') throw err; }
     const stat = fs.lstatSync(parent);
     if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('Unsafe destination directory');
   }
@@ -666,7 +665,7 @@ export function copyMatchingFiles(source: string, target: string, patterns: stri
   const pending: string[] = [''];
   let seen = 0;
   while (pending.length && seen < COPY_MAX_ENTRIES) {
-    const relativeDir = pending.pop() as string;
+    const relativeDir = String(pending.pop());
     let entries: fs.Dirent[];
     try { entries = fs.readdirSync(path.join(source, relativeDir), { withFileTypes: true }); } catch { continue; }
     for (const entry of entries) {
@@ -844,7 +843,7 @@ export function runUserCommand(command: string, cwd: string, extraEnv: Record<st
       return;
     }
     const signal = (name: NodeJS.Signals) => {
-      try { if (isWindows) child.kill(); else process.kill(-(child.pid as number), name); } catch {}
+      try { if (isWindows) child.kill(); else process.kill(-Number(child.pid), name); } catch {}
     };
     const keep = (chunk: Buffer | string) => { output = (output + chunk.toString()).slice(-HOOK_OUTPUT_MAX); };
     child.stdout.on('data', keep);
@@ -1076,7 +1075,7 @@ function pointsAtRepository(dir: string, commonDir: string): boolean {
  */
 export async function repairWorktrees(projectId: string, repoPath: unknown, paths: unknown = []) {
   const context = await requireProjectRepository(projectId, repoPath);
-  const wanted: string[] = Array.isArray(paths) ? paths.filter((p): p is string => typeof p === 'string' && !!p) : [];
+  const wanted: string[] = isList(paths) ? paths.filter((p): p is string => typeof p === 'string' && !!p) : [];
   for (const candidate of wanted) {
     const known = context.list.some(item => samePath(item.path, candidate));
     if (!known && !pointsAtRepository(candidate, context.group.commonDir)) {

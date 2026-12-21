@@ -38,7 +38,7 @@ export interface Commit {
 /** A commit of the History: its parents are ids too. */
 export function commit(id: string, parents: string[], subject: string, opts: CommitOpts): Commit {
   const author = opts.author ?? 'Ada Lovelace';
-  const email = opts.email ?? `${author.split(' ')[0]!.toLowerCase()}@example.com`;
+  const email = opts.email ?? `${author.replace(/ .*/, '').toLowerCase()}@example.com`;
   return {
     hash: hashOf(id), shortHash: hashOf(id).slice(0, 7), parents: parents.map(hashOf), subject, isHead: !!opts.head,
     authorName: author, authorEmail: email, authorDate: ago(opts.hours),

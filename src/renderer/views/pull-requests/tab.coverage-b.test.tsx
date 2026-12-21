@@ -12,6 +12,8 @@ import type { Pr, PrTabState, Project } from './tab';
 import { pageDeps, pageHas } from './page-deps';
 import { HEAD_OID, REPO_A, REPO_B, installApi, installSeams, listAnswer, pageAnswer, pr, settle } from '../../../../testing/pull-requests-tab-coverage-kit';
 import type { Api, Seams } from '../../../../testing/pull-requests-tab-coverage-kit';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { callsOf } from '../../../../testing/must';
 
 let n = 0;
 let seams: Seams | null = null;
@@ -34,7 +36,7 @@ afterEach(() => {
   seams?.restore();
   seams = null;
   vi.restoreAllMocks();
-  delete (window as unknown as { api?: unknown }).api;
+  delete (unchecked<{ api?: unknown }>(window)).api;
 });
 
 describe('reading every open pull request', () => {
@@ -92,7 +94,7 @@ describe('reading every open pull request', () => {
     expect(await prLoad(project, state, REPO_A, { quiet: true })).toBe(false);
     expect(data.open).not.toBeNull();
     const slow: { resolve(value: unknown): void }[] = [];
-    window.api = { getPullRequests: () => new Promise((resolve) => { slow.push({ resolve }); }) } as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({ getPullRequests: () => new Promise((resolve) => { slow.push({ resolve }); }) });
     const first = prLoad(project, state, REPO_A);
     const second = prLoad(project, state, REPO_A);
     slow.at(0)?.resolve(listAnswer([pr(1)]));
@@ -132,7 +134,7 @@ describe('closed and merged pull requests, a page at a time', () => {
     const data = prRepoState(project.id, state, REPO_A);
     expect(data.page.items.map(item => item.number)).toEqual([3, 2]);
     expect(data.page).toMatchObject({ hasNextPage: false, endCursor: null, loading: false, error: null });
-    expect(api.getPullRequestsPage.mock.calls.map((call: unknown[]) => call.at(2))).toEqual([{ states: ['CLOSED'], first: 10 }, { states: ['CLOSED'], first: 10, after: 'C1' }]);
+    expect(callsOf(api.getPullRequestsPage).map((call: unknown[]) => call.at(2))).toEqual([{ states: ['CLOSED'], first: 10 }, { states: ['CLOSED'], first: 10, after: 'C1' }]);
     state.people = ['dev-one'];
     await prLoadPage(project, state, REPO_A);
     expect(api.getPullRequestsPage).toHaveBeenLastCalledWith(project.id, REPO_A, { states: ['CLOSED'], first: 100 });
@@ -155,7 +157,7 @@ describe('closed and merged pull requests, a page at a time', () => {
     await prLoadPage(project, state, REPO_A);
     expect(data.page.error).toBe('The pull requests could not be read.');
     const slow: ((value: unknown) => void)[] = [];
-    window.api = { getPullRequestsPage: () => new Promise((resolve) => { slow.push(resolve); }) } as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({ getPullRequestsPage: () => new Promise((resolve) => { slow.push(resolve); }) });
     const stale = prLoadPage(project, state, REPO_A);
     state.filter = ['closed'];
     const current = prLoadPage(project, state, REPO_A);
@@ -213,12 +215,12 @@ describe('the files of a pull request', () => {
     await prLoadFiles(project, state, REPO_A, one);
     expect(data.files.get(`7@${one.headOid}`)).toEqual({ error: 'The changed files could not be read.' });
     data.files.set(`7@${one.headOid}`, { loading: true });
-    const calls = api.getPullRequestFiles.mock.calls.length;
+    const calls = callsOf(api.getPullRequestFiles).length;
     await prLoadFiles(project, state, REPO_A, one);
     expect(api.getPullRequestFiles).toHaveBeenCalledTimes(calls);
     data.files.clear();
     const slow: ((value: unknown) => void)[] = [];
-    window.api = { getPullRequestFiles: () => new Promise((resolve) => { slow.push(resolve); }) } as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({ getPullRequestFiles: () => new Promise((resolve) => { slow.push(resolve); }) });
     const pending = prLoadFiles(project, state, REPO_A, one);
     data.files.set(`7@${one.headOid}`, { loading: true });
     slow.at(0)?.({ ok: true, files: [{ path: 'x' }] });
@@ -251,8 +253,8 @@ describe('the texts the search looks through', () => {
     expect(api.getPullRequestTexts).not.toHaveBeenCalled();
     prSearchEnsure(project, state, REPO_A, view);
     expect(api.getPullRequestTexts).toHaveBeenCalledTimes(2);
-    const first = api.getPullRequestTexts.mock.calls.at(0)?.at(2) as { numbers: number[] };
-    const second = api.getPullRequestTexts.mock.calls.at(1)?.at(2) as { numbers: number[] };
+    const first = unchecked<{ numbers: number[] }>(callsOf(api.getPullRequestTexts).at(0)?.at(2));
+    const second = unchecked<{ numbers: number[] }>(callsOf(api.getPullRequestTexts).at(1)?.at(2));
     expect(first.numbers).toHaveLength(20);
     expect(first.numbers.slice(0, 3)).toEqual([2, 5, 6]);
     expect(second.numbers).toHaveLength(20);
@@ -288,7 +290,7 @@ describe('the texts the search looks through', () => {
   test('texts that come for a repository that was replaced are dropped', async () => {
     const slow: ((value: unknown) => void)[] = [];
     const { project, state } = setup([REPO_A]);
-    window.api = { getPullRequestTexts: () => new Promise((resolve) => { slow.push(resolve); }) } as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({ getPullRequestTexts: () => new Promise((resolve) => { slow.push(resolve); }) });
     const data = prRepoState(project.id, state, REPO_A);
     const reading = prReadTexts(project, state, REPO_A, [1]);
     state.repos.set(REPO_A, prRepoData());
@@ -307,15 +309,15 @@ describe('Refresh and what is read on show', () => {
     const data = prRepoState(project.id, state, REPO_A);
     data.texts.failed.add(3);
     data.texts.error = 'old';
-    data.detail.set(7, { conversation: { loadedAt: 5 }, commits: null, checks: { loadedAt: 9 } } as never);
+    data.detail.set(7, unchecked({ conversation: { loadedAt: 5 }, commits: null, checks: { loadedAt: 9 } }));
     const done = prRefresh(project, state, REPO_A, { notice: true });
     expect(state.notice).toEqual({ kind: 'busy', text: 'Reading pull requests…' });
     expect(data.texts.failed.size).toBe(0);
     await done;
     expect(state.notice).toBeNull();
     expect(data.texts.error).toBeNull();
-    expect((data.detail.get(7) as unknown as { conversation: { loadedAt: number }; checks: { loadedAt: number } }).conversation.loadedAt).toBe(0);
-    expect((data.detail.get(7) as unknown as { checks: { loadedAt: number } }).checks.loadedAt).toBe(0);
+    expect((unchecked<{ conversation: { loadedAt: number }; checks: { loadedAt: number } }>(data.detail.get(7))).conversation.loadedAt).toBe(0);
+    expect((unchecked<{ checks: { loadedAt: number } }>(data.detail.get(7))).checks.loadedAt).toBe(0);
     await prRefresh(project, state, REPO_A);
     expect(state.notice).toBeNull();
   });
@@ -325,7 +327,7 @@ describe('Refresh and what is read on show', () => {
     await prRefresh(project, state, REPO_A, { notice: true });
     expect(state.notice).toEqual({ kind: 'error', text: 'offline' });
     const slow: ((value: unknown) => void)[] = [];
-    window.api = { getPullRequests: () => new Promise((resolve) => { slow.push(resolve); }) } as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({ getPullRequests: () => new Promise((resolve) => { slow.push(resolve); }) });
     const data = prRepoState(project.id, state, REPO_A);
     data.error = null;
     const replaced = prRefresh(project, state, REPO_A, { notice: true });
@@ -364,7 +366,7 @@ describe('Refresh and what is read on show', () => {
     await prRefreshShown(project, state, { notice: true });
     expect(state.notice).toEqual({ kind: 'error', text: 'B is down' });
     const slow: ((value: unknown) => void)[] = [];
-    window.api = { getPullRequests: () => new Promise((resolve) => { slow.push(resolve); }) } as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({ getPullRequests: () => new Promise((resolve) => { slow.push(resolve); }) });
     const pending = prRefreshShown(project, state, { notice: true });
     prSetNotice(project, state, { kind: 'ok', text: 'mine' });
     slow.forEach(release => release({ ok: false, error: 'late' }));
@@ -455,7 +457,7 @@ describe('the diffs GitHub gave no patch for', () => {
   test('three are read at once, the others wait their turn; a failure is an answer with its error', async () => {
     const releases: ((value: unknown) => void)[] = [];
     const read = (): Promise<unknown> => new Promise((resolve) => { releases.push(resolve); });
-    const results = [1, 2, 3, 4].map(() => prReadTextDiff(read));
+    const results = [1, 2, 3, 4].map(() => prReadTextDiff(unchecked(read)));
     await settle(1);
     expect(releases).toHaveLength(3);
     expect(prTextDiffQueue).toMatchObject({ running: 3 });

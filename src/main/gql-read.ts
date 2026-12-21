@@ -2,8 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Readers for what GitHub's GraphQL answers: every field may be missing or null, so each reader gives its type's
 // empty value instead, and a view's shape is made without a check at every field.
+import { isList } from '../common/unknown-values';
+
 
 export type Node = Record<string, unknown>;
+
+/** Anything that can be read by key: a list too. */
+export const isObject = (value: unknown): value is Node => typeof value === 'object' && value !== null;
 
 export const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 export const num = (value: unknown): number => (typeof value === 'number' ? value : 0);
@@ -15,15 +20,15 @@ export const text = (value: unknown): string | null => (typeof value === 'string
 export function dig(value: unknown, ...path: string[]): unknown {
   let current = value;
   for (const key of path) {
-    if (typeof current !== 'object' || current === null) return undefined;
-    current = (current as Node)[key];
+    if (!isObject(current)) return undefined;
+    current = current[key];
   }
   return current;
 }
 
 /** The objects of a list, without the nulls GitHub leaves for what it cannot show. */
 export function rows(list: unknown): Node[] {
-  return Array.isArray(list) ? list.filter((item): item is Node => typeof item === 'object' && item !== null) : [];
+  return isList(list) ? list.filter(isObject) : [];
 }
 
 /** The nodes of a connection. */

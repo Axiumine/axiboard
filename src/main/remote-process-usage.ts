@@ -13,6 +13,8 @@
 // disk-usage.ts opens only the folders of a project or of a disk.
 
 import { allow } from './remote-api';
+import { isInt, optional } from './remote-checks';
+import { isList } from '../common/unknown-values';
 
 const isString = (max: number) => (v: unknown): boolean => typeof v === 'string' && v.length > 0 && v.length <= max;
 const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -30,12 +32,12 @@ function isOwner(v: unknown): boolean {
   return false;
 }
 
-const isPid = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0 && (v as number) < 2 ** 31;
+const isPid = isInt(1, 2 ** 31 - 1);
 const isName = isString(1000);
-const isNames = (v: unknown): boolean => Array.isArray(v) && v.length > 0 && v.length <= 1000 && v.every(isName);
+const isNames = (v: unknown): boolean => isList(v) && v.length > 0 && v.length <= 1000 && v.every(isName);
 const isGraphState = (v: unknown): boolean => v === 'project' || v === 'loose' || v === 'gone';
 /** How many entries of a folder to list. */
-const isOptionalLimit = (v: unknown): boolean => v === undefined || v === null || (Number.isInteger(v) && (v as number) > 0 && (v as number) <= 100_000);
+const isOptionalLimit = optional(isInt(1, 100_000));
 const isOptionalBool = (v: unknown): boolean => v === undefined || v === null || typeof v === 'boolean';
 
 allow('get-process-usage');

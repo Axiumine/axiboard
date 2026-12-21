@@ -11,7 +11,7 @@ import * as Data from './data';
 import * as Render from './render';
 import { pageDeps } from './page-deps';
 import { gitGraphNotify } from './root';
-import { gitGraphState } from './state';
+import { gitGraphNewSlice, gitGraphState } from './state';
 import {
   GitGraphSelectedCount, GitGraphTBody, gitGraphAvatarUrlFor, gitGraphAvatarsEnabled, gitGraphCheckedCount, gitGraphClearFindMarks,
   gitGraphCompareBase, gitGraphCompareSpec, gitGraphCompareWithSelected, gitGraphFindMarks, gitGraphHandleRowClick, gitGraphHoldGraphWidth,
@@ -21,6 +21,9 @@ import {
 import { GgDrawContext } from './root';
 import type { GgProject, GgRow, GgState } from './types';
 import { at, rowOf } from './table.scenarios';
+import { callLoosely, invoke } from '../../../../testing/git-graph/kit';
+import { must } from '../../../../testing/must';
+import { fieldsIn } from '../../../common/unknown-values';
 
 const project: GgProject = { id: 'p1', name: 'proj', path: '/w/proj' };
 const REPOS = [{ path: '/w/a', git: true, colorKey: 'ka' }, { path: '/w/b', git: true }];
@@ -37,7 +40,7 @@ function makeState(rows: GgRow[] = []): GgState {
 }
 
 beforeEach(() => {
-  window.api = {} as typeof window.api;
+  Reflect.set(window, 'api', {});
 });
 
 afterEach(() => {
@@ -48,7 +51,7 @@ describe('the Repository column', () => {
   test('names each repository by its tab\'s label, else its path, in the color of its tab', () => {
     const state = makeState();
     vi.spyOn(pageDeps, 'gitRepoColors').mockReturnValue({ ka: '#aa0000' });
-    vi.spyOn(pageDeps, 'gitRepoTabLabel').mockImplementation(repo => ((repo as { path: string }).path === '/w/a' ? 'alpha' : ''));
+    vi.spyOn(pageDeps, 'gitRepoTabLabel').mockImplementation(repo => (fieldsIn(repo).path === '/w/a' ? 'alpha' : ''));
     expect(gitGraphRepoMeta(project, state)).toEqual({
       '/w/a': { name: 'alpha', color: '#aa0000', title: '/w/a' },
       '/w/b': { name: '/w/b', color: '', title: '/w/b' },
@@ -102,7 +105,7 @@ describe('what follows a draw of the rows', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20);
     Object.defineProperty(body.querySelector('#gg-tbody'), 'scrollHeight', { value: 80 });
     const fetched = vi.fn(() => Promise.resolve({ ok: true, url: 'https://img.example/a.png' }));
-    window.api = { getGitGraphAvatarUrl: fetched } as unknown as typeof window.api;
+    Reflect.set(window, 'api', { getGitGraphAvatarUrl: fetched });
     gitGraphRowsDrawn(project, state, body);
     const opts = at(at(render_.mock.calls, 0), 2);
     expect(opts).toMatchObject({ rowY: [10, 30, 50, 70], height: 80, bendHeight: 20, style: 'rounded' });
@@ -139,7 +142,7 @@ describe('what follows a draw of the rows', () => {
   test('nothing to do without a table body or without graph cells; the avatars are still asked for', () => {
     const state = makeState([row('r1', { authorEmail: 'a@x.org' })]);
     const fetched = vi.fn(() => Promise.resolve({ ok: false }));
-    window.api = { getGitGraphAvatarUrl: fetched } as unknown as typeof window.api;
+    Reflect.set(window, 'api', { getGitGraphAvatarUrl: fetched });
     const empty = document.createElement('div');
     gitGraphRowsDrawn(project, state, empty);
     expect(fetched).not.toHaveBeenCalled();
@@ -165,7 +168,7 @@ describe('avatars', () => {
     state.globalFetchAvatars = false;
     expect(gitGraphAvatarsEnabled(state)).toBe(true);
     state.repoConfig = {};
-    expect(gitGraphAvatarsEnabled(state, { repoConfig: { fetchAvatars: false } } as never)).toBe(false);
+    expect(gitGraphAvatarsEnabled(state, Object.assign(gitGraphNewSlice('/w/a'), { repoConfig: { fetchAvatars: false } }))).toBe(false);
     expect(gitGraphAvatarsEnabled(state)).toBe(false);
   });
 
@@ -177,7 +180,7 @@ describe('avatars', () => {
     expect(gitGraphAvatarUrlFor(state, 'none@x.org')).toBeNull();
     expect(gitGraphAvatarUrlFor(state, '')).toBeNull();
     expect(gitGraphAvatarUrlFor(state, undefined)).toBeNull();
-    state.avatarCache = null as never;
+    Reflect.set(state, 'avatarCache', null);
     expect(gitGraphAvatarUrlFor(state, 'a@x.org')).toBeNull();
   });
 
@@ -186,7 +189,7 @@ describe('avatars', () => {
     let fetched: ReturnType<typeof vi.fn>;
     beforeEach(() => {
       fetched = vi.fn(() => Promise.resolve({ ok: true, url: 'https://img.example/a.png' }));
-      window.api = { getGitGraphAvatarUrl: fetched } as unknown as typeof window.api;
+      Reflect.set(window, 'api', { getGitGraphAvatarUrl: fetched });
       vi.spyOn(Data, 'gitGraphStillActive').mockReturnValue(true);
     });
 
@@ -226,8 +229,8 @@ describe('avatars', () => {
       const state = makeState();
       const body = document.createElement('div');
       gitGraphQueueAvatarFetch(project, state, body, '');
-      state.avatarCache = undefined as never;
-      state.avatarPending = undefined as never;
+      Reflect.set(state, 'avatarCache', undefined);
+      Reflect.set(state, 'avatarPending', undefined);
       gitGraphQueueAvatarFetch(project, state, body, 'a@x.org', '/w/gone');
       expect(state.avatarCache).toEqual(new Map());
       expect(state.avatarPending).toEqual(new Set());
@@ -294,7 +297,7 @@ describe('a click on a row', () => {
   test('a row without a hash, or the second click of a double click, does nothing', () => {
     gitGraphHandleRowClick(project, state, body, el(), click());
     gitGraphHandleRowClick(project, state, body, el('mid2'), click({ detail: 2 }));
-    gitGraphHandleRowClick(project, state, body, el('mid2'), { detail: 0 } as MouseEvent);
+    gitGraphHandleRowClick(project, state, body, el('mid2'), new MouseEvent('click', { detail: 0 }));
     expect(Details.gitGraphOpenDetails).toHaveBeenCalledTimes(1);
   });
 
@@ -331,8 +334,8 @@ describe('Compare', () => {
     expect(gitGraphCompareBase(state)).toEqual({ hash: '#uncommitted', label: 'Uncommitted Changes' });
     state.selectedHash = 'gone1234567890';
     expect(gitGraphCompareBase(state)).toEqual({ hash: 'gone1234567890', label: 'gone1234' });
-    state.rows = undefined as never;
-    state.checkedHashes = undefined as never;
+    Reflect.set(state, 'rows', undefined);
+    Reflect.set(state, 'checkedHashes', undefined);
     expect(gitGraphCompareBase(state)).toEqual({ hash: 'gone1234567890', label: 'gone1234' });
     state.selectedHash = null;
     expect(gitGraphCompareBase(state)).toBeNull();
@@ -343,7 +346,7 @@ describe('Compare', () => {
     state.detailsData = { mode: 'single', hash: 'new1abcdef' };
     expect(gitGraphCompareWithSelected(project, state, body, 'old3')).toBe(true);
     expect(Details.gitGraphCloseDetails).toHaveBeenCalledTimes(1);
-    const spec = at(at((pageDeps.gitGraphShowComparePopup as unknown as { mock: { calls: [{ hashes: string[]; repoPath: string }][] } }).mock.calls, 0), 0);
+    const spec = fieldsIn(at(at(vi.mocked(pageDeps.gitGraphShowComparePopup).mock.calls, 0), 0));
     expect(spec.hashes).toEqual(['old3', 'new1abcdef']);
     expect(spec.repoPath).toBe('/w/a');
   });
@@ -353,7 +356,7 @@ describe('Compare', () => {
     state.repositories = [];
     expect(gitGraphCompareWithSelected(project, state, body, 'old3')).toBe(true);
     expect(Details.gitGraphCloseDetails).not.toHaveBeenCalled();
-    expect(at(at((pageDeps.gitGraphShowComparePopup as unknown as { mock: { calls: [{ repoPath: string }][] } }).mock.calls, 0), 0).repoPath).toBe('/w/a');
+    expect(fieldsIn(at(at(vi.mocked(pageDeps.gitGraphShowComparePopup).mock.calls, 0), 0)).repoPath).toBe('/w/a');
     expect(gitGraphCompareWithSelected(project, state, body, 'new1abcdef')).toBe(false);
     expect(gitGraphCompareWithSelected(project, state, body, 'unknown')).toBe(false);
     state.checkedHashes = new Set();
@@ -366,7 +369,7 @@ describe('Compare', () => {
 
   test('the spec of the ticked commits: from two to the most, one repository, the older first', () => {
     expect(gitGraphCompareSpec(project, state)).toBeNull();
-    state.checkedHashes = undefined as never;
+    Reflect.set(state, 'checkedHashes', undefined);
     expect(gitGraphCompareSpec(project, state)).toBeNull();
     state.checkedHashes = new Set(['new1abcdef']);
     expect(gitGraphCompareSpec(project, state)).toBeNull();
@@ -379,7 +382,7 @@ describe('Compare', () => {
     state.checkedHashes = new Set(['r0:a', 'r1:b']);
     expect(gitGraphCompareSpec(project, state)).toBeNull();
     state.rows = [row('r0:a'), row('r0:b')];
-    state.repositories = [{ path: '/w/a' }] as never;
+    state.repositories = [{ path: '/w/a' }];
     state.checkedHashes = new Set(['r0:a', 'r0:b']);
     expect(gitGraphCompareSpec(project, state)).toMatchObject({ repoPath: '/w/a' });
     state.repositories = [];
@@ -389,7 +392,7 @@ describe('Compare', () => {
 
   test('opens the comparison in a popup, or in a window of its own, or not at all', () => {
     const open = vi.fn(() => Promise.resolve({}));
-    window.api = { openGitCompareWindow: open } as unknown as typeof window.api;
+    Reflect.set(window, 'api', { openGitCompareWindow: open });
     expect(gitGraphOpenCompare(project, state, { inWindow: false })).toBeNull();
     state.checkedHashes = new Set(['old3', 'new1abcdef']);
     const spec = gitGraphOpenCompare(project, state, { inWindow: false });
@@ -404,7 +407,7 @@ describe('Compare', () => {
 describe('the selection of commits', () => {
   let state: GgState;
   const body = document.createElement('div');
-  const item = (items: ReturnType<typeof gitGraphSelectionMenuItems>, label: string) => items.find(i => i.label === label) as { onClick: () => void; disabled?: boolean };
+  const item = (items: ReturnType<typeof gitGraphSelectionMenuItems>, label: string) => must(items.find(i => i.label === label));
 
   beforeEach(() => {
     state = makeState([row('c1'), row('c2'), row('c3')]);
@@ -426,18 +429,18 @@ describe('the selection of commits', () => {
     let items = gitGraphSelectionMenuItems(project, state, body);
     expect(items.map(i => i.label ?? i.head ?? 'sep')).toEqual(['0 selected', 'Select All', 'Deselect All', 'Invert Selection', 'sep', 'Cancel Selection']);
     expect(item(items, 'Deselect All').disabled).toBe(true);
-    item(items, 'Select All').onClick();
+    invoke(item(items, 'Select All'), 'onClick');
     expect([...state.checkedHashes]).toEqual(['c1', 'c2']);
     items = gitGraphSelectionMenuItems(project, state, body);
     expect(at(items, 0).head).toBe('2 selected');
     expect(item(items, 'Deselect All').disabled).toBe(false);
     state.checkedHashes = new Set(['c1']);
-    item(items, 'Invert Selection').onClick();
+    invoke(item(items, 'Invert Selection'), 'onClick');
     expect([...state.checkedHashes]).toEqual(['c2']);
-    item(items, 'Deselect All').onClick();
+    invoke(item(items, 'Deselect All'), 'onClick');
     expect(state.checkedHashes.size).toBe(0);
     state.checkedHashes = new Set(['c1']);
-    item(items, 'Cancel Selection').onClick();
+    invoke(item(items, 'Cancel Selection'), 'onClick');
     expect(state.selecting).toBe(false);
     expect(state.checkedHashes.size).toBe(0);
   });
@@ -450,7 +453,7 @@ describe('the selection of commits', () => {
     gitGraphToggleChecked(project, state, body, 'c1');
     gitGraphToggleChecked(project, state, body, '');
     expect([...state.checkedHashes]).toEqual(['ghost']);
-    state.checkedHashes = undefined as never;
+    Reflect.set(state, 'checkedHashes', undefined);
     expect(gitGraphCheckedCount(state)).toBe(0);
   });
 
@@ -473,7 +476,7 @@ describe('the selection of commits', () => {
     expect(gitGraphInSelectCell(document.createElement('div'))).toBe(false);
     expect(gitGraphInSelectCell(null)).toBe(false);
     expect(gitGraphInSelectCell(undefined)).toBe(false);
-    expect(gitGraphInSelectCell(text as unknown as Element)).toBe(false);
+    expect(callLoosely(gitGraphInSelectCell, text)).toBe(false);
   });
 });
 

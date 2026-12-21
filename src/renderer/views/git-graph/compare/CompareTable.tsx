@@ -19,7 +19,7 @@ export function gitGraphCompareIcon(name: string, size: number): string {
 /** A file's status in one step: its glyph, then the lines added and removed. */
 export function CompareStatus({ file }: { file: CompareFile }) {
   const glyph = pageDeps.gitGraphFileStatusGlyph(file.status);
-  const stat = pageDeps.gitGraphDiffStatHtml(file as never);
+  const stat = pageDeps.gitGraphDiffStatHtml(file);
   return (
     <>
       <span className={`gg-file-status gg-file-status-${file.status || 'modified'}`}>{glyph}</span>
@@ -28,34 +28,43 @@ export function CompareStatus({ file }: { file: CompareFile }) {
   );
 }
 
-export interface TableRow {
+interface TableRowBase {
   /** The row's key in the table: the folder's, or the file's path. */
   key: string;
-  kind: 'folder' | 'file';
   depth: number;
   name: string;
-  /** Folder: how many files it holds, and whether it is folded (the chevron). */
+}
+
+interface FolderTableRow extends TableRowBase {
+  kind: 'folder';
+  /** How many files it holds, and whether it is folded (the chevron). */
   count?: number;
   collapsed?: boolean;
-  /** Folder: the cell spans the file column and every step. */
+  /** The cell spans the file column and every step. */
   colSpan?: number;
-  /** File: the path, the tooltip, and the name as shown (list view: the folder dimmed). */
-  path?: string;
+}
+
+interface FileTableRow extends TableRowBase {
+  kind: 'file';
+  /** The path, the tooltip, and the name as shown (list view: the folder dimmed). */
+  path: string;
   title?: string;
   dir?: string;
   base?: string;
   selected?: boolean;
   list?: boolean;
-  /** File: each step's file (null: unchanged there). */
+  /** Each step's file (null: unchanged there). */
   cells?: (CompareFile | null)[];
 }
+
+export type TableRow = FolderTableRow | FileTableRow;
 
 export interface TableStep {
   title: string;
   label: string;
 }
 
-const depthStyle = (depth: number): CSSProperties => ({ '--depth': depth } as CSSProperties);
+const depthStyle = (depth: number): CSSProperties & Record<'--depth', number> => ({ '--depth': depth });
 
 /** onFolder: a folder row was pressed (its key); onRow: a file row was pressed (its path). Without them (static markup) rows do nothing. */
 export function CompareTable({ steps, rows, onFolder, onRow }: { steps: readonly TableStep[]; rows: readonly TableRow[]; onFolder?: (key: string) => void; onRow?: (path: string) => void }) {
@@ -83,7 +92,7 @@ export function CompareTable({ steps, rows, onFolder, onRow }: { steps: readonly
           }
           const name = row.list ? <><span className="gg-cmp-dir">{row.dir}</span>{row.base}</> : row.name;
           return (
-            <tr key={row.key} className={`gg-cmp-row${row.selected ? ' gg-cmp-row-selected' : ''}`} data-path={row.path} onClick={onRow ? () => onRow(row.path as string) : undefined}>
+            <tr key={row.key} className={`gg-cmp-row${row.selected ? ' gg-cmp-row-selected' : ''}`} data-path={row.path} onClick={onRow ? () => onRow(row.path) : undefined}>
               <td className={`gg-cmp-file mono${row.list ? '' : ' gg-cmp-indent gg-cmp-indent-file'}`} title={row.title} style={depthStyle(row.depth)}>{name}</td>
               {(row.cells ?? []).map((cell, step) => (cell === null
                 ? <td key={step} className="gg-cmp-cell gg-cmp-cell-none" data-step={step} title="No change in this step">·</td>

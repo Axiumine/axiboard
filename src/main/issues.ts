@@ -117,7 +117,7 @@ function refused(query: unknown, after: unknown): pr.ErrorResult | null {
 export async function list(dir: string, { remote = null, query = DEFAULT_QUERY, after = null }: ListOptions = {}) {
   const bad = refused(query, after);
   if (bad) return bad;
-  const asked = query as string;
+  const asked = String(query);
   const { target, failure } = await pr.targetFor(dir, remote);
   if (failure) return failure;
   const repo = `${target.owner}/${target.repo}`;

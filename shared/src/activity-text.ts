@@ -5,7 +5,7 @@
 // tokens and costs, so that they say the same everywhere.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { ActivitySignal, ActivityTokens, ActivityUsage, ActivityUse, HistorySection } from './activity-types';
+import type { ActivitySignal, ActivityTokens, ActivityUsage, ActivityUse, ActivityWeek, HistorySection } from './activity-types';
 
 /** What a project can turn off, in the order the settings show it. */
 const ACTIVITY_USES: readonly { use: ActivityUse; label: string; hint: string }[] = [
@@ -27,6 +27,9 @@ const HISTORY_SECTIONS: readonly { id: HistorySection; label: string; hint: stri
   { id: 'timeline', label: 'Whole timeline', hint: 'Every action of each session: a long file in a big project', use: null },
   { id: 'legend', label: 'Legend', hint: 'How times and costs are counted, and what is not there', use: null },
 ];
+
+/** The prompt of a scheduled task that is a review of the harness: what the session is told to do is written when it starts. */
+const REVIEW_PROMPT = '/review-sessions';
 
 const CLI_LABELS: Partial<Record<string, string>> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 const cliLabel = (cli: string): string => CLI_LABELS[cli] ?? cli;
@@ -79,6 +82,12 @@ function costText(usage: readonly ActivityUsage[]): string {
   return isPartial ? `${formatCost(usd)} and more` : formatCost(usd);
 }
 
+/** What a week cost; more than what is written when a model of it has no known price. */
+function weekCost({ costUsd, unpriced }: Pick<ActivityWeek, 'costUsd' | 'unpriced'>): string {
+  if (!unpriced) return formatCost(costUsd);
+  return costUsd > 0 ? `${formatCost(costUsd)} and more` : formatCost(null);
+}
+
 const times = (count: number, one: string): string => `${count.toLocaleString('en-US')} ${one}${count === 1 ? '' : 's'}`;
 
 /** A share in a hundred; one that is there and rounds to nothing is less than 1%. */
@@ -91,18 +100,26 @@ function percent(part: number, whole: number): string {
 /** What an action was aimed at, for a line that has no room: a command without the folder it goes into first. */
 const shortTarget = (target: string): string => target.replace(/^cd [^;&|]+(?:&&|;)\s*(?=\S)/, '');
 
+/** What a signal is about. */
+function signalName({ kind, subject }: Pick<ActivitySignal, 'kind' | 'subject'>): string {
+  if (kind === 'throwaway-script') return `Scripts in ${subject}, written in the command`;
+  return kind === 'retried' || kind === 'failing-tool' ? toolLabel(subject) : subject;
+}
+
 /** A signal in a line: what it is about, and what was seen. */
-function signalText({ kind, subject, count, sessions, errors }: ActivitySignal): { subject: string; detail: string } {
+function signalText(signal: ActivitySignal): { subject: string; detail: string } {
+  const { kind, count, sessions, errors } = signal;
+  const subject = signalName(signal);
   const seen = `${times(count, 'time')} in ${times(sessions, 'session')}`;
   switch (kind) {
     case 'repeated-command': return { subject, detail: `run ${seen}: a script or a tool could do it` };
-    case 'throwaway-script': return { subject: `Scripts in ${subject}, written in the command`, detail: `${seen}: what comes back could be kept as a tool` };
-    case 'retried': return { subject: toolLabel(subject), detail: `failed and was tried again ${seen}` };
-    case 'failing-tool': return { subject: toolLabel(subject), detail: `fails ${percent(errors, count)} of the time: ${errors} of ${times(count, 'call')} in ${times(sessions, 'session')}` };
+    case 'throwaway-script': return { subject, detail: `${seen}: what comes back could be kept as a tool` };
+    case 'retried': return { subject, detail: `failed and was tried again ${seen}` };
+    case 'failing-tool': return { subject, detail: `fails ${percent(errors, count)} of the time: ${errors} of ${times(count, 'call')} in ${times(sessions, 'session')}` };
     case 'reread-file': return { subject, detail: `read ${seen}: what is looked for there could be in the brief` };
   }
 }
 
 export {
-  ACTIVITY_USES, HISTORY_SECTIONS, cliLabel, costText, costTotal, formatCost, formatDuration, formatTokens, percent, shortTarget, signalText, times, tokenTotal, toolLabel,
+  ACTIVITY_USES, HISTORY_SECTIONS, REVIEW_PROMPT, cliLabel, costText, costTotal, formatCost, formatDuration, formatTokens, percent, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
 };

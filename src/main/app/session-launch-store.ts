@@ -6,6 +6,7 @@
 // made when the app starts, as the installers' (installers/store.ts), and an older app ignores it. A table of the
 // first app that kept launches has no engine column: it is added, and its rows have no engine (null).
 import type Database from 'better-sqlite3';
+import { isList, isObject, messageIn } from '../../common/unknown-values';
 
 type Options = Record<string, unknown>;
 
@@ -33,7 +34,7 @@ function optionsOf(text: string | null): Options | null | undefined {
   if (text === null) return null;
   try {
     const parsed: unknown = JSON.parse(text);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Options : undefined;
+    return isObject(parsed) && !isList(parsed) ? parsed : undefined;
   } catch { return undefined; }
 }
 
@@ -46,7 +47,7 @@ export function createLaunchStore(db: Database.Database, log: Log): LaunchStore 
   const put = db.prepare<[string, string | null, string | null]>('INSERT OR REPLACE INTO session_launches (sessionId, options, engine) VALUES (?, ?, ?)');
   const drop = db.prepare<[string]>('DELETE FROM session_launches WHERE sessionId = ?');
   const attempt = (what: string, run: () => void): void => {
-    try { run(); } catch (err) { log.error(`[session-launches] could not ${what}`, (err as Error).message); }
+    try { run(); } catch (err) { log.error(`[session-launches] could not ${what}`, messageIn(err)); }
   };
   return {
     load() {
@@ -58,7 +59,7 @@ export function createLaunchStore(db: Database.Database, log: Log): LaunchStore 
           return [];
         });
       } catch (err) {
-        log.error('[session-launches] could not read them', (err as Error).message);
+        log.error('[session-launches] could not read them', messageIn(err));
         return [];
       }
     },

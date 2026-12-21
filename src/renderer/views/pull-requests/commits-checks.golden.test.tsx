@@ -11,6 +11,7 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
+import { golden } from '../../../../testing/golden-api';
 import '../../../../testing/pull-requests-page-setup';
 import { test } from 'vitest';
 import path from 'node:path';
@@ -27,15 +28,10 @@ import {
 import {
   PR_PURIFY_OPTIONS, PR_SAFE_URI, PrEditor, quoteText, safeHtml, type PurifyLike, type EditorButton,
 } from './pr-markdown';
+import { must } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const require = createRequire(import.meta.url);
-interface Golden {
-  missingDeps(): string;
-  normalizeHtml(html: string): string;
-  expectGolden(name: string, value: unknown, opts: { dir: string }): void;
-  matchGolden(name: string, value: unknown, opts: { dir: string }): void;
-}
-const golden = require('../../../../testing/golden/index.js') as Golden;
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
@@ -48,7 +44,7 @@ type Legacy = Record<string, Fn>;
 interface DomLike { createElement(tag: string): { textContent: string; innerHTML: string } }
 
 function jsdomWindow(): { document: DomLike } {
-  const { JSDOM } = require('jsdom') as { JSDOM: new (html: string) => { window: { document: DomLike } } };
+  const { JSDOM } = unchecked<{ JSDOM: new (html: string) => { window: { document: DomLike } } }>(require('jsdom'));
   return new JSDOM('<!doctype html><body></body>').window;
 }
 
@@ -60,12 +56,12 @@ const ICONS: Icons = new Proxy({}, { get: (_t, name: string) => iconFn(name) });
  * legacy files are gone (git history has them and the capture). Calling one says so.
  */
 function loadLegacy(_extra: Record<string, unknown> = {}): Legacy {
-  return new Proxy({}, { get: () => () => { throw new Error('the legacy builders are gone: the golden holds what they gave'); } }) as Legacy;
+  return unchecked<Legacy>(new Proxy({}, { get: () => () => { throw new Error('the legacy builders are gone: the golden holds what they gave'); } }));
 }
 
 /** A DOMPurify on its own jsdom window, as the page has it. */
 function realPurify(): PurifyLike {
-  const factory = require('dompurify') as (window: unknown) => PurifyLike;
+  const factory = unchecked<(window: unknown) => PurifyLike>(require('dompurify'));
   return factory(jsdomWindow());
 }
 
@@ -115,7 +111,7 @@ function commit(extra: Record<string, unknown> = {}) {
 const commitsEntries: Record<string, CommitsEntry | null> = {
   null: null,
   loading: { loading: true },
-  'loading with list': { loading: true, list: [commit() as CommitsEntry['list'] extends (infer T)[] | undefined ? T : never] },
+  'loading with list': { loading: true, list: [unchecked<CommitsEntry['list'] extends (infer T)[] | undefined ? T : never>(commit())] },
   error: { error: 'GitHub said <no> & "never"' },
   'error with list': { error: 'late', list: [commit()] },
   empty: { list: [] },
@@ -142,7 +138,7 @@ for (const [name, entry] of Object.entries(commitsEntries)) {
   for (const [openName, open] of Object.entries(openSets)) {
     if (openName !== 'none' && !(entry && entry.list?.length)) continue;
     html(`commits ${name} / open ${openName}`,
-      () => base.prdCommitsHtml!(entry, { d: { openCommits: new Set(open) }, now: NOW }),
+      () => must(base.prdCommitsHtml)(entry, { d: { openCommits: new Set(open) }, now: NOW }),
       () => <Commits entry={entry} openCommits={new Set(open)} now={NOW} icons={ICONS} />);
   }
 }
@@ -195,27 +191,27 @@ const logSets: Record<string, { open: (number | string)[]; logs: [number | strin
 for (const [name, entry] of Object.entries(checksEntries)) {
   for (const canOpen of [false, true]) {
     html(`checks ${name} / actions ${canOpen}`,
-      () => (canOpen ? withActions : base).prdChecksHtml!(entry, { d: { openLogs: new Set(), logs: new Map() } }),
-      () => <Checks entry={entry} openLogs={new Set()} logs={new Map()} canOpenActions={canOpen} icons={ICONS} />);
+      () => must((canOpen ? withActions : base).prdChecksHtml)(entry, { d: { openLogs: new Set(), logs: new Map<number | string, JobLog>() } }),
+      () => <Checks entry={entry} openLogs={new Set()} logs={new Map<number | string, JobLog>()} canOpenActions={canOpen} icons={ICONS} />);
   }
 }
 for (const [logName, logSet] of Object.entries(logSets)) {
   for (const key of ['mixed', 'job kinds', 'escaping']) {
-    const entry = checksEntries[key]!;
+    const entry = must(checksEntries[key]);
     html(`checks ${key} / logs ${logName}`,
-      () => withActions.prdChecksHtml!(entry, { d: { openLogs: new Set(logSet.open), logs: new Map(logSet.logs) } }),
+      () => must(withActions.prdChecksHtml)(entry, { d: { openLogs: new Set(logSet.open), logs: new Map(logSet.logs) } }),
       () => <Checks entry={entry} openLogs={new Set(logSet.open)} logs={new Map(logSet.logs)} canOpenActions icons={ICONS} />);
   }
 }
 html('checks all buckets / no icons',
-  () => baseNoIcons.prdChecksHtml!(checksEntries['all buckets'], { d: { openLogs: new Set(), logs: new Map() } }),
-  () => <Checks entry={checksEntries['all buckets']} openLogs={new Set()} logs={new Map()} canOpenActions={false} icons={{}} />);
+  () => must(baseNoIcons.prdChecksHtml)(checksEntries['all buckets'], { d: { openLogs: new Set(), logs: new Map<number | string, JobLog>() } }),
+  () => <Checks entry={checksEntries['all buckets']} openLogs={new Set()} logs={new Map<number | string, JobLog>()} canOpenActions={false} icons={{}} />);
 
 for (const state of ['SUCCESS', 'FAILURE', 'ERROR', 'PENDING', 'EXPECTED', 'NEUTRAL', 'success', '', null, undefined]) {
-  html(`check dot ${String(state)}`, () => base.prdCheckDot!(state), () => <CheckDot state={state} />);
+  html(`check dot ${String(state)}`, () => must(base.prdCheckDot)(state), () => <CheckDot state={state} />);
 }
 for (const bucket of ['pass', 'fail', 'pending', 'skipped', 'cancelled', 'weird', 'x"y']) {
-  html(`check icon ${bucket}`, () => base.prdCheckIcon!(bucket), () => <CheckIcon bucket={bucket} icons={ICONS} />);
+  html(`check icon ${bucket}`, () => must(base.prdCheckIcon)(bucket), () => <CheckIcon bucket={bucket} icons={ICONS} />);
 }
 
 // -- The log --
@@ -232,14 +228,14 @@ const LOG_TEXTS: Record<string, string | null | undefined> = {
   nbsp: 'a b <&> "q" \'s\'',
 };
 for (const [name, text] of Object.entries(LOG_TEXTS)) {
-  raw(`log html ${name}`, () => base.prdLogHtml!(text), () => logHtml(text));
-  html(`log text ${name}`, () => `<pre class="pr-log">${String(base.prdLogHtml!(text))}</pre>`, () => <pre className="pr-log"><LogText text={text} /></pre>);
+  raw(`log html ${name}`, () => must(base.prdLogHtml)(text), () => logHtml(text));
+  html(`log text ${name}`, () => `<pre class="pr-log">${String(must(base.prdLogHtml)(text))}</pre>`, () => <pre className="pr-log"><LogText text={text} /></pre>);
 }
 
 // -- Small helpers --
 
 const WHEN: (string | null | undefined)[] = [undefined, null, '', 'garbage', '2026-01-10T11:59:50Z', '2026-01-10T11:00:00Z', '2026-01-09T12:00:00Z', '2025-06-01T00:00:00Z', '2020-01-01T00:00:00Z', '2026-02-01T00:00:00Z', 'a"b<c>'];
-for (const iso of WHEN) html(`when ${String(iso)}`, () => base.prdWhen!(iso, NOW), () => <When iso={iso} now={NOW} />);
+for (const iso of WHEN) html(`when ${String(iso)}`, () => must(base.prdWhen)(iso, NOW), () => <When iso={iso} now={NOW} />);
 
 const DURATIONS: [string | null | undefined, string | null | undefined][] = [
   ['2026-01-01T00:00:00Z', '2026-01-01T00:00:45Z'], ['2026-01-01T00:00:00Z', '2026-01-01T01:02:00Z'], ['2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'],
@@ -247,17 +243,17 @@ const DURATIONS: [string | null | undefined, string | null | undefined][] = [
   ['2026-01-01T00:00:00Z', '2026-01-01T10:00:00Z'], [null, '2026-01-01T00:00:00Z'], ['2026-01-01T00:00:00Z', undefined], ['', ''], ['x', 'y'],
   ['2026-01-01T00:00:10Z', '2026-01-01T00:00:00Z'],
 ];
-for (const [a, b] of DURATIONS) raw(`duration ${String(a)} -> ${String(b)}`, () => base.prdDuration!(a, b), () => duration(a, b));
+for (const [a, b] of DURATIONS) raw(`duration ${String(a)} -> ${String(b)}`, () => must(base.prdDuration)(a, b), () => duration(a, b));
 
 for (const color of ['0e8a16', 'fbca04', 'not-a-colour', undefined, null, '', 'FFFFFF', '000000', 'd73a4a', '#d73a4a', 'abcde', 'ABCDEF', '8a8aa0']) {
-  raw(`label style ${String(color)}`, () => base.prdLabelStyle!(color), () => labelStyle(color));
+  raw(`label style ${String(color)}`, () => must(base.prdLabelStyle)(color), () => labelStyle(color));
 }
 
 const SUMMARIES: Record<string, object> = {
   empty: {}, all: { fail: 1, pending: 2, cancelled: 3, skipped: 4, pass: 5 }, zeros: { fail: 0, pass: 0 },
   pass: { pass: 7 }, some: { fail: 2, pass: 1 }, pending: { pending: 1, skipped: 1 },
 };
-for (const [name, summary] of Object.entries(SUMMARIES)) raw(`summary ${name}`, () => base.prdChecksSummaryText!(summary), () => checksSummaryText(summary));
+for (const [name, summary] of Object.entries(SUMMARIES)) raw(`summary ${name}`, () => must(base.prdChecksSummaryText)(summary), () => checksSummaryText(summary));
 
 // -- GitHub's HTML --
 
@@ -268,29 +264,29 @@ const SAFE_INPUTS: [string, unknown, unknown][] = [
 for (const [name, input, fallback] of SAFE_INPUTS) {
   json(`safe html fake purify ${name}`, () => {
     const l = fakePurify();
-    const out = loadLegacy({ window: { api: {}, DOMPurify: l.purify } }).prSafeHtml!(input, fallback);
+    const out = must(loadLegacy({ window: { api: {}, DOMPurify: l.purify } }).prSafeHtml)(input, fallback);
     return { out, calls: l.calls, hooks: l.hooks };
   }, () => {
     const l = fakePurify();
     const out = safeHtml(input, fallback, l.purify);
     return { out, calls: l.calls, hooks: l.hooks };
   });
-  raw(`safe html no purify ${name}`, () => loadLegacy().prSafeHtml!(input, fallback), () => safeHtml(input, fallback, null));
+  raw(`safe html no purify ${name}`, () => must(loadLegacy().prSafeHtml)(input, fallback), () => safeHtml(input, fallback, null));
 }
 json('safe html hook added once per purify', () => {
   const l = fakePurify();
   const ctx = loadLegacy({ window: { api: {}, DOMPurify: l.purify } });
-  ctx.prSafeHtml!('a'); ctx.prSafeHtml!('b'); ctx.prSafeHtml!('c');
+  must(ctx.prSafeHtml)('a'); must(ctx.prSafeHtml)('b'); must(ctx.prSafeHtml)('c');
   return l.hooks;
 }, () => {
   const l = fakePurify();
   safeHtml('a', '', l.purify); safeHtml('b', '', l.purify); safeHtml('c', '', l.purify);
   return l.hooks;
 });
-json('safe html purify without sanitize', () => loadLegacy({ window: { api: {}, DOMPurify: {} } }).prSafeHtml!('<b>x</b>', 'fb'), () => safeHtml('<b>x</b>', 'fb', {} as PurifyLike));
-json('purify options', () => optionsText(legacyConst(loadLegacy(), 'PR_PURIFY_OPTIONS') as typeof PR_PURIFY_OPTIONS), () => optionsText(PR_PURIFY_OPTIONS));
+json('safe html purify without sanitize', () => must(loadLegacy({ window: { api: {}, DOMPurify: {} } }).prSafeHtml)('<b>x</b>', 'fb'), () => safeHtml('<b>x</b>', 'fb', partly<PurifyLike>({})));
+json('purify options', () => optionsText(unchecked<typeof PR_PURIFY_OPTIONS>(legacyConst(loadLegacy(), 'PR_PURIFY_OPTIONS'))), () => optionsText(PR_PURIFY_OPTIONS));
 json('safe uri pattern', () => {
-  const re = legacyConst(loadLegacy(), 'PR_SAFE_URI') as RegExp;
+  const re = unchecked<RegExp>(legacyConst(loadLegacy(), 'PR_SAFE_URI'));
   return { source: re.source, flags: re.flags, ...Object.fromEntries(URI_SAMPLES.map(s => [s, re.test(s)])) };
 }, () => ({ source: PR_SAFE_URI.source, flags: PR_SAFE_URI.flags, ...Object.fromEntries(URI_SAMPLES.map(s => [s, PR_SAFE_URI.test(s)])) }));
 
@@ -309,11 +305,11 @@ const NASTY: string[] = [
   '<p>emoji <g-emoji class="g-emoji" alias="+1">👍</g-emoji> <a class="user-mention" href="https://github.com/dev">@dev</a></p>',
 ];
 NASTY.forEach((input, i) => {
-  raw(`safe html real purify ${i}`, () => loadLegacy({ window: { api: {}, DOMPurify: realPurify() } }).prSafeHtml!(input), () => safeHtml(input, '', realPurify()));
+  raw(`safe html real purify ${i}`, () => must(loadLegacy({ window: { api: {}, DOMPurify: realPurify() } }).prSafeHtml)(input), () => safeHtml(input, '', realPurify()));
 });
 raw('safe html real purify, one instance twice', () => {
   const ctx = loadLegacy({ window: { api: {}, DOMPurify: realPurify() } });
-  return `${String(ctx.prSafeHtml!(NASTY[0]))}|${String(ctx.prSafeHtml!(NASTY[0]))}`;
+  return `${String(must(ctx.prSafeHtml)(NASTY[0]))}|${String(must(ctx.prSafeHtml)(NASTY[0]))}`;
 }, () => {
   const purify = realPurify();
   return `${safeHtml(NASTY[0], '', purify)}|${safeHtml(NASTY[0], '', purify)}`;
@@ -343,16 +339,16 @@ const EDITORS: Record<string, [EditorArgs, string]> = {
 };
 for (const [name, [args, buttons]] of Object.entries(EDITORS)) {
   html(`editor ${name}`,
-    () => base.prEditorHtml!({ ...args, buttons: BUTTONS[buttons] }),
+    () => must(base.prEditorHtml)({ ...args, buttons: BUTTONS[buttons] }),
     () => <PrEditor editorKey={args.key} text={args.text} placeholder={args.placeholder} cancel={args.cancel} hint={args.hint} buttons={BUTTONS[buttons]} />);
 }
 
 const QUOTES: (string | null | undefined)[] = ['first\n\nsecond\r\n', '', null, undefined, 'one line', '\n\n lead', 'trail  \n\n\n', 'a\r\n\r\nb', '> already\nquoted', '  '];
-QUOTES.forEach((body, i) => raw(`quote text ${i}`, () => base.prQuoteText!(body), () => quoteText(body)));
+QUOTES.forEach((body, i) => raw(`quote text ${i}`, () => must(base.prQuoteText)(body), () => quoteText(body)));
 
 // ---- What is compared ----
 
-const parseDoc = jsdomWindow().document as unknown as { createElement(tag: string): { innerHTML: string; content: { querySelectorAll(sel: string): { textContent: string | null }[] } } };
+const parseDoc = unchecked<{ createElement(tag: string): { innerHTML: string; content: { querySelectorAll(sel: string): { textContent: string | null }[] } } }>(jsdomWindow().document);
 
 /** The text of every <pre>, exactly: the normalization folds whitespace. */
 function preTexts(markup: string): string[] {
@@ -382,7 +378,7 @@ function collect(side: 'legacy' | 'react'): Record<string, unknown> {
 
 test('commits, checks and GitHub text: the React components match the golden', { skip, timeout: 120_000 }, () => {
   // The goldens were captured with git-graph-render.js loaded: the page's relative time.
-  const page = window as unknown as { gitGraphFormatRelative?: typeof formatRelative };
+  const page = unchecked<{ gitGraphFormatRelative?: typeof formatRelative }>(window);
   page.gitGraphFormatRelative = formatRelative;
   try {
     golden.matchGolden('commits-checks', { cases: collect('react') }, { dir: GOLDENS });

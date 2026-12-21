@@ -4,6 +4,9 @@
 // (claude -p --json-schema). They mirror src/common/factory/outputs.d.ts: every
 // field is required, enums fix the verdicts, and nothing else is allowed.
 
+import type { ApproveOutput, BuildOutput, IntakeOutput, ReviewOutput, SpecOutput } from '../../common/factory/outputs';
+import type { AnswerSchema } from './stage-validate';
+
 type Schema = Record<string, unknown>;
 
 const text = (description: string): Schema => ({ type: 'string', description });
@@ -19,7 +22,7 @@ function object(properties: Record<string, Schema>): Schema {
 
 const summary = words('3 to 5 short bullets a person can skim: what happened in this step and why.');
 
-const INTAKE_SCHEMA = object({
+const INTAKE_SCHEMA: AnswerSchema<IntakeOutput> = object({
   decision: choice(['ACCEPT', 'NEEDS-INFO', 'REJECT'], 'Whether the work is built, needs an answer first, or is turned down.'),
   risk: choice(['low', 'medium', 'high'], 'How risky the change is. Rate it on every decision, with your best guess when not accepting.'),
   surfaces: list(
@@ -34,7 +37,7 @@ const INTAKE_SCHEMA = object({
   dependsOn: words('Keys from the list of open work items that must be built before this one. Empty when none.'),
 });
 
-const SPEC_SCHEMA = object({
+const SPEC_SCHEMA: AnswerSchema<SpecOutput> = object({
   title: text('A short title for the work.'),
   summary,
   context: text('Where the work lives today: files, components and data, with real paths, and how they work now.'),
@@ -51,7 +54,7 @@ const SPEC_SCHEMA = object({
   touches: words('Repository paths the builder is expected to change.'),
 });
 
-const BUILD_SCHEMA = object({
+const BUILD_SCHEMA: AnswerSchema<BuildOutput> = object({
   status: choice(['READY', 'BLOCKED'], 'READY when the spec is met and the checks pass; BLOCKED when it cannot be met.'),
   summary,
   changes: words('The files changed, each with what the change does.'),
@@ -68,7 +71,7 @@ const BUILD_SCHEMA = object({
   blocked: text('BLOCKED: exactly what blocks the work. Empty otherwise.'),
 });
 
-const REVIEW_SCHEMA = object({
+const REVIEW_SCHEMA: AnswerSchema<ReviewOutput> = object({
   verdict: choice(['PASS', 'CHANGES'], 'CHANGES only for real problems in the scope of the spec; PASS otherwise.'),
   summary,
   findings: list(
@@ -82,7 +85,7 @@ const REVIEW_SCHEMA = object({
   notes: words('Non-blocking observations.'),
 });
 
-const APPROVE_SCHEMA = object({
+const APPROVE_SCHEMA: AnswerSchema<ApproveOutput> = object({
   decision: choice(['APPROVE', 'ESCALATE'], 'APPROVE to go on without a person; ESCALATE when a person must decide.'),
   summary,
   why: text('Two or three sentences on the decision.'),

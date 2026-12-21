@@ -28,15 +28,16 @@ function lazyActivity(db) {
 }
 
 /**
- * What main.ts's cut needs to wire the activity over a real database: the real wiring, with no window, no dialog and no indexing worker.
+ * What main.ts's cut needs to wire the activity over a real database, and the care of that database: the real wiring, with no
+ * window, no dialog and no indexing worker.
  * @param {(name: string) => any} load
  * @param {() => void} quiet
  */
 function activityContext(load, quiet) {
   return {
-    createActivity: load('app/activity-wiring').createActivity,
+    createActivity: load('app/activity-wiring').createActivity, createMaintenance: load('app/maintenance-wiring').createMaintenance,
     ...require('./fake-ipc').wrappers,
-    sessionIndexer: { activity: quiet }, dialog: { showSaveDialog: async () => ({ canceled: true }) }, windowOfPage: () => null,
+    sessionIndexer: { activity: quiet, maintain: async () => ({ done: true }), close: async () => undefined }, powerMonitor: { on: quiet }, appUpdates: { state: { phase: 'idle' } }, dialog: { showSaveDialog: async () => ({ canceled: true }) }, windowOfPage: () => null,
   };
 }
 

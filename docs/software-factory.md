@@ -78,6 +78,7 @@ Everything the factory keeps is in the app's data folder (`<data folder>`; the d
 | Events | Table `factory_events`: one row each time a job changes (`kind`, `data`, `at`). |
 | Settings | Table `factory_settings`: one JSON row for each project, always read through `normalizeFactorySettings`. |
 | Marks | Table `factory_marks`: the work item keys marked for the factory. |
+| Known work items | Table `factory_known`: the keys and numbers of the jobs that were deleted (Settings › Data › Delete old data…), so the autopilot does not start their items again and no other job gets their number. |
 | Last good usage reading | Table `factory_quota`: for each account, so a restart has a stand-in while the endpoint is rate limited. |
 | A job's files | `<data folder>/factory/jobs/<projectId>/<jobId>/`. `item.md`, `intake.md`, `spec.md`, `build.md`, `decision.md`, the logs of each stage (the live stream of the agent, which begins at its first JSON line: what the user's login shell prints before it is left out, for Claude Code, Codex and OpenCode alike), `answer-N.md` and `feedback-N.md` (what a person said), `merge-conflict.log`, and `round-N/` with `checks.md`, `checks.log`, `diff.patch`, `review-<role>.md`, `review-<role>.log`. A name must match `[a-z0-9-]+.(md|log|patch|json)`, one folder deep: nothing a job or a page says can leave the folder (`job-files.ts`). |
 | Worktrees | `<data folder>/factory/worktrees/<projectId>/<jobId>`: never inside the user's repositories. |

@@ -58,6 +58,11 @@ export class ReadScope {
     return level === 'project' && this.sameProject(callerId, id);
   }
 
+  /** Whether it may read every session of a project, also one that is in no list any more: Claude Code has deleted its transcript. */
+  mayReadProject(callerId: string, projectId: string | null): boolean {
+    return this.level(callerId) !== 'squad' && this.mayLookInto(callerId, projectId);
+  }
+
   /** Whether it may see a session's title: also without reading it, as in the list of its own project. */
   mayName(callerId: string, id: string): boolean {
     return this.sameProject(callerId, id) || this.mayRead(callerId, id);

@@ -16,12 +16,11 @@ export function gitGraphFindMatches(rows: GgRow[], query: string, caseSensitive:
   const q = caseSensitive ? query : query.toLowerCase();
   const norm = (v: unknown): string => (caseSensitive ? String(v || '') : String(v || '').toLowerCase());
   const matches: number[] = [];
-  const refName = gitGraphRefName as (entry: unknown) => unknown;
   rows.forEach((row, index) => {
     const refNames = [
-      ...(row.refs?.heads || []).map(refName),
+      ...(row.refs?.heads || []).map(gitGraphRefName),
       ...(row.refs?.remotes || []).map(r => r.name),
-      ...((row.refs?.tags || []) as unknown[]).map(refName),
+      ...(row.refs?.tags || []).map(gitGraphRefName),
     ];
     // A History of several repositories: the repository's name and the hash git knows count too.
     const repoName = row.repoPath ? nameOf(row.repoPath) : '';
@@ -52,9 +51,9 @@ export function gitGraphHandleEscapePriority(hooks: GgEscapeHooks): 'dialog' | '
   return null;
 }
 
-export function gitGraphIsEditableTarget(target: EventTarget | null | undefined): boolean | undefined {
+export function gitGraphIsEditableTarget(target: (EventTarget & Partial<Pick<HTMLElement, 'tagName' | 'isContentEditable'>>) | null | undefined): boolean | undefined {
   if (!target) return false;
-  const el = target as HTMLElement;
+  const el = target;
   const tag = (el.tagName || '').toLowerCase();
   return tag === 'input' || tag === 'textarea' || el.isContentEditable;
 }
@@ -72,9 +71,9 @@ export interface GgTargetData {
 
 /** Reads the frozen data-gg-* contract off the closest carrying element. */
 export function gitGraphReadTargetData(target: Element | null | undefined): GgTargetData | null {
-  const el = target && typeof target.closest === 'function' ? target.closest('[data-gg-kind]') : null;
+  const el = target && typeof target.closest === 'function' ? target.closest<Element & { dataset?: DOMStringMap }>('[data-gg-kind]') : null;
   if (!el) return null;
-  const ds = (el as HTMLElement).dataset || ({} as DOMStringMap);
+  const ds: DOMStringMap = el.dataset || {};
   return {
     el,
     kind: ds.ggKind || null,

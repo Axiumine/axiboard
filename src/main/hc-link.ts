@@ -8,7 +8,8 @@
 
 import childProcess from 'child_process';
 import { clearTimeout as stopTimer, setTimeout as startTimer } from 'timers';
-import type { HcConnection, HcError, HcLog, HcPty, Wire } from './hc-engine';
+import { fieldsOf, messageOf } from '../common/unknown-values';
+import type { HcConnection, HcLog, HcPty, Wire } from './hc-engine';
 
 /** The waits before each try of a reconnection. */
 const DELAYS = [500, 1000, 2000, 5000, 5000, 10000];
@@ -68,9 +69,9 @@ async function attachEach(ptys: HcPty[], log: HcLog): Promise<HcPty[]> {
       await pty._attach({ resumed: true });
     } catch (err) {
       // The core no longer has it: its program is over.
-      if ((err as HcError).kind === 'not_found') pty._finish({});
+      if (fieldsOf(err).kind === 'not_found') pty._finish({});
       else {
-        log.warn?.(`[hc] could not attach ${pty.address} again: ${(err as Error).message}`);
+        log.warn?.(`[hc] could not attach ${pty.address} again: ${messageOf(err)}`);
         failed.push(pty);
       }
     }
@@ -217,7 +218,7 @@ export class HcLink {
         log.warn?.('[hc] connection lost; reconnecting');
         if (Date.now() - this.connectedAt >= this.limits.stableAfter) waits = [...DELAYS];
       } catch (err) {
-        log.warn?.(`[hc] reconnect failed: ${(err as Error).message}`);
+        log.warn?.(`[hc] reconnect failed: ${messageOf(err)}`);
       }
     }
     // hc is gone for good. The next request starts a new round.

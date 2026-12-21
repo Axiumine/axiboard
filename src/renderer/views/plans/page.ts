@@ -27,7 +27,7 @@ export interface MenuHandle {
 
 export const page = {
   cachedPlans: (): Plan[] | undefined => app.cachedPlans as unknown as Plan[] | undefined,
-  cachedProjectTreeAll: (): { projects?: PlanProject[] } | undefined => app.cachedProjectTreeAll as unknown as { projects?: PlanProject[] } | undefined,
+  cachedProjectTreeAll: (): { projects?: PlanProject[] } | undefined => app.cachedProjectTreeAll,
   activeTab: (): string | undefined => app.activeTab,
   planPanel: (): ViewerPanel => planPanel() as unknown as ViewerPanel,
   jsonlSearch: (): { close(arg?: boolean): void } | null | undefined => getJsonlSearch(),

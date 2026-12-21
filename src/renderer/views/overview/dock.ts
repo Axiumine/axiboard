@@ -258,7 +258,7 @@ export function mountOverviewDock(body: HTMLElement, cardsEl: HTMLElement): void
   });
   ovDock.mount = mountTileTree(body, TILE_CARDS, { renderLeaf: own.overviewDockLeaf, onRatio: own.saveOverviewDockRatio });
   stopDockKeys?.();
-  stopDockKeys = listenOnBothWindows('window', 'keydown', own.onOverviewDockKeydown as (event: Event) => void, { capture: true });
+  stopDockKeys = listenOnBothWindows('window', 'keydown', own.onOverviewDockKeydown, { capture: true });
 }
 
 /** unmountSessionOverview's hook: the docked terminals go back to #terminals. */

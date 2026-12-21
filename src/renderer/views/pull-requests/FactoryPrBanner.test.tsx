@@ -3,20 +3,21 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-const routing = vi.hoisted(() => ({ showProjectTab: vi.fn() }));
+const routing = vi.hoisted(() => ({ showPageTab: vi.fn() }));
 vi.mock('../project-page/routing', () => routing);
 
 import { makeItem, makeJob } from '../factory/factory.scenarios';
 import { installApi, restoreApi, stateOf } from '../factory/panels.scenarios';
 import { forgetWantedJob, wantedJob } from '../factory/pending-job';
 import { FactoryPrBanner } from './FactoryPrBanner';
+import { instance } from '../../../../testing/must';
 
 const factoryAction = vi.fn();
 let counter = 0;
 
 afterEach(() => {
   restoreApi();
-  routing.showProjectTab.mockReset();
+  routing.showPageTab.mockReset();
   factoryAction.mockReset();
   forgetWantedJob('x');
 });
@@ -78,7 +79,7 @@ describe('the banner', () => {
   test('Open the job opens the Factory tab with the job wanted', async () => {
     const { projectId } = await show([made()]);
     fireEvent.click(await screen.findByRole('button', { name: 'Open the job' }));
-    expect(routing.showProjectTab).toHaveBeenCalledWith({ id: projectId }, 'factory');
+    expect(routing.showPageTab).toHaveBeenCalledWith({ id: projectId }, 'factory');
     expect(wantedJob(projectId)).toBe('job-1');
     forgetWantedJob(projectId);
   });
@@ -94,7 +95,7 @@ describe('the banner', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'What should change?' }), { target: { value: 'Rename it' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Send feedback' }).at(1) as HTMLElement);
+    fireEvent.click(instance(screen.getAllByRole('button', { name: 'Send feedback' }).at(1), HTMLElement));
     await waitFor(() => expect(factoryAction).toHaveBeenCalledWith(projectId, { op: 'job', jobId: 'job-1', action: { op: 'feedback', text: 'Rename it' } }));
     await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
   });
@@ -104,9 +105,9 @@ describe('the banner', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reject' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Why reject it?' }), { target: { value: 'Not needed' } });
     factoryAction.mockResolvedValueOnce({ error: 'Too late.' });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Reject' }).at(1) as HTMLElement);
+    fireEvent.click(instance(screen.getAllByRole('button', { name: 'Reject' }).at(1), HTMLElement));
     expect(await screen.findByRole('alert')).toHaveTextContent('Too late.');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Reject' }).at(1) as HTMLElement);
+    fireEvent.click(instance(screen.getAllByRole('button', { name: 'Reject' }).at(1), HTMLElement));
     await waitFor(() => expect(factoryAction).toHaveBeenLastCalledWith(projectId, { op: 'job', jobId: 'job-1', action: { op: 'reject', reason: 'Not needed' } }));
     await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
   });

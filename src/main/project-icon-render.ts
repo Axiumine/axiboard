@@ -9,6 +9,7 @@
 // common/project-icon is a classic script for the pages and a CommonJS module for main: required.
 const { iconSourceKind } = require('../common/project-icon') as { iconSourceKind: (name: unknown) => string | null };
 import { page } from './app-paths';
+import { messageOf } from '../common/unknown-values';
 
 // Far more than any picture takes; past it the file is one that never ends drawing.
 const RENDER_TIMEOUT_MS = 20_000;
@@ -17,7 +18,8 @@ const PAGE = page('project-icon.html');
 /** The part of an Electron BrowserWindow this module uses. */
 interface IconWindow {
   loadFile(file: string): Promise<void>;
-  webContents: { executeJavaScript(code: string): Promise<unknown> };
+  /** The page's projectIconFromBase64 (common/project-icon.ts) answers an IconRenderResult. */
+  webContents: { executeJavaScript(code: string): Promise<IconRenderResult> };
   isDestroyed(): boolean;
   destroy(): void;
 }
@@ -45,12 +47,12 @@ export function createIconRenderer({ BrowserWindow, timeoutMs = RENDER_TIMEOUT_M
       const draw = async (): Promise<IconRenderResult> => {
         await target.loadFile(PAGE);
         // Both go in as JSON strings, so nothing in them is read as code.
-        return await target.webContents.executeJavaScript(`projectIconFromBase64(${JSON.stringify(String(name))}, ${JSON.stringify(base64)})`) as Promise<IconRenderResult>;
+        return await target.webContents.executeJavaScript(`projectIconFromBase64(${JSON.stringify(String(name))}, ${JSON.stringify(base64)})`);
       };
       const late = new Promise<IconRenderResult>((resolve) => { timer = setTimeout(() => resolve({ error: 'The image took too long to read' }), timeoutMs); });
       return await Promise.race([draw(), late]);
     } catch (err) {
-      return { error: `Could not read this image: ${(err as Error).message}` };
+      return { error: `Could not read this image: ${messageOf(err)}` };
     } finally {
       clearTimeout(timer);
       if (win && !win.isDestroyed()) win.destroy();

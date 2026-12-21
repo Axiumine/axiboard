@@ -17,6 +17,8 @@
 
 import fs from 'fs';
 import path from 'path';
+import { narrowed } from '../common/narrow';
+import { fieldsOf, messageOf, isList } from '../common/unknown-values';
 import { findBinary } from './find-binary';
 import type { SecretBox } from './secret-box';
 
@@ -51,24 +53,27 @@ interface Supervisor {
   state(): AgentState;
 }
 interface Logger { info(message: string): void; warn(message: string): void }
+/** What setting a tunnel up stores. What is read back is not trusted to have this shape: it is read field by field. */
 interface CloudflareSettings {
   hostname: string; accountId: string; zoneId: string; tunnelId: string; recordId?: string; port: number; token: string;
 }
 interface NgrokSettings { domain: string | null; token: string }
 interface TunnelSettings { cloudflare?: CloudflareSettings; ngrok?: NgrokSettings }
-interface CloudflareApiError { code?: number; message?: string; error_chain?: { code?: number }[] }
-interface CloudflareResponse { success?: boolean; result?: unknown; errors?: CloudflareApiError[] }
 interface CloudflareWhy { step: string; need: string }
-interface DnsRecord { id: string; type: string; content: string }
+/** What Cloudflare answers with, as far as it is read here: a zone, and anything with an id (a tunnel, a DNS record). */
+interface Entry { id: string; token?: unknown }
+interface Zone extends Entry { account: Entry }
 interface NgrokEntry { msg?: string; url?: unknown; lvl?: string; err?: unknown }
 
 /** Calls `onLine` with each whole line an agent prints, however its chunks cut them. */
 function lineReader(onLine: (line: string) => void): (chunk: Buffer | string) => void {
   let rest = '';
   return (chunk) => {
-    const lines = (rest + chunk.toString()).split('\n');
-    rest = lines.pop() as string;
-    for (const line of lines) if (line.trim()) onLine(line);
+
+    const text = rest + chunk.toString();
+    const end = text.lastIndexOf('\n') + 1;
+    rest = text.slice(end);
+    for (const line of text.slice(0, end).split('\n')) if (line.trim()) onLine(line);
   };
 }
 
@@ -98,18 +103,17 @@ type Started = { proc: AgentProcess; error?: undefined } | { proc: null; error: 
 
 /** Asks for the command (it may take a while, to open a token) and starts the agent, unless `stale()` says it is no longer wanted. */
 async function startAgent(command: () => CommandSpec | Promise<CommandSpec>, spawn: Spawn, events: AgentEvents, stale: () => boolean): Promise<Started> {
-  let spec: CommandSpec | Error;
+  let spec: CommandSpec;
   try {
     spec = await command();
   } catch (err) {
-    spec = err as Error;
+    return stale() ? null : { proc: null, error: messageOf(err) };
   }
   if (stale()) return null;
-  if (spec instanceof Error) return { proc: null, error: spec.message };
   try {
     return { proc: runAgent(spawn, spec, events) };
   } catch (err) {
-    events.onEnd(null, { error: (err as Error).message }, 'could not be started');
+    events.onEnd(null, { error: messageOf(err) }, 'could not be started');
     return null;
   }
 }
@@ -131,7 +135,7 @@ function supervise({ name, spawn, command, parse, log, onChange, restartDelaysMs
   restartDelaysMs: number[];
 }): Supervisor {
   let child: AgentProcess | null = null;
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   let wanted = false;
   let attempt = 0; // counts the starts and the stops: a start that finds it changed while it waited for its command is no longer wanted
   let failures = 0;
@@ -169,7 +173,7 @@ function supervise({ name, spawn, command, parse, log, onChange, restartDelaysMs
   }
 
   function launch() {
-    timer = null;
+    timer = undefined;
     attempt += 1;
     void begin(attempt);
   }
@@ -183,8 +187,8 @@ function supervise({ name, spawn, command, parse, log, onChange, restartDelaysMs
     stop() {
       wanted = false;
       attempt += 1;
-      clearTimeout(timer as ReturnType<typeof setTimeout>);
-      timer = null;
+      clearTimeout(timer);
+      timer = undefined;
       const proc = child;
       child = null;
       if (proc) proc.kill();
@@ -207,23 +211,53 @@ function supervise({ name, spawn, command, parse, log, onChange, restartDelaysMs
 const TUNNEL_EDIT = 'Account › Cloudflare Tunnel › Edit';
 const DNS_EDIT = 'Zone › DNS › Edit';
 
+const isText = (value: unknown): value is string => typeof value === 'string';
+const isEntry = (value: unknown): value is Entry => isText(fieldsOf(value).id);
+const isEntries = (value: unknown): value is Entry[] => isList(value) && value.every(isEntry);
+const isZone = (value: unknown): value is Zone => isEntry(value) && isEntry(fieldsOf(value).account);
+const isZones = (value: unknown): value is Zone[] => isList(value) && value.every(isZone);
+
 /** Cloudflare's answer to a failed call (`step`, which needs `need`), in words the user can act on. */
-function cloudflareError(status: number, error: CloudflareApiError | undefined, { step, need }: CloudflareWhy): string {
-  const codes = [error?.code, ...(error?.error_chain || []).map((e) => e.code)];
-  if (codes.some((code) => code === 6003 || code === 6111 || code === 9106)) {
+function cloudflareError(status: number, errors: unknown, { step, need }: CloudflareWhy): string {
+  const { code, message, error_chain: chain } = fieldsOf(isList(errors) ? errors[0] : undefined);
+  const codes = [code, ...(isList(chain) ? chain : []).map((e) => fieldsOf(e).code)];
+  if (codes.some((each) => each === 6003 || each === 6111 || each === 9106)) {
     return 'The Cloudflare token is not valid: copy it again from the Cloudflare dashboard (My Profile, API Tokens).';
   }
-  if (status === 401 || status === 403 || error?.code === 10000 || error?.code === 9109) {
+  if (status === 401 || status === 403 || code === 10000 || code === 9109) {
     return `Cloudflare refused ${step}: the token needs the permission ${need}.`;
   }
-  return `Cloudflare: ${error?.message || `HTTP ${status}`}`;
+  return `Cloudflare: ${messageOf(message || `HTTP ${status}`)}`;
+}
+
+/** The address each running tunnel publishes, as the phone dials it. */
+function routesOf(agents: Record<string, Supervisor>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [name, agent] of Object.entries(agents)) {
+    const { url } = agent.state();
+    if (url) out[name] = url;
+  }
+  return out;
+}
+
+/** Delete a stored Cloudflare tunnel and its DNS record; `call` asks Cloudflare's API. */
+async function deleteTunnel(call: (method: string, apiPath: string) => Promise<unknown>, stored: unknown): Promise<void> {
+  const { accountId, tunnelId, zoneId, recordId } = fieldsOf(stored);
+  const tunnel = `/accounts/${String(accountId)}/cfd_tunnel/${String(tunnelId)}`;
+  // A tunnel with connections cannot be deleted: drop them first.
+  await call('DELETE', `${tunnel}/connections`).catch(() => {});
+  await call('DELETE', tunnel);
+  const record = `/zones/${String(zoneId)}/dns_records/${String(recordId)}`;
+  if (recordId) await call('DELETE', record);
 }
 
 /** The tunnels' settings as `createTokens` needs them. */
 interface TokenDeps {
   secrets: () => SecretBox;
-  config: () => TunnelSettings;
-  save: (patch: Partial<TunnelSettings>) => void;
+  /** As stored: read field by field. */
+  config: () => Record<string, unknown>;
+  /** Stores a tunnel's token in the place of the one it has. */
+  keep: (name: keyof TunnelSettings, token: string) => void;
   /** Whether remote access is on. */
   active: () => boolean;
   log: Logger;
@@ -234,21 +268,20 @@ interface TokenDeps {
  * safeStorage, a build made on this computer) is sealed again in this build's mode once it has been read; a read that fails
  * leaves it as it was, and the error says so where the tunnel's status shows it.
  */
-function createTokens({ secrets, config, save, active, log }: TokenDeps): (name: keyof TunnelSettings) => Promise<string> {
+function createTokens({ secrets, config, keep, active, log }: TokenDeps): (name: keyof TunnelSettings) => Promise<string> {
   /** Puts the token back sealed in this build's mode, unless it changed meanwhile or access went off (best effort). */
   async function sealAgain(name: keyof TunnelSettings, old: string, plain: string) {
     try {
       const fresh = await secrets().seal(plain);
-      const now = config()[name];
-      if (active() && now?.token === old) save({ [name]: { ...now, token: fresh } });
+      if (active() && fieldsOf(config()[name]).token === old) keep(name, fresh);
     } catch (err) {
-      log.warn(`[tunnel] the ${name} token could not be sealed again: ${(err as Error).message}`);
+      log.warn(`[tunnel] the ${name} token could not be sealed again: ${messageOf(err)}`);
     }
   }
   return async (name) => {
-    const stored = (config()[name] as CloudflareSettings | NgrokSettings).token;
+    const stored = narrowed(fieldsOf(config()[name]).token, isText, 'an encrypted token');
     const opened = await secrets().open(stored).catch((error: unknown) => {
-      throw new Error(`The ${name === 'cloudflare' ? 'Cloudflare' : 'ngrok'} token could not be read (${(error as Error).message}). Allow the keychain when it asks, or set the tunnel up again.`);
+      throw new Error(`The ${name === 'cloudflare' ? 'Cloudflare' : 'ngrok'} token could not be read (${messageOf(error)}). Allow the keychain when it asks, or set the tunnel up again.`);
     });
     if (opened.reseal) void sealAgain(name, stored, opened.plain);
     return opened.plain;
@@ -272,13 +305,13 @@ function createRemoteTunnels({
   onChange?: () => void;
 }) {
   let active = false;
-  const config = (): TunnelSettings => (getSetting('remoteTunnels') as TunnelSettings | null | undefined) || {};
-  const save = (patch: Partial<TunnelSettings>) => {
-    const next = { ...config(), ...patch };
-    for (const key of Object.keys(next) as (keyof TunnelSettings)[]) if (next[key] === undefined) delete next[key];
+  const config = () => fieldsOf(getSetting('remoteTunnels'));
+  const save = (patch: { [K in keyof TunnelSettings]: TunnelSettings[K] | undefined }) => { // a key set to undefined is removed
+    const next: Record<string, unknown> = { ...config(), ...patch };
+    for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
     setSetting('remoteTunnels', next);
   };
-  const tokenOf = createTokens({ secrets, config, save, active: () => active, log });
+  const tokenOf = createTokens({ secrets, config, active: () => active, log, keep: (name, token) => { save({ [name]: { ...fieldsOf(config()[name]), token } }); } });
   const binary = (name: string) => {
     const found = find(name);
     if (!found) throw new Error(`${name} is not installed. Install it with: brew install ${name}`);
@@ -288,12 +321,12 @@ function createRemoteTunnels({
   const cloudflare = supervise({
     name: 'cloudflared', spawn, log, onChange, restartDelaysMs,
     command: async () => {
-      const cf = config().cloudflare as CloudflareSettings;
-      if (cf.port !== port()) throw new Error(`The tunnel points to port ${cf.port}: set Cloudflare up again for port ${port()}.`);
+      const cf = fieldsOf(config().cloudflare);
+      if (cf.port !== port()) throw new Error(`The tunnel points to port ${String(cf.port)}: set Cloudflare up again for port ${port()}.`);
       return { bin: binary('cloudflared'), args: ['tunnel', '--no-autoupdate', 'run'], env: { TUNNEL_TOKEN: await tokenOf('cloudflare') } };
     },
     parse: (line: string) => {
-      if (/Registered tunnel connection/.test(line)) return { url: `wss://${config().cloudflare?.hostname}`, error: null };
+      if (/Registered tunnel connection/.test(line)) return { url: `wss://${String(fieldsOf(config().cloudflare).hostname)}`, error: null };
       const error = /\sERR\s+(.*)$/.exec(line);
       if (!error) return null;
       return { error: error[1].trim(), refused: /Unauthorized|token is not valid|Invalid tunnel secret/i.test(line) };
@@ -312,10 +345,11 @@ function createRemoteTunnels({
   const ngrok = supervise({
     name: 'ngrok', spawn, log, onChange, restartDelaysMs,
     command: async () => {
-      const ng = config().ngrok as NgrokSettings;
+      const ng = fieldsOf(config().ngrok);
       const bin = binary('ngrok');
       const args = ['http', String(port()), '--log', 'stdout', '--log-format', 'json', '--config', ngrokConfig()];
-      if (ng.domain) args.push('--url', `https://${ng.domain}`);
+      const domain = String(ng.domain);
+      if (ng.domain) args.push('--url', `https://${domain}`);
       return { bin, args, env: { NGROK_AUTHTOKEN: await tokenOf('ngrok') } };
     },
     parse: (line: string) => {
@@ -337,7 +371,7 @@ function createRemoteTunnels({
   /** Run the agents that are set up, while remote access is on. */
   function start() {
     active = true;
-    for (const [name, agent] of Object.entries(agents) as [keyof TunnelSettings, Supervisor][]) if (config()[name]) agent.start();
+    for (const [name, agent] of Object.entries(agents)) if (config()[name]) agent.start();
   }
 
   function stop() {
@@ -345,30 +379,25 @@ function createRemoteTunnels({
     for (const agent of Object.values(agents)) agent.stop();
   }
 
-  /** The address each running tunnel publishes, as the phone dials it. */
-  function routes() {
-    const out: Record<string, string> = {};
-    for (const [name, agent] of Object.entries(agents)) if (agent.state().url) out[name] = agent.state().url as string;
-    return out;
-  }
+  const routes = () => routesOf(agents);
 
   function status() {
     const cfg = config();
     return {
-      cloudflare: { configured: !!cfg.cloudflare, hostname: cfg.cloudflare?.hostname || null, ...cloudflare.state() },
-      ngrok: { configured: !!cfg.ngrok, domain: cfg.ngrok?.domain || null, ...ngrok.state() },
+      cloudflare: { configured: !!cfg.cloudflare, hostname: fieldsOf(cfg.cloudflare).hostname || null, ...cloudflare.state() },
+      ngrok: { configured: !!cfg.ngrok, domain: fieldsOf(cfg.ngrok).domain || null, ...ngrok.state() },
     };
   }
 
-  async function cf<T = unknown>(token: string, method: string, apiPath: string, body?: unknown, why: CloudflareWhy = { step: 'this', need: `${TUNNEL_EDIT} and ${DNS_EDIT}` }): Promise<T> {
+  async function cf(token: string, method: string, apiPath: string, body?: unknown, why: CloudflareWhy = { step: 'this', need: `${TUNNEL_EDIT} and ${DNS_EDIT}` }): Promise<unknown> {
     const res = await fetch(CF_API + apiPath, {
       method,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const data = await res.json().catch(() => null) as CloudflareResponse | null;
-    if (!data?.success) throw new Error(cloudflareError(res.status, data?.errors?.[0], why));
-    return data.result as T;
+    const data = fieldsOf(await res.json().catch(() => null));
+    if (!data.success) throw new Error(cloudflareError(res.status, data.errors, why));
+    return data.result;
   }
 
   /**
@@ -382,38 +411,38 @@ function createRemoteTunnels({
     if (!DOMAIN_RE.test(zoneName)) throw new Error('Write the domain, like example.com.');
     if (!NAME_RE.test(label)) throw new Error('The name must be one word of letters, digits and dashes, like axiboard (no dots).');
     const hostname = `${label}.${zoneName}`;
-    const zones = await cf<{ id: string; account: { id: string } }[]>(apiToken, 'GET', `/zones?name=${encodeURIComponent(zoneName)}`, undefined, { step: 'reading the domain', need: DNS_EDIT });
+    const zones = narrowed(await cf(apiToken, 'GET', `/zones?name=${encodeURIComponent(zoneName)}`, undefined, { step: 'reading the domain', need: DNS_EDIT }), isZones, 'a list of Cloudflare zones');
     if (!zones.length) throw new Error(`The token cannot see ${zoneName}: is the domain on this Cloudflare account, and the token allowed on it?`);
     const zone = zones[0];
     const accountId = zone.account.id;
 
-    const records = await cf<DnsRecord[]>(apiToken, 'GET', `/zones/${zone.id}/dns_records?name=${encodeURIComponent(hostname)}`, undefined, { step: 'reading the DNS records', need: DNS_EDIT });
+    const records = narrowed(await cf(apiToken, 'GET', `/zones/${zone.id}/dns_records?name=${encodeURIComponent(hostname)}`, undefined, { step: 'reading the DNS records', need: DNS_EDIT }), isList, 'a list of DNS records');
     const tunnelName = `axiboard-${hostname}`;
-    const existing = await cf<{ id: string }[]>(apiToken, 'GET', `/accounts/${accountId}/cfd_tunnel?name=${encodeURIComponent(tunnelName)}&is_deleted=false`, undefined, { step: 'reading the tunnels', need: TUNNEL_EDIT });
+    const existing = narrowed(await cf(apiToken, 'GET', `/accounts/${accountId}/cfd_tunnel?name=${encodeURIComponent(tunnelName)}&is_deleted=false`, undefined, { step: 'reading the tunnels', need: TUNNEL_EDIT }), isEntries, 'a list of tunnels');
     let tunnelId: string | undefined;
-    let token: string | undefined;
+    let token: unknown;
     if (existing.length) {
       tunnelId = existing[0].id;
-      token = await cf<string>(apiToken, 'GET', `/accounts/${accountId}/cfd_tunnel/${tunnelId}/token`, undefined, { step: 'reading the tunnel token', need: TUNNEL_EDIT });
+      token = await cf(apiToken, 'GET', `/accounts/${accountId}/cfd_tunnel/${tunnelId}/token`, undefined, { step: 'reading the tunnel token', need: TUNNEL_EDIT });
     }
     const content = (id: string) => `${id}.cfargotunnel.com`;
-    const ours = (record: DnsRecord) => record.type === 'CNAME' && tunnelId && record.content === content(tunnelId);
+    const ours = (record: unknown) => fieldsOf(record).type === 'CNAME' && tunnelId && fieldsOf(record).content === content(tunnelId);
     if (records.length && !records.every(ours)) {
       throw new Error(`${hostname} already has a DNS record: choose another name.`);
     }
     if (!tunnelId) {
-      const created = await cf<{ id: string; token?: string }>(apiToken, 'POST', `/accounts/${accountId}/cfd_tunnel`, { name: tunnelName, config_src: 'cloudflare' }, { step: 'creating the tunnel', need: TUNNEL_EDIT });
+      const created = narrowed(await cf(apiToken, 'POST', `/accounts/${accountId}/cfd_tunnel`, { name: tunnelName, config_src: 'cloudflare' }, { step: 'creating the tunnel', need: TUNNEL_EDIT }), isEntry, 'a Cloudflare tunnel');
       tunnelId = created.id;
-      token = created.token || await cf<string>(apiToken, 'GET', `/accounts/${accountId}/cfd_tunnel/${tunnelId}/token`, undefined, { step: 'reading the tunnel token', need: TUNNEL_EDIT });
+      token = created.token || await cf(apiToken, 'GET', `/accounts/${accountId}/cfd_tunnel/${tunnelId}/token`, undefined, { step: 'reading the tunnel token', need: TUNNEL_EDIT });
     }
     await cf(apiToken, 'PUT', `/accounts/${accountId}/cfd_tunnel/${tunnelId}/configurations`, {
       config: { ingress: [{ hostname, service: `http://localhost:${port()}`, originRequest: {} }, { service: 'http_status:404' }] },
     }, { step: 'configuring the tunnel', need: TUNNEL_EDIT });
-    const record = records.length
+    const record = narrowed(records.length
       ? records[0]
-      : await cf<DnsRecord>(apiToken, 'POST', `/zones/${zone.id}/dns_records`, { type: 'CNAME', name: hostname, content: content(tunnelId), proxied: true }, { step: 'creating the DNS record', need: DNS_EDIT });
+      : await cf(apiToken, 'POST', `/zones/${zone.id}/dns_records`, { type: 'CNAME', name: hostname, content: content(tunnelId), proxied: true }, { step: 'creating the DNS record', need: DNS_EDIT }), isEntry, 'a DNS record');
 
-    save({ cloudflare: { hostname, accountId, zoneId: zone.id, tunnelId, recordId: record.id, port: port(), token: await secrets().seal(token as string) } });
+    save({ cloudflare: { hostname, accountId, zoneId: zone.id, tunnelId, recordId: record.id, port: port(), token: await secrets().seal(narrowed(token, isText, 'a tunnel token')) } });
     log.info(`[tunnel] Cloudflare set up for ${hostname}`);
     cloudflare.reset();
     if (active) cloudflare.restart();
@@ -424,12 +453,7 @@ function createRemoteTunnels({
   async function removeCloudflare({ apiToken }: { apiToken?: string } = {}) {
     const cfg = config().cloudflare;
     cloudflare.stop();
-    if (cfg && apiToken) {
-      // A tunnel with connections cannot be deleted: drop them first.
-      await cf(apiToken, 'DELETE', `/accounts/${cfg.accountId}/cfd_tunnel/${cfg.tunnelId}/connections`).catch(() => {});
-      await cf(apiToken, 'DELETE', `/accounts/${cfg.accountId}/cfd_tunnel/${cfg.tunnelId}`);
-      if (cfg.recordId) await cf(apiToken, 'DELETE', `/zones/${cfg.zoneId}/dns_records/${cfg.recordId}`);
-    }
+    if (cfg && apiToken) await deleteTunnel((method, apiPath) => cf(apiToken, method, apiPath), cfg);
     save({ cloudflare: undefined });
     onChange();
     return status();
@@ -457,7 +481,7 @@ function createRemoteTunnels({
   /** The server moved to another port: ngrok follows; Cloudflare's tunnel says it must be set up again. */
   function portChanged() {
     if (!active) return;
-    for (const [name, agent] of Object.entries(agents) as [keyof TunnelSettings, Supervisor][]) if (config()[name]) agent.restart();
+    for (const [name, agent] of Object.entries(agents)) if (config()[name]) agent.restart();
   }
 
   return { start, stop, routes, status, setupCloudflare, removeCloudflare, setupNgrok, removeNgrok, portChanged };

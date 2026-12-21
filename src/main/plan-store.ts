@@ -99,23 +99,21 @@ const byPlace = (a: PlanEntryRow, b: PlanEntryRow) => a.position - b.position ||
 /** The live entries of a project, in order: the phases with their items, and the todos. */
 interface Tree {
   all: Map<string, PlanEntryRow>;
-  phases: PlanEntryRow[];
-  items: Map<string, PlanEntryRow[]>;
+  phases: { row: PlanEntryRow; items: PlanEntryRow[] }[];
   todos: PlanEntryRow[];
 }
 
-const itemsOf = (tree: Tree, phase: PlanEntryRow) => tree.items.get(phase.id) as PlanEntryRow[]; // treeOf gives every phase its list
 function treeOf(rows: PlanEntryRow[]): Tree {
   const all = new Map(rows.map(row => [row.id, row]));
   const live = rows.filter(row => !row.deletedAt);
-  const phases = live.filter(row => row.kind === 'phase').sort(byPlace);
-  const items = new Map<string, PlanEntryRow[]>(phases.map(row => [row.id, []]));
+  const phases = live.filter(row => row.kind === 'phase').sort(byPlace).map(row => ({ row, items: Array.of<PlanEntryRow>() }));
+  const items = new Map(phases.map(phase => [phase.row.id, phase.items]));
   for (const row of live) {
     if (row.kind === 'item' && row.phaseId) items.get(row.phaseId)?.push(row);
   }
   for (const list of items.values()) list.sort(byPlace);
   const todos = live.filter(row => row.kind === 'todo').sort(byPlace);
-  return { all, phases, items, todos };
+  return { all, phases, todos };
 }
 
 /**
@@ -165,8 +163,8 @@ type OpOf<K extends PlanOp['op']> = Extract<PlanOp, { op: K }>;
 
 function startRun(start: Pick<Run, 'db' | 'projectId' | 'by' | 'stamp' | 'newId' | 'limits'>): Run {
   const tree = treeOf(start.db.listPlanEntries(start.projectId).map(row => ({ ...row })));
-  const lists = new Map<string, PlanEntryRow[]>([['phase', tree.phases], ['todo', tree.todos]]);
-  for (const [phaseId, items] of tree.items) lists.set(`item:${phaseId}`, items);
+  const lists = new Map<string, PlanEntryRow[]>([['phase', tree.phases.map(phase => phase.row)], ['todo', tree.todos]]);
+  for (const { row, items } of tree.phases) lists.set(`item:${row.id}`, items);
   return { ...start, all: tree.all, lists, refs: {}, created: [], previous: {}, changed: false, wasDone: new Map(), opened: new Set(), byHand: new Set(), made: new Set() };
 }
 
@@ -294,8 +292,10 @@ function archiveEntry(run: Run, op: OpOf<'archive' | 'unarchive'>) {
   run.changed = true;
 }
 
+// A method's type: each handler names the one kind of change it takes, and is found by that `op`, so it is given no other.
+type Handler = { handle(run: Run, op: PlanOp): void }['handle'];
 /** What each kind of change does, found by the `op` it names. */
-const HANDLERS = new Map<unknown, (run: Run, op: PlanOp) => void>(Object.entries({
+const HANDLERS = new Map<unknown, Handler>(Object.entries<Handler>({
   add_phase: (run, op) => add(run, 'phase', null, op),
   add_item: (run, op) => add(run, 'item', livePhase(run, op.phase).id, op),
   add_todo: (run, op) => add(run, 'todo', null, op),
@@ -363,7 +363,7 @@ const HANDLERS = new Map<unknown, (run: Run, op: PlanOp) => void>(Object.entries
     renumber(run, listKey(row), placed(run, listOf(run, row), row, op.after));
     run.changed = true;
   },
-} satisfies { [K in PlanOp['op']]: (run: Run, op: OpOf<K>) => void }) as [string, (run: Run, op: PlanOp) => void][]);
+} satisfies { [K in PlanOp['op']]: (run: Run, op: OpOf<K>) => void }));
 
 function applyOp(run: Run, op: PlanOp) {
   const given: unknown = op;
@@ -382,13 +382,13 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
 
   function snapshot(projectId: string): PlanSnapshot {
     const tree = treeOf(db.listPlanEntries(projectId));
-    const phases = tree.phases.map(phase => ({
+    const phases = tree.phases.map(({ row: phase, items }) => ({
       id: phase.id,
       text: phase.text,
       done: phase.done === null ? null : !!phase.done,
-      isDone: phaseDone(phase, itemsOf(tree, phase)),
+      isDone: phaseDone(phase, items),
       archivedAt: phase.archivedAt,
-      items: itemsOf(tree, phase).map(item => ({ id: item.id, text: item.text, done: !!item.done })),
+      items: items.map(item => ({ id: item.id, text: item.text, done: !!item.done })),
     }));
     const todos = tree.todos.map(todo => ({ id: todo.id, text: todo.text, done: !!todo.done, archivedAt: todo.archivedAt }));
     const tracker = serializer.renderTracker(phases);
@@ -396,9 +396,9 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
     const trackerLines = linesOf(tracker.ids);
     const todoLines = linesOf(todoText.ids);
     const phaseViews: PhaseView[] = phases.map(phase => {
-      const items = phase.items.map(item => ({ id: item.id, line: trackerLines.get(item.id) as number, text: item.text, done: item.done }));
+      const items = phase.items.map(item => ({ id: item.id, line: Number(trackerLines.get(item.id)), text: item.text, done: item.done }));
       const ticked = items.filter(item => item.done).length;
-      return { id: phase.id, title: phase.text, line: trackerLines.get(phase.id) as number, headingDone: phase.done, items, ticked, done: phase.isDone, archivedAt: phase.archivedAt };
+      return { id: phase.id, title: phase.text, line: Number(trackerLines.get(phase.id)), headingDone: phase.done, items, ticked, done: phase.isDone, archivedAt: phase.archivedAt };
     });
     const archivedPhases = phaseViews.filter(phase => phase.archivedAt);
     const archivedTodos = todos.filter(todo => todo.archivedAt);
@@ -409,7 +409,7 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
         total: phaseViews.length,
         next: phaseViews.find(phase => !phase.done && !phase.archivedAt) || null,
       },
-      todos: todos.map(todo => ({ id: todo.id, line: todoLines.get(todo.id) as number, text: todo.text, done: todo.done, archivedAt: todo.archivedAt })),
+      todos: todos.map(todo => ({ id: todo.id, line: Number(todoLines.get(todo.id)), text: todo.text, done: todo.done, archivedAt: todo.archivedAt })),
       archive: {
         phases: archivedPhases.length,
         phasesDone: archivedPhases.filter(phase => phase.done).length,

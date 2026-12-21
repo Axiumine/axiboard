@@ -80,7 +80,7 @@ describe('ensureProjectEditor', () => {
 
   test('the tab bar asks for its tab to be shown, names its project, and a removed file is no longer selected', async () => {
     installApi({ readProjectFile: { ok: true, content: 'text' } });
-    app.cachedProjectTreeAll = { projects: [{ id: 'p1', name: 'Demo', root: ROOT, folders: [{ path: APP }] }] };
+    Object.assign(app, { cachedProjectTreeAll: { projects: [{ id: 'p1', name: 'Demo', root: ROOT, folders: [{ path: APP }] }] } });
     const ed = world.tab.ensureProjectEditor('p1');
     const options = fake(ed.tabs).options;
     const tab = fake(ed.tabs).add(`${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
@@ -103,7 +103,7 @@ describe('ensureProjectEditor', () => {
 
 describe('allProjectEditors', () => {
   test('the editors of the projects that kept open files, made when asked for', () => {
-    app.cachedProjectTreeAll = { projects: [{ id: 'p1' }, { id: 'p2' }] };
+    Object.assign(app, { cachedProjectTreeAll: { projects: [{ id: 'p1' }, { id: 'p2' }] } });
     world.globals.cachedProjectTreeAll = app.cachedProjectTreeAll;
     expect(world.tab.allProjectEditors()).toEqual([]);
     localStorage.setItem('editorTabs:project:p2', '[]');

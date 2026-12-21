@@ -31,6 +31,7 @@ import { selectSession } from '../../views/stopped-session/stopped-session';
 import { openRawTerminalSession, tellTerminalFailed } from '../../views/dialogs/session-launch';
 import { loadFiles } from '../../views/files/files-view';
 import { launchNewSession, openSession } from './open-session';
+import { openConversation, openStartedSession } from '../../views/activity/openers';
 import { pageEditor } from '../page-vendors';
 import { step, stepAsync } from '../step';
 
@@ -43,7 +44,7 @@ interface SettingsSyncs {
   AppTheme?: { sync(global: Rec): void };
   AppFont?: { sync(global: Rec): void };
 }
-const w = (): SettingsSyncs => window as unknown as SettingsSyncs;
+const w = (): SettingsSyncs => window;
 
 /**
  * At start, the session opened again is in sight in the sidebar: its project's
@@ -127,6 +128,8 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
     showSession,
     launchNewSession,
     openRawTerminalSession,
+    openConversation,
+    openStartedSession,
   } as Rec)[name as string];
   if (typeof run !== 'function' || !Array.isArray(args)) return;
   const list: unknown[] = args;

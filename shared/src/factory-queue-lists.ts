@@ -83,7 +83,7 @@ const queueTitle = (one: boolean): string => (one ? 'Run one item' : 'Run the qu
 const runLabel = (one: boolean, count: number): string => (one ? 'Run' : `Run ${count}`);
 
 /** The levels of a run, from the least far to the furthest. */
-const LEVELS = Object.keys(LEVEL_LABELS) as readonly FactoryLevel[];
+const LEVELS: readonly FactoryLevel[] = Object.keys(LEVEL_LABELS).filter((key): key is FactoryLevel => key in LEVEL_LABELS);
 
 /** The levels a run may be given: up to the one the project's autonomy allows. */
 const levelsUpTo = (highest: FactoryLevel): readonly FactoryLevel[] => LEVELS.slice(0, LEVELS.indexOf(highest) + 1);

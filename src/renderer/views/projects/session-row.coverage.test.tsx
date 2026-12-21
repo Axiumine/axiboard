@@ -11,21 +11,24 @@ import type { SessionLaunches } from './session-launches';
 import { bumpSessionRowStatus, createSessionRowViews, isReactOwned, paneStarColors } from './session-row';
 import type { RowHelpers } from './session-row';
 import type { PProject, PSession } from './types';
+import { first } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { LaunchIndex } from './types';
 
-const session = (extra: Partial<PSession> = {}): PSession => ({ sessionId: 's1', name: 'Fix it', runtime: 'claude', modified: Date.UTC(2026, 0, 5, 10, 0), ...extra });
-const project = (extra: Record<string, unknown> = {}): PProject => ({ id: 'p1', name: 'P', tracks: [], sessions: [], ...extra }) as unknown as PProject;
+const session = (extra: Partial<PSession> = {}): PSession => ({ sessionId: 's1', name: 'Fix it', runtime: 'claude', modified: new Date(Date.UTC(2026, 0, 5, 10, 0)).toISOString(), ...extra });
+const project = (extra: Record<string, unknown> = {}): PProject => partly<PProject>({ id: 'p1', name: 'P', tracks: [], sessions: [], ...extra });
 
 function setup(envExtra: Record<string, unknown> = {}) {
   const sessionMap = new Map<string, PSession>();
   const memory = document.createElement('span');
   const base = {
     sessionMap,
-    activeSessionId: null as string | null,
-    attentionSessions: new Set<string>() as Set<string> | undefined,
-    responseReadySessions: new Set<string>() as Set<string> | undefined,
-    sessionBusyState: new Map<string, boolean>() as Map<string, boolean> | undefined,
-    sessionSubagentState: new Map<string, boolean>() as Map<string, boolean> | undefined,
-    projectsUi: { archivedOpen: {} as Record<string, boolean> },
+    activeSessionId: unchecked<string | null>(null),
+    attentionSessions: unchecked<Set<string> | undefined>(new Set<string>()),
+    responseReadySessions: unchecked<Set<string> | undefined>(new Set<string>()),
+    sessionBusyState: unchecked<Map<string, boolean> | undefined>(new Map<string, boolean>()),
+    sessionSubagentState: unchecked<Map<string, boolean> | undefined>(new Map<string, boolean>()),
+    projectsUi: { archivedOpen: partly<Record<string, boolean>>({}) },
     PICONS: new Proxy({}, { get: (_t, name) => () => `<svg data-icon="${String(name)}"></svg>` }),
     isSessionRunning: vi.fn<(id: string) => boolean>(() => false),
     isDismissibleSession: vi.fn<(id: string) => boolean>(() => false),
@@ -54,9 +57,9 @@ function setup(envExtra: Record<string, unknown> = {}) {
     toggleArchiveSession: vi.fn(() => Promise.resolve()),
     saveProjectsUi: vi.fn(),
   } satisfies RowHelpers;
-  const launches = { launchChipHtml: vi.fn(() => '<span class="launch-chip">by x</span>'), currentLaunchIndex: vi.fn(() => ({})) } as unknown as SessionLaunches;
+  const launches = partly<SessionLaunches>({ launchChipHtml: vi.fn(() => '<span class="launch-chip">by x</span>'), currentLaunchIndex: vi.fn(() => partly<LaunchIndex>({})) });
   const hover = { hideSessionHoverPreview: vi.fn(), enterSessionRow: vi.fn() };
-  const views = createSessionRowViews(env as unknown as HelpersEnv, helpers, launches, hover as unknown as HoverPreview);
+  const views = createSessionRowViews(unchecked<HelpersEnv>(env), helpers, launches, unchecked<HoverPreview>(hover));
   return { env, helpers, launches, hover, views, memory, sessionMap };
 }
 
@@ -66,7 +69,7 @@ describe('what a row shows', () => {
   test('a plain row: title, state dot, track tag, launch chip, CLI mark, date, no message count', () => {
     const s = setup();
     const { container } = render(<s.views.SessionRow project={project()} session={session()} />);
-    const row = container.querySelector('[data-session-id="s1"]') as HTMLElement;
+    const row = first(container, '[data-session-id="s1"]');
     expect(row.className).toBe('pane-session has-fork');
     expect(row.querySelector('.pane-title')?.textContent).toBe('Fix it');
     expect(row.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot');
@@ -91,7 +94,7 @@ describe('what a row shows', () => {
     s.env.isSessionRunning.mockReturnValue(true);
     s.helpers.sessionState.mockReturnValue('running');
     const running = render(<s.views.SessionRow project={project()} session={session()} className="mine" extraClass="extra" />).container;
-    expect((running.firstChild as HTMLElement).className).toBe('mine here running needs-attention response-ready cli-busy subagent-busy has-fork extra');
+    expect((first(running, ':scope > *')).className).toBe('mine here running needs-attention response-ready cli-busy subagent-busy has-fork extra');
     expect(running.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot running');
 
     s.helpers.sessionState.mockReturnValue('attention');
@@ -102,7 +105,7 @@ describe('what a row shows', () => {
   test('a row of a page without the shell state has none of its classes', () => {
     const s = setup({ attentionSessions: undefined, responseReadySessions: undefined, sessionBusyState: undefined, sessionSubagentState: undefined });
     const { container } = render(<s.views.SessionRow project={project()} session={session()} />);
-    expect((container.firstChild as HTMLElement).className).toBe('pane-session has-fork');
+    expect((first(container, ':scope > *')).className).toBe('pane-session has-fork');
   });
 
   test('the track of the session: its tag, or Formerly after a deleted track, or nothing without showTrack', () => {
@@ -150,9 +153,9 @@ describe('what a row shows', () => {
     const s = setup();
     s.env.paintSessionMemory.mockImplementation((el: HTMLElement) => { el.parentElement?.classList.add('has-ram'); el.textContent = '120 MB'; });
     const { container } = render(<s.views.SessionRow project={project()} session={session({ archived: 1, starred: 1 })} />);
-    const row = container.firstChild as HTMLElement;
+    const row = first(container, ':scope > *');
     expect(row.querySelector('.pane-row-archive')?.getAttribute('title')).toBe('Unarchive');
-    const pin = row.querySelector('.pane-pin') as HTMLElement;
+    const pin = first(row, '.pane-pin');
     expect(pin.className).toBe('pane-pin pinned');
     expect(pin.getAttribute('title')).toBe('Unstar session');
     expect(pin.getAttribute('aria-pressed')).toBe('true');
@@ -164,7 +167,7 @@ describe('what a row shows', () => {
   test('a star painted since on the row keeps its colour', () => {
     const s = setup();
     const { container, rerender } = render(<s.views.SessionRow project={project()} session={session({ starred: 1 })} />);
-    const pin = container.querySelector('.pane-pin') as HTMLElement;
+    const pin = first(container, '.pane-pin');
     paneStarColors.set(pin, '#00ff00');
     rerender(<s.views.SessionRow project={project()} session={session({ starred: 1 })} />);
     expect(pin.style.color).toBe('rgb(0, 255, 0)');
@@ -194,7 +197,7 @@ describe('what a row asks of the page', () => {
     const s = setup();
     const target = session();
     const { container } = render(<s.views.SessionRow project={project()} session={target} hoverPreview />);
-    const row = container.firstChild as HTMLElement;
+    const row = first(container, ':scope > *');
     fireEvent.click(row);
     expect(s.hover.hideSessionHoverPreview).toHaveBeenCalledWith('s1');
     expect(s.env.selectSession).toHaveBeenCalledWith(target);
@@ -206,7 +209,7 @@ describe('what a row asks of the page', () => {
   test('without the hover preview a click and a right click leave the preview alone', () => {
     const s = setup();
     const { container } = render(<s.views.SessionRow project={project()} session={session()} />);
-    const row = container.firstChild as HTMLElement;
+    const row = first(container, ':scope > *');
     fireEvent.click(row);
     fireEvent.contextMenu(row);
     fireEvent.mouseEnter(row);
@@ -219,7 +222,7 @@ describe('what a row asks of the page', () => {
     const s = setup();
     const target = session();
     const { container } = render(<s.views.SessionRow project={project()} session={target} hoverPreview />);
-    const row = container.firstChild as HTMLElement;
+    const row = first(container, ':scope > *');
     fireEvent.mouseEnter(row);
     expect(s.hover.enterSessionRow).toHaveBeenCalledWith(row, target);
     fireEvent.mouseLeave(row);
@@ -229,14 +232,14 @@ describe('what a row asks of the page', () => {
   test('archive archives, dismiss dismisses, and neither selects the row', () => {
     const s = setup();
     const target = session();
-    const first = render(<s.views.SessionRow project={project()} session={target} />).container;
-    fireEvent.click(first.querySelector('.pane-row-archive') as HTMLElement);
+    const one = render(<s.views.SessionRow project={project()} session={target} />).container;
+    fireEvent.click(first(one, '.pane-row-archive'));
     expect(s.helpers.toggleArchiveSession).toHaveBeenCalledWith(target);
     expect(s.env.selectSession).not.toHaveBeenCalled();
 
     s.env.isDismissibleSession.mockReturnValue(true);
     const second = render(<s.views.SessionRow project={project()} session={target} />).container;
-    fireEvent.click(second.querySelector('.pane-row-archive') as HTMLElement);
+    fireEvent.click(first(second, '.pane-row-archive'));
     expect(s.env.dismissSession).toHaveBeenCalledWith('s1');
   });
 
@@ -244,16 +247,16 @@ describe('what a row asks of the page', () => {
     const s = setup();
     const target = session();
     const withHover = render(<s.views.SessionRow project={project()} session={target} hoverPreview />).container;
-    fireEvent.click(withHover.querySelector('.pane-row-fork') as HTMLElement);
-    fireEvent.click(withHover.querySelector('.pane-pin') as HTMLElement);
+    fireEvent.click(first(withHover, '.pane-row-fork'));
+    fireEvent.click(first(withHover, '.pane-pin'));
     expect(s.hover.hideSessionHoverPreview).toHaveBeenCalledTimes(2);
     expect(s.env.forkSessionInPlace).toHaveBeenCalledWith(target);
     expect(s.env.toggleSessionStar).toHaveBeenCalledWith(target);
 
     s.hover.hideSessionHoverPreview.mockClear();
     const without = render(<s.views.SessionRow project={project()} session={target} />).container;
-    fireEvent.click(without.querySelector('.pane-row-fork') as HTMLElement);
-    fireEvent.click(without.querySelector('.pane-pin') as HTMLElement);
+    fireEvent.click(first(without, '.pane-row-fork'));
+    fireEvent.click(first(without, '.pane-pin'));
     expect(s.hover.hideSessionHoverPreview).not.toHaveBeenCalled();
   });
 });
@@ -318,7 +321,7 @@ describe('a row that follows the sessions\' states', () => {
   test('isReactOwned tells a rendered element from one built by hand', () => {
     const s = setup();
     const { container } = render(<s.views.SessionRow project={project()} session={session()} />);
-    expect(isReactOwned(container.firstChild as Element)).toBe(true);
+    expect(isReactOwned(first(container, ':scope > *'))).toBe(true);
     expect(isReactOwned(document.createElement('div'))).toBe(false);
   });
 });

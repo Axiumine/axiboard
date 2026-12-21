@@ -20,7 +20,7 @@ interface SettingsChanges {
 
 export interface PromptImproverDeps {
   promptImprover: {
-    improve(sessionId: unknown, prompt: unknown, options: { mode: string | undefined; runtime: string | null }): unknown;
+    improve(sessionId: unknown, prompt: unknown, options?: Partial<{ mode: string | undefined; runtime: string | null }>): unknown;
     cancel(sessionId: unknown): unknown;
   };
   PromptImproverModel: {

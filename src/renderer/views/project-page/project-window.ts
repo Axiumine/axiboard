@@ -52,7 +52,7 @@ export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = { overview: 'Ov
 export const PROJECT_WINDOW_TAB_ORDER: readonly string[] = ['overview', 'plan', 'todos', 'files', 'git', 'factory', 'activity', 'knowledge', 'env', 'settings'];
 
 /** What the main window does for this one (main.js PROJECT_WINDOW_RUN). */
-export const PROJECT_WINDOW_RUN: readonly string[] = ['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession'];
+export const PROJECT_WINDOW_RUN: readonly string[] = ['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openConversation', 'openStartedSession'];
 
 /** A query value that holds JSON: parsed, or null when it is not. */
 function queryJson(query: URLSearchParams, name: string): unknown {

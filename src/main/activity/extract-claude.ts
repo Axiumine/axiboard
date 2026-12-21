@@ -8,6 +8,7 @@
 // tokens of the whole answer: they are counted once, by the answer's id.
 import { targetsOf } from './targets';
 import { countOf, isRecord, parseLine, recordOf, textOf, type LineReader, type Sink, type TokenCounts, type TranscriptOf } from './events';
+import { isList } from '../../common/unknown-values';
 
 /** The last answers read, with the tokens counted for each. */
 type Counted = [id: string, tokens: TokenCounts][];
@@ -40,12 +41,12 @@ const minus = (a: TokenCounts, b: TokenCounts): TokenCounts => ({
   cacheWrite: a.cacheWrite - b.cacheWrite,
   cacheWriteLong: a.cacheWriteLong - b.cacheWriteLong,
 });
-const isNothing = (tokens: TokenCounts): boolean => Object.values(tokens).every(count => count === 0);
+const isNothing = (tokens: TokenCounts): boolean => Object.values<number>({ ...tokens }).every(count => count === 0);
 
 /** The text a result starts with: only read, to tell a refusal from a failure. */
 function startOf(content: unknown): string {
   if (typeof content === 'string') return content;
-  return Array.isArray(content) ? textOf(recordOf(content[0]).text) : '';
+  return isList(content) ? textOf(recordOf(content[0]).text) : '';
 }
 
 function stateOf(block: Record<string, unknown>, entry: Record<string, unknown>): 'ok' | 'error' | 'stopped' {
@@ -55,7 +56,7 @@ function stateOf(block: Record<string, unknown>, entry: Record<string, unknown>)
 
 /** The sessions a transcript says it comes from, without itself: one that was compacted or resumed names itself. */
 function originsOf(entry: Record<string, unknown>): string[] {
-  const sessions: unknown[] = Array.isArray(entry.sessions) ? entry.sessions : [];
+  const sessions = isList(entry.sessions) ? entry.sessions : [];
   return sessions.map(session => textOf(recordOf(session).id)).filter(id => id !== '' && id !== entry.sessionId);
 }
 
@@ -88,7 +89,7 @@ class ClaudeReader implements LineReader {
   #readMessage(entry: Record<string, unknown>, at: string): void {
     const message = recordOf(entry.message);
     if (entry.type === 'assistant') this.#readAnswer(message, at);
-    const blocks: unknown[] = Array.isArray(message.content) ? message.content : [];
+    const blocks = isList(message.content) ? message.content : [];
     for (const block of blocks.filter(isRecord)) this.#readBlock(block, entry, at);
   }
 
@@ -114,18 +115,22 @@ class ClaudeReader implements LineReader {
     if (!before) {
       this.#counted.push([textOf(id), tokens]);
       if (this.#counted.length > REMEMBERED) this.#counted.shift();
-      this.#sink({ kind: 'usage', at, model, tokens, responses: 1, ...fast });
+      this.#sink({ kind: 'usage', at, model, tokens, responses: 1, answer: textOf(id), ...fast });
       return;
     }
-    const more = minus(tokens, before[1]);
+    const counted = before[1];
+    const more = minus(tokens, counted);
     before[1] = tokens;
-    if (!isNothing(more)) this.#sink({ kind: 'usage', at, model, tokens: more, responses: 0, ...fast });
+    if (!isNothing(more)) this.#sink({ kind: 'usage', at, model, tokens: more, responses: 0, before: counted, answer: textOf(id), ...fast });
   }
 
   #readBlock(block: Record<string, unknown>, entry: Record<string, unknown>, at: string): void {
     if (block.type === 'tool_use') {
       const tool = textOf(block.name);
-      this.#sink({ kind: 'call', id: textOf(block.id), at, tool, targets: targetsOf(tool, block.input), agent: textOf(entry.agentId) || this.#agent });
+      const answer = textOf(recordOf(entry.message).id);
+      this.#sink({
+        kind: 'call', id: textOf(block.id), at, tool, targets: targetsOf(tool, block.input), agent: textOf(entry.agentId) || this.#agent, ...(answer && { answer }),
+      });
     } else if (block.type === 'tool_result') {
       this.#sink({ kind: 'result', id: textOf(block.tool_use_id), at, state: stateOf(block, entry) });
     }

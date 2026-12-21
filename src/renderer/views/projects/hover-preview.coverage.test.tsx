@@ -7,11 +7,12 @@ import { first } from '../../../../testing/must';
 import { createHoverPreview } from './hover-preview';
 import type { HelpersEnv } from './env';
 import type { PSession } from './types';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const api = { getSessionLastMessage: vi.fn() };
-const win = window as unknown as { api: typeof api };
-const session = { sessionId: 's1' } as unknown as PSession;
-const env = { sessionBusyState: new Map<string, boolean>(), sessionEventTime: () => 7, sidebarBridge: undefined, renderJsonlText: undefined } as unknown as HelpersEnv;
+const win = unchecked<{ api: typeof api }>(window);
+const session = partly<PSession>({ sessionId: 's1' });
+const env = partly<HelpersEnv>({ sessionBusyState: new Map<string, boolean>(), sessionEventTime: () => 7, sidebarBridge: undefined, renderJsonlText: undefined });
 let row: HTMLElement;
 
 const flush = (): Promise<void> => new Promise(resolve => { setTimeout(resolve, 0); });

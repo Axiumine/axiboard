@@ -14,6 +14,7 @@ import {
   manageProjectEntry, trashProjectEntries, createProjectEntry, duplicateProjectEntry, pasteProjectEntry,
   checkEntryName, entryExists, resolveTargetFolder,
 } from './file-management';
+import { codeOf, messageOf } from '../common/unknown-values';
 import * as fileTimeline from './file-timeline';
 import { findFilesByName } from './file-name-search';
 import { folderAnswers } from './remote-folder-probe';
@@ -23,12 +24,9 @@ import type { ProjectEntry } from './project-files';
 import { resolveProjectEntry, isViewableFile, previewType, readProjectFile, listProjectDirectory, MAX_PREVIEW_BYTES } from './project-files';
 import { saveText } from './versioned-save';
 
-/** An Error from fs, which may carry a Node error code. */
-type CodedError = Error & { code?: string };
-
 /** The code of a caught error, when it has one. */
-const errorCode = (err: unknown): string | undefined => (err as CodedError).code;
-const errorMessage = (err: unknown): string => (err as Error).message;
+const errorCode = codeOf;
+const errorMessage = messageOf;
 
 /** The answer of every file action that did not work. */
 interface Failure {
@@ -310,7 +308,7 @@ function freeEntryName(folder: string, name: string): string {
  */
 export async function uploadProjectFileChunk(projectPath: string, folderRelative: string, name: string, piece: UploadPiece | null | undefined, { uploadsDir, trash }: { uploadsDir: string; trash: (target: string) => Promise<void> | void }): Promise<UploadResult> {
   try {
-    const { upload, offset, base64 = '', last = false, conflict = 'keep-both', abort = false } = (piece || {}) as UploadPiece;
+    const { upload, offset, base64 = '', last = false, conflict = 'keep-both', abort = false } = piece || { offset: 0 }; // no piece has no upload
     if (typeof upload !== 'string' || !UPLOAD_ID.test(upload)) return { ok: false, error: 'Invalid upload' };
     if (abort) {
       dropPart(uploadsDir, upload);

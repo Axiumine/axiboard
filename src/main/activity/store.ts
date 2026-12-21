@@ -9,8 +9,9 @@
 import type Database from 'better-sqlite3';
 import type { ActivitySettings, ActivityUse } from '../../../shared/src/activity-types';
 import type { ActivityEvent, CallEvent, ResultEvent, UsageEvent } from './events';
-import { costOf } from './pricing';
+import { costOf, costOfMore } from './pricing';
 import { COMMANDS, gistOf } from './targets';
+import { present } from '../../common/present';
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS activity_files (
@@ -76,6 +77,8 @@ const SCHEMA = `
     scope TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS activity_reviews_project ON activity_reviews (projectId, at);
+  CREATE TABLE IF NOT EXISTS activity_gone (sessionId TEXT PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS activity_since (projectId TEXT PRIMARY KEY, since TEXT NOT NULL);
 `;
 
 /** A transcript, or a session of OpenCode's database, as far as it was read. */
@@ -110,7 +113,7 @@ export interface SavedReview {
 }
 
 const USES: readonly ActivityUse[] = ['index', 'cost', 'view', 'review'];
-export const isActivityUse = (value: unknown): value is ActivityUse => USES.includes(value as ActivityUse);
+export const isActivityUse = (value: unknown): value is ActivityUse => USES.some(use => use === value);
 
 /** The day of an ISO time where the user is, YYYY-MM-DD. */
 export function dayOf(at: string): string {
@@ -140,8 +143,9 @@ function prepareAll(db: Database.Database) {
         startedAt = MIN(startedAt, @from), endedAt = MAX(endedAt, @to)`),
     call: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_actions (fileId, sessionId, agent, callId, at, tool, target, gist)
-      SELECT @fileId, @sessionId, @agent, @callId, @at, @tool, @target, @gist
-      WHERE NOT EXISTS (SELECT 1 FROM activity_actions WHERE sessionId = @sessionId AND at = @at AND callId = @callId AND fileId <> @fileId)`),
+      VALUES (@fileId, @sessionId, @agent, @callId, @at, @tool, @target, @gist)`),
+    isCopy: db.prepare<[Record<string, unknown>], { id: number }>(
+      'SELECT id FROM activity_actions WHERE sessionId = @sessionId AND at = @at AND callId = @callId AND fileId <> @fileId LIMIT 1'),
     result: db.prepare<[Record<string, unknown>]>(`
       UPDATE activity_actions SET state = @state,
         durationMs = COALESCE(@durationMs, MAX(0, CAST(ROUND((julianday(@at) - julianday(at)) * 86400000) AS INTEGER)))
@@ -154,6 +158,7 @@ function prepareAll(db: Database.Database) {
     off: db.prepare<[], { projectId: string; use: string }>('SELECT projectId, use FROM activity_off'),
     turnOff: db.prepare<[string, string]>('INSERT OR IGNORE INTO activity_off (projectId, use) VALUES (?, ?)'),
     turnOn: db.prepare<[string, string]>('DELETE FROM activity_off WHERE projectId = ? AND use = ?'),
+    since: db.prepare<[string], { since: string }>('SELECT since FROM activity_since WHERE projectId = ?'),
     addReview: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_reviews (id, projectId, sessionId, at, scope) VALUES (@id, @projectId, @sessionId, @at, @scope)`),
     reviewed: db.prepare<[string], { scope: string }>('SELECT scope FROM activity_reviews WHERE sessionId = ?'),
@@ -192,7 +197,7 @@ export class ActivityStore {
     if (known) this.#dropFile(known.id);
     const { sessionId, agent, head } = whose;
     this.#stmts.addFile.run({ path, sessionId, agent, head });
-    return this.#stmts.file.get(path) as FileCursor;
+    return present(this.#stmts.file.get(path), 'row of the file just added');
   }
 
   /** What was found in a part of a transcript, and where the next part starts: all of it or none. */
@@ -228,10 +233,11 @@ export class ActivityStore {
 
   #write(file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]): void {
     const where = { fileId: file.id, sessionId: file.sessionId };
+    const { calls, answers } = this.#copiesIn(where, events);
     for (const event of events) {
-      if (event.kind === 'call') this.#writeCall(where, event);
-      else if (event.kind === 'result') this.#writeResult(file.id, event);
-      else this.#writeUsage(where, event);
+      if (event.kind === 'result') this.#writeResult(file.id, event);
+      else if (event.kind === 'usage') { if (!answers.has(event.answer)) this.#writeUsage(where, event); }
+      else if (!calls.has(event)) this.#writeCall(where, event);
     }
     const times = events.map(({ at }) => at).sort((a, b) => (a < b ? -1 : 1));
     if (times.length) this.#stmts.session.run({ ...facts, from: times[0], to: times.at(-1) });
@@ -240,7 +246,15 @@ export class ActivityStore {
     if (changes === 0) throw new Error('This transcript was forgotten while it was read');
   }
 
-  /** A subagent that starts from another's conversation has a copy of its calls: each is one action, the first that was read. */
+  /**
+   * A subagent that starts from another's conversation has a copy of it: its calls, and the tokens of the answers they are in, are
+   * counted where they were read first. An answer is known by its calls: every one of a copy that Claude Code makes has some.
+   */
+  #copiesIn(where: { fileId: number; sessionId: string }, events: readonly ActivityEvent[]): { calls: Set<CallEvent>; answers: Set<string | undefined> } {
+    const calls = new Set(events.filter((event): event is CallEvent => event.kind === 'call' && this.#stmts.isCopy.get({ ...where, callId: event.id, at: event.at }) !== undefined));
+    return { calls, answers: new Set([...calls].flatMap(({ answer }) => (answer ? [answer] : []))) };
+  }
+
   #writeCall(where: { fileId: number; sessionId: string }, { id, at, tool, targets, agent }: CallEvent): void {
     for (const target of targets) this.#stmts.call.run({ ...where, agent, callId: id, at, tool, target, gist: COMMANDS.has(tool) ? gistOf(target) : null });
   }
@@ -249,10 +263,12 @@ export class ActivityStore {
     this.#stmts.result.run({ fileId, callId: id, at, state, durationMs: durationMs ?? null });
   }
 
-  #writeUsage(where: { fileId: number; sessionId: string }, { at, model, tokens, responses, costUsd, fast }: UsageEvent): void {
+  #writeUsage(where: { fileId: number; sessionId: string }, { at, model, tokens, responses, costUsd, fast, before }: UsageEvent): void {
+    const isFast = fast === true;
+    const cost = before ? costOfMore(model, tokens, { before, isFast }) : costOf(model, tokens, isFast);
     this.#stmts.usage.run({
       ...where, model, day: dayOf(at), input: tokens.input, output: tokens.output, cacheRead: tokens.cacheRead,
-      cacheWrite: tokens.cacheWrite + tokens.cacheWriteLong, responses, costUsd: costUsd ?? costOf(model, tokens, fast),
+      cacheWrite: tokens.cacheWrite + tokens.cacheWriteLong, responses, costUsd: costUsd ?? cost,
     });
   }
 
@@ -268,12 +284,17 @@ export class ActivityStore {
   /** What a project shows: nothing works without the index. */
   settings(projectId: string): ActivitySettings {
     const off = this.turnedOff().get(projectId) ?? new Set<string>();
-    return Object.fromEntries(USES.map(use => [use, !off.has(use)])) as ActivitySettings;
+    return { index: !off.has('index'), cost: !off.has('cost'), view: !off.has('view'), review: !off.has('review') };
   }
 
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): void {
     if (value === 'on') this.#stmts.turnOn.run(projectId, use);
     else this.#stmts.turnOff.run(projectId, use);
+  }
+
+  /** The time before which nothing of a project is kept, as the user deleted it; none when they never did. */
+  keptSince(projectId: string): string {
+    return this.#stmts.since.get(projectId)?.since ?? '';
   }
 
   // --- The reviews of the harness ---

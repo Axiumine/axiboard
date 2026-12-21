@@ -5,6 +5,7 @@ import path from 'path';
 import { resolveProjectEntry } from './project-files';
 import { copyEntry, inOrder, moveEntry } from './entry-copy';
 import { topLevelPicks } from '../../shared/src/file-selection';
+import { codeOf, messageOf } from '../common/unknown-values';
 
 /** The Electron shell calls the file actions use. */
 interface ManageShell {
@@ -55,13 +56,6 @@ export interface TrashManyResult {
   cancelled?: boolean;
 }
 
-/** An Error from fs or the shell, which may carry a Node error code. */
-type CodedError = Error & { code?: string };
-
-/** The code of a caught error, when it has one. */
-const errorCode = (err: unknown): string | undefined => (err as CodedError | null | undefined)?.code;
-const errorMessage = (err: unknown): string => (err as Error).message;
-
 // Resolve the parent, not the leaf: renaming/trashing a symlink must act on
 // the link itself. Parents still have to resolve inside the project.
 function resolveManagedEntry(projectPath: string, relativePath: string): ManagedEntry {
@@ -108,7 +102,7 @@ export async function manageProjectEntry(projectPath: string, relativePath: stri
     try {
       fs.lstatSync(newFilePath);
     } catch (err) {
-      if (errorCode(err) !== 'ENOENT') throw err;
+      if (codeOf(err) !== 'ENOENT') throw err;
       exists = false;
     }
     if (exists) throw new Error('A file or folder with that name already exists');
@@ -147,7 +141,7 @@ export async function trashProjectEntries(projectPath: string, relativePaths: st
       const { filePath, stat } = resolveManagedEntry(projectPath, rel);
       entries.push({ rel, filePath, stat });
     } catch (err) {
-      result.failed.push({ rel, error: errorCode(err) === 'ENOENT' ? 'No longer exists' : errorMessage(err) });
+      result.failed.push({ rel, error: codeOf(err) === 'ENOENT' ? 'No longer exists' : messageOf(err) });
     }
   }
   if (!entries.length) return result;
@@ -163,7 +157,7 @@ export async function trashProjectEntries(projectPath: string, relativePaths: st
       result.removed.push(rel);
       result.changes.push({ action: 'trash', projectPath, relativePath: rel, filePath });
     } catch (err) {
-      result.failed.push({ rel, error: errorCode(err) === 'ENOENT' ? 'No longer exists' : errorMessage(err) });
+      result.failed.push({ rel, error: codeOf(err) === 'ENOENT' ? 'No longer exists' : messageOf(err) });
     }
   }
   return result;
@@ -206,7 +200,7 @@ export function checkEntryName(name: unknown): void {
 
 export function entryExists(filePath: string): boolean {
   // lstat also catches dangling symlinks, which existsSync would miss.
-  try { fs.lstatSync(filePath); return true; } catch (err) { if (errorCode(err) === 'ENOENT') return false; throw err; }
+  try { fs.lstatSync(filePath); return true; } catch (err) { if (codeOf(err) === 'ENOENT') return false; throw err; }
 }
 
 /** The folder a new or pasted entry goes into: the root itself for ''. */

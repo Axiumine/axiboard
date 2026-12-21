@@ -14,6 +14,7 @@
 // Escape for Cancel. That editor is the React component of pr-editor.tsx;
 // what is left here is the strings of GitHub's text (made safe, escaped,
 // quoted), which the components set through dangerouslySetInnerHTML.
+import { elementOf } from '../../ui/event-target';
 import { escapeHtml } from '../../ui/utils';
 import { PR_PURIFY_OPTIONS, PR_SAFE_URI, pagePurify, quoteText, safeHtml } from './pr-markdown';
 import type { PurifyLike } from './pr-markdown';
@@ -50,7 +51,7 @@ export function prSafeHtml(html: unknown, fallbackText: unknown = ''): string {
  * onClick, or addEventListener's).
  */
 export function prLinkClick(e: { target: EventTarget | null; currentTarget: Element; preventDefault(): void }): void {
-  const link = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null | undefined;
+  const link = elementOf(e.target)?.closest<HTMLAnchorElement>('a[href]');
   if (!link || !e.currentTarget.contains(link)) return;
   e.preventDefault();
   const href = link.href || link.getAttribute('href') || '';

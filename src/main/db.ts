@@ -6,12 +6,14 @@ import path from 'node:path';
 import os from 'node:os';
 import * as starTints from '../../shared/src/star-tints';
 import { migrate, openDatabase } from './db-open';
+import { fieldsOf, messageOf } from '../common/unknown-values';
 import type { SessionCacheFolderRow, SessionCacheInfoRow, SessionCacheListRow, SessionCacheRow } from './db-session-rows';
 import type { PlanDocRevisionRow, PlanDocRow, PlanEntryPatch, PlanEntryRow, PlanImportInput, PlanImportRow } from './plan-types';
 
 /** A value SQLite can store; `undefined` is what a caller leaves out of an optional field. */
 type SqlValue = string | number | bigint | Buffer | null;
 type Bind = SqlValue | undefined;
+declare const module: { exports: unknown }; // This file stays CommonJS: the tests replace functions of what it exports.
 
 interface SessionMetaRow {
   sessionId: string;
@@ -951,8 +953,8 @@ function setName(sessionId: string, name: string | null): void {
 function toggleStar(sessionId: string): { starred: number | null; starTint: number | null } {
   const used = stmts.starTints.all(sessionId).map(r => r.starTint);
   stmts.upsertStar.run({ sessionId, tint: starTints.pickStarTint(used) });
-  const row = stmts.get.get(sessionId)!;
-  return { starred: row.starred, starTint: row.starTint ?? null };
+  const row = stmts.get.get(sessionId);
+  return { starred: Number(row?.starred), starTint: row?.starTint ?? null };
 }
 
 /** The pinned sessions in the order given, the first one 0. Sessions not pinned are left alone. */
@@ -969,7 +971,7 @@ function setArchived(sessionId: string, archived: unknown): void {
 // --- Session cache functions ---
 
 function isCachePopulated(): boolean {
-  return stmts.cacheCount.get()!.cnt > 0;
+  return stmts.cacheCount.all().some(row => row.cnt > 0);
 }
 
 function getAllCached(): SessionCacheListRow[] {
@@ -1127,15 +1129,15 @@ function matchSessionBodyIds(query: unknown): string[] | null {
   try {
     return stmts.searchSessionBodyIds.all('body:"' + text.replace(/"/g, '""') + '"').map(row => row.id);
   } catch (err) {
-    if (!isRefusedFtsQuery(err)) console.warn('[search] The message index could not be read:', (err as Error).message);
+    if (!isRefusedFtsQuery(err)) console.warn('[search] The message index could not be read:', messageOf(err));
     return null;
   }
 }
 
 /** What FTS5 says of a query it cannot parse (a NUL in it ends the phrase early). */
 function isRefusedFtsQuery(err: unknown): boolean {
-  const e = err as { code?: unknown; message?: unknown } | null | undefined;
-  return e?.code === 'SQLITE_ERROR' && /unterminated string|^fts5: /i.test(String(e.message));
+  const { code, message } = fieldsOf(err);
+  return code === 'SQLITE_ERROR' && /unterminated string|^fts5: /i.test(String(message));
 }
 
 /** matchSessionBodyIds, where a query the index refuses finds nothing. */
@@ -1155,8 +1157,7 @@ function getMessageWindows(sessionIds: string[] | null = null): MessageWindowRow
 }
 
 function isSearchIndexPopulated(): boolean {
-  const row = db.prepare<[string], { cnt: number }>('SELECT COUNT(*) as cnt FROM search_map WHERE type = ?').get('session')!;
-  return row.cnt > 0;
+  return db.prepare<[string], { cnt: number }>('SELECT COUNT(*) as cnt FROM search_map WHERE type = ?').all('session').some(row => row.cnt > 0);
 }
 
 // --- Settings functions ---
@@ -1222,7 +1223,7 @@ function updateProject(id: string, patch: Record<string, unknown>): number {
   return updatePatch('projects', PROJECT_PATCH_KEYS, id, patch);
 }
 
-const deleteProjectTx = db.transaction((id: string) => {
+const deleteProjectTx = db.transaction((id: string, clean?: () => void) => {
   stmts.assignmentClearProject.run(id);
   stmts.tracksDeleteByProject.run(id);
   stmts.schedulesDeleteByProject.run(id);
@@ -1233,7 +1234,7 @@ const deleteProjectTx = db.transaction((id: string) => {
   stmts.planRevisionsDeleteByProject.run(id);
   stmts.planEntriesDeleteByProject.run(id);
   stmts.planImportsDeleteByProject.run(id);
-  stmts.projectDelete.run(id);
+  stmts.projectDelete.run(id); clean?.();
 });
 
 // --- Plan links ---
@@ -1251,8 +1252,8 @@ function rekeyPlanLinks(fromId: string, toId: string): number {
   return stmts.planLinksRekey.run(toId, fromId).changes;
 }
 
-function deleteProject(id: string): void {
-  deleteProjectTx(id);
+function deleteProject(id: string, clean?: () => void): void {
+  deleteProjectTx(id, clean);
 }
 
 // --- The plan (plan-store.ts) ---
@@ -1289,10 +1290,8 @@ const PLAN_ENTRY_PATCH_KEYS = ['text', 'done', 'position', 'phaseId', 'deletedAt
 function updatePlanEntry(id: string, patch: PlanEntryPatch): number {
   const keys = PLAN_ENTRY_PATCH_KEYS.filter(key => key in patch);
   if (!keys.length) return 0;
-  const values = keys.map(key => {
-    const value = (patch as Record<string, unknown>)[key];
-    return (value === undefined ? null : value) as SqlValue;
-  });
+  const fields: Record<string, unknown> = { ...patch };
+  const values = keys.map(key => (fields[key] === undefined ? null : fields[key]));
   return db.prepare(`UPDATE plan_entries SET ${keys.map(key => `${key} = ?`).join(', ')} WHERE id = ?`).run(...values, id).changes;
 }
 
@@ -1307,7 +1306,8 @@ function listPlanImports(projectId: string): PlanImportRow[] {
 function updatePlanImport(id: number, patch: { kind?: string; backupPath?: string | null; revision?: number | null }): number {
   const keys = ['kind', 'backupPath', 'revision'].filter(key => key in patch);
   if (!keys.length) return 0;
-  const values = keys.map(key => ((patch as Record<string, unknown>)[key] ?? null) as SqlValue);
+  const fields: Record<string, unknown> = patch;
+  const values = keys.map(key => fields[key] ?? null);
   return db.prepare(`UPDATE plan_imports SET ${keys.map(key => `${key} = ?`).join(', ')} WHERE id = ?`).run(...values, id).changes;
 }
 
@@ -1525,7 +1525,7 @@ function rekeySessionLaunch(fromId: string, toId: string): void {
 }
 
 function countLaunchedBy(sessionId: string): number {
-  return stmts.launchCount.get(sessionId)!.n;
+  return stmts.launchCount.all(sessionId).reduce((count, row) => count + row.n, 0);
 }
 
 function squadMembers(squadId: string): Array<{ sessionId: string; squadName: string | null; launchedBy: string | null }> {

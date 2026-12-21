@@ -14,7 +14,9 @@ import { Fragment, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, ChangeEvent, InputEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { Icon } from '../../ui/Icon';
 import { gitGraphDraw, gitGraphDrawCount, gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
-import type { GgProject, GgRefs, GgRepo, GgRow, GgState } from './types';
+import type { GgHeadView, GgProgress, GgProject, GgRepo, GgState } from './types';
+import { repoColorStyle } from './view-values';
+import { present } from '../../../common/present';
 import { gitGraphApi, gitGraphIsMulti, gitGraphRepoName, gitGraphSaveUiPrefs, gitGraphShownRepos } from './state';
 import { pageDeps } from './page-deps';
 import type { GgView } from './state';
@@ -49,38 +51,29 @@ interface GgMenuDom {
 }
 type GgMenuHost = GgState & GgMenuState;
 
-/** A running network action (fetch, push, pull): its text and the folder it runs in. */
-interface GgProgress {
-  actionId: string;
-  text: string;
-  folderPath?: string;
-}
-
 /** The name a repository goes by in the tabs: its label, else its folder's name. */
 function repoDisplayName(repo: GgRepo): string {
-  return pageDeps.gitRepoTabLabel(repo as never) || repo.path;
+  return pageDeps.gitRepoTabLabel(repo) || repo.path;
 }
 
-function repoColors(project: GgProject, state: GgState): Record<string, string> {
-  // Only called while several repositories are shown, so there are repositories.
-  return pageDeps.gitRepoColors(project as never, state.repositories as never) as Record<string, string>;
-}
+// Only called while several repositories are shown, so there are repositories.
+const repoColors = (project: GgProject, state: GgState): Record<string, string> => pageDeps.gitRepoColors(project, state.repositories);
 
-const colorKeyOf = (repo: GgRepo): string => (repo.colorKey as string | undefined) || repo.path;
+const colorKeyOf = (repo: GgRepo): string => repo.colorKey || repo.path;
 
 // --- Control bar ---
 
 /** The Branches button's text: what is selected, over one repository or over all the ones shown. */
 export function gitGraphBranchesLabel(state: GgState): string {
   if (gitGraphIsMulti(state)) {
-    const slices = gitGraphShownRepos(state).map(r => state.slices && state.slices.get(r.path)).filter(Boolean) as NonNullable<ReturnType<GgState['slices']['get']>>[];
+    const slices = gitGraphShownRepos(state).map(r => state.slices && state.slices.get(r.path)).filter(slice => slice !== undefined);
     const filtered = slices.some(slice => Array.isArray(slice.branchSelection));
     const tagged = slices.filter(slice => Array.isArray(slice.tagSelection));
     const repoCount = gitGraphShownRepos(state).length;
     const branchCount = slices.reduce((sum, slice) => sum + (Array.isArray(slice.branchSelection) ? slice.branchSelection.length : gitGraphAllBranchKeys(slice).length), 0);
     const branches = filtered ? `${branchCount} branch${branchCount === 1 ? '' : 'es'} · ${repoCount} repos` : 'Show All';
     if (!tagged.length) return branches;
-    const tagCount = tagged.reduce((sum, slice) => sum + (slice.tagSelection as string[]).length, 0);
+    const tagCount = tagged.reduce((sum, slice) => sum + slice.tagSelection.length, 0);
     return `${branches} · ${tagCount} tag${tagCount === 1 ? '' : 's'}`;
   }
   const branchLabel = !Array.isArray(state.branchSelection) ? 'Show All'
@@ -93,12 +86,12 @@ export function gitGraphBranchesLabel(state: GgState): string {
 }
 
 /** The checked-out branch of a repository: its name, "detached at <hash>", or null while it is not known. */
-export function gitGraphHeadName(view: Record<string, unknown>, repo?: GgRepo | null): string | null {
-  const name = (view.headBranchName as string | null | undefined) || (repo && !repo.detached && (repo.branch as string | undefined)) || null;
+export function gitGraphHeadName(view: GgHeadView, repo?: GgRepo | null): string | null {
+  const name = view.headBranchName || (repo && !repo.detached && repo.branch) || null;
   if (name) return name;
-  const hash = (view.headHash as string | null | undefined) || (repo && (repo.head as string | undefined)) || null;
+  const hash = view.headHash || (repo && repo.head) || null;
   if (!hash) return null;
-  const commit = ((view.rawCommits || []) as GgRow[]).find(c => c.hash === hash);
+  const commit = (view.rawCommits || []).find(c => c.hash === hash);
   return `detached at ${(commit && commit.shortHash) || String(hash).slice(0, 8)}`;
 }
 
@@ -109,9 +102,9 @@ export function gitGraphHeadName(view: Record<string, unknown>, repo?: GgRepo | 
  * column), with the repository's name as the tooltip.
  */
 /** The checked-out branch's upstream ("origin/main") in a repository's loaded refs, or null (detached, or none set). */
-export function gitGraphHeadUpstream(view: Record<string, unknown>): { branch: string; upstream: string } | null {
-  const refs = view.refs as GgRefs | null | undefined;
-  const head = ((refs && refs.heads) || []).find(h => h.isHead) as { name?: string; upstream?: string | null } | undefined;
+export function gitGraphHeadUpstream(view: GgHeadView): { branch: string; upstream: string } | null {
+  const refs = view.refs;
+  const head = ((refs && refs.heads) || []).find(h => h.isHead);
   return head && head.name && head.upstream ? { branch: head.name, upstream: head.upstream } : null;
 }
 
@@ -123,15 +116,15 @@ export function GitGraphHeadBranches({ project, state }: { project: GgProject; s
   const colors = multi ? repoColors(project, state) : {};
   const busy = !!state.progress;
   const chips = shown.map((repo) => {
-    const view = multi ? (state.slices && state.slices.get(repo.path)) || {} : state;
-    const name = gitGraphHeadName(view as Record<string, unknown>, repo);
+    const view: GgHeadView = multi ? (state.slices && state.slices.get(repo.path)) || {} : state;
+    const name = gitGraphHeadName(view, repo);
     if (!name) return null;
     const repoName = repoDisplayName(repo);
     const color = multi ? colors[colorKeyOf(repo)] : '';
-    const style = color ? painter.style({ '--repo-color': color } as CSSProperties) : undefined;
+    const style = color ? painter.style(repoColorStyle(color)) : undefined;
     const title = multi ? `${repoName}: ${name}` : `Checked out: ${name}`;
     // Pull, beside the branch it pulls: `git pull` from its upstream, as in a terminal.
-    const tracking = gitGraphHeadUpstream(view as Record<string, unknown>);
+    const tracking = gitGraphHeadUpstream(view);
     const pullTitle = tracking ? `Pull ${tracking.upstream} into ${tracking.branch}${multi ? ` (${repoName})` : ''}` : '';
     const onPull = ctx && tracking
       ? () => gitGraphRunNetworkAction(ctx.project, ctx.state, ctx.body, 'pullCurrentBranch', { expectedBranch: tracking.branch }, repo.path)
@@ -310,9 +303,9 @@ export function gitGraphBranchesSections(project: GgProject, state: GgState, tab
     const view: GgView = multi ? (state.slices && state.slices.get(repo.path)) || state : state;
     let names: string[];
     if (tab === 'tags') {
-      names = ((view.refs?.tags || []) as { name: string }[]).map(t => t.name);
+      names = (view.refs?.tags || []).map(t => t.name);
     } else {
-      const heads = (view.refs?.heads || []) as { name: string }[];
+      const heads = view.refs?.heads || [];
       const remotes = state.showRemoteBranches
         ? pageDeps.gitGraphVisibleRemotes(view.refs?.remotes || [], view.repoConfig && view.repoConfig.perRemoteVisibility)
         : [];
@@ -355,7 +348,7 @@ export function GitGraphBranchesSection({ section, tab, multi, actions = null, d
     ))
     : <div className="gg-empty-row">{`No ${tab}.`}</div>;
   if (!multi) return <>{rows}</>;
-  const style = section.color ? painter.style({ '--repo-color': section.color } as CSSProperties) : undefined;
+  const style = section.color ? painter.style(repoColorStyle(section.color)) : undefined;
   const act = (name: string) => (actions ? () => actions.onSection(section, name) : undefined);
   return (
     <div className="gg-branches-section" data-repo={section.path} style={style}>
@@ -373,7 +366,7 @@ export function GitGraphBranchesSection({ section, tab, multi, actions = null, d
 
 /** The dropdown's own markup: the tabs (Show Remote and the sort button in their row), the filter, the bulk actions and the list. */
 export function GitGraphBranchesMenu({ state, tab, sortDir, sections, multi, anchor = null }: {
-  state: GgState; tab: string; sortDir: number; sections: GgBranchesSection[]; multi: boolean;
+  state: GgState; tab: 'tags' | 'branches'; sortDir: number; sections: GgBranchesSection[]; multi: boolean;
   /** The Branches button it opened under: a tab or the sort button opens it again there. */
   anchor?: HTMLElement | null;
 }) {
@@ -417,7 +410,7 @@ export function GitGraphBranchesMenu({ state, tab, sortDir, sections, multi, anc
 }
 
 /** What the dropdown's controls do (the listeners the dropdown had): each picks, sorts or switches and reads the History again or opens the dropdown again. */
-function gitGraphBranchesMenuActions(project: GgProject, state: GgState, body: GgBody, anchor: HTMLElement, tab: string, sortDir: number, sections: GgBranchesSection[]) {
+function gitGraphBranchesMenuActions(project: GgProject, state: GgState, body: GgBody, anchor: HTMLElement, tab: 'tags' | 'branches', sortDir: number, sections: GgBranchesSection[]) {
   const host = state as GgMenuHost;
   const selKey = tab === 'tags' ? 'tagSelection' : 'branchSelection';
   const multi = sections.length > 1;
@@ -427,7 +420,7 @@ function gitGraphBranchesMenuActions(project: GgProject, state: GgState, body: G
   };
   // One repository: as it always was. Several: each section's own selection.
   const commit = (changes: { section: GgBranchesSection; next: 'all' | string[] }[]) => {
-    if (multi) { void gitGraphCommitSelections(project, state, body, tab as 'tags' | 'branches', changes.map(({ section, next }) => ({ path: section.path, next }))); return; }
+    if (multi) { void gitGraphCommitSelections(project, state, body, tab, changes.map(({ section, next }) => ({ path: section.path, next }))); return; }
     const { next } = changes[0];
     state[selKey] = next;
     gitGraphSaveUiPrefs(project.id, state);
@@ -463,7 +456,7 @@ function gitGraphBranchesMenuActions(project: GgProject, state: GgState, body: G
     onSection: (section: GgBranchesSection, act: string) => { commit([{ section, next: act === 'all' ? gitGraphEverySelected(section.view, tab, section.names) : [] }]); },
     onTick: (tickSection: GgBranchesSection, name: string, checked: boolean) => {
       // The section ticked is one of the dropdown's own.
-      const section = (multi ? sections.find(sec => sec.path === tickSection.path) : sections[0]) as GgBranchesSection;
+      const section = present(multi ? sections.find(sec => sec.path === tickSection.path) : sections[0], 'section of the branches');
       const current = currentOf(section);
       if (checked) current.add(name); else current.delete(name);
       commit([{ section, next: [...current] }]);
@@ -492,8 +485,8 @@ export function gitGraphOpenBranchesMenu(project: GgProject, state: GgState, bod
     maxHeight: `${Math.max(200, window.innerHeight - rect.bottom - 24)}px`,
     draw: gitGraphDrawCount(body),
   });
-  const dismiss = (e: Event) => {
-    if (e.type === 'keydown' ? (e as KeyboardEvent).key !== 'Escape' : (menu.contains(e.target as Node) || anchor.contains(e.target as Node))) return;
+  const dismiss = (e: Event & { key?: string; target: Node | null }) => {
+    if (e.type === 'keydown' ? e.key !== 'Escape' : (menu.contains(e.target) || anchor.contains(e.target))) return;
     gitGraphCloseBranchesMenu(state);
     gitGraphHideBranchesMenu(state);
   };
@@ -531,7 +524,7 @@ export function gitGraphRunNetworkAction(project: GgProject, state: GgState, bod
 }
 
 /** The progress bar's content: the text of the running action and its Cancel. */
-export function GitGraphProgress({ text, onCancel }: { text: string; onCancel?: () => void }) {
+export function GitGraphProgress({ text, onCancel }: { text?: string; onCancel?: () => void }) {
   return (
     <>
       <span className="gg-progress-text">{text}</span>
@@ -545,14 +538,13 @@ export function GitGraphProgressBar({ state }: { state: GgState }) {
   const ctx = useGgDraw();
   // The action's progress text streams in without a draw of the tab (watcher.ts).
   useGitGraphTopic(state, 'progress');
-  const progress = state.progress as GgProgress | null | undefined;
   const onCancel = ctx ? () => gitGraphCancelProgress(ctx.project, ctx.state) : undefined;
-  return progress ? <div className="gg-progress"><GitGraphProgress text={progress.text} onCancel={onCancel} /></div> : null;
+  return state.progress ? <div className="gg-progress"><GitGraphProgress text={state.progress.text} onCancel={onCancel} /></div> : null;
 }
 
 /** The progress bar's Cancel: the running action of the folder it runs in. */
 export function gitGraphCancelProgress(project: GgProject, state: GgState): void {
-  const current = state.progress as GgProgress;
+  const current = present(state.progress, 'running action');
   const path = current.folderPath || state.selectedRepo;
   const repo = (state.repositories || []).find(r => r.path === path);
   if (repo) void gitGraphApi('cancelGitGraphAction', project.id, repo.path, current.actionId);

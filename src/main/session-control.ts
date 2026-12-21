@@ -21,6 +21,7 @@
 import path from 'path';
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
 import { LaunchLimits, type LimitSettings } from './launch-limits';
+import { ABSENT_APP, squadNameOf } from './session-control-guards';
 import { createManageControl } from './manage/manage-control';
 import type { ManageSources, ScheduleStore } from './manage/manage-types';
 import { NOT_OPEN, TURNED_OFF } from './session-control-messages';
@@ -128,7 +129,7 @@ interface SessionControlDeps {
   newId: () => string;
   log: Logger;
   setTimer?: (callback: () => void, ms: number) => ReturnType<typeof setTimeout>;
-  clearTimer?: (timer: ReturnType<typeof setTimeout> | null) => void;
+  clearTimer?: (timer: ReturnType<typeof setTimeout> | undefined) => void;
   squads: SquadStore;
   wake: (id: string, line: string) => void;
   hasTools: (id: string) => boolean;
@@ -385,17 +386,16 @@ export function createSessionControl({
   function chooseProject({ projectId, project: name }: StartArgs, callerProject: Project | null | undefined): Project | null | undefined {
     if (projectId === undefined && name === undefined) return callerProject;
     const matches = projects.listProjects().filter(isOpenProject)
-      .filter(project => (projectId !== undefined ? project.id === projectId : sameName(project.name, name as string)));
+      .filter(project => (projectId !== undefined ? project.id === projectId : name !== undefined && sameName(project.name, name)));
     return matches.find(project => project.id === callerProject?.id) || matches[0]
       || refuse(`No project named "${projectId ?? name}".`);
   }
 
   /** The id of the track an agent named in a project, or null when it named none. */
-  function chooseTrackId({ trackId, track: name }: StartArgs, project: Project | null | undefined): string | null {
+  function chooseTrackId({ trackId, track: name }: StartArgs, project: Project): string | null {
     if (trackId === undefined && name === undefined) return null;
-    const tracks = project ? projects.listTracks(project.id) : [];
-    const found = tracks.find(track => (trackId !== undefined ? track.id === trackId : sameName(track.name, name as string)));
-    return found?.id ?? refuse(`No track named "${trackId ?? name}" in ${project ? project.name : 'this project'}.`);
+    const found = projects.listTracks(project.id).find(track => (trackId !== undefined ? track.id === trackId : name !== undefined && sameName(track.name, name)));
+    return found?.id ?? refuse(`No track named "${trackId ?? name}" in ${project.name}.`);
   }
 
   /**
@@ -409,20 +409,20 @@ export function createSessionControl({
     const folder = args.folder === undefined ? null : knownFolder(args.folder);
     // The one rule, with or without a project named. A caller may have been
     // filed in a project from anywhere: its own folder is in its project too.
-    const belongsTo = (project: Project): boolean => hasFolder(project, folder as string)
-      || (project.id === own.project?.id && sameFolder(folder, callerFolder));
+    const belongsTo = (project: Project, wanted: string): boolean => hasFolder(project, wanted)
+      || (project.id === own.project?.id && sameFolder(wanted, callerFolder));
     if ([args.projectId, args.project, args.trackId, args.track].some(value => value !== undefined)) {
-      // Named, or else the caller's: a track named without any project is refused by chooseTrackId.
-      const project = chooseProject(args, own.project) as Project;
+      // Named, or else the caller's: a track named without any project is refused here.
+      const project = chooseProject(args, own.project) ?? refuse(`No track named "${args.trackId ?? args.track}" in this project.`);
       const trackId = chooseTrackId(args, project);
-      if (folder && !belongsTo(project)) refuse(`The folder ${args.folder} is not in ${project.name}.`);
+      if (folder && !belongsTo(project, folder)) refuse(`The folder ${args.folder} is not in ${project.name}.`);
       const { target, error } = projects.resolveScheduleContext({ projectId: project.id, trackId });
       if (error) refuse(error);
       return { project, trackId, folder: folder ?? target.projectPath };
     }
     if (!folder) return { ...own, folder: callerFolder };
-    if (own.project && belongsTo(own.project)) return { ...own, folder };
-    const owners = projects.listProjects().filter(project => isOpenProject(project) && belongsTo(project));
+    if (own.project && belongsTo(own.project, folder)) return { ...own, folder };
+    const owners = projects.listProjects().filter(project => isOpenProject(project) && belongsTo(project, folder));
     return { project: owners.length === 1 ? owners[0] : null, trackId: null, folder };
   }
 
@@ -532,7 +532,7 @@ export function createSessionControl({
 
   // --- The other tools (those that list and read are in session-control-read.ts) ---
 
-  const settingsOf = (id: string): FolderSettings => settingsFor(reads.rowOf(id).projectPath as string);
+  const settingsOf = (id: string): FolderSettings => settingsFor(String(reads.rowOf(id).projectPath)); // no folder: the settings of none, as no folder is "null"
   const scope: ReadScope = new ReadScope({
     squadOf: id => db.getMeta(id)?.squadId, projectOf: id => reads.projectOfSession(id)?.id,
     exists: id => !!(liveState(id) ?? db.getCachedSessionInfo(id)), levelOf: id => levelOf(settingsOf(id).agentSessionsRead), isGiven: (callerId, id) => isGivenBy(app, callerId, id),
@@ -542,7 +542,7 @@ export function createSessionControl({
     stateOf: live.stateOf, projectOf: (id, folder) => placeOf(id, folder).project, unread: () => app?.unread() ?? [],
   });
   const manage = createManageControl({
-    app: app as ManageSources, db, projects, plans, reads, scope, limits, settingsOf, liveStates, stateOf: live.stateOf, refuse, log, runningSession, settingsFor, isCliEnabled, destination, checkedPrompt,
+    app: app ?? ABSENT_APP, db, projects, plans, reads, scope, limits, settingsOf, liveStates, stateOf: live.stateOf, refuse, log, runningSession, settingsFor, isCliEnabled, destination, checkedPrompt,
     squadOf: id => [id, ...db.squadMembers(db.getMeta(id)?.squadId ?? '').map(member => member.sessionId)],
   });
 
@@ -623,7 +623,7 @@ export function createSessionControl({
   /** The caller's squad and name. A session alone is the lead of a squad of its own from now on. */
   function ownSquad(callerId: string): { squadId: string; name: string } {
     const meta = db.getMeta(callerId);
-    if (meta?.squadId) return { squadId: meta.squadId, name: meta.squadName as string };
+    if (meta?.squadId) return { squadId: meta.squadId, name: squadNameOf(meta.squadName) };
     const squadId = newId();
     db.setSessionLaunch(callerId, { launchedBy: meta?.launchedBy || null, squadId, squadName: LEAD });
     return { squadId, name: LEAD };
@@ -668,7 +668,7 @@ export function createSessionControl({
 
   function readMessages(caller: FollowedSession, { peek }: { peek?: boolean }) {
     const { squadId, squadName }: SessionMeta = db.getMeta(caller.id) ?? {};
-    return squadId ? squads.unread(squadId, squadName as string, { peek }) : [];
+    return squadId ? squads.unread(squadId, squadNameOf(squadName), { peek }) : [];
   }
 
   // --- Status and claimed files (design 9) ---
@@ -697,7 +697,7 @@ export function createSessionControl({
     const folder = callerFolder(caller);
     const { squadId, squadName }: SessionMeta = db.getMeta(caller.id) ?? {};
     if (!squadId) return { released: 0 };
-    const released = squads.release(squadId, squadName as string, paths ?? null, folder);
+    const released = squads.release(squadId, squadNameOf(squadName), paths ?? null, folder);
     if (released) storyAfterChange(squadId);
     return { released };
   }
@@ -733,17 +733,17 @@ export function createSessionControl({
     }
   }
 
-  // Each tool's arguments are what readArguments checked against its schema.
+  // Each tool's arguments are what readArguments checked against its schema. Tool is written as a method, so each may name its own.
   const { readPlan, readEveryPlan, updatePlan } = createPlanControl({
     plans, listProjects: () => projects.listProjects(), refuse, projectOf: id => reads.projectOfSession(id),
   });
-  type Tool = (caller: FollowedSession, args: never, signal?: AbortSignal) => unknown;
+  type Tool = { run(caller: FollowedSession, args: object, signal?: AbortSignal): unknown }['run'];
   const TEXT_TOOLS = new Set(['ui_reference', 'show_ui']);
   const run: Record<string, Tool> = {
-    list_projects: (_caller, args) => reads.listProjects(args),
-    list_sessions: (caller, args) => reads.listSessions(caller, args),
+    list_projects: (_caller, args: Parameters<SessionReads['listProjects']>[0]) => reads.listProjects(args),
+    list_sessions: (caller, args: Parameters<SessionReads['listSessions']>[1]) => reads.listSessions(caller, args),
     start_session: startInTurn,
-    read_session: (caller, args) => reads.readSession(caller, args),
+    read_session: (caller, args: Parameters<SessionReads['readSession']>[1]) => reads.readSession(caller, args),
     wait_for_sessions: waitForSessions,
     stop_session: stopOne,
     send_message: sendMessage,
@@ -764,12 +764,12 @@ export function createSessionControl({
     try {
       const tool = TOOLS.find(candidate => candidate.name === name);
       if (!tool) return { ok: false, error: `Unknown tool: ${name}.` };
-      const { values, error } = readArguments(tool, args) as { values?: Record<string, unknown>; error?: string };
-      if (error) return { ok: false, error };
+      const checked = readArguments(tool, args);
+      if ('error' in checked) return { ok: false, error: checked.error };
       // The call is this session's until it ends, whatever id it has by then.
       caller = live.follow(callerId);
-      const result = await run[name](caller, values as never, context?.signal);
-      return TEXT_TOOLS.has(name) ? { ok: true, text: result as string } : { ok: true, value: result };
+      const result = await run[name](caller, checked.values, context?.signal);
+      return TEXT_TOOLS.has(name) ? { ok: true, text: String(result) } : { ok: true, value: result };
     } catch (err) {
       if (err instanceof Refusal) return { ok: false, error: err.message };
       log.error('[session-control] call failed:', name, err);

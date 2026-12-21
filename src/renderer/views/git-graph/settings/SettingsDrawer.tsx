@@ -6,7 +6,8 @@
 // Drawn by settings.ts's gitGraphRenderSettingsDrawer as the live React root of
 // the drawer.
 import { GlobalPreferences, RepositorySettings, SettingsHeader } from './SettingsPanels';
-import type { GlobalPrefsView, RepositorySettingsProps } from './SettingsPanels';
+import type { RepositorySettingsProps } from './SettingsPanels';
+import type { GlobalPrefsView } from '../types';
 
 export type DrawerPanel =
   | { kind: 'repository'; props: RepositorySettingsProps }

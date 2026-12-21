@@ -119,7 +119,12 @@ async function factoryAction(_client: unknown, projectId: string, action: Factor
   const deps = depsFor(projectId);
   if ('error' in deps) return deps;
   if (stale(deps, projectId, action)) return MOVED_ON;
-  return (PERFORM[action.op] as Perform<typeof action.op>)(deps, projectId, action);
+  return perform(action.op, deps, projectId, action);
+}
+
+/** `op` names the entry, so that the action is the one the entry takes. */
+function perform<Op extends FactoryRemoteAction['op']>(op: Op, deps: RemoteFactoryDeps, projectId: string, action: Extract<FactoryRemoteAction, { op: Op }>): FactoryActionAnswer | Promise<FactoryActionAnswer> {
+  return PERFORM[op](deps, projectId, action);
 }
 
 function getFactoryState(_client: unknown, projectId: string): FactoryStateDto | Bad {
@@ -128,7 +133,11 @@ function getFactoryState(_client: unknown, projectId: string): FactoryStateDto |
 }
 
 /** A work item as the phone lists it: without its text. */
-const listed = (item: WorkItem): FactoryWorkItemDto => Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'body')) as FactoryWorkItemDto;
+const listed = (item: WorkItem): FactoryWorkItemDto => {
+  const shown: FactoryWorkItemDto & { body?: string } = { ...item };
+  delete shown.body;
+  return shown;
+};
 
 async function getWorkItems(_client: unknown, projectId: string, source: FactorySource): Promise<FactoryWorkItemDto[] | Bad> {
   const deps = depsFor(projectId);

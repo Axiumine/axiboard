@@ -60,7 +60,7 @@ export class GenUiStore {
     if (!this.snap.open) {
       this.opener = activeElementInPage() as HTMLElement | null;
       this.stopKeys?.();
-      this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey as (event: Event) => void, { capture: true });
+      this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey, { capture: true });
     }
     const title = opts.title ?? '';
     if (typeof opts.source === 'string') {

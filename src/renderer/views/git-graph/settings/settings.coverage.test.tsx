@@ -8,6 +8,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { pageDeps } from '../page-deps';
 import * as settings from './settings';
 import type { SettingsState } from './settings';
+import { gitGraphState } from '../state';
+import { invoke } from '../../../../../testing/git-graph/kit';
+import { fieldsIn } from '../../../../common/unknown-values';
 
 const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
 const original = { ...pageDeps };
@@ -105,10 +108,11 @@ test('the drawer of a state with nothing in it is titled and tabbed as the repos
 
 test('drawing the drawer of a state with no tab chosen shows the repository\'s settings; with no drawer in the body it does nothing', () => {
   const host = body();
-  settings.gitGraphRenderSettingsDrawer(project, { selectedRepo: '/work/shop', repositories: [repo] }, host);
+  const state = Object.assign(gitGraphState('no-tab'), { selectedRepo: '/work/shop', repositories: [repo], settingsTab: '' });
+  settings.gitGraphRenderSettingsDrawer(project, state, host);
   expect(host.querySelector('#gg-settings-drawer')).toBeNull();
   host.innerHTML = '<div id="gg-settings-drawer"></div>';
-  settings.gitGraphRenderSettingsDrawer(project, { selectedRepo: '/work/shop', repositories: [repo] }, host);
+  settings.gitGraphRenderSettingsDrawer(project, state, host);
   expect(host.querySelector('#gg-settings-drawer')?.textContent).toContain('Repository Settings');
 });
 
@@ -117,23 +121,23 @@ test('a remote\'s dialog is given the repository, the remotes, and a way to read
   pageDeps.gitGraphShowAddRemoteDialog = vi.fn((...args: unknown[]) => { asked.push(args); return Promise.resolve(null); });
   pageDeps.gitGraphShowEditRemoteDialog = vi.fn((...args: unknown[]) => { asked.push(args); return Promise.resolve(null); });
   const host = body();
-  const bare: SettingsState = {};
+  const bare = Object.assign(gitGraphState('bare'), { remotes: undefined });
   const actions = settings.gitGraphRepositoryActions(project, bare, host, repo);
   actions.addRemote();
   actions.editRemote('origin');
   await flush();
-  const ctx = asked[0]?.[0] as { projectId: unknown; folderPath: string; remotes: unknown[]; defaultBranch: string; customProviders: unknown[]; sampleSubjects: unknown[]; refresh(): unknown };
+  const ctx = fieldsIn(asked[0]?.[0]);
   expect(ctx).toMatchObject({ projectId: 'p1', folderPath: '/work/shop', remotes: [], defaultBranch: 'main', customProviders: [], sampleSubjects: [] });
-  void ctx.refresh();
+  void invoke(ctx, 'refresh');
   expect(load).toHaveBeenCalledWith(project, bare, host, { reset: true });
   expect(asked[1]?.[1]).toBeUndefined();
-  const full: SettingsState = {
+  const full = Object.assign(gitGraphState('full'), {
     remotes: [{ name: 'origin', url: 'u' }], headBranchName: 'trunk', globalPrefs: { customPullRequestProviders: [{ name: 'Corp' }] },
     rawCommits: Array.from({ length: 50 }, (_, i) => ({ subject: `c${i}` })),
-  };
+  });
   settings.gitGraphRepositoryActions(project, full, host, repo).editRemote('origin');
   await flush();
   expect(asked[2]?.[0]).toMatchObject({ defaultBranch: 'trunk', customProviders: [{ name: 'Corp' }], remotes: [{ name: 'origin', url: 'u' }] });
-  expect((asked[2]?.[0] as { sampleSubjects: unknown[] }).sampleSubjects).toHaveLength(40);
+  expect(fieldsIn(asked[2]?.[0]).sampleSubjects).toHaveLength(40);
   expect(asked[2]?.[1]).toEqual({ name: 'origin', url: 'u' });
 });

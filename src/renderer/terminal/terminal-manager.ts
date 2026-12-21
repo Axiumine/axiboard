@@ -63,7 +63,7 @@ export interface TerminalSession {
   trackId?: string | null;
   formerTrackName?: string | null;
   type?: string;
-  archived?: unknown;
+  archived?: number | boolean;
   modified?: string;
   created?: string;
   [key: string]: unknown;
@@ -502,7 +502,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
   const linkTooltip = createTooltip(container as unknown as TooltipContainer);
   const linkActions = {
     getContext: () => {
-      const found = projectHelpers().projectForSession(entry.session as never) as { project?: { root?: string; folders?: { path: string }[] } } | null | undefined;
+      const found = projectHelpers().projectForSession(entry.session);
       const project = found?.project;
       return {
         cwd: entry.cwd || entry.session.projectPath,

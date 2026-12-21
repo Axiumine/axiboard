@@ -7,7 +7,9 @@ import type Database from 'better-sqlite3';
 import type {
   ActivityAction, ActivityCommand, ActivityPage, ActivitySearch, ActivitySession, ActivityTool, ActivityTotals, ActivityUsage, ActivityWeek,
 } from '../../../shared/src/activity-types';
+import { ofSignal } from './signal-kinds';
 import { dayOf, type SessionFacts } from './store';
+import { present } from '../../common/present';
 
 /** Which actions: those of these sessions, from a time up to another (not included). */
 export interface Range {
@@ -32,7 +34,7 @@ const EVER = '9999';
 const IN_RANGE = 'sessionId IN (SELECT value FROM json_each(@ids)) AND at >= @since AND at < @until';
 const IN_DAYS = 'sessionId IN (SELECT value FROM json_each(@ids)) AND day >= @firstDay AND day <= @lastDay';
 const TOKENS = 'SUM(input) AS input, SUM(output) AS output, SUM(cacheRead) AS cacheRead, SUM(cacheWrite) AS cacheWrite';
-const ACTION = 'id, sessionId, agent, at, tool, target, state, durationMs';
+const ACTION = 'id, sessionId, agent, callId, at, tool, target, state, durationMs';
 
 const paramsOf = ({ sessionIds, since = '', until = EVER }: Range) => ({ ids: JSON.stringify(sessionIds), since, until });
 /** Tokens are kept by day: the days of a range are those it has a part of, and it ends just before `until`. */
@@ -71,7 +73,8 @@ function prepareAll(db: Database.Database) {
       SELECT sessionId, model, ${TOKENS}, SUM(responses) AS responses, CASE WHEN COUNT(*) = COUNT(costUsd) THEN SUM(costUsd) END AS costUsd
       FROM activity_usage WHERE ${IN_DAYS} GROUP BY sessionId, model ORDER BY costUsd DESC, output DESC`),
     weeks: db.prepare<[Record<string, unknown>], ActivityWeek>(`
-      SELECT date(day, 'weekday 0', '-6 days') AS week, ${TOKENS}, TOTAL(costUsd) AS costUsd
+      SELECT date(day, 'weekday 0', '-6 days') AS week, ${TOKENS}, TOTAL(costUsd) AS costUsd,
+        COALESCE(SUM(responses) FILTER (WHERE costUsd IS NULL), 0) AS unpriced
       FROM activity_usage WHERE ${IN_DAYS} GROUP BY week ORDER BY week`),
     rows: db.prepare<[Record<string, unknown>], Omit<ActivitySession, 'title' | 'cli' | 'usage'>>(`
       SELECT sessionId, MIN(at) AS startedAt, MAX(at) AS endedAt, COUNT(*) AS actions, SUM(state = 'error') AS errors, COUNT(DISTINCT agent) AS agents
@@ -98,7 +101,7 @@ export class ActivityQueries {
   }
 
   totals(range: Range): ActivityTotals {
-    return this.#stmts.totals.get(paramsOf(range)) as ActivityTotals;
+    return present(this.#stmts.totals.get(paramsOf(range)), 'totals');
   }
 
   tools(range: Range): ActivityTool[] {
@@ -136,17 +139,17 @@ export class ActivityQueries {
   }
 
   /** The actions that match, a page at a time: a session's in its order, else the newest first. */
-  search(sessionIds: readonly string[], { sessionId, limit = PAGE, since, until, ...asked }: ActivitySearch): ActivityPage {
+  search(sessionIds: readonly string[], { sessionId, limit = PAGE, since, until, signal, ...asked }: ActivitySearch): ActivityPage {
     const size = Math.min(limit, PAGE_MAX);
     const [way, order] = sessionId === undefined ? ['<' as const, 'at DESC, id DESC'] : ['>' as const, 'at, id'];
     const given = Object.entries(asked).flatMap(([name, value]) => {
       const filter = FILTERS[name]?.(way);
       return filter ? [{ filter, value: [name, name === 'text' ? containing(String(value)) : value] as const }] : [];
     });
-    const where = [IN_RANGE, ...given.map(({ filter }) => filter)].join(' AND ');
+    const where = [IN_RANGE, ...given.map(({ filter }) => filter), ...(signal ? [ofSignal(signal.kind)] : [])].join(' AND ');
     const range = { sessionIds: sessionId === undefined ? sessionIds : sessionIds.filter(id => id === sessionId), ...(since && { since }), ...(until && { until }) };
-    const rows = this.#db.prepare<[Record<string, unknown>], ActivityAction>(`SELECT ${ACTION} FROM activity_actions WHERE ${where} ORDER BY ${order} LIMIT @size`).all({
-      ...paramsOf(range), size: size + 1, ...Object.fromEntries(given.map(({ value }) => value)),
+    const rows = this.#db.prepare<[Record<string, unknown>], ActivityAction>(`SELECT ${ACTION} FROM activity_actions a WHERE ${where} ORDER BY ${order} LIMIT @size`).all({
+      ...paramsOf(range), size: size + 1, ...(signal && { subject: signal.subject }), ...Object.fromEntries(given.map(({ value }) => value)),
     });
     return { actions: rows.slice(0, size), more: rows.length > size };
   }

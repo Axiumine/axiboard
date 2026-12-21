@@ -24,6 +24,7 @@ import { claudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
 import { ActivitySettingsGroup } from '../activity/ActivitySettingsGroup';
+import { ProjectDataGroup } from '../project-data/ProjectDataGroup';
 
 /** The "Saved" mark that flashes beside a field when a save went through (flashSaved turns it on). */
 function SavedMark({ id, ref }: { id: string; ref: Ref<HTMLSpanElement> }): ReactElement {
@@ -41,7 +42,7 @@ function NameRow({ project }: { project: ShellProject }): ReactElement {
     const name = field.value.trim();
     if (!name) { field.value = project.name; return; }
     if (name === project.name) return;
-    const result = await window.api.updateProject(project.id, { name }) as { error?: string } | undefined;
+    const result = await window.api.updateProject(project.id, { name });
     if (result?.error) { alertOnTarget(result.error); field.value = project.name; return; }
     project.name = name;
     own.flashSaved(saved.current);
@@ -112,7 +113,7 @@ function BranchRow({ project }: { project: ShellProject }): ReactElement {
     const branchName = input.current!.value.trim();
     const checked = box.current!.checked;
     if (checked === shared && branchName === (project.branchName || '')) return;
-    const result = await window.api.updateProject(project.id, { sharedBranch: checked, branchName }) as { error?: string } | undefined;
+    const result = await window.api.updateProject(project.id, { sharedBranch: checked, branchName });
     if (result?.error) { alertOnTarget(result.error); return; }
     project.sharedBranch = checked;
     project.branchName = branchName;
@@ -187,7 +188,7 @@ export function ProjectSettings({ project }: { project: ShellProject }): ReactEl
               firstOptionLabel={`Project folder (${pathBasename(project.root)})`}
               extraOptions={[]}
               onChange={async defaultCwd => {
-                const result = await window.api.updateProject(project.id, { defaultCwd }) as { error?: string } | undefined;
+                const result = await window.api.updateProject(project.id, { defaultCwd });
                 if (result?.error) { alertOnTarget(result.error); return; }
                 more.loadProjects();
               }}
@@ -213,7 +214,7 @@ export function ProjectSettings({ project }: { project: ShellProject }): ReactEl
           ? tracks.map(track => <TrackSettingsRow key={track.id} project={project} track={track} />)
           : <div className="ws-item ws-item--empty">No tracks. A track is one line of work with its own sessions, start folder and CLI.</div>}
       </div>
-      <ActivitySettingsGroup projectId={project.id} />
+      <ActivitySettingsGroup projectId={project.id} /><ProjectDataGroup projectId={project.id} />
       <div className="ws-sec"><span>Language servers</span><button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-lsp-detect" title="Look at the project's folders again and turn on the servers of new languages">Detect again</button></div>
       <div className="ws-card" id="ws-set-lsp"></div>
 

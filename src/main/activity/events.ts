@@ -23,6 +23,8 @@ export interface CallEvent {
   /** One action for each: a patch of three files is three. */
   targets: string[];
   agent: string | null;
+  /** The answer it is in, when the CLI names it. */
+  answer?: string;
 }
 
 export interface ResultEvent {
@@ -41,6 +43,10 @@ export interface UsageEvent {
   tokens: TokenCounts;
   /** 0 when it corrects an answer that was already counted. */
   responses: 0 | 1;
+  /** What was counted of the answer before this correction: a long prompt has a price of its own. */
+  before?: TokenCounts;
+  /** The answer, when the CLI names it. */
+  answer?: string;
   /** The CLI's own figure, when it gives one. */
   costUsd?: number;
   /** The answer was asked for in the faster, dearer mode. */

@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { fieldsOf, isList } from '../common/unknown-values';
+
 export const DEFAULT_MAX_LENGTH = 4000;
 
-/** A block of a message's content, as far as the preview reads it. */
-interface ContentBlock {
-  type?: string;
-  text?: unknown;
-}
 
-/** A normalized transcript entry, as far as the preview reads it. */
-interface PreviewEntry {
-  type?: string;
-  message?: { role?: string; content?: string | ContentBlock[] | null } | null;
+/** A block of a message's content that holds words. */
+function isTextBlock(block: unknown): block is { text: string } {
+  const { type, text } = fieldsOf(block);
+  return type === 'text' && typeof text === 'string';
 }
 
 /**
@@ -22,21 +19,18 @@ interface PreviewEntry {
  * mid-sentence with no sign that there is more.
  */
 export function lastAssistantMessage(entries: unknown, maxLength: number = DEFAULT_MAX_LENGTH): { text: string; truncated: boolean } {
-  if (!Array.isArray(entries)) return { text: '', truncated: false };
+  if (!isList(entries)) return { text: '', truncated: false };
 
   for (let i = entries.length - 1; i >= 0; i--) {
-    const entry = entries[i] as PreviewEntry | null | undefined;
-    if (!entry || (entry.type !== 'assistant' && entry.message?.role !== 'assistant')) continue;
+    const { type, message } = fieldsOf(entries[i]);
+    const { role, content } = fieldsOf(message);
+    if (type !== 'assistant' && role !== 'assistant') continue;
 
-    const content = entry.message?.content;
     let text = '';
     if (typeof content === 'string') {
       text = content;
-    } else if (Array.isArray(content)) {
-      text = content
-        .filter((block): block is ContentBlock & { text: string } => !!block && block.type === 'text' && typeof block.text === 'string')
-        .map(block => block.text)
-        .join('\n\n');
+    } else if (isList(content)) {
+      text = content.filter(isTextBlock).map(block => block.text).join('\n\n');
     }
 
     text = text.replace(/\r\n?/g, '\n').trim();

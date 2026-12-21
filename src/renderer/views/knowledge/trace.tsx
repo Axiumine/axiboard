@@ -19,7 +19,7 @@ import { usePainter } from '../../theme/react';
 const KN_NODE_W = 172;
 const KN_NODE_H = 26;
 
-const riskStyle = (risk: unknown): CSSProperties => ({ '--kn-risk': KnowledgeModel.riskColor(risk) } as CSSProperties);
+const riskStyle = (risk: unknown): CSSProperties => ({ '--kn-risk': KnowledgeModel.riskColor(risk) });
 
 /** The bar under the graph: the node picked, to read or to trace from (legacy paintBar). */
 function NodeBar({ project, folder, d, byId, api }: { project: KnProject; folder: string; d: TraceView; byId: Map<string, TraceNode>; api: { paint: (() => void) | null } }) {

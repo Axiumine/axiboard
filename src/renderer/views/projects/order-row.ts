@@ -5,7 +5,9 @@
 // drop-before, drop-after) as state the row renders, so a later render keeps them.
 import { useSyncExternalStore } from 'react';
 import type { DragEvent as ReactDragEvent } from 'react';
+import { present } from '../../../common/present';
 import { dropIndex, moveId } from '../../../../shared/src/pinned-order';
+import { nodeOf } from '../../ui/event-target';
 import { ORDER_DRAG_TYPE, clearOrderDropMarks, currentOrderDrag, setCurrentOrderDrag } from './order-drag';
 import { queryAllInPage } from '../sidebar/owner-document';
 
@@ -20,12 +22,13 @@ function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
-const same = (a: RowKey | null, group: string, id: string): boolean => !!a && a.group === group && a.id === id;
+/** `a` when it is that row's, else null. */
+const same = <K extends RowKey>(a: K | null, group: string, id: string): K | null => (a && a.group === group && a.id === id ? a : null);
 
 /** Takes the drop marks off every row but `except` (an element of a marked row). */
 export function clearOrderRowMarks(except?: Element | null): void {
   if (!mark) return;
-  const keep = except instanceof Element && (except as HTMLElement).dataset?.orderGroup === mark.group && (except as HTMLElement).dataset?.orderId === mark.id;
+  const keep = except instanceof Element && except.getAttribute('data-order-group') === mark.group && except.getAttribute('data-order-id') === mark.id;
   if (keep) return;
   mark = null;
   emit();
@@ -46,8 +49,15 @@ export function resetOrderRowMarks(redrawn: (group: string) => boolean): void {
 function marksOf(group: string, id: string): string {
   const classes: string[] = [];
   if (same(dragging, group, id)) classes.push('is-dragging');
-  if (same(mark, group, id)) classes.push(mark!.after ? 'drop-after' : 'drop-before');
+  const marked = same(mark, group, id);
+  if (marked) classes.push(marked.after ? 'drop-after' : 'drop-before');
   return classes.join(' ');
+}
+
+/** The drag in progress when it is of `group`, else null. */
+function dragOf(group: string) {
+  const drag = currentOrderDrag();
+  return drag && drag.group === group ? drag : null;
 }
 
 export interface OrderRow {
@@ -68,7 +78,6 @@ export function useOrderRow(group: string | null, id: string, onOrder: (ids: str
     const rect = e.currentTarget.getBoundingClientRect();
     return e.clientY > rect.top + rect.height / 2;
   };
-  const accepts = (): boolean => { const drag = currentOrderDrag(); return !!drag && drag.group === group; };
   return {
     marks,
     props: {
@@ -88,27 +97,28 @@ export function useOrderRow(group: string | null, id: string, onOrder: (ids: str
         clearOrderDropMarks();
       },
       onDragOver(e: ReactDragEvent<HTMLElement>) {
-        if (!accepts()) return;
+        if (!dragOf(group)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
         clearOrderDropMarks(e.currentTarget);
         const after = lowerHalf(e);
-        if (!same(mark, group, id) || mark!.after !== after) { mark = { group, id, after }; emit(); }
+        if (same(mark, group, id)?.after !== after) { mark = { group, id, after }; emit(); }
       },
       onDragLeave(e: ReactDragEvent<HTMLElement>) {
-        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        if (e.currentTarget.contains(nodeOf(e.relatedTarget))) return;
         if (same(mark, group, id)) { mark = null; emit(); }
       },
       onDrop(e: ReactDragEvent<HTMLElement>) {
-        if (!accepts()) return;
+        const drag = dragOf(group);
+        if (!drag) return;
         e.preventDefault();
         e.stopPropagation();
-        const { group: from, id: fromId } = currentOrderDrag()!;
+        const { group: from, id: fromId } = drag;
         const after = lowerHalf(e);
         clearOrderDropMarks();
         const ids = [...queryAllInPage<HTMLElement>('[data-order-group]')]
           .filter(el => el.dataset.orderGroup === from)
-          .map(el => el.dataset.orderId as string);
+          .map(el => present(el.dataset.orderId, 'order id'));
         const index = dropIndex(ids, fromId, id, after);
         if (index !== null) onOrder(moveId(ids, fromId, index), from);
       },

@@ -141,7 +141,9 @@ async function guard(ctx: EngineCtx, what: string, fn: () => Promise<void>): Pro
 
 /** The keys of `object` that have a value. */
 function defined<T extends object>(object: T): Partial<T> {
-  return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined)) as Partial<T>;
+  const kept: Partial<T> = { ...object };
+  for (const key in kept) if (kept[key] === undefined) Reflect.deleteProperty(kept, key);
+  return kept;
 }
 
 function moveTo(job: Pick<FactoryJob, 'round' | 'roundLimit'>, stage: FactoryStage): Moved {
@@ -231,7 +233,9 @@ function notice(ctx: EngineCtx, before: FactoryJob, after: FactoryJob): void {
 
 /** `job` without the given keys. */
 function without(job: FactoryJob, keys: readonly string[]): FactoryJob {
-  return Object.fromEntries(Object.entries(job).filter(([key]) => !keys.includes(key))) as unknown as FactoryJob;
+  const rest = { ...job };
+  for (const key of keys) Reflect.deleteProperty(rest, key);
+  return rest;
 }
 
 /**

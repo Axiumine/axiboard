@@ -10,7 +10,6 @@ import { LAUNCH_CLIS, cliCanFork, cliIconClass, harnessIcon, harnessLabel } from
 import { askRepoMode } from './menus-ask';
 import { E, standIn } from './list-env';
 import { withReveal } from '../sidebar/reveal';
-import type { MenuItems } from './list-env';
 import { accountLabel, claudeAccounts, severalAccounts } from '../../state/claude-accounts';
 import { openNewAccountDialog, openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
 import { toggleProjectStar } from './list-rows';
@@ -83,7 +82,7 @@ export function showNewSessionMenu(project: PProject, track: PTrack | null, anch
 /** The folder attached last, as it was picked (a worktree's is its repository), or null. */
 export function lastAttachedFolder(project: PProject): string | null {
   const folder = project.folders?.at(-1);
-  return (folder?.sourcePath as string | undefined) || folder?.path || null;
+  return folder?.sourcePath || folder?.path || null;
 }
 
 /**
@@ -91,11 +90,11 @@ export function lastAttachedFolder(project: PProject): string | null {
  * among them one question asks how the project should work in them. Cancel attaches nothing.
  */
 export async function attachFolderAsk(project: PProject): Promise<void> {
-  const picked = await window.api.browseFolders(lastAttachedFolder(project)) as string[] | null | undefined;
+  const picked = await window.api.browseFolders(lastAttachedFolder(project));
   if (!picked?.length) return;
   const folders = await Promise.all(picked.map(async (path) => {
-    let info: { git?: boolean; branch?: string } | null | undefined = { git: false };
-    try { info = await window.api.getFolderGitStatus(path) as typeof info; } catch {}
+    let info: Awaited<ReturnType<typeof window.api.getFolderGitStatus>> = { git: false };
+    try { info = await window.api.getFolderGitStatus(path); } catch {}
     return { path, info };
   }));
   const repos = folders.filter(folder => folder.info?.git);
@@ -170,12 +169,12 @@ export function projectMenuItems(project: PProject, { fromPage = false }: { from
 
 export function trackMenuItems(project: PProject, track: PTrack): MenuItem[] {
   const sessions = E.sessionsOfTrack(project, track.id);
-  const inherited = (project.defaultCwd as string | undefined) || project.root;
+  const inherited = project.defaultCwd || project.root;
   const cwdOptions: Array<{ value: string | null; label: string }> = [{ value: null, label: `Project default (${E.pathBasename(inherited)})` }];
   if (project.defaultCwd) cwdOptions.push({ value: project.root, label: `Project folder (${E.pathBasename(project.root)})` });
   for (const f of project.folders || []) cwdOptions.push({ value: f.path, label: E.pathBasename(f.path) });
   const patch = async (fields: Record<string, unknown>): Promise<void> => {
-    const r = await window.api.updateTrack(track.id, fields) as { error?: string } | undefined;
+    const r = await window.api.updateTrack(track.id, fields);
     if (r?.error) alertOnTarget(r.error); else E.loadProjects();
   };
   const items: MenuEntry[] = [
@@ -209,28 +208,28 @@ export function sessionMoveItems(session: PSession, { inMenu = false }: { inMenu
   const info = E.projectForSession(session);
   const project = info?.project || null;
   const move = async (projectId: string | null, trackId: string | null): Promise<void> => {
-    const result = await window.api.setSessionAssignment(session.sessionId, projectId, trackId) as { error?: string } | undefined;
+    const result = await window.api.setSessionAssignment(session.sessionId, projectId, trackId);
     if (result?.error) { alertOnTarget(result.error); return; }
     session.projectId = projectId;
     session.trackId = trackId;
     if (session.type === 'terminal') E.persistTerminalSession(session);
     E.loadProjects();
   };
-  const moveItems: MenuItems = [];
+  const moveItems: MenuItem[] = [];
   // A group of items, after a separator unless it opens the menu.
   const addGroup = (...items: MenuItem[]): void => { moveItems.push(...(moveItems.length ? [{ sep: true }] : []), ...items); };
   if (project) {
     moveItems.push({ head: `Move within ${project.name}` });
     for (const t of (project.tracks || []).filter(t => t.status !== 'done')) {
       const current = session.trackId === t.id;
-      moveItems.push({ label: t.name, muted: current, hint: current ? 'current' : '', onClick: current ? (null as never) : () => move(project.id, t.id) });
+      moveItems.push({ label: t.name, muted: current, hint: current ? 'current' : '', onClick: current ? null : () => move(project.id, t.id) });
     }
     const inGeneral = !session.trackId;
-    moveItems.push({ label: 'General', muted: inGeneral, hint: inGeneral ? 'current' : '', onClick: inGeneral ? (null as never) : () => move(project.id, null) });
+    moveItems.push({ label: 'General', muted: inGeneral, hint: inGeneral ? 'current' : '', onClick: inGeneral ? null : () => move(project.id, null) });
     moveItems.push({ label: 'New track from here…', onClick: async () => {
       const name = await E.showPromptDialog({ title: 'New track', label: 'Name', placeholder: 'Build' });
       if (!name) return;
-      const created = await window.api.createTrack(project.id, { name, cwd: null }) as { error?: string; track: { id: string } };
+      const created = await window.api.createTrack(project.id, { name, cwd: null });
       if (created?.error) { alertOnTarget(created.error); return; }
       await move(project.id, created.track.id);
     } });
@@ -258,7 +257,7 @@ export function sessionMoveItems(session: PSession, { inMenu = false }: { inMenu
     },
   });
   else if (info?.byCwd) addGroup({ label: 'Filed by its folder', disabled: true });
-  return moveItems as MenuItem[];
+  return moveItems;
 }
 
 /**

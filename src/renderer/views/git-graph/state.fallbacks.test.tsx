@@ -7,8 +7,9 @@ import type { GgState } from './types';
 import {
   gitGraphDetailsRepo, gitGraphMirrorPrimary, gitGraphNoRowsText, gitGraphRepoByTag, gitGraphRepoName, gitGraphRepoTag, gitGraphSyncSlices,
 } from './state';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
-const state = (over: Record<string, unknown> = {}): GgState => over as unknown as GgState;
+const state = (over: object = {}): GgState => stateWith(over);
 
 test('a repository is called by its label, else its folder\'s name, else its path; a state with none knows none', () => {
   const known = state({ repositories: [{ path: '/work/shop', label: 'project' }, { path: '/work/api' }] });
@@ -38,8 +39,8 @@ test('the repository of the open record is the one named, or the primary when th
 });
 
 test('a state with no slices yet makes them for the repositories shown', () => {
-  const first = state({ repositories: [{ path: '/a' }], selectedRepo: '/a' });
-  gitGraphSyncSlices(first, [{ path: '/a' }] as never);
+  const first = state({ repositories: [{ path: '/a' }], selectedRepo: '/a', slices: undefined });
+  gitGraphSyncSlices(first, [{ path: '/a' }]);
   expect([...(first.slices as Map<string, unknown>).keys()]).toEqual(['/a']);
   expect((first.slices as Map<string, { tag: string | null }>).get('/a')?.tag).toBe('r0');
 });

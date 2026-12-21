@@ -12,6 +12,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { fieldsOf } from '../common/unknown-values';
 import { sideQuestionReader } from './side-questions';
 
 export const ANSWERS_FILE_NAME = 'btw-answers.jsonl';
@@ -43,29 +44,40 @@ const lines = (file: string): string[] => {
   try { return fs.readFileSync(file, 'utf8').split('\n'); } catch { return []; }
 };
 
+/** What is read back of a saved answer. */
+export type ReadAnswer = Pick<SavedAnswer, 'sessionId' | 'askedAt' | 'answer'>;
+
+function isAnswer(row: unknown): row is ReadAnswer {
+  const { sessionId, askedAt, answer } = fieldsOf(row);
+  return typeof sessionId === 'string' && typeof askedAt === 'string' && typeof answer === 'string';
+}
+
 /** The saved answers of a file; a missing or unreadable one has none. */
-export function readAnswers(file: string): SavedAnswer[] {
-  const answers: SavedAnswer[] = [];
+export function readAnswers(file: string): ReadAnswer[] {
+  const answers: ReadAnswer[] = [];
   for (const line of lines(file)) {
     try {
-      const row = JSON.parse(line);
-      if (typeof row?.sessionId === 'string' && typeof row.askedAt === 'string' && typeof row.answer === 'string') answers.push(row);
+      const row: unknown = JSON.parse(line);
+      if (isAnswer(row)) answers.push(row);
     } catch {}
   }
   return answers;
 }
+
+/** How a reply that ends a turn says it stopped. */
+const TURN_ENDS = new Set<unknown>(['end_turn', 'stop_sequence']);
 
 /** Whether the turn of a prompt id has had its last reply. One the transcript does not know has not run. */
 function turnEnded(transcript: string, promptId: string): boolean {
   let found = false;
   let ended = false;
   for (const line of lines(transcript)) {
-    let entry;
-    try { entry = JSON.parse(line); } catch { continue; }
-    if (entry?.type === 'user' && entry.promptId === promptId) {
+    let entry: Record<string, unknown>;
+    try { entry = fieldsOf(JSON.parse(line)); } catch { continue; }
+    if (entry.type === 'user' && entry.promptId === promptId) {
       found = true;
       ended = false;
-    } else if (found && entry?.type === 'assistant' && ['end_turn', 'stop_sequence'].includes(entry.message?.stop_reason)) {
+    } else if (found && entry.type === 'assistant' && TURN_ENDS.has(fieldsOf(entry.message).stop_reason)) {
       ended = true;
     }
   }

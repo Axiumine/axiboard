@@ -41,15 +41,18 @@ function plannedSpawn(plan) {
   return { spawn, children };
 }
 
-/** `restartDelaysMs`: a test that looks at the state between a failure and the next try gives a delay it can look in. */
-async function setup(plan, restartDelaysMs = [5, 10]) {
+/**
+ * `restartDelaysMs`: a test that looks at the state between a failure and the next try gives a delay it can look in.
+ * `secrets`: where the stored tokens are opened; the box of `fakeSecrets` by default.
+ */
+async function setup(plan, restartDelaysMs = [5, 10], secrets = fakeSecrets().secrets) {
   const settings = new Map();
   const { spawn, children } = plannedSpawn(plan);
   const warns = [];
   const tunnels = createRemoteTunnels({
     getSetting: (key) => (settings.has(key) ? JSON.parse(settings.get(key)) : null),
     setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
-    secrets: fakeSecrets().secrets,
+    secrets,
     spawn,
     fetch: async () => { throw new Error('no network in this test'); },
     log: { info() {}, warn: (line) => warns.push(line), error() {} },
@@ -114,6 +117,20 @@ test('a process that has no pipes because the system is out of file handles is n
   await until(() => children.length >= 2);
   assert.equal(children.length, 2);
   assert.equal(tunnels.status().ngrok.running, true);
+});
+
+test('a start whose token cannot be read after access was turned off says nothing and starts nothing', async () => {
+  const box = fakeSecrets().box;
+  let refuse = () => undefined;
+  const slow = { ...box, open: () => new Promise((_resolve, reject) => { refuse = () => reject(new Error('keychain locked')); }) };
+  const { tunnels, children } = await setup(['runs'], [5, 10], () => slow);
+  tunnels.start();
+  await settle();
+  tunnels.stop();
+  refuse();
+  await tick(40);
+  assert.equal(children.length, 0);
+  assert.deepEqual([tunnels.status().ngrok.running, tunnels.status().ngrok.error], [false, null]);
 });
 
 test('an error of a process that runs is shown, and the process is left alone', async (t) => {

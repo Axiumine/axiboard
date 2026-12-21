@@ -125,18 +125,25 @@ class SessionIndexer {
   }
 
   start(): void {
-    if (this.current || !this.pending.size) return;
+    const job = this.next();
+    if (this.current || !job) return;
     const wait = this.pausedUntil - Date.now();
     if (wait > 0) {
       this.resumeAfter(wait);
       return;
     }
-    this.current = this.pending.values().next().value as Job;
+    this.current = job;
     this.pending.delete(this.current.key);
     const worker = this.worker ?? this.spawn();
     if (this.current.key === 'populate') this.tell(() => this.onStatus('Indexing sessions…', 'active'));
     this.watch();
     worker.postMessage(this.current.args);
+  }
+
+  /** The job that waits the longest; the reading of the actions only when nothing else does. */
+  next(): Job | undefined {
+    const waiting = [...this.pending.values()];
+    return waiting.find(job => !job.args.activity) ?? waiting[0];
   }
 
   /** Waits for the pause after a failure to end, then starts what has queued up meanwhile. */

@@ -39,6 +39,17 @@ function setup(t) {
   return { indexer, seen, worker: () => FakeWorker.instances[0] };
 }
 
+test('the actions of the agents are read only when no other job waits', async (t) => {
+  const { indexer, worker } = setup(t);
+  void indexer.titles('claude');
+  void indexer.activity();
+  void indexer.folder('late');
+  worker().emit('message', { type: 'done', count: 0 });
+  assert.deepEqual(worker().posted.at(-1), { folders: ['late'] });
+  worker().emit('message', { type: 'done', count: 0 });
+  assert.deepEqual(worker().posted.at(-1), { activity: 'found' });
+});
+
 test('jobs run one at a time on one worker, and each done message says what to tell', async (t) => {
   const { indexer, seen, worker } = setup(t);
   const titles = indexer.titles('claude');

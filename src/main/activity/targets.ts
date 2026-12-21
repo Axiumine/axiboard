@@ -16,7 +16,7 @@ const joined = (...parts: unknown[]): string => parts.map(text).filter(Boolean).
 const address = (value: unknown): string => text(value).split(/[?#]/, 1).join('');
 
 const TARGETS: Record<string, (input: Input) => string> = {
-  Bash: input => text(input.command),
+  Bash: input => withoutDocuments(text(input.command)),
   PowerShell: input => text(input.command),
   Monitor: input => text(input.command),
   Read: input => text(input.file_path),
@@ -42,6 +42,23 @@ export function patchedFiles(patch: string): string[] {
 }
 
 const cut = (value: string): string => (value.length > TARGET_MAX ? `${value.slice(0, TARGET_MAX - 1)}…` : value);
+
+/** Where a here-document starts, with the word that ends it; `<<<` gives a text in the line itself. */
+const DOCUMENT = /(?<!<)<<(?!<)-?\s*["']?(\w+)/;
+
+/** A command without the here-documents it carries, a file or a script: that is what was written, not what was done. */
+export function withoutDocuments(command: string): string {
+  let end: string | null = null;
+  return command.split('\n').flatMap((line) => {
+    if (end !== null) {
+      if (line.trim() !== end) return [];
+      end = null;
+      return [line];
+    }
+    end = DOCUMENT.exec(line)?.[1] ?? null;
+    return end === null ? [line] : [line, '…'];
+  }).join('\n');
+}
 
 /** More than is kept, as masking makes a text shorter; a script of megabytes is not looked at whole. */
 const LOOKED_AT = 4 * TARGET_MAX;

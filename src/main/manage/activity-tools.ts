@@ -8,6 +8,7 @@
 import type { ActivityAction, ActivityTotals } from '../../../shared/src/activity-types';
 import { signalText } from '../../../shared/src/activity-text';
 import type { ActionText } from '../activity/read-action';
+import type { ActionPlace } from '../activity/queries';
 import { rangeOf, type ActivityService } from '../activity/service';
 import type { Caller, SessionReads } from '../session-control-read';
 import type { ReadScope } from './read-scope';
@@ -16,12 +17,12 @@ import type { ReadScope } from './read-scope';
 export interface ActivitySource {
   service: ActivityService;
   /** What an action was given and answered, read from its transcript. */
-  readText: (action: { path: string; callId: string; sessionId: string }) => Promise<ActionText>;
+  readText: (action: ActionPlace & { sessionId: string }) => Promise<ActionText>;
 }
 
 interface ActivityToolsDeps {
-  reads: Pick<SessionReads, 'projectToRead' | 'projectOfSession'>;
-  scope: Pick<ReadScope, 'mayRead' | 'refusal'>;
+  reads: Pick<SessionReads, 'projectToRead' | 'projectOfSession' | 'readableId'>;
+  scope: Pick<ReadScope, 'mayRead'>;
   activity: () => ActivitySource;
   refuse: (message: string) => never;
 }
@@ -61,8 +62,9 @@ export class ActivityTools {
     const { activity, reads, refuse, scope } = this.deps;
     const { service } = activity();
     if (sessionId !== undefined) {
-      if (!scope.mayRead(caller.id, sessionId)) refuse(scope.refusal(caller.id));
-      return { ids: [sessionId], projectId: reads.projectOfSession(sessionId)?.id ?? null };
+      // By the id it has now: Codex and OpenCode give a session another one after it has started.
+      const id = reads.readableId(caller, sessionId);
+      return { ids: [id], projectId: reads.projectOfSession(id)?.id ?? null };
     }
     const project = reads.projectToRead(caller, given) ?? refuse(NO_PROJECT);
     if (!service.settings(project.id).index) refuse(NO_INDEX);
@@ -72,7 +74,7 @@ export class ActivityTools {
   search(caller: Caller, { limit, text, tool, failed, after, sessionId, project, ...times }: SearchArgs) {
     const { ids } = this.sessionsFor(caller, { ...(sessionId && { sessionId }), ...(project && { project }) });
     const { actions, more } = this.deps.activity().service.queries.search(ids, {
-      ...this.span(times), limit, ...(text && { text }), ...(tool && { tool }), ...(sessionId && { sessionId }), ...(after && { after }), ...(failed && { state: 'error' as const }),
+      ...this.span(times), limit, ...(text && { text }), ...(tool && { tool }), ...(sessionId && ids[0] && { sessionId: ids[0] }), ...(after && { after }), ...(failed && { state: 'error' as const }),
     });
     return { sessionsSearched: ids.length, actions: actions.map(listed), more };
   }
@@ -97,7 +99,7 @@ export class ActivityTools {
     const { service, readText } = activity();
     const found = service.queries.action(id);
     if (!found || !scope.mayRead(caller.id, found.sessionId)) return refuse(NO_ACTION);
-    const { path, callId, ...action } = found;
-    return { ...listed(action), ...await readText({ path, callId, sessionId: action.sessionId }) };
+    const { path, cli, callId, ...action } = found;
+    return { ...listed(action), ...await readText({ path, cli, callId, sessionId: action.sessionId }) };
   }
 }

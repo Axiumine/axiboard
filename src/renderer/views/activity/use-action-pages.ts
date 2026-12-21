@@ -41,10 +41,10 @@ export function useActionPages(projectId: string, search: ActivitySearch, round:
   const key = JSON.stringify(search);
   const [state, setState] = useState<State>(() => START(key));
   const [tries, setTries] = useState(0);
-  const latest = useRef({ state, search, key });
+  const latest = useRef({ state, search, key, round });
   /** A next page is on its way: a second press before it comes asks for nothing (the state is read at the next render). */
   const asking = useRef(false);
-  latest.current = { state, search, key };
+  latest.current = { state, search, key, round };
 
   useEffect(() => {
     let live = true;
@@ -55,22 +55,22 @@ export function useActionPages(projectId: string, search: ActivitySearch, round:
     void ask(projectId, { ...latest.current.search, limit }).then(page => {
       if (!live) return;
       setState(before => (typeof page === 'string'
-        ? { ...before, key, loading: false, error: page }
+        ? { ...before, key, loading: false, loadingMore: false, error: page }
         : { key, actions: page.actions, more: page.more, loading: false, loadingMore: false, error: null }));
     });
     return () => { live = false; };
   }, [projectId, key, round, tries]);
 
   const showMore = useCallback(() => {
-    const { state: shown, search: asked, key: wanted } = latest.current;
+    const { state: shown, search: asked, key: wanted, round: begun } = latest.current;
     const last = shown.actions.at(-1);
     if (!shown.more || asking.current || !last) return;
     asking.current = true;
     setState(before => ({ ...before, loadingMore: true, error: null }));
     void ask(projectId, { ...asked, after: last.id, limit: PAGE }).then(page => {
       asking.current = false;
-      // Another search was made while this page came.
-      if (latest.current.key !== wanted) return;
+      // Another search was made while this page came, or the list was read again: this page is of another list.
+      if (latest.current.key !== wanted || latest.current.round !== begun) return;
       setState(before => (typeof page === 'string'
         ? { ...before, loadingMore: false, error: page }
         : { ...before, actions: [...before.actions, ...page.actions], more: page.more, loadingMore: false }));

@@ -16,6 +16,13 @@ export interface Range {
   until?: string;
 }
 
+/** Where an action is told: the transcript, the CLI that wrote it, and the call's id there. */
+export interface ActionPlace {
+  path: string;
+  cli: string;
+  callId: string;
+}
+
 export type KnownSession = SessionFacts & { startedAt: string; endedAt: string };
 
 const PAGE = 100;
@@ -69,9 +76,9 @@ function prepareAll(db: Database.Database) {
     rows: db.prepare<[Record<string, unknown>], Omit<ActivitySession, 'title' | 'cli' | 'usage'>>(`
       SELECT sessionId, MIN(at) AS startedAt, MAX(at) AS endedAt, COUNT(*) AS actions, SUM(state = 'error') AS errors, COUNT(DISTINCT agent) AS agents
       FROM activity_actions WHERE ${IN_RANGE} GROUP BY sessionId ORDER BY endedAt DESC LIMIT @limit`),
-    action: db.prepare<[number], ActivityAction & { path: string; callId: string }>(`
-      SELECT a.id, a.sessionId, a.agent, a.at, a.tool, a.target, a.state, a.durationMs, a.callId, f.path
-      FROM activity_actions a JOIN activity_files f ON f.id = a.fileId WHERE a.id = ?`),
+    action: db.prepare<[number], ActivityAction & ActionPlace>(`
+      SELECT a.id, a.sessionId, a.agent, a.at, a.tool, a.target, a.state, a.durationMs, a.callId, f.path, s.cli
+      FROM activity_actions a JOIN activity_files f ON f.id = a.fileId JOIN activity_sessions s ON s.sessionId = a.sessionId WHERE a.id = ?`),
   };
 }
 
@@ -124,7 +131,7 @@ export class ActivityQueries {
   }
 
   /** One action, and where to read it again. */
-  action(id: number): (ActivityAction & { path: string; callId: string }) | null {
+  action(id: number): (ActivityAction & ActionPlace) | null {
     return this.#stmts.action.get(id) ?? null;
   }
 

@@ -6,7 +6,7 @@
 // command with its exit code and its duration). What was done wins: a call is
 // kept as the model wrote it only when nothing completed before its answer, as
 // in the rollouts of older versions. Tools are named as Claude Code names them.
-import { keep, patchedFiles, targetsOf } from './targets';
+import { keep, patchedFiles, targetsOf, withoutDocuments } from './targets';
 import { countOf, isRecord, parseLine, recordOf, textOf, type CallEvent, type LineReader, type ResultEvent, type Sink, type TokenCounts, type TranscriptOf } from './events';
 
 interface Totals { input: number; cached: number; written: number; output: number }
@@ -30,10 +30,10 @@ const SHELL = /(?:^|[\\/])(?:ba|z|da|fi)?sh$/;
 
 /** The command as it was written, without the shell Codex runs it in. */
 function commandOf(command: unknown): string {
-  if (typeof command === 'string') return command;
+  if (typeof command === 'string') return withoutDocuments(command);
   if (!Array.isArray(command)) return '';
   const words = command.map(textOf);
-  return SHELL.test(words[0] ?? '') && words.length === 3 ? words.slice(2).join(' ') : words.join(' ');
+  return withoutDocuments(SHELL.test(words[0] ?? '') && words.length === 3 ? words.slice(2).join(' ') : words.join(' '));
 }
 
 function argumentsOf(given: unknown): unknown {

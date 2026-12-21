@@ -53,11 +53,15 @@ function world({ rows = [], projects = [{ id: 'p1', root: app }], meta = new Map
 
 const actionsOf = count => count('activity_actions').map(({ sessionId, agent, tool, target, state }) => [sessionId, agent, tool, target, state]);
 
-test('nothing is read until something is said to have changed', async () => {
+test('a new worker looks at everything by itself, and then only at what is said to have changed', async () => {
   const file = write(path.join(dir, 'proj', 's1.jsonl'), [callLine('a', 1)]);
   const { scan, count } = world({ rows: [sessionRow(file)] });
+  assert.deepEqual(await scan.work(1000), { read: 1, left: 0 });
+  assert.equal(count('activity_actions').length, 1);
+  append(file, `${JSON.stringify(callLine('b', 2))}\n`);
   assert.deepEqual(await scan.work(1000), { read: 0, left: 0 });
-  assert.deepEqual(count('activity_actions'), []);
+  scan.note(['proj']);
+  assert.deepEqual(await scan.work(1000), { read: 1, left: 0 });
 });
 
 test('a session is read with its subagents, filed under it', async () => {
@@ -332,7 +336,10 @@ test('only the folders said to have changed are looked into, unless all of them 
   const one = write(path.join(dir, 'a', 's1.jsonl'), [callLine('a', 1)]);
   const two = write(path.join(dir, 'b', 's2.jsonl'), [callLine('b', 2)]);
   const rows = [sessionRow(one, { folder: 'a' }), sessionRow(two, { sessionId: 's2', folder: 'b' })];
-  const { scan, count } = world({ rows });
+  const { scan, count, state } = world();
+  // The first look, at everything there is: nothing yet.
+  assert.equal((await scan.work(1000)).read, 0);
+  state.rows = rows;
   scan.note(['a']);
   scan.note(['a']);
   assert.equal((await scan.work(1000)).read, 1);
@@ -407,8 +414,12 @@ test('Codex is looked into only for its own folders, and only when it is there',
   absent.scan.note();
   assert.deepEqual(await absent.scan.work(1000), { read: 1, left: 0 });
   const other = codexWorld({ 'thread-b': rollout('thread-a', 'b', 'echo child') });
+  assert.deepEqual(await other.scan.work(1000), { read: 2, left: 0 });
+  append(path.join(dir, 'codex', '2026', '12', 'rollout-thread-b.jsonl'), '{}\n');
   other.scan.note(['some-claude-folder']);
   assert.deepEqual(await other.scan.work(1000), { read: 0, left: 0 });
+  other.scan.note(['codex/2026/12']);
+  assert.deepEqual(await other.scan.work(1000), { read: 1, left: 0 });
 });
 
 // --- OpenCode ---

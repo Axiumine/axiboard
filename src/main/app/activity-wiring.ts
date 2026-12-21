@@ -163,6 +163,6 @@ export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): 
       reading.onRead(progress);
       if (progress.read) tell();
     },
-    readText: ({ path: file, callId, sessionId }) => transcripts.action(db.getCachedSessionInfo(sessionId) ?? { sessionId }, { path: file, callId }),
+    readText: ({ path: file, cli, callId, sessionId }) => transcripts.action({ sessionId, runtime: cli }, { path: file, callId }),
   };
 }

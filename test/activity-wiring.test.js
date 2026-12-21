@@ -135,12 +135,10 @@ test('a session that was given its real id keeps the review it started', () => {
   assert.deepEqual(parts.service.store.reviewed('real'), ['a']);
 });
 
-test('an action is read again from the transcript of its session, as the app knows the session', async () => {
-  const { parts, log, cached } = rig();
-  cached.set('s1', { sessionId: 's1', runtime: 'codex' });
-  assert.deepEqual(await parts.readText({ path: '/t/s1.jsonl', callId: 'c1', sessionId: 's1' }), { input: 'in', output: 'out' });
-  await parts.readText({ path: '/t/s2.jsonl', callId: 'c2', sessionId: 's2' });
-  assert.deepEqual(log.actions, [[{ sessionId: 's1', runtime: 'codex' }, { path: '/t/s1.jsonl', callId: 'c1' }], [{ sessionId: 's2' }, { path: '/t/s2.jsonl', callId: 'c2' }]]);
+test('an action is read again from its transcript, by the rules of the CLI that wrote it, also when the app no longer lists the session', async () => {
+  const { parts, log } = rig();
+  assert.deepEqual(await parts.readText({ path: '/t/s1.jsonl', cli: 'codex', callId: 'c1', sessionId: 's1' }), { input: 'in', output: 'out' });
+  assert.deepEqual(log.actions, [[{ sessionId: 's1', runtime: 'codex' }, { path: '/t/s1.jsonl', callId: 'c1' }]]);
 });
 
 async function download(made, sections = ['prd', 'prompts', 'sessions']) {

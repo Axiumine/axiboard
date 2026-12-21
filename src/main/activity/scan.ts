@@ -59,8 +59,8 @@ export class ActivityScan {
   readonly #deps: ScanDeps;
   readonly #rest: (ms: number) => Promise<void>;
   readonly #now: () => number;
-  /** The folders to look into, null for all of them. */
-  #folders: Set<string> | null = new Set();
+  /** The folders to look into, null for all of them: at first, as a worker that starts again must find what the last one left. */
+  #folders: Set<string> | null = null;
   #waiting: Source[] = [];
   #ownerOf: OwnerOf = () => null;
 

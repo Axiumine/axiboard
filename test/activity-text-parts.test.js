@@ -91,6 +91,15 @@ test('what is not a secret stays, and so does a reference to one', () => {
   assert.equal(redact('monkey=1'), 'monkey=1');
 });
 
+test('a command is kept without the here-documents it carries: a file or a script is not what was done', () => {
+  const command = "cat > notes.txt <<'EOF'\nfirst line\nsecond EOF line\nEOF\nnpm test";
+  assert.deepEqual(targets.targetsOf('Bash', { command }), ["cat > notes.txt <<'EOF'\n…\nEOF\nnpm test"]);
+  assert.equal(targets.withoutDocuments('python3 - <<PY\nprint(1)'), 'python3 - <<PY\n…');
+  assert.equal(targets.withoutDocuments('cat <<-"END" | sh\n\tls\n\tEND'), 'cat <<-"END" | sh\n…\n\tEND');
+  assert.equal(targets.withoutDocuments('grep a <<< "text"\nls'), 'grep a <<< "text"\nls');
+  assert.equal(targets.gistOf(targets.withoutDocuments('python3 - <<PY\nprint(1)\nPY')), 'python3 - <<PY … PY');
+});
+
 test('targets: each tool is aimed at its own field, and a tool not known has none', () => {
   const of = (tool, input) => targets.targetsOf(tool, input);
   assert.deepEqual(of('Bash', { command: ' ls -la ' }), ['ls -la']);

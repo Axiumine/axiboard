@@ -3,6 +3,7 @@
 // The queue of src/main/session-indexer.ts against a fake worker thread: what the worker's messages do to the status,
 // the jobs that wait, and a worker that is no longer the current one.
 const srcPaths = require('../testing/paths');
+require('../testing/compiler-worker'); // before the fake Worker of these tests
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');

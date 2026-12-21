@@ -4,6 +4,7 @@
 // (it is skipped, said), and the worker of a search (replaced by a newer search of the same caller, failing, stopping, taking
 // too long). The worker is a fake: its thread is not started.
 const srcPaths = require('../testing/paths');
+require('../testing/compiler-worker'); // before the fake Worker of these tests
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');

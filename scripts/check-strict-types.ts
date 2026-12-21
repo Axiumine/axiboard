@@ -16,7 +16,9 @@
  *   node scripts/check-strict-types.ts --update-baseline  ratchet down
  *   node scripts/check-strict-types.ts --init [--force]   write the baseline from today's errors
  *
- * A key is `<file>::<TS code>`. Exit 0: nothing new. 1: something new. 2: the compiler or the baseline failed.
+ * A key is `<file>::<TS code>`. An error is one file, line, column and code: it counts once, however many projects
+ * compile its file (a type import brings a file into one project more, and that adds no error to the code).
+ * Exit 0: nothing new. 1: something new. 2: the compiler or the baseline failed.
  */
 import { spawn } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
@@ -34,16 +36,29 @@ const PROJECTS = [
   'e2e/tsconfig.json',
 ];
 const OPTIONS = ['--noUncheckedIndexedAccess', '--exactOptionalPropertyTypes'];
-const ERROR = /^(.+?)\(\d+,\d+\): error (TS\d+): /;
+const ERROR = /^(.+?)(\(\d+,\d+\)): error (TS\d+): /;
 
-/** `<file>::<code>` of every error line of tsc's `--pretty false` output. */
-function errorKeys(output: string): string[] {
+interface Found {
+  /** `<file>(<line>,<column>)::<code>`: the same for one error, whichever project reports it. */
+  readonly site: string;
+  /** `<file>::<code>`, what the baseline counts. */
+  readonly key: string;
+}
+
+/** Every error line of tsc's `--pretty false` output. */
+function errorsIn(output: string): Found[] {
   return output.split(/\r?\n/).flatMap((line) => {
     const match = ERROR.exec(line);
     if (!match) return [];
-    const [, file = '', code = ''] = match;
-    return [`${file.split('\\').join('/')}::${code}`];
+    const [, file = '', position = '', code = ''] = match;
+    const path = file.split('\\').join('/');
+    return [{ site: `${path}${position}::${code}`, key: `${path}::${code}` }];
   });
+}
+
+/** `<file>::<code>` of every error line of tsc's `--pretty false` output. */
+function errorKeys(output: string): string[] {
+  return errorsIn(output).map(({ key }) => key);
 }
 
 interface Compiled {
@@ -65,14 +80,15 @@ function compile(root: string, project: string): Promise<Compiled> {
   });
 }
 
-/** The errors of every project, compiled side by side. Throws when tsc stops without reporting errors. */
+/** The keys of the errors of every project, each error once. Throws when tsc stops without reporting errors. */
 async function strictErrors(root: string): Promise<string[]> {
   const results = await Promise.all(PROJECTS.map((project) => compile(root, project)));
-  return results.flatMap(({ project, status, output }) => {
-    const keys = errorKeys(output);
-    if (status !== 0 && keys.length === 0) throw new Error(`tsc -p ${project} failed: ${output.trim()}`);
-    return keys;
+  const found = results.flatMap(({ project, status, output }) => {
+    const errors = errorsIn(output);
+    if (status !== 0 && errors.length === 0) throw new Error(`tsc -p ${project} failed: ${output.trim()}`);
+    return errors;
   });
+  return [...new Map(found.map(({ site, key }) => [site, key])).values()];
 }
 
 async function main(argv: readonly string[], io: Io = STDIO, root: string = ROOT): Promise<number> {

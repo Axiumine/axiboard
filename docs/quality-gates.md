@@ -105,6 +105,8 @@ The gate runs in CI, on a runner whose home folder is empty, so a test must reac
 
 A failure on a file the change did not touch is a test that reaches some code only by timing or because of the computer it runs on. Find the line in `coverage-final.json`, make the test that should reach it do so every time, and lower the baseline when the coverage agrees. Never raise the count of that file.
 
+`scripts/check-strict-types.ts` counts an error once, by file, line, column and code, however many projects compile its file: a type import that brings a file into one project more adds no error to the code.
+
 When `.strict-types-baseline.json` is empty, its two options move into `tsconfig.base.json` and `scripts/check-strict-types.ts` goes.
 
 ## What was considered and left out

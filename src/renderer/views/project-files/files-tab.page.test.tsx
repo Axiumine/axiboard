@@ -65,6 +65,17 @@ describe('the header and the roots', () => {
     expect(body.querySelector('.ws-files-hint')).toBeNull();
   });
 
+  test('the button beside Search opens Go to File over the tab, in either view, once it is installed', async () => {
+    const { goToFile } = await import('./go-to-file');
+    await draw();
+    fireEvent.click(pick(body, '[data-act="go-to-file"]'));
+    const run = vi.fn();
+    goToFile.run = run;
+    fireEvent.click(pick(body, '[data-act="go-to-file"]'));
+    expect(run.mock.calls).toEqual([[world.project, body]]);
+    goToFile.run = null;
+  });
+
   test('the markup helpers give the roots and the header as they are drawn', () => {
     const html = world.tab.filesRootTabsHtml(world.project, APP);
     expect(html).toContain(`data-root="${APP}"`);

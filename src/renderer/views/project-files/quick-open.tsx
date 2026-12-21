@@ -107,7 +107,8 @@ async function showFile(project: TabProject, body: HTMLElement, { folder, rel }:
 
 let shown: HTMLElement | null = null;
 
-function openQuickOpen(project: TabProject, body: HTMLElement): void {
+/** Go to File over a project's Files tab: for its keys, and for the button of the tab's header (go-to-file.ts). */
+export function openQuickOpen(project: TabProject, body: HTMLElement): void {
   if (shown) return;
   const before = activeElementInPage() as HTMLElement | null;
   const overlay = document.createElement('div');

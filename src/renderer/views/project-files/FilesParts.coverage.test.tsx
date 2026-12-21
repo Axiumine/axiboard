@@ -72,7 +72,7 @@ describe('the markup helpers', () => {
   const head: FilesHeadProps = {
     viewButtons: [{ name: 'files', label: 'Files', icon: '<i class="f"></i>', on: true }, { name: 'search', label: 'Search', icon: '<i class="s"></i>', on: false }],
     title: 'demo', root: '/work/demo', actions: [{ act: 'collapse', label: 'Collapse', icon: '<i class="c"></i>' }, { act: 'new', label: 'New', icon: '<i class="n"></i>', fold: true }],
-    search: false, moreIcon: '<i class="m"></i>',
+    search: false, moreIcon: '<i class="m"></i>', find: { label: 'Go to File (⌘P)', icon: '<i class="g"></i>' },
   };
 
   test('the root tabs and the head are strings of the same markup', () => {
@@ -91,7 +91,11 @@ describe('the markup helpers', () => {
     const onAct = vi.fn();
     const { container } = render(<FilesHead {...head} search onView={onView} onAct={onAct} />);
     const acts = [...container.querySelectorAll('[data-act]')].map(b => b.getAttribute('data-act'));
-    expect(acts).toEqual(['collapse', 'new', 'more']);
+    expect(acts).toEqual(['go-to-file', 'collapse', 'new', 'more']);
+    const find = must(container.querySelector('[data-view="search"]')).parentElement?.nextElementSibling;
+    expect(find?.getAttribute('aria-label')).toBe('Go to File (⌘P)');
+    fireEvent.click(must(find));
+    expect(onAct).toHaveBeenCalledWith('go-to-file', expect.anything());
     fireEvent.click(must(container.querySelector('[data-view="search"]')));
     expect(onView).toHaveBeenCalledWith('search');
     fireEvent.click(must(container.querySelector('[data-act="more"]')));

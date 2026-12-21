@@ -3,8 +3,8 @@
 // What the settings ask about the database: the room it takes, and compacting it;
 // and of a project, what it has in it and deleting its past. Every argument comes
 // from a page and is checked here.
-import { OLD_DATA_PARTS } from '../../../shared/src/maintenance-text';
 import type { OldDataPart } from '../../../shared/src/maintenance-types';
+import { OLD_PARTS } from '../../../shared/src/old-data';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { OldProjectData } from './old-data';
 import type { DatabaseMaintenance } from './service';
@@ -19,7 +19,7 @@ export interface MaintenanceIpcDeps {
 
 const NO_PROJECT = { error: 'There is no such project.' };
 const NO_PARTS = { error: 'Choose at least one thing to delete.' };
-const PARTS = new Set<unknown>(OLD_DATA_PARTS.map(({ part }) => part));
+const PARTS = new Set<unknown>(OLD_PARTS);
 
 /** The day a page names; one that is not a text is no day, and is refused as such. */
 function dayIn(value: unknown): string | undefined {

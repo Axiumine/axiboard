@@ -43,6 +43,11 @@ export function askRemoveProject(openDialog: (options: GitGraphDialogOptions) =>
     field.addEventListener('input', sync);
     sync();
     const history = handle.dialog.querySelector<HTMLButtonElement>('#ws-remove-history') as HTMLButtonElement;
-    history.addEventListener('click', () => { showHistoryDialog(project.id); });
+    // In its place, not over it: the keys that confirm one dialog would confirm the other too.
+    history.addEventListener('click', () => {
+      handle.close();
+      resolve(false);
+      showHistoryDialog(project.id);
+    });
   });
 }

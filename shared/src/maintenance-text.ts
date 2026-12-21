@@ -39,8 +39,6 @@ const OLD_DATA_AGES: readonly { months: number; label: string }[] = [
   { months: 1, label: '1 month' }, { months: 3, label: '3 months' }, { months: 6, label: '6 months' }, { months: 12, label: '1 year' },
 ];
 const USUAL_AGE = 3;
-/** The last days are never deleted: they are what is worked on now. */
-const NEWEST_DAYS = 7;
 
 const OLD_DATA_PARTS: readonly { part: OldDataPart; label: string; hint: string }[] = [
   { part: 'activity', label: 'Activity', hint: 'What the agents did, the tokens and the reviews of those days. They are not read again from the transcripts.' },
@@ -50,22 +48,6 @@ const OLD_DATA_PARTS: readonly { part: OldDataPart; label: string; hint: string 
 
 const OLD_DATA_HELP = 'Deletes what Axiboard keeps of this project from before a day you choose: the activity, the factory\'s jobs that are over and the archive of the plan. The transcripts and the sessions stay.';
 const OLD_DATA_WARNING = 'This cannot be undone. The transcripts on the disk stay as they are.';
-
-/** A day as YYYY-MM-DD, where the user is. */
-function dayText(date: Date): string {
-  return [String(date.getFullYear()), ...[date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0'))].join('-');
-}
-
-/** The day some months before `now`; the last of a shorter month. */
-function dayMonthsAgo(months: number, now: Date): string {
-  const last = new Date(now.getFullYear(), now.getMonth() - months + 1, 0);
-  return dayText(new Date(last.getFullYear(), last.getMonth(), Math.min(now.getDate(), last.getDate())));
-}
-
-/** The newest day that can be chosen: everything before it goes. */
-function newestDay(now: Date): string {
-  return dayText(new Date(now.getFullYear(), now.getMonth(), now.getDate() - NEWEST_DAYS));
-}
 
 /** What a part has: "120 actions in 3 sessions, 1 review"; nothing when it has none. */
 function oldPartText(part: OldDataPart, { actions, sessions, reviews, jobs, phases, todos }: OldData): string {
@@ -88,6 +70,5 @@ function deletedText(old: OldData): string {
 const projectSpaceText = (bytes: number): string => `About ${formatBytes(bytes)} of the database: the activity, the factory's jobs and the plan. The texts of its sessions are not counted.`;
 
 export {
-  COMPACT_HELP, OLD_DATA_AGES, OLD_DATA_HELP, OLD_DATA_PARTS, OLD_DATA_WARNING, USUAL_AGE, compactedText, dayMonthsAgo, dayText, deletedText, newestDay, oldPartText,
-  projectSpaceText, spaceText,
+  COMPACT_HELP, OLD_DATA_AGES, OLD_DATA_HELP, OLD_DATA_PARTS, OLD_DATA_WARNING, USUAL_AGE, compactedText, deletedText, oldPartText, projectSpaceText, spaceText,
 };

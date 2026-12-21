@@ -380,9 +380,19 @@ The **Activity** tab of a project shows what its agents did: every tool call of 
 
 **Turning it off.** A project's Settings have four switches, all on: **Index of the actions**, **Tokens and cost**, **Activity tab** and **Review of the harness**. Without the index the others have nothing to show; turning it off deletes what is kept of the project, and turning it on again reads the transcripts that are still there.
 
-**Download the history.** The button under the switches writes one Markdown file that a person can read, with the parts you tick and the days you choose: the PRD, a summary, the signals, the reviews, and the sessions day by day with the first prompt, the files changed, the commands and, if you want it, the whole timeline. The PRD is put together without a model from what Axiboard has now: what you wrote in the brief, the plan as numbered requirements (done and open), the specs of the [software factory](#software-factory) and the open todos. Goals, users and what is out of scope are written nowhere in Axiboard, and it says so instead of making them up. The file holds commands, paths and prompts: read it before you share it.
+**Download the history.** The button under the switches, also in the tab's bar, writes one Markdown file that a person can read, with the parts you tick and the days you choose: the PRD, a summary, the signals, the reviews, and the sessions day by day with the first prompt, the files changed, the commands and, if you want it, the whole timeline. The PRD is put together without a model from what Axiboard has now: what you wrote in the brief, the plan as numbered requirements (done and open), the specs of the [software factory](#software-factory) and the open todos. Goals, users and what is out of scope are written nowhere in Axiboard, and it says so instead of making them up. The file holds commands, paths and prompts: read it before you share it.
 
 A duration goes from the call to its answer, so the wait for your permission is in it. A paired phone and Axiboard Remote have the same tab and switches; the history is downloaded on the computer. Agents can ask for the same things with [`search_actions`, `read_activity` and `read_action`](#the-tools).
+
+### Data
+
+The **Data** group of a project's Settings says about how much of Axiboard's database is of the project, and **Delete old data…** deletes what is older than 1, 3 or 6 months, a year, or a day you choose (a week ago at the latest). Nothing is deleted by itself. The dialog counts what there is before it deletes it, and each part has its own tick:
+
+- **Activity** — the actions, the tokens and the reviews from before that day. A session that went on after it keeps the rest. They are not read again from the transcripts, whatever is left of those, not even when the index is turned off and on.
+- **Software factory** — the jobs that were merged or rejected, with their files. A job that is open or stopped stays, and so does one that an open job builds on. The autopilot does not start their work items again, and their numbers are not used again.
+- **Plan archive** — the phases (with their items) and the todos that went into the archive, and what was deleted from the plan and could still be restored. What is active stays.
+
+It cannot be undone: **Download the history first…** keeps a file of it. The transcripts and the lists of sessions are not touched: a session leaves the lists and the search when its transcript goes. The room is given back to the disk when the database is compacted, which the dialog offers when enough of it is empty (Settings › Application › Database).
 
 ### Software factory
 

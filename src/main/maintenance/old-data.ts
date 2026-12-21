@@ -6,8 +6,8 @@
 // they build on, and the active phases and todos of the plan. The sessions stay
 // in the lists as long as their transcripts are there.
 import type Database from 'better-sqlite3';
-import { newestDay } from '../../../shared/src/maintenance-text';
 import type { DatabasePart, OldData, OldDataDeleted, OldDataPart, ProjectDataState } from '../../../shared/src/maintenance-types';
+import { newestDay } from '../../../shared/src/old-data';
 import type { FactoryJob } from '../../common/factory/types';
 import { countBefore, keepSince } from '../activity/forget';
 import type { JobFiles } from '../factory/job-files';

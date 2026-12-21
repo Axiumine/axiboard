@@ -232,3 +232,11 @@ test('closing ends the worker, fails what waits for it, and does nothing when th
   worker(1).answer([]);
   assert.deepEqual(await next, []);
 });
+
+test('an action is a read of the transcript it is in, with the call to find there', async (t) => {
+  const { reads, worker } = setup(t);
+  const read = reads.action(row, { path: '/work/s1/subagents/agent-a.jsonl', callId: 'toolu_1' });
+  assert.deepEqual(worker().posted, [{ id: 1, op: 'action', row, action: { path: '/work/s1/subagents/agent-a.jsonl', callId: 'toolu_1' } }]);
+  worker().answer({ input: '{}', output: 'done' });
+  assert.deepEqual(await read, { input: '{}', output: 'done' });
+});

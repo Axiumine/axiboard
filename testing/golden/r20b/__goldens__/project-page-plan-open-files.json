@@ -9,6 +9,30 @@
       ],
       "calls": [
         {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getProjectPlan",
           "args": [
             "p1",

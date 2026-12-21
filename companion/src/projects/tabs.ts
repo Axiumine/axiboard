@@ -4,7 +4,7 @@ import { GIT_VIEW_LABELS, gitViewFor, gitViewsFor, isGitView, type Forges, type 
 
 import { parseGitlabView } from '@/gitlab/model';
 
-export type ProjectTab = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'factory' | 'knowledge' | 'env' | 'settings';
+export type ProjectTab = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'factory' | 'activity' | 'knowledge' | 'env' | 'settings';
 
 /**
  * The project page's tabs, in the desktop's order. Sessions shows the session
@@ -20,6 +20,8 @@ export const PROJECT_TABS: readonly { key: ProjectTab; label: string }[] = [
   { key: 'git', label: 'Git' },
   // Plan items, todos and issues taken to a pull request by the computer's software factory, when it offers it.
   { key: 'factory', label: 'Factory' },
+  // What the agents did in the project, with its tokens, cost and signals, when the computer offers it and the project shows it.
+  { key: 'activity', label: 'Activity' },
   // The code graph of the attached folders (codebase-memory-mcp), when the computer offers it.
   { key: 'knowledge', label: 'Node Knowledge' },
   // The local.sh of the project folder and of each attached folder, when the computer offers it.

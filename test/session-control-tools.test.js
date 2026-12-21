@@ -59,6 +59,9 @@ test('tool annotations tell the truth', () => {
     update_plan: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     read_axiboard: reads,
     search_sessions: reads,
+    search_actions: reads,
+    read_activity: reads,
+    read_action: reads,
   });
 });
 
@@ -136,6 +139,15 @@ test('the schemas have the arguments and the limits of the design', () => {
   const parts = ['me', 'screen', 'overview', 'waiting', 'notifications', 'resources', 'quota', 'clis', 'schedules'];
   assert.deepEqual(shape('read_axiboard'), { parts: { type: 'array', items: { type: 'string', enum: parts }, minItems: 1, maxItems: 9 } });
   assert.deepEqual(shape('search_sessions'), { query: { type: 'string', minLength: 3, maxLength: 200 }, project: text, limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 } });
+  const where = {
+    sessionId: { type: 'string', maxLength: 200 }, project: text, since: { type: 'string', maxLength: 40 }, until: { type: 'string', maxLength: 40 },
+  };
+  assert.deepEqual(shape('search_actions'), {
+    text: { type: 'string', minLength: 2, maxLength: 200 }, tool: { type: 'string', maxLength: 200 }, failed: off, ...where,
+    after: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER }, limit: { type: 'integer', minimum: 1, maximum: 100, default: 30 },
+  });
+  assert.deepEqual(shape('read_activity'), where);
+  assert.deepEqual(shape('read_action'), { id: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } });
   const changes = shape('update_plan').changes;
   assert.deepEqual({ ...changes, items: undefined }, { type: 'array', items: undefined, minItems: 1, maxItems: 200 });
   assert.deepEqual(changes.items.required, ['op']);
@@ -150,6 +162,7 @@ test('the schemas have the arguments and the limits of the design', () => {
     ['set_status', []], ['claim_files', ['paths']], ['release_files', []],
     ['ui_reference', []], ['show_ui', ['title', 'ui']],
     ['read_plan', []], ['update_plan', ['changes']], ['read_axiboard', []], ['search_sessions', ['query']],
+    ['search_actions', []], ['read_activity', []], ['read_action', ['id']],
   ]);
 });
 

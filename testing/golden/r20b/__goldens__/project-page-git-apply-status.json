@@ -46,6 +46,30 @@
       ],
       "calls": [
         {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "readMemory",
           "args": [
             "/demo/alpha/CLAUDE.md"
@@ -272,6 +296,30 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "getProjectGitStatus",

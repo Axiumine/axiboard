@@ -27,6 +27,7 @@ import { renderProjectGitWorkspace, projectGitView } from '../git-workspace/work
 import { renderKnowledgeTab } from '../knowledge/state';
 import { renderEnvTab } from '../project-env/env-island';
 import { renderFactoryTab } from '../factory/factory-island';
+import { renderActivityTab } from '../activity/activity-island';
 import { repoWebLinks } from '../project-env/island';
 import { gitGraphRenderCompareView } from '../git-graph/compare/compare';
 import { gitGraphRenderFileWindow } from '../git-graph/file-view';
@@ -120,6 +121,7 @@ export const call = {
   renderKnowledgeTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderKnowledgeTab),
   renderEnvTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderEnvTab),
   renderFactoryTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderFactoryTab),
+  renderActivityTab: lazy<(project: PProject, body: HTMLElement, onLeave: () => void) => void>(() => renderActivityTab),
   renderSideCards: lazy<(project: PProject, side: HTMLElement) => void>(() => renderSideCards),
   loadProjectFiles: lazy<(project: PProject) => Promise<unknown>>(() => loadProjectFiles),
   fileContent: lazy<(project: PProject, name: string) => string | null>(() => fileContent),

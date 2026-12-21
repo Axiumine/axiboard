@@ -137,8 +137,9 @@ export interface SessionIndexerModule {
     projectsDir: string;
     onStatus?: (text: string, state: Parameters<typeof SessionCache.sendStatus>[1]) => void;
     onChanged?: () => void;
+    onActivity?: (progress: { read: number; left: number }) => void;
     onError?: (err: unknown) => void;
-  }) => NonNullable<FirstArg<typeof SessionCache.init>['indexer']>;
+  }) => NonNullable<FirstArg<typeof SessionCache.init>['indexer']> & { activity(scope?: 'found' | 'all'): Promise<unknown> };
 }
 
 /** cbm-locator.ts. */

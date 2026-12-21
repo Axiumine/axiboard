@@ -208,7 +208,7 @@ export class SessionReads {
   }
 
   /** A session's current id, if the caller may read it; else the call ends. */
-  private readableId(caller: Caller, givenId: string): string {
+  readableId(caller: Caller, givenId: string): string {
     const { currentId, refuse, scope } = this.deps;
     const id = currentId(givenId);
     return scope.mayRead(caller.id, id) ? id : refuse(scope.refusal(caller.id));

@@ -12,6 +12,8 @@ const srcPaths = require('./paths');
 
 const { createSessionControl } = require(srcPaths.file('session-control'));
 const { createSquadStore } = require(srcPaths.file('squad-store'));
+const { ActivityService } = require(srcPaths.file('src/main/activity/service'));
+const { memoryDatabase } = require('./memory-sqlite');
 
 const APP = '/Users/demo/app';
 const SHOP = '/Users/demo/shop';
@@ -70,6 +72,15 @@ function projectsOf(world) {
   };
 }
 
+/** What the agents of the world did: nothing, until a test writes something in its store. */
+function activityOf(world) {
+  const db = {
+    listProjects: () => world.projects, getAllMeta: () => world.rows, getMeta: id => world.rows.get(id) ?? null, getCachedSessionInfo: id => world.cached.get(id) ?? null,
+  };
+  const service = new ActivityService({ database: memoryDatabase(), db, todosOf: id => world.plans[id]?.todos ?? [], progress: () => null });
+  return { service, readText: async action => world.actionTexts?.[action.callId] ?? { input: null, output: null } };
+}
+
 /** What the wiring gives the core of the app (app/session-control-wiring.ts). */
 function sourcesOf(world) {
   return {
@@ -79,6 +90,7 @@ function sourcesOf(world) {
       return typeof answer === 'function' ? answer(...args) : answer;
     },
     unread: () => world.unread, alerts: () => world.alerts, place: async () => world.place, runningTasks: () => world.tasks,
+    activity: () => (world.activity ??= activityOf(world)),
     schedules: () => world.schedules, notifications: () => world.notifications, findText: query => world.found(query),
     now: () => Date.UTC(2026, 0, 5, 10, 0), // a Monday
   };

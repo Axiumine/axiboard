@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The activity of the agents, put together from what main.ts has: its database,
+// its projects and their plans, the indexing worker that reads the transcripts,
+// the launcher that starts a review, the dialog that says where a history goes.
+// Registers what the Activity tab, the settings and a paired phone ask
+// (activity/ipc.ts, remote-activity.ts), and gives the sessions' tools their
+// source (manage/activity-tools.ts).
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { BrowserWindow, Dialog, IpcMainInvokeEvent } from 'electron';
+import type { ActivityProgress } from '../../../shared/src/activity-types';
+import type { HistoryDeps, HistoryProject } from '../activity/history';
+import type { PrdSpec } from '../activity/history-prd';
+import { registerActivity } from '../activity/ipc';
+import { redact } from '../activity/redact';
+import type { ReviewDeps } from '../activity/review';
+import { ActivityService } from '../activity/service';
+import type { Sink } from '../broadcast';
+import type { DbModule } from '../main-types';
+import { createJobFiles } from '../factory/job-files';
+import { FactoryStore } from '../factory/store';
+import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
+import type { ActivitySource } from '../manage/activity-tools';
+import { parseMessageWindows } from '../message-windows';
+import type * as Projects from '../projects';
+import type { TranscriptReads } from '../transcript-reads';
+import '../remote-activity';
+
+/** What main.ts has when this is made. What it keeps in a `let` comes as a function. */
+export interface ActivityWiringDeps {
+  db: DbModule;
+  projects: Pick<typeof Projects, 'planTools' | 'resolveScheduleContext'>;
+  indexer: { activity(scope?: 'found' | 'all'): unknown };
+  launcher: ReviewDeps['launcher'];
+  settingsFor: ReviewDeps['settingsFor'];
+  transcripts: Pick<TranscriptReads, 'action'>;
+  wrappers: Wrappers;
+  dialog: Pick<Dialog, 'showSaveDialog'>;
+  windowOf: (sender: IpcMainInvokeEvent['sender']) => BrowserWindow | null;
+  downloads: () => string;
+  emit: (channel: string, ...args: unknown[]) => void;
+  addSink: (sink: Sink) => unknown;
+  appVersion: string;
+}
+
+export interface ActivityParts extends ActivitySource {
+  /** The indexing worker read some more of the transcripts. */
+  onRead(progress: { read: number; left: number }): void;
+}
+
+const CHANGED = 'activity-changed';
+/** Pages hear of what is read at most this often: a working session writes all the time. */
+const TELL_MS = 3000;
+/** Fewer transcripts than this are read before anyone notices. */
+const WORTH_TELLING = 20;
+
+/** How the reading of the past goes, from the turns of the worker. */
+class Reading {
+  #total = 0;
+  #left = 0;
+
+  onRead({ read, left }: { read: number; left: number }): void {
+    this.#total = left + (this.#left > 0 ? this.#total - this.#left + read : read);
+    this.#left = left;
+  }
+
+  progress(): ActivityProgress | null {
+    return this.#left >= WORTH_TELLING ? { done: this.#total - this.#left, total: this.#total } : null;
+  }
+}
+
+/** Calls at once, then once more at the end of each pause in which it was called. */
+function atMostEvery(ms: number, call: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let isWanted = false;
+  const run = (): void => {
+    isWanted = false;
+    timer = setTimeout(() => { timer = null; if (isWanted) run(); }, ms);
+    timer.unref();
+    call();
+  };
+  return () => { if (timer) isWanted = true; else run(); };
+}
+
+function readIfThere(file: string): string {
+  try { return fs.readFileSync(file, 'utf8'); } catch { return ''; }
+}
+
+/** The specs of the factory's jobs that were not turned down. */
+function specsOf(store: FactoryStore, files: ReturnType<typeof createJobFiles>, projectId: string): PrdSpec[] {
+  return store.listJobs(projectId).filter(job => job.stage !== 'rejected').flatMap((job) => {
+    const text = files.read(projectId, job.id, 'spec.md');
+    return text ? [{ title: job.item.title, stage: job.stage, text, ...(job.pr && { pullRequest: job.pr.url }) }] : [];
+  });
+}
+
+/** What the history tells beside the actions: the plan, the brief and the specs, and where a session comes from. */
+function historySources({ db, projects, appVersion }: ActivityWiringDeps): Omit<HistoryDeps, 'service'> {
+  const jobs = new FactoryStore(db.database);
+  const files = createJobFiles(path.join(db.DATA_DIR, 'factory', 'jobs'));
+  return {
+    appVersion,
+    now: () => new Date(),
+    prdOf({ id, folders: [root = ''] }) {
+      const plan = projects.planTools().read(id);
+      const { phases, todos } = 'error' in plan ? { phases: [], todos: [] } : plan;
+      return { brief: readIfThere(path.join(root, 'CLAUDE.md')), phases, todos, specs: specsOf(jobs, files, id) };
+    },
+    originOf(sessionId) {
+      const { launchedBy, scheduleId } = db.getMeta(sessionId) ?? {};
+      const cached = db.getCachedSessionInfo(sessionId);
+      const prompt = cached && (parseMessageWindows(cached).head[0] ?? cached.firstPrompt);
+      const startedBy = scheduleId ? 'a schedule' : 'you';
+      return { startedBy: launchedBy ? 'another session' : startedBy, firstPrompt: prompt ? redact(prompt) : null };
+    },
+  };
+}
+
+export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): ActivityParts {
+  const { db, projects, indexer, transcripts, wrappers, dialog, windowOf, downloads, emit, addSink } = deps;
+  const reading = new Reading();
+  const service = new ActivityService({
+    database: db.database, db, progress: () => reading.progress(),
+    todosOf(projectId) {
+      const plan = projects.planTools().read(projectId);
+      return 'error' in plan ? [] : plan.todos;
+    },
+  });
+  const projectOf = (projectId: string): HistoryProject | null => {
+    const project = db.getProject(projectId);
+    return project && { id: project.id, name: project.name, folders: [project.root, ...db.listProjectFolders(projectId).map(folder => folder.path)] };
+  };
+
+  registerActivity(ipcMain, wrappers, {
+    service, projectOf,
+    readAgain: () => { void indexer.activity('all'); },
+    changed: (projectId) => { emit(CHANGED, projectId); },
+    review: {
+      launcher: deps.launcher, settingsFor: deps.settingsFor, now: () => new Date(), newId: () => randomUUID().slice(0, 8),
+      placeOf: projectId => (projects.resolveScheduleContext as unknown as (place: { projectId: string; trackId: null }) => ReturnType<ReviewDeps['placeOf']>)({ projectId, trackId: null }),
+    },
+    history: historySources(deps),
+    async askWhere(event, name) {
+      const win = windowOf((event as IpcMainInvokeEvent).sender);
+      if (!win) return null;
+      const { canceled, filePath } = await dialog.showSaveDialog(win, {
+        title: 'Download the history', defaultPath: path.join(downloads(), name), filters: [{ name: 'Markdown', extensions: ['md'] }],
+        properties: ['createDirectory', 'showOverwriteConfirmation'],
+      });
+      return canceled || !filePath ? null : filePath;
+    },
+  });
+  addSink((channel, [oldId, newId]) => {
+    if (channel === 'session-detected') service.store.rekeyReview(String(oldId), String(newId));
+  });
+
+  const tell = atMostEvery(TELL_MS, () => { emit(CHANGED, null); });
+  return {
+    service,
+    onRead(progress) {
+      reading.onRead(progress);
+      if (progress.read) tell();
+    },
+    readText: ({ path: file, cli, callId, sessionId }) => transcripts.action({ sessionId, runtime: cli }, { path: file, callId }),
+  };
+}

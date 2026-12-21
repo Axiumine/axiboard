@@ -30,6 +30,7 @@ import type { PlanFile, PlanMigration } from './plan-migration';
 import type { PlanDb } from './plan-types';
 import { planLineText } from './remote-plan';
 import { writeFileThrough } from './atomic-write';
+import { isInside, realOrResolved } from './real-path';
 import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
 import type { BriefRead } from './brief-save';
 import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
@@ -1192,28 +1193,6 @@ function normalizeFolderSpec(spec: FolderSpec | null | undefined): NormalizedFol
     ? (spec.copyEnv as unknown[]).filter((name): name is string => typeof name === 'string')
     : [];
   return { path: path.resolve(folderPath), mode, branch: typeof spec.branch === 'string' ? spec.branch.trim() : '', copyEnv };
-}
-
-// realpath of the longest existing ancestor, with the rest joined back on.
-// A session cwd may be a directory that no longer exists (a removed worktree),
-// and on macOS /var is a symlink to /private/var, so comparing a resolved
-// path against a realpath'd root would miss.
-function realOrResolved(p: string) {
-  const resolved = path.resolve(p);
-  let current = resolved;
-  const tail: string[] = [];
-  for (;;) {
-    try { return path.join(fs.realpathSync(current), ...tail); } catch {}
-    const parent = path.dirname(current);
-    if (parent === current) return resolved;
-    tail.unshift(path.basename(current));
-    current = parent;
-  }
-}
-
-function isInside(child: string, parent: string) {
-  if (child === parent) return true;
-  return child.startsWith(parent.endsWith(path.sep) ? parent : parent + path.sep);
 }
 
 // --- Tree node shape handed to the renderer ---

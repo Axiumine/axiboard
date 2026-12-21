@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the agents did in a project, as the app shows it: the actions (one tool
+// call and how it ended), the tokens and what they would cost on the API, the
+// signals that say what could be done better, and the reviews of the harness.
+// Only what describes an action is kept (the tool, what it was aimed at, how it
+// ended, how long it took), never what a tool answered.
+//
+// Shared with the phone app (@axiboard/shared): types only.
+
+/** What a project can turn off. Everything is on until it is; without the index nothing else has data. */
+type ActivityUse = 'index' | 'cost' | 'view' | 'review';
+type ActivitySettings = Record<ActivityUse, boolean>;
+
+/** `open`: no result yet. `stopped`: the user refused it or stopped it. */
+type ActionState = 'open' | 'ok' | 'error' | 'stopped';
+
+interface ActivityAction {
+  id: number;
+  sessionId: string;
+  /** The subagent that did it, or null for the session itself. */
+  agent: string | null;
+  /** ISO time of the call. */
+  at: string;
+  /** Named as Claude Code names its tools, whatever the CLI. */
+  tool: string;
+  /** The command, the file, the pattern, the address...; empty for a tool that has none. */
+  target: string;
+  state: ActionState;
+  /** From the call to its result, the wait for a permission included; null while open. */
+  durationMs: number | null;
+}
+
+interface ActivityTokens {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}
+
+interface ActivityUsage extends ActivityTokens {
+  model: string;
+  responses: number;
+  /** At the prices of the API, in US dollars; null when no price of the model is known. */
+  costUsd: number | null;
+}
+
+interface ActivityTool {
+  tool: string;
+  count: number;
+  errors: number;
+}
+
+interface ActivityCommand {
+  target: string;
+  count: number;
+  errors: number;
+  sessions: number;
+}
+
+/** A week (its Monday, YYYY-MM-DD) of tokens. */
+interface ActivityWeek extends ActivityTokens {
+  week: string;
+  costUsd: number;
+}
+
+interface ActivityTotals {
+  sessions: number;
+  actions: number;
+  errors: number;
+  agents: number;
+}
+
+interface ActivitySession {
+  sessionId: string;
+  title: string;
+  /** claude, codex or opencode. */
+  cli: string;
+  startedAt: string;
+  endedAt: string;
+  actions: number;
+  errors: number;
+  agents: number;
+  /** Empty when the project does not show costs. */
+  usage: ActivityUsage[];
+}
+
+type SignalKind = 'repeated-command' | 'failing-tool' | 'retried' | 'throwaway-script' | 'reread-file';
+
+/** Something the actions say by themselves, with no model: an observation, not a verdict. */
+interface ActivitySignal {
+  kind: SignalKind;
+  /** The command, the tool, the runner of the script or the file. */
+  subject: string;
+  count: number;
+  sessions: number;
+  /** For a failing tool, how many of `count` failed. */
+  errors: number;
+  /** Some of the actions it was seen in, the newest first. */
+  actions: number[];
+}
+
+/** A review of the harness: a session that read the past ones and proposed todos. */
+interface ActivityReview {
+  id: string;
+  /** The session that did it. */
+  sessionId: string;
+  at: string;
+  /** How many sessions it had to read. */
+  sessions: number;
+  todos: { id: string; text: string; done: boolean }[];
+}
+
+/** How much of the past is still to be read. */
+interface ActivityProgress {
+  done: number;
+  total: number;
+}
+
+interface ActivityOverview {
+  settings: ActivitySettings;
+  /** null when everything there is has been read. */
+  progress: ActivityProgress | null;
+  totals: ActivityTotals;
+  tools: ActivityTool[];
+  commands: ActivityCommand[];
+  /** Empty, as `weeks`, when the project does not show costs. */
+  usage: ActivityUsage[];
+  weeks: ActivityWeek[];
+  /** The most recent first, 100 at most. */
+  sessions: ActivitySession[];
+  /** Empty, as `reviews`, when the review is off. */
+  signals: ActivitySignal[];
+  reviews: ActivityReview[];
+}
+
+interface ActivitySearch {
+  text?: string;
+  tool?: string;
+  state?: ActionState;
+  sessionId?: string;
+  /** ISO times: from the first, up to the second (not included). */
+  since?: string;
+  until?: string;
+  /** The page after this one: the last action of the page before. */
+  after?: number;
+  limit?: number;
+}
+
+interface ActivityPage {
+  /** A session's from its first; everything else the newest first. */
+  actions: ActivityAction[];
+  more: boolean;
+}
+
+/** What the history of a project can hold, in the order it is written. */
+type HistorySection = 'prd' | 'summary' | 'signals' | 'reviews' | 'sessions' | 'prompts' | 'changes' | 'timeline' | 'legend';
+
+interface HistoryRequest {
+  sections: HistorySection[];
+  since?: string;
+  until?: string;
+}
+
+export type {
+  ActionState, ActivityAction, ActivityCommand, ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings,
+  ActivitySignal, ActivityTokens, ActivityTool, ActivityTotals, ActivityUsage, ActivityUse, ActivityWeek, HistoryRequest, HistorySection, SignalKind,
+};

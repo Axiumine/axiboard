@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What runs the tools of manage-tools.ts: read_axiboard, one part or more at a
-// time, and search_sessions; and schedule_task, which session-control-tools.ts
-// describes.
+// time, and search_sessions; schedule_task, which session-control-tools.ts
+// describes; and the three that look into what the agents did.
 
 import type { Caller } from '../session-control-read';
+import { ActivityTools } from './activity-tools';
 import { AppParts, type AppPartsDeps } from './app-parts';
 import type { ScheduleStore } from './manage-types';
 import { PARTS, type Part } from './manage-tools';
@@ -26,6 +27,7 @@ export function createManageControl(deps: ManageControlDeps) {
   const sessions = new SessionParts(deps);
   const app = new AppParts({ ...deps, named: (caller, id) => sessions.named(caller, id) });
   const search = new SessionSearch({ ...deps, findText: query => deps.app.findText(query) });
+  const activity = new ActivityTools({ ...deps, activity: () => deps.app.activity() });
   const read: Record<Part, (caller: Caller) => unknown> = {
     me: caller => sessions.me(caller),
     screen: caller => sessions.screen(caller),
@@ -55,5 +57,8 @@ export function createManageControl(deps: ManageControlDeps) {
     ),
     search_sessions: (caller: Caller, args: Parameters<SessionSearch['search']>[1]) => search.search(caller, args),
     schedule_task: createScheduleTask(deps),
+    search_actions: (caller: Caller, args: Parameters<ActivityTools['search']>[1]) => activity.search(caller, args),
+    read_activity: (caller: Caller, args: Parameters<ActivityTools['read']>[1]) => activity.read(caller, args),
+    read_action: (caller: Caller, args: Parameters<ActivityTools['action']>[1]) => activity.action(caller, args),
   };
 }

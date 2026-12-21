@@ -62,6 +62,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **GitLab** — In the Git tab, for a repository on GitLab, through the GitLab CLI (`glab`): merge requests, issues and pipelines of a project on gitlab.com or on a self-managed GitLab, as GitLab shows them, with the changes GitLab allows. See [GitLab](#gitlab).
 - **Commit message from the staged changes** — A button above the message in the commit dialog writes it from what is staged, by fixed rules and with no AI: a [Conventional Commits](https://www.conventionalcommits.org/) subject and the changed files with their line counts. It replaces what is there (Ctrl/Cmd+Z brings it back) and commits nothing.
 - **Software factory** — A project's **Factory** tab takes plan phases and items, todos and GitHub issues through intake (the thinking: whether and how much to build), spec, build, checks, review and approval to a pull request, on your own Claude plan (Codex and OpenCode are optional) and with no one at the keyboard ([details, limits and risks](#software-factory)).
+- **Activity tab** — What the agents of a project did, from their own transcripts: every command, file and tool with how it ended, tokens and what they would cost on the API, signals of what could go better, a review that proposes improvements as todos, and the project's history (with a PRD) as a Markdown file. Each part can be turned off for each project ([details](#activity)).
 - **Node Knowledge tab** — The project's repositories as code graphs ([codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp)): architecture, search, call traces, the impact of a change, Cypher queries, decision records, coverage, the 3D Lens, and the graph's tools in the project's agent sessions.
 - **Project tasks and server logs** — Run `.vscode/tasks.json` commands and keep their logs beside your sessions.
 - **Scheduled tasks** — Start a session with a prompt on a timer, in a project, a track, or any folder.
@@ -364,6 +365,24 @@ The **Node Knowledge** tab shows each attached folder as a code graph, built and
 
 **Ask an agent** starts a session on CBM's graph-first exploration or change-review prompt. Settings › Node Knowledge shows the program in use and CBM's own settings (watchers, automatic indexing, limits, the Lens and its port), and can run CBM's installer for every agent after showing what it would change. A paired phone has the same tab, but the Lens and these global settings.
 
+### Activity
+
+The **Activity** tab of a project shows what its agents did: every tool call of Claude Code, Codex and OpenCode, their subagents' too, with its target (the command, the file, the address), when it ran, how it ended and how long it took. Axiboard reads it from the transcripts the CLIs keep, so it is there for the sessions of before too, nothing is added to your projects, and no hook runs. The first time, the past is read in the background, after the lists of sessions; the tab says how far it is.
+
+**What is kept, and what is not.** Axiboard keeps the name of the tool, its target (up to 2,000 characters), the time, the duration and how it ended, in its own database on this computer. It never keeps what a tool answered, nor the text a tool or a here-document writes into a file. In commands and addresses it masks the secrets it can recognise (keys and tokens with a known start, `Bearer …`, `NAME_KEY=…`, `--token …`, the password of an address); one with a shape of its own may stay. What was read stays when Claude Code deletes an old transcript. It takes about 25 MB for each GB of transcripts.
+
+- **Signals** — What the actions say by themselves, counted, with no model: a command that comes back in three sessions or more, scripts written in the command and thrown away, a tool that fails at least one time in ten, what failed and was tried again within ten minutes, a file read again and again. They are observations: a command that fails may be a test that was meant to.
+- **Review the sessions** — Starts a session, on your plan, that reads the 20 most recent ones and proposes what would make the next ones work better: a script or a tool, a skill, a line of `CLAUDE.md`. Each proposal is a todo of the project with the actions that show it, and the tab lists the reviews with what became of them. It never starts by itself, changes no file, and needs Axiboard's tools (Settings › Agents). What it reads is fixed before it starts, so its own work is not in it.
+- **Tokens and cost** — For each model, week and session. The cost is what the tokens would cost on the API, at the prices of the day Axiboard was built (`src/main/activity/pricing.ts`), to compare sessions with; it is not what your plan costs. A model with no known price says so. OpenCode's costs are its own. An answer is counted once, so the tokens are fewer than those of the Stats page: Claude Code's own statistics, shown there, count an answer again for each line it takes in the transcript, and leave the subagents out.
+- **Sessions** — Each one opens its timeline, and from there its conversation.
+- **Search** — In the targets and the tools' names, also only among what failed.
+
+**Turning it off.** A project's Settings have four switches, all on: **Index of the actions**, **Tokens and cost**, **Activity tab** and **Review of the harness**. Without the index the others have nothing to show; turning it off deletes what is kept of the project, and turning it on again reads the transcripts that are still there.
+
+**Download the history.** The button under the switches writes one Markdown file that a person can read, with the parts you tick and the days you choose: the PRD, a summary, the signals, the reviews, and the sessions day by day with the first prompt, the files changed, the commands and, if you want it, the whole timeline. The PRD is put together without a model from what Axiboard has now: what you wrote in the brief, the plan as numbered requirements (done and open), the specs of the [software factory](#software-factory) and the open todos. Goals, users and what is out of scope are written nowhere in Axiboard, and it says so instead of making them up. The file holds commands, paths and prompts: read it before you share it.
+
+A duration goes from the call to its answer, so the wait for your permission is in it. A paired phone and Axiboard Remote have the same tab and switches; the history is downloaded on the computer. Agents can ask for the same things with [`search_actions`, `read_activity` and `read_action`](#the-tools).
+
 ### Software factory
 
 The **Factory** tab of a project takes a piece of work to a pull request by itself. **Intake** decides whether the work is worth building and at what scope (it may ask you one short question, or reject it), **spec** writes what to build and how each part is checked, the **builder** changes the code in a worktree of its own, the **gate** runs the folder's check command, **reviewers** chosen by the risk the intake saw (code, and security, UX and UI when the change needs them) read the change, and the **approver** either lets it through or asks you one specific question. The engine, not an agent, keeps the state, runs the checks, pushes, opens the pull request and merges: scripts decide, agents judge. The pipeline follows the ideas of ZazenCodes' software factory v2 (GPLv3), rewritten for Axiboard. How it is built is in [software-factory.md](software-factory.md).
@@ -449,6 +468,9 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `update_plan` | Changes to the phases, items and todos of that plan, up to 200 in one call, all made or none: add, tick, edit, move, delete, restore, archive. |
 | `read_axiboard` | How Axiboard is now, in the parts the agent asks for (see [below](#what-read_axiboard-tells)). It changes nothing. |
 | `search_sessions` | The sessions, open or ended, whose title or messages hold some words (3 to 200 characters), with the text around them; up to 50, 20 by default. The answer says where it looked. |
+| `search_actions` | What the agents did ([Activity](#activity)): the tool calls whose target or tool holds some text, of one tool, or only the failed ones, in the caller's project, another or one session, between two times; up to 100 (30 by default), the newest first, a session's in its order. `after` gives the next page. |
+| `read_activity` | The same in numbers: the tools and how often they failed, the commands that come back, tokens and cost, and the signals, each with the ids of some of its actions. |
+| `read_action` | One action read again from its transcript, while it is there: what the tool was given and what it answered, long ones cut in the middle and known secrets masked. Nothing of it is saved. |
 
 The CLIs see the server as `axiboard`, so Claude's tools are named `mcp__axiboard__start_session` and so on. The server's instructions tell the agent how to use them: give a started session a self-contained prompt, call `list_sessions` before trying a `start_session` again whose answer it did not get, and run `read_messages` when a message line arrives.
 
@@ -461,6 +483,8 @@ A session always sees the names and the state of the sessions of its project. Ho
 | **Their squad** (default) | its squad | the messages of its squad, the titles of its project | its project |
 | **Their project** | its project too | its project and its squad | its project |
 | **Every project** | every session | every project, or the one it names | every project |
+
+`search_actions`, `read_activity` and `read_action` follow the column of `read_session`. A review of the harness that you start ([Activity](#activity)) may also read the sessions it was given.
 
 It holds for all folders, and only you can change it: no tool does. A refusal tells the agent where the choice is. Reading further does not let a session do more: it still waits for and writes to its squad only, and stops only the sessions it started, or that those started. The names of the projects, and the number of things open in their plans, are not held by it: `list_projects`, `read_plan` and `update_plan` reach every project, as before.
 

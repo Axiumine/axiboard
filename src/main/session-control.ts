@@ -24,7 +24,7 @@ import { LaunchLimits, type LimitSettings } from './launch-limits';
 import { createManageControl } from './manage/manage-control';
 import type { ManageSources, ScheduleStore } from './manage/manage-types';
 import { NOT_OPEN, TURNED_OFF } from './session-control-messages';
-import { ReadScope, levelOf } from './manage/read-scope';
+import { ReadScope, isGivenBy, levelOf } from './manage/read-scope';
 import type { FollowedSession } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
 import type { Message } from './session-control-read';
@@ -535,7 +535,7 @@ export function createSessionControl({
   const settingsOf = (id: string): FolderSettings => settingsFor(reads.rowOf(id).projectPath as string);
   const scope: ReadScope = new ReadScope({
     squadOf: id => db.getMeta(id)?.squadId, projectOf: id => reads.projectOfSession(id)?.id,
-    exists: id => !!(liveState(id) ?? db.getCachedSessionInfo(id)), levelOf: id => levelOf(settingsOf(id).agentSessionsRead),
+    exists: id => !!(liveState(id) ?? db.getCachedSessionInfo(id)), levelOf: id => levelOf(settingsOf(id).agentSessionsRead), isGiven: (callerId, id) => isGivenBy(app, callerId, id),
   });
   const reads = new SessionReads({
     db, projects, squads, liveState, liveStates, readTail, projectByFolder, refuse, scope, currentId: live.currentId,

@@ -4,6 +4,7 @@
 // goes silent, the signs of life that keep a long one going, a callback that throws, and the pause that grows when
 // workers fail one after the other.
 const srcPaths = require('../testing/paths');
+require('../testing/compiler-worker'); // before the fake Worker of these tests
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');

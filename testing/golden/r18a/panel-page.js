@@ -193,7 +193,7 @@ async function loadPanelPage(golden, opts = {}) {
   w.openSessionOverview = () => { log.push('openSessionOverview'); };
   const state = () => {
     const /** @type {(key: string) => unknown} */ stored = key => { const text = env.localStorage.getItem(key); return text ? JSON.parse(text) : null; };
-    const /** @type {Record<string, unknown>} */ search = JSON.parse(JSON.stringify(env.eval(`(() => ({
+    const /** @type {Record<string, unknown>} */ search = JSON.parse(JSON.stringify(env.window.eval(`(() => ({
       search: overviewSearch && { query: overviewSearch.query, ids: [...overviewSearch.ids].sort() },
       leftOut: [...overviewLeftOut].sort(),
       kept: [...overviewSearchKept].sort(),
@@ -204,7 +204,7 @@ async function loadPanelPage(golden, opts = {}) {
       prefs: stored('overview.prefs.v1'),
       projectPrefs: stored('overview.prefs.project.v1'),
       ...search,
-      sidebar: ['session-filters', 'search-bar', 'sidebar-content'].map(id => `${id}:${env.document.getElementById(id).style.display}`).join(' '),
+      sidebar: ['session-filters', 'search-bar', 'sidebar-content'].map(id => `${id}:${env.window.document.getElementById(id).style.display}`).join(' '),
     };
   };
   /** The panel's HTML, with the state around it. @param {string} [selector] */

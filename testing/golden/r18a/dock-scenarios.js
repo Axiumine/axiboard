@@ -176,11 +176,11 @@ async function loadDockPage(golden, { sessions = 5, running, localStorage = {}, 
     },
   });
   const w = env.window;
-  const doc = env.document;
+  const doc = env.window.document;
   /** What the page's own state says, beside the HTML. */
   const state = () => {
-    const dock = env.eval('ovDock');
-    const ov = env.eval('ovState');
+    const dock = env.window.eval('ovDock');
+    const ov = env.window.eval('ovState');
     const active = doc.activeElement;
     return {
       log: log.splice(0),

@@ -13,19 +13,19 @@
 // at it by aria-describedby (`described`).
 const { runScenario } = require('./window-page');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
 const SCENARIOS = {};
 
 /**
  * @param {string} name
  * @param {import('./window-page').WindowPageOptions} opts
- * @param {(page: any, add: (label: string, more?: object) => void, tab: (name: string) => any) => Promise<void>} body
+ * @param {(page: import('./types').WindowPage, add: (label: string, more?: object) => void, tab: (name: string) => import('../r18a/types').PageElement) => Promise<void>} body
  */
 const scenario = (name, opts, body) => {
   SCENARIOS[name] = golden => runScenario(golden, { childWidth: 300, ...opts }, async (p, add) => {
     const flags = { focusVisible: false };
     p.state.flags = flags;
-    [...p.el('#sidebar-tabs').querySelectorAll('.sidebar-tab[data-tip]')].forEach((/** @type {any} */ tab, /** @type {number} */ i) => {
+    [...p.el('#sidebar-tabs').querySelectorAll('.sidebar-tab[data-tip]')].forEach((tab, i) => {
       p.stubRect(tab, { left: 40 + 60 * i, top: 8, width: 32, height: 30 });
       p.stubFocusVisible(tab, () => flags.focusVisible);
     });
@@ -33,7 +33,7 @@ const scenario = (name, opts, body) => {
     const step = (/** @type {string} */ label, /** @type {object} */ more = {}) => {
       // Not document.querySelectorAll: the page's own lookup already looks in both windows.
       const described = [...p.w.document.documentElement.querySelectorAll('[aria-describedby]'), ...(p.child() ? p.child().document.documentElement.querySelectorAll('[aria-describedby]') : [])]
-        .map((/** @type {any} */ n) => `${n.dataset.tip}: ${n.getAttribute('aria-describedby')}`);
+        .map(n => `${n.dataset.tip}: ${n.getAttribute('aria-describedby')}`);
       add(label, { html: 'none', parts: ['.sidebar-tip'], extra: { described, ...more } });
     };
     await body(p, step, (/** @type {string} */ name) => p.el(`.sidebar-tab[data-tip="${name}"]`));
@@ -41,14 +41,14 @@ const scenario = (name, opts, body) => {
 };
 
 /**
- * @param {any} p
- * @param {any} tab
+ * @param {import('./types').WindowPage} p
+ * @param {import('../r18a/types').PageElement} tab
  * @param {'main'|'child'} [where]
  */
 const enter = (p, tab, where = 'main') => p.fire(where, tab, 'mouseenter', { bubbles: false }, 'MouseEvent');
 /**
- * @param {any} p
- * @param {any} tab
+ * @param {import('./types').WindowPage} p
+ * @param {import('../r18a/types').PageElement} tab
  * @param {'main'|'child'} [where]
  */
 const leave = (p, tab, where = 'main') => p.fire(where, tab, 'mouseleave', { bubbles: false }, 'MouseEvent');

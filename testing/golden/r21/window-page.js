@@ -97,7 +97,7 @@ SCRIPTS
 </body></html>`;
 
 /** The openers sidebar-undock.js wraps (name → takes the keyboard), and the other stand-ins. */
-const OPENERS = ['openSession', 'launchNewSession', 'launchTerminalSession', 'forkSession', 'selectProject', 'openPlan', 'openFileHere', 'showJsonlViewer', 'openSettingsViewer', 'openProcessViewer', 'showStatsPage'];
+/** @type {import('./types').OpenerName[]} */ const OPENERS = ['openSession', 'launchNewSession', 'launchTerminalSession', 'forkSession', 'selectProject', 'openPlan', 'openFileHere', 'showJsonlViewer', 'openSettingsViewer', 'openProcessViewer', 'showStatsPage'];
 const MENU_CLOSERS = ['closeContextMenu', 'closeTaskPopover', 'closeSessionsViewPopover', 'hideSessionHoverPreview'];
 
 /** 'legacy' | 'converted': see the header. */
@@ -121,7 +121,7 @@ const legacyWindowPage = () => mode() === 'legacy';
 
 /**
  * Loads the page, with the sidebar's scripts, and returns it with its drivers.
- * @param {any} golden  the golden harness (testing/golden)
+ * @param {typeof import('../index')} golden  the golden harness (testing/golden)
  * @param {WindowPageOptions} [opts]
  */
 async function loadWindowPage(golden, opts = {}) {
@@ -134,14 +134,17 @@ async function loadWindowPage(golden, opts = {}) {
 
   /** What the stand-ins and the windows recorded since the last snapshot. */
   /** @type {string[]} */ const log = [];
-  /** @type {object[]} */ const dialogs = [];
-  /** @type {object[]} */ const opens = [];
+  /** @type {{ in: import('./types').Where, type: string, message: string }[]} */ const dialogs = [];
+  /** @type {{ url: string, target: string | null }[]} */ const opens = [];
   /** @type {string[]} */ const heard = [];
-  /** @type {any[]} */ const children = [];
-  const state = { resizes: 0, pinRefused: false, onTop: !!opts.onTop, styles: opts.styles || 'load', popupBlocked: !!opts.popupBlocked };
-  /** @type {Map<string, {target: string, type: string, fn: Function, options: any, stop: () => void}>} */
+  /** @type {import('./types').SidebarWindow[]} */ const children = [];
+  /** @type {import('./types').WindowState} */
+  const state = { resizes: 0, pinRefused: false, onTop: !!opts.onTop, styles: opts.styles || 'load', popupBlocked: !!opts.popupBlocked, flags: { focusVisible: false } };
+  /** @type {Map<string, {target: string, type: string, fn: (event: Event) => void, options?: boolean | AddEventListenerOptions, stop: () => void}>} */
   const listeners = new Map();
 
+  /** @type {(value: unknown) => value is unknown[]} */
+  const isList = Array.isArray;
   /** What a stand-in logs of an argument. @param {unknown} v @returns {string} */
   const fmt = v => {
     if (v === null) return 'null';
@@ -149,24 +152,22 @@ async function loadWindowPage(golden, opts = {}) {
     if (typeof v === 'function') return 'fn';
     if (typeof v === 'string') return JSON.stringify(v);
     if (typeof v !== 'object') return String(v);
-    const o = /** @type {any} */ (v);
+    /** @type {import('./types').Logged} */
+    const o = v;
     if (typeof o.nodeType === 'number') return `<${o.localName}${o.id ? '#' + o.id : ''}>`;
-    if (Array.isArray(o)) return `[${o.map(fmt).join(', ')}]`;
+    if (isList(o)) return `[${o.map(fmt).join(', ')}]`;
     return JSON.stringify(golden.cloneArg(o));
   };
-  /**
-   * @param {string} name
-   * @param {(...args: any[]) => any} [fn]
-   */
-  const rec = (name, fn) => (/** @type {any[]} */ ...args) => {
+  /** @type {import('./types').Recorder} */
+  const rec = (name, fn) => (...args) => {
     log.push(`${name}(${args.map(fmt).join(', ')})`);
     return fn ? fn(...args) : undefined;
   };
 
-  /** @type {any} */ let w = null;
-  /** @type {any} */ let env = null;
+  /** @type {import('./types').MainWindow} */ let w;
+  /** @type {import('./types').SidebarEnv<import('./types').MainWindow>} */ let env;
 
-  /** Which of the two windows a window, document or node belongs to. @param {any} t */
+  /** Which of the two windows a window, document or node belongs to. @param {Parameters<import('./types').WindowPage['whereOf']>[0]} t */
   const whereOf = t => {
     if (!t) return null;
     const child = children[children.length - 1];
@@ -179,10 +180,10 @@ async function loadWindowPage(golden, opts = {}) {
   /** The tip is as wide as its content (jsdom lays nothing out). */
   const tipWidth = {
     configurable: true,
-    /** @this {any} @returns {number} */
+    /** @this {Element} @returns {number} */
     get() { return this.classList && this.classList.contains('sidebar-tip') ? (this.classList.contains('with-action') ? 150 : 100) : 0; },
   };
-  /** A browser resets the scroll of what leaves the tree: here, of what is moved into another window or back. @param {any} node */
+  /** A browser resets the scroll of what leaves the tree: here, of what is moved into another window or back. @param {import('../r18a/types').PageElement | null} node */
   const resetScroll = node => {
     if (!node || node.nodeType !== 1) return;
     for (const e of [node, ...node.querySelectorAll('*')]) if (e.scrollTop) e.scrollTop = 0;
@@ -191,15 +192,16 @@ async function loadWindowPage(golden, opts = {}) {
   /** The sidebar's window: its own JSDOM (see the header). */
   const makeChild = () => {
     // jsdom's declared types (testing/*.tsx) know a narrower constructor than the one used here.
-    const { JSDOM } = /** @type {any} */ (require('jsdom'));
+    /** @type {{ JSDOM: new (html: string, options: { url: string, runScripts: 'outside-only', pretendToBeVisual: boolean }) => { window: import('./types').SidebarWindow } }} */
+    const { JSDOM } = require(require.resolve('jsdom'));
     const dom = new JSDOM('<html><head></head><body></body></html>', { url: 'about:blank', runScripts: 'outside-only', pretendToBeVisual: true });
     const win = dom.window;
     Object.defineProperty(win, 'closed', { value: false, writable: true, configurable: true });
     Object.defineProperty(win, 'innerWidth', { value: opts.childWidth ?? 360, writable: true, configurable: true });
-    Object.defineProperty(win, 'confirm', { value: (/** @type {any} */ message) => { dialogs.push({ in: 'child', type: 'confirm', message: String(message ?? '') }); return true; }, writable: true, configurable: true });
-    Object.defineProperty(win, 'alert', { value: (/** @type {any} */ message) => { dialogs.push({ in: 'child', type: 'alert', message: String(message ?? '') }); }, writable: true, configurable: true });
+    Object.defineProperty(win, 'confirm', { value: (/** @type {unknown} */ message) => { dialogs.push({ in: 'child', type: 'confirm', message: String(message ?? '') }); return true; }, writable: true, configurable: true });
+    Object.defineProperty(win, 'alert', { value: (/** @type {unknown} */ message) => { dialogs.push({ in: 'child', type: 'alert', message: String(message ?? '') }); }, writable: true, configurable: true });
     // jsdom never fetches a stylesheet: a <link> copied in loads, fails or waits, as the scenario says.
-    const styles = new win.MutationObserver((/** @type {any[]} */ changes) => {
+    const styles = new win.MutationObserver(changes => {
       for (const change of changes) {
         for (const node of change.addedNodes) {
           if (node.nodeType !== 1 || node.localName !== 'link') continue;
@@ -214,7 +216,8 @@ async function loadWindowPage(golden, opts = {}) {
     const append = win.Node.prototype.appendChild;
     Object.defineProperty(win.Node.prototype, 'appendChild', {
       configurable: true, writable: true,
-      value(/** @type {any} */ node) { const r = append.call(this, node); resetScroll(node); return r; },
+      /** @this {Node} @param {import('../r18a/types').PageElement} node */
+      value(node) { const r = append.call(this, node); resetScroll(node); return r; },
     });
     return win;
   };
@@ -228,12 +231,12 @@ async function loadWindowPage(golden, opts = {}) {
       getSidebarWindowOnTop: () => Promise.resolve(state.onTop),
       setSidebarWindowOnTop: (/** @type {boolean} */ on) => { state.onTop = state.pinRefused ? false : !!on; return Promise.resolve(state.onTop); },
       closeSidebarWindow: () => { closeChild(); return Promise.resolve(); },
-      getPathForFile: (/** @type {any} */ file) => {
+      getPathForFile: (/** @type {import('./types').DroppedFile | null} */ file) => {
         if (file && file.boom) throw new Error('no path');
         return file && file.path ? file.path : '';
       },
     },
-    beforeScripts: (/** @type {any} */ page) => {
+    beforeScripts: (/** @type {import('./types').SidebarEnv<import('./types').MainWindow>} */ page) => {
       w = page.window;
       Object.defineProperty(w, 'innerWidth', { value: 1000, writable: true, configurable: true });
       // The page's own window.open: the bridge takes it before main.js replaces it.
@@ -247,7 +250,7 @@ async function loadWindowPage(golden, opts = {}) {
       for (const name of ['confirm', 'alert']) {
         Object.defineProperty(w, name, {
           configurable: true, writable: true,
-          value: (/** @type {any} */ message) => { dialogs.push({ in: 'main', type: name, message: String(message ?? '') }); return true; },
+          value: (/** @type {unknown} */ message) => { dialogs.push({ in: 'main', type: name, message: String(message ?? '') }); return true; },
         });
       }
       // Geometry jsdom does not lay out: the tip is as wide as its content (a window button adds to it).
@@ -256,7 +259,8 @@ async function loadWindowPage(golden, opts = {}) {
       const before = w.Element.prototype.before;
       Object.defineProperty(w.Element.prototype, 'before', {
         configurable: true, writable: true,
-        value(/** @type {any[]} */ ...nodes) {
+        /** @this {Element} @param {import('../r18a/types').PageElement[]} nodes */
+        value(...nodes) {
           const r = before.apply(this, nodes);
           for (const node of nodes) resetScroll(node);
           return r;
@@ -265,13 +269,15 @@ async function loadWindowPage(golden, opts = {}) {
       // A page-level probe, added before the bridge wraps addEventListener: it hears the main window only.
       w.addEventListener('resize', () => { state.resizes++; });
       // The Files tab's, the menus', the openers' stand-ins (app.js and the lists give them the real page).
-      const stand = (/** @type {string} */ name, /** @type {Function} */ fn) => Object.defineProperty(w, name, { value: fn, configurable: true, writable: true, enumerable: true });
+      const stand = (/** @type {string} */ name, /** @type {(...args: unknown[]) => unknown} */ fn) => Object.defineProperty(w, name, { value: fn, configurable: true, writable: true, enumerable: true });
       for (const name of MENU_CLOSERS) stand(name, rec(name));
       for (const name of OPENERS) stand(name, rec(name));
       if (!opts.noFiles) stand('openDroppedFiles', rec('openDroppedFiles'));
       w.__loadConverted = () => require('./window-converted').loadConverted(w);
     },
   });
+  // The window beforeScripts was given: read again here, where the type checker sees it assigned.
+  w = env.window;
 
   function closeChild() {
     const child = children[children.length - 1];
@@ -290,14 +296,15 @@ async function loadWindowPage(golden, opts = {}) {
   /** @param {'main'|'child'} where */
   const winOf = where => (where === 'child' ? children[children.length - 1] : w);
 
+  /** @type {import('./types').WindowPage} */
   const page = {
     env, w, log, heard, children, state, whereOf, el,
-    /** The sidebar's window, or null. */
-    child: () => children[children.length - 1] || null,
+    /** The sidebar's window; none before the first detach. */
+    child: () => children[children.length - 1],
     click: (/** @type {string|Element} */ s) => env.click(typeof s === 'string' ? el(s) : s),
-    run: (/** @type {(w: any) => any} */ fn) => env.run(fn),
+    run: fn => env.run(fn),
     tick: (/** @type {number} */ ms) => env.tick(ms),
-    emit: (/** @type {string} */ m, /** @type {any[]} */ ...a) => env.emit(m, ...a),
+    emit: (/** @type {string} */ m, /** @type {unknown[]} */ ...a) => env.emit(m, ...a),
     /** Detaches by the strip's button, the styles loading as `opts.styles` says. */
     detach: () => env.click(el('#sidebar-detach-btn')),
     /** Brings it back by the same button. */
@@ -309,8 +316,8 @@ async function loadWindowPage(golden, opts = {}) {
      * @param {'main'|'child'} where
      * @param {'window'|'document'|'body'|Element} target
      * @param {string} type
-     * @param {Record<string, any>} [init]
-     * @param {string} [ctor]
+     * @param {import('./types').EventFields} [init]
+     * @param {import('./types').EventKind} [ctor]
      */
     fire: async (where, target, type, init = {}, ctor = 'Event') => {
       const win = winOf(where);
@@ -325,7 +332,7 @@ async function loadWindowPage(golden, opts = {}) {
      * @param {'main'|'child'} where
      * @param {'window'|'document'|'body'|Element} target
      * @param {string} type
-     * @param {{clientY?: number, types?: string[], files?: object[]}} [init]
+     * @param {import('./types').DragInit} [init]
      */
     drag: async (where, target, type, init = {}) => {
       const { clientY = 0, types = ['Files'], files = [] } = init;
@@ -346,12 +353,12 @@ async function loadWindowPage(golden, opts = {}) {
      * @param {string} label
      * @param {'window'|'document'} target
      * @param {string} type
-     * @param {any} [options]
+     * @param {boolean | AddEventListenerOptions} [options]
      */
     listen: (label, target, type, options) => {
-      const fn = function (/** @type {any} */ event) { heard.push(`${label} ${type}@${whereOf(event.currentTarget)}`); };
-      const opts = typeof options === 'boolean' ? { capture: options } : (options || {});
-      return env.run((/** @type {any} */ win) => {
+      const fn = function (/** @type {Event} */ event) { heard.push(`${label} ${type}@${whereOf(event.currentTarget)}`); };
+      /** @type {AddEventListenerOptions} */ const opts = typeof options === 'boolean' ? { capture: options } : (options || {});
+      return env.run(win => {
         if (opts.signal?.aborted) return;
         const stop = win.__pageWindows.listenOnBothWindows(target, type, fn, opts);
         opts.signal?.addEventListener('abort', stop, { once: true });
@@ -370,7 +377,7 @@ async function loadWindowPage(golden, opts = {}) {
       const child = children.length ? children[children.length - 1].document.querySelector(selector) : null;
       return main ? 'main' : child ? 'child' : null;
     },
-    /** A rectangle for an element's getBoundingClientRect. @param {Element} element @param {Record<string, number>} r */
+    /** A rectangle for an element's getBoundingClientRect. @param {Element} element @param {Partial<Record<'left' | 'top' | 'width' | 'height', number>>} r */
     stubRect: (element, r) => {
       const full = { left: 0, top: 0, width: 0, height: 0, ...r };
       Object.defineProperty(element, 'getBoundingClientRect', {
@@ -383,25 +390,25 @@ async function loadWindowPage(golden, opts = {}) {
       const matches = element.matches.bind(element);
       Object.defineProperty(element, 'matches', { configurable: true, writable: true, value: (/** @type {string} */ s) => (s === ':focus-visible' ? visible() : matches(s)) });
     },
-    /** The brief picture of a body: its direct children as tag#id.class. @param {any} doc */
+    /** The brief picture of a body: its direct children as tag#id.class. @param {Document} doc */
     outline: doc => [...doc.body.children].filter(c => c.localName !== 'script').map(c => `${c.localName}${c.id ? '#' + c.id : ''}${c.classList.length ? '.' + [...c.classList].sort().join('.') : ''}`),
     /**
      * One step: the label, and what the page shows now. `html: 'full'` (default) has the normalized
      * <html> of the main window and of the sidebar's window; 'none' only a brief outline of both
      * bodies; `parts`: selectors, each with the window it is in and its normalized HTML.
      * @param {string} label
-     * @param {{html?: 'full'|'none', parts?: string[], extra?: object}} [more]
+     * @param {import('./types').SnapMore} [more]
      */
     snap: (label, more = {}) => {
       // An icon is one line: its size and the start of its first path say which it is.
-      const squeeze = (/** @type {string} */ text) => text.replace(/^( *)<svg ([^>]*)>\n[\s\S]*?\n\1<\/svg>$/gm, (_all, pad, attrs) => {
+      const squeeze = (/** @type {string} */ text) => text.replace(/^( *)<svg ([^>]*)>\n[\s\S]*?\n\1<\/svg>$/gm, (/** @type {string} */ _all, /** @type {string} */ pad, /** @type {string} */ attrs) => {
         const d = /<path d="([^"]{0,16})/.exec(_all);
         const size = /(?:^| )width="(\d+)"/.exec(attrs);
         return `${pad}<svg size="${size ? size[1] : ''}" d="${d ? d[1] : ''}"></svg>`;
       });
-      const norm = (/** @type {any} */ node) => squeeze(golden.normalizeHtml(node, { skip: 'script' }));
-      const child = children.length ? children[children.length - 1] : null;
-      /** @type {Record<string, any>} */
+      const norm = (/** @type {Node | null} */ node) => squeeze(golden.normalizeHtml(node, { skip: 'script' }));
+      const child = children[children.length - 1];
+      /** @type {import('./types').WindowStep} */
       const out = { step: label };
       const mode = more.html || 'full';
       if (mode === 'full') {
@@ -431,7 +438,9 @@ async function loadWindowPage(golden, opts = {}) {
       out.storage = env.localStorage.getItem('sidebarDetached');
       out.calls = env.fake.take();
       out.resizes = state.resizes;
-      for (const [key, list] of /** @type {Array<[string, any[]]>} */ ([['log', log], ['dialogs', dialogs], ['opens', opens], ['heard', heard]])) {
+      /** @type {['log' | 'dialogs' | 'opens' | 'heard', unknown[]][]} */
+      const recorded = [['log', log], ['dialogs', dialogs], ['opens', opens], ['heard', heard]];
+      for (const [key, list] of recorded) {
         if (list.length) out[key] = list.splice(0);
       }
       return { ...out, ...(more.extra || {}) };
@@ -443,18 +452,18 @@ async function loadWindowPage(golden, opts = {}) {
 /**
  * Loads the page, runs `body(page, add)` (add(label, more) takes a step: page.snap) and closes it.
  * A scenario's result is { steps, errors }: the steps, and what jsdom reported as errors.
- * @param {any} golden
+ * @param {typeof import('../index')} golden
  * @param {WindowPageOptions} opts
- * @param {(page: any, add: (label: string, more?: object) => void) => Promise<void>} body
+ * @param {(page: import('./types').WindowPage, add: import('./types').AddStep) => Promise<void>} body
  */
 async function runScenario(golden, opts, body) {
   const page = await loadWindowPage(golden, opts);
   /** @type {object[]} */
   const steps = [];
-  const add = (/** @type {string} */ label, /** @type {object} */ more = {}) => { steps.push(page.snap(label, more)); };
+  const add = (/** @type {string} */ label, /** @type {import('./types').SnapMore} */ more = {}) => { steps.push(page.snap(label, more)); };
   try {
     await body(page, add);
-    return { steps, errors: page.env.errors.map((/** @type {any} */ e) => String(e && e.message || e)) };
+    return { steps, errors: page.env.errors.map(e => String(e && e.message || e)) };
   } finally {
     page.env.close();
     for (const child of page.children) { try { child.close(); } catch { /* already gone */ } }

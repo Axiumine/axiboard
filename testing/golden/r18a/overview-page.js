@@ -429,7 +429,7 @@ async function loadOverviewPage(golden, opts = {}) {
     },
   });
   const w = env.window;
-  const doc = env.document;
+  const doc = env.window.document;
   if (!opts.keepLoad) {
     env.fake.take();
     log.splice(0);
@@ -460,11 +460,11 @@ async function loadOverviewPage(golden, opts = {}) {
 
   /** What the page's own state says, beside the HTML. */
   const /** @type {() => unknown} */ overviewState = () => {
-    const ov = env.eval('ovState');
-    const scope = env.eval('typeof overviewScope === "undefined" ? undefined : overviewScope');
+    const ov = env.window.eval('ovState');
+    const scope = env.window.eval('typeof overviewScope === "undefined" ? undefined : overviewScope');
     return JSON.parse(JSON.stringify({
       open: !!ov.root,
-      isOpen: !!env.eval('typeof isSessionOverviewOpen === "function" && isSessionOverviewOpen()'),
+      isOpen: !!env.window.eval('typeof isSessionOverviewOpen === "function" && isSessionOverviewOpen()'),
       page: ov.page,
       pages: ov.pages,
       order: [...ov.order].map(short),
@@ -482,7 +482,7 @@ async function loadOverviewPage(golden, opts = {}) {
       frame: !!ov.frame,
       observers: { terminals: !!ov.terminalsObserver, cards: !!ov.cardsObserver, resize: !!ov.resizeObserver },
       scope,
-      ready: env.eval('typeof sessionOverviewReady === "undefined" ? undefined : sessionOverviewReady'),
+      ready: env.window.eval('typeof sessionOverviewReady === "undefined" ? undefined : sessionOverviewReady'),
     }));
   };
 

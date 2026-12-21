@@ -21,17 +21,17 @@
 // overlay, a confirm and the openers go in each state. keys-<name>: listeners and lookups.
 const { runScenario, OPENERS } = require('./window-page');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
 const SCENARIOS = {};
 
-const scenario = (/** @type {string} */ name, /** @type {import('./window-page').WindowPageOptions} */ opts, /** @type {(page: any, add: (label: string, more?: object) => void) => Promise<void>} */ body) => { SCENARIOS[name] = golden => runScenario(golden, opts, body); };
+const scenario = (/** @type {string} */ name, /** @type {import('./window-page').WindowPageOptions} */ opts, /** @type {(page: import('./types').WindowPage, add: import('./types').AddStep) => Promise<void>} */ body) => { SCENARIOS[name] = golden => runScenario(golden, opts, body); };
 
-/** The styles in the head of a document, in order (kind and what tells them apart). @param {any} doc */
-const heads = doc => [...doc.head.children].map((/** @type {any} */ c) => `${c.localName}${c.getAttribute('href') ? ' ' + c.getAttribute('href') : ''}${c.localName === 'style' ? ' ' + c.textContent : ''}`);
+/** The styles in the head of a document, in order (kind and what tells them apart). @param {Document} doc */
+const heads = doc => [...doc.head.children].map(c => `${c.localName}${c.getAttribute('href') ? ' ' + c.getAttribute('href') : ''}${c.localName === 'style' ? ' ' + c.textContent : ''}`);
 
-/** The attributes of the <html> of a document, sorted. @param {any} doc */
-const rootAttrs = doc => [...doc.documentElement.attributes].map((/** @type {any} */ a) => `${a.name}=${a.value}`).sort();
-/** The classes of the body of a document, sorted. @param {any} doc */
+/** The attributes of the <html> of a document, sorted. @param {Document} doc */
+const rootAttrs = doc => [...doc.documentElement.attributes].map(a => `${a.name}=${a.value}`).sort();
+/** The classes of the body of a document, sorted. @param {Document} doc */
 const bodyClasses = doc => [...doc.body.classList].sort();
 
 // ---- boot and detach ----
@@ -61,7 +61,7 @@ scenario('detach-pinned', { onTop: true }, async (p, add) => {
 });
 
 scenario('detach-collapsed', {}, async (p, add) => {
-  await p.run((/** @type {any} */ w) => w.document.getElementById('sidebar').classList.add('collapsed'));
+  await p.run(w => w.document.getElementById('sidebar').classList.add('collapsed'));
   add('collapsed in the main window');
   await p.detach();
   add('detached: it opens expanded in its own window');
@@ -187,7 +187,7 @@ scenario('redetach', {}, async (p, add) => {
   await p.redock();
   add('detached and back', { html: 'none' });
   await p.detach();
-  await p.run((/** @type {any} */ w) => {
+  await p.run(w => {
     const style = w.document.createElement('style');
     style.textContent = '.late { color: red; }';
     w.document.head.appendChild(style);
@@ -197,8 +197,8 @@ scenario('redetach', {}, async (p, add) => {
 
 // ---- the look of the main window, copied ----
 
-/** Replaces the theme's variables of the main window (a new <style data-app-theme-vars>). @param {any} p @param {string|null} css */
-const replaceThemeVars = (p, css) => p.run((/** @type {any} */ w) => {
+/** Replaces the theme's variables of the main window (a new <style data-app-theme-vars>). @param {import('./types').WindowPage} p @param {string|null} css */
+const replaceThemeVars = (p, css) => p.run(w => {
   for (const old of w.document.head.querySelectorAll('style[data-app-theme-vars]')) old.remove();
   if (css == null) return;
   const style = w.document.createElement('style');
@@ -224,7 +224,7 @@ scenario('theme-vars-removed', {}, async (p, add) => {
 
 scenario('style-added', {}, async (p, add) => {
   await p.detach();
-  await p.run((/** @type {any} */ w) => {
+  await p.run(w => {
     const doc = w.document;
     const style = doc.createElement('style');
     style.textContent = '.added { color: blue; }';
@@ -249,7 +249,7 @@ scenario('style-added', {}, async (p, add) => {
 scenario('style-added-after-redock', {}, async (p, add) => {
   await p.detach();
   await p.redock();
-  await p.run((/** @type {any} */ w) => {
+  await p.run(w => {
     const style = w.document.createElement('style');
     style.textContent = '.added { color: blue; }';
     w.document.head.appendChild(style);
@@ -259,7 +259,7 @@ scenario('style-added-after-redock', {}, async (p, add) => {
 
 scenario('html-attrs', {}, async (p, add) => {
   await p.detach();
-  await p.run((/** @type {any} */ w) => {
+  await p.run(w => {
     const root = w.document.documentElement;
     root.setAttribute('data-app-theme', 'light');
     root.setAttribute('data-density', 'compact');
@@ -268,30 +268,30 @@ scenario('html-attrs', {}, async (p, add) => {
   await p.tick(0);
   add('attributes of <html> set, added and removed in the main window follow', { html: 'none', extra: { main: rootAttrs(p.w.document), child: rootAttrs(p.child().document) } });
   await p.redock();
-  await p.run((/** @type {any} */ w) => w.document.documentElement.setAttribute('data-app-theme', 'dark'));
+  await p.run(w => w.document.documentElement.setAttribute('data-app-theme', 'dark'));
   add('after the redock they no longer do', { html: 'none', extra: { main: rootAttrs(p.w.document), child: rootAttrs(p.child().document) } });
 });
 
 scenario('body-class', {}, async (p, add) => {
   await p.detach();
-  await p.run((/** @type {any} */ w) => {
+  await p.run(w => {
     w.document.body.classList.add('focus-mode');
     w.document.body.classList.remove('theme-dark');
   });
   await p.tick(0);
   add('a class of the main body follows, without sidebar-detached, with sidebar-window', { html: 'none', extra: { mainClass: bodyClasses(p.w.document), childClass: bodyClasses(p.child().document) } });
-  await p.run((/** @type {any} */ w) => w.document.body.classList.remove('sidebar-detached'));
+  await p.run(w => w.document.body.classList.remove('sidebar-detached'));
   await p.tick(0);
   add('the page drops its own sidebar-detached: the copy is not made with it', { html: 'none', extra: { mainClass: bodyClasses(p.w.document), childClass: bodyClasses(p.child().document) } });
   await p.redock();
-  await p.run((/** @type {any} */ w) => w.document.body.classList.add('after'));
+  await p.run(w => w.document.body.classList.add('after'));
   add('after the redock it stops', { html: 'none', extra: { mainClass: bodyClasses(p.w.document), childClass: bodyClasses(p.child().document) } });
 });
 
 // ---- overlay routing (the plan's 1:1 spec, ui/overlay-target.ts) ----
 
 /** What a scenario appends to the body: [name, make(window)]. */
-const KINDS = /** @type {Array<[string, (w: any) => any]>} */ ([
+/** @type {Array<[string, (w: import('./types').SidebarWindow) => import('../r18a/types').PageElement]>} */ const KINDS = [
   ['ctx-menu', w => div(w, 'ctx-menu')],
   ['new-session-popover', w => div(w, 'new-session-popover')],
   ['task-popover', w => div(w, 'task-popover')],
@@ -302,8 +302,8 @@ const KINDS = /** @type {Array<[string, (w: any) => any]>} */ ([
   ['react-owned ctx-menu', w => { const n = div(w, 'ctx-menu'); n.setAttribute('data-react-owned', ''); return n; }],
   ['react-owned x-overlay', w => { const n = div(w, 'x-overlay'); n.setAttribute('data-react-owned', ''); return n; }],
   ['classless div', w => div(w, '')],
-]);
-function div(/** @type {any} */ w, /** @type {string} */ className) {
+];
+function div(/** @type {import('./types').SidebarWindow} */ w, /** @type {string} */ className) {
   const node = w.document.createElement('div');
   if (className) node.className = className;
   return node;
@@ -316,8 +316,8 @@ function div(/** @type {any} */ w, /** @type {string} */ className) {
  * ways the legacy page appended them (appendChild, append), as the goldens were written: the window it landed in
  * and whether the main window was asked to come forward (in `calls`).
  */
-async function appendEach(/** @type {any} */ p, /** @type {(label: string, more?: object) => void} */ add, /** @type {string} */ state) {
-  const put = (/** @type {any} */ w, /** @type {any} */ node) => {
+async function appendEach(/** @type {import('./types').WindowPage} */ p, /** @type {import('./types').AddStep} */ add, /** @type {string} */ state) {
+  const put = (/** @type {import('./types').MainWindow} */ w, /** @type {import('../r18a/types').PageElement} */ node) => {
     const pw = w.__pageWindows;
     const kind = pw.overlayKindOf(node);
     // Placed by its owner (a React portal into the body it chose, here the main one): nothing moves it.
@@ -328,13 +328,13 @@ async function appendEach(/** @type {any} */ p, /** @type {(label: string, more?
   for (const [kind, make] of KINDS) {
     for (const method of ['appendChild', 'append']) {
       const node = make(p.w);
-      await p.run((/** @type {any} */ w) => put(w, node));
+      await p.run(w => put(w, node));
       add(`${state}: ${kind} via ${method}`, { html: 'none', extra: { landed: p.whereOf(node) } });
       node.remove();
     }
   }
   const [a, b] = [div(p.w, 'ctx-menu'), div(p.w, 'x-overlay')];
-  await p.run((/** @type {any} */ w) => { put(w, a); put(w, b); });
+  await p.run(w => { put(w, a); put(w, b); });
   add(`${state}: two nodes in one append go to the main body`, { html: 'none', extra: { landed: [p.whereOf(a), p.whereOf(b)] } });
   a.remove();
   b.remove();
@@ -365,28 +365,28 @@ scenario('routing-redocked', {}, async (p, add) => {
 
 scenario('routing-last-input', {}, async (p, add) => {
   await p.detach();
-  for (const type of /** @type {Array<'pointerdown' | 'keydown' | 'contextmenu'>} */ (['pointerdown', 'keydown', 'contextmenu'])) {
+  /** @type {import('./types').InputKind[]} */ const inputs = ['pointerdown', 'keydown', 'contextmenu']; for (const type of inputs) {
     const node = div(p.w, 'ctx-menu');
     await p.press('child', type);
-    await p.run((/** @type {any} */ w) => w.__pageWindows.placeOverlay(node));
+    await p.run(w => w.__pageWindows.placeOverlay(node));
     add(`a ${type} in the sidebar window: the menu goes there`, { html: 'none', extra: { landed: p.whereOf(node) } });
     node.remove();
     const back = div(p.w, 'ctx-menu');
     await p.press('main', type);
-    await p.run((/** @type {any} */ w) => w.__pageWindows.placeOverlay(back));
+    await p.run(w => w.__pageWindows.placeOverlay(back));
     add(`a ${type} in the main window: the menu goes there`, { html: 'none', extra: { landed: p.whereOf(back) } });
     back.remove();
   }
   const other = div(p.w, 'ctx-menu');
   await p.press('child', 'pointerdown');
   await p.fire('child', 'body', 'mousedown');
-  await p.run((/** @type {any} */ w) => w.__pageWindows.placeOverlay(other));
+  await p.run(w => w.__pageWindows.placeOverlay(other));
   add('only pointerdown, keydown and contextmenu count', { html: 'none', extra: { landed: p.whereOf(other) } });
 });
 
 scenario('routing-confirm-alert', {}, async (p, add) => {
   const ask = async (/** @type {string} */ state) => {
-    await p.run((/** @type {any} */ w) => { w.__pageWindows.confirmOnTarget(`${state}: sure?`); w.__pageWindows.alertOnTarget(`${state}: done`); });
+    await p.run(w => { w.__pageWindows.confirmOnTarget(`${state}: sure?`); w.__pageWindows.alertOnTarget(`${state}: done`); });
     add(`${state}: confirm and alert`, { html: 'none' });
   };
   await ask('attached');
@@ -403,14 +403,14 @@ scenario('routing-openers-child', {}, async (p, add) => {
   await p.detach();
   await p.press('child');
   for (const name of OPENERS) {
-    await p.run((/** @type {any} */ w) => w[name]('arg', 1));
+    await p.run(w => w[name]('arg', 1));
     add(`${name} right after a press in the sidebar window`, { html: 'none' });
   }
 });
 
 scenario('routing-openers-timing', {}, async (p, add) => {
-  const open = async (/** @type {string} */ label, name = 'openSession') => {
-    await p.run((/** @type {any} */ w) => w[name]('s1'));
+  const open = async (/** @type {string} */ label, /** @type {import('./types').OpenerName} */ name = 'openSession') => {
+    await p.run(w => w[name]('s1'));
     add(label, { html: 'none' });
   };
   await open('attached: no reveal');
@@ -497,11 +497,11 @@ scenario('keys-after-redock', {}, async (p, add) => {
 
 scenario('keys-lookups', {}, async (p, add) => {
   // The lookups the page's code makes since R21b part 2 (views/sidebar/page-lookups.ts).
-  const look = (/** @type {any} */ w) => {
+  const look = (/** @type {import('./types').MainWindow} */ w) => {
     const d = w.document;
     const pw = w.__pageWindows;
     const sidebar = pw.byIdInPage('sidebar');
-    const here = (/** @type {any} */ n) => (n ? (n.ownerDocument === d ? 'main' : 'child') : null);
+    const here = (/** @type {import('../r18a/types').PageElement | null} */ n) => (n ? (n.ownerDocument === d ? 'main' : 'child') : null);
     const all = (/** @type {string} */ s) => pw.queryAllInPage(s);
     return {
       byId: [['sidebar', here(sidebar)], ['sidebar-detach-btn', here(pw.byIdInPage('sidebar-detach-btn'))], ['sidebar-attach-btn', here(pw.byIdInPage('sidebar-attach-btn'))], ['nope', here(pw.byIdInPage('nope'))]],
@@ -518,7 +518,7 @@ scenario('keys-lookups', {}, async (p, add) => {
 });
 
 scenario('keys-active-element', {}, async (p, add) => {
-  const active = () => p.run((/** @type {any} */ w) => { const a = w.__pageWindows.activeElementInPage(); return a ? `${a.localName}${a.id ? '#' + a.id : ''}` : null; });
+  const active = () => p.run(w => { const a = w.__pageWindows.activeElementInPage(); return a ? `${a.localName}${a.id ? '#' + a.id : ''}` : null; });
   await p.detach();
   await p.run(() => p.el('#elsewhere').focus());
   await p.run(() => p.el('#sidebar-collapse-btn').focus());

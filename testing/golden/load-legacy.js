@@ -21,7 +21,7 @@ const { withRemovedTags, BUILT_CLASSIC } = require('../classic/pages');
  * @param {string} html
  * @param {boolean} [islands]  the islands bundle runs on this page (it renders them itself)
  */
-function withAppContainers(html, islands) {
+function withAppContainers(/** @type {string} */ html, /** @type {boolean | undefined} */ islands = undefined) {
   // Only index.html itself: the comment it keeps where the markup was (a test's own page is left as it is).
   const at = /<body>\n\s*<!-- The page's containers[\s\S]*?-->\n {2}/;
   if (islands || !at.test(html)) return html;
@@ -29,7 +29,7 @@ function withAppContainers(html, islands) {
   return html.replace(at, '<body>' + markup);
 }
 
-/** Scripts the build writes (no file in src/renderer/legacy), built in memory. */
+/** Scripts the build writes (no file in src/renderer/legacy), built in memory. @type {Record<string, () => string>} */
 const BUILT = { 'theme-boot.js': themeBootSource, ...BUILT_CLASSIC };
 /** Classic scripts that became modules but are still named by the pages the harnesses build (see testing/renderer-classic.js). */
 const MOVED = new Set(['session-list.js', 'search-results.js']);
@@ -39,7 +39,7 @@ const MOVED = new Set(['session-list.js', 'search-results.js']);
  * `islands` the page's islands-<page>.js (testing/islands-build.js; without
  * it, the tag is missing and skipped, as it always was).
  */
-function builtScript(src, islands, file) {
+function builtScript(/** @type {string} */ src, /** @type {boolean | undefined} */ islands, /** @type {string | undefined} */ file) {
   if (Object.hasOwn(BUILT, src)) return BUILT[src];
   // A pure script R21 moved to a TypeScript module (views/sidebar): the classic script that stands for it.
   if (MOVED.has(src) && file && !fs.existsSync(file)) return () => require('../renderer-classic').legacyScript(src);
@@ -57,6 +57,8 @@ const DEFAULT_DENY = [
   /(^|\/)pptx-preview-bundle\.js$/,
 ];
 
+/** @typedef {import('./types').ScriptTag} ScriptTag */
+
 /**
  * The page's script tags in order: `{src, file}` for an external script
  * (file resolved against `root`), `{inline, code}` for an inline one.
@@ -64,6 +66,7 @@ const DEFAULT_DENY = [
  * @param {string} root
  */
 function scriptTags(html, root) {
+  /** @type {ScriptTag[]} */
   const tags = [];
   const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
   for (let m = re.exec(html); m; m = re.exec(html)) {
@@ -79,28 +82,17 @@ function scriptTags(html, root) {
 }
 
 /** Does a tag's src name this script: the same src, or the same path ending ("donate.js", "editor/x.js"). */
-function sameScript(src, wanted) {
+function sameScript(/** @type {string} */ src, /** @type {string | RegExp} */ wanted) {
   if (wanted instanceof RegExp) return wanted.test(src);
   const a = src.replace(/^\.\//, '');
   const b = String(wanted).replace(/^\.\//, '');
   return a === b || a.endsWith('/' + b);
 }
 
-/**
- * @typedef {import('./env').EnvOptions & {
- *   page?: string,
- *   root?: string,
- *   scripts?: Array<string|RegExp> | ((src: string) => boolean),
- *   upTo?: string|RegExp,
- *   allow?: Array<string|RegExp>,
- *   deny?: RegExp[],
- *   onScriptError?: 'throw'|'collect',
- *   missing?: 'skip'|'throw',
- *   beforeScripts?: (env: object) => void,
- *   primitives?: boolean,
- *   islands?: boolean,
- * }} LegacyOptions
- */
+/** @typedef {import('./types').LegacyOptions} LegacyOptions */
+
+/** A thrown value that carries a message: an Error of any realm. @returns {value is Error} */
+const isError = (/** @type {unknown} */ value) => !!value && typeof value === 'object';
 
 /**
  * Builds a jsdom window from a legacy page and runs its classic scripts.
@@ -122,6 +114,7 @@ function sameScript(src, wanted) {
  * interactions (click, input, change, keydown, dispatch, tick, emit),
  * `loaded` (the srcs that ran), `skipped` (denied) and `missing`.
  * @param {LegacyOptions} [opts]
+ * @returns {Promise<import('./types').LegacyEnv>}
  */
 async function loadLegacy(opts = {}) {
   const root = opts.root || legacyRoot();
@@ -129,27 +122,32 @@ async function loadLegacy(opts = {}) {
   // A page read from disk gets back the helper tags R23a took off it (their globals come from the islands harness's page-names publishers now):
   // a harness without that bundle runs them where they were (testing/classic/pages.js).
   const html = withAppContainers(opts.html ?? withRemovedTags(fs.readFileSync(pageFile(page, root), 'utf8'), page), opts.islands);
-  const env = createEnv({ url: `http://localhost/${page}`, ...opts, html });
-  withView(env, () => env.document, fn => fn());
+  const core = createEnv({ url: `http://localhost/${page}`, ...opts, html });
+  /** @type {string[]} */
+  const loaded = [];
+  /** @type {string[]} */
+  const skipped = [];
+  /** @type {string[]} */
+  const missing = [];
+  const env = Object.assign(withView(core, () => core.document, fn => fn()), { loaded, skipped, missing });
 
   let tags = scriptTags(html, root);
-  if (opts.upTo) {
-    const at = tags.findIndex(t => sameScript(t.src, opts.upTo));
-    if (at < 0) throw new Error(`loadLegacy: ${opts.upTo} is not a script of ${page}`);
+  const { upTo } = opts;
+  if (upTo) {
+    const at = tags.findIndex(t => sameScript(t.src, upTo));
+    if (at < 0) throw new Error(`loadLegacy: ${upTo} is not a script of ${page}`);
     tags = tags.slice(0, at + 1);
   }
-  if (typeof opts.scripts === 'function') tags = tags.filter(t => opts.scripts(t.src));
-  else if (Array.isArray(opts.scripts)) {
-    for (const wanted of opts.scripts) {
+  const { scripts } = opts;
+  if (typeof scripts === 'function') tags = tags.filter(t => scripts(t.src));
+  else if (Array.isArray(scripts)) {
+    for (const wanted of scripts) {
       if (!tags.some(t => sameScript(t.src, wanted))) throw new Error(`loadLegacy: ${wanted} is not a script of ${page}`);
     }
-    tags = tags.filter(t => opts.scripts.some(w => sameScript(t.src, w)));
+    tags = tags.filter(t => scripts.some(w => sameScript(t.src, w)));
   }
   const deny = opts.deny || DEFAULT_DENY;
   const allow = opts.allow || [];
-  env.loaded = [];
-  env.skipped = [];
-  env.missing = [];
   const context = env.dom.getInternalVMContext();
   // The islands bundle of index.html is not built here: the UI primitives the
   // page's scripts call by global name (RF2) run in the page before them (and
@@ -165,7 +163,7 @@ async function loadLegacy(opts = {}) {
 
   for (const tag of tags) {
     // A script listed in `scripts` or `allow` runs even when the deny list would skip it.
-    const asked = Array.isArray(opts.scripts) && opts.scripts.some(w => sameScript(tag.src, w));
+    const asked = Array.isArray(scripts) && scripts.some(w => sameScript(tag.src, w));
     // With its islands bundle, the page has these globals already (testing/islands-build.js publishes them from
     // testing/page-names/app/page-globals.ts): their old tag stays out.
     if (tag.removed && opts.islands && !asked) continue;
@@ -173,20 +171,21 @@ async function loadLegacy(opts = {}) {
       env.skipped.push(tag.src);
       continue;
     }
+    const file = tag.file ?? '';
     const built = tag.inline ? null : builtScript(tag.src, opts.islands, tag.file);
-    if (!tag.inline && !built && !fs.existsSync(tag.file)) {
+    if (!tag.inline && !built && !fs.existsSync(file)) {
       // Built files (the *-bundle.js of `npm run bundle`) are not in a fresh checkout.
       if (opts.missing === 'throw') { env.close(); throw new Error(`loadLegacy: ${tag.src} does not exist (${tag.file})`); }
       env.missing.push(tag.src);
       continue;
     }
-    const code = tag.inline ? tag.code : built ? built() : fs.readFileSync(tag.file, 'utf8');
+    const code = tag.inline ? tag.code ?? '' : built ? built() : fs.readFileSync(file, 'utf8');
     try {
       new vm.Script(code, { filename: tag.inline ? `${page}#${tag.src}` : tag.file }).runInContext(context);
     } catch (error) {
-      if (opts.onScriptError === 'collect') env.errors.push(error);
+      if (opts.onScriptError === 'collect') env.errors.push(isError(error) ? error : new Error(String(error)));
       else {
-        error.message = `loadLegacy: ${tag.src} threw while loading: ${error.message}`;
+        if (isError(error)) error.message = `loadLegacy: ${tag.src} threw while loading: ${error.message}`;
         env.close();
         throw error;
       }
@@ -202,6 +201,7 @@ async function loadLegacy(opts = {}) {
   return env;
 }
 
+/** @type {string | null} */
 let primitivesScript = null;
 /**
  * src/renderer/ui/legacy-primitives.ts as one classic script, built once
@@ -225,7 +225,7 @@ function legacyPrimitivesScript() {
  * @param {string} page
  * @param {string} [root]
  */
-function legacyPageHtml(page, root = legacyRoot()) {
+function legacyPageHtml(/** @type {string} */ page, /** @type {string} */ root = legacyRoot()) {
   const file = pageFile(page, root);
   return withAppContainers(fs.readFileSync(file, 'utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
 }

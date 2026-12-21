@@ -15,9 +15,9 @@ export const askedOf = (name: string): unknown[][] => asked.filter(entry => entr
 
 /** A function that records its calls under `name` and answers what `answer` says (a function is called with the arguments). */
 export function recorder(name: string, answer?: unknown) {
-  return vi.fn((...args: unknown[]) => {
+  return vi.fn((...args: unknown[]): unknown => {
     asked.push([name, ...args]);
-    return typeof answer === 'function' ? (answer as (...a: unknown[]) => unknown)(...args) : answer;
+    return typeof answer === 'function' ? Reflect.apply(answer, undefined, args) : answer;
   });
 }
 

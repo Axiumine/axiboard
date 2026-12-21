@@ -105,7 +105,7 @@ export class FakeTerminal {
   resize(cols: number, rows: number) {
     this.cols = cols;
     this.rows = rows;
-    for (const handler of this.handlers.resize) (handler as (size: { cols: number; rows: number }) => void)({ cols, rows });
+    for (const handler of this.handlers.resize) Reflect.apply(handler, undefined, [{ cols, rows }]);
   }
   focus() { log.push(['focus']); }
   selectAll() { log.push(['selectAll']); }
@@ -119,8 +119,8 @@ export class FakeTerminal {
     for (const addon of [...this.addons].reverse()) addon.dispose();
   }
   // Test drivers, not xterm's.
-  type(data: string) { for (const handler of this.handlers.data) (handler as (data: string) => void)(data); }
-  title(text: string) { for (const handler of this.handlers.title) (handler as (title: string) => void)(text); }
+  type(data: string) { for (const handler of this.handlers.data) Reflect.apply(handler, undefined, [data]); }
+  title(text: string) { for (const handler of this.handlers.title) Reflect.apply(handler, undefined, [text]); }
   /** A key through the custom handler: what it answered, whether it prevented the default, and whether the page's listeners are told. */
   key(init: Partial<KeyEventLike> & { key: string }) {
     let prevented = false;
@@ -157,9 +157,9 @@ export function installTerminalWorld({ platform = 'linux', results = {} }: { pla
   /** What a call of window.api's method `key` answers (every one is recorded). */
   const call = (key: string, args: unknown[]): unknown => {
     log.push([`api.${key}`, ...args]);
-    if (key === 'getPathForFile') return `/drop/${(args[0] as { name: string }).name}`;
+    if (key === 'getPathForFile') return `/drop/${String(Reflect.get(Object(args[0]), 'name'))}`;
     const result = results[key];
-    return Promise.resolve(typeof result === 'function' ? (result as (...a: unknown[]) => unknown)(...args) : result);
+    return Promise.resolve(typeof result === 'function' ? Reflect.apply(result, undefined, args) : result);
   };
   const read = (key: string): unknown => (key in own ? own[key] : (...args: unknown[]) => call(key, args));
   Reflect.set(win, 'api', new Proxy(own, { get: (_target, key) => (typeof key === 'string' ? read(key) : undefined) }));

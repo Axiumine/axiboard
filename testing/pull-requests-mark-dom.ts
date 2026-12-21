@@ -7,6 +7,9 @@
 import { prSearchRanges } from '../src/renderer/views/pull-requests/search';
 import type { MaybeSearch } from '../src/renderer/views/pull-requests/search';
 
+const isList = (roots: Element | ArrayLike<Element>): roots is ArrayLike<Element> => 'length' in roots && typeof roots.length === 'number';
+const isText = (node: Node): node is Text => node.nodeType === 3; // Node.TEXT_NODE
+
 /**
  * Mark the search's words in the text under `roots` (GitHub's HTML of a
  * message, already in the page): each found piece goes in a <mark>. Fields,
@@ -14,7 +17,7 @@ import type { MaybeSearch } from '../src/renderer/views/pull-requests/search';
  * many pieces were marked.
  */
 export function prMarkIn(roots: Element | ArrayLike<Element> | null | undefined, search: MaybeSearch): number {
-  const list: Element[] = !roots ? [] : 'length' in roots && typeof roots.length === 'number' ? Array.from(roots) : [roots as Element];
+  const list: Element[] = !roots ? [] : isList(roots) ? Array.from(roots) : [roots];
   let count = 0;
   for (const root of list) {
     const doc = root && root.ownerDocument;
@@ -24,7 +27,7 @@ export function prMarkIn(roots: Element | ArrayLike<Element> | null | undefined,
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement;
       if (!parent || parent.closest('mark.pr-hit, textarea, input, script, style')) continue;
-      if (prSearchRanges(node.nodeValue, search).length) nodes.push(node as Text);
+      if (isText(node) && prSearchRanges(node.nodeValue, search).length) nodes.push(node);
     }
     for (const node of nodes) {
       const text = node.data;

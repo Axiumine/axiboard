@@ -41,6 +41,8 @@ process.env.TZ = 'UTC';
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
 const { legacyOrClassic } = require('../../classic/pages');
+const { recorder } = require('./recorder.ts');
+const { must } = require('../../must.ts');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
 const PAGE = `<!doctype html><html><head><title>Axiboard</title></head><body>
@@ -69,7 +71,7 @@ const REAL = ['session-config.js', 'icons.js', 'utils.js', 'plan-parser.js', 'sn
 /** @param {string} name */
 const legacyExists = name => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
 
-/** 'legacy' | 'mixed' | 'converted': see the header. */
+/** See the header. @returns {'legacy' | 'mixed' | 'converted'} */
 function mode() {
   if (!legacyExists('projects-view.js')) return 'converted';
   return process.env.R20B_CONVERTED === '1' ? 'mixed' : 'legacy';
@@ -123,7 +125,8 @@ const iso = (/** @type {number} */ minutesAgo) => new Date(NOW - minutesAgo * 60
 /**
  * A session record.
  * @param {string} id
- * @param {Record<string, unknown>} [more]
+ * @param {Partial<import('./types').Session>} [more]
+ * @returns {import('./types').Session}
  */
 function makeSession(id, more = {}) {
   return { sessionId: id, name: `Session ${id}`, projectPath: '/demo/alpha', runtime: 'claude', modified: iso(10), messageCount: 4, ...more };
@@ -132,7 +135,8 @@ function makeSession(id, more = {}) {
 /**
  * A project of the tree.
  * @param {string} id
- * @param {Record<string, any>} [more]
+ * @param {Partial<import('./types').Project>} [more]
+ * @returns {import('./types').Project}
  */
 function makeProject(id, more = {}) {
   const root = more.root || `/demo/${id}`;
@@ -143,34 +147,14 @@ function makeProject(id, more = {}) {
   };
 }
 
-/** Hash of the normalized svg, so a drawing that changes shows, without its path data in the golden. @param {any} golden @param {any} node */
+/** Hash of the normalized svg, so a drawing that changes shows, without its path data in the golden. @param {import('./types').Golden} golden @param {Node} node */
 function svgHash(golden, node) {
   const text = golden.normalizeHtml(node, { whitespace: 'collapse' });
   return crypto.createHash('sha1').update(text).digest('hex').slice(0, 8);
 }
 
-/** @typedef {'running' | 'busy' | 'attention' | 'ready' | 'stopped'} SessionState */
-
-/**
- * @typedef {object} ProjectPageOptions
- * @property {any[]} [projects]  the project tree (default: one project "alpha" with no sessions)
- * @property {Record<string, SessionState>} [states]  a state per session id; a session with one has an open terminal (stopped: closed)
- * @property {string} [selected]  the selected project's id at load (projectsUi.selectedProjectId)
- * @property {string} [activeTab]  app.js's activeTab at load (default 'projects')
- * @property {{ projectId: string, tab?: string, compare?: object | string, file?: object | string }} [window]  a project window: the query of the URL
- * @property {Record<string, string>} [localStorage]  saved choices
- * @property {Record<string, Record<string, string>>} [files]  per project id: the contents of CLAUDE.md, plan-tracker.md, todos.md
- * @property {Record<string, any>} [plan]  per project id: getProjectPlan's result
- * @property {Record<string, any>} [git]  per project id: getProjectGitStatus's result (or a function (id, options))
- * @property {Record<string, any>} [recent]  per project id: listRecentProjectFiles's result
- * @property {Record<string, unknown>} [results]  more canned window.api results (a function gets the call's arguments)
- * @property {number} [visibleCount]  app.js's visibleSessionCount (default 10)
- * @property {boolean} [keepLoad]  keep what the scripts called while loading in the first snapshot (default: dropped)
- * @property {boolean} [separateTrees]  cachedProjectTreeAll is a copy of the tree, not the same object
- * @property {boolean} [tabsOverflow]  the project page's tab bar is wider than its box (800 of 1000 px)
- * @property {Record<string, unknown>} [extra]  more globals, set before any script
- * @property {{ confirm?: boolean, prompt?: string | null }} [dialogs]
- */
+/** @typedef {import('./types').SessionState} SessionState */
+/** @typedef {import('./types').ProjectPageOptions} ProjectPageOptions */
 
 /** The harnesses getHarnesses answers. */
 const HARNESSES = [
@@ -179,7 +163,7 @@ const HARNESSES = [
   { id: 'opencode', label: 'OpenCode', enabled: false },
 ];
 
-/** A plan result as get-project-plan gives it. @param {string} root @param {Record<string, any>} [more] */
+/** A plan result as get-project-plan gives it. @param {string} root @param {Partial<import('./types').PlanData>} [more] @returns {import('./types').PlanData} */
 function planResult(root, more = {}) {
   return {
     ok: true,
@@ -191,14 +175,15 @@ function planResult(root, more = {}) {
 
 /**
  * The page.
- * @param {any} golden testing/golden
+ * @param {import('./types').Golden} golden testing/golden
  * @param {ProjectPageOptions} [opts]
+ * @returns {Promise<import('./types').ProjectPage>}
  */
 async function loadProjectPage(golden, opts = {}) {
   const { r20aIslandsScript } = require('../../r20a-islands-classic');
   const { r20bIslandsScript } = require('../../r20b-islands-classic');
   const m = mode();
-  const projects = JSON.parse(JSON.stringify(opts.projects || [makeProject('p1', { name: 'Alpha' })]));
+  /** @type {import('./types').Project[]} */ const projects = JSON.parse(JSON.stringify(opts.projects || [makeProject('p1', { name: 'Alpha' })]));
   const visibleCount = opts.visibleCount ?? 10;
 
   // ---- the page's scripts ----
@@ -228,7 +213,8 @@ async function loadProjectPage(golden, opts = {}) {
     if (typeof v === 'function') return 'fn';
     if (typeof v === 'string') return JSON.stringify(v);
     if (typeof v !== 'object') return String(v);
-    const o = /** @type {any} */ (v);
+    /** @type {{ nodeType?: number, localName?: string, nodeName?: string, id?: unknown, className?: unknown, sessionId?: unknown }} */
+    const o = v;
     if (typeof o.nodeType === 'number') {
       return o.nodeType === 1 ? `<${o.localName}${o.id ? '#' + o.id : ''}${o.className && typeof o.className === 'string' ? '.' + o.className.trim().split(/\s+/).join('.') : ''}>` : `#${o.nodeName}`;
     }
@@ -239,26 +225,22 @@ async function loadProjectPage(golden, opts = {}) {
     const text = JSON.stringify(golden.cloneArg(o));
     return text.length > 240 ? `${text.slice(0, 240)}...` : text;
   };
-  /** A recorder. @param {string} name @param {(...args: any[]) => any} [fn] */
-  const rec = (name, fn) => (/** @type {any[]} */ ...args) => {
-    log.push(`${name}(${args.map(fmt).join(', ')})`);
-    return fn ? fn(...args) : undefined;
-  };
+  const rec = recorder(log, fmt);
 
   const files = opts.files || {};
   const results = {
     getHarnesses: () => Promise.resolve(HARNESSES),
     readMemory: (/** @type {string} */ file) => {
-      const project = projects.find((/** @type {any} */ p) => file.startsWith(`${p.root}/`));
-      const content = project && files[project.id] ? files[project.id][file.slice(project.root.length + 1)] : undefined;
+      const project = projects.find(p => file.startsWith(`${p.root}/`));
+      const content = project ? files[project.id]?.[file.slice(project.root.length + 1)] : undefined;
       return Promise.resolve(content === undefined ? '' : content);
     },
-    getProjectGitStatus: (/** @type {string} */ id, /** @type {any} */ options) => {
+    getProjectGitStatus: (/** @type {string} */ id, /** @type {unknown} */ options) => {
       const git = opts.git && opts.git[id];
       return Promise.resolve(typeof git === 'function' ? git(id, options) : (git ?? { ok: false }));
     },
     getProjectPlan: (/** @type {string} */ id) => {
-      const project = projects.find((/** @type {any} */ p) => p.id === id);
+      const project = projects.find(p => p.id === id);
       const given = opts.plan && opts.plan[id];
       return Promise.resolve(typeof given === 'function' ? given(id) : (given ?? planResult(project ? project.root : '/demo/none')));
     },
@@ -268,32 +250,32 @@ async function loadProjectPage(golden, opts = {}) {
     },
     switchProjectWindowTab: () => Promise.resolve({ switched: true }),
     setProjectIcon: (/** @type {string} */ id, /** @type {string | null} */ png) => Promise.resolve({ ok: true, project: { id, icon: png ? 'icon.png' : null, iconUrl: png ? `file:///demo/icons/${id}.png` : null } }),
-    getPathForFile: (/** @type {any} */ file) => file.path || '',
+    getPathForFile: (/** @type {{ path?: string }} */ file) => file.path || '',
     ...(opts.results || {}),
   };
 
   /** What the scenarios change in the page's geometry. */
   const geometry = { header: 0, tabsWidth: opts.tabsOverflow ? 800 : 0, tabWidth: 100 };
-  /** @type {Array<{ callback: Function, targets: any[] }>} */
+  /** @type {import('./types').ResizeEntry[]} */
   const observers = [];
-  /** @type {any[] | null} */
+  /** @type {import('./types').MenuItem[] | null} */
   let lastMenu = null;
   /** @type {Map<string, string>} */
   const tabModes = new Map();
-  /** @type {Map<string, any>} */
+  /** @type {Map<string, import('./types').FilesState>} */
   const filesStates = new Map();
-  /** @type {Map<string, any>} */
+  /** @type {Map<string, import('./types').FilesUi>} */
   const filesUis = new Map();
   let launched = 0;
 
-  const env = await golden.loadLegacy({
+  /** @type {import('./env').LegacyEnv<import('./types').ProjectWindow>} */ const env = await golden.loadLegacy({
     html,
     url,
     primitives: true,
     localStorage: opts.localStorage || {},
     results,
-    dialogs: opts.dialogs,
-    beforeScripts: (/** @type {any} */ page) => {
+    dialogs: opts.dialogs ?? {},
+    beforeScripts: page => {
       const w = page.window;
       const doc = w.document;
       const proto = w.HTMLElement.prototype;
@@ -317,21 +299,23 @@ async function loadProjectPage(golden, opts = {}) {
         if (this.id === 'project-viewer') return rectOf(0, 0, 1000, geometry.header);
         if (geometry.tabsWidth && this.classList.contains('ws-tabs')) return rectOf(0, 0, geometry.tabsWidth, 40);
         if (geometry.tabsWidth && this.classList.contains('ws-tab-group') && this.parentElement && this.parentElement.classList.contains('ws-tabs')) {
-          const index = [...this.parentElement.children].indexOf(this);
+          const index = [...this.parentElement.children].findIndex(child => child.isSameNode(this));
           return rectOf(index * geometry.tabWidth - this.parentElement.scrollLeft, 0, geometry.tabWidth, 40);
         }
         return { ...zero };
       };
-      Object.defineProperty(proto, 'clientWidth', { configurable: true, get() { return geometry.tabsWidth && this.classList.contains('ws-tabs') ? geometry.tabsWidth : 0; } });
-      Object.defineProperty(proto, 'scrollWidth', { configurable: true, get() { return geometry.tabsWidth && this.classList.contains('ws-tabs') ? this.children.length * geometry.tabWidth : 0; } });
-      w.Element.prototype.scrollBy = function (/** @type {any} */ options) { log.push(`scrollBy ${fmt(this)} ${JSON.stringify(options)}`); this.scrollLeft += options.left || 0; };
-      w.Element.prototype.scrollIntoView = function (/** @type {any} */ options) { log.push(`scrollIntoView ${fmt(this)} ${JSON.stringify(options || null)}`); };
+      Object.defineProperty(proto, 'clientWidth', { configurable: true, get: /** @this {HTMLElement} */ function () { return geometry.tabsWidth && this.classList.contains('ws-tabs') ? geometry.tabsWidth : 0; } });
+      Object.defineProperty(proto, 'scrollWidth', { configurable: true, get: /** @this {HTMLElement} */ function () { return geometry.tabsWidth && this.classList.contains('ws-tabs') ? this.children.length * geometry.tabWidth : 0; } });
+      w.Element.prototype.scrollBy = function (/** @type {{ left?: number }} */ options) { log.push(`scrollBy ${fmt(this)} ${JSON.stringify(options)}`); this.scrollLeft += options.left || 0; };
+      w.Element.prototype.scrollIntoView = function (/** @type {unknown} */ options) { log.push(`scrollIntoView ${fmt(this)} ${JSON.stringify(options || null)}`); };
       w.addEventListener('resize', () => log.push('window resize'));
       w.CSS = { escape: (/** @type {string} */ s) => String(s).replace(/(["\\\]\[.#:])/g, '\\$1') };
+      /** @param {import('./types').ResizeEntry['callback']} callback @returns {import('./types').ResizeEntry} */ const entryOf = callback => ({ callback, targets: [] });
       w.ResizeObserver = class {
-        /** @param {Function} callback */
-        constructor(callback) { this.entry = { callback, targets: /** @type {any[]} */ ([]) }; observers.push(this.entry); }
-        /** @param {any} target */
+        entry = entryOf(() => {});
+        /** @param {import('./types').ResizeEntry['callback']} callback */
+        constructor(callback) { this.entry = entryOf(callback); observers.push(this.entry); }
+        /** @param {Element} target */
         observe(target) { this.entry.targets.push(target); }
         unobserve() {} disconnect() { this.entry.targets.length = 0; } takeRecords() { return []; }
       };
@@ -361,21 +345,21 @@ async function loadProjectPage(golden, opts = {}) {
       w.activeTaskView = null;
       w.gridViewActive = false;
       w.isMac = true;
-      w.projectsContent = doc.getElementById('projects-content');
+      w.projectsContent = must(doc.getElementById('projects-content'));
       w.placeholder = doc.getElementById('placeholder');
       w.terminalArea = doc.getElementById('terminal-area');
       w.terminalHeader = doc.getElementById('terminal-header');
       w.terminalsEl = doc.getElementById('terminals');
       w.jsonlViewer = doc.getElementById('jsonl-viewer');
       w.FILES_LIST_TTL_MS = 10000;
-      w.sessionEventTime = (/** @type {any} */ s) => Date.parse(s.modified);
+      w.sessionEventTime = s => Date.parse(must(s.modified));
 
       /** The terminal of a session, as createTerminalEntry leaves it in #terminals. */
-      const openTerminal = (/** @type {any} */ session, /** @type {boolean} */ closed) => {
+      const openTerminal = (/** @type {import('./types').Session} */ session, /** @type {boolean} */ closed) => {
         const element = doc.createElement('div');
         element.className = 'terminal-container';
         element.dataset.sessionId = session.sessionId;
-        doc.getElementById('terminals').appendChild(element);
+        must(doc.getElementById('terminals')).appendChild(element);
         w.openSessions.set(session.sessionId, { session, element, closed, terminal: { focus: () => log.push(`focus ${session.sessionId}`) } });
       };
       /** A session's state, set the way app.js's sets are. */
@@ -389,16 +373,16 @@ async function loadProjectPage(golden, opts = {}) {
         if (entry) entry.closed = next === 'stopped';
       };
       for (const project of projects) {
-        for (const session of [...project.sessions, ...project.tracks.flatMap((/** @type {any} */ t) => t.sessions)]) {
+        for (const session of [...project.sessions, ...project.tracks.flatMap(t => t.sessions)]) {
           w.sessionMap.set(session.sessionId, session);
           const state = (opts.states || {})[session.sessionId];
           if (state) { openTerminal(session, state === 'stopped'); w.__setState(session.sessionId, state); }
         }
       }
       /** A session that arrives later: its record in the project (or a track) and, with a state, its terminal. */
-      w.__addSession = (/** @type {string} */ projectId, /** @type {any} */ session, /** @type {SessionState | undefined} */ state, /** @type {string | null} */ trackId = null) => {
-        const project = projects.find((/** @type {any} */ p) => p.id === projectId);
-        const track = trackId ? project.tracks.find((/** @type {any} */ t) => t.id === trackId) : null;
+      w.__addSession = (projectId, session, state, trackId = null) => {
+        const project = must(projects.find(p => p.id === projectId));
+        const track = trackId ? project.tracks.find(t => t.id === trackId) : null;
         (track || project).sessions.unshift(session);
         w.sessionMap.set(session.sessionId, session);
         if (state) { openTerminal(session, state === 'stopped'); w.__setState(session.sessionId, state); }
@@ -410,25 +394,25 @@ async function loadProjectPage(golden, opts = {}) {
       w.closeSessionOverview = rec('closeSessionOverview');
       w.isSessionOverviewOpen = () => w.__overviewOpen;
       w.overviewProjectScope = () => w.__overviewScope;
-      w.sessionsTabMode = (/** @type {any} */ project) => tabModes.get(project.id) || 'terminal';
-      w.setSessionsTabMode = rec('setSessionsTabMode', (/** @type {any} */ project, /** @type {string} */ tabMode) => { tabModes.set(project.id, tabMode); });
+      w.sessionsTabMode = project => tabModes.get(project.id) || 'terminal';
+      w.setSessionsTabMode = rec('setSessionsTabMode', (project, tabMode) => { tabModes.set(must(project).id, tabMode); });
       w.showProjectCards = rec('showProjectCards');
       w.showProjectChat = rec('showProjectChat');
       w.showProjectTerminal = rec('showProjectTerminal');
       w.syncSessionsBar = rec('syncSessionsBar');
-      w.projectHasOpenSessions = (/** @type {any} */ project) => [...project.sessions, ...project.tracks.flatMap((/** @type {any} */ t) => t.sessions)].some((/** @type {any} */ s) => w.openSessions.has(s.sessionId));
+      w.projectHasOpenSessions = project => [...project.sessions, ...project.tracks.flatMap(t => t.sessions)].some(s => w.openSessions.has(s.sessionId));
       w.stoppedSessionShown = (/** @type {string} */ id) => !!(w.__stoppedShown && w.__stoppedShown.has(id));
       w.showStoppedSession = rec('showStoppedSession');
       w.hideAllViewers = rec('hideAllViewers');
-      w.fitAndScroll = rec('fitAndScroll', (/** @type {any} */ entry) => { log.push(`  fitted ${entry.session.sessionId}`); });
+      w.fitAndScroll = rec('fitAndScroll', entry => { log.push(`  fitted ${entry.session.sessionId}`); });
       w.showSession = rec('showSession', (/** @type {string} */ id) => { if (id) w.activeSessionId = id; });
       w.selectSession = rec('selectSession');
       w.openSession = rec('openSession');
       w.openRawTerminalSession = rec('openRawTerminalSession');
       w.loadProjects = rec('loadProjects', () => Promise.resolve());
       w.launchNewSession = rec('launchNewSession', async () => { launched++; return `N${launched}`; });
-      w.resolveDefaultSessionOptions = async (/** @type {any} */ target) => { log.push(`resolveDefaultSessionOptions(${fmt(target)})`); return { model: 'sonnet' }; };
-      w.isProjectSnoozed = (/** @type {any} */ p) => !!p.snoozedUntil && w.Date.parse(p.snoozedUntil) > w.Date.now();
+      w.resolveDefaultSessionOptions = async target => { log.push(`resolveDefaultSessionOptions(${fmt(target)})`); return { model: 'sonnet' }; };
+      w.isProjectSnoozed = p => !!p.snoozedUntil && w.Date.parse(p.snoozedUntil) > w.Date.now();
       w.noteScreen = rec('noteScreen');
       w.isSessionRunning = (/** @type {string} */ id) => w.activePtyIds.has(id);
       w.sessionStarColor = () => '#cc9900';
@@ -449,24 +433,24 @@ async function loadProjectPage(golden, opts = {}) {
       w.removeProjectFlow = rec('removeProjectFlow');
       w.toggleProjectDone = rec('toggleProjectDone');
       w.wakeProject = rec('wakeProject');
-      w.toggleTrackDone = rec('toggleTrackDone', (/** @type {any} */ project, /** @type {any} */ track, /** @type {Function} */ patch) => patch({ status: track.status === 'done' ? 'active' : 'done' }));
+      w.toggleTrackDone = rec('toggleTrackDone', (project, track, patch) => patch({ status: track.status === 'done' ? 'active' : 'done' }));
       w.deleteTrackFlow = rec('deleteTrackFlow');
       w.detachFolderFlow = rec('detachFolderFlow');
-      w.drawWithFilesViewFromMain = rec('drawWithFilesViewFromMain', (/** @type {any} */ project, /** @type {Function} */ draw) => draw());
+      w.drawWithFilesViewFromMain = rec('drawWithFilesViewFromMain', (project, draw) => draw());
       w.leaveFilesViewForWindow = rec('leaveFilesViewForWindow');
       w.setupWindowPin = rec('setupWindowPin');
       w.pickProjectIconFile = async () => { log.push('pickProjectIconFile()'); return w.__pickedIcon === undefined ? null : w.__pickedIcon; };
-      w.makeProjectIcon = async (/** @type {any} */ file) => { log.push(`makeProjectIcon(${fmt(file)})`); if (w.__iconError) throw new Error(w.__iconError); return `PNG:${file}`; };
-      w.projectStatusChip = (/** @type {any} */ p) => (p.status && p.status !== 'active' ? `<span class="proj-status-chip" data-status="${p.status}"></span>` : '');
+      w.makeProjectIcon = async file => { log.push(`makeProjectIcon(${fmt(file)})`); if (w.__iconError) throw new Error(w.__iconError); return `PNG:${file}`; };
+      w.projectStatusChip = p => (p.status && p.status !== 'active' ? `<span class="proj-status-chip" data-status="${p.status}"></span>` : '');
       w.repoWebLinkHtml = (/** @type {string} */ p) => `<span class="repo-web" data-repo="${p}"></span>`;
       w.bindRepoWebLinks = rec('bindRepoWebLinks');
       w.projectGitView = () => w.__gitView || 'changes';
       w.applyWorktreeSessionCounts = rec('applyWorktreeSessionCounts');
       // The hosted tabs: each draws a marker into the body and logs the call.
-      const hosted = (/** @type {string} */ name, /** @type {string} */ tab) => rec(name, (/** @type {any} */ project, /** @type {any} */ body) => {
+      const hosted = (/** @type {string} */ name, /** @type {string} */ tab) => rec(name, (/** @type {import('./types').Project} */ project, /** @type {HTMLElement} */ body) => {
         body.innerHTML = `<div class="hosted-tab" data-hosted="${tab}" data-project="${project.id}"></div>`;
       });
-      w.renderFilesTab = rec('renderFilesTab', (/** @type {any} */ project, /** @type {any} */ body) => {
+      w.renderFilesTab = rec('renderFilesTab', (project, body) => {
         const root = (filesUis.get(project.id) || {}).root;
         const state = filesStates.get(`${project.id}:${root}`);
         body.innerHTML = `<div class="hosted-tab" data-hosted="files" data-project="${project.id}" data-selected="${state ? state.selected : ''}" data-expanded="${state ? [...state.expanded].sort().join(',') : ''}"></div>`;
@@ -475,12 +459,12 @@ async function loadProjectPage(golden, opts = {}) {
       w.renderKnowledgeTab = hosted('renderKnowledgeTab', 'knowledge');
       w.renderEnvTab = hosted('renderEnvTab', 'env');
       w.renderNoteWindow = hosted('renderNoteWindow', 'note');
-      w.gitGraphRenderCompareView = rec('gitGraphRenderCompareView', (/** @type {any} */ body) => { body.innerHTML = '<div class="hosted-tab" data-hosted="compare"></div>'; });
-      w.gitGraphRenderFileWindow = rec('gitGraphRenderFileWindow', (/** @type {any} */ body) => { body.innerHTML = '<div class="hosted-tab" data-hosted="file"></div>'; });
+      w.gitGraphRenderCompareView = rec('gitGraphRenderCompareView', body => { body.innerHTML = '<div class="hosted-tab" data-hosted="compare"></div>'; });
+      w.gitGraphRenderFileWindow = rec('gitGraphRenderFileWindow', body => { body.innerHTML = '<div class="hosted-tab" data-hosted="file"></div>'; });
       w.knRenderSideCard = rec('knRenderSideCard', () => Promise.resolve());
       w.renderProjectLanguageServers = rec('renderProjectLanguageServers');
-      w.filesUi = (/** @type {any} */ project) => { if (!filesUis.has(project.id)) filesUis.set(project.id, { root: null }); return filesUis.get(project.id); };
-      w.filesState = (/** @type {any} */ project, /** @type {string} */ root) => {
+      w.filesUi = project => { if (!filesUis.has(project.id)) filesUis.set(project.id, { root: null }); return filesUis.get(project.id); };
+      w.filesState = (project, root) => {
         const key = `${project.id}:${root}`;
         if (!filesStates.has(key)) filesStates.set(key, { selected: null, expanded: new w.Set(), cache: { clear: () => log.push('filesState.cache.clear()') } });
         return filesStates.get(key);
@@ -491,9 +475,9 @@ async function loadProjectPage(golden, opts = {}) {
       // launches and the project list's functions. Then what replaces some of those (the list is drawn elsewhere
       // and its menus have goldens of their own): stand-ins that record.
       w.eval(r20aIslandsScript());
-      w.showContextMenu = (/** @type {any[]} */ menu, /** @type {any} */ at) => {
+      w.showContextMenu = (menu, at) => {
         const where = at && at.anchor ? `anchor ${fmt(at.anchor)}` : `at ${at && at.x},${at && at.y}`;
-        const text = (/** @type {any} */ item) => (item.sep ? '-' : item.head ? `# ${item.head}`
+        /** @type {(item: import('./types').MenuItem) => string} */ const text = item => (item.sep ? '-' : item.head ? `# ${item.head}`
           : `${item.label}${item.hint ? ` (${item.hint})` : ''}${item.icon ? ' *' : ''}${item.disabled ? ' [disabled]' : ''}${item.submenu ? ` > [${item.submenu.map(text).join(' | ')}]` : ''}`);
         log.push(`menu ${where} [${menu.map(text).join(' | ')}]`);
         lastMenu = menu;
@@ -504,7 +488,7 @@ async function loadProjectPage(golden, opts = {}) {
       w.setSessionGroupMode = rec('setSessionGroupMode', (/** @type {string} */ groupMode) => { w.projectsUi.groupMode = groupMode; });
       w.refreshProjectDrawer = rec('refreshProjectDrawer', (/** @type {string} */ id) => {
         // A drawer with a group per Track and a row per session, as the real one lays them out.
-        const project = projects.find((/** @type {any} */ p) => p.id === id);
+        const project = projects.find(p => p.id === id);
         let drawer = doc.getElementById(`proj-drawer-${id}`);
         if (!drawer) { drawer = doc.createElement('div'); drawer.id = `proj-drawer-${id}`; w.projectsContent.appendChild(drawer); }
         if (!project) return;
@@ -522,12 +506,13 @@ async function loadProjectPage(golden, opts = {}) {
           }
         }
       });
-      const items = (/** @type {string} */ name, /** @type {(...a: any[]) => string[]} */ labels) => rec(name, (/** @type {any[]} */ ...a) => labels(...a).map(label => ({ label, onClick: () => log.push(`${name} -> ${label}`) })));
-      w.projectMenuItems = items('projectMenuItems', (/** @type {any} */ p, /** @type {any} */ o) => [`Project menu${o && o.fromPage ? ' (page)' : ''}`, `Rename ${p.name}`]);
-      w.trackMenuItems = items('trackMenuItems', (/** @type {any} */ p, /** @type {any} */ t) => [t ? `Track menu ${t.name}` : 'General menu', 'Rename track']);
-      w.sessionMoveItems = items('sessionMoveItems', (/** @type {any} */ s) => (w.__moveTargets === undefined ? [`Move ${s.sessionId} to Alpha`, `Move ${s.sessionId} to Beta`] : w.__moveTargets));
-      w.sessionMenuItems = items('sessionMenuItems', (/** @type {any} */ s) => [`Rename ${s.sessionId}`, 'Star session']);
-      w.sessionWindowMenuItems = items('sessionWindowMenuItems', (/** @type {any} */ s) => [`Open ${s.sessionId} in a window`]);
+      /** @type {<A extends unknown[]>(name: string, labels: (...a: A) => string[]) => (...a: A) => import('./types').MenuItem[]} */
+      const items = (name, labels) => rec(name, (...a) => labels(...a).map(label => ({ label, onClick: () => log.push(`${name} -> ${label}`) })));
+      w.projectMenuItems = items('projectMenuItems', (/** @type {import('./types').Project} */ p, /** @type {{ fromPage?: boolean } | undefined} */ o) => [`Project menu${o && o.fromPage ? ' (page)' : ''}`, `Rename ${p.name}`]);
+      w.trackMenuItems = items('trackMenuItems', (/** @type {import('./types').Project} */ p, /** @type {import('./types').Track | null} */ t) => [t ? `Track menu ${t.name}` : 'General menu', 'Rename track']);
+      w.sessionMoveItems = items('sessionMoveItems', (/** @type {import('./types').Session} */ s) => (w.__moveTargets === undefined ? [`Move ${s.sessionId} to Alpha`, `Move ${s.sessionId} to Beta`] : w.__moveTargets));
+      w.sessionMenuItems = items('sessionMenuItems', (/** @type {import('./types').Session} */ s) => [`Rename ${s.sessionId}`, 'Star session']);
+      w.sessionWindowMenuItems = items('sessionWindowMenuItems', (/** @type {import('./types').Session} */ s) => [`Open ${s.sessionId} in a window`]);
       w.showNewSessionMenu = rec('showNewSessionMenu');
       w.attachFolderAsk = rec('attachFolderAsk');
       w.launchFromTrack = rec('launchFromTrack');
@@ -548,7 +533,7 @@ async function loadProjectPage(golden, opts = {}) {
   const htmlOf = selector => {
     const node = doc.querySelector(selector);
     if (!node) return '';
-    const copy = node.cloneNode(true);
+    const copy = doc.importNode(node, true);
     for (const svg of [...copy.querySelectorAll('svg')]) {
       const stand = doc.createElement('svg');
       stand.setAttribute('data-icon', svgHash(golden, svg));
@@ -572,9 +557,9 @@ async function loadProjectPage(golden, opts = {}) {
     return changed;
   };
   /** The html of the step before, per key: a step that draws the same says so. */
-  const lastHtml = new Map();
+  /** @type {Map<string, string>} */ const lastHtml = new Map();
   /** What the shared state says, beside the HTML: the selection, the working layout, the selected project's tab and session. */
-  const uiState = () => {
+  /** @type {() => unknown} */ const uiState = () => {
     const ui = w.projectsUi;
     const sel = ui.selectedProjectId;
     const nav = sel && ui.navigationByProject.get(sel);
@@ -622,14 +607,14 @@ async function loadProjectPage(golden, opts = {}) {
    */
   const menuClick = async (...labels) => {
     let items = lastMenu;
-    /** @type {any} */
-    let item = null;
+    /** @type {import('./types').MenuItem | undefined} */
+    let item;
     for (const label of labels) {
-      item = (items || []).find((/** @type {any} */ i) => i.label === label);
-      if (!item) throw new Error(`project page: no menu item "${label}" in ${JSON.stringify((items || []).map((/** @type {any} */ i) => i.label || i.head || '-'))}`);
+      item = (items || []).find(i => i.label === label);
+      if (!item) throw new Error(`project page: no menu item "${label}" in ${JSON.stringify((items || []).map(i => i.label || i.head || '-'))}`);
       items = item.submenu || null;
     }
-    if (!item.onClick) throw new Error(`project page: menu item "${labels.join(' > ')}" has no onClick`);
+    if (!item?.onClick) throw new Error(`project page: menu item "${labels.join(' > ')}" has no onClick`);
     const out = item.onClick();
     await env.settle();
     return out;
@@ -643,13 +628,13 @@ async function loadProjectPage(golden, opts = {}) {
     await env.settle();
   };
   /** Dispatches a drag event with files on its dataTransfer. */
-  const drag = async (/** @type {string} */ selector, /** @type {string} */ type, /** @type {Array<{ path: string }>} */ fileList = []) => {
+  const drag = async (/** @type {string} */ selector, /** @type {string} */ type, /** @type {Array<{ path?: string; bad?: boolean }>} */ fileList = []) => {
     const event = new w.Event(type, { bubbles: true, cancelable: true });
     Object.defineProperty(event, 'dataTransfer', { value: { files: fileList, dropEffect: '' } });
-    doc.querySelector(selector).dispatchEvent(event);
+    must(doc.querySelector(selector)).dispatchEvent(event);
     await env.settle();
   };
-  /** The html of a detached node (a card a function returned), as a step shows it. @param {any} node */
+  /** The html of a detached node (a card a function returned), as a step shows it. @param {Node} node */
   const nodeHtml = node => {
     const holder = doc.createElement('div');
     holder.appendChild(node.cloneNode(true));
@@ -662,14 +647,14 @@ async function loadProjectPage(golden, opts = {}) {
   };
   /** Selects a project and shows its page (showProjectOverview) on a tab, as the sidebar's click does. */
   const open = async (/** @type {string} */ id = 'p1', /** @type {string} */ tab) => {
-    await env.run((/** @type {any} */ win) => {
+    await env.run(win => {
       win.projectsUi.selectedProjectId = id;
       if (tab) win.setProjectTab(id, tab);
       win.showProjectOverview();
     });
   };
   /** The step's project, by id. @param {string} id */
-  const project = (/** @type {string} */ id) => projects.find((/** @type {any} */ p) => p.id === id);
+  const project = (/** @type {string} */ id) => must(projects.find(p => p.id === id), id);
 
   return { env, w, doc, log, snap, nodeHtml, open, menu, menuClick, resize, drag, geometry, observers, tabModes, filesStates, project, projects, legacy: legacyMode(), mode: m };
 }

@@ -28,7 +28,7 @@ function legacyRoot() {
  * @param {string} root
  * @param {string} src
  */
-function resolveScript(root, src) {
+function resolveScript(/** @type {string} */ root, /** @type {string} */ src) {
   const file = path.resolve(root, src);
   if (fs.existsSync(file)) return file;
   if (path.resolve(root) !== path.join(DESKTOP_ROOT, 'src', 'renderer', 'legacy')) return file;
@@ -49,7 +49,7 @@ function resolveScript(root, src) {
  * @param {string} page  'index' or 'index.html'
  * @param {string} [root]
  */
-function pageFile(page, root = legacyRoot()) {
+function pageFile(/** @type {string} */ page, /** @type {string} */ root = legacyRoot()) {
   const name = page.replace(/\.html$/, '') + '.html';
   const moved = path.join(DESKTOP_ROOT, 'src', 'renderer', name);
   if (path.resolve(root) === path.join(DESKTOP_ROOT, 'src', 'renderer', 'legacy') && fs.existsSync(moved)) return moved;

@@ -105,7 +105,7 @@ const isReady = (state: SquadDeliveryState | null | undefined): boolean => !!sta
 export function createSquadDelivery({
   stateOf, write, confirmIdle, sendPrompt, findPrompt, newMessageId,
   setTimer = setTimeout as (callback: () => void, ms: number) => Timer,
-  clearTimer = clearTimeout as (timer: Timer | null) => void,
+  clearTimer = (timer: Timer | null) => clearTimeout(timer ?? undefined),
 }: SquadDeliveryOptions): SquadDelivery {
   const waiting = new Map<string, Wake>(); // session id → its wake
   const drafts = new Set<string>(); // sessions with text typed and not sent

@@ -9,6 +9,7 @@ import type Database from 'better-sqlite3';
 import type { DatabasePart, OldData, OldDataDeleted, OldDataPart, ProjectDataState } from '../../../shared/src/maintenance-types';
 import { newestDay } from '../../../shared/src/old-data';
 import type { FactoryJob } from '../../common/factory/types';
+import { present } from '../../common/present';
 import { countBefore, keepSince } from '../activity/forget';
 import type { JobFiles } from '../factory/job-files';
 import type { FactoryStore } from '../factory/store';
@@ -119,8 +120,8 @@ export class OldProjectData {
     const { database, data } = this.#deps;
     const bytes = new Map(spaceOf(database).parts.map(part => [part.part, part.bytes]));
     const share = (part: DatabasePart, table: string, own: { where: string; value: string }): number => {
-      const { mine, total } = database.prepare<[string], Counted>(`SELECT COALESCE(SUM(${own.where}), 0) AS mine, COUNT(*) AS total FROM ${table}`).get(own.value) as Counted;
-      return total === 0 ? 0 : (bytes.get(part) as number) * mine / total;
+      const { mine, total } = present(database.prepare<[string], Counted>(`SELECT COALESCE(SUM(${own.where}), 0) AS mine, COUNT(*) AS total FROM ${table}`).get(own.value), 'count of the rows');
+      return total === 0 ? 0 : present(bytes.get(part), 'size of the rows') * mine / total;
     };
     const ofProject = { where: 'projectId = ?', value: projectId };
     return Math.round(share('activity', 'activity_actions', { where: 'sessionId IN (SELECT value FROM json_each(?))', value: JSON.stringify(data.sessionsOf(projectId)) })

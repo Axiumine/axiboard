@@ -6,6 +6,7 @@
 // (sent-files.ts). A device that is offline finds it when it connects.
 
 import { randomUUID } from 'node:crypto';
+import { messageOf } from '../common/unknown-values';
 import type { SentFile, UserNotification } from '../../shared/src/notifications-model';
 import { DESKTOP, sendProblem, sentSummary, sentTitle } from '../../shared/src/send-model';
 import type { SendAnswer, SendTarget, SendTo } from '../../shared/src/send-model';
@@ -73,7 +74,7 @@ export class SentCenter {
       for (const path of paths) copied.push(await files.copyIn(DESKTOP, path));
     } catch (err) {
       files.drop(ids());
-      return { error: (err as Error).message };
+      return { error: messageOf(err) };
     }
     const answer = this.send(DESKTOP, { to: chosen.ids, text, files: ids() });
     if ('error' in answer) files.drop(ids());

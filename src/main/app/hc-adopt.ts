@@ -13,6 +13,7 @@ import type * as FsModule from 'fs';
 import { homedir } from 'os';
 import { dirname, join } from 'path';
 import { claudeFolderPath, otherAccountFolder } from '../claude-accounts';
+import { fieldOf, messageIn, present } from '../../common/unknown-values';
 
 /** A record's labels, as herdr-core keeps them (hc-engine.js). */
 type HcLabels = Record<string, string | undefined>;
@@ -20,7 +21,7 @@ type HcLabels = Record<string, string | undefined>;
 /** One terminal herdr-core lists. */
 interface HcRecord {
   address?: string;
-  cwd: string;
+  cwd?: string;
   created_ms?: number;
   labels?: HcLabels;
 }
@@ -53,7 +54,8 @@ export interface HcAdoptDeps {
   PROJECTS_DIR: string;
   DEFAULT_HARNESS: string;
   readHead(file: string, bytes: number): string;
-  encodeProjectPath(projectPath: string): string;
+  /** The folder its label or herdr-core names; without either the record cannot be picked up. */
+  encodeProjectPath(projectPath: string | undefined): string;
   getHarness(id: string): unknown;
   getMeta(sessionId: string): { projectId?: string | null; trackId?: string | null } | null | undefined;
   getCachedSession(sessionId: string): { folder?: string | null } | null | undefined;
@@ -72,21 +74,21 @@ export interface HcAdoptDeps {
   hcEngine: {
     list(): Promise<HcRecord[]>;
     adopt(record: HcRecord, options: { history: number }): Promise<HcPty | null | undefined>;
-  };
+  } | null;
 }
 
 export function createHcAdopt(get: () => HcAdoptDeps) {
   /** The .jsonl files of a Claude project folder, and the slug of one session, as open-terminal reads them. */
-  function claudeFolderSnapshot(projectFolder: string | null, sessionId: string): { known: Set<string>; slug: string | null } {
+  function claudeFolderSnapshot(projectFolder: string | null, sessionId: string): { known: Set<string>; slug: unknown } {
     const { path, fs, PROJECTS_DIR, readHead } = get();
     const dir = projectFolder ? claudeFolderPath(PROJECTS_DIR, projectFolder) : PROJECTS_DIR;
     let known = new Set<string>();
-    let slug: string | null = null;
+    let slug: unknown = null;
     try { known = new Set(fs.readdirSync(dir).filter(f => f.endsWith('.jsonl'))); } catch {}
     try {
       for (const line of readHead(path.join(dir, sessionId + '.jsonl'), 8192).split('\n').filter(Boolean)) {
-        const entry = JSON.parse(line);
-        if (entry.slug) { slug = entry.slug; break; }
+        const found = fieldOf(JSON.parse(line), 'slug');
+        if (found) { slug = found; break; }
       }
     } catch {}
     return { known, slug };
@@ -165,8 +167,8 @@ export function createHcAdopt(get: () => HcAdoptDeps) {
     for (const record of records) {
       let sid: unknown;
       let launchId: unknown;
-      try { ({ launchId } = record.labels as HcLabels); } catch { return null; }
-      try { ({ sid } = record.labels as HcLabels); } catch {} // the launch id is enough
+      try { ({ launchId } = present(record.labels, 'labels')); } catch { return null; }
+      try { ({ sid } = present(record.labels, 'labels')); } catch {} // the launch id is enough
       if (!isId(launchId ?? sid)) return null;
       ids.push(...[launchId, sid].filter(isId));
     }
@@ -190,7 +192,7 @@ export function createHcAdopt(get: () => HcAdoptDeps) {
     try {
       return knowledge.sessionLaunch(projectId, 'opencode').opencodeServer ?? null;
     } catch (err) {
-      log.warn('[knowledge] session launch', (err as Error).message);
+      log.warn('[knowledge] session launch', messageIn(err));
       return null;
     }
   }
@@ -203,8 +205,8 @@ export function createHcAdopt(get: () => HcAdoptDeps) {
   async function adoptHcSessions(): Promise<void> {
     const {
       process, DEFAULT_HARNESS, encodeProjectPath, getHarness, getMeta, createTerminalActivity, startTerminalActivitySweep,
-      activeSessions, wireSessionPty, opencodeTools, log, hcEngine, adoptMcpServer, getCachedSession, accountWatch,
-    } = get();
+      activeSessions, wireSessionPty, opencodeTools, log, hcEngine: engine, adoptMcpServer, getCachedSession, accountWatch,
+    } = get(); const hcEngine = present(engine, 'herdr-core engine');
     const records = await hcEngine.list();
     claimKeptClaudeIds(records);
     for (const record of records) {

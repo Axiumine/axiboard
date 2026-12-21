@@ -7,6 +7,7 @@ import type { FactoryStage } from './factory-types';
 type Json = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 
 /** The stages that write a log, and how far along the pipeline each is. */
 const RANK: Partial<Record<FactoryStage, number>> = { intake: 0, spec: 1, build: 2, gate: 2, review: 3, approve: 4, merging: 4 };
@@ -78,7 +79,7 @@ function errorLine(event: Json): string[] {
 const SAYS = new Map<string, (event: Json) => string[]>([
   ['assistant', (event) => {
     const content = isObject(event.message) ? event.message.content : undefined;
-    return Array.isArray(content) ? content.flatMap(blockLines) : [];
+    return isList(content) ? content.flatMap(blockLines) : [];
   }],
   ['result', (event) => (typeof event.result === 'string' ? [`Result: ${clip(event.result, 400)}`] : [])],
   ['item.started', codexLines],

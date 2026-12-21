@@ -21,6 +21,7 @@ import type { OpenCodeReading } from './opencode-events';
 import type { FolderScan } from './opencode-folder';
 import { createLogFilter } from './stage-stream';
 import { schemaProblem } from './stage-validate';
+import { messageOf } from '../../common/unknown-values';
 
 interface OpenCodeRunnerDeps {
   run: (spec: ShellRun) => Promise<ShellResult>;
@@ -265,9 +266,9 @@ async function runOpenCodeStage(spec: AgentStageSpec, deps: OpenCodeRunnerDeps):
     dir = deps.scratch.make();
     const folder = deps.inspect(spec.cwd, spec.addDirs);
     if (folder.tooBig) return failed(clock, NOTHING_SPENT, {}, TOO_BIG);
-    return await judge(contextOf(spec, deps, { key: key as string, folder, dir }));
+    return await judge(contextOf(spec, deps, { key: clock.key, folder, dir }));
   } catch (error) {
-    return failed(clock, NOTHING_SPENT, {}, `OpenCode could not run: ${(error as Error).message}`);
+    return failed(clock, NOTHING_SPENT, {}, `OpenCode could not run: ${messageOf(error)}`);
   } finally {
     if (dir !== '') removeQuietly(deps, dir);
   }

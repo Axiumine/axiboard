@@ -23,6 +23,7 @@ import type {
   NewNotification, NotificationCenterDeps, NotificationCenterLike, NotificationStoreLike, PageStart, ReceivedNotification, SentFilesLike, SentNotification,
 } from './notification-center-types';
 import type { SaidAlert } from './session-alerts';
+import { fieldsOf, isList } from '../common/unknown-values';
 
 /** How many notifications one page of a box has. */
 const PAGE_SIZE = 200;
@@ -281,7 +282,8 @@ class NotificationCenter implements NotificationCenterLike {
     const got = new Map<string, UserNotification>();
     for (const target of devices) {
       const id = store.add({ sessionId: '', kind: 'sent', title, body, session: title, project: null, target, shareId, at });
-      got.set(target, store.seenBy(target).get(id) as UserNotification);
+      const stored = store.seenBy(target).get(id);
+      if (stored) got.set(target, stored);
     }
     this.#tell();
     const here = got.get(DESKTOP);
@@ -396,11 +398,13 @@ class NotificationCenter implements NotificationCenterLike {
   }
 }
 
-const idsOf = (value: unknown): number[] => (Array.isArray(value) ? value.filter((id): id is number => Number.isSafeInteger(id)) : []);
+const isWhole = (value: unknown): value is number => Number.isSafeInteger(value);
+
+const idsOf = (value: unknown): number[] => (isList(value) ? value.filter(isWhole) : []);
 
 function startOf(value: unknown): PageStart | null {
-  const { lastAt, id } = (value ?? {}) as PageStart;
-  return Number.isSafeInteger(lastAt) && Number.isSafeInteger(id) ? { lastAt, id } : null;
+  const { lastAt, id } = fieldsOf(value);
+  return isWhole(lastAt) && isWhole(id) ? { lastAt, id } : null;
 }
 
 /** The center as the windows ask for it, and the phones through the same handlers. One clicked opens its session here, so not for a phone. */

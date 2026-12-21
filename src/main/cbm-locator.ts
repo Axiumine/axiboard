@@ -22,6 +22,10 @@ import path from 'node:path';
 import * as jsonc from 'jsonc-parser';
 import { findBinary } from './find-binary';
 import { createCbmLocate as createKeptLocate } from './cbm-locate';
+import { fieldsOf, isList } from '../common/unknown-values';
+
+// This file stays CommonJS: the tests replace functions of the object it exports.
+declare const module: { exports: unknown };
 
 type Version = [number, number, number];
 type ReadFile = (file: string, encoding: 'utf8') => string;
@@ -32,7 +36,6 @@ type RunFile = (file: string, args: string[], opts?: RunOptions) => Promise<{ st
 interface RegisteredServer { name: string | undefined; command: string; args: string[] }
 interface FoundCbm { path: string; source: string; version: string; ok: boolean }
 interface McpServerEntry { command?: unknown; args?: unknown }
-interface OpencodeServer { command?: unknown }
 
 const CBM_VERSION = '0.13.0';
 // The schemas this code reads (async index jobs, `groups` tables, risk labels),
@@ -42,6 +45,7 @@ const SERVER_NAME = 'codebase-memory-mcp';
 const RELEASES = 'https://github.com/DeusData/codebase-memory-mcp/releases/download';
 const LATEST_API = 'https://api.github.com/repos/DeusData/codebase-memory-mcp/releases/latest';
 const RELEASE_PAGE = 'https://github.com/DeusData/codebase-memory-mcp/releases';
+
 
 function exeName(platform: string = process.platform) {
   return platform === 'win32' ? 'codebase-memory-mcp.exe' : 'codebase-memory-mcp';
@@ -107,7 +111,7 @@ function registeredServer({ configPath = claudeConfigPath(), readFile = fs.readF
       || Object.keys(servers).find(key => typeof servers[key]?.command === 'string' && path.basename(servers[key].command as string).startsWith(SERVER_NAME));
     const server = name ? servers[name] : null;
     if (!server || typeof server.command !== 'string' || !server.command) return null;
-    return { name, command: server.command, args: Array.isArray(server.args) ? server.args.map(String) : [] };
+    return { name, command: server.command, args: isList(server.args) ? server.args.map(String) : [] };
   } catch {
     return null;
   }
@@ -144,7 +148,8 @@ function opencodeConfigFiles({ env = process.env, home = os.homedir(), platform 
   const usual = path.join(absolute(env.XDG_CONFIG_HOME) || path.join(home, '.config'), 'opencode');
   const users = [...new Set([absolute(env.OPENCODE_CONFIG_DIR), usual].filter((dir): dir is string => Boolean(dir)))];
   const files = [...inFolder(system), ...users.flatMap(user => [path.join(user, 'config.json'), ...inFolder(user)])];
-  if (absolute(env.OPENCODE_CONFIG)) files.push(env.OPENCODE_CONFIG as string);
+  const named = absolute(env.OPENCODE_CONFIG);
+  if (named) files.push(named);
   for (let dir: string | null = folder ? path.resolve(folder) : null; dir; dir = path.dirname(dir) === dir ? null : path.dirname(dir)) {
     files.push(...inFolder(dir), ...inFolder(path.join(dir, '.opencode')));
   }
@@ -156,7 +161,7 @@ const CBM_BINARY = new RegExp(`^${SERVER_NAME}(\\.exe)?$`, 'i');
 /** Does a command (OpenCode's is a list) run CBM's binary? */
 function runsCbm(command: unknown) {
   const words: unknown[] = Array.isArray(command) ? command : typeof command === 'string' ? command.split(/\s+/) : [];
-  return words.some(word => typeof word === 'string' && CBM_BINARY.test(word.split(/[\\/]/).pop() as string));
+  return words.some(word => typeof word === 'string' && CBM_BINARY.test(word.replace(/^.*[\\/]/s, '')));
 }
 
 /** A configuration's MCP servers, in OpenCode 1.x's form (mcp.<name>) and 2.x's (mcp.servers.<name>). */
@@ -182,7 +187,7 @@ function opencodeRegistered({ env = process.env, home = os.homedir(), readFile =
   return texts.some((text) => {
     if (typeof text !== 'string') return false;
     const config: unknown = jsonc.parse(text, [], { allowTrailingComma: true });
-    return opencodeServers(config).some(([name, server]) => name === SERVER_NAME || runsCbm((server as OpencodeServer | null | undefined)?.command));
+    return opencodeServers(config).some(([name, server]) => name === SERVER_NAME || runsCbm(fieldsOf(server).command));
   });
 }
 
@@ -279,7 +284,7 @@ async function latestCbm({ fetchImpl = globalThis.fetch }: { fetchImpl?: FetchFn
   try {
     const res = await fetchImpl(LATEST_API, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'axiboard' }, signal: AbortSignal.timeout(10000) });
     if (!res.ok) return null;
-    const { tag_name: tag } = (await res.json()) as { tag_name?: unknown };
+    const { tag_name: tag } = fieldsOf(await res.json());
     const version = typeof tag === 'string' ? tag.replace(/^v/, '') : '';
     return /^\d+\.\d+\.\d+$/.test(version) ? version : null;
   } catch {

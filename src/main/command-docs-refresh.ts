@@ -44,8 +44,8 @@ export interface DocsCatalog {
   parserHash(cli: string): string;
   commandsOf(cli: string): CliModule | null | undefined;
   sourceUrl(cli: string, source: DocsSource, version: string | undefined): string | null | undefined;
-  samePages(part: DocsPart, cli: string, pages: Record<string, string>): boolean;
-  buildCli(cli: string, pages: Record<string, string>, opts: { now: Date; version: string | undefined; previous: DocsPart | null | undefined }): DocsPart;
+  samePages(part: DocsPart | null | undefined, cli: string, pages: Record<string, string>): boolean;
+  buildCli(cli: string, pages: Record<string, string>, opts?: { now?: Date; version?: string; previous?: DocsPart }): DocsPart;
 }
 
 type FetchImpl = (url: string, init: { signal: AbortSignal; redirect: 'follow' }) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
@@ -68,6 +68,12 @@ export type RefreshResult = 'fresh' | 'unchanged' | 'updated' | 'failed' | 'skip
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MIN_SHARE = 0.8;
 
+/** The cache's folder; without one, what reads or writes it fails and the parts are only in memory. */
+function givenFolder(folder: string | undefined): string {
+  if (folder === undefined) throw new Error('no cache folder');
+  return folder;
+}
+
 export function createDocsRefresher({
   cacheDir,
   fetchImpl = (url, init) => fetch(url, init),
@@ -77,12 +83,12 @@ export function createDocsRefresher({
   now = Date.now,
   ttlMs = DAY_MS,
   timeoutMs = 10000,
-  catalog = commands as unknown as DocsCatalog,
+  catalog = commands,
 }: DocsRefresherOptions = {}) {
   const state = new Map<string, Saved>(); // cli → { checkedAt, part }
   const running = new Map<string, Promise<RefreshResult>>(); // cli → Promise
 
-  const file = (cli: string) => path.join(cacheDir as string, `${cli}.json`);
+  const file = (cli: string) => path.join(givenFolder(cacheDir), `${cli}.json`);
 
   function load(cli: string): Saved {
     const known = state.get(cli);
@@ -97,7 +103,7 @@ export function createDocsRefresher({
   function save(cli: string, value: Saved): void {
     state.set(cli, value);
     try {
-      fs.mkdirSync(cacheDir as string, { recursive: true });
+      fs.mkdirSync(givenFolder(cacheDir), { recursive: true });
       const tmp = `${file(cli)}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(value));
       fs.renameSync(tmp, file(cli));
@@ -147,7 +153,7 @@ export function createDocsRefresher({
     }
     let part: DocsPart;
     try {
-      part = catalog.buildCli(cli, pages, { now: new Date(now()), version, previous: base });
+      part = catalog.buildCli(cli, pages, { now: new Date(now()), ...(version ? { version } : {}), ...(base ? { previous: base } : {}) });
     } catch {
       save(cli, { ...known, checkedAt: now() });
       return 'failed';

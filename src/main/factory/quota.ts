@@ -7,6 +7,7 @@
 // the factory store too, so a new process (the app was restarted) has a stand-in before its first answer. After a 429 the
 // endpoint is not asked again until its retry-after has passed (at most 15 minutes).
 import type { FactorySettings, QuotaView, StageProvider } from '../../common/factory/types';
+import { isList } from '../../common/unknown-values';
 
 export interface QuotaDeps {
   /** claude-auth.ts fetchUsage */
@@ -74,7 +75,7 @@ function windowIn(found: unknown, key: 'utilization' | 'percent'): Window | null
 
 /** The window of the named bucket of the answer, or else the one of its `limits` row of that kind. */
 function windowOf(raw: Record<string, unknown>, name: string, kind: string): Window | null {
-  const rows: unknown[] = Array.isArray(raw.limits) ? raw.limits : [];
+  const rows = isList(raw.limits) ? raw.limits : [];
   const row = rows.find((one) => isRecord(one) && one.kind === kind && windowIn(one, 'percent') !== null);
   return windowIn(raw[name], 'utilization') ?? windowIn(row, 'percent');
 }
@@ -109,9 +110,9 @@ async function ask(deps: QuotaDeps, configDir: string | null): Promise<Reading |
 function goodOf(raw: unknown): Good | null {
   if (!isRecord(raw) || !isPercent(raw.at) || !isRecord(raw.reading)) return null;
   const { sessionPercent: session, weekPercent: week, resetsAt } = raw.reading;
-  const percentOrNull = (value: unknown): boolean => value === null || isPercent(value);
+  const percentOrNull = (value: unknown): value is number | null => value === null || isPercent(value);
   if (!percentOrNull(session) || !percentOrNull(week) || (resetsAt !== null && typeof resetsAt !== 'string')) return null;
-  return { at: raw.at, reading: { sessionPercent: session as number | null, weekPercent: week as number | null, resetsAt } };
+  return { at: raw.at, reading: { sessionPercent: session, weekPercent: week, resetsAt } };
 }
 
 /** The last good reading while it is recent enough to stand in for a 429, otherwise nothing. */

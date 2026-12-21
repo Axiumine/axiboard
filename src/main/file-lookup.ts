@@ -14,6 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import { emit } from './broadcast';
+import { codeOf, fieldsOf } from '../common/unknown-values';
 
 const AT_ONCE = 3;
 const PER_PLACE = 2;
@@ -43,11 +44,13 @@ const unreachable = (): Error => Object.assign(new Error('The file cannot be rea
 /** What the system says when it does answer: there is no such file, or not for this user. */
 const ANSWERS = new Set(['ENOENT', 'ENOTDIR', 'ELOOP', 'EACCES', 'EPERM']);
 
+/** A lookup refused without being tried: it can say when to try it again. */
+const tellsLater = (err: unknown): err is Required<Pick<Refusal, 'later'>> => typeof fieldsOf(err).later === 'function';
+
 /** What a failed lookup says of its file: that it cannot be reached now, unless the system answered. */
 function missed(err: unknown, again?: () => void): { unreachable?: true } {
-  const { code, later } = err as Refusal;
-  if (again) later?.(again);
-  return ANSWERS.has(code as string) ? {} : { unreachable: true };
+  if (again && tellsLater(err)) err.later(again);
+  return ANSWERS.has(String(codeOf(err))) ? {} : { unreachable: true };
 }
 
 /** The Files tab is told to read its lists again. */
@@ -182,13 +185,14 @@ function createFileLookup({ atOnce = AT_ONCE, perPlace = PER_PLACE, timeoutMs = 
    * `work` on `filePath` once a thread is free, rejected when it takes longer than its time. With a
    * `key`, the same question still being answered is not asked twice.
    */
-  function run<T>(filePath: string, work: () => Promise<T>, { key, timeoutMs: limit = timeoutMs, spare = 0 }: RunOptions = {}): Promise<T> {
+  function run<T>(filePath: string, work: () => Promise<T>, options?: RunOptions): Promise<T>;
+  function run(filePath: string, work: () => Promise<unknown>, { key, timeoutMs: limit = timeoutMs, spare = 0 }: RunOptions = {}): Promise<unknown> {
     const known = key === undefined ? undefined : asked.get(key);
-    if (known) return known as Promise<T>;
+    if (known) return known;
     const place = placeOf(filePath);
     if (threads.stuck(place, spare)) return Promise.reject(threads.refusal(place));
     // `done` is only ever called later, so the key is set before it can be forgotten.
-    const answer = new Promise<T>((resolve, reject) => {
+    const answer = new Promise<unknown>((resolve, reject) => {
       const done = (): void => { if (key !== undefined) asked.delete(key); };
       threads.add({ place, timeoutMs: limit, spare, work, resolve, reject, done });
     });

@@ -53,16 +53,16 @@ interface SidebarWebContents {
 /** A place and size of a window of its own, and its saved pin. */
 interface SidebarBounds {
   saved: { onTop?: boolean };
-  bounds: Record<string, unknown>;
+  bounds: object;
 }
 
 interface SidebarWindowOptions {
   getMainWindow: () => SidebarBrowserWindow | null | undefined;
   isQuitting: () => boolean;
   savedBounds: (kind: string, spec: typeof SIDEBAR_WINDOW_SPEC, place: { x: number; y: number; height: number } | null) => SidebarBounds;
-  keepBounds: (win: SidebarBrowserWindow, kind: string) => void;
+  keepBounds: { call(win: SidebarBrowserWindow, kind: string): void }['call'];
   saveSettings: (kind: string, patch: { onTop: boolean }) => void;
-  bringForward: (win: SidebarBrowserWindow) => void;
+  bringForward: { call(win: SidebarBrowserWindow): void }['call'];
   openExternal: (url: string) => void;
   title: () => string;
   icon: unknown;
@@ -94,7 +94,7 @@ export function createSidebarWindow({
   const fromMain = (sender: unknown) => !!sender && sender === live(getMainWindow())?.webContents;
 
   /** The answer to the main window's window.open, or null when it is not the sidebar's. */
-  function openHandler({ url, frameName }: { url: string; frameName: string }) {
+  function openHandler({ url, frameName }: { url: string; frameName: string }): { action: 'allow'; overrideBrowserWindowOptions: object } | null {
     if (frameName !== FRAME_NAME || url !== 'about:blank' || live(sidebar)) return null;
     // The first time it opens where it was: over the main window's left edge.
     const main = live(getMainWindow());

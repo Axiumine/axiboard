@@ -21,6 +21,7 @@
 
 import type WebSocketClass from 'ws';
 import type { ClientOptions } from 'ws';
+import { fieldsOf, isList } from '../common/unknown-values';
 
 const ROUTE = '/api/experimental/client-mcp';
 const MAX_FRAME_BYTES = 1024 * 1024;
@@ -57,7 +58,6 @@ interface HostService {
 interface RpcReply {
   result?: unknown;
 }
-type HandleRpc = (message: unknown, options: { resolveCaller: () => unknown; signal: AbortSignal }) => Promise<RpcReply | null | undefined>;
 
 interface Timers {
   setTimeout(callback: () => void, ms: number): unknown;
@@ -71,7 +71,7 @@ interface Logger {
 
 interface Link {
   socket: WebSocketClass;
-  calls: Map<Id, Set<AbortController>>;
+  calls: Map<unknown, Set<AbortController>>; // by the call's id
   isOpen: boolean;
   servedAt: number | null;
 }
@@ -95,6 +95,12 @@ interface Entry {
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isId = (value: unknown): value is Id => typeof value === 'string' || typeof value === 'number';
 
+/** The answer of the handler to a message; null when it gives none, or is no handler. */
+async function replyOf(handleRpc: unknown, message: unknown, options: { resolveCaller: () => unknown; signal: AbortSignal }): Promise<RpcReply | null> {
+  const reply: unknown = typeof handleRpc === 'function' ? await Reflect.apply(handleRpc, undefined, [message, options]) : null;
+  return isObject(reply) ? reply : null;
+}
+
 /**
  * Every WebSocket to the service is made with these. No agent, so nothing can
  * send it through a proxy: `ws` connects straight to the loopback address.
@@ -105,7 +111,7 @@ export function socketOptions(headers: Record<string, string>): ClientOptions {
 
 /** Does GET /api/mcp's answer list a configured server with this name? OpenCode lists them in `data`. */
 function hasServer(answer: unknown, name: string): boolean {
-  return isObject(answer) && Array.isArray(answer.data) && answer.data.some((server: { name?: unknown } | null | undefined) => server?.name === name);
+  return isObject(answer) && isList(answer.data) && answer.data.some((server) => fieldsOf(server).name === name);
 }
 
 /**
@@ -115,8 +121,8 @@ function hasServer(answer: unknown, name: string): boolean {
  * OpenCode has started it, 0.3 to 0.6 s after the folder's first load.
  */
 function isConfigured(answer: unknown, name: string): boolean {
-  return Array.isArray(answer) && answer.some((layer: { info?: { mcp?: { servers?: unknown } } } | null | undefined) => {
-    const servers = layer?.info?.mcp?.servers;
+  return isList(answer) && answer.some((layer) => {
+    const { servers } = fieldsOf(fieldsOf(fieldsOf(layer).info).mcp);
     return isObject(servers) && Object.hasOwn(servers, name);
   });
 }
@@ -129,7 +135,7 @@ function isConfigured(answer: unknown, name: string): boolean {
  */
 export async function hasServerIn(service: Pick<HostService, 'request'>, folder: string, name: string, { strict = false }: { strict?: boolean } = {}): Promise<boolean | null> {
   const listed = await service.request('GET', '/api/mcp', { directory: folder });
-  if (listed.status !== 200 || (strict && !Array.isArray((listed.body as { data?: unknown } | null | undefined)?.data))) return null;
+  if (listed.status !== 200 || (strict && !isList(fieldsOf(listed.body).data))) return null;
   const configured = await service.request('GET', '/api/config', { directory: folder });
   return hasServer(listed.body, name) || (configured.status === 200 && isConfigured(configured.body, name));
 }
@@ -149,7 +155,7 @@ export async function hasServerIn(service: Pick<HostService, 'request'>, folder:
  */
 export function createOpencodeMcpHost({ service, handleRpc, callerOf, name, WebSocket, realpath, timers, log }: {
   service: HostService;
-  handleRpc: HandleRpc;
+  handleRpc: unknown; // createRpcHandler's, as the wiring hands it over
   callerOf: (meta: unknown, folder: string) => unknown;
   name: string;
   WebSocket: typeof WebSocketClass;
@@ -163,7 +169,7 @@ export function createOpencodeMcpHost({ service, handleRpc, callerOf, name, WebS
   const realOf = (folder: string): string | null => {
     try { return realpath(folder); } catch { return null; }
   };
-  const entryOf = (folder: string): Entry | undefined => folders.get(folder) ?? folders.get(realOf(folder) as string);
+  const entryOf = (folder: string): Entry | undefined => folders.get(folder) ?? folders.get(realOf(folder) ?? folder);
   const isGone = (entry: Entry): boolean => folders.get(entry.folder) !== entry;
   const wait = (ms: number): Promise<void> => new Promise<void>((resolve) => { timers.setTimeout(resolve, ms); });
 
@@ -284,26 +290,26 @@ export function createOpencodeMcpHost({ service, handleRpc, callerOf, name, WebS
 
   /** Each call is this connection's: only a cancel on it, or its close, stops it. */
   async function answer(entry: Entry, link: Link, message: unknown): Promise<void> {
-    const msg = message as { id?: unknown; method?: unknown; params?: { _meta?: unknown } } | null | undefined;
-    const id = msg?.id;
+    const msg = fieldsOf(message);
+    const id = msg.id;
     const controller = new AbortController();
-    const isCall = msg?.method === 'tools/call' && isId(id);
+    const isCall = msg.method === 'tools/call' && isId(id);
     if (isCall) {
-      if (!link.calls.has(id)) link.calls.set(id, new Set());
-      (link.calls.get(id) as Set<AbortController>).add(controller);
+      const running = link.calls.get(id) ?? new Set<AbortController>();
+      link.calls.set(id, running.add(controller));
     }
     let reply: RpcReply | null | undefined;
     try {
-      reply = await handleRpc(message, { resolveCaller: () => callerOf(msg?.params?._meta, entry.folder), signal: controller.signal });
+      reply = await replyOf(handleRpc, message, { resolveCaller: () => callerOf(fieldsOf(msg.params)._meta, entry.folder), signal: controller.signal });
     } finally {
-      const controllers = link.calls.get(id as Id);
+      const controllers = link.calls.get(id);
       controllers?.delete(controller);
-      if (controllers?.size === 0) link.calls.delete(id as Id);
+      if (controllers?.size === 0) link.calls.delete(id);
     }
     // MCP: a cancelled request gets no answer.
     if (!reply || controller.signal.aborted) return;
     send(link, reply);
-    if (msg?.method === 'tools/list' && reply.result) {
+    if (msg.method === 'tools/list' && reply.result) {
       link.servedAt ??= timers.now();
       void toolsListed(entry, link);
     }

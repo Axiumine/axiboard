@@ -12,7 +12,7 @@ interface PinWindow {
 }
 
 interface OnTopWindow {
-  setAlwaysOnTop(value: boolean, level: string): void;
+  setAlwaysOnTop(value: boolean, level: 'floating'): void;
 }
 
 export interface WindowPinDeps {
@@ -37,7 +37,7 @@ export function createWindowPin(get: () => WindowPinDeps) {
     for (const [key, win] of projectWindows) if (!win.isDestroyed() && win.webContents === webContents) return `project-${key.split('\n')[1]}`;
     for (const win of compareWindows) if (!win.isDestroyed() && win.webContents === webContents) return 'git-compare';
     for (const win of fileWindows) if (!win.isDestroyed() && win.webContents === webContents) return 'git-file';
-    for (const win of (changesWindows || new Map()).values()) if (!win.isDestroyed() && win.webContents === webContents) return 'git-changes';
+    for (const win of (changesWindows || new Map<string, PinWindow>()).values()) if (!win.isDestroyed() && win.webContents === webContents) return 'git-changes';
     for (const win of viewerFileWindows) if (!win.isDestroyed() && win.webContents === webContents) return 'file';
     for (const win of webWindows.keys()) if (!win.isDestroyed() && win.webContents === webContents) return 'web-page';
     if (sessionWindows.isSessionWindow(webContents)) return 'session';
@@ -50,11 +50,11 @@ export function createWindowPin(get: () => WindowPinDeps) {
     const { BrowserWindow, saveToolWindowSettings } = get();
     const kind = toolWindowKindOf(event.sender);
     const win = kind && BrowserWindow.fromWebContents(event.sender);
-    if (!win) return false;
+    if (!kind || !win) return false;
     const value = !!onTop;
     win.setAlwaysOnTop(value, 'floating');
     // A session's window keeps its pin to itself (session-windows.js): the next one opens unpinned.
-    if (kind !== 'session') saveToolWindowSettings(kind as string, { onTop: value });
+    if (kind !== 'session') saveToolWindowSettings(kind, { onTop: value });
     return value;
   }
 

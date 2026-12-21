@@ -95,3 +95,12 @@ test('a write that fails reports its own error even when the temporary file cann
     fs.rmSync = rmSync;
   }
 });
+
+test('a group whose hooks are not a list leaves the file as it is, and the answer says why', () => {
+  const file = path.join(tmp(), 'settings.json');
+  const written = JSON.stringify({ hooks: { SubagentStop: [{ hooks: 'mine' }] } });
+  fs.writeFileSync(file, written);
+  const state = setSideAnswersHook(file, 'node /app/btw-hook.js a.json');
+  assert.deepEqual(state, { on: false, error: `${file} was not changed: its hooks are not in the form Claude Code uses` });
+  assert.equal(fs.readFileSync(file, 'utf8'), written);
+});

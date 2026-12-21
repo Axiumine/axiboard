@@ -73,7 +73,7 @@ export function installAppTheme(win: ThemeWindow, manifest: Record<string, Slot>
 
   function remember(id: unknown): void {
     try {
-      if (Themes.getAppTheme(id as string)) win.localStorage.setItem(KEY, id as string);
+      if (Themes.getAppTheme(id)) win.localStorage.setItem(KEY, id as string);
       else win.localStorage.removeItem(KEY);
     } catch { /* as before */ }
   }
@@ -83,7 +83,7 @@ export function installAppTheme(win: ThemeWindow, manifest: Record<string, Slot>
   /** The style sheet of the theme's variables (the sheets', then its own) and of the code highlighted outside the editors. */
   function themeCss(current: AppTheme, palette: EditorPalette, regions: RegionColors): string {
     const { tokens, rules, ...editor } = palette;
-    const vars = variables('--cm', editor as unknown as Nested, variables('--vs', regions as unknown as Nested, {}));
+    const vars = variables('--cm', editor, variables('--vs', regions as unknown as Nested, {}));
     for (const [kind, style] of Object.entries(tokens)) vars[`--code-${kind}`] = (style as { color: string }).color;
     const alpha = (color: string, share: number) => `color-mix(in srgb, ${color} ${share}%, transparent)`;
     // The pages' headers: the title bar's colour, unless muted text would fade on it
@@ -154,14 +154,14 @@ export function installAppTheme(win: ThemeWindow, manifest: Record<string, Slot>
   // ── Showing a theme ────────────────────────────────────────────────
 
   function show(id: unknown): void {
-    const next = Themes.getAppTheme(id as string);
+    const next = Themes.getAppTheme(id);
     const key = next ? next.id : '';
     if (key === painted) return;
     theme = next;
     painted = key;
     recolor = Themes.createRecolor(theme);
     if (theme) {
-      const palette = Themes.editorPalette(theme)!;
+      const palette = Themes.editorPalette(theme);
       const regions = Themes.regionColors(theme);
       root.dataset.appTheme = theme.id;
       root.dataset.appThemeType = theme.type;

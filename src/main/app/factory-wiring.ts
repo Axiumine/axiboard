@@ -46,6 +46,8 @@ import { claudeUsage } from '../usage-cache';
 import { createOpenCodeService } from './factory-opencode';
 import { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSetup, readFile, realpath, writeFile } from './factory-launch';
 import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
+import { isObject } from '../../common/unknown-values';
+import { narrowed } from '../../common/narrow';
 
 const CHANNEL = 'factory-changed';
 
@@ -155,10 +157,12 @@ export function openSessionOf(deps: FactoryWiringDeps): EngineDeps['openSession'
   };
 }
 
+const isPlanOp = (value: unknown): value is PlanOp => isObject(value) && typeof value.op === 'string';
+
 /** The ops of the plan the engine makes (it ticks items off), as the factory. */
 function planOpsOf(deps: FactoryWiringDeps): EngineDeps['planOps'] {
   return (projectId, ops) => {
-    const result = deps.projects.planTools().applyOps(projectId, ops as PlanOp[], 'factory');
+    const result = deps.projects.planTools().applyOps(projectId, ops.map(op => narrowed(op, isPlanOp, 'a change of the plan')), 'factory');
     return result.ok ? { ok: true } : { error: result.error };
   };
 }

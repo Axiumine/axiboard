@@ -12,6 +12,8 @@ import { targetFor, targetSummary } from './mr-target';
 import { bool, dig, rows, str } from '../gql-read';
 import type { Node } from '../gql-read';
 import { isBranchName } from '../pull-request-edits';
+import { present } from '../../common/present';
+import { narrowed } from '../../common/narrow';
 
 const TEMPLATES_DIR = '.gitlab/merge_request_templates';
 const PICK_SIZE = 50;
@@ -105,12 +107,12 @@ export async function candidates(dir: string, opts: CandidateOptions = {}) {
   if (found.failure) return found.failure;
   const { target } = found;
   const query = typeof opts.query === 'string' ? opts.query : '';
-  const answer = await pick(opts.kind as Kind, target, query, opts);
+  const answer = await pick(narrowed(opts.kind, isKind, 'something to choose from'), target, query, opts);
   return { ...answer, ...targetSummary(target) };
 }
 
 function pick(kind: Kind, target: Target, query: string, opts: CandidateOptions) {
   if (kind === 'templates') return readTemplates(target);
-  if (kind === 'template') return readTemplate(target, opts.path as string, opts.ref as string);
-  return readList(target, LISTS[kind] as Searchable, kind, query);
+  if (kind === 'template') return readTemplate(target, String(opts.path), String(opts.ref));
+  return readList(target, present(LISTS[kind], 'list of these'), kind, query);
 }

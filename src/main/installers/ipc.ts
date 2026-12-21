@@ -12,25 +12,27 @@ import { installersFile, readInstallersFile } from '../../common/installers/list
 import { nameOf } from '../../common/installers/model';
 import type { Installer } from '../../common/installers/model';
 import { changeSettings, settingsFrom } from '../../common/installers/prompt';
-import type { InstallerSettings } from '../../common/installers/prompt';
+import type { InstallerCli, InstallerSettings } from '../../common/installers/prompt';
 import type { InstallerRun, InstallersState } from '../../common/installers/state';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { SentNotification } from '../notification-center-types';
 import type { InstallersDeps, Started } from './types';
+import { saidBy } from '../../common/unknown-values';
 
 const MAX_FILE = 2 * 1024 * 1024;
 const NOTICE_LENGTH = 300;
 const FILTERS = [{ name: 'JSON', extensions: ['json'] }];
 
-type Global = { installers?: unknown } | null | undefined;
 type Asked = { sender: WebContents };
 type Failed = { ok: false; error: string };
 
-const failed = (err: unknown): Failed => ({ ok: false, error: (err as Error).message });
+const failed = (err: unknown): Failed => ({ ok: false, error: saidBy(err) });
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
+/** One of the CLIs that can install, of those the command catalog knows. */
+const isInstallerCli = (cli: string): cli is InstallerCli => cli === 'claude' || cli === 'codex' || cli === 'opencode';
 
 function installerSettings(getSetting: InstallersDeps['getSetting']): InstallerSettings {
-  return settingsFrom((getSetting('global') as Global)?.installers);
+  return settingsFrom(getSetting('global')?.installers);
 }
 
 function stateOf({ store, getSetting, clis }: InstallersDeps): InstallersState {
@@ -110,7 +112,7 @@ function registerInstallers(ipcMain: Pick<IpcMainLike, 'handle'>, get: () => Ins
     const deps = get();
     const changed = changeSettings(installerSettings(deps.getSetting), changes);
     if (!changed.ok) return changed;
-    deps.setSetting('global', { ...(deps.getSetting('global') as Global), installers: changed.settings });
+    deps.setSetting('global', { ...deps.getSetting('global'), installers: changed.settings });
     tellInstallers(deps);
     return changed;
   });
@@ -124,4 +126,4 @@ function registerInstallers(ipcMain: Pick<IpcMainLike, 'handle'>, get: () => Ins
   ipcMain.handle('cancel-installer', (_event: unknown, id: unknown) => ({ ok: get().runner.cancel(String(id)) }));
 }
 
-module.exports = { registerInstallers, tellInstallers, installerSettings, installNotice };
+Object.assign(module, { exports: { registerInstallers, tellInstallers, installerSettings, installNotice, isInstallerCli } }); // module.exports itself would be untyped (`any`)

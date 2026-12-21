@@ -25,6 +25,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { isPosixShell, isWindows } from './shell-profiles';
+import { isList } from '../common/unknown-values';
+
 
 const HEADER = '# Written by Axiboard, which rewrites it: a terminal reads your own\n'
   + '# startup files through this one, then the local.sh files of its project.\n';
@@ -136,7 +138,7 @@ export function terminalEnvLaunch(
   files: unknown,
   { wrapperDir, env = {}, args = [], windows = isWindows }: TerminalEnvLaunchOptions = {},
 ): TerminalEnvLaunch {
-  const usable = (Array.isArray(files) ? files : []).filter((file): file is string => typeof file === 'string' && !!file && !/[\r\n]/.test(file));
+  const usable = (isList(files) ? files : []).filter((file): file is string => typeof file === 'string' && !!file && !/[\r\n]/.test(file));
   if (!usable.length || !wrapperDir || !isPosixShell(shellPath)) return { args, env, files: [] };
   const slash = (p: string): string => (windows ? p.replace(/\\/g, '/') : p);
   const list = usable.map(slash).join('\n');

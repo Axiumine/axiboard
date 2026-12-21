@@ -49,7 +49,9 @@ const REVOKE: Partial<Record<string, (settings: FactorySettings) => FactorySetti
 const TYPED: ReadonlySet<string> = new Set(['merge', 'unprotected']);
 
 function without(settings: FactorySettings, key: keyof FactorySettings): FactorySettings {
-  return Object.fromEntries(Object.entries(settings).filter(([name]) => name !== key)) as unknown as FactorySettings;
+  const rest = { ...settings };
+  Reflect.deleteProperty(rest, key);
+  return rest;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -156,7 +158,8 @@ function withoutProvider(settings: FactorySettings, provider: StageProvider): Pa
 
 /** The models left when the stages that ran on `provider` in `before` lose theirs: a model chosen for a provider means nothing elsewhere. */
 function modelsWithout(before: FactorySettings, provider: StageProvider): Pick<FactorySettings, 'providerModels'> {
-  const kept = Object.entries(before.providerModels ?? {}).filter(([stage]) => before.providers?.[stage as ProviderStage] !== provider);
+  const providers = new Map(Object.entries({ ...before.providers }));
+  const kept = Object.entries(before.providerModels ?? {}).filter(([stage]) => providers.get(stage) !== provider);
   return kept.length === 0 ? {} : { providerModels: Object.fromEntries(kept) };
 }
 

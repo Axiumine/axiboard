@@ -10,6 +10,7 @@
 // without the source a JSON error quotes, and the calls of its stack, nothing else.
 
 import type { IpcMainLike } from './handler-types';
+import { fieldsIn } from '../../common/unknown-values';
 
 export interface PageLogDeps {
   log: { warn(...args: unknown[]): void; error(...args: unknown[]): void };
@@ -92,6 +93,6 @@ export function register(ipcMain: IpcMainLike, get: () => PageLogDeps): void {
   ipcMain.on('page-error', (_event: unknown, entry: unknown) => {
     if (!entry || typeof entry !== 'object') return;
     const { log, now = () => performance.now() } = get();
-    if (admit(now(), log)) log.error(lineOf(entry as Record<string, unknown>));
+    if (admit(now(), log)) log.error(lineOf(fieldsIn(entry)));
   });
 }

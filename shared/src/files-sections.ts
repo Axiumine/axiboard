@@ -89,11 +89,11 @@ const FILES_FILTERS: readonly (readonly [FilesFilter, string])[] = [
 const FILES_FILTER_KEY = 'files.filter';
 
 function validFilesFilter(value: unknown): FilesFilter {
-  return FILES_FILTERS.some(([key]) => key === value) ? (value as FilesFilter) : 'all';
+  return FILES_FILTERS.find(([key]) => key === value)?.[0] ?? 'all';
 }
 
 /** The project's folders that hold the file, the deepest first. */
-function foldersAround(project: { root: string; folders?: ({ path?: string } | null | undefined)[] }, filePath: string): string[] {
+function foldersAround(project: { root: string | null | undefined; folders?: ({ path?: string } | null | undefined)[] }, filePath: string): string[] {
   return [project.root, ...(project.folders || []).map(folder => folder && folder.path)]
     .filter((root): root is string => !!root && (filePath.startsWith(`${root}/`) || filePath.startsWith(`${root}\\`)))
     .sort((a, b) => b.length - a.length);
@@ -135,18 +135,19 @@ function agentGroupAround(agentProjects: AgentGroup[], filePath: string): { grou
   let group: AgentGroup | null = null;
   let depth = 0;
   for (const project of agentProjects) {
-    const [root] = foldersAround({ root: project.projectPath as string }, filePath);
+    const [root] = foldersAround({ root: project.projectPath }, filePath);
     if (root && root.length > depth) { group = project; depth = root.length; }
   }
   return { group, depth };
 }
 
-const byName = (a: string, b: string): number => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+// String(): a row that lacks a name sorts as localeCompare reads an argument that is none.
+const byName = (a: string | undefined, b: string | undefined): number => String(a).localeCompare(String(b), undefined, { sensitivity: 'base', numeric: true });
 
 /** By project name, then file name; the files of no project last. */
 function compareOpenRows(a: FileEntry, b: FileEntry): number {
-  return (Number(!a.projectName) - Number(!b.projectName)) || byName(a.projectName as string, b.projectName as string)
-    || byName(a.filename as string, b.filename as string) || byName(a.filePath, b.filePath);
+  return (Number(!a.projectName) - Number(!b.projectName)) || byName(a.projectName, b.projectName)
+    || byName(a.filename, b.filename) || byName(a.filePath, b.filePath);
 }
 
 /** Every agent file by path, the first place it is found winning. */
@@ -183,6 +184,13 @@ interface Card {
   files: FileEntry[];
 }
 
+/** The card of this key, made empty the first time it is asked for. */
+function cardIn(cards: Map<string, Card>, { key, pinKey, label }: Pick<Card, 'key' | 'pinKey' | 'label'>): Card {
+  const made = cards.get(key) ?? { key, pinKey, label, pins: [], files: [] };
+  cards.set(key, made);
+  return made;
+}
+
 /** The sections of the tab. */
 function buildFilesSections({ agents, opened, filter, matchIds = null, open = [], projects = [], query = '' }: FilesSectionsInput = {}): FilesSections {
   const show = validFilesFilter(filter);
@@ -207,10 +215,7 @@ function buildFilesSections({ agents, opened, filter, matchIds = null, open = []
 
   // The groups, in the order they show.
   const cards = new Map<string, Card>();
-  const card = (key: string, pinKey: string | null, label: string): Card => {
-    if (!cards.has(key)) cards.set(key, { key, pinKey, label, pins: [], files: [] });
-    return cards.get(key) as Card;
-  };
+  const card = (key: string, pinKey: string | null, label: string): Card => cardIn(cards, { key, pinKey, label });
   const agentCard = (group: AgentGroup): Card => card(group.folder, group.folder, group.shortName);
   const rootGroup = (project: FilesProject): AgentGroup | undefined => agentProjects.find(p => p.projectPath === project.root);
   // One pin for a project, whether the agent files or its opened ones show it.
@@ -252,7 +257,7 @@ function buildFilesSections({ agents, opened, filter, matchIds = null, open = []
 
   const unpinned = (files: FileEntry[] | undefined): FileEntry[] => (files || []).filter(file => !pinnedFiles.has(file.filePath) && matches(file.filePath));
   if (show !== 'opened') {
-    if (globalFiles.length) (cards.get('__global__') as Card).files = unpinned(globalFiles);
+    if (globalFiles.length) card('__global__', null, 'Global').files = unpinned(globalFiles);
     for (const group of agentProjects) agentCard(group).files = unpinned(group.files);
   }
 
@@ -287,7 +292,7 @@ function buildFilesSections({ agents, opened, filter, matchIds = null, open = []
     const group: FilesGroup = { key, ...(pinKey ? { pinKey } : {}), label, files: [...pins, ...files] };
     (pinKey && order.includes(pinKey) ? pinnedGroups : groups).push(group);
   }
-  pinnedGroups.sort((a, b) => order.indexOf(a.pinKey as string) - order.indexOf(b.pinKey as string));
+  pinnedGroups.sort((a, b) => order.indexOf(String(a.pinKey)) - order.indexOf(String(b.pinKey)));
 
   return { pinned, pinnedGroups, opened: openedList, groups, filter: show };
 }

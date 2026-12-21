@@ -14,6 +14,8 @@ import http from 'http';
 import type { NetworkInterfaceInfo } from 'os';
 import type { Duplex } from 'stream';
 import { PROTOCOL_VERSION, KEY_BYTES, toBase64, fromBase64, encodeUtf8 } from '../../shared/src/remote-protocol';
+import { narrowed } from '../common/narrow';
+import { fieldsOf, messageOf } from '../common/unknown-values';
 import { HANDSHAKE_TIMEOUT_MS, backlogVerdict, createPreAuthGate, endUnfinished } from './remote-limits';
 import { createListener } from './remote-listener';
 import type { Socket } from './remote-listener';
@@ -80,7 +82,7 @@ interface Client {
   device: RemoteDevice;
   lastProjectsChangedAt: number;
   pendingProjectsReason: string | null;
-  projectsTimer: ReturnType<typeof setTimeout> | null;
+  projectsTimer: ReturnType<typeof setTimeout> | undefined;
   handle: ClientHandle;
 }
 
@@ -100,7 +102,9 @@ export function reachableAddresses(interfaces: NodeJS.Dict<NetworkInterfaceInfo[
   for (const [name, list] of Object.entries(interfaces || {})) {
     for (const info of list || []) {
       if (info.internal || info.family !== 'IPv4') continue;
-      const [a, b] = info.address.split('.').map(Number) as [number, number];
+      const parts = info.address.split('.');
+      const a = Number(parts[0]);
+      const b = Number(parts[1]);
       if (a === 100 && b >= 64 && b <= 127) tailscale.push(info.address);
       else if (VIRTUAL_CARD.test(name)) virtual.push(info.address);
       else if (!(a === 169 && b === 254)) lan.push(info.address);
@@ -135,7 +139,9 @@ export function pairingLink({ name, addresses, port, publicKey, code, expiresAt,
   return `axiboard://pair?d=${data}`;
 }
 
-const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const isBuffer = (value: unknown): value is Buffer => Buffer.isBuffer(value);
+
+const LOOPBACK = new Set<string | undefined>(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 /**
  * Whether a connection may start the handshake. A tunnel (cloudflared, ngrok)
@@ -146,7 +152,7 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
  */
 export function admits({ remoteAddress, given, key }: { remoteAddress?: string; given: string | null; key: string | null | undefined }): boolean {
   if (!key) return true;
-  if (given === null) return !LOOPBACK.has(remoteAddress as string);
+  if (given === null) return !LOOPBACK.has(remoteAddress);
   const a = Buffer.from(String(given));
   const b = Buffer.from(key);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
@@ -158,7 +164,7 @@ function send(client: Client, message: unknown): void {
 }
 
 function closeClient(client: Client, code: number, reason: string): void {
-  clearTimeout(client.projectsTimer as ReturnType<typeof setTimeout>);
+  clearTimeout(client.projectsTimer);
   try { client.ws.close(code, reason); } catch {}
 }
 
@@ -180,7 +186,7 @@ function sendEvent(log: Logger, client: Client, event: string, args: unknown[]):
 /** The path and the access key an upgrade request asks for, or null when its address is not an address ("//", "///"). */
 function upgradeTarget(address: string | undefined): { pathname: string; key: string | null } | null {
   try {
-    const url = new URL(address as string, 'http://x');
+    const url = new URL(String(address), 'http://x');
     return { pathname: url.pathname, key: url.searchParams.get('k') };
   } catch {
     return null;
@@ -194,10 +200,10 @@ function refuse(socket: Duplex, status: string): void {
 
 /** The mode and the device's key of a message that has the shape of a hello, or null. */
 function helloOf(message: unknown): { mode: 'auth' | 'pair'; key: Uint8Array } | null {
-  const { t, v, mode, device } = (message || {}) as { t?: unknown; v?: unknown; mode?: unknown; device?: unknown };
-  if (t !== 'hello' || v !== PROTOCOL_VERSION || (mode !== 'auth' && mode !== 'pair')) return null;
+  const { t, v, mode, device } = fieldsOf(message);
+  if (t !== 'hello' || v !== PROTOCOL_VERSION || (mode !== 'auth' && mode !== 'pair') || typeof device !== 'string') return null;
   try {
-    const key = fromBase64(device as string);
+    const key = fromBase64(device);
     return key.length === KEY_BYTES ? { mode, key } : null;
   } catch {
     return null;
@@ -227,7 +233,7 @@ function failing(log: Logger, remote: string | undefined, ws: Socket, known: () 
       if (known()) ws.close(code, reason);
       else endUnfinished(ws, frame ? { code, reason } : null);
     } catch (err) {
-      log.warn(`[remote] ${remote}: the connection would not end: ${(err as Error).message}`);
+      log.warn(`[remote] ${remote}: the connection would not end: ${messageOf(err)}`);
     }
   };
 }
@@ -258,7 +264,6 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
 
   function handleConnection(ws: Socket, req: http.IncomingMessage): void {
     const remote = req.socket.remoteAddress;
-    let step: 'hello' | 'proof' | 'ready' = 'hello';
     let handshake: HandshakeState | null = null;
     let client: Client | null = null;
     const fail = failing(log, remote, ws, () => client !== null);
@@ -271,22 +276,21 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
 
     ws.on('message', async (data, isBinary) => {
       try {
-        if (step === 'hello' || step === 'proof') {
+        if (!client) {
           if (isBinary) return fail(CLOSE.PROTOCOL, 'Expected a handshake message');
-          const message = JSON.parse((data as Buffer).toString('utf8'));
-          if (step === 'hello') {
+          const message: unknown = JSON.parse(narrowed(data, isBuffer, 'a frame in one piece').toString('utf8'));
+          if (!handshake) {
             const turnedAway = turnAway(message, auth);
             if (turnedAway) return fail(...turnedAway);
             const { message: challenge, state: pending } = protocol.desktopChallenge(message, auth.identity());
             handshake = pending;
-            step = 'proof';
             ws.send(JSON.stringify(challenge));
             return;
           }
-          const verified = protocol.desktopVerifyProof(message, handshake!, auth.identity());
+          const verified = protocol.desktopVerifyProof(message, handshake, auth.identity());
           let device: RemoteDevice | null;
-          if (handshake!.mode === 'pair') {
-            const paired = auth.completePairing(verified.pairingCode as Uint8Array, verified.devicePublicKey, handshake!.name);
+          if (handshake.mode === 'pair') {
+            const paired = auth.completePairing(verified.pairingCode, verified.devicePublicKey, handshake.name);
             if (!paired.ok) return fail(CLOSE.PAIRING_FAILED, paired.error);
             device = paired.device;
             log.info(`[remote] paired "${device.name}" from ${remote}`);
@@ -296,12 +300,12 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
           }
           clearTimeout(handshakeTimer);
           gate.leave(req.socket);
-          step = 'ready';
           handshake = null;
-          client = { ws, channel: verified.channel, device, lastProjectsChangedAt: 0, pendingProjectsReason: null, projectsTimer: null } as Client;
           // What the methods that need to know the caller get: a way to send
           // to this phone, and how much it still has to receive.
-          client.handle = { device, send: (message) => send(client!, message), bufferedAmount: () => ws.bufferedAmount };
+          const handle: ClientHandle = { device, send: (message) => send(accepted, message), bufferedAmount: () => ws.bufferedAmount };
+          const accepted: Client = { ws, channel: verified.channel, device, lastProjectsChangedAt: 0, pendingProjectsReason: null, projectsTimer: undefined, handle };
+          client = accepted;
           clients.add(client);
           auth.touchDevice(device.id);
           log.info(`[remote] "${device.name}" connected from ${remote}`);
@@ -315,19 +319,19 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
         }
         // Ready: every frame is an encrypted request.
         if (!isBinary) return fail(CLOSE.PROTOCOL, 'Expected an encrypted frame');
-        const request = client!.channel.open(data);
+        const request = client.channel.open(data);
         if (!request || typeof request.method !== 'string') return fail(CLOSE.PROTOCOL, 'Malformed request');
-        const reply = await api.call(request.method, request.params, client!.handle);
-        send(client!, { id: request.id, ...reply });
+        const reply = await api.call(request.method, request.params, client.handle);
+        send(client, { id: request.id, ...reply });
       } catch (err) {
-        fail(CLOSE.PROTOCOL, (err as Error | null | undefined)?.message || 'Protocol error');
+        fail(CLOSE.PROTOCOL, messageOf(fieldsOf(err).message || 'Protocol error'));
       }
     });
 
     ws.on('close', () => {
       clearTimeout(handshakeTimer);
       if (client && clients.delete(client)) {
-        clearTimeout(client.projectsTimer as ReturnType<typeof setTimeout>);
+        clearTimeout(client.projectsTimer);
         log.info(`[remote] "${client.device.name}" disconnected`);
         try { onClientClosed(client.handle); } catch (err) { log.error('[remote] cleanup after a disconnect failed', err); }
         reportStatus();
@@ -412,7 +416,7 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
   }
 
   function sendProjectsChanged(client: Client): void {
-    client.projectsTimer = null;
+    client.projectsTimer = undefined;
     client.lastProjectsChangedAt = Date.now();
     const reason = client.pendingProjectsReason;
     client.pendingProjectsReason = null;

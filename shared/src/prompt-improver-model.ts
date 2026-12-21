@@ -118,6 +118,10 @@ const DEFAULT_SETTINGS: PromptImproverSettings = {
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const isEngine = (v: unknown): v is ImproverEngine => ENGINES.some(engine => engine === v);
+const isMode = (v: unknown): v is ImproverMode => MODES.some(mode => mode === v);
+const isCli = (v: unknown): v is ImproverCli => CLIS.some(cli => cli === v);
+const isInteger = (v: unknown): v is number => Number.isInteger(v);
 const MODEL_RE = /^[\w.:/#@+-]{0,120}$/;
 
 /**
@@ -130,10 +134,10 @@ function normalizeSettings(raw: unknown): PromptImproverSettings {
   const out: PromptImproverSettings = { ...DEFAULT_SETTINGS, models: { ...DEFAULT_SETTINGS.models } };
   if (typeof s.enabled === 'boolean') out.enabled = s.enabled;
   if (typeof s.confirm === 'boolean') out.confirm = s.confirm;
-  if (ENGINES.includes(s.engine as ImproverEngine)) out.engine = s.engine as ImproverEngine;
-  if (MODES.includes(s.context as ImproverMode)) out.context = s.context as ImproverMode;
-  if (Number.isInteger(s.recentTurns)) out.recentTurns = Math.min(MAX_TURNS, Math.max(0, s.recentTurns as number));
-  if (Number.isInteger(s.timeoutSec)) out.timeoutSec = Math.min(MAX_TIMEOUT, Math.max(MIN_TIMEOUT, s.timeoutSec as number));
+  if (isEngine(s.engine)) out.engine = s.engine;
+  if (isMode(s.context)) out.context = s.context;
+  if (isInteger(s.recentTurns)) out.recentTurns = Math.min(MAX_TURNS, Math.max(0, s.recentTurns));
+  if (isInteger(s.timeoutSec)) out.timeoutSec = Math.min(MAX_TIMEOUT, Math.max(MIN_TIMEOUT, s.timeoutSec));
   if (isObject(s.models)) {
     for (const cli of CLIS) {
       const m = s.models[cli];
@@ -157,18 +161,18 @@ function validateSettings(raw: unknown): { ok: true; value: PromptImproverSettin
   for (const key of Object.keys(raw)) if (!known.has(key)) return { ok: false, error: `Unknown setting: ${key}.` };
   if ('enabled' in raw && typeof raw.enabled !== 'boolean') return { ok: false, error: 'enabled must be true or false.' };
   if ('confirm' in raw && typeof raw.confirm !== 'boolean') return { ok: false, error: 'confirm must be true or false.' };
-  if ('engine' in raw && !ENGINES.includes(raw.engine as ImproverEngine)) return { ok: false, error: `engine must be one of ${ENGINES.join(', ')}.` };
-  if ('context' in raw && !MODES.includes(raw.context as ImproverMode)) return { ok: false, error: `context must be one of ${MODES.join(', ')}.` };
-  if ('recentTurns' in raw && !(Number.isInteger(raw.recentTurns) && (raw.recentTurns as number) >= 0 && (raw.recentTurns as number) <= MAX_TURNS)) {
+  if ('engine' in raw && !isEngine(raw.engine)) return { ok: false, error: `engine must be one of ${ENGINES.join(', ')}.` };
+  if ('context' in raw && !isMode(raw.context)) return { ok: false, error: `context must be one of ${MODES.join(', ')}.` };
+  if ('recentTurns' in raw && !(isInteger(raw.recentTurns) && raw.recentTurns >= 0 && raw.recentTurns <= MAX_TURNS)) {
     return { ok: false, error: `recentTurns must be a whole number from 0 to ${MAX_TURNS}.` };
   }
-  if ('timeoutSec' in raw && !(Number.isInteger(raw.timeoutSec) && (raw.timeoutSec as number) >= MIN_TIMEOUT && (raw.timeoutSec as number) <= MAX_TIMEOUT)) {
+  if ('timeoutSec' in raw && !(isInteger(raw.timeoutSec) && raw.timeoutSec >= MIN_TIMEOUT && raw.timeoutSec <= MAX_TIMEOUT)) {
     return { ok: false, error: `timeoutSec must be a whole number from ${MIN_TIMEOUT} to ${MAX_TIMEOUT}.` };
   }
   if ('models' in raw) {
     if (!isObject(raw.models)) return { ok: false, error: 'models must be an object.' };
     for (const [cli, m] of Object.entries(raw.models)) {
-      if (!CLIS.includes(cli as ImproverCli)) return { ok: false, error: `Unknown CLI in models: ${cli}.` };
+      if (!isCli(cli)) return { ok: false, error: `Unknown CLI in models: ${cli}.` };
       if (typeof m !== 'string' || !MODEL_RE.test(m.trim())) return { ok: false, error: `The model for ${cli} is not a plain model name.` };
     }
   }
@@ -189,12 +193,12 @@ function templateOf(settings: { template?: string | null } | null | undefined): 
 function engineFor(settings: { engine?: ImproverEngine } | null | undefined, runtime?: string): ImproverCli {
   const engine = settings && settings.engine;
   if (engine && engine !== 'session' && CLIS.includes(engine)) return engine;
-  return CLIS.includes(runtime as ImproverCli) ? (runtime as ImproverCli) : 'claude';
+  return isCli(runtime) ? runtime : 'claude';
 }
 
 /** The CLI's name for people. */
 function cliLabel(cli: string | null | undefined): string {
-  return CLI_LABELS[cli as string] || cli || 'CLI';
+  return CLI_LABELS[String(cli)] || cli || 'CLI';
 }
 
 // Text without control characters, except new lines and tabs.

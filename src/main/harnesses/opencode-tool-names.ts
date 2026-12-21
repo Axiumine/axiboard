@@ -4,6 +4,7 @@
 // the phone's tool details) show them without knowing which CLI ran them.
 // Sessions imported from 1.x keep their old names (bash, task, list) and
 // camelCase paths, so both are accepted.
+import { fieldsIn, isList, isObject, present } from '../../common/unknown-values';
 
 type ToolInput = Record<string, unknown>;
 type ToolMapper = (input: ToolInput) => [string, unknown];
@@ -42,8 +43,11 @@ const TOOL_MAP: Record<string, ToolMapper> = {
   todowrite: input => ['TodoWrite', input],
   question: input => ['AskUserQuestion', {
     ...input,
-    questions: Array.isArray(input.questions)
-      ? (input.questions as Array<Record<string, unknown>>).map(({ multiple, ...q }) => defined({ ...q, multiSelect: multiple }))
+    questions: isList(input.questions)
+      ? input.questions.map(question => {
+        const { multiple, ...q } = fieldsIn(present(question, 'question'));
+        return defined({ ...q, multiSelect: multiple });
+      })
       : input.questions,
   }],
   skill: input => ['Skill', defined({ skill: input.id ?? input.name })],
@@ -53,7 +57,7 @@ const TOOL_MAP: Record<string, ToolMapper> = {
 export function toolCall(part: ToolPart): { name: string; input: unknown } {
   const raw = part.state?.input;
   const map: ToolMapper | undefined = part.name === undefined ? undefined : TOOL_MAP[part.name];
-  if (!map || !raw || typeof raw !== 'object') return { name: part.name || 'tool', input: raw ?? '' };
-  const [name, input] = map(raw as ToolInput);
+  if (!map || !isObject(raw)) return { name: part.name || 'tool', input: raw ?? '' };
+  const [name, input] = map(raw);
   return { name, input };
 }

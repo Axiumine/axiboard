@@ -6,10 +6,11 @@
 // is asked still.
 
 import { oscSequences, type CliStateSession, type LiveStatus, type StatusEvent, type StatusReport } from '../cli-state';
+import { present } from '../../common/present';
 
 export interface SignalHarness {
   parseStatusReport?(payload: string): StatusReport | null;
-  statusId(id: string | null | undefined): unknown;
+  statusId?: (id: string | null | undefined) => unknown;
   parseTitleState(title: string): string | null;
   titleFromTerminal?(title: string): string | null;
   classifyNotification(message: string, title?: string): string | null;
@@ -80,7 +81,7 @@ function readRecord(heard: Heard, payload: string): void {
   const { id, session, harness, deps } = heard;
   if (!harness) return;
   const report = harness.parseStatusReport?.(payload);
-  if (!report || !deps.isOwnStatusReport(report, harness.statusId(idInCli(session, id)))) return;
+  if (!report || !deps.isOwnStatusReport(report, present(harness.statusId, 'status id reader')(idInCli(session, id)))) return;
   session._recordsHeard = true;
   deps.log.debug(`[OSC 7501] session=${id} state=${report.state} wasBusy=${!!session._cliBusy}`);
   tell(heard, report, 'OSC 7501');

@@ -8,6 +8,7 @@
 // started by it, so its squad is theirs, as for sessions an agent starts.
 
 // common/squad-presets.js is still plain JS: the part used here.
+import { messageOf } from '../common/unknown-values';
 const { squadLaunchPlan } = require('../common/squad-presets') as {
   squadLaunchPlan: (presetId: unknown, goal: unknown, clis?: unknown) => SquadMember[];
 };
@@ -132,7 +133,7 @@ export async function startSquad(request: SquadRequest | null | undefined, { lau
   try {
     plan = squadLaunchPlan(presetId, goal, clis);
   } catch (err) {
-    return { error: (err as Error).message };
+    return { error: messageOf(err) };
   }
   const { target, error } = resolvePlace({ projectId, trackId: typeof trackId === 'string' && trackId ? trackId : null });
   if (error) return { error };

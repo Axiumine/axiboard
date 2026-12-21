@@ -23,6 +23,10 @@ import readline from 'node:readline';
 import { EventEmitter } from 'node:events';
 import type { Readable, Writable } from 'node:stream';
 import { createLiveness } from './cbm-liveness';
+import { codeOf, fieldsOf, messageOf, isList } from '../common/unknown-values';
+
+// This file stays CommonJS: what it exports is nothing anyone reads here.
+declare const module: { exports: unknown };
 
 /** What locate() finds: the binary to run, or null when there is none. */
 interface FoundBinary {
@@ -82,12 +86,6 @@ interface RpcMessage {
   [field: string]: unknown;
 }
 
-interface ToolCallResult {
-  content?: unknown;
-  isError?: boolean;
-  structuredContent?: unknown;
-}
-
 interface RequestOptions {
   timeoutMs?: number;
   /** The call asks after an index job the app follows: while such calls are made, the session may be busy with the job for long. */
@@ -117,12 +115,13 @@ class CbmError extends Error {
   }
 }
 
+
 /** A tool result as data: structuredContent, else the text as JSON, else { text }. */
-function toolResult(result: ToolCallResult | null | undefined): unknown {
-  const content: unknown[] = Array.isArray(result?.content) ? result.content : [];
-  const text = (content as ({ type?: unknown; text?: unknown } | null)[]).filter(c => c && c.type === 'text').map(c => c!.text).join('\n');
-  if (result?.isError) throw new CbmError(text.trim() || 'codebase-memory-mcp reported an error', 'cbm-tool-error');
-  if (result && result.structuredContent && typeof result.structuredContent === 'object') return result.structuredContent;
+function toolResult(result: unknown): unknown {
+  const { content, isError, structuredContent } = fieldsOf(result);
+  const text = (isList(content) ? content : []).map(fieldsOf).filter(c => c.type === 'text').map(c => c.text).join('\n');
+  if (isError) throw new CbmError(text.trim() || 'codebase-memory-mcp reported an error', 'cbm-tool-error');
+  if (structuredContent && typeof structuredContent === 'object') return structuredContent;
   try {
     return JSON.parse(text);
   } catch {
@@ -142,16 +141,23 @@ function argumentsFor(known: Set<string> | undefined, args: Record<string, unkno
   return out;
 }
 
-type ListedTool = { name?: string; inputSchema?: { properties?: unknown } } | null | undefined;
-
 /** The arguments each tool declares, from the answer to tools/list. */
-function schemasOf(listed: { tools?: unknown } | null | undefined): Map<string, Set<string>> {
+function schemasOf(listed: unknown): Map<string, Set<string>> {
   const schemas = new Map<string, Set<string>>();
-  for (const tool of (Array.isArray(listed?.tools) ? listed.tools : []) as ListedTool[]) {
-    const props = tool?.inputSchema?.properties;
-    if (tool?.name && props && typeof props === 'object') schemas.set(tool.name, new Set(Object.keys(props)));
+  const { tools } = fieldsOf(listed);
+  for (const tool of isList(tools) ? tools : []) {
+    const { name, inputSchema } = fieldsOf(tool);
+    const props = fieldsOf(inputSchema).properties;
+    if (typeof name === 'string' && name && props && typeof props === 'object') schemas.set(name, new Set(Object.keys(props)));
   }
   return schemas;
+}
+
+/** The words of a prompt's answer: the text of its messages. */
+function promptText(result: unknown): string {
+  const { messages } = fieldsOf(result);
+  const contents = (isList(messages) ? messages : []).map(m => fieldsOf(fieldsOf(m).content));
+  return contents.map(c => (c.type === 'text' ? c.text : '')).filter(Boolean).join('\n\n');
 }
 
 interface BinaryInfo { path: string; version: string; source: string | undefined }
@@ -168,6 +174,9 @@ function statusOf(state: { child: CbmProcess | null; serverInfo: Record<string, 
   };
 }
 
+/** Node's spawn, looked up when a process starts. */
+const spawnNode: SpawnImpl = (command, args, options) => childProcess.spawn(command, args, options);
+
 /**
  * `locate()` gives the binary to run ({ path, version, ok } or null), `env()`
  * the environment for it, `cwd` its folder (or a function giving it, asked at
@@ -177,7 +186,7 @@ function createCbmClient({
   locate,
   env = () => process.env,
   cwd = undefined,
-  spawnImpl = childProcess.spawn as unknown as SpawnImpl,
+  spawnImpl = spawnNode,
   log = console,
   clientInfo = { name: 'axiboard', version: '0' },
   callTimeoutMs = CALL_TIMEOUT_MS,
@@ -185,7 +194,7 @@ function createCbmClient({
   hungAfterMs = HUNG_AFTER_MS,
   now = () => Date.now(),
   locateTtlMs = LOCATE_TTL_MS,
-}: CbmClientOptions = {} as CbmClientOptions) {
+}: CbmClientOptions) {
   const events = new EventEmitter();
   let child: CbmProcess | null = null;
   let starting: Promise<CbmProcess> | null = null;
@@ -227,7 +236,7 @@ function createCbmClient({
     try {
       proc.stdin.write(JSON.stringify(message) + '\n');
     } catch (err) {
-      log.warn?.('[cbm] write failed', (err as Error).message);
+      log.warn?.('[cbm] write failed', messageOf(err));
     }
   }
 
@@ -238,10 +247,11 @@ function createCbmClient({
     if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return;
     liveness.heard();
     if (msg.id != null && ('result' in msg || 'error' in msg)) {
-      liveness.answered(msg.id as number);
-      const entry = pending.get(msg.id as number);
+      const { id } = msg;
+      liveness.answered(Number(id));
+      const entry = typeof id === 'number' ? pending.get(id) : undefined;
       if (!entry) return;
-      pending.delete(msg.id as number);
+      pending.delete(Number(id));
       clearTimeout(entry.timer);
       if (msg.error) entry.reject(new CbmError(msg.error.message || 'codebase-memory-mcp error', 'cbm-rpc-error', msg.error));
       else entry.resolve(msg.result);
@@ -279,7 +289,7 @@ function createCbmClient({
     try {
       proc = spawnImpl(found.path, [], { cwd: typeof cwd === 'function' ? cwd() : cwd, env: env(), stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (err) {
-      throw new CbmError(`codebase-memory-mcp could not start: ${(err as Error).message}`, 'cbm-start');
+      throw new CbmError(`codebase-memory-mcp could not start: ${messageOf(err)}`, 'cbm-start');
     }
     child = proc;
     liveness.reset();
@@ -315,19 +325,19 @@ function createCbmClient({
       send(proc, { jsonrpc: '2.0', method: 'notifications/initialized', params: {} });
       schemas = new Map();
       try {
-        schemas = schemasOf(await rawRequest(proc, 'tools/list', {}, startTimeoutMs) as { tools?: unknown } | null | undefined);
+        schemas = schemasOf(await rawRequest(proc, 'tools/list', {}, startTimeoutMs));
       } catch (err) {
-        log.warn?.('[cbm] tools/list failed; arguments are sent as given', (err as Error).message);
+        log.warn?.('[cbm] tools/list failed; arguments are sent as given', messageOf(err));
       }
-      serverInfo = (init as { serverInfo?: Record<string, unknown> } | null | undefined)?.serverInfo || null;
+      const info = fieldsOf(init).serverInfo;
+      serverInfo = info ? fieldsOf(info) : null;
       lastError = null;
       events.emit('change');
       return proc;
-    } catch (caught) {
-      const err = caught as CbmError;
+    } catch (err) {
       // A session that never answers counts like one that stops: three in a minute and it waits for reset().
-      if (!proc.stopping && err.code !== 'cbm-exited') crashed();
-      lastError = err.message;
+      if (!proc.stopping && codeOf(err) !== 'cbm-exited') crashed();
+      lastError = messageOf(err);
       stopProcess(proc);
       throw err;
     }
@@ -378,15 +388,12 @@ function createCbmClient({
   async function call(tool: string, args: Record<string, unknown> = {}, opts: RequestOptions = {}): Promise<unknown> {
     await ensure();
     const result = await request('tools/call', { name: tool, arguments: argumentsFor(schemas.get(tool), args) }, opts);
-    return toolResult(result as ToolCallResult | null | undefined);
+    return toolResult(result);
   }
 
   /** A prompt's text: CBM's explore_codebase or review_change_impact. */
   async function prompt(name: string, args: Record<string, unknown> = {}, opts: RequestOptions = {}): Promise<string> {
-    const result = await request('prompts/get', { name, arguments: args }, opts) as { messages?: unknown } | null | undefined;
-    type PromptMessage = { content?: { type?: string; text?: string } } | null | undefined;
-    const messages = (Array.isArray(result?.messages) ? result.messages : []) as PromptMessage[];
-    return messages.map(m => (m?.content?.type === 'text' ? m.content.text : '')).filter(Boolean).join('\n\n');
+    return promptText(await request('prompts/get', { name, arguments: args }, opts));
   }
 
   /**

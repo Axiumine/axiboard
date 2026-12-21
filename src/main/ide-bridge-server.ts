@@ -28,8 +28,10 @@ import net from 'node:net';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { BRIDGE_PROTOCOL, PORT_SPAN, bridgeFiles, controlAddress, line, lineReader } from './ide-bridge-protocol';
-import type { AppMessage, BridgeInfo, BridgeMessage, BridgeServerInfo, RpcError, SavedServer } from './ide-bridge-protocol';
+import { codeOf, fieldsOf, isRecord, messageOf, isList } from '../common/unknown-values';
+import { isFromApp, type FromApp } from './ide-bridge-incoming';
+import { BRIDGE_PROTOCOL, PORT_SPAN, bridgeFiles, controlAddress, line, lineReader, type BridgeInfo, type BridgeMessage, type BridgeServerInfo, type SavedServer } from './ide-bridge-protocol';
+import { listeningPort } from './listening-port';
 
 type RpcId = number | string;
 
@@ -159,9 +161,9 @@ function sameSecret(a: unknown, b: string): boolean {
 }
 
 function isSaved(value: unknown): value is SavedServer {
-  const v = value as SavedServer | null;
-  return !!v && typeof v.key === 'string' && Number.isInteger(v.port) && v.port > 0 && v.port < 65536
-    && typeof v.token === 'string' && v.token.length > 0 && Array.isArray(v.folders) && v.folders.every(f => typeof f === 'string');
+  const v = fieldsOf(value);
+  return typeof v.key === 'string' && typeof v.port === 'number' && Number.isInteger(v.port) && v.port > 0 && v.port < 65536
+    && typeof v.token === 'string' && v.token.length > 0 && isList(v.folders) && v.folders.every(f => typeof f === 'string');
 }
 
 /** Listen on `port` (0: any free one); resolves the server, or rejects with the error. */
@@ -241,7 +243,7 @@ export function createIdeBridge(opts: BridgeOptions) {
   function readState(): SavedServer[] {
     try {
       const list: unknown = JSON.parse(fs.readFileSync(files.state, 'utf8'));
-      return Array.isArray(list) ? list.filter(isSaved) : [];
+      return isList(list) ? list.filter(isSaved) : [];
     } catch {
       return [];
     }
@@ -275,7 +277,7 @@ export function createIdeBridge(opts: BridgeOptions) {
     if (ws.readyState === 1) ws.send(JSON.stringify(message));
   }
 
-  function answer(server: Server, callId: number, reply: { result?: unknown; error?: RpcError }): void {
+  function answer(server: Server, callId: number, reply: { result?: unknown; error?: unknown }): void {
     const call = server.calls.get(callId);
     if (!call) return;
     server.calls.delete(callId);
@@ -322,7 +324,7 @@ export function createIdeBridge(opts: BridgeOptions) {
       sendCli(ws, { jsonrpc: '2.0', id: rpcId, error: { code: -32602, message: `Unknown tool: ${String(name)}` } });
       return;
     }
-    const args = params?.arguments && typeof params.arguments === 'object' ? params.arguments as Record<string, unknown> : {};
+    const args = isRecord(params?.arguments) ? params.arguments : {};
     const callId = ++nextCallId;
     const call: Call = { rpcId, name, args, ws, forwarded: false };
     server.calls.set(callId, call);
@@ -380,13 +382,12 @@ export function createIdeBridge(opts: BridgeOptions) {
     for (const port of ports) {
       try {
         const wss = await listenWs(port);
-        const bound = (wss.address() as net.AddressInfo).port;
-        const server: Server = { ...saved, port: bound, wss, ws: null, calls: new Map() };
+        const server: Server = { ...saved, port: listeningPort(wss), wss, ws: null, calls: new Map() };
         wire(server);
         return server;
       } catch (err) {
         lastError = err;
-        const code = (err as NodeJS.ErrnoException).code;
+        const code = codeOf(err);
         if (code !== 'EADDRINUSE' && code !== 'EACCES') throw err;
       }
     }
@@ -409,10 +410,10 @@ export function createIdeBridge(opts: BridgeOptions) {
   }
 
   /** The ports a new server tries: from the base one up, those this bridge does not use; then any. */
-  function candidatePorts(basePort: number): number[] {
+  function candidatePorts(basePort: unknown): number[] {
     const used = new Set([...servers.values()].map(s => s.port));
     const ports: number[] = [];
-    if (Number.isInteger(basePort) && basePort >= 1024 && basePort <= 65535) {
+    if (typeof basePort === 'number' && Number.isInteger(basePort) && basePort >= 1024 && basePort <= 65535) {
       for (let port = basePort; port < Math.min(65536, basePort + PORT_SPAN); port++) if (!used.has(port)) ports.push(port);
     }
     ports.push(0);
@@ -434,11 +435,11 @@ export function createIdeBridge(opts: BridgeOptions) {
     try { writeLock(server); } catch (err) { try { server.wss.close(); } catch {} throw err; }
   }
 
-  async function onOpen(m: Extract<AppMessage, { t: 'open' }>): Promise<void> {
+  async function onOpen(m: Extract<FromApp, { t: 'open' }>): Promise<void> {
     const existing = servers.get(m.key);
     if (existing) return sendApp({ t: 'opened', rid: m.rid, key: m.key, port: existing.port });
     try {
-      const folders = Array.isArray(m.folders) ? m.folders.filter((f): f is string => typeof f === 'string') : [];
+      const folders = isList(m.folders) ? m.folders.filter((f): f is string => typeof f === 'string') : [];
       const server = await openServer({ key: m.key, port: 0, token: crypto.randomUUID(), folders }, candidatePorts(m.basePort));
       writeLockOrClose(server);
       servers.set(server.key, server);
@@ -447,11 +448,11 @@ export function createIdeBridge(opts: BridgeOptions) {
       sendApp({ t: 'opened', rid: m.rid, key: m.key, port: server.port });
     } catch (err) {
       log.error('could not open a server', err);
-      sendApp({ t: 'failed', rid: m.rid, error: (err as Error).message });
+      sendApp({ t: 'failed', rid: m.rid, error: messageOf(err) });
     }
   }
 
-  function onAppMessage(m: AppMessage): void {
+  function onAppMessage(m: FromApp): void {
     switch (m.t) {
       case 'open':
         void onOpen(m);
@@ -471,9 +472,7 @@ export function createIdeBridge(opts: BridgeOptions) {
         return;
       }
       case 'shutdown':
-        void shutdown(m.handover);
-        return;
-      default:
+        void shutdown(!!m.handover);
     }
   }
 
@@ -495,9 +494,9 @@ export function createIdeBridge(opts: BridgeOptions) {
     let accepted = false;
     const hello = setTimeout(() => socket.destroy(), helloTimeoutMs);
     const read = lineReader((raw) => {
-      const m = raw as AppMessage;
       if (!accepted) {
-        if (!m || m.t !== 'hello' || !sameSecret(m.secret, secret)) {
+        const m = fieldsOf(raw);
+        if (m.t !== 'hello' || !sameSecret(m.secret, secret)) {
           socket.destroy();
           return;
         }
@@ -513,7 +512,7 @@ export function createIdeBridge(opts: BridgeOptions) {
         }
         return;
       }
-      onAppMessage(m);
+      [raw].filter(isFromApp).forEach(onAppMessage); // one that is not a message of the app is dropped
     }, () => socket.destroy());
     socket.on('data', read);
     socket.on('error', () => {});
@@ -529,7 +528,7 @@ export function createIdeBridge(opts: BridgeOptions) {
     try {
       await listenOn(control, address);
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw err;
+      if (codeOf(err) !== 'EADDRINUSE') throw err;
       if (await someoneListens(address)) {
         control = null;
         return false;
@@ -599,7 +598,8 @@ export function createIdeBridge(opts: BridgeOptions) {
     if (app) app.destroy();
     for (const socket of connections) socket.destroy();
     if (control) {
-      await new Promise<void>((resolve) => control!.close(() => resolve()));
+      const listening = control;
+      await new Promise<void>((resolve) => listening.close(() => resolve()));
       if (platform !== 'win32') fs.rmSync(address, { force: true });
     }
     try {

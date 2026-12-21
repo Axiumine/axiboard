@@ -9,6 +9,7 @@
 // are one read.
 
 import { Worker } from 'node:worker_threads';
+import { messageOf } from '../common/unknown-values';
 import type { ActionText } from './activity/read-action';
 import { worker } from './app-paths';
 import type { RecentEntries, TranscriptRow } from './transcript-ops';
@@ -48,7 +49,16 @@ class TranscriptReads {
   #lastId = 0;
   #idleTimer: ReturnType<typeof setTimeout> | null = null;
   readonly #waiting = new Map<number, Waiting>();
-  readonly #shared = new Map<string, Promise<unknown>>();
+  /** The reads that run now, by what they ask: each kind has its own, so that what one gives is known. */
+  readonly #shared = {
+    entries: new Map<string, Promise<unknown[]>>(),
+    since: new Map<string, Promise<TranscriptRead<TranscriptEntry>>>(),
+    tail: new Map<string, Promise<ConversationPart & { cursor: number }>>(),
+    before: new Map<string, Promise<ConversationPart>>(),
+    lastAssistant: new Map<string, Promise<{ text: string; truncated: boolean }>>(),
+    recent: new Map<string, Promise<RecentEntries>>(),
+    action: new Map<string, Promise<ActionText>>(),
+  };
 
   constructor({ timeoutMs = READ_TIMEOUT_MS, idleMs = IDLE_MS }: TranscriptReadsOptions = {}) {
     this.#timeoutMs = timeoutMs;
@@ -57,37 +67,37 @@ class TranscriptReads {
 
   /** Every viewer entry of the session. */
   entries(row: TranscriptRow): Promise<unknown[]> {
-    return this.#read('entries', row);
+    return this.#read(this.#shared.entries, 'entries', row);
   }
 
   /** The entries written after `cursor`, and the cursor for the next read. */
   since(row: TranscriptRow, cursor: number): Promise<TranscriptRead<TranscriptEntry>> {
-    return this.#read('since', row, { cursor });
+    return this.#read(this.#shared.since, 'since', row, { cursor });
   }
 
   /** The last `count` entries of the conversation, where they start, how many messages come before them, and the cursor. */
   tail(row: TranscriptRow, count: number): Promise<ConversationPart & { cursor: number }> {
-    return this.#read('tail', row, { count });
+    return this.#read(this.#shared.tail, 'tail', row, { count });
   }
 
   /** The `count` messages before the place `before`, with the tool calls between them. */
   before(row: TranscriptRow, before: number, count: number): Promise<ConversationPart> {
-    return this.#read('before', row, { before, count });
+    return this.#read(this.#shared.before, 'before', row, { before, count });
   }
 
   /** The last thing the agent said. */
   lastAssistant(row: TranscriptRow): Promise<{ text: string; truncated: boolean }> {
-    return this.#read('lastAssistant', row);
+    return this.#read(this.#shared.lastAssistant, 'lastAssistant', row);
   }
 
   /** The entries at the end of the transcript, from the first of at least `messages` messages on. */
   recent(row: TranscriptRow, messages: number): Promise<RecentEntries> {
-    return this.#read('recent', row, { messages });
+    return this.#read(this.#shared.recent, 'recent', row, { messages });
   }
 
   /** What one tool call was given and what it answered: `path` is the transcript it is in, a subagent's or the session's. */
   action(row: TranscriptRow, action: { path: string; callId: string }): Promise<ActionText> {
-    return this.#read('action', row, { action });
+    return this.#read(this.#shared.action, 'action', row, { action });
   }
 
   /**
@@ -110,14 +120,14 @@ class TranscriptReads {
   }
 
   /** One read; asked again while it runs, it is the same read. */
-  #read<T>(op: string, { runtime, sessionId, folder, sessionFile }: TranscriptRow, params: object = {}): Promise<T> {
+  #read<T>(shared: Map<string, Promise<T>>, op: string, { runtime, sessionId, folder, sessionFile }: TranscriptRow, params: object = {}): Promise<T> {
     // Only what the worker needs of the row goes to it: a cached row also holds the whole text of the session.
     const row = { runtime, sessionId, folder, sessionFile };
     const key = JSON.stringify([op, row, params]);
-    const running = this.#shared.get(key);
-    if (running) return running as Promise<T>;
-    const started = this.#send<T>({ op, row, ...params }).finally(() => this.#shared.delete(key));
-    this.#shared.set(key, started);
+    const running = shared.get(key);
+    if (running) return running;
+    const started = this.#send<T>({ op, row, ...params }).finally(() => shared.delete(key));
+    shared.set(key, started);
     return started;
   }
 
@@ -140,7 +150,7 @@ class TranscriptReads {
       } catch (err) {
         clearTimeout(timer);
         this.#waiting.delete(id);
-        reject(new Error((err as Error).message));
+        reject(new Error(messageOf(err)));
       }
     });
   }

@@ -5,18 +5,13 @@
 // Moved from main.js unchanged. createProjectWindows is made where main.js had
 // the windows, and adds its sink there; main.js's state is read through `get`
 // when a window opens.
+import type { BrowserWindow } from 'electron';
 import { logLoad } from './page-load';
-
-interface ProjectWindow {
-  isDestroyed(): boolean;
-  webContents: { send(channel: string, ...args: unknown[]): void };
-  loadFile(file: string, options: { query: Record<string, string> }): PromiseLike<unknown>;
-  on(event: 'closed', listener: () => void): unknown;
-}
+import type { PageWindowSpec, WindowSettings } from './page-windows';
 
 export interface ProjectWindowsDeps {
-  bringForward(win: ProjectWindow): void;
-  createPageWindow(kind: string, spec: object, options: { offset: number; bounds?: unknown; inactive: boolean }): ProjectWindow;
+  bringForward(win: BrowserWindow): void;
+  createPageWindow(kind: string, spec: PageWindowSpec, options: { offset: number; inactive: boolean } & Partial<{ bounds: WindowSettings | null | undefined }>): BrowserWindow;
   appPaths: { page(name: string): string };
   rememberOpenWindows(): void;
 }
@@ -44,14 +39,14 @@ export const PROJECT_WINDOW_EVENTS = new Set([
 ]);
 
 export function createProjectWindows(addSink: (sink: (channel: string, args: unknown[]) => void) => unknown, get: () => ProjectWindowsDeps) {
-  const projectWindows = new Map<string, ProjectWindow>(); // `${projectId}\n${tab}` → BrowserWindow
+  const projectWindows = new Map<string, BrowserWindow>(); // `${projectId}\n${tab}` → BrowserWindow
 
   addSink((channel: string, args: unknown[]) => {
     if (!PROJECT_WINDOW_EVENTS.has(channel)) return;
     for (const win of projectWindows.values()) if (!win.isDestroyed()) win.webContents.send(channel, ...args);
   });
 
-  function openProjectWindow(projectId: unknown, tab: string, { bounds, inactive = false }: { bounds?: unknown; inactive?: boolean } = {}): boolean {
+  function openProjectWindow(projectId: unknown, tab: string, { bounds, inactive = false }: { bounds?: WindowSettings | null; inactive?: boolean } = {}): boolean {
     const { bringForward, createPageWindow, appPaths, rememberOpenWindows } = get();
     if (typeof projectId !== 'string' || !projectId || projectId.length > 200 || !PROJECT_WINDOW_TABS.has(tab)) return false;
     const key = `${projectId}\n${tab}`;

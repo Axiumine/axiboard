@@ -23,7 +23,7 @@ export type CatalogTabKey = 'application' | 'notifications' | 'agents' | 'editor
  * One control of a tab: a field of the catalog, or one of the Editor's
  * preferences, whose key is then 'editorPrefs.<name>' (as changedPatch takes it).
  */
-export type SettingsField = Omit<SettingField, 'kind'> & { kind: Exclude<FieldKind, 'editorPrefs'> };
+export type SettingsField = SettingField & { kind: Exclude<FieldKind, 'editorPrefs'> };
 
 /** What a control gives: a switch's state, a field's text, a choice's key, a colour, or the switched-off CLIs. */
 export type FieldInput = string | boolean | readonly string[];

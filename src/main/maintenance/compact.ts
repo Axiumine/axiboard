@@ -8,6 +8,7 @@
 import type Database from 'better-sqlite3';
 import path from 'node:path';
 import type { CompactResult, DatabasePart, DatabaseSpace } from '../../../shared/src/maintenance-types';
+import { present } from '../../common/present';
 import { freeBytesOf } from '../disk-free';
 
 export const MB = 1024 * 1024;
@@ -27,9 +28,10 @@ const partOf = (table: string): DatabasePart => PARTS.find(([prefix]) => table.s
 
 /** The size of the file, and how much of it holds nothing. */
 export function sizeOf(db: Database.Database): Pick<DatabaseSpace, 'bytes' | 'freeBytes'> {
-  return db.prepare<[], Pick<DatabaseSpace, 'bytes' | 'freeBytes'>>(`
+  const size = db.prepare<[], Pick<DatabaseSpace, 'bytes' | 'freeBytes'>>(`
     SELECT page_count * page_size AS bytes, freelist_count * page_size AS freeBytes
-    FROM pragma_page_count, pragma_freelist_count, pragma_page_size`).get() as Pick<DatabaseSpace, 'bytes' | 'freeBytes'>;
+    FROM pragma_page_count, pragma_freelist_count, pragma_page_size`).get();
+  return present(size, 'the size of the database');
 }
 
 /** The same with what fills it; an index counts with its table. */
@@ -50,14 +52,15 @@ export function isWorthCompacting({ bytes, freeBytes }: Pick<DatabaseSpace, 'byt
 /** Merges the search index a step at a time: other writes go between one step and the next. */
 export async function mergeSearch(db: Database.Database, rest: () => Promise<unknown>, pages = MERGE_PAGES): Promise<void> {
   const merge = db.prepare<[number]>("INSERT INTO search_fts(search_fts, rank) VALUES ('merge', ?)");
-  const written = db.prepare<[], { n: number }>('SELECT total_changes() AS n');
+  const changes = db.prepare<[], { n: number }>('SELECT total_changes() AS n');
+  const written = (): number => present(changes.get(), 'the changes').n;
   // A negative count starts a merge of everything; the next ones go on with it until a step has nothing to write.
   merge.run(-pages);
-  for (let before = -1, now = (written.get() as { n: number }).n; now - before > 1;) {
+  for (let before = -1, now = written(); now - before > 1;) {
     await rest();
     before = now;
     merge.run(pages);
-    now = (written.get() as { n: number }).n;
+    now = written();
   }
 }
 

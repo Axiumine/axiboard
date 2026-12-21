@@ -92,7 +92,7 @@ const COMMON_FIELDS: Field[] = [
   // except: CLIs with no way to take the field.
   { key: 'addDirs', label: 'Additional Directories', type: 'text', default: '', more: true, wide: true, placeholder: '/path/to/dir1, /path/to/dir2', description: 'Extra directories (comma-separated). Project attachments are included automatically.', except: ['opencode'] },
 ];
-const own = (o: object | null | undefined, key: string): boolean => Object.prototype.hasOwnProperty.call(o || {}, key);
+const own = (o: object | null | undefined, key: string): boolean => Object.hasOwn(o || {}, key);
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 function fieldsFor(runtime: string): Field[] {
   return [...(FIELDS[runtime] || []), ...COMMON_FIELDS.filter(f => !(f.except || []).includes(runtime))];

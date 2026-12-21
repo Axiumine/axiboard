@@ -155,4 +155,4 @@ class InstallerStore implements InstallerStoreLike {
   }
 }
 
-module.exports = { InstallerStore };
+Object.assign(module, { exports: { InstallerStore } }); // module.exports itself would be untyped (`any`)

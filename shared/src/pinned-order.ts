@@ -22,7 +22,7 @@ function compareByRank<T>(rankOf: (item: T) => number | null | undefined, fallba
     const ha = isRank(ra);
     const hb = isRank(rb);
     if (ha !== hb) return ha ? -1 : 1;
-    if (ha && ra !== rb) return (ra as number) - (rb as number);
+    if (ha && hb && ra !== rb) return ra - rb;
     return fallback(a, b);
   };
 }
@@ -31,12 +31,14 @@ function compareByRank<T>(rankOf: (item: T) => number | null | undefined, fallba
  * `ids` with `id` moved to `toIndex`, counted in the list as it is now
  * (clamped to its ends). The same array when `id` is not in it or does not move.
  */
-function moveId(ids: readonly string[], id: string, toIndex: number): string[] {
+function moveId(ids: string[], id: string, toIndex: number): string[];
+function moveId(ids: readonly string[], id: string, toIndex: number): readonly string[];
+function moveId(ids: readonly string[], id: string, toIndex: number): readonly string[] {
   const from = ids.indexOf(id);
-  if (from < 0) return ids as string[];
+  if (from < 0) return ids;
   const index = Number.isFinite(Number(toIndex)) ? Math.trunc(Number(toIndex)) : from;
   const to = Math.max(0, Math.min(ids.length - 1, index));
-  if (to === from) return ids as string[];
+  if (to === from) return ids;
   const next = ids.slice();
   next.splice(from, 1);
   next.splice(to, 0, id);

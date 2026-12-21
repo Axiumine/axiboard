@@ -58,41 +58,38 @@ import { createOpencodeCaller } from './opencode-caller';
 import type { CallerOfResult } from './opencode-caller';
 import { createOpencodeMcpHost } from './opencode-mcp-host';
 import { createOpencodeGraph } from './opencode-graph';
+import { narrowed } from '../common/narrow';
+import { fieldsOf } from '../common/unknown-values';
 // cbm-locator keeps a CommonJS `module.exports` object: required, as the JS did.
-const { opencodeRegistered } = require('./cbm-locator') as { opencodeRegistered: unknown };
+type Registered = (options: { env: NodeJS.ProcessEnv; home: string; folder: string }) => boolean;
+const isLocator = (value: unknown): value is { opencodeRegistered: Registered } => typeof fieldsOf(value).opencodeRegistered === 'function';
+const cbmLocator: unknown = require('./cbm-locator');
+const { opencodeRegistered } = narrowed(cbmLocator, isLocator, 'the CBM locator');
 import {
   OPTIONAL_DEADLINE_MS, REQUIRED_DEADLINE_MS, ensureWrapper, createLaunchFolder, removeLaunchFolder, removeLaunchFolders,
   runsOwnServer, canUseScript, launchCommand, prepareOpencodeLaunch,
 } from './opencode-launch';
-import type { ChooseResult, PrepareLink, PrepareOptions, PrepareResult, StepResult, Timers } from './opencode-launch';
+import type { PrepareLink, PrepareOptions, PrepareResult, Timers } from './opencode-launch';
 
 // --- Types ---
 // The modules of OpenCode's service, sessions, MCP host and graph are typed on their own:
-// what is used of them here is described by these minimal interfaces.
+// what is used of the host and the graph is described by these minimal interfaces.
 
 interface Log {
   info: (...args: unknown[]) => void;
+  warn: (...args: unknown[]) => void;
   error: (...args: unknown[]) => void;
 }
 
-interface ServiceLike {
-  discover: (options?: { signal?: AbortSignal }) => Promise<{ ok: boolean; reason?: string; version?: unknown }>;
-  supportsClientMcp: () => Promise<string>;
-}
-
-interface StopResult { stopped: boolean; automations: unknown }
-
-interface SessionsLike {
-  create: (input: { id: string; directory: string; model?: string; variant?: string }) => Promise<StepResult>;
-  choose: (input: {
-    id: string; directory: string; isNew?: boolean; model?: string; variant?: string; waitMs?: number; signal?: AbortSignal;
-  }) => Promise<ChooseResult>;
-  state: (id: string, folder: string) => Promise<string>;
-  setModel: (id: string, folder: string, choice: { model?: string; variant?: string }) => Promise<StepResult>;
-  setInstructions: (id: string, folder: string, text: string | null) => Promise<StepResult>;
-  prompt: (id: string, folder: string, text: string, messageId: string) => Promise<string>;
-  findPrompt: (id: string, folder: string, messageId: string) => Promise<string>;
-  stop: (id: string, folder: string | null, options: { spare: (id: string) => boolean; signal: AbortSignal }) => Promise<StopResult>;
+type ServiceLike = ReturnType<typeof createOpencodeService>;
+type SessionsLike = ReturnType<typeof createOpencodeSessions>;
+type StopResult = Awaited<ReturnType<SessionsLike['stop']>>;
+type HostOptions = Parameters<typeof createOpencodeMcpHost>[0];
+// Loaded when the caller gives none: `require` declares nothing about it.
+const isSocketClass = (value: unknown): value is HostOptions['WebSocket'] => typeof value === 'function';
+function loadWebSocket(): HostOptions['WebSocket'] {
+  const loaded: unknown = require('ws');
+  return narrowed(loaded, isSocketClass, 'a WebSocket class');
 }
 
 interface HostLike {
@@ -193,23 +190,14 @@ interface OpencodeToolsOptions {
   log: Log;
   timers?: Timers;
   realpath?: (folder: string) => string;
-  WebSocket?: unknown;
+  WebSocket?: HostOptions['WebSocket'];
   makeService?: (options: { stateHome: string; log: Log }) => ServiceLike;
-  makeHost?: (options: {
-    service: ServiceLike; handleRpc: unknown; callerOf: (meta: unknown, folder: string) => CallerOfResult; name: string;
-    WebSocket: unknown; realpath: (folder: string) => string; timers: Timers; log: Log;
-  }) => HostLike;
-  makeGraph?: (options: {
-    service: ServiceLike; registered: (folder: string) => boolean; realpath: (folder: string) => string; timers: Timers; log: Log;
-  }) => GraphLike;
+  makeHost?: (options: HostOptions) => HostLike;
+  makeGraph?: (options: Parameters<typeof createOpencodeGraph>[0]) => GraphLike;
   prepare?: (options: PrepareOptions, deps: { timers: Timers; realpath: (folder: string) => string; connect: (stateHome: string) => PrepareLink }) => Promise<PrepareResult>;
   hasRegistration?: (stateHome: string) => boolean;
   hasGraph?: (folder: string) => boolean;
 }
-
-// cbm-locator.js is not typed yet.
-const registeredIn = opencodeRegistered as unknown as (options: { env: NodeJS.ProcessEnv; home: string; folder: string }) => boolean;
-const makeSessions = createOpencodeSessions as unknown as (options: { service: ServiceLike; timers: Timers }) => SessionsLike;
 
 export const NOT_STARTED = 'Axiboard could not set the model for this OpenCode session, so it was not started.';
 export const NEED_VERSION = "Axiboard's tools need OpenCode 2.4.1 or newer.";
@@ -252,17 +240,17 @@ export function instructionsFor(name: string): string {
  */
 export function createOpencodeTools({
   dataDir, home, env = process.env, platform = process.platform, harness, handleRpc, checkCaller, settingsFor, sessions, emit,
-  texts, log, timers = { setTimeout, clearTimeout, now: Date.now }, realpath = fs.realpathSync, WebSocket = require('ws'),
-  makeService = createOpencodeService as unknown as NonNullable<OpencodeToolsOptions['makeService']>,
-  makeHost = createOpencodeMcpHost as unknown as NonNullable<OpencodeToolsOptions['makeHost']>,
-  makeGraph = createOpencodeGraph as unknown as NonNullable<OpencodeToolsOptions['makeGraph']>,
+  texts, log, timers = { setTimeout, clearTimeout, now: Date.now }, realpath = fs.realpathSync, WebSocket = loadWebSocket(),
+  makeService = createOpencodeService,
+  makeHost = createOpencodeMcpHost,
+  makeGraph = createOpencodeGraph,
   prepare = prepareOpencodeLaunch,
   hasRegistration = (stateHome: string) => fs.existsSync(path.join(stateHome, 'opencode', 'service.json')),
-  hasGraph = (folder: string) => registeredIn({ env, home, folder }),
+  hasGraph = (folder: string) => opencodeRegistered({ env, home, folder }),
 }: OpencodeToolsOptions) {
   const name = serverName(dataDir, home);
   const launchDir = path.join(dataDir, 'opencode-launch');
-  const defaultStateHome = path.isAbsolute(env.XDG_STATE_HOME || '') ? (env.XDG_STATE_HOME as string) : path.join(home, '.local', 'state');
+  const defaultStateHome = path.isAbsolute(env.XDG_STATE_HOME || '') ? String(env.XDG_STATE_HOME) : path.join(home, '.local', 'state');
   const links = new Map<string, Link>(); // state folder → { service, sessions, host, graph, isTold }
   const stateHomes = new Map<string, string>(); // OpenCode id → where its launch script said its service is, for a stop after its end
   // For a stop after a session's end: the OpenCode id of a key it ended under (a new one keeps its first key until its re-key).
@@ -307,7 +295,7 @@ export function createOpencodeTools({
       const service = makeService({ stateHome, log });
       const host = makeHost({ service, handleRpc, callerOf: resolveCaller, name, WebSocket, realpath, timers, log });
       const graph = makeGraph({ service, registered: hasGraph, realpath, timers, log });
-      link = { service, sessions: makeSessions({ service, timers }), host, graph, isTold: false };
+      link = { service, sessions: createOpencodeSessions({ service, timers }), host, graph, isTold: false };
       links.set(stateHome, link);
     }
     return link;
@@ -365,7 +353,7 @@ export function createOpencodeTools({
 
   async function writeText(own: OpencodeOwn, text: string | null): Promise<void> {
     const link = linkFor(own.stateHome);
-    const folder = own.folders.at(-1) as string; // every caller holds a folder: attachLater, takeTools and rekey check
+    const folder = String(own.folders.at(-1)); // every caller holds a folder: attachLater, takeTools and rekey check
     const written = await setText(link, own.openCodeId, folder, text);
     if (text !== null) own.hasText = written.ok;
     if (!written.ok) log.info(`[opencode] the instructions of ${own.openCodeId} were not ${text === null ? 'taken away' : 'written'}: ${written.error}`);
@@ -532,7 +520,7 @@ export function createOpencodeTools({
     decided: Decided,
     { shell, binary, args, customArgs, preLaunchCmd }: { shell: string; binary: string; args: string[]; customArgs?: string; preLaunchCmd?: string },
   ): string {
-    return launchCommand({ shell, binary, args, customArgs, preLaunchCmd, script: decided.script as string, launchFolder: decided.launchFolder as string, mode: decided.mode });
+    return launchCommand({ shell, binary, args, customArgs, preLaunchCmd, script: String(decided.script), launchFolder: String(decided.launchFolder), mode: decided.mode });
   }
 
   /** The start did not happen: what plan made goes. */
@@ -587,7 +575,7 @@ export function createOpencodeTools({
       return null;
     }
     const done = prepare({
-      launchFolder: decided.launchFolder as string, openCodeId: decided.openCodeId, directory: session.projectPath,
+      launchFolder: String(decided.launchFolder), openCodeId: decided.openCodeId, directory: session.projectPath,
       isNew: decided.isNew, tools: decided.tools, graph: !!own.graph, model: decided.model, variant: decided.variant, asked: decided.asked,
       isChecked: decided.isChecked, checkedIn: decided.checkedIn,
       deadlineMs: decided.mode === 'required' ? REQUIRED_DEADLINE_MS : OPTIONAL_DEADLINE_MS, signal: own.ended.signal,
@@ -629,9 +617,9 @@ export function createOpencodeTools({
   function state(id: string): Promise<string | null> | null {
     const session = sessionWith(id);
     const own = session?.opencode;
-    if (!asksService(own)) return null;
+    if (!session || !asksService(own)) return null;
     const link = linkFor(own.stateHome);
-    return link.sessions.state(own.openCodeId, folderOf(session as ToolsSession))
+    return link.sessions.state(own.openCodeId, folderOf(session))
       .then(now => (now === 'unknown' ? withoutService(link, now) : now));
   }
 
@@ -647,16 +635,16 @@ export function createOpencodeTools({
   async function prompt(id: string, text: string, messageId: string): Promise<string> {
     const session = sessionWith(id);
     const own = session?.opencode;
-    if (!hasTools(id) || !asksService(own)) return 'failed';
-    return linkFor(own.stateHome).sessions.prompt(own.openCodeId, folderOf(session as ToolsSession), text, messageId);
+    if (!session || !hasTools(id) || !asksService(own)) return 'failed';
+    return linkFor(own.stateHome).sessions.prompt(own.openCodeId, folderOf(session), text, messageId);
   }
 
   /** Whether a wake sent earlier is there: 'found', 'missing' or 'unknown'. */
   async function findPrompt(id: string, messageId: string): Promise<string> {
     const session = sessionWith(id);
     const own = session?.opencode;
-    if (!hasTools(id) || !asksService(own)) return 'unknown';
-    return linkFor(own.stateHome).sessions.findPrompt(own.openCodeId, folderOf(session as ToolsSession), messageId);
+    if (!session || !hasTools(id) || !asksService(own)) return 'unknown';
+    return linkFor(own.stateHome).sessions.findPrompt(own.openCodeId, folderOf(session), messageId);
   }
 
   /** Another open session of the app has this OpenCode id: one started with start_session, never stopped with another. */
@@ -697,8 +685,8 @@ export function createOpencodeTools({
    */
   function stop(key: string, session?: ToolsSession | null): Promise<StopResult | null> | null {
     const own = session?.opencode;
-    if (!own?.canHaveTools || !SESSION_ID.test(String(own.openCodeId))) return null;
-    return stopThere(own.stateHome, own.openCodeId, folderOf(session as ToolsSession), id => isOtherOpen(id, session));
+    if (!session || !own?.canHaveTools || !SESSION_ID.test(String(own.openCodeId))) return null;
+    return stopThere(own.stateHome, own.openCodeId, folderOf(session), id => isOtherOpen(id, session));
   }
 
   /**
@@ -724,7 +712,7 @@ export function createOpencodeTools({
    * made sure of again: the service may have lost it while the app was closed.
    */
   function adopted(key: string, session: ToolsSession, labels: Record<string, unknown> = {}, { graph = null }: { graph?: unknown } = {}): void {
-    const stateHome = path.isAbsolute(String(labels.opencodeState || '')) ? (labels.opencodeState as string) : defaultStateHome;
+    const stateHome = path.isAbsolute(String(labels.opencodeState || '')) ? String(labels.opencodeState) : defaultStateHome;
     const own = makeOwn(key, session.pendingLaunch?.tag || key, { stateHome, graph });
     stateHomes.set(own.openCodeId, stateHome);
     session.opencode = own;
@@ -759,7 +747,7 @@ export function createOpencodeTools({
     const own = session?.opencode;
     if (!own || own.key !== from) return;
     own.key = to;
-    if (own.tools && !own.hasText && own.folders.length) void writeText(own, instructionsFor(linkFor(own.stateHome).host.serverName(own.folders.at(-1) as string) ?? name));
+    if (own.tools && !own.hasText && own.folders.length) void writeText(own, instructionsFor(linkFor(own.stateHome).host.serverName(String(own.folders.at(-1))) ?? name));
   }
 
   /** The settings changed somewhere: a session whose folder turned the tools on or off follows. */
@@ -802,7 +790,7 @@ export function createOpencodeTools({
       let directory: string | null | undefined = null;
       try { directory = harness().sessionFolder(own.openCodeId); } catch {}
       const real = directory && realOrNull(directory);
-      if (real && !own.folders.includes(real)) void move(session, own, directory as string);
+      if (directory && real && !own.folders.includes(real)) void move(session, own, directory);
     }
   }
 

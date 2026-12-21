@@ -27,7 +27,6 @@ import { createPlanStore } from './plan-store';
 import type { PlanOp, PlanStore } from './plan-store';
 import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './plan-migration';
 import type { PlanFile, PlanMigration } from './plan-migration';
-import type { PlanDb } from './plan-types';
 import { planLineText } from './remote-plan';
 import { writeFileThrough } from './atomic-write';
 import { isInside, realOrResolved } from './real-path';
@@ -38,6 +37,9 @@ import { makeFolder } from './made-folder';
 import { askBeforeDelete, sessionFiled } from './project-hooks';
 import { readRepositories } from './git-overview';
 import * as scheduleTiming from '../common/schedule-timing';
+import { present } from '../common/present';
+import { codeOf, fieldsOf, messageOf as errMessage, isList } from '../common/unknown-values';
+import { hasPlanTables } from './plan-tables';
 import { normalizeScheduleTiming } from './schedule-input';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
@@ -74,7 +76,7 @@ interface ProjectIconsApi {
 
 const git = require('./git') as GitApi;
 const gitActions = require('./git-actions') as { readStagedChanges: (...args: unknown[]) => Promise<unknown> };
-const commitMessage = require('./commit-message') as { generateCommitMessage: (...args: unknown[]) => unknown };
+const commitMessage = require('./commit-message') as { generateCommitMessage: (...args: unknown[]) => Result | null };
 const projectIcons = require('./project-icons') as ProjectIconsApi;
 const { uniqueNames } = require('../common/new-project-model') as { uniqueNames: (names: string[]) => string[] };
 const { ENV_FILE_NAME, ENV_FILE_TEMPLATE } = require('../../shared/src/env-files-model') as { ENV_FILE_NAME: string; ENV_FILE_TEMPLATE: string };
@@ -598,7 +600,7 @@ function writeProjectFiles(root: string, name: string, folderPaths: string[], he
 // CLAUDE.md is the top of the brief; the working rules and the folder block
 // are still appended, so every project keeps the same contract.
 
-const BUNDLED_TEMPLATES_DIR: string = require('./app-paths').asset('templates');
+const BUNDLED_TEMPLATES_DIR = (require('./app-paths') as typeof import('./app-paths')).asset('templates');
 const TEMPLATE_META = 'template.json';
 const TEMPLATE_KIND_RE = /^[a-z0-9][a-z0-9-]*$/;
 let templatesDir: string | null = null;
@@ -650,9 +652,9 @@ function readTemplate(kind: unknown): Template | null {
   if (!fs.existsSync(metaPath)) return null;
   let meta: { name?: unknown; description?: unknown; tracks?: unknown };
   try { meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')); } catch { return null; }
-  const tracks = (Array.isArray(meta.tracks) ? meta.tracks as unknown[] : [])
-    .map(t => (typeof t === 'string' ? { name: t } : t) as { name?: unknown; cli?: unknown } | null)
-    .filter((t): t is { name: string; cli?: unknown } => !!t && typeof t.name === 'string' && !!t.name.trim())
+  const tracks = (isList(meta.tracks) ? meta.tracks : [])
+    .map(t => fieldsOf(typeof t === 'string' ? { name: t } : t))
+    .filter((t): t is { name: string; cli?: unknown } => typeof t.name === 'string' && !!t.name.trim())
     .map(t => ({ name: t.name.trim(), cli: typeof t.cli === 'string' && t.cli ? t.cli : null }));
   return { kind, dir, name: typeof meta.name === 'string' && meta.name.trim() ? meta.name.trim() : kind, description: typeof meta.description === 'string' ? meta.description : '', tracks };
 }
@@ -709,11 +711,6 @@ function applyTemplate(template: { dir: string }, root: string, vars: Record<str
   };
   walk(template.dir, '');
   return header;
-}
-
-/** The message of a caught value, as `err.message` gave it. */
-function errMessage(err: unknown): string {
-  return (err as { message: string }).message;
 }
 
 const NOTE_FILE = 'note.md';
@@ -868,7 +865,7 @@ async function addedFilesFolderProblem(root: string, dirPath: string): Promise<s
 async function addProjectFiles(projectId: string, sourcePaths: unknown) {
   const project = db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
-  if (!Array.isArray(sourcePaths) || !sourcePaths.length) return { error: 'No files were dropped' };
+  if (!isList(sourcePaths) || !sourcePaths.length) return { error: 'No files were dropped' };
 
   const dirPath = path.join(project.root, ADDED_FILES_DIR);
   const added: string[] = [];
@@ -877,7 +874,8 @@ async function addProjectFiles(projectId: string, sourcePaths: unknown) {
   for (const raw of sourcePaths) {
     const source = typeof raw === 'string' && path.isAbsolute(raw) ? path.resolve(raw) : '';
     if (!source) {
-      errors.push(`${path.basename(String(raw || 'File')) || 'File'}: Source path must be absolute`);
+      const given: unknown = raw || 'File';
+      errors.push(`${path.basename(String(given)) || 'File'}: Source path must be absolute`);
       continue;
     }
     if (seen.has(source)) continue;
@@ -1133,7 +1131,7 @@ function createEnvFile(projectId: string, folderPath: unknown) {
   try {
     fs.writeFileSync(filePath, ENV_FILE_TEMPLATE, { encoding: 'utf8', flag: 'wx' });
   } catch (err) {
-    return { error: (err as { code?: string }).code === 'EEXIST' ? `${ENV_FILE_NAME} already exists` : `Could not create ${ENV_FILE_NAME}: ${errMessage(err)}` };
+    return { error: codeOf(err) === 'EEXIST' ? `${ENV_FILE_NAME} already exists` : `Could not create ${ENV_FILE_NAME}: ${errMessage(err)}` };
   }
   return { ok: true, filePath };
 }
@@ -1182,17 +1180,16 @@ type NormalizedFolder =
   | { error: string; path?: undefined; mode?: undefined; branch?: undefined; copyEnv?: undefined }
   | { error?: undefined; path: string; mode: string; branch: string; copyEnv: string[] };
 
-function normalizeFolderSpec(spec: FolderSpec | null | undefined): NormalizedFolder {
-  if (!spec || typeof spec !== 'object') return { error: 'Folder must be an object' };
+function normalizeFolderSpec(given: unknown): NormalizedFolder {
+  if (!given || typeof given !== 'object') return { error: 'Folder must be an object' };
+  const spec = fieldsOf(given);
   const folderPath = typeof spec.path === 'string' ? spec.path.trim() : '';
   if (!folderPath || !path.isAbsolute(folderPath)) return { error: 'Folder path must be absolute' };
   if (!isDirectory(folderPath)) return { error: `Not a directory: ${folderPath}` };
-  const mode = spec.mode || 'in-place';
-  if (!FOLDER_MODES.has(mode)) return { error: `Unknown folder mode: ${mode}` };
+  const mode: unknown = spec.mode || 'in-place';
+  if (typeof mode !== 'string' || !FOLDER_MODES.has(mode)) return { error: `Unknown folder mode: ${String(mode)}` };
   // Only a worktree needs .env copied; an in-place folder already has its own.
-  const copyEnv = mode === 'worktree' && Array.isArray(spec.copyEnv)
-    ? (spec.copyEnv as unknown[]).filter((name): name is string => typeof name === 'string')
-    : [];
+  const copyEnv = mode === 'worktree' && isList(spec.copyEnv) ? spec.copyEnv.filter((name): name is string => typeof name === 'string') : [];
   return { path: path.resolve(folderPath), mode, branch: typeof spec.branch === 'string' ? spec.branch.trim() : '', copyEnv };
 }
 
@@ -1332,7 +1329,7 @@ async function createProject(spec?: CreateProjectSpec | null) {
   if (!spec || !name) return { error: 'Project name is required' };
 
   const folders: Array<Extract<NormalizedFolder, { path: string }>> = [];
-  for (const raw of (Array.isArray(spec.folders) ? spec.folders as FolderSpec[] : [])) {
+  for (const raw of (isList(spec.folders) ? spec.folders : [])) {
     const normalized = normalizeFolderSpec(raw);
     if (normalized.error !== undefined) return { error: normalized.error };
     if (folders.some(f => f.path === normalized.path)) continue;
@@ -1385,7 +1382,7 @@ async function createProject(spec?: CreateProjectSpec | null) {
   const dirNames = uniqueNames(worktrees.map(f => path.basename(f.path)));
   for (const [i, f] of worktrees.entries()) {
     const spec = { path: f.path, branch: f.branch, copyEnv: f.copyEnv, dirName: dirNames[i] };
-    const result = await attachWorktree(db.getProject(row.id)!, spec, { notify: false });
+    const result = await attachWorktree(present(db.getProject(row.id), 'new project'), spec, { notify: false });
     if (result.error) errors.push(`${f.path}: ${result.error}`);
   }
 
@@ -1420,7 +1417,7 @@ function updateProject(id: string, patch?: ProjectPatch | null) {
     clean.name = name;
   }
   if (patch?.status !== undefined) {
-    if (!PROJECT_STATUSES.has(patch.status as string)) return { error: `Unknown status: ${patch.status}` };
+    if (typeof patch.status !== 'string' || !PROJECT_STATUSES.has(patch.status)) return { error: `Unknown status: ${patch.status}` };
     clean.status = patch.status;
   }
   if (patch?.sharedBranch !== undefined) clean.sharedBranch = !!patch.sharedBranch;
@@ -1456,7 +1453,7 @@ function updateProject(id: string, patch?: ProjectPatch | null) {
   if (Object.keys(clean).some(key => key !== 'starred' && key !== 'starRank')) clean.modified = new Date().toISOString();
   db.updateProject(id, clean);
   // The brief's title comes from the project name, so a rename rewrites it.
-  if (clean.name) syncProjectBrief(id).catch(err => log.error?.('[projects] could not retitle the brief', err));
+  if (clean.name) syncProjectBrief(id).catch((err: unknown) => log.error?.('[projects] could not retitle the brief', err));
   notifyRendererProjectsChanged();
   return { ok: true, project: loadProjectNode(id) };
 }
@@ -1467,10 +1464,10 @@ function updateProject(id: string, patch?: ProjectPatch | null) {
  * place. Like a star, an order is not work on a project.
  */
 function setStarredOrder(ids: unknown) {
-  if (!Array.isArray(ids)) return { error: 'The order is a list of projects' };
-  const rows = (ids as unknown[]).map(id => (typeof id === 'string' ? db.getProject(id) : null));
-  if (rows.some(row => !row)) return { error: 'Unknown project in the order' };
-  (rows as ProjectRow[]).forEach((row, rank) => { if (row.starred) db.updateProject(row.id, { starRank: rank }); });
+  if (!isList(ids)) return { error: 'The order is a list of projects' };
+  const rows = ids.map(id => (typeof id === 'string' ? db.getProject(id) : null)).filter((row): row is ProjectRow => !!row);
+  if (rows.length !== ids.length) return { error: 'Unknown project in the order' };
+  rows.forEach((row, rank) => { if (row.starred) db.updateProject(row.id, { starRank: rank }); });
   notifyRendererProjectsChanged();
   return { ok: true };
 }
@@ -1588,7 +1585,7 @@ function makeEnvParents(target: string, name: string): void {
   let parent = target;
   for (const part of name.split(path.sep).slice(0, -1)) {
     parent = path.join(parent, part);
-    try { fs.mkdirSync(parent); } catch (err) { if ((err as { code?: string }).code !== 'EEXIST') throw err; }
+    try { fs.mkdirSync(parent); } catch (err) { if (codeOf(err) !== 'EEXIST') throw err; }
     if (!fs.lstatSync(parent).isDirectory()) throw new Error('Unsafe destination directory'); // a symlink is not one
   }
 }
@@ -1904,7 +1901,7 @@ function updateTrack(id: string, patch?: { name?: unknown; cwd?: unknown; cli?: 
     clean.cli = cli.cli;
   }
   if (patch?.status !== undefined) {
-    if (!PROJECT_STATUSES.has(patch.status as string)) return { error: `Unknown status: ${patch.status}` };
+    if (typeof patch.status !== 'string' || !PROJECT_STATUSES.has(patch.status)) return { error: `Unknown status: ${patch.status}` };
     clean.status = patch.status;
   }
   if (patch?.sortOrder !== undefined) clean.sortOrder = Number(patch.sortOrder) || 0;
@@ -1912,7 +1909,7 @@ function updateTrack(id: string, patch?: { name?: unknown; cwd?: unknown; cli?: 
   db.updateTrack(id, clean);
   db.updateProject(track.projectId, { modified: new Date().toISOString() });
   notifyRendererProjectsChanged();
-  return { ok: true, track: trackNode(db.getTrack(id)!) };
+  return { ok: true, track: trackNode(present(db.getTrack(id), 'updated track')) };
 }
 
 /** Sessions keep their project and a snapshot of the deleted track's name. */
@@ -1963,12 +1960,13 @@ type PlaceResult =
   | { error: string; projectId?: undefined; trackId?: undefined; cwd?: undefined }
   | { error?: undefined; projectId: string | null; trackId: string | null; cwd: string | null };
 
+const asText: (value: unknown) => string = String; // an id as it was sent
 function normalizeSchedulePlace(spec: ScheduleSpec): PlaceResult {
-  const projectId = (spec.projectId || null) as string | null;
+  const projectId = spec.projectId ? asText(spec.projectId) : null;
   if (projectId) {
     const project = db.getProject(projectId);
     if (!project) return { error: 'Project not found' };
-    let trackId = (spec.trackId || null) as string | null;
+    const trackId = spec.trackId ? asText(spec.trackId) : null;
     if (trackId) {
       const track = db.getTrack(trackId);
       if (!track || track.projectId !== projectId) return { error: 'Track not found in that project' };
@@ -2018,7 +2016,7 @@ function createSchedule(spec?: ScheduleSpec | null) {
   db.insertSchedule(row);
   if (row.projectId) db.updateProject(row.projectId, { modified: row.created });
   notifyRendererProjectsChanged();
-  return { ok: true, schedule: scheduleNode(db.getSchedule(row.id)!) };
+  return { ok: true, schedule: scheduleNode(present(db.getSchedule(row.id), 'new schedule')) };
 }
 
 function updateSchedule(id: string, patch?: ScheduleSpec | null) {
@@ -2044,15 +2042,15 @@ function updateSchedule(id: string, patch?: ScheduleSpec | null) {
   // project and a folder: that is a different row in a different place.
   if (patch?.trackId !== undefined) {
     if (!row.projectId) return { error: 'A folder schedule has no track' };
-    const trackId = (patch.trackId || null) as string | null;
+    const trackId = patch.trackId ? asText(patch.trackId) : null;
     if (trackId) {
       const track = db.getTrack(trackId);
       if (!track || track.projectId !== row.projectId) return { error: 'Track not found in that project' };
     }
     clean.trackId = trackId;
   }
-  if (SCHEDULE_TIMING_KEYS.some(k => patch?.[k] !== undefined)) {
-    const timing = normalizeScheduleTiming(patch!, row);
+  if (patch && SCHEDULE_TIMING_KEYS.some(k => patch[k] !== undefined)) {
+    const timing = normalizeScheduleTiming(patch, row);
     if (timing.error) return { error: timing.error };
     Object.assign(clean, timing.timing);
   }
@@ -2067,7 +2065,7 @@ function updateSchedule(id: string, patch?: ScheduleSpec | null) {
   db.updateSchedule(id, clean);
   if (row.projectId) db.updateProject(row.projectId, { modified: new Date().toISOString() });
   notifyRendererProjectsChanged();
-  return { ok: true, schedule: scheduleNode(db.getSchedule(id)!) };
+  return { ok: true, schedule: scheduleNode(present(db.getSchedule(id), 'updated schedule')) };
 }
 
 function deleteSchedule(id: string) {
@@ -2224,7 +2222,7 @@ function importLegacySchedules(scanned: ScannedSchedule[] | null | undefined) {
   let count = 0;
   for (const s of scanned || []) {
     if (!s.filePath || existing.has(s.filePath)) continue;
-    if (!isDirectory(s.projectPath as string)) continue;
+    if (!s.projectPath || !isDirectory(s.projectPath)) continue;
     let config: Record<string, unknown>;
     try {
       config = legacyScheduleConfig(s.cli);
@@ -2347,7 +2345,7 @@ function buildProjectTree(showArchived?: boolean) {
   const cwdCache = new Map<string, string | null>();
   const projectIdForCwd = (cwd: string | null | undefined): string | null => {
     if (!cwd) return null;
-    if (cwdCache.has(cwd)) return cwdCache.get(cwd) as string | null;
+    const known = cwdCache.get(cwd); if (known !== undefined) return known;
     const real = realOrResolved(cwd);
     let found: string | null = null;
     for (const [id, root] of rootsById) {
@@ -2363,7 +2361,7 @@ function buildProjectTree(showArchived?: boolean) {
       let pid: string | null | undefined = session.projectId && byId.has(session.projectId) ? session.projectId : null;
       if (!pid) pid = projectIdForCwd(session.projectPath);
       if (!pid) continue;
-      const node = byId.get(pid)!;
+      const node = present(byId.get(pid), 'project of the session');
       const track = session.trackId ? node.tracks.find(t => t.id === session.trackId) : null;
       (track ? track.sessions : node.sessions).push(session);
     }
@@ -2419,6 +2417,7 @@ const TRACKER_FILE = 'plan-tracker.md';
 const TODOS_FILE = 'todos.md';
 const PLAN_FILE_BY_KIND: Record<string, string | undefined> = { plan: TRACKER_FILE, todos: TODOS_FILE };
 const STRAGGLER_FILES = new Set<string>(PLAN_FILES);
+const isPlanFile = (name: string): name is PlanFile => STRAGGLER_FILES.has(name);
 
 let planStore: PlanStore | null = null;
 let planMigration: PlanMigration | null = null;
@@ -2427,12 +2426,10 @@ const stragglerSessions = new Set<string>();
 
 /** The store and the move, made by init() from a db that has the plan tables. */
 function startPlans(planDb: ProjectsDb) {
-  const full = planDb as ProjectsDb & Partial<PlanDb>;
-  if (typeof full.planTransaction !== 'function') { planStore = null; planMigration = null; return; }
-  const tables = full as ProjectsDb & PlanDb;
-  planStore = createPlanStore({ db: tables, onChange: id => planCtx?.send?.('project-plan-changed', id) });
+  if (!hasPlanTables(planDb)) { planStore = null; planMigration = null; return; }
+  planStore = createPlanStore({ db: planDb, onChange: id => planCtx?.send?.('project-plan-changed', id) });
   planMigration = createPlanMigration({
-    db: tables as PlanDb & { getProject(id: string): ProjectRow | null; listProjects(): ProjectRow[] },
+    db: planDb,
     store: planStore,
     log,
     onStraggler: (projectId, { file, sessionId }) => {
@@ -2593,7 +2590,7 @@ function entryText(parts: PlanParts, id: string): string {
   if (phase) return phase.title;
   // The id is of an entry that is there: a phase, an item of one, or a todo.
   const item = shot.plan.phases.flatMap(p => p.items).find(it => it.id === id) || shot.todos.find(t => t.id === id);
-  return (item as { text: string }).text;
+  return present(item, 'plan entry').text;
 }
 
 /**
@@ -2656,10 +2653,10 @@ function changePlanLine(projectId: string, kind: string, lineNo: unknown, expect
 function planFileAt(filePath: unknown): { projectId: string; name: PlanFile } | null {
   if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) return null;
   const name = path.basename(filePath);
-  if (!(PLAN_FILES as readonly string[]).includes(name)) return null;
+  if (!isPlanFile(name)) return null;
   const dir = path.resolve(path.dirname(filePath));
   const project = db.listProjects().find(row => row.planStore === 'db' && path.resolve(row.root) === dir);
-  return project ? { projectId: project.id, name: name as PlanFile } : null;
+  return project ? { projectId: project.id, name } : null;
 }
 
 const sha1Of = (text: string) => crypto.createHash('sha1').update(Buffer.from(text, 'utf8')).digest('hex');
@@ -2672,8 +2669,9 @@ const sha1Of = (text: string) => crypto.createHash('sha1').update(Buffer.from(te
 function readPlanFile(projectId: string, name: unknown) {
   const parts = planInDb(projectId);
   if ('error' in parts) return { ok: false as const, error: parts.error };
-  if (!(PLAN_FILES as readonly string[]).includes(String(name))) return { ok: false as const, error: `Not a plan file: ${String(name)}` };
-  const content = name === PLAN_FILE ? '' : parts.store.markdown(parts.project.id, parts.project.name)[name as 'plan-tracker.md' | 'todos.md'];
+  const file = String(name);
+  if (!isPlanFile(file)) return { ok: false as const, error: `Not a plan file: ${file}` };
+  const content = file === PLAN_FILE ? '' : parts.store.markdown(parts.project.id, parts.project.name)[file];
   return { ok: true as const, content, version: sha1Of(content), modified: 0, readOnly: true };
 }
 
@@ -2839,8 +2837,8 @@ function startPlanWatcher(row: ProjectRow) {
         pending.clear();
         for (const n of names) {
           try {
-            if (n === NOTE_FILE) planCtx?.send?.('project-note-changed', row.id, hasNote(row.root));
-            else onPlanFileChanged(row.id, n as PlanFile);
+            if (isPlanFile(n)) onPlanFileChanged(row.id, n);
+            else planCtx?.send?.('project-note-changed', row.id, hasNote(row.root));
           } catch (err) { log.error?.('[projects] plan watch failed', err); }
         }
       }, 300);
@@ -2856,7 +2854,7 @@ function startPlanWatcher(row: ProjectRow) {
 /** The running session of a project that most recently started, or null. */
 function runningProjectSession(projectId: string) {
   let best: { id: string; at: number } | null = null;
-  for (const [id, session] of planCtx!.activeSessions || []) {
+  for (const [id, session] of planCtx?.activeSessions || []) {
     if (session.exited || session.isPlainTerminal || session.projectId !== projectId) continue;
     const at = session._openedAt || 0;
     if (!best || at > best.at) best = { id: session.realSessionId || id, at };
@@ -2899,7 +2897,7 @@ async function folderGitInfo(folderPath: string, { force = false }: { force?: bo
   try {
     if (await git.isGitRepo(folderPath)) status = { git: true, ...(await git.status(folderPath)) };
   } catch (err) {
-    log.info!('[projects] git status failed for', folderPath, errMessage(err));
+    log.info?.('[projects] git status failed for', folderPath, errMessage(err));
   }
   gitStatusCache.set(folderPath, { at: Date.now(), status });
   return status;
@@ -3071,7 +3069,7 @@ async function stageProjectGitFiles(projectId: string, folderPath: string, paths
 async function projectGitCommitMessage(projectId: string, folderPath: string) {
   const folder = requireGitFolder(projectId, folderPath);
   const result = commitMessage.generateCommitMessage(await gitActions.readStagedChanges(folder.path));
-  return result ? { ok: true, empty: false, ...(result as Result) } : { ok: true, empty: true };
+  return result ? { ok: true, empty: false, ...result } : { ok: true, empty: true };
 }
 
 /** Stage (side 'unstaged') or unstage (side 'staged') the picked lines of a file's diff. */
@@ -3080,7 +3078,7 @@ async function stageProjectGitLines(projectId: string, folderPath: string, fileP
   try {
     return { ok: true, ...(await git.stageLines(folder.path, filePath, side, diffId, lines)) };
   } catch (err) {
-    if ((err as { code?: string }).code === 'STALE') return { ok: false, code: 'STALE', error: errMessage(err) };
+    if (codeOf(err) === 'STALE') return { ok: false, code: 'STALE', error: errMessage(err) };
     throw err;
   }
 }

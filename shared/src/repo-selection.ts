@@ -20,7 +20,7 @@ export type RepoList<T> = { key: string; items: readonly T[]; hasMore?: boolean 
 export type RepoMerge<T> = { merged: { key: string; item: T }[]; held: Record<string, number>; hasMore: boolean };
 type RepoEntry<T> = { key: string; items: readonly T[]; hasMore: boolean; at: number };
 
-const unique = (list: readonly unknown[] | null | undefined): string[] => [...new Set((list || []).filter((p) => typeof p === 'string' && p) as string[])];
+const unique = (list: readonly unknown[] | null | undefined): string[] => [...new Set((list || []).filter((p): p is string => typeof p === 'string' && !!p))];
 
 /**
  * The selection made valid for the repositories there are: unknown paths
@@ -50,12 +50,12 @@ function selectOnlyRepo(path: string): RepoSelection {
  */
 function toggleRepoInSelection(selection: Partial<RepoSelection> | null | undefined, path: string, available?: readonly string[]): RepoSelection {
   const paths = unique(selection && selection.paths);
-  let primary: string | null | undefined = selection && selection.primary;
+  const primary: string | null | undefined = selection && selection.primary;
   if (paths.includes(path)) {
     if (paths.length <= 1) return { primary: primary || path, paths };
     const rest = paths.filter((p) => p !== path);
-    if (primary === path || !rest.includes(primary as string)) primary = rest[0];
-    return { primary: primary as string, paths: rest };
+    // The primary stays while it is still shown, else the first one left is it.
+    return { primary: rest.reduce<string | null>((kept, p) => (kept === null || p === primary ? p : kept), null), paths: rest };
   }
   const added = [...paths, path];
   const order = unique(available);

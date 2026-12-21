@@ -7,6 +7,7 @@ import { getFolderIndexMtimeMs, transcriptGrewPast } from './folder-index-state'
 import { encodeProjectPath } from './encode-project-path';
 import { emit } from './broadcast';
 import { claudeFolderPath } from './claude-accounts';
+import { narrowed } from '../common/narrow';
 
 // What this module uses of the harness registry, spelled out: the registry is
 // plain JavaScript and its inferred types are a union of every harness.
@@ -210,6 +211,13 @@ interface ProjectEntry {
   sessions: ProjectSession[];
 }
 
+/** A project's entry in the tree, made when it is first asked for. */
+function entryOf(projects: Map<string, ProjectEntry>, projectPath: string): ProjectEntry {
+  const entry = projects.get(projectPath) ?? { folder: encodeProjectPath(projectPath), projectPath, sessions: [] };
+  projects.set(projectPath, entry);
+  return entry;
+}
+
 type ReadWorkerMessage =
   | { type: 'done' }
   | { type: 'folder'; index: number; sessions: SessionRow[]; error?: string };
@@ -284,7 +292,7 @@ function sessionStamps(h: Harness, folder: string, folderPath: string): SessionS
 /** The stamp of a session read moments ago, to tell whether it changed meanwhile. */
 function currentSessionStamp(h: Harness, session: SessionRow, filePath: string | undefined): string | null {
   if (h.sessionStamp) return h.sessionStamp(session);
-  try { return fs.statSync(filePath as string).mtime.toISOString(); } catch { return null; }
+  try { return fs.statSync(narrowed(filePath, (value): value is string => typeof value === 'string', 'the path of a transcript')).mtime.toISOString(); } catch { return null; }
 }
 
 /**
@@ -390,8 +398,8 @@ function restoreProjectsWithNewSessionsImpl(sessions: SessionRow[]): string[] {
   const restored = new Set<string>();
 
   for (const session of sessions) {
-    if (!hidden.has(session.projectPath as string)) continue;
-    const hiddenAt = Number(timestamps[session.projectPath as string]);
+    if (session.projectPath === undefined || !hidden.has(session.projectPath)) continue;
+    const hiddenAt = Number(timestamps[session.projectPath]);
     if (!Number.isFinite(hiddenAt)) continue;
 
     const creationTimes: number[] = [];
@@ -406,7 +414,7 @@ function restoreProjectsWithNewSessionsImpl(sessions: SessionRow[]): string[] {
     const createdAt = creationTimes.length ? Math.max(...creationTimes) : NaN;
 
     if (Number.isFinite(createdAt) && createdAt >= hiddenAt) {
-      restored.add(session.projectPath as string);
+      restored.add(session.projectPath);
     }
   }
 
@@ -816,14 +824,7 @@ export function buildProjectsFromCache(showArchived?: boolean): ProjectEntry[] {
       squadName: meta?.squadName || null,
     };
     if (!showArchived && s.archived) continue;
-    if (!projectMap.has(row.projectPath)) {
-      projectMap.set(row.projectPath, {
-        folder: encodeProjectPath(row.projectPath),
-        projectPath: row.projectPath,
-        sessions: [],
-      });
-    }
-    (projectMap.get(row.projectPath) as ProjectEntry).sessions.push(s);
+    entryOf(projectMap, row.projectPath).sessions.push(s);
   }
 
   // Include empty project directories (no sessions yet). Resolve folder→projectPath
@@ -860,14 +861,7 @@ export function buildProjectsFromCache(showArchived?: boolean): ProjectEntry[] {
     if (session.exited || !session.isPlainTerminal) continue;
     if (!session.projectPath) continue;
     if (hiddenProjects.has(session.projectPath)) continue;
-    if (!projectMap.has(session.projectPath)) {
-      projectMap.set(session.projectPath, {
-        folder: encodeProjectPath(session.projectPath),
-        projectPath: session.projectPath,
-        sessions: [],
-      });
-    }
-    const proj = projectMap.get(session.projectPath) as ProjectEntry;
+    const proj = entryOf(projectMap, session.projectPath);
     if (!proj.sessions.some(s => s.sessionId === sessionId)) {
       // A terminal has no transcript, so its name and star live only in session_meta.
       const meta = metaMap.get(sessionId);
@@ -899,10 +893,7 @@ export function buildProjectsFromCache(showArchived?: boolean): ProjectEntry[] {
     // anything (session_meta), a star, an archive, the project it was filed in.
     const meta = metaMap.get(sessionId);
     if (!showArchived && meta?.archived) continue;
-    if (!projectMap.has(session.projectPath)) {
-      projectMap.set(session.projectPath, { folder: encodeProjectPath(session.projectPath), projectPath: session.projectPath, sessions: [] });
-    }
-    (projectMap.get(session.projectPath) as ProjectEntry).sessions.push({
+    entryOf(projectMap, session.projectPath).sessions.push({
       sessionId, summary: 'New session', firstPrompt: '', projectPath: session.projectPath,
       runtime: session.runtime || 'claude',
       // The title the CLI shows in the terminal stands in for the transcript's.

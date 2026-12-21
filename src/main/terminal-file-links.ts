@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isViewableFile } from './project-files';
 import { findFilesByName } from './file-name-search';
+import { isList } from '../common/unknown-values';
 
 /** A line and column parsed off the end of a path or URI (1-based). */
 interface FileLocation {
@@ -100,9 +101,10 @@ export function parseTerminalFileReference(reference: unknown, { platform = proc
   });
 }
 
+
 /** The folders a name is looked for in: the session's, the project's, then its attached folders. */
 function searchFolders(context: TerminalFileContext | null | undefined): string[] {
-  const folders: unknown[] = [context?.cwd, context?.projectRoot, ...(Array.isArray(context?.folders) ? context.folders : [])];
+  const folders: unknown[] = [context?.cwd, context?.projectRoot, ...(isList(context?.folders) ? context.folders : [])];
   return [...new Set(folders.filter((folder): folder is string => typeof folder === 'string' && path.isAbsolute(folder)))].slice(0, 32);
 }
 
@@ -127,7 +129,7 @@ async function resolveByName(reference: unknown, folders: string[]): Promise<Ter
 }
 
 export async function resolveTerminalFiles(references: unknown, context: TerminalFileContext = {}): Promise<TerminalFileResolution[]> {
-  if (!Array.isArray(references) || references.length > 32) return [];
+  if (!isList(references) || references.length > 32) return [];
   const bases = [
     { cwd: context?.cwd, label: 'Session working directory' },
     { cwd: context?.projectRoot, label: 'Project folder' },

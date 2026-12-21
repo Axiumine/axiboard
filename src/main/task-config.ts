@@ -6,6 +6,7 @@ import path from 'path';
 import { parse, printParseErrorCode } from 'jsonc-parser';
 import type { ParseError } from 'jsonc-parser';
 import dotenv from 'dotenv';
+import { codeOf, fieldsOf, messageOf, isList } from '../common/unknown-values';
 
 export const TASKS_RELATIVE_PATH = path.join('.vscode', 'tasks.json');
 
@@ -67,11 +68,12 @@ export interface LoadProjectTasksOptions extends Partial<LoadTasksOptions> {
   parentPath?: string | null;
 }
 
-type TaskError = Error & { unsupportedVariable?: boolean; code?: string };
+type TaskError = Error & { unsupportedVariable?: boolean };
 
 function isRecord(value: unknown): value is Json {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
+
 
 export function platformKey(platform: NodeJS.Platform = process.platform): 'osx' | 'windows' | 'linux' {
   if (platform === 'darwin') return 'osx';
@@ -122,7 +124,7 @@ export function expandString<T>(value: T, context: TaskContext): T | string {
   };
 
   return value.replace(/\$\{([^}]+)}/g, (match: string, name: string) => {
-    if (Object.prototype.hasOwnProperty.call(variables, name)) return variables[name];
+    if (Object.hasOwn(variables, name)) return variables[name];
     if (name.startsWith('env:')) return context.env?.[name.slice(4)] ?? '';
     const error: TaskError = new Error(`Unsupported task variable ${match}`);
     error.unsupportedVariable = true;
@@ -137,8 +139,8 @@ function expandText(value: string, context: TaskContext): string {
 
 function expandValue(value: unknown, context: TaskContext): unknown {
   if (typeof value === 'string') return expandString(value, context);
-  if (Array.isArray(value)) return value.map(item => expandValue(item, context));
-  if (value && typeof value === 'object') {
+  if (isList(value)) return value.map(item => expandValue(item, context));
+  if (isRecord(value)) {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, expandValue(item, context)]));
   }
   return value;
@@ -170,8 +172,7 @@ function loadEnvFile(
   try {
     return dotenv.parse(readFile(filePath, 'utf8'));
   } catch (error) {
-    const failure = error as TaskError;
-    if (failure?.code === 'ENOENT' && context.fallbackWorkspaceFolder) {
+    if (codeOf(error) === 'ENOENT' && context.fallbackWorkspaceFolder) {
       const fallbackContext = { ...context, workspaceFolder: context.fallbackWorkspaceFolder };
       const fallbackExpanded = expandText(String(envFile), fallbackContext);
       const fallbackPath = path.isAbsolute(fallbackExpanded)
@@ -181,30 +182,31 @@ function loadEnvFile(
         return dotenv.parse(readFile(fallbackPath, 'utf8'));
       } catch {}
     }
-    throw new Error(`Could not read task env file ${filePath}: ${failure.message}`);
+    throw new Error(`Could not read task env file ${filePath}: ${messageOf(error)}`);
   }
 }
 
 function normalizeArgs(args: unknown, context: TaskContext): string[] {
   if (args == null) return [];
-  if (!Array.isArray(args)) throw new Error('Task args must be an array');
+  if (!isList(args)) throw new Error('Task args must be an array');
   return args.map(arg => String(expandValue(valueOf(arg), context)));
+}
+
+/** A task's type as text: what is no text is written out, so it names no type that runs. */
+function typeName(declared: unknown): string {
+  return typeof declared === 'string' ? declared : JSON.stringify(declared);
 }
 
 export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext, key?: string): NormalizedTask {
   const platform = key || platformKey();
   const rootWithPlatform = mergeConfig(root, root[platform]);
   const raw: Json = isRecord(rawTask) ? rawTask : {};
-  const merged = mergeConfig(raw, raw[platform]);
-  const task: Json = {
-    ...merged,
-    options: mergeOptions(rootWithPlatform.options, merged.options),
-    presentation: {
-      ...(isRecord(rootWithPlatform.presentation) ? rootWithPlatform.presentation : {}),
-      ...(isRecord(merged.presentation) ? merged.presentation : {}),
-    },
+  const task = mergeConfig(raw, raw[platform]);
+  const options = mergeOptions(rootWithPlatform.options, task.options);
+  const presentation: TaskPresentation = {
+    ...(isRecord(rootWithPlatform.presentation) ? rootWithPlatform.presentation : {}),
+    ...(isRecord(task.presentation) ? task.presentation : {}),
   };
-  const options = task.options as Json;
 
   const label = task.label || task.taskName;
   if (!label || typeof label !== 'string') throw new Error('Every task must have a string label');
@@ -225,8 +227,8 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
 
   const dependsOn = task.dependsOn == null
     ? []
-    : (Array.isArray(task.dependsOn) ? task.dependsOn : [task.dependsOn]).map(String);
-  const type: string = (task.type as string | undefined) || (task.command != null ? 'shell' : 'compound');
+    : [task.dependsOn].flat().map(String);
+  const type = typeName(task.type || (task.command != null ? 'shell' : 'compound'));
   const compound = type === 'compound' || (task.command == null && dependsOn.length > 0 && type !== 'npm');
   const cwdValue = options.cwd || context.workspaceFolder;
   const cwd = path.resolve(context.workspaceFolder, expandText(String(cwdValue), variableContext));
@@ -240,7 +242,7 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
     isBackground: task.isBackground === true,
     cwd,
     env: expandedEnv,
-    presentation: task.presentation as TaskPresentation,
+    presentation,
     problemMatcher: task.problemMatcher,
     supported: true,
   };
@@ -299,7 +301,7 @@ function unsupportedTask(raw: Json, label: string, cwd: string, message: string)
     isBackground: false,
     cwd,
     env: {},
-    presentation: (raw.presentation as TaskPresentation) || {},
+    presentation: isRecord(raw.presentation) ? raw.presentation : {},
     problemMatcher: undefined,
     supported: false,
     error: message,
@@ -313,7 +315,7 @@ export function loadTasksFromText(text: string, options: LoadTasksOptions): Norm
   if (root.version && root.version !== '2.0.0') {
     throw new Error(`${filePath}: only tasks.json version 2.0.0 is supported`);
   }
-  if (!Array.isArray(root.tasks)) throw new Error(`${filePath}: expected a tasks array`);
+  if (!isList(root.tasks)) throw new Error(`${filePath}: expected a tasks array`);
 
   const context: TaskContext = {
     workspaceFolder,
@@ -323,16 +325,15 @@ export function loadTasksFromText(text: string, options: LoadTasksOptions): Norm
     fallbackWorkspaceFolder: options.fallbackWorkspaceFolder,
   };
   const key = platformKey(options.platform);
-  const tasks = (root.tasks as unknown[]).map((rawTask): NormalizedTask => {
+  const tasks = root.tasks.map((rawTask): NormalizedTask => {
     try {
       return normalizeTask(rawTask, root, context, key);
     } catch (error) {
       const raw: Json = isRecord(rawTask) ? rawTask : {};
       const label = raw.label || raw.taskName;
-      const failure = error as TaskError;
       // Without a label there is no row to degrade into, so let it fail the file.
-      if (!failure?.unsupportedVariable || !label || typeof label !== 'string') throw error;
-      return unsupportedTask(raw, label, workspaceFolder, failure.message);
+      if (!fieldsOf(error).unsupportedVariable || !label || typeof label !== 'string') throw error;
+      return unsupportedTask(raw, label, workspaceFolder, messageOf(error));
     }
   });
   const duplicate = tasks.find((task, index) => tasks.findIndex(other => other.label === task.label) !== index);

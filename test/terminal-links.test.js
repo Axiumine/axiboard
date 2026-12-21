@@ -111,6 +111,8 @@ test('ambiguous relative links open a labeled chooser without opening either fil
   assert.equal(s.opened.length, 1);
   choose(choices[0]);
   assert.equal(s.opened[1][1], '/session/plan.md');
+  choose({ label: 'A choice with no path' });
+  assert.equal(s.opened.length, 2, 'it opens nothing');
   handler.dispose();
 });
 

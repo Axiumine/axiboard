@@ -19,12 +19,13 @@ interface TerminalSession {
   firstResize?: boolean;
   desktopSize?: { cols: number; rows: number };
   _suppressBuffer?: boolean;
-  pty: { resize(cols: number, rows: number): void };
+  pty: { resize(cols: number, rows: number): void; cols?: number; rows?: number };
 }
 
 export interface TerminalSizeDeps {
   activeSessions: Map<string, TerminalSession>;
-  sessionWindows: { mayControl(session: TerminalSession, sender: unknown): boolean };
+  /** session-windows.ts reads its own part of the session it is handed. */
+  sessionWindows: { mayControl(session: object | null, sender: unknown): boolean };
   terminalFanout: { resized(session: TerminalSession, cols: number, rows: number): void };
   setTimeout(fn: () => void, ms: number): unknown;
 }

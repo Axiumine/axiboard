@@ -21,6 +21,7 @@ import http from 'node:http';
 import { bearerToken, expectsContinue, headerValues, listen, readBody, refuse, refusalStatus, reply } from '../session-control-mcp';
 import type { RpcAnswer } from '../session-control-mcp';
 import { GRAPH_TOOL_NAMES, checkArguments, namesOtherProject, offeredTool } from './graph-tools';
+import { codeOf, messageOf, isList } from '../../common/unknown-values';
 
 type Dict = Record<string, unknown>;
 
@@ -111,12 +112,12 @@ function createCatalog(deps: GraphServerDeps) {
   return async function read(signal: AbortSignal): Promise<Catalog> {
     if (listed !== null && now() - listed.at < LIST_TTL_MS) return listed;
     const answer = await withLimit(deps.cbm.request('tools/list', {}, { timeoutMs: LIST_TIMEOUT_MS }), LIST_TIMEOUT_MS, signal);
-    const items = isDict(answer) && Array.isArray(answer.tools) ? (answer.tools as unknown[]) : [];
-    const tools = GRAPH_TOOL_NAMES.flatMap((name): Dict[] => {
+    const items = isDict(answer) && isList(answer.tools) ? answer.tools : [];
+    const tools = GRAPH_TOOL_NAMES.flatMap((name) => {
       const tool = offeredTool(items.find((item) => isDict(item) && item.name === name));
       return tool === null ? [] : [tool];
     });
-    const found: Catalog = { at: now(), schemas: new Map(tools.map((tool) => [tool.name as string, tool.inputSchema as Dict])), tools };
+    const found: Catalog = { at: now(), schemas: new Map(tools.map((tool) => [tool.name, tool.inputSchema])), tools };
     if (tools.length > 0) listed = found;
     return found;
   };
@@ -130,9 +131,9 @@ type ReadCatalog = ReturnType<typeof createCatalog>;
  * logged by the tool's name and its kind and says only that the graph is not available.
  */
 function failure(err: unknown, name: string, log: (message: string) => void): Dict {
-  const { code } = err as { code?: string };
-  if (code === 'cbm-tool-error') return toolText(answerText((err as Error).message), true);
-  log(`factory: code graph server: ${name} failed (${code ?? (err as Error).message})`);
+  const code = codeOf(err);
+  if (code === 'cbm-tool-error') return toolText(answerText(messageOf(err)), true);
+  log(`factory: code graph server: ${name} failed (${code ?? messageOf(err)})`);
   return toolText(NOT_AVAILABLE, true);
 }
 

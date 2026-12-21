@@ -285,7 +285,7 @@ SCENARIOS['redraw'] = golden => run(golden, 'folder', {}, async (p, add) => {
   p.snap();
   const first = header(p, '/demo/alpha');
   const actions = first.querySelector('.ov-group-actions');
-  must(w.sessionMap.get(ids[0])).name = 'Renamed';
+  must(w.sessionMap.get(must(ids[0]))).name = 'Renamed';
   w.refreshSessionOverview();
   await env.settle();
   add('a redraw: the header and its actions are the same elements, drawn again', { sameHeader: header(p, '/demo/alpha') === first, sameActions: header(p, '/demo/alpha').querySelector('.ov-group-actions') === actions, count: header(p, '/demo/alpha').querySelectorAll('.ov-group-actions').length });

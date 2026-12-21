@@ -249,7 +249,7 @@ SCENARIOS['drag-carousel'] = golden => run(golden, {
   drag(p, [[100, 0]]);
   release(p);
   add('a drag over no carousel: the cards area only', { tool: state(p, cards, carousels) });
-  hit.el = doc.querySelectorAll('.ov-group-cards .ov-card')[2];
+  hit.el = must(doc.querySelectorAll('.ov-group-cards .ov-card')[2]);
   drag(p, [[200, 0]]);
   release(p);
   add('over the third group\'s carousel', { tool: state(p, cards, carousels) });
@@ -364,14 +364,14 @@ SCENARIOS['maximized'] = golden => run(golden, { sessions: 4, localStorage: save
   const { cards } = prepare(p, { maxX: 300, maxY: 300 });
   p.snap();
   handOn(p);
-  w.toggleOverviewMaximize(ids[1]);
+  w.toggleOverviewMaximize(must(ids[1]));
   p.snap();
   drag(p, [[-100, -100]]);
   release(p);
   const wheel = new w.WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 100 });
   shieldOf(p).dispatchEvent(wheel);
   add('a maximized card fills the area: a drag moves nothing, the wheel is prevented and moves nothing', { prevented: wheel.defaultPrevented, tool: state(p, cards) });
-  w.toggleOverviewMaximize(ids[1]);
+  w.toggleOverviewMaximize(must(ids[1]));
   drag(p, [[-100, -100]]);
   release(p);
   add('restored: the drag works', { tool: state(p, cards) });
@@ -441,7 +441,7 @@ SCENARIOS['pure'] = golden => run(golden, { sessions: 1 }, async (p, add) => {
   rows.push(['an offset comes back first', w.overviewPanAxis(40, -30, [a], 'scrollLeft'), a.scrollLeft]);
   rows.push(['no scrollers', w.overviewPanAxis(25, 10, [], 'scrollLeft')]);
   rows.push(['a fraction left by a rounded scroll is no move', w.overviewPanAxis(-0.4, 0, [scroller(100)], 'scrollLeft')]);
-  const clamps = [[0, 1000], [500, 1000], [950, 1000], [-950, 1000], [-30, 1000], [200, 50], [-200, 80], [10, 0]].map(([offset, size]) => [offset, size, w.clampOverviewPan(offset, size)]);
+  const clamps = [[0, 1000], [500, 1000], [950, 1000], [-950, 1000], [-30, 1000], [200, 50], [-200, 80], [10, 0]].map(([offset = 0, size = 0]) => [offset, size, w.clampOverviewPan(offset, size)]);
   add('overviewPanAxis and clampOverviewPan', { rows, clamps });
 });
 

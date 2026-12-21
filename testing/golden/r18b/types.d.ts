@@ -65,7 +65,7 @@ export type OverviewPage<W = OverviewWindow> = {
   snap(selector?: string): Record<string, unknown>;
   htmlOf(selector: string): string;
   ids: string[];
-  short(id: string | null | undefined): string;
+  short(id: string | null | undefined): string | undefined;
   card(id: string): PageElement;
   geometry: { cols: number; width: number; height: number };
   terminals(): Record<string, string>;

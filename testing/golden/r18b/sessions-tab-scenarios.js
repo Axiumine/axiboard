@@ -55,7 +55,7 @@
 //    syncSessionsBar, refreshSessionsBar, startSessionDrag, projectOpenSessions,
 //    addToSplitCandidates, canDropSession, sessionsTabUnavailable.
 const { loadSessionsTabPage } = require('./sessions-tab-page');
-const { runPage, savedSort, legacyExists, GOLDENS, must } = require('./common');
+const { runPage, savedSort, legacyExists, GOLDENS, must, two } = require('./common');
 
 /** Whether the legacy script is the one under test (phase A) or the module has replaced it (phase B). */
 const legacySessionsTab = () => legacyExists('sessions-tab.js');
@@ -90,7 +90,7 @@ const headerOrder = (/** @type {import('./types').SessionsTabPage} */ p) => [...
 const SEG = (/** @type {string} */ mode) => `#sessions-bar .ax-seg button[data-mode="${mode}"]`;
 
 /** Project p1 in focus on a session of its own. @param {import('./types').SessionsTabPage} p @param {number} [i] */
-function focusSession(p, i = 0) { p.w.activeSessionId = p.ids[i]; }
+function focusSession(p, i = 0) { p.w.activeSessionId = must(p.ids[i]); }
 
 // ---- Load, windows, the tab's state ----
 
@@ -121,12 +121,12 @@ SCENARIOS['windows'] = async golden => {
       w.refreshSessionsBar();
       add('buildSessionsBar, syncSessionsBar, refreshSessionsBar do nothing', { bar: !!doc.getElementById('sessions-bar') });
       w.projectsUi.working = true;
-      w.showProjectCards(p.projects()[0]);
+      w.showProjectCards(two(p.projects())[0]);
       add('showProjectCards does nothing', { cardsOpen: w.isSessionOverviewOpen(), mode: w.sessionsTabMode('p1') });
-      const row = p.drawerRows([p.ids[0]])(p.ids[0]);
+      const row = p.drawerRows([must(p.ids[0])])(must(p.ids[0]));
       row.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
       add('no row is armed for a drag', { draggable: row.draggable });
-      add('mode and open sessions are still answered', { mode: w.sessionsTabMode('p1'), open: w.projectOpenSessions(p.projects()[0]).map(s => p.short(s.sessionId)), has: w.projectHasOpenSessions(p.projects()[0]) });
+      add('mode and open sessions are still answered', { mode: w.sessionsTabMode('p1'), open: w.projectOpenSessions(two(p.projects())[0]).map(s => p.short(s.sessionId)), has: w.projectHasOpenSessions(two(p.projects())[0]) });
     } finally {
       p.env.close();
     }
@@ -136,7 +136,7 @@ SCENARIOS['windows'] = async golden => {
 
 SCENARIOS['mode'] = golden => run(golden, { sessions: 2 }, async (p, add) => {
   const { w } = p;
-  const [p1, p2] = p.projects();
+  const [p1, p2] = two(p.projects());
   const modes = () => ({ p1: w.sessionsTabMode(p1), p2: w.sessionsTabMode(p2), byId: w.sessionsTabMode('p2'), none: w.sessionsTabMode(null), unknown: w.sessionsTabMode('nope') });
   add('Terminal by default, for a project, an id, nothing or an unknown id', { modes: modes() });
   w.setSessionsTabMode(p1, 'cards');
@@ -154,15 +154,15 @@ SCENARIOS['mode'] = golden => run(golden, { sessions: 2 }, async (p, add) => {
 
 SCENARIOS['open-sessions'] = golden => run(golden, { sessions: 8, state: (/** @type {number} */ i) => (i === 2 ? 'stopped' : 'running') }, async (p, add) => {
   const { w, ids } = p;
-  const [p1, p2] = p.projects();
+  const [p1, p2] = two(p.projects());
   const list = (/** @type {import('./types').PageProject | null} */ project) => w.projectOpenSessions(project).map(s => p.short(s.sessionId));
   add('p1 has S1, S5, S7 open (S3 stopped); p2 has S2, S6', { p1: list(p1), p2: list(p2), has1: w.projectHasOpenSessions(p1), has2: w.projectHasOpenSessions(p2) });
-  must(w.sessionMap.get(ids[4])).archived = 1;
+  must(w.sessionMap.get(must(ids[4]))).archived = 1;
   add('an archived session is not open for the tab', { p1: list(p1) });
-  must(w.openSessions.get(ids[0])).closed = true;
-  must(w.openSessions.get(ids[6])).closed = true;
+  must(w.openSessions.get(must(ids[0]))).closed = true;
+  must(w.openSessions.get(must(ids[6]))).closed = true;
   add('closed entries are skipped: none left', { p1: list(p1), has1: w.projectHasOpenSessions(p1) });
-  w.sessionMap.delete(ids[1]);
+  w.sessionMap.delete(must(ids[1]));
   add('a session the app forgot is still answered from its entry', { p2: list(p2) });
   add('no project', { none: list(null), hasNone: w.projectHasOpenSessions(null) });
   w.openSessions.clear();
@@ -173,7 +173,7 @@ SCENARIOS['open-sessions'] = golden => run(golden, { sessions: 8, state: (/** @t
 
 SCENARIOS['empty-project'] = golden => run(golden, { sessions: 0 }, async (p, add) => {
   const { w, doc, env } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   w.enterWorking(p1, null);
   add('a project with no session: Split, Add to split disabled, no Stop', { tab: tab(p), has: w.projectHasOpenSessions(p1) });
   w.showProjectTerminal(p1);
@@ -190,19 +190,19 @@ SCENARIOS['empty-project'] = golden => run(golden, { sessions: 0 }, async (p, ad
 
 SCENARIOS['bar-split'] = golden => run(golden, {}, async (p, add) => {
   const { w, ids } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   add('built, no project working: the markup, the buttons in the header', { tab: tab(p), buttons: buttons(p) });
   focusSession(p, 0);
   w.enterWorking(p1, null);
   add('a project working, Split: Add to split is enabled (the project has other open sessions), the header\'s buttons are in the bar', { tab: tab(p), buttons: buttons(p), headerOrder: headerOrder(p) });
-  w.activeSessionId = ids[1];
+  w.activeSessionId = must(ids[1]);
   w.refreshSessionsBar();
   add('the session in focus is another project\'s: nothing to add', { tab: tab(p) });
-  p.config.running = [ids[0], ids[2]];
+  p.config.running = [must(ids[0]), must(ids[2])];
   focusSession(p, 0);
   w.refreshSessionsBar();
   add('two running sessions: "Stop 2 running"', { tab: tab(p) });
-  p.config.running = [ids[0], ids[2], ids[4], ids[6]];
+  p.config.running = [must(ids[0]), must(ids[2]), must(ids[4]), must(ids[6])];
   w.refreshSessionsBar();
   add('four running', { tab: tab(p) });
   p.config.running = [];
@@ -217,7 +217,7 @@ SCENARIOS['bar-split'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['bar-cards'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc, env } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   w.showProjectCards(p1);
   await env.settle();
   add('Cards: hideAllViewers, the project\'s page, the Overview of the project, the bar for Cards', { tab: tab(p), mode: w.sessionsTabMode('p1') });
@@ -228,7 +228,7 @@ SCENARIOS['bar-cards'] = golden => run(golden, {}, async (p, add) => {
   add('one filter: the badge says 1', { tab: tab(p) });
   prefs({ filters: { pinned: 'pinned', clis: ['claude'], period: 'day' }, includeClosed: true });
   add('status, pinned, a CLI, a period and Include closed: 5', { tab: tab(p) });
-  w.setOverviewSearch({ query: 'sess', ids: new w.Set([p.ids[0]]) });
+  w.setOverviewSearch({ query: 'sess', ids: new w.Set([must(p.ids[0])]) });
   await env.settle();
   w.refreshSessionsBar();
   add('and a search: 6', { tab: tab(p) });
@@ -265,7 +265,7 @@ SCENARIOS['badge-count'] = golden => run(golden, { sessions: 1 }, async (p, add)
 
 SCENARIOS['switch-cards-split'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc, env, ids } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   focusSession(p, 0);
   w.enterWorking(p1, null);
   p.snap();
@@ -275,7 +275,7 @@ SCENARIOS['switch-cards-split'] = golden => run(golden, {}, async (p, add) => {
   doc.querySelector(SEG('cards')).click();
   await env.settle();
   add('Cards clicked again: nothing more happens', { tab: tab(p) });
-  p.config.remembered = ids[4];
+  p.config.remembered = must(ids[4]);
   doc.querySelector(SEG('terminal')).click();
   await env.settle();
   add('Terminal clicked: the Cards close for a session, the session the tab remembers is shown', { tab: tab(p) });
@@ -289,7 +289,7 @@ SCENARIOS['switch-cards-split'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['switch-chat'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc, env, ids } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   // #chat-view is the app shell's (Containers.tsx): this page has none of its own, so it is made here.
   const area = doc.getElementById('terminal-area');
   const chatView = doc.createElement('div');
@@ -312,13 +312,13 @@ SCENARIOS['switch-chat'] = golden => run(golden, {}, async (p, add) => {
   doc.querySelector(SEG('chat')).click();
   await env.settle();
   add('Chat clicked: the tab is Chat, #terminal-area hides the terminals for #chat-view, the bar has no tools', { view: view(), chat: chatButton() });
-  w.activeSessionId = ids[2];
+  w.activeSessionId = must(ids[2]);
   w.refreshSessionsBar();
   add('another session of the project in focus: still Chat, now of that session', { view: view() });
-  must(w.sessionMap.get(ids[2])).type = 'terminal';
+  must(w.sessionMap.get(must(ids[2]))).type = 'terminal';
   w.refreshSessionsBar();
   add('a plain terminal session in focus has no chat: the terminal shows, Chat is disabled with its reason, the mode is remembered', { view: view(), chat: chatButton() });
-  w.activeSessionId = ids[4];
+  w.activeSessionId = must(ids[4]);
   w.refreshSessionsBar();
   add('a session with an agent in focus again: the chat is back', { view: view(), chat: chatButton() });
   doc.querySelector(SEG('terminal')).click();
@@ -331,38 +331,38 @@ SCENARIOS['switch-chat'] = golden => run(golden, {}, async (p, add) => {
   doc.querySelector(SEG('chat')).click();
   await env.settle();
   add('Chat from the Cards: the cards close, the chat of a session with an agent shows', { view: view() });
-  w.enterWorking(p1, { sessionId: ids[0], projectId: 'p1' });
+  w.enterWorking(p1, { sessionId: must(ids[0]), projectId: 'p1' });
   add('a session shown while in Chat keeps the Chat (enterWorking does not reset the tab to Terminal)', { view: view() });
   w.projectsUi.working = false;
   w.syncSessionsBar();
   add('the project\'s page left: #terminal-area is not the chat\'s any more', { view: view() });
   w.projectsUi.working = true;
-  for (const id of [ids[0], ids[2], ids[4], ids[6]]) must(w.sessionMap.get(id)).type = 'terminal';
+  for (const id of [must(ids[0]), must(ids[2]), must(ids[4]), must(ids[6])]) must(w.sessionMap.get(id)).type = 'terminal';
   w.showProjectChat(p1);
   add('only plain terminal sessions are open: no chat to show, the project\'s Overview tab, the mode is Terminal', { view: view() });
 });
 
 SCENARIOS['show-split'] = golden => run(golden, {}, async (p, add) => {
   const { w, ids } = p;
-  const [p1] = p.projects();
-  w.activeSessionId = ids[2];
+  const [p1] = two(p.projects());
+  w.activeSessionId = must(ids[2]);
   w.showProjectTerminal(p1);
   add('no remembered session: the one in focus (an open session of the project)', { tab: tab(p) });
-  p.config.remembered = ids[4];
+  p.config.remembered = must(ids[4]);
   w.showProjectTerminal(p1);
   add('the remembered session wins', { tab: tab(p) });
-  w.showProjectTerminal(p1, ids[6]);
+  w.showProjectTerminal(p1, must(ids[6]));
   add('a session asked for wins over both', { tab: tab(p) });
-  w.showProjectTerminal(p1, ids[1]);
+  w.showProjectTerminal(p1, must(ids[1]));
   add('a session asked for that is another project\'s: not taken', { tab: tab(p) });
-  p.config.remembered = ids[1];
-  w.activeSessionId = ids[3];
+  p.config.remembered = must(ids[1]);
+  w.activeSessionId = must(ids[3]);
   w.showProjectTerminal(p1);
   add('remembered and in focus not of this project: the first open one', { tab: tab(p) });
   w.setSessionsTabMode(p1, 'cards');
   w.showProjectTerminal(p1);
   add('the mode is Terminal from now on', { tab: tab(p) });
-  for (const id of [ids[0], ids[2], ids[4], ids[6]]) w.__setState(id, 'stopped');
+  for (const id of [must(ids[0]), must(ids[2]), must(ids[4]), must(ids[6])]) w.__setState(id, 'stopped');
   w.showProjectTerminal(p1);
   add('no open session: the project\'s Overview tab', { tab: tab(p) });
   w.showProjectTerminal(null);
@@ -371,7 +371,7 @@ SCENARIOS['show-split'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['show-cards'] = golden => run(golden, {}, async (p, add) => {
   const { w, env, ids } = p;
-  const [p1, p2] = p.projects();
+  const [p1, p2] = two(p.projects());
   w.showProjectCards(p1);
   await env.settle();
   add('Cards for p1', { tab: tab(p) });
@@ -391,13 +391,13 @@ SCENARIOS['show-cards'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['leave-cards'] = golden => run(golden, {}, async (p, add) => {
   const { w, env, ids } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   const open = async () => { w.showProjectCards(p1); await env.settle(); p.snap(); };
   await open();
-  w.leaveProjectCards('p1', ids[2]);
+  w.leaveProjectCards('p1', must(ids[2]));
   add('Show in Split of a session of the project: the Cards close, the tab is Terminal, the session shows', { tab: tab(p) });
   await open();
-  w.leaveProjectCards('p1', ids[1]);
+  w.leaveProjectCards('p1', must(ids[1]));
   add('a session of another project: the Cards close and it shows in its own page; this project keeps its Cards for later', { tab: tab(p), mode: w.sessionsTabMode('p1') });
   await open();
   w.leaveProjectCards('p1', null);
@@ -414,7 +414,7 @@ SCENARIOS['leave-cards'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['add-to-split'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc, ids } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   const titles = () => w.lastMenu.map(i => i.label);
   focusSession(p, 0);
   w.enterWorking(p1, null);
@@ -424,17 +424,17 @@ SCENARIOS['add-to-split'] = golden => run(golden, {}, async (p, add) => {
   must(w.lastMenu[0]).onClick();
   add('the first one: placed beside the session in focus (placeTileSplit) and shown', { layouts: p.layouts() });
   focusSession(p, 0);
-  w.tileState.tree = { split: 'row', ratio: 0.5, a: { session: ids[0] }, b: { session: ids[2] } };
+  w.tileState.tree = { split: 'row', ratio: 0.5, a: { session: must(ids[0]) }, b: { session: must(ids[2]) } };
   w.refreshSessionsBar();
   add('S1 and S3 on screen in a layout: they are not offered again', { candidates: w.addToSplitCandidates(p1).map(s => p.short(s.sessionId)) });
-  w.tileState.tree = { split: 'row', ratio: 0.5, a: { session: ids[1] }, b: { session: ids[2] } };
+  w.tileState.tree = { split: 'row', ratio: 0.5, a: { session: must(ids[1]) }, b: { session: must(ids[2]) } };
   w.refreshSessionsBar();
   add('a layout that does not hold the session in focus is not the one on screen', { candidates: w.addToSplitCandidates(p1).map(s => p.short(s.sessionId)) });
   w.tileState.tree = null;
-  must(w.openSessions.get(ids[2])).shadow = {};
+  must(w.openSessions.get(must(ids[2]))).shadow = {};
   w.refreshSessionsBar();
   add('a session in a window of its own is not offered', { candidates: w.addToSplitCandidates(p1).map(s => p.short(s.sessionId)) });
-  for (const id of [ids[4], ids[6]]) w.__setState(id, 'stopped');
+  for (const id of [must(ids[4]), must(ids[6])]) w.__setState(id, 'stopped');
   w.refreshSessionsBar();
   add('nothing left: the button is disabled', { candidates: w.addToSplitCandidates(p1).length });
   Reflect.set(w, 'lastMenu', null);
@@ -452,15 +452,15 @@ SCENARIOS['add-to-split'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['stop-running'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc, env, ids } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   focusSession(p, 0);
   w.enterWorking(p1, null);
   p.snap();
   doc.querySelector('.ax-stop').click();
   await env.settle();
   add('no running session: the button is hidden and does nothing');
-  p.config.running = [ids[0], ids[2], ids[4]];
-  p.config.busy = [ids[2]];
+  p.config.running = [must(ids[0]), must(ids[2]), must(ids[4])];
+  p.config.busy = [must(ids[2])];
   w.refreshSessionsBar();
   doc.querySelector('.ax-stop').click();
   await env.settle();
@@ -473,7 +473,7 @@ SCENARIOS['stop-running'] = golden => run(golden, {}, async (p, add) => {
   p.config.running = [];
   await w.stopProjectSessions(p1);
   add('stopProjectSessions with none running (the button was hidden)');
-  p.config.running = [ids[0]];
+  p.config.running = [must(ids[0])];
   w.projectsUi.working = false;
   w.syncSessionsBar();
   p.snap();
@@ -486,7 +486,7 @@ SCENARIOS['stop-running'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['cards-controls'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc, env } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   w.showProjectCards(p1);
   await env.settle();
   p.snap();
@@ -511,7 +511,7 @@ SCENARIOS['cards-controls-saved'] = golden => run(golden, {
   localStorage: { 'overview.prefs.project.v1': JSON.stringify({ sort: { by: 'priority', dir: 'asc' }, filters: { status: 'running' } }) },
 }, async (p, add) => {
   const { w, env } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   w.showProjectCards(p1);
   await env.settle();
   add('the project\'s saved prefs on the bar: sort, direction ascending, one filter', { tab: tab(p) });
@@ -521,7 +521,7 @@ SCENARIOS['cards-controls-saved'] = golden => run(golden, {
 
 SCENARIOS['view-popover'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc, env } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   w.showProjectCards(p1);
   await env.settle();
   p.snap();
@@ -562,7 +562,7 @@ SCENARIOS['view-popover'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['view-popover-timing'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc, env } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   w.showProjectCards(p1);
   await env.settle();
   p.snap();
@@ -600,7 +600,7 @@ SCENARIOS['view-popover-timing'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['buttons-in-bar'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   w.enterWorking(p1, null);
   add('both in the bar, in order', { buttons: buttons(p), tools: [...doc.querySelectorAll('.ax-session-tools > *')].map(el => el.id) });
   w.projectsUi.working = false;
@@ -634,7 +634,7 @@ SCENARIOS['buttons-in-bar'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['buttons-no-header'] = golden => run(golden, { headerButtons: false }, async (p, add) => {
   const { w, doc } = p;
-  const [p1] = p.projects();
+  const [p1] = two(p.projects());
   w.enterWorking(p1, null);
   add('a page without the two buttons: the bar\'s slot stays empty', { tools: doc.querySelectorAll('.ax-session-tools > *').length, headerOrder: headerOrder(p) });
   doc.getElementById('terminal-header-controls').remove();
@@ -666,52 +666,52 @@ function fire(p, /** @type {Element} */ target, /** @type {string} */ type, /** 
 
 /** The session shown alone in the terminal area, as the drop target. @param {import('./types').SessionsTabPage} p @param {number} i */
 function showAlone(p, i) {
-  p.w.activeSessionId = p.ids[i];
-  const entry = must(p.w.openSessions.get(p.ids[i]));
+  p.w.activeSessionId = must(p.ids[i]);
+  const entry = must(p.w.openSessions.get(must(p.ids[i])));
   entry.element.classList.add('visible');
   return entry.element;
 }
 
 SCENARIOS['row-arming'] = golden => runRows(golden, {}, async (p, add) => {
   const { w, env, ids } = p;
-  must(w.sessionMap.get(ids[3])).archived = 0;
-  const row = p.drawerRows([ids[0], ids[1], ids[2], ids[3]], [ids[3]]);
-  must(w.openSessions.get(ids[2])).closed = true;
-  must(w.openSessions.get(ids[1])).shadow = {};
-  const state = () => ({ draggable: [ids[0], ids[1], ids[2], ids[3]].map(id => `${p.short(id)}: ${row(id).draggable}`) });
+  must(w.sessionMap.get(must(ids[3]))).archived = 0;
+  const row = p.drawerRows([must(ids[0]), must(ids[1]), must(ids[2]), must(ids[3])], [must(ids[3])]);
+  must(w.openSessions.get(must(ids[2]))).closed = true;
+  must(w.openSessions.get(must(ids[1]))).shadow = {};
+  const state = () => ({ draggable: [must(ids[0]), must(ids[1]), must(ids[2]), must(ids[3])].map(id => `${p.short(id)}: ${row(id).draggable}`) });
   add('rows: S4 is a Pinned row (draggable anyway)', state());
-  fire(p, row(ids[0]), 'mousedown');
+  fire(p, row(must(ids[0])), 'mousedown');
   add('a press on an open session\'s row arms it', state());
-  fire(p, row(ids[0]), 'mouseup');
+  fire(p, row(must(ids[0])), 'mouseup');
   add('mouseup puts it back', state());
-  fire(p, row(ids[0]).querySelector('button'), 'mousedown');
+  fire(p, row(must(ids[0])).querySelector('button'), 'mousedown');
   add('a press on a button in the row: not armed', state());
-  fire(p, row(ids[0]), 'mousedown', { button: 2 });
+  fire(p, row(must(ids[0])), 'mousedown', { button: 2 });
   add('a right press: not armed', state());
-  fire(p, row(ids[2]), 'mousedown');
-  fire(p, row(ids[1]), 'mousedown');
+  fire(p, row(must(ids[2])), 'mousedown');
+  fire(p, row(must(ids[1])), 'mousedown');
   add('a closed session\'s row and one in a window of its own: not armed', state());
-  fire(p, row(ids[3]), 'mousedown');
-  fire(p, row(ids[3]), 'mouseup');
+  fire(p, row(must(ids[3])), 'mousedown');
+  fire(p, row(must(ids[3])), 'mouseup');
   add('a Pinned row stays draggable after the press', state());
   fire(p, env.document.body, 'mousedown');
   add('a press elsewhere: nothing');
-  fire(p, row(ids[0]), 'mousedown');
-  fire(p, row(ids[0]), 'mousedown');
-  fire(p, row(ids[0]), 'mouseup');
+  fire(p, row(must(ids[0])), 'mousedown');
+  fire(p, row(must(ids[0])), 'mousedown');
+  fire(p, row(must(ids[0])), 'mouseup');
   add('pressed twice, released once', state());
 });
 
 SCENARIOS['drag-into-split'] = golden => runRows(golden, {}, async (p, add) => {
   const { doc, env, ids } = p;
-  const row = p.drawerRows([ids[0], ids[2], ids[1]]);
+  const row = p.drawerRows([must(ids[0]), must(ids[2]), must(ids[1])]);
   const target = showAlone(p, 0);
   const dt = dataTransfer();
   const hint = () => { const el = doc.getElementById('session-drop-hint'); return el ? { hidden: el.hidden, style: el.getAttribute('style') } : null; };
   const reached = /** @type {string[]} */ ([]);
   for (const type of ['dragenter', 'dragleave', 'dragover', 'drop']) target.addEventListener(type, () => reached.push(type));
-  fire(p, row(ids[2]), 'mousedown');
-  fire(p, row(ids[2]), 'dragstart', { dt });
+  fire(p, row(must(ids[2])), 'mousedown');
+  fire(p, row(must(ids[2])), 'dragstart', { dt });
   add('dragstart on S3\'s row: its id and title in the data, a move', { data: dt.data, types: dt.types, effect: dt.effectAllowed, hint: hint() });
   const enter = fire(p, target, 'dragenter', { dt, x: 120, y: 200 });
   add('dragenter over the terminals stops there: a terminal would mark itself as a file drop', { reached: reached.splice(0), prevented: enter.defaultPrevented });
@@ -739,19 +739,19 @@ SCENARIOS['drag-into-split'] = golden => runRows(golden, {}, async (p, add) => {
   fire(p, target, 'dragover', { dt, x: 120, y: 200 });
   const drop = fire(p, target, 'drop', { dt, x: 120, y: 200 });
   await env.settle();
-  add('drop on the left: the session is placed beside S1 (placeTileDrop) and shown, the drag is over', { reached: reached.splice(0), prevented: drop.defaultPrevented, layouts: p.layouts(), hint: hint(), draggable: row(ids[2]).draggable });
+  add('drop on the left: the session is placed beside S1 (placeTileDrop) and shown, the drag is over', { reached: reached.splice(0), prevented: drop.defaultPrevented, layouts: p.layouts(), hint: hint(), draggable: row(must(ids[2])).draggable });
   fire(p, target, 'dragover', { dt, x: 120, y: 200 });
   add('no drag any more: dragover is left alone', { reached: reached.splice(0), hint: hint() });
 });
 
 SCENARIOS['drag-cannot-drop'] = golden => runRows(golden, {}, async (p, add) => {
   const { w, doc, env, ids } = p;
-  const row = p.drawerRows([ids[1], ids[2], ids[3], ids[5]]);
+  const row = p.drawerRows([must(ids[1]), must(ids[2]), must(ids[3]), must(ids[5])]);
   const target = showAlone(p, 0);
   const hint = () => { const el = doc.getElementById('session-drop-hint'); return el ? { hidden: el.hidden, style: el.getAttribute('style') } : null; };
   const tryDrop = async (/** @type {number} */ i, /** @type {string} */ name) => {
     const dragDt = dataTransfer();
-    fire(p, row(ids[i]), 'dragstart', { dt: dragDt });
+    fire(p, row(must(ids[i])), 'dragstart', { dt: dragDt });
     const over = fire(p, target, 'dragover', { dt: dragDt, x: 120, y: 200 });
     const drop = fire(p, target, 'drop', { dt: dragDt, x: 120, y: 200 });
     await env.settle();
@@ -759,45 +759,45 @@ SCENARIOS['drag-cannot-drop'] = golden => runRows(golden, {}, async (p, add) => 
   };
   await tryDrop(1, 'a session of another project (S2 onto S1): no hint, nothing placed');
   await tryDrop(3, 'a session of no project (S4)');
-  must(w.openSessions.get(ids[2])).closed = true;
+  must(w.openSessions.get(must(ids[2]))).closed = true;
   await tryDrop(2, 'a stopped session: no drag starts at all');
-  must(w.openSessions.get(ids[2])).closed = false;
-  must(w.openSessions.get(ids[2])).shadow = {};
+  must(w.openSessions.get(must(ids[2]))).closed = false;
+  must(w.openSessions.get(must(ids[2]))).shadow = {};
   await tryDrop(2, 'a session in a window of its own');
-  must(w.openSessions.get(ids[2])).shadow = null;
-  must(w.sessionMap.get(ids[2])).archived = 1;
+  must(w.openSessions.get(must(ids[2]))).shadow = null;
+  must(w.sessionMap.get(must(ids[2]))).archived = 1;
   await tryDrop(2, 'an archived session');
-  must(w.sessionMap.get(ids[2])).archived = 0;
+  must(w.sessionMap.get(must(ids[2]))).archived = 0;
   w.activeSessionId = null;
   await tryDrop(2, 'nothing shown to drop on');
-  w.activeSessionId = ids[2];
+  w.activeSessionId = must(ids[2]);
   await tryDrop(2, 'a session onto itself');
 });
 
 SCENARIOS['drag-ends'] = golden => runRows(golden, {}, async (p, add) => {
   const { w, doc, env, ids } = p;
-  const row = p.drawerRows([ids[0], ids[2]]);
+  const row = p.drawerRows([must(ids[0]), must(ids[2])]);
   const target = showAlone(p, 0);
   const hint = () => { const el = doc.getElementById('session-drop-hint'); return el ? el.hidden : null; };
   const dt = dataTransfer();
-  fire(p, row(ids[2]), 'mousedown');
-  fire(p, row(ids[2]), 'dragstart', { dt });
+  fire(p, row(must(ids[2])), 'mousedown');
+  fire(p, row(must(ids[2])), 'dragstart', { dt });
   fire(p, target, 'dragover', { dt, x: 120, y: 200 });
-  add('a drag over the terminals', { hiddenHint: hint(), draggable: row(ids[2]).draggable });
+  add('a drag over the terminals', { hiddenHint: hint(), draggable: row(must(ids[2])).draggable });
   fire(p, doc.body, 'drop', { dt, x: 5, y: 5 });
-  add('dropped anywhere else: the drag ends a tick later, not at once', { hiddenHint: hint(), draggable: row(ids[2]).draggable });
+  add('dropped anywhere else: the drag ends a tick later, not at once', { hiddenHint: hint(), draggable: row(must(ids[2])).draggable });
   await env.tick(1);
-  add('a tick later: over', { hiddenHint: hint(), draggable: row(ids[2]).draggable });
-  fire(p, row(ids[2]), 'mousedown');
-  fire(p, row(ids[2]), 'dragstart', { dt });
+  add('a tick later: over', { hiddenHint: hint(), draggable: row(must(ids[2])).draggable });
+  fire(p, row(must(ids[2])), 'mousedown');
+  fire(p, row(must(ids[2])), 'dragstart', { dt });
   fire(p, target, 'dragover', { dt, x: 120, y: 200 });
   fire(p, doc.body, 'dragend', { dt });
-  add('dragend: over, the hint hidden, the row put back', { hiddenHint: hint(), draggable: row(ids[2]).draggable });
+  add('dragend: over, the hint hidden, the row put back', { hiddenHint: hint(), draggable: row(must(ids[2])).draggable });
   fire(p, doc.body, 'drop', { dt });
   await env.tick(1);
   add('a drop with no drag under way: nothing', { hiddenHint: hint() });
-  fire(p, row(ids[2]), 'mousedown');
-  fire(p, row(ids[2]), 'dragstart', { dt });
+  fire(p, row(must(ids[2])), 'mousedown');
+  fire(p, row(must(ids[2])), 'dragstart', { dt });
   fire(p, doc.getElementById('elsewhere'), 'dragover', { dt, x: 1, y: 1 });
   add('over something else with a drag under way: the hint is hidden (and made if it was not there)', { hiddenHint: hint() });
   fire(p, target, 'dragover', { dt: dataTransfer(), x: 120, y: 200 });
@@ -819,21 +819,21 @@ SCENARIOS['drag-pane-header'] = golden => run(golden, {}, async (p, add) => {
     el.dispatchEvent(event);
     return { prevented: event.defaultPrevented, data: dt.data, effect: dt.effectAllowed };
   };
-  add('a pane header of an open session: its id and title, a move', { drag: startOn(ids[2], header) });
+  add('a pane header of an open session: its id and title, a move', { drag: startOn(must(ids[2]), header) });
   w.endSessionDrag();
-  must(w.openSessions.get(ids[2])).closed = true;
-  add('a pane header of a stopped session: nothing to drag, the drag is cancelled', { drag: startOn(ids[2], header) });
+  must(w.openSessions.get(must(ids[2]))).closed = true;
+  add('a pane header of a stopped session: nothing to drag, the drag is cancelled', { drag: startOn(must(ids[2]), header) });
   add('an unknown id from a pane header', { drag: startOn('nobody', header) });
-  add('a drawer\'s row of a stopped session: left alone (it may still reorder its group)', { drag: startOn(ids[2], doc.body) });
+  add('a drawer\'s row of a stopped session: left alone (it may still reorder its group)', { drag: startOn(must(ids[2]), doc.body) });
   add('no id', { drag: startOn('', header) });
 });
 
 SCENARIOS['can-drop'] = golden => run(golden, { sessions: 8 }, async (p, add) => {
   const { w, ids } = p;
-  must(w.openSessions.get(ids[6])).closed = true;
-  must(w.openSessions.get(ids[2])).shadow = {};
-  must(w.sessionMap.get(ids[4])).archived = 1;
-  const can = (/** @type {number} */ a, /** @type {number} */ b) => w.canDropSession(ids[a], ids[b]);
+  must(w.openSessions.get(must(ids[6]))).closed = true;
+  must(w.openSessions.get(must(ids[2]))).shadow = {};
+  must(w.sessionMap.get(must(ids[4]))).archived = 1;
+  const can = (/** @type {number} */ a, /** @type {number} */ b) => w.canDropSession(must(ids[a]), must(ids[b]));
   add('canDropSession', {
     sameProject: can(0, 4),
     toATargetInAWindow: can(0, 2),
@@ -843,9 +843,9 @@ SCENARIOS['can-drop'] = golden => run(golden, { sessions: 8 }, async (p, add) =>
     otherProject: can(0, 1),
     noProject: can(3, 0),
     self: can(0, 0),
-    unknown: w.canDropSession('zz', ids[0]),
-    noTarget: w.canDropSession(ids[0], null),
-    noId: w.canDropSession(null, ids[0]),
+    unknown: w.canDropSession('zz', must(ids[0])),
+    noTarget: w.canDropSession(must(ids[0]), null),
+    noId: w.canDropSession(null, must(ids[0])),
   });
 });
 

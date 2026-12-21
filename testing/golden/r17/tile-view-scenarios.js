@@ -149,7 +149,7 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
       log: log.splice(0),
       activeSessionId: w.activeSessionId,
       tile: { layoutId: tileState.layoutId, focusedId: tileState.focusedId, zoomedId: tileState.zoomedId, tree, panes: [...tileState.panes.keys()] },
-      keys: active === env.document.body ? 'body' : `${active.tagName.toLowerCase()}${active.id ? '#' + active.id : ''}${active.closest('[data-session-id]') ? ' in ' + active.closest('[data-session-id]').dataset.sessionId.slice(0, 2) : ''}`,
+      keys: active === env.document.body ? 'body' : `${active.tagName.toLowerCase()}${active.id ? '#' + active.id : ''}${active.closest('[data-session-id]') ? ' in ' + must(active.closest('[data-session-id]').dataset.sessionId).slice(0, 2) : ''}`,
       storage: env.localStorage.getItem('tileLayouts.v1'),
     };
   };
@@ -276,7 +276,9 @@ SCENARIOS['drag-divider'] = async golden => {
   page.snap();
   const root = page.env.document.querySelector('.tile-root');
   Reflect.set(root, 'getBoundingClientRect', () => ({ left: 0, top: 0, width: 1000, height: 600, right: 1000, bottom: 600, x: 0, y: 0 }));
-  const [outer, inner] = page.env.document.querySelectorAll('.tile-divider');
+  const dividers = page.env.document.querySelectorAll('.tile-divider');
+  const outer = must(dividers[0]);
+  const inner = must(dividers[1]);
   pointer(page, outer, 'pointerdown', { clientX: 500, clientY: 300 });
   steps.push({ step: 'press the outer divider', ...page.snap() });
   pointer(page, outer, 'pointermove', { clientX: 700, clientY: 300 });

@@ -51,4 +51,7 @@ const savedSort = storage => {
   return prefs.sort;
 };
 
-module.exports = { runPage, saved, savedSort, legacyExists, GOLDENS, LEGACY_DIR, DESKTOP, must };
+/** The first two of a list the page has. @template T @param {T[]} list @returns {[T, T]} */
+const two = list => [must(list[0]), must(list[1])];
+
+module.exports = { two, runPage, saved, savedSort, legacyExists, GOLDENS, LEGACY_DIR, DESKTOP, must };

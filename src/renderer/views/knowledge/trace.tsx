@@ -5,8 +5,9 @@
 // tree that opens one node at a time, since CBM gives the hops of a trace but not the links
 // between them, or as two lists.
 import { memo, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, SubmitEvent, MouseEvent } from 'react';
+import type { CSSProperties, ReactNode, SubmitEvent, MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
+import { present } from '../../../common/present';
 import { KnIcon } from './components';
 import { KnOpt, KnSymbolRow, knErrorText, knField, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected } from './explore-common';
 import { knExpandNode, knOpenSymbolPanel, knOpenTrace, knRunTrace, knTraceState } from './explore-state';
@@ -52,9 +53,8 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
   const height = layout.height + pad * 2;
   const byId = new Map(layout.nodes.map(n => [n.id, n]));
   const bar = useRef<{ paint: (() => void) | null }>({ paint: null });
-  const onNode = async (e: MouseEvent<HTMLButtonElement>, id: string) => {
+  const onNode = async (e: MouseEvent<HTMLButtonElement>, n: TraceNode) => {
     const btn = e.currentTarget;
-    const n = byId.get(id) as TraceNode;
     d.selected = n.id;
     if (n.expandable && n.side !== 'root') {
       btn.classList.add('loading');
@@ -74,8 +74,8 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
           <svg className="kn-graph-svg" width={width} height={height} aria-hidden="true">
             <defs><marker id="kn-arrowhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" className="kn-arrowhead" /></marker></defs>
             {layout.edges.map((edge, i) => {
-              const a = byId.get(edge.from) as TraceNode;
-              const b = byId.get(edge.to) as TraceNode;
+              const a = present(byId.get(edge.from), 'node of the trace');
+              const b = present(byId.get(edge.to), 'node of the trace');
               const x1 = a.x + ox + KN_NODE_W;
               const y1 = a.y + pad + KN_NODE_H / 2;
               const x2 = b.x + ox;
@@ -87,7 +87,7 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
           {layout.nodes.map(n => (
             <button type="button" key={n.id} className={`kn-node${n.side === 'root' ? ' kn-node--root' : ''}${d.selected === n.id ? ' selected' : ''}`} data-kn-node={n.id}
               style={painter.style({ left: `${n.x + ox}px`, top: `${n.y + pad}px`, width: `${KN_NODE_W}px`, height: `${KN_NODE_H}px`, ...riskStyle(n.risk) })}
-              title={`${n.qn}${n.risk ? ` · ${n.risk}` : ''}`} onClick={(e) => { void onNode(e, n.id); }}>
+              title={`${n.qn}${n.risk ? ` · ${n.risk}` : ''}`} onClick={(e) => { void onNode(e, n); }}>
               <span className="kn-node-name">{n.name}</span>{n.expandable ? <span className="kn-node-more" aria-hidden="true">+</span> : null}
             </button>
           ))}
@@ -99,9 +99,8 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
 }
 
 /** The two sides as lists (legacy knTraceListHtml). */
-function TraceList({ project, folder, d }: { project: KnProject; folder: string; d: TraceView }) {
+function TraceList({ project, folder, d, list: l }: { project: KnProject; folder: string; d: TraceView; list: KnowledgeModel.TraceSides }) {
   const painter = usePainter();
-  const l = d.list as KnowledgeModel.TraceSides;
   const side = (title: string, items: KnowledgeModel.KnowledgeSymbol[], total: number) => (
     <div className="ws-card kn-trace-side"><div className="ws-card-h"><span className="ws-card-title">{title}</span><span className="ws-card-meta">{knNumber(total)}</span></div>
       {items.length
@@ -144,7 +143,7 @@ const TracePageView = memo(function TracePageView({ project, folder, state: s, h
   };
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
   const onImport = async () => {
-    const r = await knCall<{ canceled?: boolean; error?: unknown; sent: number; skipped: number; label: string }>('knowledgeImportTracesFile', project.id, folder, null);
+    const r = await knCall('knowledgeImportTracesFile', project.id, folder, null);
     if (r?.canceled) return;
     if (knToastError(r)) return;
     d.notice = `Recorded ${knNumber(r.sent)} call path${r.sent === 1 ? '' : 's'} as "${r.label}"${r.skipped ? ` (${knNumber(r.skipped)} left out: not two names, or not a path)` : ''}. Names codebase-memory-mcp could not find in the graph are dropped.`;
@@ -160,7 +159,7 @@ const TracePageView = memo(function TracePageView({ project, folder, state: s, h
     if (d.autorun) { d.autorun = false; void run(); }
   });
 
-  let content;
+  let content: ReactNode;
   if (d.error) content = <div className="kn-notice-error">{knErrorText(d.error)}</div>;
   else if (d.loading) content = <div className="kn-loading">Tracing…</div>;
   else if (d.ambiguity) {
@@ -174,7 +173,7 @@ const TracePageView = memo(function TracePageView({ project, folder, state: s, h
     );
   } else if (d.raw) content = <><div className="ws-help">No calls in this mode. CBM answered:</div><pre className="kn-source">{JSON.stringify(d.raw, null, 2)}</pre></>;
   else if (d.show === 'graph' && d.tree) content = <TraceGraph project={project} folder={folder} d={d} hostRef={hostRef} full={full} />;
-  else if (d.show === 'list' && d.list) content = <TraceList project={project} folder={folder} d={d} />;
+  else if (d.show === 'list' && d.list) content = <TraceList project={project} folder={folder} d={d} list={d.list} />;
   else content = <div className="kn-empty">Trace a function: who calls it, what it calls, and how risky a change to each one is. Open one from Search with Trace, or type its name.</div>;
 
   return (

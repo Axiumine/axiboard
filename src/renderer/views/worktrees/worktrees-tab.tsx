@@ -30,7 +30,8 @@ import type { WtAction, WtTarget } from './WorktreesList';
 import { createWorktreeActions, wtActiveBody, wtApi, wtHomeDir, wtPaintNotice, wtTabState } from './worktrees-actions';
 import type { WtActionProject, WtActions, WtTabState } from './worktrees-actions';
 import { wtPickRepository, wtRepoMenuItems, wtRowMenuItems, wtRunningMenuItems, wtSessionMenuItems } from './worktrees-menus';
-import type { WtMenuProject } from './worktrees-menus';
+import type { WtMenuItem } from './worktrees-menus';
+import type { MenuPosition } from '../../ui/menu-model';
 import { wtFormDialog } from './WtFormDialog';
 import { pageDeps } from './page-deps';
 import { createWorktreeActionDialogs } from './worktrees-action-dialogs';
@@ -39,7 +40,7 @@ import { wtChangesDialog } from './worktrees-changes-dialog';
 import { defaultCreateHost, wtCreateDialog } from './worktrees-create-dialog';
 
 /** The project the tab is drawn for. */
-export type WtProject = WtActionProject & WorktreesProject & WtMenuProject;
+export type WtProject = WtActionProject & WorktreesProject;
 
 let actions: WtActions | null = null;
 /**
@@ -85,7 +86,7 @@ const TOOLBAR_ICONS = {
   search: (s = 13): string => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
 };
 
-const showMenu = (items: unknown, position: unknown): void => { pageDeps.showContextMenu(items, position); };
+const showMenu = (items: WtMenuItem[], position: MenuPosition): void => { pageDeps.showContextMenu(items, position); };
 
 // --- The tab ---
 
@@ -289,9 +290,9 @@ export function applyWorktreeSessionCounts(project: WtProject): void {
 }
 
 /** A worktree made outside the app (a terminal, Claude, Codex) shows up when the window comes back. */
-export function installWorktreesFocusRefresh(target: Window = window): void {
+export function installWorktreesFocusRefresh(target: EventTarget = window): void {
   target.addEventListener('focus', () => {
-    const project = (pageDeps.selectedProject() as WtProject | null | undefined) ?? null;
+    const project = pageDeps.selectedProject() ?? null;
     if (!project || !wtActiveBody(project) || wtTabState(project.id).dialogOpen) return;
     void wtActions().reload(project);
   });

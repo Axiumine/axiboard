@@ -4,6 +4,10 @@
 // arguments, and brings the answer back (the modules are stand-ins that record the call).
 // Run: npx vitest run src/renderer/views/worktrees/page-deps.test.tsx
 import { describe, expect, test, vi } from 'vitest';
+import { partly } from '../../../../testing/stand-in';
+import type { GgState } from '../git-graph/types';
+import type { LaunchTarget } from '../projects/types';
+import type { LiveSession } from './worktrees-list';
 
 const m = vi.hoisted(() => {
   const fns: Record<string, ReturnType<typeof vi.fn>> = {};
@@ -50,19 +54,21 @@ vi.mock('../knowledge/links', () => ({ knOpenImpact: m.fn('knOpenImpact', 'impac
 import { pageDeps, pageHas } from './page-deps';
 
 const project = { id: 'p1' };
+const target = partly<LaunchTarget>({ projectPath: '/t' });
+const session = partly<LiveSession>({ sessionId: 's' });
 
 describe('pageDeps', () => {
   test('the session launchers and dialogs take their arguments and answer', async () => {
-    expect(pageDeps.launchNewSession({ id: 't' }, { fresh: true })).toBe('launched');
-    expect(m.fns.launchNewSession).toHaveBeenCalledWith({ id: 't' }, { fresh: true });
+    expect(pageDeps.launchNewSession(target, { fresh: true })).toBe('launched');
+    expect(m.fns.launchNewSession).toHaveBeenCalledWith(target, { fresh: true });
     expect(pageDeps.showContextMenu([{ label: 'a' }], { x: 1, y: 2 })).toBe('menu');
     expect(m.fns.showContextMenu).toHaveBeenCalledWith([{ label: 'a' }], { x: 1, y: 2 });
     expect(pageDeps.attachFolderAsk(project)).toBe('asked');
-    expect(pageDeps.showNewSessionDialog({ id: 't' }, 'codex')).toBe('dialog');
-    expect(m.fns.showNewSessionDialog).toHaveBeenCalledWith({ id: 't' }, 'codex');
+    expect(pageDeps.showNewSessionDialog(target, 'codex')).toBe('dialog');
+    expect(m.fns.showNewSessionDialog).toHaveBeenCalledWith(target, 'codex');
     // The terminal launcher is the opener wrapper: the session to type in takes the keyboard.
-    expect(pageDeps.launchTerminalSession({ id: 't' })).toBe('launchTerminalSession:terminal-session');
-    expect(await pageDeps.resolveDefaultSessionOptions({ id: 't' })).toEqual({ model: 'x' });
+    expect(pageDeps.launchTerminalSession(target)).toBe('launchTerminalSession:terminal-session');
+    expect(await pageDeps.resolveDefaultSessionOptions(target)).toEqual({ model: 'x' });
   });
 
   test('the project page calls go through the project helpers and the routing', () => {
@@ -81,8 +87,8 @@ describe('pageDeps', () => {
   test('the Git views answer through their modules', () => {
     expect(pageDeps.gitTabState('p1')).toEqual({ selectedRepo: '/r' });
     expect(pageDeps.gitGraphState('p1')).toEqual({ open: true });
-    expect(pageDeps.gitGraphSaveUiPrefs('p1', { a: 1 })).toBe('saved');
-    expect(m.fns.gitGraphSaveUiPrefs).toHaveBeenCalledWith('p1', { a: 1 });
+    expect(pageDeps.gitGraphSaveUiPrefs('p1', partly<GgState>({ selectedRepo: '/a' }))).toBe('saved');
+    expect(m.fns.gitGraphSaveUiPrefs).toHaveBeenCalledWith('p1', partly<GgState>({ selectedRepo: '/a' }));
     expect(pageDeps.gitDiffLines({ files: [] })).toBe('<lines/>');
     expect(pageDeps.fileIconHtml('a.ts', { dir: false })).toBe('<i/>');
     expect(m.fns.fileIconHtml).toHaveBeenCalledWith('a.ts', { dir: false });
@@ -91,10 +97,10 @@ describe('pageDeps', () => {
   });
 
   test('the session and icon helpers', () => {
-    expect(pageDeps.sessionTitle({ id: 's' })).toBe('Title');
-    expect(pageDeps.sessionActivity({ id: 's' })).toBe('working');
-    expect(pageDeps.cliIcon({ id: 's' }, 12)).toBe('<cli/>');
-    expect(m.fns.cliIcon).toHaveBeenCalledWith({ id: 's' }, 12);
+    expect(pageDeps.sessionTitle(session)).toBe('Title');
+    expect(pageDeps.sessionActivity(session)).toBe('working');
+    expect(pageDeps.cliIcon(session, 12)).toBe('<cli/>');
+    expect(m.fns.cliIcon).toHaveBeenCalledWith(session, 12);
     expect(pageDeps.terminalIcon(14)).toBe('<t/>');
     expect(m.fns.terminal).toHaveBeenCalledWith(14);
     expect(pageDeps.folderOpenIcon(16)).toBe('<f/>');

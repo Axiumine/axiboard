@@ -195,17 +195,17 @@ export function gitDiffSideLabel(side: Side, change: GitChange): string {
 
 // --- The tree ---
 
-export type TreeNode = { kind: 'folder'; name: string; children: TreeNode[] } | { kind: 'file'; name: string; change: GitChange };
-export type TreeRow =
+export type TreeNode<C = GitChange> = { kind: 'folder'; name: string; children: TreeNode<C>[] } | { kind: 'file'; name: string; change: C };
+export type TreeRow<C = GitChange> =
   | { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean }
-  | { kind: 'file'; depth: number; name: string; key: string; change: GitChange };
+  | { kind: 'file'; depth: number; name: string; key: string; change: C };
 
 const naturalCompare = (a: string, b: string): number => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
 
 // Folders before files; a folder whose only child is a folder is merged into
 // one row ("src/app"), like VS Code's compact folders.
-function sortTreeLevel(nodes: TreeNode[]): TreeNode[] {
-  const sorted = nodes.map((node): TreeNode => {
+function sortTreeLevel<C>(nodes: TreeNode<C>[]): TreeNode<C>[] {
+  const sorted = nodes.map((node): TreeNode<C> => {
     if (node.kind !== 'folder') return node;
     let name = node.name;
     let children = sortTreeLevel(node.children);
@@ -222,12 +222,12 @@ function sortTreeLevel(nodes: TreeNode[]): TreeNode[] {
   return sorted;
 }
 
-interface BuildNode { kind: 'folder'; name: string; children: Map<string, BuildNode | BuildFile> }
-interface BuildFile { kind: 'file'; name: string; change: GitChange }
+interface BuildNode<C> { kind: 'folder'; name: string; children: Map<string, BuildNode<C> | BuildFile<C>> }
+interface BuildFile<C> { kind: 'file'; name: string; change: C }
 
 // Git reports paths with '/' on every platform; renames sit at their new path.
-export function buildGitChangeTree(changes: GitChange[]): TreeNode[] {
-  const root = new Map<string, BuildNode | BuildFile>();
+export function buildGitChangeTree<C extends { path: string } = GitChange>(changes: C[]): TreeNode<C>[] {
+  const root = new Map<string, BuildNode<C> | BuildFile<C>>();
   for (const change of changes) {
     const parts = String(change.path || '').split('/').filter(Boolean);
     let level = root;
@@ -243,20 +243,20 @@ export function buildGitChangeTree(changes: GitChange[]): TreeNode[] {
     const fileName = parts[parts.length - 1] || change.path;
     level.set(`\0${fileName}`, { kind: 'file', name: fileName, change });
   }
-  const toArray = (map: Map<string, BuildNode | BuildFile>): TreeNode[] =>
-    [...map.values()].map((node): TreeNode => (node.kind === 'folder' ? { kind: 'folder', name: node.name, children: toArray(node.children) } : node));
+  const toArray = (map: Map<string, BuildNode<C> | BuildFile<C>>): TreeNode<C>[] =>
+    [...map.values()].map((node): TreeNode<C> => (node.kind === 'folder' ? { kind: 'folder', name: node.name, children: toArray(node.children) } : node));
   return sortTreeLevel(toArray(root));
 }
 
-function treeFileCount(node: { children: TreeNode[] }): number {
+function treeFileCount<C>(node: { children: TreeNode<C>[] }): number {
   let count = 0;
   for (const child of node.children) count += child.kind === 'file' ? 1 : treeFileCount(child);
   return count;
 }
 
 // Visible rows in display order; collapsed folders keep their own row only.
-export function gitTreeRows(tree: TreeNode[], collapsedSet: Set<string>, keyPrefix: string, depth = 0): TreeRow[] {
-  const rows: TreeRow[] = [];
+export function gitTreeRows<C = GitChange>(tree: TreeNode<C>[], collapsedSet: Set<string>, keyPrefix: string, depth = 0): TreeRow<C>[] {
+  const rows: TreeRow<C>[] = [];
   for (const node of tree) {
     const key = keyPrefix ? `${keyPrefix}/${node.name}` : node.name;
     if (node.kind === 'folder') {

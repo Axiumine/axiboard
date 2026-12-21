@@ -7,6 +7,7 @@ import type { GithubStar } from '../repository';
 import type { ActivityApi } from './activity-api';
 import type { CommandsApi } from './commands-api';
 import type { FactoryApi } from './factory-api';
+import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
 import type { MaintenanceApi } from './maintenance-api';
 import type { NotificationsApi } from './notifications-api';
 import type { SentApi } from './sent-api';
@@ -21,6 +22,40 @@ export interface GitGraphActionAnswer { ok?: boolean; error?: string; cancelled?
 
 /** A tag's own record, what its View Details shows beside what the graph already has. */
 export interface GitGraphTagAnswer { ok?: boolean; tag?: { name?: string; hash?: string; annotated?: boolean; [key: string]: unknown } }
+
+/** A file read for a viewer or the Files tab: `content` is its text, or what the viewer of its kind takes. */
+export interface FileReadAnswer { ok?: boolean; error?: string; content?: unknown; filePath?: string; code?: string; missing?: boolean; version?: string }
+
+/** What a save answers; `content` is what a project brief holds once written. */
+export interface FileSaveAnswer { ok?: boolean; error?: string; code?: string; version?: string; content?: unknown }
+
+/** What an action on a file or folder of a tree answers. */
+export interface FileEntryAnswer {
+  ok?: boolean; error?: string; cancelled?: boolean; action?: string; relativePath?: string; removed?: string[];
+  failed?: { rel: string; error: string }[]; changes?: FileEntryAnswer[]; projectPath?: string; newProjectPath?: string; newRelativePath?: string;
+  filePath?: string; newFilePath?: string;
+}
+
+/** One entry of a folder's listing. */
+export interface DirEntryAnswer { name: string; relativePath: string; type: string; viewable?: boolean }
+export type DirListingAnswer = { ok: true; entries: DirEntryAnswer[] } | { ok?: false; error?: string };
+
+/** One commit of a file's Timeline (and the uncommitted changes, with no hash). */
+export interface TimelineEntryAnswer {
+  hash: string | null; shortHash?: string; subject: string; authorName?: string; authorEmail?: string; date?: number; path?: string; oldPath?: string;
+}
+export interface TimelineAnswer { ok?: boolean; error?: string; repoRoot?: string | null; uncommitted?: boolean; entries?: TimelineEntryAnswer[] }
+export type FileDiffAnswer = { ok: true; oldContent: string; newContent: string; error?: undefined } | { ok?: false; error?: string };
+export type FileAtCommitAnswer = { ok: true; content: string; error?: undefined } | { ok?: false; error?: string };
+
+/** What opening a file in an application answers: the application picked, when one was. */
+export type OpenWithAnswer = { ok?: boolean; error?: string; appPath?: undefined } | { ok?: boolean; error?: string; appPath: string; appName: string };
+
+/** One match of a search across a folder's files. */
+export interface SearchMatchAnswer { line: number; column: number; length: number; text: string; before: string; after: string }
+export interface SearchFileAnswer { path: string; matches: SearchMatchAnswer[] }
+export interface SearchFilesAnswer { ok?: boolean; files?: SearchFileAnswer[]; limitHit?: boolean; timedOut?: boolean; cancelled?: boolean; error?: string }
+export interface ReplaceFilesAnswer { ok?: boolean; error?: string; replaced?: number; files?: number; skipped?: { path: string; reason: string }[]; timedOut?: boolean }
 
 export interface LicenseDocumentsApi {
   list(): Promise<unknown>;
@@ -252,8 +287,8 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Mainten
   saveActionsArtifact(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   saveActionsLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   listEnvFiles(folderPath?: unknown): Promise<unknown>;
-  saveProjectBrief(id?: unknown, content?: unknown, read?: unknown): Promise<unknown>;
-  createProjectFile(id?: unknown, name?: unknown, content?: unknown): Promise<unknown>;
+  saveProjectBrief(id?: unknown, content?: unknown, read?: unknown): Promise<FileSaveAnswer | null | undefined>;
+  createProjectFile(id?: unknown, name?: unknown, content?: unknown): Promise<{ ok?: boolean; error?: string; filePath?: string } | null | undefined>;
   projectEnvFiles(id?: unknown): Promise<unknown>;
   createProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<unknown>;
   excludeProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<unknown>;
@@ -269,31 +304,31 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Mainten
   openPlanBackup(id?: unknown): Promise<unknown>;
   retryPlanMigration(id?: unknown): Promise<unknown>;
   listTemplates(): Promise<unknown>;
-  getKnowledgeStatus(id?: unknown): Promise<unknown>;
-  getKnowledgeSettings(id?: unknown): Promise<unknown>;
-  setKnowledgeSettings(id?: unknown, patch?: unknown): Promise<unknown>;
-  knowledgeQuery(id?: unknown, folder?: unknown, tool?: unknown, args?: unknown): Promise<unknown>;
-  knowledgeCompare(id?: unknown, base?: unknown, target?: unknown, opts?: unknown): Promise<unknown>;
-  knowledgePrompt(id?: unknown, folder?: unknown, name?: unknown, args?: unknown): Promise<unknown>;
-  knowledgeIndex(id?: unknown, folder?: unknown, opts?: unknown): Promise<unknown>;
-  knowledgeIndexAll(id?: unknown, opts?: unknown): Promise<unknown>;
-  knowledgeLinkCrossRepo(id?: unknown): Promise<unknown>;
-  knowledgeDeleteIndex(id?: unknown, folder?: unknown): Promise<unknown>;
-  knowledgeModules(id?: unknown, folder?: unknown): Promise<unknown>;
-  knowledgeDeleteInnerGraph(id?: unknown, folder?: unknown, name?: unknown): Promise<unknown>;
-  knowledgeAdr(id?: unknown, folder?: unknown, opts?: unknown): Promise<unknown>;
+  getKnowledgeStatus(id?: unknown): Promise<KnStatus>;
+  getKnowledgeSettings(id?: unknown): Promise<KnResult>;
+  setKnowledgeSettings(id?: unknown, patch?: unknown): Promise<KnResult>;
+  knowledgeQuery(id?: unknown, folder?: unknown, tool?: unknown, args?: unknown): Promise<KnResult>;
+  knowledgeCompare(id?: unknown, base?: unknown, target?: unknown, opts?: unknown): Promise<KnResult>;
+  knowledgePrompt(id?: unknown, folder?: unknown, name?: unknown, args?: unknown): Promise<KnResult & { text?: string }>;
+  knowledgeIndex(id?: unknown, folder?: unknown, opts?: unknown): Promise<KnResult>;
+  knowledgeIndexAll(id?: unknown, opts?: unknown): Promise<KnResult>;
+  knowledgeLinkCrossRepo(id?: unknown): Promise<KnResult>;
+  knowledgeDeleteIndex(id?: unknown, folder?: unknown): Promise<KnResult>;
+  knowledgeModules(id?: unknown, folder?: unknown): Promise<KnResult>;
+  knowledgeDeleteInnerGraph(id?: unknown, folder?: unknown, name?: unknown): Promise<KnResult>;
+  knowledgeAdr(id?: unknown, folder?: unknown, opts?: unknown): Promise<KnResult & { content?: unknown }>;
   knowledgeIngestTraces(id?: unknown, folder?: unknown, opts?: unknown): Promise<unknown>;
-  knowledgeImportTracesFile(id?: unknown, folder?: unknown, label?: unknown): Promise<unknown>;
+  knowledgeImportTracesFile(id?: unknown, folder?: unknown, label?: unknown): Promise<KnTraceImport>;
   getKnowledgeConfig(): Promise<unknown>;
-  setKnowledgeConfig(key?: unknown, value?: unknown): Promise<unknown>;
+  setKnowledgeConfig(key?: unknown, value?: unknown): Promise<KnResult>;
   getKnowledgeGlobal(): Promise<unknown>;
-  setKnowledgeGlobal(patch?: unknown): Promise<unknown>;
-  knowledgePickBinary(): Promise<unknown>;
-  knowledgeLens(id?: unknown, folder?: unknown, workspace?: unknown): Promise<unknown>;
-  knowledgeDownloadBinary(): Promise<unknown>;
+  setKnowledgeGlobal(patch?: unknown): Promise<KnResult>;
+  knowledgePickBinary(): Promise<KnResult>;
+  knowledgeLens(id?: unknown, folder?: unknown, workspace?: unknown): Promise<KnLensInfo>;
+  knowledgeDownloadBinary(): Promise<KnResult>;
   knowledgeRestart(): Promise<unknown>;
   getKnowledgeBinary(): Promise<unknown>;
-  knowledgeInstallAgents(opts?: unknown): Promise<unknown>;
+  knowledgeInstallAgents(opts?: unknown): Promise<KnResult & { output?: string }>;
   getProjectWorktrees(id?: unknown): Promise<unknown>;
   getWorktreeSettings(id?: unknown): Promise<unknown>;
   setWorktreeSettings(id?: unknown, patch?: unknown): Promise<unknown>;
@@ -328,7 +363,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Mainten
   updateTrack(id?: unknown, patch?: unknown): Promise<{ error?: string } | undefined>;
   deleteTrack(id?: unknown, options?: unknown): Promise<unknown>;
   openExternal(url?: unknown): Promise<unknown>;
-  openPath(target?: unknown): Promise<unknown>;
+  openPath(target?: unknown): Promise<{ error?: string } | null | undefined>;
   revealFile(filePath?: unknown): Promise<unknown>;
   reportPageError(entry?: unknown): void;
   writeClipboard(text?: unknown): Promise<unknown>;
@@ -364,7 +399,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Mainten
   onMcpCloseTab(callback: (sessionId: unknown, diffId: unknown) => void): Unsubscribe;
   onMcpDiffResolved(callback: (sessionId: unknown, diffId: unknown, action: unknown) => void): Unsubscribe;
   mcpDiffResponse(sessionId?: unknown, diffId?: unknown, action?: unknown, editedContent?: unknown): Promise<unknown>;
-  readFileForPanel(filePath?: unknown): Promise<unknown>;
+  readFileForPanel(filePath?: unknown): Promise<FileReadAnswer | null | undefined>;
   getFileChangeBase(filePath?: unknown): Promise<unknown>;
   lspOpen(filePath?: unknown): Promise<unknown>;
   lspSend(sessionId?: unknown, message?: unknown): void;
@@ -381,7 +416,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Mainten
   lspApplyEdits(fileEdits?: unknown, options?: unknown): Promise<unknown>;
   editorFindDefinition(filePath?: unknown, word?: unknown): Promise<unknown>;
   editorFormat(request?: unknown): Promise<unknown>;
-  openFileExternally(filePath?: unknown, projectRoot?: unknown): Promise<unknown>;
+  openFileExternally(filePath?: unknown, projectRoot?: unknown): Promise<{ ok?: boolean; error?: string } | null | undefined>;
   shareFile(filePath?: unknown): Promise<unknown>;
   resolveTerminalFiles(references?: unknown, context?: unknown): Promise<unknown>;
   resolveDocumentLink(reference?: unknown, fromFile?: unknown): Promise<unknown>;
@@ -395,22 +430,22 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Mainten
   applyPromptImprovement(request?: unknown): Promise<unknown>;
   onPromptImproverApplyRequest(callback: (request: unknown) => void): Unsubscribe;
   promptImproverApplied(id?: unknown, result?: unknown): void;
-  listProjectDirectory(projectPath?: unknown, relativePath?: unknown): Promise<unknown>;
-  readProjectFile(projectPath?: unknown, relativePath?: unknown): Promise<unknown>;
-  searchProjectFiles(root?: unknown, options?: unknown): Promise<unknown>;
-  replaceInProjectFiles(root?: unknown, options?: unknown): Promise<unknown>;
-  manageProjectEntry(projectPath?: unknown, relativePath?: unknown, action?: unknown, newName?: unknown): Promise<unknown>;
-  trashProjectEntries(projectPath?: unknown, relativePaths?: unknown): Promise<unknown>;
-  createProjectEntry(projectPath?: unknown, folderRelative?: unknown, name?: unknown, kind?: unknown): Promise<unknown>;
-  duplicateProjectEntry(projectPath?: unknown, relativePath?: unknown): Promise<unknown>;
-  pasteProjectEntry(sourcePath?: unknown, sourceRelative?: unknown, targetPath?: unknown, targetRelative?: unknown, mode?: unknown): Promise<unknown>;
-  getFileTimeline(projectPath?: unknown, relativePath?: unknown): Promise<unknown>;
-  getFileTimelineDiff(projectPath?: unknown, relativePath?: unknown, hash?: unknown, repoPath?: unknown, oldPath?: unknown): Promise<unknown>;
-  getFileAtCommit(projectPath?: unknown, relativePath?: unknown, hash?: unknown, repoPath?: unknown): Promise<unknown>;
-  openFileWithApp(filePath?: unknown, projectRoot?: unknown, appPath?: unknown): Promise<unknown>;
-  saveFileForPanel(filePath?: unknown, content?: unknown, options?: unknown): Promise<unknown>;
+  listProjectDirectory(projectPath?: unknown, relativePath?: unknown): Promise<DirListingAnswer | null | undefined>;
+  readProjectFile(projectPath?: unknown, relativePath?: unknown): Promise<FileReadAnswer | null | undefined>;
+  searchProjectFiles(root?: unknown, options?: unknown): Promise<SearchFilesAnswer | null | undefined>;
+  replaceInProjectFiles(root?: unknown, options?: unknown): Promise<ReplaceFilesAnswer | null | undefined>;
+  manageProjectEntry(projectPath?: unknown, relativePath?: unknown, action?: unknown, newName?: unknown): Promise<FileEntryAnswer | null | undefined>;
+  trashProjectEntries(projectPath?: unknown, relativePaths?: unknown): Promise<FileEntryAnswer | null | undefined>;
+  createProjectEntry(projectPath?: unknown, folderRelative?: unknown, name?: unknown, kind?: unknown): Promise<FileEntryAnswer | null | undefined>;
+  duplicateProjectEntry(projectPath?: unknown, relativePath?: unknown): Promise<FileEntryAnswer | null | undefined>;
+  pasteProjectEntry(sourcePath?: unknown, sourceRelative?: unknown, targetPath?: unknown, targetRelative?: unknown, mode?: unknown): Promise<FileEntryAnswer | null | undefined>;
+  getFileTimeline(projectPath?: unknown, relativePath?: unknown): Promise<TimelineAnswer | null | undefined>;
+  getFileTimelineDiff(projectPath?: unknown, relativePath?: unknown, hash?: unknown, repoPath?: unknown, oldPath?: unknown): Promise<FileDiffAnswer | null | undefined>;
+  getFileAtCommit(projectPath?: unknown, relativePath?: unknown, hash?: unknown, repoPath?: unknown): Promise<FileAtCommitAnswer | null | undefined>;
+  openFileWithApp(filePath?: unknown, projectRoot?: unknown, appPath?: unknown): Promise<OpenWithAnswer | null | undefined>;
+  saveFileForPanel(filePath?: unknown, content?: unknown, options?: unknown): Promise<FileSaveAnswer | null | undefined>;
   confirmUnsavedChanges(fileName?: unknown): Promise<unknown>;
-  getDraft(filePath?: unknown): unknown;
+  getDraft(filePath?: unknown): { base?: unknown } | null | undefined;
   setDraft(filePath?: unknown, draft?: unknown): unknown;
   removeDraft(filePath?: unknown, change?: unknown): unknown;
   listDrafts(): Promise<unknown>;

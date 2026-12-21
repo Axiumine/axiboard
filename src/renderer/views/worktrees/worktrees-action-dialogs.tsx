@@ -10,12 +10,11 @@
 import type { ReactNode } from 'react';
 import { mountIsland } from '../../app/mount';
 import { WT_START_OPTIONS, wtPlural, wtSessionsByWorktree, wtShortPath } from './worktrees-list';
-import type { LiveSession, WorktreeRepo, WorktreeSettings, WtNotice } from './worktrees-list';
+import type { WorktreeRepo, WorktreeSettings, WtNotice } from './worktrees-list';
 import { wtApi, wtHomeDir, wtTabState } from './worktrees-actions';
 import { wtPatternsText } from './worktrees-changes';
 import { wtPreviewTemplate } from './worktrees-create';
 import { wtFormDialog } from './WtFormDialog';
-import type { WtFormOptions } from './WtFormDialog';
 import type { WtActionProject, WtActions, WtApiResult } from './worktrees-actions';
 import { WtMergedList } from './WtMergedList';
 import { WtOptions } from './WtCreateParts';
@@ -55,7 +54,7 @@ export interface WtActionDialogsEnv {
 }
 
 export const defaultDialogEnv: WtActionDialogsEnv = {
-  formDialog: (options) => wtFormDialog(options as unknown as WtFormOptions),
+  formDialog: (options) => wtFormDialog(options),
   async withDialog(project, open) {
     const state = wtTabState(project.id);
     state.dialogOpen = true;
@@ -70,6 +69,18 @@ interface StaleFolder { path: string }
 interface MergedItem { path: string; branch: string; eligible?: boolean; reason?: string; fresh?: boolean }
 export interface MergedResult extends WtApiResult { base: string; worktrees: MergedItem[] }
 interface BranchRef { name: string }
+interface PrunePreview extends WtApiResult { staleFolders?: StaleFolder[]; worktrees: PruneItem[] }
+interface PrunedAnswer extends WtApiResult { pruned: number; detached?: number }
+interface BranchList extends WtApiResult { local?: BranchRef[]; remote?: BranchRef[] }
+interface RemovedAnswer extends WtApiResult { branchError?: string }
+interface SavedSettings extends WtApiResult { settings?: WorktreeSettings }
+/** The settings the dialog edits, beyond the ones the list reads. */
+type FolderSettings = WorktreeSettings & { pathTemplate?: string; copyPatterns?: string[]; copyIgnores?: string[]; postCreateCmd?: string; preRemoveCmd?: string; startAfterCreate?: string };
+
+// A dialog resolved with what its submit gave: not cancelled (null) and not a bare "done" (true).
+const isPruned = (outcome: unknown): outcome is PrunedAnswer => !!outcome && outcome !== true;
+const isRemoved = (outcome: unknown): outcome is { removed: number; failures: string[] } => !!outcome && outcome !== true;
+const isSaved = (outcome: unknown): outcome is SavedSettings => !!outcome && outcome !== true;
 
 export interface WtActionDialogs {
   prune(project: WtActionProject, repo: WorktreeRepo): Promise<unknown>;
@@ -84,10 +95,10 @@ export function createWorktreeActionDialogs(
   const env: WtActionDialogsEnv = { ...defaultDialogEnv, ...overrides };
 
   async function prune(project: WtActionProject, repo: WorktreeRepo): Promise<unknown> {
-    const preview = await wtApi('previewWorktreePrune', project.id, repo.mainPath);
+    const preview = await wtApi<PrunePreview>('previewWorktreePrune', project.id, repo.mainPath);
     if (!preview.ok) { actions.setNotice(project, { kind: 'error', text: preview.error || 'Could not check what to prune.' }); return null; }
-    const stale = (preview.staleFolders as StaleFolder[] | undefined) || [];
-    const worktrees = preview.worktrees as PruneItem[];
+    const stale = preview.staleFolders || [];
+    const worktrees = preview.worktrees;
     if (!worktrees.length && !stale.length) {
       actions.setNotice(project, { kind: 'ok', text: `Nothing to prune in ${repo.name}` });
       return null;
@@ -114,14 +125,13 @@ export function createWorktreeActionDialogs(
       ),
       confirm: 'Prune',
       submit: async (ui) => {
-        const result = await wtApi('pruneWorktrees', project.id, repo.mainPath, { detachStale: !!ui.dialog.querySelector<HTMLInputElement>('#wt-p-detach')?.checked });
+        const result = await wtApi<PrunedAnswer>('pruneWorktrees', project.id, repo.mainPath, { detachStale: !!ui.dialog.querySelector<HTMLInputElement>('#wt-p-detach')?.checked });
         return result.ok ? result : { error: result.error || 'Could not prune.' };
       },
     }));
-    const result = outcome as (WtApiResult & { pruned: number; detached?: number }) | null | true;
-    if (result && result !== true) {
-      const parts = [`Pruned ${wtPlural(result.pruned, 'worktree record')}`];
-      if (result.detached) parts.push(`detached ${wtPlural(result.detached, 'folder')}`);
+    if (isPruned(outcome)) {
+      const parts = [`Pruned ${wtPlural(outcome.pruned, 'worktree record')}`];
+      if (outcome.detached) parts.push(`detached ${wtPlural(outcome.detached, 'folder')}`);
       actions.setNotice(project, { kind: 'ok', text: parts.join(', ') });
       await actions.reload(project);
     }
@@ -129,18 +139,18 @@ export function createWorktreeActionDialogs(
   }
 
   async function merged(project: WtActionProject, repo: WorktreeRepo): Promise<unknown> {
-    let result = (await wtApi('getMergedWorktrees', project.id, repo.mainPath, '')) as MergedResult;
+    let result = await wtApi<MergedResult>('getMergedWorktrees', project.id, repo.mainPath, '');
     if (!result.ok) { actions.setNotice(project, { kind: 'error', text: result.error || 'Could not find the merged worktrees.' }); return null; }
-    const branches = await wtApi('listWorktreeBranches', project.id, repo.mainPath);
-    const bases: string[][] = [...((branches.local as BranchRef[] | undefined) || []), ...((branches.remote as BranchRef[] | undefined) || [])].map(b => [b.name, b.name]);
+    const branches = await wtApi<BranchList>('listWorktreeBranches', project.id, repo.mainPath);
+    const bases = [...(branches.local || []), ...(branches.remote || [])].map((b): [string, string] => [b.name, b.name]);
     if (!bases.some(([name]) => name === result.base)) bases.unshift([result.base, result.base]);
-    const live = wtSessionsByWorktree(wtTabState(project.id).repositories) as Map<string, unknown[]>;
+    const live = wtSessionsByWorktree(wtTabState(project.id).repositories);
     const anyChecked = (ui: WtDialogUi) => !!ui.dialog.querySelector('input[data-merged]:checked');
     let listed = 0;
     const refreshList = (ui: WtDialogUi) => {
       const list = ui.dialog.querySelector('#wt-x-list');
       // A new list each time: its boxes start from the answer, as the legacy markup did.
-      if (list) mountIsland(list, <WtMergedList key={++listed} result={result} repo={repo} live={live as ReadonlyMap<string, LiveSession[]>} homeDir={wtHomeDir()} />, { sync: true });
+      if (list) mountIsland(list, <WtMergedList key={++listed} result={result} repo={repo} live={live} homeDir={wtHomeDir()} />, { sync: true });
       ui.setConfirm(null, anyChecked(ui));
       ui.dialog.querySelectorAll<HTMLInputElement>('input[data-merged]').forEach((input) => {
         input.onchange = () => ui.setConfirm(null, anyChecked(ui));
@@ -151,7 +161,7 @@ export function createWorktreeActionDialogs(
       body: (
         <>
           <label className="new-project-label">Merged into</label>
-          <select className="ws-select wt-field" id="wt-x-base"><WtOptions items={bases as unknown as WtOption[]} selected={result.base} /></select>
+          <select className="ws-select wt-field" id="wt-x-base"><WtOptions items={bases} selected={result.base} /></select>
           <div id="wt-x-list" />
           <WtCheck id="wt-x-branches" checked label="Also delete their branches" help="Git deletes only a branch it sees as merged; any other stays and is listed." />
         </>
@@ -164,10 +174,10 @@ export function createWorktreeActionDialogs(
         let asked = 0;
         const select = ui.dialog.querySelector<HTMLSelectElement>('#wt-x-base');
         if (select) {
-          select.onchange = async (e) => {
+          select.onchange = async () => {
             const mine = ++asked;
             ui.setConfirm(null, false);
-            const next = (await wtApi('getMergedWorktrees', project.id, repo.mainPath, (e.target as HTMLSelectElement).value)) as MergedResult;
+            const next = await wtApi<MergedResult>('getMergedWorktrees', project.id, repo.mainPath, select.value);
             if (mine !== asked) return; // another base was picked meanwhile
             if (!next.ok) { ui.setError(next.error || 'Could not check that branch.'); return; }
             ui.setError('');
@@ -185,19 +195,18 @@ export function createWorktreeActionDialogs(
         let removed = 0;
         for (const item of chosen) {
           ui.setConfirm(`Removing ${item.branch}…`, false);
-          const done = await wtApi('removeWorktree', project.id, item.path, { deleteBranch });
+          const done = await wtApi<RemovedAnswer>('removeWorktree', project.id, item.path, { deleteBranch });
           if (!done.ok) { failures.push(`${item.branch}: ${done.error || 'failed'}`); continue; }
           removed += 1;
-          if (done.branchError) failures.push(`${item.branch}: removed, but the branch stays: ${(done.branchError as string).split('\n')[0]}`);
+          if (done.branchError) failures.push(`${item.branch}: removed, but the branch stays: ${done.branchError.split('\n')[0]}`);
         }
         return { removed, failures };
       },
     }));
-    const result2 = outcome as { removed: number; failures: string[] } | null | true;
-    if (result2 && result2 !== true) {
-      const text = `Removed ${wtPlural(result2.removed, 'merged worktree')}`;
-      const notice: WtNotice = result2.failures.length
-        ? { kind: 'error', text: `${text}; ${wtPlural(result2.failures.length, 'problem')}`, output: result2.failures.join('\n') }
+    if (isRemoved(outcome)) {
+      const text = `Removed ${wtPlural(outcome.removed, 'merged worktree')}`;
+      const notice: WtNotice = outcome.failures.length
+        ? { kind: 'error', text: `${text}; ${wtPlural(outcome.failures.length, 'problem')}`, output: outcome.failures.join('\n') }
         : { kind: 'ok', text };
       actions.setNotice(project, notice);
       await actions.reload(project);
@@ -207,29 +216,29 @@ export function createWorktreeActionDialogs(
 
   function settingsDialog(project: WtDialogProject): Promise<unknown> {
     const state = wtTabState(project.id);
-    const settings = (state.settings || {}) as WorktreeSettings & Record<string, unknown>;
+    const settings: FolderSettings = state.settings || {};
     const sample = (state.repositories || []).find(repo => !repo.error) || null;
     const body = (
       <>
         <label className="new-project-label">New worktree folder</label>
-        <input type="text" className="ws-input wt-field mono" id="wt-s-template" defaultValue={String(settings.pathTemplate || '')} spellCheck={false} autoComplete="off" />
+        <input type="text" className="ws-input wt-field mono" id="wt-s-template" defaultValue={settings.pathTemplate || ''} spellCheck={false} autoComplete="off" />
         <div className="add-project-hint wt-hint">
           <span className="mono">$BASE_PATH</span> the repository, <span className="mono">$BASE_ROOT</span> its parent folder, <span className="mono">$BASE_NAME</span> its name,{' '}
           <span className="mono">$REF_NAME</span> the branch, <span className="mono">$INDEX</span> a number, <span className="mono">$PROJECT_ROOT</span> this project&apos;s folder.
           {sample ? <><br />For <b>{sample.name}</b>: <span className="mono" id="wt-s-preview" /></> : null}
         </div>
         <label className="new-project-label">Copy into new worktrees</label>
-        <textarea className="ws-input wt-field wt-textarea mono" id="wt-s-copy" rows={3} spellCheck={false} placeholder={'.env*\nconfig/local.json'} defaultValue={env.patternsText(settings.copyPatterns as string[] | undefined)} />
+        <textarea className="ws-input wt-field wt-textarea mono" id="wt-s-copy" rows={3} spellCheck={false} placeholder={'.env*\nconfig/local.json'} defaultValue={env.patternsText(settings.copyPatterns)} />
         <div className="add-project-hint wt-hint">One pattern per line, relative to the repository (<span className="mono">*</span>, <span className="mono">**</span>, <span className="mono">?</span>). Files git does not check out, like .env or local config. A matching folder is copied whole.</div>
         <label className="new-project-label">But not</label>
-        <textarea className="ws-input wt-field wt-textarea mono" id="wt-s-ignore" rows={2} spellCheck={false} placeholder=".env.example" defaultValue={env.patternsText(settings.copyIgnores as string[] | undefined)} />
+        <textarea className="ws-input wt-field wt-textarea mono" id="wt-s-ignore" rows={2} spellCheck={false} placeholder=".env.example" defaultValue={env.patternsText(settings.copyIgnores)} />
         <label className="new-project-label">After creating, run</label>
-        <input type="text" className="ws-input wt-field mono" id="wt-s-post" defaultValue={String(settings.postCreateCmd || '')} placeholder="npm install" spellCheck={false} autoComplete="off" />
+        <input type="text" className="ws-input wt-field mono" id="wt-s-post" defaultValue={settings.postCreateCmd || ''} placeholder="npm install" spellCheck={false} autoComplete="off" />
         <label className="new-project-label">Before removing, run</label>
-        <input type="text" className="ws-input wt-field mono" id="wt-s-pre" defaultValue={String(settings.preRemoveCmd || '')} placeholder="npm run teardown" spellCheck={false} autoComplete="off" />
+        <input type="text" className="ws-input wt-field mono" id="wt-s-pre" defaultValue={settings.preRemoveCmd || ''} placeholder="npm run teardown" spellCheck={false} autoComplete="off" />
         <div className="add-project-hint wt-hint">Both run in the worktree, in your login shell, with AXIBOARD_WORKTREE, AXIBOARD_MAIN_WORKTREE and AXIBOARD_BRANCH set. If the one before removing fails, the worktree stays.</div>
         <label className="new-project-label">After creating, open</label>
-        <select className="ws-select wt-field" id="wt-s-after"><WtOptions items={WT_START_OPTIONS as readonly WtOption[]} selected={(settings.startAfterCreate as string | undefined) || 'none'} /></select>
+        <select className="ws-select wt-field" id="wt-s-after"><WtOptions items={WT_START_OPTIONS as readonly WtOption[]} selected={settings.startAfterCreate || 'none'} /></select>
       </>
     );
     return env.withDialog(project, () => env.formDialog({
@@ -247,7 +256,7 @@ export function createWorktreeActionDialogs(
       },
       submit: async (ui) => {
         const value = (sel: string) => ui.dialog.querySelector<HTMLInputElement>(sel)?.value ?? '';
-        const result = await wtApi('setWorktreeSettings', project.id, {
+        const result = await wtApi<SavedSettings>('setWorktreeSettings', project.id, {
           pathTemplate: value('#wt-s-template').trim(),
           copyPatterns: value('#wt-s-copy'),
           copyIgnores: value('#wt-s-ignore'),
@@ -258,9 +267,8 @@ export function createWorktreeActionDialogs(
         return result.ok ? result : { error: result.error || 'Could not save the settings.' };
       },
     })).then((result) => {
-      const saved = result as (WtApiResult & { settings?: WorktreeSettings }) | null | true;
-      if (saved && saved !== true) {
-        state.settings = saved.settings;
+      if (isSaved(result)) {
+        state.settings = result.settings;
         actions.setNotice(project, { kind: 'ok', text: 'Saved the worktree settings' });
       }
       return result;

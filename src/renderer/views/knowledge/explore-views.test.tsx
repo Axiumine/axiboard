@@ -16,13 +16,16 @@ import { TraceGraph } from './trace';
 import { KnSource } from './symbol';
 import { installKnowledgeIsland } from './island';
 import type { KnProject } from './state';
+import type { Impact } from '../../../../shared/src/knowledge-model';
+import type { TraceView } from './explore-state';
+import type { ImpactView } from './impact';
+import { partly } from '../../../../testing/stand-in';
 
 const project: KnProject = { id: 'p1', root: '/work/proj', folders: [] };
-const g = window as unknown as Record<string, unknown>;
 
 afterEach(() => {
-  Reflect.deleteProperty(g, 'marked');
-  Reflect.deleteProperty(g, 'DOMPurify');
+  Reflect.deleteProperty(window, 'marked');
+  Reflect.deleteProperty(window, 'DOMPurify');
   clearKnowledgeViews();
 });
 
@@ -53,7 +56,7 @@ describe('arguments', () => {
 describe('markup keeps what CBM returns as text', () => {
   test('the graph marks the risk of each node and opens the unopened', () => {
     const tree = { qn: 'r', name: '<img src=x onerror=1>', callees: [{ qn: 'shop."><svg onload=1>', name: '"><svg onload=1>', risk: 'CRITICAL' }] };
-    const d = { init: true, tree, selected: null } as unknown as Parameters<typeof TraceGraph>[0]['d'];
+    const d = partly<TraceView>({ init: true, tree, selected: null });
     const html = renderToStaticMarkup(<TraceGraph project={project} folder="/f" d={d} hostRef={{ current: null }} full={() => undefined} />);
     expect(html).not.toMatch(/<img|<svg onload/);
     expect(html).toMatch(/--kn-risk:#e05070/);
@@ -79,13 +82,13 @@ describe('markup keeps what CBM returns as text', () => {
   });
 
   test('impact and compare results escape names and titles', () => {
-    const d = {
+    const d = partly<ImpactView>({
       error: null, loading: false,
-      result: {
+      result: partly<Impact>({
         changedFiles: ['"><img src=x>'], changedTotal: 1, seeds: 1, impactedTotal: 1, base: 'main', modules: [{ module: '<b>m</b>', count: 1 }],
-        impacted: [{ qn: 'x."><svg>', name: '<svg onload=1>', label: 'Function', file: 'a.js', hop: 1, viaName: '<i>v</i>', viaEdge: 'CALLS' }],
-      },
-    } as unknown as Parameters<typeof ImpactResultView>[0]['d'];
+        impacted: [partly<Impact['impacted'][number]>({ qn: 'x."><svg>', name: '<svg onload=1>', label: 'Function', file: 'a.js', hop: 1, viaName: '<i>v</i>', viaEdge: 'CALLS' })],
+      }),
+    });
     const impact = renderToStaticMarkup(<ImpactResultView project={project} folder="/f" d={d} run={() => Promise.resolve()} />);
     expect(impact).not.toMatch(/<img|<svg|<b>m|<i>v/);
     const compare = renderToStaticMarkup(<KnCompareList title="Only in <x>" items={[{ qn: 'q', name: '<b>', label: 'Function', file: '"><i>', start: null, end: null }]} kind="nodes" />);
@@ -94,8 +97,8 @@ describe('markup keeps what CBM returns as text', () => {
 
   test('ADR Markdown goes through DOMPurify, and is plain text without it', () => {
     expect(knMarkdownHtml('<img src=x onerror=1>')).toBe('<pre>&lt;img src=x onerror=1&gt;</pre>');
-    g.marked = { parse: (t: string) => `<p>${t}</p>` };
-    g.DOMPurify = { sanitize: (h: string) => h.replace(/ onerror=[^ >]+/g, '') };
+    Reflect.set(window, 'marked', { parse: (t: string) => `<p>${t}</p>` });
+    Reflect.set(window, 'DOMPurify', { sanitize: (h: string) => h.replace(/ onerror=[^ >]+/g, '') });
     expect(knMarkdownHtml('<img src=x onerror=1>')).toBe('<p><img src=x></p>');
   });
 

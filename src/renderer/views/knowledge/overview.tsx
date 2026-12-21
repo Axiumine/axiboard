@@ -4,7 +4,7 @@
 // knArchitectureHtml, knSchemaHtml, knLoadOverview): a card per folder, the architecture of
 // the folder shown, its schema and, on request, its call cycles.
 import { Fragment, useLayoutEffect } from 'react';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Architecture, Schema } from '../../../../shared/src/knowledge-model';
 import { pathBasename } from '../worktrees/worktrees-list';
@@ -67,7 +67,7 @@ export function KnFolderCard({ project, s, f, body }: { project: KnProject; s: K
   const crossText = cross && cross.status === 'ran'
     ? `Linked with ${cross.targets.length ? cross.targets.join(', ') : 'nothing'} · ${knNumber(cross.edges)} cross-repo calls`
     : '';
-  let line;
+  let line: ReactNode;
   if (busy) line = <><KnBusy />{KnowledgeModel.jobText(job)}</>;
   else if (sum) line = `${knNumber(sum.nodes)} nodes · ${knNumber(sum.edges)} links${sum.indexedAt ? ` · indexed ${KnowledgeModel.ago(sum.indexedAt)}` : ''}`;
   else if (job?.state === 'failed') line = <span className="kn-error-text">{KnowledgeModel.jobText(job)}</span>;
@@ -109,7 +109,7 @@ function KnArchitecture({ project, folder, arch }: { project: KnProject; folder:
   return (
     <>
       {arch.sections.filter(sec => sec.id !== 'node_labels' && sec.id !== 'edge_types').map(sec => {
-        let content;
+        let content: ReactNode;
         if (sec.id === 'languages') content = <KnBars rows={sec.rows} labelKey="language" valueKey="files" />;
         else if (sec.id === 'clusters') content = <KnTable columns={['label', 'members', 'top_nodes']} rows={sec.rows} max={20} />;
         else if (sec.id === 'entry_points') content = <KnTable columns={['qn', 'file']} rows={sec.rows} qnColumn="qn" max={30} onRow={rowClick(sec.rows)} />;
@@ -177,7 +177,7 @@ export function KnowledgeOverview({ project, folder, state: s, body, hostRef, re
     }
   });
 
-  let archNode;
+  let archNode: ReactNode;
   if (data.error) archNode = <div className="kn-notice-error">{String(data.error)}</div>;
   else if (!data.arch) archNode = <div className="kn-loading">Reading the architecture…</div>;
   else archNode = <><KnArchitecture project={project} folder={folder} arch={data.arch} />{data.schema ? <KnSchema schema={data.schema} /> : null}</>;

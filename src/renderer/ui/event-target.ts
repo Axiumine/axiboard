@@ -26,10 +26,13 @@ const isInput = (el: Element): el is HTMLInputElement => el.tagName === 'INPUT';
 
 const canBlur = (el: Element): el is Element & { blur(): void } => 'blur' in el && typeof el.blur === 'function';
 
+// By what it has, not instanceof, as above.
+const isFocusable = (el: Element): el is HTMLElement => 'focus' in el;
+
 /** Takes the focus off what has it in this document. */
 function blurActive(): void {
   const active = document.activeElement;
   if (active && canBlur(active)) active.blur();
 }
 
-export { nodeOf, elementOf, isInput, blurActive };
+export { nodeOf, elementOf, isInput, isFocusable, blurActive };

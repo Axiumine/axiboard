@@ -119,14 +119,14 @@ function noteSaved(result: SaveAnswer | null | undefined): NoteSaved {
 
 async function saveProjectNote(filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<NoteSaved> {
   let result: SaveAnswer | null | undefined;
-  try { result = (await window.api.saveFileForPanel(filePath, content, options)) as typeof result; } catch (err) { result = { ok: false, error: errorMessage(err) }; }
+  try { result = await window.api.saveFileForPanel(filePath, content, options); } catch (err) { result = { ok: false, error: errorMessage(err) }; }
   return noteSaved(result);
 }
 
 /** note.md of the project, made when it is not there yet: its path, its text and how to show it. */
 async function readProjectNote(project: NoteProject): Promise<NoteRead> {
   let created: { ok?: boolean; filePath?: string; error?: string } | null | undefined;
-  try { created = (await window.api.createProjectFile(project.id, NOTE_FILE)) as typeof created; } catch (err) { created = { error: errorMessage(err) }; }
+  try { created = await window.api.createProjectFile(project.id, NOTE_FILE); } catch (err) { created = { error: errorMessage(err) }; }
   if (!created?.ok || !created.filePath) return { ok: false, error: created?.error || 'Could not create note.md.' };
   let read: { ok?: boolean; error?: string; content?: string } | null | undefined;
   try { read = (await window.api.readFileForPanel(created.filePath)) as typeof read; } catch (err) { read = { ok: false, error: errorMessage(err) }; }

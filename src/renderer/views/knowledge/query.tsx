@@ -12,13 +12,15 @@ import type { ChangeEvent, RefObject } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { QueryTable } from '../../../../shared/src/knowledge-model';
 import { editorGlobal } from '../../editor/factories';
+import type { EditorApi } from '../../app/page-vendors';
+import { present } from '../../../common/present';
 import { KnIcon } from './components';
 import { knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, useWhileDrawn, viewConnected } from './explore-common';
 import { knLoadOverview } from './overview';
 import type { KnOverviewData } from './overview';
 import type { KnowledgeViewProps } from './registry';
 import { knCall, knFolderStatus, knNumber, knToastError, knViewData } from './state';
-import type { KnProject, KnResult, KnTabState } from './state';
+import type { KnProject, KnTabState } from './state';
 
 /** The Query view's data of a folder (legacy knQueryState). */
 export interface QueryView {
@@ -52,15 +54,8 @@ export async function knRunQuery(project: KnProject, folder: string, d: QueryVie
   d.result = more && d.result ? { ...page, rows: d.result.rows.concat(page.rows) } : page;
 }
 
-/** The members of the app's editor this view calls (a CodeMirror view). */
-interface KnEditor {
-  state: { doc: { toString(): string; length: number }; replaceSelection(text: string): unknown };
-  dispatch(spec: unknown): void;
-  focus(): void;
-  destroy(): void;
-}
-
-type EditableViewerFn = (host: HTMLElement, text: string, name: string, options: { wrap: boolean; statusBar: boolean; onChange: () => void }) => KnEditor;
+type EditableViewerFn = EditorApi['createEditableViewer'];
+type KnEditor = ReturnType<EditableViewerFn>;
 
 interface QueryApi {
   paint: (() => void) | null;
@@ -72,7 +67,7 @@ function useQueryEditor(slot: RefObject<HTMLDivElement | null>, editor: RefObjec
     const host = slot.current;
     if (!host || !make) return undefined;
     // A query box: the editor without its status bar.
-    editor.current = make(host, d.text, 'query.cypher', { wrap: true, statusBar: false, onChange: () => { d.text = (editor.current as KnEditor).state.doc.toString(); } });
+    editor.current = make(host, d.text, 'query.cypher', { wrap: true, statusBar: false, onChange: () => { d.text = present(editor.current, 'query editor').state.doc.toString(); } });
     return () => { editor.current?.destroy(); editor.current = null; };
   });
 }
@@ -105,17 +100,12 @@ export function QueryResults({ d, api, run }: { d: QueryView; api: QueryApi; run
   );
 }
 
-interface SavedQuery {
-  name: string;
-  query: string;
-}
-
 const QueryPageView = memo(function QueryPageView({ project, folder, state: s, hostRef, full }: KnowledgeViewProps & { full: (sync?: boolean) => void }) {
   const d = knQueryState(s, folder);
-  const saved = ((s.status?.settings as { savedQueries?: SavedQuery[] } | undefined)?.savedQueries) || [];
+  const saved = s.status?.settings?.savedQueries || [];
   const schema = knViewData<KnOverviewData>(s, 'overview', folder).schema;
   // What the page was written from: the markup of one draw does not follow the data after it.
-  const [init] = useState(() => ({ text: d.text, graph: d.graph, saving: d.saving, editable: editorGlobal('createEditableViewer') as unknown as EditableViewerFn | null }));
+  const [init] = useState(() => ({ text: d.text, graph: d.graph, saving: d.saving, editable: editorGlobal('createEditableViewer') }));
   const slot = useRef<HTMLDivElement | null>(null);
   const textarea = useRef<HTMLTextAreaElement | null>(null);
   const editor = useRef<KnEditor | null>(null);
@@ -148,7 +138,7 @@ const QueryPageView = memo(function QueryPageView({ project, folder, state: s, h
     }
   });
   useLayoutEffect(() => {
-    const host = slot.current as HTMLDivElement;
+    const host = present(slot.current, 'query box');
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); void run(); }
     };
@@ -174,7 +164,7 @@ const QueryPageView = memo(function QueryPageView({ project, folder, state: s, h
   const saveOk = async () => {
     const name = hostRef.current?.querySelector<HTMLInputElement>('[data-kn-field="save-name"]')?.value.trim() || d.text.trim().slice(0, 40);
     const next = saved.filter(q => q.name !== name).concat({ name, query: d.text });
-    const r = await knCall<KnResult>('setKnowledgeSettings', project.id, { savedQueries: next });
+    const r = await knCall('setKnowledgeSettings', project.id, { savedQueries: next });
     if (knToastError(r)) return;
     if (s.status) s.status.settings = r.settings;
     d.saving = false;
@@ -183,7 +173,7 @@ const QueryPageView = memo(function QueryPageView({ project, folder, state: s, h
   const forget = async () => {
     if (!d.picked || !d.picked.startsWith('s')) return;
     const next = saved.filter((_q, i) => `s${i}` !== d.picked);
-    const r = await knCall<KnResult>('setKnowledgeSettings', project.id, { savedQueries: next });
+    const r = await knCall('setKnowledgeSettings', project.id, { savedQueries: next });
     if (knToastError(r)) return;
     if (s.status) s.status.settings = r.settings;
     d.picked = null;

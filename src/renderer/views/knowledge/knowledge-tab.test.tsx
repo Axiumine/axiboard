@@ -17,9 +17,11 @@ import { drawKnowledgeTab } from './KnowledgeTab';
 import { pageDeps } from './page-deps';
 import type { KnowledgeViewProps } from './registry';
 import type { KnProject, KnStatus } from './state';
+import { must, pick, pickOf } from '../../../../testing/dom-query';
+import { partly } from '../../../../testing/stand-in';
+import type { FormDialogHandle, FormDialogOptions } from '../../ui/form-dialog';
 
-const g = window as unknown as Record<string, unknown>;
-(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 const project = (folders: string[]): KnProject => ({ id: 'p1', root: '/work/proj', folders: folders.map(p => ({ path: p, mode: 'in-place' })) });
 const BIN = { found: { path: '/opt/cbm', version: '0.12.1', source: 'agents', ok: true }, minimum: '0.12.1', pinned: '0.12.1', canDownload: true, installDir: '/h/.local/bin' };
 const ready = (path: string, name: string, nodes = 10) => ({ path, name, indexed: true, index: { status: 'ready', nodes, edges: nodes * 2, indexed_at: '2026-01-02T03:04:05Z' }, job: null });
@@ -47,19 +49,20 @@ beforeEach(() => {
   vi.spyOn(pageDeps, 'projectTab').mockImplementation(() => tab);
   vi.spyOn(pageDeps, 'showProjectTab').mockImplementation((p, t) => { tab = t; calls.push(['showProjectTab', [(p as KnProject).id, t]]); });
   vi.spyOn(pageDeps, 'findTreeProject').mockImplementation((id) => (selected && selected.id === id ? selected : null));
-  g.api = new Proxy({ platform: 'darwin' }, {
+  const api = new Proxy({ platform: 'darwin' }, {
     get: (target, name: string) => {
       if (name in target) return (target as Record<string, unknown>)[name];
       return (...args: unknown[]) => { calls.push([name, args]); return Promise.resolve(answers[name] ? answers[name](...args) : {}); };
     },
   });
+  Reflect.set(window, 'api', api);
   selected = project(['/work/api', '/work/web']);
 });
 
 afterEach(() => {
   for (const el of Array.from(document.body.children)) { try { unmountIsland(el, { sync: true }); } catch { /* none */ } }
   document.body.innerHTML = '';
-  for (const name of ['api']) Reflect.deleteProperty(g, name);
+  Reflect.deleteProperty(window, 'api');
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -75,7 +78,7 @@ function newBody(): HTMLElement {
 
 describe('the tab in the project page', () => {
   test('draws the bar and the Overview into the body and asks for the status', async () => {
-    const p = selected as KnProject;
+    const p = must(selected);
     const body = newBody();
     act(() => { drawKnowledgeTab(p, body); });
     expect(body.className).toBe('ws-body git-workspace-body kn-body');
@@ -91,17 +94,17 @@ describe('the tab in the project page', () => {
   });
 
   test('a view picked redraws the whole tab, a view that is already shown does nothing', async () => {
-    const p = selected as KnProject;
+    const p = must(selected);
     const body = newBody();
     act(() => { drawKnowledgeTab(p, body); });
     await settle();
-    const settings = body.querySelector<HTMLElement>('[data-kn-view="settings"]') as HTMLElement;
+    const settings = pickOf(body, '[data-kn-view="settings"]', HTMLElement);
     act(() => { settings.click(); });
     expect(ts.knState(p).view).toBe('settings');
     expect(body.querySelector('#kn-set-enabled')).not.toBeNull();
     expect(body.querySelector('[data-kn-view="settings"]')?.classList.contains('active')).toBe(true);
     const view = body.querySelector('#kn-view');
-    act(() => { (body.querySelector('[data-kn-view="settings"]') as HTMLElement).click(); });
+    act(() => { pick(body, '[data-kn-view="settings"]').click(); });
     expect(body.querySelector('#kn-view')).toBe(view);
   });
 
@@ -114,7 +117,7 @@ describe('the tab in the project page', () => {
     }
     registerKnowledgeView('search', Probe);
     expect(registeredKnowledgeViews()).toEqual(['search']);
-    const p = selected as KnProject;
+    const p = must(selected);
     ts.knState(p).view = 'search';
     const body = newBody();
     act(() => { drawKnowledgeTab(p, body); });
@@ -126,9 +129,9 @@ describe('the tab in the project page', () => {
     expect(props.body).toBe(body);
     expect(props.state).toBe(ts.knState(p));
     expect(props.hostRef.current?.id).toBe('kn-view');
-    const input = body.querySelector<HTMLInputElement>('.typed') as HTMLInputElement;
+    const input = pickOf(body, '.typed', HTMLInputElement);
     input.value = 'typed';
-    act(() => { (body.querySelector('.probe button') as HTMLElement).click(); });
+    act(() => { pick(body, '.probe button').click(); });
     expect(body.querySelector('.n')?.textContent).toBe('1');
     expect(body.querySelector<HTMLInputElement>('.typed')?.value).toBe('typed');
   });
@@ -136,34 +139,34 @@ describe('the tab in the project page', () => {
   test('a status change that only touches the bar leaves the view as it is, one that changes the gate draws it again', async () => {
     function Probe() { return <div className="probe"><input className="typed" /></div>; }
     registerKnowledgeView('search', Probe);
-    const p = selected as KnProject;
+    const p = must(selected);
     ts.knState(p).view = 'search';
     const body = newBody();
     act(() => { drawKnowledgeTab(p, body); });
     await settle();
-    const input = body.querySelector<HTMLInputElement>('.typed') as HTMLInputElement;
+    const input = pickOf(body, '.typed', HTMLInputElement);
     input.value = 'kept';
     input.focus();
     const s = ts.knState(p);
-    s.status = { ...(s.status as KnStatus), folders: [{ ...ready('/work/api', 'api'), job: { state: 'running', kind: 'refresh' } }, { path: '/work/web', indexed: false }] };
+    s.status = { ...must(s.status), folders: [{ ...ready('/work/api', 'api'), job: { state: 'running', kind: 'refresh' } }, { path: '/work/web', indexed: false }] };
     act(() => { ts.knStatusChanged(p); });
     expect(body.querySelector('.kn-subnav-meta')?.textContent).toBe('Refreshing…');
     expect(body.querySelector('.typed')).toBe(input);
     expect(input.value).toBe('kept');
     expect(document.activeElement).toBe(input);
     // The folder has no graph any more: the gate takes over.
-    s.status = { ...(s.status as KnStatus), folders: [{ path: '/work/api', indexed: false }, { path: '/work/web', indexed: false }] };
+    s.status = { ...must(s.status), folders: [{ path: '/work/api', indexed: false }, { path: '/work/web', indexed: false }] };
     act(() => { ts.knStatusChanged(p); });
     expect(body.querySelector('.typed')).toBeNull();
     expect(body.querySelector('.kn-notice-title')?.textContent).toBe('api has no code graph yet');
   });
 
   test('the folder picked is kept and the whole tab drawn again', async () => {
-    const p = selected as KnProject;
+    const p = must(selected);
     const body = newBody();
     act(() => { drawKnowledgeTab(p, body); });
     await settle();
-    const select = body.querySelector<HTMLSelectElement>('.kn-folder-select') as HTMLSelectElement;
+    const select = pickOf(body, '.kn-folder-select', HTMLSelectElement);
     expect(select.value).toBe('/work/api');
     expect(select.querySelector('option[selected]')?.getAttribute('value')).toBe('/work/api');
     act(() => { select.value = '/work/web'; select.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -174,7 +177,7 @@ describe('the tab in the project page', () => {
   });
 
   test('a view that is not registered any more falls back to the Overview', () => {
-    const p = selected as KnProject;
+    const p = must(selected);
     ts.knState(p).view = 'trace';
     const body = newBody();
     act(() => { drawKnowledgeTab(p, body); });
@@ -182,7 +185,7 @@ describe('the tab in the project page', () => {
   });
 
   test('knRedraw only draws the tab that is on screen', async () => {
-    const p = selected as KnProject;
+    const p = must(selected);
     const body = newBody();
     body.className = 'ws-body git-workspace-body kn-body';
     act(() => { drawKnowledgeTab(p, body); });
@@ -199,7 +202,7 @@ describe('the tab in the project page', () => {
 
 describe('the actions', () => {
   test('knIndex, knIndexAll and the toast of an error', async () => {
-    const p = selected as KnProject;
+    const p = must(selected);
     const body = newBody();
     act(() => { drawKnowledgeTab(p, body); });
     await settle();
@@ -220,7 +223,7 @@ describe('the actions', () => {
 
   test('knOnChanged marks the tabs stale and looks again after 250 ms, once', async () => {
     vi.useFakeTimers();
-    const p = selected as KnProject;
+    const p = must(selected);
     const s = ts.knState(p);
     s.stale = false;
     s.views.search = { '/work/api': { a: 1 }, '/work/web': { b: 1 } };
@@ -242,12 +245,12 @@ describe('the actions', () => {
   });
 
   test('knOpenInFiles selects the file in the Files tab first', async () => {
-    const p = selected as KnProject;
+    const p = must(selected);
     const ui: { root?: string } = {};
     const state: { selected?: string } = {};
     vi.spyOn(pageDeps, 'filesUi').mockImplementation(() => ui);
     vi.spyOn(pageDeps, 'filesState').mockImplementation(() => state);
-    const editors = new Map<string, unknown>([['p1', { root: '/work/api', rel: 'src/a.ts', panel: { editorView: {}, selectRange: (...a: unknown[]) => calls.push(['selectRange', a]) } }]]);
+    const editors = new Map([['p1', { root: '/work/api', rel: 'src/a.ts', panel: { editorView: {}, selectRange: (...a: unknown[]) => calls.push(['selectRange', a]) } }]]);
     vi.spyOn(pageDeps, 'projectEditors').mockImplementation(() => editors);
     await ts.knOpenInFiles(p, '/work/api', '/work/api/src/a.ts', 12);
     expect(ui.root).toBe('/work/api');
@@ -261,7 +264,7 @@ describe('the actions', () => {
 
 describe('the links', () => {
   test('knIsAttached, knProjectById, knGitMenuItems and the Impact button answer for attached folders only', () => {
-    const p = selected as KnProject;
+    const p = must(selected);
     expect(['/work/api', '/work/api/nested', '', null, undefined].map(f => knIsAttached(p, f))).toEqual([true, false, false, false, false]);
     expect(knIsAttached(null, '/work/api')).toBe(false);
     expect(knProjectById('p1')).toBe(p);
@@ -280,7 +283,7 @@ describe('the links', () => {
     ts.knowledgeTabs.clear();
     calls = [];
     tab = 'files';
-    const p = selected as KnProject;
+    const p = must(selected);
     knOpenImpact(p, '/work/api', 'since', 'abc');
     expect(ts.knState(p)).toMatchObject({ folder: '/work/api', view: 'impact' });
     expect(ts.knViewData(ts.knState(p), 'impact', '/work/api')).toMatchObject({ against: 'since', ref: 'abc', scope: 'impact', result: null, error: null, autorun: true });
@@ -301,7 +304,7 @@ describe('the links', () => {
   });
 
   test('the Code graph card on the Overview, for projects with the graph on', async () => {
-    const p = selected as KnProject;
+    const p = must(selected);
     answers.getKnowledgeSettings = () => ({ settings: { enabled: true } });
     answers.getKnowledgeStatus = () => ({ folders: [ready('/work/api', 'api'), { path: '/work/web', indexed: false, job: { state: 'running', kind: 'index' } }] });
     knSideCache.clear();
@@ -314,8 +317,8 @@ describe('the links', () => {
     expect(mine.textContent).toMatch(/Code graph/);
     expect(mine.textContent).toMatch(/not indexed|nodes/);
     // A search from the card opens the Search view on the folder shown.
-    const form = mine.querySelector('form') as HTMLFormElement;
-    (form.querySelector('input') as HTMLInputElement).value = 'handler';
+    const form = pickOf(mine, 'form', HTMLFormElement);
+    pickOf(form, 'input', HTMLInputElement).value = 'handler';
     act(() => { form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
     expect(ts.knState(p).view).toBe('search');
     expect(ts.knState(p).folder).toBe('/work/api');
@@ -334,22 +337,21 @@ describe('the agents', () => {
   });
 
   test('Ask an agent and Install open their dialogs, and an error without output is an alert', async () => {
-    const opened: Record<string, unknown>[] = [];
-    const open = (o: Record<string, unknown>) => { opened.push(o); return { dialog: document.createElement('div'), close: () => undefined }; };
-    vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation(open as never);
+    const opened: FormDialogOptions[] = [];
+    vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation((o) => { opened.push(o); return partly<FormDialogHandle>({ dialog: document.createElement('div'), close: () => undefined }); });
     const { knAskAgent, knInstallAgents } = await import('./agents');
-    const p = selected as KnProject;
+    const p = must(selected);
     for (const [kind, defaults] of [['explore', { question: 'How <b>?' }], ['review', { change: 'HEAD~1', base_branch: 'main' }], ['review', {}], ['explore', undefined]] as const) {
       opened.length = 0;
       knAskAgent(p, '/work/api', kind, defaults);
       expect(opened).toHaveLength(1);
-      expect(String(opened[0].bodyHtml)).not.toMatch(/<b>\?/);
+      expect(opened[0].bodyHtml).not.toMatch(/<b>\?/);
     }
     answers.knowledgeInstallAgents = () => ({ output: 'would change <x>' });
     opened.length = 0;
     await knInstallAgents();
     expect(opened).toHaveLength(1);
-    expect(String(opened[0].bodyHtml)).toContain('would change &lt;x&gt;');
+    expect(opened[0].bodyHtml).toContain('would change &lt;x&gt;');
     // An error without output is an alert, no dialog.
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     answers.knowledgeInstallAgents = () => ({ error: 'fail' });
@@ -375,7 +377,7 @@ describe('the Lens', () => {
     expect(host.className).toBe('kn-lens-host');
     expect(host.hidden).toBe(true);
     expect(host.parentElement).toBe(document.body);
-    const webview = host.querySelector('webview') as HTMLElement;
+    const webview = pick(host, 'webview');
     expect(webview.getAttribute('partition')).toBe('persist:cbm-lens');
     expect(webview.className).toBe('kn-lens-webview');
     const slot = document.createElement('div');
@@ -403,7 +405,7 @@ describe('the Lens', () => {
   test('the Lens view asks for the Lens, then shows a notice or the slot', async () => {
     const { KnowledgeLens } = await import('./lens');
     registerKnowledgeView('lens', KnowledgeLens);
-    const p = selected as KnProject;
+    const p = must(selected);
     const s = ts.knState(p);
     s.view = 'lens';
     const body = newBody();
@@ -414,7 +416,7 @@ describe('the Lens', () => {
     expect(body.querySelector('.kn-notice-title')?.textContent).toBe('The Lens is off');
     answers.setKnowledgeConfig = () => ({});
     answers.knowledgeLens = () => ({ enabled: true, reachable: true, port: 9749, project: 'api', url: 'http://127.0.0.1:9749/' });
-    await act(async () => { (body.querySelector('[data-kn-act="enable"]') as HTMLElement).click(); });
+    await act(async () => { pick(body, '[data-kn-act="enable"]').click(); });
     await settle();
     expect(calls.find(c => c[0] === 'setKnowledgeConfig')?.[1]).toEqual(['ui_enabled', 'true']);
     expect(body.querySelector('[data-kn-lens-slot]')).not.toBeNull();

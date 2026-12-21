@@ -7,11 +7,12 @@
 // the TypeScript twin (src/renderer/views/projects/order.golden.test.tsx) must match them.
 // Made-up demo data only.
 import type { Driver, Scenario } from './list-world';
+import { dataOf, element, jsonList } from '../read';
 
 type Json = Record<string, unknown>;
 const ui = (d: Driver): Json => d.world.projectsUi;
-const order = (d: Driver): Array<string | undefined> => Array.from(d.world.projectsContent.querySelectorAll('.proj-row[data-order-group]')).map(el => (el as HTMLElement).dataset.projectId);
-const pinned = (d: Driver): Array<string | undefined> => Array.from(d.world.projectsContent.querySelectorAll('.pane-session[data-order-group]')).map(el => (el as HTMLElement).dataset.sessionId);
+const order = (d: Driver): Array<string | undefined> => Array.from(d.world.projectsContent.querySelectorAll('.proj-row[data-order-group]')).map(el => dataOf(el).projectId);
+const pinned = (d: Driver): Array<string | undefined> => Array.from(d.world.projectsContent.querySelectorAll('.pane-session[data-order-group]')).map(el => dataOf(el).sessionId);
 const ranks = (d: Driver): unknown => d.world.cachedProjectTreeAll.projects.map(p => [p.id, p.starRank]);
 const p2 = '#proj-p2';
 const p1 = '#proj-p1';
@@ -96,7 +97,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.snap('over the first pinned row');
       const drop = await d.drag('.pane-session[data-session-id="c14"]', 'drop', { clientY: 0 });
       await d.settle();
-      d.snap('dropped before it: the drawer shows it at once', { drop, pinned: pinned(d), ranks: (d.world.cachedProjectTreeAll.projects.find(p => p.id === 'p3')?.sessions as Json[]).filter(s => s.pinRank !== undefined).map(s => [s.sessionId, s.pinRank]) });
+      d.snap('dropped before it: the drawer shows it at once', { drop, pinned: pinned(d), ranks: jsonList(d.world.cachedProjectTreeAll.projects.find(p => p.id === 'p3')?.sessions).filter(s => s.pinRank !== undefined).map(s => [s.sessionId, s.pinRank]) });
       await d.drag('.pane-session[data-session-id="c13"]', 'dragend');
       d.snap('end');
     },
@@ -118,7 +119,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'mark-and-clear': {
     async run(d) {
       await d.call('renderProjectList');
-      const row = d.world.projectsContent.querySelector('#proj-p3') as HTMLElement;
+      const row = element(d.world.projectsContent.querySelector('#proj-p3'));
       await d.call('markOrderRow', row, 'demo', 'p3');
       d.snap('a row marked by hand', { group: row.dataset.orderGroup, id: row.dataset.orderId, draggable: row.getAttribute('draggable') });
       await d.drag(p2, 'dragstart');

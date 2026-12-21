@@ -41,9 +41,6 @@ export interface FileMenuItem {
   onClick?: () => unknown;
 }
 
-interface ManageResult { ok?: boolean; error?: string; cancelled?: boolean }
-interface OpenResult { ok?: boolean; error?: string }
-
 export function projectEntryPath(root: string, relativePath = ''): string {
   const separator = window.api.platform === 'win32' ? '\\' : '/';
   return root.replace(/[\\/]$/, '') + (relativePath ? separator + relativePath : '');
@@ -98,7 +95,7 @@ export function remapFileActionRelative(root: string, relativePath: string | nul
 export async function openUnsupportedFile(result: { code?: string } | null | undefined, filePath: string, projectRoot?: string): Promise<boolean> {
   if (result?.code !== 'PREVIEW_UNAVAILABLE') return false;
   try {
-    const opened = await window.api.openFileExternally(filePath, projectRoot) as OpenResult | null | undefined;
+    const opened = await window.api.openFileExternally(filePath, projectRoot);
     if (!opened?.ok) alertOnTarget(opened?.error || 'Could not open the file in its default application.');
   } catch (error) {
     alertOnTarget((error as Error).message || 'Could not open the file in its default application.');
@@ -123,7 +120,7 @@ export function fileEntryMenuItems(root: string, entry: FileEntry, open?: () => 
         name = await showPromptDialog({ title: 'Rename ' + entry.name, label: 'Name', value: entry.name, confirm: 'Rename' });
         if (!name || name === entry.name) return;
       }
-      const result = await window.api.manageProjectEntry(root, entry.relativePath, action, name) as ManageResult | null | undefined;
+      const result = await window.api.manageProjectEntry(root, entry.relativePath, action, name);
       if (!result?.ok) { alertOnTarget(result?.error || 'Could not complete the file action.'); return; }
       if (result.cancelled || (action !== 'rename' && action !== 'trash')) return;
       if (viewerPageHooks.applyProjectFileAction) await viewerPageHooks.applyProjectFileAction(result as never);

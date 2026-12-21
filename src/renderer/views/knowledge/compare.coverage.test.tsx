@@ -9,6 +9,7 @@ import { KnCompareList, KnowledgeCompare } from './compare';
 import { knState } from './state';
 import type { KnStatus } from './state';
 import { knowledgeHarness, project, ready, renderKnowledgeView, settle } from './knowledge.scenarios';
+import { pick, pickOf } from '../../../../testing/dom-query';
 
 const h = knowledgeHarness();
 const TWO: KnStatus = { folders: [ready('/work/api', 'api'), ready('/work/web', 'web')] };
@@ -50,7 +51,7 @@ describe('the view', () => {
     h.answers.knowledgeCompare = () => answer();
     const view = renderKnowledgeView(KnowledgeCompare);
     expect(view.container.querySelector('.kn-empty')?.textContent).toBe('Pick the two folders, then Compare.');
-    fireEvent.submit(view.container.querySelector('form') as HTMLElement);
+    fireEvent.submit(pick(view.container, 'form'));
     expect(view.container.querySelector('.kn-loading')?.textContent).toBe('Comparing…');
     await settle();
     expect(h.calls.find(c => c[0] === 'knowledgeCompare')?.[1]).toEqual(['p1', '/work/api', '/work/web', { limit: 1000 }]);
@@ -58,7 +59,7 @@ describe('the view', () => {
     expect(view.container.querySelector('.kn-results-meta .kn-error-text')).toBeNull();
     expect(view.container.querySelectorAll('.kn-impact-grid .ws-card')).toHaveLength(4);
     h.answers.knowledgeCompare = () => answer({ nodes: { added: { items: [], truncated: true }, removed: { items: [] } } });
-    fireEvent.submit(view.container.querySelector('form') as HTMLElement);
+    fireEvent.submit(pick(view.container, 'form'));
     await settle();
     expect(view.container.querySelector('.kn-results-meta .kn-error-text')?.textContent).toMatch(/^partial/);
   });
@@ -67,13 +68,13 @@ describe('the view', () => {
     knState(project()).status = TWO;
     h.answers.knowledgeCompare = () => ({ error: 'graph busy' });
     const view = renderKnowledgeView(KnowledgeCompare);
-    fireEvent.submit(view.container.querySelector('form') as HTMLElement);
+    fireEvent.submit(pick(view.container, 'form'));
     await settle();
     expect(view.container.querySelector('.kn-notice-error')?.textContent).toBe('graph busy');
-    const same = view.container.querySelector<HTMLSelectElement>('[data-kn-field="target"]') as HTMLSelectElement;
+    const same = pickOf(view.container, '[data-kn-field="target"]', HTMLSelectElement);
     fireEvent.change(same, { target: { value: '/work/api' } });
     const before = h.calls.length;
-    fireEvent.submit(view.container.querySelector('form') as HTMLElement);
+    fireEvent.submit(pick(view.container, 'form'));
     await settle();
     expect(h.calls).toHaveLength(before);
   });
@@ -83,7 +84,7 @@ describe('the view', () => {
     const waiting: (() => void)[] = [];
     h.answers.knowledgeCompare = () => new Promise((resolve) => { waiting.push(() => { resolve(answer()); }); });
     const view = renderKnowledgeView(KnowledgeCompare);
-    const form = view.container.querySelector('form') as HTMLElement;
+    const form = pick(view.container, 'form');
     for (const select of Array.from(form.querySelectorAll('select'))) select.remove();
     await act(async () => { fireEvent.submit(form); await Promise.resolve(); });
     expect(h.calls.find(c => c[0] === 'knowledgeCompare')?.[1]).toEqual(['p1', '/work/api', '/work/web', { limit: 1000 }]);

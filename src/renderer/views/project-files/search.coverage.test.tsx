@@ -42,7 +42,7 @@ import * as search from './search';
 import type { SearchState } from './search';
 import type { FilesProject } from '../files-common/paths';
 
-const project = { id: 'p1', name: 'Alpha', root: '/demo/alpha' } as unknown as FilesProject;
+const project: FilesProject = { id: 'p1', name: 'Alpha', root: '/demo/alpha' };
 const ROOT = '/demo/alpha';
 
 beforeEach(() => {
@@ -54,12 +54,12 @@ beforeEach(() => {
   h.setSide.mockClear();
   h.viewer = null;
   h.selected = project;
-  (window as unknown as { api: unknown }).api = { platform: 'linux', searchProjectFiles: () => Promise.resolve({ ok: true, files: [] }) };
+  Reflect.set(window, 'api', { platform: 'linux', searchProjectFiles: () => Promise.resolve({ ok: true, files: [] }) });
   document.body.replaceChildren();
 });
 afterEach(() => {
   vi.useRealTimers();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 function formIn(): HTMLElement {
@@ -100,7 +100,7 @@ describe('the query form', () => {
 describe('Include ignored files', () => {
   test('the button is always on the form; it searches again with the files Git ignores, and the choice is kept', async () => {
     const searchProjectFiles = vi.fn(() => Promise.resolve({ ok: true, files: [] }));
-    (window as unknown as { api: unknown }).api = { platform: 'linux', searchProjectFiles };
+    Reflect.set(window, 'api', { platform: 'linux', searchProjectFiles });
     const container = formIn();
     const s = search.filesSearchState(project, ROOT);
     s.query = 'API_KEY';
@@ -265,11 +265,11 @@ describe('the Search shortcut', () => {
 
 describe('a replace that ran out of time', () => {
   const answer = (reply: Record<string, unknown>) => {
-    (window as unknown as { api: Record<string, unknown> }).api = {
+    Reflect.set(window, 'api', {
       platform: 'linux',
       searchProjectFiles: () => Promise.resolve({ ok: true, files: [] }),
       replaceInProjectFiles: () => Promise.resolve(reply),
-    };
+    });
   };
 
   test('the notice says how much was changed and that it stopped before the end', async () => {

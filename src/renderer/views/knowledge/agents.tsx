@@ -61,9 +61,9 @@ export function knAskAgent(project: KnProject, folder: string, kind: string, def
     onSubmit: async () => {
       const value = (name: string): string => handle.dialog.querySelector<HTMLInputElement>(`[data-kn-field="${name}"]`)?.value?.trim() || '';
       const args = review ? { change: value('change'), base_branch: value('base') } : { question: value('question') };
-      if (!review && !(args as { question: string }).question) throw new Error('Write the question first');
-      const r = await knCall<KnResult & { text?: string }>('knowledgePrompt', project.id, folder, review ? 'review_change_impact' : 'explore_codebase', args);
-      if (r?.error) throw new Error(r.error as string);
+      if (!review && !args.question) throw new Error('Write the question first');
+      const r = await knCall('knowledgePrompt', project.id, folder, review ? 'review_change_impact' : 'explore_codebase', args);
+      if (r?.error) throw new Error(r.error);
       const target = pageDeps.launchTargetFor(project, null);
       const options = await pageDeps.resolveDefaultSessionOptions(target);
       options.runtime = value('cli') || 'claude';
@@ -76,8 +76,8 @@ export function knAskAgent(project: KnProject, folder: string, kind: string, def
 
 /** The agents' integration by CBM's installer: its --dry-run in a dialog, then install. */
 export async function knInstallAgents(onDone?: (result: KnResult) => void): Promise<void> {
-  const preview = await knCall<KnResult & { output?: string }>('knowledgeInstallAgents', { dryRun: true });
-  if (preview?.error && !preview.output) { alertOnTarget(preview.error as string); return; }
+  const preview = await knCall('knowledgeInstallAgents', { dryRun: true });
+  if (preview?.error && !preview.output) { alertOnTarget(preview.error); return; }
   const handle = knOpenDialog({
     title: 'Set up codebase-memory-mcp for your agents',
     bodyHtml: `<p class="kn-dialog-text">codebase-memory-mcp's installer registers its MCP server with every coding agent it finds on this computer, and adds its skill, its hooks (context only: they never block a tool) and its graph agents. This is what it would change:</p>
@@ -85,7 +85,7 @@ export async function knInstallAgents(onDone?: (result: KnResult) => void): Prom
       <p class="kn-dialog-text">Without it, Axiboard still gives this project's Claude and Codex sessions the server, on their own command line.</p>`,
     primaryLabel: 'Install',
     onSubmit: async () => {
-      const r = await knCall<KnResult & { output?: string }>('knowledgeInstallAgents', { dryRun: false });
+      const r = await knCall('knowledgeInstallAgents', { dryRun: false });
       if (r?.error) throw new Error(`${r.error}${r.output ? `\n${r.output.slice(-600)}` : ''}`);
       handle.close();
       onDone?.(r);

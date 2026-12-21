@@ -36,6 +36,13 @@ export function callsOf(fn: { mock: { calls: unknown[][] } }): unknown[][] {
   return fn.mock.calls;
 }
 
+/** `holder[name](...args)`: a function held under a name that no type declares (a page's global, an element's handler). */
+export function invoke(holder: object, name: string, ...args: unknown[]): unknown {
+  const held: unknown = Reflect.get(holder, name);
+  if (typeof held !== 'function') throw new TypeError(`${name} is not a function`);
+  return Reflect.apply(held, holder, args);
+}
+
 /** `value` as an instance of `type`, or an Error saying it is none. */
 export function instance<T>(value: unknown, type: abstract new () => T): T {
   if (!(value instanceof type)) throw new Error(`not a ${type.name}`);

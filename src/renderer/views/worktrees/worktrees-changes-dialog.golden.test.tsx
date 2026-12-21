@@ -20,9 +20,10 @@ import * as twin from './worktrees-changes-dialog';
 import { pointPage, resetWorktreesPage } from '../../../../testing/worktrees-page';
 import type { WtChangesProject } from './worktrees-changes-dialog';
 import type { Worktree, WorktreeRepo } from './worktrees-list';
+import { golden } from '../../../../testing/golden-api';
+import { first, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
@@ -61,7 +62,7 @@ function loadLegacy(): LegacyDialog {
     ';window.__legacyDialog = { wtChangesDialog, wtTabState, setHome: (dir) => { wtHomeDir = dir; } };',
   ].join('\n');
   window.eval(program);
-  return (window as unknown as { __legacyDialog: LegacyDialog }).__legacyDialog;
+  return unchecked<LegacyDialog>(Reflect.get(window, '__legacyDialog')); // the global the eval'd script sets
 }
 
 // --- Fixtures: made-up demo data ---
@@ -109,23 +110,23 @@ let recorded: unknown[][] = [];
 const held: { release: (() => void) | null } = { release: null };
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
-const norm = (node: Node) => golden.normalizeHtml(node, { inner: true }) as string;
+const norm = (node: Node) => golden.normalizeHtml(node, { inner: true });
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 function installApi(spec: Spec) {
   const queue = [...spec.changes];
   const api: Record<string, unknown> = {
-    getWorktreeChanges: (...args: unknown[]) => {
+    getWorktreeChanges: (...args: unknown[]): unknown => {
       recorded.push(['getWorktreeChanges', ...args]);
       const answer = queue.length > 1 ? queue.shift() : queue[0];
-      if (typeof answer === 'function') return (answer as (...a: unknown[]) => unknown)(...args);
+      if (typeof answer === 'function') return Reflect.apply(answer, undefined, args);
       return Promise.resolve(clone(answer));
     },
   };
   if (!spec.noDiffApi) {
     api.getWorktreeFileDiff = (...args: unknown[]) => {
       recorded.push(['getWorktreeFileDiff', ...args]);
-      const answer = spec.diffs?.[args[2] as string] ?? { ok: true, diff: `diff of ${String(args[2])} <b>` };
+      const answer = spec.diffs?.[String(args[2])] ?? { ok: true, diff: `diff of ${String(args[2])} <b>` };
       if (spec.holdDiff) return new Promise((resolve) => { held.release = () => resolve(clone(answer)); });
       return Promise.resolve(clone(answer));
     };
@@ -146,9 +147,9 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
   installStubs();
   const proj = spec.project ?? project;
   const twinState = { dialogOpen: false };
-  const dialogOpen = () => (use === 'legacy' ? (legacy as LegacyDialog).wtTabState(proj.id).dialogOpen : twinState.dialogOpen);
+  const dialogOpen = () => (use === 'legacy' ? must(legacy, 'the legacy dialog').wtTabState(proj.id).dialogOpen : twinState.dialogOpen);
   let done: Promise<unknown>;
-  if (use === 'legacy') done = (legacy as LegacyDialog).wtChangesDialog(proj, repo, clone(spec.wt));
+  if (use === 'legacy') done = must(legacy, 'the legacy dialog').wtChangesDialog(proj, repo, clone(spec.wt));
   else {
     done = twin.wtChangesDialog(proj, repo, clone(spec.wt), {
       tabState: () => twinState,
@@ -162,7 +163,7 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
   const take = (label: string) => {
     frames.push({
       label, html: norm(document.body), calls: recorded, dialogOpen: dialogOpen(),
-      focus: (document.activeElement as HTMLElement | null)?.getAttribute('data-act') ?? null,
+      focus: document.activeElement?.getAttribute('data-act') ?? null,
     });
     recorded = [];
   };
@@ -173,12 +174,12 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
     if (step === 'escape') document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     else if (step === 'other-key') document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
     else if (step === 'release') (held as { release: (() => void) | null }).release?.();
-    else (document.querySelector(step) as HTMLElement).click();
+    else first(document, step).click();
     await flush();
     take(step);
   }
   if (document.querySelector('.add-project-overlay')) {
-    (document.querySelector('[data-act="close"]') as HTMLElement).click();
+    first(document, '[data-act="close"]').click();
     await flush();
     take('closed');
   }

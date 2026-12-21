@@ -9,25 +9,11 @@ const h = vi.hoisted((): { alerts: unknown[] } => ({ alerts: [] }));
 vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<typeof import('../../ui/overlay-target')>()), alertOnTarget: (message: unknown) => { h.alerts.push(message); } }));
 
 import { must, pick } from '../../../../testing/dom-query';
-import { APP, ROOT, installApi, loadTab, madePanels } from '../../../../testing/files-tab-coverage-world';
-import type { RecPanel, TabWorld } from '../../../../testing/files-tab-coverage-world';
+import { APP, ROOT, installApi, loadTab, madePanels, tabsOf, panelOf } from '../../../../testing/files-tab-coverage-world';
+import type { TabWorld } from '../../../../testing/files-tab-coverage-world';
 import { app } from '../../app/shell/state';
-
-type Tab = ReturnType<TabWorld['tab']['ensureProjectEditor']>['tabs'];
-interface FakeTab { path: string; data: Record<string, unknown>; loaded: boolean; panel: unknown }
-interface FakeTabs {
-  options: {
-    storageKey: string;
-    createPanel?(element: HTMLElement, tab: unknown, shared: unknown): unknown;
-    onSelect?(tab: unknown): unknown;
-    projectName?(tab: unknown): string;
-    onRemove?(tab: unknown): void;
-  };
-  add(path: string, data: Record<string, unknown>): FakeTab;
-  tabs: FakeTab[];
-  active: unknown;
-}
-const fake = (tabs: Tab): FakeTabs => tabs as unknown as FakeTabs;
+import { partly } from '../../../../testing/stand-in';
+import type { EditorTab } from '../viewer/editor-tabs';
 
 let world: TabWorld;
 beforeEach(async () => {
@@ -42,14 +28,14 @@ describe('ensureProjectEditor', () => {
     const ed = world.tab.ensureProjectEditor('p1');
     expect(ed.host.className).toBe('ws-editor-panel');
     expect(world.tab.ensureProjectEditor('p1')).toBe(ed);
-    expect(fake(ed.tabs).options.storageKey).toBe('editorTabs:project:p1');
+    expect(tabsOf(ed).options.storageKey).toBe('editorTabs:project:p1');
     expect([ed.panel, ed.root, ed.rel]).toEqual([null, null, null]);
     expect(world.tab.projectEditors.get('p1')).toBe(ed);
   });
 
   test('the file shown is the active tab: its viewer, folder and path; a tab with no folder has none', () => {
     const ed = world.tab.ensureProjectEditor('p1');
-    const tabs = ed.tabs as unknown as { add(path: string, data: object): { panel: unknown }; activate(tab: unknown): void };
+    const { tabs } = ed;
     const tab = tabs.add(`${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
     tabs.activate(tab);
     expect([ed.panel, ed.root, ed.rel]).toEqual([tab.panel, ROOT, 'a.md']);
@@ -67,14 +53,14 @@ describe('ensureProjectEditor', () => {
     const ed = world.tab.ensureProjectEditor('p1');
     const element = document.createElement('div');
     const tab = { data: { projectId: 'p1', root: ROOT, rel: 'a.md' }, panel: { open: vi.fn() } };
-    const panel = fake(ed.tabs).options.createPanel?.(element, tab, { extra: 'kept' }) as RecPanel;
+    const panel = panelOf(tabsOf(ed).options.createPanel?.(element, tab, { extra: 'kept' }));
     expect(panel).toBe(must(madePanels.at(-1)));
     expect(panel.options).toMatchObject({ extra: 'kept', copyPath: true, copyContent: true, language: 'auto', storageKey: 'markdownPreviewMode', previewByDefault: true });
     const saved = await panel.options.onSave?.(`${ROOT}/a.md`, 'new text', { force: true });
     expect(saved).toEqual({ ok: true });
     expect(api.saveFileForPanel).toHaveBeenCalledWith(`${ROOT}/a.md`, 'new text', { force: true });
     const opened = await panel.options.openFile?.(`${ROOT}/b.md`, { line: 4, column: 2 });
-    expect(opened).toBe(must(fake(ed.tabs).tabs.at(-1)).panel);
+    expect(opened).toBe(must(ed.tabs.tabs.at(-1)).panel);
     expect(must(madePanels.at(0)).calls).toEqual([]);
   });
 
@@ -82,8 +68,8 @@ describe('ensureProjectEditor', () => {
     installApi({ readProjectFile: { ok: true, content: 'text' } });
     Object.assign(app, { cachedProjectTreeAll: { projects: [{ id: 'p1', name: 'Demo', root: ROOT, folders: [{ path: APP }] }] } });
     const ed = world.tab.ensureProjectEditor('p1');
-    const options = fake(ed.tabs).options;
-    const tab = fake(ed.tabs).add(`${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
+    const options = tabsOf(ed).options;
+    const tab = ed.tabs.add(`${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
     await options.onSelect?.(tab);
     expect(tab.loaded).toBe(true);
     expect(options.projectName?.(tab)).toBe('Demo');
@@ -128,21 +114,21 @@ describe('allProjectEditors', () => {
 describe('followProjectEditorTab', () => {
   test('marks the file of the tab shown in the tree of its folder; nothing for a project that is gone', () => {
     const ed = world.tab.ensureProjectEditor('p1');
-    const mine = { data: { projectId: 'p1', root: APP, rel: 'lib/main.js' } };
-    world.tab.followProjectEditorTab(ed, mine as never);
+    const mine = partly<EditorTab>({ data: { projectId: 'p1', root: APP, rel: 'lib/main.js' } });
+    world.tab.followProjectEditorTab(ed, mine);
     expect(world.tab.filesState(world.project, APP).selected).toBe('lib/main.js');
     world.tab.followProjectEditorTab(ed, null);
-    world.tab.followProjectEditorTab(ed, { data: { projectId: 'p2', root: APP, rel: 'x' } } as never);
+    world.tab.followProjectEditorTab(ed, partly<EditorTab>({ data: { projectId: 'p2', root: APP, rel: 'x' } }));
     expect(world.tab.filesState(world.project, APP).selected).toBe('lib/main.js');
-    world.tab.followProjectEditorTab({ ...ed, id: 'gone' }, mine as never);
+    world.tab.followProjectEditorTab({ ...ed, id: 'gone' }, mine);
     world.globals.selectedProject = () => ({ id: 'p2' });
-    world.tab.followProjectEditorTab(ed, { data: { projectId: 'p1', root: ROOT, rel: 'a.md' } } as never);
+    world.tab.followProjectEditorTab(ed, partly<EditorTab>({ data: { projectId: 'p1', root: ROOT, rel: 'a.md' } }));
     expect(world.tab.filesState(world.project, ROOT).selected).toBe('a.md');
   });
 });
 
 describe('loadProjectEditorTab', () => {
-  const tabOf = (ed: ReturnType<TabWorld['tab']['ensureProjectEditor']>, path: string, data: Record<string, unknown>) => fake(ed.tabs).add(path, data) as never;
+  const tabOf = (ed: ReturnType<TabWorld['tab']['ensureProjectEditor']>, path: string, data: EditorTab['data']) => ed.tabs.add(path, data);
 
   test('a file of the project is read by its folder and filled in', async () => {
     const api = installApi({ readProjectFile: { ok: true, content: 'hello' } });
@@ -150,7 +136,7 @@ describe('loadProjectEditorTab', () => {
     const tab = tabOf(ed, `${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
     expect(await world.tab.loadProjectEditorTab(ed, tab)).toBe(true);
     expect(api.readProjectFile).toHaveBeenCalledWith(ROOT, 'a.md');
-    expect((tab as { loaded: boolean }).loaded).toBe(true);
+    expect(tab.loaded).toBe(true);
     expect(await world.tab.loadProjectEditorTab(ed, tab)).toBe(true);
   });
 
@@ -165,7 +151,7 @@ describe('loadProjectEditorTab', () => {
     expect(await world.tab.loadProjectEditorTab(ed, second)).toBe(false);
     expect(broken.readFileForPanel).toHaveBeenCalled();
     expect(h.alerts).toEqual(['gone']);
-    expect(fake(ed.tabs).tabs.map(t => t.path)).toEqual(['/elsewhere/x.md']);
+    expect(ed.tabs.tabs.map(t => t.path)).toEqual(['/elsewhere/x.md']);
   });
 
   test('a tab closed while it was read is not filled; unsaved text of a gone file is shown', async () => {
@@ -173,9 +159,9 @@ describe('loadProjectEditorTab', () => {
     const ed = world.tab.ensureProjectEditor('p1');
     const tab = tabOf(ed, `${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
     expect(await world.tab.loadProjectEditorTab(ed, tab)).toBe(true);
-    expect((tab as { loaded: boolean }).loaded).toBe(true);
+    expect(tab.loaded).toBe(true);
     const loose = tabOf(ed, `${ROOT}/b.md`, { projectId: 'p1', root: ROOT, rel: 'b.md' });
-    fake(ed.tabs).tabs.splice(fake(ed.tabs).tabs.indexOf(loose), 1);
+    ed.tabs.tabs.splice(ed.tabs.tabs.indexOf(loose), 1);
     expect(await world.tab.loadProjectEditorTab(ed, loose)).toBe(false);
     expect(h.alerts).toEqual([]);
   });
@@ -186,7 +172,7 @@ describe('loadProjectEditorTab', () => {
     const tab = tabOf(ed, `${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
     expect(await world.tab.loadProjectEditorTab(ed, tab)).toBe(false);
     expect(h.alerts).toEqual(['Could not open the file.']);
-    expect(fake(ed.tabs).tabs).toEqual([]);
+    expect(ed.tabs.tabs).toEqual([]);
     api.readProjectFile.mockResolvedValue({ ok: false, error: 'Denied' });
     const again = tabOf(ed, `${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
     expect(await world.tab.loadProjectEditorTab(ed, again)).toBe(false);
@@ -209,8 +195,8 @@ describe('showProjectEditorTab', () => {
   const setup = () => {
     world.viewer.innerHTML = '<div id="ws-editor"></div>';
     const ed = world.tab.ensureProjectEditor('p1');
-    const tab = fake(ed.tabs).add(`${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
-    return { ed, tab: tab as never };
+    const tab = ed.tabs.add(`${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
+    return { ed, tab };
   };
 
   test('reads the file, puts the editor in the page and activates the tab', async () => {
@@ -218,22 +204,22 @@ describe('showProjectEditorTab', () => {
     const { ed, tab } = setup();
     await world.tab.showProjectEditorTab(ed, tab);
     expect(pick(world.viewer, '#ws-editor').firstElementChild).toBe(ed.host);
-    expect(fake(ed.tabs).active).toBe(tab);
+    expect(ed.tabs.active).toBe(tab);
   });
 
   test('a file that cannot be read shows nothing; a newer request wins over an older one', async () => {
     const api = installApi({ readProjectFile: { ok: false, error: 'x' } });
     const { ed, tab } = setup();
     await world.tab.showProjectEditorTab(ed, tab);
-    expect(fake(ed.tabs).active).toBeNull();
-    const second = fake(ed.tabs).add(`${ROOT}/b.md`, { projectId: 'p1', root: ROOT, rel: 'b.md' }) as never;
+    expect(ed.tabs.active).toBeNull();
+    const second = ed.tabs.add(`${ROOT}/b.md`, { projectId: 'p1', root: ROOT, rel: 'b.md' });
     const gate: { finish(value: unknown): void } = { finish: () => undefined };
     api.readProjectFile.mockImplementationOnce(() => new Promise(resolve => { gate.finish = resolve; }));
     const older = world.tab.showProjectEditorTab(ed, second);
     ed.request = (ed.request ?? 0) + 1;
     gate.finish({ ok: true, content: 'late' });
     await older;
-    expect(fake(ed.tabs).active).toBeNull();
+    expect(ed.tabs.active).toBeNull();
   });
 
   test('the page of another project keeps its own editor; a diff is closed unless a closed tab asked to keep it', async () => {
@@ -256,7 +242,7 @@ describe('showProjectEditorTab', () => {
     const { ed, tab } = setup();
     world.viewer.innerHTML = '';
     await world.tab.showProjectEditorTab(ed, tab);
-    expect(fake(ed.tabs).active).toBe(tab);
+    expect(ed.tabs.active).toBe(tab);
   });
 });
 
@@ -267,7 +253,7 @@ describe('the side editor', () => {
     expect(world.tab.ensureSideEditor()).toBe(side);
     expect(side.host.className).toBe('ws-editor-panel');
     expect(side.projectId).toBeNull();
-    const panel = side.panel as unknown as RecPanel;
+    const panel = panelOf(side.panel);
     expect(panel.options).toMatchObject({ copyPath: true, previewByDefault: true });
   });
 
@@ -275,15 +261,15 @@ describe('the side editor', () => {
     world.viewer.innerHTML = '<div class="ws-editor-area has-side"><div id="ws-editor-side"><i></i></div></div>';
     const side = world.tab.ensureSideEditor();
     Object.assign(side, { projectId: 'p1', root: ROOT, rel: 'a.md' });
-    (side.panel as unknown as RecPanel).options.onClose?.();
-    expect((side.panel as unknown as RecPanel).calls).toEqual([['destroy', { discard: false }]]);
+    panelOf(side.panel).options.onClose?.();
+    expect(panelOf(side.panel).calls).toEqual([['destroy', { discard: false }]]);
     expect([side.projectId, side.root, side.rel]).toEqual([null, null, null]);
     const pane = pick(world.viewer, '#ws-editor-side');
     expect(pane.hidden).toBe(true);
     expect(pane.childElementCount).toBe(0);
     expect(pick(world.viewer, '.ws-editor-area').classList.contains('has-side')).toBe(false);
     world.tab.closeSideEditor({ discard: true });
-    expect((side.panel as unknown as RecPanel).calls.at(-1)).toEqual(['destroy', { discard: true }]);
+    expect(panelOf(side.panel).calls.at(-1)).toEqual(['destroy', { discard: true }]);
     world.viewer.innerHTML = '';
     expect(() => world.tab.closeSideEditor()).not.toThrow();
   });
@@ -293,7 +279,7 @@ describe('the side editor', () => {
     world.viewer.innerHTML = '<div class="ws-editor-area"><div id="ws-editor-side" hidden></div></div>';
     const side = world.tab.ensureSideEditor();
     Object.assign(side, { projectId: 'p1', root: ROOT, rel: 'a.md' });
-    const panel = side.panel as unknown as RecPanel;
+    const panel = panelOf(side.panel);
     expect(await panel.options.onSave?.(`${ROOT}/a.md`, 'x')).toEqual({ ok: true });
     expect(api.saveFileForPanel).toHaveBeenCalledWith(`${ROOT}/a.md`, 'x', undefined);
     await panel.options.openLinked?.(`${ROOT}/b.md`, { line: 2, column: 1 });
@@ -358,7 +344,7 @@ describe('saveProjectEditorFile', () => {
     expect(await world.tab.saveProjectEditorFile(ed, `${ROOT}/CLAUDE.md`, 'brief')).toEqual({ ok: true });
     expect(api.saveProjectBrief).toHaveBeenCalledWith('p1', 'brief');
     expect(ed.panel.open).toHaveBeenCalledWith('CLAUDE.md', `${ROOT}/CLAUDE.md`, 'brief + block', { fresh: true });
-    expect((world.globals.projectsUi as { files: Map<string, { content: string }> }).files.get('p1:CLAUDE.md')?.content).toBe('brief + block');
+    expect(world.tab.filesEnv.projectsUi.files.get('p1:CLAUDE.md')).toMatchObject({ content: 'brief + block' });
     expect(world.log).toContainEqual(['renderPlanMeta', world.project]);
   });
 
@@ -367,7 +353,7 @@ describe('saveProjectEditorFile', () => {
     const ed = target('CLAUDE.md');
     await world.tab.saveProjectEditorFile(ed, `${ROOT}/CLAUDE.md`, 'brief');
     expect(ed.panel.open).not.toHaveBeenCalled();
-    expect((world.globals.projectsUi as { files: Map<string, { content: string }> }).files.get('p1:CLAUDE.md')?.content).toBe('brief');
+    expect(world.tab.filesEnv.projectsUi.files.get('p1:CLAUDE.md')).toMatchObject({ content: 'brief' });
     const agents = target('AGENTS.md');
     world.log.length = 0;
     expect(await world.tab.saveProjectEditorFile(agents, `${ROOT}/AGENTS.md`, 'agents')).toEqual({ ok: true });

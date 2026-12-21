@@ -17,9 +17,9 @@ import * as twin from './worktrees-changes';
 import { pagePart, pointPage, resetWorktreesPage } from '../../../../testing/worktrees-page';
 import type { WtChange, WtChangesInfo, WtCommit, WtMergedResult, WtUnpushed } from './worktrees-changes';
 import type { LiveSession, WorktreeRepo } from './worktrees-list';
+import { golden } from '../../../../testing/golden-api';
+import { unchecked } from '../../../../testing/stand-in';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
@@ -59,7 +59,7 @@ function loadLegacy(): Helpers {
     `;window.__legacyChanges = { ${EXPORTS.join(', ')} };`,
   ].join('\n');
   window.eval(program);
-  return (window as unknown as { __legacyChanges: Helpers }).__legacyChanges;
+  return unchecked<Helpers>(Reflect.get(window, '__legacyChanges')); // the global the eval'd script sets
 }
 
 const NOW = Date.UTC(2026, 0, 1, 15, 30);

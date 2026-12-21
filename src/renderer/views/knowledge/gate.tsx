@@ -6,6 +6,7 @@
 import { useRef } from 'react';
 import type { ReactElement } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
+import { present } from '../../../common/present';
 import { pageDeps } from './page-deps';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { KnBusy, KnIcon, KnNotice, KnOption } from './components';
@@ -27,7 +28,7 @@ const openReleases = (project: KnProject) => () => {
 function KnSetup({ project, bin }: { project: KnProject; bin: KnBinary }) {
   const found = bin.found;
   const dl = bin.download;
-  const step = dl && !dl.error ? ({ download: 'Downloading…', verify: 'Checking the download…', install: 'Installing…' } as Record<string, string>)[dl.step as string] || 'Working…' : null;
+  const step = dl && !dl.error ? ({ download: 'Downloading…', verify: 'Checking the download…', install: 'Installing…' } as Record<string, string>)[String(dl.step)] || 'Working…' : null;
   const title = found ? `codebase-memory-mcp ${found.version} is too old` : 'Node Knowledge needs codebase-memory-mcp';
   const text = found
     ? `This tab needs ${bin.minimum} or later. The one found is at ${found.path}.`
@@ -116,6 +117,6 @@ export function knGate(project: KnProject, s: KnTabState, folder: string | null,
       </div>
     );
   }
-  if (!fstatus?.indexed) return <KnIndexNotice project={project} s={s} folder={folder as string} body={body} />;
+  if (!fstatus?.indexed) return <KnIndexNotice project={project} s={s} folder={present(folder, 'folder shown')} body={body} />;
   return null;
 }

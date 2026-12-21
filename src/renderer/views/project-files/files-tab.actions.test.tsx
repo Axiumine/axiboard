@@ -52,7 +52,7 @@ describe('explorerResult', () => {
     world.log.length = 0;
     const copy = result('copy', 'docs/a.md', 'docs/b.md');
     await world.tab.explorerResult(world.project, copy, 'x');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'applyBrowserFileAction')).toEqual([]);
+    expect(world.log.filter(entry => entry[0] === 'applyBrowserFileAction')).toEqual([]);
   });
 });
 

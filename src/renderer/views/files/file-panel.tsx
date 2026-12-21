@@ -22,7 +22,6 @@ import { page } from './file-panel-page';
 import type { CurrentTab, DiffCurrent, FileCurrent, SessionState } from './file-panel-types';
 import type { EditorTab, EditorTabPanel, EditorTabs } from '../viewer/editor-tabs';
 import type { FileActionChange, FileEntry } from '../viewer/file-actions';
-import type { ViewerHistory } from '../viewer/viewer-panel';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 
@@ -522,7 +521,7 @@ function fileEditors(sessionId: string, state: SessionState): EditorTabs {
     storageKey: fileTabsKey(sessionId),
     createPanel: (element, tab, shared) => new Viewer(element, {
       ...shared,
-      history: shared.history as ViewerHistory,
+      history: shared.history,
       copyPath: true, language: 'auto',
       storageKey: 'markdownPreviewMode', previewByDefault: true,
       onSave: (filePath, content, options) => api().saveFileForPanel(filePath, content, options),

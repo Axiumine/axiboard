@@ -8,6 +8,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { must, pick, pickOf } from '../../../../testing/cov24-helpers';
 import { WtFormDialog, wtFormDialog } from './WtFormDialog';
 import type { WtFormUi } from './WtFormDialog';
+import { reactHandler } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -20,9 +22,8 @@ const errorText = (): string => pick('.wt-dialog-error').textContent;
 
 /** The click handler React holds for `el`, called as a press that got past the disabled attribute. */
 function pressAnyway(el: HTMLElement): void {
-  const key = must(Object.keys(el).find(name => name.startsWith('__reactProps$')));
-  const props = must((el as unknown as Record<string, { onClick(): void } | undefined>)[key]);
-  act(() => { props.onClick(); });
+  const press = reactHandler(el, 'onClick');
+  act(() => { press(); });
 }
 
 const settle = () => act(async () => { await Promise.resolve(); });
@@ -48,7 +49,7 @@ describe('wtFormDialog', () => {
       submit: () => {
         n += 1;
         // A caller's submit may throw anything, not only an Error.
-        throw (n === 1 ? 'nope' : {}) as Error;
+        throw unchecked<Error>(n === 1 ? 'nope' : {}); // thrown values that are no Error, on purpose
       },
     });
     fireEvent.click(confirmButton());

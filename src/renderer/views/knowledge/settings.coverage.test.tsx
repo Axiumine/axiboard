@@ -11,6 +11,8 @@ import * as StateModule from './state';
 import { knState } from './state';
 import type { KnStatus } from './state';
 import { BIN, knowledgeHarness, project, ready, renderKnowledgeView, settle } from './knowledge.scenarios';
+import { pick, pickOf } from '../../../../testing/dom-query';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const h = knowledgeHarness();
 const P = project();
@@ -85,14 +87,14 @@ describe('the view', () => {
 
   test('an update is announced, with the release page the status gives or the project\'s own', async () => {
     const open = vi.fn();
-    (window as unknown as { api: Record<string, unknown> }).api = { openExternal: open, platform: 'linux' };
+    Object.assign(window, { api: { openExternal: open, platform: 'linux' } });
     const view = await draw(full({ binary: { ...BIN, updateAvailable: true, latest: '0.13.0', releasePage: 'https://example.test/rel' } }));
     expect(view.container.textContent).toContain('0.13.0 is out.');
-    fireEvent.click(view.container.querySelector('[data-kn-act="releases"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="releases"]'));
     expect(open).toHaveBeenLastCalledWith('https://example.test/rel');
     view.unmount();
     const plain = await draw(full({ binary: { ...BIN, updateAvailable: true, latest: '0.13.0' } }));
-    fireEvent.click(plain.container.querySelector('[data-kn-act="releases"]') as HTMLElement);
+    fireEvent.click(pick(plain.container, '[data-kn-act="releases"]'));
     expect(open).toHaveBeenLastCalledWith('https://github.com/DeusData/codebase-memory-mcp/releases');
     plain.unmount();
     expect((await draw(full())).container.querySelector('[data-kn-act="releases"]')).toBeNull();
@@ -122,7 +124,7 @@ describe('the view', () => {
       { ...ready('/work/api', 'api'), mode: 'in-place', shared: true },
       { path: '/work/wt', mode: 'worktree', indexed: false, job: { state: 'running', kind: 'index' } },
     ] }), proj);
-    const folder = (path: string) => view.container.querySelector(`[data-kn-folder="${path}"]`) as HTMLElement;
+    const folder = (path: string) => pick(view.container, `[data-kn-folder="${path}"]`);
     expect(folder('/work/proj').querySelector('[data-kn-share]')).toBeNull();
     expect(folder('/work/proj').querySelector('[data-kn-act="delete"]')).toBeNull();
     expect(folder('/work/proj').querySelector('.ws-row-k > span')?.textContent).toBe('CBM name: proj');
@@ -141,17 +143,17 @@ describe('the view', () => {
 });
 
 describe('what the controls do', () => {
-  const saved = (view: { container: HTMLElement }) => view.container.querySelector('#kn-set-saved') as HTMLElement;
+  const saved = (view: { container: HTMLElement }) => pick(view.container, '#kn-set-saved');
   const settings = () => h.calls.filter(c => c[0] === 'setKnowledgeSettings').map(c => c[1][1]);
 
   test('each switch and each choice is saved at once, and what CBM answers is the new setting; the Saved mark flashes', async () => {
     const flash = vi.spyOn(pageDeps, 'flashSaved').mockImplementation(() => undefined);
-    h.answers.setKnowledgeSettings = (_p, patch) => ({ settings: { ...(patch as object), mode: 'fast' } });
+    h.answers.setKnowledgeSettings = (_p, patch) => ({ settings: { ...fieldsOf(patch), mode: 'fast' } });
     const view = await draw(full());
-    fireEvent.click(view.container.querySelector('#kn-set-enabled') as HTMLElement);
-    fireEvent.click(view.container.querySelector('#kn-set-refresh') as HTMLElement);
-    fireEvent.click(view.container.querySelector('#kn-set-cross') as HTMLElement);
-    fireEvent.change(view.container.querySelector('#kn-set-profile') as HTMLElement, { target: { value: 'scout' } });
+    fireEvent.click(pick(view.container, '#kn-set-enabled'));
+    fireEvent.click(pick(view.container, '#kn-set-refresh'));
+    fireEvent.click(pick(view.container, '#kn-set-cross'));
+    fireEvent.change(pick(view.container, '#kn-set-profile'), { target: { value: 'scout' } });
     await settle();
     expect(settings()).toEqual([{ enabled: false }, { autoRefresh: false }, { crossRepo: true }, { toolProfile: 'scout' }]);
     expect(flash).toHaveBeenCalledTimes(4);
@@ -168,17 +170,17 @@ describe('what the controls do', () => {
     h.viewer.appendChild(body);
     h.answers.setKnowledgeSettings = () => ({ settings: {} });
     const view = await draw(full());
-    fireEvent.change(view.container.querySelector('#kn-set-mode') as HTMLElement, { target: { value: 'moderate' } });
+    fireEvent.change(pick(view.container, '#kn-set-mode'), { target: { value: 'moderate' } });
     await settle();
     expect(redraw).toHaveBeenCalledTimes(1);
-    fireEvent.click(view.container.querySelector('[data-kn-folder="/work/web"] [data-kn-share]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-folder="/work/web"] [data-kn-share]'));
     await settle();
     expect(settings().at(-1)).toEqual({ share: { '/work/web': true } });
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
     h.answers.setKnowledgeSettings = () => ({ error: 'read-only' });
     flash.mockClear();
-    fireEvent.click(view.container.querySelector('#kn-set-enabled') as HTMLElement);
+    fireEvent.click(pick(view.container, '#kn-set-enabled'));
     await settle();
     expect(alerts).toEqual(['read-only']);
     expect(flash).not.toHaveBeenCalled();
@@ -188,7 +190,7 @@ describe('what the controls do', () => {
     const flash = vi.spyOn(pageDeps, 'flashSaved').mockImplementation(() => undefined);
     h.answers.setKnowledgeSettings = () => ({ settings: { enabled: true } });
     const view = await draw(null);
-    fireEvent.click(view.container.querySelector('#kn-set-enabled') as HTMLElement);
+    fireEvent.click(pick(view.container, '#kn-set-enabled'));
     await settle();
     expect(knState(P).status).toBeNull();
     expect(flash).toHaveBeenCalledTimes(1);
@@ -205,14 +207,14 @@ describe('what the controls do', () => {
     expect(one.container.querySelector('[data-kn-act="link"]')?.getAttribute('title')).toBe('Needs two attached folders with a graph');
     one.unmount();
     const view = await draw(full());
-    const link = view.container.querySelector<HTMLButtonElement>('[data-kn-act="link"]') as HTMLButtonElement;
+    const link = pickOf(view.container, '[data-kn-act="link"]', HTMLButtonElement);
     expect(link.title).toBe('');
     await act(async () => { link.click(); await Promise.resolve(); });
     await settle();
     expect(redraw).toHaveBeenCalledTimes(1);
     expect(link.disabled).toBe(false);
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
     h.answers.knowledgeLinkCrossRepo = () => ({ error: 'no daemon' });
     await act(async () => { link.click(); await Promise.resolve(); });
     await settle();
@@ -225,26 +227,26 @@ describe('what the controls do', () => {
     const indexAll = vi.spyOn(StateModule, 'knIndexAll').mockImplementation(() => Promise.resolve());
     const ignore = vi.spyOn(StateModule, 'knEditIgnore').mockImplementation(() => Promise.resolve());
     const del = vi.spyOn(StateModule, 'knConfirmDelete').mockImplementation(() => undefined);
-    const pick = vi.spyOn(StateModule, 'knPickBinary').mockImplementation(() => Promise.resolve());
+    const pickBinary = vi.spyOn(StateModule, 'knPickBinary').mockImplementation(() => Promise.resolve());
     const redraw = vi.spyOn(StateModule.knTabHooks, 'render').mockImplementation(() => undefined);
     const body = document.createElement('div');
     body.id = 'ws-body';
     body.className = 'ws-body kn-body';
     h.viewer.appendChild(body);
     const view = await draw(full({ binary: { found: { path: '/opt/cbm', version: '1', source: 'settings', ok: true } } }));
-    const api = view.container.querySelector('[data-kn-folder="/work/api"]') as HTMLElement;
-    fireEvent.click(api.querySelector('[data-kn-act="index-folder"]') as HTMLElement);
+    const api = pick(view.container, '[data-kn-folder="/work/api"]');
+    fireEvent.click(pick(api, '[data-kn-act="index-folder"]'));
     expect(index).toHaveBeenCalledWith(P, '/work/api', expect.anything());
-    fireEvent.click(api.querySelector('[data-kn-act="ignore"]') as HTMLElement);
+    fireEvent.click(pick(api, '[data-kn-act="ignore"]'));
     expect(ignore).toHaveBeenCalledWith(P, '/work/api');
-    fireEvent.click(api.querySelector('[data-kn-act="delete"]') as HTMLElement);
+    fireEvent.click(pick(api, '[data-kn-act="delete"]'));
     expect(del).toHaveBeenCalledWith(P, '/work/api', expect.anything());
-    fireEvent.click(view.container.querySelector('[data-kn-act="index-all"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="index-all"]'));
     expect(indexAll).toHaveBeenCalledTimes(1);
-    fireEvent.click(view.container.querySelector('[data-kn-act="pick-binary"]') as HTMLElement);
-    expect(pick).toHaveBeenCalledWith(P);
-    await act(async () => { fireEvent.click(view.container.querySelector('[data-kn-act="clear-binary"]') as HTMLElement); await Promise.resolve(); });
-    await act(async () => { fireEvent.click(view.container.querySelector('[data-kn-act="restart"]') as HTMLElement); await Promise.resolve(); });
+    fireEvent.click(pick(view.container, '[data-kn-act="pick-binary"]'));
+    expect(pickBinary).toHaveBeenCalledWith(P);
+    await act(async () => { fireEvent.click(pick(view.container, '[data-kn-act="clear-binary"]')); await Promise.resolve(); });
+    await act(async () => { fireEvent.click(pick(view.container, '[data-kn-act="restart"]')); await Promise.resolve(); });
     await settle();
     expect(h.calls.find(c => c[0] === 'setKnowledgeGlobal')?.[1]).toEqual([{ binaryPath: '' }]);
     expect(h.calls.some(c => c[0] === 'knowledgeRestart')).toBe(true);

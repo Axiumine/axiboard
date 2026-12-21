@@ -16,7 +16,9 @@ export const PROJECT_FILES_SEARCH_GLOBALS = [
 /** The constants project-files-search.js declared (window values, read by bare name). */
 export const PROJECT_FILES_SEARCH_VALUES = ['FILES_SEARCH_DEBOUNCE_MS', 'FILES_SEARCH_PAGE', 'SEARCH_OPTION_KEYS', 'PRESERVE_CASE_ICON', 'SICONS'] as const;
 
-export function installProjectFilesSearch(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
-  const table = search as unknown as Record<string, unknown>;
-  for (const name of [...PROJECT_FILES_SEARCH_GLOBALS, ...PROJECT_FILES_SEARCH_VALUES]) target[name] = table[name];
+export function installProjectFilesSearch(target: object = window): void {
+  for (const name of [...PROJECT_FILES_SEARCH_GLOBALS, ...PROJECT_FILES_SEARCH_VALUES]) {
+    const held: unknown = Reflect.get(search, name);
+    Reflect.set(target, name, held);
+  }
 }

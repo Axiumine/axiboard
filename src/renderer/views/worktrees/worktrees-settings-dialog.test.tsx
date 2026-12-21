@@ -10,18 +10,19 @@ import { wtFormDialog } from './WtFormDialog';
 import { wtPreviewTemplate } from './worktrees-create';
 import { wtPatternsText } from './worktrees-changes';
 import { wtTabState } from './worktrees-actions';
+import { must } from '../../../../testing/must';
 test('the preview shows the template filled in and follows the typing', async () => {
   const actions = { setNotice: () => {}, reload: async () => {} };
-  const d = createWorktreeActionDialogs(actions as never, {
-    formDialog: o => wtFormDialog(o as never),
-    previewTemplate: (t, r, ref, root) => wtPreviewTemplate(t, r as never, ref, root), patternsText: l => wtPatternsText(l),
+  const d = createWorktreeActionDialogs(actions, {
+    formDialog: o => wtFormDialog(o),
+    previewTemplate: (t, r, ref, root) => wtPreviewTemplate(t, r, ref, root), patternsText: l => wtPatternsText(l),
   });
-  wtTabState('p').repositories = [{ id: 'r', name: 'shop', mainPath: '/w/shop', worktrees: [] }] as never;
-  void d.settings({ id: 'p', root: '/w' } as never);
+  wtTabState('p').repositories = [{ id: 'r', name: 'shop', mainPath: '/w/shop', worktrees: [] }];
+  void d.settings({ id: 'p', root: '/w' });
   await new Promise(r => setTimeout(r, 20));
-  const prev = document.querySelector('#wt-s-preview')!;
+  const prev = must(document.querySelector('#wt-s-preview'));
   expect(prev.textContent).toBe('/w/shop.worktrees/feature-example');
-  const input = document.querySelector<HTMLInputElement>('#wt-s-template')!;
+  const input = must(document.querySelector<HTMLInputElement>('#wt-s-template'));
   input.value = '$BASE_ROOT/x-$REF_NAME'; input.dispatchEvent(new Event('input', { bubbles: true }));
   expect(prev.textContent).toBe('/w/x-feature-example');
 });

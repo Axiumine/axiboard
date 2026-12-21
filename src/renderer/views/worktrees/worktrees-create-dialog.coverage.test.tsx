@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/cov24-helpers';
 import type { WtFormOptions, WtFormUi } from './WtFormDialog';
 
-const shell = vi.hoisted(() => ({ stand: null as null | ((options: unknown) => Promise<unknown>) }));
+const shell = vi.hoisted(() => ({ stand: null as null | ((options: WtFormOptions) => Promise<unknown>) }));
 vi.mock('./WtFormDialog', async (importActual) => {
   const actual = await importActual<typeof import('./WtFormDialog')>();
   return { ...actual, wtFormDialog: (options: WtFormOptions) => (shell.stand ? shell.stand(options) : actual.wtFormDialog(options)) };
@@ -19,7 +19,7 @@ import { wtActions } from './worktrees-tab';
 import type { WorktreeRepo } from './worktrees-list';
 
 const repo: WorktreeRepo = { id: '/w/shop/.git', name: 'shop', mainPath: '/w/shop', attachedFolders: ['/w/shop'], worktrees: [] };
-const win = window as unknown as { api?: Record<string, unknown> };
+const win: { api?: object } = window;
 
 let state: { repositories: WorktreeRepo[]; settings: Record<string, unknown> | null; dialogOpen: boolean; selectedRepos: string[] };
 let notices: unknown[];
@@ -79,10 +79,10 @@ describe('wtCreateDialog', () => {
   });
 
   test('a cancelled dialog, or one closed with true, ends with nothing made; the tab is marked busy while it is open', async () => {
-    let options: WtFormOptions | null = null;
-    shell.stand = (given) => { options = given as WtFormOptions; expect(state.dialogOpen).toBe(true); return Promise.resolve(null); };
+    const given: WtFormOptions[] = [];
+    shell.stand = (options) => { given.push(options); expect(state.dialogOpen).toBe(true); return Promise.resolve(null); };
     expect(await wtCreateDialog({ id: 'p' }, repo, host, '/w')).toBeNull();
-    expect(must(options as WtFormOptions | null).title).toBe('New worktree');
+    expect(must(given[0]).title).toBe('New worktree');
     expect(state.dialogOpen).toBe(false);
     shell.stand = () => Promise.resolve(true);
     expect(await wtCreateDialog({ id: 'p' }, null, host)).toBeNull();
@@ -90,10 +90,10 @@ describe('wtCreateDialog', () => {
   });
 
   test('a submit before the form is wired says it is not ready', async () => {
-    let seen: WtFormOptions | null = null;
-    shell.stand = (given) => { seen = given as WtFormOptions; return Promise.resolve(null); };
+    const seen: WtFormOptions[] = [];
+    shell.stand = (options) => { seen.push(options); return Promise.resolve(null); };
     await wtCreateDialog({ id: 'p' }, null, host);
-    expect(await must(seen as WtFormOptions | null).submit(ui())).toEqual({ error: 'Not ready.' });
+    expect(await must(seen[0]).submit(ui())).toEqual({ error: 'Not ready.' });
   });
 
   test('a made worktree is told, the tab reloads, the session asked for is started, and the dialog answers with the result', async () => {

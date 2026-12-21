@@ -9,9 +9,9 @@ import {
   KN_SIDE_TTL_MS, knGitMenuItems, knImpactButtonHtml, knIsAttached, knOpenFileSymbols, knOpenImpact, knOpenSearch, knProjectById, knRenderSideCard,
   knSideCache,
 } from './links';
-import type { KnMenuItem } from './links';
 import { knImpactState, knSearchState, knState, knTabHooks } from './state';
-import { knowledgeHarness, project, ready } from './knowledge.scenarios';
+import { at, knowledgeHarness, project, ready } from './knowledge.scenarios';
+import { pick, pickOf } from '../../../../testing/dom-query';
 
 const h = knowledgeHarness();
 const P = project();
@@ -65,11 +65,11 @@ describe('the entries', () => {
   });
 
   test('the History\'s menus: the impact of the uncommitted changes, or since a commit; none for anything else', () => {
-    const [uncommitted] = knGitMenuItems({ projectId: 'p1', folderPath: '/work/api' }, 'uncommitted') as [KnMenuItem];
+    const uncommitted = at(knGitMenuItems({ projectId: 'p1', folderPath: '/work/api' }, 'uncommitted'), 0);
     expect(uncommitted.label).toBe('Impact of the uncommitted changes');
     uncommitted.onClick();
     expect(knImpactState(knState(P), '/work/api')).toMatchObject({ against: 'uncommitted' });
-    const [commit] = knGitMenuItems({ projectId: 'p1', folderPath: '/work/api' }, 'commit', { hash: 'abc' }) as [KnMenuItem];
+    const commit = at(knGitMenuItems({ projectId: 'p1', folderPath: '/work/api' }, 'commit', { hash: 'abc' }), 0);
     commit.onClick();
     expect(knImpactState(knState(P), '/work/api')).toMatchObject({ against: 'since', ref: 'abc' });
     expect(knGitMenuItems({ projectId: 'p1', folderPath: '/work/api' }, 'commit', {})).toEqual([]);
@@ -94,9 +94,9 @@ describe('the Code graph card', () => {
     await render(undefined);
     const el = card();
     const real = window.api;
-    (window as unknown as { api: unknown }).api = {};
+    Object.assign(window, { api: {} });
     await render(el);
-    (window as unknown as { api: unknown }).api = real;
+    Object.assign(window, { api: real });
     expect(el.hidden).toBe(false);
     expect(el.innerHTML).toBe('');
   });
@@ -164,21 +164,21 @@ describe('the Code graph card', () => {
     h.page.tab = 'files';
     const el = card();
     await render(el);
-    fireEvent.click(el.querySelector('[data-kn-act="open"]') as HTMLElement);
+    fireEvent.click(pick(el, '[data-kn-act="open"]'));
     expect(h.page.tab).toBe('knowledge');
-    const input = el.querySelector('input') as HTMLInputElement;
+    const input = pickOf(el, 'input', HTMLInputElement);
     fireEvent.change(input, { target: { value: 'handler' } });
-    fireEvent.submit(el.querySelector('form') as HTMLElement);
+    fireEvent.submit(pick(el, 'form'));
     expect(knState(P).view).toBe('search');
     expect(knSearchState(knState(P), '/work/api').query).toBe('handler');
     el.querySelector('input')?.remove();
-    fireEvent.submit(el.querySelector('form') as HTMLElement);
+    fireEvent.submit(pick(el, 'form'));
     expect(knSearchState(knState(P), '/work/api').query).toBe('');
     const empty = { id: 'p9', root: '', folders: [] };
     knSideCache.set('p9', { at: Date.now(), status: { folders: [] } });
     const lone = card();
     await act(async () => { await knRenderSideCard(empty, lone); });
-    fireEvent.submit(lone.querySelector('form') as HTMLElement);
+    fireEvent.submit(pick(lone, 'form'));
     expect(knState(empty).view).toBe('overview');
   });
 });

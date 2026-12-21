@@ -6,9 +6,11 @@ import { describe, expect, test, vi } from 'vitest';
 import {
   knExpandNode, knLoadSymbol, knOpenSymbolPanel, knOpenTrace, knRunSearch, knRunTrace, knSearch, knTraceState,
 } from './explore-state';
-import type { SearchView, SymbolState, } from './explore-state';
+import type { SearchPage, SearchView, SymbolState, TraceNode } from './explore-state';
 import { knState, knTabHooks } from './state';
 import { at, knowledgeHarness, project } from './knowledge.scenarios';
+import { fieldsOf } from '../../../common/unknown-values';
+import { partly } from '../../../../testing/stand-in';
 
 const h = knowledgeHarness();
 const P = project();
@@ -17,8 +19,7 @@ const table = (rows: unknown[][], extra: Record<string, unknown> = {}) => ({ col
 /** What knowledgeQuery answers for each tool, by name. */
 const tools = (byTool: Record<string, unknown>) => {
   h.answers.knowledgeQuery = (_p, _f, tool) => {
-    const answer = byTool[tool as string];
-    return typeof answer === 'function' ? (answer as () => unknown)() : answer;
+    return byTool[String(tool)];
   };
 };
 const queryArgs = (tool: string) => h.calls.filter(c => c[0] === 'knowledgeQuery' && c[1][2] === tool).map(c => c[1][3]);
@@ -27,7 +28,7 @@ describe('the search', () => {
   const search = (init: Partial<SearchView> = {}): SearchView => Object.assign(knSearch(knState(P), '/work/api'), init);
 
   test('nothing to look for empties the results', async () => {
-    const d = search({ results: { kind: 'symbols' } as never, query: '  ', namePattern: ' ', filePattern: '' });
+    const d = search({ results: partly<SearchPage>({ kind: 'symbols' }), query: '  ', namePattern: ' ', filePattern: '' });
     await knRunSearch(P, '/work/api', d);
     expect(d.results).toBeNull();
     expect(h.calls).toEqual([]);
@@ -42,7 +43,7 @@ describe('the search', () => {
     tools({ search_graph: table([['x.b', 'b', 'Function', 'x.ts', 1]], { total: 60, has_more: false, next_offset: null }) });
     await knRunSearch(P, '/work/api', d, { more: true });
     expect(queryArgs('search_graph')[1]).toEqual({ limit: 30, offset: 30, query: 'charge', label: 'Function', name_pattern: 'ch*', file_pattern: 'src/**' });
-    expect((d.results as { items: unknown[] }).items).toHaveLength(2);
+    expect(d.results?.items).toHaveLength(2);
     expect(d.loading).toBe(false);
     await knRunSearch(P, '/work/api', d, { more: true });
     expect(queryArgs('search_graph')[2]).toMatchObject({ offset: 0 });
@@ -51,12 +52,12 @@ describe('the search', () => {
   test('by symbol: a name pattern alone, and a failed answer is the view\'s error and keeps the results', async () => {
     tools({ search_graph: { error: 'index busy' } });
     const d = search({ namePattern: 'ch*' });
-    d.results = { kind: 'symbols', items: [] } as never;
+    d.results = partly<SearchPage>({ kind: 'symbols', items: [] });
     await knRunSearch(P, '/work/api', d);
     expect(queryArgs('search_graph')[0]).toEqual({ limit: 30, offset: 0, name_pattern: 'ch*' });
     expect(d.error).toBe('index busy');
     expect(d.results).toMatchObject({ kind: 'symbols' });
-    d.results = { kind: 'code' } as never;
+    d.results = partly<SearchPage>({ kind: 'code' });
     d.query = 'q';
     await knRunSearch(P, '/work/api', d, { more: true });
     expect(queryArgs('search_graph')[1]).toMatchObject({ offset: 0 });
@@ -70,10 +71,10 @@ describe('the search', () => {
     expect(d.results).toMatchObject({ kind: 'code', nextOffset: null });
     await knRunSearch(P, '/work/api', d, { more: true });
     expect(queryArgs('search_code')[1]).toMatchObject({ result_offset: 0 });
-    expect((d.results as { items: unknown[] }).items).toHaveLength(2);
+    expect(d.results?.items).toHaveLength(2);
     d.regex = false;
     d.filePattern = '';
-    d.results = { kind: 'code', nextOffset: 20, items: [], raw: [] } as never;
+    d.results = partly<SearchPage>({ kind: 'code', nextOffset: 20, items: [], raw: [] });
     await knRunSearch(P, '/work/api', d, { more: true });
     expect(queryArgs('search_code')[2]).toEqual({ pattern: 'foo(', limit: 20, result_offset: 20, context: 0 });
     tools({ search_code: { error: 'bad regex' } });
@@ -157,7 +158,7 @@ describe('the trace', () => {
     expect(queryArgs('trace_path')[0]).toMatchObject({ function_name: 'shop.api.charge', depth: 1, direction: 'both' });
     d.show = 'list';
     for (const depth of [4, 99, 0, Number.NaN]) { d.depth = depth; await knRunTrace(P, '/work/api', d); }
-    expect(queryArgs('trace_path').slice(1).map(a => (a as { depth: number }).depth)).toEqual([4, 10, 3, 3]);
+    expect(queryArgs('trace_path').slice(1).map(a => fieldsOf(a).depth)).toEqual([4, 10, 3, 3]);
   });
 
   test('the graph keeps the first step of each side; a trace without callers or callees keeps the raw answer; an error or an ambiguity stops there', async () => {
@@ -184,7 +185,7 @@ describe('the trace', () => {
   test('opening a node of the graph adds the next step on its side', async () => {
     const d = trace();
     d.tree = { qn: 'root', name: 'root', callers: [{ qn: 'a.up', name: 'up', label: null, risk: null }], callees: [{ qn: 'a.down', name: 'down', label: null, risk: null }] };
-    const node = (side: 'callers' | 'callees', qn: string, id: string) => ({ side, qn, id }) as never;
+    const node = (side: 'callers' | 'callees', qn: string, id: string) => partly<TraceNode>({ side, qn, id });
     tools({ trace_path: { callers: table([['b.up2', 'up2', 'Function', 'b.ts', 1], ['b.far', 'far', 'Function', 'b.ts', 3]]), callees: table([['b.down2', 'down2', 'Function', 'b.ts', undefined]]) } });
     expect(await knExpandNode(P, '/work/api', d, node('callers', 'a.up', 'c/a.up'))).toBe(true);
     expect(queryArgs('trace_path').at(-1)).toMatchObject({ function_name: 'a.up', depth: 1, direction: 'inbound' });
@@ -196,5 +197,13 @@ describe('the trace', () => {
     expect(await knExpandNode(P, '/work/api', d, node('callers', 'a.up', 'c/a.up'))).toBe(false);
     tools({ trace_path: { status: 'ambiguous', suggestions: [] } });
     expect(await knExpandNode(P, '/work/api', d, node('callers', 'a.up', 'c/a.up'))).toBe(false);
+  });
+
+  test('a tree that went away while the step was asked for stays away', async () => {
+    const d = trace();
+    d.tree = null;
+    tools({ trace_path: { callers: table([['b.up2', 'up2', 'Function', 'b.ts', 1]]) } });
+    expect(await knExpandNode(P, '/work/api', d, partly<TraceNode>({ side: 'callers', qn: 'a.up', id: 'c/a.up' }))).toBe(true);
+    expect(d.tree).toBeNull();
   });
 });

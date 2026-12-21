@@ -43,6 +43,8 @@ vi.mock('../projects/menus-items', () => ({ attachFolderAsk: mocks.attachFolderA
 import { pageDeps } from './page-deps';
 
 const project = { id: 'p1' };
+const target = { projectPath: '/demo/alpha', projectId: 'p1', trackId: null, projectName: 'Alpha' };
+const track = { id: 't1', name: 'Alpha track', sessions: [] };
 
 describe('the entries of pageDeps', () => {
   test('the page values are read when asked', () => {
@@ -57,14 +59,14 @@ describe('the entries of pageDeps', () => {
     expect(pageDeps.projectTab(project)).toBe('files');
     expect(pageDeps.showProjectTab(project, 'knowledge')).toBe('shown');
     expect(mocks.showProjectTab).toHaveBeenCalledWith(project, 'knowledge');
-    expect(pageDeps.launchTargetFor(project, 't1')).toBe('target');
-    expect(mocks.helpers.launchTargetFor).toHaveBeenCalledWith(project, 't1');
+    expect(pageDeps.launchTargetFor(project, track)).toBe('target');
+    expect(mocks.helpers.launchTargetFor).toHaveBeenCalledWith(project, track);
   });
 
   test('the launch helpers and the dialogs', async () => {
-    expect(pageDeps.launchNewSession('target', { runtime: 'claude' })).toBe('launched');
-    expect(mocks.launchNewSession).toHaveBeenCalledWith('target', { runtime: 'claude' });
-    await expect(pageDeps.resolveDefaultSessionOptions('target')).resolves.toEqual({ model: 'm' });
+    expect(pageDeps.launchNewSession(target, { runtime: 'claude' })).toBe('launched');
+    expect(mocks.launchNewSession).toHaveBeenCalledWith(target, { runtime: 'claude' });
+    await expect(pageDeps.resolveDefaultSessionOptions(target)).resolves.toEqual({ model: 'm' });
     expect(pageDeps.attachFolderAsk(project)).toBe('asked');
     const options = { title: 't', bodyHtml: '', onSubmit: () => Promise.resolve() };
     expect(pageDeps.gitGraphOpenDialog(options)).toEqual({ dialog: 'form' });

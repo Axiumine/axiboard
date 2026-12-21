@@ -11,18 +11,16 @@ process.env.TZ = 'UTC';
 
 import { describe, expect, test } from 'vitest';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import * as React from 'react';
 import { PROJECT, REPO, SCENARIOS } from '../../../../testing/golden/r7/worktrees-dialogs.fixtures';
 import type { Driver, OpenArgs, Setup } from '../../../../testing/golden/r7/worktrees-dialogs.fixtures';
 import { wtFormDialog } from './WtFormDialog';
-import type { WtFormOptions } from './WtFormDialog';
 import { wtForceDeleteBranchDialog, wtLockDialog, wtMoveDialog, wtRemoveDialog } from './worktrees-dialogs';
 import type { WtDialogHost, WtDialogTabState } from './worktrees-dialogs';
 import type { LiveSession, Worktree, WorktreeRepo } from './worktrees-list';
+import { golden } from '../../../../testing/golden-api';
+import { must } from '../../../../testing/must';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -42,35 +40,35 @@ describe('worktrees dialogs, React twin against the legacy goldens', () => {
         sessionsByWorktree: () => live,
       };
       let pending: Promise<unknown> | null = null;
-      const repo = REPO as unknown as WorktreeRepo;
+      const repo: WorktreeRepo = REPO;
       const driver: Driver = {
         setup(s: Setup) {
-          live = new Map(Object.entries(s.live || {}).map(([p, list]) => [p, list as unknown as LiveSession[]]));
+          live = new Map(Object.entries(s.live || {}).map(([p, list]) => [p, list.map(session => ({ ...session }))]));
           tab.repositories = [repo];
           tab.settings = s.settings || null;
         },
         open(args: OpenArgs) {
           // Inside act (as the legacy run is), so the dialog's first render is flushed.
           return env.run(() => {
-            if (args.kind === 'form') pending = wtFormDialog(args.options as unknown as WtFormOptions);
+            if (args.kind === 'form') pending = wtFormDialog(args.options);
             else if (args.kind === 'lock') pending = wtLockDialog(PROJECT, args.wt as Worktree, host);
             else if (args.kind === 'move') pending = wtMoveDialog(PROJECT, args.wt as Worktree, host);
             else if (args.kind === 'remove') pending = wtRemoveDialog(PROJECT, repo, args.wt as Worktree, host);
             else pending = wtForceDeleteBranchDialog(PROJECT, repo, args.branch, args.why, host);
           });
         },
-        click: sel => env.click(sel),
-        input: (sel, value) => env.input(sel, value),
-        keydown: (sel, key) => env.keydown(sel, key),
+        click: async (sel) => { await env.click(sel); },
+        input: async (sel, value) => { await env.input(sel, value); },
+        keydown: async (sel, key) => { await env.keydown(sel, key); },
         check: (sel, on) => env.run((w: Window & typeof globalThis) => {
-          const el = w.document.querySelector(sel) as HTMLInputElement;
+          const el = must(w.document.querySelector<HTMLInputElement>(sel), sel);
           el.checked = on;
           el.dispatchEvent(new w.Event('change', { bubbles: true }));
         }),
         settle: () => golden.settle(),
         snap(label) {
           const overlay = env.document.querySelector('.add-project-overlay');
-          const active = env.document.activeElement as HTMLElement | null;
+          const active = env.document.activeElement;
           steps.push({
             label,
             html: overlay ? env.html('.add-project-overlay') : null,

@@ -10,6 +10,7 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
+import { unchecked } from '../../../../testing/stand-in';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 
 // The twin's menus call the tab's actions, the dialogs and the page through imports: the dialogs are
@@ -44,9 +45,9 @@ import { wtActionDialogs, wtActions } from './worktrees-tab';
 import { pagePart, pointPage, resetWorktreesPage, setPageSessions } from '../../../../testing/worktrees-page';
 import type { WtMenuItem, WtMenuProject } from './worktrees-menus';
 import type { LiveSession, Worktree, WorktreeRepo, WorktreesState } from './worktrees-list';
+import { golden } from '../../../../testing/golden-api';
+import { fieldOf } from '../../../common/unknown-values';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
@@ -88,19 +89,19 @@ let legacy: LegacyMenus | null = null;
 /** The twin's side of installActions: the tab's actions, its action dialogs and the page seams record the calls. */
 function recordTwinCalls(present: readonly string[]) {
   const record = (name: string) => (...args: unknown[]) => { recorded.push([name, ...JSON.parse(JSON.stringify(args)) as unknown[]]); };
-  const actions = wtActions() as unknown as Record<string, unknown>;
+  const actions = wtActions();
   for (const [name, method] of [
     ['wtStartSession', 'startSession'], ['wtOpenFolder', 'openFolder'], ['wtCopyPath', 'copyPath'], ['wtOpenInGitTab', 'openInGitTab'],
     ['wtOpenInGitGraph', 'openInGitGraph'], ['wtDetach', 'detach'], ['wtAttach', 'attach'], ['wtUnlock', 'unlock'], ['wtRepair', 'repair'],
     ['wtRepairMoved', 'repairMoved'],
-  ] as const) actions[method] = record(name);
-  actions.launchTarget = (project: { id?: string }, wt: { path: string }) => ({ target: project.id, path: wt.path });
-  const dialogs = wtActionDialogs() as unknown as Record<string, unknown>;
-  dialogs.merged = record('wtMergedDialog');
-  dialogs.prune = record('wtPruneDialog');
-  pointPage('showNewSessionDialog', record('showNewSessionDialog') as never);
-  pointPage('knOpenImpact', record('knOpenImpact') as never);
-  pointPage('showContextMenu', ((items: WtMenuItem[], position: unknown) => { recorded.push(['showContextMenu', describeItems(items), JSON.parse(JSON.stringify(position)) as unknown]); }) as never);
+  ] as const) Reflect.set(actions, method, record(name));
+  Reflect.set(actions, 'launchTarget', (project: { id?: string }, wt: { path: string }) => ({ target: project.id, path: wt.path }));
+  const dialogs = wtActionDialogs();
+  Reflect.set(dialogs, 'merged', record('wtMergedDialog'));
+  Reflect.set(dialogs, 'prune', record('wtPruneDialog'));
+  pointPage('showNewSessionDialog', record('showNewSessionDialog'));
+  pointPage('knOpenImpact', record('knOpenImpact'));
+  pointPage('showContextMenu', (items: WtMenuItem[], position: unknown) => { recorded.push(['showContextMenu', describeItems(items), JSON.parse(JSON.stringify(position)) as unknown]); });
   pagePart('gitGraph', present.includes('renderProjectGitGraphTab'));
   pagePart('impact', present.includes('knOpenImpact'));
   hoisted.record = (name, args) => { recorded.push([name, ...JSON.parse(JSON.stringify(args)) as unknown[]]); };
@@ -131,7 +132,7 @@ function loadLegacy(): LegacyMenus {
     `;window.__legacyMenus = { ${EXPORTS.join(', ')} };`,
   ].join('\n');
   window.eval(program);
-  return (window as unknown as { __legacyMenus: LegacyMenus }).__legacyMenus;
+  return unchecked<LegacyMenus>(Reflect.get(window, '__legacyMenus')); // the global the eval'd script sets
 }
 
 // --- Fixtures: made-up demo data ---
@@ -172,6 +173,9 @@ const S1: FixtureSession = { sessionId: 's1', runtime: 'claude', name: 'Fix <car
 const S2: FixtureSession = { sessionId: 's2', runtime: 'codex', name: null, summary: 'Refactor checkout', modified: new Date(ago(120)).toISOString(), fixtureActivity: 'running' };
 const S3: FixtureSession = { sessionId: 's3', runtime: 'opencode', name: 'Login', created: new Date(ago(900)).toISOString() };
 
+/** ICONS of icons.js, which the script declares on the page. */
+const pageIcons = () => unchecked<Record<string, (size: number, cls: string) => string>>(Reflect.get(window, 'ICONS'));
+
 function setGlobals({ platform = 'darwin', changesApi = true, active = 's2' }: { platform?: string; changesApi?: boolean; active?: string | null } = {}) {
   Reflect.set(globalThis, 'activeSessionId', active);
   setPageSessions({ activeId: active });
@@ -198,7 +202,7 @@ function describeItems(items: readonly WtMenuItem[]): Described[] {
         onClick();
         out.click = recorded;
       } catch (error) {
-        out.click = { threw: (error as Error).name };
+        out.click = { threw: String(fieldOf(error, 'name')) };
       }
       recorded = before;
     }
@@ -220,16 +224,16 @@ beforeAll(() => {
   Reflect.set(window, 'sessionTitle', (session: LiveSession) => (cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session'));
   Reflect.set(window, 'sessionActivity', (session: FixtureSession) => session.fixtureActivity || '');
   Reflect.set(window, 'cliIcon', (session: FixtureSession, size: number) => `<i data-cli="${session.runtime}" data-size="${size}"></i>`);
-  pointPage('sessionTitle', (session) => (cleanDisplayName((session as LiveSession).name || (session as LiveSession).aiTitle || (session as LiveSession).summary) || 'New session'));
-  pointPage('sessionActivity', (session) => (session as FixtureSession).fixtureActivity || '');
-  pointPage('cliIcon', (session, size) => `<i data-cli="${(session as FixtureSession).runtime}" data-size="${size}"></i>`);
+  pointPage('sessionTitle', (session) => (cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session'));
+  pointPage('sessionActivity', (session) => (typeof session.fixtureActivity === 'string' ? session.fixtureActivity : ''));
+  pointPage('cliIcon', (session, size) => `<i data-cli="${String(session.runtime)}" data-size="${size}"></i>`);
   Reflect.set(globalThis, 'LAUNCH_CLIS', ['claude', 'codex', 'opencode']);
   setGlobals();
   if (hasLegacy) legacy = loadLegacy();
   // The twin finds the CLI helpers the way the page gives them (functions of utils.js).
   if (!hasLegacy) {
     Reflect.set(window, 'harnessLabel', (id: string) => ({ claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' } as Record<string, string>)[id || 'claude'] || String(id));
-    Reflect.set(window, 'harnessIcon', (id: string, size = 14, cls = '') => (window as unknown as { ICONS: Record<string, (s: number, c: string) => string> }).ICONS[id in (window as unknown as { ICONS: object }).ICONS ? id : 'claude'](size, cls));
+    Reflect.set(window, 'harnessIcon', (id: string, size = 14, cls = '') => pageIcons()[id in pageIcons() ? id : 'claude'](size, cls));
     Reflect.set(window, 'cliIconClass', (id: string) => (id && id !== 'claude' ? `${id}-icon` : ''));
   }
   installActions();
@@ -352,7 +356,7 @@ describe('wtPickRepository', () => {
           Object.assign(tab, clone(state));
           result = L().wtPickRepository(project, 'anchor-el', fn);
         } else {
-          result = menus.wtPickRepository(clone(state), 'anchor-el', fn);
+          result = menus.wtPickRepository(clone(state), unchecked<Element>('anchor-el'), fn); // a stand-in for the anchor, to compare the call
         }
         const calls = recorded;
         recorded = [];

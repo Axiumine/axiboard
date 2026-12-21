@@ -5,16 +5,16 @@
 // Run: npx vitest run src/renderer/views/worktrees/WtMergedList
 /// <reference types="node" />
 import { expect, test } from 'vitest';
-import { createRequire } from 'node:module';
 import { mountIsland } from '../../app/mount';
 import { WtMergedList } from './WtMergedList';
 import { wtMergedListHtml } from './worktrees-changes';
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
-const norm = (n: Node) => golden.normalizeHtml(n, { inner: true }) as string;
+import { golden } from '../../../../testing/golden-api';
+import type { WtMergedResult } from './worktrees-changes';
+import type { LiveSession, WorktreeRepo } from './worktrees-list';
+const norm = (n: Node) => golden.normalizeHtml(n, { inner: true });
 test('the React list is the string list', () => {
-  const repo = { id: 'r', name: 'shop', mainPath: '/work/demo/shop', worktrees: [] };
-  const results = [
+  const repo: WorktreeRepo = { id: 'r', name: 'shop', mainPath: '/work/demo/shop', worktrees: [] };
+  const results: WtMergedResult[] = [
     { base: 'main <x>', worktrees: [] },
     { base: 'main', worktrees: [
       { path: '/work/demo/shop.worktrees/a', branch: 'a<1>', eligible: true },
@@ -23,11 +23,11 @@ test('the React list is the string list', () => {
       { path: '/work/demo/shop.worktrees/d', branch: 'd', eligible: true },
     ] },
   ];
-  const live = new Map([['/work/demo/shop.worktrees/d', [{ sessionId: 's' }]]]);
+  const live = new Map<string, LiveSession[]>([['/work/demo/shop.worktrees/d', [{ sessionId: 's' }]]]);
   for (const r of results) for (const l of [undefined, live]) {
-    const a = document.createElement('div'); a.innerHTML = wtMergedListHtml(r as never, repo as never, l as never, '/work/demo');
+    const a = document.createElement('div'); a.innerHTML = wtMergedListHtml(r, repo, l, '/work/demo');
     const b = document.createElement('div'); document.body.appendChild(b);
-    mountIsland(b, <WtMergedList result={r as never} repo={repo as never} live={l as never} homeDir="/work/demo" />, { sync: true });
+    mountIsland(b, <WtMergedList result={r} repo={repo} {...(l && { live: l })} homeDir="/work/demo" />, { sync: true });
     expect(norm(b)).toBe(norm(a));
     const ia = [...a.querySelectorAll('input')].map(i => i.checked), ib = [...b.querySelectorAll('input')].map(i => i.checked);
     expect(ib).toEqual(ia);

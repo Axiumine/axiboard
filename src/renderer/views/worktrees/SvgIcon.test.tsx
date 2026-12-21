@@ -6,6 +6,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { must } from '../../../../testing/cov24-helpers';
 import { HtmlElement, isPlainElement, SvgIcon } from './SvgIcon';
+import { first } from '../../../../testing/must';
 
 const draw = (html: string): HTMLElement => render(<HtmlElement html={html} />).container;
 
@@ -54,7 +55,7 @@ describe('HtmlElement and SvgIcon', () => {
 
   test('markup that is not one element goes in a wrapper with no box', () => {
     const host = draw('<b>a</b><i>b</i>');
-    const wrap = host.firstElementChild as HTMLElement;
+    const wrap = first(host, ':scope > *');
     expect(wrap.tagName).toBe('SPAN');
     expect(wrap.style.display).toBe('contents');
     expect(wrap.innerHTML).toBe('<b>a</b><i>b</i>');
@@ -62,7 +63,7 @@ describe('HtmlElement and SvgIcon', () => {
 
   test('an element whose own tags do not pair up is drawn as markup in a wrapper', () => {
     const host = draw('<b><b>a</b>');
-    expect((host.firstElementChild as HTMLElement).style.display).toBe('contents');
+    expect(first(host, ':scope > *').style.display).toBe('contents');
   });
 
   test('SvgIcon draws the svg it is given', () => {

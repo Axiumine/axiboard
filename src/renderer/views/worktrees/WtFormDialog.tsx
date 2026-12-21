@@ -11,6 +11,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { present } from '../../../common/present';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { activeElementInPage, useGlobalEvent } from '../sidebar/owner-document';
@@ -22,7 +23,7 @@ export interface WtFormUi {
   /** Show an error under the form; empty hides it. */
   setError(text?: string): void;
   /** Change the confirm button's label (when given) and whether it can be pressed. */
-  setConfirm(label?: string, enabled?: boolean): void;
+  setConfirm(label?: string | null, enabled?: boolean): void;
 }
 
 /** What submit returns: { error } to stay open, false to stay open silently, else the value the dialog resolves with. */
@@ -51,6 +52,9 @@ function errorOf(err: unknown): string {
   if (err && typeof err === 'object' && 'message' in err && (err as { message?: unknown }).message) return String((err as { message: unknown }).message);
   return String(err);
 }
+
+/** submit answered with a value to close with: undefined stands for a bare "done". */
+const gave = <T,>(result: WtSubmitResult<T>): result is T => result !== undefined;
 
 export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactElement {
   const { title, html = '', body, confirm = 'Save', danger = false, wide = false } = props;
@@ -82,8 +86,8 @@ export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactEle
   };
 
   const ui: WtFormUi = {
-    get dialog() { return dialogRef.current as HTMLElement; },
-    get confirmBtn() { return confirmRef.current as HTMLButtonElement; },
+    get dialog() { return present(dialogRef.current, 'dialog'); },
+    get confirmBtn() { return present(confirmRef.current, 'confirm button'); },
     setError(text) { now(() => setErrorText(text || '')); },
     setConfirm(next, on = true) {
       now(() => {
@@ -97,8 +101,8 @@ export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactEle
   uiRef.current = ui;
 
   // Escape, captured so nothing under the dialog sees it.
-  useGlobalEvent('document', 'keydown', (event) => {
-    if ((event as KeyboardEvent).key !== 'Escape') return;
+  useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
     event.stopPropagation();
     if (!busyRef.current) finish(null);
   }, { capture: true });
@@ -141,7 +145,7 @@ export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactEle
     });
     if (error) return;
     if (result === false) return;
-    finish(result === undefined ? true : (result as T));
+    finish(gave<T>(result) ? result : true);
   };
 
   return (

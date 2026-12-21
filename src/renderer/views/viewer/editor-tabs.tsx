@@ -36,6 +36,8 @@ import { bindScrollingTabs } from '../../ui/scrolling-tabs';
 import { fileIconHtml } from '../../ui/file-icons';
 import { app } from '../../app/shell/state';
 import { viewerPageHooks } from './page-hooks';
+import type { ViewerHistory } from './viewer-panel';
+import type { EditorTabData } from './editor-tab-data';
 
 export { EDITOR_TAB_INVALID_ICON, EDITOR_TAB_VALID_ICON } from './EditorTabsView';
 
@@ -50,12 +52,7 @@ export interface EditorLabelFile {
   project?: string;
 }
 
-/** What a tab keeps of how it was opened (the host's own data too). */
-export interface EditorTabData {
-  root?: string;
-  projectId?: string;
-  [key: string]: unknown;
-}
+export type { EditorTabData };
 
 /** What a tab says of its file's syntax check. */
 export interface EditorSyntax {
@@ -108,7 +105,7 @@ export interface EditorTabMenuItem {
 
 /** The options the viewer is made with by `createPanel`. */
 export interface EditorTabPanelOptions {
-  history: { back: unknown[]; forward: unknown[] };
+  history: ViewerHistory;
   onDirtyChange: () => void;
   onSyntaxChange: () => void;
 }
@@ -338,7 +335,7 @@ export class EditorTabs {
   declare opts: EditorTabsOptions;
   declare id: number;
   declare storageKey: string | null;
-  declare history: { back: unknown[]; forward: unknown[] };
+  declare history: ViewerHistory;
   /** { path, data, used, pinned, loaded, kept, panel, element, scroll }; the pinned ones first. */
   declare tabs: EditorTab[];
   declare active: EditorTab | null;

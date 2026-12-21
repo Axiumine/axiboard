@@ -48,19 +48,22 @@ import {
 } from './worktrees-tab';
 import type { WtProject } from './worktrees-tab';
 import type { WorktreeRepo, WorktreesState } from './worktrees-list';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const project: WtProject = { id: 'cov-tab', root: '/code/app', folders: [{ path: '/code/app' }] };
 const repoA: WorktreeRepo = { id: '/code/app/.git', name: 'app', mainPath: '/code/app', worktrees: [{ path: '/code/app', isMain: true, exists: true, branch: 'main' }] };
 const repoB: WorktreeRepo = { id: '/code/lib/.git', name: 'lib', mainPath: '/code/lib', worktrees: [{ path: '/code/lib', isMain: true, exists: true, branch: 'main' }] };
 const wt = { path: '/code/app', exists: true, branch: 'main' };
-const win = window as unknown as { api?: Record<string, unknown> };
+const win: { api?: object } = window;
+const setSettings = vi.fn(() => Promise.resolve({ ok: true }));
 
 let state: WtTabState;
 let body: HTMLElement;
 let reload: MockInstance;
 
 beforeEach(() => {
-  win.api = { setWorktreeSettings: vi.fn(() => Promise.resolve({ ok: true })) };
+  setSettings.mockClear();
+  win.api = { setWorktreeSettings: setSettings };
   state = wtTabState(project.id);
   Object.assign(state, { repositories: [repoA], selectedRepo: null, selectedRepos: [], settings: null, query: '', filter: 'all', notice: null, dialogOpen: false });
   body = document.createElement('div');
@@ -159,7 +162,7 @@ describe('the toolbar', () => {
     expect(state.query).toBe('fix');
     fireEvent.change(pickOf(HTMLSelectElement, '#wt-sort'), { target: { value: 'nameAsc' } });
     expect(state.settings).toEqual({ sortOrder: 'nameAsc' });
-    expect(win.api?.setWorktreeSettings).toHaveBeenCalledWith(project.id, { sortOrder: 'nameAsc' });
+    expect(setSettings).toHaveBeenCalledWith(project.id, { sortOrder: 'nameAsc' });
     fireEvent.change(pickOf(HTMLSelectElement, '#wt-sort'), { target: { value: 'createdDesc' } });
     expect(state.settings).toEqual({ sortOrder: 'createdDesc' });
     fireEvent.change(pickOf(HTMLSelectElement, '#wt-filter'), { target: { value: 'locked' } });
@@ -217,7 +220,7 @@ describe('the actions of the list', () => {
     expect(menu).toHaveBeenCalledTimes(4);
 
     toggle.mockClear(); open.mockClear(); menu.mockClear();
-    for (const action of ['toggle', 'repo-new', 'repo-more', 'running', 'session', 'changes', 'open', 'more', 'nonsense'] as WtAction[]) act_(action, {});
+    for (const action of ['toggle', 'repo-new', 'repo-more', 'running', 'session', 'changes', 'open', 'more', unchecked<WtAction>('nonsense')] as const) act_(action, {});
     for (const action of ['changes', 'more'] as WtAction[]) act_(action, target({ repo: repoA }));
     for (const action of ['changes', 'more'] as WtAction[]) act_(action, target({ wt }));
     expect(toggle).not.toHaveBeenCalled();
@@ -259,7 +262,7 @@ describe('the repository tabs and the selection', () => {
     const empty: WorktreesState = { repositories: null, selectedRepo: 'x', selectedRepos: ['x'] };
     wtSyncSelection(empty);
     expect(empty).toEqual({ repositories: null, selectedRepo: 'x', selectedRepos: ['x'] });
-    const noRepos = { selectedRepo: 'y' } as unknown as WorktreesState;
+    const noRepos = partly<WorktreesState>({ selectedRepo: 'y' });
     wtSyncSelection(noRepos);
     expect(noRepos.selectedRepo).toBe('y');
   });
@@ -326,7 +329,7 @@ describe('session counts and the focus refresh', () => {
 
   test('the window coming back reads the worktrees of the project on screen', () => {
     const target = new EventTarget();
-    installWorktreesFocusRefresh(target as unknown as Window);
+    installWorktreesFocusRefresh(target);
     const focus = () => { target.dispatchEvent(new Event('focus')); };
     vi.spyOn(pageDeps, 'selectedProject').mockReturnValue(undefined);
     focus();

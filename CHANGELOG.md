@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Axiboard Mobile takes `plist` 5.2.2, which the Expo build tools read through `xcode`: the versions before 5.0.1 recurse without a limit in their binary parser (GHSA-rwwr-mcmf-whxp).
 
+## [1.24.0] - 2026-12-22
+
+### Added
+
+- Two more installers come with the app: [Archify](https://github.com/tt-a1i/archify), which draws interactive diagrams of an idea or a codebase, and [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter), skills for bug bounty and authorized security tests.
+
 ## [1.23.0] - 2026-12-21
 
 ### Added

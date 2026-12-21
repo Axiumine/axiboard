@@ -35,6 +35,16 @@
       "url": "https://github.com/cline/cline/tree/main/.agents/skills/opentui",
       "description": "OpenTUI is a comprehensive skill designed for developers looking to create terminal user interfaces (TUIs) using the OpenTUI framework.\nThis skill provides detailed guidance on utilizing the core imperative API, as well as React and Solid reconciler options for building interactive and responsive TUIs.\nIt encompasses a wide range of functionalities, including component creation, layout management, keyboard handling, animations, and testing, making it a valuable resource for any TUI development task.",
       "category": "Developer tools"
+    },
+    {
+      "url": "https://github.com/tt-a1i/archify",
+      "description": "Turns a description, a Mermaid draft or a codebase into an interactive diagram: architecture, workflow, sequence, data flow, lifecycle and more. Each one is a single HTML file that opens offline and exports to images.\nIt can also answer a question as a one-page explainer, map the dependencies, cycles and hotspots of a repository, and draw what a pull request changes.\nInstalls two skills, archify and archify-pr: the second offers a diagram by itself when you prepare a large pull request. Needs Node.js.",
+      "category": "Diagrams"
+    },
+    {
+      "url": "https://github.com/elementalsouls/Claude-BugHunter",
+      "description": "Skills for bug bounty hunting and external red-team work, only on targets you are authorized to test.\nThey cover the method, the recon, the web vulnerability classes with patterns from disclosed reports, the attack chains of enterprise platforms and cloud identity, and the validation and writing of a report.\nMade for Claude Code, as a plugin with its slash commands; Codex and OpenCode get the skills only. A HackerOne account is optional. It brings more than 80 skills: install it where you do security work.",
+      "category": "Security"
     }
   ]
 }

@@ -152,3 +152,12 @@ test('a read nobody knows is refused, and the CLI is the one of the session\'s r
   await runTranscriptRequest({ op: 'since', row: { runtime: 'codex', file }, cursor: 0 }, (runtime) => { asked.push(runtime); return claudeLike; });
   assert.deepEqual(asked, ['codex']);
 });
+
+test('one action is read again from the transcript it is in, as the CLI of its session wrote it', async (t) => {
+  const file = fixture(t, [toolCall('t7'), toolResult('t7', 5), { type: 'event_msg', payload: { item: { id: 'i1', command: 'ls', aggregated_output: 'a b' } } }]);
+  const action = (row, callId) => run(claudeLike, { op: 'action', row, action: { path: file, callId } });
+  assert.deepEqual(await action({ runtime: 'claude', file }, 't7'), { input: '{}', output: 'ooooo' });
+  assert.deepEqual(await action({ file }, 't7'), { input: '{}', output: 'ooooo' }, 'a row with no CLI is a Claude Code one');
+  assert.deepEqual(await action({ runtime: 'codex', file }, 'i1'), { input: 'ls', output: 'a b' });
+  assert.deepEqual(await action({ runtime: 'claude', file }, 'i1'), { input: null, output: null });
+});

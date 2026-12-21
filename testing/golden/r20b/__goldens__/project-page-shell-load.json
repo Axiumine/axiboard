@@ -206,6 +206,7 @@
         "files": "Files",
         "git": "Git",
         "factory": "Factory",
+        "activity": "Activity",
         "knowledge": "Node Knowledge",
         "env": "Preload",
         "settings": "Settings"
@@ -217,6 +218,7 @@
         "files",
         "git",
         "factory",
+        "activity",
         "knowledge",
         "env",
         "settings"

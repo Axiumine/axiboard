@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import { create } from 'zustand';
 
+import type { ActivityPeriod, ActivityView } from '@/activity/model';
 import type { GitlabView } from '@/gitlab/model';
 import type { GitView, KnowledgeView, ProjectTab, ScrollKey, SessionsMode, SessionView } from './tabs';
 
@@ -25,6 +26,10 @@ export type ProjectUi = {
   /** Node Knowledge: the view and the attached folder it shows. */
   knowledgeView?: KnowledgeView;
   knowledgeFolder?: string;
+  /** Activity: the period and the view the tab shows, and the session whose timeline is open. */
+  activityPeriod?: ActivityPeriod;
+  activityView?: ActivityView;
+  activitySession?: string | null;
   /** GitHub: the remote chosen per repository (folder path), when there are several. */
   pullRemotes?: Record<string, string>;
   /** What the bar of the GitLab view showed, while GitLab was one view (parseGitView reads it). */

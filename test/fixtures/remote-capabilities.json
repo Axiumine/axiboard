@@ -227,6 +227,14 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-activity": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "get-activity-settings": {
+  "params": 1,
+  "kind": "channel"
+ },
  "get-app-version": {
   "params": 0,
   "kind": "channel"
@@ -763,6 +771,10 @@
   "params": 2,
   "kind": "local"
  },
+ "review-activity": {
+  "params": 1,
+  "kind": "channel"
+ },
  "run-git-graph-action": {
   "params": 4,
   "kind": "run"
@@ -774,6 +786,10 @@
  "run-schedule": {
   "params": 1,
   "kind": "local"
+ },
+ "save-activity-setting": {
+  "params": 3,
+  "kind": "channel"
  },
  "save-factory-settings": {
   "params": 2,
@@ -801,6 +817,10 @@
  },
  "search": {
   "params": 3,
+  "kind": "channel"
+ },
+ "search-activity": {
+  "params": 2,
   "kind": "channel"
  },
  "search-project-files": {

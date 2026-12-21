@@ -4,6 +4,7 @@
 // handlers answer, as far as it is read there.
 import type { UserNotification } from '../../../shared/src/notifications-model';
 import type { SessionAlert } from '../session-alerts';
+import type { ActivitySource } from './activity-tools';
 import type { TextHit, TextQuery } from './session-text-index';
 
 /** What the main window has in front (src/renderer/app/nav/current-place.ts). */
@@ -49,6 +50,8 @@ export interface ManageSources {
   /** The unread ones, newest first. */
   notifications: () => UserNotification[];
   findText: (query: TextQuery) => TextHit[];
+  /** What the agents did, and a review's sessions. */
+  activity: () => ActivitySource;
   now: () => number;
 }
 

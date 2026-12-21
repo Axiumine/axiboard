@@ -23,6 +23,7 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import { claudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
+import { ActivitySettingsGroup } from '../activity/ActivitySettingsGroup';
 
 /** The "Saved" mark that flashes beside a field when a save went through (flashSaved turns it on). */
 function SavedMark({ id, ref }: { id: string; ref: Ref<HTMLSpanElement> }): ReactElement {
@@ -212,7 +213,7 @@ export function ProjectSettings({ project }: { project: ShellProject }): ReactEl
           ? tracks.map(track => <TrackSettingsRow key={track.id} project={project} track={track} />)
           : <div className="ws-item ws-item--empty">No tracks. A track is one line of work with its own sessions, start folder and CLI.</div>}
       </div>
-
+      <ActivitySettingsGroup projectId={project.id} />
       <div className="ws-sec"><span>Language servers</span><button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-lsp-detect" title="Look at the project's folders again and turn on the servers of new languages">Detect again</button></div>
       <div className="ws-card" id="ws-set-lsp"></div>
 

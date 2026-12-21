@@ -8,6 +8,8 @@ import type { NotificationCounts, OwnCounts, UserNotification } from '../notific
 
 /** Each event, by name, with its arguments. */
 type RemoteEvents = {
+  /** More of a project's past was read, or its activity settings changed: its id, or null for every project. Read its activity again. */
+  'activity-changed': [projectId: string | null];
   'cli-busy-state': unknown[];
   'cli-subagent-state': unknown[];
   'command-catalog-updated': unknown[];
@@ -59,6 +61,7 @@ type DesktopEvent = RemoteEvent | keyof TerminalEvents | 'remote-access-hello';
 
 /** The events, sorted: a desktop test checks them against what the desktop forwards. */
 const REMOTE_EVENTS = [
+  'activity-changed',
   'cli-busy-state',
   'cli-subagent-state',
   'command-catalog-updated',

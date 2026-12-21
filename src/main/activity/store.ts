@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The activity of the agents in the database: which transcripts were read and up
+// to where, the actions and the tokens found in them, what a project turned off,
+// and the reviews of the harness. The tables are its own, made when the store is
+// built. The indexing worker writes what it reads (scan.ts); the main process
+// reads it (queries.ts). A transcript that Claude Code has deleted since keeps
+// its actions here.
+import type Database from 'better-sqlite3';
+import type { ActivitySettings, ActivityUse } from '../../../shared/src/activity-types';
+import type { ActivityEvent, CallEvent, ResultEvent, UsageEvent } from './events';
+import { costOf } from './pricing';
+import { COMMANDS, gistOf } from './targets';
+
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS activity_files (
+    id INTEGER PRIMARY KEY,
+    path TEXT NOT NULL UNIQUE,
+    sessionId TEXT NOT NULL,
+    agent TEXT,
+    stamp TEXT NOT NULL,
+    head TEXT NOT NULL,
+    offset INTEGER NOT NULL,
+    state TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS activity_files_session ON activity_files (sessionId);
+  CREATE INDEX IF NOT EXISTS activity_files_agent ON activity_files (agent);
+  CREATE TABLE IF NOT EXISTS activity_sessions (
+    sessionId TEXT PRIMARY KEY,
+    cli TEXT NOT NULL,
+    projectPath TEXT,
+    title TEXT,
+    startedAt TEXT NOT NULL,
+    endedAt TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS activity_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fileId INTEGER NOT NULL,
+    sessionId TEXT NOT NULL,
+    agent TEXT,
+    callId TEXT NOT NULL,
+    at TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    target TEXT NOT NULL,
+    gist TEXT,
+    state TEXT NOT NULL DEFAULT 'open',
+    durationMs INTEGER
+  );
+  CREATE INDEX IF NOT EXISTS activity_actions_session ON activity_actions (sessionId, at);
+  CREATE INDEX IF NOT EXISTS activity_actions_call ON activity_actions (fileId, callId);
+  CREATE INDEX IF NOT EXISTS activity_actions_sum ON activity_actions (sessionId, tool, at, state, agent, gist);
+  CREATE TABLE IF NOT EXISTS activity_usage (
+    fileId INTEGER NOT NULL,
+    sessionId TEXT NOT NULL,
+    model TEXT NOT NULL,
+    day TEXT NOT NULL,
+    input INTEGER NOT NULL,
+    output INTEGER NOT NULL,
+    cacheRead INTEGER NOT NULL,
+    cacheWrite INTEGER NOT NULL,
+    responses INTEGER NOT NULL,
+    costUsd REAL,
+    PRIMARY KEY (fileId, model, day)
+  );
+  CREATE INDEX IF NOT EXISTS activity_usage_session ON activity_usage (sessionId, day);
+  CREATE TABLE IF NOT EXISTS activity_off (
+    projectId TEXT NOT NULL,
+    use TEXT NOT NULL,
+    PRIMARY KEY (projectId, use)
+  );
+  CREATE TABLE IF NOT EXISTS activity_reviews (
+    id TEXT PRIMARY KEY,
+    projectId TEXT NOT NULL,
+    sessionId TEXT NOT NULL,
+    at TEXT NOT NULL,
+    scope TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS activity_reviews_project ON activity_reviews (projectId, at);
+`;
+
+/** A transcript, or a session of OpenCode's database, as far as it was read. */
+export interface FileCursor {
+  id: number;
+  path: string;
+  sessionId: string;
+  agent: string | null;
+  /** What it was when it was last read whole (size and time): while it is the same there is nothing new. */
+  stamp: string;
+  /** The start of the file: when it changes, the file is another one. */
+  head: string;
+  offset: number;
+  /** What its reader must remember, as JSON. */
+  state: string;
+}
+
+export interface SessionFacts {
+  sessionId: string;
+  cli: string;
+  projectPath: string | null;
+  title: string | null;
+}
+
+/** A review as it was asked for, with the sessions it reads. */
+export interface SavedReview {
+  id: string;
+  projectId: string;
+  sessionId: string;
+  at: string;
+  scope: { sessionIds: string[]; until: string };
+}
+
+const USES: readonly ActivityUse[] = ['index', 'cost', 'view', 'review'];
+export const isActivityUse = (value: unknown): value is ActivityUse => USES.includes(value as ActivityUse);
+
+/** The day of an ISO time where the user is, YYYY-MM-DD. */
+export function dayOf(at: string): string {
+  const date = new Date(at);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+}
+
+function prepareAll(db: Database.Database) {
+  return {
+    file: db.prepare<[string], FileCursor>('SELECT * FROM activity_files WHERE path = ?'),
+    stamps: db.prepare<[], { path: string; stamp: string }>('SELECT path, stamp FROM activity_files'),
+    ownerOfAgent: db.prepare<[string], { sessionId: string }>('SELECT sessionId FROM activity_files WHERE agent = ?'),
+    pathOfAgent: db.prepare<[string, string], { path: string }>('SELECT path FROM activity_files WHERE agent = ? AND path <> ? ORDER BY id LIMIT 1'),
+    addFile: db.prepare<[Record<string, unknown>]>(`
+      INSERT INTO activity_files (path, sessionId, agent, stamp, head, offset, state)
+      VALUES (@path, @sessionId, @agent, '', @head, 0, 'null')`),
+    saveFile: db.prepare<[Record<string, unknown>]>('UPDATE activity_files SET stamp = @stamp, offset = @offset, state = @state WHERE id = @id'),
+    dropFile: db.prepare<[number]>('DELETE FROM activity_files WHERE id = ?'),
+    dropActions: db.prepare<[number]>('DELETE FROM activity_actions WHERE fileId = ?'),
+    dropUsage: db.prepare<[number]>('DELETE FROM activity_usage WHERE fileId = ?'),
+    filesOf: db.prepare<[string], { id: number }>('SELECT id FROM activity_files WHERE sessionId = ?'),
+    dropSession: db.prepare<[string]>('DELETE FROM activity_sessions WHERE sessionId = ?'),
+    session: db.prepare<[Record<string, unknown>]>(`
+      INSERT INTO activity_sessions (sessionId, cli, projectPath, title, startedAt, endedAt)
+      VALUES (@sessionId, @cli, @projectPath, @title, @from, @to)
+      ON CONFLICT(sessionId) DO UPDATE SET cli = @cli, projectPath = @projectPath, title = @title,
+        startedAt = MIN(startedAt, @from), endedAt = MAX(endedAt, @to)`),
+    call: db.prepare<[Record<string, unknown>]>(`
+      INSERT INTO activity_actions (fileId, sessionId, agent, callId, at, tool, target, gist)
+      SELECT @fileId, @sessionId, @agent, @callId, @at, @tool, @target, @gist
+      WHERE NOT EXISTS (SELECT 1 FROM activity_actions WHERE sessionId = @sessionId AND at = @at AND callId = @callId AND fileId <> @fileId)`),
+    result: db.prepare<[Record<string, unknown>]>(`
+      UPDATE activity_actions SET state = @state,
+        durationMs = COALESCE(@durationMs, MAX(0, CAST(ROUND((julianday(@at) - julianday(at)) * 86400000) AS INTEGER)))
+      WHERE fileId = @fileId AND callId = @callId`),
+    usage: db.prepare<[Record<string, unknown>]>(`
+      INSERT INTO activity_usage (fileId, sessionId, model, day, input, output, cacheRead, cacheWrite, responses, costUsd)
+      VALUES (@fileId, @sessionId, @model, @day, @input, @output, @cacheRead, @cacheWrite, @responses, @costUsd)
+      ON CONFLICT(fileId, model, day) DO UPDATE SET input = input + @input, output = output + @output, cacheRead = cacheRead + @cacheRead,
+        cacheWrite = cacheWrite + @cacheWrite, responses = responses + @responses, costUsd = costUsd + @costUsd`),
+    off: db.prepare<[], { projectId: string; use: string }>('SELECT projectId, use FROM activity_off'),
+    turnOff: db.prepare<[string, string]>('INSERT OR IGNORE INTO activity_off (projectId, use) VALUES (?, ?)'),
+    turnOn: db.prepare<[string, string]>('DELETE FROM activity_off WHERE projectId = ? AND use = ?'),
+    addReview: db.prepare<[Record<string, unknown>]>(`
+      INSERT INTO activity_reviews (id, projectId, sessionId, at, scope) VALUES (@id, @projectId, @sessionId, @at, @scope)`),
+    reviewed: db.prepare<[string], { scope: string }>('SELECT scope FROM activity_reviews WHERE sessionId = ?'),
+    dropReviews: db.prepare<[string]>('DELETE FROM activity_reviews WHERE projectId = ?'),
+    rekeyReview: db.prepare<[string, string]>('UPDATE activity_reviews SET sessionId = ? WHERE sessionId = ?'),
+    reviews: db.prepare<[string], Record<'id' | 'projectId' | 'sessionId' | 'at' | 'scope', string>>(
+      'SELECT * FROM activity_reviews WHERE projectId = ? ORDER BY at DESC'),
+  };
+}
+
+type Statements = ReturnType<typeof prepareAll>;
+
+export class ActivityStore {
+  readonly #stmts: Statements;
+  readonly #commit: (file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]) => void;
+  readonly #forget: (sessionIds: readonly string[]) => void;
+
+  constructor(db: Database.Database) {
+    db.exec(SCHEMA);
+    this.#stmts = prepareAll(db);
+    this.#commit = db.transaction((file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]) => { this.#write(file, facts, events); });
+    this.#forget = db.transaction((sessionIds: readonly string[]) => { for (const id of sessionIds) this.#forgetSession(id); });
+  }
+
+  // --- What was read ---
+
+  /** The stamp of each transcript when it was last read, by its path. */
+  stamps(): Map<string, string> {
+    return new Map(this.#stmts.stamps.all().map(({ path, stamp }) => [path, stamp]));
+  }
+
+  /** Where the reading of a transcript goes on from: its cursor, or a new one when it is another file than it was. */
+  open(path: string, whose: { sessionId: string; agent: string | null; head: string; size: number }): FileCursor {
+    const known = this.#stmts.file.get(path);
+    if (known && known.head === whose.head && known.offset <= whose.size) return known;
+    if (known) this.#dropFile(known.id);
+    const { sessionId, agent, head } = whose;
+    this.#stmts.addFile.run({ path, sessionId, agent, head });
+    return this.#stmts.file.get(path) as FileCursor;
+  }
+
+  /** What was found in a part of a transcript, and where the next part starts: all of it or none. */
+  commit(file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]): void {
+    this.#commit(file, facts, events);
+  }
+
+  /** The session a subagent's transcript was filed under, when it was read. */
+  sessionOfAgent(agent: string): string | null {
+    return this.#stmts.ownerOfAgent.get(agent)?.sessionId ?? null;
+  }
+
+  /** Another transcript of the same subagent, read before this one; null when there is none. */
+  pathOfAgent(agent: string, notThis: string): string | null {
+    return this.#stmts.pathOfAgent.get(agent, notThis)?.path ?? null;
+  }
+
+  /** Deletes what is known of some sessions; their transcripts are read again from the start, if they are ever read. */
+  forget(sessionIds: readonly string[]): void {
+    this.#forget(sessionIds);
+  }
+
+  #dropFile(id: number): void {
+    this.#stmts.dropActions.run(id);
+    this.#stmts.dropUsage.run(id);
+    this.#stmts.dropFile.run(id);
+  }
+
+  #forgetSession(sessionId: string): void {
+    for (const { id } of this.#stmts.filesOf.all(sessionId)) this.#dropFile(id);
+    this.#stmts.dropSession.run(sessionId);
+  }
+
+  #write(file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]): void {
+    const where = { fileId: file.id, sessionId: file.sessionId };
+    for (const event of events) {
+      if (event.kind === 'call') this.#writeCall(where, event);
+      else if (event.kind === 'result') this.#writeResult(file.id, event);
+      else this.#writeUsage(where, event);
+    }
+    const times = events.map(({ at }) => at).sort((a, b) => (a < b ? -1 : 1));
+    if (times.length) this.#stmts.session.run({ ...facts, from: times[0], to: times.at(-1) });
+    const { changes } = this.#stmts.saveFile.run({ id: file.id, stamp: file.stamp, offset: file.offset, state: file.state });
+    // Forgotten meanwhile (its project turned the index off): nothing of it is kept.
+    if (changes === 0) throw new Error('This transcript was forgotten while it was read');
+  }
+
+  /** A subagent that starts from another's conversation has a copy of its calls: each is one action, the first that was read. */
+  #writeCall(where: { fileId: number; sessionId: string }, { id, at, tool, targets, agent }: CallEvent): void {
+    for (const target of targets) this.#stmts.call.run({ ...where, agent, callId: id, at, tool, target, gist: COMMANDS.has(tool) ? gistOf(target) : null });
+  }
+
+  #writeResult(fileId: number, { id, at, state, durationMs }: ResultEvent): void {
+    this.#stmts.result.run({ fileId, callId: id, at, state, durationMs: durationMs ?? null });
+  }
+
+  #writeUsage(where: { fileId: number; sessionId: string }, { at, model, tokens, responses, costUsd, fast }: UsageEvent): void {
+    this.#stmts.usage.run({
+      ...where, model, day: dayOf(at), input: tokens.input, output: tokens.output, cacheRead: tokens.cacheRead,
+      cacheWrite: tokens.cacheWrite + tokens.cacheWriteLong, responses, costUsd: costUsd ?? costOf(model, tokens, fast),
+    });
+  }
+
+  // --- What a project turned off ---
+
+  /** The projects that turned something off, and what. */
+  turnedOff(): Map<string, Set<string>> {
+    const off = new Map<string, Set<string>>();
+    for (const { projectId, use } of this.#stmts.off.all()) off.set(projectId, (off.get(projectId) ?? new Set()).add(use));
+    return off;
+  }
+
+  /** What a project shows: nothing works without the index. */
+  settings(projectId: string): ActivitySettings {
+    const off = this.turnedOff().get(projectId) ?? new Set<string>();
+    return Object.fromEntries(USES.map(use => [use, !off.has(use)])) as ActivitySettings;
+  }
+
+  saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): void {
+    if (value === 'on') this.#stmts.turnOn.run(projectId, use);
+    else this.#stmts.turnOff.run(projectId, use);
+  }
+
+  // --- The reviews of the harness ---
+
+  addReview(review: SavedReview): void {
+    this.#stmts.addReview.run({ ...review, scope: JSON.stringify(review.scope) });
+  }
+
+  /** The sessions a review was given to read; none for any other session. */
+  reviewed(sessionId: string): string[] {
+    return this.#stmts.reviewed.all(sessionId).flatMap(({ scope }) => (JSON.parse(scope) as SavedReview['scope']).sessionIds);
+  }
+
+  /** Deletes the reviews of a project, and with them what they were given to read. The todos they proposed are the plan's. */
+  forgetReviews(projectId: string): void {
+    this.#stmts.dropReviews.run(projectId);
+  }
+
+  /** Codex and OpenCode give a session its id after it has started. */
+  rekeyReview(oldId: string, newId: string): void {
+    this.#stmts.rekeyReview.run(newId, oldId);
+  }
+
+  /** The reviews of a project, the newest first. */
+  reviews(projectId: string): SavedReview[] {
+    return this.#stmts.reviews.all(projectId).map(row => ({ ...row, scope: JSON.parse(row.scope) as SavedReview['scope'] }));
+  }
+}

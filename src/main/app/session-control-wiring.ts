@@ -61,6 +61,8 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
   settingsFor: ControlDeps['settingsFor'];
   getHarness: (runtime: string | null | undefined) => Harness;
   isCliEnabled: ControlDeps['isCliEnabled'];
+  /** What the agents did (app/activity-wiring.ts). */
+  activity: ManageSources['activity'];
   /** The app's own handler of a channel, as a window calls it (ipc-registry.ts). */
   ask: (channel: string, ...args: unknown[]) => unknown;
   taskManager: { listProcesses(): { projectPath: string; label: string }[] };
@@ -168,10 +170,10 @@ export class SessionControlWiring {
 
   /** What the tools that look at Axiboard itself read of it (manage/). */
   private sources(): ManageSources {
-    const { alerts, ask, db, mainWindow, notices, places, projects, taskManager } = this.deps;
+    const { activity, alerts, ask, db, mainWindow, notices, places, projects, taskManager } = this.deps;
     let find: ReturnType<typeof createSessionTextIndex> | null = null;
     return {
-      ask, alerts,
+      ask, alerts, activity,
       unread: () => notices().ready,
       place: () => places.inFront(mainWindow()),
       now: () => Date.now(),

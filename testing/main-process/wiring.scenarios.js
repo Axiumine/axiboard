@@ -121,3 +121,13 @@ test('the OpenCode tools are given the harness, the caller check, the settings a
   assert.equal(options.texts.has('no-such-session'), false);
   assert.equal(typeof options.checkCaller, 'function');
 });
+
+test('the activity hears of what the indexer read, the tools of the sessions reach it, and a history goes to the downloads', async () => {
+  const ctx = await boot();
+  const wired = ctx.first('createActivity', 'app/activity-wiring');
+  const { indexer } = ctx.first('init', 'session-cache').args[0];
+  indexer.onActivity({ read: 0, left: 0 });
+  assert.equal(wired.args[1].downloads(), ctx.electron.app.getPath('downloads'));
+  assert.equal(wired.args[1].appVersion, ctx.electron.app.getVersion());
+  assert.equal(ctx.first('createSessionControl').args[0].app.activity(), wired.result);
+});

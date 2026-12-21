@@ -3,7 +3,7 @@
 // The header of the project's page in the main window: the mark, name, status and the actions (Note, Tasks, schedules,
 // New session, More), the folder chips with their add button, and the tab bar with the button of each tab that opens it
 // in a window of its own. Each click reaches the page function that does the work.
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
@@ -28,7 +28,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('./shell-page', () => ({ call: h.call }));
 vi.mock('./shell-calls', () => ({ own: h.own }));
-vi.mock('./project-window', () => ({ PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', factory: 'Factory', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' } }));
+vi.mock('./project-window', () => ({ PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', factory: 'Factory', activity: 'Activity', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' } }));
 vi.mock('./folder-git', () => ({ FolderChip: ({ folder }: { folder: { path: string } }) => <span className="stub-chip">{folder.path}</span> }));
 
 import { ProjectHeader, TabGroup } from './ProjectHeader';
@@ -46,6 +46,25 @@ beforeEach(() => {
 });
 
 describe('ProjectHeader', () => {
+  test('the Activity tab is after Factory, and gone when the project turned it off', async () => {
+    const getActivitySettings = vi.fn().mockResolvedValue({ index: true, cost: true, view: false, review: true });
+    (window as unknown as { api: unknown }).api = { getActivitySettings };
+    try {
+      const view = render(<ProjectHeader {...base()} />);
+      await waitFor(() => expect(view.container.querySelector('[data-tab="activity"]')).toBeNull());
+      expect(getActivitySettings).toHaveBeenCalledWith('p1');
+      expect(view.container.querySelector('[data-tab="factory"]')).not.toBeNull();
+      getActivitySettings.mockResolvedValue({ index: true, cost: true, view: true, review: true });
+      view.rerender(<ProjectHeader {...base({ project: { ...project, id: 'p2' } as unknown as ShellProject })} />);
+      await waitFor(() => expect(view.container.querySelector('[data-tab="activity"]')?.textContent).toBe('Activity'));
+      fireEvent.click(pick(view.container, '[data-tab="activity"]'));
+      expect(h.own.showProjectTab).toHaveBeenCalledWith(expect.objectContaining({ id: 'p2' }), 'activity');
+      expect(pick(view.container, '.ws-tab-window[data-window-tab="activity"]').getAttribute('title')).toBe('Open Activity in a window of its own');
+    } finally {
+      delete (window as unknown as { api?: unknown }).api;
+    }
+  });
+
   test('the name, mark, status chip, folder chips and the Note dot shown for a project with a note', () => {
     const view = render(<ProjectHeader {...base()} />);
     expect(view.container.querySelector('.ws-title')?.textContent).toBe('Alpha');
@@ -101,7 +120,7 @@ describe('ProjectHeader', () => {
   test('the tabs: the open one is active, a click shows it, the window button opens it apart', () => {
     const view = render(<ProjectHeader {...base({ tabName: 'plan' })} />);
     const tabs = [...view.container.querySelectorAll<HTMLElement>('.ws-tab')].map(tab => tab.dataset.tab);
-    expect(tabs).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings']);
+    expect(tabs).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'factory', 'activity', 'knowledge', 'env', 'settings']);
     expect(pick(view.container, '[data-tab="git"]').textContent).toBe('Git');
     expect(view.container.querySelector('.ws-tab.active')?.getAttribute('data-tab')).toBe('plan');
     expect(view.container.querySelector('[data-tab="plan"]')?.getAttribute('title')).toBe('The phases of the plan, with the sessions that worked on them');

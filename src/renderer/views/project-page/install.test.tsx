@@ -6,6 +6,7 @@ import { must } from '../../../../testing/must';
 
 const mocks = vi.hoisted(() => ({
   installProjectWindow: vi.fn(),
+  installActivity: vi.fn(),
   observeProjectViewer: vi.fn(),
   closeOnMenu: vi.fn(),
   closeProjectPopover: vi.fn(),
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   onProjectPlanStraggler: vi.fn(),
 }));
 
+vi.mock('../activity/install', () => ({ installActivity: mocks.installActivity }));
 vi.mock('./project-window', () => ({ installProjectWindow: mocks.installProjectWindow }));
 vi.mock('./routing', () => ({ observeProjectViewer: mocks.observeProjectViewer }));
 vi.mock('../../ui/context-menu', () => ({ closeOnMenu: mocks.closeOnMenu }));
@@ -68,11 +70,12 @@ describe('installProjectTabs', () => {
 });
 
 describe('installProjectPage', () => {
-  test('installs the shell and the tabs', () => {
+  test('installs the shell, the tabs and the Activity tab\'s way to open a session', () => {
     installProjectPage();
     expect(mocks.installProjectWindow).toHaveBeenCalledTimes(1);
     expect(mocks.observeProjectViewer).toHaveBeenCalledTimes(1);
     expect(mocks.closeOnMenu).toHaveBeenCalledTimes(1);
+    expect(mocks.installActivity).toHaveBeenCalledTimes(1);
   });
 });
 

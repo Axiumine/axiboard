@@ -682,7 +682,7 @@ async function startWholeApp(root, home) {
     ...load('transcript-reader'), transcripts, ...load('remote-launch'), ...load('encode-project-path'),
     ...load('jsonl-scan'), ...load('session-control-tokens'), ...load('session-control-mcp'), ...load('session-control'),
     ...load('session-mcp-config'), ...load('launched-settings'), ...load('opencode-tools'),
-    ...load('squad-store'), ...load('squad-delivery'), newMessageId: load('opencode-sessions').newMessageId,
+    ...load('squad-store'), ...load('squad-delivery'), newMessageId: load('opencode-sessions').newMessageId, ...require(path.join(root, 'testing', 'activity-stubs.js')).activityContext(load, quiet),
     createSessionControl(deps) {
       captured.deps = deps;
       return load('session-control').createSessionControl(deps);

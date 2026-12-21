@@ -17,6 +17,8 @@ interface ReadScopeDeps {
   /** Whether Axiboard knows the session, open or ended. */
   exists: (sessionId: string) => boolean;
   levelOf: (callerId: string) => ReadLevel;
+  /** Whether the user gave the caller this session to read when they started it: a review of the harness (activity/review.ts). */
+  isGiven?: (callerId: string, id: string) => boolean;
 }
 
 const WHERE = 'The user decides what sessions can read in Settings › Agents.';
@@ -50,7 +52,7 @@ export class ReadScope {
 
   /** Whether a session may read what was said in another. */
   mayRead(callerId: string, id: string): boolean {
-    if (this.sameSquad(callerId, id)) return true;
+    if (this.sameSquad(callerId, id) || this.deps.isGiven?.(callerId, id)) return true;
     const level = this.level(callerId);
     if (level === 'all') return this.deps.exists(id);
     return level === 'project' && this.sameProject(callerId, id);
@@ -71,3 +73,10 @@ export class ReadScope {
     return NOT_READABLE[this.level(callerId)];
   }
 }
+
+/** What says which sessions a review of the harness was given to read (activity/store.ts). */
+interface ReviewSource { activity: () => { service: { store: { reviewed(sessionId: string): string[] } } } }
+
+/** Whether the user gave a session another to read, when they started it as a review of the harness. */
+export const isGivenBy = (app: ReviewSource | undefined, callerId: string, id: string): boolean => (
+  !!app && app.activity().service.store.reviewed(callerId).includes(id));

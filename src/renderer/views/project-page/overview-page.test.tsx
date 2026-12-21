@@ -11,10 +11,10 @@ const h = vi.hoisted(() => {
     Object.fromEntries(names.map(name => [name, vi.fn()])) as Record<N, ReturnType<typeof vi.fn>>;
   return {
     call: fns('selectedProject', 'hideSessionHoverPreview', 'projectTab', 'setProjectTab', 'projectTabSession', 'runningTasksFor', 'projectSessionsAll', 'groupState',
-      'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderFactoryTab', 'renderKnowledgeTab', 'renderEnvTab', 'renderSideCards',
+      'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderFactoryTab', 'renderActivityTab', 'renderKnowledgeTab', 'renderEnvTab', 'renderSideCards',
       'setupWindowPin', 'loadProjectFiles', 'parsePlan', 'parseTodos', 'fileContent', 'archivedCounts', 'promptNewTrack'),
     maybe: fns('projectHasOpenSessions', 'bindRepoWebLinks'),
-    own: fns('renderGitCompareWindow', 'renderGitFileWindow', 'renderGitChangesWindow', 'renderOverviewBody', 'renderPlanMeta', 'applyGitStatus', 'editingInPage'),
+    own: fns('showProjectTab', 'renderGitCompareWindow', 'renderGitFileWindow', 'renderGitChangesWindow', 'renderOverviewBody', 'renderPlanMeta', 'applyGitStatus', 'editingInPage'),
     paint: vi.fn(),
     loadGit: vi.fn(),
     headers: [] as Array<Record<string, unknown>>,
@@ -138,6 +138,7 @@ describe('renderOverview', () => {
     ['todos', 'renderPlanTab'],
     ['git', 'renderProjectGitWorkspace'],
     ['factory', 'renderFactoryTab'],
+    ['activity', 'renderActivityTab'],
     ['knowledge', 'renderKnowledgeTab'],
     ['env', 'renderEnvTab'],
   ])('the %s tab is drawn by %s', (tab, renderer) => {
@@ -147,6 +148,15 @@ describe('renderOverview', () => {
     expect(drawn).toEqual(renderer === 'none' ? [] : [renderer]);
     expect(h.own.renderOverviewBody).not.toHaveBeenCalled();
     if (renderer === 'renderPlanTab') expect(h.call.renderPlanTab).toHaveBeenCalledWith(project, bodyOf(), tab);
+  });
+
+  test('the Activity tab is given the way back to the Overview, for when the project turns it off', () => {
+    h.call.projectTab.mockReturnValue('activity');
+    renderOverview();
+    expect(h.call.renderActivityTab).toHaveBeenCalledWith(project, bodyOf(), expect.any(Function));
+    expect(h.own.showProjectTab).not.toHaveBeenCalled();
+    (h.call.renderActivityTab.mock.calls[0]?.[2] as () => void)();
+    expect(h.own.showProjectTab).toHaveBeenCalledWith(project, 'overview');
   });
 
   const GIT_WINDOWS: Array<[Record<string, unknown>, 'renderGitCompareWindow' | 'renderGitFileWindow' | 'renderGitChangesWindow']> = [

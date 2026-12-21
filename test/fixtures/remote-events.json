@@ -1,4 +1,5 @@
 [
+ "activity-changed",
  "cli-busy-state",
  "cli-subagent-state",
  "command-catalog-updated",

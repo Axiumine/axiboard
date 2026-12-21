@@ -649,4 +649,13 @@ contextBridge.exposeInMainWorld('api', {
   onOpenedFilesChanged: (callback) => {
     ipcRenderer.on('opened-files-changed', () => callback());
   },
+  getActivity: (projectId, options) => ipcRenderer.invoke('get-activity', projectId, options),
+  searchActivity: (projectId, search) => ipcRenderer.invoke('search-activity', projectId, search),
+  getActivitySettings: (projectId) => ipcRenderer.invoke('get-activity-settings', projectId),
+  saveActivitySetting: (projectId, use, on) => ipcRenderer.invoke('save-activity-setting', projectId, use, on),
+  reviewActivity: (projectId) => ipcRenderer.invoke('review-activity', projectId),
+  downloadHistory: (projectId, request) => ipcRenderer.invoke('download-history', projectId, request),
+  onActivityChanged: (callback) => {
+    ipcRenderer.on('activity-changed', (_event, projectId) => callback(projectId));
+  },
 });

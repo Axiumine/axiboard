@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { ActivitySettings } from '@/components/activity/ActivitySettings';
 import { Field, MONO, SelectRow } from '@/components/form';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
@@ -240,6 +241,8 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
           ))}
           {!project.tracks.length ? <Text style={styles.empty}>No tracks. A track is one line of work with its own sessions, start folder and CLI.</Text> : null}
         </Section>
+
+        <ActivitySettings project={project} />
 
         <View style={styles.foot}>
           {snoozed && project.status !== 'done' ? (

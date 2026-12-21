@@ -7,11 +7,11 @@
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import type Database from 'better-sqlite3';
 import type {
-  ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings, ActivityUse,
+  ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings, ActivitySignal, ActivityUse,
 } from '../../../shared/src/activity-types';
 import { createOwnership, type OwnershipDb } from './ownership';
 import { ActivityQueries, type KnownSession, type Range } from './queries';
-import { createSignals } from './signals';
+import { createSignals, SIGNAL_KINDS, type FindSignals } from './signals';
 import { ActivityStore, type SavedReview } from './store';
 
 /** What is known of a session elsewhere: its name, which may have changed since it was read. */
@@ -43,7 +43,7 @@ export const rangeOf = (sessionIds: readonly string[], { since, until }: { since
 export class ActivityService {
   readonly store: ActivityStore;
   readonly queries: ActivityQueries;
-  readonly signals: ReturnType<typeof createSignals>;
+  readonly signals: FindSignals;
   readonly #deps: ActivityServiceDeps;
 
   constructor(deps: ActivityServiceDeps) {
@@ -95,13 +95,24 @@ export class ActivityService {
     await nextTurn();
     const sessions = this.sessionRows(known, range, { limit: SESSIONS, hasCost: settings.cost });
     await nextTurn();
+    const signals = settings.review ? await this.#signalsInTurns(range) : [];
     return {
       settings, progress: this.#deps.progress(), totals, tools, commands, sessions,
       usage: settings.cost ? this.queries.usage(range) : [],
       weeks: settings.cost ? this.queries.weeks(range) : [],
-      signals: settings.review ? this.signals(range) : [],
+      signals,
       reviews: settings.review ? this.reviews(projectId) : [],
     };
+  }
+
+  /** The signals, a kind at a time: they are the longest to count. */
+  async #signalsInTurns(range: Range): Promise<ActivitySignal[]> {
+    const found: ActivitySignal[] = [];
+    for (const kind of SIGNAL_KINDS) {
+      found.push(...this.signals(range, [kind]));
+      await nextTurn();
+    }
+    return found;
   }
 
   /** What some sessions did and used, the most recent first. */

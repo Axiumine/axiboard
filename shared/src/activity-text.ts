@@ -31,10 +31,10 @@ const HISTORY_SECTIONS: readonly { id: HistorySection; label: string; hint: stri
 const CLI_LABELS: Partial<Record<string, string>> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 const cliLabel = (cli: string): string => CLI_LABELS[cli] ?? cli;
 
-/** A tool of an MCP server as `server: tool`; any other by its name. */
+/** A tool of an MCP server as `server: tool`, without the plugin the server came with; any other by its name. */
 function toolLabel(tool: string): string {
   const [prefix, server, ...name] = tool.split('__');
-  return prefix === 'mcp' && server && name.length ? `${server.replace(/^plugin_/, '')}: ${name.join('__')}` : tool;
+  return prefix === 'mcp' && server && name.length ? `${server.replace(/^plugin_[^_]+_/, '')}: ${name.join('__')}` : tool;
 }
 
 /** Two units at most, the second left out when it is nothing: `1 min 12 s`, `2 h`. */

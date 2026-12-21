@@ -31,12 +31,14 @@ export interface Source {
 export type ListedSession = Pick<SessionRow, 'sessionId' | 'folder' | 'projectPath' | 'runtime' | 'sessionFile' | 'aiTitle' | 'summary'>;
 
 export const OPENCODE = 'opencode:';
+/** How the transcripts are read. A change to what is taken from them raises it, and every one there is gets read again. */
+export const READ_AS = 'v1';
 
 /** What a file is now, or null when it is not there. */
 export function stampOf(file: string): string | null {
   try {
     const { size, mtimeMs } = fs.statSync(file);
-    return `${size}:${mtimeMs}`;
+    return `${READ_AS}:${size}:${mtimeMs}`;
   } catch {
     return null;
   }
@@ -71,7 +73,7 @@ function claudeSources(row: ListedSession, file: string): Source[] {
 function opencodeSources(row: ListedSession, harness: Harness & OpencodeSource): Source[] {
   const facts = factsOf(row);
   const source = (sessionId: string, agent: string | null): Source => ({
-    path: `${OPENCODE}${sessionId}`, stamp: String(harness.sessionStamp?.({ sessionId }) ?? ''), agent, facts,
+    path: `${OPENCODE}${sessionId}`, stamp: `${READ_AS}:${harness.sessionStamp?.({ sessionId }) ?? ''}`, agent, facts,
   });
   return [source(row.sessionId, null), ...harness.childSessionIds(row.sessionId).map(id => source(id, id))];
 }

@@ -15,7 +15,7 @@ import { claudeReader } from './extract-claude';
 import { codexReader } from './extract-codex';
 import { readOpencodeMessages } from './extract-opencode';
 import { createOwnership, type OwnerOf, type OwnershipDb } from './ownership';
-import { codexParent, factsOf, OPENCODE, sourcesOf, stampOf, type ListedSession, type OpencodeSource, type Source } from './sources';
+import { codexParent, factsOf, OPENCODE, READ_AS, sourcesOf, stampOf, type ListedSession, type OpencodeSource, type Source } from './sources';
 import type { ActivityStore, FileCursor } from './store';
 
 export interface ScanDb extends OwnershipDb {
@@ -51,7 +51,7 @@ const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeo
 function headOf(fd: number, { size, dev, ino }: fs.Stats): string {
   const head = Buffer.alloc(Math.min(HEAD_BYTES, size));
   fs.readSync(fd, head, 0, head.length, 0);
-  return createHash('sha256').update(`${dev}:${ino}:`).update(head).digest('hex');
+  return createHash('sha256').update(`${READ_AS}:${dev}:${ino}:`).update(head).digest('hex');
 }
 
 export class ActivityScan {
@@ -186,7 +186,7 @@ export class ActivityScan {
   #readOpencode(source: Source): void {
     const sessionId = source.path.slice(OPENCODE.length);
     const harness = this.#deps.getHarness('opencode') as Harness & OpencodeSource;
-    const open = (size: number): FileCursor => this.#deps.store.open(source.path, { sessionId: source.facts.sessionId, agent: source.agent, head: '', size });
+    const open = (size: number): FileCursor => this.#deps.store.open(source.path, { sessionId: source.facts.sessionId, agent: source.agent, head: READ_AS, size });
     let cursor = open(Infinity);
     const { messages, cursor: next, reset } = harness.readMessagesSince(sessionId, cursor.offset);
     // The session has fewer messages than were read: it is read again from the start.

@@ -6,6 +6,7 @@
 import type { ActivityAction, ActivitySession, HistorySection } from '../../../shared/src/activity-types';
 import { cliLabel, costText, formatDuration, formatTokens, times, tokenTotal, toolLabel } from '../../../shared/src/activity-text';
 import { code, hourOf } from './history-markdown';
+import { dayOf } from './store';
 import { COMMANDS, WRITES } from './targets';
 
 export interface HistorySession extends ActivitySession {
@@ -65,11 +66,15 @@ const timelineText = (actions: readonly ActivityAction[], short: SessionParts['s
   hourOf(action.at), toolLabel(action.tool), code(short(action.target)), ended(action), ...(action.agent ? ['· subagent'] : []),
 ]));
 
+/** From when to when, with the day of the end when it is another one. */
+const spanOf = ({ startedAt, endedAt }: HistorySession): string => (
+  dayOf(startedAt) === dayOf(endedAt) ? `${hourOf(startedAt)}–${hourOf(endedAt)}` : `${hourOf(startedAt)} – ${dayOf(endedAt)} ${hourOf(endedAt)}`);
+
 /** One session, under the heading of its day. */
 export function sessionText(session: HistorySession, actions: readonly ActivityAction[], { has, hasCost, short }: SessionParts): string {
-  const { startedAt, endedAt, cli, title, firstPrompt } = session;
+  const { cli, title, firstPrompt } = session;
   return [
-    `### ${hourOf(startedAt)}–${hourOf(endedAt)} · ${cliLabel(cli)} · ${title.replace(/\s+/g, ' ').trim()}`,
+    `### ${spanOf(session)} · ${cliLabel(cli)} · ${title.replace(/\s+/g, ' ').trim()}`,
     ...(has('sessions') ? [card(session, actions, hasCost)] : []),
     ...(has('prompts') && firstPrompt ? [promptText(firstPrompt)] : []),
     ...(has('changes') ? changesText(actions, short) : []),

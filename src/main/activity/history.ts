@@ -99,7 +99,7 @@ const legendText = (): string => ['## Legend', [
   '- A duration goes from the call to its answer: the wait for your permission is in it.',
   `- Costs are what the tokens would cost on the API, at the prices read on ${PRICES_READ}; they are not what a plan costs. OpenCode's are the ones it gives. "And more" means that a model has no known price.`,
   '- Days and hours are those of this computer.',
-  '- Not here, because Axiboard does not keep it: what the tools answered, and the calls that were refused before they ran.',
+  '- What the tools answered is not here: Axiboard does not keep it.',
   '- Sessions whose transcript was deleted before Axiboard could read it are missing.',
 ].join('\n')].join('\n\n');
 

@@ -33,7 +33,7 @@ function commandOf(command: unknown): string {
   if (typeof command === 'string') return command;
   if (!Array.isArray(command)) return '';
   const words = command.map(textOf);
-  return SHELL.test(words[0] ?? '') && words.length === 3 ? words[2] ?? '' : words.join(' ');
+  return SHELL.test(words[0] ?? '') && words.length === 3 ? words.slice(2).join(' ') : words.join(' ');
 }
 
 function argumentsOf(given: unknown): unknown {

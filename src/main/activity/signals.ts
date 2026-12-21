@@ -42,12 +42,15 @@ const KINDS: Record<SignalKind, { subject: string; where: string; having: string
 };
 
 /** The order they are told in: what is worth the most first. */
-const ORDER: readonly SignalKind[] = ['repeated-command', 'throwaway-script', 'retried', 'failing-tool', 'reread-file'];
+export const SIGNAL_KINDS: readonly SignalKind[] = ['repeated-command', 'throwaway-script', 'retried', 'failing-tool', 'reread-file'];
 
 type Row = Omit<ActivitySignal, 'kind' | 'actions'> & { actions: string };
 
-export function createSignals(db: Database.Database): (range: Range) => ActivitySignal[] {
-  const statements = ORDER.map(kind => ({
+/** Finds the signals of some sessions, of every kind or of those asked for. */
+export type FindSignals = (range: Range, kinds?: readonly SignalKind[]) => ActivitySignal[];
+
+export function createSignals(db: Database.Database): FindSignals {
+  const statements = SIGNAL_KINDS.map(kind => ({
     kind,
     find: db.prepare<[Record<string, unknown>], Row>(`
       SELECT ${KINDS[kind].subject} AS subject, ${COUNTS}, json_group_array(a.id) AS actions
@@ -55,6 +58,6 @@ export function createSignals(db: Database.Database): (range: Range) => Activity
       GROUP BY subject HAVING ${KINDS[kind].having} ORDER BY sessions DESC, count DESC, subject LIMIT ${EACH}`),
   }));
   const newest = (ids: string): number[] => (JSON.parse(ids) as number[]).sort((a, b) => b - a).slice(0, SAMPLES);
-  return ({ sessionIds, since = '', until = '9999' }) => statements.flatMap(({ kind, find }) => (
+  return ({ sessionIds, since = '', until = '9999' }, kinds = SIGNAL_KINDS) => statements.filter(({ kind }) => kinds.includes(kind)).flatMap(({ kind, find }) => (
     find.all({ ids: JSON.stringify(sessionIds), since, until }).map(row => ({ kind, ...row, actions: newest(row.actions) }))));
 }

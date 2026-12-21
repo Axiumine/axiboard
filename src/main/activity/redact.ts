@@ -27,8 +27,12 @@ const isSecret = (name: string): boolean => SECRET.test(name) || name.endsWith('
 /** Not the secret itself: a variable, a substitution, the option that follows. */
 const isReference = (value: string): boolean => /^["']?[$`<-]/.test(value);
 
-const maskValue = (whole: string, name: string, between: string, value: string): string => (
-  isSecret(name) && !isReference(value) ? `${name}${between}${MASK}` : whole);
+/** The value of a name that is not a secret may be a quoted text that holds some: a command in a JSON object. */
+function maskValue(whole: string, name: string, between: string, value: string): string {
+  if (isSecret(name)) return isReference(value) ? whole : `${name}${between}${MASK}`;
+  const quote = value.startsWith('"') || value.startsWith("'") ? value.slice(0, 1) : '';
+  return quote ? `${name}${between}${quote}${redact(value.slice(1, -1))}${quote}` : whole;
+}
 
 export function redact(text: string): string {
   const named = text.replace(HEADERS, `$1 ${MASK}`).replace(ADDRESS, `$1${MASK}@`).replace(NAMED, maskValue).replace(OPTIONS, maskValue);

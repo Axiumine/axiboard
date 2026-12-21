@@ -18,12 +18,13 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { PROJECT, REPO, SCENARIOS } from './worktrees-dialogs.fixtures';
 import type { Driver, OpenArgs, Setup } from './worktrees-dialogs.fixtures';
+import type { Golden } from '../types';
 
 const require = createRequire(__filename);
-const golden = require('../index.js');
+const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
+const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 // Without the legacy file (removed by R7 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'project-worktrees-view.js'));
 
@@ -34,28 +35,45 @@ function block(start: string, end: string): string {
   return text.slice(from, text.indexOf(end, from) + end.length);
 }
 
+type Fn = (...args: unknown[]) => unknown;
+const isFn = (v: unknown): v is Fn => typeof v === 'function';
+/** The page's global function `name`, which is `value`. */
+function pageFn(value: unknown, name: string): Fn {
+  if (!isFn(value)) throw new TypeError(`${name} is not a function`);
+  return value;
+}
+/** The part of the tab's state the dialogs use. */
+type TabState = { dialogOpen?: unknown; repositories?: unknown; settings?: unknown };
+const isTabState = (v: unknown): v is TabState => typeof v === 'object' && v !== null;
+const isCheckable = (el: Element | null): el is HTMLInputElement => el !== null && 'checked' in el;
+
 const PAGE = '<!doctype html><html><body><script src="session-config.js"></script><script src="utils.js"></script><script src="project-worktrees-view.js"></script></body></html>';
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
   test(`worktrees dialogs legacy golden: ${name}`, { skip }, async () => {
     const legacy = await golden.loadLegacy({
       html: PAGE, results: scenario.results, time: Date.UTC(2026, 0, 1, 12),
-      beforeScripts: (env: { dom: { getInternalVMContext(): vm.Context } }) => {
+      beforeScripts: env => {
         const context = env.dom.getInternalVMContext();
         new vm.Script(block('function pathBasename(', '\n}\n')).runInContext(context);
         new vm.Script(block('function dialogListHtml(', '\n}\n')).runInContext(context);
       },
     });
-    const win = legacy.window as unknown as Record<string, (...args: unknown[]) => unknown>;
+    const win = legacy.window;
     const effects: unknown[] = [];
     // What the tab owns, recorded instead of run (the tab is not on screen).
     win.wtSetNotice = (project: unknown, notice: unknown) => { effects.push({ notice }); };
     win.wtReload = async () => { effects.push({ reload: true }); };
     let live = new Map<string, unknown[]>();
     win.wtSessionsByWorktree = () => live;
-    let pending: Promise<unknown> | null = null;
+    let pending: unknown = null;
     const steps: unknown[] = [];
-    const state = () => win.wtTabState(PROJECT.id) as unknown as { dialogOpen: boolean; repositories: unknown; settings: unknown };
+    const call = (name: string, ...args: unknown[]): unknown => Reflect.apply(pageFn(win[name], name), win, args);
+    const state = (): TabState => {
+      const tab = call('wtTabState', PROJECT.id);
+      if (!isTabState(tab)) throw new TypeError('wtTabState gave no state');
+      return tab;
+    };
 
     const driver: Driver = {
       setup(s: Setup) {
@@ -63,26 +81,26 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
         Object.assign(state(), { repositories: [REPO], settings: s.settings || null });
       },
       open(args: OpenArgs) {
-        const f = win;
         const project = PROJECT;
-        if (args.kind === 'form') pending = f.wtFormDialog(args.options) as Promise<unknown>;
-        else if (args.kind === 'lock') pending = f.wtLockDialog(project, args.wt) as Promise<unknown>;
-        else if (args.kind === 'move') pending = f.wtMoveDialog(project, args.wt) as Promise<unknown>;
-        else if (args.kind === 'remove') pending = f.wtRemoveDialog(project, REPO, args.wt) as Promise<unknown>;
-        else pending = f.wtForceDeleteBranchDialog(project, REPO, args.branch, args.why) as Promise<unknown>;
+        if (args.kind === 'form') pending = call('wtFormDialog', args.options);
+        else if (args.kind === 'lock') pending = call('wtLockDialog', project, args.wt);
+        else if (args.kind === 'move') pending = call('wtMoveDialog', project, args.wt);
+        else if (args.kind === 'remove') pending = call('wtRemoveDialog', project, REPO, args.wt);
+        else pending = call('wtForceDeleteBranchDialog', project, REPO, args.branch, args.why);
       },
-      click: sel => legacy.click(sel),
-      input: (sel, value) => legacy.input(sel, value),
-      keydown: (sel, key) => legacy.keydown(sel, key),
-      check: (sel, on) => legacy.run((w: Window & typeof globalThis) => {
-        const el = w.document.querySelector(sel) as HTMLInputElement;
+      click: async sel => { await legacy.click(sel); },
+      input: async (sel, value) => { await legacy.input(sel, value); },
+      keydown: async (sel, key) => { await legacy.keydown(sel, key); },
+      check: (sel, on) => legacy.run(w => {
+        const el = w.document.querySelector(sel);
+        if (!isCheckable(el)) throw new TypeError(`${sel} has no checked state`);
         el.checked = on;
         el.dispatchEvent(new w.Event('change', { bubbles: true }));
       }),
       settle: () => golden.settle(),
       snap(label) {
         const overlay = legacy.document.querySelector('.add-project-overlay');
-        const active = legacy.document.activeElement as HTMLElement | null;
+        const active = legacy.document.activeElement;
         steps.push({
           label,
           html: overlay ? legacy.html('.add-project-overlay') : null,

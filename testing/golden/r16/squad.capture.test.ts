@@ -17,13 +17,13 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { transformSync } from 'esbuild';
 import { SCENARIOS, playScenario } from './squad.fixtures';
-import type { Env } from './schedules.fixtures';
+import type { Golden } from '../types';
 
 const require = createRequire(__filename);
-const golden = require('../index.js');
+const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
+const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 const commonDir = path.join(__dirname, '../../../src/common');
 // Without the legacy file (removed by R16 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'squad-dialog.js'));
@@ -38,11 +38,11 @@ for (const [name, make] of Object.entries(SCENARIOS)) {
     const scenario = make();
     const legacy = await golden.loadLegacy({
       html: PAGE, results: scenario.results, time: Date.UTC(2026, 0, 1, 12),
-      beforeScripts: (env: { dom: { getInternalVMContext(): vm.Context } }) => {
+      beforeScripts: env => {
         new vm.Script(squadPresets()).runInContext(env.dom.getInternalVMContext());
       },
     });
-    const steps = await playScenario(legacy as Env, scenario);
+    const steps = await playScenario(legacy, scenario);
     golden.expectGolden(`squad-${name}`, { steps }, { dir: path.join(__dirname, '__goldens__') });
     legacy.close();
   });

@@ -16,14 +16,17 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { FormRecorder, SCENARIOS } from './session-config-form.fixtures';
 import type { FormDriver, FormHandle, MountArgs } from './session-config-form.fixtures';
+import type { Golden } from '../types';
 
 const require = createRequire(__filename);
-const golden = require('../index.js');
+const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
+const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 // Without the legacy file (removed by R16 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'session-config-form.js'));
+
+const hasForm = (w: object): w is { SessionConfigForm: { mount(c: Element, o: object): FormHandle } } => 'SessionConfigForm' in w;
 
 const PAGE = '<!doctype html><html><body><script src="session-config.js"></script><script src="session-config-form.js"></script></body></html>';
 
@@ -35,19 +38,21 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     const driver: FormDriver = {
       async mount(args: MountArgs) {
         const id = hosts.length ? `host${hosts.length + 1}` : 'host';
-        await legacy.run((w: Window & typeof globalThis) => {
+        await legacy.run(w => {
           const host = w.document.createElement('div');
           host.id = id;
           w.document.body.appendChild(host);
           hosts.push(`#${id}`);
           const onChange = recorder.nextOnChange();
-          recorder.mounted(() => (w as unknown as { SessionConfigForm: { mount(c: Element, o: object): FormHandle } })
-            .SessionConfigForm.mount(host, { ...args, onChange }));
+          recorder.mounted(() => {
+            if (!hasForm(w)) throw new TypeError('SessionConfigForm is not on the page');
+            return w.SessionConfigForm.mount(host, { ...args, onChange });
+          });
         });
       },
-      click: sel => legacy.click(sel),
-      input: (sel, value) => legacy.input(sel, value),
-      change: (sel, value) => legacy.change(sel, value),
+      click: async sel => { await legacy.click(sel); },
+      input: async (sel, value) => { await legacy.input(sel, value); },
+      change: async (sel, value) => { await legacy.change(sel, value); },
       settle: () => golden.settle(),
       snap(label) {
         recorder.snap(label, hosts.map(sel => legacy.html(sel)), legacy.fake.take());

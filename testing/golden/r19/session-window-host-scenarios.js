@@ -393,7 +393,7 @@ SCENARIOS['reattach'] = golden => runEach(golden, [
     add('before: a pending write buffer and a timer and a frame of it', { buffers: p.w.terminalWriteBuffers.size });
     const result = await p.w.reattachHere('S1');
     add('the buffer is dropped (timer and frame cleared), the terminal reset, held, reattached (replay coming), unshadowed, fitted and the PTY sized', { result, buffers: p.w.terminalWriteBuffers.size });
-    p.env.clock.tick(100);
+    p.env.clock?.tick(100);
     add('100 ms later the cleared timer and frame never ran', {});
     await p.env.emit('onTerminalReplayed', 'S1');
     p.w.openSessions.get('S1').terminal.parse();

@@ -107,6 +107,8 @@ async function loadSessionWindowPage(golden, opts = {}) {
     hidden: false,
   };
 
+  /** What beforeScripts keeps for the scenarios. @type {{ tools?: { makeEntry: import('./types').MakeEntry, know: import('./types').Know }, original?: Record<import('./types').SessionKey, unknown> }} */
+  const kept = {};
   /** @type {import('./types').WindowEnv} */
   const env = await golden.loadLegacy({
     html,
@@ -318,19 +320,20 @@ async function loadSessionWindowPage(golden, opts = {}) {
         else if (name in absent) Reflect.set(w, name, absent[name]);
         else Reflect.deleteProperty(w, name);
       }
-      page.__original = {
+      kept.original = {
         launchNewSession: w.launchNewSession, openRawTerminalSession: w.openRawTerminalSession,
         showSession: w.showSession, navigateSession: w.navigateSession,
       };
-      page.__tools = { makeEntry, know };
+      kept.tools = { makeEntry, know };
       if (convertedScript) w.eval(convertedScript);
       for (const name of goneAfterLoad) Reflect.deleteProperty(w, name);
     },
   });
   const w = env.window;
   const doc = env.window.document;
-  const { makeEntry, know } = env.__tools;
-  const original = env.__original;
+  if (!kept.tools || !kept.original) throw new Error('r19 page: beforeScripts did not run');
+  const { makeEntry, know } = kept.tools;
+  const original = kept.original;
   if (!opts.keepLoad) {
     env.fake.take();
     log.splice(0);
@@ -410,7 +413,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
       state: part('state', state()),
       storage: part('storage', { local: dumped(env.localStorage.dump()), session: dumped(env.sessionStorage.dump()) }),
       layouts: part('layouts', JSON.parse(JSON.stringify(config.layouts))),
-      pendingTimers: env.clock.pending(),
+      pendingTimers: env.clock?.pending(),
     };
   };
 

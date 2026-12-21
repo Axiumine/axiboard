@@ -123,7 +123,7 @@ const BASE_TIME = Date.UTC(2025, 11, 31, 12, 0, 0);
  * @param {number} i
  * @returns {SessionState}
  */
-const defaultState = i => /** @type {SessionState[]} */ (['running', 'busy', 'running', 'attention', 'stopped', 'ready'])[i % 6];
+const defaultState = i => { const /** @type {SessionState[]} */ states = ['running', 'busy', 'running', 'attention', 'stopped', 'ready']; return states[i % 6]; };
 
 /**
  * @typedef {object} OverviewPageOptions

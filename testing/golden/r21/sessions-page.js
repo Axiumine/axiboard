@@ -366,7 +366,7 @@ async function loadSessionsPage(golden, opts = {}) {
   });
 
   const w = env.window;
-  const doc = env.document;
+  const doc = env.window.document;
   env.fake.take();
   log.splice(0);
   env.dialogs.splice(0);

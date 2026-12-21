@@ -6,10 +6,7 @@
 import type { MenuAt, MenuItem, PageDocument, PageElement, PageEnv, PageList } from '../r18a/types';
 
 /** The env of an R21 page: the shared one, with what these pages read besides. */
-export interface SidebarEnv<W> extends PageEnv<W> {
-  sessionStorage: Storage & { dump(): Record<string, string> };
-  dialogs: { type: string; message: string; value?: string | null }[];
-}
+export type SidebarEnv<W> = PageEnv<W>;
 
 /** A recorder of a stand-in: it logs its call, then runs `fn`. */
 export type Recorder = <A extends unknown[]>(name: string, fn?: (...args: A) => unknown) => (...args: A) => unknown;
@@ -143,12 +140,12 @@ export interface WindowPage {
   el(selector: string): PageElement;
   /** The sidebar's window; none before the first detach. */
   child(): SidebarWindow;
-  click(target: string | Element): Promise<PageElement>;
-  run<R>(fn: (w: MainWindow) => R): Promise<Awaited<R>>;
+  click(target: string | Element): Promise<unknown>;
+  run<R>(fn: (w: MainWindow) => R): Promise<R>;
   tick(ms: number): Promise<void>;
   emit(method: string, ...args: unknown[]): Promise<number>;
-  detach(): Promise<PageElement>;
-  redock(): Promise<PageElement>;
+  detach(): Promise<unknown>;
+  redock(): Promise<unknown>;
   userClosesChild(): Promise<void>;
   fire(where: Where, target: FireTarget, type: string, init?: EventFields, ctor?: EventKind): Promise<Event>;
   drag(where: Where, target: FireTarget, type: string, init?: DragInit): Promise<{ prevented: boolean; dropEffect: string }>;

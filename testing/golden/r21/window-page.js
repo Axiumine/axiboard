@@ -191,7 +191,7 @@ async function loadWindowPage(golden, opts = {}) {
 
   /** The sidebar's window: its own JSDOM (see the header). */
   const makeChild = () => {
-    // jsdom's declared types (testing/*.tsx) know a narrower constructor than the one used here.
+    // Required by its resolved path: the window jsdom's declared types give knows none of the sidebar's globals.
     /** @type {{ JSDOM: new (html: string, options: { url: string, runScripts: 'outside-only', pretendToBeVisual: boolean }) => { window: import('./types').SidebarWindow } }} */
     const { JSDOM } = require(require.resolve('jsdom'));
     const dom = new JSDOM('<html><head></head><body></body></html>', { url: 'about:blank', runScripts: 'outside-only', pretendToBeVisual: true });

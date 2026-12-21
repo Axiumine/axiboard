@@ -671,9 +671,9 @@ SCENARIOS['show-session'] = golden => run(golden, { sessions: 4, ready: true, st
 });
 
 SCENARIOS['windows'] = async golden => {
-  /** @type {object[]} */
-  const steps = [];
-  for (const kind of /** @type {Array<'project' | 'session'>} */ (['project', 'session'])) {
+  const /** @type {object[]} */ steps = [];
+  const /** @type {('project' | 'session')[]} */ kinds = ['project', 'session'];
+  for (const kind of kinds) {
     const page = await loadOverviewPage(golden, { sessions: 2, window: kind, ready: false, keepLoad: true });
     try {
       const { w, env, ids } = page;

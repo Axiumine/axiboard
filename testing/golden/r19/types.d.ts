@@ -177,18 +177,8 @@ export interface SessionWindow {
 export type MakeEntry = (id: string, extra?: Partial<WindowSession>, more?: { cols?: number; rows?: number; closed?: boolean }) => WindowEntry;
 export type Know = (id: string, extra?: Partial<WindowSession>) => WindowSession;
 
-/** The page's env, with what this page reads of it and keeps on it. */
-export type WindowEnv = PageEnv<SessionWindow> & {
-  clock: { tick(ms: number): void; pending(): number };
-  fake: {
-    setResult(method: string, result: () => Promise<unknown>): void;
-    listeners(method: string): unknown[];
-  };
-  sessionStorage: Storage & { dump(): Record<string, string> };
-  console: { level: string; args: string[] }[];
-  __tools: { makeEntry: MakeEntry; know: Know };
-  __original: Record<SessionKey, unknown>;
-};
+/** The page's env. */
+export type WindowEnv = PageEnv<SessionWindow>;
 
 export interface SessionWindowPageOptions {
   /** the kind of window (default 'main'); 'session' opens ?sessionWindow=<sessionId> */

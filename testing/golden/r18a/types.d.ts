@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 /// <reference lib="dom" />
+import type { LegacyEnv } from '../types';
 // Types of the golden test pages of the Overview (overview-page.js, dock-scenarios.js, panel-page.js) and of the
 // scenarios that drive them, shared with the pages of R19, R21 and R22b. Declarations only: import('./types').X.
 
@@ -41,43 +42,9 @@ export type PageDocument = PageQueries & {
   activeElement: PageElement;
 } & Document;
 
-/** One recorded window.api call (testing/golden/fake-api.js). */
-export interface ApiCall {
-  method: string;
-  args: unknown[];
-}
-
-/** A ResizeObserver or IntersectionObserver of the page (testing/golden/env.js). */
-export interface PageObserver {
-  type: string;
-  observer: { callback: (entries: unknown[], observer?: unknown) => void };
-}
-
-/** The jsdom env of a page (testing/golden/env.js), as far as the scenarios use it. */
-export interface PageEnv<W> {
+/** The env of a test page (testing/golden/types.d.ts), with the page's own window. An interface, so R18b can add to it. */
+export interface PageEnv<W> extends LegacyEnv<W> {
   window: W;
-  document: PageDocument;
-  run<R>(fn: (win: W) => R): Promise<Awaited<R>>;
-  tick(ms: number): Promise<void>;
-  emit(method: string, ...args: unknown[]): Promise<number>;
-  settle(rounds?: number): Promise<void>;
-  close(): void;
-  eval(code: 'ovState'): OvState;
-  eval(code: 'ovDock'): OvDock;
-  eval(code: 'overviewSearch'): OverviewSearch | null;
-  eval(code: string): unknown;
-  click(selector: string | Element): Promise<PageElement>;
-  input(selector: string | Element, value: string): Promise<PageElement>;
-  change(selector: string | Element, value?: string): Promise<PageElement>;
-  keydown(selector: string | Element, key: string, init?: KeyboardEventInit): Promise<PageElement>;
-  dispatch(selector: string | Element, type: string, init?: MouseEventInit & KeyboardEventInit, ctor?: string): Promise<PageElement>;
-  html(selector?: string): string;
-  snapshot(selector?: string): { html: string; calls: ApiCall[] };
-  fake: { calls: ApiCall[]; take(): ApiCall[]; emit(method: string, ...args: unknown[]): number };
-  localStorage: Storage & { dump(): Record<string, string> };
-  observers: PageObserver[];
-  errors: Error[];
-  dom: { getInternalVMContext(): import('node:vm').Context };
 }
 
 // ---- the app's data, as far as the pages make it ----

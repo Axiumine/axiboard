@@ -274,18 +274,18 @@ SCENARIOS['replay-begin'] = golden => run(golden, {}, async (p, add) => {
   w.beginTerminalReplay(entry('S2'));
   add('a live session is held (mute, 15 s timer); one that is not live answers', {});
   w.eval("replayExpected.add('S3')");
-  p.env.clock.tick(5000);
+  p.env.clock?.tick(5000);
   w.beginTerminalReplay(entry('S3'));
   add('an id about to be reattached is held though activePtyIds does not know it', {});
   w.beginTerminalReplay(null);
   w.beginTerminalReplay({});
   w.beginTerminalReplay({ session: {} });
   add('no entry, or no session id: ignored', {});
-  p.env.clock.tick(9999);
+  p.env.clock?.tick(9999);
   add('14999 ms after S1: still held', {});
-  p.env.clock.tick(1);
+  p.env.clock?.tick(1);
   add('15000 ms: S1 is released by its timer, S3 (5 s younger) is not', {});
-  p.env.clock.tick(5000);
+  p.env.clock?.tick(5000);
   add('S3 is released 15 s after its own start', {});
 });
 
@@ -328,12 +328,12 @@ SCENARIOS['replay-hold-timeout'] = golden => run(golden, {}, async (p, add) => {
   const { w } = p;
   const entry = p.makeEntry('S1');
   w.holdTerminalReplies(entry);
-  p.env.clock.tick(10000);
+  p.env.clock?.tick(10000);
   w.holdTerminalReplies(entry);
   add('holding again re-arms the timer (one timer)', {});
-  p.env.clock.tick(14999);
+  p.env.clock?.tick(14999);
   add('14999 ms after the second hold: held', {});
-  p.env.clock.tick(1);
+  p.env.clock?.tick(1);
   add('15000 ms: released with no replay end', {});
   w.holdTerminalReplies(entry);
   w.releaseTerminalReplies(entry);
@@ -472,10 +472,10 @@ SCENARIOS['launch-timeout'] = golden => runWindow(golden, {}, async (p, add) => 
   p.w.activeSessionId = 'S1';
   mainKnows(p);
   const box = await p.start(w => w.launchNewSession(PROJECT, null, {}));
-  p.env.clock.tick(19999);
+  p.env.clock?.tick(19999);
   await p.env.settle();
   add('19999 ms: still waiting', { launch: p.outcome(box) });
-  p.env.clock.tick(1);
+  p.env.clock?.tick(1);
   await p.env.settle();
   add('20 s: gives up with a warning', { launch: p.outcome(box) });
   await p.env.emit('onMoveSessionToWindow', 'N1');
@@ -565,7 +565,7 @@ SCENARIOS['adopt-fails'] = golden => runEach(golden, [
     const box = await p.start(w => w.launchNewSession(PROJECT, null, { focus: true }));
     await p.env.emit('onMoveSessionToWindow', 'M1');
     add('openSession throws: a warning, the ids are let go (replay expectation, quiet), the relay is still waiting', { launch: p.outcome(box) });
-    p.env.clock.tick(20000);
+    p.env.clock?.tick(20000);
     await p.env.settle();
     add('and ends at its time limit', { launch: p.outcome(box) });
   }],
@@ -616,20 +616,20 @@ SCENARIOS['process-exit-closes'] = golden => runWindow(golden, {}, async (p, add
   p.makeEntry('S1');
   p.makeEntry('S2');
   await p.env.emit('onProcessExited', 'ZZ');
-  p.env.clock.tick(0);
+  p.env.clock?.tick(0);
   add('an unknown session ended: nothing is scheduled', {});
   await p.env.emit('onProcessExited', 'S1');
   add('S1 ended: the check is scheduled for after app.js dealt with it', {});
   w.openSessions.delete('S1');
-  p.env.clock.tick(0);
+  p.env.clock?.tick(0);
   add('S2 is left: the window stays', {});
   await p.env.emit('onProcessExited', 'S2');
   w.openSessions.delete('S2');
-  p.env.clock.tick(0);
+  p.env.clock?.tick(0);
   add('the last one ended and was removed: the window closes', {});
   p.makeEntry('S3');
   await p.env.emit('onProcessExited', 'S3');
-  p.env.clock.tick(0);
+  p.env.clock?.tick(0);
   add('an exit whose entry is still there at the check: the window stays', {});
 });
 

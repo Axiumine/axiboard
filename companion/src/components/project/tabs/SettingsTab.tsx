@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ActivitySettings } from '@/components/activity/ActivitySettings';
+import { ProjectData } from '@/components/database/ProjectData';
 import { Field, MONO, SelectRow } from '@/components/form';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
@@ -243,6 +244,7 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
         </Section>
 
         <ActivitySettings project={project} />
+        <ProjectData project={project} />
 
         <View style={styles.foot}>
           {snoozed && project.status !== 'done' ? (

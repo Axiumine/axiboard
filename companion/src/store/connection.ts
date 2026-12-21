@@ -272,6 +272,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           queryClient.invalidateQueries({ queryKey: activityChangedKey(args[0]) });
           return;
         }
+        if (event === 'database-changed') {
+          // It was compacted, or a project's old data was deleted, on the computer or from another phone.
+          queryClient.invalidateQueries({ queryKey: ['database'] });
+          return;
+        }
         if (event === 'knowledge-changed') {
           // A finished job, or CBM's settings changed elsewhere, changes their answers.
           for (const queryKey of knowledgeChangedKeys(args[0])) queryClient.invalidateQueries({ queryKey });

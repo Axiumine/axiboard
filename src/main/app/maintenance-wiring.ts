@@ -3,7 +3,8 @@
 // The care of the database (maintenance/), put together from what main.ts has:
 // what the settings ask for, the weekly work on the search index, the
 // compaction when the app quits, what goes with a project that is deleted, and
-// the past of a project that the user deletes.
+// the past of a project that the user deletes. A paired phone asks for the same
+// (remote-maintenance.ts).
 import path from 'node:path';
 import type { PowerMonitor } from 'electron';
 import { hasGone } from '../activity/forget';
@@ -18,6 +19,7 @@ import { ProjectData } from '../maintenance/project-data';
 import { DatabaseMaintenance, type MaintenanceDeps } from '../maintenance/service';
 import { beforeProjectDeleted } from '../project-hooks';
 import type * as Projects from '../projects';
+import '../remote-maintenance';
 
 export interface MaintenanceWiringDeps extends Pick<MaintenanceDeps, 'indexer' | 'log'> {
   powerMonitor: Pick<PowerMonitor, 'on'>;

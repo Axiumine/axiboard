@@ -4,7 +4,8 @@
 // H, E, capturing, as it listened). (The names the old file declared, which the tests still drive a page by, are
 // testing/page-names/views/project-files/search-island.ts.)
 import * as search from './search';
-import { onQuickOpenShortcut } from './quick-open';
+import { goToFile } from './go-to-file';
+import { onQuickOpenShortcut, openQuickOpen } from './quick-open';
 import { registerKeys } from '../../app/keymap/keymap';
 
 /** Calling it again changes nothing: a listener is added once. */
@@ -12,4 +13,5 @@ export function installProjectFilesSearch(): void {
   // Installed before the sidebar bridge: this window only, as before (one function, so a second call adds nothing).
   registerKeys({ id: 'files-search', target: 'document', phase: 'capture', windows: 'this', handler: search.onFilesSearchShortcut as (event: KeyboardEvent) => void });
   registerKeys({ id: 'files-quick-open', target: 'document', phase: 'capture', windows: 'this', handler: onQuickOpenShortcut });
+  goToFile.run = openQuickOpen;
 }

@@ -142,7 +142,7 @@ test('the explorer header keeps "•••" right after Collapse Folders, with O
   const { context, project } = setup();
   const html = context.filesHeadHtml(project, project.root, 'explorer');
   const acts = [...html.matchAll(/data-act="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(acts, ['new-file', 'new-folder', 'refresh', 'collapse', 'more', 'open']);
+  assert.deepEqual(acts, ['go-to-file', 'new-file', 'new-folder', 'refresh', 'collapse', 'more', 'open']);
   assert.match(html, /class="ws-files-count"[^>]*hidden/);
   const search = [...context.filesHeadHtml(project, project.root, 'search').matchAll(/data-act="([^"]+)"/g)].map(m => m[1]);
   assert.equal(search.at(-1), 'more');

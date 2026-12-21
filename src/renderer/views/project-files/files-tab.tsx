@@ -30,7 +30,7 @@ import type { FileActionChange } from '../viewer/file-actions';
 import { ViewerPanel, flushViewerDrafts } from '../viewer/viewer-panel';
 import type { ViewerPanel as ViewerPanelClass, ViewerPanelOptions } from '../viewer/viewer-panel';
 import * as FileSelection from '../../../../shared/src/file-selection';
-import { FICONS } from '../files-common/icons';
+import { FICONS, goToFileIcon } from '../files-common/icons';
 import { filesKeyHint, isMacPlatform } from '../files-common/keys';
 import { timelineAgo } from '../files-common/format';
 import { OPEN_WITH_RECENT_KEY, recentOpenWithApps, rememberOpenWithApp } from '../files-common/open-with';
@@ -72,6 +72,7 @@ import { applyFilesViewFileAction, openFileInWindow } from '../files/files-view'
 import { applyBrowserFileAction, canManageBrowserEntry } from '../files/file-panel';
 import { saveRefused, saveWritten } from '../viewer/save-answer';
 import type { PanelSaved, SaveAnswer } from '../viewer/save-answer';
+import { goToFile } from './go-to-file';
 import { filesSearchHeadHandlers, focusFilesSearch, openFilesSearch, renderFilesSearch, type SearchOptions } from './search';
 import { launchNewSession as launchNewSessionChain, openSession as openSessionChain } from '../../app/shell/open-session';
 
@@ -296,10 +297,7 @@ let filesCompareSource: CompareSource | null = null; // { root, rel, name }
 export function getFilesClipboard(): Clip | null { return filesClipboard; }
 export function setFilesClipboard(value: Clip | null): void { filesClipboard = value; }
 
-
-
 // --- Roots: the project folder, then every attached folder ---
-
 
 export function filesUi(project: Project): FilesUi {
   if (!env.projectsUi.filesByProject) env.projectsUi.filesByProject = {};
@@ -1607,7 +1605,7 @@ function filesHeadProps(project: Project, root: string, view: string): FilesHead
   ];
   // In the explorer the "•••" menu also holds the selection, so it is always
   // there, right after Collapse Folders; in Search it only gathers what is folded.
-  return { viewButtons, title, root, actions: filesHeadActions(view), search: view === 'search', moreIcon: FICONS.more!(14) };
+  return { viewButtons, title, root, actions: filesHeadActions(view), search: view === 'search', moreIcon: FICONS.more!(14), find: { label: `Go to File (${filesKeyHint('⌘P', 'Ctrl+P')})`, icon: goToFileIcon(14) } };
 }
 
 /** The header as markup, for the callers that ask for it; the tab is drawn live by FilesTabView. */
@@ -1680,7 +1678,7 @@ export async function renderFilesTab(project: Project, body: HTMLElement): Promi
     />
   ), { sync: true });
   bindFilesDivider(project, body.querySelector('.ws-files') as HTMLElement);
-  handlers = view === 'search' ? env.filesSearchHeadHandlers(project, root, body) : explorerHeadHandlers(project, root, body, state);
+  handlers = { 'go-to-file': () => goToFile.run?.(project, body), ...(view === 'search' ? env.filesSearchHeadHandlers(project, root, body) : explorerHeadHandlers(project, root, body, state)) };
 
   // The editors and a diff belong to the page: put back whichever is open.
   const host = body.querySelector('#ws-editor') as HTMLElement;

@@ -23,7 +23,9 @@ vi.mock('../project-page/shell-state', () => ({ projectViewerEl: () => h.viewer 
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ selectedProject: () => h.selected }) }));
 
 import { must, pick, pickOf } from '../../../../testing/dom-query';
+import { goToFile } from './go-to-file';
 import { onQuickOpenShortcut } from './quick-open';
+import { installProjectFilesSearch } from './search-island';
 
 const project = { id: 'p1' };
 const listProjectFileNames = vi.fn();
@@ -98,6 +100,14 @@ describe('the shortcut', () => {
     h.viewer = null;
     expect(press().defaultPrevented).toBe(false);
     expect(dialog()).toBeNull();
+  });
+});
+
+describe('the button', () => {
+  test('opens the same finder as the keys, for the project of the tab it is in', () => {
+    installProjectFilesSearch();
+    act(() => { goToFile.run?.({ id: 'p1', root: '/work/shop' }, body); });
+    expect(document.activeElement).toBe(input());
   });
 });
 

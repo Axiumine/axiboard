@@ -52,7 +52,7 @@ function slowBox() {
   const held = new Promise((resolve) => { release = resolve; });
   const open = box.box.open;
   box.box.open = async (stored) => { await held; return open(stored); };
-  return { ...box, release };
+  return { ...box, release, held };
 }
 
 test('a tunnel starts when its token has been opened: start() returns at once, and nothing is spawned while the keychain asks', async () => {
@@ -89,6 +89,19 @@ test('access turned off while the token is being opened starts nothing, and turn
   await settle();
   assert.equal(second.children.length, 1);
   second.tunnels.stop();
+});
+
+test('a token refused after access was turned off says nothing: the tunnel is off, not failed', async () => {
+  const slow = slowBox();
+  slow.box.open = async (stored) => { await slow.held; throw new Error(`refused ${stored}`); };
+  const { tunnels, children } = setup({ box: slow, stored: { ngrok: { domain: null, token: 'enc(authtoken)' } } });
+  tunnels.start();
+  await settle();
+  tunnels.stop();
+  slow.release();
+  await tick();
+  assert.equal(children.length, 0);
+  assert.deepEqual([tunnels.status().ngrok.running, tunnels.status().ngrok.error], [false, null]);
 });
 
 test('a token that cannot be read says so in the status, in words, is left as it was and is not tried again in a loop', async () => {

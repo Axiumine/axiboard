@@ -28,7 +28,7 @@ import { launchNewSession as launchNewSessionChain } from '../../app/shell/open-
 /** What the Files tab keeps of a project (project-files/files-tab.ts `filesUi`). */
 export interface FilesUiLike { root: string | null }
 /** What the Files tab keeps of one root of a project (`filesState`): the part the page reads and writes. */
-export interface FilesStateLike { selected: string | null; expanded: Set<string>; cache: { clear(): void } }
+export interface FilesStateLike { selected: string | null | undefined; expanded: Set<string>; cache: { clear(): void } }
 
 /** The options a launch takes (resolveDefaultSessionOptions's answer, plus what the item adds). */
 export interface LaunchOptions {

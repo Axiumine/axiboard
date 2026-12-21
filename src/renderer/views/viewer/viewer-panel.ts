@@ -141,7 +141,7 @@ export interface ViewerPanelOptions {
   storageKey?: string;
   /** A Markdown file opens formatted while `storageKey` holds no choice yet (then the last choice wins). */
   previewByDefault?: boolean;
-  openFile?: (filePath: string, at: { line?: number; column?: number }) => Promise<false | ViewerPanel | void> | false | ViewerPanel | void;
+  openFile?: (filePath: string, at: { line?: number; column?: number }) => Promise<false | ViewerPanel | null | void> | false | ViewerPanel | null | void;
   openLinked?: (filePath: string, at: { line?: number; column?: number; anchor?: string }) => Promise<false | ViewerPanel | void> | false | ViewerPanel | void;
   history?: ViewerHistory;
   onDirtyChange?: (dirty: boolean) => void;
@@ -889,7 +889,7 @@ export class ViewerPanel {
     }
     // The host's way for links, else as Go to Definition opens a file: in a
     // tab of the host's (the panel it answers with), else here.
-    let opened: false | void | ViewerPanel = false;
+    let opened: false | void | ViewerPanel | null = false;
     if (this.opts.openLinked) opened = await this.opts.openLinked(filePath, { line, column, anchor: link.anchor });
     else if (this.opts.openFile) opened = await this.opts.openFile(filePath, { line, column });
     if (opened === false) {

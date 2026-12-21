@@ -25,9 +25,10 @@ import { wtFormDialog } from './WtFormDialog';
 import { wtPreviewTemplate } from './worktrees-create';
 import { wtPatternsText } from './worktrees-changes';
 import { pointPage, resetWorktreesPage, setPageSessions } from '../../../../testing/worktrees-page';
+import { golden } from '../../../../testing/golden-api';
+import { fieldsIn } from '../../../common/unknown-values';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
@@ -55,14 +56,14 @@ interface World {
   stateOf: (id: string) => WtTabState;
   projectId: string | null;
 }
-const world: World = { trace: [], apiCalls: [], responses: {}, stateOf: () => ({} as WtTabState), projectId: null };
+const world: World = { trace: [], apiCalls: [], responses: {}, stateOf: () => partly<WtTabState>({}), projectId: null };
 
 function installApi() {
   const names = ['getProjectWorktrees', 'previewWorktreePrune', 'pruneWorktrees', 'getMergedWorktrees', 'listWorktreeBranches', 'removeWorktree', 'setWorktreeSettings'];
   const api: Record<string, unknown> = { platform: 'linux' };
   for (const name of names) {
-    if (name in (world.responses.__missing as Record<string, unknown> ?? {})) continue;
-    api[name] = (...args: unknown[]) => {
+    if (name in fieldsIn(world.responses.__missing)) continue;
+    api[name] = (...args: unknown[]): unknown => {
       const state = world.projectId ? world.stateOf(world.projectId) : null;
       const slot = document.querySelector('#wt-notice');
       world.apiCalls.push({
@@ -70,7 +71,8 @@ function installApi() {
         confirm: document.querySelector('.add-project-add-btn')?.textContent ?? null,
       });
       const response = world.responses[name];
-      if (typeof response === 'function') return (response as (...a: unknown[]) => unknown)(...args);
+      const answered: unknown = typeof response === 'function' ? Reflect.apply(response, undefined, args) : response;
+      if (typeof response === 'function') return answered;
       if (response instanceof Error) throw response;
       return response;
     };
@@ -110,7 +112,7 @@ function loadLegacy(): LegacyFns {
   ].join('\n');
   Reflect.set(window, '__recordPaint', recordPaint);
   window.eval(program);
-  return (window as unknown as { __legacy: LegacyFns }).__legacy;
+  return unchecked<LegacyFns>(Reflect.get(window, '__legacy')); // the global the eval'd script sets
 }
 
 interface Impl {
@@ -129,8 +131,8 @@ function twinImpl(): Impl {
     paintList: (_project, state) => recordPaint('list', state),
   });
   const dialogs = createWorktreeActionDialogs(actions, {
-    formDialog: o => wtFormDialog(o as never),
-    previewTemplate: (t, r, ref, root) => wtPreviewTemplate(t, r as never, ref, root),
+    formDialog: o => wtFormDialog(o),
+    previewTemplate: (t, r, ref, root) => wtPreviewTemplate(t, r, ref, root),
     patternsText: l => wtPatternsText(l),
   });
   return { ...dialogs, tabState: wtTabState };

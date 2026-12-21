@@ -5,6 +5,7 @@
 // are named here; they pass through untouched.
 
 import type { ProjectTask } from '../task-runner/model';
+import type { FilesUi } from '../project-files/files-ui-types';
 
 export interface PSession {
   sessionId: string;
@@ -101,6 +102,8 @@ export interface ProjectsUi {
   archivedOpen: Record<string, boolean>;
   files: Map<string, unknown>;
   git: Map<string, unknown>;
+  /** The Files tab's state of each project. */
+  filesByProject?: Record<string, FilesUi>;
   [key: string]: unknown;
 }
 

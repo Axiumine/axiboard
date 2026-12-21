@@ -47,7 +47,7 @@ interface QuickOpenProps {
 }
 
 async function readFiles(folders: string[]): Promise<QuickOpenFile[]> {
-  const lists = await window.api.listProjectFileNames(folders) as { folder: string; files: string[] }[];
+  const lists = await window.api.listProjectFileNames(folders);
   return lists.flatMap(({ folder, files }) => files.map(rel => ({ folder, rel })));
 }
 

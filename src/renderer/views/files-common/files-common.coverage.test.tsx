@@ -8,7 +8,6 @@ vi.mock('../project-page/folder-git', () => ({
   folderChipLabel: (_project: unknown, folder: { path: string; branch?: string }) => (folder.branch ? `${folder.path.split('/').pop()} · ${folder.branch}` : folder.path.split('/').pop()),
 }));
 
-import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { chatMentionFor } from './chat';
 import { timelineAgo } from './format';
 import { FICONS } from './icons';
@@ -72,8 +71,7 @@ describe('FICONS', () => {
   test('each icon is an SVG of the size asked, or of its own default size', () => {
     const names = Object.keys(FICONS);
     expect(names).toEqual(['newFile', 'newFolder', 'collapse', 'side', 'compare', 'chat', 'copy', 'cut', 'paste', 'explorer', 'more', 'expand', 'select']);
-    for (const name of names) {
-      const draw = must(FICONS[name]);
+    for (const [name, draw] of Object.entries(FICONS)) {
       expect(draw(20)).toMatch(/^<svg width="20" height="20" /);
       expect(draw()).toMatch(name === 'explorer' ? /^<svg width="15" height="15" / : /^<svg width="14" height="14" /);
       expect(draw()).toMatch(/<\/svg>$/);

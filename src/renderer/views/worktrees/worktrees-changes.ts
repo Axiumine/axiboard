@@ -84,9 +84,9 @@ export function wtChangeState(change: WtChange): string {
 }
 
 /** Where the commits were compared, in words: "origin/feat", "any remote branch", "main". */
-export function wtUnpushedBase(unpushed: WtUnpushed | null | undefined): string {
+export function wtUnpushedBase(unpushed: WtUnpushed | null | undefined): string | undefined {
   if (!unpushed) return '';
-  if (unpushed.kind === 'upstream' || unpushed.kind === 'local') return unpushed.base as string;
+  if (unpushed.kind === 'upstream' || unpushed.kind === 'local') return unpushed.base;
   if (unpushed.kind === 'remotes') return 'any remote branch';
   return '';
 }

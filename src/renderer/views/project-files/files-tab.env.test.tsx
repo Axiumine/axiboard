@@ -10,7 +10,7 @@ const h = vi.hoisted(() => {
     selectedProject: echo('selectedProject'), findTreeProject: echo('findTreeProject'), launchTargetFor: echo('launchTargetFor'),
     projectSessionsAll: echo('projectSessionsAll'), sessionTitle: echo('sessionTitle'), cliIcon: echo('cliIcon'),
   };
-  const patch = <T,>(over: Record<string, unknown>) => async (original: () => Promise<T>): Promise<T> => ({ ...(await original()) as object, ...over }) as T;
+  const patch = <T extends object>(over: Record<string, unknown>) => async (original: () => Promise<T>): Promise<T> => Object.assign({}, await original(), over);
   return {
     echo,
     patch,
@@ -27,7 +27,7 @@ const h = vi.hoisted(() => {
       openFilesSearch: echo('openFilesSearch'), focusFilesSearch: echo('focusFilesSearch'), filesSearchHeadHandlers: echo('filesSearchHeadHandlers'),
       renderFilesSearch: echo('renderFilesSearch'), createUnifiedMergeViewer: echo('createUnifiedMergeViewer'), createReadOnlyViewer: echo('createReadOnlyViewer'),
     },
-    ui: { files: new Map() },
+    ui: { files: new Map<string, unknown>() },
     viewer: { id: 'viewer' },
     picons: { x: () => '' },
     icons: { y: () => '' },
@@ -69,8 +69,11 @@ import { EditorTabs } from '../viewer/editor-tabs';
 import { ViewerPanel } from '../viewer/viewer-panel';
 import { filesEnv, getFilesClipboard, setFilesClipboard } from './files-tab';
 import type { FilesProject } from '../files-common/paths';
+import { partly } from '../../../../testing/stand-in';
+import type { GgState } from '../git-graph/types';
+import type { FileActionChange } from '../viewer/file-actions';
 
-const project = { id: 'p1', name: 'Alpha', root: '/demo/alpha' } as unknown as FilesProject;
+const project: FilesProject = { id: 'p1', name: 'Alpha', root: '/demo/alpha' };
 const sent = (name: string, ...args: unknown[]) => ({ name, args });
 
 describe('filesEnv: the values', () => {
@@ -144,7 +147,7 @@ describe('filesEnv: the calls', () => {
   });
 
   test('into the knowledge and git graph forward their arguments', () => {
-    const state = { selectedRepo: 'r' };
+    const state = partly<GgState>({ selectedRepo: 'r' });
     const body = document.createElement('div');
     expect(filesEnv.knIsAttached(project, '/demo/alpha')).toEqual(sent('knIsAttached', project, '/demo/alpha'));
     filesEnv.knOpenFileSymbols(project, '/demo/alpha', 'a.ts');
@@ -163,10 +166,10 @@ describe('filesEnv: the calls', () => {
   });
 
   test('into the file actions and the search forward their arguments', () => {
-    const change = { kind: 'delete' };
+    const change: FileActionChange = { filePath: '/demo/alpha/a.md' };
     const body = document.createElement('div');
-    expect(filesEnv.applyFilesViewFileAction(change as never)).toEqual(sent('applyFilesViewFileAction', change));
-    expect(filesEnv.applyBrowserFileAction(change as never)).toEqual(sent('applyBrowserFileAction', change));
+    expect(filesEnv.applyFilesViewFileAction(change)).toEqual(sent('applyFilesViewFileAction', change));
+    expect(filesEnv.applyBrowserFileAction(change)).toEqual(sent('applyBrowserFileAction', change));
     expect(filesEnv.canManageBrowserEntry('/demo/alpha', 'a.md')).toEqual(sent('canManageBrowserEntry', '/demo/alpha', 'a.md'));
     filesEnv.openFilesSearch(project, { root: '/demo/alpha', include: 'src' });
     expect(h.fns.openFilesSearch).toHaveBeenCalledWith(project, { root: '/demo/alpha', include: 'src' });

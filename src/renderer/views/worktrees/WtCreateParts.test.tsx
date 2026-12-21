@@ -6,15 +6,13 @@
 // Run: npx vitest run src/renderer/views/worktrees/WtCreateParts
 /// <reference types="node" />
 import { expect, test } from 'vitest';
-import { createRequire } from 'node:module';
 import { mountIsland } from '../../app/mount';
 import { CreateDialogBody } from './WtCreateParts';
 import { createDialogHtml } from './worktrees-create';
 import type { WorktreeRepo } from './worktrees-list';
+import { golden } from '../../../../testing/golden-api';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
-const norm = (n: Node) => golden.normalizeHtml(n, { inner: true }) as string;
+const norm = (n: Node) => golden.normalizeHtml(n, { inner: true });
 
 const repo = (name: string, mainPath: string): WorktreeRepo => ({ id: `${mainPath}/.git`, name, mainPath, worktrees: [] });
 const shop = repo('shop', '/home/demo/shop');

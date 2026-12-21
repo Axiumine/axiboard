@@ -27,7 +27,7 @@ export interface MenuItem {
   danger?: boolean;
   disabled?: boolean;
   muted?: boolean;
-  submenu?: MenuEntry[];
+  submenu?: MenuEntry[] | null;
   side?: MenuSideAction;
   /** null as none: a row that does nothing. */
   onClick?: (() => unknown) | null;

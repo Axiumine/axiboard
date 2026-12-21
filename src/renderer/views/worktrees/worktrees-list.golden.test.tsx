@@ -25,14 +25,14 @@ import { pointPage, resetWorktreesPage, setPageSessions } from '../../../../test
 import type {
   LiveByPath, LiveSession, Worktree, WorktreeRepo, WorktreesProject, WorktreesState, WtEnv, WtNotice,
 } from './worktrees-list';
+import { golden } from '../../../../testing/golden-api';
+import { unchecked } from '../../../../testing/stand-in';
 
 // Slow, not racy: the file renders every worktree in every env and order, on both sides,
 // synchronously (~0.4 s for the rows alone on an idle machine). With the whole suite running
 // beside it on a loaded machine, that passed vitest's 5 s default; the work is the same.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
@@ -128,7 +128,7 @@ function loadLegacy(): LegacyApi {
     `;window.__legacy = { ${EXPORTS.join(', ')}, setHome: (dir) => { wtHomeDir = dir; } };`,
   ].join('\n');
   window.eval(program);
-  return (window as unknown as { __legacy: LegacyApi }).__legacy;
+  return unchecked<LegacyApi>(Reflect.get(window, '__legacy')); // the global the eval'd script sets
 }
 
 /**
@@ -142,9 +142,9 @@ function installPage() {
   Reflect.set(window, 'sessionActivity', (session: FixtureSession) => session.fixtureActivity || '');
   Reflect.set(window, 'cliIcon', (session: FixtureSession, size: number) => `<i data-cli="${session.runtime}" data-size="${size}"></i>`);
   // The twin reads them through the view's page seams.
-  pointPage('sessionTitle', (session) => (cleanDisplayName((session as LiveSession).name || (session as LiveSession).aiTitle || (session as LiveSession).summary) || 'New session'));
-  pointPage('sessionActivity', (session) => (session as FixtureSession).fixtureActivity || '');
-  pointPage('cliIcon', (session, size) => `<i data-cli="${(session as FixtureSession).runtime}" data-size="${size}"></i>`);
+  pointPage('sessionTitle', (session) => (cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session'));
+  pointPage('sessionActivity', (session) => (typeof session.fixtureActivity === 'string' ? session.fixtureActivity : ''));
+  pointPage('cliIcon', (session, size) => `<i data-cli="${String(session.runtime)}" data-size="${size}"></i>`);
 }
 
 // --- Fixtures: made-up demo data ---
@@ -233,7 +233,7 @@ function setGlobals({ sessions = true, platform = 'darwin', changesApi = true, a
 // --- Plumbing ---
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-const norm = (node: Node) => golden.normalizeHtml(node, { inner: true }) as string;
+const norm = (node: Node) => golden.normalizeHtml(node, { inner: true });
 
 /** The legacy markup, normalized: put into a div of this document. */
 function normalizedString(html: string): string {
@@ -309,12 +309,12 @@ describe('constants', () => {
   });
 
   test('the icons are the same strings', () => {
-    const icons = (all: Record<string, (size?: number) => string>, prefix: string) => Object.keys(all).map(name => [`${prefix}.${name}`, all[name](13)]);
+    const icons = (all: Record<string, (size?: number) => string>, prefix: string) => Object.entries(all).map(([name, icon]): [string, string] => [`${prefix}.${name}`, icon(13)]);
     const mine = Object.fromEntries([...icons(PICONS, 'PICONS'), ...icons(WT_ICONS, 'WT_ICONS')]);
     if (legacy) {
       for (const size of [9, 10, 11, 12, 14]) {
-        for (const name of Object.keys(PICONS) as (keyof typeof PICONS)[]) expect(PICONS[name](size), name).toBe(L().PICONS[name](size));
-        for (const name of Object.keys(WT_ICONS) as (keyof typeof WT_ICONS)[]) expect(WT_ICONS[name](size), name).toBe(L().WT_ICONS[name](size));
+        for (const [name, icon] of Object.entries(PICONS)) expect(icon(size), name).toBe(L().PICONS[name](size));
+        for (const [name, icon] of Object.entries(WT_ICONS)) expect(icon(size), name).toBe(L().WT_ICONS[name](size));
       }
       golden.expectGolden('worktrees-icons', Object.fromEntries([...icons(L().PICONS, 'PICONS').filter(([n]) => n in mine), ...icons(L().WT_ICONS, 'WT_ICONS')]), { dir: GOLDENS });
     }
@@ -329,7 +329,7 @@ describe('pure helpers', () => {
       labels: allWorktrees.map(h.wtLabel),
       plural: [0, 1, 2, 11].map(n => h.wtPlural(n, 'commit')),
       summary: [[], [repoShop], [repoShop, repoApi], allRepos].map(repos => h.wtSummaryText(repos)),
-      summaryNull: h.wtSummaryText(null as unknown as WorktreeRepo[]),
+      summaryNull: h.wtSummaryText(unchecked<WorktreeRepo[]>(null)),
       keys: allRepos.map(h.wtGroupKey),
     });
     check('worktrees-labels', legacy ? () => run(L()) : null, () => run(twin));
@@ -338,7 +338,7 @@ describe('pure helpers', () => {
   test('wtSortWorktrees: every order, the main one stays first', () => {
     const run = (h: Pick<LegacyApi, 'wtSortWorktrees'>) => Object.fromEntries(allRepos.map(repo => [
       repo.name,
-      Object.fromEntries([...ORDERS, 'unknown', undefined as unknown as string].map(order => [String(order), h.wtSortWorktrees(clone(repo.worktrees ?? []), order).map(w => w.path)])),
+      Object.fromEntries([...ORDERS, 'unknown', unchecked<string>(undefined)].map(order => [String(order), h.wtSortWorktrees(clone(repo.worktrees ?? []), order).map(w => w.path)])),
     ]));
     check('worktrees-sort', legacy ? () => run(L()) : null, () => run(twin));
     // the main worktree first, whatever the order
@@ -362,7 +362,7 @@ describe('pure helpers', () => {
       const running = h.wtSessionsByWorktree(allRepos);
       const out: Record<string, unknown> = {};
       for (const query of QUERIES) {
-        for (const filter of [...FILTERS, undefined as unknown as string]) {
+        for (const filter of [...FILTERS, unchecked<string>(undefined)]) {
           const order = ORDERS[(QUERIES.indexOf(query) + FILTERS.indexOf(filter)) % ORDERS.length];
           out[`${JSON.stringify(query)}|${filter}|${order}`] = h.wtVisibleRepositories(clone(allRepos), query, order, filter, running).map(g => [g.repo.id, g.worktrees.map(w => w.path)]);
         }
@@ -436,7 +436,7 @@ describe('pure helpers', () => {
       }
       setGlobals();
       out.icon = h.wtOpenIcon(13);
-      const icons = Reflect.get(window, 'ICONS');
+      const icons: unknown = Reflect.get(window, 'ICONS');
       Reflect.deleteProperty(window, 'ICONS');
       // The twin's open icon comes from the page seam: without the new icon, the plain folder.
       const realOpenIcon = pageDeps.folderOpenIcon;
@@ -509,7 +509,7 @@ describe('rows', () => {
     }
     // without a repository (the legacy default) and the default order
     const bare = renderedHtml(<WorktreeRow wt={clone(shopWorktrees[1])} rowKey="w0" />);
-    if (legacy) expect(bare).toBe(normalizedString(L().wtRowHtml(clone(shopWorktrees[1]), 'w0', undefined as unknown as LiveSession[], null, 'default')));
+    if (legacy) expect(bare).toBe(normalizedString(L().wtRowHtml(clone(shopWorktrees[1]), 'w0', unchecked<LiveSession[]>(undefined), null, 'default')));
     if (legacy) golden.expectGolden('worktrees-rows', { rows: out }, { dir: GOLDENS });
   });
 

@@ -20,7 +20,7 @@ export function knIsAttached(project: KnProject | null | undefined, folderPath: 
 }
 
 export function knProjectById(projectId: string): KnProject | null {
-  return (pageDeps.findTreeProject(projectId) as KnProject | null | undefined) ?? null;
+  return pageDeps.findTreeProject(projectId) ?? null;
 }
 
 function showKnowledgeTab(project: KnProject): void {
@@ -133,7 +133,7 @@ function SideCard({ project, status }: { project: KnProject; status: KnStatus | 
  */
 export async function knRenderSideCard(project: KnProject, el: HTMLElement | null | undefined): Promise<void> {
   if (!el || !window.api?.getKnowledgeSettings) return;
-  const settings = await knCall<{ settings?: { enabled?: boolean } }>('getKnowledgeSettings', project.id);
+  const settings = await knCall('getKnowledgeSettings', project.id);
   if (!settings?.settings?.enabled) {
     if (isMounted(el)) unmountIsland(el, { sync: true });
     el.hidden = true;
@@ -142,7 +142,7 @@ export async function knRenderSideCard(project: KnProject, el: HTMLElement | nul
   }
   let cached = knSideCache.get(project.id);
   if (!cached || Date.now() - cached.at > KN_SIDE_TTL_MS) {
-    const status = await knCall<KnStatus>('getKnowledgeStatus', project.id);
+    const status = await knCall('getKnowledgeStatus', project.id);
     cached = { at: Date.now(), status: status?.error ? null : status };
     knSideCache.set(project.id, cached);
   }

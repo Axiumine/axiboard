@@ -6,8 +6,10 @@
 import { wtTabState } from '../../../../src/renderer/views/worktrees/worktrees-actions';
 import { applyWorktreeSessionCounts, renderProjectWorktreesTab } from '../../../../src/renderer/views/worktrees/worktrees-tab';
 
-export function installWorktreesTab(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
-  target.renderProjectWorktreesTab = renderProjectWorktreesTab;
-  target.applyWorktreeSessionCounts = applyWorktreeSessionCounts;
-  target.wtTabState = (projectId: string) => wtTabState(projectId);
+export function installWorktreesTab(target: object = window): void {
+  Object.assign(target, {
+    renderProjectWorktreesTab,
+    applyWorktreeSessionCounts,
+    wtTabState: (projectId: string) => wtTabState(projectId),
+  });
 }

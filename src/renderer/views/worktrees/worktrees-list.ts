@@ -159,9 +159,11 @@ export const WT_ACTIVITY_ORDER: readonly string[] = ['attention', 'ready', 'runn
 
 // --- Paths (projects-view.js pathBasename and isPathInside) ---
 
-export function pathBasename(p: string | null | undefined): string {
+export function pathBasename(p: string): string;
+export function pathBasename(p: string | null | undefined): string | null | undefined;
+export function pathBasename(p: string | null | undefined): string | null | undefined {
   const parts = String(p || '').split(/[\\/]/).filter(Boolean);
-  return parts[parts.length - 1] || (p as string);
+  return parts[parts.length - 1] || p;
 }
 
 export function isPathInside(child: string | null | undefined, root: string | null | undefined): boolean {
@@ -184,11 +186,9 @@ export function wtLabel(wt: Worktree): string {
   return pathBasename(wt.path);
 }
 
-interface ApiGlobals {
-  api?: { platform?: string; getWorktreeChanges?: unknown };
-}
+type PageApiBits = { platform?: string; getWorktreeChanges?: unknown } | undefined;
 
-const windowApi = (): ApiGlobals['api'] => (typeof window !== 'undefined' ? (window as unknown as ApiGlobals).api : undefined);
+const windowApi = (): PageApiBits => (typeof window !== 'undefined' ? window.api : undefined);
 
 export function wtFileManager(platform: string | undefined = windowApi()?.platform): string {
   return platform === 'darwin' ? 'Finder' : platform === 'win32' ? 'Explorer' : 'File Manager';
@@ -234,7 +234,7 @@ export function wtGroupKey(group: WorktreeRepo): string {
 }
 
 /** Whether a selection (folder paths, as History and Pull Requests keep it) names this repository: any folder it is attached as. */
-export function wtGroupSelected(group: WorktreeRepo, paths: readonly string[] | null | undefined): boolean {
+export function wtGroupSelected(group: WorktreeRepo, paths: readonly (string | null | undefined)[] | null | undefined): boolean {
   const list = paths || [];
   return list.includes(group.id) || (group.attachedFolders || []).some(folder => list.includes(folder));
 }
@@ -262,7 +262,7 @@ export function wtTabRepos(groups: readonly WorktreeRepo[] | null | undefined): 
 /** The selection in the tabs' terms: the keys of the repositories shown, and the primary's. */
 export function wtTabSelection(state: WorktreesState): { primary: string | null; paths: string[] } {
   const shown = wtShownGroups(state);
-  const primary = shown.find(group => wtGroupSelected(group, [state.selectedRepo as string])) || shown[0];
+  const primary = shown.find(group => wtGroupSelected(group, [state.selectedRepo])) || shown[0];
   return { primary: primary ? wtGroupKey(primary) : null, paths: shown.map(wtGroupKey) };
 }
 
@@ -316,7 +316,7 @@ export function wtFilterMatches(wt: Worktree, filter: string | undefined, runnin
 export function wtMatches(wt: Worktree, query: string | null | undefined): boolean {
   if (!query) return true;
   const q = query.toLowerCase();
-  return [wt.branch, wt.path, wt.head, WT_KIND_LABELS[wt.kind as string], wt.lockReason, wt.locked ? 'locked' : '', wt.exists ? '' : 'missing']
+  return [wt.branch, wt.path, wt.head, WT_KIND_LABELS[String(wt.kind)], wt.lockReason, wt.locked ? 'locked' : '', wt.exists ? '' : 'missing']
     .some(value => String(value || '').toLowerCase().includes(q));
 }
 
@@ -350,7 +350,7 @@ export function wtVisibleRepositories(
 
 /** Where the running sessions come from: the shell's activePtyIds and sessionMap (app/shell/state.ts). */
 export interface SessionSource {
-  activePtyIds: Iterable<string> | undefined;
+  activePtyIds: Iterable<string, unknown, unknown> | undefined;
   sessionMap: { get(id: string): LiveSession | undefined } | undefined;
 }
 
@@ -401,8 +401,8 @@ export interface WtBadge {
 
 export function wtBadges(wt: Worktree): WtBadge[] {
   const badges: WtBadge[] = [];
-  const kind = WT_KIND_LABELS[wt.kind as string];
-  if (kind) badges.push({ className: `wt-badge wt-badge--${wt.kind}`, title: String(WT_KIND_HELP[wt.kind as string] ?? ''), text: kind });
+  const kind = WT_KIND_LABELS[String(wt.kind)];
+  if (kind) badges.push({ className: `wt-badge wt-badge--${wt.kind}`, title: String(WT_KIND_HELP[String(wt.kind)] ?? ''), text: kind });
   if (wt.attached && wt.kind !== 'axiboard') badges.push({ className: 'wt-badge wt-badge--axiboard', title: 'Attached to this project', text: 'In project' });
   if (wt.projectFolder && !wt.attached) badges.push({ className: 'wt-badge wt-badge--axiboard', title: 'The project folder, a Git repository of its own', text: 'Project folder' });
   if (wt.detached) badges.push({ className: 'wt-badge', title: 'No branch checked out', text: 'Detached' });

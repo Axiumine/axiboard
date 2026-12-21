@@ -8,25 +8,27 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { KnowledgeLens, knLens, knLensHost, knLensPlace, knLensReset, knLensShow, knLensTheme, knOpenLens } from './lens';
 import { knLensState, knState, knTabHooks } from './state';
 import { knowledgeHarness, renderKnowledgeView, settle } from './knowledge.scenarios';
+import { pick, pickOf } from '../../../../testing/dom-query';
+import { must } from '../../../../testing/dom-query';
 
 const h = knowledgeHarness();
-const w = window as unknown as Record<string, unknown>;
 
 /** The webview of the Lens, with the calls the tab makes on it. */
 function fakeWebview() {
   const host = knLensHost();
-  const webview = host.querySelector('webview') as HTMLElement & Record<string, unknown>;
   const calls: string[] = [];
-  webview.insertCSS = vi.fn((css: string) => { calls.push(`css:${css.length > 0}`); return Promise.resolve(); });
-  webview.executeJavaScript = vi.fn((code: string) => { calls.push('js'); return Promise.resolve(code); });
-  webview.reload = vi.fn();
+  const webview = Object.assign(pick(host, 'webview'), {
+    insertCSS: vi.fn((css: string) => { calls.push(`css:${css.length > 0}`); return Promise.resolve(); }),
+    executeJavaScript: vi.fn((code: string) => { calls.push('js'); return Promise.resolve(code); }),
+    reload: vi.fn(),
+  });
   return { host, webview, calls };
 }
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => {
   knLensReset();
-  for (const name of ['AccentColor', 'AppTheme', 'AppThemes']) Reflect.deleteProperty(w, name);
+  for (const name of ['AccentColor', 'AppTheme', 'AppThemes']) Reflect.deleteProperty(window, name);
 });
 
 describe('the colours of the Lens', () => {
@@ -42,25 +44,25 @@ describe('the colours of the Lens', () => {
   test('the app\'s accent and, for a dark theme, its greys; a light theme, or a page without the theme scripts, leaves the Lens dark', () => {
     const { webview } = fakeWebview();
     knLens.ready = true;
-    const sent = () => (webview.executeJavaScript as ReturnType<typeof vi.fn>).mock.calls.map(c => c[0] as string);
+    const sent = () => webview.executeJavaScript.mock.calls.map(c => c[0]);
     knLensTheme();
     expect(sent().at(-1)).toContain('window.__axLensRecolor("#8088ff", null);');
-    w.AccentColor = { current: () => '#112233' };
-    w.AppTheme = { current: () => 'night' };
-    w.AppThemes = { isLight: () => false, regionColors: () => ({ background: '#000', foreground: '#fff', extra: 1 }) };
+    Reflect.set(window, 'AccentColor', { current: () => '#112233' });
+    Reflect.set(window, 'AppTheme', { current: () => 'night' });
+    Reflect.set(window, 'AppThemes', { isLight: () => false, regionColors: () => ({ background: '#000', foreground: '#fff', extra: 1 }) });
     knLensTheme();
     expect(sent().at(-1)).toContain('window.__axLensRecolor("#112233", {"background":"#000","foreground":"#fff"});');
-    w.AppThemes = { isLight: () => true, regionColors: () => ({ background: '#fff', foreground: '#000' }) };
+    Reflect.set(window, 'AppThemes', { isLight: () => true, regionColors: () => ({ background: '#fff', foreground: '#000' }) });
     knLensTheme();
     expect(sent().at(-1)).toContain('"#112233", null);');
-    w.AppTheme = { current: () => null };
+    Reflect.set(window, 'AppTheme', { current: () => null });
     knLensTheme();
     expect(sent().at(-1)).toContain('"#112233", null);');
-    Reflect.deleteProperty(w, 'AppThemes');
-    w.AppTheme = { current: () => 'night' };
+    Reflect.deleteProperty(window, 'AppThemes');
+    Reflect.set(window, 'AppTheme', { current: () => 'night' });
     knLensTheme();
     expect(sent().at(-1)).toContain('"#112233", null);');
-    Reflect.deleteProperty(w, 'AppTheme');
+    Reflect.deleteProperty(window, 'AppTheme');
     knLensTheme();
     expect(sent()).toHaveLength(6);
   });
@@ -113,23 +115,23 @@ describe('the webview', () => {
     crashed();
     expect(host.querySelectorAll('.kn-lens-error')).toHaveLength(1);
     crashed('oom');
-    fireEvent.click(host.querySelector('[data-kn-act="lens-reload"]') as HTMLElement);
+    fireEvent.click(pick(host, '[data-kn-act="lens-reload"]'));
     expect(webview.reload).toHaveBeenCalledTimes(1);
     expect(message()).toBeNull();
     webview.reload = vi.fn(() => { throw new Error('not attached'); });
     crashed('killed');
-    expect(() => { fireEvent.click(host.querySelector('[data-kn-act="lens-reload"]') as HTMLElement); }).not.toThrow();
+    expect(() => { fireEvent.click(pick(host, '[data-kn-act="lens-reload"]')); }).not.toThrow();
   });
 
   test('the Lens tag has no events for a page that hangs (they are the window\'s): nothing listens for them', () => {
     const types: string[] = [];
-    const add = EventTarget.prototype.addEventListener;
-    const spy = vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation(function (this: EventTarget, type: string, ...rest: unknown[]) {
-      if ((this as Element).localName === 'webview') types.push(type);
-      (add as (...args: unknown[]) => void).call(this, type, ...rest);
-    });
+    const spy = vi.spyOn(EventTarget.prototype, 'addEventListener');
     try {
       knLensHost();
+      spy.mock.calls.forEach(([type], i) => {
+        const on: unknown = spy.mock.contexts[i];
+        if (on instanceof Element && on.localName === 'webview') types.push(type);
+      });
     } finally {
       spy.mockRestore();
     }
@@ -206,14 +208,14 @@ describe('the view', () => {
     const view = await draw({ error: 'daemon down' });
     expect(view.container.querySelector('.kn-notice-text')?.textContent).toBe('daemon down');
     h.answers.knowledgeLens = () => info();
-    fireEvent.click(view.container.querySelector('[data-kn-act="retry"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="retry"]'));
     await settle();
     expect(view.container.querySelector('[data-kn-lens-slot]')).not.toBeNull();
   });
 
   test('a view drawn while the Lens is being asked for has no words yet', () => {
     h.answers.knowledgeLens = () => new Promise(() => undefined);
-    const proj = h.page.selected as never;
+    const proj = must(h.page.selected);
     knLensState(knState(proj), '/work/api').loading = true;
     const view = renderKnowledgeView(KnowledgeLens);
     expect(view.container.querySelector('.kn-notice-text')).toBeNull();
@@ -222,9 +224,9 @@ describe('the view', () => {
 
   test('a Lens that is off can be turned on; an error is told and the button stays off; success asks again', async () => {
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
     const view = await draw(info({ enabled: false }));
-    const enable = () => view.container.querySelector<HTMLButtonElement>('[data-kn-act="enable"]') as HTMLButtonElement;
+    const enable = () => pickOf(view.container, '[data-kn-act="enable"]', HTMLButtonElement);
     expect(view.container.querySelector('.kn-notice-title')?.textContent).toBe('The Lens is off');
     h.answers.setKnowledgeConfig = () => ({ error: 'read-only config' });
     await act(async () => { enable().click(); await Promise.resolve(); });
@@ -243,28 +245,29 @@ describe('the view', () => {
     const view = await draw(info({ reachable: false }));
     expect(view.container.querySelector('.kn-notice-title')?.textContent).toBe('The Lens is not answering on port 9749');
     const before = h.calls.filter(c => c[0] === 'knowledgeLens').length;
-    fireEvent.click(view.container.querySelector('[data-kn-act="retry"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="retry"]'));
     await settle();
     expect(h.calls.filter(c => c[0] === 'knowledgeLens')).toHaveLength(before + 1);
   });
 
   test('a folder that is not indexed says the Lens opens on its project list; Reload reloads, and a webview that is not attached is no error; the browser opens the url', async () => {
     const open = vi.fn();
-    (window as unknown as { api: Record<string, unknown> }).api = new Proxy({ openExternal: open }, {
-      get: (target, name: string) => (name in target ? (target as Record<string, unknown>)[name] : () => Promise.resolve(info({ project: '' }))),
+    const api = new Proxy({ openExternal: open }, {
+      get: (target, name) => (name === 'openExternal' ? target.openExternal : () => Promise.resolve(info({ project: '' }))),
     });
+    Object.assign(window, { api });
     const view = renderKnowledgeView(KnowledgeLens);
     await settle();
     expect(view.container.querySelector('.ws-help')?.textContent).toMatch(/^This folder is not indexed yet/);
-    const webview = knLens.webview as unknown as { reload: () => void };
-    webview.reload = vi.fn();
-    fireEvent.click(view.container.querySelector('[data-kn-act="reload"]') as HTMLElement);
-    expect(webview.reload).toHaveBeenCalledTimes(1);
-    webview.reload = () => { throw new Error('not attached'); };
-    fireEvent.click(view.container.querySelector('[data-kn-act="reload"]') as HTMLElement);
+    const reload = vi.fn();
+    const webview = Object.assign(must(knLens.webview), { reload });
+    fireEvent.click(pick(view.container, '[data-kn-act="reload"]'));
+    expect(reload).toHaveBeenCalledTimes(1);
+    Object.assign(webview, { reload: () => { throw new Error('not attached'); } });
+    fireEvent.click(pick(view.container, '[data-kn-act="reload"]'));
     knLens.webview = null;
-    fireEvent.click(view.container.querySelector('[data-kn-act="reload"]') as HTMLElement);
-    fireEvent.click(view.container.querySelector('[data-kn-act="browser"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="reload"]'));
+    fireEvent.click(pick(view.container, '[data-kn-act="browser"]'));
     expect(open).toHaveBeenCalledWith('http://127.0.0.1:9749/');
   });
 
@@ -281,7 +284,7 @@ describe('the view', () => {
 
 describe('the way into the view', () => {
   test('a workspace of the Lens is picked, or the Galaxy when it is not one; the tab is shown, or drawn again when it is the one on screen', () => {
-    const proj = h.page.selected as never;
+    const proj = must(h.page.selected);
     h.page.tab = 'files';
     knOpenLens(proj, '/work/web', 'architecture');
     expect(knLensState(knState(proj), '/work/web').workspace).toBe('architecture');

@@ -22,34 +22,42 @@ import { showProjectTab } from '../project-page/routing';
 import { gitDiffLines, gitTabState, projectGitView, setProjectGitView } from '../git-workspace/workspace';
 import { gitGraphSaveUiPrefs, gitGraphState } from '../git-graph/state';
 import { knOpenImpact } from '../knowledge/links';
+import type { MenuEntry, MenuPosition } from '../../ui/menu-model';
+import type { LaunchOptions } from '../dialogs/session-launch';
+import type { GgState } from '../git-graph/types';
+import type { LaunchTarget, PProject, PSession } from '../projects/types';
+import type { WtActionProject } from './worktrees-actions';
+import type { LiveSession } from './worktrees-list';
+import type { WtProject } from './worktrees-tab';
 
-/** A project, a worktree or a session as the callee takes it: these modules keep their own loose types. */
-type Loose = never;
+// From the callee: naming knowledge/state here would tie this module to it too.
+type KnProject = Parameters<typeof knOpenImpact>[0];
 
+/** The methods say what the tab passes; what the callee takes is written where each is made (a method's parameter may be narrower). */
 export interface WtPageDeps {
-  launchNewSession(target: unknown, options: unknown): unknown;
-  showContextMenu(items: unknown, position: unknown): unknown;
-  attachFolderAsk(project: unknown): unknown;
-  showNewSessionDialog(target: unknown, runtime: string): unknown;
-  launchTerminalSession(target: unknown): unknown;
-  resolveDefaultSessionOptions(target: unknown): Promise<Record<string, unknown>>;
-  launchTargetFor(project: unknown): Record<string, unknown>;
-  setProjectTab(project: unknown, tab: string): unknown;
-  selectedProject(): { id?: string } | null | undefined;
-  projectTab(project: unknown): unknown;
-  projectGitView(project: unknown): unknown;
-  setProjectGitView(project: unknown, view: string): unknown;
-  showProjectTab(project: unknown, tab: string): unknown;
+  launchNewSession(target: LaunchTarget, options: LaunchOptions): unknown;
+  showContextMenu(items: readonly MenuEntry[], position: MenuPosition): unknown;
+  attachFolderAsk(project: WtActionProject): unknown;
+  showNewSessionDialog(target: LaunchTarget, runtime: string): unknown;
+  launchTerminalSession(target: LaunchTarget): unknown;
+  resolveDefaultSessionOptions(target: LaunchTarget): Promise<LaunchOptions>;
+  launchTargetFor(project: WtActionProject): LaunchTarget;
+  setProjectTab(project: WtActionProject, tab: string): unknown;
+  selectedProject(): WtProject | null | undefined;
+  projectTab(project: WtActionProject): unknown;
+  projectGitView(project: WtActionProject): unknown;
+  setProjectGitView(project: WtActionProject, view: string): unknown;
+  showProjectTab(project: WtActionProject, tab: string): unknown;
   renderOverview(): unknown;
-  gitTabState(projectId: string): { selectedRepo: string | null };
-  gitGraphState(projectId: string): Record<string, unknown>;
-  gitGraphSaveUiPrefs(projectId: string, state: Record<string, unknown>): unknown;
+  gitTabState(projectId: string): { selectedRepo?: string | null };
+  gitGraphState(projectId: string): GgState;
+  gitGraphSaveUiPrefs(projectId: string, state: GgState): unknown;
   gitDiffLines(diff: unknown): string;
   fileIconHtml(name: string, options?: { dir?: boolean; open?: boolean }): string;
-  knOpenImpact(project: unknown, folder: string, against: string, ref: string): unknown;
-  sessionTitle(session: unknown): string;
-  sessionActivity(session: unknown): string;
-  cliIcon(session: unknown, size: number): string;
+  knOpenImpact(project: WtActionProject, folder: string, against: string, ref: string): unknown;
+  sessionTitle(session: LiveSession): string;
+  sessionActivity(session: LiveSession): string;
+  cliIcon(session: LiveSession, size: number): string;
   /** The terminal icon of the menus. */
   terminalIcon(size: number): string;
   /** The icon of "Open in Finder…" (a folder opening in the file manager). */
@@ -83,30 +91,30 @@ export const pageHas: WtPageHas = {
 };
 
 export const pageDeps: WtPageDeps = {
-  launchNewSession: (target, options) => launchNewSession(target as Loose, options as Loose),
-  showContextMenu: (items, position) => showContextMenu(items as Loose, position as Loose),
-  attachFolderAsk: (project) => attachFolderAsk(project as Loose),
-  showNewSessionDialog: (target, runtime) => showNewSessionDialog(target as Loose, runtime),
+  launchNewSession: (target, options) => launchNewSession(target, options),
+  showContextMenu: (items, position) => showContextMenu(items, position),
+  attachFolderAsk: (project: PProject) => attachFolderAsk(project),
+  showNewSessionDialog: (target, runtime) => showNewSessionDialog(target, runtime),
   // The page's global was the opener wrapper (a session to type in takes the keyboard), as withReveal publishes it.
-  launchTerminalSession: (target) => withReveal('launchTerminalSession', launchTerminalSession)(target as Loose),
-  resolveDefaultSessionOptions: (target) => resolveDefaultSessionOptions(target as Loose) as Promise<Record<string, unknown>>,
-  launchTargetFor: (project) => projectHelpers().launchTargetFor(project as Loose) as unknown as Record<string, unknown>,
-  setProjectTab: (project, tab) => projectHelpers().setProjectTab(project as Loose, tab),
+  launchTerminalSession: (target) => withReveal('launchTerminalSession', launchTerminalSession)(target),
+  resolveDefaultSessionOptions: (target) => resolveDefaultSessionOptions(target),
+  launchTargetFor: (project: PProject) => projectHelpers().launchTargetFor(project),
+  setProjectTab: (project: PProject, tab) => projectHelpers().setProjectTab(project, tab),
   selectedProject: () => projectHelpers().selectedProject(),
-  projectTab: (project) => projectHelpers().projectTab(project as Loose),
-  projectGitView: (project) => projectGitView(project as Loose),
-  setProjectGitView: (project, view) => setProjectGitView(project as Loose, view),
-  showProjectTab: (project, tab) => showProjectTab(project as Loose, tab),
+  projectTab: (project) => projectHelpers().projectTab(project),
+  projectGitView: (project) => projectGitView(project),
+  setProjectGitView: (project, view) => setProjectGitView(project, view),
+  showProjectTab: (project: PProject, tab) => showProjectTab(project, tab),
   renderOverview: () => renderOverview(),
-  gitTabState: (projectId) => gitTabState(projectId) as unknown as { selectedRepo: string | null },
-  gitGraphState: (projectId) => gitGraphState(projectId) as unknown as Record<string, unknown>,
-  gitGraphSaveUiPrefs: (projectId, state) => gitGraphSaveUiPrefs(projectId, state as Loose),
+  gitTabState: (projectId) => gitTabState(projectId),
+  gitGraphState: (projectId) => gitGraphState(projectId),
+  gitGraphSaveUiPrefs: (projectId, state) => gitGraphSaveUiPrefs(projectId, state),
   gitDiffLines: (diff) => gitDiffLines(diff),
   fileIconHtml: (name, options) => fileIconHtml(name, options),
-  knOpenImpact: (project, folder, against, ref) => knOpenImpact(project as Loose, folder, against, ref),
-  sessionTitle: (session) => projectHelpers().sessionTitle(session as Loose),
-  sessionActivity: (session) => projectHelpers().sessionActivity(session as Loose),
-  cliIcon: (session, size) => projectHelpers().cliIcon(session as Loose, size),
+  knOpenImpact: (project: KnProject, folder, against, ref) => knOpenImpact(project, folder, against, ref),
+  sessionTitle: (session: PSession) => projectHelpers().sessionTitle(session),
+  sessionActivity: (session: PSession) => projectHelpers().sessionActivity(session),
+  cliIcon: (session: PSession, size) => projectHelpers().cliIcon(session, size),
   terminalIcon: (size) => ICONS.terminal(size),
   folderOpenIcon: (size) => ICONS.folderOpen(size),
 };

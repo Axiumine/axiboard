@@ -16,7 +16,7 @@ import { currentSidebarBridge } from './two-windows';
 export type GlobalTarget = 'window' | 'document';
 
 /** A listener of whatever its event's type gives (a KeyboardEvent for 'keydown'): a method's parameter is not held to Event. */
-type AnyEventListener = { heard(event: Event): void }['heard'];
+export type AnyEventListener = { heard(event: Event): void }['heard'];
 
 const noop = () => {};
 

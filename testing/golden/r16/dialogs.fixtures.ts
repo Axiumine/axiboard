@@ -10,6 +10,9 @@
 // twin (src/renderer/views/dialogs/dialogs.golden.test.tsx) runs the same
 // steps and must match them.
 
+import { fieldOf } from '../../../src/common/unknown-values';
+export { installLayout, placeAnchor } from './popover-layout';
+
 export interface DemoProject {
   projectPath: string;
   projectId?: string;
@@ -675,25 +678,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
 };
 
-/** The layout jsdom does not have: a popover is 200 by 120, everything else has no size. */
-export function installLayout(win: Window & typeof globalThis): void {
-  const proto = win.HTMLElement.prototype;
-  Object.defineProperty(proto, 'offsetHeight', { configurable: true, get(this: HTMLElement) { return this.classList.contains('new-session-popover') ? 120 : 0; } });
-  Object.defineProperty(proto, 'offsetWidth', { configurable: true, get(this: HTMLElement) { return this.classList.contains('new-session-popover') ? 200 : 0; } });
-}
-
-/** Put the popover's anchor and the window size where the scenario says. */
-export function placeAnchor(win: Window & typeof globalThis, op: Extract<Op, { op: 'popover' }>): HTMLElement {
-  const anchor = win.document.querySelector('#anchor') as HTMLElement;
-  const rect = op.anchor || { top: 0, bottom: 0, left: 0 };
-  anchor.getBoundingClientRect = () => ({ ...rect, right: rect.left, width: 0, height: rect.bottom - rect.top, x: rect.left, y: rect.top, toJSON: () => ({}) });
-  const view = op.viewport || { width: 1024, height: 768 };
-  Object.defineProperty(win, 'innerWidth', { configurable: true, value: view.width });
-  Object.defineProperty(win, 'innerHeight', { configurable: true, value: view.height });
-  return anchor;
-}
-
 /** An outcome as the scenario's result list keeps it. */
 export async function outcomeOf(run: () => unknown): Promise<unknown> {
-  try { return { value: clone(await run()) }; } catch (error) { return { rejected: (error as Error).message }; }
+  try { return { value: clone(await run()) }; } catch (error) { return { rejected: fieldOf(error, 'message') }; }
 }

@@ -11,9 +11,12 @@ import {
   KN_LABELS, KnOpt, KnSymbolRow, knErrorText, knField, useAlive, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected,
 } from './explore-common';
 import { pageDeps } from './page-deps';
-import type { KnDialogOptions } from './state';
 import * as Overlay from '../../ui/overlay-target';
 import { at, knowledgeHarness, project } from './knowledge.scenarios';
+import { pick } from '../../../../testing/dom-query';
+import type { FormDialogHandle } from '../../ui/form-dialog';
+import { fieldsOf } from '../../../common/unknown-values';
+import { partly } from '../../../../testing/stand-in';
 
 const h = knowledgeHarness();
 
@@ -84,10 +87,10 @@ describe('the table', () => {
     fireEvent.click(at(linked.querySelectorAll('tbody tr'), 1));
     expect(onRow).toHaveBeenCalledWith(rows[1], 1);
     const noHandler = render(<KnTable columns={['file']} rows={rows} fileColumn="file" />).container;
-    fireEvent.click(noHandler.querySelector('tbody tr') as HTMLElement);
+    fireEvent.click(pick(noHandler, 'tbody tr'));
     const plain = render(<KnTable columns={['file']} rows={rows} onRow={onRow} />).container;
     expect(plain.querySelector('.kn-row-link')).toBeNull();
-    fireEvent.click(plain.querySelector('tbody tr') as HTMLElement);
+    fireEvent.click(pick(plain, 'tbody tr'));
     expect(onRow).toHaveBeenCalledTimes(1);
   });
 
@@ -125,7 +128,7 @@ describe('the pieces the explore views share', () => {
     expect(bare.querySelector('.kn-result-name')?.textContent).toBe('a.c');
     expect(bare.querySelector('.kn-label')).toBeNull();
     expect(bare.querySelector('.kn-result-where')?.textContent).toBe('y.ts');
-    fireEvent.click(bare.querySelector('button') as HTMLElement);
+    fireEvent.click(pick(bare, 'button'));
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(render(<KnSymbolRow item={{ qn: 'a.d', name: 'd', label: '', file: '', start: 3, end: null }} id={0} />).container.querySelector('.kn-result-where')?.textContent).toBe('');
   });
@@ -171,8 +174,8 @@ describe('the pieces the explore views share', () => {
 describe('the Ask an agent button', () => {
   test('carries its kind, its title and its click', () => {
     const onClick = vi.fn();
-    const explore = render(<AskAgentButton kind="explore" onClick={onClick} />).container.querySelector('button') as HTMLElement;
-    const review = render(<AskAgentButton kind="review" onClick={onClick} />).container.querySelector('button') as HTMLElement;
+    const explore = pick(render(<AskAgentButton kind="explore" onClick={onClick} />).container, 'button');
+    const review = pick(render(<AskAgentButton kind="review" onClick={onClick} />).container, 'button');
     expect(explore.getAttribute('data-kn-ask')).toBe('explore');
     expect(explore.title).toMatch(/answers a question/);
     expect(review.title).toMatch(/reviews this change/);
@@ -182,74 +185,80 @@ describe('the Ask an agent button', () => {
 });
 
 describe('the dialogs of the agents', () => {
-  type Opened = { options: KnDialogOptions; handle: { close: ReturnType<typeof vi.fn>; dialog: HTMLElement } };
+  type Opened = { options: Parameters<typeof pageDeps.gitGraphOpenDialog>[0]; handle: { close: ReturnType<typeof vi.fn>; dialog: HTMLDivElement } };
   function captureDialogs(): Opened[] {
     const opened: Opened[] = [];
     vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation((options) => {
       const dialog = document.createElement('div');
       dialog.replaceChildren(...new DOMParser().parseFromString(options.bodyHtml, 'text/html').body.childNodes);
       const handle = { close: vi.fn(), dialog };
-      opened.push({ options: options as KnDialogOptions, handle });
-      return handle as never;
+      opened.push({ options, handle });
+      return partly<FormDialogHandle>(handle);
     });
     return opened;
   }
-  const field = (o: Opened, name: string) => o.handle.dialog.querySelector<HTMLInputElement>(`[data-kn-field="${name}"]`) as HTMLInputElement;
+  const field = (o: Opened, name: string) => {
+    const found = pick(o.handle.dialog, `[data-kn-field="${name}"]`);
+    if (found instanceof HTMLInputElement || found instanceof HTMLTextAreaElement || found instanceof HTMLSelectElement) return found;
+    throw new Error(`${name} is not a field`);
+  };
+  const TARGET = { projectPath: '/work/proj', projectId: 'p1', trackId: null, projectName: 'Shop' };
 
   test('a question to the agent starts a session with CBM\'s prompt; no question is refused; an error of CBM stays in the dialog', async () => {
     const opened = captureDialogs();
     const launch = vi.spyOn(pageDeps, 'launchNewSession').mockImplementation(() => undefined);
-    vi.spyOn(pageDeps, 'launchTargetFor').mockReturnValue('target');
+    vi.spyOn(pageDeps, 'launchTargetFor').mockReturnValue(TARGET);
     vi.spyOn(pageDeps, 'resolveDefaultSessionOptions').mockImplementation(() => Promise.resolve({ model: 'm' }));
     h.answers.knowledgePrompt = () => ({ text: 'Explore the graph first' });
     knAskAgent(project(), '/work/api', 'explore');
     const o = at(opened, 0);
     expect(o.options.title).toBe('Ask an agent about the code');
-    await expect(o.options.onSubmit()).rejects.toThrow('Write the question first');
+    await expect(o.options.onSubmit?.()).rejects.toThrow('Write the question first');
     field(o, 'question').value = ' How does a request reach the database? ';
     field(o, 'cli').value = 'codex';
-    await o.options.onSubmit();
+    await o.options.onSubmit?.();
     expect(h.calls.find(c => c[0] === 'knowledgePrompt')?.[1]).toEqual(['p1', '/work/api', 'explore_codebase', { question: 'How does a request reach the database?' }]);
-    expect(launch).toHaveBeenCalledWith('target', { model: 'm', runtime: 'codex', initialPrompt: 'Explore the graph first' });
+    expect(launch).toHaveBeenCalledWith(TARGET, { model: 'm', runtime: 'codex', initialPrompt: 'Explore the graph first' });
     expect(o.handle.close).toHaveBeenCalledTimes(1);
     h.answers.knowledgePrompt = () => ({ error: 'no graph' });
-    await expect(o.options.onSubmit()).rejects.toThrow('no graph');
+    await expect(o.options.onSubmit?.()).rejects.toThrow('no graph');
   });
 
   test('a review sends the change and the base branch, with the defaults the dialog starts from; with no agent chosen it is Claude', async () => {
     const opened = captureDialogs();
     const launch = vi.spyOn(pageDeps, 'launchNewSession').mockImplementation(() => undefined);
-    vi.spyOn(pageDeps, 'launchTargetFor').mockReturnValue('target');
+    vi.spyOn(pageDeps, 'launchTargetFor').mockReturnValue(TARGET);
     vi.spyOn(pageDeps, 'resolveDefaultSessionOptions').mockImplementation(() => Promise.resolve({}));
     h.answers.knowledgePrompt = () => ({ text: 'Review it' });
     knAskAgent(project(), '/work/api', 'review', { change: 'HEAD~2', base_branch: 'dev' });
     knAskAgent(project(), '/work/api', 'review');
-    const [withDefaults, plain] = opened as [Opened, Opened];
+    const withDefaults = at(opened, 0);
+    const plain = at(opened, 1);
     expect(field(withDefaults, 'change').value).toBe('HEAD~2');
     expect(field(withDefaults, 'base').value).toBe('dev');
     expect(field(plain, 'change').value).toBe('the uncommitted changes');
     field(plain, 'cli').remove();
-    await plain.options.onSubmit();
+    await plain.options.onSubmit?.();
     expect(h.calls.find(c => c[0] === 'knowledgePrompt')?.[1]).toEqual(['p1', '/work/api', 'review_change_impact', { change: 'the uncommitted changes', base_branch: '' }]);
-    expect(launch).toHaveBeenCalledWith('target', { runtime: 'claude', initialPrompt: 'Review it' });
+    expect(launch).toHaveBeenCalledWith(TARGET, { runtime: 'claude', initialPrompt: 'Review it' });
   });
 
   test('the installer shows what it would change; Install runs it, tells what it printed on an error, and says when it is done', async () => {
     const opened = captureDialogs();
-    h.answers.knowledgeInstallAgents = (arg) => ((arg as { dryRun: boolean }).dryRun ? {} : { ok: true });
+    h.answers.knowledgeInstallAgents = (arg) => (fieldsOf(arg).dryRun ? {} : { ok: true });
     const done = vi.fn();
     await knInstallAgents(done);
     const o = at(opened, 0);
     expect(o.handle.dialog.querySelector('.kn-install-preview')?.textContent).toBe('Nothing to change.');
-    await o.options.onSubmit();
+    await o.options.onSubmit?.();
     expect(o.handle.close).toHaveBeenCalledTimes(1);
     expect(done).toHaveBeenCalledWith({ ok: true });
-    h.answers.knowledgeInstallAgents = (arg) => ((arg as { dryRun: boolean }).dryRun ? { output: 'plan' } : { error: 'denied', output: `${'x'.repeat(700)}END` });
+    h.answers.knowledgeInstallAgents = (arg) => (fieldsOf(arg).dryRun ? { output: 'plan' } : { error: 'denied', output: `${'x'.repeat(700)}END` });
     await knInstallAgents();
     const failing = at(opened, 1);
-    await expect(failing.options.onSubmit()).rejects.toThrow(/^denied\n.*END$/s);
-    h.answers.knowledgeInstallAgents = (arg) => ((arg as { dryRun: boolean }).dryRun ? { output: 'plan' } : { error: 'denied' });
-    await expect(failing.options.onSubmit()).rejects.toThrow(/^denied$/);
+    await expect(failing.options.onSubmit?.()).rejects.toThrow(/^denied\n.*END$/s);
+    h.answers.knowledgeInstallAgents = (arg) => (fieldsOf(arg).dryRun ? { output: 'plan' } : { error: 'denied' });
+    await expect(failing.options.onSubmit?.()).rejects.toThrow(/^denied$/);
     await knInstallAgents();
     h.answers.knowledgeInstallAgents = () => ({ error: 'no installer', output: '' });
     const alert = vi.spyOn(Overlay, 'alertOnTarget').mockImplementation(() => undefined);

@@ -7,15 +7,18 @@
 // (menus.capture.test.ts) writes the goldens; the TypeScript twin
 // (src/renderer/views/projects/menus.golden.test.tsx) must match them. Made-up demo data only.
 import { HOME, plainMenu, pressItem } from './list-world';
-import type { Driver, Scenario } from './list-world';
+import type { Driver, Scenario, World } from './list-world';
+import { saidBy } from '../../../src/common/unknown-values';
+import { need } from '../../need-value';
+import { callPage, json, jsonList } from '../read';
 
 type Json = Record<string, unknown>;
-/** A menu item that can be clicked: the page's handler may return a promise, which the step waits for. */
-type Clickable = Json & { onClick(): void | Promise<void> };
-const project = (d: Driver, id: string): Json => d.world.cachedProjectTreeAll.projects.find(p => p.id === id) as Json;
-const sessionIn = (d: Driver, id: string): Json => d.world.sessionMap.get(id) as Json;
+/** What a project is running: what Stop all asks about. */
+type Work = World['runningWork'][string];
+const project = (d: Driver, id: string): Json => need(d.world.cachedProjectTreeAll.projects.find(p => p.id === id), `project ${id}`);
+const sessionIn = (d: Driver, id: string): Json => need(d.world.sessionMap.get(id), `session ${id}`);
 const menu = async (d: Driver, fn: string, ...args: unknown[]): Promise<unknown> => d.call(fn, ...args);
-const plain = (items: unknown): unknown => plainMenu(items as unknown[]);
+const plain = (items: unknown): unknown => plainMenu(items);
 
 export const SCENARIOS: Record<string, Scenario> = {
   'project-menu': {
@@ -33,8 +36,8 @@ export const SCENARIOS: Record<string, Scenario> = {
         await d.settle();
         d.snap(`click: ${labels.join(' > ')}`);
       }
-      const tab = (items as Json[]).find(i => i.label === 'GitHub') as Json;
-      await (tab.side as Clickable).onClick();
+      const tab = need(jsonList(items).find(i => i.label === 'GitHub'), 'the Git row');
+      await callPage(json(tab.side), 'onClick');
       d.snap('the button at the right of the Git row opens it in a window of its own');
     },
   },
@@ -42,12 +45,12 @@ export const SCENARIOS: Record<string, Scenario> = {
     results: { updateTrack: {} },
     async run(d) {
       const shop = project(d, 'p1');
-      const [t1, t2] = shop.tracks as Json[];
+      const [t1, t2] = jsonList(shop.tracks);
       const items = await menu(d, 'trackMenuItems', shop, t1);
       d.snap('a track with sessions', { items: plain(items) });
       d.snap('a finished track without a folder or a cli', { items: plain(await menu(d, 'trackMenuItems', { ...shop, defaultCwd: `${HOME}/shop/lib` }, t2)) });
       for (const labels of [['Resume latest'], ['New session', 'Claude'], ['New scheduled task…'], ['Show all sessions'], ['Rename…'], ['Mark as done'], ['Delete track…'], ['Sessions start in', 'Project default (shop)'], ['Sessions start in', 'shop'], ['CLI', 'Ask each time'], ['CLI', 'Codex']]) {
-        try { await pressItem(items, ...labels); } catch (error) { d.snap(`no row ${labels.join(' > ')}`, { error: (error as Error).message.slice(0, 40) }); continue; }
+        try { await pressItem(items, ...labels); } catch (error) { d.snap(`no row ${labels.join(' > ')}`, { error: saidBy(error).slice(0, 40) }); continue; }
         await d.settle();
         d.snap(`click: ${labels.join(' > ')}`);
       }
@@ -57,7 +60,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     results: { updateTrack: { error: 'Cannot save the track' } },
     async run(d) {
       const shop = project(d, 'p1');
-      const items = await menu(d, 'trackMenuItems', shop, (shop.tracks as Json[])[0]);
+      const items = await menu(d, 'trackMenuItems', shop, jsonList(shop.tracks)[0]);
       await pressItem(items, 'CLI', 'Codex');
       await d.settle();
       d.snap('the error is shown, nothing reloaded');
@@ -150,7 +153,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'new-session-menu': {
     async run(d) {
       const shop = project(d, 'p1');
-      const [t1] = shop.tracks as Json[];
+      const [t1] = jsonList(shop.tracks);
       d.snap('items of a project', { items: plain(await menu(d, 'newSessionItems', shop, null)) });
       d.snap('items of a track', { items: plain(await menu(d, 'newSessionItems', shop, t1)) });
       d.snap('terminal rows: the project folder and the attached ones', { items: plain(await menu(d, 'terminalLaunchItems', shop, { projectPath: `${HOME}/shop/app` })) });
@@ -176,23 +179,24 @@ export const SCENARIOS: Record<string, Scenario> = {
     async run(d) {
       const shop = project(d, 'p1');
       d.snap('nothing running', { items: plain(await menu(d, 'stopAllMenuItems', shop)) });
-      for (const [label, work] of [
+      const works: Array<[string, Work]> = [
         ['one session', { sessions: [{}], tasks: [], busy: [] }],
         ['sessions and tasks', { sessions: [{}, {}], tasks: [{}], busy: [] }],
         ['everything', { sessions: [{}], tasks: [{}, {}], busy: [{}] }],
         ['only busy', { sessions: [], tasks: [], busy: [{}, {}] }],
-      ] as Array<[string, Json]>) {
-        d.world.runningWork = { p1: work as never };
+      ];
+      for (const [label, work] of works) {
+        d.world.runningWork = { p1: work };
         d.snap(label, { items: plain(await menu(d, 'stopAllMenuItems', shop)) });
       }
       const items = await menu(d, 'stopAllMenuItems', shop);
-      await (items as Json[])[0].onClick;
+      await need(jsonList(items)[0], 'the first row').onClick;
       await pressItem(items, 'Stop all');
       d.snap('click Stop all');
       const tab = await menu(d, 'projectTabMenuItem', shop, 'knowledge', '<svg></svg>');
       d.snap('a tab row', { item: plain([tab]) });
-      await (tab as Clickable).onClick();
-      await ((tab as Json).side as Clickable).onClick();
+      await callPage(json(tab), 'onClick');
+      await callPage(json(json(tab).side), 'onClick');
       d.snap('its clicks');
     },
   },

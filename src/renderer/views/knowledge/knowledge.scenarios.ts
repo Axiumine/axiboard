@@ -68,9 +68,9 @@ export function knowledgeHarness(): KnowledgeHarness {
     vi.spyOn(pageDeps, 'projectViewer').mockImplementation(() => harness.viewer);
     vi.spyOn(pageDeps, 'selectedProject').mockImplementation(() => harness.page.selected);
     vi.spyOn(pageDeps, 'projectTab').mockImplementation(() => harness.page.tab);
-    vi.spyOn(pageDeps, 'showProjectTab').mockImplementation((p, tab) => { harness.page.tab = tab; harness.calls.push(['showProjectTab', [(p as KnProject).id, tab]]); });
+    vi.spyOn(pageDeps, 'showProjectTab').mockImplementation((p, tab) => { harness.page.tab = tab; harness.calls.push(['showProjectTab', [p.id, tab]]); });
     vi.spyOn(pageDeps, 'findTreeProject').mockImplementation(id => (harness.page.selected && harness.page.selected.id === id ? harness.page.selected : null));
-    (window as unknown as { api: unknown }).api = new Proxy({ platform: 'linux' }, {
+    const api = new Proxy({ platform: 'linux' }, {
       get: (target, name: string) => {
         if (name in target) return (target as Record<string, unknown>)[name];
         return (...args: unknown[]) => {
@@ -80,6 +80,7 @@ export function knowledgeHarness(): KnowledgeHarness {
         };
       },
     });
+    Object.assign(window, { api });
   });
   afterEach(() => {
     for (const el of Array.from(document.body.children)) { try { unmountIsland(el, { sync: true }); } catch { /* none */ } }

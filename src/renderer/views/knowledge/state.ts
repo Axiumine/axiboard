@@ -14,22 +14,18 @@
 // knStatusChanged and the actions below go through (legacy renderKnowledgeTab and
 // the bar-only redraw), so this module has no React in it.
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
-import type { IndexJob } from '../../../../shared/src/knowledge-model';
 import { escapeHtml } from '../../ui/utils';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { pageDeps } from './page-deps';
+import type { KnEditor } from './page-deps';
+import { fieldsIn } from '../../../common/unknown-values';
+import type { WindowApi } from '../../../common/ipc/types';
+import type { KnFolderRow, KnFolderStatus, KnLensInfo, KnStatus } from '../../../common/ipc/knowledge-api';
+
+export type { KnBinary, KnFolderRow, KnFolderStatus, KnInnerGraph, KnResult, KnSettings, KnStatus } from '../../../common/ipc/knowledge-api';
 
 // --- Data ---
-
-/** A folder of the project as the project keeps it, or as the status lists it. */
-export interface KnFolderRow {
-  path: string;
-  mode?: string;
-  sourcePath?: string;
-  branch?: string;
-  [key: string]: unknown;
-}
 
 /** The project the tab is drawn for (the project row of the projects page). */
 export interface KnProject {
@@ -37,70 +33,6 @@ export interface KnProject {
   root?: string;
   name?: string;
   folders?: KnFolderRow[] | null;
-  [key: string]: unknown;
-}
-
-/** One graph's index, as CBM's index_status lists it. */
-export interface KnIndexInfo {
-  indexed_at?: string;
-  nodes?: number;
-  cross_repo?: { status?: string; [key: string]: unknown };
-  [key: string]: unknown;
-}
-
-/** A folder as the status lists it. */
-export interface KnFolderStatus extends KnFolderRow {
-  name?: string;
-  indexed?: boolean;
-  index?: KnIndexInfo;
-  job?: IndexJob | null;
-  error?: unknown;
-  shared?: boolean;
-  inner?: unknown[];
-}
-
-export interface KnBinaryFound {
-  path: string;
-  version: string;
-  source?: string;
-  ok?: boolean;
-}
-
-export interface KnDownload {
-  step?: string;
-  error?: string | null;
-}
-
-export interface KnBinary {
-  found?: KnBinaryFound | null;
-  latest?: string;
-  download?: KnDownload | null;
-  minimum?: string;
-  pinned?: string;
-  canDownload?: boolean;
-  installDir?: string;
-  releasePage?: string;
-  updateAvailable?: boolean;
-  [key: string]: unknown;
-}
-
-export interface KnSettings {
-  enabled?: boolean;
-  autoRefresh?: boolean;
-  crossRepo?: boolean;
-  mode?: string;
-  toolProfile?: string;
-  [key: string]: unknown;
-}
-
-/** The answer of get-knowledge-status. */
-export interface KnStatus {
-  binary?: KnBinary;
-  client?: { running?: boolean; error?: string; halted?: boolean; [key: string]: unknown };
-  settings?: KnSettings;
-  folders?: KnFolderStatus[];
-  agents?: Record<string, string | undefined>;
-  error?: string;
   [key: string]: unknown;
 }
 
@@ -123,14 +55,6 @@ export interface KnTabState {
   gateSig?: string;
 }
 
-/** Any answer of a preload call: { error } when it failed. */
-export interface KnResult {
-  error?: unknown;
-  canceled?: boolean;
-  settings?: KnSettings;
-  [key: string]: unknown;
-}
-
 export const knowledgeTabs = new Map<string, KnTabState>(); // projectId → state
 export const KN_VIEW_IDS: string[] = KnowledgeModel.VIEWS.map(v => v.id);
 
@@ -143,14 +67,22 @@ export function knState(project: KnProject): KnTabState {
   return s;
 }
 
-type KnApi = Record<string, ((...args: unknown[]) => unknown) | undefined> & { platform?: string };
+/** window.api as this tab sees it: a page (a test's world) may not have every call. */
+export const knApi = (): Partial<WindowApi> => window.api;
 
-/** window.api, loosely: the calls this tab makes, by name, as the legacy file made them. */
-export const knApi = (): KnApi => window.api as unknown as KnApi;
+/** The calls of the tab whose answer it reads (common/ipc/knowledge-api.d.ts says what each gives). */
+type KnCallName =
+  | 'getKnowledgeStatus' | 'getKnowledgeSettings' | 'setKnowledgeSettings' | 'setKnowledgeConfig' | 'setKnowledgeGlobal'
+  | 'knowledgeQuery' | 'knowledgeCompare' | 'knowledgePrompt' | 'knowledgeAdr' | 'knowledgeLens' | 'knowledgeModules'
+  | 'knowledgeIndex' | 'knowledgeIndexAll' | 'knowledgeDeleteIndex' | 'knowledgeDeleteInnerGraph' | 'knowledgeLinkCrossRepo'
+  | 'knowledgeImportTracesFile' | 'knowledgeInstallAgents' | 'knowledgeDownloadBinary' | 'knowledgePickBinary' | 'knowledgeRestart';
+type KnAnswers = { [N in KnCallName]: Awaited<ReturnType<WindowApi[N]>> };
+type KnCalls = { [N in keyof KnAnswers]: (...args: unknown[]) => Promise<KnAnswers[N]> };
 
 /** Call a preload method of the tab. A missing one throws, as `window.api.x(...)` did. */
-export function knCall<T = KnResult>(name: string, ...args: unknown[]): Promise<T> {
-  return (knApi()[name] as (...a: unknown[]) => Promise<T>)(...args);
+export function knCall<N extends KnCallName>(name: N, ...args: unknown[]): Promise<KnAnswers[N]> {
+  const calls: KnCalls = window.api;
+  return calls[name](...args);
 }
 
 /**
@@ -213,10 +145,14 @@ export function knFolderStatus(s: KnTabState, folderPath: string | null): KnFold
   return (s.status?.folders || []).find(f => f.path === folderPath) || null;
 }
 
-/** Per view and folder: the view's own cached data. */
-export function knViewData<T extends object = KnViewData>(s: KnTabState, view: string, folderPath: string): T {
+/**
+ * Per view and folder: the view's own cached data. Each view id has a type of its own, which the compiler cannot
+ * express for one store: the overload says it.
+ */
+export function knViewData<T extends object = KnViewData>(s: KnTabState, view: string, folderPath: string): T;
+export function knViewData(s: KnTabState, view: string, folderPath: string): object {
   const byView = s.views[view] || (s.views[view] = {});
-  return (byView[folderPath] || (byView[folderPath] = {})) as T;
+  return byView[folderPath] || (byView[folderPath] = {});
 }
 
 // --- The views the tab offers beyond Overview and Settings, and their data ---
@@ -258,7 +194,7 @@ export interface KnImpactData {
 export interface KnLensData {
   init?: boolean;
   workspace: string;
-  info: Record<string, unknown> | null;
+  info: KnLensInfo | null;
   loading: boolean;
   error: unknown;
   [key: string]: unknown;
@@ -358,7 +294,7 @@ export async function knLoadStatus(project: KnProject): Promise<boolean> {
   const s = knState(project);
   const request = ++s.statusRequest;
   s.loading = true;
-  const result = await knCall<KnStatus>('getKnowledgeStatus', project.id);
+  const result = await knCall('getKnowledgeStatus', project.id);
   if (request !== s.statusRequest) return false;
   s.loading = false;
   s.stale = false;
@@ -392,7 +328,7 @@ export function knStatusChanged(project: KnProject): void {
 
 export function knToastError(result: { error?: unknown } | null | undefined): boolean {
   if (result?.error) {
-    alertOnTarget(result.error as string);
+    alertOnTarget(result.error);
     return true;
   }
   return false;
@@ -434,12 +370,6 @@ export async function knPickBinary(project: KnProject): Promise<void> {
   knRedraw(project);
 }
 
-interface KnEditor {
-  root?: string;
-  rel?: string;
-  panel?: { editorView?: unknown; selectRange(line: number, from: number, to: number): void };
-}
-
 /**
  * Open a folder's file in the Files tab, at a line when given. The Files tab
  * opens its selected file when it draws, so the file is selected first and
@@ -454,7 +384,7 @@ export async function knOpenInFiles(project: KnProject, folderPath: string, file
   if (fs) fs.selected = rel;
   pageDeps.showProjectTab(project, 'files');
   const showing = (): KnEditor | null => {
-    const ed = pageDeps.projectEditors().get(project.id) as KnEditor | undefined | null;
+    const ed = pageDeps.projectEditors().get(project.id);
     return ed && ed.root === folderPath && ed.rel === rel && ed.panel?.editorView ? ed : null;
   };
   for (let i = 0; i < 80; i++) {
@@ -496,10 +426,10 @@ export function knShowSymbol(project: KnProject, folder: string, qn: string): vo
 
 /** .cbmignore in the Files tab's editor, made empty first when the folder has none. */
 export async function knEditIgnore(project: KnProject, folder: string): Promise<void> {
-  const exists = await (knApi().readProjectFile?.(folder, '.cbmignore') as Promise<KnResult | null> | undefined)?.catch(() => null);
-  if (!exists || exists.error) {
-    const made = await knCall('createProjectEntry', folder, '', '.cbmignore', 'file');
-    if (made?.error && !/exist/i.test(String(made.error))) { alertOnTarget(made.error as string); return; }
+  const exists = await knApi().readProjectFile?.(folder, '.cbmignore')?.catch(() => null);
+  if (!exists || fieldsIn(exists).error) {
+    const { error } = fieldsIn(await window.api.createProjectEntry(folder, '', '.cbmignore', 'file'));
+    if (error && !/exist/i.test(String(error))) { alertOnTarget(error); return; }
   }
   void knOpenInFiles(project, folder, '.cbmignore');
 }
@@ -520,7 +450,7 @@ export interface KnDialogOptions {
 }
 
 export function knOpenDialog(options: KnDialogOptions): KnDialogHandle {
-  return pageDeps.gitGraphOpenDialog(options) as KnDialogHandle;
+  return pageDeps.gitGraphOpenDialog(options);
 }
 
 export function knConfirmDelete(project: KnProject, folder: string, body: HTMLElement): void {
@@ -532,7 +462,7 @@ export function knConfirmDelete(project: KnProject, folder: string, body: HTMLEl
     primaryDanger: true,
     onSubmit: async () => {
       const r = await knCall('knowledgeDeleteIndex', project.id, folder);
-      if (r?.error) throw new Error(r.error as string);
+      if (r?.error) throw new Error(r.error);
       handle.close();
       const s = knState(project);
       for (const byView of Object.values(s.views)) delete byView[folder];
@@ -568,7 +498,7 @@ export function knOnChanged(payload?: unknown): void {
   knChangedTimer = setTimeout(async () => {
     const ids = [...knChangedProjects];
     knChangedProjects.clear();
-    const project = (pageDeps.selectedProject() as KnProject | null | undefined) ?? null;
+    const project = pageDeps.selectedProject() ?? null;
     if (!project || !ids.includes(project.id) || pageDeps.projectTab(project) !== 'knowledge') return;
     const changed = await knLoadStatus(project);
     if (changed) knStatusChanged(project);

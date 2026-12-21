@@ -12,6 +12,8 @@ import { knState, knViewData } from './state';
 import type { KnProject, KnStatus } from './state';
 import { render } from '@testing-library/react';
 import { at, knowledgeHarness, newBody, project, ready, renderKnowledgeView, settle } from './knowledge.scenarios';
+import { pick, pickOf } from '../../../../testing/dom-query';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const h = knowledgeHarness();
 const P = project();
@@ -61,7 +63,7 @@ describe('the folder card', () => {
     expect(gaps({ cross_repo: { status: 'ran', targets: ['web', 'cli'], total_cross_edges: 12 } }).textContent).toContain('Linked with web, cli · 12 cross-repo calls');
     expect(gaps({ cross_repo: { status: 'ran', targets: [] } }).textContent).toContain('Linked with nothing · 0 cross-repo calls');
     expect(gaps({ cross_repo: { status: 'never_run' } }).textContent).not.toContain('Linked');
-    const inner = (n: number) => card({ path: '/work/api' }, { folders: [{ path: '/work/api', indexed: true, index: idx({}), inner: Array.from({ length: n }, () => ({})) }] }).container.textContent;
+    const inner = (n: number) => card({ path: '/work/api' }, { folders: [{ path: '/work/api', indexed: true, index: idx({}), inner: Array.from({ length: n }, (_, i) => ({ rel: `r${i}`, name: `g${i}` })) }] }).container.textContent;
     expect(inner(1)).toMatch(/1 other graph of folders inside it repeats/);
     expect(inner(2)).toMatch(/2 other graphs of folders inside it repeat /);
   });
@@ -70,14 +72,14 @@ describe('the folder card', () => {
     const render_ = vi.spyOn(StateModule.knTabHooks, 'render').mockImplementation(() => undefined);
     const index = vi.spyOn(StateModule, 'knIndex').mockImplementation(() => Promise.resolve());
     const { container } = card({ path: '/work/web' }, { folders: [ready('/work/api', 'api'), { path: '/work/web', indexed: false }] });
-    const el = container.querySelector('[data-kn-folder]') as HTMLElement;
+    const el = pick(container, '[data-kn-folder]');
     expect(el.className).not.toContain('--current');
     fireEvent.click(el);
     expect(knState(P).folder).toBe('/work/web');
     expect(render_).toHaveBeenCalledTimes(1);
     fireEvent.click(el);
     expect(render_).toHaveBeenCalledTimes(1);
-    fireEvent.click(container.querySelector('[data-kn-act="index-folder"]') as HTMLElement);
+    fireEvent.click(pick(container, '[data-kn-act="index-folder"]'));
     expect(index).toHaveBeenCalledWith(P, '/work/web', expect.anything());
     expect(render_).toHaveBeenCalledTimes(1);
   });
@@ -116,7 +118,7 @@ describe('the view', () => {
   const answerArch = (extra: Record<string, unknown> = {}) => {
     h.answers.knowledgeQuery = (_p, _f, tool, args) => {
       if (tool === 'get_graph_schema') return { node_labels: [{ label: 'Function', count: 3 }], edge_types: [{ type: 'CALLS', count: 7 }] };
-      if ((args as { aspects?: string[] }).aspects?.[0] === 'cycles') return { cycles: [{ size: 2, members: ['a.f', 'a.g'] }], cycles_total: 1 };
+      if (String(fieldsOf(args).aspects) === 'cycles') return { cycles: [{ size: 2, members: ['a.f', 'a.g'] }], cycles_total: 1 };
       return { ...arch, ...extra };
     };
   };
@@ -153,7 +155,7 @@ describe('the view', () => {
     fireEvent.click(at(rows, 1));
     expect(open).toHaveBeenCalledWith(P, '/work/api', 'only-a-file.ts');
     fireEvent.click(at(rows, 2));
-    fireEvent.click(view.container.querySelector('[data-kn-section="hotspots"] tbody tr') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-section="hotspots"] tbody tr'));
     expect(panel).toHaveBeenLastCalledWith(P, '/work/api', 'x.hot');
     expect(panel).toHaveBeenCalledTimes(2);
     expect(open).toHaveBeenCalledTimes(1);
@@ -201,13 +203,13 @@ describe('the view', () => {
     const panel = vi.fn();
     StateModule.setKnSymbolPanel(panel);
     const view = await draw();
-    const button = () => view.container.querySelector('[data-kn-act="cycles"]') as HTMLButtonElement;
+    const button = () => pickOf(view.container, '[data-kn-act="cycles"]', HTMLButtonElement);
     expect(button().textContent).toBe('Find call cycles');
     fireEvent.click(button());
     await settle();
     expect(view.container.querySelectorAll('.kn-cycle .kn-sym-link')).toHaveLength(2);
     expect(view.container.querySelector('.kn-cycles')?.textContent).toContain('f→g');
-    fireEvent.click(view.container.querySelector('.kn-sym-link') as HTMLElement);
+    fireEvent.click(pick(view.container, '.kn-sym-link'));
     expect(panel).toHaveBeenCalledWith(P, '/work/api', 'a.f');
     expect(view.container.textContent).toContain('1 found');
     StateModule.setKnSymbolPanel(null);
@@ -216,18 +218,18 @@ describe('the view', () => {
   test('cycles that are none say so, with no count when CBM gives none; an error is shown; a view gone while it looked is not drawn again', async () => {
     answerArch();
     const view = await draw();
-    h.answers.knowledgeQuery = (_p, _f, _tool, args) => ((args as { aspects?: string[] }).aspects?.[0] === 'cycles' ? { cycles: [] } : arch);
-    fireEvent.click(view.container.querySelector('[data-kn-act="cycles"]') as HTMLElement);
+    h.answers.knowledgeQuery = (_p, _f, _tool, args) => (String(fieldsOf(args).aspects) === 'cycles' ? { cycles: [] } : arch);
+    fireEvent.click(pick(view.container, '[data-kn-act="cycles"]'));
     await settle();
     expect(view.container.textContent).toContain('No functions call each other in a circle.');
-    h.answers.knowledgeQuery = (_p, _f, _tool, args) => ((args as { aspects?: string[] }).aspects?.[0] === 'cycles' ? { error: 'timeout' } : arch);
-    fireEvent.click(view.container.querySelector('[data-kn-act="cycles"]') as HTMLElement);
+    h.answers.knowledgeQuery = (_p, _f, _tool, args) => (String(fieldsOf(args).aspects) === 'cycles' ? { error: 'timeout' } : arch);
+    fireEvent.click(pick(view.container, '[data-kn-act="cycles"]'));
     await settle();
     expect(view.container.querySelector('.kn-notice-error')?.textContent).toBe('timeout');
     const gone = await draw();
     const pending: (() => void)[] = [];
     h.answers.knowledgeQuery = () => new Promise((resolve) => { pending.push(() => { resolve({ cycles: [] }); }); });
-    fireEvent.click(gone.container.querySelector('[data-kn-act="cycles"]') as HTMLElement);
+    fireEvent.click(pick(gone.container, '[data-kn-act="cycles"]'));
     gone.unmount();
     pending.forEach(done => { done(); });
     await settle();

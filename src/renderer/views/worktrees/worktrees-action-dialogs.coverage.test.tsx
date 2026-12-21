@@ -15,7 +15,7 @@ import type { WorktreeRepo } from './worktrees-list';
 
 const project: WtActionProject & { root: string } = { id: 'cov-adlg', root: '/proj' };
 const repo: WorktreeRepo = { id: '/w/shop/.git', name: 'shop', mainPath: '/w/shop', worktrees: [] };
-const win = window as unknown as { api?: Record<string, unknown> };
+const win: { api?: object } = window;
 const actions = { setNotice: vi.fn(), reload: vi.fn(() => Promise.resolve()) };
 
 beforeEach(() => {

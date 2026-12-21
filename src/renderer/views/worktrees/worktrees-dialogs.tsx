@@ -5,6 +5,7 @@
 // wtMoveDialog) over the WtFormDialog shell. What the tab owns (its state, its
 // notice line, the reload) comes through a WtDialogHost, by default the tab's
 // own state and actions, read when a dialog opens, never at module load.
+import { reasonOf } from '../../../common/unknown-values';
 import { escapeHtml } from '../../ui/utils';
 import { pathBasename, wtLabel, wtPlural, wtSessionsByWorktree, wtShortPath } from './worktrees-list';
 import type { LiveByPath, Worktree, WorktreeRepo, WorktreeSettings, WtNotice } from './worktrees-list';
@@ -15,15 +16,13 @@ import { wtActions } from './worktrees-tab';
 import { WtCheck, WtDialogList } from './WtDialogParts';
 
 
-/** The project a dialog works for: its id is all it reads. */
-export interface WtDialogProject {
-  id: string;
-}
+/** The project a dialog works for: its id is all a dialog reads; the tab's actions take it on. */
+export type WtDialogProject = WtActionProject;
 
 /** The part of the tab's state (legacy wtTabState) the dialogs read and set. */
 export interface WtDialogTabState {
   repositories: WorktreeRepo[] | null;
-  settings?: (WorktreeSettings & { preRemoveCmd?: string; postCreateCmd?: string }) | null;
+  settings?: (WorktreeSettings & { preRemoveCmd?: string; postCreateCmd?: string; startAfterCreate?: string }) | null;
   dialogOpen: boolean;
 }
 
@@ -38,9 +37,9 @@ export interface WtDialogHost {
 
 /** The tab's own state and actions, looked up when called. */
 export const defaultDialogHost: WtDialogHost = {
-  tabState: projectId => wtTabState(projectId) as WtDialogTabState,
-  setNotice: (project, notice) => { wtActions().setNotice(project as WtActionProject, notice); },
-  reload: project => wtActions().reload(project as WtActionProject),
+  tabState: projectId => wtTabState(projectId),
+  setNotice: (project, notice) => { wtActions().setNotice(project, notice); },
+  reload: project => wtActions().reload(project),
   sessionsByWorktree: repositories => wtSessionsByWorktree(repositories),
 };
 
@@ -57,15 +56,20 @@ export interface WtApiResult {
   unmerged?: boolean;
 }
 
-/** Call a preload method; a missing one or a throw comes back as { error }. */
+type PreloadCall = (...args: unknown[]) => WtApiResult | Promise<WtApiResult | undefined> | undefined;
+/** What a preload method answers is checked no further than this. */
+const isCall = (fn: unknown): fn is PreloadCall => typeof fn === 'function';
+
+/** Call a preload method; a missing one or a throw comes back as { error }. `R` is what main answers for that method: nothing checks it here. */
+export function wtApi<R extends WtApiResult = WtApiResult>(name: string, ...args: unknown[]): Promise<R>;
 export async function wtApi(name: string, ...args: unknown[]): Promise<WtApiResult> {
-  const api = typeof window !== 'undefined' ? (window.api as unknown as Record<string, unknown> | undefined) : undefined;
-  const fn = api?.[name];
-  if (typeof fn !== 'function') return { error: 'This version of Axiboard cannot do that.' };
+  const api: object | undefined = typeof window !== 'undefined' ? window.api : undefined;
+  const fn: unknown = api && Reflect.get(api, name);
+  if (!isCall(fn)) return { error: 'This version of Axiboard cannot do that.' };
   try {
-    return ((await (fn as (...a: unknown[]) => unknown)(...args)) as WtApiResult | undefined) || { error: 'No answer from Axiboard.' };
+    return (await fn(...args)) || { error: 'No answer from Axiboard.' };
   } catch (err) {
-    return { error: (err as { message?: string } | null)?.message || String(err) };
+    return { error: reasonOf(err) };
   }
 }
 

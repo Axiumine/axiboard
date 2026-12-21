@@ -9,7 +9,7 @@ export interface ApiCall { method: string; args: unknown[] }
 
 /** A page of the harness, with its interactions; renderReact and loadLegacy put a view in it. */
 export interface GoldenPage {
-  window: Window & typeof globalThis;
+  window: Window & typeof globalThis & Record<string, unknown>;
   document: Document;
   container: HTMLElement;
   fake: { api: Record<string, unknown>; take(): ApiCall[]; setResult(method: string, result: unknown): void };
@@ -18,13 +18,16 @@ export interface GoldenPage {
   errors: Error[];
   localStorage: Storage & { dump(): Record<string, string> };
   sessionStorage: Storage & { dump(): Record<string, string> };
-  run<T>(fn: (page: Window & typeof globalThis) => T): Promise<T>;
+  run<T>(fn: (page: Window & typeof globalThis & Record<string, unknown>) => T): Promise<T>;
   html(selector?: string): string;
   snapshot(selector: string, options: { normalize?: object; extra?: object }): { html: string; calls: unknown[] };
   click(selector: string): Promise<unknown>;
   input(selector: string, value: string): Promise<unknown>;
-  keydown(selector: string, key: string): Promise<unknown>;
+  keydown(selector: string, key: string, init?: object): Promise<unknown>;
   change(selector: string, value?: string): Promise<unknown>;
+  dispatch(selector: string, type: string, init?: object, ctor?: string): Promise<unknown>;
+  emit(method: string, ...args: unknown[]): Promise<number>;
+  settle(): Promise<void>;
   tick(ms: number): Promise<void>;
   rerender?(element: unknown): Promise<void>;
   unmount(): Promise<void>;
@@ -33,7 +36,7 @@ export interface GoldenPage {
 
 export interface Golden {
   missingDeps(): string;
-  normalizeHtml(html: string | Node, options?: { whitespace?: 'trim' | 'collapse' | 'preserve' }): string;
+  normalizeHtml(html: string | Node, options?: { whitespace?: 'trim' | 'collapse' | 'preserve'; inner?: boolean; formState?: boolean }): string;
   expectGolden(name: string, value: unknown, options: { dir: string }): unknown;
   matchGolden(name: string, value: unknown, options: { dir: string }): unknown;
   createEnv(options?: Record<string, unknown>): GoldenPage;

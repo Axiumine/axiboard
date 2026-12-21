@@ -15,6 +15,12 @@
 // Made-up demo data only.
 /// <reference lib="dom" />
 
+import { fieldOf } from '../../../src/common/unknown-values';
+import { need } from '../../need-value';
+import { callPage, element, json, jsonList } from '../read';
+import { plainValue } from './flow-value';
+
+export { plainValue };
 export const NOW = Date.UTC(2026, 0, 1, 12);
 export const HOME = '/work/demo';
 
@@ -140,7 +146,7 @@ export function createWorld(document: Document): World {
     sessionBusyState: new Map<string, boolean>(),
     PICONS: { clock: (size: number) => `<svg class="clock" width="${size}"></svg>` },
     loadProjects: async () => { record({ loadProjects: true }); },
-    showPromptDialog: async (options) => { record({ prompt: options }); return world.promptAnswers.length ? (world.promptAnswers.shift() as string | null) : null; },
+    showPromptDialog: async (options) => { record({ prompt: options }); return world.promptAnswers.length ? world.promptAnswers.shift() ?? null : null; },
     gitGraphOpenDialog: (options) => fakeGitGraphDialog(document, options),
     saveProjectsUi: () => record({ saveProjectsUi: true }),
     leaveProjectViews: () => record({ leaveProjectViews: true }),
@@ -185,7 +191,7 @@ function fakeGitGraphDialog(document: Document, options: GgOptions): GgHandle {
   overlay.appendChild(dialog);
   document.body.appendChild(overlay);
   let closed = false;
-  const error = dialog.querySelector('.gg-dialog-error') as HTMLElement;
+  const error = element(dialog.querySelector('.gg-dialog-error'));
   const close = (): void => {
     if (closed) return;
     closed = true;
@@ -198,7 +204,7 @@ function fakeGitGraphDialog(document: Document, options: GgOptions): GgHandle {
     error.textContent = '';
     error.hidden = true;
     try { await onSubmit(); } catch (err) {
-      if (!closed) { error.textContent = (err as { message?: string }).message || String(err); error.hidden = false; }
+      if (!closed) { error.textContent = String(fieldOf(err, 'message') || err); error.hidden = false; }
     }
   };
   function onKey(e: KeyboardEvent): void {
@@ -207,8 +213,8 @@ function fakeGitGraphDialog(document: Document, options: GgOptions): GgHandle {
     if (e.key === 'Enter') { e.preventDefault(); void submit(); }
   }
   document.addEventListener('keydown', onKey, true);
-  (dialog.querySelector('.gg-dialog-cancel') as HTMLButtonElement).onclick = cancel;
-  (dialog.querySelector('.gg-dialog-primary') as HTMLButtonElement).onclick = () => { void submit(); };
+  element(dialog.querySelector('.gg-dialog-cancel')).onclick = cancel;
+  element(dialog.querySelector('.gg-dialog-primary')).onclick = () => { void submit(); };
   const toFocus = dialog.querySelector(focusSelector || 'input,select,textarea') as HTMLInputElement | null;
   if (toFocus) { toFocus.focus(); toFocus.select(); }
   return { dialog, close };
@@ -245,16 +251,6 @@ export interface Scenario {
   /** What confirm() answers (default true). */
   confirm?: boolean;
   run: (d: Driver) => Promise<void>;
-}
-
-/** A value as a golden keeps it: functions become '[fn]', Maps and Sets lists. */
-export function plainValue(value: unknown): unknown {
-  return JSON.parse(JSON.stringify(value, (_key, v: unknown) => {
-    if (typeof v === 'function') return '[fn]';
-    if (v instanceof Map) return [...v];
-    if (v instanceof Set) return [...v];
-    return v;
-  }) ?? 'null');
 }
 
 const DIALOG = '.add-project-dialog';
@@ -392,7 +388,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'detach-in-place': {
     async run(d) {
-      const folder = SHOP.folders![0];
+      const folder = need(SHOP.folders?.[0], 'a folder of the shop');
       const run = await d.start('detachFolderFlow', SHOP, folder);
       await d.settle();
       d.snap('open');
@@ -403,7 +399,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'detach-worktree-remove': {
     async run(d) {
-      const folder = SHOP.folders![1];
+      const folder = need(SHOP.folders?.[1], 'a folder of the shop');
       const run = await d.start('detachFolderFlow', SHOP, folder);
       await d.settle();
       d.snap('open');
@@ -430,7 +426,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'detach-cancel-and-escape': {
     async run(d) {
-      const folder = SHOP.folders![1];
+      const folder = need(SHOP.folders?.[1], 'a folder of the shop');
       let run = await d.start('detachFolderFlow', SHOP, folder);
       await d.settle();
       await d.click(CANCEL);
@@ -446,7 +442,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'detach-dirty-force': {
     results: { detachProjectFolder: (_id: unknown, _path: unknown, opts: { force?: boolean }) => (opts && opts.force ? { ok: true } : { dirty: true, error: 'It has uncommitted changes.' }) },
     async run(d) {
-      const folder = SHOP.folders![1];
+      const folder = need(SHOP.folders?.[1], 'a folder of the shop');
       const run = await d.start('detachFolderFlow', SHOP, folder);
       await d.settle();
       await d.check('.detach-folder-remove', true);
@@ -459,7 +455,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     confirm: false,
     results: { detachProjectFolder: { dirty: true, error: 'It has uncommitted changes.' } },
     async run(d) {
-      const folder = SHOP.folders![1];
+      const folder = need(SHOP.folders?.[1], 'a folder of the shop');
       const run = await d.start('detachFolderFlow', SHOP, folder);
       await d.settle();
       await d.click(CONFIRM);
@@ -470,7 +466,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'detach-error': {
     results: { detachProjectFolder: { error: 'Could not detach.' } },
     async run(d) {
-      const run = await d.start('detachFolderFlow', SHOP, SHOP.folders![0]);
+      const run = await d.start('detachFolderFlow', SHOP, need(SHOP.folders?.[0], 'a folder of the shop'));
       await d.settle();
       await d.click(CONFIRM);
       await run.done;
@@ -559,7 +555,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.world.tasks = [{ label: 'dev server', projectPath: SHOP.root, run: { running: true } }, { label: 'idle task', projectPath: SHOP.root, run: { running: false } }, { label: 'no run' }];
       d.world.sessionBusyState = new Map([['s1', true], ['s2', false]]);
       // Mid-turn state is read from the world's map: both sides see it.
-      const running = (await d.call('runningWorkInProject', SHOP)) as { sessions: Json[]; tasks: Json[]; busy: Json[] };
+      const running = json(await d.call('runningWorkInProject', SHOP));
       d.snap('running', { running, any: await d.call('anyRunningWork', running), lines: await d.call('runningWorkLines', running), busy: await d.call('busyNote', running) });
       const idle = { sessions: [], tasks: [], busy: [] };
       d.snap('idle', { any: await d.call('anyRunningWork', idle), lines: await d.call('runningWorkLines', idle), busy: await d.call('busyNote', idle) });
@@ -822,16 +818,16 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'snooze-menu-click-preset': {
     async run(d) {
-      const items = (await d.call('snoozeMenuItems', SHOP)) as Array<{ submenu?: Array<{ onClick?: () => unknown }> }>;
-      await items[0].submenu![1].onClick!();
+      const items = jsonList(await d.call('snoozeMenuItems', SHOP));
+      await callPage(need(jsonList(need(items[0]).submenu)[1]), 'onClick');
       await d.settle();
       d.snap('three-hours');
     },
   },
   'snooze-menu-wake-now': {
     async run(d) {
-      const items = (await d.call('snoozeMenuItems', { ...SHOP, snoozedUntil: IN_HOURS(5) })) as Array<{ onClick?: () => unknown }>;
-      await items[0].onClick!();
+      const items = jsonList(await d.call('snoozeMenuItems', { ...SHOP, snoozedUntil: IN_HOURS(5) }));
+      await callPage(need(items[0]), 'onClick');
       await d.settle();
       d.snap('woken');
     },

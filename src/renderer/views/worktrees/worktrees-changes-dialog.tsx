@@ -11,17 +11,17 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { flushSync } from 'react-dom';
+import { present } from '../../../common/present';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { placeOverlay } from '../../ui/overlay-target';
 import { buildGitChangeTree, gitTreeRows } from '../git-changes/changes-model';
-import type { GitChange, TreeRow } from '../git-changes/changes-model';
+import type { TreeRow } from '../git-changes/changes-model';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { PICONS, WT_ICONS } from './worktrees-icons';
 import { wtLabel, wtShortPath } from './worktrees-list';
 import type { Worktree, WorktreeRepo } from './worktrees-list';
 import { wtApi, wtHomeDir, wtTabState } from './worktrees-actions';
-import type { WtActionProject, WtApiResult } from './worktrees-actions';
-import type { WtDialogProject } from './worktrees-dialogs';
+import type { WtApiResult } from './worktrees-actions';
 import {
   wtChangeLetter, wtChangeRowInnerHtml, wtChangeRowParts, wtChangeState, wtChangesSectionParts, wtChangesVerdict, wtChangesWhere, wtCommitRowParts,
   wtCommitsSectionParts,
@@ -58,9 +58,9 @@ export interface WtChangesDialogEnv {
 
 export const defaultChangesEnv: WtChangesDialogEnv = {
   tabState: (projectId) => wtTabState(projectId),
-  removeDialog: (project, repo, wt) => wtRemoveDialog(project as WtDialogProject, repo, wt),
-  openInGitTab: (project, folder) => { wtActions().openInGitTab(project as WtActionProject, folder); },
-  reload: (project) => wtActions().reload(project as WtActionProject),
+  removeDialog: (project, repo, wt) => wtRemoveDialog(project, repo, wt),
+  openInGitTab: (project, folder) => { wtActions().openInGitTab(project, folder); },
+  reload: (project) => wtActions().reload(project),
   homeDir: wtHomeDir,
 };
 
@@ -71,6 +71,7 @@ interface DiffEntry {
 }
 
 interface ChangesResult extends WtApiResult, WtChangesInfo {}
+interface FileDiffAnswer extends WtApiResult { diff?: string; truncated?: boolean }
 
 type Exit = 'remove' | 'git-tab' | null;
 
@@ -192,7 +193,7 @@ function ChangesBody({ info, open, slots, closedFolders, onToggle, onToggleFolde
   const files = wtChangesSectionParts(info);
   const commits = wtCommitsSectionParts(info);
   // The Git tab's tree. A file keeps its place in what main answered: its diff is kept by it.
-  const changes = files.changes as GitChange[];
+  const changes = files.changes;
   const places = new Map(changes.map((change, i) => [change, i]));
   const rows = gitTreeRows(buildGitChangeTree(changes), closedFolders, '');
   return (
@@ -209,7 +210,7 @@ function ChangesBody({ info, open, slots, closedFolders, onToggle, onToggleFolde
             <div className="wt-ch-list">
               {rows.map((row) => {
                 if (row.kind === 'folder') return <FolderRow key={`folder:${row.key}`} row={row} onToggle={() => onToggleFolder(row.key)} />;
-                const i = places.get(row.change) as number;
+                const i = present(places.get(row.change), 'change');
                 return <FileRow key={`file:${row.key}`} change={row.change} index={i} depth={row.depth} open={!!open[i]} slot={slots[i]} onToggle={() => onToggle(i, row.change)} />;
               })}
             </div>
@@ -256,7 +257,7 @@ function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): React
     const mine = ++r.request;
     r.diffs.clear();
     if (r.read) setBusy(true);
-    const result = (await wtApi('getWorktreeChanges', project.id, wt.path)) as ChangesResult;
+    const result = await wtApi<ChangesResult>('getWorktreeChanges', project.id, wt.path);
     if (mine !== r.request || !r.alive) return;
     flushSync(() => {
       setBusy(false);
@@ -285,9 +286,9 @@ function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): React
     }
     setSlots(prev => ({ ...prev, [index]: { kind: 'loading' } }));
     const mine = r.request;
-    const result = await wtApi('getWorktreeFileDiff', project.id, wt.path, change.path);
+    const result = await wtApi<FileDiffAnswer>('getWorktreeFileDiff', project.id, wt.path, change.path);
     if (mine !== r.request) return;
-    const entry: DiffEntry = result.ok ? { diff: `${(result.diff as string | undefined) || ''}`, truncated: !!result.truncated } : { error: result.error || 'Could not load this diff.' };
+    const entry: DiffEntry = result.ok ? { diff: `${result.diff || ''}`, truncated: !!result.truncated } : { error: result.error || 'Could not load this diff.' };
     r.diffs.set(change.path, entry);
     if (r.open[index]) flushSync(() => setSlots(prev => ({ ...prev, [index]: { kind: 'entry', entry } })));
   };

@@ -4,6 +4,7 @@
 // the dialogs and the live updates. The tab's drawing is stubbed through knTabHooks.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { pageDeps } from './page-deps';
+import type { KnEditor } from './page-deps';
 import {
   knConfirmDelete, knDownload, knEditIgnore, knIndex, knIndexAll, knOnChanged, knOpenDialog, knOpenInFiles, knOpenQn, knPickBinary,
   knShowSymbol, knState, knStatusSignature, knSubscribeChanges, knTabHooks,
@@ -12,6 +13,8 @@ import {
 import type { KnProject, } from './state';
 import { newBody, project, status, knowledgeHarness } from './knowledge.scenarios';
 import * as Overlay from '../../ui/overlay-target';
+import type { FormDialogHandle } from '../../ui/form-dialog';
+import { partly } from '../../../../testing/stand-in';
 
 const h = knowledgeHarness();
 const p = (folders?: string[]): KnProject => project(folders);
@@ -72,7 +75,7 @@ describe('the actions', () => {
     const proj = p();
     const body = newBody(h);
     body.className = 'ws-body kn-body';
-    const redraw = knTabHooks.render as unknown as ReturnType<typeof vi.fn>;
+    const redraw = vi.mocked(knTabHooks.render);
     h.answers.knowledgeDownloadBinary = () => ({ ok: true });
     const done = knDownload(proj);
     await vi.advanceTimersByTimeAsync(100);
@@ -98,7 +101,7 @@ describe('the actions', () => {
 
 describe('opening a file or a symbol', () => {
   const proj = p();
-  let editors: Map<string, unknown>;
+  let editors: Map<string, KnEditor>;
   beforeEach(() => {
     vi.useFakeTimers();
     editors = new Map();
@@ -140,7 +143,7 @@ describe('opening a file or a symbol', () => {
     editors.set('p1', { root: '/work/api', rel: 'b.ts', panel: { editorView: {}, selectRange } });
     await knOpenInFiles(proj, '/work/api', 'b.ts');
     expect(selectRange).not.toHaveBeenCalled();
-    editors.set('p1', { root: '/work/api', rel: 'c.ts', panel: {} });
+    editors.set('p1', { root: '/work/api', rel: 'c.ts', panel: { selectRange } });
     const noView = knOpenInFiles(proj, '/work/api', 'c.ts');
     await vi.advanceTimersByTimeAsync(50 * 81);
     await noView;
@@ -230,8 +233,8 @@ describe('the ignore file', () => {
 
 describe('the dialogs and the live updates', () => {
   test('knOpenDialog gives the options to the page\'s form dialog', () => {
-    const handle = { close: vi.fn(), dialog: document.createElement('div') };
-    const open = vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockReturnValue(handle as never);
+    const handle = partly<FormDialogHandle>({ close: vi.fn(), dialog: document.createElement('div') });
+    const open = vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockReturnValue(handle);
     const options = { title: 't', bodyHtml: '', onSubmit: () => Promise.resolve() };
     expect(knOpenDialog(options)).toBe(handle);
     expect(open).toHaveBeenCalledWith(options);
@@ -244,22 +247,22 @@ describe('the dialogs and the live updates', () => {
     knViewData(s, 'search', '/work/api').q = 1;
     knViewData(s, 'search', '/work/web').q = 2;
     const handle = { close: vi.fn(), dialog: document.createElement('div') };
-    let options!: Parameters<typeof knOpenDialog>[0];
-    vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation((o) => { options = o as typeof options; return handle as never; });
+    let options!: Parameters<typeof pageDeps.gitGraphOpenDialog>[0];
+    vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation((o) => { options = o; return partly<FormDialogHandle>(handle); });
     const render = vi.spyOn(knTabHooks, 'render').mockImplementation(() => undefined);
     knConfirmDelete(proj, '/work/api', body);
     expect(options.title).toBe('Delete the code graph of api?');
     expect(options.primaryDanger).toBe(true);
     h.answers.knowledgeDeleteIndex = () => ({ error: 'locked' });
-    await expect(options.onSubmit()).rejects.toThrow('locked');
+    await expect(options.onSubmit?.()).rejects.toThrow('locked');
     expect(handle.close).not.toHaveBeenCalled();
     h.answers.knowledgeDeleteIndex = () => ({});
-    await options.onSubmit();
+    await options.onSubmit?.();
     expect(handle.close).toHaveBeenCalledTimes(1);
     expect(s.views.search).toEqual({ '/work/web': { q: 2 } });
     expect(render).toHaveBeenCalledTimes(1);
     h.page.tab = 'files';
-    await options.onSubmit();
+    await options.onSubmit?.();
     expect(render).toHaveBeenCalledTimes(1);
   });
 
@@ -317,16 +320,16 @@ describe('the dialogs and the live updates', () => {
 
   test('the page is listened to once for each api object', () => {
     const subscribe = vi.fn();
-    (window as unknown as { api: unknown }).api = { onKnowledgeChanged: subscribe };
+    Object.assign(window, { api: { onKnowledgeChanged: subscribe } });
     knSubscribeChanges();
     knSubscribeChanges();
     expect(subscribe).toHaveBeenCalledTimes(1);
     expect(subscribe).toHaveBeenCalledWith(knOnChanged);
     const other = vi.fn();
-    (window as unknown as { api: unknown }).api = { onKnowledgeChanged: other };
+    Object.assign(window, { api: { onKnowledgeChanged: other } });
     knSubscribeChanges();
     expect(other).toHaveBeenCalledTimes(1);
-    (window as unknown as { api: unknown }).api = {};
+    Object.assign(window, { api: {} });
     knSubscribeChanges();
     expect(knowledgeTabs).toBeDefined();
     expect(renderKnowledgeTab).toBeTypeOf('function');

@@ -10,6 +10,7 @@ import * as StateModule from './state';
 import { knState, knViewData } from './state';
 import type { KnStatus } from './state';
 import { knowledgeHarness, project, ready, renderKnowledgeView, settle } from './knowledge.scenarios';
+import { pick, pickOf } from '../../../../testing/dom-query';
 
 const h = knowledgeHarness();
 const P = project();
@@ -26,7 +27,7 @@ const gaps = (extra: Record<string, unknown> = {}) => ({
 });
 const folderStatus = (extra: Record<string, unknown> = {}): KnStatus => ({ folders: [{ ...ready('/work/api', 'api'), ...extra }, { path: '/work/web', indexed: false }] });
 const answer = (index: unknown, modules: unknown = { modules: [] }, other: Record<string, unknown> = {}) => {
-  h.answers.knowledgeQuery = (_p, _f, tool) => (tool === 'index_status' ? index : (other[tool as string] ?? {}));
+  h.answers.knowledgeQuery = (_p, _f, tool) => (tool === 'index_status' ? index : (other[String(tool)] ?? {}));
   h.answers.knowledgeModules = () => modules;
 };
 const draw = async (status: KnStatus = folderStatus()) => {
@@ -49,16 +50,16 @@ describe('the gaps', () => {
     answer(gaps());
     const open = vi.spyOn(StateModule, 'knOpenInFiles').mockImplementation(() => Promise.resolve());
     const view = await draw();
-    const card = (title: string) => view.container.querySelector(`[data-kn-gap-card="${title}"]`) as HTMLElement;
+    const card = (title: string) => pick(view.container, `[data-kn-gap-card="${title}"]`);
     expect(card('Read in part').querySelector('.ws-card-meta')?.textContent).toBe('3 files');
     expect(card('Read in part').textContent).toContain('lines 10-12,30');
     expect([...card('Read in part').querySelectorAll('.kn-chip .mono')].map(e => e.textContent)).toEqual(['(top)', 'a/']);
     expect([...card('Could not read').querySelectorAll('.kn-label')].map(e => e.textContent)).toEqual(['binary', 'unreadable']);
     expect(card('Skipped').querySelector('.ws-card-text')).toBeNull();
     expect(card('Skipped').querySelector('.ws-card-meta')?.textContent).toBe('1 file');
-    fireEvent.click(card('Read in part').querySelector('[data-kn-i="0"]') as HTMLElement);
+    fireEvent.click(pick(card('Read in part'), '[data-kn-i="0"]'));
     expect(open).toHaveBeenLastCalledWith(P, '/work/api', 'a/b.ts', 10);
-    fireEvent.click(card('Read in part').querySelector('[data-kn-i="1"]') as HTMLElement);
+    fireEvent.click(pick(card('Read in part'), '[data-kn-i="1"]'));
     expect(open).toHaveBeenLastCalledWith(P, '/work/api', 'c.ts', null);
     expect(view.container.querySelector('.kn-outline summary')?.textContent).toBe('How to read these lists');
     expect(view.container.querySelector('[data-kn-left-out] .kn-chips[title^="Why"]')?.textContent).toContain('ignored2');
@@ -150,9 +151,9 @@ describe('the repositories inside', () => {
   test('Attach attaches the folder, reads the status, draws again; an error is told and the button stays free', async () => {
     answer(gaps(), modules([m({ state: 'out' })]));
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
     const view = await draw();
-    const attach = () => view.container.querySelector<HTMLButtonElement>('[data-kn-module-attach]') as HTMLButtonElement;
+    const attach = () => pickOf(view.container, '[data-kn-module-attach]', HTMLButtonElement);
     h.answers.attachProjectFolder = () => ({ error: 'not a folder' });
     await act(async () => { attach().click(); await Promise.resolve(); });
     await settle();
@@ -186,10 +187,10 @@ describe('the repositories inside', () => {
     looking.unmount();
     knState(P).views.coverage = {};
     const real = window.api;
-    (window as unknown as { api: unknown }).api = { platform: 'linux', knowledgeQuery: () => Promise.resolve(gaps()) };
+    Object.assign(window, { api: { platform: 'linux', knowledgeQuery: () => Promise.resolve(gaps()) } });
     const without = await draw();
     expect(without.container.querySelector('[data-kn-modules]')).toBeNull();
-    (window as unknown as { api: unknown }).api = real;
+    Object.assign(window, { api: real });
   });
 
   test('a repository search that is answered after the view went draws nothing; one already going is not started again', async () => {
@@ -209,7 +210,7 @@ describe('a click on what was drawn before the data changed', () => {
   test('Attach on a repository that is gone from the list does nothing; one answered after the view went draws nothing', async () => {
     answer(gaps(), { modules: [{ path: '/work/api/v/x', rel: 'v/x', kind: 'clone', state: 'out', gaps: 0, attached: false }] });
     const view = await draw();
-    const attach = view.container.querySelector<HTMLButtonElement>('[data-kn-module-attach]') as HTMLButtonElement;
+    const attach = pickOf(view.container, '[data-kn-module-attach]', HTMLButtonElement);
     knViewData<{ modules: unknown }>(knState(P), 'coverage', '/work/api').modules = null;
     fireEvent.click(attach);
     expect(h.calls.some(c => c[0] === 'attachProjectFolder')).toBe(false);
@@ -229,7 +230,7 @@ describe('a click on what was drawn before the data changed', () => {
     const view = await draw(folderStatus({ inner: [{ rel: 'sub', name: 'n' }] }));
     const waiting: (() => void)[] = [];
     h.answers.knowledgeDeleteInnerGraph = () => new Promise((resolve) => { waiting.push(() => { resolve({}); }); });
-    fireEvent.click(view.container.querySelector('[data-kn-inner-delete="0"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-inner-delete="0"]'));
     view.container.remove();
     waiting.forEach(done => { done(); });
     await settle();
@@ -245,10 +246,10 @@ describe('the other graphs inside the folder', () => {
   test('are listed; Delete asks, reads the status again, and draws; an error is told', async () => {
     answer(gaps());
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
     const view = await draw(folderStatus({ inner: [{ rel: 'sub', name: 'work-api-sub' }] }));
     expect(view.container.querySelector('[data-kn-inner] .ws-card-meta')?.textContent).toBe('1');
-    const del = () => view.container.querySelector<HTMLButtonElement>('[data-kn-inner-delete="0"]') as HTMLButtonElement;
+    const del = () => pickOf(view.container, '[data-kn-inner-delete="0"]', HTMLButtonElement);
     h.answers.knowledgeDeleteInnerGraph = () => ({ error: 'locked' });
     await act(async () => { del().click(); await Promise.resolve(); });
     await settle();
@@ -265,8 +266,8 @@ describe('the other graphs inside the folder', () => {
 
 describe('the check of files and folders', () => {
   const check = async (view: { container: HTMLElement }, text: string) => {
-    fireEvent.change(view.container.querySelector('[data-kn-field="paths"]') as HTMLElement, { target: { value: text } });
-    fireEvent.submit(view.container.querySelector('form') as HTMLElement);
+    fireEvent.change(pick(view.container, '[data-kn-field="paths"]'), { target: { value: text } });
+    fireEvent.submit(pick(view.container, 'form'));
     await settle();
   };
   const asked = () => h.calls.filter(c => c[1][2] === 'check_index_coverage').map(c => c[1][3]);
@@ -284,8 +285,8 @@ describe('the check of files and folders', () => {
     expect(asked()[2]).toEqual({ paths: ['only.ts'] });
     const many = Array.from({ length: 150 }, (_, i) => `f${i}`).concat(Array.from({ length: 40 }, (_, i) => `d${i}/`)).join(',');
     await check(view, many);
-    expect((asked()[3] as { paths: string[] }).paths).toHaveLength(128);
-    expect((asked()[3] as { scopes: string[] }).scopes).toHaveLength(32);
+    expect(asked()[3]).toHaveProperty('paths.length', 128);
+    expect(asked()[3]).toHaveProperty('scopes.length', 32);
   });
 
   test('the answer as a table: each path with its status and what to do, each folder with its gaps; an error is the answer', async () => {
@@ -307,14 +308,14 @@ describe('the check of files and folders', () => {
     answer(gaps(), { modules: [] }, { check_index_coverage: { paths: [] } });
     const view = await draw();
     view.container.querySelector('[data-kn-field="paths"]')?.remove();
-    fireEvent.submit(view.container.querySelector('form') as HTMLElement);
+    fireEvent.submit(pick(view.container, 'form'));
     await settle();
     expect(asked()).toEqual([]);
     const second = await draw();
     const waiting: (() => void)[] = [];
     h.answers.knowledgeQuery = () => new Promise((resolve) => { waiting.push(() => { resolve({ paths: [] }); }); });
-    fireEvent.change(second.container.querySelector('[data-kn-field="paths"]') as HTMLElement, { target: { value: 'z.ts' } });
-    fireEvent.submit(second.container.querySelector('form') as HTMLElement);
+    fireEvent.change(pick(second.container, '[data-kn-field="paths"]'), { target: { value: 'z.ts' } });
+    fireEvent.submit(pick(second.container, 'form'));
     second.container.remove();
     waiting.forEach(done => { done(); });
     await settle();

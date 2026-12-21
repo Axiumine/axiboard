@@ -14,12 +14,11 @@ vi.mock('../viewer/file-actions', async (original) => ({
 
 import { must, pick, setHtml } from '../../../../testing/dom-query';
 import { APP, ROOT, installApi, loadTab, madePanels } from '../../../../testing/files-tab-coverage-world';
-import type { RecPanel, TabWorld } from '../../../../testing/files-tab-coverage-world';
+import type { TabWorld } from '../../../../testing/files-tab-coverage-world';
 import { app } from '../../app/shell/state';
+import { partly } from '../../../../testing/stand-in';
+import type { EditorTab, EditorTabPanel } from '../viewer/editor-tabs';
 
-interface FakeTab { path: string; data: Record<string, unknown>; loaded: boolean; panel: unknown }
-interface FakeTabs { add(path: string, data: Record<string, unknown>): FakeTab; tabs: FakeTab[]; active: unknown; find(path: string): FakeTab | null }
-const tabsOf = (ed: { tabs: unknown }): FakeTabs => ed.tabs as FakeTabs;
 const EDITOR_AREA = '<div class="ws-editor-area"><div id="ws-editor"></div><div id="ws-editor-side" hidden></div></div>';
 
 let world: TabWorld;
@@ -71,7 +70,7 @@ describe('openFileInProjectEditor', () => {
     await world.tab.openFileInProjectEditor(world.project, 'src/a.ts');
     const ed = must(world.tab.projectEditors.get('p1'));
     expect(api.readProjectFile).toHaveBeenCalledWith(ROOT, 'src/a.ts');
-    expect(tabsOf(ed).tabs.map(tab => [tab.path, tab.loaded, tab.data])).toEqual([[`${ROOT}/src/a.ts`, true, { projectId: 'p1', root: ROOT, rel: 'src/a.ts' }]]);
+    expect(ed.tabs.tabs.map(tab => [tab.path, tab.loaded, tab.data])).toEqual([[`${ROOT}/src/a.ts`, true, { projectId: 'p1', root: ROOT, rel: 'src/a.ts' }]]);
     expect(pick(world.viewer, '#ws-editor').firstElementChild).toBe(ed.host);
     expect(world.tab.filesState(world.project, ROOT).selected).toBe('src/a.ts');
   });
@@ -83,18 +82,18 @@ describe('openFileInProjectEditor', () => {
     await world.tab.openFileInProjectEditor(world.project, 'a.md', { root: ROOT });
     expect(api.readProjectFile).toHaveBeenCalledTimes(1);
     expect(world.viewer.querySelector('.ws-diff-view')).toBeNull();
-    expect(tabsOf(must(world.tab.projectEditors.get('p1'))).tabs).toHaveLength(1);
+    expect(must(world.tab.projectEditors.get('p1')).tabs.tabs).toHaveLength(1);
   });
 
   test('a file of another folder is a tab of its own, found by its path', async () => {
     installApi({ readProjectFile: { ok: true, content: 'app' } });
     await world.tab.openFileInProjectEditor(world.project, 'app.js', { root: APP });
     const ed = must(world.tab.projectEditors.get('p1'));
-    expect(tabsOf(ed).tabs.map(tab => tab.path)).toEqual([`${APP}/app.js`]);
-    must(tabsOf(ed).tabs.at(0)).data = {};
+    expect(ed.tabs.tabs.map(tab => tab.path)).toEqual([`${APP}/app.js`]);
+    must(ed.tabs.tabs.at(0)).data = {};
     await world.tab.openFileInProjectEditor(world.project, 'app.js', { root: APP });
-    expect(tabsOf(ed).tabs).toHaveLength(1);
-    expect(tabsOf(ed).tabs[0]?.data).toEqual({ projectId: 'p1', root: APP, rel: 'app.js' });
+    expect(ed.tabs.tabs).toHaveLength(1);
+    expect(ed.tabs.tabs[0]?.data).toEqual({ projectId: 'p1', root: APP, rel: 'app.js' });
   });
 
   test('a page without the editor area only remembers the selection', async () => {
@@ -114,7 +113,7 @@ describe('openFileInProjectEditor', () => {
     must(gates[0])({ ok: true, content: 'a' });
     must(gates[1])({ ok: true, content: 'b' });
     await Promise.all([first, second]);
-    expect(tabsOf(must(world.tab.projectEditors.get('p1'))).tabs.map(tab => tab.path)).toEqual([`${ROOT}/b.md`]);
+    expect(must(world.tab.projectEditors.get('p1')).tabs.tabs.map(tab => tab.path)).toEqual([`${ROOT}/b.md`]);
     const third = world.tab.openFileInProjectEditor(world.project, 'c.md');
     world.viewer.innerHTML = '';
     must(gates[2])({ ok: true, content: 'c' });
@@ -124,7 +123,7 @@ describe('openFileInProjectEditor', () => {
     world.globals.selectedProject = () => ({ id: 'p2' });
     must(gates[3])({ ok: true, content: 'd' });
     await fourth;
-    expect(tabsOf(must(world.tab.projectEditors.get('p1'))).tabs.map(tab => tab.path)).toEqual([`${ROOT}/b.md`]);
+    expect(must(world.tab.projectEditors.get('p1')).tabs.tabs.map(tab => tab.path)).toEqual([`${ROOT}/b.md`]);
   });
 
   test('a file that cannot be previewed: left alone while restoring, handed to its application when asked for', async () => {
@@ -133,7 +132,7 @@ describe('openFileInProjectEditor', () => {
     expect(h.unsupported).toEqual([]);
     expect(world.tab.filesState(world.project, ROOT).selected).toBeNull();
     const ed = world.tab.ensureProjectEditor('p1');
-    tabsOf(ed).add(`${ROOT}/other.md`, { projectId: 'p1', root: ROOT, rel: 'other.md' });
+    ed.tabs.add(`${ROOT}/other.md`, { projectId: 'p1', root: ROOT, rel: 'other.md' });
     await world.tab.openFileInProjectEditor(world.project, 'logo.png', { allowExternal: true });
     expect(h.unsupported).toEqual([[{ ok: false, code: 'PREVIEW_UNAVAILABLE' }, `${ROOT}/logo.png`, ROOT]]);
     expect(pick(world.viewer, '#ws-editor').firstElementChild).toBe(ed.host);
@@ -145,7 +144,7 @@ describe('openFileInProjectEditor', () => {
     expect(pick(world.viewer, '#ws-editor').textContent).toBe('No such file');
     api.readProjectFile.mockResolvedValue({ ok: false });
     const ed = must(world.tab.projectEditors.get('p1'));
-    tabsOf(ed).add(`${ROOT}/open.md`, { projectId: 'p1', root: ROOT, rel: 'open.md' });
+    ed.tabs.add(`${ROOT}/open.md`, { projectId: 'p1', root: ROOT, rel: 'open.md' });
     await world.tab.openFileInProjectEditor(world.project, 'gone2.md');
     expect(h.alerts).toEqual(['Could not open the file.']);
     expect(pick(world.viewer, '#ws-editor').textContent).toBe('No such file');
@@ -154,9 +153,9 @@ describe('openFileInProjectEditor', () => {
   test('a tab that was waiting for a file that is gone is closed', async () => {
     installApi({ readProjectFile: { ok: false, error: 'Gone' } });
     const ed = world.tab.ensureProjectEditor('p1');
-    tabsOf(ed).add(`${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
+    ed.tabs.add(`${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
     await world.tab.openFileInProjectEditor(world.project, 'a.md');
-    expect(tabsOf(ed).tabs).toEqual([]);
+    expect(ed.tabs.tabs).toEqual([]);
     expect(pick(world.viewer, '#ws-editor').textContent).toBe('Gone');
   });
 
@@ -164,13 +163,13 @@ describe('openFileInProjectEditor', () => {
     installApi({ readProjectFile: { ok: false }, getDraft: { base: 'kept' } });
     await world.tab.openFileInProjectEditor(world.project, 'draft.md');
     const ed = must(world.tab.projectEditors.get('p1'));
-    expect(tabsOf(ed).tabs.map(tab => tab.loaded)).toEqual([true]);
+    expect(ed.tabs.tabs.map(tab => tab.loaded)).toEqual([true]);
     expect(world.log).toContainEqual(['tabs:fill', `${ROOT}/draft.md`, 'kept', true]);
     installApi({ readProjectFile: { ok: true, content: 'text' } });
-    const reuse: FakeTab = { path: `${ROOT}/r.md`, data: {}, loaded: true, panel: {} };
-    tabsOf(ed).add = () => reuse;
+    const reuse = partly<EditorTab>({ path: `${ROOT}/r.md`, data: {}, loaded: true, panel: partly<EditorTabPanel>({}) });
+    vi.spyOn(ed.tabs, 'add').mockReturnValue(reuse);
     await world.tab.openFileInProjectEditor(world.project, 'r.md');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'tabs:fill')).toHaveLength(1);
+    expect(world.log.filter(entry => entry[0] === 'tabs:fill')).toHaveLength(1);
   });
 });
 
@@ -179,25 +178,25 @@ describe('openProjectEditorLocation', () => {
     installApi({ readProjectFile: { ok: true, content: 'text' } });
     const ed = world.tab.ensureProjectEditor('p1');
     const panel = await world.tab.openProjectEditorLocation(ed, `${ROOT}/src/a.ts`, { line: 3, column: 2 });
-    expect((panel as unknown as RecPanel & { log?: unknown })).toBe(must(tabsOf(ed).tabs.at(0)).panel);
+    expect(panel).toBe(must(ed.tabs.tabs.at(0)).panel);
     expect(world.log).toContainEqual(['panel:goTo', 3, 2]);
     world.log.length = 0;
     await world.tab.openProjectEditorLocation(ed, `${ROOT}/src/a.ts`);
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'panel:goTo')).toEqual([]);
-    expect(tabsOf(ed).tabs).toHaveLength(1);
+    expect(world.log.filter(entry => entry[0] === 'panel:goTo')).toEqual([]);
+    expect(ed.tabs.tabs).toHaveLength(1);
   });
 
   test('a file outside the folders is a tab with no folder; one that cannot be read gives nothing', async () => {
     const api = installApi({ readFileForPanel: { ok: true, content: 'x' } });
     const ed = world.tab.ensureProjectEditor('p1');
     await world.tab.openProjectEditorLocation(ed, '/elsewhere/x.md');
-    expect(must(tabsOf(ed).tabs.at(0)).data).toEqual({});
+    expect(must(ed.tabs.tabs.at(0)).data).toEqual({});
     api.readFileForPanel.mockResolvedValue({ ok: false, error: 'No' });
     expect(await world.tab.openProjectEditorLocation(ed, '/elsewhere/y.md')).toBeNull();
     const gone = world.tab.ensureProjectEditor('gone');
     api.readFileForPanel.mockResolvedValue({ ok: true, content: 'z' });
     await world.tab.openProjectEditorLocation(gone, `${ROOT}/z.md`);
-    expect(must(tabsOf(gone).tabs.at(0)).data).toEqual({});
+    expect(must(gone.tabs.tabs.at(0)).data).toEqual({});
   });
 
   test('a folder written with backslashes gives a relative path with slashes', async () => {
@@ -206,7 +205,7 @@ describe('openProjectEditorLocation', () => {
     world.globals.findTreeProject = () => win;
     const ed = world.tab.ensureProjectEditor('p1');
     await world.tab.openProjectEditorLocation(ed, 'C:\\work\\demo\\src\\a.ts');
-    expect(must(tabsOf(ed).tabs.at(0)).data).toEqual({ projectId: 'p1', root: 'C:\\work\\demo', rel: 'src/a.ts' });
+    expect(must(ed.tabs.tabs.at(0)).data).toEqual({ projectId: 'p1', root: 'C:\\work\\demo', rel: 'src/a.ts' });
   });
 });
 
@@ -220,7 +219,7 @@ describe('the side editor', () => {
     await world.tab.openSideEditorLink(side, `${ROOT}/a.md`);
     world.globals.selectedProject = () => null;
     await world.tab.openSideEditorLink(side, `${ROOT}/a.md`);
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'openFileInWindow')).toHaveLength(4);
+    expect(world.log.filter(entry => entry[0] === 'openFileInWindow')).toHaveLength(4);
   });
 
   test('a link to a file of its folder opens beside, at the line; with no line it only opens', async () => {
@@ -309,10 +308,10 @@ describe('the diff view', () => {
   test('two equal texts show no comparison; closing puts the editor, or the empty message, back', () => {
     const ed = world.tab.ensureProjectEditor('p1');
     show('same', 'same');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'createUnifiedMergeViewer')).toEqual([]);
+    expect(world.log.filter(entry => entry[0] === 'createUnifiedMergeViewer')).toEqual([]);
     world.tab.closeDiffView();
     expect(pick(world.viewer, '#ws-editor').textContent).toBe('Pick a file to read or edit it here.');
-    tabsOf(ed).add(`${ROOT}/a.md`, {});
+    ed.tabs.add(`${ROOT}/a.md`, {});
     show('a', 'b');
     world.tab.closeDiffView();
     expect(pick(world.viewer, '#ws-editor').firstElementChild).toBe(ed.host);

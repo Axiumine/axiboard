@@ -21,11 +21,12 @@ import { defaultChangesEnv, wtChangesDialog } from './worktrees-changes-dialog';
 import type { WtChangesDialogEnv, WtChangesProject } from './worktrees-changes-dialog';
 import type { Worktree, WorktreeRepo } from './worktrees-list';
 import { wtActions } from './worktrees-tab';
+import { reactHandler } from '../../../../testing/must';
 
 const wt: Worktree = { path: '/w/shop.worktrees/fix', exists: true, branch: 'fix' };
 const repo: WorktreeRepo = { id: '/w/shop/.git', name: 'shop', mainPath: '/w/shop', worktrees: [wt] };
 const project: WtChangesProject = { id: 'cov-changes', folders: [{ path: wt.path }] };
-const win = window as unknown as { api?: Record<string, unknown> };
+const win: { api?: object } = window;
 const hasBefore = { ...pageHas };
 
 const INFO = {
@@ -135,10 +136,9 @@ describe('the ways out', () => {
   test('a second way out after the first is ignored', async () => {
     const { done } = await open();
     const closeButton = button('close');
-    const key = must(Object.keys(closeButton).find(name => name.startsWith('__reactProps$')));
-    const props = must((closeButton as unknown as Record<string, { onClick(): void } | undefined>)[key]);
-    act(() => { props.onClick(); });
-    act(() => { props.onClick(); });
+    const press = reactHandler(closeButton, 'onClick');
+    act(() => { press(); });
+    act(() => { press(); });
     expect(await done).toBe('reloaded');
     expect(exits).toEqual(['reload']);
   });

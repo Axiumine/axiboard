@@ -5,7 +5,6 @@
 // (testing/project-files-classic.js, which finds a lexical const too) or the page's window (files-tab.drive.ts). A function the scope has not is
 // undefined when called, as a `typeof x === 'function'` guard gave.
 import { filesEnv } from './files-tab';
-import type { FilesEnv } from './files-tab';
 import { filesPathsCalls } from '../files-common/paths';
 
 /** A name's value in the scope (a global of the page, lexical or not), undefined when it has none. */
@@ -29,24 +28,23 @@ const WITHOUT: Record<string, unknown> = { canManageBrowserEntry: true };
 
 /** Make the tab's calls into the page the scope's. */
 export function pointFilesEnvAt(scope: Scope): void {
-  const env = filesEnv as unknown as Record<string, unknown>;
-  for (const name of VALUES) Object.defineProperty(env, name, { configurable: true, enumerable: true, get: () => scope(name) });
+  // Reflect and defineProperty: the scope's stand-ins are whatever its page declared, which no type of the seam says.
+  for (const name of VALUES) Object.defineProperty(filesEnv, name, { configurable: true, enumerable: true, get: () => scope(name) });
   for (const name of FUNCTIONS) {
-    env[name] = (...args: unknown[]): unknown => {
+    Reflect.set(filesEnv, name, (...args: unknown[]): unknown => {
       const fn = scope(name);
-      return typeof fn === 'function' ? (fn as (...a: unknown[]) => unknown)(...args) : WITHOUT[name];
-    };
+      const answered: unknown = typeof fn === 'function' ? Reflect.apply(fn, undefined, args) : WITHOUT[name];
+      return answered;
+    });
   }
   // The roots' labels and basenames (files-common/paths.ts) are the scope's too.
   for (const name of ['folderChipLabel', 'pathBasename'] as const) {
-    (filesPathsCalls as Record<string, unknown>)[name] = (...args: unknown[]): unknown => {
+    Reflect.set(filesPathsCalls, name, (...args: unknown[]): unknown => {
       const fn = scope(name);
-      return typeof fn === 'function' ? (fn as (...a: unknown[]) => unknown)(...args) : undefined;
-    };
+      const answered: unknown = typeof fn === 'function' ? Reflect.apply(fn, undefined, args) : undefined;
+      return answered;
+    });
   }
-  const windows: Pick<FilesEnv, 'projectWindow' | 'sessionWindow'> = {
-    projectWindow: () => (scope('PROJECT_WINDOW') as ReturnType<FilesEnv['projectWindow']>) ?? null,
-    sessionWindow: () => scope('SESSION_WINDOW') ?? null,
-  };
-  Object.assign(env, windows);
+  Reflect.set(filesEnv, 'projectWindow', (): unknown => scope('PROJECT_WINDOW') ?? null);
+  Reflect.set(filesEnv, 'sessionWindow', (): unknown => scope('SESSION_WINDOW') ?? null);
 }

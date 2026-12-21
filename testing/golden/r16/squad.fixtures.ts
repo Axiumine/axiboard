@@ -9,6 +9,7 @@
 /// <reference lib="dom" />
 import { plain } from './schedules.fixtures';
 import type { Env } from './schedules.fixtures';
+import { callPage, pageFunction } from '../read';
 
 export interface SquadProject {
   id: string;
@@ -57,16 +58,13 @@ const deferred = () => {
 export async function playScenario(env: Env, scenario: Scenario): Promise<unknown[]> {
   const effects: unknown[] = [];
   const steps: unknown[] = [];
-  (env.window as unknown as Record<string, unknown>).loadProjects = () => { effects.push({ loadProjects: true }); };
+  Object.assign(env.window, { loadProjects: () => { effects.push({ loadProjects: true }); } });
   steps.push({ label: 'load', calls: env.fake.take() });
-  const names = (): Record<string, unknown> => env.window as unknown as Record<string, unknown>;
   const driver: Driver = {
     async call(name, ...args) {
-      const fn = names()[name];
-      if (typeof fn !== 'function') throw new Error(`fixtures: the page has no ${name}`);
-      return await (fn as (...a: unknown[]) => unknown)(...args);
+      return await pageFunction(env.window, name)(...args);
     },
-    async open(project) { await env.run(() => (names().showSquadDialog as (p: unknown) => unknown)(project)); },
+    async open(project) { await env.run(() => callPage(env.window, 'showSquadDialog', project)); },
     click: async sel => { await env.click(sel); },
     input: async (sel, value) => { await env.input(sel, value); },
     change: async (sel, value) => { await env.change(sel, value); },
@@ -78,7 +76,7 @@ export async function playScenario(env: Env, scenario: Scenario): Promise<unknow
     },
     snap(label) {
       const overlay = env.document.querySelector('.new-session-overlay');
-      const active = env.document.activeElement as HTMLElement | null;
+      const active = env.document.activeElement;
       steps.push({
         label,
         html: overlay ? env.html('.new-session-overlay') : null,

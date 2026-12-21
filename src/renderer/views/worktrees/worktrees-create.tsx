@@ -9,6 +9,7 @@
 // frame puts it in); what is read later, the options of the branch selects and
 // the local files, is drawn by React roots on the select and the slot
 // (WtCreateParts.tsx). Same ids, classes, text and IPC calls as the legacy.
+import { present } from '../../../common/present';
 import { mountIsland, isMounted } from '../../app/mount';
 import { escapeHtml } from '../../ui/utils';
 import { WtEnvList, WtOptions } from './WtCreateParts';
@@ -87,8 +88,6 @@ export function wtCheckHtml(id: string, label: string, help = '', checked = fals
 }
 
 // --- The form body ---
-
-export type CreateMode = 'new' | 'existing' | 'remote' | 'detached';
 
 /** The repositories to choose from: the ones shown in the tabs, without the broken ones. */
 export function createRepos(shown: readonly WorktreeRepo[]): WorktreeRepo[] {
@@ -219,7 +218,7 @@ export function createEnvHtml(files: readonly string[], defaults: readonly strin
 
 /** What the form holds, read from its controls. */
 export interface CreateFormValues {
-  mode: CreateMode;
+  mode: string;
   branch: string;
   start: string;
   existing: string;
@@ -251,7 +250,7 @@ export function createBrowsePath(parent: string, ref: string, currentPath: strin
 
 export interface CreateSpec {
   repoPath: string;
-  mode: CreateMode;
+  mode: string;
   path: string;
   attach: boolean;
   branch?: string;
@@ -339,7 +338,11 @@ export async function wtAfterCreate(projectId: string, { result, runPost, after 
 
 // --- The controls (legacy onReady and submit of wtCreateDialog) ---
 
-type ApiAnswer = { ok?: boolean; error?: string; path?: string; files?: string[]; defaults?: string[] } & Record<string, unknown>;
+export type ApiAnswer = { ok?: boolean; error?: string; path?: string; files?: string[]; defaults?: string[] } & Record<string, unknown>;
+
+// Main answers the branches, or the worktree it made, whenever it says ok.
+const saysBranches = (answer: ApiAnswer | null | undefined): answer is ApiAnswer & WtBranches => !!answer?.ok;
+const saysCreated = (answer: ApiAnswer | null | undefined): answer is ApiAnswer & CreatedWorktree => !!answer?.ok;
 
 /** The tab's preload call (legacy wtApi): a missing method or a throw comes back as { error }. */
 export type CreateApi = (name: string, ...args: unknown[]) => Promise<ApiAnswer | null | undefined>;
@@ -363,10 +366,10 @@ export interface CreateFormHandle {
 
 /** Read the form's controls. */
 export function readCreateForm(dialog: HTMLElement): CreateFormValues {
-  const q = <T extends Element = HTMLInputElement>(sel: string) => dialog.querySelector(sel) as T;
-  const checked = (sel: string) => (dialog.querySelector(sel) as HTMLInputElement | null)?.checked ?? false;
+  const q = <T extends Element = HTMLInputElement>(sel: string) => present(dialog.querySelector<T>(sel), sel);
+  const checked = (sel: string) => dialog.querySelector<HTMLInputElement>(sel)?.checked ?? false;
   return {
-    mode: (q('input[name="wt-c-mode"]:checked')?.value || 'new') as CreateMode,
+    mode: dialog.querySelector<HTMLInputElement>('input[name="wt-c-mode"]:checked')?.value || 'new',
     branch: q('#wt-c-branch').value,
     start: q<HTMLSelectElement>('#wt-c-start').value,
     existing: q<HTMLSelectElement>('#wt-c-existing').value,
@@ -388,7 +391,7 @@ export function readCreateForm(dialog: HTMLElement): CreateFormValues {
  */
 export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): CreateFormHandle {
   const { dialog } = ui;
-  const pick = <T extends Element = HTMLInputElement>(sel: string) => dialog.querySelector(sel) as T;
+  const pick = <T extends Element = HTMLInputElement>(sel: string) => present(dialog.querySelector<T>(sel), sel);
   const branchInput = pick('#wt-c-branch'), pathInput = pick('#wt-c-path');
   let current = ctx.start;
   let branches: WtBranches | null = null;
@@ -408,7 +411,7 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
       const mine = ++latest.suggest;
       const result = await ctx.api('suggestWorktreePath', ctx.projectId, current.mainPath, refFor());
       if (mine !== latest.suggest || !result?.ok || pathEdited) return;
-      pathInput.value = result.path as string;
+      Object.assign(pathInput, { value: result.path }); // as answered, whatever it is
       // The end of the path is the part that changes; keep it in view.
       pathInput.scrollLeft = pathInput.scrollWidth;
     }, 150);
@@ -421,8 +424,8 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
     const mine = ++latest.branches;
     const result = await ctx.api('listWorktreeBranches', ctx.projectId, current.mainPath);
     if (mine !== latest.branches) return;
-    if (!result?.ok) { ui.setError(result?.error || 'Could not read the branches.'); return; }
-    branches = result as unknown as WtBranches;
+    if (!saysBranches(result)) { ui.setError(result?.error || 'Could not read the branches.'); return; }
+    branches = result;
     const lists = createBranchLists(branches);
     const generation = ++latest.lists;
     const fill = (sel: string, list: OptionList) => { mountIsland(pick(sel), <WtOptions key={generation} items={list.items} selected={list.selected} />, { sync: true }); };
@@ -482,8 +485,8 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
       const built = buildCreateSpec(current.mainPath, readCreateForm(dialog), envFiles);
       if ('error' in built) return built;
       const result = await ctx.api('createWorktree', ctx.projectId, built.spec);
-      if (!result?.ok) return { error: result?.error || 'Could not create the worktree.' };
-      return { result: result as unknown as CreatedWorktree, runPost: built.runPost, after: built.after };
+      if (!saysCreated(result)) return { error: result?.error || 'Could not create the worktree.' };
+      return { result, runPost: built.runPost, after: built.after };
     },
   };
 }

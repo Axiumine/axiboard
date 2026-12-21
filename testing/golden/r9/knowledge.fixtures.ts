@@ -12,6 +12,9 @@
 // triggered (stand-ins recorded by name), the Lens host outside the page body.
 // Made-up demo data only.
 
+import type { Driver, Rect } from './knowledge-driver';
+
+export type { Driver, Rect };
 export const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 
@@ -50,11 +53,15 @@ export const AGENTS = { claude: 'global', codex: 'session', opencode: 'session' 
 
 type Json = Record<string, unknown>;
 
-export function folderStatus(path: string, fields: Json = {}): Json {
+/** A folder and a whole status, as CBM's answers list them. */
+export type Folder = Json & { index?: Json | null };
+export type Status = Json & { folders: Folder[]; settings: Json };
+
+export function folderStatus(path: string, fields: Folder = {}): Folder {
   return { path, name: null, indexed: false, index: null, job: null, shared: false, inner: [], ...fields };
 }
 
-export function indexedFolder(path: string, name: string, nodes: number, minutes: number, fields: Json = {}): Json {
+export function indexedFolder(path: string, name: string, nodes: number, minutes: number, fields: Folder = {}): Folder {
   return folderStatus(path, {
     name, indexed: true,
     index: {
@@ -66,7 +73,7 @@ export function indexedFolder(path: string, name: string, nodes: number, minutes
 }
 
 /** The status of the full project: the project folder, two repositories and a worktree, all indexed. */
-export function fullStatus(): Json {
+export function fullStatus(): Status {
   return {
     binary: { ...BINARY }, client: { running: true }, settings: { ...SETTINGS }, agents: { ...AGENTS },
     folders: [
@@ -88,12 +95,12 @@ export function fullStatus(): Json {
 }
 
 /** Like fullStatus, with the folders `edit` rewrites (by path). */
-export function withFolder(status: Json, path: string, edit: (folder: Json) => Json): Json {
-  return { ...status, folders: (status.folders as Json[]).map(f => (f.path === path ? edit(f) : f)) };
+export function withFolder(status: Status, path: string, edit: (folder: Folder) => Folder): Status {
+  return { ...status, folders: status.folders.map(f => (f.path === path ? edit(f) : f)) };
 }
 
 /** The status of a project that has one repository, not indexed yet. */
-export function freshStatus(variant: 'single' | 'bare' = 'single'): Json {
+export function freshStatus(variant: 'single' | 'bare' = 'single'): Status {
   const folders = variant === 'bare'
     ? [folderStatus(ROOT, { mode: 'project' })]
     : [folderStatus(ROOT, { mode: 'project' }), folderStatus(APP, { name: 'work-demo-app', mode: 'in-place' })];
@@ -275,72 +282,6 @@ export const LENS = { enabled: true, reachable: true, port: 9749, url: 'http://1
 
 // --- The driver ---
 
-export interface Rect { left: number; top: number; width: number; height: number }
-
-/** What the driver lets a scenario do; each side implements it on its page. */
-export interface Driver {
-  /** The answer of getKnowledgeStatus from now on (it is copied at each call). */
-  status(status: unknown): void;
-  /** The answer of an IPC method (a value, or a function of its arguments), from now on. */
-  answer(method: string, value: unknown): void;
-  /** The answer of knowledgeQuery for a CBM tool (a value, or a function of (args, folder)). */
-  tool(name: string, value: unknown): void;
-  /** The next call of the method stays pending until release(). */
-  hold(method: string): void;
-  release(method: string, value?: unknown): void;
-  /** Whether window.createEditableViewer and window.createCodeEditor exist (fake editors). */
-  editors(on: boolean): void;
-  /** When the Files tab's editor shows the file selected for it: with the tab, only after openFileInProjectEditor, or never. */
-  editorAppears(mode: 'now' | 'late' | 'never'): void;
-  /** Where the Lens slot sits on the page (null: no size, as when hidden). */
-  slot(rect: Rect | null): void;
-  /** The app's accent colour and theme; fires the events the page fires. */
-  theme(change: { accent?: string; name?: string | null }): Promise<void>;
-  /** The project page on the Node Knowledge tab: renderKnowledgeTab(project, #ws-body), then the view if given. */
-  open(view?: string): Promise<void>;
-  /** The page drawn again (a projects-changed): a new #ws-body, renderKnowledgeTab on it. */
-  redraw(): Promise<void>;
-  /** Another tab of the project page is on screen: its body is not the tab's. */
-  showTab(tab: string): Promise<void>;
-  /** knRenderSideCard(project, #ws-kn-card) of the project's Overview. */
-  sideCard(): Promise<void>;
-  click(selector: string): Promise<void>;
-  input(selector: string, value: string): Promise<void>;
-  change(selector: string, value: string): Promise<void>;
-  /** A click on a checkbox: it flips and fires input and change. */
-  toggle(selector: string): Promise<void>;
-  submit(selector: string): Promise<void>;
-  keydown(selector: string, key: string, init?: object): Promise<void>;
-  /**
-   * Before a click whose legacy handler fails after its first await (it reads event.currentTarget, which is null
-   * by then, to enable its button again): the failure of the handler is swallowed instead of ending the run.
-   * Does nothing for a handler React attaches.
-   */
-  tolerate(selector: string): Promise<void>;
-  /** Any event of that type on the element (the editor host's 'cm-save'). */
-  event(selector: string, type: string): Promise<void>;
-  /** Types into a fake editor (its host selector). */
-  editorType(host: string, text: string): Promise<void>;
-  tick(ms: number): Promise<void>;
-  emit(method: string, ...args: unknown[]): Promise<void>;
-  resize(): Promise<void>;
-  /** An event of the Lens webview ('dom-ready'). */
-  webviewEvent(name: string): Promise<void>;
-  dialogSubmit(): Promise<void>;
-  dialogCancel(): Promise<void>;
-  // The globals the rest of the page calls
-  knOpenImpact(folder: string, against?: string, ref?: string): Promise<void>;
-  knOpenFileSymbols(folder: string, rel: string): Promise<void>;
-  knOpenSearch(folder: string, query: string): Promise<void>;
-  knIsAttached(folder: string): Promise<void>;
-  knImpactButtonHtml(): Promise<void>;
-  knGitMenuItems(kind: 'uncommitted' | 'commit' | 'other', commitHash?: string, folder?: string): Promise<void>;
-  menuClick(label: string): Promise<void>;
-  knInstallAgents(): Promise<void>;
-  settle(): Promise<void>;
-  snap(label: string): void;
-}
-
 export interface Scenario {
   variant?: ProjectVariant;
   run(d: Driver): Promise<void>;
@@ -505,7 +446,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       await flush(d);
       d.snap('not-indexed');
       await d.change('select[data-kn-field="mode"]', 'fast');
-      d.status({ ...fullStatus(), folders: (fullStatus().folders as Json[]).map(f => (f.path === APP ? { ...f, job: { state: 'running', kind: 'index' }, indexed: false, index: null } : f)) });
+      d.status({ ...fullStatus(), folders: fullStatus().folders.map(f => (f.path === APP ? { ...f, job: { state: 'running', kind: 'index' }, indexed: false, index: null } : f)) });
       await d.click('[data-kn-act="index"]');
       await flush(d);
       d.snap('index-fast');
@@ -598,12 +539,12 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'overview-cycles-none-and-error': {
     async run(d) {
-      d.tool('get_architecture', (args: Json) => ((args.aspects as string[])[0] === 'cycles' ? { cycles: [], cycles_total: 0 } : ARCHITECTURE));
+      d.tool('get_architecture', (args: Json) => (String(args.aspects) === 'cycles' ? { cycles: [], cycles_total: 0 } : ARCHITECTURE));
       await ready(d);
       await d.click('[data-kn-act="cycles"]');
       await flush(d);
       d.snap('no-cycles');
-      d.tool('get_architecture', (args: Json) => ((args.aspects as string[])[0] === 'cycles' ? { error: 'The cycle search timed out' } : ARCHITECTURE));
+      d.tool('get_architecture', (args: Json) => (String(args.aspects) === 'cycles' ? { error: 'The cycle search timed out' } : ARCHITECTURE));
       await d.click('[data-kn-act="cycles"]');
       await flush(d);
       d.snap('cycles-error');
@@ -1215,7 +1156,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'query-saved-queries-listed': {
     async run(d) {
       const status = fullStatus();
-      (status.settings as Json).savedQueries = [{ name: 'Callers of <main>', query: 'MATCH (a)-[:CALLS]->(b) RETURN a.name' }, { name: 'Routes', query: 'MATCH (r:Route) RETURN r.name' }];
+      status.settings.savedQueries = [{ name: 'Callers of <main>', query: 'MATCH (a)-[:CALLS]->(b) RETURN a.name' }, { name: 'Routes', query: 'MATCH (r:Route) RETURN r.name' }];
       await ready(d, 'query', status);
       await d.change('[data-kn-field="example"]', 's1');
       d.snap('saved-picked');
@@ -1417,7 +1358,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'coverage-reloads-after-reindex': {
     async run(d) {
       await ready(d, 'coverage');
-      d.status(withFolder(fullStatus(), APP, f => ({ ...f, index: { ...(f.index as Json), indexed_at: ago(1) } })));
+      d.status(withFolder(fullStatus(), APP, f => ({ ...f, index: { ...f.index, indexed_at: ago(1) } })));
       await d.emit('onKnowledgeChanged', { projectId: 'p1' });
       await d.tick(250);
       await flush(d);
@@ -1870,7 +1811,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'changed-status-redraws-views': {
     async run(d) {
       await ready(d);
-      d.status(withFolder(fullStatus(), APP, f => ({ ...f, index: { ...(f.index as Json), nodes: 1300, indexed_at: ago(0) } })));
+      d.status(withFolder(fullStatus(), APP, f => ({ ...f, index: { ...f.index, nodes: 1300, indexed_at: ago(0) } })));
       await d.emit('onKnowledgeChanged', { projectId: 'p1' });
       d.snap('before-debounce');
       await d.tick(250);
@@ -1888,7 +1829,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.tick(250);
       await flush(d);
       d.snap('bar-only-refreshing');
-      d.status(withFolder(fullStatus(), APP, f => ({ ...f, index: { ...(f.index as Json), nodes: 1500, indexed_at: ago(0) } })));
+      d.status(withFolder(fullStatus(), APP, f => ({ ...f, index: { ...f.index, nodes: 1500, indexed_at: ago(0) } })));
       await d.emit('onKnowledgeChanged', { projectId: 'p1' });
       await d.tick(250);
       await flush(d);

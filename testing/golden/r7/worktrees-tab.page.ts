@@ -9,6 +9,9 @@
 import vm from 'node:vm';
 import { NOW, projectOf } from './worktrees-tab.fixtures';
 import type { Driver } from './worktrees-tab.fixtures';
+import type { GoldenPage } from '../../golden-api';
+import { fieldOf, fieldsIn, isList, isObject } from '../../../src/common/unknown-values';
+import { callPage, dataOf, globalsScript } from '../read';
 
 const SUPPORT = ['session-config.js', 'utils.js', 'repo-colors.js', 'repo-selection.js', 'action-icons.js', 'icons.js'];
 
@@ -23,7 +26,7 @@ export const LEGACY_SCRIPTS = ['git-repo-tabs.js', 'project-worktrees-view.js'];
 export function beforeScripts(env: { dom: { getInternalVMContext(): vm.Context } }): void {
   const context = env.dom.getInternalVMContext();
   // PICONS, pathBasename and isPathInside, which projects-view.js declared: the typed ones of src/renderer/views/projects (R20a).
-  new vm.Script(require('../../r20a-islands-classic.js').r20aGlobalsScript(['PICONS', 'pathBasename', 'isPathInside']) as string).runInContext(context);
+  new vm.Script(globalsScript(require('../../r20a-islands-classic.js'), ['PICONS', 'pathBasename', 'isPathInside'])).runInContext(context);
   // projects-view.js's dialogListHtml left the file with R16's project flows (now the island's facade,
   // views/worktrees/worktrees-dialogs.tsx): the page gets the same function as a classic script.
   new vm.Script(DIALOG_LIST_HTML).runInContext(context);
@@ -65,21 +68,15 @@ function nameOf(el: Element | null | undefined): string | null {
   if (el.id) return `#${el.id}`;
   const row = el.closest('[data-wt]');
   const repo = el.closest('[data-repo]');
-  return `${(el as HTMLElement).dataset?.act || el.localName}${row ? `@${row.getAttribute('data-wt')}` : repo ? `@repo${repo.getAttribute('data-repo')}` : ''}`;
+  return `${dataOf(el).act || el.localName}${row ? `@${row.getAttribute('data-wt')}` : repo ? `@repo${repo.getAttribute('data-repo')}` : ''}`;
 }
 
-export interface GoldenEnv {
-  window: Window & typeof globalThis & Record<string, unknown>;
-  document: Document;
-  fake: { take(): unknown[] };
-  html(selector: string): string;
-  click(selector: string): Promise<unknown>;
-  input(selector: string, value: string): Promise<unknown>;
-  change(selector: string, value: string): Promise<unknown>;
-  dispatch(selector: string, type: string, init?: object, ctor?: string): Promise<unknown>;
-  run<T>(fn: (win: Window & typeof globalThis & Record<string, unknown>) => T): Promise<T>;
-  settle(): Promise<void>;
-}
+/** What the driver uses of a golden env (loadLegacy's, or renderReact's on top of it). */
+export type GoldenEnv = Pick<GoldenPage, 'window' | 'document' | 'fake' | 'html' | 'click' | 'input' | 'change' | 'dispatch' | 'run' | 'settle'>;
+
+const hasEntries = (value: unknown): value is { entries(): Iterable<[unknown, unknown]> } => isObject(value) && typeof value.entries === 'function';
+/** The entries of a Map of this window or of the page; none where there is none. */
+const entriesOf = (value: unknown): [unknown, unknown][] => (hasEntries(value) ? [...value.entries()] : []);
 
 /** The answers of getProjectWorktrees for the env's fake api: set per scenario. */
 export function createAnswers(): { list: unknown[]; next(): unknown } {
@@ -115,39 +112,42 @@ export function createDriver(env: GoldenEnv, projectId: string, answers: { list:
   let lastMenu: MenuItem[] | null = null;
   const steps: unknown[] = [];
 
-  win.selectedProject = () => project;
-  win.projectTab = () => screen.tab;
-  win.projectGitView = () => screen.view;
-  win.launchTargetFor = (p: { id: string }) => ({ projectId: p.id, projectPath: '/home/demo/projects/shop', trackId: 't1' });
-  win.showContextMenu = (items: MenuItem[], position: { anchor?: Element; x?: number; y?: number }) => {
-    lastMenu = items;
-    effects.push({ menu: describe(items), at: position?.anchor ? nameOf(position.anchor) : { x: position?.x, y: position?.y } });
-  };
+  Object.assign(win, {
+    selectedProject: () => project,
+    projectTab: () => screen.tab,
+    projectGitView: () => screen.view,
+    launchTargetFor: (p: { id: string }) => ({ projectId: p.id, projectPath: '/home/demo/projects/shop', trackId: 't1' }),
+    showContextMenu: (items: MenuItem[], position: { anchor?: Element; x?: number; y?: number }) => {
+      lastMenu = items;
+      effects.push({ menu: describe(items), at: position?.anchor ? nameOf(position.anchor) : { x: position?.x, y: position?.y } });
+    },
+  });
   for (const name of STAND_INS) {
-    win[name] = (...args: unknown[]) => {
-      effects.push({
-        [name]: args.map((arg) => {
-          const a = arg as { id?: string; name?: string; path?: string } | null;
-          if (a && typeof a === 'object' && 'folders' in a) return 'PROJECT';
-          if (a && typeof a === 'object' && a.name) return `repo:${a.name}`;
-          if (a && typeof a === 'object' && a.path) return `wt:${a.path}`;
-          return plain(arg);
-        }),
-      });
-      return Promise.resolve(null);
-    };
+    Object.assign(win, {
+      [name]: (...args: unknown[]) => {
+        effects.push({
+          [name]: args.map((arg) => {
+            if (isObject(arg) && 'folders' in arg) return 'PROJECT';
+            if (isObject(arg) && typeof arg.name === 'string' && arg.name) return `repo:${arg.name}`;
+            if (isObject(arg) && typeof arg.path === 'string' && arg.path) return `wt:${arg.path}`;
+            return plain(arg);
+          }),
+        });
+        return Promise.resolve(null);
+      },
+    });
   }
 
   const body = env.document.createElement('div');
   body.id = 'git-workspace-view';
   env.document.body.appendChild(body);
 
-  const state = () => (win.wtTabState as (id: string) => Record<string, unknown>)(projectId);
+  const state = (): Record<string, unknown> => fieldsIn(callPage(win, 'wtTabState', projectId));
 
   const driver: Driver = {
     answers(list) { answers.list.splice(0, answers.list.length, ...list); },
-    async render() { await env.run(w => { (w.renderProjectWorktreesTab as (p: unknown, b: Element) => void)(project, body); }); },
-    async sessionCounts() { await env.run(w => { (w.applyWorktreeSessionCounts as (p: unknown) => void)(project); }); },
+    async render() { await env.run(w => { callPage(w, 'renderProjectWorktreesTab', project, body); }); },
+    async sessionCounts() { await env.run(w => { callPage(w, 'applyWorktreeSessionCounts', project); }); },
     state(fn) { fn(state()); },
     screen(tab, view) { screen.tab = tab; screen.view = view; },
     async click(selector) { await env.click(selector); },
@@ -158,7 +158,7 @@ export function createDriver(env: GoldenEnv, projectId: string, answers: { list:
     async menuClick(label) {
       const item = lastMenu?.find(entry => entry.label === label);
       if (!item?.onClick) throw new Error(`no menu item ${label}`);
-      await env.run(() => { item.onClick!(); });
+      await env.run(() => { item.onClick?.(); });
     },
     async settle() { await env.settle(); },
     snap(label) {
@@ -172,8 +172,8 @@ export function createDriver(env: GoldenEnv, projectId: string, answers: { list:
         state: plain({
           selectedRepo: s.selectedRepo, selectedRepos: s.selectedRepos, query: s.query, filter: s.filter, notice: s.notice,
           settings: s.settings, dialogOpen: s.dialogOpen, tabsHtml: s.tabsHtml,
-          rows: [...((s.rows as Map<string, { wt: { path: string } }>) || new Map()).entries()].map(([key, row]) => `${key}:${row.wt.path}`),
-          repositories: ((s.repositories as { name: string }[] | null) || null)?.map(r => r.name) ?? null,
+          rows: entriesOf(s.rows).map(([key, row]) => `${String(key)}:${String(fieldOf(fieldOf(row, 'wt'), 'path'))}`),
+          repositories: isList(s.repositories) ? s.repositories.map(r => fieldOf(r, 'name')) : null,
         }),
         focus: nameOf(env.document.activeElement === env.document.body ? null : env.document.activeElement),
       });

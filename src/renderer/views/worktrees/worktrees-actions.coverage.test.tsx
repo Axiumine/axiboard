@@ -11,7 +11,7 @@ import { createWorktreeActions, defaultEnv, wtActiveBody, wtApi, wtHomeDir, wtTa
 import type { WtActionProject, WtApiResult } from './worktrees-actions';
 
 const project: WtActionProject = { id: 'cov-actions', folders: [{ path: '/code/app' }] };
-const win = window as unknown as { api?: Record<string, unknown> };
+const win: { api?: object } = window;
 const hasBefore = { ...pageHas };
 
 beforeEach(() => {

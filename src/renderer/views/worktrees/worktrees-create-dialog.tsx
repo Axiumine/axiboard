@@ -11,14 +11,13 @@ import {
   createRepos, createStartRepo, wireCreateForm, wtAfterCreate,
 } from './worktrees-create';
 import { CreateDialogBody } from './WtCreateParts';
-import type { CreateApi, CreatedWorktree, CreateOutcome } from './worktrees-create';
+import type { ApiAnswer, CreateApi, CreatedWorktree, CreateOutcome } from './worktrees-create';
 import { defaultDialogHost, wtApi, wtWithDialog } from './worktrees-dialogs';
-import type { WtDialogHost, WtDialogProject, WtDialogTabState } from './worktrees-dialogs';
+import type { WtDialogHost, WtDialogProject } from './worktrees-dialogs';
 import { wtFormDialog } from './WtFormDialog';
 import { wtShownGroups } from './worktrees-list';
-import type { WtActionProject, WtActions } from './worktrees-actions';
 import { wtActions } from './worktrees-tab';
-import type { WorktreeRepo, WorktreesState } from './worktrees-list';
+import type { WorktreeRepo } from './worktrees-list';
 
 /** What the create dialog needs besides the dialogs' host: the session start. */
 export interface WtCreateHost extends WtDialogHost {
@@ -29,19 +28,25 @@ let createHost: WtCreateHost | null = null;
 /** Made at first use: worktrees-dialogs.tsx may load after this module (an import cycle), so its host is read then, not at load. */
 const madeCreateHost = (): WtCreateHost => (createHost ??= {
   ...defaultDialogHost,
-  startSession: (project, wt, runtime) => wtActions().startSession(project as WtActionProject, wt as Parameters<WtActions['startSession']>[1], runtime),
+  startSession: (project, wt, runtime) => wtActions().startSession(project, wt, runtime),
 });
 
+/** A host that stands for the one `made` gives, looked up at each read. A Proxy forwards them, which the compiler cannot express: the overload says it. */
+function forwarded(made: () => WtCreateHost): WtCreateHost;
+function forwarded(made: () => object): object {
+  return new Proxy({}, {
+    get: (_target, key) => { const held: unknown = Reflect.get(made(), key); return held; },
+    has: (_target, key) => key in made(),
+    ownKeys: () => Reflect.ownKeys(made()),
+    getOwnPropertyDescriptor: (_target, key) => {
+      const desc = Reflect.getOwnPropertyDescriptor(made(), key);
+      return desc ? { ...desc, configurable: true } : undefined;
+    },
+  });
+}
+
 /** The dialog's host on the page: the dialogs' host and the session start. */
-export const defaultCreateHost: WtCreateHost = new Proxy({} as WtCreateHost, {
-  get: (_target, key) => madeCreateHost()[key as keyof WtCreateHost],
-  has: (_target, key) => key in madeCreateHost(),
-  ownKeys: () => Reflect.ownKeys(madeCreateHost()),
-  getOwnPropertyDescriptor: (_target, key) => {
-    const desc = Reflect.getOwnPropertyDescriptor(madeCreateHost(), key);
-    return desc ? { ...desc, configurable: true } : undefined;
-  },
-});
+export const defaultCreateHost: WtCreateHost = forwarded(madeCreateHost);
 
 /**
  * Open the dialog for a repository (the first shown when null). Resolves with
@@ -52,12 +57,12 @@ export const defaultCreateHost: WtCreateHost = new Proxy({} as WtCreateHost, {
 export function wtCreateDialog(project: WtDialogProject, repo: WorktreeRepo | null, host: WtCreateHost = defaultCreateHost, homeDir = ''): Promise<CreatedWorktree | null> | null {
   const state = host.tabState(project.id);
   // The repositories shown in the tabs are the ones to choose from.
-  const repos = createRepos(wtShownGroups(state as WtDialogTabState as unknown as WorktreesState));
+  const repos = createRepos(wtShownGroups(state));
   if (!repos.length) return null;
   const start = createStartRepo(repo, repos);
   const settings = state.settings || {};
   const body = <CreateDialogBody repos={repos} current={start} settings={settings} homeDir={homeDir} />;
-  const api: CreateApi = (name, ...args) => wtApi(name, ...args) as ReturnType<CreateApi>;
+  const api: CreateApi = (name, ...args) => wtApi<ApiAnswer>(name, ...args);
   let handle: ReturnType<typeof wireCreateForm> | null = null;
   return wtWithDialog(project, () => wtFormDialog<CreateOutcome>({
     title: 'New worktree',

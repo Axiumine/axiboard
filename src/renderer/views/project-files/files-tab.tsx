@@ -21,14 +21,13 @@
 // below is where a test that runs the tab outside the page points them at its own stand-ins.
 // The menu and the prompt come from ui/, the path helpers of the file actions from views/viewer.
 import { showContextMenu } from '../../ui/context-menu';
-import type { MenuEntry } from '../../ui/context-menu';
 import { showPromptDialog } from '../../ui/prompt-dialog';
 import { EditorTabs, editorProjectName, editorProjectRoot, editorRelativePath } from '../viewer/editor-tabs';
-import type { EditorTab, EditorTabs as EditorTabsClass } from '../viewer/editor-tabs';
+import type { EditorTab, EditorTabPanel, EditorTabs as EditorTabsClass } from '../viewer/editor-tabs';
 import { openUnsupportedFile, projectEntryPath, remapFileActionPath, remapFileActionRelative } from '../viewer/file-actions';
 import type { FileActionChange } from '../viewer/file-actions';
 import { ViewerPanel, flushViewerDrafts } from '../viewer/viewer-panel';
-import type { ViewerPanel as ViewerPanelClass, ViewerPanelOptions } from '../viewer/viewer-panel';
+import type { ViewerPanel as ViewerPanelClass } from '../viewer/viewer-panel';
 import * as FileSelection from '../../../../shared/src/file-selection';
 import { FICONS, goToFileIcon } from '../files-common/icons';
 import { filesKeyHint, isMacPlatform } from '../files-common/keys';
@@ -46,6 +45,13 @@ import { DiffShell, EditorMessage, FileRows, FilesTabView, Note, TimelineView, f
 import type { FileRowView, FilesHeadProps, RootTab, TimelineRowView } from './FilesParts';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { activeElementInPage, queryInPage } from '../sidebar/owner-document';
+import { present } from '../../../common/present';
+import { fieldsIn, messageIn } from '../../../common/unknown-values';
+import { elementOf, isInput } from '../../ui/event-target';
+import type { DirListingAnswer, FileAtCommitAnswer, FileDiffAnswer, OpenWithAnswer, FileSaveAnswer } from '../../../common/ipc/types';
+import type { AppSession } from '../../app/shell/state';
+import type { GgState } from '../git-graph/types';
+import type { PProject, PSession } from '../projects/types';
 import { app, sessionWindow } from '../../app/shell/state';
 import { sessionEventTime } from '../../app/shell/activity';
 import { ICONS, PICONS } from '../../ui/icons';
@@ -71,27 +77,24 @@ import { launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/
 import { applyFilesViewFileAction, openFileInWindow } from '../files/files-view';
 import { applyBrowserFileAction, canManageBrowserEntry } from '../files/file-panel';
 import { saveRefused, saveWritten } from '../viewer/save-answer';
-import type { PanelSaved, SaveAnswer } from '../viewer/save-answer';
+import type { PanelSaved } from '../viewer/save-answer';
 import { goToFile } from './go-to-file';
 import { filesSearchHeadHandlers, focusFilesSearch, openFilesSearch, renderFilesSearch, type SearchOptions } from './search';
 import { launchNewSession as launchNewSessionChain, openSession as openSessionChain } from '../../app/shell/open-session';
+import { viewerOf, callFailed, isText, focusElement, folderTabData } from './files-tab-state';
+import type { ActionResult, Clip, CompareSource, DiffView, DirEntry, FilesState, FilesUi, MenuItemSpec, ProjectEditor, ReadResult, SaveTarget, SideEditor, TimelineData, TimelineEntry, TimelineItem, ViewLike } from './files-tab-state';
 
 // --- What the tab reads of the rest of the page ---
 
 interface SessionRow { sessionId: string; runtime?: string; projectPath?: string; type?: string; modified?: string }
 interface LaunchTarget { projectPath: string }
-interface ViewLike { destroy?: () => void }
-interface GitGraphState {
-  selectedRepos?: unknown; selectedRepo?: string; selectedHash?: string | null; detailsData?: unknown; repositories?: unknown;
-  pendingFocusHash?: string; pendingFocusRepo?: string; focusTries?: number; rows?: unknown[];
-}
 
 /** What the tab uses of the rest of the page; `filesEnv` has the imports, a test's world replaces entries. */
 export interface FilesEnv {
-  readonly projectsUi: { filesByProject?: Record<string, FilesUi>; files: Map<string, { content: string; at: number }> };
+  readonly projectsUi: { filesByProject?: Record<string, FilesUi>; files: Map<string, unknown> };
   readonly projectViewer: HTMLElement | null | undefined;
-  readonly PICONS: Record<string, (size?: number) => string>;
-  readonly ICONS: Record<string, (size?: number) => string>;
+  readonly PICONS: typeof PICONS;
+  readonly ICONS: typeof ICONS;
   /** The project window's info; null in the main window (and in a session window). */
   projectWindow(): { projectId: string; tab?: string } | null | undefined;
   sessionWindow(): unknown;
@@ -128,16 +131,16 @@ export interface FilesEnv {
   flushViewerDrafts(): unknown;
   knIsAttached(project: FilesProject, root: string): boolean;
   knOpenFileSymbols(project: FilesProject, root: string, rel: string): void;
-  gitGraphState(projectId: string): GitGraphState;
-  gitGraphSaveUiPrefs(projectId: string, state: GitGraphState): void;
-  gitGraphFocusPending(project: FilesProject, state: GitGraphState, body: Element): void;
+  gitGraphState(projectId: string): GgState;
+  gitGraphSaveUiPrefs(projectId: string, state: GgState): void;
+  gitGraphFocusPending(project: FilesProject, state: GgState, body: HTMLElement): void;
   createUnifiedMergeViewer(host: HTMLElement, before: string, after: string, filename: string, options: object): ViewLike | null | undefined;
   createReadOnlyViewer(host: HTMLElement, content: string, filename: string): ViewLike | null | undefined;
   applyFilesViewFileAction(change: FileActionChange): unknown;
   applyBrowserFileAction(change: FileActionChange): unknown;
   canManageBrowserEntry(root: string, rel: string): boolean;
   openFilesSearch(project: FilesProject, options: { root: string; include: string; find?: Partial<SearchOptions> }): void;
-  focusFilesSearch(body: Element): void;
+  focusFilesSearch(body: HTMLElement): void;
   filesSearchHeadHandlers(project: FilesProject, root: string, body: HTMLElement): Record<string, () => unknown>;
   renderFilesSearch(project: FilesProject, root: string, element: HTMLElement | null): void;
 }
@@ -152,37 +155,38 @@ export interface FilesEnv {
  * pressed in the detached sidebar (withReveal), as their old page globals did.
  */
 export const filesEnv: FilesEnv = {
-  get projectsUi() { return projectsUiOf() as unknown as FilesEnv['projectsUi']; },
+  get projectsUi() { return projectsUiOf(); },
   get projectViewer() { return projectViewerEl(); },
-  get PICONS() { return PICONS as unknown as FilesEnv['PICONS']; },
-  get ICONS() { return ICONS as unknown as FilesEnv['ICONS']; },
+  get PICONS() { return PICONS; },
+  get ICONS() { return ICONS; },
   projectWindow: () => projectWindowInfo(),
   sessionWindow: () => sessionWindow(),
-  get cachedProjectTreeAll() { return app.cachedProjectTreeAll as unknown as FilesEnv['cachedProjectTreeAll']; },
+  get cachedProjectTreeAll() { return app.cachedProjectTreeAll; },
   get activePtyIds() { return app.activePtyIds; },
   get activeTab() { return app.activeTab; },
   get LAUNCH_CLIS() { return LAUNCH_CLIS; },
   get EditorTabs() { return EditorTabs; },
   get ViewerPanel() { return ViewerPanel; },
-  selectedProject: () => projectHelpers().selectedProject() as unknown as FilesProject | null,
-  findTreeProject: id => projectHelpers().findTreeProject(id) as unknown as FilesProject | null,
+  selectedProject: () => projectHelpers().selectedProject(),
+  findTreeProject: id => projectHelpers().findTreeProject(id),
   pathBasename: path => pathBasename(path),
-  fileKey: (project, name) => fileKey(project as never, name),
-  renderPlanMeta: project => renderPlanMeta(project as never),
+  // A method of FilesEnv may take less than the tab gives it: the callee's own type is written on its parameter.
+  fileKey: (project: PProject, name) => fileKey(project, name),
+  renderPlanMeta: (project: PProject) => renderPlanMeta(project),
   renderOverview: () => renderOverview(),
-  showProjectTab: (project, tab) => showProjectTab(project as never, tab),
+  showProjectTab: (project: PProject, tab) => showProjectTab(project, tab),
   selectProject: (id, options) => withReveal('selectProject', selectProject)(id, options),
-  setProjectGitView: (project, view) => setProjectGitView(project as never, view),
-  launchTargetFor: project => projectHelpers().launchTargetFor(project as never) as unknown as LaunchTarget,
-  projectSessionsAll: project => projectHelpers().projectSessionsAll(project as never),
-  sessionTitle: session => projectHelpers().sessionTitle(session as never),
-  cliIcon: (session, size) => projectHelpers().cliIcon(session as never, size),
-  sessionEventTime: session => sessionEventTime(session as never),
+  setProjectGitView: (project, view) => setProjectGitView(project, view),
+  launchTargetFor: (project: PProject) => projectHelpers().launchTargetFor(project),
+  projectSessionsAll: (project: PProject) => projectHelpers().projectSessionsAll(project),
+  sessionTitle: (session: PSession) => projectHelpers().sessionTitle(session),
+  cliIcon: (session: PSession, size) => projectHelpers().cliIcon(session, size),
+  sessionEventTime: (session: AppSession) => sessionEventTime(session),
   // The owner's chain, which the project and session windows wrap (wrapOpenSession).
-  openSession: session => openSessionChain(session as never),
-  launchTerminalSession: target => withReveal('launchTerminalSession', launchTerminalSession)(target as never),
-  resolveDefaultSessionOptions: target => resolveDefaultSessionOptions(target) as Promise<Record<string, unknown>>,
-  launchNewSession: (target, options) => launchNewSessionChain(target as never, options) as Promise<string | undefined>,
+  openSession: (session: AppSession) => openSessionChain(session),
+  launchTerminalSession: target => withReveal('launchTerminalSession', launchTerminalSession)(target),
+  resolveDefaultSessionOptions: target => resolveDefaultSessionOptions(target),
+  launchNewSession: (target, options) => launchNewSessionChain(target, options),
   openFileInWindow: filePath => { void openFileInWindow(filePath); },
   shellEscape: path => shellEscape(path),
   harnessLabel: id => harnessLabel(id),
@@ -190,78 +194,30 @@ export const filesEnv: FilesEnv = {
   cliIconClass: id => cliIconClass(id),
   fileIconHtml: (name, options) => fileIconHtml(name, options),
   flushViewerDrafts: () => flushViewerDrafts(),
-  knIsAttached: (project, root) => knIsAttached(project as never, root),
-  knOpenFileSymbols: (project, root, rel) => knOpenFileSymbols(project as never, root, rel),
-  gitGraphState: projectId => gitGraphState(projectId) as unknown as GitGraphState,
-  gitGraphSaveUiPrefs: (projectId, state) => gitGraphSaveUiPrefs(projectId, state as never),
-  gitGraphFocusPending: (project, state, body) => gitGraphFocusPending(project as never, state as never, body as never),
-  createUnifiedMergeViewer: (host, before, after, filename, options) => editor.createUnifiedMergeViewer(host as never, before, after, filename, options as never) as unknown as ViewLike,
-  createReadOnlyViewer: (host, content, filename) => editor.createReadOnlyViewer(host as never, content, filename) as unknown as ViewLike,
+  knIsAttached: (project: PProject, root) => knIsAttached(project, root),
+  knOpenFileSymbols: (project: PProject, root, rel) => knOpenFileSymbols(project, root, rel),
+  gitGraphState: projectId => gitGraphState(projectId),
+  gitGraphSaveUiPrefs: (projectId, state) => gitGraphSaveUiPrefs(projectId, state),
+  gitGraphFocusPending: (project: PProject, state, body) => gitGraphFocusPending(project, state, body),
+  createUnifiedMergeViewer: (host, before, after, filename, options) => editor.createUnifiedMergeViewer(host, before, after, filename, options),
+  createReadOnlyViewer: (host, content, filename) => editor.createReadOnlyViewer(host, content, filename),
   applyFilesViewFileAction: change => applyFilesViewFileAction(change),
-  applyBrowserFileAction: change => applyBrowserFileAction(change as never),
+  applyBrowserFileAction: change => applyBrowserFileAction(change),
   canManageBrowserEntry: (root, rel) => canManageBrowserEntry(root, rel),
   openFilesSearch: (project, options) => openFilesSearch(project, options),
-  focusFilesSearch: body => focusFilesSearch(body as HTMLElement),
+  focusFilesSearch: body => focusFilesSearch(body),
   filesSearchHeadHandlers: (project, root, body) => filesSearchHeadHandlers(project, root, body),
-  renderFilesSearch: (project, root, element) => renderFilesSearch(project, root, element as never),
+  renderFilesSearch: (project, root, element) => renderFilesSearch(project, root, element),
 };
 const env = filesEnv;
 
-// --- Types of what the tab keeps ---
+// --- Types of what the tab keeps: files-tab-state.ts ---
 
-export interface DirEntry { name: string; relativePath: string; type: string; viewable?: boolean }
-interface CachedListing { at: number; entries: DirEntry[]; error: string | null }
-interface TimelineEntry {
-  hash: string | null; shortHash?: string; subject: string; authorName?: string; authorEmail?: string; date?: number; path?: string; oldPath?: string; meta?: string;
-}
-interface TimelineData { ok?: boolean; repoRoot?: string | null; uncommitted?: boolean; entries?: TimelineEntry[] }
-interface Timeline { rel: string; name: string; isDir: boolean; data: TimelineData | null; error: string | null; request: number; loading?: boolean }
-
-/** What a root's tree keeps. */
-export interface FilesState {
-  root: string;
-  expanded: Set<string>;
-  selected: string | null;
-  cache: Map<string, CachedListing>;
-  timeline: Timeline | null;
-  selecting: boolean;
-  picked: Set<string>;
-  visibleRels: string[];
-  openRequest?: number;
-  renderRequest?: number;
-  cacheGeneration?: number;
-  /** The Search view's state for the root (project-files-search.js). */
-  search?: unknown;
-}
-
-export interface FilesUi { root: string; roots: Map<string, FilesState>; view?: string; lastSearch?: unknown }
-
-/** The editor of a project's Files tab. */
-export interface ProjectEditor {
-  id: string;
-  host: HTMLElement;
-  tabs: EditorTabsClass;
-  readonly panel: ViewerPanelClass | null;
-  readonly root: string | null;
-  readonly rel: string | null;
-  request?: number;
-}
-interface SideEditor { host: HTMLElement; panel: ViewerPanelClass; projectId: string | null; root: string | null; rel: string | null }
-interface DiffView { projectId: string; el: HTMLElement; view: ViewLike | null | undefined }
-interface Clip { mode: 'copy' | 'cut'; root: string; rel: string; name: string; isDir: boolean }
-interface CompareSource { root: string; rel: string; name: string }
-interface ReadResult { ok?: boolean; error?: string; content?: unknown; filePath?: string; code?: string; missing?: boolean; version?: string }
-interface ActionResult extends FileActionChange { ok?: boolean; error?: string; cancelled?: boolean; action?: string; relativePath?: string; removed?: string[]; failed?: { rel: string; error: string }[]; changes?: FileActionChange[] }
-/** A tab as the Files tab's editor keeps it: its data is where the file came from. */
-interface ProjectTab extends EditorTab { data: EditorTab['data'] & { projectId?: string; root?: string | null; rel?: string | null } }
-/** A viewer as the tab uses it, beyond what the tabs know of it. */
-interface PanelApi { filePath: string; open(title: string, filePath: string, content: unknown, options?: unknown): unknown; goToLocation(line: number, column?: number): void }
-interface SaveTarget { projectId: string | null | undefined; root: string | null; rel: string | null; panel: { open(title: string, filePath: string, content: unknown, options?: unknown): unknown } }
-interface MenuItemSpec { label?: string; icon?: string; hint?: string; danger?: boolean; disabled?: boolean; sep?: boolean; head?: string; submenu?: MenuItemSpec[] | null; onClick?: () => unknown }
+export type { DirEntry, FilesState, FilesUi, ProjectEditor };
 
 /** The app's menu, given items made here (a null submenu is none, as a missing one). */
 function showMenu(items: MenuItemSpec[], at: { x?: number; y?: number; anchor?: Element | null }): void {
-  showContextMenu(items as MenuEntry[], at);
+  showContextMenu(items, at);
 }
 
 type Project = FilesProject;
@@ -348,28 +304,30 @@ export function ensureProjectEditor(projectId: string): ProjectEditor {
   if (made) return made;
   const host = document.createElement('div');
   host.className = 'ws-editor-panel';
-  const ed = {
-    id: projectId, host, tabs: null as unknown as EditorTabsClass,
-    get panel(): ViewerPanelClass | null { return (this.tabs.active?.panel as unknown as ViewerPanelClass | null) || null; },
-    get root(): string | null { return (this.tabs.active?.data as ProjectTab['data'] | undefined)?.root || null; },
-    get rel(): string | null { return (this.tabs.active?.data as ProjectTab['data'] | undefined)?.rel || null; },
-  } as ProjectEditor;
-  ed.tabs = new env.EditorTabs(host, {
+  let tabs: EditorTabsClass | null = null; // made below: its callbacks take the editor
+  const ed: ProjectEditor = {
+    id: projectId, host,
+    get tabs(): EditorTabsClass { return present(tabs, 'editor tabs'); },
+    get panel(): ViewerPanelClass | null { return viewerOf(this.tabs.active?.panel); },
+    get root(): string | null { return this.tabs.active?.data.root || null; },
+    get rel(): string | null { return this.tabs.active?.data.rel || null; },
+  };
+  tabs = new env.EditorTabs(host, {
     storageKey: projectEditorStorageKey(projectId),
     createPanel: (element, tab, shared) => new env.ViewerPanel(element, {
-      ...(shared as ViewerPanelOptions),
+      ...shared,
       copyPath: true, copyContent: true, language: 'auto', storageKey: 'markdownPreviewMode', previewByDefault: true,
-      onSave: (filePath, content, options) => saveProjectEditorFile({ ...tab.data, panel: tab.panel } as unknown as SaveTarget, filePath, content, options),
+      onSave: (filePath, content, options) => saveProjectEditorFile({ ...tab.data, panel: tab.panel }, filePath, content, options),
       // Go to Definition into another file: in a tab of its own.
-      openFile: (filePath, at) => openProjectEditorLocation(ed, filePath, at) as unknown as Promise<false | ViewerPanelClass>,
+      openFile: (filePath, at) => openProjectEditorLocation(ed, filePath, at),
     }),
     // A tab picked cannot be while a diff is up, so this one follows a tab closed by a file action: the diff stays.
-    onSelect: (tab) => showProjectEditorTab(ed, tab as ProjectTab, { keepDiff: true }),
-    projectName: (tab) => env.findTreeProject((tab.data as ProjectTab['data']).projectId)?.name || editorProjectName(tab.path),
-    onActivate: (tab) => followProjectEditorTab(ed, tab as ProjectTab | null),
+    onSelect: (tab) => showProjectEditorTab(ed, tab, { keepDiff: true }),
+    projectName: (tab) => env.findTreeProject(tab.data.projectId)?.name || editorProjectName(tab.path),
+    onActivate: (tab) => followProjectEditorTab(ed, tab),
     // A closed file is no longer the one its folder's tree has selected.
     onRemove: ({ data }) => {
-      const { projectId: id, root, rel } = data as ProjectTab['data'];
+      const { projectId: id, root, rel } = data;
       const project = env.findTreeProject(id);
       const state = project && root ? filesState(project, root) : null;
       if (state && state.selected === rel) state.selected = null;
@@ -381,8 +339,9 @@ export function ensureProjectEditor(projectId: string): ProjectEditor {
 
 /** The editors of every project with files open, of pages not shown since the start too. */
 export function allProjectEditors(): ProjectEditor[] {
-  const projects = inProjectWindow()
-    ? [env.projectWindow()!.projectId]
+  const own = env.projectWindow();
+  const projects = own
+    ? [own.projectId]
     : (env.cachedProjectTreeAll?.projects || []).map(p => p.id);
   for (const id of projects) {
     if (localStorage.getItem(projectEditorStorageKey(id))) ensureProjectEditor(id);
@@ -391,24 +350,24 @@ export function allProjectEditors(): ProjectEditor[] {
 }
 
 /** The project's tree marks the file of the tab shown. */
-export function followProjectEditorTab(ed: ProjectEditor, tab: ProjectTab | null): void {
+export function followProjectEditorTab(ed: ProjectEditor, tab: EditorTab | null): void {
   const project = env.findTreeProject(ed.id);
   if (!project) return;
-  const mine = !!(tab && tab.data.projectId === project.id && tab.data.root);
-  if (mine) filesState(project, (tab as ProjectTab).data.root as string).selected = (tab as ProjectTab).data.rel as string;
+  const mine = tab && tab.data.projectId === project.id && tab.data.root ? { root: tab.data.root, rel: tab.data.rel } : null;
+  if (mine) filesState(project, mine.root).selected = mine.rel;
   if (env.selectedProject()?.id !== project.id) return;
-  markSelectedRow(mine && (tab as ProjectTab).data.root === currentFilesRoot(project) ? (tab as ProjectTab).data.rel as string : null);
+  markSelectedRow(mine && mine.root === currentFilesRoot(project) ? mine.rel : null);
 }
 
 /** Read a tab's file into it. False when it cannot be shown: the tab goes, and says why. */
-export async function loadProjectEditorTab(ed: ProjectEditor, tab: ProjectTab): Promise<boolean> {
+export async function loadProjectEditorTab(ed: ProjectEditor, tab: EditorTab): Promise<boolean> {
   const project = env.findTreeProject(tab.data.projectId);
   let result: ReadResult | null | undefined;
   if (project && tab.data.root) {
-    result = await readForEditor(project, tab.data.root, tab.data.rel as string);
+    result = await readForEditor(project, tab.data.root, tab.data.rel);
   } else {
     // A file outside the project's folders, or of a project that is gone.
-    try { result = await window.api.readFileForPanel(tab.path) as ReadResult; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+    try { result = await window.api.readFileForPanel(tab.path); } catch (err) { result = callFailed(err); }
   }
   if (!ed.tabs.tabs.includes(tab)) return false;
   if (tab.loaded) return true;
@@ -417,7 +376,7 @@ export async function loadProjectEditorTab(ed: ProjectEditor, tab: ProjectTab): 
     return true;
   }
   // Unsaved text of a file that is gone is still shown, to be saved again.
-  const draft = window.api.getDraft?.(tab.path) as { base?: unknown } | null | undefined;
+  const draft = window.api.getDraft?.(tab.path);
   if (draft) {
     ed.tabs.fill(tab, draft.base, { missing: true });
     return true;
@@ -428,7 +387,7 @@ export async function loadProjectEditorTab(ed: ProjectEditor, tab: ProjectTab): 
 }
 
 /** A tab picked, or brought back with the page: read when needed, then shown. */
-export async function showProjectEditorTab(ed: ProjectEditor, tab: ProjectTab, { keepDiff = false }: { keepDiff?: boolean } = {}): Promise<void> {
+export async function showProjectEditorTab(ed: ProjectEditor, tab: EditorTab, { keepDiff = false }: { keepDiff?: boolean } = {}): Promise<void> {
   const request = ed.request = (ed.request || 0) + 1;
   if (!tab.loaded && !(await loadProjectEditorTab(ed, tab))) return;
   if (request !== ed.request) return;
@@ -448,9 +407,9 @@ export function ensureSideEditor(): SideEditor {
   host.className = 'ws-editor-panel';
   const panel = new env.ViewerPanel(host, {
     copyPath: true, copyContent: true, language: 'auto', storageKey: 'markdownPreviewMode', previewByDefault: true,
-    onSave: (filePath, content, options) => saveProjectEditorFile(projectSideEditor as SideEditor, filePath, content, options),
+    onSave: (filePath, content, options) => saveProjectEditorFile(projectSideEditor, filePath, content, options),
     onClose: () => closeSideEditor(),
-    openLinked: (filePath, at) => openSideEditorLink(projectSideEditor as SideEditor, filePath, at),
+    openLinked: (filePath, at) => openSideEditorLink(present(projectSideEditor, 'side editor'), filePath, at),
   });
   projectSideEditor = { host, panel, projectId: null, root: null, rel: null };
   return projectSideEditor;
@@ -461,12 +420,12 @@ export function closeSideEditor({ discard = false }: { discard?: boolean } = {})
   if (!side) return;
   side.panel.destroy({ discard });
   side.projectId = side.root = side.rel = null;
-  const pane = env.projectViewer?.querySelector('#ws-editor-side') as HTMLElement | null | undefined;
+  const pane = env.projectViewer?.querySelector<HTMLElement>('#ws-editor-side');
   if (pane) { pane.replaceChildren(); pane.hidden = true; }
   env.projectViewer?.querySelector('.ws-editor-area')?.classList.remove('has-side');
 }
 
-export function isBriefFile(ed: { root: string | null; rel: string | null }, project: Project): boolean {
+export function isBriefFile(ed: Pick<SaveTarget, 'root' | 'rel'>, project: Project): boolean {
   return ed.root === project.root && (ed.rel === 'CLAUDE.md' || ed.rel === 'AGENTS.md');
 }
 
@@ -474,27 +433,27 @@ export async function saveProjectEditorFile(ed: SaveTarget | null | undefined, f
   if (!ed) return { ok: false };
   const project = env.findTreeProject(ed.projectId);
   const brief = !!project && isBriefFile(ed, project);
-  let result: (SaveAnswer & { content?: unknown }) | null | undefined;
+  let result: FileSaveAnswer | null | undefined;
   if (brief) {
-    result = await window.api.saveProjectBrief((project as Project).id, content, ...(options?.expectedVersion ? [{ file: ed.rel, version: options.expectedVersion }] : [])) as typeof result;
+    result = await window.api.saveProjectBrief(project.id, content, ...(options?.expectedVersion ? [{ file: ed.rel, version: options.expectedVersion }] : []));
   } else {
-    result = await window.api.saveFileForPanel(filePath, content, options) as typeof result;
+    result = await window.api.saveFileForPanel(filePath, content, options);
   }
   if (!result || result.error || result.ok === false) return saveRefused(result, alertOnTarget, 'Could not save the file.');
   // The brief comes back with its folder block restored when the user had
   // removed it; show what is on disk now.
   if (brief && typeof result.content === 'string' && result.content !== content) {
-    ed.panel.open(env.pathBasename(ed.rel as string), filePath, result.content, { fresh: true, ...(result.version && { version: result.version }) });
+    present(ed.panel, 'viewer').open(env.pathBasename(String(ed.rel)), filePath, result.content, { fresh: true, ...(result.version && { version: result.version }) });
   }
   const saved = brief && typeof result.content === 'string' ? result.content : content;
   if (project && ed.root === project.root && ed.rel === 'CLAUDE.md') {
-    env.projectsUi.files.set(env.fileKey(project, ed.rel as string), { content: saved, at: Date.now() });
+    env.projectsUi.files.set(env.fileKey(project, ed.rel), { content: saved, at: Date.now() });
     env.renderPlanMeta(project);
   }
   return saveWritten(result);
 }
 
-export function markSelectedRow(rel: string | null): void {
+export function markSelectedRow(rel: string | null | undefined): void {
   env.projectViewer?.querySelectorAll<HTMLElement>('.ws-files-list').forEach(list => {
     const paint = treePaints.get(list);
     if (!paint) return;
@@ -503,15 +462,15 @@ export function markSelectedRow(rel: string | null): void {
   });
 }
 
-export async function readForEditor(project: Project, root: string, rel: string): Promise<ReadResult | null | undefined> {
+export async function readForEditor(project: Project, root: string, rel: string | null | undefined): Promise<ReadResult | null | undefined> {
   let result: ReadResult | null | undefined;
-  try { result = await window.api.readProjectFile(root, rel) as ReadResult; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  try { result = await window.api.readProjectFile(root, rel); } catch (err) { result = callFailed(err); }
   // The project's own files are not made up front; opening one to write it
   // is the moment it comes into being.
-  if (!result?.ok && root === project.root && PROJECT_OWN_FILES.includes(rel)) {
-    const created = await window.api.createProjectFile(project.id, rel) as { ok?: boolean } | null | undefined;
+  if (!result?.ok && root === project.root && PROJECT_OWN_FILES.some((own) => own === rel)) {
+    const created = await window.api.createProjectFile(project.id, rel);
     if (created?.ok) {
-      try { result = await window.api.readProjectFile(root, rel) as ReadResult; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+      try { result = await window.api.readProjectFile(root, rel); } catch (err) { result = callFailed(err); }
       filesState(project, root).cache.clear();
     }
   }
@@ -525,13 +484,13 @@ export async function openFileInProjectEditor(
   const state = filesState(project, root);
   state.selected = rel;
   const request = state.openRequest = (state.openRequest || 0) + 1;
-  const host = env.projectViewer?.querySelector('#ws-editor') as HTMLElement | null | undefined;
+  const host = env.projectViewer?.querySelector<HTMLElement>('#ws-editor');
   if (!host) return;
   markSelectedRow(rel);
   const ed = ensureProjectEditor(project.id);
   const shown = ed.request = (ed.request || 0) + 1;
   const filePath = projectEntryPath(root, rel);
-  let tab = (ed.tabs.tabs.find(t => (t.data as ProjectTab['data']).root === root && (t.data as ProjectTab['data']).rel === rel) || ed.tabs.find(filePath)) as ProjectTab | null | undefined;
+  let tab = ed.tabs.tabs.find(t => t.data.root === root && t.data.rel === rel) || ed.tabs.find(filePath);
   // Already open: its tab, with whatever is typed in it.
   if (tab?.loaded) {
     closeDiffView({ restore: false });
@@ -552,7 +511,7 @@ export async function openFileInProjectEditor(
   }
   const path = tab?.path || result?.filePath || filePath;
   // Unsaved text of a file that is gone is still shown, to be saved again.
-  const draft = result?.ok ? null : window.api.getDraft?.(path) as { base?: unknown } | null | undefined;
+  const draft = result?.ok ? null : window.api.getDraft?.(path);
   if (!result?.ok && !draft) {
     const message = result?.error || 'Could not open the file.';
     if (tab) ed.tabs.remove(tab);
@@ -562,22 +521,20 @@ export async function openFileInProjectEditor(
   }
   closeDiffView({ restore: false });
   host.replaceChildren(ed.host);
-  tab = ed.tabs.add(path, { projectId: project.id, root, rel }) as ProjectTab;
-  if (!tab.loaded) ed.tabs.fill(tab, draft ? draft.base : (result as ReadResult).content, draft ? { missing: true } : result);
+  tab = ed.tabs.add(path, { projectId: project.id, root, rel });
+  if (!tab.loaded) ed.tabs.fill(tab, draft ? draft.base : result?.content, draft ? { missing: true } : result);
   ed.tabs.activate(tab);
 }
 
 /** Go to Definition into another file: its tab, at { line, column }. Resolves to the tab's viewer. */
 export async function openProjectEditorLocation(ed: ProjectEditor, filePath: string, { line, column }: { line?: number; column?: number } = {}): Promise<ViewerPanelClass | null> {
-  const project = env.findTreeProject(ed.id);
-  const root = project ? filesRootFor(project, filePath) : null;
-  const sep = root && root.includes('\\') && !root.includes('/') ? '\\' : '/';
-  const data = root ? { projectId: (project as Project).id, root, rel: filePath.slice(root.length + 1).split(sep).join('/') } : {};
-  const tab = (ed.tabs.find(filePath) || ed.tabs.add(filePath, data)) as ProjectTab;
+  const data = folderTabData(env.findTreeProject(ed.id), filePath);
+  const tab = ed.tabs.find(filePath) || ed.tabs.add(filePath, data);
   await showProjectEditorTab(ed, tab);
   if (!tab.loaded) return null;
-  if (line) (tab.panel as unknown as PanelApi).goToLocation(line, column);
-  return tab.panel as unknown as ViewerPanelClass;
+  const viewer = viewerOf(tab.panel);
+  if (line) present(viewer, 'viewer').goToLocation(line, column);
+  return viewer;
 }
 
 /** A link in the side editor: a file of its folder opens there, any other in a window of its own. */
@@ -596,7 +553,7 @@ export async function openSideEditorLink(side: SideEditor, filePath: string, { l
 /** "Open to the Side": the file in a second editor beside the first. */
 export async function openFileToSide(project: Project, root: string, rel: string): Promise<void> {
   const area = env.projectViewer?.querySelector('.ws-editor-area');
-  const pane = env.projectViewer?.querySelector('#ws-editor-side') as HTMLElement | null | undefined;
+  const pane = env.projectViewer?.querySelector<HTMLElement>('#ws-editor-side');
   if (!area || !pane) return;
   const side = ensureSideEditor();
   const filePath = projectEntryPath(root, rel);
@@ -608,7 +565,8 @@ export async function openFileToSide(project: Project, root: string, rel: string
     side.projectId = project.id;
     side.root = root;
     side.rel = rel;
-    side.panel.open(env.pathBasename(rel), result.filePath || filePath, result.content as string, result);
+    const viewer: EditorTabPanel = side.panel; // open() takes what was read, whatever its kind
+    viewer.open(env.pathBasename(rel), result.filePath || filePath, result.content, result);
   }
   pane.hidden = false;
   pane.replaceChildren(side.host);
@@ -624,8 +582,8 @@ export function showDiffView(
   if (!host) return;
   closeDiffView({ restore: false });
   const el = bareContainer('ws-diff-view');
-  mountIsland(el, <DiffShell icon={FICONS.compare!(13)} title={title} detail={detail} closeIcon={env.PICONS.x!(12)} same={oldContent === newContent} onClose={() => closeDiffView()} />, { sync: true });
-  const body = el.querySelector('.ws-diff-body') as HTMLElement;
+  mountIsland(el, <DiffShell icon={FICONS.compare(13)} title={title} detail={detail} closeIcon={env.PICONS.x(12)} same={oldContent === newContent} onClose={() => closeDiffView()} />, { sync: true });
+  const body = present(el.querySelector<HTMLElement>('.ws-diff-body'), 'diff body');
   let view: ViewLike | null | undefined = null;
   if (oldContent !== newContent) {
     view = env.createUnifiedMergeViewer(body, oldContent, newContent, filename, { readOnly: true });
@@ -656,23 +614,23 @@ export function closeDiffView({ restore = true }: { restore?: boolean } = {}): v
  * tab (editor-tabs.ts), or null when no tree on this window can: a file outside
  * every project's folders, or of another project than the window's.
  */
-export function projectTreeReveal(tab: { path: string; data?: ProjectTab['data'] }): (() => unknown) | null {
+export function projectTreeReveal(tab: { path: string; data?: EditorTab['data'] }): (() => unknown) | null {
   // A session window has no project editors: the project's files are opened in the main window.
   if (env.sessionWindow()) return null;
   const data = tab.data || {};
   let project = data.projectId ? env.findTreeProject(data.projectId) : null;
   // The folder it was opened from, while the project still has it.
   const from = project && editorRelativePath(data.root, tab.path) !== null && filesRoots(project).some(r => r.path === data.root);
-  let root = project ? (from ? data.root as string : filesRootFor(project, tab.path)) : null;
+  let root = project ? (from ? String(data.root) : filesRootFor(project, tab.path)) : null;
   if (!root) {
     const owner = editorProjectRoot(tab.path);
     project = owner ? env.findTreeProject(owner.projectId) : null;
     root = project && owner ? owner.root : null;
   }
   const rel = root ? editorRelativePath(root, tab.path) : null;
-  if (rel === null || rel.split(/[\\/]/).some(part => FILES_HIDDEN.has(part))) return null;
-  if (inProjectWindow() && env.projectWindow()!.projectId !== (project as Project).id) return null;
-  return () => revealInProjectTree(project as Project, root as string, rel);
+  if (!project || !root || rel === null || rel.split(/[\\/]/).some(part => FILES_HIDDEN.has(part))) return null;
+  if (inProjectWindow() && env.projectWindow()?.projectId !== project.id) return null;
+  return () => revealInProjectTree(project, root, rel);
 }
 
 /** The project's Files tab on screen with the file's folders open, its row selected and in sight. */
@@ -714,8 +672,8 @@ export function filesViewKey(projectId: string): string {
 }
 
 interface LeftView {
-  at: number; root: string; trees: { root: string; expanded: string[]; selected: string | null }[]; files: unknown;
-  side: { root: string | null; rel: string | null } | null;
+  at: number; root: string; trees: { root: string; expanded: string[]; selected: string | null | undefined }[]; files: unknown;
+  side: { root: string; rel: string } | null;
 }
 
 /** In the main window, before the project's Files tab opens in its window. */
@@ -723,7 +681,7 @@ export function leaveFilesViewForWindow(project: Project): void {
   // The window reads unsaved text from the drafts.
   env.flushViewerDrafts();
   let files: unknown = [];
-  try { files = JSON.parse(localStorage.getItem(projectEditorStorageKey(project.id)) || 'null')?.files || []; } catch {}
+  try { files = fieldsIn(JSON.parse(localStorage.getItem(projectEditorStorageKey(project.id)) || 'null')).files || []; } catch {}
   const side = projectSideEditor;
   const root = currentFilesRoot(project);
   const view: LeftView = {
@@ -731,7 +689,7 @@ export function leaveFilesViewForWindow(project: Project): void {
     root,
     trees: [...filesUi(project).roots.values()].map(tree => ({ root: tree.root, expanded: [...tree.expanded], selected: tree.selected })),
     files,
-    side: side?.projectId === project.id && side.panel.filePath ? { root: side.root, rel: side.rel } : null,
+    side: side?.projectId === project.id && side.panel.filePath && side.root && side.rel ? { root: side.root, rel: side.rel } : null,
   };
   try { localStorage.setItem(filesViewKey(project.id), JSON.stringify(view)); } catch {}
 }
@@ -763,7 +721,7 @@ export function takeFilesViewFromMain(project: Project): LeftView | null {
 export function drawWithFilesViewFromMain(project: Project, draw: () => unknown): void {
   const view = takeFilesViewFromMain(project);
   draw();
-  if (view?.side) void openFileToSide(project, view.side.root as string, view.side.rel as string);
+  if (view?.side) void openFileToSide(project, view.side.root, view.side.rel);
 }
 
 const storageBound = new WeakSet<object>();
@@ -773,9 +731,10 @@ export function bindProjectWindowStorage(): void {
   if (typeof window === 'undefined' || storageBound.has(window)) return;
   storageBound.add(window);
   window.addEventListener?.('storage', (event) => {
-    if (!inProjectWindow() || env.projectWindow()?.tab !== 'files') return;
-    if (!event.newValue || event.key !== filesViewKey(env.projectWindow()!.projectId)) return;
-    const project = env.findTreeProject(env.projectWindow()!.projectId);
+    const own = env.projectWindow();
+    if (!inProjectWindow() || own?.tab !== 'files') return;
+    if (!event.newValue || event.key !== filesViewKey(own.projectId)) return;
+    const project = env.findTreeProject(own.projectId);
     if (project) drawWithFilesViewFromMain(project, () => env.renderOverview());
   });
 }
@@ -785,11 +744,11 @@ export function bindProjectWindowStorage(): void {
 export async function listProjectDir(project: Project, state: FilesState, rel: string): Promise<DirEntry[]> {
   const cached = state.cache.get(rel);
   if (cached && Date.now() - cached.at < FILES_LIST_TTL_MS) return cached.entries;
-  let result: { ok?: boolean; entries?: DirEntry[]; error?: string } | null | undefined;
+  let result: DirListingAnswer | null | undefined;
   const generation = state.cacheGeneration || 0;
-  try { result = await window.api.listProjectDirectory(state.root || project.root, rel) as typeof result; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  try { result = await window.api.listProjectDirectory(state.root || project.root, rel); } catch (err) { result = callFailed(err); }
   if (generation !== (state.cacheGeneration || 0)) return [];
-  const entries = result?.ok ? result.entries as DirEntry[] : [];
+  const entries = result?.ok ? result.entries : [];
   state.cache.set(rel, { at: Date.now(), entries, error: result?.ok ? null : (result?.error || 'Could not read the folder') });
   return entries;
 }
@@ -800,7 +759,7 @@ export async function listProjectDir(project: Project, state: FilesState, rel: s
  * folders, Timeline and editors, and close what was deleted.
  */
 export async function applyProjectFileAction(change: ActionResult): Promise<void> {
-  const follows = !['create', 'duplicate', 'copy'].includes(change.action as string);
+  const follows = !['create', 'duplicate', 'copy'].some((action) => action === change.action);
   for (const [projectId, ui] of Object.entries(env.projectsUi.filesByProject || {})) {
     const project = env.findTreeProject(projectId);
     if (!project || !ui?.roots) continue;
@@ -812,8 +771,8 @@ export async function applyProjectFileAction(change: ActionResult): Promise<void
       const selected = remapFileActionRelative(state.root, state.selected, change) ?? null;
       if (selected !== state.selected) state.openRequest = (state.openRequest || 0) + 1;
       state.selected = selected;
-      state.expanded = new Set([...state.expanded].map(rel => remapFileActionRelative(state.root, rel, change)).filter(Boolean) as string[]);
-      if (state.picked?.size) state.picked = new Set([...state.picked].map(rel => remapFileActionRelative(state.root, rel, change)).filter(Boolean) as string[]);
+      state.expanded = new Set([...state.expanded].map(rel => remapFileActionRelative(state.root, rel, change)).filter(isText));
+      if (state.picked?.size) state.picked = new Set([...state.picked].map(rel => remapFileActionRelative(state.root, rel, change)).filter(isText));
       if (state.timeline) {
         const rel = remapFileActionRelative(state.root, state.timeline.rel, change);
         if (!rel) state.timeline = null;
@@ -835,14 +794,14 @@ export async function applyProjectFileAction(change: ActionResult): Promise<void
       if (clip === filesClipboard) filesClipboard = null; else filesCompareSource = null;
     }
     for (const ed of allProjectEditors()) {
-      for (const tab of [...ed.tabs.tabs] as ProjectTab[]) {
+      for (const tab of [...ed.tabs.tabs]) {
         const next = remapFileActionPath(tab.path, change);
         if (next === tab.path) continue;
         // To the Trash: the tab goes, and its unsaved edits with it, as the question said.
         if (!next) { ed.tabs.remove(tab, { discard: true }); continue; }
         const project = env.findTreeProject(tab.data.projectId);
         const root = project ? filesRootFor(project, next) : null;
-        await ed.tabs.relocate(tab, next, root ? { root, rel: relativeIn(root, next) } : ({ root: null, rel: null } as unknown as EditorTab['data']));
+        await ed.tabs.relocate(tab, next, root ? { root, rel: relativeIn(root, next) } : { root: null, rel: null });
       }
     }
     const side = projectSideEditor;
@@ -851,10 +810,10 @@ export async function applyProjectFileAction(change: ActionResult): Promise<void
       if (next !== side.panel.filePath) {
         const project = env.findTreeProject(side.projectId);
         const root = next && project ? filesRootFor(project, next) : null;
-        if (root) {
+        if (next && root) {
           side.root = root;
-          side.rel = relativeIn(root, next as string);
-          await side.panel.relocate(env.pathBasename(side.rel), next as string);
+          side.rel = relativeIn(root, next);
+          await side.panel.relocate(env.pathBasename(side.rel), next);
         } else {
           closeSideEditor({ discard: !next });
         }
@@ -868,7 +827,7 @@ export async function applyProjectFileAction(change: ActionResult): Promise<void
 
 export async function rerenderFilesTree(): Promise<void> {
   const project = env.selectedProject();
-  const list = env.projectViewer?.querySelector('#ws-files-list') as HTMLElement | null | undefined;
+  const list = env.projectViewer?.querySelector<HTMLElement>('#ws-files-list');
   if (!project || !list?.isConnected) return;
   const state = filesState(project, list.dataset.root || currentFilesRoot(project));
   await renderFileTree(project, list, state);
@@ -890,7 +849,7 @@ interface RowBase {
   contextMenu: FileRowView['onContextMenu'];
   keyDown: FileRowView['onKeyDown'];
 }
-interface TreePaint { state: FilesState; rows: RowBase[]; selecting: boolean; selected: string | null; refreshed: boolean }
+interface TreePaint { state: FilesState; rows: RowBase[]; selecting: boolean; selected: string | null | undefined; refreshed: boolean }
 const treePaints = new WeakMap<HTMLElement, TreePaint>();
 
 /** The rows of a tree on screen, in the React root of its list. */
@@ -933,7 +892,7 @@ export async function renderFileTree(project: Project, list: HTMLElement, state:
   state.visibleRels = rows.map(({ entry }) => entry.relativePath);
   list.classList.toggle('is-selecting', !!state.selecting);
   const active = activeElementInPage();
-  const focused = list.contains(active) ? (active as HTMLElement | null)?.dataset?.rel : null;
+  const focused = list.contains(active) ? active?.getAttribute('data-rel') : null;
   treePaints.delete(list);
   const rootError = state.cache.get('')?.error;
   if (rootError) { paintListNote(list, rootError); return; }
@@ -956,12 +915,12 @@ export async function renderFileTree(project: Project, list: HTMLElement, state:
     return {
       entry, isDir, open, cut, depth, ticked: !!state.selecting && state.picked.has(entry.relativePath),
       title: entry.type === 'file' && entry.viewable === false ? entry.relativePath + '\nOpen in default application' : entry.relativePath,
-      twistie: isDir ? (open ? env.PICONS.chevronDown!(12) : env.PICONS.chevronRight!(12)) : '',
+      twistie: isDir ? (open ? env.PICONS.chevronDown(12) : env.PICONS.chevronRight(12)) : '',
       icon: env.fileIconHtml(entry.name, { dir: isDir, open }),
       click: (event: ReactMouseEvent<HTMLElement>) => {
         // The checkbox only ticks; the rest of the row still opens.
-        const target = event.target as HTMLInputElement | null;
-        if (target?.classList?.contains('ws-file-check')) {
+        const target = elementOf(event.target);
+        if (target && isInput(target) && target.classList.contains('ws-file-check')) {
           event.stopPropagation();
           setFilePicked(list, state, entry.relativePath, target.checked);
           return;
@@ -1023,7 +982,7 @@ export function explorerSelectionItems(project: Project, root: string, body: Par
   const list = () => body.querySelector<HTMLElement>('#ws-files-list');
   const rerender = async () => { const el = list(); if (el) await renderFileTree(project, el, state); };
   if (!state.selecting) {
-    return [{ label: 'Enable Selection', icon: FICONS.select!(14), onClick: async () => { state.selecting = true; await rerender(); } }];
+    return [{ label: 'Enable Selection', icon: FICONS.select(14), onClick: async () => { state.selecting = true; await rerender(); } }];
   }
   const count = state.picked.size;
   const set = (picked: Set<string>) => { state.picked = picked; const el = list(); if (el) refreshPicks(el, state); };
@@ -1035,13 +994,13 @@ export function explorerSelectionItems(project: Project, root: string, body: Par
     { sep: true },
     {
       label: count ? `Delete ${count} Selected…` : 'Delete Selected…',
-      icon: env.PICONS.trash!(14),
+      icon: env.PICONS.trash(14),
       danger: true,
       disabled: !count,
       onClick: () => explorerTrashPicked(project, root, state, list),
     },
     { sep: true },
-    { label: 'Cancel Selection', icon: env.PICONS.x!(13), onClick: async () => { state.selecting = false; state.picked = new Set(); await rerender(); } },
+    { label: 'Cancel Selection', icon: env.PICONS.x(13), onClick: async () => { state.selecting = false; state.picked = new Set(); await rerender(); } },
   ];
 }
 
@@ -1055,7 +1014,7 @@ export async function explorerTrashPicked(project: Project, root: string, state:
     return;
   }
   let result: ActionResult | null | undefined;
-  try { result = await window.api.trashProjectEntries(root, rels) as ActionResult; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  try { result = await window.api.trashProjectEntries(root, rels); } catch (err) { result = callFailed(err); }
   if (!result?.ok) { alertOnTarget(result?.error || 'Could not move the items to the Trash.'); return; }
   if (result.cancelled) return;
   const failed = new Set((result.failed || []).map(item => item.rel));
@@ -1089,12 +1048,12 @@ export function onExplorerKey(event: KeyboardEvent, project: Project, root: stri
   if ((mod && key === 'Backspace') || (!isMacPlatform() && key === 'Delete')) return act(() => explorerManage(project, root, entry, 'trash'));
   if (event.ctrlKey && key === 'Enter' && entry.type === 'file') return act(() => openFileToSide(project, root, rel));
   if ((isMacPlatform() && key === 'Enter' && !event.metaKey && !event.ctrlKey) || key === 'F2') return act(() => explorerManage(project, root, entry, 'rename'));
-  if (key === ' ' || (!isMacPlatform() && key === 'Enter') || (event.metaKey && key === 'ArrowDown')) return act(activate as () => unknown);
+  if (key === ' ' || (!isMacPlatform() && key === 'Enter') || (event.metaKey && key === 'ArrowDown')) return act(() => present(activate, 'row action')());
   if (key === 'ArrowDown' || key === 'ArrowUp') {
-    return act(() => ((key === 'ArrowDown' ? row?.nextElementSibling : row?.previousElementSibling) as HTMLElement | null | undefined)?.focus());
+    return act(() => focusElement(key === 'ArrowDown' ? row?.nextElementSibling : row?.previousElementSibling));
   }
-  if (key === 'ArrowRight' && entry.type === 'directory' && row?.getAttribute('aria-expanded') === 'false') return act(activate as () => unknown);
-  if (key === 'ArrowLeft' && entry.type === 'directory' && row?.getAttribute('aria-expanded') === 'true') return act(activate as () => unknown);
+  if (key === 'ArrowRight' && entry.type === 'directory' && row?.getAttribute('aria-expanded') === 'false') return act(() => present(activate, 'row action')());
+  if (key === 'ArrowLeft' && entry.type === 'directory' && row?.getAttribute('aria-expanded') === 'true') return act(() => present(activate, 'row action')());
 }
 
 // --- Actions ---
@@ -1104,7 +1063,7 @@ export async function explorerResult(project: Project, result: ActionResult | nu
   if (result.cancelled) return null;
   await applyProjectFileAction(result);
   // A session's file browser follows renames and moves the same way.
-  if (['rename', 'trash', 'trash-many', 'move'].includes(result.action as string)) await env.applyBrowserFileAction(result);
+  if (['rename', 'trash', 'trash-many', 'move'].some((action) => action === result.action)) await env.applyBrowserFileAction(result);
   return result;
 }
 
@@ -1119,7 +1078,7 @@ export async function explorerManage(project: Project, root: string, entry: DirE
     if (!name || name === entry.name) return;
   }
   let result: ActionResult | null | undefined;
-  try { result = await window.api.manageProjectEntry(root, entry.relativePath, action, name) as ActionResult; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  try { result = await window.api.manageProjectEntry(root, entry.relativePath, action, name); } catch (err) { result = callFailed(err); }
   if (action === 'reveal' || action === 'open-folder') { if (!result?.ok) alertOnTarget(result?.error || 'Could not show the item.'); return; }
   await explorerResult(project, result, 'Could not complete the file action.');
 }
@@ -1133,11 +1092,12 @@ export async function explorerNewEntry(project: Project, root: string, folderRel
   });
   if (!name) return;
   let result: ActionResult | null | undefined;
-  try { result = await window.api.createProjectEntry(root, folderRel, name, kind) as ActionResult; } catch (err) { result = { ok: false, error: (err as Error).message }; }
-  if (!await explorerResult(project, result, `Could not create the ${kind}.`)) return;
+  try { result = await window.api.createProjectEntry(root, folderRel, name, kind); } catch (err) { result = callFailed(err); }
+  const made = await explorerResult(project, result, `Could not create the ${kind}.`);
+  if (!made) return;
   const state = filesState(project, root);
   // Show the new entry: open the folders on the way, and open a new file in the editor.
-  const relativePath = (result as ActionResult).relativePath as string;
+  const relativePath = present(made.relativePath, 'new entry path');
   const parts = relativePath.split(/[\\/]/);
   for (let i = 1; i < parts.length; i++) state.expanded.add(parts.slice(0, i).join('/'));
   if (kind === 'folder') state.expanded.add(relativePath);
@@ -1155,7 +1115,7 @@ export async function explorerPaste(project: Project, root: string, entry: DirEn
   if (!clip) return;
   const folderRel = !entry ? '' : entry.type === 'directory' ? entry.relativePath : parentRelative(entry.relativePath);
   let result: ActionResult | null | undefined;
-  try { result = await window.api.pasteProjectEntry(clip.root, clip.rel, root, folderRel, clip.mode === 'cut' ? 'move' : 'copy') as ActionResult; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  try { result = await window.api.pasteProjectEntry(clip.root, clip.rel, root, folderRel, clip.mode === 'cut' ? 'move' : 'copy'); } catch (err) { result = callFailed(err); }
   if (clip.mode === 'cut' && result?.ok) filesClipboard = null;
   if (!await explorerResult(project, result, 'Could not paste.')) return;
   if (folderRel) filesState(project, root).expanded.add(folderRel);
@@ -1164,17 +1124,25 @@ export async function explorerPaste(project: Project, root: string, entry: DirEn
 
 export async function explorerDuplicate(project: Project, root: string, entry: DirEntry): Promise<void> {
   let result: ActionResult | null | undefined;
-  try { result = await window.api.duplicateProjectEntry(root, entry.relativePath) as ActionResult; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  try { result = await window.api.duplicateProjectEntry(root, entry.relativePath); } catch (err) { result = callFailed(err); }
   await explorerResult(project, result, 'Could not duplicate the item.');
 }
 
+/** The text of a file read to be compared; null, having said why, when it has none. */
+function comparedText(side: CompareSource, result: ReadResult | null | undefined): string | null {
+  if (!result?.ok) { alertOnTarget(`${side.name}: ${result?.error || 'Could not read the file.'}`); return null; }
+  if (typeof result.content !== 'string') { alertOnTarget(`${side.name} is not a text file, so it cannot be compared.`); return null; }
+  return result.content;
+}
+
 export async function compareProjectFiles(project: Project, left: CompareSource, right: CompareSource): Promise<void> {
-  const [a, b] = await Promise.all([left, right].map(side => (window.api.readProjectFile(side.root, side.rel) as Promise<ReadResult>).catch(err => ({ ok: false, error: (err as Error).message } as ReadResult))));
-  for (const [side, result] of [[left, a], [right, b]] as [CompareSource, ReadResult][]) {
-    if (!result?.ok) { alertOnTarget(`${side.name}: ${result?.error || 'Could not read the file.'}`); return; }
-    if (typeof result.content !== 'string') { alertOnTarget(`${side.name} is not a text file, so it cannot be compared.`); return; }
-  }
-  showDiffView(project, { title: `${left.name} ↔ ${right.name}`, detail: `${left.rel} ↔ ${right.rel}`, oldContent: (a as ReadResult).content as string, newContent: (b as ReadResult).content as string, filename: right.name });
+  const read = (side: CompareSource) => window.api.readProjectFile(side.root, side.rel).catch(callFailed);
+  const [a, b] = await Promise.all([read(left), read(right)]);
+  const oldContent = comparedText(left, a);
+  if (oldContent === null) return;
+  const newContent = comparedText(right, b);
+  if (newContent === null) return;
+  showDiffView(project, { title: `${left.name} ↔ ${right.name}`, detail: `${left.rel} ↔ ${right.rel}`, oldContent, newContent, filename: right.name });
 }
 
 // --- Open With… (macOS): the editor, the default application, or one picked ---
@@ -1184,26 +1152,26 @@ export async function compareProjectFiles(project: Project, left: CompareSource,
 
 
 export async function openWithApp(root: string, rel: string, appPath: string | null): Promise<void> {
-  let result: { ok?: boolean; error?: string; appPath?: string; appName?: string } | null | undefined;
-  try { result = await window.api.openFileWithApp(projectEntryPath(root, rel), root, appPath) as typeof result; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  let result: OpenWithAnswer | null | undefined;
+  try { result = await window.api.openFileWithApp(projectEntryPath(root, rel), root, appPath); } catch (err) { result = callFailed(err); }
   if (!result?.ok) { alertOnTarget(result?.error || 'Could not open the file.'); return; }
-  if (result.appPath) rememberOpenWithApp({ path: result.appPath, name: result.appName as string });
+  if (result.appPath) rememberOpenWithApp({ path: result.appPath, name: result.appName });
 }
 
 export async function openWithDefaultApp(root: string, rel: string): Promise<void> {
   try {
-    const opened = await window.api.openFileExternally(projectEntryPath(root, rel), root) as { ok?: boolean; error?: string } | null | undefined;
+    const opened = await window.api.openFileExternally(projectEntryPath(root, rel), root);
     if (!opened?.ok) alertOnTarget(opened?.error || 'Could not open the file in its default application.');
   } catch (err) {
-    alertOnTarget((err as Error).message || 'Could not open the file in its default application.');
+    alertOnTarget(messageIn(err) || 'Could not open the file in its default application.');
   }
 }
 
 export function openWithItems(project: Project, root: string, entry: DirEntry): MenuItemSpec[] {
   const rel = entry.relativePath;
   const items: MenuItemSpec[] = [
-    { label: 'Axiboard Editor', icon: env.PICONS.file!(14), disabled: !entry.viewable, hint: entry.viewable ? '' : 'no preview', onClick: () => openFileInProjectEditor(project, rel, { root }) },
-    { label: 'Default Application', icon: env.ICONS.fileOutput!(14), onClick: () => openWithDefaultApp(root, rel) },
+    { label: 'Axiboard Editor', icon: env.PICONS.file(14), disabled: !entry.viewable, hint: entry.viewable ? '' : 'no preview', onClick: () => openFileInProjectEditor(project, rel, { root }) },
+    { label: 'Default Application', icon: env.ICONS.fileOutput(14), onClick: () => openWithDefaultApp(root, rel) },
   ];
   if (isMacPlatform()) {
     const recent = recentOpenWithApps();
@@ -1218,7 +1186,7 @@ export function openWithItems(project: Project, root: string, entry: DirEntry): 
 /** The project's CLI sessions that are running, the most recent first. */
 export function runningChatsOf(project: Project): SessionRow[] {
   const live = env.activePtyIds ?? new Set<string>();
-  const time = (s: SessionRow): number => env.sessionEventTime(s) || Date.parse((s.modified || 0) as string) || 0;
+  const time = (s: SessionRow): number => env.sessionEventTime(s) || Date.parse(String(s.modified || 0)) || 0;
   return env.projectSessionsAll(project).filter(s => live.has(s.sessionId) && s.type !== 'terminal').sort((a, b) => time(b) - time(a));
 }
 
@@ -1239,10 +1207,11 @@ export function prefillChatWhenReady(sessionId: string, text: string): void {
   if (!chatPrefillListening && window.api.onTerminalData) {
     chatPrefillListening = true;
     window.api.onTerminalData((id) => {
-      const waiting = chatPrefills.get(id as string);
+      const sessionId = String(id);
+      const waiting = chatPrefills.get(sessionId);
       if (!waiting) return;
       clearTimeout(waiting.timer);
-      waiting.timer = setTimeout(() => sendChatPrefill(id as string), Date.now() > waiting.deadline ? 0 : 900);
+      waiting.timer = setTimeout(() => sendChatPrefill(sessionId), Date.now() > waiting.deadline ? 0 : 900);
     });
   }
   const deadline = Date.now() + 20000;
@@ -1269,15 +1238,16 @@ export function chatMenuItems(project: Project, root: string, entry: DirEntry): 
   const filePath = projectEntryPath(root, entry.relativePath);
   const kind = entry.type === 'directory' ? 'Folder' : 'File';
   const chats = runningChatsOf(project);
-  const toChat: MenuItemSpec = chats.length === 1
-    ? { label: `Add ${kind} to Chat`, icon: FICONS.chat!(14), hint: env.sessionTitle(chats[0] as SessionRow).slice(0, 28), onClick: () => addFileToChat(chats[0] as SessionRow, filePath) }
+  const [only] = chats;
+  const toChat: MenuItemSpec = only && chats.length === 1
+    ? { label: `Add ${kind} to Chat`, icon: FICONS.chat(14), hint: env.sessionTitle(only).slice(0, 28), onClick: () => addFileToChat(only, filePath) }
     : chats.length
-      ? { label: `Add ${kind} to Chat`, icon: FICONS.chat!(14), submenu: chats.map(s => ({ label: env.sessionTitle(s), icon: env.cliIcon(s, 13), onClick: () => addFileToChat(s, filePath) })) }
-      : { label: `Add ${kind} to Chat`, icon: FICONS.chat!(14), disabled: true, hint: 'no running chat' };
+      ? { label: `Add ${kind} to Chat`, icon: FICONS.chat(14), submenu: chats.map(s => ({ label: env.sessionTitle(s), icon: env.cliIcon(s, 13), onClick: () => addFileToChat(s, filePath) })) }
+      : { label: `Add ${kind} to Chat`, icon: FICONS.chat(14), disabled: true, hint: 'no running chat' };
   return [
     toChat,
     {
-      label: `Add ${kind} to New Chat`, icon: env.PICONS.plus!(14),
+      label: `Add ${kind} to New Chat`, icon: env.PICONS.plus(14),
       submenu: env.LAUNCH_CLIS.map(cli => ({ label: env.harnessLabel(cli), icon: env.harnessIcon(cli, 14, env.cliIconClass(cli)), onClick: () => addFileToNewChat(project, filePath, cli) })),
     },
   ];
@@ -1294,30 +1264,30 @@ export function explorerMenuItems(project: Project, root: string, entry: DirEntr
   const items: MenuItemSpec[] = [{ head: entry ? entry.name : env.pathBasename(root) }];
   if (isDir) {
     items.push(
-      { label: 'New File…', icon: FICONS.newFile!(14), onClick: () => explorerNewEntry(project, root, rel, 'file') },
-      { label: 'New Folder…', icon: FICONS.newFolder!(14), onClick: () => explorerNewEntry(project, root, rel, 'folder') },
+      { label: 'New File…', icon: FICONS.newFile(14), onClick: () => explorerNewEntry(project, root, rel, 'file') },
+      { label: 'New Folder…', icon: FICONS.newFolder(14), onClick: () => explorerNewEntry(project, root, rel, 'folder') },
       { sep: true },
-      { label: 'Find in Folder…', icon: env.PICONS.search!(14), hint: filesKeyHint('⌥⇧F', 'Shift+Alt+F'), onClick: () => env.openFilesSearch(project, { root, include: rel }) },
+      { label: 'Find in Folder…', icon: env.PICONS.search(14), hint: filesKeyHint('⌥⇧F', 'Shift+Alt+F'), onClick: () => env.openFilesSearch(project, { root, include: rel }) },
       { sep: true },
     );
   } else {
-    const file = entry as DirEntry;
+    const file = present(entry, 'file');
     items.push(
-      { label: 'Open to the Side', icon: FICONS.side!(14), hint: filesKeyHint('⌃↩', 'Ctrl+Enter'), disabled: file.type !== 'file' || !file.viewable, onClick: () => openFileToSide(project, root, rel) },
-      { label: 'Open With…', icon: env.ICONS.fileOutput!(14), disabled: file.type !== 'file', submenu: file.type === 'file' ? openWithItems(project, root, file) : null },
+      { label: 'Open to the Side', icon: FICONS.side(14), hint: filesKeyHint('⌃↩', 'Ctrl+Enter'), disabled: file.type !== 'file' || !file.viewable, onClick: () => openFileToSide(project, root, rel) },
+      { label: 'Open With…', icon: env.ICONS.fileOutput(14), disabled: file.type !== 'file', submenu: file.type === 'file' ? openWithItems(project, root, file) : null },
     );
   }
   items.push(
     entry
-      ? { label: `Reveal in ${manager}`, icon: env.ICONS.folderOpen!(14), hint: filesKeyHint('⌥⌘R', 'Shift+Alt+R'), onClick: () => explorerManage(project, root, entry, 'reveal') }
-      : { label: `Open in ${manager}`, icon: env.ICONS.folderOpen!(14), onClick: async () => { const r = await window.api.openPath(root) as { error?: string } | null | undefined; if (r?.error) alertOnTarget(r.error); } },
-    { label: 'Open in Integrated Terminal', icon: env.PICONS.terminal!(14), onClick: () => env.launchTerminalSession({ ...env.launchTargetFor(project), projectPath: projectEntryPath(root, folderRel) }) },
+      ? { label: `Reveal in ${manager}`, icon: env.ICONS.folderOpen(14), hint: filesKeyHint('⌥⌘R', 'Shift+Alt+R'), onClick: () => explorerManage(project, root, entry, 'reveal') }
+      : { label: `Open in ${manager}`, icon: env.ICONS.folderOpen(14), onClick: async () => { const r = await window.api.openPath(root); if (r?.error) alertOnTarget(r.error); } },
+    { label: 'Open in Integrated Terminal', icon: env.PICONS.terminal(14), onClick: () => env.launchTerminalSession({ ...env.launchTargetFor(project), projectPath: projectEntryPath(root, folderRel) }) },
     { sep: true },
   );
   if (entry && !isDir) {
     const source = filesCompareSource;
     const sameAsSource = source && source.root === root && source.rel === rel;
-    items.push({ label: 'Select for Compare', icon: FICONS.compare!(14), onClick: () => { filesCompareSource = { root, rel, name: entry.name }; } });
+    items.push({ label: 'Select for Compare', icon: FICONS.compare(14), onClick: () => { filesCompareSource = { root, rel, name: entry.name }; } });
     if (source && !sameAsSource) {
       items.push({ label: 'Compare with Selected', hint: source.name, onClick: () => compareProjectFiles(project, source, { root, rel, name: entry.name }) });
     }
@@ -1325,19 +1295,19 @@ export function explorerMenuItems(project: Project, root: string, entry: DirEntr
   }
   if (entry) {
     items.push(...chatMenuItems(project, root, entry), { sep: true });
-    items.push({ label: 'Open Timeline', icon: env.PICONS.clock!(14), onClick: () => openTimeline(project, root, entry) });
+    items.push({ label: 'Open Timeline', icon: env.PICONS.clock(14), onClick: () => openTimeline(project, root, entry) });
     // The file's functions, classes and routes in the code graph (views/knowledge/links.tsx).
     if (!isDir && env.knIsAttached(project, root)) {
-      items.push({ label: 'Symbols in Node Knowledge', icon: env.PICONS.search!(14), onClick: () => env.knOpenFileSymbols(project, root, rel) });
+      items.push({ label: 'Symbols in Node Knowledge', icon: env.PICONS.search(14), onClick: () => env.knOpenFileSymbols(project, root, rel) });
     }
     items.push({ sep: true });
     items.push(
-      { label: 'Cut', icon: FICONS.cut!(14), hint: filesKeyHint('⌘X', 'Ctrl+X'), onClick: () => explorerClip(project, root, entry, 'cut') },
-      { label: 'Copy', icon: FICONS.copy!(14), hint: filesKeyHint('⌘C', 'Ctrl+C'), onClick: () => explorerClip(project, root, entry, 'copy') },
+      { label: 'Cut', icon: FICONS.cut(14), hint: filesKeyHint('⌘X', 'Ctrl+X'), onClick: () => explorerClip(project, root, entry, 'cut') },
+      { label: 'Copy', icon: FICONS.copy(14), hint: filesKeyHint('⌘C', 'Ctrl+C'), onClick: () => explorerClip(project, root, entry, 'copy') },
     );
   }
   items.push(
-    { label: 'Paste', icon: FICONS.paste!(14), hint: filesClipboard ? filesKeyHint('⌘V', 'Ctrl+V') : '', disabled: !filesClipboard, onClick: () => explorerPaste(project, root, entry) },
+    { label: 'Paste', icon: FICONS.paste(14), hint: filesClipboard ? filesKeyHint('⌘V', 'Ctrl+V') : '', disabled: !filesClipboard, onClick: () => explorerPaste(project, root, entry) },
     { sep: true },
     { label: 'Copy Path', hint: filesKeyHint('⌥⌘C', 'Shift+Alt+C'), onClick: () => window.api.writeClipboard(projectEntryPath(root, rel)) },
   );
@@ -1345,10 +1315,10 @@ export function explorerMenuItems(project: Project, root: string, entry: DirEntr
     items.push(
       { label: 'Copy Relative Path', hint: filesKeyHint('⌥⇧⌘C', 'Ctrl+Shift+Alt+C'), onClick: () => window.api.writeClipboard(rel) },
       { sep: true },
-      { label: 'Rename…', icon: env.PICONS.pencil!(14), hint: filesKeyHint('↩', 'F2'), onClick: () => explorerManage(project, root, entry, 'rename') },
-      { label: 'Delete', icon: env.PICONS.trash!(14), hint: filesKeyHint('⌘⌫', 'Delete'), danger: true, onClick: () => explorerManage(project, root, entry, 'trash') },
+      { label: 'Rename…', icon: env.PICONS.pencil(14), hint: filesKeyHint('↩', 'F2'), onClick: () => explorerManage(project, root, entry, 'rename') },
+      { label: 'Delete', icon: env.PICONS.trash(14), hint: filesKeyHint('⌘⌫', 'Delete'), danger: true, onClick: () => explorerManage(project, root, entry, 'trash') },
       { sep: true },
-      { label: 'Duplicate', icon: FICONS.copy!(14), onClick: () => explorerDuplicate(project, root, entry) },
+      { label: 'Duplicate', icon: FICONS.copy(14), onClick: () => explorerDuplicate(project, root, entry) },
     );
   }
   return items;
@@ -1370,8 +1340,8 @@ export async function loadTimeline(project: Project, state: FilesState): Promise
   const request = timeline.request = (timeline.request || 0) + 1;
   timeline.loading = true;
   renderTimeline(project, state);
-  let result: (TimelineData & { error?: string }) | null | undefined;
-  try { result = await window.api.getFileTimeline(state.root, timeline.rel) as typeof result; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  let result: TimelineData | null | undefined;
+  try { result = await window.api.getFileTimeline(state.root, timeline.rel); } catch (err) { result = callFailed(err); }
   if (state.timeline !== timeline || timeline.request !== request) return;
   timeline.loading = false;
   timeline.data = result?.ok ? result : null;
@@ -1380,7 +1350,7 @@ export async function loadTimeline(project: Project, state: FilesState): Promise
 }
 
 export function renderTimeline(project: Project, state: FilesState): void {
-  const pane = env.projectViewer?.querySelector('#ws-timeline') as HTMLElement | null | undefined;
+  const pane = env.projectViewer?.querySelector<HTMLElement>('#ws-timeline');
   if (!pane || pane.dataset.root !== state.root) return;
   const timeline = state.timeline;
   pane.hidden = !timeline;
@@ -1392,18 +1362,18 @@ export function renderTimeline(project: Project, state: FilesState): void {
   else if (timeline.error) note = timeline.error;
   else if (!data?.repoRoot) note = 'Not in a Git repository, so there is no history to show.';
   else {
-    const items: TimelineEntry[] = [];
+    const items: TimelineItem[] = [];
     if (data.uncommitted) items.push({ hash: null, subject: 'Uncommitted changes', meta: 'Working tree' });
-    for (const entry of data.entries || []) items.push({ ...entry, meta: `${entry.authorName} · ${timelineAgo(entry.date as number)}` });
+    for (const entry of data.entries || []) items.push({ ...entry, meta: `${entry.authorName} · ${timelineAgo(Number(entry.date))}` });
     if (!items.length) note = 'No commits yet.';
     items.forEach((item, index) => {
-      const open = () => (timeline.isDir ? (item.hash && showCommitInGitGraph(project, data.repoRoot as string, item.hash)) : openTimelineChange(project, state, item));
+      const open = () => (timeline.isDir ? (item.hash && showCommitInGitGraph(project, data.repoRoot, item.hash)) : openTimelineChange(project, state, item));
       rows.push({
         key: `${index}:${item.hash ?? ''}`,
         working: !item.hash,
-        title: item.hash ? `${item.shortHash} · ${item.authorName} <${item.authorEmail}>\n${new Date(item.date as number).toLocaleString()}\n\n${item.subject}` : 'Changes not committed yet',
+        title: item.hash ? `${item.shortHash} · ${item.authorName} <${item.authorEmail}>\n${new Date(Number(item.date)).toLocaleString()}\n\n${item.subject}` : 'Changes not committed yet',
         subject: item.subject,
-        meta: item.meta as string,
+        meta: item.meta,
         onOpen: () => { open(); },
         onContextMenu: (event) => {
           event.preventDefault();
@@ -1414,7 +1384,7 @@ export function renderTimeline(project: Project, state: FilesState): void {
   }
   mountIsland(pane, (
     <TimelineView
-      rel={timeline.rel} name={timeline.name} refreshIcon={env.PICONS.refresh!(13)} closeIcon={env.PICONS.x!(12)}
+      rel={timeline.rel} name={timeline.name} refreshIcon={env.PICONS.refresh(13)} closeIcon={env.PICONS.x(12)}
       onRefresh={() => { void loadTimeline(project, state); }}
       onClose={() => { state.timeline = null; renderTimeline(project, state); }}
       note={note} rows={rows}
@@ -1423,36 +1393,37 @@ export function renderTimeline(project: Project, state: FilesState): void {
 }
 
 export async function openTimelineChange(project: Project, state: FilesState, item: TimelineEntry): Promise<void> {
-  const timeline = state.timeline as Timeline;
-  let result: { ok?: boolean; error?: string; oldContent?: string; newContent?: string } | null | undefined;
-  try { result = await window.api.getFileTimelineDiff(state.root, timeline.rel, item.hash, item.path || undefined, item.oldPath || undefined) as typeof result; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  const { timeline } = state;
+  let result: FileDiffAnswer | null | undefined;
+  try { result = await window.api.getFileTimelineDiff(state.root, present(timeline, 'timeline').rel, item.hash, item.path || undefined, item.oldPath || undefined); } catch (err) { result = callFailed(err); }
   if (!result?.ok) { alertOnTarget(result?.error || 'Could not read this change.'); return; }
   const what = item.hash ? `${item.shortHash} · ${item.subject}` : 'Uncommitted changes';
-  showDiffView(project, { title: timeline.name, detail: what, oldContent: result.oldContent as string, newContent: result.newContent as string, filename: timeline.name });
+  showDiffView(project, { title: present(timeline, 'timeline').name, detail: what, oldContent: result.oldContent, newContent: result.newContent, filename: present(timeline, 'timeline').name });
 }
 
 export async function openTimelineVersion(project: Project, state: FilesState, item: TimelineEntry): Promise<void> {
-  const timeline = state.timeline as Timeline;
-  let result: { ok?: boolean; error?: string; content?: string } | null | undefined;
-  try { result = await window.api.getFileAtCommit(state.root, timeline.rel, item.hash, item.path || undefined) as typeof result; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  const { timeline } = state;
+  let result: FileAtCommitAnswer | null | undefined;
+  try { result = await window.api.getFileAtCommit(state.root, present(timeline, 'timeline').rel, item.hash, item.path || undefined); } catch (err) { result = callFailed(err); }
   if (!result?.ok) { alertOnTarget(result?.error || 'Could not read this version.'); return; }
-  showDiffView(project, { title: `${timeline.name} at ${item.shortHash}`, detail: item.subject, oldContent: result.content as string, newContent: result.content as string, filename: timeline.name });
+  const { name } = present(timeline, 'timeline');
+  showDiffView(project, { title: `${name} at ${item.shortHash}`, detail: item.subject, oldContent: result.content, newContent: result.content, filename: name });
   // Same text on both sides reads as "No differences"; show the version itself instead.
-  const body = env.projectViewer?.querySelector('.ws-diff-view .ws-diff-body');
+  const body = env.projectViewer?.querySelector<HTMLElement>('.ws-diff-view .ws-diff-body');
   if (body) {
     body.replaceChildren();
-    const view = env.createReadOnlyViewer(body as HTMLElement, result.content as string, timeline.name);
+    const view = env.createReadOnlyViewer(body, result.content, name);
     if (projectDiffView) projectDiffView.view = view;
   }
 }
 
 /** The attached folder that is this repository, for History (the Git Graph) in the Git tab. */
-export function gitGraphFolderFor(project: Project, repoRoot: string): FolderRef | null {
+export function gitGraphFolderFor(project: Project, repoRoot: string | null | undefined): FolderRef | null {
   const norm = (p: unknown): string => String(p || '').replace(/[\\/]+$/, '');
   return (project.folders || []).find(f => norm(f?.path) === norm(repoRoot) || norm(f?.realPath) === norm(repoRoot)) || null;
 }
 
-export function showCommitInGitGraph(project: Project, repoRoot: string, hash: string): void {
+export function showCommitInGitGraph(project: Project, repoRoot: string | null | undefined, hash: string): void {
   const folder = gitGraphFolderFor(project, repoRoot);
   if (!folder) return;
   const state = env.gitGraphState(project.id);
@@ -1461,7 +1432,7 @@ export function showCommitInGitGraph(project: Project, repoRoot: string, hash: s
   env.setProjectGitView(project, 'history');
   // A History already showing several repositories, this one among them, keeps
   // them (the commit is focused in its own row); otherwise it shows this one.
-  const shown = Array.isArray(state.selectedRepos) ? state.selectedRepos as string[] : [];
+  const shown = Array.isArray(state.selectedRepos) ? state.selectedRepos : [];
   const keeps = shown.length > 1 && shown.includes(folder.path);
   if (!keeps) {
     const alreadyShown = state.selectedRepo === folder.path && shown.length <= 1;
@@ -1479,22 +1450,23 @@ export function showCommitInGitGraph(project: Project, repoRoot: string, hash: s
   state.focusTries = 0;
   env.showProjectTab(project, 'git');
   // Already loaded: the commit can be picked right away.
-  const body = env.projectViewer?.querySelector('#git-workspace-view');
+  const body = env.projectViewer?.querySelector<HTMLElement>('#git-workspace-view');
   if (state.repositories && body && (state.rows || []).length) env.gitGraphFocusPending(project, state, body);
 }
 
 export function timelineMenuItems(project: Project, state: FilesState, item: TimelineEntry): MenuItemSpec[] {
-  const timeline = state.timeline as Timeline;
-  const data = timeline?.data;
+  const timeline = present(state.timeline, 'timeline');
+  const data = timeline.data;
   const inGraph = !!(item.hash && data?.repoRoot && gitGraphFolderFor(project, data.repoRoot));
   const items: MenuItemSpec[] = [{ head: item.hash ? item.shortHash : 'Working tree' }];
   if (!timeline.isDir) {
-    items.push({ label: 'Open Changes', icon: FICONS.compare!(14), onClick: () => openTimelineChange(project, state, item) });
-    if (item.hash) items.push({ label: 'Open File at This Version', icon: env.PICONS.file!(14), onClick: () => openTimelineVersion(project, state, item) });
+    items.push({ label: 'Open Changes', icon: FICONS.compare(14), onClick: () => openTimelineChange(project, state, item) });
+    if (item.hash) items.push({ label: 'Open File at This Version', icon: env.PICONS.file(14), onClick: () => openTimelineVersion(project, state, item) });
   }
-  if (item.hash) {
+  const { hash } = item;
+  if (hash) {
     items.push(
-      { label: 'Show in Git Graph', icon: env.PICONS.merge!(14), disabled: !inGraph, hint: inGraph ? '' : 'attach the repository', onClick: () => showCommitInGitGraph(project, (data as TimelineData).repoRoot as string, item.hash as string) },
+      { label: 'Show in Git Graph', icon: env.PICONS.merge(14), disabled: !inGraph, hint: inGraph ? '' : 'attach the repository', onClick: () => showCommitInGitGraph(project, data?.repoRoot, hash) },
       { sep: true },
       { label: 'Copy Commit ID', onClick: () => window.api.writeClipboard(item.hash) },
       { label: 'Copy Commit Message', onClick: () => window.api.writeClipboard(item.subject) },
@@ -1510,7 +1482,7 @@ export function timelineMenuItems(project: Project, state: FilesState, item: Tim
 const FILES_TREE_MIN_WIDTH = 180;
 
 export function bindFilesDivider(project: Project, container: HTMLElement): void {
-  const handle = container.querySelector('.ws-files-divider') as HTMLElement;
+  const handle = present(container.querySelector<HTMLElement>('.ws-files-divider'), 'files divider');
   const storageKey = `project-files-tree-width:${project.id}`;
   const saved = Number(localStorage.getItem(storageKey));
   const resize = (width: number): number => {
@@ -1522,7 +1494,7 @@ export function bindFilesDivider(project: Project, container: HTMLElement): void
   };
   if (Number.isFinite(saved) && saved > 0) resize(saved);
   let drag: { x: number; width: number } | null = null;
-  const firstWidth = (): number => (container.firstElementChild as HTMLElement).getBoundingClientRect().width;
+  const firstWidth = (): number => present(container.firstElementChild, 'files side').getBoundingClientRect().width;
   handle.onpointerdown = (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
@@ -1553,7 +1525,7 @@ function filesRootTabs(project: Project, current: string): RootTab[] {
   return filesRoots(project).map(r => ({
     path: r.path,
     label: r.label,
-    icon: r.kind === 'project' ? env.PICONS.file!(12) : r.kind === 'worktree' ? env.PICONS.branch!(12) : env.PICONS.folder!(12),
+    icon: r.kind === 'project' ? env.PICONS.file(12) : r.kind === 'worktree' ? env.PICONS.branch(12) : env.PICONS.folder(12),
     active: r.path === current,
   }));
 }
@@ -1568,7 +1540,7 @@ const FILES_SIDE_VIEWS = ['explorer', 'search'];
 
 export function filesSideView(project: Project): string {
   const view = filesUi(project).view;
-  return FILES_SIDE_VIEWS.includes(view as string) ? view as string : 'explorer';
+  return FILES_SIDE_VIEWS.find((known) => known === view) || 'explorer';
 }
 
 interface HeadActionSpec { act: string; label: string; icon: string; fold?: boolean }
@@ -1581,17 +1553,17 @@ interface HeadActionSpec { act: string; label: string; icon: string; fold?: bool
 export function filesHeadActions(view: string): HeadActionSpec[] {
   if (view === 'search') {
     return [
-      { act: 'search-refresh', label: 'Refresh', icon: env.PICONS.refresh!(14) },
-      { act: 'search-clear', label: 'Clear Search Results', icon: env.PICONS.x!(13), fold: true },
-      { act: 'search-collapse', label: 'Collapse All', icon: FICONS.collapse!(14), fold: true },
+      { act: 'search-refresh', label: 'Refresh', icon: env.PICONS.refresh(14) },
+      { act: 'search-clear', label: 'Clear Search Results', icon: env.PICONS.x(13), fold: true },
+      { act: 'search-collapse', label: 'Collapse All', icon: FICONS.collapse(14), fold: true },
     ];
   }
   return [
-    { act: 'new-file', label: 'New File…', icon: FICONS.newFile!(14) },
-    { act: 'new-folder', label: 'New Folder…', icon: FICONS.newFolder!(14) },
-    { act: 'refresh', label: 'Refresh Explorer', icon: env.PICONS.refresh!(14), fold: true },
-    { act: 'collapse', label: 'Collapse Folders', icon: FICONS.collapse!(14), fold: true },
-    { act: 'open', label: 'Open Folder', icon: env.ICONS.folderOpen!(14), fold: true },
+    { act: 'new-file', label: 'New File…', icon: FICONS.newFile(14) },
+    { act: 'new-folder', label: 'New Folder…', icon: FICONS.newFolder(14) },
+    { act: 'refresh', label: 'Refresh Explorer', icon: env.PICONS.refresh(14), fold: true },
+    { act: 'collapse', label: 'Collapse Folders', icon: FICONS.collapse(14), fold: true },
+    { act: 'open', label: 'Open Folder', icon: env.ICONS.folderOpen(14), fold: true },
   ];
 }
 
@@ -1600,12 +1572,12 @@ function filesHeadProps(project: Project, root: string, view: string): FilesHead
   const isProject = root === project.root;
   const title = view === 'search' ? 'Search' : isProject ? 'Project folder' : env.pathBasename(root);
   const viewButtons = [
-    { name: 'explorer', label: `Explorer (${filesKeyHint('⇧⌘E', 'Ctrl+Shift+E')})`, icon: FICONS.explorer!(15), on: view === 'explorer' },
-    { name: 'search', label: `Search (${filesKeyHint('⇧⌘F', 'Ctrl+Shift+F')})`, icon: env.PICONS.search!(14), on: view === 'search' },
+    { name: 'explorer', label: `Explorer (${filesKeyHint('⇧⌘E', 'Ctrl+Shift+E')})`, icon: FICONS.explorer(15), on: view === 'explorer' },
+    { name: 'search', label: `Search (${filesKeyHint('⇧⌘F', 'Ctrl+Shift+F')})`, icon: env.PICONS.search(14), on: view === 'search' },
   ];
   // In the explorer the "•••" menu also holds the selection, so it is always
   // there, right after Collapse Folders; in Search it only gathers what is folded.
-  return { viewButtons, title, root, actions: filesHeadActions(view), search: view === 'search', moreIcon: FICONS.more!(14), find: { label: `Go to File (${filesKeyHint('⌘P', 'Ctrl+P')})`, icon: goToFileIcon(14) } };
+  return { viewButtons, title, root, actions: filesHeadActions(view), search: view === 'search', moreIcon: FICONS.more(14), find: { label: `Go to File (${filesKeyHint('⌘P', 'Ctrl+P')})`, icon: goToFileIcon(14) } };
 }
 
 /** The header as markup, for the callers that ask for it; the tab is drawn live by FilesTabView. */
@@ -1634,18 +1606,18 @@ export async function renderFilesTab(project: Project, body: HTMLElement): Promi
   const state = filesState(project, root);
   // The roots of the last draw (tree, Timeline, Search) go with it.
   body.querySelectorAll('#ws-files-list, #ws-timeline, #ws-search').forEach(element => unmountIsland(element, { sync: true }));
-  let handlers: Record<string, () => unknown> = {};
+  let handlers: Record<string, (event?: Event) => unknown> = {};
   const onAct = (act: string, event: ReactMouseEvent<HTMLElement>): void => {
     if (act === 'more') {
       // The actions the narrow header folded away, then (explorer) the selection.
       // Collapse All and Expand All are always in the explorer's menu, so Collapse is not repeated among the folded ones.
-      const head = event.currentTarget.closest('.ws-files-head') as HTMLElement;
+      const head = present(event.currentTarget.closest<HTMLElement>('.ws-files-head'), 'files head');
       const folded: MenuItemSpec[] = filesHeadActions(view)
-        .filter(a => a.fold && (view === 'search' || a.act !== 'collapse') && (head.querySelector(`[data-act="${a.act}"]`) as HTMLElement | null)?.offsetParent === null)
+        .filter(a => a.fold && (view === 'search' || a.act !== 'collapse') && head.querySelector<HTMLElement>(`[data-act="${a.act}"]`)?.offsetParent === null)
         .map(a => ({ label: a.label, icon: a.icon, onClick: handlers[a.act] }));
       const tree: MenuItemSpec[] = view === 'search' ? [] : [
-        { label: 'Expand All', icon: FICONS.expand!(14), onClick: handlers['expand-all'] },
-        { label: 'Collapse All', icon: FICONS.collapse!(14), onClick: handlers.collapse },
+        { label: 'Expand All', icon: FICONS.expand(14), onClick: handlers['expand-all'] },
+        { label: 'Collapse All', icon: FICONS.collapse(14), onClick: handlers.collapse },
       ];
       const selection = view === 'search' ? [] : explorerSelectionItems(project, root, body, state);
       const items: MenuItemSpec[] = [];
@@ -1655,8 +1627,8 @@ export async function renderFilesTab(project: Project, body: HTMLElement): Promi
         items.push(...part);
       }
       if (items.length) showMenu(items, { anchor: event.currentTarget });
-    } else if (handlers[act]) {
-      (handlers[act] as (event: Event) => unknown)(event.nativeEvent);
+    } else {
+      handlers[act]?.(event.nativeEvent);
     }
   };
   filesTabDraws += 1;
@@ -1677,32 +1649,32 @@ export async function renderFilesTab(project: Project, body: HTMLElement): Promi
       }}
     />
   ), { sync: true });
-  bindFilesDivider(project, body.querySelector('.ws-files') as HTMLElement);
+  bindFilesDivider(project, present(body.querySelector<HTMLElement>('.ws-files'), 'files tab'));
   handlers = { 'go-to-file': () => goToFile.run?.(project, body), ...(view === 'search' ? env.filesSearchHeadHandlers(project, root, body) : explorerHeadHandlers(project, root, body, state)) };
 
   // The editors and a diff belong to the page: put back whichever is open.
-  const host = body.querySelector('#ws-editor') as HTMLElement;
+  const host = present(body.querySelector<HTMLElement>('#ws-editor'), 'editor area');
   const ed = ensureProjectEditor(project.id);
   if (projectDiffView?.projectId === project.id) {
     host.replaceChildren(projectDiffView.el);
   } else if (ed.tabs.tabs.length) {
     host.replaceChildren(ed.host);
-    void showProjectEditorTab(ed, (ed.tabs.active || ed.tabs.lastUsed()) as ProjectTab);
+    void showProjectEditorTab(ed, present(ed.tabs.active || ed.tabs.lastUsed(), 'tab'));
   }
   const sideEditor = projectSideEditor;
   if (sideEditor?.projectId === project.id && sideEditor.panel.filePath) {
-    const pane = body.querySelector('#ws-editor-side') as HTMLElement;
+    const pane = present(body.querySelector<HTMLElement>('#ws-editor-side'), 'side pane');
     pane.hidden = false;
     pane.replaceChildren(sideEditor.host);
-    (body.querySelector('.ws-editor-area') as HTMLElement).classList.add('has-side');
+    present(body.querySelector('.ws-editor-area'), 'editor area').classList.add('has-side');
   }
   if (view === 'search') {
-    env.renderFilesSearch(project, root, body.querySelector('#ws-search'));
+    env.renderFilesSearch(project, root, body.querySelector<HTMLElement>('#ws-search'));
   } else {
-    const list = body.querySelector('#ws-files-list') as HTMLElement;
+    const list = present(body.querySelector<HTMLElement>('#ws-files-list'), 'file list');
     // The empty part of the tree acts on the folder itself.
     list.addEventListener('contextmenu', (event) => {
-      if ((event.target as Element).closest('.ws-file-row')) return;
+      if (present(elementOf(event.target), 'target').closest('.ws-file-row')) return;
       event.preventDefault();
       showMenu(explorerMenuItems(project, root, null), { x: event.clientX, y: event.clientY });
     });
@@ -1718,7 +1690,7 @@ export function explorerHeadHandlers(project: Project, root: string, body: Paren
   const list = () => body.querySelector<HTMLElement>('#ws-files-list');
   return {
     open: async () => {
-      const result = await window.api.openPath(root) as { error?: string } | null | undefined;
+      const result = await window.api.openPath(root);
       if (result?.error) alertOnTarget(result.error);
     },
     refresh: async () => {

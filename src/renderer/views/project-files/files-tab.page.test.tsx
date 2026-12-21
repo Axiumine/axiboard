@@ -111,7 +111,7 @@ describe('the side panel views', () => {
     installApi({ listProjectDirectory: LISTING });
     await draw();
     fireEvent.click(pick(body, '.ws-files-view[data-view="explorer"]'));
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'focusFilesSearch')).toEqual([]);
+    expect(world.log.filter(entry => entry[0] === 'focusFilesSearch')).toEqual([]);
     fireEvent.click(pick(body, '.ws-files-view[data-view="search"]'));
     await flush();
     expect(world.tab.filesSideView(world.project)).toBe('search');
@@ -125,7 +125,7 @@ describe('the side panel views', () => {
     world.tab.filesUi(world.project).view = 'search';
     await draw();
     fireEvent.click(act('search-refresh'));
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'search-refresh')).toHaveLength(1);
+    expect(world.log.filter(entry => entry[0] === 'search-refresh')).toHaveLength(1);
     world.globals.filesSearchHeadHandlers = () => ({});
     await draw();
     world.log.length = 0;
@@ -214,7 +214,7 @@ describe('the explorer in the page', () => {
     expect(must(world.tab.projectEditors.get('p1')).tabs).toMatchObject({ tabs: [] });
     api.readProjectFile.mockClear();
     world.globals.selectedProject = () => world.project;
-    must(world.tab.ensureProjectEditor('p1').tabs as unknown as { add(path: string, data: object): unknown }).add(`${ROOT}/open.md`, { projectId: 'p1', root: ROOT, rel: 'open.md' });
+    world.tab.ensureProjectEditor('p1').tabs.add(`${ROOT}/open.md`, { projectId: 'p1', root: ROOT, rel: 'open.md' });
     await draw();
     expect(api.readProjectFile).not.toHaveBeenCalledWith(ROOT, 'top.md');
   });
@@ -222,7 +222,7 @@ describe('the explorer in the page', () => {
   test('the editors of the page are put back: the open files (the last used when none is active), a diff, the side file', async () => {
     installApi({ listProjectDirectory: LISTING, readProjectFile: { ok: true, content: 'text' } });
     const ed = world.tab.ensureProjectEditor('p1');
-    const tabs = ed.tabs as unknown as { add(path: string, data: object): { loaded: boolean }; active: unknown };
+    const { tabs } = ed;
     tabs.add(`${ROOT}/open.md`, { projectId: 'p1', root: ROOT, rel: 'open.md' });
     await draw();
     expect(pick(body, '#ws-editor').firstElementChild).toBe(ed.host);

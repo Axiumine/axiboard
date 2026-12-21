@@ -9,6 +9,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { must } from '../../../../testing/dom-query';
 
 const STYLE = readFileSync(join(__dirname, '../../legacy/style.css'), 'utf8');
 
@@ -19,7 +20,7 @@ function styleRules(): CSSStyleRule[] {
   const style = document.createElement('style');
   style.textContent = STYLE;
   document.head.appendChild(style);
-  return [...style.sheet!.cssRules].filter((r): r is CSSStyleRule => r instanceof CSSStyleRule);
+  return [...must(style.sheet, 'sheet').cssRules].filter((r): r is CSSStyleRule => r instanceof CSSStyleRule);
 }
 
 // jsdom gives [hidden] display: none whatever the author styles say, so the cascade

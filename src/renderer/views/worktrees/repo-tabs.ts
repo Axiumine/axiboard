@@ -48,9 +48,9 @@ export interface RepoTabsOpts {
 export type { RepoSelection };
 
 /** legacy projects-view.js pathBasename: the last part of a path (the path itself when it has none). */
-function pathBasename(p: string | null | undefined): string {
+function pathBasename(p: string): string {
   const parts = String(p || '').split(/[\\/]/).filter(Boolean);
-  return parts[parts.length - 1] || (p as string);
+  return parts[parts.length - 1] || p;
 }
 
 /** { path: color } for a project's repositories: its folders first, in their order, then any other repository listed. */

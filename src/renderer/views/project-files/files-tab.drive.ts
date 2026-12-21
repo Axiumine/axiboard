@@ -12,6 +12,10 @@
 import * as React from 'react';
 import { createRequire } from 'node:module';
 import { escapeHtml, shellEscape } from '../../ui/utils';
+import { fieldsIn, isObject } from '../../../common/unknown-values';
+import { narrowed } from '../../../common/narrow';
+import { must, invoke } from '../../../../testing/must';
+import { fakeClasses } from './files-tab.drive-fakes';
 
 const require = createRequire(import.meta.url);
 const { normalizeHtml } = require('../../../../testing/golden/index.js') as { normalizeHtml(node: Node, opts?: object): string };
@@ -22,8 +26,7 @@ const { r20bInstallProjectWindow, r20bScripts } = require('../../../../testing/r
   r20bScripts(names: string[]): string[];
 };
 
-type Fn = (...args: unknown[]) => unknown;
-type Win = Window & Record<string, unknown>;
+type Win = Window & typeof globalThis & Record<string, unknown>;
 
 /** The env of loadLegacy / renderReact, as far as the driver uses it. */
 export interface View {
@@ -78,8 +81,8 @@ export function makeProject(withFolders = true, sessions: Session[] = []): Proje
 // --- The fake file system behind window.api ---
 
 interface Entry { name: string; relativePath: string; type: string; viewable?: boolean }
-const file = (rel: string, viewable = true): Entry => ({ name: rel.split('/').pop() as string, relativePath: rel, type: 'file', viewable });
-const dir = (rel: string): Entry => ({ name: rel.split('/').pop() as string, relativePath: rel, type: 'directory' });
+const file = (rel: string, viewable = true): Entry => ({ name: must(rel.split('/').pop()), relativePath: rel, type: 'file', viewable });
+const dir = (rel: string): Entry => ({ name: must(rel.split('/').pop()), relativePath: rel, type: 'directory' });
 
 export function makeFs(): { trees: Record<string, Record<string, Entry[]>>; contents: Record<string, string> } {
   return {
@@ -158,7 +161,7 @@ export function apiResults(model: FsModel, extra: Record<string, unknown> = {}):
     manageProjectEntry: (root: string, rel: string, action: string, name?: string) => {
       if (action === 'reveal' || action === 'open-folder') return Promise.resolve({ ok: true });
       if (action === 'rename') {
-        const next = join(parentOf(rel), name as string);
+        const next = join(parentOf(rel), String(name));
         if (has(root, next)) return Promise.resolve({ ok: false, error: `${name} already exists` });
         const was = list(root, parentOf(rel))?.find(e => e.relativePath === rel);
         remove(root, rel);
@@ -231,77 +234,9 @@ export interface PageOpts {
 
 export interface PageLog { page: unknown[]; }
 
-class FakeViewerPanel {
-  filePath: string | null = null;
-  host: HTMLElement;
-  log: unknown[];
-  constructor(host: HTMLElement, options: Record<string, unknown>, log: unknown[]) {
-    this.host = host;
-    this.log = log;
-    this.log.push(['panel:new', Object.keys(options).sort()]);
-  }
-  open(title: string, filePath: string, content: string, options?: unknown) {
-    this.filePath = filePath;
-    this.log.push(['panel:open', title, filePath, content, options ?? null]);
-    this.host.textContent = `side ${filePath}`;
-  }
-  async confirmLeave() { this.log.push(['panel:confirmLeave', this.filePath]); return true; }
-  destroy(options?: unknown) { this.log.push(['panel:destroy', this.filePath, options ?? null]); this.filePath = null; }
-  async relocate(title: string, path: string) { this.log.push(['panel:relocate', title, path]); this.filePath = path; }
-  goToLocation(line: number, column?: number) { this.log.push(['panel:goTo', line, column ?? null]); }
-}
-
-interface FakeTab { path: string; data: Record<string, unknown>; loaded: boolean; panel: FakeViewerPanel }
-
-/** The part of EditorTabs the Files tab uses: tabs, find/add/fill/activate/remove/relocate/mirror, recording into `log`. */
-export function fakeClasses(log: unknown[]) {
-  class FakePanel extends FakeViewerPanel { constructor(host: HTMLElement, options: Record<string, unknown>) { super(host, options, log); } }
-  class FakeEditorTabs {
-    tabs: FakeTab[] = [];
-    active: FakeTab | null = null;
-    bar = {};
-    host: HTMLElement;
-    options: Record<string, unknown>;
-    constructor(host: HTMLElement, options: Record<string, unknown>) {
-      this.host = host;
-      this.options = options;
-      log.push(['tabs:new', options.storageKey, Object.keys(options).sort()]);
-    }
-    find(path: string) { return this.tabs.find(t => t.path === path) || null; }
-    add(path: string, data: Record<string, unknown>) {
-      const tab: FakeTab = { path, data: { ...data }, loaded: false, panel: new FakePanel(document.createElement('div'), {}) };
-      this.tabs.push(tab);
-      log.push(['tabs:add', path, data]);
-      return tab;
-    }
-    fill(tab: FakeTab, content: unknown, result: unknown) {
-      tab.loaded = true;
-      log.push(['tabs:fill', tab.path, content, result && typeof result === 'object' ? (result as Record<string, unknown>).missing ?? null : null]);
-    }
-    activate(tab: FakeTab) {
-      this.active = tab;
-      this.host.textContent = `editing ${tab.path}`;
-      log.push(['tabs:activate', tab.path]);
-      (this.options.onActivate as ((t: FakeTab) => void) | undefined)?.(tab);
-    }
-    remove(tab: FakeTab, options?: unknown) {
-      this.tabs = this.tabs.filter(t => t !== tab);
-      if (this.active === tab) this.active = null;
-      log.push(['tabs:remove', tab.path, options ?? null]);
-      (this.options.onRemove as ((t: FakeTab) => void) | undefined)?.(tab);
-    }
-    async relocate(tab: FakeTab, next: string, data: Record<string, unknown>) {
-      log.push(['tabs:relocate', tab.path, next, data]);
-      tab.path = next;
-      Object.assign(tab.data, data);
-    }
-    mirror(files: unknown) { log.push(['tabs:mirror', files]); }
-    lastUsed() { return this.tabs.at(-1) || null; }
-  }
-  return { FakePanel, FakeEditorTabs };
-}
-
 const proxyIcons = (prefix: string) => new Proxy({}, { get: (_t, name) => (size?: number) => `<i class="${prefix}-${String(name)}-${size ?? ''}"></i>` });
+
+export { fakeClasses };
 
 /** The names the Files tab reads from the page, as a map to define on the window. */
 export function pageGlobals(opts: PageOpts, log: unknown[]): Record<string, unknown> {
@@ -312,7 +247,7 @@ export function pageGlobals(opts: PageOpts, log: unknown[]): Record<string, unkn
   const rec = (name: string) => (...args: unknown[]): void => { log.push([name, ...args.map(logged)]); };
   const gitState: Record<string, unknown> = { selectedRepos: [], rows: [], repositories: null };
   return {
-    projectsUi: { files: new Map() },
+    projectsUi: { files: new Map<string, unknown>() },
     cachedProjectTreeAll: { projects: [project] },
     selectedProject: () => project,
     findTreeProject: (id: string) => (id === project.id ? project : null),
@@ -411,13 +346,13 @@ export async function openPage(golden: Golden, opts: PageOpts & { install?: () =
     },
     onScriptError: 'collect',
     beforeScripts: (env: View) => {
-      r20bInstallProjectWindow(env.window as unknown as { eval(code: string): unknown });
+      r20bInstallProjectWindow(env.window);
     },
   });
-  const api = view.window.api as unknown as Record<string, unknown>;
+  const api: object = view.window.api;
   Object.defineProperty(view.window, 'api', { configurable: true, writable: true, value: new Proxy(api, { get: (t, p) => (p === 'platform' ? platform : Reflect.get(t, p)) }) });
   // jsdom lacks scrollIntoView and layout.
-  ((view.window as unknown as typeof globalThis).Element.prototype as unknown as Record<string, unknown>).scrollIntoView = function scrollIntoView(this: Element, o: unknown) { log.push(['scrollIntoView', this.getAttribute('data-rel'), o]); };
+  view.window.Element.prototype.scrollIntoView = function scrollIntoView(this: Element, o: unknown) { log.push(['scrollIntoView', this.getAttribute('data-rel'), o]); };
   const viewer = view.document.getElementById('project-viewer') || view.document.body.appendChild(Object.assign(view.document.createElement('div'), { id: 'project-viewer' }));
   viewer.innerHTML = '<div id="ws-body"></div>';
   Object.defineProperty(view.window, 'projectViewer', { configurable: true, writable: true, value: viewer });
@@ -426,7 +361,7 @@ export async function openPage(golden: Golden, opts: PageOpts & { install?: () =
   const page: View = await golden.renderReact(React.createElement(React.Fragment), { env: view, lexical: BARE_NAMES });
   await opts.install?.();
   // R23e: the tab imports what it called by bare name; the world's stand-ins are what it calls.
-  (await import('./files-tab-world')).pointFilesEnvAt(name => (globalThis as unknown as Record<string, unknown>)[name]);
+  (await import('./files-tab-world')).pointFilesEnvAt((name): unknown => Reflect.get(globalThis, name));
   page.fake.take();
   return { view: page, log, project, fsModel };
 }
@@ -496,8 +431,8 @@ export function makeDriver(view: View, log: unknown[], project: Project): Driver
     snap: step => { rec.snap(step); },
     draw: async () => {
       await view.run((win) => {
-        const body = win.document.getElementById('ws-body') as HTMLElement;
-        (win.renderFilesTab as Fn)(project, body);
+        const body = must(win.document.getElementById('ws-body'), 'the tab body');
+        invoke(win, 'renderFilesTab', project, body);
       });
       for (let i = 0; i < 4; i++) await view.settle();
     },
@@ -506,7 +441,7 @@ export function makeDriver(view: View, log: unknown[], project: Project): Driver
     rightClick: sel => view.dispatch(sel, 'contextmenu', { clientX: 30, clientY: 40 }, 'MouseEvent'),
     type: (sel, value) => view.input(sel, value),
     menuItem: async (label) => {
-      const items = [...view.document.querySelectorAll('.ctx-menu .ctx-item')] as HTMLElement[];
+      const items = [...view.document.querySelectorAll<HTMLElement>('.ctx-menu .ctx-item')];
       const item = items.find(el => el.querySelector('.ctx-label')?.textContent === label);
       if (!item) throw new Error(`no menu item ${label}: ${items.map(i => i.textContent).join(' | ')}`);
       return view.click(item);
@@ -515,7 +450,7 @@ export function makeDriver(view: View, log: unknown[], project: Project): Driver
     row: rel => `#ws-files-list .ws-file-row[data-rel="${rel}"]`,
     confirmDialog: () => view.click('.add-project-overlay .add-project-add-btn'),
     cancelDialog: () => view.click('.add-project-overlay .add-project-cancel-btn'),
-    call: (name, ...args) => view.run(win => (win[name] as Fn)(...args)),
+    call: (name, ...args) => view.run(win => invoke(win, name, ...args)),
     tick: ms => view.tick(ms),
     emit: (method, ...args) => view.emit(method, ...args),
     setResult: (method, result) => view.fake.setResult(method, result),
@@ -524,7 +459,7 @@ export function makeDriver(view: View, log: unknown[], project: Project): Driver
 
 type Step = (d: Driver) => Promise<void>;
 /** The page's clock (the fake one), not the test's. */
-const pageNow = (win: Win): number => (win as unknown as { Date: DateConstructor }).Date.now();
+const pageNow = (win: Win): number => win.Date.now();
 const sleepTick = async (d: Driver) => { for (let i = 0; i < 3; i++) await d.view.settle(); };
 
 /** A scenario: the page it opens and the interactions it runs. */
@@ -989,7 +924,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       await sleepTick(d);
       await d.tick(20000);
       d.snap('the mention is typed at the deadline');
-      await d.view.run(win => { (win.sendChatPrefill as Fn)('unknown'); });
+      await d.view.run(win => { invoke(win, 'sendChatPrefill', 'unknown'); });
       d.snap('nothing waits for an unknown chat');
     },
   },
@@ -1135,28 +1070,29 @@ export const SCENARIOS: Record<string, Scenario> = {
     run: async (d) => {
       await d.draw();
       await d.view.run((win) => {
-        const container = win.document.querySelector('.ws-files') as HTMLElement;
+        const container = must(win.document.querySelector<HTMLElement>('.ws-files'), 'the tab');
         const rect = (w: number) => () => ({ width: w, height: 400, left: 0, top: 0, right: w, bottom: 400, x: 0, y: 0 });
-        container.getBoundingClientRect = rect(1000) as never;
-        (container.firstElementChild as HTMLElement).getBoundingClientRect = rect(260) as never;
-        const handle = win.document.querySelector('.ws-files-divider') as HTMLElement & Record<string, unknown>;
+        // defineProperty: jsdom has no layout, and a plain object stands for its DOMRect.
+        Object.defineProperty(container, 'getBoundingClientRect', { configurable: true, writable: true, value: rect(1000) });
+        Object.defineProperty(must(container.firstElementChild, 'the tree side'), 'getBoundingClientRect', { configurable: true, writable: true, value: rect(260) });
+        const handle = must(win.document.querySelector<HTMLElement>('.ws-files-divider'), 'the divider');
         handle.setPointerCapture = () => undefined;
       });
       d.snap('default');
       await d.view.run((win) => {
-        const handle = win.document.querySelector('.ws-files-divider') as unknown as Record<string, (e?: unknown) => void>;
+        const handle = must(win.document.querySelector('.ws-files-divider'), 'the divider');
         const event = (extra: object) => ({ button: 0, pointerId: 1, clientX: 260, preventDefault() {}, ...extra });
-        handle.onpointerdown?.(event({ button: 2 }));
-        handle.onpointermove?.(event({ clientX: 400 }));
-        handle.onpointerdown?.(event({}));
-        handle.onpointermove?.(event({ clientX: 340 }));
+        invoke(handle, 'onpointerdown', event({ button: 2 }));
+        invoke(handle, 'onpointermove', event({ clientX: 400 }));
+        invoke(handle, 'onpointerdown', event({}));
+        invoke(handle, 'onpointermove', event({ clientX: 340 }));
       });
       d.snap('dragging');
       await d.view.run((win) => {
-        const handle = win.document.querySelector('.ws-files-divider') as unknown as Record<string, (e?: unknown) => void>;
-        handle.onpointermove?.({ clientX: 5000 });
-        handle.onlostpointercapture?.();
-        handle.onlostpointercapture?.();
+        const handle = must(win.document.querySelector('.ws-files-divider'), 'the divider');
+        invoke(handle, 'onpointermove', { clientX: 5000 });
+        invoke(handle, 'onlostpointercapture');
+        invoke(handle, 'onlostpointercapture');
       });
       d.snap('too far: limited, then released');
       await d.key('.ws-files-divider', 'ArrowLeft');
@@ -1242,13 +1178,13 @@ export const SCENARIOS: Record<string, Scenario> = {
   reveal: {
     run: async (d) => {
       await d.draw();
-      await d.view.run(win => { (win.revealInProjectTree as Fn)(d.project, ROOT, 'src/util/helpers.ts'); });
+      await d.view.run(win => { invoke(win, 'revealInProjectTree', d.project, ROOT, 'src/util/helpers.ts'); });
       for (let i = 0; i < 4; i++) await d.view.settle();
       d.snap('revealed: folders open, file selected and in sight');
-      const reveal = await d.view.run(win => (win.projectTreeReveal as Fn)({ path: `${ROOT}/docs/notes.md`, data: { projectId: 'p1', root: ROOT } })) as unknown;
+      const reveal = await d.view.run(win => invoke(win, 'projectTreeReveal', { path: `${ROOT}/docs/notes.md`, data: { projectId: 'p1', root: ROOT } }));
       d.snap(`tree reveal for a tab: ${typeof reveal}`);
-      const hidden = await d.view.run(win => (win.projectTreeReveal as Fn)({ path: `${ROOT}/.git/config`, data: {} })) as unknown;
-      const outside = await d.view.run(win => (win.projectTreeReveal as Fn)({ path: '/elsewhere/a.md', data: {} })) as unknown;
+      const hidden = await d.view.run(win => invoke(win, 'projectTreeReveal', { path: `${ROOT}/.git/config`, data: {} }));
+      const outside = await d.view.run(win => invoke(win, 'projectTreeReveal', { path: '/elsewhere/a.md', data: {} }));
       d.snap(`no reveal for a hidden or outside file: ${typeof hidden}, ${typeof outside}`);
     },
   },
@@ -1263,21 +1199,21 @@ export const SCENARIOS: Record<string, Scenario> = {
           files: [{ path: `${APP}/lib/main.js` }], side: { root: ROOT, rel: 'README.md' },
         }));
       });
-      await d.view.run(win => { win.dispatchEvent(Object.assign(new (win as unknown as { Event: typeof Event }).Event('storage'), { key: 'projectWindowFiles:p1', newValue: '1' })); });
+      await d.view.run(win => { win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'projectWindowFiles:p1', newValue: '1' })); });
       await sleepTick(d);
       d.snap('the window took the main window\'s view');
       await d.view.run((win) => { win.localStorage.setItem('projectWindowFiles:p1', JSON.stringify({ at: pageNow(win) - 120000, root: APP, trees: [], files: [] })); });
-      await d.view.run(win => { win.dispatchEvent(Object.assign(new (win as unknown as { Event: typeof Event }).Event('storage'), { key: 'projectWindowFiles:p1', newValue: '1' })); });
+      await d.view.run(win => { win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'projectWindowFiles:p1', newValue: '1' })); });
       d.snap('an old view is dropped');
-      await d.view.run(win => { win.dispatchEvent(Object.assign(new (win as unknown as { Event: typeof Event }).Event('storage'), { key: 'other', newValue: '1' })); });
-      await d.view.run(win => { win.dispatchEvent(Object.assign(new (win as unknown as { Event: typeof Event }).Event('storage'), { key: 'projectWindowFiles:p1', newValue: null })); });
+      await d.view.run(win => { win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'other', newValue: '1' })); });
+      await d.view.run(win => { win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'projectWindowFiles:p1', newValue: null })); });
       d.snap('other keys and removals are ignored');
       await d.draw();
       await d.call('openFileInProjectEditor', d.project, 'README.md', { root: ROOT });
       await d.call('revealInProjectTree', d.project, ROOT, 'docs/notes.md');
       await sleepTick(d);
       d.snap('reveal in the project window');
-      const key = await d.view.run(win => (win.projectEditorStorageKey as Fn)('p9')) as string;
+      const key = String(await d.view.run(win => invoke(win, 'projectEditorStorageKey', 'p9')));
       d.snap(`storage key: ${key}`);
     },
   },
@@ -1292,8 +1228,8 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.view.run((win) => { win.localStorage.setItem('editorTabs:project:p1', '{bad'); });
       await d.call('leaveFilesViewForWindow', d.project);
       d.snap('unreadable tabs');
-      const all = await d.view.run(win => (win.allProjectEditors as Fn)()) as unknown[];
-      d.snap(`editors of every project: ${all.length}`);
+      const all = await d.view.run(win => invoke(win, 'allProjectEditors'));
+      d.snap(`editors of every project: ${String(fieldsIn(all).length)}`);
       await d.call('revealInProjectTree', d.project, APP, 'lib/main.js');
       await sleepTick(d);
       d.snap('reveal in the main window selects the project and the tab');
@@ -1303,10 +1239,13 @@ export const SCENARIOS: Record<string, Scenario> = {
     run: async (d) => {
       await d.draw();
       await d.click(d.row('CLAUDE.md'));
-      const made = await d.view.run(win => ((win as unknown as { eval(code: string): unknown }).eval('projectEditors') as Map<string, unknown>).has('p1'));
-      d.snap(`editor made: ${made}`);
+      const made = await d.view.run((win) => {
+        const editors: unknown = win.eval('projectEditors');
+        return invoke(narrowed(editors, isObject, 'the editors'), 'has', 'p1');
+      });
+      d.snap(`editor made: ${String(made)}`);
       const panel = { open: (...a: unknown[]) => { d.rec.log.push(['panel.open', ...a]); } };
-      const save = (ed: unknown, filePath: string, content: string, options: unknown) => d.view.run(win => (win.saveProjectEditorFile as Fn)(ed, filePath, content, options));
+      const save = (ed: unknown, filePath: string, content: string, options: unknown) => d.view.run(win => invoke(win, 'saveProjectEditorFile', ed, filePath, content, options));
       await save({ projectId: 'p1', root: ROOT, rel: 'CLAUDE.md', panel }, `${ROOT}/CLAUDE.md`, 'new brief', { keep: 1 });
       d.snap('the brief is saved through save-project-brief');
       d.setResult('saveProjectBrief', () => Promise.resolve({ ok: true, content: 'restored brief' }));

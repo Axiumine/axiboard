@@ -8,6 +8,8 @@
 // runs the same steps and must match them.
 /// <reference lib="dom" />
 
+import { callPage, element, json, jsonList, list } from '../read';
+
 /** The environment the golden harness gives (createEnv + interactions); only what the steps use. */
 export interface Env {
   window: Window & Record<string, unknown>;
@@ -156,28 +158,28 @@ type Plain = (value: unknown) => unknown;
 /** Run `scenario` on `env` (the legacy page, or the twin) and return its steps. */
 export async function playScenario(env: Env, scenario: Scenario, plain: Plain): Promise<unknown[]> {
   const steps: unknown[] = [];
-  const effects = (): unknown[] => plain((env.window.__effects as unknown[]).splice(0)) as unknown[];
+  const effects = (): unknown[] => list(plain(list(env.window.__effects).splice(0)));
   const find = (items: unknown[], path: string[]): Record<string, unknown> => {
-    const item = items.find(i => (i as Record<string, unknown>).label === path[0]) as Record<string, unknown> | undefined;
+    const item = jsonList(items).find(i => i.label === path[0]);
     if (!item) throw new Error(`plans fixtures: no menu item "${path[0]}"`);
-    return path.length > 1 ? find(item.submenu as unknown[], path.slice(1)) : item;
+    return path.length > 1 ? find(list(item.submenu), path.slice(1)) : item;
   };
   const d: Driver = {
     env,
-    call: (name, ...args) => env.run(win => (win[name] as (...a: unknown[]) => unknown)(...args)),
+    call: (name, ...args) => env.run(win => callPage(win, name, ...args)),
     click: async selector => { await env.click(selector); },
     change: async (selector, value) => { await env.change(selector, value); },
     tick: ms => env.tick(ms),
     set: (name, value) => { env.eval(`${name} = ${JSON.stringify(value)}`); },
     evalPage: code => env.eval(code),
-    menu: () => env.window.__menu as unknown[],
+    menu: () => list(env.window.__menu),
     pick: async (...path) => {
-      const item = find(env.window.__menu as unknown[], path);
-      await env.run(() => (item.onClick as () => void)());
+      const item = find(list(env.window.__menu), path);
+      await env.run(() => callPage(item, 'onClick'));
     },
     closeMenu: async () => {
       // The page's context menu removes itself through the remove it was handed back.
-      await env.run(() => { (env.window.__lastMenu as { remove(): void }).remove(); });
+      await env.run(() => { callPage(json(env.window.__lastMenu), 'remove'); });
     },
     snap: label => {
       const storage: Record<string, string | null> = {};
@@ -186,7 +188,7 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain): 
         label,
         html: env.html('#plans-content'),
         controlsHtml: env.html('#plans-filters'),
-        viewers: Object.fromEntries(VIEWERS.map(id => [id, (env.window.document.getElementById(id) as HTMLElement).style.display])),
+        viewers: Object.fromEntries(VIEWERS.map(id => [id, element(env.window.document.getElementById(id)).style.display])),
         storage,
         activePlan: env.eval('typeof currentPlanFilename === "undefined" ? null : [currentPlanFilename, currentPlanFilePath, currentPlanContent]'),
         effects: effects(),

@@ -63,6 +63,8 @@ export class ActivityScan {
   #folders: Set<string> | null = null;
   #waiting: Source[] = [];
   #ownerOf: OwnerOf = () => null;
+  /** The parent of each rollout of Codex that is of no listed session, as the rollout was then: it is not opened again to ask. */
+  readonly #parents = new Map<string, { stamp: string; parent: string | null }>();
 
   constructor(deps: ScanDeps) {
     this.#deps = deps;
@@ -123,11 +125,19 @@ export class ActivityScan {
       const agent = codex.sessionIdFromPath(file);
       const stamp = stampOf(file);
       if (!agent || !stamp || listed.has(agent) || stamps.get(file) === stamp.stamp) return [];
-      const row = listed.get(this.#sessionOfThread(codexParent(file), listed, sessionOf) ?? '');
+      const row = listed.get(this.#sessionOfThread(this.#parentOf(file, stamp.stamp), listed, sessionOf) ?? '');
       if (!row) return [];
       sessionOf.set(agent, row.sessionId);
       return [{ path: file, ...stamp, agent, facts: factsOf(row) }];
     });
+  }
+
+  #parentOf(file: string, stamp: string): string | null {
+    const known = this.#parents.get(file);
+    if (known?.stamp === stamp) return known.parent;
+    const parent = codexParent(file);
+    this.#parents.set(file, { stamp, parent });
+    return parent;
   }
 
   /** The listed session a thread is, or comes from. */

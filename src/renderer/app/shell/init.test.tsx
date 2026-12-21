@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
     restoreActiveTaskView: vi.fn(() => Promise.resolve()), showGridView: vi.fn(), onAppRestored: vi.fn(), revealSessionInProjects: vi.fn(),
     refreshSidebar: vi.fn(), loadProjects: vi.fn(() => Promise.resolve()), restorePersistedTerminalProcesses: vi.fn(() => Promise.resolve()),
     showSession: vi.fn(), selectSession: vi.fn(() => Promise.resolve()), openRawTerminalSession: vi.fn(), tellTerminalFailed: vi.fn(), loadFiles: vi.fn(() => Promise.resolve()),
-    launchNewSession: vi.fn(), openSession: vi.fn(), rememberedTab: vi.fn(() => 'sessions'),
+    launchNewSession: vi.fn(), openSession: vi.fn(), openConversation: vi.fn(), openStartedSession: vi.fn(), rememberedTab: vi.fn(() => 'sessions'),
     attachRunningSessions: vi.fn(() => Promise.resolve()), afterActiveSessionsPoll: vi.fn(),
   },
 }));
@@ -36,6 +36,7 @@ vi.mock('../../views/files/files-view', () => ({ loadFiles: mocks.fns.loadFiles 
 vi.mock('./attach-running', () => ({ attachRunningSessions: mocks.fns.attachRunningSessions }));
 vi.mock('./running', () => ({ afterActiveSessionsPoll: mocks.fns.afterActiveSessionsPoll }));
 vi.mock('./open-session', () => ({ launchNewSession: mocks.fns.launchNewSession, openSession: mocks.fns.openSession }));
+vi.mock('../../views/activity/openers', () => ({ openConversation: mocks.fns.openConversation, openStartedSession: mocks.fns.openStartedSession }));
 vi.mock('../page-vendors', () => ({ pageEditor: () => (mocks.editor.value ? { cmEditorPrefs: { sync: mocks.editorSync } } : null) }));
 
 import { globals, revealActiveSessionInSidebar, startInit } from './init';
@@ -342,14 +343,14 @@ describe('the sessions other windows and the system ask this one to open', () =>
     fire('onProjectWindowRun', 'showSession', ['s1']);
     fire('onProjectWindowRun', 'launchNewSession', ['p', {}]);
     fire('onProjectWindowRun', 'openRawTerminalSession', ['/tmp']);
+    for (const name of ['openConversation', 'openStartedSession'] as const) { fire('onProjectWindowRun', name, ['s2']); expect(mocks.fns[name]).toHaveBeenCalledWith('s2'); }
     expect(mocks.fns.openSession).toHaveBeenCalledWith('s1', 'x');
     expect(mocks.fns.selectSession).toHaveBeenCalledWith({ sessionId: 's1' });
     expect(mocks.fns.showSession).toHaveBeenCalledWith('s1');
     expect(mocks.fns.launchNewSession).toHaveBeenCalledWith('p', {});
     expect(mocks.fns.openRawTerminalSession).toHaveBeenCalledWith('/tmp');
-    fire('onProjectWindowRun', 'toString', []);
     fire('onProjectWindowRun', 'openSession', 'not a list');
-    fire('onProjectWindowRun', 'unknown', []);
+    for (const name of ['toString', 'unknown']) fire('onProjectWindowRun', name, []);
     expect(mocks.fns.openSession).toHaveBeenCalledTimes(1);
   });
 

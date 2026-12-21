@@ -204,6 +204,7 @@ test('formatting: the cost of several models, partial when one has no price', ()
   assert.deepEqual(text.costTotal([usage(1), usage(null)]), { usd: 1, isPartial: true });
   assert.equal(text.costText([usage(1), usage(null)]), '$1.00 and more');
   assert.equal(text.costText([usage(2)]), '$2.00');
+  assert.deepEqual([{ costUsd: 2, unpriced: 0 }, { costUsd: 2, unpriced: 1 }, { costUsd: 0, unpriced: 1 }].map(text.weekCost), ['$2.00', '$2.00 and more', 'not known']);
 });
 
 test('names: a CLI, a tool of an MCP server and the settings', () => {

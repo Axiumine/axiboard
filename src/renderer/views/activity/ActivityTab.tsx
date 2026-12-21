@@ -83,7 +83,7 @@ export function ActivityTab({ project, body, onLeave }: Readonly<{ project: PPro
   return (
     <div className="ac-root" ref={root}>
       {failed}
-      <ActivityBar projectId={project.id} overview={overview} period={period} onPeriod={setPeriod} refreshing={refreshing} />
+      <ActivityBar project={project} overview={overview} period={period} onPeriod={setPeriod} refreshing={refreshing} />
       {empty
         ? <div className="ac-note">{emptyText(period, overview.progress !== null)}</div>
         : <Sections project={project} overview={overview} period={period} round={round} />}

@@ -10,7 +10,7 @@ import type { PProject } from '../projects/types';
 export const ALL_ON: ActivitySettings = { index: true, cost: true, view: true, review: true };
 
 export function makeAction(patch: Partial<ActivityAction> = {}): ActivityAction {
-  return { id: 1, sessionId: 's1', agent: null, at: '2026-12-18T10:15:30.000Z', tool: 'Bash', target: 'npm test', state: 'ok', durationMs: 2500, ...patch };
+  return { id: 1, sessionId: 's1', agent: null, callId: 'c1', at: '2026-12-18T10:15:30.000Z', tool: 'Bash', target: 'npm test', state: 'ok', durationMs: 2500, ...patch };
 }
 
 export function makeUsage(patch: Partial<ActivityUsage> = {}): ActivityUsage {
@@ -25,7 +25,7 @@ export function makeSession(patch: Partial<ActivitySession> = {}): ActivitySessi
 }
 
 export function makeWeek(patch: Partial<ActivityWeek> = {}): ActivityWeek {
-  return { week: '2026-12-14', input: 100, output: 200, cacheRead: 300, cacheWrite: 400, costUsd: 2, ...patch };
+  return { week: '2026-12-14', input: 100, output: 200, cacheRead: 300, cacheWrite: 400, costUsd: 2, unpriced: 0, ...patch };
 }
 
 export function makeSignal(patch: Partial<ActivitySignal> = {}): ActivitySignal {

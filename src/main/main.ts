@@ -652,7 +652,7 @@ function guardedEvent<E, A extends unknown[]>(fn: (event: E, ...args: A) => unkn
 // A phone sends the picked file itself: the icon is made here, then kept like the window's.
 const renderProjectIcon = require('./project-icon-render').createIconRenderer({ BrowserWindow });
 // Scheduled tasks (ipc/schedules.ts). The clock that fires them is app/schedule-clock.ts, started with the app.
-require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects }));
+require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects: activity.scheduling }));
 // The Git tab and the Git Graph tab (ipc/git.ts).
 require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({
   projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path,
@@ -1557,7 +1557,7 @@ const sessionLauncher = createSessionLauncher({
   openTerminal: (...args: unknown[]) => getHandler('open-terminal')!.fn(null, ...args) as ReturnType<LauncherDeps['openTerminal']>,
   effectiveSettings, activeSessions, sessionConfig: require('../../shared/src/session-config'), getCachedSession: getCachedSession as LauncherDeps['getCachedSession'],
   onLaunched: () => notifyRendererProjectsChanged('sessions'),
-  resolveScheduleLaunch: (id) => projects.resolveScheduleLaunch(id) as ReturnType<NonNullable<LauncherDeps['resolveScheduleLaunch']>>,
+  resolveScheduleLaunch: (id) => activity.scheduling.resolveScheduleLaunch(id) as ReturnType<NonNullable<LauncherDeps['resolveScheduleLaunch']>>,
 });
 
 // What the agents did, and the review of it (app/activity-wiring.ts).
@@ -1833,7 +1833,7 @@ const { launchedSessionSettings, guardRulesChanged } = require('./app/open-termi
 // lets again where a launch reads them after a wait.
 require('./app/open-terminal').register(ipcMain, () => ({
   withoutWindowLaunch, mainWindow, sessionsReady, sessionControlReady, shouldBlockArchivedSession, getMeta, activeSessions,
-  reattachSession, fs, getCachedSession, shouldStartFresh, log, withForkProject, projects, DEFAULT_HARNESS, getHarness,
+  reattachSession, fs, getCachedSession, shouldStartFresh, log, withForkProject, projects: activity.scheduling, DEFAULT_HARNESS, getHarness,
   BrowserWindow, confirmFolderTrust, effectiveShellProfileId, resolveShell, isWslShell, windowsToWslPath, path,
   encodeProjectPath, PROJECTS_DIR, readHead, endTools, closeMcpServer, opencodeTools, findOpenSession, cleanPtyEnv,
   shellArgs, shellEnv, shellEnvWrapperDir, spawnSessionPty, os, knowledge, CLIS_WITH_TOOLS, startMcpServer,
@@ -2046,7 +2046,7 @@ function isSessionBusy(sessionId: string) {
   return !!session && !session.exited && !!session._cliBusy;
 }
 const scheduleClock = createScheduleClock({
-  projects, isBusy: isSessionBusy, emit, log, windowReady: () => !!mainWindow && !mainWindow.isDestroyed(),
+  projects: activity.scheduling, isBusy: isSessionBusy, emit, log, windowReady: () => !!mainWindow && !mainWindow.isDestroyed(),
 });
 
 // The software factory (app/factory-wiring.ts): started with the app, stopped when it quits.

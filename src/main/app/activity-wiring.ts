@@ -16,6 +16,7 @@ import type { PrdSpec } from '../activity/history-prd';
 import { registerActivity } from '../activity/ipc';
 import { redact } from '../activity/redact';
 import type { ReviewDeps } from '../activity/review';
+import { withReviews } from '../activity/scheduled-review';
 import { ActivityService } from '../activity/service';
 import type { Sink } from '../broadcast';
 import type { DbModule } from '../main-types';
@@ -31,7 +32,7 @@ import '../remote-activity';
 /** What main.ts has when this is made. What it keeps in a `let` comes as a function. */
 export interface ActivityWiringDeps {
   db: DbModule;
-  projects: Pick<typeof Projects, 'planTools' | 'resolveScheduleContext'>;
+  projects: Pick<typeof Projects, 'planTools' | 'resolveScheduleContext' | 'resolveScheduleLaunch' | 'recordScheduleRun'>;
   indexer: { activity(scope?: 'found' | 'all'): unknown };
   launcher: ReviewDeps['launcher'];
   settingsFor: ReviewDeps['settingsFor'];
@@ -46,6 +47,8 @@ export interface ActivityWiringDeps {
 }
 
 export interface ActivityParts extends ActivitySource {
+  /** The projects, for whoever starts a schedule: a review of the harness is prepared as it starts (activity/scheduled-review.ts). */
+  scheduling: typeof Projects;
   /** The indexing worker read some more of the transcripts. */
   onRead(progress: { read: number; left: number }): void;
 }
@@ -119,7 +122,7 @@ function historySources({ db, projects, appVersion }: ActivityWiringDeps): Omit<
 }
 
 export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): ActivityParts {
-  const { db, projects, indexer, transcripts, wrappers, dialog, windowOf, downloads, emit, addSink } = deps;
+  const { db, projects, indexer, transcripts, wrappers, dialog, windowOf, downloads, emit, addSink, settingsFor, launcher } = deps;
   const reading = new Reading();
   const service = new ActivityService({
     database: db.database, db, progress: () => reading.progress(),
@@ -133,13 +136,14 @@ export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): 
     return project && { id: project.id, name: project.name, folders: [project.root, ...db.listProjectFolders(projectId).map(folder => folder.path)] };
   };
 
+  const changed = (projectId: string): void => { emit(CHANGED, projectId); };
+  const reviewing = { settingsFor, now: () => new Date(), newId: () => randomUUID().slice(0, 8) };
+
   registerActivity(ipcMain, wrappers, {
-    service, projectOf,
+    service, projectOf, changed,
     readAgain: () => { void indexer.activity('all'); },
-    changed: (projectId) => { emit(CHANGED, projectId); },
     review: {
-      launcher: deps.launcher, settingsFor: deps.settingsFor, now: () => new Date(), newId: () => randomUUID().slice(0, 8),
-      placeOf: projectId => (projects.resolveScheduleContext as unknown as (place: { projectId: string; trackId: null }) => ReturnType<ReviewDeps['placeOf']>)({ projectId, trackId: null }),
+      ...reviewing, launcher, placeOf: projectId => (projects.resolveScheduleContext as unknown as (place: { projectId: string; trackId: null }) => ReturnType<ReviewDeps['placeOf']>)({ projectId, trackId: null }),
     },
     history: historySources(deps),
     async askWhere(event, name) {
@@ -159,6 +163,7 @@ export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): 
   const tell = atMostEvery(TELL_MS, () => { emit(CHANGED, null); });
   return {
     service,
+    scheduling: withReviews(projects as typeof Projects, { ...reviewing, service }, changed),
     onRead(progress) {
       reading.onRead(progress);
       if (progress.read) tell();

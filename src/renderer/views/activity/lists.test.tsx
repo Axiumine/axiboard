@@ -3,6 +3,7 @@
 // The actions of the tab: a row, the list round it, a session's timeline, the sessions and the search.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { must } from '../../../../testing/dom-query';
 import { installApi, makeAction, makePage, makeSession } from './activity.scenarios';
 
 const opened = vi.hoisted(() => ({ conversation: vi.fn(), started: vi.fn() }));
@@ -27,7 +28,9 @@ beforeEach(() => {
 });
 afterEach(() => { restore(); vi.useRealTimers(); });
 
-const pages = (patch: Partial<ActionPages> = {}): ActionPages => ({ actions: [], more: false, loading: false, loadingMore: false, error: null, showMore: vi.fn(), retry: vi.fn(), ...patch });
+/** Where makeAction() happened. */
+const CALL = { id: 'c1', at: makeAction().at };
+const pages = (patch: Partial<ActionPages> = {}): ActionPages => ({ actions: [], titles: {}, more: false, loading: false, loadingMore: false, error: null, showMore: vi.fn(), retry: vi.fn(), ...patch });
 
 describe('ActionRow', () => {
   test('the hour, the tool, the target, how it ended and how long it took', () => {
@@ -62,15 +65,32 @@ describe('ActionRow', () => {
   });
 });
 
+describe('the way to an action in its conversation', () => {
+  test('is on each action of the session itself, and not on a subagent\'s', () => {
+    const onShow = vi.fn();
+    const mine = makeAction({ id: 1, callId: 'c1' });
+    render(<ActionList onShow={onShow} pages={pages({ actions: [mine, makeAction({ id: 2, agent: 'explorer' })] })} empty="-" />);
+    const buttons = screen.getAllByRole('button', { name: 'Show' });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(must(buttons[0]));
+    expect(onShow).toHaveBeenCalledWith(mine);
+  });
+
+  test('a row with no way to it has no button', () => {
+    render(<ul><ActionRow action={makeAction()} /></ul>);
+    expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
+  });
+});
+
 describe('ActionList', () => {
   test('loading, nothing found and the error with its retry', () => {
     const retry = vi.fn();
-    const { rerender } = render(<ActionList pages={pages({ loading: true })} empty="Nothing here." />);
+    const { rerender } = render(<ActionList onShow={vi.fn()} pages={pages({ loading: true })} empty="Nothing here." />);
     expect(screen.getByText('Loading the actions...')).toBeInTheDocument();
     expect(screen.queryByText('Nothing here.')).toBeNull();
-    rerender(<ActionList pages={pages()} empty="Nothing here." />);
+    rerender(<ActionList onShow={vi.fn()} pages={pages()} empty="Nothing here." />);
     expect(screen.getByText('Nothing here.')).toBeInTheDocument();
-    rerender(<ActionList pages={pages({ error: 'It failed.', retry })} empty="Nothing here." />);
+    rerender(<ActionList onShow={vi.fn()} pages={pages({ error: 'It failed.', retry })} empty="Nothing here." />);
     expect(screen.queryByText('Nothing here.')).toBeNull();
     expect(screen.getByRole('alert').textContent).toContain('It failed.');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -79,15 +99,15 @@ describe('ActionList', () => {
 
   test('the actions, with "Show more" while there are more', () => {
     const showMore = vi.fn();
-    const { rerender } = render(<ActionList pages={pages({ actions: [makeAction({ id: 1 }), makeAction({ id: 2, tool: 'Read' })], more: true, showMore })} empty="-" sessionOf={() => ({ title: 'S', onOpen: vi.fn() })} />);
+    const { rerender } = render(<ActionList onShow={vi.fn()} pages={pages({ actions: [makeAction({ id: 1 }), makeAction({ id: 2, tool: 'Read' })], more: true, showMore })} empty="-" sessionOf={() => ({ title: 'S', onOpen: vi.fn() })} />);
     expect(document.querySelectorAll('.ac-action')).toHaveLength(2);
     expect(document.querySelectorAll('.ac-action-session')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
     expect(showMore).toHaveBeenCalledTimes(1);
-    rerender(<ActionList pages={pages({ actions: [makeAction()], more: true, loadingMore: true })} empty="-" />);
+    rerender(<ActionList onShow={vi.fn()} pages={pages({ actions: [makeAction()], more: true, loadingMore: true })} empty="-" />);
     expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled();
     expect(document.querySelectorAll('.ac-action-session')).toHaveLength(0);
-    rerender(<ActionList pages={pages({ actions: [makeAction()] })} empty="-" />);
+    rerender(<ActionList onShow={vi.fn()} pages={pages({ actions: [makeAction()] })} empty="-" />);
     expect(screen.queryByRole('button', { name: /more/i })).toBeNull();
   });
 });
@@ -98,6 +118,8 @@ describe('Timeline', () => {
     render(<Timeline projectId="p1" session={makeSession()} round={0} />);
     await waitFor(() => expect(document.querySelectorAll('.ac-action')).toHaveLength(1));
     expect(searchActivity).toHaveBeenCalledWith('p1', { sessionId: 's1', limit: 100 });
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(opened.conversation).toHaveBeenCalledWith('s1', 'Fix the export', CALL);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Only errors' }));
     await waitFor(() => expect(screen.getByText('No action of this session failed.')).toBeInTheDocument());
     expect(searchActivity).toHaveBeenLastCalledWith('p1', { sessionId: 's1', state: 'error', limit: 100 });
@@ -159,6 +181,33 @@ describe('SearchSection', () => {
     expect(p.onOpenSession).toHaveBeenCalledWith('s1');
     fireEvent.click(screen.getByRole('button', { name: 'Session abcdef12' }));
     expect(opened.conversation).toHaveBeenCalledWith('abcdef123456', 'Session abcdef12');
+    const [known, other] = screen.getAllByRole('button', { name: 'Show' });
+    fireEvent.click(must(known));
+    expect(opened.conversation).toHaveBeenLastCalledWith('s1', 'Fix the export', CALL);
+    fireEvent.click(must(other));
+    expect(opened.conversation).toHaveBeenLastCalledWith('abcdef123456', 'Session abcdef12', CALL);
+  });
+
+  test('a session the tab does not list has the title that came with the page, and with the next one', async () => {
+    searchActivity
+      .mockResolvedValueOnce({ ...makePage([makeAction({ id: 9, sessionId: 'old-1' })], true), titles: { 'old-1': 'Older work' } })
+      .mockResolvedValueOnce({ ...makePage([makeAction({ id: 8, sessionId: 'old-2' })]), titles: { 'old-2': 'Oldest work' } });
+    render(<SearchSection {...props()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Oldest work' }));
+    expect(opened.conversation).toHaveBeenCalledWith('old-2', 'Oldest work');
+    expect(screen.getByRole('button', { name: 'Older work' })).toBeInTheDocument();
+  });
+
+  test('a signal is named over the list and asked with the rest, until it is taken away', async () => {
+    const p = props();
+    const signal = { kind: 'throwaway-script' as const, subject: 'python' };
+    render(<SearchSection {...p} filter={{ ...NO_FILTER, text: 'json', signal }} />);
+    await waitFor(() => expect(screen.getByText('No action matches.')).toBeInTheDocument());
+    expect(searchActivity).toHaveBeenLastCalledWith('p1', { text: 'json', signal, limit: 100 });
+    expect(screen.getByText('Signal: Scripts in python, written in the command')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show every action' }));
+    expect(p.onFilter).toHaveBeenCalledWith({ ...NO_FILTER, text: 'json' });
   });
 
   test('the filter is asked as it is; the empty text says no action matches only while filtering', async () => {
@@ -166,7 +215,7 @@ describe('SearchSection', () => {
     const { rerender } = render(<SearchSection {...p} />);
     await waitFor(() => expect(screen.getByText('No action in this period.')).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
-    rerender(<SearchSection {...p} filter={{ text: 'npm', tool: 'Bash', onlyErrors: true }} />);
+    rerender(<SearchSection {...p} filter={{ ...NO_FILTER, text: 'npm', tool: 'Bash', onlyErrors: true }} />);
     await waitFor(() => expect(screen.getByText('No action matches.')).toBeInTheDocument());
     expect(searchActivity).toHaveBeenLastCalledWith('p1', { text: 'npm', tool: 'Bash', state: 'error', limit: 100 });
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { ACTIVITY_USES, cliLabel, costText, formatCost, formatDuration, formatTokens, shortTarget, times, tokenTotal, toolLabel } from '@axiboard/shared/activity-text';
+import { ACTIVITY_USES, cliLabel, costText, formatCost, formatDuration, formatTokens, shortTarget, times, tokenTotal, toolLabel, weekCost } from '@axiboard/shared/activity-text';
 import type {
   ActionState, ActivityAction, ActivityOverview, ActivityProgress, ActivitySearch, ActivitySession, ActivitySettings, ActivityUsage, ActivityUse, ActivityWeek,
 } from '@axiboard/shared/activity-types';
@@ -94,13 +94,15 @@ export function weekLabel(week: string): string {
 }
 
 export function weekRow(week: ActivityWeek): { key: string; title: string; detail: string; cost: string } {
-  return { key: week.week, title: weekLabel(week.week), detail: `${formatTokens(tokenTotal(week))} tokens`, cost: formatCost(week.costUsd) };
+  return { key: week.week, title: weekLabel(week.week), detail: `${formatTokens(tokenTotal(week))} tokens`, cost: weekCost(week) };
 }
 
-/** The share of the busiest week, 0 to 1, for a week's bar. */
+/** The share of the dearest week, 0 to 1, for a week's bar; of the busiest one, while no price is known. */
 export function weekShares(weeks: readonly ActivityWeek[]): number[] {
-  const top = Math.max(0, ...weeks.map(({ costUsd }) => costUsd));
-  return weeks.map(({ costUsd }) => (top > 0 ? costUsd / top : 0));
+  const byCost = weeks.some(({ costUsd }) => costUsd > 0);
+  const sizes = weeks.map((week) => (byCost ? week.costUsd : tokenTotal(week)));
+  const top = Math.max(0, ...sizes);
+  return sizes.map((size) => (top > 0 ? size / top : 0));
 }
 
 /** How an action ended, as the desktop's timeline marks it. */
@@ -166,13 +168,16 @@ export function timelineSearch(sessionId: string, errorsOnly: boolean, after?: n
   return { sessionId, limit: PAGE_SIZE, ...(errorsOnly ? { state: 'error' as const } : {}), ...(after === undefined ? {} : { after }) };
 }
 
-/** A search in the actions, the newest first: the words (blank ones are none), only the errors, in the period. */
-export function actionSearch({ text, errorsOnly, since, after }: { text: string; errorsOnly: boolean; since?: string | undefined; after?: number | undefined }): ActivitySearch {
+export type PickedSignal = NonNullable<ActivitySearch['signal']>;
+
+/** A search in the actions, the newest first: the words (blank ones are none), only the errors, those of a signal, in the period. */
+export function actionSearch({ text, errorsOnly, signal, since, after }: { text: string; errorsOnly: boolean; signal?: PickedSignal | null; since?: string | undefined; after?: number | undefined }): ActivitySearch {
   const words = text.trim();
   return {
     limit: PAGE_SIZE,
     ...(words ? { text: words.slice(0, 200) } : {}),
     ...(errorsOnly ? { state: 'error' as const } : {}),
+    ...(signal ? { signal } : {}),
     ...(since ? { since } : {}),
     ...(after === undefined ? {} : { after }),
   };

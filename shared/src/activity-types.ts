@@ -20,6 +20,8 @@ interface ActivityAction {
   sessionId: string;
   /** The subagent that did it, or null for the session itself. */
   agent: string | null;
+  /** The call's id in the transcript. */
+  callId: string;
   /** ISO time of the call. */
   at: string;
   /** Named as Claude Code names its tools, whatever the CLI. */
@@ -61,7 +63,10 @@ interface ActivityCommand {
 /** A week (its Monday, YYYY-MM-DD) of tokens. */
 interface ActivityWeek extends ActivityTokens {
   week: string;
+  /** Of the answers whose price is known. */
   costUsd: number;
+  /** The answers of a model with no known price. */
+  unpriced: number;
 }
 
 interface ActivityTotals {
@@ -139,6 +144,8 @@ interface ActivitySearch {
   tool?: string;
   state?: ActionState;
   sessionId?: string;
+  /** The actions a signal was counted from. */
+  signal?: Pick<ActivitySignal, 'kind' | 'subject'>;
   /** ISO times: from the first, up to the second (not included). */
   since?: string;
   until?: string;
@@ -151,6 +158,8 @@ interface ActivityPage {
   /** A session's from its first; everything else the newest first. */
   actions: ActivityAction[];
   more: boolean;
+  /** The titles of their sessions, by id: a search finds sessions the overview does not list. */
+  titles?: Record<string, string>;
 }
 
 /** What the history of a project can hold, in the order it is written. */

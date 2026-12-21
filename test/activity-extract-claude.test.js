@@ -58,7 +58,7 @@ test('an answer written on several lines is counted once', () => {
   const { found } = read([answer('m1', usage), answer('m1', usage), answer('m1', usage)]);
   assert.equal(found.length, 1);
   assert.deepEqual(found[0], {
-    kind: 'usage', at: AT, model: 'claude-opus-4-5', responses: 1,
+    kind: 'usage', at: AT, model: 'claude-opus-4-5', responses: 1, answer: 'm1',
     tokens: { input: 10, output: 20, cacheRead: 30, cacheWrite: 40, cacheWriteLong: 0 },
   });
 });
@@ -81,6 +81,9 @@ test('an answer that grows adds only the difference, and nothing when nothing gr
   assert.equal(found.length, 2);
   assert.deepEqual(found[1].tokens, { input: 0, output: 20, cacheRead: 4, cacheWrite: 0, cacheWriteLong: 0 });
   assert.equal(found[1].responses, 0);
+  assert.equal(found[1].answer, 'm1');
+  assert.deepEqual(found[1].before, { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, cacheWriteLong: 0 });
+  assert.equal(found[0].before, undefined);
 });
 
 test('only the last sixteen answers are remembered', () => {

@@ -2984,6 +2984,16 @@ button.cm-status-item:disabled { cursor: default; }
 .jsonl-tool-block {
   margin: 1px 0;
 }
+/* The call the Activity tab sent the user to: marked for a moment. */
+.jsonl-tool-found {
+  border-radius: 6px;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  animation: jsonl-tool-found 3s ease-out;
+}
+@keyframes jsonl-tool-found {
+  0%, 60% { outline-color: var(--accent); }
+}
 
 .jsonl-tool-header {
   display: flex;

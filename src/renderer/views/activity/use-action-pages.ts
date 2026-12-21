@@ -12,6 +12,8 @@ const PAGE_MAX = 500;
 
 export interface ActionPages {
   actions: ActivityAction[];
+  /** The titles of their sessions, by id. */
+  titles: Partial<Record<string, string>>;
   more: boolean;
   /** The first page of this search is on its way. */
   loading: boolean;
@@ -22,8 +24,8 @@ export interface ActionPages {
   retry: () => void;
 }
 
-interface State { key: string; actions: ActivityAction[]; more: boolean; loading: boolean; loadingMore: boolean; error: string | null }
-const START = (key: string): State => ({ key, actions: [], more: false, loading: true, loadingMore: false, error: null });
+interface State { key: string; actions: ActivityAction[]; titles: Partial<Record<string, string>>; more: boolean; loading: boolean; loadingMore: boolean; error: string | null }
+const START = (key: string): State => ({ key, actions: [], titles: {}, more: false, loading: true, loadingMore: false, error: null });
 
 /** A page's answer, or the reason there is none. */
 async function ask(projectId: string, search: ActivitySearch): Promise<ActivityPage | string> {
@@ -56,7 +58,7 @@ export function useActionPages(projectId: string, search: ActivitySearch, round:
       if (!live) return;
       setState(before => (typeof page === 'string'
         ? { ...before, key, loading: false, loadingMore: false, error: page }
-        : { key, actions: page.actions, more: page.more, loading: false, loadingMore: false, error: null }));
+        : { key, actions: page.actions, titles: page.titles ?? {}, more: page.more, loading: false, loadingMore: false, error: null }));
     });
     return () => { live = false; };
   }, [projectId, key, round, tries]);
@@ -73,7 +75,7 @@ export function useActionPages(projectId: string, search: ActivitySearch, round:
       if (latest.current.key !== wanted || latest.current.round !== begun) return;
       setState(before => (typeof page === 'string'
         ? { ...before, loadingMore: false, error: page }
-        : { ...before, actions: [...before.actions, ...page.actions], more: page.more, loadingMore: false }));
+        : { ...before, actions: [...before.actions, ...page.actions], titles: { ...before.titles, ...page.titles }, more: page.more, loadingMore: false }));
     });
   }, [projectId]);
 
@@ -83,5 +85,5 @@ export function useActionPages(projectId: string, search: ActivitySearch, round:
   }, []);
   // For one render after a new search, what is there is the old one's: nothing of it is shown.
   const shown = state.key === key ? state : START(key);
-  return { actions: shown.actions, more: shown.more, loading: shown.loading, loadingMore: shown.loadingMore, error: shown.error, showMore, retry };
+  return { actions: shown.actions, titles: shown.titles, more: shown.more, loading: shown.loading, loadingMore: shown.loadingMore, error: shown.error, showMore, retry };
 }

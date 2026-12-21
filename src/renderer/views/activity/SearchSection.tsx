@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Search in the actions: by text, by tool, only the errors; the newest first, a hundred at a time. What is typed waits a moment
-// before it is asked, so typing is never held up. A result is a way into the timeline of its session.
+// before it is asked, so typing is never held up. A signal that was pressed is a filter as the others are, named over the list until it
+// is taken away. A result is a way into the timeline of its session, and into the conversation where it happened.
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { toolLabel } from '../../../../shared/src/activity-text';
+import { signalName, toolLabel } from '../../../../shared/src/activity-text';
 import type { ActivityAction, ActivitySession, ActivityTool } from '../../../../shared/src/activity-types';
 import { ActionList } from './ActionList';
 import { NO_FILTER, isFiltering, searchOf } from './filter';
@@ -58,19 +59,25 @@ function SearchBar({ tools, filter, onFilter }: Readonly<Pick<SearchSectionProps
 
 export function SearchSection({ projectId, tools, sessions, filter, onFilter, since, onOpenSession, round }: Readonly<SearchSectionProps>): ReactElement {
   const pages = useActionPages(projectId, searchOf(filter, since === undefined ? {} : { since }), round);
+  const titleOf = (sessionId: string): string => sessions.find(one => one.sessionId === sessionId)?.title ?? pages.titles[sessionId] ?? `Session ${sessionId.slice(0, 8)}`;
   const sessionOf = ({ sessionId }: ActivityAction): { title: string; onOpen: () => void } => {
-    const known = sessions.find(one => one.sessionId === sessionId);
+    const title = titleOf(sessionId);
     // A session the list does not hold (older than the period, or past the hundred) opens as a conversation.
-    return known
-      ? { title: known.title, onOpen: () => onOpenSession(sessionId) }
-      : { title: `Session ${sessionId.slice(0, 8)}`, onOpen: () => openConversation(sessionId, `Session ${sessionId.slice(0, 8)}`) };
+    const isListed = sessions.some(one => one.sessionId === sessionId);
+    return { title, onOpen: () => (isListed ? onOpenSession(sessionId) : openConversation(sessionId, title)) };
   };
   return (
     <section className="ac-section" id="ac-search">
       <h3 className="ac-h">Actions</h3>
       <div className="ac-card ac-search">
         <SearchBar tools={tools} filter={filter} onFilter={onFilter} />
-        <ActionList pages={pages} sessionOf={sessionOf} empty={isFiltering(filter) ? 'No action matches.' : 'No action in this period.'} />
+        {filter.signal ? (
+          <div className="ac-search-signal">
+            <span className="ac-search-signal-name" title={signalName(filter.signal)}>Signal: {signalName(filter.signal)}</span>
+            <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => onFilter({ ...filter, signal: null })}>Show every action</button>
+          </div>
+        ) : null}
+        <ActionList pages={pages} sessionOf={sessionOf} onShow={({ sessionId, callId, at }) => openConversation(sessionId, titleOf(sessionId), { id: callId, at })} empty={isFiltering(filter) ? 'No action matches.' : 'No action in this period.'} />
       </div>
     </section>
   );

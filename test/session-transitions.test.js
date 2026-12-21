@@ -814,7 +814,7 @@ function startApp(root, db = null) {
     copySessionAssignment: () => false, moveSessionAssignment() {}, rekeyPlanLinks() {},
     rekeySessionLaunch, dbModule: { rekeyScheduleSession() {}, rekeySessionLaunch },
   });
-  vm.runInContext(code, context);
+  vm.runInContext(code, Object.assign(context, { activity: { get scheduling() { return context.projects; } } }));
   // What main.js takes from its app/ modules is a const, not a property of the context.
   for (const name of ['resolvePendingLaunches', 'pendingLaunchTags', 'adoptHcSessions']) context[name] = vm.runInContext(name, context);
   context.startProjectsWatcher();

@@ -114,18 +114,22 @@ class ClaudeReader implements LineReader {
     if (!before) {
       this.#counted.push([textOf(id), tokens]);
       if (this.#counted.length > REMEMBERED) this.#counted.shift();
-      this.#sink({ kind: 'usage', at, model, tokens, responses: 1, ...fast });
+      this.#sink({ kind: 'usage', at, model, tokens, responses: 1, answer: textOf(id), ...fast });
       return;
     }
-    const more = minus(tokens, before[1]);
+    const counted = before[1];
+    const more = minus(tokens, counted);
     before[1] = tokens;
-    if (!isNothing(more)) this.#sink({ kind: 'usage', at, model, tokens: more, responses: 0, ...fast });
+    if (!isNothing(more)) this.#sink({ kind: 'usage', at, model, tokens: more, responses: 0, before: counted, answer: textOf(id), ...fast });
   }
 
   #readBlock(block: Record<string, unknown>, entry: Record<string, unknown>, at: string): void {
     if (block.type === 'tool_use') {
       const tool = textOf(block.name);
-      this.#sink({ kind: 'call', id: textOf(block.id), at, tool, targets: targetsOf(tool, block.input), agent: textOf(entry.agentId) || this.#agent });
+      const answer = textOf(recordOf(entry.message).id);
+      this.#sink({
+        kind: 'call', id: textOf(block.id), at, tool, targets: targetsOf(tool, block.input), agent: textOf(entry.agentId) || this.#agent, ...(answer && { answer }),
+      });
     } else if (block.type === 'tool_result') {
       this.#sink({ kind: 'result', id: textOf(block.tool_use_id), at, state: stateOf(block, entry) });
     }

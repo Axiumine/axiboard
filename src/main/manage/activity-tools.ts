@@ -21,8 +21,8 @@ export interface ActivitySource {
 }
 
 interface ActivityToolsDeps {
-  reads: Pick<SessionReads, 'projectToRead' | 'projectOfSession' | 'readableId'>;
-  scope: Pick<ReadScope, 'mayRead'>;
+  reads: Pick<SessionReads, 'projectToRead' | 'readableId'>;
+  scope: Pick<ReadScope, 'mayRead' | 'mayReadProject'>;
   activity: () => ActivitySource;
   refuse: (message: string) => never;
 }
@@ -39,8 +39,8 @@ const TARGET_SHOWN = 300;
 const TOOLS_SHOWN = 15;
 const COMMANDS_SHOWN = 10;
 
-const listed = ({ target, agent, ...action }: ActivityAction) => ({
-  ...action, target: target.length > TARGET_SHOWN ? `${target.slice(0, TARGET_SHOWN)}…` : target, ...(agent && { subagent: agent }),
+const listed = ({ id, sessionId, at, tool, target, state, durationMs, agent }: ActivityAction) => ({
+  id, sessionId, at, tool, state, durationMs, target: target.length > TARGET_SHOWN ? `${target.slice(0, TARGET_SHOWN)}…` : target, ...(agent && { subagent: agent }),
 });
 
 export class ActivityTools {
@@ -63,12 +63,20 @@ export class ActivityTools {
     const { service } = activity();
     if (sessionId !== undefined) {
       // By the id it has now: Codex and OpenCode give a session another one after it has started.
-      const id = reads.readableId(caller, sessionId);
-      return { ids: [id], projectId: reads.projectOfSession(id)?.id ?? null };
+      const id = this.isReadable(caller, sessionId) ? sessionId : reads.readableId(caller, sessionId);
+      return { ids: [id], projectId: service.projectOf(id) ?? null };
     }
     const project = reads.projectToRead(caller, given) ?? refuse(NO_PROJECT);
     if (!service.settings(project.id).index) refuse(NO_INDEX);
-    return { ids: service.sessionsOf(project.id).map(session => session.sessionId).filter(id => scope.mayRead(caller.id, id)), projectId: project.id };
+    const ids = service.sessionsOf(project.id).map(session => session.sessionId);
+    return { ids: scope.mayReadProject(caller.id, project.id) ? ids : ids.filter(id => scope.mayRead(caller.id, id)), projectId: project.id };
+  }
+
+  /** Whether the index has a session that the caller may read as one of its project's, whatever is left of its transcript. */
+  private isReadable(caller: Caller, sessionId: string): boolean {
+    const { activity, scope } = this.deps;
+    const projectId = activity().service.projectOf(sessionId);
+    return projectId !== undefined && scope.mayReadProject(caller.id, projectId);
   }
 
   search(caller: Caller, { limit, text, tool, failed, after, sessionId, project, ...times }: SearchArgs) {
@@ -98,8 +106,8 @@ export class ActivityTools {
     const { activity, refuse, scope } = this.deps;
     const { service, readText } = activity();
     const found = service.queries.action(id);
-    if (!found || !scope.mayRead(caller.id, found.sessionId)) return refuse(NO_ACTION);
-    const { path, cli, callId, ...action } = found;
-    return { ...listed(action), ...await readText({ path, cli, callId, sessionId: action.sessionId }) };
+    if (!found || !(this.isReadable(caller, found.sessionId) || scope.mayRead(caller.id, found.sessionId))) return refuse(NO_ACTION);
+    const { path, cli, ...action } = found;
+    return { ...listed(action), ...await readText({ path, cli, callId: action.callId, sessionId: action.sessionId }) };
   }
 }

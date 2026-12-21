@@ -129,6 +129,8 @@ describe('installProjectWindow', () => {
       expect(relay(1, 'two')).toBe(`${name} done`);
       expect(api.runInMainWindow).toHaveBeenLastCalledWith(name, [1, 'two']);
     }
+    // The Activity tab sends these there itself (activity/open-session.ts).
+    expect(PROJECT_WINDOW_RUN.slice(-2)).toEqual(['openConversation', 'openStartedSession']);
   });
 });
 

@@ -100,6 +100,7 @@ test('weeks: tokens and cost for each week, which starts on Monday', () => {
   ]);
   assert.equal(weeks[0].costUsd, 30.0025 + 0.5);
   assert.equal(weeks[1].costUsd, 0);
+  assert.deepEqual(weeks.map(({ unpriced }) => unpriced), [0, 1]);
 });
 
 test('sessions: the one that did something last first, with its span and its counts', () => {

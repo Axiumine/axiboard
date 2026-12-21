@@ -275,7 +275,7 @@ test('the disks and the shell wrappers a session needs are read from the app fol
 });
 
 test('the small callbacks main writes forward to the module that does the work', async () => {
-  const ctx = await fresh({ 'git-graph-service.ensureRepoWatch': (dir) => `watching ${dir}`, 'projects.resolveScheduleLaunch': (id) => ({ resolved: id }) });
+  const ctx = await fresh({ 'git-graph-service.ensureRepoWatch': (dir) => `watching ${dir}`, 'projects.resolveScheduleLaunch': (id) => ({ schedule: { id } }) });
   assert.equal(ctx.first('register', 'ipc/claude-hooks').args[1].answersFile(), path.join(require(h.src('projects.ts')).projectsRoot(), 'btw-answers.jsonl'));
   assert.equal(ctx.first('createFormatter').args[0].folderOf('/nowhere/file.ts'), null);
   assert.equal(ctx.first('createGitWindows', 'app/git-windows').args[1]().watchRepo('/repo'), 'watching /repo');
@@ -284,7 +284,7 @@ test('the small callbacks main writes forward to the module that does the work',
   assert.deepEqual(await ctx.first('createLicenseDocuments').args[0].openPath('/licenses/x.txt'), '');
   assert.ok(ctx.electron.shell.opened.includes('/licenses/x.txt'));
   const launcher = ctx.first('createSessionLauncher').args[0];
-  assert.deepEqual(launcher.resolveScheduleLaunch('sched'), { resolved: 'sched' });
+  assert.deepEqual(launcher.resolveScheduleLaunch('sched'), { schedule: { id: 'sched' } });
   const opened = [];
   ctx.handler('open-terminal').fn = (event, ...args) => { opened.push([event, ...args]); return { ok: true }; };
   assert.deepEqual(launcher.openTerminal('a', 'b'), { ok: true });

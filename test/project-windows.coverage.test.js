@@ -44,6 +44,8 @@ test('the tabs, specs and events a project window lives on', () => {
   assert.equal(W.PROJECT_WINDOW_RUN.has('openSession'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('projects-changed'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('factory-changed'), true);
+  assert.equal(W.PROJECT_WINDOW_EVENTS.has('activity-changed'), true);
+  assert.deepEqual(['openConversation', 'openStartedSession'].map(name => W.PROJECT_WINDOW_RUN.has(name)), [true, true]);
 });
 
 test('a window opens for a project and a tab, a little lower for each of the same tab, and the note is a smaller one', () => {

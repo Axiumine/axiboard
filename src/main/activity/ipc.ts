@@ -11,6 +11,7 @@ import { isRecord } from './events';
 import { historyText, type HistoryDeps, type HistoryProject } from './history';
 import { startReview, type ReviewDeps } from './review';
 import type { ActivityService } from './service';
+import { isSignalKind } from './signal-kinds';
 import { dayOf, isActivityUse } from './store';
 
 export interface ActivityIpcDeps {
@@ -44,6 +45,10 @@ export function timeOf(value: unknown): string | undefined {
 const textIn = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
 const countIn = (value: unknown): number | undefined => (Number.isInteger(value) && (value as number) > 0 ? value as number : undefined);
 
+/** A signal by its kind and its subject, which is taken as it is: it is compared with what was counted. */
+const signalIn = (value: unknown): ActivitySearch['signal'] => (
+  isRecord(value) && isSignalKind(value.kind) && typeof value.subject === 'string' ? { kind: value.kind, subject: value.subject } : undefined);
+
 /** The fields that have a value. */
 const given = <T extends object>(fields: { [K in keyof T]: T[K] | undefined }): T => Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as T;
 
@@ -52,7 +57,7 @@ export function searchOf(raw: unknown): ActivitySearch {
   const asked = isRecord(raw) ? raw : {};
   return given<ActivitySearch>({
     text: textIn(asked.text), tool: textIn(asked.tool), sessionId: textIn(asked.sessionId),
-    state: STATES.includes(asked.state) ? asked.state as ActionState : undefined,
+    state: STATES.includes(asked.state) ? asked.state as ActionState : undefined, signal: signalIn(asked.signal),
     since: timeOf(asked.since), until: timeOf(asked.until), after: countIn(asked.after), limit: countIn(asked.limit),
   });
 }

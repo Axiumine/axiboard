@@ -64,6 +64,16 @@ test('Once is offered last, shows the date field and nothing else of the time ro
   expect(el('sd-when-desc').textContent).toMatch(/^once on /);
 });
 
+test('a draft fills in a new schedule, which the user can still change', async () => {
+  showScheduleDialog({ projectId: 'p1', draft: { name: 'Review of the harness', prompt: '/review-sessions', every: 'week' } });
+  await ready();
+  expect(inp('sd-name').value).toBe('Review of the harness');
+  expect((el('sd-prompt') as HTMLTextAreaElement).value).toBe('/review-sessions');
+  expect(preset('week').className).toContain('selected');
+  fireEvent.click(preset('day'));
+  expect(preset('week').className).not.toContain('selected');
+});
+
 test('a new one-shot is saved with the instant of the date in the field, and no other timing field', async () => {
   showScheduleDialog({ cwd: '/work/demo' });
   await ready();

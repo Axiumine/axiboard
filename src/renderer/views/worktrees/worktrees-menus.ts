@@ -74,7 +74,7 @@ export function wtRunningMenuItems(wt: Worktree, live: readonly LiveSession[] | 
       icon: item.icon,
       hint: item.hint,
       // the chain: a project window wraps it to relay to the main window
-      onClick: () => selectSession(item.session as never),
+      onClick: () => selectSession(item.session),
     })),
   ];
 }
@@ -117,7 +117,7 @@ export function wtRowMenuItems(project: WtMenuProject, repo: WorktreeRepo, wt: W
     label: item.label,
     icon: item.icon,
     hint: item.hint,
-    onClick: () => selectSession(item.session as never),
+    onClick: () => selectSession(item.session),
   }));
   if (running.length === 1) items.push({ ...running[0], label: `Open “${running[0].label}”` });
   else if (running.length > 1) items.push({ label: 'Open a running session', icon: terminalIcon(13), hint: `${running.length} here`, submenu: running });

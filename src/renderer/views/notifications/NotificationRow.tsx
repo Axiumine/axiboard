@@ -4,7 +4,7 @@
 // in it, what it says and when; a click opens its session, or what another
 // device sent, and the buttons at its right are what its box offers
 // (notifications-model.ts).
-import type { CSSProperties, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { aboutText, actionsFor, countText, kindLabel } from '../../../../shared/src/notifications-model';
 import type { NotificationAction, UserNotification } from '../../../../shared/src/notifications-model';
 import { filesText } from '../../../../shared/src/send-model';
@@ -24,7 +24,7 @@ function KindIcon({ kind, count }: Readonly<Pick<UserNotification, 'kind' | 'cou
   const text = countText(count);
   const name = text ? `${kindLabel(kind)}, ${count} times` : kindLabel(kind);
   return (
-    <span className={`notif-icon notif-icon--${kind}`} role="img" aria-label={name} title={name} style={{ [FIGURE_SIDE]: figureSide(text) } as CSSProperties}>
+    <span className={`notif-icon notif-icon--${kind}`} role="img" aria-label={name} title={name} style={{ [FIGURE_SIDE]: figureSide(text) }}>
       <Icon svg={kindIcon(kind, ICON_SIZE)} />
       {text ? <Figure text={text} /> : null}
     </span>

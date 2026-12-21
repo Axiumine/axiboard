@@ -42,7 +42,7 @@ function NameRow({ project }: { project: ShellProject }): ReactElement {
     const name = field.value.trim();
     if (!name) { field.value = project.name; return; }
     if (name === project.name) return;
-    const result = await window.api.updateProject(project.id, { name }) as { error?: string } | undefined;
+    const result = await window.api.updateProject(project.id, { name });
     if (result?.error) { alertOnTarget(result.error); field.value = project.name; return; }
     project.name = name;
     own.flashSaved(saved.current);
@@ -113,7 +113,7 @@ function BranchRow({ project }: { project: ShellProject }): ReactElement {
     const branchName = input.current!.value.trim();
     const checked = box.current!.checked;
     if (checked === shared && branchName === (project.branchName || '')) return;
-    const result = await window.api.updateProject(project.id, { sharedBranch: checked, branchName }) as { error?: string } | undefined;
+    const result = await window.api.updateProject(project.id, { sharedBranch: checked, branchName });
     if (result?.error) { alertOnTarget(result.error); return; }
     project.sharedBranch = checked;
     project.branchName = branchName;
@@ -188,7 +188,7 @@ export function ProjectSettings({ project }: { project: ShellProject }): ReactEl
               firstOptionLabel={`Project folder (${pathBasename(project.root)})`}
               extraOptions={[]}
               onChange={async defaultCwd => {
-                const result = await window.api.updateProject(project.id, { defaultCwd }) as { error?: string } | undefined;
+                const result = await window.api.updateProject(project.id, { defaultCwd });
                 if (result?.error) { alertOnTarget(result.error); return; }
                 more.loadProjects();
               }}

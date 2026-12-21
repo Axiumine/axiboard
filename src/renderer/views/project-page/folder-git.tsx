@@ -59,7 +59,7 @@ export function folderModeText(project: ShellProject, folder: ShellFolder): stri
 export function folderSettingsText(project: ShellProject, folder: ShellFolder): string {
   const g = folderGit(project, folder);
   const dirty = g?.git && g.dirty ? ' · modified' : '';
-  if (folder.mode === 'worktree') return `on ${(folder.branch as string | undefined) || ''}${dirty} · from ${(folder.sourcePath as string | undefined) || ''}`;
+  if (folder.mode === 'worktree') return `on ${(folder.branch as string | undefined) || ''}${dirty} · from ${(folder.sourcePath) || ''}`;
   return g?.git ? `on ${g.branch}${dirty} · ${folder.path}` : folder.path;
 }
 

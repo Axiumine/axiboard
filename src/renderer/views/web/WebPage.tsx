@@ -221,7 +221,7 @@ export function openWebPagePanel({ url, title = '' }: { url?: string; title?: st
     if (opener && typeof opener.focus === 'function' && containsInPage(opener)) opener.focus();
   }
   openPanels.add(close);
-  stopKeys = listenOnBothWindows('document', 'keydown', onKey as (event: Event) => void, { capture: true });
+  stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
   let page: WebPageHandle | null = null;
   mountIsland(root, (
     <OverlayPortal kind="dialog">

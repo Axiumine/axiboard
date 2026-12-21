@@ -53,7 +53,7 @@ export class LicensesStore {
       return;
     }
     this.stopKeys?.();
-    this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey as (event: Event) => void, { capture: true });
+    this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey, { capture: true });
     this.set({ open: true, documents, version, picked: null, text: '', seq: 0 });
     const first = documents.find(doc => doc.kind === 'text');
     if (first) void this.pick(first);

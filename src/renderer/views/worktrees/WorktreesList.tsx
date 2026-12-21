@@ -5,7 +5,7 @@
 // attributes, text and order. Not wired yet: the legacy view still paints its
 // own. The actions are data-act buttons as before; `onAction` hears their
 // clicks (the legacy view binds the same buttons by data-act).
-import type { CSSProperties, MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { SvgIcon } from './SvgIcon';
 import { PICONS, WT_ICONS } from './worktrees-icons';
 import {
@@ -166,7 +166,7 @@ function Group({ group, order, env, onAction, onContextMenu }: {
   const { repo, closed, color } = group;
   const target: WtTarget = { repo };
   const act = (action: WtAction) => (event: MouseEvent<HTMLElement>) => onAction?.(action, target, event);
-  const style = color ? painter.style({ '--repo-color': color } as CSSProperties) : undefined;
+  const style = color ? painter.style({ '--repo-color': color }) : undefined;
   return (
     <section className={`git-section wt-repo${color ? ' is-colored' : ''}`} data-repo={group.index} style={style}>
       <div className="git-section-heading wt-repo-head">

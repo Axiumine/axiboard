@@ -245,7 +245,7 @@ type Choice = readonly [string, string];
 type MovableParent = Element & { moveBefore?: (node: Node, ref: Node | null) => void };
 
 // The app's open terminals, pending starts and sessions (app/shell/state.ts), typed with the fields this page reads.
-const openTerminals = (): Map<string, TerminalEntry> => openSessions as unknown as Map<string, TerminalEntry>;
+const openTerminals = (): Map<string, TerminalEntry> => openSessions;
 const pendingStarts = (): Map<string, { restored?: boolean }> => pendingSessions as unknown as Map<string, { restored?: boolean }>;
 const knownSessions = (): Map<string, OverviewSession> => sessionMap() as unknown as Map<string, OverviewSession>;
 
@@ -644,7 +644,7 @@ export function mountSessionOverview(): void {
   if (!inProject) mountOverviewPan(root);
   ovState.timer = setInterval(() => own.refreshSessionOverview(), OV_REFRESH_MS);
   stopOverviewKeys?.();
-  stopOverviewKeys = listenOnBothWindows('window', 'keydown', own.onOverviewKeydown as (event: Event) => void, { capture: true });
+  stopOverviewKeys = listenOnBothWindows('window', 'keydown', own.onOverviewKeydown, { capture: true });
 
   own.renderSessionOverview();
   // The page that holds the session in focus.

@@ -302,7 +302,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
       reloadConfiguration();
     }
     const handler = keyHandler.current;
-    stopKeys.current = listenOnBothWindows('document', 'keydown', handler as (event: Event) => void);
+    stopKeys.current = listenOnBothWindows('document', 'keydown', handler);
     const timer = setTimeout(() => nameRef.current?.focus(), 0);
     return () => { stopKeys.current?.(); clearTimeout(timer); };
   }, []);

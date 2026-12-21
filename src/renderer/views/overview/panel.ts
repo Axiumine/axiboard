@@ -101,8 +101,8 @@ interface MenuItem {
 const panelOpen = (): Map<string, { session?: OverviewSession } | undefined> => openSessions as unknown as Map<string, { session?: OverviewSession } | undefined>;
 const busyState = (): Map<string, boolean> => sessionBusyState as unknown as Map<string, boolean>;
 /** The project and folder lists of the page's state, typed for the panel. */
-const projectTreeAll = (): { projects?: ProjectInfo[] } | undefined => app.cachedProjectTreeAll as { projects?: ProjectInfo[] } | undefined;
-const projectTree = (): { projects?: ProjectInfo[] } | undefined => app.cachedProjectTree as { projects?: ProjectInfo[] } | undefined;
+const projectTreeAll = (): { projects?: ProjectInfo[] } | undefined => app.cachedProjectTreeAll;
+const projectTree = (): { projects?: ProjectInfo[] } | undefined => app.cachedProjectTree;
 const cachedAllFolders = (): CachedFolder[] | undefined => app.cachedAllProjects as CachedFolder[] | undefined;
 const cachedFolders = (): CachedFolder[] | undefined => app.cachedProjects as CachedFolder[] | undefined;
 /** newSessionItems with the one argument the classic script gave it (a project's own menu, no track). */

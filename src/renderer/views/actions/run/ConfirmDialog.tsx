@@ -63,7 +63,7 @@ export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(functio
         void submit();
       }
     };
-    const stopKeys = listenOnBothWindows('document', 'keydown', onKey as (event: Event) => void, { capture: true });
+    const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
     const toFocus = dialogRef.current?.querySelector<HTMLElement & { select?: () => void }>(focusSelector);
     if (toFocus) { toFocus.focus(); toFocus.select?.(); }
     return stopKeys;

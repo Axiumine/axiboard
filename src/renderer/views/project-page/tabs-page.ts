@@ -39,8 +39,8 @@ export interface LaunchOptions {
 }
 
 export const lexical = {
-  cachedProjectTree: (): { projects?: PProject[] } | null | undefined => app.cachedProjectTree as { projects?: PProject[] },
-  cachedProjectTreeAll: (): { projects?: PProject[] } | null | undefined => app.cachedProjectTreeAll as { projects?: PProject[] },
+  cachedProjectTree: (): { projects?: PProject[] } | null | undefined => app.cachedProjectTree,
+  cachedProjectTreeAll: (): { projects?: PProject[] } | null | undefined => app.cachedProjectTreeAll,
   /** project-files/files-tab.tsx: how long a Recent Files listing is reused. */
   filesListTtlMs: (): number => FILES_LIST_TTL_MS,
   /** The shell (app/shell/state.ts): the sidebar tab on screen. */
@@ -64,7 +64,7 @@ export const more = {
   // The owner's chain, which the project and session windows wrap (wrapLaunchNewSession).
   launchNewSession: lazy<(target: LaunchTarget, options: LaunchOptions) => unknown>(() => launchNewSessionChain as never),
   // The owner's chain, which the project window wraps to relay to the main window (wrapSelectSession).
-  selectSession: lazy<(session: PSession) => unknown>(() => selectSession as never),
+  selectSession: lazy<(session: PSession) => unknown>(() => selectSession),
   cliIcon: lazy<(session: PSession, size?: number) => string>(() => projectHelpers().cliIcon),
   sessionMoveItems: lazy<(session: PSession) => Array<Record<string, unknown>>>(() => sessionMoveItems as unknown as (session: PSession) => Array<Record<string, unknown>>),
   toggleProjectDone: lazy<(project: PProject) => unknown>(() => projectFlows().toggleProjectDone),

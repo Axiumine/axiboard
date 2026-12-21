@@ -29,8 +29,8 @@ import { stepAsync } from '../step';
 type SavedTerminal = AppSession & { projectPath: string };
 
 const injectPendingIntoTree = (session: AppSession): void => projectHelpers().injectPendingIntoTree(session);
-const dedupTree = (tree: AppProjectTree): void => projectHelpers().dedupTree(tree as never);
-const treeTaskPaths = (tree: AppProjectTree): unknown => projectHelpers().treeTaskPaths(tree as never);
+const dedupTree = (tree: AppProjectTree): void => projectHelpers().dedupTree(tree);
+const treeTaskPaths = (tree: AppProjectTree): unknown => projectHelpers().treeTaskPaths(tree);
 
 export function dedup(projects: AppProject[]): void {
   const map = sessionMap();

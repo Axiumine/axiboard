@@ -571,7 +571,7 @@ export function toggleSessionsViewPopover(anchor: HTMLElement): void {
     if (sessionsTab.viewPopover?.pop !== pop) return;
     stopViewPopoverListeners();
     const stopOutside = listenOnBothWindows('document', 'mousedown', own.onSessionsViewOutside, { capture: true });
-    const stopKey = listenOnBothWindows('document', 'keydown', own.onSessionsViewKey as (event: Event) => void, { capture: true });
+    const stopKey = listenOnBothWindows('document', 'keydown', own.onSessionsViewKey, { capture: true });
     viewPopoverStops = [stopOutside, stopKey];
   }, 0);
 }
@@ -760,7 +760,7 @@ export function onSessionsTabPageReady(): void {
   const page = own;
   // Added once the page is ready, after the sidebar bridge: the rows of a detached sidebar are dragged too.
   const drag = (type: string, handler: (event: DragEvent) => void, capture = false): (() => void) =>
-    listenOnBothWindows('document', type, handler as (event: Event) => void, { capture });
+    listenOnBothWindows('document', type, handler, { capture });
   for (const stop of rowDragStops) stop();
   rowDragStops = [
     drag('mousedown', page.armSessionRowDrag as (event: DragEvent) => void, true),

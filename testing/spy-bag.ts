@@ -13,7 +13,8 @@ export type SpyBag<K extends string = string> = Record<K, Mock>;
  * are given, so reading one is a `Mock` for the compiler (an index signature would make each one possibly undefined). A
  * name not given still works at run time. A test may replace a property and `Reflect.deleteProperty` it to bring the spy back.
  */
-export function spyBag<K extends string>(...names: K[]): SpyBag<K> {
+export function spyBag<K extends string>(...names: K[]): SpyBag<K>;
+export function spyBag(...names: string[]): Record<string, Mock> {
   const bag: Record<string, Mock> = {};
   for (const name of names) Object.defineProperty(bag, name, { value: vi.fn(), writable: true, configurable: true, enumerable: true });
   return new Proxy(bag, {
@@ -24,5 +25,5 @@ export function spyBag<K extends string>(...names: K[]): SpyBag<K> {
       Object.defineProperty(target, name, { value: spy, writable: true, configurable: true, enumerable: true });
       return spy;
     },
-  }) as SpyBag<K>;
+  });
 }

@@ -22,9 +22,10 @@ export function fillWith(parent: Element, markup: string): void {
 type Tuple<T, N extends number, R extends T[] = []> = R['length'] extends N ? R : Tuple<T, N, [T, ...R]>;
 
 /** The first `count` items of `list` as a tuple, so that destructuring them gives no `undefined`; fails when there are fewer. */
-export function exactly<T, N extends number>(count: N, list: readonly T[]): Tuple<T, N> {
+export function exactly<T, N extends number>(count: N, list: readonly T[]): Tuple<T, N>;
+export function exactly<T>(count: number, list: readonly T[]): T[] {
   if (list.length < count) throw new Error(`expected ${count} items, found ${list.length}`);
-  return list.slice(0, count) as Tuple<T, N>;
+  return list.slice(0, count);
 }
 
 /** The item of `list` (an array, a collection) at `index`, a negative one counted from the end, which the test knows is there. */

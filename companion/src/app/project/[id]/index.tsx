@@ -13,12 +13,15 @@ import { ProjectTabBar } from '@/components/project/ProjectTabBar';
 import { SwipeTabs } from '@/components/project/SwipeTabs';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
 import { GitTab } from '@/components/project/tabs/GitTab';
+import { ActivityTab } from '@/components/project/tabs/ActivityTab';
 import { FactoryTab } from '@/components/project/tabs/FactoryTab';
 import { KnowledgeTab } from '@/components/project/tabs/KnowledgeTab';
 import { EnvTab } from '@/components/project/tabs/EnvTab';
 import { folderChips } from '@/files/model';
 import { useGitInfo } from '@/git/info-query';
 import { waitingMeta } from '@/factory/jobs-model';
+import { activityShown } from '@/activity/model';
+import { useActivitySettings, useActivitySupported } from '@/activity/queries';
 import { useFactoryState, useFactorySupported } from '@/factory/queries';
 import { useKnowledgeSupported } from '@/knowledge/queries';
 import { useEnvSupported } from '@/env/queries';
@@ -74,9 +77,13 @@ export default function ProjectScreen() {
   const factory = useFactorySupported();
   // The Factory tab's count: the jobs that wait for the user, from the state the tab reads (nothing asked twice).
   const factoryCount = waitingMeta(useFactoryState(id).data);
+  // The Activity tab too, unless the project turned off its index or the tab (Settings): not known to be off while the settings are read.
+  const activitySupported = useActivitySupported();
+  const activitySettings = useActivitySettings(id).data;
+  const activity = activitySupported && activityShown(activitySettings);
   const tabs = useMemo(
-    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env)),
-    [hasSessions, factory, knowledge, env],
+    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'activity' || activity) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env)),
+    [hasSessions, factory, activity, knowledge, env],
   );
   // The tab the bar has: one the computer no longer offers (it went away) shows Overview until it is back.
   const tab = shownTab(tabs, nav.tab);
@@ -115,6 +122,7 @@ export default function ProjectScreen() {
     files: <FilesTab project={project} />,
     git: <GitTab project={project} active={tab === 'git'} />,
     factory: <FactoryTab project={project} active={tab === 'factory'} />,
+    activity: <ActivityTab project={project} active={tab === 'activity'} />,
     knowledge: <KnowledgeTab project={project} active={tab === 'knowledge'} />,
     env: <EnvTab project={project} active={tab === 'env'} />,
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={selectTab} />,

@@ -10,6 +10,7 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
+import type { ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type {
   FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto,
   FactoryStateDto, FactoryWorkItemDto,
@@ -305,6 +306,12 @@ type RemoteMethods = {
   'get-factory-work-items': { params: [p1: string, p2: FactorySource]; result: FactoryWorkItemDto[] | { error: string } };
   'read-factory-job-file': { params: [p1: string, p2: string, p3: string, p4?: FactoryJobFileOptions]; result: FactoryJobFileDto | { error: string } };
   'save-factory-settings': { params: [p1: string, p2: FactorySettingsPatchDto]; result: FactorySaveAnswer };
+  // remote-activity.ts: what the agents did in a project. A computer that lists get-activity has the Activity tab; the history is downloaded on the computer only.
+  'get-activity': { params: [p1: string, p2?: { since?: string }]; result: ActivityOverview | { error: string } };
+  'get-activity-settings': { params: [p1: string]; result: ActivitySettings | { error: string } };
+  'review-activity': { params: [p1: string]; result: { sessionId: string } | { error: string } };
+  'save-activity-setting': { params: [p1: string, p2: ActivityUse, p3: boolean]; result: ActivitySettings | { error: string } };
+  'search-activity': { params: [p1: string, p2: ActivitySearch]; result: ActivityPage | { error: string } };
 };
 
 type RemoteMethod = keyof RemoteMethods;

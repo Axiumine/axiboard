@@ -89,6 +89,20 @@ export function sourcesOf(row: ListedSession, harness: Harness): Source[] {
   return harness.id === 'claude' ? claudeSources(row, file) : fileSource(file, null, factsOf(row));
 }
 
+/** The ids of the answers in a Claude transcript; none when it is not there. */
+export function claudeAnswers(file: string): ReadonlySet<string> {
+  const ids = new Set<string>();
+  const read = (line: string): void => {
+    if (!line.includes('"assistant"')) return;
+    const id = textOf(recordOf(parseLine(line)?.message).id);
+    if (id) ids.add(id);
+  };
+  try {
+    read(scanLines(file, 0, read).tail);
+  } catch { /* deleted since: what was copied from it cannot be told */ }
+  return ids;
+}
+
 /** The thread that started a Codex subagent, from the first line of its rollout; null for a thread of the user's. */
 export function codexParent(file: string): string | null {
   let parent: string | null = null;

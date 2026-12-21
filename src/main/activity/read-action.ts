@@ -20,9 +20,16 @@ export interface ActionText {
 const HEAD = 3000;
 const TAIL = 3000;
 
+/** What is looked at beyond what is given, so that a secret on the edge is seen whole. */
+const EDGE = 500;
+
 function shown(value: unknown): string {
-  const text = redact(typeof value === 'string' ? value : JSON.stringify(value ?? ''));
-  return text.length <= HEAD + TAIL ? text : `${text.slice(0, HEAD)}\n[… ${text.length - HEAD - TAIL} characters left out …]\n${text.slice(-TAIL)}`;
+  const text = typeof value === 'string' ? value : JSON.stringify(value ?? '');
+  if (text.length <= HEAD + TAIL) return redact(text);
+  // An answer can be megabytes long: only what is given is looked at.
+  const start = redact(text.slice(0, HEAD + EDGE)).slice(0, HEAD);
+  const end = redact(text.slice(-(TAIL + EDGE))).slice(-TAIL);
+  return `${start}\n[… ${text.length - HEAD - TAIL} characters left out …]\n${end}`;
 }
 
 /** The text of a result's content, which may be in parts. */

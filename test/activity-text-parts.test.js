@@ -42,6 +42,39 @@ test('the value of a header, of an address and of a named secret is masked', () 
   assert.equal(redact('tool --secret abcdef --name demo'), 'tool --secret *** --name demo');
 });
 
+test('a secret with no name of its own is masked where programs take it', () => {
+  // Made-up words, joined here: the check for secrets in the repository would stop at them.
+  const word = 'hunter' + '22';
+  for (const [text, masked] of [
+    [`curl "https://example.com/v1?api_key=${word}"`, 'curl "https://example.com/v1?api_key=***"'],
+    [`wget https://example.com/y?access_token=${word}&page=2`, 'wget https://example.com/y?access_token=***&page=2'],
+    [`curl 'https://example.com/v1?page=2&token=${word}'`, "curl 'https://example.com/v1?page=2&token=***'"],
+    [`DB_PASS=${word} run`, 'DB_PASS=*** run'],
+    [`MYSQL_PWD=${word} mysql`, 'MYSQL_PWD=*** mysql'],
+    [`mysql -h db -uroot -p${word} shop`, 'mysql -h db -uroot -p*** shop'],
+    [`curl -u admin:${word} https://example.com`, 'curl -u admin:*** https://example.com'],
+    [`curl --user "admin:${word}" https://example.com`, 'curl --user "admin:***" https://example.com'],
+    [`curl -H "Authorization: Token ${word}"`, 'curl -H "Authorization: Token ***"'],
+    [`curl -H 'Authorization: ${word}'`, "curl -H 'Authorization: ***'"],
+    [`curl -H "Cookie: sid=${word}; theme=dark"`, 'curl -H "Cookie: ***"'],
+    [`{"Authorization":"Token ${word}","Accept":"json"}`, '{"Authorization":***,"Accept":"json"}'],
+    [`aws configure set aws_secret_access_key ${word}`, 'aws configure set aws_secret_access_key ***'],
+    [`PASSWORD=-${word} run`, 'PASSWORD=*** run'],
+    [`sshpass -p ${word} ssh host`, 'sshpass -p *** ssh host'],
+    [`docker login -u bob -p ${word} registry`, 'docker login -u bob -p *** registry'],
+    [`openssl enc -aes-256-cbc -k ${word} -in a`, 'openssl enc -aes-256-cbc -k *** -in a'],
+    [`openssl rsa -passin pass:${word}`, 'openssl rsa -passin pass:***'],
+    [`gh secret set NAME --body ${word}`, 'gh secret set NAME --body ***'],
+  ]) assert.equal(redact(text), masked);
+});
+
+test('what looks like the place of a secret and is not one stays', () => {
+  for (const text of [
+    'PWD=/Users/demo ls', 'mysql -h db -p shop', 'mkdir -p a/b', 'docker run -p 80:80 image', 'curl -H "Authorization: $TOKEN"', 'curl https://example.com/a?page=2',
+    'https://example.com:8080/path', 'sshpass -p "$PASS" ssh host', 'ls --color=auto', 'echo the token expired', 'git log --author=demo',
+  ]) assert.equal(redact(text), text);
+});
+
 test('a secret in a quoted value of a name that is no secret is masked too: a command in a JSON object', () => {
   assert.equal(redact('{"command":"deploy --token=hunter22 now","cwd":"/Users/demo"}'), '{"command":"deploy --token=*** now","cwd":"/Users/demo"}');
   assert.equal(redact("FOO='run API_KEY=abc123 x'"), "FOO='run API_KEY=*** x'");

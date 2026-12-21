@@ -77,6 +77,10 @@ test('usage: by model, with no cost for a model of which one answer has no price
   assert.deepEqual(usageOf[0], { model: 'claude-opus-4-5', input: 1_000_000, output: 1_000_100, cacheRead: 0, cacheWrite: 0, responses: 2, costUsd: 30.0025 });
   assert.deepEqual(plain(queries.usage({ ...mine, since: at(3) })).map(({ model }) => model), ['claude-opus-4-5', 'gpt-5.4', 'unpriced-model']);
   assert.deepEqual(plain(queries.usage({ ...mine, until: at(2) })).map(({ model }) => model), ['claude-opus-4-5']);
+  // A range that ends at midnight has nothing of the day that begins then.
+  const midnight = new Date(new Date(at(2)).setHours(0, 0, 0, 0)).toISOString();
+  assert.deepEqual(queries.usage({ ...mine, until: midnight }).length, queries.usage({ ...mine, until: new Date(Date.parse(midnight) - 1).toISOString() }).length);
+  assert.ok(queries.usage({ ...mine, until: midnight }).reduce((sum, { responses }) => sum + responses, 0) < queries.usage(mine).reduce((sum, { responses }) => sum + responses, 0));
 });
 
 test('usage: by session, the sessions that used something each with its models', () => {

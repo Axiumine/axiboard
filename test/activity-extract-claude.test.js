@@ -134,11 +134,11 @@ test('lines with nothing to tell, with no time or no JSON are not an error', () 
     { type: 'user', timestamp: AT, message: { content: [3, 'x', { type: 'text', text: 'a "usage" word' }] } },
   ]);
   assert.deepEqual(found, []);
-  assert.deepEqual(state, { counted: [] });
+  assert.deepEqual(state, { counted: [], origins: [] });
 });
 
 test('a state that was saved in another shape starts again from nothing', () => {
-  assert.deepEqual(read([], { saved: 'junk' }).state, { counted: [] });
-  assert.deepEqual(read([], { saved: { counted: 'x' } }).state, { counted: [] });
-  assert.deepEqual(read([]).state, { counted: [] });
+  assert.deepEqual(read([], { saved: 'junk' }).state, { counted: [], origins: [] });
+  assert.deepEqual(read([], { saved: { counted: 'x' } }).state, { counted: [], origins: [] });
+  assert.deepEqual(read([]).state, { counted: [], origins: [] });
 });

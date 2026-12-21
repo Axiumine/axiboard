@@ -70,6 +70,13 @@ test('the secrets of an input and of an output are masked before they leave', ()
   assert.match(input, /\*\*\*/);
 });
 
+test('a secret on the edge of what is left out is masked, whichever side it is on', () => {
+  const secret = ['gh', 'p_', 'a1b2c3d4e5f6'].join('');
+  const { output } = read(transcript([answer('t1', `${'a'.repeat(2993)} ${secret} ${'m'.repeat(5000)} ${secret} ${'z'.repeat(2990)}`)]), 't1');
+  assert.equal(output.includes('a1b2c3'), false);
+  assert.equal(output.includes('5f6'), false);
+});
+
 test('Codex: the item that completed holds both, and a call and its answer hold one each', () => {
   const done = { type: 'event_msg', payload: { type: 'item_completed', item: { id: 'i1', type: 'CommandExecution', command: 'ls -la', aggregated_output: 'total 0' } } };
   const patch = { type: 'event_msg', payload: { item: { id: 'i2', changes: [{ path: 'a.ts' }], result: { ok: true } } } };

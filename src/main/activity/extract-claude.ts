@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The actions and the tokens of a Claude Code transcript (one JSON object per
-// line). A fork starts with a copy of the conversation it came from: those lines
-// name it (`forkedFrom`) and are counted there, not here. An answer takes a line
-// for each of its blocks, each with the tokens of the whole answer: they are
-// counted once, by the answer's id.
+// line). A fork starts with a copy of the conversation it came from, which is
+// counted there, not here: a line `derived-from` says which one it is, and the
+// answers that are in it too are the copy (older versions say it on each line,
+// `forkedFrom`). An answer takes a line for each of its blocks, each with the
+// tokens of the whole answer: they are counted once, by the answer's id.
 import { targetsOf } from './targets';
 import { countOf, isRecord, parseLine, recordOf, textOf, type LineReader, type Sink, type TokenCounts, type TranscriptOf } from './events';
 
@@ -14,7 +15,7 @@ type Counted = [id: string, tokens: TokenCounts][];
 /** Blocks of one answer can have results of others between them, never many. */
 const REMEMBERED = 16;
 /** Most lines hold none of these: they are not worth parsing. */
-const TELLS = ['"tool_use', '"tool_result"', '"usage"'];
+const TELLS = ['"tool_use', '"tool_result"', '"usage"', '"derived-from"'];
 /** What Claude Code writes itself, in place of an answer. */
 const NOT_A_MODEL = '<synthetic>';
 /** How a refused call answers: it did not fail, the user did not want it. */
@@ -52,23 +53,39 @@ function stateOf(block: Record<string, unknown>, entry: Record<string, unknown>)
   return block.is_error === true ? 'error' : 'ok';
 }
 
+/** The sessions a transcript says it comes from, without itself: one that was compacted or resumed names itself. */
+function originsOf(entry: Record<string, unknown>): string[] {
+  const sessions: unknown[] = Array.isArray(entry.sessions) ? entry.sessions : [];
+  return sessions.map(session => textOf(recordOf(session).id)).filter(id => id !== '' && id !== entry.sessionId);
+}
+
 class ClaudeReader implements LineReader {
   readonly #sink: Sink;
   readonly #agent: string | null;
   readonly #counted: Counted;
+  readonly #answersIn: NonNullable<TranscriptOf['answersIn']>;
+  /** Where the copy this transcript starts with comes from; none once an answer of its own is met. */
+  #origins: string[];
+  #copied: ReadonlySet<string> | null = null;
 
-  constructor(sink: Sink, { agent }: TranscriptOf, saved: unknown) {
-    const { counted } = recordOf(saved);
+  constructor(sink: Sink, { agent, copyOf, answersIn = () => new Set() }: TranscriptOf, saved: unknown) {
+    const { counted, origins } = recordOf(saved);
     this.#sink = sink;
     this.#agent = agent;
     this.#counted = Array.isArray(counted) ? counted as Counted : [];
+    this.#answersIn = answersIn;
+    this.#origins = Array.isArray(origins) ? origins as string[] : [copyOf ?? ''].filter(Boolean);
   }
 
   line(text: string): void {
     if (!TELLS.some(word => text.includes(word))) return;
     const entry = parseLine(text);
-    const at = textOf(entry?.timestamp);
-    if (!entry || !at || entry.forkedFrom) return;
+    if (!entry) return;
+    if (entry.type === 'derived-from') this.#origins.push(...originsOf(entry));
+    else if (textOf(entry.timestamp) && !this.#isCopy(entry)) this.#readMessage(entry, textOf(entry.timestamp));
+  }
+
+  #readMessage(entry: Record<string, unknown>, at: string): void {
     const message = recordOf(entry.message);
     if (entry.type === 'assistant') this.#readAnswer(message, at);
     const blocks: unknown[] = Array.isArray(message.content) ? message.content : [];
@@ -76,7 +93,17 @@ class ClaudeReader implements LineReader {
   }
 
   state(): unknown {
-    return { counted: this.#counted };
+    return { counted: this.#counted, origins: this.#origins };
+  }
+
+  /** Whether an answer is of the conversation this one was copied from. The copy comes first: it is over at the first answer that is not. */
+  #isCopy({ type, message, forkedFrom }: Record<string, unknown>): boolean {
+    if (forkedFrom) return true;
+    if (type !== 'assistant' || !this.#origins.length) return false;
+    this.#copied ??= new Set(this.#origins.flatMap(origin => [...this.#answersIn(origin)]));
+    if (this.#copied.has(textOf(recordOf(message).id))) return true;
+    this.#origins = [];
+    return false;
   }
 
   #readAnswer({ id, model, usage }: Record<string, unknown>, at: string): void {

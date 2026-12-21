@@ -60,6 +60,10 @@ export interface LineReader {
 export interface TranscriptOf {
   /** The subagent that wrote it, or null for the session itself. */
   agent: string | null;
+  /** Another transcript this one is known to start with a copy of. */
+  copyOf?: string;
+  /** The ids of the answers in another transcript, by its session's id or as `copyOf` names it: none when it is not there. */
+  answersIn?: (origin: string) => ReadonlySet<string>;
 }
 
 export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);

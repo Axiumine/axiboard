@@ -8,14 +8,15 @@
 // where the next one starts, so nothing is read twice, whenever the app stops.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import type { Harness } from '../harnesses/types';
 import { scanLines } from '../jsonl-scan';
-import type { ActivityEvent, LineReader, Sink } from './events';
+import type { ActivityEvent, LineReader, Sink, TranscriptOf } from './events';
 import { claudeReader } from './extract-claude';
 import { codexReader } from './extract-codex';
 import { readOpencodeMessages } from './extract-opencode';
 import { createOwnership, type OwnerOf, type OwnershipDb } from './ownership';
-import { codexParent, factsOf, OPENCODE, READ_AS, sourcesOf, stampOf, type ListedSession, type OpencodeSource, type Source } from './sources';
+import { claudeAnswers, codexParent, factsOf, OPENCODE, READ_AS, sourcesOf, stampOf, type ListedSession, type OpencodeSource, type Source } from './sources';
 import type { ActivityStore, FileCursor } from './store';
 
 export interface ScanDb extends OwnershipDb {
@@ -44,7 +45,7 @@ const PART_BYTES = 8 * 1024 * 1024;
 const HEAD_BYTES = 1024;
 const CODEX_FOLDER = 'codex/';
 
-const READERS: Record<string, (sink: Sink, whose: { agent: string | null }, saved?: unknown) => LineReader> = { claude: claudeReader, codex: codexReader };
+const READERS: Record<string, (sink: Sink, whose: TranscriptOf, saved?: unknown) => LineReader> = { claude: claudeReader, codex: codexReader };
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -169,7 +170,7 @@ export class ActivityScan {
   async #readParts(source: Source, cursor: FileCursor, { fd, size }: { fd: number; size: number }): Promise<void> {
     let events: ActivityEvent[] = [];
     const makeReader = READERS[source.facts.cli] ?? claudeReader;
-    const reader = makeReader((event) => { events.push(event); }, source, JSON.parse(cursor.state));
+    const reader = makeReader((event) => { events.push(event); }, this.#whose(source), JSON.parse(cursor.state));
     let length = PART_BYTES;
     for (let isDone = false; !isDone;) {
       const started = this.#now();
@@ -183,6 +184,15 @@ export class ActivityScan {
       events = [];
       await this.#rest((this.#now() - started) / 3);
     }
+  }
+
+  /** A session that was forked has copies of its subagents' transcripts too, under the same names. */
+  #whose({ path: file, agent }: Source): TranscriptOf {
+    const copyOf = agent === null ? null : this.#deps.store.pathOfAgent(agent, file);
+    return {
+      agent, ...(copyOf !== null && { copyOf }),
+      answersIn: origin => claudeAnswers(path.isAbsolute(origin) ? origin : path.join(path.dirname(file), `${origin}.jsonl`)),
+    };
   }
 
   #readOpencode(source: Source): void {

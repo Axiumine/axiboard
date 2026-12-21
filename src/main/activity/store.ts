@@ -24,6 +24,7 @@ const SCHEMA = `
     state TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS activity_files_session ON activity_files (sessionId);
+  CREATE INDEX IF NOT EXISTS activity_files_agent ON activity_files (agent);
   CREATE TABLE IF NOT EXISTS activity_sessions (
     sessionId TEXT PRIMARY KEY,
     cli TEXT NOT NULL,
@@ -122,6 +123,7 @@ function prepareAll(db: Database.Database) {
     file: db.prepare<[string], FileCursor>('SELECT * FROM activity_files WHERE path = ?'),
     stamps: db.prepare<[], { path: string; stamp: string }>('SELECT path, stamp FROM activity_files'),
     ownerOfAgent: db.prepare<[string], { sessionId: string }>('SELECT sessionId FROM activity_files WHERE agent = ?'),
+    pathOfAgent: db.prepare<[string, string], { path: string }>('SELECT path FROM activity_files WHERE agent = ? AND path <> ? ORDER BY id LIMIT 1'),
     addFile: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_files (path, sessionId, agent, stamp, head, offset, state)
       VALUES (@path, @sessionId, @agent, '', @head, 0, 'null')`),
@@ -138,7 +140,8 @@ function prepareAll(db: Database.Database) {
         startedAt = MIN(startedAt, @from), endedAt = MAX(endedAt, @to)`),
     call: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_actions (fileId, sessionId, agent, callId, at, tool, target, gist)
-      VALUES (@fileId, @sessionId, @agent, @callId, @at, @tool, @target, @gist)`),
+      SELECT @fileId, @sessionId, @agent, @callId, @at, @tool, @target, @gist
+      WHERE NOT EXISTS (SELECT 1 FROM activity_actions WHERE sessionId = @sessionId AND at = @at AND callId = @callId AND fileId <> @fileId)`),
     result: db.prepare<[Record<string, unknown>]>(`
       UPDATE activity_actions SET state = @state,
         durationMs = COALESCE(@durationMs, MAX(0, CAST(ROUND((julianday(@at) - julianday(at)) * 86400000) AS INTEGER)))
@@ -154,6 +157,7 @@ function prepareAll(db: Database.Database) {
     addReview: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_reviews (id, projectId, sessionId, at, scope) VALUES (@id, @projectId, @sessionId, @at, @scope)`),
     reviewed: db.prepare<[string], { scope: string }>('SELECT scope FROM activity_reviews WHERE sessionId = ?'),
+    dropReviews: db.prepare<[string]>('DELETE FROM activity_reviews WHERE projectId = ?'),
     rekeyReview: db.prepare<[string, string]>('UPDATE activity_reviews SET sessionId = ? WHERE sessionId = ?'),
     reviews: db.prepare<[string], Record<'id' | 'projectId' | 'sessionId' | 'at' | 'scope', string>>(
       'SELECT * FROM activity_reviews WHERE projectId = ? ORDER BY at DESC'),
@@ -201,6 +205,11 @@ export class ActivityStore {
     return this.#stmts.ownerOfAgent.get(agent)?.sessionId ?? null;
   }
 
+  /** Another transcript of the same subagent, read before this one; null when there is none. */
+  pathOfAgent(agent: string, notThis: string): string | null {
+    return this.#stmts.pathOfAgent.get(agent, notThis)?.path ?? null;
+  }
+
   /** Deletes what is known of some sessions; their transcripts are read again from the start, if they are ever read. */
   forget(sessionIds: readonly string[]): void {
     this.#forget(sessionIds);
@@ -231,6 +240,7 @@ export class ActivityStore {
     if (changes === 0) throw new Error('This transcript was forgotten while it was read');
   }
 
+  /** A subagent that starts from another's conversation has a copy of its calls: each is one action, the first that was read. */
   #writeCall(where: { fileId: number; sessionId: string }, { id, at, tool, targets, agent }: CallEvent): void {
     for (const target of targets) this.#stmts.call.run({ ...where, agent, callId: id, at, tool, target, gist: COMMANDS.has(tool) ? gistOf(target) : null });
   }
@@ -275,6 +285,11 @@ export class ActivityStore {
   /** The sessions a review was given to read; none for any other session. */
   reviewed(sessionId: string): string[] {
     return this.#stmts.reviewed.all(sessionId).flatMap(({ scope }) => (JSON.parse(scope) as SavedReview['scope']).sessionIds);
+  }
+
+  /** Deletes the reviews of a project, and with them what they were given to read. The todos they proposed are the plan's. */
+  forgetReviews(projectId: string): void {
+    this.#stmts.dropReviews.run(projectId);
   }
 
   /** Codex and OpenCode give a session its id after it has started. */

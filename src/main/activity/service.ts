@@ -78,7 +78,10 @@ export class ActivityService {
   /** Turning the index off deletes what it holds of the project. */
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): ActivitySettings {
     this.store.saveSetting(projectId, use, value);
-    if (use === 'index' && value === 'off') this.store.forget(this.sessionsOf(projectId).map(({ sessionId }) => sessionId));
+    if (use === 'index' && value === 'off') {
+      this.store.forget(this.sessionsOf(projectId).map(({ sessionId }) => sessionId));
+      this.store.forgetReviews(projectId);
+    }
     return this.settings(projectId);
   }
 

@@ -66,8 +66,14 @@ test('the settings are the store\'s; turning the index off deletes what is kept 
   assert.deepEqual(service.settings('p-app'), { index: true, cost: true, view: true, review: true });
   assert.deepEqual(service.saveSetting('p-app', 'cost', 'off'), { index: true, cost: false, view: true, review: true });
   assert.equal(service.queries.totals({ sessionIds: ['s1', 's2'] }).actions, 2);
+  service.store.addReview({ id: 'r1', projectId: 'p-app', sessionId: 'rs1', at: at(1), scope: { sessionIds: ['s1'], until: at(2) } });
+  service.store.addReview({ id: 'r2', projectId: 'p-shop', sessionId: 'rs2', at: at(1), scope: { sessionIds: ['s2'], until: at(2) } });
   assert.equal(service.saveSetting('p-app', 'index', 'off').index, false);
   assert.deepEqual(service.sessionsOf('p-app'), []);
+  // Its reviews go too, and with them the right to read what they were given.
+  assert.deepEqual(service.reviews('p-app'), []);
+  assert.deepEqual(service.store.reviewed('rs1'), []);
+  assert.deepEqual(service.store.reviewed('rs2'), ['s2']);
   assert.deepEqual(service.sessionsOf('p-shop').map(({ sessionId }) => sessionId), ['s2']);
   assert.equal(service.saveSetting('p-app', 'index', 'on').index, true);
   assert.equal(service.sessionsOf('p-app').length, 0);

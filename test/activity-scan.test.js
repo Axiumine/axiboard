@@ -102,6 +102,52 @@ test('what was read is not read again while the transcript is the same', async (
   assert.equal(count('activity_files')[0].stamp.startsWith(`${READ_AS}:`), true);
 });
 
+test('a fork is counted without the conversation it was copied from, whichever is read first', async () => {
+  const main = id => path.join(dir, 'proj', `${id}.jsonl`);
+  const use = (id, command) => [{ type: 'tool_use', id, name: 'Bash', input: { command } }];
+  const copied = [answerLine('m1', 1, 5, use('a', 'ls')), resultLine('a', 2)];
+  const marker = sessions => ({ type: 'derived-from', v: 1, sessionId: 'fork', sessions });
+  const helper = [answerLine('h1', 3, 7, use('h', 'pwd')), resultLine('h', 4)];
+  for (const names of [['parent', 'fork'], ['fork', 'parent']]) {
+    write(main('parent'), [...copied, answerLine('m2', 5, 11, use('b', 'only in the parent'))]);
+    write(main('fork'), [marker([{ id: 'parent', via: 'fork' }]), ...copied, answerLine('m3', 6, 13, use('c', 'only in the fork'))]);
+    for (const id of ['parent', 'fork']) write(path.join(dir, 'proj', id, 'subagents', 'agent-ab12.jsonl'), helper);
+    // The one read first is the one that changed last.
+    names.forEach((id, i) => fs.utimesSync(main(id), new Date(2026, 0, 1, 0, 9 - i), new Date(2026, 0, 1, 0, 9 - i)));
+    const { scan, count } = world({ rows: names.map(id => sessionRow(main(id), { sessionId: id })) });
+    scan.note();
+    assert.equal((await scan.work(1000)).left, 0);
+    const commands = count('activity_actions').map(({ sessionId, target }) => `${sessionId}: ${target}`);
+    assert.deepEqual(commands.filter(line => !line.endsWith('pwd')).sort(), ['fork: only in the fork', 'parent: ls', 'parent: only in the parent']);
+    assert.equal(commands.filter(line => line.endsWith('pwd')).length, 1, 'the copy of a subagent is the same subagent');
+    assert.equal(count('activity_usage').reduce((sum, { output }) => sum + output, 0), 5 + 11 + 13 + 7);
+  }
+});
+
+test('a transcript that says it comes from itself, or from one that is gone, is counted whole', async () => {
+  const file = path.join(dir, 'proj', 's1.jsonl');
+  write(file, [
+    { type: 'derived-from', sessionId: 's1', sessions: [{ id: 's1', via: 'compact' }, { via: 'odd' }] }, { type: 'derived-from', sessionId: 's1' },
+    callLine('a', 1), { type: 'derived-from', sessionId: 's1', sessions: [{ id: 'gone', via: 'fork' }] }, answerLine('m1', 2), answerLine('m2', 3),
+  ]);
+  const { scan, count, errors } = world({ rows: [sessionRow(file)] });
+  scan.note();
+  await scan.work(1000);
+  assert.deepEqual(errors, []);
+  assert.equal(count('activity_actions').length, 1);
+  assert.equal(count('activity_usage')[0].responses, 2);
+});
+
+test('a subagent that starts from the conversation of another has its calls counted once', async () => {
+  const file = write(path.join(dir, 'proj', 's1.jsonl'), [callLine('a', 1, 'ls')]);
+  write(path.join(dir, 'proj', 's1', 'subagents', 'agent-aa.jsonl'), [callLine('b', 2, 'pwd')]);
+  write(path.join(dir, 'proj', 's1', 'subagents', 'agent-bb.jsonl'), [callLine('b', 2, 'pwd'), callLine('c', 3, 'id')]);
+  const { scan, count } = world({ rows: [sessionRow(file)] });
+  scan.note();
+  await scan.work(1000);
+  assert.deepEqual(count('activity_actions').map(({ target }) => target).sort(), ['id', 'ls', 'pwd']);
+});
+
 test('the latest transcripts are read first, and what changes now goes before what is left of the past', async () => {
   const file = name => path.join(dir, name, `${name}.jsonl`);
   const at = (name, minute) => { fs.utimesSync(write(file(name), [callLine(name, 1, name)]), new Date(2026, 0, 1, 0, minute), new Date(2026, 0, 1, 0, minute)); };
@@ -412,7 +458,7 @@ test('a session of OpenCode with fewer messages than were read is read again fro
   scan.note();
   await scan.work(1000);
   script.stamp = 't2';
-  script.answer = () => ({ messages: [opencodeMessage(1, 'again', 'echo again')], cursor: 1, reset: true });
+  script.answer = sessionId => ({ messages: [opencodeMessage(1, `again-${sessionId}`, 'echo again')], cursor: 1, reset: true });
   scan.note();
   await scan.work(1000);
   assert.deepEqual(actionsOf(count).map(([, agent, , target]) => [agent, target]).sort(), [[null, 'echo again'], ['o1-child', 'echo again']].sort());

@@ -28,7 +28,10 @@ const TOKENS = 'SUM(input) AS input, SUM(output) AS output, SUM(cacheRead) AS ca
 const ACTION = 'id, sessionId, agent, at, tool, target, state, durationMs';
 
 const paramsOf = ({ sessionIds, since = '', until = EVER }: Range) => ({ ids: JSON.stringify(sessionIds), since, until });
-const daysOf = ({ sessionIds, since, until }: Range) => ({ ids: JSON.stringify(sessionIds), firstDay: since ? dayOf(since) : '', lastDay: until ? dayOf(until) : EVER });
+/** Tokens are kept by day: the days of a range are those it has a part of, and it ends just before `until`. */
+const daysOf = ({ sessionIds, since, until }: Range) => ({
+  ids: JSON.stringify(sessionIds), firstDay: since ? dayOf(since) : '', lastDay: until ? dayOf(new Date(Date.parse(until) - 1).toISOString()) : EVER,
+});
 
 /** Any text, as LIKE takes it with `\` before what is not a wildcard. */
 const containing = (text: string): string => ['%', text.replace(/[\\%_]/g, char => `\\${char}`), '%'].join('');

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Axiboard Mobile takes `plist` 5.2.2, which the Expo build tools read through `xcode`: the versions before 5.0.1 recurse without a limit in their binary parser (GHSA-rwwr-mcmf-whxp).
+
 ## [1.23.0] - 2026-12-21
 
 ### Added

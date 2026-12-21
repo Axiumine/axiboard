@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A project has an **Activity** tab: what its agents did, read from the transcripts of Claude Code, Codex and OpenCode, the past ones and the subagents' too. Every tool call with its target, how it ended and how long it took; the tools used most, the commands that come back, a search, and the timeline of each session. Axiboard keeps no answer of a tool, and masks the secrets it recognises in commands.
+- Tokens and cost for each session, model and week, at the prices of the API: a measure to compare with, not what a plan costs.
+- **Review the sessions**, in the Activity tab, starts a session that reads what the past ones did and proposes, as todos of the project, the scripts, skills and lines of `CLAUDE.md` that would make the next ones work better. The tab also counts signals by itself, with no model.
+- **Download the history**, in a project's Settings, writes a Markdown file with the parts and the days you choose: a PRD put together from the brief, the plan, the factory's specs and the todos, a summary, the signals, the reviews, and the sessions with their first prompt, files, commands and timeline.
+- Each part can be turned off in a project's Settings; turning the index off deletes what is kept of the project.
+- Sessions have three more tools: `search_actions`, `read_activity` and `read_action`.
+- Axiboard Mobile and Axiboard Remote have the Activity tab and its switches, with this version on the computer.
+- GH Actions, in a project's Git tab, has a Pending jobs page (under Management): every job of the repository that has not started, with how long it has waited and why (runners busy or offline, no runner with its labels, waiting for approval, a concurrency group, GitHub's own queue), as the Axirunners dashboard shows it but read through the GitHub CLI with your own login, with no GitHub App and no exporter. The Columns button chooses which columns the table shows, and the choice is kept.
+
 ### Changed
 
 - The Mac apps, Axiboard and Axiboard Remote, are signed with an Apple Developer ID and notarized by Apple, the dmg and the app in it: a download opens without a question, with no right-click › Open and no `xattr`, even offline. The identity of the app is now its team, so macOS takes each version as the same app: the updates go by themselves, and the Keychain and the app's permissions are asked once, not at each version. A Mac on Axiboard 1.20.1, the first published version that accepts a Developer ID update, updates to this one by itself. A Mac on 1.20.0 (only builds made by hand exist) or on 1.19.0 or older, signed with the certificate of Axiboard's own, installs this version by hand once: its updater refuses it, says "update failed. The download is not signed as this app is: it was not installed." and stays as it was. Download the dmg from the release page (the **Download page** button) and drag the app over the old one in Applications; the system asks once more for the Keychain password and the app's permissions. From then on updates install by themselves. A build made on the computer is signed with the Developer ID when it has the certificate, and ad hoc when it has none.

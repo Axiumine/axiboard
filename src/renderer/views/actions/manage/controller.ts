@@ -6,8 +6,10 @@
 // a new one is made wherever the legacy view repainted. The tab around it
 // (shell, sidebar, polling, dialogs' refresh) reaches it through ManageHost.
 import type { ReactNode } from 'react';
+import { DEFAULT_COLUMNS, loadColumns, saveColumns, toggleColumn } from './pending-model';
+import type { ColumnKey } from './pending-model';
 import type {
-  CacheOptions, CachesAnswer, DeploymentsAnswer, Entry, Failure, ManageHost, ManagePage, ManageSnapshot, RateInfo, RunnersAnswer,
+  CacheOptions, CachesAnswer, DeploymentsAnswer, Entry, Failure, ManageHost, ManagePage, ManageSnapshot, PendingAnswer, RateInfo, RunnersAnswer,
 } from './types';
 
 type Answer = { ok: true; rate?: RateInfo } | Failure;
@@ -40,6 +42,7 @@ export class ManageController {
       page,
       caches: { opts: { ref: '', key: '', sort: 'last_accessed_at', direction: 'desc', page: 1 }, entry: newEntry() },
       runners: newEntry(),
+      pending: { entry: newEntry(), columns: loadColumns() },
       deployments: { environment: null, entry: newEntry(), more: [] },
     };
   }
@@ -85,6 +88,7 @@ export class ManageController {
   load(page: ManagePage, opts: { quiet?: boolean } = {}): void {
     if (page === 'caches') void this.loadCaches(opts);
     else if (page === 'runners') void this.loadRunners(opts);
+    else if (page === 'pending') void this.loadPending(opts);
     else if (page === 'deployments') void this.loadDeployments(opts);
   }
 
@@ -121,6 +125,30 @@ export class ManageController {
 
   loadRunners(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
     return this.loadInto<RunnersAnswer>(() => this.snap.runners, runners => this.set({ runners }), 'getActionsRunners', {}, !!opts.quiet);
+  }
+
+  loadPending(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
+    return this.loadInto<PendingAnswer>(
+      () => this.snap.pending.entry,
+      entry => this.set({ pending: { ...this.snap.pending, entry } }),
+      'getActionsPending',
+      {},
+      !!opts.quiet,
+    );
+  }
+
+  /** Show or hide a column of the Pending jobs table, and keep the choice for the next visit. */
+  toggleColumn(key: ColumnKey): void {
+    const columns = toggleColumn(this.snap.pending.columns, key);
+    saveColumns(columns);
+    this.set({ pending: { ...this.snap.pending, columns } });
+  }
+
+  /** The columns the table starts with. */
+  resetColumns(): void {
+    const columns = [...DEFAULT_COLUMNS];
+    saveColumns(columns);
+    this.set({ pending: { ...this.snap.pending, columns } });
   }
 
   loadDeployments(opts: { quiet?: boolean } = {}): Promise<Answer | null> {

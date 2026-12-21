@@ -42,17 +42,17 @@ interface SquadSession { name: string; role: SquadRole; runtime: string; initial
     trio: [member('lead', 'lead', 'claude'), member('dev1', 'dev', 'codex'), member('reviewer', 'reviewer', 'claude')],
     star: [member('lead', 'lead', 'claude'), member('dev1', 'dev', 'claude'), member('dev2', 'dev', 'codex'), member('reviewer', 'reviewer', 'codex')],
   };
-
   /**
    * The sessions of a squad, the lead first: [{ name, role, runtime, initialPrompt }].
    * `clis` chooses a CLI by a member's name. Throws, with a sentence for the
    * user, for an unknown preset, a blank goal or a CLI that is not one of the three.
    */
   function squadLaunchPlan(presetId: string, goal: unknown, clis: Record<string, string | null | undefined> | null = {}): SquadSession[] {
-    if (!Object.hasOwn(SQUAD_PRESETS, presetId)) throw new Error(`There is no squad preset named "${presetId}".`);
+    const preset = Object.hasOwn(SQUAD_PRESETS, presetId) ? SQUAD_PRESETS[presetId] : undefined;
+    if (!preset) throw new Error(`There is no squad preset named "${presetId}".`);
     if (typeof goal !== 'string' || !goal.trim()) throw new Error('Write the goal of the squad.');
     const chosen = clis && typeof clis === 'object' ? clis : {};
-    const members = SQUAD_PRESETS[presetId]!.map(({ name, role, cli }) => {
+    const members = preset.map(({ name, role, cli }) => {
       const runtime = Object.hasOwn(chosen, name) && chosen[name] != null ? chosen[name] as string : cli;
       if (!SQUAD_CLIS.includes(runtime)) throw new Error(`"${runtime}" is not a CLI a squad can use.`);
       return { name, role, runtime };

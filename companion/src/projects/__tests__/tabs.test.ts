@@ -11,6 +11,7 @@ describe('parseTab', () => {
     expect(parseTab('todos')).toBe('todos');
     expect(parseTab('session')).toBe('session');
     expect(parseTab('factory')).toBe('factory');
+    expect(parseTab('activity')).toBe('activity');
   });
 
   it('opens Git for the tabs that moved under it', () => {
@@ -50,7 +51,7 @@ describe('parseGitView', () => {
 
 describe('PROJECT_TABS', () => {
   it('lists the tabs in the desktop order', () => {
-    expect(PROJECT_TABS.map((t) => t.label)).toEqual(['Overview', 'Sessions', 'Plan', 'Todos', 'Files', 'Git', 'Factory', 'Node Knowledge', 'Preload', 'Settings']);
+    expect(PROJECT_TABS.map((t) => t.label)).toEqual(['Overview', 'Sessions', 'Plan', 'Todos', 'Files', 'Git', 'Factory', 'Activity', 'Node Knowledge', 'Preload', 'Settings']);
   });
 });
 
@@ -167,5 +168,11 @@ describe('shownTab', () => {
 
   it('is Overview when the bar no longer has it, so the page is never blank', () => {
     expect(shownTab(tabs, 'factory')).toBe('overview');
+  });
+
+  it('is Overview for the Activity tab of a project that turned it off, and the tab again when it is back', () => {
+    const without = PROJECT_TABS.filter(({ key }) => key !== 'activity');
+    expect(shownTab(without, 'activity')).toBe('overview');
+    expect(shownTab(PROJECT_TABS, 'activity')).toBe('activity');
   });
 });

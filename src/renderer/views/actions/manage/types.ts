@@ -4,8 +4,9 @@
 // the view keeps, typed from how actions-manage-view.js reads them.
 
 import type { ReactNode } from 'react';
+import type { ColumnKey } from './pending-model';
 
-export type ManagePage = 'caches' | 'runners' | 'deployments';
+export type ManagePage = 'caches' | 'runners' | 'pending' | 'deployments';
 
 export interface Notice { kind: 'ok' | 'error' | 'busy'; text: string }
 
@@ -44,6 +45,36 @@ export interface RunnersAnswer extends Rated {
   ok: true;
   admin?: boolean;
   runners?: Runner[];
+}
+
+/** A job (or a whole run) that has not started: actions-pending.ts's PendingJob. */
+export interface PendingJob {
+  key: string;
+  runId: number;
+  attempt: number;
+  jobId: number | null;
+  workflow: string;
+  title: string;
+  job: string;
+  branch: string;
+  event: string;
+  actor: string;
+  labels: string[];
+  state: string;
+  reason: string;
+  url: string;
+  since: string;
+}
+export interface PendingAnswer extends Rated {
+  ok: true;
+  owner: string;
+  repo: string;
+  jobs: PendingJob[];
+  /** How many unfinished runs were looked at, and whether there were more. */
+  runs: number;
+  truncated: boolean;
+  /** False when some runner the repository may use could not be read. */
+  runnersComplete: boolean;
 }
 
 export interface Deployment {
@@ -100,6 +131,7 @@ export interface ManageSnapshot {
   page: ManagePage;
   caches: { opts: CacheOptions; entry: Entry<CachesAnswer> };
   runners: Entry<RunnersAnswer>;
+  pending: { entry: Entry<PendingAnswer>; columns: ColumnKey[] };
   deployments: { environment: string | null; entry: Entry<DeploymentsAnswer>; more: DeploymentsAnswer[] };
   /** The dialog on screen (a confirmation of a change): drawn beside the page, as a portal over the window. */
   dialog?: { key: number; node: ReactNode } | null;

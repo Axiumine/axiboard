@@ -273,6 +273,7 @@ contextBridge.exposeInMainWorld('api', {
   getActionsRefs: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-refs', id, folderPath, opts),
   getActionsCaches: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-caches', id, folderPath, opts),
   getActionsRunners: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-runners', id, folderPath, opts),
+  getActionsPending: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-pending', id, folderPath, opts),
   getActionsDeployments: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-deployments', id, folderPath, opts),
   editActions: (id, folderPath, params) => ipcRenderer.invoke('edit-actions', id, folderPath, params),
   saveActionsArtifact: (id, folderPath, opts) => ipcRenderer.invoke('save-actions-artifact', id, folderPath, opts),
@@ -647,5 +648,14 @@ contextBridge.exposeInMainWorld('api', {
   },
   onOpenedFilesChanged: (callback) => {
     ipcRenderer.on('opened-files-changed', () => callback());
+  },
+  getActivity: (projectId, options) => ipcRenderer.invoke('get-activity', projectId, options),
+  searchActivity: (projectId, search) => ipcRenderer.invoke('search-activity', projectId, search),
+  getActivitySettings: (projectId) => ipcRenderer.invoke('get-activity-settings', projectId),
+  saveActivitySetting: (projectId, use, on) => ipcRenderer.invoke('save-activity-setting', projectId, use, on),
+  reviewActivity: (projectId) => ipcRenderer.invoke('review-activity', projectId),
+  downloadHistory: (projectId, request) => ipcRenderer.invoke('download-history', projectId, request),
+  onActivityChanged: (callback) => {
+    ipcRenderer.on('activity-changed', (_event, projectId) => callback(projectId));
   },
 });

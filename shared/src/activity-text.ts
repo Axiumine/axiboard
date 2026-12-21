@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The words and the numbers of the activity: how the Activity tab, the settings,
+// the phone and the history that can be downloaded name things and write times,
+// tokens and costs, so that they say the same everywhere.
+//
+// Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import type { ActivitySignal, ActivityTokens, ActivityUsage, ActivityUse, HistorySection } from './activity-types';
+
+/** What a project can turn off, in the order the settings show it. */
+const ACTIVITY_USES: readonly { use: ActivityUse; label: string; hint: string }[] = [
+  { use: 'index', label: 'Index of the actions', hint: 'What the agents did, read from their transcripts: the tool, its target, how it ended. Never what it answered. Turning it off deletes what is kept of this project.' },
+  { use: 'cost', label: 'Tokens and cost', hint: 'For each session and model, at the prices of the API: a measure to compare with, not what your plan costs.' },
+  { use: 'view', label: 'Activity tab', hint: 'The tab with the actions, the timeline of each session and the totals.' },
+  { use: 'review', label: 'Review of the harness', hint: 'The signals, counted without a model, and the button that starts a session to propose improvements as todos.' },
+];
+
+/** What the history can hold, in the order it is written; `use` is what must be on for it, beside the index. */
+const HISTORY_SECTIONS: readonly { id: HistorySection; label: string; hint: string; use: ActivityUse | null }[] = [
+  { id: 'prd', label: 'PRD', hint: 'Product requirements: the brief, the plan, the specs of the factory and the open todos, as they are now', use: null },
+  { id: 'summary', label: 'Summary', hint: 'Sessions, actions, errors, tokens and cost by CLI and model, the tools used most', use: null },
+  { id: 'signals', label: 'Signals', hint: 'Commands that come back, tools that fail, scripts thrown away', use: 'review' },
+  { id: 'reviews', label: 'Reviews of the harness', hint: 'When they were done, the todos they proposed and where those are', use: 'review' },
+  { id: 'sessions', label: 'Sessions, day by day', hint: 'When, which CLI, who started it, models, tokens, actions, errors', use: null },
+  { id: 'prompts', label: 'First prompt of each session', hint: 'What you asked, in your words', use: null },
+  { id: 'changes', label: 'Files changed and commands', hint: 'For each session, with how they ended and how long they took', use: null },
+  { id: 'timeline', label: 'Whole timeline', hint: 'Every action of each session: a long file in a big project', use: null },
+  { id: 'legend', label: 'Legend', hint: 'How times and costs are counted, and what is not there', use: null },
+];
+
+const CLI_LABELS: Partial<Record<string, string>> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
+const cliLabel = (cli: string): string => CLI_LABELS[cli] ?? cli;
+
+/** A tool of an MCP server as `server: tool`, without the plugin the server came with; any other by its name. */
+function toolLabel(tool: string): string {
+  const [prefix, server, ...name] = tool.split('__');
+  return prefix === 'mcp' && server && name.length ? `${server.replace(/^plugin_[^_]+_/, '')}: ${name.join('__')}` : tool;
+}
+
+/** Two units at most, the second left out when it is nothing: `1 min 12 s`, `2 h`. */
+function twoUnits(value: number, each: number, names: [string, string]): string {
+  const rest = value % each;
+  const whole = `${Math.floor(value / each)} ${names[0]}`;
+  return rest ? `${whole} ${rest} ${names[1]}` : whole;
+}
+
+function formatDuration(ms: number): string {
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds} s`;
+  return seconds < 3600 ? twoUnits(seconds, 60, ['min', 's']) : twoUnits(Math.round(seconds / 60), 60, ['h', 'min']);
+}
+
+const UNITS: readonly [number, string][] = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k']];
+
+function formatTokens(count: number): string {
+  const unit = UNITS.find(([size]) => count >= size);
+  if (!unit) return String(count);
+  const value = count / unit[0];
+  return `${value >= 100 ? Math.round(value) : Math.round(value * 10) / 10} ${unit[1]}`;
+}
+
+function formatCost(usd: number | null): string {
+  if (usd === null) return 'not known';
+  if (usd > 0 && usd < 0.01) return '< $0.01';
+  return `$${usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+const tokenTotal = ({ input, output, cacheRead, cacheWrite }: ActivityTokens): number => input + output + cacheRead + cacheWrite;
+
+/** What several models cost together; `isPartial` when the price of one of them is not known. */
+function costTotal(usage: readonly ActivityUsage[]): { usd: number | null; isPartial: boolean } {
+  const known = usage.flatMap(({ costUsd }) => (costUsd === null ? [] : [costUsd]));
+  return { usd: known.length ? known.reduce((sum, cost) => sum + cost, 0) : null, isPartial: known.length > 0 && known.length < usage.length };
+}
+
+function costText(usage: readonly ActivityUsage[]): string {
+  const { usd, isPartial } = costTotal(usage);
+  return isPartial ? `${formatCost(usd)} and more` : formatCost(usd);
+}
+
+const times = (count: number, one: string): string => `${count.toLocaleString('en-US')} ${one}${count === 1 ? '' : 's'}`;
+
+/** A share in a hundred; one that is there and rounds to nothing is less than 1%. */
+function percent(part: number, whole: number): string {
+  if (!whole) return '0%';
+  const share = Math.round((part / whole) * 100);
+  return share === 0 && part > 0 ? '<1%' : `${share}%`;
+}
+
+/** What an action was aimed at, for a line that has no room: a command without the folder it goes into first. */
+const shortTarget = (target: string): string => target.replace(/^cd [^;&|]+(?:&&|;)\s*(?=\S)/, '');
+
+/** A signal in a line: what it is about, and what was seen. */
+function signalText({ kind, subject, count, sessions, errors }: ActivitySignal): { subject: string; detail: string } {
+  const seen = `${times(count, 'time')} in ${times(sessions, 'session')}`;
+  switch (kind) {
+    case 'repeated-command': return { subject, detail: `run ${seen}: a script or a tool could do it` };
+    case 'throwaway-script': return { subject: `Scripts in ${subject}, written in the command`, detail: `${seen}: what comes back could be kept as a tool` };
+    case 'retried': return { subject: toolLabel(subject), detail: `failed and was tried again ${seen}` };
+    case 'failing-tool': return { subject: toolLabel(subject), detail: `fails ${percent(errors, count)} of the time: ${errors} of ${times(count, 'call')} in ${times(sessions, 'session')}` };
+    case 'reread-file': return { subject, detail: `read ${seen}: what is looked for there could be in the brief` };
+  }
+}
+
+export {
+  ACTIVITY_USES, HISTORY_SECTIONS, cliLabel, costText, costTotal, formatCost, formatDuration, formatTokens, percent, shortTarget, signalText, times, tokenTotal, toolLabel,
+};

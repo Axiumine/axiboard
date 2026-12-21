@@ -6,6 +6,7 @@
 // reading it on the main thread freezes every window and terminal. Only the part
 // asked for goes back to the main thread.
 
+import { readActionText, type ActionText, type MessagesSource } from './activity/read-action';
 import { lastAssistantMessage } from './session-preview';
 import type { ConversationPart, TranscriptEntry, TranscriptHarness, TranscriptRead } from './transcript-reader';
 import { conversationBefore, conversationTail, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince } from './transcript-reader';
@@ -31,6 +32,7 @@ interface TranscriptRequest {
   count?: number;
   before?: number;
   messages?: number;
+  action?: { path: string; callId: string };
 }
 
 /** The entries at the end of a transcript, and whether they are all of it. */
@@ -98,7 +100,12 @@ async function recent(harness: TranscriptHarness, { row, messages }: TranscriptR
   return readFromEnd(harness.transcriptPath(row), enough, (entries) => ({ entries: harness.toViewerEntries(entries), complete: true }), false);
 }
 
-const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent };
+/** What one tool call was given and what it answered (activity/read-action.ts). */
+function action(harness: TranscriptHarness, { row, action: wanted }: TranscriptRequest): Promise<ActionText> {
+  return Promise.resolve(readActionText(harness as MessagesSource, { ...wanted as { path: string; callId: string }, cli: row.runtime ?? 'claude' }));
+}
+
+const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent, action };
 
 /** Does one read, with the CLI of the session's row. */
 function runTranscriptRequest(request: TranscriptRequest, harnessOf: (runtime: string | undefined) => TranscriptHarness): Promise<unknown> {

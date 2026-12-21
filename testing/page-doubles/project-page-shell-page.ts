@@ -118,6 +118,7 @@ export const call = {
   renderPlanTab: page<(project: PProject, body: HTMLElement, tab: string) => void>('renderPlanTab'),
   renderProjectGitWorkspace: page<(project: PProject, body: HTMLElement) => void>('renderProjectGitWorkspace'),
   renderFactoryTab: page<(project: PProject, body: HTMLElement) => void>('renderFactoryTab'),
+  renderActivityTab: page<(project: PProject, body: HTMLElement, onLeave: () => void) => void>('renderActivityTab'),
   renderKnowledgeTab: page<(project: PProject, body: HTMLElement) => void>('renderKnowledgeTab'),
   renderEnvTab: page<(project: PProject, body: HTMLElement) => void>('renderEnvTab'),
   renderSideCards: page<(project: PProject, side: HTMLElement) => void>('renderSideCards'),

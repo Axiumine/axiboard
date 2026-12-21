@@ -95,6 +95,7 @@ describe('actPollDelay', () => {
   test('the list and the deployments read every 30 s, a page that does not change never', () => {
     expect(actPollDelay(at({ kind: 'runs', workflowId: null }))).toBe(ACT_LIST_POLL_MS);
     expect(actPollDelay(at({ kind: 'deployments' }))).toBe(ACT_LIST_POLL_MS);
+    expect(actPollDelay(at({ kind: 'pending' }))).toBe(ACT_LIST_POLL_MS);
     expect(actPollDelay(at({ kind: 'caches' }))).toBeNull();
     expect(actPollDelay(at({ kind: 'file', path: 'a.yml', ref: 'main' }))).toBeNull();
   });

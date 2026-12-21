@@ -30,7 +30,11 @@ runs:
     - name: Stricter compiler options, ratcheted (.strict-types-baseline.json)
       shell: bash
       run: npm run typecheck:strict
+    # Each of ESLint's workers holds the TypeScript program in its own heap: the default limit (4 GB) is not enough on
+    # every runner (ERR_WORKER_OUT_OF_MEMORY).
     - name: ESLint, zero findings outside eslint-suppressions.json
+      env:
+        NODE_OPTIONS: --max-old-space-size=8192
       shell: bash
       run: npx eslint . --max-warnings 0 --concurrency auto
     - name: Knip, ratcheted (.knip-baseline.json)

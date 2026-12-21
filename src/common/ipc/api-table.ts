@@ -233,6 +233,7 @@ export const API_TABLE = {
   getActionsRefs: { kind: 'invoke', channel: 'get-actions-refs', args: ['id', 'folderPath', 'opts'] },
   getActionsCaches: { kind: 'invoke', channel: 'get-actions-caches', args: ['id', 'folderPath', 'opts'] },
   getActionsRunners: { kind: 'invoke', channel: 'get-actions-runners', args: ['id', 'folderPath', 'opts'] },
+  getActionsPending: { kind: 'invoke', channel: 'get-actions-pending', args: ['id', 'folderPath', 'opts'] },
   getActionsDeployments: { kind: 'invoke', channel: 'get-actions-deployments', args: ['id', 'folderPath', 'opts'] },
   editActions: { kind: 'invoke', channel: 'edit-actions', args: ['id', 'folderPath', 'params'] },
   saveActionsArtifact: { kind: 'invoke', channel: 'save-actions-artifact', args: ['id', 'folderPath', 'opts'] },
@@ -448,6 +449,14 @@ export const API_TABLE = {
   onFileChanged: { kind: 'on', channel: 'file-changed', args: ['filePath'] },
   // A file opened with Axiboard from the system went into the opened files (app/open-with.ts).
   onOpenedFilesChanged: { kind: 'on', channel: 'opened-files-changed', args: [] },
+  // The activity of the agents (src/main/activity/ipc.ts, src/common/ipc/activity-api.d.ts).
+  getActivity: { kind: 'invoke', channel: 'get-activity', args: ['projectId', 'options'] },
+  searchActivity: { kind: 'invoke', channel: 'search-activity', args: ['projectId', 'search'] },
+  getActivitySettings: { kind: 'invoke', channel: 'get-activity-settings', args: ['projectId'] },
+  saveActivitySetting: { kind: 'invoke', channel: 'save-activity-setting', args: ['projectId', 'use', 'on'] },
+  reviewActivity: { kind: 'invoke', channel: 'review-activity', args: ['projectId'] },
+  downloadHistory: { kind: 'invoke', channel: 'download-history', args: ['projectId', 'request'] },
+  onActivityChanged: { kind: 'on', channel: 'activity-changed', args: ['projectId'] },
   // The software factory (src/main/factory/ipc.ts, src/common/ipc/factory-api.d.ts).
   getFactoryState: { kind: 'invoke', channel: 'get-factory-state', args: ['projectId'] },
   getFactoryWorkItems: { kind: 'invoke', channel: 'get-factory-work-items', args: ['projectId', 'source'] },

@@ -18,6 +18,7 @@ import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
 import type { Harness, SessionRow } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
+import { createActivity } from './app/activity-wiring';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
@@ -453,8 +454,8 @@ const { SessionIndexer } = require('./session-indexer') as SessionIndexerModule;
 const sessionIndexer = new SessionIndexer({
   projectsDir: PROJECTS_DIR,
   onStatus: (text, type) => sessionCache.sendStatus(text, type),
-  onChanged: () => sessionCache.notifyRendererProjectsChanged('sessions'),
-  onError: err => log.error('[indexer]', err),
+  onChanged: () => sessionCache.notifyRendererProjectsChanged('sessions'), onError: err => log.error('[indexer]', err),
+  onActivity: progress => activity.onRead(progress),
 });
 sessionCache.init({
   indexer: sessionIndexer,
@@ -1543,27 +1544,27 @@ const remoteLocalMethods = {
   'add-project-file-bytes': (_client: ClientHandle, projectId: string, name: string, base64: string) => projects.addProjectFileBytes(projectId, name, Buffer.from(base64, 'base64')),
   'save-session-attachment': (_client: ClientHandle, sessionId: string, name: string, base64: string) => phoneAttachments.save(sessionId, name, Buffer.from(base64, 'base64')),
   ...phoneTasks.methods, ...phoneNotificationMethods,
-  'set-plan-item': remotePlanEdit('set-plan-item'),
-  'edit-plan-item': remotePlanEdit('edit-plan-item'),
+  'set-plan-item': remotePlanEdit('set-plan-item'), 'edit-plan-item': remotePlanEdit('edit-plan-item'),
   'mcp-diff-response': (_client: ClientHandle, sessionId: string, diffId: string, action: string) => ({ ok: resolvePendingDiff(sessionId, diffId, action, null) }),
 };
 
 function remoteClientClosed(client: ClientHandle) {
-  sessionNotices.clientClosed(client as unknown as string);
-  terminalFanout.detachClient(client);
+  sessionNotices.clientClosed(client as unknown as string); terminalFanout.detachClient(client);
   for (const session of new Set(activeSessions.values())) releaseRemoteFit(session, client);
 }
 
-// Start, resume or fork a session with an id minted here, through the same
-// open-terminal handler the window uses.
+// Start, resume or fork a session with an id minted here, through the same open-terminal handler the window uses.
 const sessionLauncher = createSessionLauncher({
   openTerminal: (...args: unknown[]) => getHandler('open-terminal')!.fn(null, ...args) as ReturnType<LauncherDeps['openTerminal']>,
-  effectiveSettings,
-  sessionConfig: require('../../shared/src/session-config'),
-  getCachedSession: getCachedSession as LauncherDeps['getCachedSession'],
-  activeSessions,
+  effectiveSettings, activeSessions, sessionConfig: require('../../shared/src/session-config'), getCachedSession: getCachedSession as LauncherDeps['getCachedSession'],
   onLaunched: () => notifyRendererProjectsChanged('sessions'),
   resolveScheduleLaunch: (id) => projects.resolveScheduleLaunch(id) as ReturnType<NonNullable<LauncherDeps['resolveScheduleLaunch']>>,
+});
+
+// What the agents did, and the review of it (app/activity-wiring.ts).
+const activity = createActivity(ipcMain, {
+  db: dbModule, projects, indexer: sessionIndexer, launcher: sessionLauncher, settingsFor: effectiveSettings, transcripts, wrappers: { guarded, guardedEvent }, emit, addSink,
+  dialog, windowOf: windowOfPage, downloads: () => app.getPath('downloads'), appVersion: app.getVersion(),
 });
 
 // --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---
@@ -1574,8 +1575,7 @@ function sessionMcpDir() {
   return path.join(app.getPath('userData'), 'session-mcp');
 }
 
-// The ids of what herdr-core may have been running when the app started
-// (recordedIds), or null when they are not all known.
+// The ids of what herdr-core may have been running when the app started (recordedIds), or null when they are not all known.
 let keptSessionIds: string[] | null = null;
 
 const sessionTools = new (require('./app/session-control-wiring') as typeof import('./app/session-control-wiring')).SessionControlWiring({
@@ -1583,7 +1583,7 @@ const sessionTools = new (require('./app/session-control-wiring') as typeof impo
   app, log, db: dbModule, projects, activeSessions, sessionStates, launcher: sessionLauncher, emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache,
   settingsFor: effectiveSettings, isCliEnabled: cli => !disabledHarnessIds().has(cli), mcpDir: sessionMcpDir,
   sessionsReady: () => sessionsReady, keptSessionIds: () => keptSessionIds, isQuitting: () => appIsQuitting,
-  ask: (channel, ...args) => getHandler(channel)!.fn(null, ...args), taskManager, places, mainWindow: () => mainWindow, notices: () => sessionNotices.snapshot(), alerts: () => sessionAlerts.snapshot(),
+  ask: (channel, ...args) => getHandler(channel)!.fn(null, ...args), activity: () => activity, taskManager, places, mainWindow: () => mainWindow, notices: () => sessionNotices.snapshot(), alerts: () => sessionAlerts.snapshot(),
   notify: (id, sent) => userNotifications.send(id, sent), createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec),
   claudeConfigFiles: () => claudeConfigFiles(), copyIncludesDecision: (...args) => claudeTrust.copyIncludesDecision(...args),
   async readMessages(sessionId, count, fold) {

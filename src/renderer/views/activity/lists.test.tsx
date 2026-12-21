@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The actions of the tab: a row, the list round it, a session's timeline, the sessions and the search.
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { installApi, makeAction, makePage, makeSession } from './activity.scenarios';
+
+const opened = vi.hoisted(() => ({ conversation: vi.fn(), started: vi.fn() }));
+vi.mock('./openers', () => ({ openConversation: opened.conversation, openStartedSession: opened.started }));
+
+import { ActionList } from './ActionList';
+import { ActionRow } from './ActionRow';
+import { NO_FILTER } from './filter';
+import { SEARCH_DEBOUNCE_MS, SearchSection } from './SearchSection';
+import { SessionsSection } from './SessionsSection';
+import { Timeline } from './Timeline';
+import type { ActionPages } from './use-action-pages';
+
+let restore: () => void;
+const writeClipboard = vi.fn();
+const searchActivity = vi.fn();
+beforeEach(() => {
+  opened.conversation.mockReset();
+  writeClipboard.mockReset();
+  searchActivity.mockReset().mockResolvedValue(makePage([]));
+  restore = installApi({ writeClipboard, searchActivity });
+});
+afterEach(() => { restore(); vi.useRealTimers(); });
+
+const pages = (patch: Partial<ActionPages> = {}): ActionPages => ({ actions: [], more: false, loading: false, loadingMore: false, error: null, showMore: vi.fn(), retry: vi.fn(), ...patch });
+
+describe('ActionRow', () => {
+  test('the hour, the tool, the target, how it ended and how long it took', () => {
+    const { container } = render(<ul><ActionRow action={makeAction()} /></ul>);
+    const row = container.querySelector('.ac-action');
+    expect(row?.querySelector('.ac-action-time')?.textContent).toBe('10:15:30');
+    expect(row?.querySelector('.ac-action-tool')?.textContent).toBe('Bash');
+    expect(row?.querySelector('.ac-action-target')?.getAttribute('title')).toBe('npm test');
+    expect(screen.getByRole('img', { name: 'Finished' }).textContent).toBe('\u2713');
+    expect(row?.querySelector('.ac-action-duration')?.textContent).toBe('3 s');
+    expect(row?.querySelector('.ac-action-session')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy the target' }));
+    expect(writeClipboard).toHaveBeenCalledWith('npm test');
+  });
+
+  test('a subagent is marked, an MCP tool is named by its server, an open action has no duration, and no target has nothing to copy', () => {
+    const { container } = render(<ul><ActionRow action={makeAction({ agent: 'explorer', tool: 'mcp__plugin_demo_srv__find', target: '', state: 'open', durationMs: null })} /></ul>);
+    expect(container.querySelector('.ac-action-tool')?.textContent).toBe('srv: findsubagent');
+    expect(screen.getByTitle('Done by the subagent explorer')).toBeInTheDocument();
+    expect(container.querySelector('.ac-action-duration')?.textContent).toBe('');
+    expect(screen.queryByRole('button', { name: 'Copy the target' })).toBeNull();
+    expect(screen.getByRole('img', { name: 'No result yet' })).toBeInTheDocument();
+  });
+
+  test('in a list across sessions it writes the day and links to the session', () => {
+    const onOpen = vi.fn();
+    const { container } = render(<ul><ActionRow action={makeAction({ state: 'error' })} session={{ title: 'Fix the export', onOpen }} /></ul>);
+    expect(container.querySelector('.ac-action-time')?.textContent).toBe('Dec 18, 10:15');
+    expect(container.querySelector('.ac-action--error')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Fix the export' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ActionList', () => {
+  test('loading, nothing found and the error with its retry', () => {
+    const retry = vi.fn();
+    const { rerender } = render(<ActionList pages={pages({ loading: true })} empty="Nothing here." />);
+    expect(screen.getByText('Loading the actions...')).toBeInTheDocument();
+    expect(screen.queryByText('Nothing here.')).toBeNull();
+    rerender(<ActionList pages={pages()} empty="Nothing here." />);
+    expect(screen.getByText('Nothing here.')).toBeInTheDocument();
+    rerender(<ActionList pages={pages({ error: 'It failed.', retry })} empty="Nothing here." />);
+    expect(screen.queryByText('Nothing here.')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('It failed.');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  test('the actions, with "Show more" while there are more', () => {
+    const showMore = vi.fn();
+    const { rerender } = render(<ActionList pages={pages({ actions: [makeAction({ id: 1 }), makeAction({ id: 2, tool: 'Read' })], more: true, showMore })} empty="-" sessionOf={() => ({ title: 'S', onOpen: vi.fn() })} />);
+    expect(document.querySelectorAll('.ac-action')).toHaveLength(2);
+    expect(document.querySelectorAll('.ac-action-session')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(showMore).toHaveBeenCalledTimes(1);
+    rerender(<ActionList pages={pages({ actions: [makeAction()], more: true, loadingMore: true })} empty="-" />);
+    expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled();
+    expect(document.querySelectorAll('.ac-action-session')).toHaveLength(0);
+    rerender(<ActionList pages={pages({ actions: [makeAction()] })} empty="-" />);
+    expect(screen.queryByRole('button', { name: /more/i })).toBeNull();
+  });
+});
+
+describe('Timeline', () => {
+  test('a session\'s actions from the first, the filter of the errors and the way into the conversation', async () => {
+    searchActivity.mockResolvedValueOnce(makePage([makeAction({ id: 1 })])).mockResolvedValueOnce(makePage([])).mockResolvedValueOnce(makePage([]));
+    render(<Timeline projectId="p1" session={makeSession()} round={0} />);
+    await waitFor(() => expect(document.querySelectorAll('.ac-action')).toHaveLength(1));
+    expect(searchActivity).toHaveBeenCalledWith('p1', { sessionId: 's1', limit: 100 });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only errors' }));
+    await waitFor(() => expect(screen.getByText('No action of this session failed.')).toBeInTheDocument());
+    expect(searchActivity).toHaveBeenLastCalledWith('p1', { sessionId: 's1', state: 'error', limit: 100 });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only errors' }));
+    await waitFor(() => expect(screen.getByText('This session has no action in the period.')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Open the conversation' }));
+    expect(opened.conversation).toHaveBeenCalledWith('s1', 'Fix the export');
+  });
+});
+
+describe('SessionsSection', () => {
+  const sessions = [makeSession(), makeSession({ sessionId: 's2', title: 'Plan the release', cli: 'codex', errors: 0, actions: 1, usage: [] })];
+
+  test('a row for each session: title, CLI, when, actions, errors, tokens and cost', () => {
+    render(<SessionsSection projectId="p1" sessions={sessions} showCost open={[]} onToggle={vi.fn()} round={0} />);
+    const first = document.getElementById('ac-session-s1') as HTMLElement;
+    expect(within(first).getByText('Fix the export')).toBeInTheDocument();
+    expect(within(first).getByText('Claude Code')).toBeInTheDocument();
+    expect(within(first).getByText('Dec 18, 10:00')).toBeInTheDocument();
+    expect(within(first).getByText('12 actions')).toBeInTheDocument();
+    expect(within(first).getByText('2 errors')).toHaveClass('is-error');
+    expect(within(first).getByText('572 k tokens · $1.50')).toBeInTheDocument();
+    const second = document.getElementById('ac-session-s2') as HTMLElement;
+    expect(within(second).getByText('1 action')).toBeInTheDocument();
+    expect(within(second).getByText('0 errors')).not.toHaveClass('is-error');
+    expect(second.querySelector('.ac-session-usage')?.textContent).toBe('');
+    expect(first.querySelector('.ac-timeline')).toBeNull();
+  });
+
+  test('a press toggles the timeline of the row; an open one is shown in place', async () => {
+    searchActivity.mockResolvedValue(makePage([makeAction()]));
+    const onToggle = vi.fn();
+    render(<SessionsSection projectId="p1" sessions={sessions} showCost={false} open={['s2']} onToggle={onToggle} round={0} />);
+    expect(document.querySelector('.ac-session-usage')).toBeNull();
+    await waitFor(() => expect(document.querySelectorAll('#ac-session-s2 .ac-action')).toHaveLength(1));
+    expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /Fix the export/ }));
+    expect(onToggle).toHaveBeenCalledWith('s1');
+  });
+
+  test('no session says so', () => {
+    render(<SessionsSection projectId="p1" sessions={[]} showCost open={[]} onToggle={vi.fn()} round={0} />);
+    expect(screen.getByText('No session did anything in this period.')).toBeInTheDocument();
+  });
+});
+
+describe('SearchSection', () => {
+  const tools = [{ tool: 'Bash', count: 3, errors: 0 }, { tool: 'mcp__srv__find', count: 1, errors: 0 }];
+  const sessions = [makeSession()];
+  const props = () => ({ projectId: 'p1', tools, sessions, filter: NO_FILTER, onFilter: vi.fn(), since: undefined, onOpenSession: vi.fn(), round: 0 });
+
+  test('the newest first, within the period; a result opens its session, or its conversation when the tab does not list it', async () => {
+    searchActivity.mockResolvedValue(makePage([makeAction({ id: 1 }), makeAction({ id: 2, sessionId: 'abcdef123456' })]));
+    const p = props();
+    render(<SearchSection {...p} since="2026-12-01T00:00:00.000Z" />);
+    await waitFor(() => expect(document.querySelectorAll('.ac-action')).toHaveLength(2));
+    expect(searchActivity).toHaveBeenCalledWith('p1', { since: '2026-12-01T00:00:00.000Z', limit: 100 });
+    fireEvent.click(screen.getByRole('button', { name: 'Fix the export' }));
+    expect(p.onOpenSession).toHaveBeenCalledWith('s1');
+    fireEvent.click(screen.getByRole('button', { name: 'Session abcdef12' }));
+    expect(opened.conversation).toHaveBeenCalledWith('abcdef123456', 'Session abcdef12');
+  });
+
+  test('the filter is asked as it is; the empty text says no action matches only while filtering', async () => {
+    const p = props();
+    const { rerender } = render(<SearchSection {...p} />);
+    await waitFor(() => expect(screen.getByText('No action in this period.')).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+    rerender(<SearchSection {...p} filter={{ text: 'npm', tool: 'Bash', onlyErrors: true }} />);
+    await waitFor(() => expect(screen.getByText('No action matches.')).toBeInTheDocument());
+    expect(searchActivity).toHaveBeenLastCalledWith('p1', { text: 'npm', tool: 'Bash', state: 'error', limit: 100 });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(p.onFilter).toHaveBeenCalledWith(NO_FILTER);
+  });
+
+  test('the tool and the errors change the filter; a tool that is not in the list is still a choice', async () => {
+    const p = props();
+    const { rerender } = render(<SearchSection {...p} />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tool' }), { target: { value: 'mcp__srv__find' } });
+    expect(p.onFilter).toHaveBeenLastCalledWith({ ...NO_FILTER, tool: 'mcp__srv__find' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only errors' }));
+    expect(p.onFilter).toHaveBeenLastCalledWith({ ...NO_FILTER, onlyErrors: true });
+    expect(screen.getByRole('option', { name: 'srv: find' })).toBeInTheDocument();
+    rerender(<SearchSection {...p} filter={{ ...NO_FILTER, tool: 'Edit' }} />);
+    expect(screen.getByRole('option', { name: 'Edit' })).toBeInTheDocument();
+    rerender(<SearchSection {...p} filter={{ ...NO_FILTER, tool: 'Bash' }} />);
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    await act(async () => { await Promise.resolve(); });
+  });
+
+  test('typing waits before it asks, and a text set from outside replaces what was typed', async () => {
+    vi.useFakeTimers();
+    const p = props();
+    const { rerender } = render(<SearchSection {...p} />);
+    const input = screen.getByRole('searchbox', { name: 'Search the actions' });
+    fireEvent.change(input, { target: { value: 'ls' } });
+    fireEvent.change(input, { target: { value: 'lsof' } });
+    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 1); });
+    expect(p.onFilter).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(p.onFilter).toHaveBeenCalledTimes(1);
+    expect(p.onFilter).toHaveBeenCalledWith({ ...NO_FILTER, text: 'lsof' });
+    rerender(<SearchSection {...p} filter={{ ...NO_FILTER, text: 'lsof' }} />);
+    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2); });
+    expect(p.onFilter).toHaveBeenCalledTimes(1);
+    rerender(<SearchSection {...p} filter={{ ...NO_FILTER, text: 'npm run build' }} />);
+    expect((input as HTMLInputElement).value).toBe('npm run build');
+    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2); });
+    expect(p.onFilter).toHaveBeenCalledTimes(1);
+    await act(async () => { await Promise.resolve(); });
+  });
+});

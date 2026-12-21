@@ -125,6 +125,12 @@
         "            </button>",
         "          </span>",
         "          <span class=\"ws-tab-group\">",
+        "            <button class=\"ws-tab\" data-tab=\"activity\" title=\"What the agents did in the project: their actions and how they ended, tokens and cost, signals of what could go better\" type=\"button\">Activity</button>",
+        "            <button aria-label=\"Open Activity in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"activity\" title=\"Open Activity in a window of its own\" type=\"button\">",
+        "              <svg data-icon=\"5fc60c16\"></svg>",
+        "            </button>",
+        "          </span>",
+        "          <span class=\"ws-tab-group\">",
         "            <button class=\"ws-tab\" data-tab=\"knowledge\" title=\"The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more\" type=\"button\">Node Knowledge</button>",
         "            <button aria-label=\"Open Node Knowledge in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"knowledge\" title=\"Open Node Knowledge in a window of its own\" type=\"button\">",
         "              <svg data-icon=\"5fc60c16\"></svg>",
@@ -169,6 +175,30 @@
         "</div>"
       ],
       "calls": [
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
         {
           "method": "readMemory",
           "args": [
@@ -345,6 +375,12 @@
         "          <span class=\"ws-tab-group\">",
         "            <button class=\"ws-tab\" data-tab=\"factory\" title=\"Plan items, todos and issues taken from intake to a pull request, alone and within the level you choose\" type=\"button\">Factory</button>",
         "            <button aria-label=\"Open Factory in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"factory\" title=\"Open Factory in a window of its own\" type=\"button\">",
+        "              <svg data-icon=\"5fc60c16\"></svg>",
+        "            </button>",
+        "          </span>",
+        "          <span class=\"ws-tab-group\">",
+        "            <button class=\"ws-tab\" data-tab=\"activity\" title=\"What the agents did in the project: their actions and how they ended, tokens and cost, signals of what could go better\" type=\"button\">Activity</button>",
+        "            <button aria-label=\"Open Activity in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"activity\" title=\"Open Activity in a window of its own\" type=\"button\">",
         "              <svg data-icon=\"5fc60c16\"></svg>",
         "            </button>",
         "          </span>",
@@ -574,6 +610,68 @@
         "          </div>",
         "        </div>",
         "        <div class=\"ws-sec\">",
+        "          <span>Activity</span>",
+        "        </div>",
+        "        <div class=\"ws-card\" id=\"ws-set-activity\">",
+        "          <div class=\"ws-row\" id=\"ws-set-activity-index\">",
+        "            <div class=\"ws-row-k\">",
+        "              <b>Index of the actions</b>",
+        "              <span>What the agents did, read from their transcripts: the tool, its target, how it ended. Never what it answered. Turning it off deletes what is kept of this project.</span>",
+        "            </div>",
+        "            <div class=\"ws-row-v\">",
+        "              <label class=\"ws-check ws-check--switch\">",
+        "                <input aria-label=\"Index of the actions\" class=\"ws-switch-input\" disabled=\"\" type=\"checkbox\" @checked=\"false\">",
+        "                <span class=\"ws-switch\"></span>",
+        "              </label>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"ws-row\" id=\"ws-set-activity-cost\">",
+        "            <div class=\"ws-row-k\">",
+        "              <b>Tokens and cost</b>",
+        "              <span>For each session and model, at the prices of the API: a measure to compare with, not what your plan costs.</span>",
+        "            </div>",
+        "            <div class=\"ws-row-v\">",
+        "              <label class=\"ws-check ws-check--switch\">",
+        "                <input aria-label=\"Tokens and cost\" class=\"ws-switch-input\" disabled=\"\" type=\"checkbox\" @checked=\"false\">",
+        "                <span class=\"ws-switch\"></span>",
+        "              </label>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"ws-row\" id=\"ws-set-activity-view\">",
+        "            <div class=\"ws-row-k\">",
+        "              <b>Activity tab</b>",
+        "              <span>The tab with the actions, the timeline of each session and the totals.</span>",
+        "            </div>",
+        "            <div class=\"ws-row-v\">",
+        "              <label class=\"ws-check ws-check--switch\">",
+        "                <input aria-label=\"Activity tab\" class=\"ws-switch-input\" disabled=\"\" type=\"checkbox\" @checked=\"false\">",
+        "                <span class=\"ws-switch\"></span>",
+        "              </label>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"ws-row\" id=\"ws-set-activity-review\">",
+        "            <div class=\"ws-row-k\">",
+        "              <b>Review of the harness</b>",
+        "              <span>The signals, counted without a model, and the button that starts a session to propose improvements as todos.</span>",
+        "            </div>",
+        "            <div class=\"ws-row-v\">",
+        "              <label class=\"ws-check ws-check--switch\">",
+        "                <input aria-label=\"Review of the harness\" class=\"ws-switch-input\" disabled=\"\" type=\"checkbox\" @checked=\"false\">",
+        "                <span class=\"ws-switch\"></span>",
+        "              </label>",
+        "            </div>",
+        "          </div>",
+        "          <div class=\"ws-row\" id=\"ws-set-activity-history\">",
+        "            <div class=\"ws-row-k\">",
+        "              <b>History of the project</b>",
+        "              <span>A file with the brief, the sessions and what they did, to keep or to hand over. Without the index only the PRD and the legend can be written.</span>",
+        "            </div>",
+        "            <div class=\"ws-row-v\">",
+        "              <button class=\"ws-ghost ws-ghost--sm\" type=\"button\">Download the history…</button>",
+        "            </div>",
+        "          </div>",
+        "        </div>",
+        "        <div class=\"ws-sec\">",
         "          <span>Language servers</span>",
         "          <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-set-lsp-detect\" title=\"Look at the project's folders again and turn on the servers of new languages\" type=\"button\">Detect again</button>",
         "        </div>",
@@ -613,6 +711,30 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "getProjectGitStatus",

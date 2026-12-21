@@ -139,6 +139,18 @@ test('Claude: progress reports still raise and end a turn', () => {
   assert.deepEqual(events, [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
 });
 
+// Claude Code 2.1.348 writes an idle title in the middle of a turn while its progress report still says it runs.
+test('Claude: an idle title does not end a turn that the progress report says goes on, and the real end is told', () => {
+  const { feed, events, session } = wire('claude');
+  feed('\x1b]0;◐ Fix the form\x07\x1b]9;4;3;\x07');
+  feed('\x1b]0;✳ Fix the form\x07');
+  assert.deepEqual(events.splice(0), [['cli-busy-state', 's1', true]]);
+  assert.equal(session._cliBusy, true);
+  feed('\x1b]0;◐ Fix the form\x07');
+  feed('\x1b]0;✳ Fix the form\x07\x1b]9;4;0;\x07');
+  assert.deepEqual(events, [['cli-busy-state', 's1', false]]);
+});
+
 test('Codex: an "Action Required" title asks for attention once and ends busy', () => {
   const { feed, events } = wire('codex');
   feed('\x1b]0;⠋ my-project\x07');
@@ -283,4 +295,17 @@ test('what the output says is the same wherever it is cut', () => {
       assert.deepEqual([cut.events, cut.session.altScreen], [whole.events, true], `cut at ${at}, then every ${size}`);
     }
   }
+});
+
+test('the mouse modes a program has on are followed, set together or apart, and off again', () => {
+  const { feed, session } = wire('claude');
+  feed('text\x1b[?25l');
+  assert.equal(session.mouse, undefined);
+  feed('\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h');
+  assert.deepEqual(session.mouse, { tracking: '1003', encoding: '1006' });
+  feed('\x1b[?1003;1006l');
+  assert.deepEqual(session.mouse, { tracking: '', encoding: '' });
+  feed('\x1b[?10');
+  feed('00;1016h');
+  assert.deepEqual(session.mouse, { tracking: '1000', encoding: '1016' });
 });

@@ -22,6 +22,8 @@ export interface SignalSession extends CliStateSession {
   opencode?: { openCodeId: string } | null;
   pendingLaunch?: { tag?: string | null } | null;
   _titleBusy?: boolean;
+  /** The last progress report says that the CLI runs (OSC 9;4;1, 2 or 3), until one ends it (OSC 9;4;0). */
+  _progressBusy?: boolean;
   _cliTitle?: string;
   _titleAttention?: boolean;
   /** A status record has been read: the CLI says what it does there, and nothing else is looked at. */
@@ -195,6 +197,9 @@ function readTitle(heard: Heard, payload: string): void {
   titleAsks(heard, title, state);
   // The end of the work, before it is told: it may be a question.
   if (state === 'idle' && session._cliBusy) look(heard, true);
+  // An idle title while the progress report says that the CLI runs does not end the turn: Claude Code 2.1.348 writes
+  // one in the middle of it. The report's own end says when it is over.
+  if (state === 'idle' && session._progressBusy) return;
   setBusy(heard, 'OSC 0', state === 'busy');
 }
 
@@ -209,6 +214,8 @@ function readProgress(heard: Heard, payload: string): void {
   const { id, session, deps } = heard;
   const level = payload.split(';')[1];
   const state = deps.progressBusyState({ level, titleBusy: !!session._titleBusy });
+  if (level === '0') session._progressBusy = false;
+  else if (state === 'busy') session._progressBusy = true;
   deps.log.debug(`[OSC 9;4] session=${id} level=${level} payload="${payload}" state=${state || 'none'} titleBusy=${!!session._titleBusy} wasBusy=${!!session._cliBusy}`);
   if (state) setBusy(heard, 'OSC 9;4', state === 'busy');
 }

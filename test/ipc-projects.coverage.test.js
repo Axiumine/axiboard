@@ -169,9 +169,13 @@ test('removing a project hides it, drops its cache and search entries and its se
   assert.deepEqual(failing.ipc.invoke('remove-project', '/p'), { error: 'locked' });
 });
 
-test('the project tree is empty until the cache and the search index are filled', async () => {
-  assert.deepEqual(await world({ isCachePopulated: () => false }).ipc.invoke('get-project-tree', true), { projects: [] });
-  assert.deepEqual(await world({ isSearchIndexPopulated: () => false }).ipc.invoke('get-project-tree', true), { projects: [] });
+test('the project tree is empty while the first index fills the cache and the search index', async () => {
+  const filling = { initialComplete: false };
+  assert.deepEqual(await world({ sessionIndexer: filling, isCachePopulated: () => false }).ipc.invoke('get-project-tree', true), { projects: [] });
+  assert.deepEqual(await world({ sessionIndexer: filling, isSearchIndexPopulated: () => false }).ipc.invoke('get-project-tree', true), { projects: [] });
+  // A new install: the first index found no session, and a project made before any is filed all the same.
+  const fresh = world({ isCachePopulated: () => false, isSearchIndexPopulated: () => false });
+  assert.deepEqual(await fresh.ipc.invoke('get-project-tree', false), { from: 'buildProjectTree' });
   const w = world();
   assert.deepEqual(await w.ipc.invoke('get-project-tree', 1), { from: 'buildProjectTree' });
   assert.deepEqual(w.called('buildProjectTree'), [['buildProjectTree', true]]);

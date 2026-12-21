@@ -185,10 +185,10 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
     }
   });
   ipcMain.handle('get-project-tree', ctx.guarded((showArchived: unknown) => {
-    const { isCachePopulated, isSearchIndexPopulated, projects } = ctx;
-    // Mirrors get-projects: until the cache is populated there is nothing to
-    // file, and the renderer is told via projects-changed once there is.
-    if (!isCachePopulated() || !isSearchIndexPopulated()) return { projects: [] };
+    const { isCachePopulated, isSearchIndexPopulated, projects, sessionIndexer } = ctx;
+    // Mirrors get-projects: while the first index fills the cache there is nothing to file, and the renderer
+    // is told via projects-changed once it is done; then an empty cache is a new install's, still filed.
+    if (!sessionIndexer.initialComplete && (!isCachePopulated() || !isSearchIndexPopulated())) return { projects: [] };
     return projects.buildProjectTree(!!showArchived);
   }));
   ipcMain.handle('create-project', ctx.guarded(async (spec: NonNullable<Parameters<Projects['createProject']>[0]> & { folders?: Array<{ path?: string }> }) => {

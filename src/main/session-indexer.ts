@@ -167,15 +167,23 @@ class SessionIndexer {
     this.current = null;
     this.watch();
     this.failures = 0;
-    if (!msg.error && (job.key === 'populate' || job.key === 'reconcile')) this.initialComplete = true;
+    // The end of the first pass has the lists read again even when it found nothing: they waited for it.
+    const first = this.endsFirstPass(job, msg);
     if (msg.error) this.tell(() => this.onError(msg.error));
-    else if (msg.changed) this.tell(() => this.onChanged());
+    else if (msg.changed || first) this.tell(() => this.onChanged());
     if (msg.error || msg.changed || job.reportedProgress || job.key === 'populate') {
       this.tell(() => this.onStatus(msg.error ? `Indexing failed: ${msg.error}`
         : msg.count ? `Indexed ${msg.count} sessions` : 'Sessions up to date', msg.error ? 'error' : 'done'));
     }
     job.resolve(msg);
     this.start();
+  }
+
+  /** Whether the job ends the first full pass (a populate or a reconcile that did not fail), which is then over. */
+  endsFirstPass(job: Job, msg: IndexResult): boolean {
+    if (this.initialComplete || msg.error || (job.key !== 'populate' && job.key !== 'reconcile')) return false;
+    this.initialComplete = true;
+    return true;
   }
 
   /** Any callback may throw: the job is still settled and the next one still starts. */

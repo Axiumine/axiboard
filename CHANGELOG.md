@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a Mac, a build made on the computer and installed by hand no longer asks for the login password after every update: it keeps its secrets (the tunnel tokens, the OpenRouter key and, in Axiboard Remote, the keys of the paired computers) with a key of its own in the login keychain, made and read by Apple's own `security` tool. The builds of a release keep using the system keychain. A secret saved by an earlier version is read as it was and sealed again in the build's way, and one that cannot be read is left untouched and said so. Windows and Linux are as before. `docs/guide.md` tells what each way protects from.
 - The tunnels no longer freeze the app at start while the system keychain asks: a tunnel starts when its token has been read.
 
+### Fixed
+
+- A Claude session is no longer said to have finished while it still works: Claude Code 2.1.348 marks its title idle in the middle of a turn, and Axiboard now waits for the end its progress report gives, so the real end of the turn is announced.
+- On a new install, a project made before any Claude session shows in the list, and so do projects whose folders have no session yet, as soon as the first index of the sessions is done.
+- Axiboard Mobile: a drag on the terminal scrolls a program that fills the screen (Claude Code in full screen, OpenCode, vim) back to the start of its history. It moved only the part of the screen that does not fit on the phone.
+
 ## [1.20.1] - 2026-12-21
 
 ### Security

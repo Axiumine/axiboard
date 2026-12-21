@@ -65,6 +65,18 @@ test('jobs run one at a time on one worker, and each done message says what to t
   assert.equal(seen.status.length, 4, 'a done message with no job is ignored');
 });
 
+test('the first pass that ends has the lists read again, even when it found nothing; a later one only when something changed', async (t) => {
+  const { indexer, seen, worker } = setup(t);
+  const populate = indexer.populate();
+  worker().emit('message', { type: 'done', count: 0 });
+  await populate;
+  assert.equal(seen.changed, 1, 'a project made before any session shows once the first pass is done');
+  const reconcile = indexer.reconcile();
+  worker().emit('message', { type: 'done', count: 0 });
+  await reconcile;
+  assert.equal(seen.changed, 1);
+});
+
 test('a done message with an error is reported and does not complete the first pass', async (t) => {
   const { indexer, seen, worker } = setup(t);
   const folder = indexer.folder('a');

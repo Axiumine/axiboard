@@ -39,6 +39,7 @@
           "plans:",
           "memory:",
           "stats:",
+          "command-palette-btn:",
           "task-manager-tab:",
           "notifications-btn:",
           "global-settings-btn:"
@@ -59,7 +60,7 @@
         "    <span id=\"terminal-header-status\"></span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⇧⌘K)\" type=\"button\"></button>",
-        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘P)\" type=\"button\"></button>",
+        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘B)\" type=\"button\"></button>",
         "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
         "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
         "    <button aria-label=\"Split\" hidden=\"\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",

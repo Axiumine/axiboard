@@ -76,6 +76,8 @@ class UntitledWindows implements UntitledWindowsLike {
       const file = this.open.get(sender);
       if (file) file.dirty = dirty === true;
     });
+    // The command palette's New untitled file: the window it was run in is where the new one starts.
+    ipcMain.on('open-untitled-file', ({ sender }: Asked) => { this.openOne(sender); });
     ipcMain.handle('save-untitled-file', ({ sender }: Asked, text: unknown) => this.save(sender, text));
     ipcMain.on('ack-untitled-close', ({ sender }: Asked) => { this.open.get(sender)?.acknowledge?.(); });
     ipcMain.on('answer-untitled-close', ({ sender }: Asked, goes: unknown) => { this.open.get(sender)?.answer?.(goes === true); });

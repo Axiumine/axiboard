@@ -41,7 +41,7 @@ export const COMMANDS = list([
   { id: 'previous-session', group: 'Session', label: 'Previous session', ...both('BracketLeft') },
   { id: 'next-session', group: 'Session', label: 'Next session', ...both('BracketRight') },
   { id: 'commands', group: 'Session', label: 'Commands', ...both('KeyK') },
-  { id: 'improve-prompt', group: 'Session', label: 'Improve prompt', ...both('KeyP') },
+  { id: 'improve-prompt', group: 'Session', label: 'Improve prompt', ...both('KeyB') },
   { id: 'split-right', group: 'Session', label: 'Split right', ...none },
   { id: 'split-down', group: 'Session', label: 'Split down', ...none },
   { id: 'fork', group: 'Session', label: 'Fork session', ...none },
@@ -65,6 +65,7 @@ export const COMMANDS = list([
   { id: 'project-files', group: 'Project tabs', label: 'Project Files', ...none },
   { id: 'project-git', group: 'Project tabs', label: 'Project Git', ...none },
 
+  { id: 'command-palette', group: 'App', label: 'Command palette', help: 'Every command for where you are, and without the > in front the files of the project.', ...both('KeyP') },
   { id: 'toggle-sidebar', group: 'App', label: 'Show or hide the sidebar', ...none },
   { id: 'detach-sidebar', group: 'App', label: 'Detach or attach the sidebar', ...none },
   { id: 'tab-sessions', group: 'App', label: 'Go to Sessions', ...none },

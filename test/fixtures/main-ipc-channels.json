@@ -400,6 +400,7 @@
   "on draft-set",
   "on front-session",
   "on lsp-send",
+  "on open-untitled-file",
   "on page-error",
   "on prompt-improver-applied",
   "on session-notices",

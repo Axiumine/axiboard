@@ -337,6 +337,7 @@
   "openSessionWindow": "function",
   "openTerminal": "function",
   "openToolWindow": "function",
+  "openUntitledFile": "function",
   "openWebWindow": "function",
   "pasteProjectEntry": "function",
   "patchSetting": "function",

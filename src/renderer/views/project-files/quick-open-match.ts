@@ -12,7 +12,7 @@ export interface QuickOpenFile {
 const NO_MATCH = -1;
 
 /** Are the letters in the text, in this order? */
-function inOrder(text: string, letters: string): boolean {
+export function inOrder(text: string, letters: string): boolean {
   let at = 0;
   for (const letter of letters) {
     at = text.indexOf(letter, at) + 1;

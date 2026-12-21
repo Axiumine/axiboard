@@ -335,6 +335,7 @@
   "openSessionWindow": "invoke open-session-window",
   "openTerminal": "invoke open-terminal",
   "openToolWindow": "invoke open-tool-window",
+  "openUntitledFile": "send open-untitled-file",
   "openWebWindow": "invoke open-web-window",
   "pasteProjectEntry": "invoke paste-project-entry",
   "patchSetting": "invoke patch-setting",

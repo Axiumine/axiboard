@@ -59,6 +59,14 @@ export function SidebarStrip(): ReactElement {
       </button>
       {'\n        '}
       {'\n        '}
+      <button className="sidebar-tab" id="command-palette-btn" data-tip="Command palette" aria-label="Command palette">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <path d="m8 9 3 3-3 3" />
+          <path d="M13 15h3" />
+        </svg>
+      </button>
+      {'\n        '}
       <button className="sidebar-tab" id="task-manager-tab" data-tip="Task Manager" data-window="task-manager" aria-label="Task Manager" />
       {'\n        '}
       <button className="sidebar-tab" id="notifications-btn" data-tip="Notifications" data-window="notifications" aria-label="Notifications" />

@@ -286,13 +286,13 @@ scenario('main-only-shortcuts', DETACHED(), async (page, add) => {
   page.w.CSS.highlights = { set() {}, delete() {} };
   add('two sessions open, b1 in front', [], { look: look(page) });
   const K = { ...CMD_SHIFT, code: 'KeyK' };
-  const P = { ...CMD_SHIFT, code: 'KeyP' };
+  const B = { ...CMD_SHIFT, code: 'KeyB' };
   const sweep = async (/** @type {string} */ when, /** @type {'main' | 'child'} */ where) => {
     const w = `the ${where === 'main' ? 'main' : "sidebar's"} window`;
     add(`${when}: Cmd+Shift+K in ${w} (the Commands palette)`, ['.cmdp'], { keys: await press(page, [{ in: where, key: 'k', init: K }]), look: look(page) });
     add(`${when}: Cmd+Shift+K again in ${w}`, ['.cmdp'], { keys: await press(page, [{ in: where, key: 'k', init: K }]), look: look(page) });
-    add(`${when}: Cmd+Shift+P in ${w} (the Improve prompt window)`, [], { keys: await press(page, [{ in: where, key: 'p', init: P }]), look: look(page) });
-    add(`${when}: Cmd+Shift+P again in ${w}`, [], { keys: await press(page, [{ in: where, key: 'p', init: P }]), look: look(page) });
+    add(`${when}: Cmd+Shift+B in ${w} (the Improve prompt window)`, [], { keys: await press(page, [{ in: where, key: 'b', init: B }]), look: look(page) });
+    add(`${when}: Cmd+Shift+B again in ${w}`, [], { keys: await press(page, [{ in: where, key: 'b', init: B }]), look: look(page) });
     add(`${when}: Ctrl+S (Save Page is cancelled), Cmd+S in ${w}`, [], { keys: await press(page, [{ in: where, key: 's', init: { ctrlKey: true } }, { in: where, key: 's', init: CMD }]), look: look(page) });
     add(`${when}: Ctrl+F (the transcript's find; jsdom has no Mac platform, so Ctrl) and Cmd+F in ${w}`, [], {
       keys: await press(page, [{ in: where, key: 'f', init: { ctrlKey: true, code: 'KeyF' } }, { in: where, key: 'f', init: { ...CMD, code: 'KeyF' } }]), look: look(page),

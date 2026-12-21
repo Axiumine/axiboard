@@ -280,9 +280,9 @@
       "pendingTimers": 17
     },
     {
-      "step": "attached: Cmd+Shift+P in the main window (the Improve prompt window)",
+      "step": "attached: Cmd+Shift+B in the main window (the Improve prompt window)",
       "keys": [
-        "main body Cmd+Shift+p[KeyP] -> prevented=true overview=false active=b1"
+        "main body Cmd+Shift+b[KeyB] -> prevented=true overview=false active=b1"
       ],
       "look": {
         "overview": false,
@@ -308,9 +308,9 @@
       "pendingTimers": 17
     },
     {
-      "step": "attached: Cmd+Shift+P again in the main window",
+      "step": "attached: Cmd+Shift+B again in the main window",
       "keys": [
-        "main body Cmd+Shift+p[KeyP] -> prevented=true overview=false active=b1"
+        "main body Cmd+Shift+b[KeyB] -> prevented=true overview=false active=b1"
       ],
       "look": {
         "overview": false,
@@ -565,9 +565,9 @@
       "pendingTimers": 19
     },
     {
-      "step": "detached: Cmd+Shift+P in the main window (the Improve prompt window)",
+      "step": "detached: Cmd+Shift+B in the main window (the Improve prompt window)",
       "keys": [
-        "main body Cmd+Shift+p[KeyP] -> prevented=true overview=false active=b1"
+        "main body Cmd+Shift+b[KeyB] -> prevented=true overview=false active=b1"
       ],
       "look": {
         "overview": false,
@@ -593,9 +593,9 @@
       "pendingTimers": 19
     },
     {
-      "step": "detached: Cmd+Shift+P again in the main window",
+      "step": "detached: Cmd+Shift+B again in the main window",
       "keys": [
-        "main body Cmd+Shift+p[KeyP] -> prevented=true overview=false active=b1"
+        "main body Cmd+Shift+b[KeyB] -> prevented=true overview=false active=b1"
       ],
       "look": {
         "overview": false,
@@ -806,9 +806,9 @@
       "pendingTimers": 19
     },
     {
-      "step": "detached: Cmd+Shift+P in the sidebar's window (the Improve prompt window)",
+      "step": "detached: Cmd+Shift+B in the sidebar's window (the Improve prompt window)",
       "keys": [
-        "child body Cmd+Shift+p[KeyP] -> prevented=false overview=false active=b1"
+        "child body Cmd+Shift+b[KeyB] -> prevented=false overview=false active=b1"
       ],
       "look": {
         "overview": false,
@@ -834,9 +834,9 @@
       "pendingTimers": 19
     },
     {
-      "step": "detached: Cmd+Shift+P again in the sidebar's window",
+      "step": "detached: Cmd+Shift+B again in the sidebar's window",
       "keys": [
-        "child body Cmd+Shift+p[KeyP] -> prevented=false overview=false active=b1"
+        "child body Cmd+Shift+b[KeyB] -> prevented=false overview=false active=b1"
       ],
       "look": {
         "overview": false,

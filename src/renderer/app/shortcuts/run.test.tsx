@@ -14,7 +14,7 @@ import { shortcutChanges } from './bindings';
 import { installShortcuts } from './install';
 import { RUN, RUN_ELSEWHERE } from './run';
 
-const world = vi.hoisted(() => ({ place: null as object | null, folder: null as string | null, newHere: vi.fn(), openNewMenu: vi.fn(), newTerminal: vi.fn(), startCli: vi.fn(), selectProject: vi.fn(), goBack: vi.fn(), nav: true, detached: null as Document | null }));
+const world = vi.hoisted(() => ({ place: null as object | null, folder: null as string | null, newHere: vi.fn(), openNewMenu: vi.fn(), newTerminal: vi.fn(), startCli: vi.fn(), selectProject: vi.fn(), goBack: vi.fn(), nav: true, detached: null as Document | null , openPalette: vi.fn()}));
 vi.mock('../../views/sidebar/page-lookups', async original => ({
   ...await original<object>(),
   byIdInPage: (id: string) => document.getElementById(id) ?? world.detached?.getElementById(id) ?? null,
@@ -25,6 +25,7 @@ vi.mock('./new-here', () => ({
   projectOf: (place: { project?: object } | null) => place?.project ?? null,
 }));
 vi.mock('../../views/projects/drawers-render', () => ({ selectProject: world.selectProject }));
+vi.mock('../../views/project-files/quick-open', () => ({ openCommandPalette: world.openPalette }));
 vi.mock('../nav/nav-back', async original => ({ ...await original<object>(), currentNavBack: () => (world.nav ? { goBack: world.goBack } : null) }));
 
 const PROJECT = { id: 'p1', name: 'App', root: '/work/app', sessions: [], tracks: [] };
@@ -219,6 +220,15 @@ test('the keys run the command; held down, or over a dialog, they do nothing but
   // Another listener's command, and no command at all.
   expect(press({ key: 'k', code: 'KeyK', metaKey: true, shiftKey: true })).toBe(false);
   expect(press({ key: 'n', code: 'KeyN' })).toBe(false);
+});
+
+test('Cmd+Shift+P opens the command palette, and does nothing over one that is open', () => {
+  start();
+  expect(press({ key: 'P', code: 'KeyP', metaKey: true, shiftKey: true })).toBe(true);
+  expect(world.openPalette).toHaveBeenCalledOnce();
+  page(made('div', { className: 'quick-open-overlay' }));
+  press({ key: 'P', code: 'KeyP', metaKey: true, shiftKey: true });
+  expect(world.openPalette).toHaveBeenCalledOnce();
 });
 
 test('the main process is told the folder the user is in', () => {

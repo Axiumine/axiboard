@@ -66,7 +66,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 | id | Listens on | Windows | Registered by | Keys |
 |---|---|---|---|---|
 | `session-shortcuts` | document, bubble | both | `app/shell/tabs.ts` at boot | ⇧⌘G (Session Overview), ⇧⌘[ ], ⌘Arrows (session navigation; arrows left to text fields; skipped when xterm set `_handled`) |
-| `app-shortcuts` | document, bubble | both | `app/shortcuts/install.ts` at boot, after the shell | the commands of Settings › Shortcuts that no other binding has: ⌘N, ⇧⌘J, and those the user sets |
+| `app-shortcuts` | document, bubble | both | `app/shortcuts/install.ts` at boot, after the shell | the commands of Settings › Shortcuts that no other binding has: ⌘N, ⇧⌘J, ⇧⌘P (the command palette, `views/project-files/quick-open.tsx`), and those the user sets |
 | `command-palette` | document, bubble | this | `views/commands/CommandPalette.tsx` | ⇧⌘K |
 | `viewer-find` | document, bubble | this | `views/viewer/viewer-panel.ts` | the shown viewer's find keys |
 | `save-page-off` | document, bubble | this | `views/viewer/viewer-toolbar.tsx` | ⌘S (blocks Chromium's Save Page) |

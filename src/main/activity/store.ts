@@ -77,6 +77,7 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS activity_reviews_project ON activity_reviews (projectId, at);
   CREATE TABLE IF NOT EXISTS activity_gone (sessionId TEXT PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS activity_since (projectId TEXT PRIMARY KEY, since TEXT NOT NULL);
 `;
 
 /** A transcript, or a session of OpenCode's database, as far as it was read. */
@@ -156,6 +157,7 @@ function prepareAll(db: Database.Database) {
     off: db.prepare<[], { projectId: string; use: string }>('SELECT projectId, use FROM activity_off'),
     turnOff: db.prepare<[string, string]>('INSERT OR IGNORE INTO activity_off (projectId, use) VALUES (?, ?)'),
     turnOn: db.prepare<[string, string]>('DELETE FROM activity_off WHERE projectId = ? AND use = ?'),
+    since: db.prepare<[string], { since: string }>('SELECT since FROM activity_since WHERE projectId = ?'),
     addReview: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_reviews (id, projectId, sessionId, at, scope) VALUES (@id, @projectId, @sessionId, @at, @scope)`),
     reviewed: db.prepare<[string], { scope: string }>('SELECT scope FROM activity_reviews WHERE sessionId = ?'),
@@ -287,6 +289,11 @@ export class ActivityStore {
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): void {
     if (value === 'on') this.#stmts.turnOn.run(projectId, use);
     else this.#stmts.turnOff.run(projectId, use);
+  }
+
+  /** The time before which nothing of a project is kept, as the user deleted it; none when they never did. */
+  keptSince(projectId: string): string {
+    return this.#stmts.since.get(projectId)?.since ?? '';
   }
 
   // --- The reviews of the harness ---

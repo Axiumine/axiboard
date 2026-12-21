@@ -22,6 +22,7 @@ export interface ProjectDataDeps {
 
 /** The jobs that are over. A stopped one is not: it can be resumed, and keeps its worktree. */
 const OVER: ReadonlySet<string> = new Set(['merged', 'rejected']);
+export const isOver = ({ stage }: { stage: string }): boolean => OVER.has(stage);
 const NAMED = 3;
 
 export class ProjectData {
@@ -34,14 +35,14 @@ export class ProjectData {
   /** Keeps a project whose factory has work that is not over: its worktrees would be left with nobody to finish or remove them. */
   beforeDelete({ id, name }: { id: string; name: string }): BeforeDelete {
     const { database, factory } = this.#deps;
-    const open = factory.listJobs(id).filter(({ stage }) => !OVER.has(stage));
+    const open = factory.listJobs(id).filter(job => !isOver(job));
     if (open.length > 0) {
       const names = open.slice(0, NAMED).map(({ id: job }) => job).join(', ');
       const more = open.length > NAMED ? ` and ${open.length - NAMED} more` : '';
       return { error: `${name} was not removed: its software factory has jobs that are not over (${names}${more}). Let them finish, or reject them, then remove the project.` };
     }
     // Asked for now: once the project is gone, nothing says whose they were.
-    const sessionIds = this.#sessionsOf(id);
+    const sessionIds = this.sessionsOf(id);
     return {
       clean: () => {
         giveUpProject(database, id, sessionIds);
@@ -56,10 +57,10 @@ export class ProjectData {
   }
 
   /** The sessions of a project: those with some activity, whatever is left of their transcripts, and those in the lists. */
-  #sessionsOf(projectId: string): Set<string> {
+  sessionsOf(projectId: string): string[] {
     const { db, queries } = this.#deps;
     const ownerOf = createOwnership(db);
     const all = [...queries.sessions(), ...db.getAllCached()];
-    return new Set(all.filter(({ sessionId, projectPath }) => ownerOf(sessionId, projectPath) === projectId).map(({ sessionId }) => sessionId));
+    return [...new Set(all.filter(({ sessionId, projectPath }) => ownerOf(sessionId, projectPath) === projectId).map(({ sessionId }) => sessionId))];
   }
 }

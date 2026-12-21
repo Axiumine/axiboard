@@ -55,7 +55,7 @@ function mayQueue(ctx: EngineCtx, projectId: string): boolean {
   return on && insideHours(settings.hours, now());
 }
 
-/** Queues what is marked or labeled and has no job yet (a rejected or stopped one does not come back by itself). */
+/** Queues what is marked or labeled and never had a job (a rejected or stopped one does not come back by itself, nor one whose job was deleted since). */
 async function autopilot(ctx: EngineCtx, projectId: string, settings: FactorySettings): Promise<void> {
   const { store, now, log } = ctx.deps;
   const consentAt = autopilotConsent(settings);
@@ -65,7 +65,7 @@ async function autopilot(ctx: EngineCtx, projectId: string, settings: FactorySet
   const waiting = jobs.filter((job) => job.stage === 'queued' && job.startedAt === undefined).length;
   const room = settings.dailyJobs - store.startedSince(projectId, startOfDay(now())) - waiting;
   if (room <= 0) return;
-  const known = new Set(jobs.map((job) => job.item.key));
+  const known = new Set([...jobs.map((job) => job.item.key), ...store.knownItems(projectId)]);
   const marks = store.marks(projectId);
   const ignored = ignoredFor(ctx, projectId, marks);
   const keys = [...new Set([...marks, ...(await trustedKeys(ctx, projectId, consentAt))])];

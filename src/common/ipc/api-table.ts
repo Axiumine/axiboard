@@ -460,6 +460,8 @@ export const API_TABLE = {
   // The room the database takes (src/main/maintenance/ipc.ts, src/common/ipc/maintenance-api.d.ts).
   getDatabaseSpace: { kind: 'invoke', channel: 'get-database-space', args: [] },
   compactDatabase: { kind: 'invoke', channel: 'compact-database', args: [] },
+  getProjectData: { kind: 'invoke', channel: 'get-project-data', args: ['projectId', 'day'] },
+  deleteOldProjectData: { kind: 'invoke', channel: 'delete-old-project-data', args: ['projectId', 'day', 'parts'] },
   onDatabaseChanged: { kind: 'on', channel: 'database-changed', args: [] },
   // The software factory (src/main/factory/ipc.ts, src/common/ipc/factory-api.d.ts).
   getFactoryState: { kind: 'invoke', channel: 'get-factory-state', args: ['projectId'] },

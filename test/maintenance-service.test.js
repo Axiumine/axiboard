@@ -31,6 +31,7 @@ function fakeDatabase({ bytes = 200 * MB, freeBytes = 0, fails = null } = {}) {
       all: () => { assert.match(sql, /dbstat/); return [{ name: 'search_fts_data', bytes: 3 * MB }, { name: 'session_cache', bytes: 2 * MB }, { name: 'search_map', bytes: MB }, { name: 'projects', bytes: 1 }]; },
     }),
     exec: (sql) => { told.push(sql); },
+    transaction: fn => fn,
     pragma: (text, options) => {
       if (options?.simple) return timeout;
       const set = /busy_timeout = (\d+)/.exec(text);
@@ -170,14 +171,14 @@ test('main.ts gives it the settings\' questions, a weekly look, and what makes a
   let closed = 0;
   const maintenance = createMaintenance({ handle: (channel, listener) => { handlers.set(channel, listener); }, on: () => undefined }, {
     powerMonitor,
-    db: { database, DATA_DIR: '/nowhere', listProjects: () => [], getAllMeta: () => new Map(), getAllCached: () => [], getSetting: key => settings[key], setSetting: (key, value) => { settings[key] = value; } },
+    db: { database, DATA_DIR: '/nowhere', listProjects: () => [], getAllMeta: () => new Map(), getAllCached: () => [], getProject: () => null, getSetting: key => settings[key], setSetting: (key, value) => { settings[key] = value; } },
     projects: { onProjectDeleted: () => undefined }, activity: { queries: { sessions: () => [] } },
     wrappers: { guarded: fn => async (_event, ...args) => fn(...args) },
     emit: (...args) => { emitted.push(args); }, isUpdating: () => updating,
     indexer: { maintain: async (job) => { jobs.push(job.kind); return job.kind === 'compact' ? { compacted: { before: 2, after: 1, ms: 1 } } : { done: true }; }, close: async () => { closed++; } },
     log: { info: () => undefined, error: () => undefined },
   });
-  assert.deepEqual([...handlers.keys()], ['get-database-space', 'compact-database']);
+  assert.deepEqual([...handlers.keys()], ['get-database-space', 'compact-database', 'get-project-data', 'delete-old-project-data']);
   assert.equal(powerMonitor.listenerCount('shutdown'), 0, 'before the app is ready it is not asked');
   maintenance.start();
   assert.equal((await handlers.get('get-database-space')({})).bytes, 200 * MB);

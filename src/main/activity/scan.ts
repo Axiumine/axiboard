@@ -165,7 +165,9 @@ export class ActivityScan {
 
   #save(source: Source, cursor: FileCursor, events: ActivityEvent[]): boolean {
     if (!this.#isWanted(source)) return false;
-    this.#deps.store.commit(cursor, source.facts, events);
+    // What the user deleted of the project's past does not come back, whenever its transcripts are read again.
+    const since = this.#deps.store.keptSince(this.#ownerOf(source.facts.sessionId, source.facts.projectPath) as string);
+    this.#deps.store.commit(cursor, source.facts, events.filter(({ at }) => at >= since));
     return true;
   }
 

@@ -41,7 +41,10 @@ function run(args, { env = {} } = {}) {
 }
 
 const argsOf = (where, version = '9.9.9') => ['--data-dir', where.dataDir, '--ide-dir', where.ideDir, '--version', version];
-const logOf = (where) => (fs.existsSync(bridgeFiles(where.dataDir).log) ? fs.readFileSync(bridgeFiles(where.dataDir).log, 'utf8') : '');
+/** The log's text, '' while there is none: the bridge removes a big one as it starts, so it can go between a look and a read. */
+const logOf = (where) => {
+  try { return fs.readFileSync(bridgeFiles(where.dataDir).log, 'utf8'); } catch { return ''; }
+};
 const started = (where) => waitUntil(() => logOf(where).includes('] started (pid '), { timeout: 20000, interval: 25 });
 
 test('without an argument it names the one that is missing and ends with 2', async () => {

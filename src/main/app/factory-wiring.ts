@@ -11,6 +11,7 @@ import path from 'node:path';
 import type { PlanOp } from '../plan-store';
 import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob, ProviderStatus } from '../../common/factory/types';
+import { appSecrets } from './app-secrets';
 import { codexHome, fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
 import { findBinary } from '../find-binary';
 import { baseRefFor } from '../factory/engine-core';
@@ -72,8 +73,7 @@ const REAL_IO: FactoryIo = {
   newId: randomUUID,
   fetch: (url, init) => fetch(url, init),
   // Electron is read when the key is first saved or used, never at start-up: tests and workers load this module without it.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: Electron is not there when a worker or a test loads this module
-  safeStorage: () => (require('electron') as typeof import('electron')).safeStorage,
+  secrets: appSecrets,
   statfs: (dir) => fs.promises.statfs(dir),
   exists: (file) => fs.existsSync(file),
   realpath: (file) => fs.realpathSync(file),
@@ -196,7 +196,7 @@ function opencodeOf(deps: FactoryWiringDeps, io: FactoryIo, extra: { limit: Part
     offered: extra.offered,
     getSetting: deps.getSetting,
     setSetting: deps.setSetting,
-    safeStorage: io.safeStorage,
+    secrets: io.secrets,
     fetch: io.fetch,
     runShell: io.runShell,
     findBinary: io.findBinary,

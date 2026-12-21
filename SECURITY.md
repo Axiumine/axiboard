@@ -20,3 +20,4 @@ keep you posted on the fix, and credit you in the advisory if you want.
 - The actions of the workflows are pinned to a commit.
 - Commits on the protected branches must carry a verified signature.
 - Every file of a release carries a signed build provenance attestation: `gh attestation verify <file> --repo Axiumine/axiboard`.
+- The Mac apps of a release (Axiboard and Axiboard Remote) are signed with an Apple Developer ID and notarized by Apple; the certificate and the key that notarizes are secrets of a GitHub environment that gives them to `main` and to release tags only, and the release checks the signature and the ticket before it makes the draft. Windows and Linux files are not signed.

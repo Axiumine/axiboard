@@ -88,16 +88,25 @@ describe('files', () => {
 });
 
 describe('the vault', () => {
-  const cipher = { encrypt: async (text: string) => Buffer.from(text).toString('hex'), decrypt: async (text: string) => Buffer.from(text, 'hex').toString() };
+  // "Sealing" is hex; a value sealed another way ("old:") is read, and asked to be sealed again.
+  const cipher = {
+    seal: async (text: string) => Buffer.from(text).toString('hex'),
+    open: async (stored: string) => (stored.startsWith('old:')
+      ? { plain: stored.slice(4), reseal: true }
+      : { plain: Buffer.from(stored, 'hex').toString(), reseal: false }),
+  };
+  const warn = jest.fn();
+  beforeEach(() => { warn.mockClear(); });
+  const turns = () => new Promise((resolve) => setImmediate(resolve));
 
   it('keeps secrets encrypted, from one run to the next', async () => {
     const file = path.join(dir, 'computers.json');
-    const vault = createVault({ file, cipher });
+    const vault = createVault({ file, cipher, warn });
     expect(await vault.get('desktop.1')).toBeNull();
     // Together: neither is lost to the other's write.
     await Promise.all([vault.set('desktop.1', 'secret key'), vault.set('desktops', '["1"]')]);
     expect(fs.readFileSync(file, 'utf8')).not.toContain('secret key');
-    expect(await createVault({ file, cipher }).get('desktop.1')).toBe('secret key');
+    expect(await createVault({ file, cipher, warn }).get('desktop.1')).toBe('secret key');
     await vault.remove('desktop.1');
     expect(await vault.get('desktop.1')).toBeNull();
     expect(await vault.get('desktops')).toBe('["1"]');
@@ -106,8 +115,49 @@ describe('the vault', () => {
   it('says when its file is damaged instead of starting an empty one over it', async () => {
     const file = path.join(dir, 'computers.json');
     fs.writeFileSync(file, '{"desktop');
-    await expect(createVault({ file, cipher }).set('a', 'b')).rejects.toThrow();
+    await expect(createVault({ file, cipher, warn }).set('a', 'b')).rejects.toThrow();
     expect(fs.readFileSync(file, 'utf8')).toBe('{"desktop');
+  });
+
+  it('reads a key sealed another way, answers at once and seals it again in the mode of the build', async () => {
+    const file = path.join(dir, 'computers.json');
+    fs.writeFileSync(file, JSON.stringify({ 'desktop.1': 'old:secret key', other: 'old:other key' }));
+    const vault = createVault({ file, cipher, warn });
+    expect(await vault.get('desktop.1')).toBe('secret key');
+    await turns();
+    await turns();
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual({ 'desktop.1': Buffer.from('secret key').toString('hex'), other: 'old:other key' });
+    expect(await vault.get('desktop.1')).toBe('secret key');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('does not wait for the keychain to seal a key again, and leaves a key that was replaced meanwhile', async () => {
+    const file = path.join(dir, 'computers.json');
+    fs.writeFileSync(file, JSON.stringify({ 'desktop.1': 'old:first' }));
+    let answer: () => void = () => {};
+    const waiting = new Promise<void>((resolve) => { answer = resolve; });
+    const slow = { ...cipher, seal: jest.fn(async (text: string) => { await waiting; return `sealed:${text}`; }) };
+    const vault = createVault({ file, cipher: slow, warn });
+    expect(await vault.get('desktop.1')).toBe('first');
+    // The keychain is still asking: the vault goes on, and the key is replaced.
+    fs.writeFileSync(file, JSON.stringify({ 'desktop.1': 'old:second' }));
+    answer();
+    await turns();
+    await turns();
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual({ 'desktop.1': 'old:second' });
+  });
+
+  it('leaves a key as it was, and says so, when it cannot be read or sealed again', async () => {
+    const file = path.join(dir, 'computers.json');
+    fs.writeFileSync(file, JSON.stringify({ 'desktop.1': 'old:first' }));
+    const refusing = createVault({ file, cipher: { ...cipher, open: async () => { throw new Error('The keychain refused.'); } }, warn });
+    await expect(refusing.get('desktop.1')).rejects.toThrow('The keychain refused.');
+    expect(fs.readFileSync(file, 'utf8')).toBe(JSON.stringify({ 'desktop.1': 'old:first' }));
+    const failing = createVault({ file, cipher: { ...cipher, seal: async () => { throw new Error('locked'); } }, warn });
+    expect(await failing.get('desktop.1')).toBe('first');
+    await turns();
+    expect(warn).toHaveBeenCalledWith('A key of a paired computer could not be sealed again: locked');
+    expect(fs.readFileSync(file, 'utf8')).toBe(JSON.stringify({ 'desktop.1': 'old:first' }));
   });
 });
 

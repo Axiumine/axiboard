@@ -91,12 +91,12 @@ test('a port another copy holds is tried again every five seconds while the swit
   assert.equal(timer(none, 5000), undefined);
 });
 
-test('the phone tunnels are given the keychain, the network, the port and a place for their config', async () => {
+test('the phone tunnels are given the secret box, the network, the port and a place for their config', async () => {
   const ctx = await fresh();
   const options = ctx.first('createRemoteTunnels').args[0];
-  const sealed = options.encrypt('secret');
-  assert.equal(Buffer.from(sealed, 'base64').toString(), 'enc:secret');
-  assert.equal(options.decrypt(sealed), 'secret');
+  // The box is the app's own: its mode is the build's (sealing here would ask a real keychain on a Mac).
+  assert.equal(options.secrets(), options.secrets());
+  assert.ok(['system', 'tool'].includes(options.secrets().mode));
   assert.equal(options.port(), 47210);
   assert.equal(options.configDir, path.join(ctx.electron.app.getPath('userData'), 'tunnels'));
   const realFetch = globalThis.fetch;

@@ -5,8 +5,9 @@ name: Release
 #   git tag v1.2.3 && git push origin v1.2.3
 #
 # - macOS: a dmg and a zip for Apple silicon and for Intel, signed with
-#   Axiboard's own certificate (scripts/sign-mac.mjs; not an Apple Developer
-#   ID), which lets an installed app take the next release by itself.
+#   Axiboard's Apple Developer ID and notarized by Apple (scripts/sign-mac.mjs;
+#   the secrets of the macos-signing environment): a download opens without a
+#   question, and an installed app takes the next release by itself.
 #   Every app carries herdr-core (scripts/after-pack-herdr.js), which keeps
 #   sessions running when the app quits, but the one for Windows on Arm,
 #   which herdr-core has no build for; and every app, Windows too, the GitHub
@@ -19,8 +20,8 @@ name: Release
 # - Axiboard Mobile (companion/): an Android APK for arm64, made as companion/scripts/build-apk.sh makes it on a
 #   computer (expo prebuild and Gradle, no EAS), signed with the key of the android-signing environment. No iOS:
 #   without an Apple Developer account there is nothing to sign it.
-# - Axiboard Remote (companion/desktop): a dmg and a zip for Macs, signed ad hoc, an installer for Windows, unsigned,
-#   and an AppImage, a deb and a pacman package for Linux.
+# - Axiboard Remote (companion/desktop): a dmg and a zip for Macs, signed and notarized in the same way, an installer
+#   for Windows, unsigned, and an AppImage, a deb and a pacman package for Linux.
 #
 # The tag must be the version the apps already carry (scripts/version.mjs, seven files): the
 # release is the commit that numbers them, so a tag that does not match stops
@@ -29,9 +30,10 @@ name: Release
 #
 # The jobs run one after the other, and one that fails stops all that follow:
 #
-#   tag > qodana > dependency-review > semgrep > codeql > companion > check > mutation > the builds > draft release
+#   tag > signing > qodana > dependency-review > semgrep > codeql > companion > check > mutation > the builds > draft release
 #
-# Qodana is the strictest gate, so it goes first; mutation testing takes about
+# The signing job only checks that the Apple secrets of the Mac builds are there, in seconds: a tag without them stops
+# before the hours of gates. Qodana is the strictest gate, so it goes first after it; mutation testing takes about
 # two hours, so it is the last. Each job needs the one before it: put a new gate
 # in the chain, never beside it. Only the builds run side by side, when every
 # gate has passed. The draft release stays a draft until it is published on
@@ -99,6 +101,32 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+  # The Mac builds are signed with the Developer ID and notarized by Apple (scripts/sign-mac.mjs), with five secrets of
+  # the macos-signing environment: the certificate and its password, the App Store Connect key, its id and its issuer.
+  # A tag without all of them stops here, in seconds, and not when the builds start after hours of gates. A run on a
+  # branch has no environment and no secrets, and builds the Mac apps unsigned.
+  signing:
+    name: Apple signing secrets
+    needs: tag
+    # GitHub-hosted on purpose, as the builds that use the secrets: they never land on a machine that other jobs use.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ (github.ref == 'refs/heads/main' || github.ref_type == 'tag') && 'macos-signing' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The Apple secrets are all there
+        env:
+          REQUIRED: ${{ github.ref_type == 'tag' }}
+          P12: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          API_KEY: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: scripts/apple-signing.sh check
+
   # The gates (docs/quality-gates.md): this job and the next ones, each after the one before it.
 
   # Qodana (qodana.yaml: the jetbrains/qodana-js image pinned by digest, the profile, the exclusions, the bootstrap
@@ -110,7 +138,7 @@ jobs:
   # is empty on purpose, so nothing is tolerated (docs/quality-gates.md).
   qodana:
     name: qodana
-    needs: tag
+    needs: signing
     # Our private runners: the linter runs in Docker, and Infisical is on our network. Never GitHub-hosted: the token
     # is in the job.
     runs-on: [self-hosted, Linux, X64]
@@ -371,9 +399,10 @@ jobs:
             os: ubuntu-24.04
             args: --linux --x64
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    # The Mac's signing certificate: the environment gives it to main and to the v* tags only. A run on another branch
-    # has none, and its app is signed ad hoc.
+    # Apple's notarization of the Mac's apps and dmg is waited for, and its queue is not ours: minutes, sometimes an hour.
+    timeout-minutes: 180
+    # The Mac's Developer ID and Apple's key: the environment gives them to main and to the v* tags only. A run on another
+    # branch has none, and its apps are not signed with the Developer ID.
     environment: ${{ (github.ref == 'refs/heads/main' || github.ref_type == 'tag') && matrix.signing || '' }}
     defaults:
       run:
@@ -381,17 +410,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # An installed app takes only a release signed as it is: a tag without the certificate stops here.
-      - name: Check the signing certificate
-        if: matrix.signing && github.ref_type == 'tag'
+      # The signing job has checked them on a tag; this is the run's own check, and it marks the build as a release build
+      # (AXIBOARD_RELEASE_BUILD=1) for the bundle: a Mac app signed with the Developer ID keeps its secrets in the system
+      # keychain, which then asks once and not at each version.
+      - name: The Apple signing secrets
+        if: matrix.signing
         env:
-          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
-          PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-        run: |
-          if [ -z "$CERTIFICATE" ] || [ -z "$PASSWORD" ]; then
-            echo "::error::The MACOS_CERTIFICATE_BASE64 and MACOS_CERTIFICATE_PASSWORD secrets of the macos-signing environment are missing. See Code signing in docs/guide.md."
-            exit 1
-          fi
+          REQUIRED: ${{ github.ref_type == 'tag' }}
+          P12: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          API_KEY: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: scripts/apple-signing.sh check
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -428,13 +459,24 @@ jobs:
 
       - run: npm run bundle
 
+      # The key that notarizes: after the install and the bundle, so that nothing before it can read it. It is removed
+      # by the last step, which runs also when the build fails.
+      - name: Put the notarization key in place
+        if: env.AXIBOARD_RELEASE_BUILD == '1'
+        env:
+          API_KEY: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+        run: scripts/apple-signing.sh key
+
       - name: Build
         env:
           ARGS: ${{ matrix.args }}
-          # Axiboard's certificate, for the Mac (scripts/sign-mac.mjs). Without it, on a branch, the app is signed ad
-          # hoc. Windows is not signed.
-          CERTIFICATE: ${{ matrix.signing && secrets.MACOS_CERTIFICATE_BASE64 || '' }}
-          CERTIFICATE_PASSWORD: ${{ matrix.signing && secrets.MACOS_CERTIFICATE_PASSWORD || '' }}
+          # The Developer ID for the Mac (scripts/sign-mac.mjs), and the key of App Store Connect (APPLE_API_KEY, the file
+          # above) that notarizes the apps and the dmg. Without them, on a branch, the apps are signed ad hoc. Windows
+          # and Linux are not signed.
+          CERTIFICATE: ${{ matrix.signing && secrets.APPLE_DEVELOPER_ID_P12_BASE64 || '' }}
+          CERTIFICATE_PASSWORD: ${{ matrix.signing && secrets.APPLE_DEVELOPER_ID_P12_PASSWORD || '' }}
+          APPLE_API_KEY_ID: ${{ matrix.signing && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ matrix.signing && secrets.APPLE_API_ISSUER_ID || '' }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -451,18 +493,11 @@ jobs:
       - name: The update feed describes the packages
         run: node scripts/check-update-feed.mjs dist
 
-      - name: The Mac app is signed with Axiboard's certificate
-        if: matrix.signing && github.ref_type == 'tag'
-        run: |
-          fingerprint=$(node --input-type=module -e "import { CERTIFICATE } from './scripts/sign-mac.mjs'; process.stdout.write(CERTIFICATE.toLowerCase());")
-          for app in dist/mac*/*.app; do
-            codesign --verify --deep --strict "$app"
-            identity=$(codesign -d -r- "$app" 2>&1)
-            case "$identity" in
-              *"certificate leaf = H\"$fingerprint\""*) echo "$app" ;;
-              *) echo "::error::$app is not signed with Axiboard's certificate: $identity"; exit 1 ;;
-            esac
-          done
+      # What a user and the updater rely on, before the files go in the draft release: the apps, the dmg and the apps in
+      # the zips are signed by the team with the hardened runtime, notarized, stapled and accepted by Gatekeeper.
+      - name: The Mac apps are signed, notarized and stapled
+        if: env.AXIBOARD_RELEASE_BUILD == '1'
+        run: scripts/check-mac-release.sh dist
 
       # scripts/after-pack-herdr.js puts herdr-core in each app, on Windows
       # with the ConPTY it loads from beside it, or stops the build; an app
@@ -629,6 +664,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+      # The runner is thrown away, but the key does not stay on it a minute longer than the build: also when it failed.
+      - name: Remove the notarization key
+        if: always() && matrix.signing
+        run: scripts/apple-signing.sh clean
+
   companion-android:
     name: Axiboard Mobile (Android)
     needs: [tag, mutation]
@@ -710,13 +750,17 @@ jobs:
           - name: macOS and Windows
             os: macos-latest
             builds: mac win
+            signing: macos-signing
           # Nothing in it is compiled, so any Ubuntu does.
           - name: Linux
             os: ubuntu-latest
             builds: linux
     # GitHub-hosted, as the builds of the desktop app: the Mac's needs a Mac, and the Linux one installs system packages.
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # The notarization of the Mac's app and dmg is waited for (see the desktop app's job).
+    timeout-minutes: 120
+    # The Mac's Developer ID and Apple's key, as for the desktop app: main and the v* tags only.
+    environment: ${{ (github.ref == 'refs/heads/main' || github.ref_type == 'tag') && matrix.signing || '' }}
     defaults:
       run:
         shell: bash
@@ -725,6 +769,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # As in the desktop app's job: all five secrets or none, and the flag the bundle reads.
+      - name: The Apple signing secrets
+        if: matrix.signing
+        env:
+          REQUIRED: ${{ github.ref_type == 'tag' }}
+          P12: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          API_KEY: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: ../scripts/apple-signing.sh check
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -743,13 +799,32 @@ jobs:
       - run: npm ci
       - run: npm run desktop:install
 
+      - name: Put the notarization key in place
+        if: env.AXIBOARD_RELEASE_BUILD == '1'
+        env:
+          API_KEY: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+        run: ../scripts/apple-signing.sh key
+
+      # desktop/scripts/pack.mjs gives the Developer ID and the key to the Mac's build only, not to the Windows one.
       - name: Build
         env:
           BUILDS: ${{ matrix.builds }}
+          CERTIFICATE: ${{ matrix.signing && secrets.APPLE_DEVELOPER_ID_P12_BASE64 || '' }}
+          CERTIFICATE_PASSWORD: ${{ matrix.signing && secrets.APPLE_DEVELOPER_ID_P12_PASSWORD || '' }}
+          APPLE_API_KEY_ID: ${{ matrix.signing && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ matrix.signing && secrets.APPLE_API_ISSUER_ID || '' }}
         run: |
+          # electron-builder takes an empty CSC_LINK for a file that is missing, and stops: it is set only when it has one.
+          if [ -n "$CERTIFICATE" ]; then
+            export CSC_LINK="$CERTIFICATE" CSC_KEY_PASSWORD="$CERTIFICATE_PASSWORD"
+          fi
           args=()
           for build in $BUILDS; do args+=("--$build"); done
           node desktop/scripts/pack.mjs "${args[@]}"
+
+      - name: The Mac apps are signed, notarized and stapled
+        if: env.AXIBOARD_RELEASE_BUILD == '1'
+        run: ../scripts/check-mac-release.sh dist/desktop
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -762,6 +837,10 @@ jobs:
             companion/dist/desktop/*.deb
             companion/dist/desktop/*.pacman
           if-no-files-found: error
+
+      - name: Remove the notarization key
+        if: always() && matrix.signing
+        run: ../scripts/apple-signing.sh clean
 
   release:
     name: draft release
@@ -810,7 +889,7 @@ jobs:
 
           The desktop app: \`Axiboard-${VERSION}…\`. An installed copy says when there is a new version and installs it: Settings › Application › Updates. Axiboard 1.15 and older do not: install this version over them.
 
-          - **macOS**: the dmg for Apple silicon (arm64) or Intel (x64). The app is not signed with an Apple Developer ID: the first time, open it with right-click › Open, or run \`xattr -dr com.apple.quarantine "/Applications/Axiboard.app"\`.
+          - **macOS**: the dmg for Apple silicon (arm64) or Intel (x64). The app is signed with Axiboard's Apple Developer ID and notarized by Apple: it opens like any app you download, with no right-click › Open and no \`xattr\`. A Mac on Axiboard 1.20.1 updates to this version by itself. **A Mac on 1.20.0 (only builds made by hand) or on 1.19.0 or older installs this version by hand, once**: those versions know only the old certificate of Axiboard's own, so their updater refuses a version signed this way ("update failed. The download is not signed as this app is") and the app stays as it was. Open this dmg and drag Axiboard over the old one in Applications; the system asks once more for the Keychain password and the app's permissions. From then on the updates install by themselves.
           - **Windows**: the installer for x64 or arm64. It is not signed: on the SmartScreen warning choose More info › Run anyway.
           - **Linux**: the AppImage, the deb or the pacman package.
 
@@ -820,7 +899,7 @@ jobs:
 
           ### Axiboard Remote ${VERSION}
 
-          For a computer that drives Axiboard on another one: \`Axiboard-Remote-${VERSION}…\`. The files and the first-time warnings are as for the desktop app (on a Mac, \`xattr -dr com.apple.quarantine "/Applications/Axiboard Remote.app"\`).
+          For a computer that drives Axiboard on another one: \`Axiboard-Remote-${VERSION}…\`. The files are as for the desktop app, and the Mac's is signed and notarized in the same way, so it opens without a question. There is no automatic update: install a new version over the old one.
 
           ### Licences
 

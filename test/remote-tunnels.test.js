@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const srcPaths = require('../testing/paths');
+const { fakeSecrets } = require('../testing/fake-secrets');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
@@ -53,8 +54,7 @@ function setup({ fetch, binaries = { cloudflared: '/opt/homebrew/bin/cloudflared
   const tunnels = createRemoteTunnels({
     getSetting: (key) => (settings.has(key) ? JSON.parse(settings.get(key)) : null),
     setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
-    encrypt: (text) => `enc(${text})`,
-    decrypt: (text) => text.replace(/^enc\((.*)\)$/, '$1'),
+    secrets: fakeSecrets().secrets,
     spawn,
     fetch: fetch || (async () => { throw new Error('no network in this test'); }),
     log: { info() {}, warn() {}, error() {} },
@@ -67,6 +67,7 @@ function setup({ fetch, binaries = { cloudflared: '/opt/homebrew/bin/cloudflared
   return { tunnels, settings, children, changes };
 }
 
+const settle = () => new Promise((resolve) => setImmediate(resolve));
 const tick = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const CF_ROUTES = {
@@ -80,9 +81,10 @@ const CF_ROUTES = {
 
 test('ngrok runs with the authtoken in its environment, never in its arguments, and its address becomes a route', async () => {
   const { tunnels, settings, children } = setup();
-  tunnels.setupNgrok({ authtoken: 'secret-authtoken' });
+  await tunnels.setupNgrok({ authtoken: 'secret-authtoken' });
   assert.match(settings.get('remoteTunnels'), /enc\(secret-authtoken\)/);
   tunnels.start();
+  await settle();
   const [ngrok] = children;
   assert.equal(ngrok.bin, '/opt/homebrew/bin/ngrok');
   assert.deepEqual(ngrok.args.slice(0, 2), ['http', '47100']);
@@ -95,19 +97,21 @@ test('ngrok runs with the authtoken in its environment, never in its arguments, 
   tunnels.stop();
 });
 
-test('a domain of their own goes to ngrok as --url', () => {
+test('a domain of their own goes to ngrok as --url', async () => {
   const { tunnels, children } = setup();
-  tunnels.setupNgrok({ authtoken: 't', domain: 'ax.example.dev' });
+  await tunnels.setupNgrok({ authtoken: 't', domain: 'ax.example.dev' });
   tunnels.start();
+  await settle();
   assert.ok(children[0].args.includes('--url'));
   assert.ok(children[0].args.includes('https://ax.example.dev'));
   tunnels.stop();
 });
 
-test('an ngrok error is shown in words, from a line split across two writes', () => {
+test('an ngrok error is shown in words, from a line split across two writes', async () => {
   const { tunnels, children } = setup();
-  tunnels.setupNgrok({ authtoken: 'bad' });
+  await tunnels.setupNgrok({ authtoken: 'bad' });
   tunnels.start();
+  await settle();
   const line = JSON.stringify({ lvl: 'eror', msg: 'session closing', err: 'authentication failed: The authtoken you specified does not look like a proper ngrok authtoken.\nInstructions...\r\n\r\nERR_NGROK_105\r\n' });
   children[0].print(line.slice(0, 40));
   children[0].print(`${line.slice(40)}\n`);
@@ -136,6 +140,8 @@ test('Cloudflare: the tunnel and its DNS record are made with the API token, whi
   assert.match(stored, /enc\(tunnel-token\)/);
 
   tunnels.start();
+
+  await settle();
   const [agent] = children;
   assert.equal(agent.bin, '/opt/homebrew/bin/cloudflared');
   assert.deepEqual(agent.args, ['tunnel', '--no-autoupdate', 'run']);
@@ -193,8 +199,9 @@ test('removing Cloudflare with the API token deletes the tunnel and its record',
 
 test('an agent that stops is started again while access is on, and not after', async () => {
   const { tunnels, children } = setup();
-  tunnels.setupNgrok({ authtoken: 't' });
+  await tunnels.setupNgrok({ authtoken: 't' });
   tunnels.start();
+  await settle();
   children[0].emit('exit', 1, null);
   assert.equal(tunnels.status().ngrok.running, false);
   await tick();
@@ -205,16 +212,17 @@ test('an agent that stops is started again while access is on, and not after', a
   assert.equal(children.length, 2, 'not started after stop');
 });
 
-test('without the program installed, the status says how to install it', () => {
+test('without the program installed, the status says how to install it', async () => {
   const { tunnels, children } = setup({ binaries: {} });
-  tunnels.setupNgrok({ authtoken: 't' });
+  await tunnels.setupNgrok({ authtoken: 't' });
   tunnels.start();
+  await settle();
   assert.equal(children.length, 0);
   assert.match(tunnels.status().ngrok.error, /brew install ngrok/);
   tunnels.stop();
 });
 
-test('findBinary looks in PATH and in Homebrew, which an app opened from the Finder does not have in PATH', () => {
+test('findBinary looks in PATH and in Homebrew, which an app opened from the Finder does not have in PATH', async () => {
   const present = new Set(['/opt/homebrew/bin/cloudflared', '/usr/bin/true']);
   const exists = (p) => present.has(p);
   assert.equal(findBinary('cloudflared', { pathEnv: '/usr/bin:/bin', exists }), '/opt/homebrew/bin/cloudflared');
@@ -224,14 +232,16 @@ test('findBinary looks in PATH and in Homebrew, which an app opened from the Fin
 
 test('an authtoken ngrok refuses is not tried again until it changes', async () => {
   const { tunnels, children } = setup();
-  tunnels.setupNgrok({ authtoken: 'bad' });
+  await tunnels.setupNgrok({ authtoken: 'bad' });
   tunnels.start();
+  await settle();
   children[0].print(`${JSON.stringify({ lvl: 'eror', msg: 'session closing', err: 'authentication failed: Your authtoken is invalid.\r\n\r\nERR_NGROK_107\r\n' })}\n`);
   children[0].emit('exit', 1, null);
   await tick();
   assert.equal(children.length, 1, 'not started again with the same authtoken');
   assert.match(tunnels.status().ngrok.error, /ERR_NGROK_107/);
-  tunnels.setupNgrok({ authtoken: 'good' });
+  await tunnels.setupNgrok({ authtoken: 'good' });
+  await settle();
   assert.equal(children.length, 2, 'a new authtoken starts it again');
   tunnels.stop();
 });

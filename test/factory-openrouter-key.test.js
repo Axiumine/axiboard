@@ -6,6 +6,9 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+const { systemSecrets } = require('../testing/system-secrets');
+const { fakeSecurity } = require('../testing/fake-security');
+
 const { createOpenRouterKey } = require(srcPaths.file('factory/openrouter-key'));
 
 const KEY = 'sk-or-v1-KEYSTORE-SENTINEL-0123456789';
@@ -53,10 +56,10 @@ function setup({ storage = fakeStorage(), settings = {}, storageThrows = false, 
       if (setThrows) throw new Error('database closed');
       store[name] = value;
     },
-    safeStorage: () => {
+    secrets: systemSecrets(() => {
       if (storageThrows) throw new Error('no electron here');
       return storage;
-    },
+    }),
     log: { warn: (...args) => warnings.push(args.join(' ')) },
     now: () => clock.t,
   });
@@ -257,4 +260,62 @@ test('a read that finishes after a save or a Forget keeps nothing: the next read
   assert.equal(forgetting.key.unreadable(), false);
   assert.equal(forgetting.store[SETTING], null, 'a key that was forgotten is not sealed again');
   assert.deepEqual(forgetting.storage.calls, [['decrypt']]);
+});
+
+/** The key store over a real secret box in the mode of a build: on a Mac, a build made here ('tool') or a release build ('system'). */
+function setupBuild({ releaseBuild, settings = {}, security = fakeSecurity(), storage = fakeStorage() }) {
+  const { createSecretBoxFor } = require(srcPaths.file('secret-box'));
+  const store = { ...settings };
+  const warnings = [];
+  const box = createSecretBoxFor({ service: 'Probe secret key', dataDir: undefined, releaseBuild, platform: 'darwin', safeStorage: () => storage, run: security.run });
+  const key = createOpenRouterKey({
+    getSetting: (name) => store[name],
+    setSetting: (name, value) => { store[name] = value; },
+    secrets: () => box,
+    log: { warn: (...args) => warnings.push(args.join(' ')) },
+    now: () => 1_000,
+  });
+  return { key, store, warnings, security, storage };
+}
+
+test('a build made on a Mac keeps the key with its own key: the system keychain is never asked to save it', async () => {
+  const { key, store, storage } = setupBuild({ releaseBuild: false });
+  assert.deepEqual(await key.set(KEY), { ok: true });
+  assert.match(store[SETTING], /^tool1:/);
+  assert.ok(!store[SETTING].includes(KEY));
+  assert.deepEqual(storage.calls, []);
+  assert.equal(await key.read(), KEY);
+});
+
+test('a key saved by safeStorage is read by a build made on a Mac, and sealed again with its own key, once the read went well', async () => {
+  const { key, store, storage } = setupBuild({ releaseBuild: false, settings: { [SETTING]: sealedSetting(KEY) } });
+  assert.equal(await key.read(), KEY);
+  await flush();
+  assert.match(store[SETTING], /^tool1:/);
+  assert.equal(await key.read(), KEY);
+  assert.deepEqual(storage.calls.map(([name]) => name), ['decrypt']);
+});
+
+test('a key sealed by a build made here is read by a release build, and sealed again with safeStorage', async () => {
+  const security = fakeSecurity();
+  const made = setupBuild({ releaseBuild: false, security });
+  await made.key.set(KEY);
+  const release = setupBuild({ releaseBuild: true, security, settings: { [SETTING]: made.store[SETTING] } });
+  assert.equal(await release.key.read(), KEY);
+  await flush();
+  assert.equal(release.store[SETTING], sealedSetting(KEY));
+});
+
+test('a key that cannot be read in the mode that sealed it is left as it was, and the log says why in words', async () => {
+  const made = setupBuild({ releaseBuild: false });
+  await made.key.set(KEY);
+  const lost = setupBuild({ releaseBuild: false, settings: { [SETTING]: made.store[SETTING] } });
+  assert.equal(await lost.key.read(), null);
+  assert.equal(lost.key.unreadable(), true);
+  assert.equal(lost.store[SETTING], made.store[SETTING]);
+  assert.match(lost.warnings[0], /^The OpenRouter key could not be decrypted: This app's key is not in the keychain any more/);
+  const refused = setupBuild({ releaseBuild: false, storage: fakeStorage({ decryptFail: new Error('The user refused') }), settings: { [SETTING]: sealedSetting(KEY) } });
+  assert.equal(await refused.key.read(), null);
+  assert.equal(refused.store[SETTING], sealedSetting(KEY));
+  assert.deepEqual(refused.warnings, ['The OpenRouter key could not be decrypted: The user refused']);
 });

@@ -45,7 +45,7 @@ Without them the Android build stops with an error, and no release is made.
 
 - **Android**: download the APK on the phone and open it; allow installs from that source when asked. A newer APK installs over the old one and keeps the pairing.
 
-- **Axiboard Remote**: on macOS the dmg, on Windows the installer, on Linux the AppImage, the deb or the pacman package. None is signed with a paid certificate: macOS wants right-click › Open the first time, Windows shows SmartScreen (More info › Run anyway). A newer version installs over the old one and keeps the paired computers; on a Mac the system then asks once whether the new version may use the old one's key ("Axiboard Remote Safe Storage"): choose Always Allow. An Apple Developer ID would end both questions. There is no automatic update.
+- **Axiboard Remote**: on macOS the dmg, on Windows the installer, on Linux the AppImage, the deb or the pacman package. The Mac's is signed with Axiboard's Apple Developer ID and notarized by Apple, so it opens without a question (no right-click › Open); the Windows installer is not signed, and SmartScreen shows a warning (More info › Run anyway). A newer version installs over the old one and keeps the paired computers, and the Keychain asks once for the key ("Axiboard Remote Safe Storage"): the macOS apps of a release are all signed with the same team. The first version signed with the Developer ID may ask once more, since the signature changed; a Mac on Axiboard 1.20.1 updates the desktop app to it by itself, and a Mac on 1.20.0 or on 1.19.0 or older installs it by hand once. There is no automatic update.
 
 ## From your computer, to the stores
 
@@ -117,6 +117,6 @@ npm run desktop:build:win   # an installer, for x64 and arm64
 npm run desktop:build:linux # an AppImage, a deb and a pacman package, x64
 ```
 
-The files go to `dist/desktop/`. Nothing in Axiboard Remote is native, so a Mac builds it for all three (the pacman package needs `bsdtar`, which a Mac has). On Linux the Windows installer needs `wine`, and the Mac's build needs a Mac. A Mac build is signed ad hoc, a Windows one is not signed, whatever certificates the computer has.
+The files go to `dist/desktop/`. Nothing in Axiboard Remote is native, so a Mac builds it for all three (the pacman package needs `bsdtar`, which a Mac has). On Linux the Windows installer needs `wine`, and the Mac's build needs a Mac. A Mac build is signed ad hoc, a Windows one is not signed, unless the build is given the Developer ID: `CSC_LINK` and `CSC_KEY_PASSWORD` sign the Mac's, with `APPLE_API_KEY`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER` it is notarized too (the release does, with the secrets of the `macos-signing` environment; `../../docs/guide.md`, Code signing, has them). The Windows build never gets them, and no certificate that the computer happens to have is picked up by itself.
 
 While changing the code, `npm run desktop:dev` runs it from Metro, with reload on save and data of its own in `~/.axiboard-remote-dev`; `npm run desktop:start` runs it as it is packed.

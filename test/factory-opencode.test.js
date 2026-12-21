@@ -3,6 +3,7 @@
 // app/factory-opencode.ts: OpenCode as a provider of the factory's judges, put together: the key kept encrypted, the model list,
 // the status of this computer and the runner.
 const srcPaths = require('../testing/paths');
+const { systemSecrets } = require('../testing/system-secrets');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -42,7 +43,7 @@ function setup({ storage = fakeStorage(), settings = {}, fetchAnswers = [], bina
     offered,
     getSetting: (key) => store[key],
     setSetting: (key, value) => { store[key] = value; },
-    safeStorage: () => storage,
+    secrets: systemSecrets(() => storage),
     fetch: async (url, init) => {
       fetchCalls.push({ url, init });
       return fetchAnswers[Math.min(fetchCalls.length, fetchAnswers.length) - 1] ?? { ok: false, status: 500, json: async () => ({}) };

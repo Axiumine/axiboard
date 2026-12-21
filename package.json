@@ -200,6 +200,7 @@
       "repo": "axiboard"
     },
     "afterPack": "scripts/after-pack.js",
+    "artifactBuildCompleted": "./scripts/sign-mac.mjs",
     "mac": {
       "target": [
         {
@@ -222,7 +223,6 @@
       "entitlementsInherit": "build/entitlements.mac.plist",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
-      "notarize": false,
       "identity": "-",
       "sign": "./scripts/sign-mac.mjs",
       "extendInfo": {
@@ -297,6 +297,7 @@
       ]
     },
     "dmg": {
+      "writeUpdateInfo": false,
       "background": "build/dmg-background.png",
       "iconSize": 100,
       "window": {

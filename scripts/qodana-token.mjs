@@ -40,25 +40,58 @@ const SETTINGS = [
 const API_ONLY = ['INFISICAL_URL', 'INFISICAL_CLIENT_ID', 'INFISICAL_CLIENT_SECRET'];
 const CLI_SETTINGS = ['INFISICAL_PROJECT_ID', 'INFISICAL_ENVIRONMENT'];
 
+/** @typedef {NodeJS.Dict<string>} Settings */
+/** @typedef {'infisical' | 'infisical-cli' | 'env-file' | 'environment'} TokenSource */
+/** @typedef {Pick<typeof import('node:tls'), 'getCACertificates' | 'setDefaultCACertificates'>} TrustStore */
+/** @typedef {(file: string) => string | undefined} ReadText */
+/**
+ * What the token is looked up with, replaced in tests.
+ * @typedef {{ fetch: typeof fetch, run: import('./run-program.mjs').RunProgram, readFile: ReadText, trust: (settings: Settings) => void }} Deps
+ */
+/** An entry of an Infisical folder, as far as this file reads it. @typedef {{ secretKey: string, secretValue: string, secretValueHidden?: unknown }} SecretEntry */
+/** The API of the instance the requests go to. @typedef {{ fetch: typeof fetch, origin: string, settings: Settings }} Api */
+/** What `fetch` rejects with: Node's error, whose cause may carry a code. @typedef {Error & { cause?: { code?: string } }} FetchError */
+
+/** @type {(value: unknown) => value is unknown[]} */
+const isList = (value) => Array.isArray(value);
+/** @type {(error: unknown) => error is NodeJS.ErrnoException} */
+const isSystemError = (error) => error instanceof Error;
+
+/**
+ * What `value?.[name]` reads, of data whose shape is not known.
+ * @param {unknown} value
+ * @param {string} name
+ * @returns {unknown}
+ */
+const propertyOf = (value, name) => Reflect.get(Object(value), name);
+
 /** A token that cannot be had. The message names settings and statuses, never a value. */
 export class TokenError extends Error {
-  constructor(message) {
+  constructor(/** @type {string} */ message) {
     super(message);
+    /** @type {string} */
     this.name = 'TokenError';
   }
 }
 
-/** The text of a file, or undefined when there is none. */
+/**
+ * The text of a file, or undefined when there is none.
+ * @param {string} file
+ */
 export function readText(file) {
   try {
     return readFileSync(file, 'utf8');
   } catch (error) {
-    if (error.code === 'ENOENT') return undefined;
-    throw new TokenError(`Cannot read ${file} (${error.code})`);
+    if (isSystemError(error) && error.code === 'ENOENT') return undefined;
+    throw new TokenError(`Cannot read ${file} (${isSystemError(error) && error.code})`);
   }
 }
 
-/** The certificates Node trusts: its own, the system's and the file NODE_EXTRA_CA_CERTS names. */
+/**
+ * The certificates Node trusts: its own, the system's and the file NODE_EXTRA_CA_CERTS names.
+ * @param {{ tlsModule: TrustStore, readFile: ReadText }} tools
+ * @param {Settings} settings
+ */
 export function installTrust({ tlsModule, readFile }, settings) {
   const pems = new Set([...tlsModule.getCACertificates('default'), ...tlsModule.getCACertificates('system')]);
   const extra = settings.NODE_EXTRA_CA_CERTS;
@@ -72,18 +105,23 @@ export function installTrust({ tlsModule, readFile }, settings) {
   tlsModule.setDefaultCACertificates([...pems]);
 }
 
+/** @returns {Deps} */
 function defaultDeps() {
   return {
     fetch: globalThis.fetch,
     run,
     readFile: readText,
-    trust: (settings) => {
+    trust: (/** @type {Settings} */ settings) => {
       installTrust({ tlsModule: tls, readFile: readText }, settings);
     },
   };
 }
 
-/** The main working tree of a linked worktree, where the .env of the repository lives; undefined when it is `root`. */
+/**
+ * The main working tree of a linked worktree, where the .env of the repository lives; undefined when it is `root`.
+ * @param {string} root
+ * @param {Deps} deps
+ */
 function mainTreeOf(root, deps) {
   const answer = deps.run('git', ['-C', root, 'rev-parse', '--git-common-dir']);
   if (answer.status !== 0) return undefined;
@@ -92,17 +130,26 @@ function mainTreeOf(root, deps) {
   return main === resolve(root) ? undefined : main;
 }
 
-/** The .env of `root`, or of its main working tree. */
+/**
+ * The .env of `root`, or of its main working tree.
+ * @param {string} root
+ * @param {Deps} deps
+ * @returns {{ file: string | undefined, values: Settings }}
+ */
 function readEnvFile(root, deps) {
   for (const dir of [root, mainTreeOf(root, deps)]) {
     const text = dir === undefined ? undefined : deps.readFile(join(dir, '.env'));
-    if (text !== undefined) return { file: join(dir, '.env'), values: parseEnv(text) };
+    if (text !== undefined) return { file: join(String(dir), '.env'), values: parseEnv(text) };
   }
 
   return { file: undefined, values: {} };
 }
 
-/** The file's settings, completed by those of the process environment: a value that is set wins, an empty one never. */
+/**
+ * The file's settings, completed by those of the process environment: a value that is set wins, an empty one never.
+ * @param {Settings} fileValues
+ * @param {NodeJS.ProcessEnv} env
+ */
 function settingsOf(fileValues, env) {
   const settings = { ...fileValues };
   for (const [name, value] of Object.entries(env)) {
@@ -111,19 +158,29 @@ function settingsOf(fileValues, env) {
   return settings;
 }
 
+/**
+ * @param {Settings} settings
+ * @param {string[]} names
+ */
 function requireSettings(settings, names) {
   const missing = names.filter((name) => !settings[name]);
   if (missing.length > 0) throw new TokenError(`Infisical is configured with a gap, missing: ${missing.join(', ')}`);
 }
 
-/** The folder the secret is in. */
+/**
+ * The folder the secret is in.
+ * @param {Settings} settings
+ */
 function folderOf(settings) {
   const folder = settings.INFISICAL_SECRET_PATH || DEFAULT_FOLDER;
   if (!folder.startsWith('/')) throw new TokenError('Not a folder starting with "/": INFISICAL_SECRET_PATH');
   return folder;
 }
 
-/** The failure of a request that got no answer: Node's code for it, never its message, which quotes the address. */
+/**
+ * The failure of a request that got no answer: Node's code for it, never its message, which quotes the address.
+ * @param {FetchError} error
+ */
 function unreachable(error) {
   const code = error.cause?.code ?? error.name;
   const hint = /CERT|VERIFY|SELF_SIGNED/.test(code)
@@ -132,10 +189,15 @@ function unreachable(error) {
   return new TokenError(`Infisical cannot be reached (${code})${hint}`);
 }
 
+/**
+ * @param {{ fetch: typeof fetch, url: string, init: RequestInit, what: string }} request
+ * @returns {Promise<unknown>}
+ */
 async function send({ fetch, url, init, what }) {
   // A redirect would carry the identity's credential to wherever it points.
+  /** @type {RequestInit} */
   const options = { ...init, redirect: 'error', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) };
-  const response = await fetch(url, options).catch((error) => {
+  const response = await fetch(url, options).catch((/** @type {FetchError} */ error) => {
     throw unreachable(error);
   });
 
@@ -145,10 +207,11 @@ async function send({ fetch, url, init, what }) {
   return response.json().catch(() => undefined);
 }
 
-function unexpected(what) {
+function unexpected(/** @type {string} */ what) {
   return new TokenError(`Infisical answered ${what} with something unexpected`);
 }
 
+/** @param {Api} api */
 async function logIn({ fetch, origin, settings }) {
   const what = 'the login';
   const answer = await send({
@@ -161,32 +224,41 @@ async function logIn({ fetch, origin, settings }) {
       body: JSON.stringify({ clientId: settings.INFISICAL_CLIENT_ID, clientSecret: settings.INFISICAL_CLIENT_SECRET }),
     },
   });
-  const accessToken = answer?.accessToken;
+  const accessToken = propertyOf(answer, 'accessToken');
 
   if (typeof accessToken !== 'string' || accessToken === '') throw unexpected(what);
   return accessToken;
 }
 
-/** The entries of a folder, the weakest first: what it imports, then what it holds itself. */
-function entriesOf(answer, what) {
-  const { secrets, imports = [] } = answer ?? {};
-  if (!Array.isArray(imports)) throw unexpected(what);
+/** @type {(entry: unknown) => entry is SecretEntry} */
+const isSecretEntry = (entry) => typeof propertyOf(entry, 'secretKey') === 'string' && typeof propertyOf(entry, 'secretValue') === 'string';
 
-  const lists = [...imports.map((imported) => imported?.secrets), secrets];
-  if (!lists.every((list) => Array.isArray(list))) throw unexpected(what);
+/**
+ * The entries of a folder, the weakest first: what it imports, then what it holds itself.
+ * @param {unknown} answer
+ * @param {string} what
+ */
+function entriesOf(answer, what) {
+  /** @type {{ secrets?: unknown, imports?: unknown }} */
+  const { secrets, imports = [] } = Object(answer ?? {});
+  if (!isList(imports)) throw unexpected(what);
+
+  const lists = [...imports.map((imported) => propertyOf(imported, 'secrets')), secrets];
+  if (!lists.every(isList)) throw unexpected(what);
 
   const entries = lists.flat();
-  if (!entries.every((entry) => typeof entry?.secretKey === 'string' && typeof entry.secretValue === 'string')) {
+  if (!entries.every(isSecretEntry)) {
     throw unexpected(what);
   }
   return entries;
 }
 
+/** @param {Api & { folder: string, accessToken: string }} request */
 async function readFolder({ fetch, origin, settings, folder, accessToken }) {
   const what = 'the secret folder';
   const query = new URLSearchParams({
-    projectId: settings.INFISICAL_PROJECT_ID,
-    environment: settings.INFISICAL_ENVIRONMENT,
+    projectId: String(settings.INFISICAL_PROJECT_ID),
+    environment: String(settings.INFISICAL_ENVIRONMENT),
     secretPath: folder,
     viewSecretValue: 'true',
     expandSecretReferences: 'true',
@@ -202,12 +274,15 @@ async function readFolder({ fetch, origin, settings, folder, accessToken }) {
   return entriesOf(answer, what);
 }
 
-/** The token from the Infisical server: Universal Auth login, then the folder. */
+/**
+ * The token from the Infisical server: Universal Auth login, then the folder.
+ * @param {{ settings: Settings, env: NodeJS.ProcessEnv, deps: Deps }} options
+ */
 async function readFromApi({ settings, env, deps }) {
   requireSettings(settings, SETTINGS);
 
   const folder = folderOf(settings);
-  const url = URL.parse(settings.INFISICAL_URL);
+  const url = URL.parse(String(settings.INFISICAL_URL));
   if (url?.protocol !== 'https:') throw new TokenError('Not an https URL: INFISICAL_URL');
   if (env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {
     throw new TokenError('TLS verification is off (NODE_TLS_REJECT_UNAUTHORIZED=0): unset it, the login carries a credential');
@@ -227,7 +302,10 @@ async function readFromApi({ settings, env, deps }) {
   return entry.secretValue;
 }
 
-/** The token through the `infisical` CLI, which must be installed and logged in. */
+/**
+ * The token through the `infisical` CLI, which must be installed and logged in.
+ * @param {{ settings: Settings, deps: Deps }} options
+ */
 function readFromCli({ settings, deps }) {
   requireSettings(settings, CLI_SETTINGS);
 
@@ -242,7 +320,7 @@ function readFromCli({ settings, deps }) {
   if (!loggedIn) throw new TokenError('The infisical CLI is not logged in: run `infisical login`');
 
   const args = ['secrets', 'get', TOKEN_NAME, '--plain', '--silent'];
-  args.push('--projectId', settings.INFISICAL_PROJECT_ID, '--env', settings.INFISICAL_ENVIRONMENT, '--path', folderOf(settings));
+  args.push('--projectId', String(settings.INFISICAL_PROJECT_ID), '--env', String(settings.INFISICAL_ENVIRONMENT), '--path', folderOf(settings));
 
   const answer = deps.run('infisical', args);
   const token = answer.stdout.trim();
@@ -258,6 +336,8 @@ function readFromCli({ settings, deps }) {
  * `TokenError` when there is none or Infisical was asked for and failed.
  *
  * `deps` is for tests: `fetch`, `run` (a program), `readFile` and `trust` (which certificates Node trusts).
+ * @param {{ root: string, env?: NodeJS.ProcessEnv, deps?: Partial<Deps> }} options
+ * @returns {Promise<{ token: string, source: TokenSource }>}
  */
 export async function resolveQodanaToken({ root, env = process.env, deps: given = {} }) {
   const deps = { ...defaultDeps(), ...given };

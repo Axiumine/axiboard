@@ -60,7 +60,11 @@ export function developerId(run, keychain) {
  * Loaded when it is needed, so that Axiboard Remote's build, which signs with its own copy, does not need this repository's packages.
  * @param {import('@electron/osx-sign').SignOptions} options
  */
-const signBundle = (options) => createRequire(import.meta.url)('@electron/osx-sign').sign(options);
+const signBundle = (options) => {
+  /** @type {typeof import('@electron/osx-sign')} */
+  const osxSign = createRequire(import.meta.url)('@electron/osx-sign');
+  return osxSign.sign(options);
+};
 
 /**
  * @param {import('@electron/osx-sign').SignOptions} options what electron-builder would sign with
@@ -109,6 +113,7 @@ export async function artifactBuildCompleted({ file, packager }, { run = execFil
   const keychain = keychainFile || undefined;
   console.info(`  \u2022 notarizing  file=${basename(file)}`);
   run('/usr/bin/codesign', ['--sign', developerId(run, keychain), '--timestamp', ...(keychain ? ['--keychain', keychain] : []), file]);
+  /** @type {{ status: string, id: string }} */
   const answer = JSON.parse(String(run(XCRUN, ['notarytool', 'submit', file, ...key, '--wait', '--output-format', 'json'])));
   if (answer.status !== 'Accepted') throw new Error(`Apple did not accept ${basename(file)}: ${answer.status}. Why: xcrun notarytool log ${answer.id}`);
   run(XCRUN, ['stapler', 'staple', file]);

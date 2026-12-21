@@ -172,8 +172,8 @@ function measured(root: string): Record<string, Misses> {
 function isFiles(value: unknown): value is Record<string, Misses> {
   if (typeof value !== 'object' || value === null) return false;
   return Object.values(value).every(
-    (entry) =>
-      typeof entry === 'object' && entry !== null && METRICS.every((m) => Number.isInteger((entry as Misses)[m])),
+    (entry: unknown) =>
+      typeof entry === 'object' && entry !== null && METRICS.every((m) => Number.isInteger(Reflect.get(entry, m))),
   );
 }
 

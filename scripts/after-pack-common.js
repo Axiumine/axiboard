@@ -176,6 +176,7 @@ async function latestVersionAt(url, headers) {
   try {
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
     if (!res.ok) return null;
+    /** @type {{ tag_name?: unknown }} */
     const { tag_name: tag } = await res.json();
     const version = typeof tag === 'string' ? tag.replace(/^v/, '') : '';
     return /^\d+\.\d+\.\d+$/.test(version) ? version : null;
@@ -184,4 +185,13 @@ async function latestVersionAt(url, headers) {
   }
 }
 
-module.exports = { ARCH_NAMES, resourcesDir, placeProgram, keepRelease, isNewerVersion, download, tarCommand, findFile, cacheRootOf, checksumFor, latestVersionAt };
+/**
+ * What `err.message` reads, of anything that was thrown.
+ * @param {unknown} err
+ * @returns {unknown}
+ */
+function messageOf(err) {
+  return Reflect.get(Object(err), 'message');
+}
+
+module.exports = { ARCH_NAMES, resourcesDir, placeProgram, keepRelease, isNewerVersion, download, tarCommand, findFile, cacheRootOf, checksumFor, latestVersionAt, messageOf };

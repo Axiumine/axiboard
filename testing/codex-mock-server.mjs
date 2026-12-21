@@ -14,10 +14,31 @@ import http from 'node:http';
 
 const MODEL = 'mock-model';
 
-/** One server-sent event of the Responses stream. */
+/**
+ * One step of the script (see above).
+ * @typedef {object} Step
+ * @property {string} [text] A message.
+ * @property {{ name: string, arguments: string | Record<string, unknown> }} [call] A call of a tool.
+ * @property {string} [reasoning] A reasoning in front of either.
+ * @property {{ status: number, headers?: Record<string, string>, body: unknown }} [http] An error of the API.
+ */
+/** A request the server got for a response. @typedef {{ url: string, body: unknown }} MockRequest */
+/** @typedef {{ steps: Step[], n: number, requests: MockRequest[] }} State */
+/** @typedef {import('node:http').ServerResponse} ServerResponse */
+
+/**
+ * One server-sent event of the Responses stream.
+ * @param {ServerResponse} res
+ * @param {string} event
+ * @param {Record<string, unknown>} data
+ */
 const sse = (res, event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify({ type: event, ...data })}\n\n`);
 
-/** The output item a step stands for: a message, or a call of a function. */
+/**
+ * The output item a step stands for: a message, or a call of a function.
+ * @param {Step} step
+ * @param {number} n
+ */
 function itemOf(step, n) {
   if (step.call) {
     const args = typeof step.call.arguments === 'string' ? step.call.arguments : JSON.stringify(step.call.arguments);
@@ -26,7 +47,12 @@ function itemOf(step, n) {
   return { type: 'message', id: `msg_${n}`, role: 'assistant', content: [{ type: 'output_text', text: step.text }] };
 }
 
-/** The answer of one request: an error of the API, or the stream of the step. */
+/**
+ * The answer of one request: an error of the API, or the stream of the step.
+ * @param {ServerResponse} res
+ * @param {Step} step
+ * @param {number} n
+ */
 function answer(res, step, n) {
   const id = `resp_${n}`;
   if (step.http) {
@@ -49,37 +75,50 @@ function answer(res, step, n) {
   res.end();
 }
 
-/** Reads a request to its end. */
+/**
+ * Reads a request to its end.
+ * @param {import('node:http').IncomingMessage} req
+ * @returns {Promise<string>}
+ */
 function bodyOf(req) {
   return new Promise((resolve) => {
     let body = '';
-    req.on('data', (chunk) => { body += chunk; });
+    req.on('data', (/** @type {Buffer} */ chunk) => { body += chunk; });
     req.on('end', () => resolve(body));
   });
 }
 
-/** The handler of the server: the list of models is empty, a request for a response takes the next step of the script. */
+/**
+ * The handler of the server: the list of models is empty, a request for a response takes the next step of the script.
+ * @param {State} state
+ * @returns {import('node:http').RequestListener}
+ */
 function handlerOf(state) {
   return async (req, res) => {
     const body = await bodyOf(req);
-    if (req.method === 'GET' && req.url.includes('models')) {
+    const url = String(req.url);
+    if (req.method === 'GET' && url.includes('models')) {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ models: [] }));
       return;
     }
-    if (!req.url.includes('/responses')) {
+    if (!url.includes('/responses')) {
       res.writeHead(404);
       res.end('{}');
       return;
     }
-    state.requests.push({ url: req.url, body: body ? JSON.parse(body) : null });
+    state.requests.push({ url, body: body ? JSON.parse(body) : null });
     const step = state.steps[Math.min(state.n, state.steps.length - 1)] ?? { text: '' };
     state.n += 1;
     answer(res, step, state.n);
   };
 }
 
-/** Closes the server, with the connections Codex may still hold open. */
+/**
+ * Closes the server, with the connections Codex may still hold open.
+ * @param {import('node:http').Server} server
+ * @returns {Promise<void>}
+ */
 function closeOf(server) {
   return new Promise((done) => {
     server.closeAllConnections();
@@ -87,14 +126,29 @@ function closeOf(server) {
   });
 }
 
-/** Starts the server on a free port of the loopback; `steps` is the script (see above). */
+/**
+ * The port the server listens on.
+ * @param {import('node:http').Server} server
+ */
+function portOf(server) {
+  const address = server.address();
+  if (typeof address !== 'object' || address === null) throw new Error('the mock server has no port');
+  return address.port;
+}
+
+/**
+ * Starts the server on a free port of the loopback; `steps` is the script (see above).
+ * @param {Step[]} [steps]
+ * @returns {Promise<{ url: string, requests: MockRequest[], close: () => Promise<void> }>}
+ */
 export function startMockServer(steps = []) {
+  /** @type {State} */
   const state = { steps, n: 0, requests: [] };
   const server = http.createServer(handlerOf(state));
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {
       resolve({
-        url: `http://127.0.0.1:${server.address().port}/v1`,
+        url: `http://127.0.0.1:${portOf(server)}/v1`,
         requests: state.requests,
         close: () => closeOf(server),
       });
@@ -102,7 +156,10 @@ export function startMockServer(steps = []) {
   });
 }
 
-/** The `-c` that make codex use the server as its provider. */
+/**
+ * The `-c` that make codex use the server as its provider.
+ * @param {string} url
+ */
 export function mockProviderArgs(url) {
   return [
     '-c', 'model_provider="mock"',

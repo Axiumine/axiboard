@@ -16,7 +16,11 @@ import { pathToFileURL } from 'node:url';
 
 export const COVERAGE_DIR = join('coverage', 'node', 'tmp');
 
-/** Runs `argv` (a command and its arguments) with V8's coverage in a clean folder. `given` is for tests: `cwd`, `log`. */
+/**
+ * Runs `argv` (a command and its arguments) with V8's coverage in a clean folder. `given` is for tests: `cwd`, `log`.
+ * @param {string[]} argv
+ * @param {{ cwd?: string, log?: (line: string) => void }} [given]
+ */
 export function run(argv, given = {}) {
   const { cwd = process.cwd(), log = console.error } = given;
   const [command, ...args] = argv;

@@ -130,9 +130,9 @@ function ownLabel(node: ts.Node, own: ts.DeclarationName, source: ts.SourceFile)
 }
 
 /** The name a function or class is known by: its own, the one it is assigned to, or the call it is handed to. */
-function labelOf(node: ts.Node, source: ts.SourceFile): string {
+function labelOf(node: ts.FunctionLikeDeclaration | ts.ClassLikeDeclaration, source: ts.SourceFile): string {
   if (ts.isConstructorDeclaration(node)) return 'constructor';
-  const own = ts.getNameOfDeclaration(node as ts.Declaration);
+  const own = ts.getNameOfDeclaration(node);
   if (own) return ownLabel(node, own, source);
   return parentLabel(node.parent, source);
 }
@@ -273,7 +273,7 @@ function measureRepo(root: string): Measure[] {
 
 function isViolations(value: unknown): value is Record<string, number> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  return Object.values(value).every((count) => Number.isInteger(count));
+  return Object.values(value).every((count: unknown) => Number.isInteger(count));
 }
 
 /** `{key: value}` from the baseline file; `{}` if it is missing. Throws if it is not a baseline. */

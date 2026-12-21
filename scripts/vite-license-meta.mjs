@@ -23,6 +23,12 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+/**
+ * A chunk or an asset of the output bundle, as far as this file reads it.
+ * @typedef {{ type: 'chunk', fileName: string, code: string, modules?: Record<string, { renderedLength?: number }> }
+ *   | { type: 'asset', fileName: string, source: string | Uint8Array, originalFileNames?: string[] }} OutputItem
+ */
+
 /** @param {string} p */
 const posix = p => p.split(path.sep).join('/');
 
@@ -43,7 +49,7 @@ export function inputKey(id, appDir) {
 
 /**
  * The metafile of a bundle, from Rollup/Rolldown's output bundle.
- * @param {Record<string, any>} bundle  what generateBundle gets
+ * @param {Record<string, OutputItem>} bundle  what generateBundle gets
  * @param {{ appDir: string, outDir: string }} where
  * @returns {{ inputs: {}, outputs: Record<string, { inputs: Record<string, { bytesInOutput: number }>, bytes: number }> }}
  */

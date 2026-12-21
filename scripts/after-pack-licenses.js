@@ -26,14 +26,13 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { setTimeout: sleep } = require('timers/promises');
 // after-pack-herdr.js adds these with Object.assign, which TypeScript does not follow: say what they are.
-const { ARCH_NAMES, resourcesDir } = /** @type {{ ARCH_NAMES: Record<string, string>, resourcesDir: (where: { platform: string, appOutDir: string, productFilename: string }) => string }} */ (
-  /** @type {unknown} */ (require('./after-pack-herdr'))
-);
+/** @type {{ ARCH_NAMES: Record<string, string>, resourcesDir: (where: { platform: string, appOutDir: string, productFilename: string }) => string }} */
+const { ARCH_NAMES, resourcesDir } = require(path.join(__dirname, 'after-pack-herdr'));
 const { OUTPUTS } = require('./third-party-notices');
 
 /**
  * A part of an asar archive's header: a folder (`files`) or a file.
- * @typedef {{ files?: Record<string, AsarNode>, unpacked?: boolean, offset?: string | number, size: number }} AsarNode
+ * @typedef {{ files?: Record<string, AsarNode>, unpacked?: boolean, offset?: string | number, size?: number }} AsarNode
  */
 
 /**
@@ -53,7 +52,7 @@ const { OUTPUTS } = require('./third-party-notices');
  */
 function endOfData(node) {
   if (node.files) return Object.values(node.files).reduce((end, child) => Math.max(end, endOfData(child)), 0);
-  const end = node.unpacked || 'link' in node ? 0 : Number(node.offset) + node.size;
+  const end = node.unpacked || 'link' in node ? 0 : Number(node.offset) + Number(node.size);
   return end > 0 ? end : 0; // not a number in a damaged header: reading that file says so
 }
 
@@ -79,7 +78,7 @@ function isComplete(archive) {
   // It starts with a 4 and the length of the rest of the header. Without the 4 it is damaged, and the library says how.
   const headerEnd = start.readUInt32LE(0) === 4 ? start.length + start.readUInt32LE(4) : 0;
   if (size < headerEnd) return false;
-  return size >= headerEnd + endOfData(/** @type {AsarNode} */ (/** @type {unknown} */ (asar.getRawHeader(archive).header)));
+  return size >= headerEnd + endOfData(asar.getRawHeader(archive).header);
 }
 
 /**
@@ -109,11 +108,13 @@ async function waitUntilComplete(archive, { limit = 30_000, now = () => performa
 async function packedPackages(archive, wait) {
   const asar = require('@electron/asar');
   await waitUntilComplete(archive, wait);
+  /** @type {string[]} */
   const found = [];
   // The library types ask for a second argument (its options), which it does not need.
-  for (const entry of /** @type {(archive: string) => string[]} */ (asar.listPackage)(archive)) {
+  for (const entry of asar.listPackage(archive, { isPack: false })) {
     const m = /^\/(node_modules\/(?:.*\/node_modules\/)?(?:@[^/]+\/)?[^/]+)\/package\.json$/.exec(entry.split(path.sep).join('/'));
     if (!m) continue;
+    /** @type {{ name: string, version: string }} */
     const manifest = JSON.parse(asar.extractFile(archive, path.join(...m[1].split('/'), 'package.json')).toString('utf8'));
     found.push(`${manifest.name}@${manifest.version}`);
   }
@@ -166,6 +167,7 @@ async function afterPack(context, { appDir = path.join(__dirname, '..'), fetchEl
   for (const name of [OUTPUTS.notices, OUTPUTS.packages]) {
     if (!fs.existsSync(generated(name))) throw new Error(`build/licenses/${name} is missing: npm run bundle makes it`);
   }
+  /** @type {Set<string>} */
   const covered = new Set(JSON.parse(fs.readFileSync(generated(OUTPUTS.packages), 'utf8')));
   const uncovered = (await packedPackages(path.join(resources, 'app.asar'), archiveWait)).filter(p => !covered.has(p));
   if (uncovered.length) {
@@ -178,6 +180,7 @@ async function afterPack(context, { appDir = path.join(__dirname, '..'), fetchEl
   fs.writeFileSync(path.join(licenses, 'LICENSE.txt'), license);
   fs.copyFileSync(generated(OUTPUTS.notices), path.join(licenses, OUTPUTS.notices));
 
+  /** @type {string[]} */
   const needed = [];
   if (platform === 'darwin') {
     const { license, chromium } = await fetchElectron({ platform, arch: ARCH_NAMES[context.arch] || String(context.arch) });

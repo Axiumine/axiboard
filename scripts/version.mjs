@@ -8,6 +8,7 @@
 //   node scripts/version.mjs --check   print it, or fail and say which file has another (release.yml)
 //
 // It needs no package and no type stripping: the release runs it before any install, on the runner's own Node.
+import assert from 'node:assert/strict';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,24 +16,34 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = /^\d+\.\d+\.\d+$/;
 
+/** An object that holds a `version`. @typedef {{ version?: string }} Holder */
+/** A file with a version, a lockfile or app.json. @typedef {Holder & { packages?: Record<string, Holder>, expo?: Holder }} VersionFile */
+
+/** What `error.message` reads, of anything that was thrown. @type {(error: unknown) => unknown} */
+const messageOf = (error) => Reflect.get(Object(error), 'message');
+
 /** The files, each with the objects in it that hold a `version`. */
-const manifest = (/** @type {any} */ json) => [json];
-const lock = (/** @type {any} */ json) => [json, json.packages['']];
-/** @type {ReadonlyArray<readonly [string, (json: any) => any[]]>} */
+const manifest = (/** @type {VersionFile} */ json) => [json];
+const lock = (/** @type {VersionFile} */ json) => {
+  assert(json.packages);
+  return [json, json.packages['']];
+};
+const app = (/** @type {VersionFile} */ json) => {
+  assert(json.expo);
+  return [json.expo];
+};
+/** @type {ReadonlyArray<readonly [string, (json: VersionFile) => Holder[]]>} */
 export const FILES = [
   ['package.json', manifest],
   ['package-lock.json', lock],
   ['companion/package.json', manifest],
   ['companion/package-lock.json', lock],
-  ['companion/app.json', (/** @type {any} */ json) => [json.expo]],
+  ['companion/app.json', app],
   ['companion/desktop/package.json', manifest],
   ['companion/desktop/package-lock.json', lock],
 ];
 
-/**
- * @param {string} root
- * @param {string} file
- */
+/** @type {(root: string, file: string) => VersionFile} */
 const readJson = (root, file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
 
 /**
@@ -73,10 +84,10 @@ export function main(argv, io = {}) {
   }
   try {
     if (wanted !== '--check') setVersion(wanted, root);
-    out(checkVersion(root));
+    out(String(checkVersion(root)));
     return 0;
   } catch (error) {
-    err(/** @type {Error} */ (error).message);
+    err(String(messageOf(error)));
     return 1;
   }
 }

@@ -90,7 +90,7 @@ function exportsOf(name, source) {
 
 /**
  * The classic script of a module.
- * @param {any} esbuild
+ * @param {typeof import('esbuild')} esbuild
  * @param {string} name
  * @param {string} source
  */
@@ -101,7 +101,7 @@ function classicCode(esbuild, name, source) {
   // Its own export statement goes: the API object below takes its place.
   code = code.replace(/^export\s*\{[^}]*};\n?/m, '');
   // A module it needs: required, or read from the global its classic script sets.
-  code = code.replace(/^import (.+?) from "\.\/([a-z-]+)";$/gm, (_, what, dep) => {
+  code = code.replace(/^import (.+?) from "\.\/([a-z-]+)";$/gm, (/** @type {string} */ _, /** @type {string} */ what, /** @type {string} */ dep) => {
     const global = GLOBALS[dep];
     if (!global) throw new Error(`${name}.ts imports ./${dep}, which sets no global of its own`);
     const binding = what.startsWith('* as ') ? what.slice(5) : what.replace(/\s+as\s+/g, ': ');
@@ -121,6 +121,7 @@ function classicCode(esbuild, name, source) {
 
 /** Writes the classic copies that are missing or out of date; returns how many it wrote. */
 export function buildClassic() {
+  /** @type {typeof import('esbuild')} */
   const esbuild = createRequire(join(ROOT, 'package.json'))('esbuild');
   mkdirSync(OUT, { recursive: true });
   let written = 0;

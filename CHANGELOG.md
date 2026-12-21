@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote have the Database section and the Data group too, with this version on the computer.
 - GH Actions, in a project's Git tab, has a Pending jobs page (under Management): every job of the repository that has not started, with how long it has waited and why (runners busy or offline, no runner with its labels, waiting for approval, a concurrency group, GitHub's own queue), as the Axirunners dashboard shows it but read through the GitHub CLI with your own login, with no GitHub App and no exporter. The Columns button chooses which columns the table shows, and the choice is kept.
 
+- **Go to File** in a project's Files tab: `Cmd+P` (`Ctrl+P` on Windows and Linux) finds a file by a part of its name or path, in all the project's folders, and opens it. The files Git ignores, such as `.env`, are among them.
 - The search of a project's Files tab has **Include ignored files**: it looks in the files Git ignores too, such as `.env`, which it left out without saying so. `node_modules` and the build folders stay out.
 
 ### Fixed

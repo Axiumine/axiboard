@@ -607,6 +607,7 @@ contextBridge.exposeInMainWorld('api', {
   promptImproverApplied: (id, result) => ipcRenderer.send('prompt-improver-applied', id, result),
   listProjectDirectory: (projectPath, relativePath) => ipcRenderer.invoke('list-project-directory', projectPath, relativePath),
   readProjectFile: (projectPath, relativePath) => ipcRenderer.invoke('read-project-file', projectPath, relativePath),
+  listProjectFileNames: (folders) => ipcRenderer.invoke('list-project-file-names', folders),
   searchProjectFiles: (root, options) => ipcRenderer.invoke('search-project-files', root, options),
   replaceInProjectFiles: (root, options) => ipcRenderer.invoke('replace-in-project-files', root, options),
   manageProjectEntry: (projectPath, relativePath, action, newName) => ipcRenderer.invoke('manage-project-entry', projectPath, relativePath, action, newName),

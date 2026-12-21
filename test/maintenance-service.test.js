@@ -13,6 +13,7 @@ const { DatabaseMaintenance } = require(paths.file('src/main/maintenance/service
 const { createMaintenance } = require(paths.file('src/main/app/maintenance-wiring'));
 const { isWorthCompacting, MB } = require(paths.file('src/main/maintenance/compact'));
 const { maintain } = require(paths.file('src/main/maintenance/jobs'));
+const { createRemoteApi } = require(paths.file('src/main/remote-api'));
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -196,4 +197,29 @@ test('main.ts gives it the settings\' questions, a weekly look, and what makes a
   powerMonitor.emit('shutdown');
   maintenance.beforeClosing();
   assert.equal(closed, 0);
+});
+
+// --- What a paired phone may ask ---
+
+test('a phone asks the same as the settings, and every field is checked', async () => {
+  const calls = [];
+  const channels = ['get-database-space', 'compact-database', 'get-project-data', 'delete-old-project-data'];
+  const handlers = Object.fromEntries(channels.map(channel => [channel, { fn: (...args) => { calls.push([channel, ...args.slice(1)]); return { channel }; } }]));
+  const api = createRemoteApi({ getHandler: channel => handlers[channel] });
+  assert.ok(channels.every(method => api.capabilities().includes(method)));
+  assert.equal(api.forwardsEvent('database-changed'), true);
+  const good = [
+    ['get-database-space', []], ['compact-database', []], ['get-project-data', ['p1']], ['get-project-data', ['p1', '2026-09-21']],
+    ['delete-old-project-data', ['p1', '2026-09-21', ['activity', 'factory', 'plan']]],
+  ];
+  for (const [method, params] of good) assert.deepEqual(await api.call(method, params), { result: { channel: method } }, method);
+  assert.deepEqual(calls.at(-1), ['delete-old-project-data', 'p1', '2026-09-21', ['activity', 'factory', 'plan']]);
+  const refused = async (method, params) => (await api.call(method, params)).error;
+  assert.equal(await refused('get-project-data', []), 'Wrong parameter 1 for get-project-data');
+  assert.equal(await refused('get-project-data', ['p1', 'yesterday']), 'Wrong parameter 2 for get-project-data');
+  assert.equal(await refused('delete-old-project-data', ['p1', 20260921, ['plan']]), 'Wrong parameter 2 for delete-old-project-data');
+  for (const parts of [undefined, 'plan', ['sessions'], ['plan', 'plan', 'plan', 'plan']]) {
+    assert.equal(await refused('delete-old-project-data', ['p1', '2026-09-21', parts]), 'Wrong parameter 3 for delete-old-project-data', String(parts));
+  }
+  assert.equal(calls.length, good.length);
 });

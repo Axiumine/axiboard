@@ -11,6 +11,7 @@
 // combinators: a desktop test compares this list with them.
 
 import type { ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
+import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
   FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto,
   FactoryStateDto, FactoryWorkItemDto,
@@ -312,6 +313,11 @@ type RemoteMethods = {
   'review-activity': { params: [p1: string]; result: { sessionId: string } | { error: string } };
   'save-activity-setting': { params: [p1: string, p2: ActivityUse, p3: boolean]; result: ActivitySettings | { error: string } };
   'search-activity': { params: [p1: string, p2: ActivitySearch]; result: ActivityPage | { error: string } };
+  // remote-maintenance.ts: the room the computer's database takes, and a project's old data in it. A day is YYYY-MM-DD, the computer's.
+  'compact-database': { params: []; result: CompactResult | { error: string } };
+  'delete-old-project-data': { params: [p1: string, p2: string, p3: OldDataPart[]]; result: OldDataDeleted | { error: string } };
+  'get-database-space': { params: []; result: DatabaseState | { error: string } };
+  'get-project-data': { params: [p1: string, p2?: string | null]; result: ProjectDataState | { error: string } };
 };
 
 type RemoteMethod = keyof RemoteMethods;

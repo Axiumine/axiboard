@@ -137,5 +137,6 @@ test('removing a project says what stays and what to type', () => {
   const q = removeProjectQuestion(project());
   expect(q.title).toBe('Remove Web from Axiboard?');
   expect(q.message).toContain('/Users/alex/Axiboard/web');
+  expect(q.message).toContain('the activity of its agents and the jobs of its software factory');
   expect(q.message).toContain('Type delete to confirm.');
 });

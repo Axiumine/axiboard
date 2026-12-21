@@ -13,6 +13,8 @@ type RemoteEvents = {
   'cli-busy-state': unknown[];
   'cli-subagent-state': unknown[];
   'command-catalog-updated': unknown[];
+  /** The room the computer's database takes changed, or it is being compacted. Read it again. */
+  'database-changed': [];
   /** A project's factory changed: its id. Read its state again. */
   'factory-changed': [projectId: string];
   'git-graph-action-progress': unknown[];
@@ -65,6 +67,7 @@ const REMOTE_EVENTS = [
   'cli-busy-state',
   'cli-subagent-state',
   'command-catalog-updated',
+  'database-changed',
   'factory-changed',
   'git-graph-action-progress',
   'git-graph-repo-changed',

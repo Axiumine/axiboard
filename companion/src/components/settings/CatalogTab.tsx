@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, ErrorText, Field, Hint, Label, MONO, SelectRow, SwitchRow } from '@/components/form';
+import { DatabaseSection } from '@/components/database/DatabaseSection';
 import { Section } from '@/components/project/Section';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
 import { ThemePicker } from '@/components/settings/ThemePicker';
@@ -100,6 +101,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
           ))}
         </Section>
       ))}
+      {tab === 'application' ? <DatabaseSection /> : null}
     </SettingsScroll>
   );
 }

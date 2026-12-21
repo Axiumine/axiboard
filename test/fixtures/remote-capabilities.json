@@ -43,6 +43,10 @@
   "params": 4,
   "kind": "run"
  },
+ "compact-database": {
+  "params": 0,
+  "kind": "channel"
+ },
  "create-folder": {
   "params": 2,
   "kind": "local"
@@ -86,6 +90,10 @@
  "delete-notifications": {
   "params": 1,
   "kind": "local"
+ },
+ "delete-old-project-data": {
+  "params": 3,
+  "kind": "channel"
  },
  "delete-project": {
   "params": 1,
@@ -259,6 +267,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-database-space": {
+  "params": 0,
+  "kind": "channel"
+ },
  "get-disk-folder-children": {
   "params": 3,
   "kind": "channel"
@@ -421,6 +433,10 @@
  },
  "get-process-usage": {
   "params": 0,
+  "kind": "channel"
+ },
+ "get-project-data": {
+  "params": 2,
   "kind": "channel"
  },
  "get-project-disk-usage": {

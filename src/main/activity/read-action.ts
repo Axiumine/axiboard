@@ -21,7 +21,7 @@ const HEAD = 3000;
 const TAIL = 3000;
 
 function shown(value: unknown): string {
-  const text = redact(typeof value === 'string' ? value : JSON.stringify(value));
+  const text = redact(typeof value === 'string' ? value : JSON.stringify(value ?? ''));
   return text.length <= HEAD + TAIL ? text : `${text.slice(0, HEAD)}\n[… ${text.length - HEAD - TAIL} characters left out …]\n${text.slice(-TAIL)}`;
 }
 

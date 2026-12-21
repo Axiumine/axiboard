@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Search in the actions: by text, by tool, only the errors; the newest first, a hundred at a time. What is typed waits a moment
+// before it is asked, so typing is never held up. A result is a way into the timeline of its session.
+import { useEffect, useRef, useState } from 'react';
+import type { ReactElement } from 'react';
+import { toolLabel } from '../../../../shared/src/activity-text';
+import type { ActivityAction, ActivitySession, ActivityTool } from '../../../../shared/src/activity-types';
+import { ActionList } from './ActionList';
+import { NO_FILTER, isFiltering, searchOf } from './filter';
+import type { ActionFilter } from './filter';
+import { openConversation } from './openers';
+import { useActionPages } from './use-action-pages';
+
+/** How long typing must rest before the search is asked. */
+export const SEARCH_DEBOUNCE_MS = 300;
+
+export interface SearchSectionProps {
+  projectId: string;
+  tools: readonly ActivityTool[];
+  sessions: readonly ActivitySession[];
+  filter: ActionFilter;
+  onFilter: (filter: ActionFilter) => void;
+  /** The period's start: the search stays within what the tab shows. */
+  since: string | undefined;
+  onOpenSession: (sessionId: string) => void;
+  round: number;
+}
+
+/** The text field: what is typed is kept at once and handed over after a pause; a text set from outside (a signal) replaces it. */
+function SearchText({ value, onChange }: Readonly<{ value: string; onChange: (text: string) => void }>): ReactElement {
+  const [typed, setTyped] = useState(value);
+  const latest = useRef(onChange);
+  latest.current = onChange;
+  useEffect(() => setTyped(value), [value]);
+  useEffect(() => {
+    if (typed === value) return undefined;
+    const timer = setTimeout(() => latest.current(typed), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [typed, value]);
+  return <input type="search" className="ws-input ac-search-text" placeholder="Search the commands, files and addresses" aria-label="Search the actions" spellCheck={false} value={typed} onChange={event => setTyped(event.currentTarget.value)} />;
+}
+
+function SearchBar({ tools, filter, onFilter }: Readonly<Pick<SearchSectionProps, 'tools' | 'filter' | 'onFilter'>>): ReactElement {
+  const names = tools.some(one => one.tool === filter.tool) || filter.tool === '' ? tools.map(one => one.tool) : [filter.tool, ...tools.map(one => one.tool)];
+  return (
+    <div className="ac-search-bar">
+      <SearchText value={filter.text} onChange={text => onFilter({ ...filter, text })} />
+      <select className="ws-select ac-search-tool" aria-label="Tool" value={filter.tool} onChange={event => onFilter({ ...filter, tool: event.currentTarget.value })}>
+        <option value="">Any tool</option>
+        {names.map(name => <option key={name} value={name}>{toolLabel(name)}</option>)}
+      </select>
+      <label className="ws-check"><input type="checkbox" checked={filter.onlyErrors} onChange={event => onFilter({ ...filter, onlyErrors: event.currentTarget.checked })} />Only errors</label>
+      {isFiltering(filter) ? <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => onFilter(NO_FILTER)}>Clear</button> : null}
+    </div>
+  );
+}
+
+export function SearchSection({ projectId, tools, sessions, filter, onFilter, since, onOpenSession, round }: Readonly<SearchSectionProps>): ReactElement {
+  const pages = useActionPages(projectId, searchOf(filter, since === undefined ? {} : { since }), round);
+  const sessionOf = ({ sessionId }: ActivityAction): { title: string; onOpen: () => void } => {
+    const known = sessions.find(one => one.sessionId === sessionId);
+    // A session the list does not hold (older than the period, or past the hundred) opens as a conversation.
+    return known
+      ? { title: known.title, onOpen: () => onOpenSession(sessionId) }
+      : { title: `Session ${sessionId.slice(0, 8)}`, onOpen: () => openConversation(sessionId, `Session ${sessionId.slice(0, 8)}`) };
+  };
+  return (
+    <section className="ac-section" id="ac-search">
+      <h3 className="ac-h">Actions</h3>
+      <div className="ac-card ac-search">
+        <SearchBar tools={tools} filter={filter} onFilter={onFilter} />
+        <ActionList pages={pages} sessionOf={sessionOf} empty={isFiltering(filter) ? 'No action matches.' : 'No action in this period.'} />
+      </div>
+    </section>
+  );
+}

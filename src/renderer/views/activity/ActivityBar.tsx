@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The bar over the tab: the period, the totals in one line, the review, and a quiet line while the past is still being read.
+import type { ReactElement } from 'react';
+import type { ActivityOverview } from '../../../../shared/src/activity-types';
+import { totalsText } from './format';
+import { PERIODS } from './period';
+import type { Period } from './period';
+import { ReviewButton } from './ReviewButton';
+
+export interface ActivityBarProps {
+  projectId: string;
+  overview: ActivityOverview;
+  period: Period;
+  onPeriod: (period: Period) => void;
+  /** The totals are those of another period: the new ones are on their way. */
+  refreshing: boolean;
+}
+
+export function ActivityBar({ projectId, overview, period, onPeriod, refreshing }: Readonly<ActivityBarProps>): ReactElement {
+  const { progress, settings } = overview;
+  return (
+    <div className="ac-bar">
+      <div className="ac-bar-line">
+        <div className="ac-seg" role="group" aria-label="Period">
+          {PERIODS.map(one => <button key={one.period} type="button" className="ac-seg-btn" aria-pressed={period === one.period} onClick={() => onPeriod(one.period)}>{one.label}</button>)}
+        </div>
+        <span className={`ac-totals${refreshing ? ' is-stale' : ''}`}>{totalsText(overview)}</span>
+        <span className="ws-flex"></span>
+        {settings.review ? <ReviewButton projectId={projectId} /> : null}
+      </div>
+      {progress === null ? null : <div className="ac-progress" role="status">Reading past sessions: {progress.done.toLocaleString('en-US')} of {progress.total.toLocaleString('en-US')} transcripts</div>}
+    </div>
+  );
+}

@@ -125,6 +125,12 @@
         "            </button>",
         "          </span>",
         "          <span class=\"ws-tab-group\">",
+        "            <button class=\"ws-tab\" data-tab=\"activity\" title=\"What the agents did in the project: their actions and how they ended, tokens and cost, signals of what could go better\" type=\"button\">Activity</button>",
+        "            <button aria-label=\"Open Activity in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"activity\" title=\"Open Activity in a window of its own\" type=\"button\">",
+        "              <svg data-icon=\"5fc60c16\"></svg>",
+        "            </button>",
+        "          </span>",
+        "          <span class=\"ws-tab-group\">",
         "            <button class=\"ws-tab\" data-tab=\"knowledge\" title=\"The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more\" type=\"button\">Node Knowledge</button>",
         "            <button aria-label=\"Open Node Knowledge in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"knowledge\" title=\"Open Node Knowledge in a window of its own\" type=\"button\">",
         "              <svg data-icon=\"5fc60c16\"></svg>",
@@ -169,6 +175,30 @@
         "</div>"
       ],
       "calls": [
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
         {
           "method": "readMemory",
           "args": [
@@ -369,6 +399,12 @@
         "          <span class=\"ws-tab-group\">",
         "            <button class=\"ws-tab\" data-tab=\"factory\" title=\"Plan items, todos and issues taken from intake to a pull request, alone and within the level you choose\" type=\"button\">Factory</button>",
         "            <button aria-label=\"Open Factory in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"factory\" title=\"Open Factory in a window of its own\" type=\"button\">",
+        "              <svg data-icon=\"5fc60c16\"></svg>",
+        "            </button>",
+        "          </span>",
+        "          <span class=\"ws-tab-group\">",
+        "            <button class=\"ws-tab\" data-tab=\"activity\" title=\"What the agents did in the project: their actions and how they ended, tokens and cost, signals of what could go better\" type=\"button\">Activity</button>",
+        "            <button aria-label=\"Open Activity in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"activity\" title=\"Open Activity in a window of its own\" type=\"button\">",
         "              <svg data-icon=\"5fc60c16\"></svg>",
         "            </button>",
         "          </span>",

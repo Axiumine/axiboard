@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// One action in a list: its hour, the tool, what it was aimed at (one line, the whole text in the tooltip and one press from the
+// clipboard), how it ended and how long it took.
+import type { ReactElement } from 'react';
+import { formatDuration, toolLabel } from '../../../../shared/src/activity-text';
+import type { ActivityAction } from '../../../../shared/src/activity-types';
+import { STATE_MARKS, formatClock, formatWhen } from './format';
+
+export interface ActionRowProps {
+  action: ActivityAction;
+  /** A list across sessions writes the day with the hour, and says which session it was: its name, and the way into it. */
+  session?: { title: string; onOpen: () => void };
+}
+
+export function ActionRow({ action, session }: Readonly<ActionRowProps>): ReactElement {
+  const { mark, label } = STATE_MARKS[action.state];
+  const copy = (): void => { void window.api.writeClipboard(action.target); };
+  return (
+    <li className={`ac-action ac-action--${action.state}`} data-action={action.id}>
+      <span className="ac-action-time">{session === undefined ? formatClock(action.at) : formatWhen(action.at)}</span>
+      <span className="ac-action-tool" title={action.tool}>{toolLabel(action.tool)}{action.agent === null ? null : <span className="ac-sub" title={`Done by the subagent ${action.agent}`}>subagent</span>}</span>
+      <span className="ac-action-target" title={action.target}>{action.target}</span>
+      {action.target === '' ? null : <button type="button" className="ws-ghost ws-ghost--sm ac-copy" aria-label="Copy the target" onClick={copy}>Copy</button>}
+      {session === undefined ? null : <button type="button" className="ac-action-session" title="Open this session" onClick={session.onOpen}>{session.title}</button>}
+      <span className="ac-action-state" title={label} role="img" aria-label={label}>{mark}</span>
+      <span className="ac-action-time ac-action-duration">{action.durationMs === null ? '' : formatDuration(action.durationMs)}</span>
+    </li>
+  );
+}

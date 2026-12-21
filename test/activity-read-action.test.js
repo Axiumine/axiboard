@@ -38,6 +38,10 @@ test('Claude: a call that has no answer yet, or is not there, gives what there i
   assert.deepEqual(read(transcript([answer('t9', 'late')]), 't9'), { input: null, output: 'late' });
 });
 
+test('Claude: a call written without arguments is one with none', () => {
+  assert.deepEqual(read(transcript([use('t1'), answer('t1', 'done')]), 't1'), { input: '""', output: 'done' });
+});
+
 test('Claude: the last line is read when it has no end of line, and a line with another call or no JSON is passed', () => {
   const file = transcript([use('t1', { command: 'ls' }), `not json but has t1 in it`, '{"type":"user","message":"t1"}', answer('t1', 'done')], { endsWithNewline: false });
   assert.deepEqual(read(file, 't1'), { input: '{"command":"ls"}', output: 'done' });

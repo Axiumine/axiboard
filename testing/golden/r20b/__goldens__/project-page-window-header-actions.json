@@ -77,6 +77,7 @@
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"files\" type=\"button\">Files</button>",
         "          <button aria-current=\"page\" class=\"active ws-window-tab-btn\" data-window-tab=\"git\" type=\"button\">Git</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"factory\" type=\"button\">Factory</button>",
+        "          <button class=\"ws-window-tab-btn\" data-window-tab=\"activity\" type=\"button\">Activity</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\" type=\"button\">Node Knowledge</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"env\" type=\"button\">Preload</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"settings\" type=\"button\">Settings</button>",

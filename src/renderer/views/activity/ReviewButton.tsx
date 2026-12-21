@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// "Review the sessions": starts the session that reads the past ones and proposes todos, then shows it as the app shows a session
+// that was started; when it cannot start, the reason is said here, beside the button.
+import { useState } from 'react';
+import type { ReactElement } from 'react';
+import { NOT_HERE, activityApi, answerError, errorText } from './api';
+import { openStartedSession } from './openers';
+
+export function ReviewButton({ projectId }: Readonly<{ projectId: string }>): ReactElement {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const start = async (): Promise<void> => {
+    const api = activityApi();
+    setBusy(true);
+    setError(null);
+    try {
+      if (typeof api?.reviewActivity !== 'function') throw new Error(NOT_HERE);
+      const answer = await api.reviewActivity(projectId);
+      const failed = answerError(answer);
+      if (failed !== null) setError(failed);
+      else openStartedSession((answer as { sessionId: string }).sessionId);
+    } catch (cause) {
+      setError(errorText(cause));
+    }
+    setBusy(false);
+  };
+  return (
+    <>
+      <button type="button" className="ws-ghost ws-ghost--accent ac-review" disabled={busy} title="Starts a session that reads the past ones and proposes, as todos, what would make the next ones work better" onClick={() => { void start(); }}>
+        {busy ? 'Starting...' : 'Review the sessions'}
+      </button>
+      {error === null ? null : <span className="ac-error ac-review-error" role="alert">{error}</span>}
+    </>
+  );
+}

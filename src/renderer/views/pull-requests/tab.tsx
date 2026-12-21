@@ -23,6 +23,8 @@
 // What lives outside this folder (PICONS, the context menu, the project page's
 // selection, the Git Graph's repository list: page-deps.ts) is imported and
 // read when used; the repository tabs' helpers come from worktrees/repo-tabs.ts.
+import { reasonOf } from '../../../common/unknown-values';
+import { present } from '../../../common/present';
 import { createRef, type ReactNode } from 'react';
 import { pageDeps } from './page-deps';
 import { pageHas } from './page-has';
@@ -30,7 +32,8 @@ import {
   gitRepoColors, gitRepoSelectOnly, gitRepoSelectionOf, gitRepoTabLabel, gitRepoToggle, gitSetRepoSelection, gitShownRepos,
 } from '../worktrees/repo-tabs';
 import { mountIsland, unmountIsland } from '../../app/mount';
-import type { RepoSelection } from '../../ui/RepoTabs';
+import type { RepoSelection, RepoTabRepo } from '../../ui/RepoTabs';
+import type { GgRepo } from '../git-graph/types';
 import { buildGitChangeTree, gitTabState, gitTreeRows } from '../git-workspace/workspace';
 import { mergeRepoLists, repoPagePlan } from '../../../../shared/src/repo-selection';
 import type { Icons } from './commits-checks-helpers';
@@ -71,10 +74,10 @@ export type { PrAction };
 
 /** A pull request as getPullRequests and getPullRequestsPage give it. */
 export type Pr = PullRequest & { id?: string; title?: string; updatedAt?: string | null; authorAvatar?: string | null; viewerCanUpdate?: boolean; viewerCanClose?: boolean; [key: string]: unknown };
-export type Repository = { path: string; git?: boolean; label?: string; colorKey?: string; [key: string]: unknown };
+export type Repository = RepoTabRepo & { git?: boolean };
 export type Project = { id: string; name?: string; root?: string; folders?: { path: string }[]; [key: string]: unknown };
 export type Remote = { name: string; slug: string };
-export type Notice = { kind: string; text: string } | null;
+export type Notice = { kind: string; text: string | undefined } | null;
 
 export type PrPage = {
   key: string; items: Pr[]; endCursor: string | null; hasNextPage: boolean; totalCount: number; loaded: boolean; loading: boolean; error: string | null; request: number;
@@ -96,7 +99,7 @@ export type PrDetailEntry = ReturnType<typeof prdState>;
 export type PrRepoData = {
   remote: string | null;
   remotes: Remote[];
-  open: { repo: PrRepo & Record<string, unknown>; items: Pr[]; totalCount: number; truncated: boolean } | null;
+  open: { repo: MergeRepo & Record<string, unknown>; items: Pr[]; totalCount: number; truncated: boolean } | null;
   error: string | null;
   errorCode: string | null;
   loading: boolean;
@@ -141,7 +144,9 @@ export type PrMerged = {
   held: Record<string, number>; hasMore: boolean; search: Search; people: string[]; narrowed: boolean; read: number; unread: number;
 };
 
-export type Answer = { ok?: boolean; error?: string; code?: string; [key: string]: unknown };
+import { prApi, type Answer, type ChangeAnswer, type FilesAnswer, type ListAnswer, type PageAnswer, type TextsAnswer } from './pr-api';
+export { prApi };
+export type { Answer };
 type MenuItem = Record<string, unknown>;
 
 const projectPullRequestsTabState = new Map<string, PrTabState>();
@@ -173,36 +178,35 @@ const icon = (name: string, size: number): string => picons()[name]?.(size) ?? '
 export function listDeps(): ListDeps {
   return {
     icons: picons(),
-    markHtml: (text, search) => prMarkHtml(text, search as Search),
-    whereText: where => prSearchWhereText(where as Partial<SearchWhere>),
+    markHtml: (text, search) => prMarkHtml(text, search),
+    whereText: where => prSearchWhereText(where),
   };
 }
 
 
 export function prTabState(projectId: string): PrTabState {
-  if (!projectPullRequestsTabState.has(projectId)) {
-    projectPullRequestsTabState.set(projectId, {
-      repositories: null,
-      selectedRepo: null,
-      // Every repository shown (git-repo-tabs.js): selectedRepo is the primary.
-      selectedRepos: [],
-      // A repaint waiting to run once, when several repositories answer together.
-      repaintQueued: false,
-      // What the rows of the merged list were, to tell when the texts changed them.
-      multiViewKey: '',
-      // The filter's choice, kept while the app runs (not saved): every start
-      // shows the open pull requests, drafts included.
-      filter: [...PR_DEFAULT_FILTER],
-      // The People filter's authors (none is everyone) and the search box's
-      // text: kept while the app runs, as the filter is.
-      people: [],
-      search: '',
-      repos: new Map(), // repository path → its pull requests (prRepoData)
-      notice: null,
-      dialogOpen: false,
-    });
-  }
-  return projectPullRequestsTabState.get(projectId)!;
+  const state: PrTabState = projectPullRequestsTabState.get(projectId) ?? {
+    repositories: null,
+    selectedRepo: null,
+    // Every repository shown (git-repo-tabs.js): selectedRepo is the primary.
+    selectedRepos: [],
+    // A repaint waiting to run once, when several repositories answer together.
+    repaintQueued: false,
+    // What the rows of the merged list were, to tell when the texts changed them.
+    multiViewKey: '',
+    // The filter's choice, kept while the app runs (not saved): every start
+    // shows the open pull requests, drafts included.
+    filter: [...PR_DEFAULT_FILTER],
+    // The People filter's authors (none is everyone) and the search box's
+    // text: kept while the app runs, as the filter is.
+    people: [],
+    search: '',
+    repos: new Map(), // repository path → its pull requests (prRepoData)
+    notice: null,
+    dialogOpen: false,
+  };
+  projectPullRequestsTabState.set(projectId, state);
+  return state;
 }
 
 export function prEmptyPage(key = ''): PrPage {
@@ -235,8 +239,9 @@ export function prRepoData(remote: string | null = null): PrRepoData {
 }
 
 export function prRepoState(projectId: string, state: PrTabState, path: string): PrRepoData {
-  if (!state.repos.has(path)) state.repos.set(path, prRepoData(prSavedRemote(projectId, path)));
-  return state.repos.get(path)!;
+  const data = state.repos.get(path) ?? prRepoData(prSavedRemote(projectId, path));
+  state.repos.set(path, data);
+  return data;
 }
 
 // --- The remote chosen per repository, kept in localStorage ---
@@ -260,17 +265,6 @@ export function prSaveRemote(projectId: string, path: string, remote: string): v
   } catch { /* storage refused */ }
 }
 
-/** Call a preload method; a missing one or a throw comes back as { error }. */
-export async function prApi(name: string, ...args: unknown[]): Promise<Answer> {
-  const fn = typeof window !== 'undefined' ? (window.api as unknown as Record<string, unknown> | undefined)?.[name] : null;
-  if (typeof fn !== 'function') return { error: 'This version of Axiboard cannot do that.' };
-  try {
-    return ((await (fn as (...a: unknown[]) => unknown)(...args)) as Answer | null | undefined) || { error: 'No answer from Axiboard.' };
-  } catch (err) {
-    return { error: (err as Error)?.message || String(err) };
-  }
-}
-
 /** escapeHtml leaves quotes alone; attribute values need them escaped too. */
 export function prAttr(value: unknown): string {
   return String(value ?? '')
@@ -287,7 +281,7 @@ export function prPlural(n: number, word: string): string {
 let prSearchCache: { raw: string | null; parsed: Search } = { raw: null, parsed: { raw: '', terms: [] } };
 
 /** The search box's text, parsed once per text. */
-export function prSearchOf(state: Pick<PrTabState, 'search'> | null | undefined): Search {
+export function prSearchOf(state: Partial<Pick<PrTabState, 'search'>> | null | undefined): Search {
   const raw = String(state?.search || '');
   if (prSearchCache.raw !== raw) prSearchCache = { raw, parsed: prParseSearch(raw) };
   return prSearchCache.parsed;
@@ -303,7 +297,7 @@ export function prShownView(data: Pick<PrRepoData, 'open' | 'page'> & { texts?: 
   const byState = prMergeLists(data.open?.items, data.page?.items, state?.filter || PR_DEFAULT_FILTER) as Pr[];
   const people = state?.people || [];
   const candidates = people.length ? byState.filter(pr => prByPeople(pr, people)) : byState;
-  const search = prSearchOf(state as PrTabState);
+  const search = prSearchOf(state);
   const narrowed = people.length > 0 || search.terms.length > 0;
   if (!search.terms.length) return { items: candidates, candidates, search, where: null, read: 0, unread: 0, people, narrowed };
   const texts = data.texts || { map: new Map<number, PrTexts>(), failed: new Set<number>() };
@@ -466,7 +460,7 @@ export function prMergeRepoViews(entries: PrEntry[], state: PrTabState): PrMerge
   const rows = [...open];
   for (const { key, item } of merge.merged) {
     const order = entries.findIndex(entry => entry.path === key);
-    rows.push({ entry: entries[order]!, order, pr: item, where: whereIn(views.get(key), item) });
+    rows.push({ entry: present(entries[order], 'repository'), order, pr: item, where: whereIn(views.get(key), item) });
   }
   rows.sort((a, b) => String(b.pr.createdAt || '').localeCompare(String(a.pr.createdAt || '')) || a.order - b.order || b.pr.number - a.pr.number);
   const read = [...views.values()].reduce((n, view) => n + (view ? view.read : 0), 0);
@@ -485,7 +479,7 @@ export function prMultiViewKey(merged: PrMerged): string {
   return merged.rows.map(row => `${row.entry.path}#${row.pr.number}:${searching && row.where ? prSearchWhereText(row.where) : ''}`).join(',');
 }
 
-const asMulti = (entries: PrEntry[]): MultiEntry[] => entries as unknown as MultiEntry[];
+const asMulti = (entries: PrEntry[]): MultiEntry[] => entries;
 
 export function prRemotesMenuItems(entries: PrEntry[], onPick: (path: string, remote: string) => void): MenuItem[] {
   const items: MenuItem[] = [];
@@ -493,7 +487,7 @@ export function prRemotesMenuItems(entries: PrEntry[], onPick: (path: string, re
     const remotes = entry.data.remotes || [];
     if (remotes.length < 2) continue;
     if (items.length) items.push({ sep: true });
-    const current = entry.data.remote || remotes[0]!.name;
+    const current = entry.data.remote || present(remotes[0], 'remote').name;
     items.push({ head: entry.tag.name });
     for (const remote of remotes) {
       items.push({ label: `${remote.name} · ${remote.slug}`, icon: remote.name === current ? icon('check', 13) : '', onClick: () => onPick(entry.path, remote.name) });
@@ -506,8 +500,9 @@ export function prRemotesMenuItems(entries: PrEntry[], onPick: (path: string, re
 export function prMultiPromptText(kind: string, rows: Pick<PrMergedRow, 'entry' | 'pr'>[]): string {
   const groups = new Map<string, { repo: PromptRepo | undefined; prs: Pr[] }>();
   for (const row of rows) {
-    if (!groups.has(row.entry.path)) groups.set(row.entry.path, { repo: row.entry.data.open?.repo as PromptRepo | undefined, prs: [] });
-    groups.get(row.entry.path)!.prs.push(row.pr);
+    const group = groups.get(row.entry.path) ?? { repo: row.entry.data.open?.repo, prs: new Array<Pr>() };
+    groups.set(row.entry.path, group);
+    group.prs.push(row.pr);
   }
   return [...groups.values()].map(group => prPromptText(kind, group.prs, group.repo)).filter(Boolean).join('\n');
 }
@@ -530,13 +525,13 @@ export function prNeedsTextDiff(file: PrFile): boolean {
  * at once: Expand all can open many files GitHub gave no patch for.
  */
 export const prTextDiffQueue: { running: number; waiting: (() => void)[] } = { running: 0, waiting: [] };
-export function prReadTextDiff(read: () => unknown): Promise<TextDiff & Answer> {
+export function prReadTextDiff(read: () => TextDiff & Answer | Promise<TextDiff & Answer>): Promise<TextDiff & Answer> {
   return new Promise((resolve) => {
     const start = (): void => {
       prTextDiffQueue.running++;
       Promise.resolve().then(read).then(
-        value => resolve(value as TextDiff & Answer),
-        (err: unknown) => resolve({ error: (err as Error)?.message || String(err) }),
+        value => resolve(value),
+        (err: unknown) => resolve({ error: reasonOf(err) }),
       ).finally(() => {
         prTextDiffQueue.running--;
         prTextDiffQueue.waiting.shift()?.();
@@ -636,7 +631,7 @@ export function prPaint(project: Project, state: PrTabState, body: HTMLElement):
   gitSetRepoSelection(state, gitRepoSelectionOf(state, repos));
   const first = prShownRepos(state)[0];
   if (first && !prShownRepos(state).some(r => r.path === state.selectedRepo)) state.selectedRepo = first.path;
-  const repo = prSelectedRepo(state)!;
+  const repo = present(prSelectedRepo(state), 'repository');
   state.selectedRepo = repo.path;
   const picker = pickerSnap(project, state, repos);
   if (repo.git === false) {
@@ -655,7 +650,7 @@ export function prPaint(project: Project, state: PrTabState, body: HTMLElement):
   // A repaint held back while a field had the focus runs once it leaves (after
   // the click that moved it). Kept as the legacy view has it: the onfocusout
   // property, which jsdom never calls (a pre-existing quirk).
-  (body as unknown as { onfocusout: (() => void) | null }).onfocusout = () => setTimeout(() => { prFlushPending(project, state); }, 200);
+  Object.assign(body, { onfocusout: () => setTimeout(() => { prFlushPending(project, state); }, 200) });
 }
 
 /** What a click does in the tab (tab-ctl.ts TabActions): the functions of this module, for the project's current tab. */
@@ -721,8 +716,8 @@ export function makeActions(ctl: PrTabCtl): TabActions {
     remoteChoice: () => {
       const shown = prShownRepos(ctl.state);
       if (shown.length > 1) return { kind: 'multi', entries: prMultiEntries(project(), ctl.state) };
-      if (!shown.length) return null;
-      return { kind: 'single', path: shown[0]!.path, data: dataOf(shown[0]!.path) };
+      const [only] = shown;
+      return only ? { kind: 'single', path: only.path, data: dataOf(only.path) } : null;
     },
   };
 }
@@ -822,7 +817,7 @@ export function prRepaintNow(project: Project, state: PrTabState, body: HTMLElem
     ctl.touch('live');
     ctl.paint('remote');
   } else {
-    const data = prRepoState(project.id, state, shown[0]!.path);
+    const data = prRepoState(project.id, state, present(shown[0], 'repository').path);
     ctl.summary = prSummaryText(data);
     ctl.touch('live');
     if (!body.querySelector('#pr-remote-slot select:focus')) ctl.paint('remote');
@@ -865,7 +860,7 @@ export function prPaintMultiList(project: Project, state: PrTabState, body: HTML
   if (!ctl) return;
   const entries = prMultiEntries(project, state);
   // The primary repository holds the "repaint waiting" flag, as the one repository does alone.
-  const holder = prRepoState(project.id, state, prSelectedRepo(state)!.path);
+  const holder = prRepoState(project.id, state, present(prSelectedRepo(state), 'repository').path);
   if (prTypingIn(list)) { holder.listPending = true; return; }
   holder.listPending = false;
   const scroller = body;
@@ -976,7 +971,7 @@ export async function prSaveTitle(project: Project, state: PrTabState, repoPath:
   if (!result?.ok) { fail(result?.error || 'GitHub did not take the title.'); return; }
   for (const item of [...(data.open?.items || []), ...(data.page?.items || [])]) if (item.number === pr.number) item.title = text;
   pr.title = text;
-  const conversation = (data.detail?.get(pr.number) as unknown as { conversation?: { pr?: { title?: string } } } | undefined)?.conversation;
+  const conversation = data.detail?.get(pr.number)?.conversation;
   if (conversation?.pr) conversation.pr.title = text;
   data.titleEdit = null;
   data.drafts.delete(key);
@@ -1088,7 +1083,7 @@ export function prSameSet(a: readonly string[], b: readonly string[]): boolean {
 export async function prLoadRepositories(project: Project, state: { repositories: Repository[] | null }): Promise<void> {
   // Whether the page has the Git Graph is read before the wait (a test's page may be gone after it).
   if (!pageHas.gitGraph) { state.repositories = prRepoPaths(project).map(path => ({ path })); return; }
-  const holder: { repositories?: Repository[] } = {};
+  const holder: { repositories?: GgRepo[] } = {};
   await pageDeps.gitGraphLoadRepositories(project, holder);
   state.repositories = pageDeps.gitGraphSortRepositories(holder.repositories || [], pageDeps.gitGraphState(project.id).repositoryDropdownOrder) as Repository[];
 }
@@ -1104,10 +1099,10 @@ export async function prLoad(project: Project, state: PrTabState, repoPath: stri
   data.request = request;
   data.loading = true;
   if (!quiet) prRepaint(project, state, repoPath);
-  const result = await prApi('getPullRequests', project.id, repoPath, prRemoteOpts(data));
+  const result = await prApi<ListAnswer>('getPullRequests', project.id, repoPath, prRemoteOpts(data));
   if (state.repos.get(repoPath) !== data || data.request !== request) return false;
   data.loading = false;
-  if (Array.isArray(result?.remotes)) data.remotes = result.remotes as Remote[];
+  if (Array.isArray(result?.remotes)) data.remotes = result.remotes;
   if (!result?.ok) {
     data.error = result?.error || 'The pull requests could not be read.';
     data.errorCode = result?.code || null;
@@ -1115,10 +1110,10 @@ export async function prLoad(project: Project, state: PrTabState, repoPath: stri
     prRepaint(project, state, repoPath);
     return false;
   }
-  if (!data.remote && result.remote) data.remote = result.remote as string;
+  if (!data.remote && result.remote) data.remote = result.remote;
   data.error = null;
   data.errorCode = null;
-  data.open = { repo: result.repo as NonNullable<PrRepoData['open']>['repo'], items: (result.items as Pr[]) || [], totalCount: (result.totalCount as number) || 0, truncated: !!result.truncated };
+  data.open = { repo: result.repo, items: result.items || [], totalCount: result.totalCount || 0, truncated: !!result.truncated };
   data.loadedAt = Date.now();
   prRepaint(project, state, repoPath);
   const states = prPageStates(state.filter);
@@ -1153,16 +1148,16 @@ export async function prLoadPage(project: Project, state: PrTabState, repoPath: 
   const first = refill ? Math.min(100, Math.max(size, refill)) : size;
   const opts = prRemoteOpts(data, { states, first });
   if (more) opts.after = page.endCursor;
-  const result = await prApi('getPullRequestsPage', project.id, repoPath, opts);
+  const result = await prApi<PageAnswer>('getPullRequestsPage', project.id, repoPath, opts);
   if (state.repos.get(repoPath) !== data || data.page !== page || page.request !== request) return;
   page.loading = false;
   if (!result?.ok) {
     page.error = result?.error || 'The pull requests could not be read.';
   } else {
-    page.items = more ? [...page.items, ...((result.items as Pr[]) || [])] : ((result.items as Pr[]) || []);
-    page.totalCount = (result.totalCount as number) || 0;
+    page.items = more ? [...page.items, ...(result.items || [])] : (result.items || []);
+    page.totalCount = result.totalCount || 0;
     page.hasNextPage = !!result.hasNextPage;
-    page.endCursor = (result.endCursor as string) || null;
+    page.endCursor = result.endCursor || null;
     page.loaded = true;
   }
   prRepaint(project, state, repoPath);
@@ -1174,10 +1169,10 @@ export async function prLoadFiles(project: Project, state: PrTabState, repoPath:
   if (data.files.get(key)?.loading) return;
   const entry: FilesEntry = { loading: true };
   data.files.set(key, entry);
-  const result = await prApi('getPullRequestFiles', project.id, repoPath, prRemoteOpts(data, { number: pr.number }));
+  const result = await prApi<FilesAnswer>('getPullRequestFiles', project.id, repoPath, prRemoteOpts(data, { number: pr.number }));
   if (state.repos.get(repoPath) !== data || data.files.get(key) !== entry) return;
   if (result?.ok) {
-    data.files.set(key, { files: (result.files as PrFile[]) || [], truncated: !!result.truncated });
+    data.files.set(key, { files: result.files || [], truncated: !!result.truncated });
   } else {
     data.files.set(key, { error: result?.error || 'The changed files could not be read.' });
   }
@@ -1204,13 +1199,13 @@ export async function prReadTexts(project: Project, state: PrTabState, repoPath:
   const texts = data.texts;
   texts.running++;
   for (const n of numbers) texts.pending.add(n);
-  const result = await prApi('getPullRequestTexts', project.id, repoPath, prRemoteOpts(data, { numbers }));
+  const result = await prApi<TextsAnswer>('getPullRequestTexts', project.id, repoPath, prRemoteOpts(data, { numbers }));
   texts.running--;
   for (const n of numbers) texts.pending.delete(n);
   if (state.repos.get(repoPath) !== data) return;
   if (result?.ok) {
     const got = new Set<number>();
-    for (const item of (result.items as (PrTexts & { number: number })[]) || []) { texts.map.set(item.number, item); got.add(item.number); }
+    for (const item of result.items || []) { texts.map.set(item.number, item); got.add(item.number); }
     const missing = numbers.filter(n => !got.has(n));
     for (const n of missing) texts.failed.add(n);
     if (missing.length) texts.error = 'GitHub did not give them.';
@@ -1252,7 +1247,7 @@ export function prAfterTextsMulti(project: Project, state: PrTabState, body: HTM
   const line = list.querySelector('#pr-search-status');
   if (line) {
     const read = entries.filter(entry => entry.data.open);
-    ctl.statusSnap = { view: merged, parts: read.map(entry => ({ texts: entry.data.texts, candidates: merged.views.get(entry.path)!.candidates })) };
+    ctl.statusSnap = { view: merged, parts: read.map(entry => ({ texts: entry.data.texts, candidates: present(merged.views.get(entry.path), 'view').candidates })) };
     ctl.paint('status');
   } else if (merged.search.terms.length) {
     prPaintList(project, state, body);
@@ -1267,8 +1262,8 @@ export function prAfterTextsMulti(project: Project, state: PrTabState, body: HTM
 /** What the open pull requests' tabs read is read again when they are painted. */
 function prStaleDetails(data: PrRepoData): void {
   for (const d of data.detail.values()) {
-    const parts = d as unknown as Record<string, { loadedAt?: number } | null | undefined>;
-    for (const what of ['conversation', 'commits', 'checks', 'viewed']) {
+    const parts: Record<'conversation' | 'commits' | 'checks' | 'viewed', { loadedAt?: number } | null> = d;
+    for (const what of ['conversation', 'commits', 'checks', 'viewed'] as const) {
       const part = parts[what];
       if (part) part.loadedAt = 0;
     }
@@ -1294,7 +1289,7 @@ export async function prRefresh(project: Project, state: PrTabState, repoPath: s
 /** Refresh: every repository shown is read again (the one alone as prRefresh does). */
 export async function prRefreshShown(project: Project, state: PrTabState, { notice = false }: { notice?: boolean } = {}): Promise<void> {
   const shown = prShownRepos(state);
-  if (shown.length === 1) return prRefresh(project, state, shown[0]!.path, { notice });
+  if (shown.length === 1) return prRefresh(project, state, present(shown[0], 'repository').path, { notice });
   if (notice) {
     prSetNotice(project, state, { kind: 'busy', text: 'Reading pull requests…' });
     for (const repo of shown) {
@@ -1307,7 +1302,7 @@ export async function prRefreshShown(project: Project, state: PrTabState, { noti
   await Promise.all(shown.map(repo => prLoad(project, state, repo.path, { quiet: true })));
   if (notice && state.notice?.kind === 'busy') {
     const failed = shown.map(repo => prRepoState(project.id, state, repo.path)).find(data => data.error);
-    prSetNotice(project, state, failed ? { kind: 'error', text: failed.error! } : null);
+    prSetNotice(project, state, failed ? { kind: 'error', text: present(failed.error, 'error') } : null);
   }
 }
 
@@ -1356,11 +1351,11 @@ export function renderProjectPullRequestsTab(project: Project, body: HTMLElement
 /** Run one action from its dialog: an error stays in the dialog, success closes it and reads the list again. */
 export async function prRunAction(project: Project, state: PrTabState, repoPath: string, pr: Pr, params: Record<string, unknown>, handle: { close: () => void }): Promise<void> {
   const data = prRepoState(project.id, state, repoPath);
-  const result = await prApi('runPullRequestAction', project.id, repoPath, prRemoteOpts(data, { number: pr.number, ...params }));
+  const result = await prApi<ChangeAnswer>('runPullRequestAction', project.id, repoPath, prRemoteOpts(data, { number: pr.number, ...params }));
   if (!result?.ok) throw new Error(result?.error || 'GitHub did not do it.');
   handle.close();
   state.dialogOpen = false;
-  prSetNotice(project, state, { kind: 'ok', text: (result.message as string) || 'Done.' });
+  prSetNotice(project, state, { kind: 'ok', text: result.message || 'Done.' });
   // The files of a merged or closed pull request stay as they were.
   void prLoad(project, state, repoPath, { quiet: true });
 }
@@ -1398,12 +1393,14 @@ export function prOpenActionDialog(project: Project, state: PrTabState, repoPath
   return true;
 }
 
+const isAction = (action: string): action is PrAction => Object.hasOwn(PR_ACTION_COPY, action);
+
 export function prConfirmDialog(project: Project, state: PrTabState, repoPath: string, pr: Pr, action: string): boolean {
-  const copy = PR_ACTION_COPY[action as PrAction];
-  if (!copy) return false;
+  if (!isAction(action)) return false;
+  const copy = PR_ACTION_COPY[action];
   return prOpenActionDialog(project, state, repoPath, pr, {
     title: copy.title,
-    body: <PrConfirmBody pr={pr} action={action as PrAction} />,
+    body: <PrConfirmBody pr={pr} action={action} />,
     primaryLabel: copy.primary,
     primaryDanger: !!copy.danger,
     focusSelector: '.gg-dialog-cancel',
@@ -1419,7 +1416,7 @@ export function prMergeDialog(project: Project, state: PrTabState, repoPath: str
   const deleteBox = createRef<HTMLInputElement>();
   return prOpenActionDialog(project, state, repoPath, pr, {
     title: `Merge pull request #${pr.number}`,
-    body: <PrMergeBody pr={pr} repo={repo as MergeRepo} methodRef={method} deleteRef={deleteBox} />,
+    body: <PrMergeBody pr={pr} repo={repo} methodRef={method} deleteRef={deleteBox} />,
     primaryLabel: 'Merge',
     focusSelector: '#pr-merge-method',
     params: () => mergeParams(method.current?.value, !!deleteBox.current?.checked, pr),

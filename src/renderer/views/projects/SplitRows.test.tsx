@@ -13,6 +13,8 @@ import { setListEnv } from './list-env';
 import type { ListEnv } from './list-env';
 import { renderProjectList } from './list-render';
 import { foldSplit, splitFolded } from './split-folds';
+import { first } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 let world: World;
 let before: ListEnv;
@@ -28,15 +30,15 @@ function show(split: Record<string, string[]>, ui: Record<string, unknown> = { e
 }
 const groupOf = (name: string): HTMLElement => screen.getByRole('group', { name: `Split: ${name}` });
 const rowsIn = (element: ParentNode): (string | undefined)[] => [...element.querySelectorAll<HTMLElement>('.pane-session')].map(row => row.dataset.sessionId);
-const drawer = (): HTMLElement => document.querySelector('.proj-drawer') as HTMLElement;
-const opened = (): unknown[] => world.effects.filter(e => (e as { name: string }).name === 'selectSession').map(e => (e as { args: unknown[] }).args[0]);
+const drawer = (): HTMLElement => first(document, '.proj-drawer');
+const opened = (): unknown[] => world.effects.filter(e => (unchecked<{ name: string }>(e)).name === 'selectSession').map(e => (unchecked<{ args: unknown[] }>(e)).args[0]);
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
   world = createWorld(document);
   sessionStorage.clear();
   Object.assign(world, { splitLayouts: () => Object.entries(layouts).map(([id, ids]) => ({ id, tree: tree(ids) })) });
-  before = setListEnv(world as unknown as ListEnv);
+  before = setListEnv(unchecked<ListEnv>(world));
 });
 afterEach(() => {
   setListEnv(before);
@@ -72,7 +74,7 @@ test('the name follows the page: another pane at the top left, then one session 
 
 test('its arrow folds it and opens it again; folded, it says what its sessions are doing', () => {
   show({ L1: ['c16', 'c15'] });
-  const rows = (): HTMLElement => groupOf('Work on c16').querySelector('.pane-split-rows') as HTMLElement;
+  const rows = (): HTMLElement => first(groupOf('Work on c16'), '.pane-split-rows');
   expect(groupOf('Work on c16').querySelector('.proj-dot')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Hide the sessions of Work on c16' }));
   expect(rows()).not.toBeVisible();

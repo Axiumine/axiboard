@@ -5,8 +5,9 @@
 import { expect, test } from 'vitest';
 import { prMultiSummaryText, prPagedWords } from './list-helpers';
 import type { MultiEntry } from './list-helpers';
+import { unchecked } from '../../../../testing/stand-in';
 
-const entry = (data: Record<string, unknown>): Pick<MultiEntry, 'data'> => ({ data }) as unknown as Pick<MultiEntry, 'data'>;
+const entry = (data: Record<string, unknown>): Pick<MultiEntry, 'data'> => unchecked<Pick<MultiEntry, 'data'>>({ data });
 
 test('the states of the pages\' footer: none is nothing, two are joined', () => {
   expect(prPagedWords(null)).toBe('');

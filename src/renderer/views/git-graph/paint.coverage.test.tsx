@@ -50,17 +50,19 @@ import {
 } from './paint';
 import { GgDrawContext } from './root';
 import type { GgProject, GgState } from './types';
+import { first } from '../../../../testing/must';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const original = { ...pageDeps };
-const project = { id: 'p1' } as unknown as GgProject;
+const project: GgProject = { id: 'p1' };
 const SHOP = { path: '/work/shop', git: true };
 const API = { path: '/work/api', git: true };
 
-function stateOf(extra: Record<string, unknown> = {}): GgState {
-  return {
+function stateOf(extra: object = {}): GgState {
+  return stateWith({
     repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], rows: [{ hash: 'h1' }], layout: [], columnWidths: {}, columns: {},
-    checkedHashes: new Set(), slices: new Map(), findMatches: [], findIndex: -1, loading: false, error: null, detailsData: null, ...extra,
-  } as unknown as GgState;
+    checkedHashes: new Set(), findMatches: [], findIndex: -1, loading: false, error: null, detailsData: null, referenceLabelAlignment: '', ...extra,
+  });
 }
 
 function body(): HTMLElement {
@@ -118,10 +120,10 @@ test('a folder that is not a repository, a failed read and a first load each hav
 test('Retry reads the repository again, and drawn with no tab around it does nothing', () => {
   const host = body();
   gitGraphPaint(project, stateOf({ error: 'boom' }), host);
-  fireEvent.click(host.querySelector('#gg-retry') as HTMLElement);
+  fireEvent.click(first(host, '#gg-retry'));
   expect(mocks.load).toHaveBeenCalledWith(project, expect.anything(), host, { reset: true });
   const bare = render(<GitGraphErrorState multi={false} error="x" />);
-  fireEvent.click(bare.container.querySelector('#gg-retry') as HTMLElement);
+  fireEvent.click(first(bare.container, '#gg-retry'));
   expect(mocks.load).toHaveBeenCalledTimes(1);
 });
 
@@ -180,7 +182,7 @@ test('expanded Uncommitted Changes take the place of the table and of Find', () 
   expect(host.querySelector('#find')).toBeNull();
   expect(host.querySelector('#tbody')).toBeNull();
   expect(mocks.renderPanel).not.toHaveBeenCalled();
-  expect((host.querySelector('#gg-details-docked') as HTMLElement).style.display).toBe('none');
+  expect(first(host, '#gg-details-docked').style.display).toBe('none');
 });
 
 test('a record docked is drawn in its host, one inline gets its viewer back in place and is centred, and the settings drawer is drawn when open', () => {
@@ -214,12 +216,12 @@ test('painting again keeps the scroll of the table and of the inline panel for t
   tree.className = 'gg-file-tree';
   mocks.rowsDrawn.mockImplementation((_p: unknown, _s: unknown, root: HTMLElement) => { if (!root.contains(panel)) root.appendChild(panel); });
   gitGraphPaint(project, state, host);
-  const wrap = host.querySelector('.gg-table-wrap') as HTMLElement;
+  const wrap = first(host, '.gg-table-wrap');
   wrap.scrollTop = 30;
   text.scrollTop = 11;
   tree.scrollTop = 22;
   gitGraphPaint(project, state, host, { preserveScroll: true });
-  expect((host.querySelector('.gg-table-wrap') as HTMLElement).scrollTop).toBe(30);
+  expect(first(host, '.gg-table-wrap').scrollTop).toBe(30);
   expect(text.scrollTop).toBe(11);
   expect(tree.scrollTop).toBe(22);
   // The record is dropped while the tab is drawn (its Uncommitted Changes are gone): what was kept is not its any more.
@@ -231,7 +233,7 @@ test('painting again keeps the scroll of the table and of the inline panel for t
   mocks.uncommittedOpen.mockReturnValue(false);
   text.scrollTop = 11;
   gitGraphPaint(project, state, host);
-  expect((host.querySelector('.gg-table-wrap') as HTMLElement).scrollTop).toBe(0);
+  expect(first(host, '.gg-table-wrap').scrollTop).toBe(0);
   expect(text.scrollTop).toBe(0);
 });
 
@@ -258,15 +260,15 @@ test('the table\'s wrapper draws More Commits only when there are more, loads th
   const state = stateOf({ hasMore: true, selecting: true, loadMoreAutomatically: false });
   const ctx = { project, state, body: host, draw: 1 };
   const view = render(<GgDrawContext.Provider value={ctx}><GitGraphTableWrap project={project} state={state} multi={false} /></GgDrawContext.Provider>);
-  const wrap = view.container.querySelector('.gg-table-wrap') as HTMLElement;
+  const wrap = first(view.container, '.gg-table-wrap');
   expect(wrap.classList.contains('gg-no-select')).toBe(false);
-  fireEvent.click(view.container.querySelector('#gg-load-more') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-load-more'));
   expect(mocks.load).toHaveBeenCalledWith(project, state, host, { reset: false });
   fireEvent.scroll(wrap);
   expect(mocks.autoLoad).not.toHaveBeenCalled();
   state.loadMoreAutomatically = true;
   view.rerender(<GgDrawContext.Provider value={{ ...ctx, draw: 2 }}><GitGraphTableWrap project={project} state={state} multi={false} /></GgDrawContext.Provider>);
-  fireEvent.scroll(view.container.querySelector('.gg-table-wrap') as HTMLElement);
+  fireEvent.scroll(first(view.container, '.gg-table-wrap'));
   expect(mocks.autoLoad).toHaveBeenCalledWith(project, state, host, expect.any(HTMLElement));
   view.unmount();
 });
@@ -275,8 +277,8 @@ test('drawn with no tab around it the wrapper does nothing when its button is pr
   const state = stateOf({ hasMore: true });
   const view = render(<GitGraphTableWrap project={project} state={state} multi />);
   expect(view.container.querySelector('.gg-table-wrap')?.classList.contains('gg-multi-repo')).toBe(true);
-  fireEvent.click(view.container.querySelector('#gg-load-more') as HTMLElement);
-  fireEvent.scroll(view.container.querySelector('.gg-table-wrap') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-load-more'));
+  fireEvent.scroll(first(view.container, '.gg-table-wrap'));
   expect(mocks.load).not.toHaveBeenCalled();
   expect(mocks.autoLoad).not.toHaveBeenCalled();
   const none = render(<GitGraphTableWrap project={project} state={stateOf({ hasMore: false })} multi={false} />);
@@ -287,7 +289,7 @@ test('the wrapper keeps the width of the graph column: the measured one, the dra
   const state = stateOf({ columnWidths: { graph: 0, repo: 140 }, repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path] });
   const ctx = { project, state, body: body(), draw: 1 };
   const view = render(<GgDrawContext.Provider value={ctx}><GitGraphTableWrap project={project} state={state} multi /></GgDrawContext.Provider>);
-  const style = () => (view.container.querySelector('.gg-table-wrap') as HTMLElement).style;
+  const style = () => first(view.container, '.gg-table-wrap').style;
   expect(style().getPropertyValue('--gg-repo-col')).toBe('140px');
   expect(style().getPropertyValue('--gg-graph-width')).toBe('');
   act(() => { mocks.held.set?.(120); });
@@ -317,7 +319,7 @@ test('the inline panel\'s ceiling is three quarters of the table, follows its re
   const state = stateOf();
   const ctx = { project, state, body: body(), draw: 1 };
   const view = render(<GgDrawContext.Provider value={ctx}><GitGraphTableWrap project={project} state={state} multi={false} /></GgDrawContext.Provider>);
-  expect((view.container.querySelector('.gg-table-wrap') as HTMLElement).style.getPropertyValue('--gg-details-max')).toBe('300px');
+  expect(first(view.container, '.gg-table-wrap').style.getPropertyValue('--gg-details-max')).toBe('300px');
   view.rerender(<GgDrawContext.Provider value={{ ...ctx, draw: 2 }}><GitGraphTableWrap project={project} state={state} multi={false} /></GgDrawContext.Provider>);
   expect(observed).toHaveLength(2);
   expect(observed[0]?.disconnected).toBe(1);
@@ -338,17 +340,17 @@ test('the repository tabs change what the History shows through the page\'s sele
   const state = stateOf({ repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path], selectedHash: 'h1', checkedHashes: new Set(['x']) });
   const ctx = { project, state, body: host, draw: 1 };
   const view = render(<GgDrawContext.Provider value={ctx}><GitGraphHistoryTabs project={project} state={state} /></GgDrawContext.Provider>);
-  const name = view.container.querySelector('.gg-repo-name[data-index="1"]') as HTMLElement;
+  const name = first(view.container, '.gg-repo-name[data-index="1"]');
   expect(name).not.toBeNull();
   fireEvent.click(name);
   expect(pageDeps.gitRepoSelectOnly).toHaveBeenCalled();
   expect(mocks.load).toHaveBeenCalledWith(project, state, host, { reset: true });
-  fireEvent.click(view.container.querySelector('.gg-repo-check[data-index="0"]') as HTMLElement);
+  fireEvent.click(first(view.container, '.gg-repo-check[data-index="0"]'));
   expect(pageDeps.gitRepoToggle).toHaveBeenCalled();
   expect(render(<GitGraphHistoryTabs project={project} state={stateOf({ repositories: undefined })} />).container.querySelector('.gg-repo-name')).toBeNull();
   const bare = render(<GitGraphHistoryTabs project={project} state={state} />);
-  fireEvent.click(bare.container.querySelector('.gg-repo-name[data-index="1"]') as HTMLElement);
-  fireEvent.click(bare.container.querySelector('.gg-repo-check[data-index="1"]') as HTMLElement);
+  fireEvent.click(first(bare.container, '.gg-repo-name[data-index="1"]'));
+  fireEvent.click(first(bare.container, '.gg-repo-check[data-index="1"]'));
   expect(mocks.load).toHaveBeenCalledTimes(2);
 });
 
@@ -364,7 +366,7 @@ test('a change of selection clears the open record and the ticks, and a selectio
   const multi = stateOf({ repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path], rows: [{ hash: 'h1' }], stagedCount: 3 });
   gitGraphChangeSelection(project, multi, host, () => { multi.selectedRepo = API.path; return true; });
   expect(multi.rows).toEqual([]);
-  expect((multi as unknown as { stagedCount: number }).stagedCount).toBe(0);
+  expect(multi.stagedCount).toBe(0);
   const sliced = stateOf({ slices: new Map([[SHOP.path, { path: SHOP.path }]]) });
   gitGraphChangeSelection(project, sliced, host, () => true);
   const cleared = stateOf({ openFile: {}, codeReview: {}, lastViewedFilePath: 'a', findMatches: [1], findIndex: 0 });
@@ -378,10 +380,10 @@ test('the repositories that could not be read are listed with a Retry each, and 
   const ctx = { project, state, body: host, draw: 1 };
   const view = render(<GgDrawContext.Provider value={ctx}><GitGraphSliceErrors state={state} /></GgDrawContext.Provider>);
   expect(view.container.querySelector('.gg-slice-error-text')?.textContent).toBe('api could not be read: fatal: bad object');
-  fireEvent.click(view.container.querySelector('.gg-slice-retry') as HTMLElement);
+  fireEvent.click(first(view.container, '.gg-slice-retry'));
   expect(mocks.reload).toHaveBeenCalledWith(project, state, host, '/work/api', {});
   const bare = render(<GitGraphSliceErrors state={state} />);
-  fireEvent.click(bare.container.querySelector('.gg-slice-retry') as HTMLElement);
+  fireEvent.click(first(bare.container, '.gg-slice-retry'));
   expect(mocks.reload).toHaveBeenCalledTimes(1);
   const empty = render(<GitGraphSliceErrors state={stateOf({ slices: undefined })} />);
   expect(empty.container.textContent).toBe('');

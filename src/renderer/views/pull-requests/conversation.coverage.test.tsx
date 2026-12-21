@@ -10,6 +10,8 @@ import {
   PrdCommitsGroup, PrdEvent, PrdHunk, PrdLiveProvider, PrdMessage, PrdThread, PrdTimeline, PrDepsProvider,
 } from './conversation';
 import type { PrConversation, PrDeps, PrdLive, PrMessage, PrThread } from './conversation';
+import { first } from '../../../../testing/must';
+import { queryOf } from '../../../../testing/test-dom';
 
 afterEach(() => { cleanup(); });
 
@@ -48,18 +50,18 @@ describe('hidden comments', () => {
     const showHidden = vi.fn();
     const { container } = withLive(<PrdMessage message={message({ minimized: 'OFF_TOPIC' })} />, { showHidden });
     expect(container.querySelector('.pr-msg-hidden')?.textContent).toContain('hidden as OFF TOPIC');
-    fireEvent.click(container.querySelector('[data-act="show-hidden"]') as HTMLElement);
+    fireEvent.click(first(container, '[data-act="show-hidden"]'));
     expect(showHidden).toHaveBeenCalledWith('m1');
   });
 
   test('one with no id asks for an empty id; one with no handler does nothing; shown, it shows its text', () => {
     const showHidden = vi.fn();
     const noId = withLive(<PrdMessage message={anon({ minimized: 'SPAM' })} />, { showHidden }).container;
-    fireEvent.click(noId.querySelector('[data-act="show-hidden"]') as HTMLElement);
+    fireEvent.click(first(noId, '[data-act="show-hidden"]'));
     expect(showHidden).toHaveBeenCalledWith('');
     cleanup();
     const markup = withDeps(<PrdMessage message={message({ minimized: 'SPAM' })} />).container;
-    fireEvent.click(markup.querySelector('[data-act="show-hidden"]') as HTMLElement);
+    fireEvent.click(first(markup, '[data-act="show-hidden"]'));
     expect(showHidden).toHaveBeenCalledTimes(1);
     cleanup();
     expect(withDeps(<PrdMessage message={message({ minimized: 'SPAM' })} shownHidden />).container.querySelector('.pr-msg-body')?.textContent).toContain('Looks fine');
@@ -95,7 +97,7 @@ describe('threads', () => {
     const answers = [false, true];
     const change = vi.fn(() => Promise.resolve(answers.shift() ?? true));
     const { container } = withLive(<PrdThread thread={thread()} now={NOW} d={state()} drafts={new Map()} />, { change });
-    const button = container.querySelector('[data-act="thread-resolve"]') as HTMLButtonElement;
+    const button = queryOf(container, '[data-act="thread-resolve"]', HTMLButtonElement);
     await act(async () => { fireEvent.click(button); await Promise.resolve(); });
     expect(change).toHaveBeenCalledWith({ kind: 'thread-resolve', threadId: 't1' }, undefined);
     expect(button.disabled).toBe(false);
@@ -108,7 +110,7 @@ describe('threads', () => {
     let answer!: (ok: boolean) => void;
     const change = vi.fn(() => new Promise<boolean>((resolve) => { answer = resolve; }));
     const view = withLive(<PrdThread thread={thread()} now={NOW} d={state()} drafts={new Map()} />, { change });
-    await act(async () => { fireEvent.click(view.container.querySelector('[data-act="thread-resolve"]') as HTMLElement); await Promise.resolve(); });
+    await act(async () => { fireEvent.click(first(view.container, '[data-act="thread-resolve"]')); await Promise.resolve(); });
     view.unmount();
     await act(async () => { answer(false); await Promise.resolve(); });
     expect(change).toHaveBeenCalledTimes(1);

@@ -4,12 +4,13 @@
 import { act, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { closeCheckMenu, openCheckMenu } from './check-menu';
+import { partly } from '../../../../testing/stand-in';
 
 let button: HTMLButtonElement;
 
 beforeEach(() => {
   button = document.createElement('button');
-  button.getBoundingClientRect = () => ({ bottom: 100, left: 40, top: 80, right: 120, width: 80, height: 20 }) as DOMRect;
+  button.getBoundingClientRect = () => partly<DOMRect>({ bottom: 100, left: 40, top: 80, right: 120, width: 80, height: 20 });
   document.body.append(button);
 });
 
@@ -42,14 +43,14 @@ describe('opening', () => {
   });
 
   test('without a class of its own it has the two of the filter menu, and a button near the edge is kept 8 px in', () => {
-    button.getBoundingClientRect = () => ({ bottom: 10, left: -50, top: 0, right: 0, width: 50, height: 10 }) as DOMRect;
+    button.getBoundingClientRect = () => partly<DOMRect>({ bottom: 10, left: -50, top: 0, right: 0, width: 50, height: 10 });
     act(() => { openCheckMenu(button, '', content); });
     expect(menu()?.className).toBe('ctx-menu pr-filter-menu');
     expect(menu()?.style.left).toBe('8px');
   });
 
   test('a button at the right edge keeps the menu inside the window', () => {
-    button.getBoundingClientRect = () => ({ bottom: 10, left: 5000, top: 0, right: 5050, width: 50, height: 10 }) as DOMRect;
+    button.getBoundingClientRect = () => partly<DOMRect>({ bottom: 10, left: 5000, top: 0, right: 5050, width: 50, height: 10 });
     act(() => { openCheckMenu(button, '', content); });
     expect(Number.parseInt(menu()?.style.left ?? '0', 10)).toBeLessThan(window.innerWidth);
   });

@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  paint: vi.fn(), openDetails: vi.fn(), uncommittedOpen: vi.fn((): boolean => false), bindKeyboard: vi.fn(), bindWatcher: vi.fn(), active: { value: true },
+  paint: vi.fn<(...args: unknown[]) => unknown>(), openDetails: vi.fn(), uncommittedOpen: vi.fn((): boolean => false), bindKeyboard: vi.fn(), bindWatcher: vi.fn(), active: { value: true },
 }));
 vi.mock('./paint', async (original) => ({ ...(await original<object>()), gitGraphPaint: mocks.paint }));
 vi.mock('./details', async (original) => ({
@@ -22,7 +22,9 @@ import {
   gitGraphOpenPendingUncommitted, gitGraphRefreshAfterCommit, gitGraphRepoList, gitGraphSameStringSet, gitGraphStillActive,
 } from './data';
 import { gitGraphState } from './state';
-import type { GgProject, GgState } from './types';
+import type { GgProject } from './types';
+import { answerWith } from '../../../../testing/git-graph/kit';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const original = { ...pageDeps };
 const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
@@ -37,8 +39,7 @@ function setApi(answers: Record<string, unknown> = {}): void {
   const method = (name: string, otherwise: unknown) => (...args: unknown[]) => {
     calls.push([name, ...args]);
     const answer = name in answers ? answers[name] : otherwise;
-    if (typeof answer === 'function') return (answer as (...a: unknown[]) => unknown)(...args);
-    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answerWith(answer, args));
   };
   Object.assign(window, { api: {
     getProjectGitInfo: method('getProjectGitInfo', { ok: true, repositories: [SHOP] }),
@@ -51,8 +52,8 @@ function setApi(answers: Record<string, unknown> = {}): void {
 
 /** A project with its own state (the state is kept by project id), and a tab body on the page. */
 function tab(extra: Record<string, unknown> = {}) {
-  const project = { id: `data-a-${++n}` } as unknown as GgProject;
-  const state = gitGraphState(project.id) as GgState & Record<string, unknown>;
+  const project: GgProject = { id: `data-a-${++n}` };
+  const state = gitGraphState(project.id);
   Object.assign(state, { repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], ...extra });
   const body = document.body.appendChild(document.createElement('div'));
   return { project, state, body };
@@ -65,7 +66,7 @@ beforeEach(() => {
   setApi();
   Object.assign(pageDeps, {
     gitRepoSelectionOf: (state: { selectedRepos?: string[]; selectedRepo?: string }) => ({ primary: state.selectedRepo, paths: state.selectedRepos ?? [state.selectedRepo] }),
-    selectedProject: () => ({ id: (pageDeps as unknown as { current?: string }).current }), projectTab: () => 'git', projectGitView: () => 'history',
+    selectedProject: () => { const current: unknown = Reflect.get(pageDeps, 'current'); return { id: current }; }, projectTab: () => 'git', projectGitView: () => 'history',
     gitGraphApplyRepoConfigToState: vi.fn(), gitGraphMaybePromptTrust: vi.fn(() => Promise.resolve()), gitGraphApplyGlobalPrefsToState: vi.fn(),
   });
 });
@@ -80,9 +81,9 @@ function showing(project: GgProject): void {
 }
 
 test('the rows and the children of a state with nothing loaded are empty', () => {
-  expect(gitGraphMergedRows({} as GgState)).toEqual([]);
+  expect(gitGraphMergedRows(stateWith())).toEqual([]);
   expect(gitGraphComputeChildren(null)).toEqual(new Map());
-  const children = gitGraphComputeChildren([{ hash: 'a', parents: ['b'] }, { hash: 'c' }, { hash: 'd', parents: ['b'] }] as never);
+  const children = gitGraphComputeChildren([{ hash: 'a', parents: ['b'] }, { hash: 'c' }, { hash: 'd', parents: ['b'] }]);
   expect(children.get('b')).toEqual([{ hash: 'a', parents: ['b'] }, { hash: 'd', parents: ['b'] }]);
   expect(children.size).toBe(1);
 });
@@ -292,7 +293,7 @@ test('a load with the focus or the Uncommitted Changes pending acts on them once
 });
 
 test('the tab is the active one while its project is shown on the Git tab\'s History', () => {
-  const project = { id: 'p-active' } as unknown as GgProject;
+  const project: GgProject = { id: 'p-active' };
   expect(gitGraphStillActive(project)).toBe(false);
   showing(project);
   expect(gitGraphStillActive(project)).toBe(true);

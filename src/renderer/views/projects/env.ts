@@ -17,6 +17,7 @@ import { sessionEventTime } from '../../app/shell/activity';
 import { projectWokeAt } from '../../../../shared/src/snooze';
 import { forgetTerminalHistory } from '../../terminal/terminal-manager';
 import { PICONS } from '../../ui/icons';
+import type { MenuEntry } from '../../ui/menu-model';
 import { showContextMenu } from '../../ui/context-menu';
 import { openFileInWindow } from '../files/files-view';
 import { refreshProjectViews } from '../project-page/routing';
@@ -78,7 +79,7 @@ export interface HelpersEnv extends LaunchesEnv {
   readonly scheduleChipHtml: ((session: PSession) => string) | undefined;
   resolveDefaultSessionOptions(target: LaunchTarget): Promise<Record<string, unknown>>;
   launchNewSession(target: LaunchTarget, options: Record<string, unknown>): unknown;
-  showNewSessionMenu(project: PProject, track: PTrack | null, anchor: unknown): unknown;
+  showNewSessionMenu(project: PProject, track: PTrack | null, anchor: Element | null): unknown;
   isSessionRunning(sessionId: string): boolean;
   sessionEventTime(session: PSession): number;
   projectWokeAt(project: PProject, nowMs: number): unknown;
@@ -99,8 +100,8 @@ export interface HelpersEnv extends LaunchesEnv {
   sessionMemoryElement(sessionId: string): HTMLElement;
   paintSessionMemory(element: HTMLElement): unknown;
   selectSession(session: PSession): unknown;
-  showContextMenu(items: unknown, position: { x: number; y: number }): unknown;
-  sessionMenuItems(session: PSession): unknown;
+  showContextMenu(items: readonly MenuEntry[], position: { x: number; y: number }): unknown;
+  sessionMenuItems(session: PSession): MenuEntry[];
   /** jsonl-viewer.js. */
   readonly renderJsonlText: ((text: string) => string) | undefined;
   pollActiveSessions(): unknown;
@@ -118,8 +119,8 @@ export function noteScreenOfThisWindow(): (() => unknown) | undefined {
 
 /** The page's own state and functions, each from the module that defines it, read when used. */
 export const pageHelpersEnv: HelpersEnv = {
-  get cachedProjectTree() { return app.cachedProjectTree as unknown as ProjectTree; },
-  get cachedProjectTreeAll() { return app.cachedProjectTreeAll as unknown as ProjectTree; },
+  get cachedProjectTree() { return app.cachedProjectTree; },
+  get cachedProjectTreeAll() { return app.cachedProjectTreeAll; },
   get showArchived() { return app.showArchived; },
   get searchMatchIds() { return app.searchMatchIds; },
   get activeSessionId() { return app.activeSessionId; },
@@ -128,32 +129,32 @@ export const pageHelpersEnv: HelpersEnv = {
   get responseReadySessions() { return responseReadySessions; },
   get sessionBusyState() { return sessionBusyState; },
   get sessionSubagentState() { return sessionSubagentState; },
-  get openSessions() { return openSessions as unknown as Map<string, { session?: PSession }>; },
-  get tasksByPath() { return tasksByPath as unknown as Map<string, TaskEntry>; },
+  get openSessions() { return openSessions; },
+  get tasksByPath() { return tasksByPath; },
   // null in a project or session window (no sidebar to detach).
-  get sidebarBridge() { return currentSidebarBridge() as unknown as SidebarBridgeLike | null; },
+  get sidebarBridge() { return currentSidebarBridge(); },
   get projectsUi() { return projectsUi(); },
-  get PICONS() { return PICONS as unknown as IconMap; },
-  get sessionMap() { return sessionMap() as unknown as Map<string, PSession>; },
+  get PICONS() { return PICONS; },
+  get sessionMap() { return sessionMap(); },
   openFileInWindow: (file) => openFileInWindow(file),
   refreshProjectViews: (options) => refreshProjectViews(options),
   get noteScreen() { return noteScreenOfThisWindow(); },
   get stoppedSessionShown() { return stoppedSessionShown; },
-  showStoppedSession: (session) => showStoppedSession(session as never),
+  showStoppedSession: (session) => showStoppedSession(session),
   // The owners' chains: the project and session windows wrap them (wrapShowSession, wrapLaunchNewSession, wrapSelectSession).
   showSession: (sessionId) => showSessionChain(sessionId),
-  get schedulesForProject() { return schedulesForProject as unknown as HelpersEnv['schedulesForProject']; },
-  get scheduleChipHtml() { return scheduleChipHtml as unknown as HelpersEnv['scheduleChipHtml']; },
-  resolveDefaultSessionOptions: (target) => resolveDefaultSessionOptions(target as never) as Promise<Record<string, unknown>>,
-  launchNewSession: (target, options) => launchNewSessionChain(target as never, options as never),
-  showNewSessionMenu: (project, track, anchor) => showNewSessionMenu(project, track, anchor as never),
+  get schedulesForProject() { return schedulesForProject; },
+  get scheduleChipHtml() { return scheduleChipHtml; },
+  resolveDefaultSessionOptions: (target) => resolveDefaultSessionOptions(target),
+  launchNewSession: (target, options) => launchNewSessionChain(target, options),
+  showNewSessionMenu: (project, track, anchor) => showNewSessionMenu(project, track, anchor),
   isSessionRunning: (sessionId) => isSessionRunning(sessionId),
-  sessionEventTime: (session) => sessionEventTime(session as never),
-  projectWokeAt: (project, nowMs) => projectWokeAt(project as never, nowMs),
-  syncProjectSide: (row, project, state) => syncProjectSide(row as never, project, state),
-  applyProjectSubline: (row, project) => applyProjectSubline(row as never, project),
+  sessionEventTime: (session) => sessionEventTime(session),
+  projectWokeAt: (project, nowMs) => projectWokeAt(project, nowMs),
+  syncProjectSide: (row, project, state) => syncProjectSide(row, project, state),
+  applyProjectSubline: (row, project) => applyProjectSubline(row, project),
   refreshProjectDrawers: () => refreshProjectDrawers(),
-  projectSnoozedKey: (projects) => projectFlows().projectSnoozedKey(projects as never),
+  projectSnoozedKey: (projects) => projectFlows().projectSnoozedKey(projects),
   renderProjectList: () => renderProjectList(),
   get refreshSessionsBar() { return refreshSessionsBar; },
   forgetTerminalHistory: (sessionId) => { forgetTerminalHistory(sessionId); },
@@ -161,13 +162,13 @@ export const pageHelpersEnv: HelpersEnv = {
   dismissSession: (sessionId) => dismissSession(sessionId),
   confirmAndStopSession: (sessionId) => confirmAndStopSession(sessionId),
   forkSessionInPlace: (session) => forkSessionInPlace(session),
-  toggleSessionStar: (session) => toggleSessionStar(session as never),
-  sessionStarColor: (session) => sessionStarColor(session as never),
+  toggleSessionStar: (session) => toggleSessionStar(session),
+  sessionStarColor: (session) => sessionStarColor(session),
   starIconSvg: (filled, size) => starIconSvg(filled, size),
   sessionMemoryElement: (sessionId) => sessionMemoryElement(sessionId),
   paintSessionMemory: (element) => paintSessionMemory(element),
-  selectSession: (session) => selectSession(session as never),
-  showContextMenu: (items, position) => showContextMenu(items as never, position),
+  selectSession: (session) => selectSession(session),
+  showContextMenu: (items, position) => showContextMenu(items, position),
   sessionMenuItems: (session) => sessionMenuItems(session),
   get renderJsonlText() { return renderJsonlText; },
   pollActiveSessions: () => pollActiveSessions(),

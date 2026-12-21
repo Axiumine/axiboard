@@ -5,6 +5,7 @@
 // prdCheckIcon, prdCheckDot, prdLogHtml, prdWhen, prdAvatarHtml). The same
 // markup as the legacy builders: tags, classes, attributes, text, order. With
 // a `live` (the view's handlers) they answer clicks; without, they are markup.
+import { elementOf } from '../../ui/event-target';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Fresh } from './paint-stamp';
 import {
@@ -15,6 +16,13 @@ import {
 type Id = string | number;
 
 const isWebUrl = (url: string | null | undefined): boolean => /^https?:\/\//i.test(url || '');
+
+/** What a check's tools act on: its job when its log can be read, its run, its web page. */
+const targetsOf = (check: Check, done: boolean): { job: Id | null; runId: Check['runId']; webUrl: string | null } => ({
+  job: check.actions && done && check.id ? check.id : null,
+  runId: check.runId,
+  webUrl: check.url && isWebUrl(check.url) ? check.url : null,
+});
 
 /** An icon's SVG markup in a span (the legacy puts PICONS strings inside a wrapper). */
 function IconSpan({ className, icons, name, size, title }: { className: string; icons: Icons; name: string; size: number; title?: string }): ReactElement {
@@ -36,7 +44,7 @@ export function Avatar({ login, url, size = 20 }: { login?: string | null; url?:
 export function When({ iso, now }: { iso?: string | null; now?: Date }): ReactElement | null {
   const text = relative(iso, now);
   // `text` is empty for a missing or a bad date, so a date that has text is a string.
-  return text ? <span className="pr-when" title={iso as string}>{text}</span> : null;
+  return text && iso ? <span className="pr-when" title={iso}>{text}</span> : null;
 }
 
 /** The coloured dot of a checks state; nothing for a state without one (prdCheckDot). */
@@ -156,7 +164,7 @@ export function Commits({ entry, openCommits, now = new Date(), icons, live }: C
                     role="button"
                     tabIndex={0}
                     aria-expanded={open}
-                    onClick={live ? (e: MouseEvent<HTMLElement>) => { if ((e.target as Element).closest('.pr-commit-tools')) return; live.toggle(c); } : undefined}
+                    onClick={live ? (e: MouseEvent<HTMLElement>) => { if (elementOf(e.target)?.closest('.pr-commit-tools')) return; live.toggle(c); } : undefined}
                     onKeyDown={live ? (e: KeyboardEvent<HTMLElement>) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); live.toggle(c); } } : undefined}
                   >
                     <IconSpan className="pr-chevron" icons={icons} name="chevronRight" size={10} />
@@ -291,8 +299,8 @@ export function Checks({ entry, openLogs, logs, canOpenActions, icons, live }: C
           </div>
           {group.checks.map((check, index) => {
             const done = check.status === 'COMPLETED';
-            const canLog = Boolean(check.actions && done && check.id);
-            const logOpen = canLog && check.id != null && openLogs.has(check.id);
+            const { job, runId, webUrl } = targetsOf(check, done);
+            const logOpen = job !== null && openLogs.has(job);
             const secs = duration(check.startedAt, check.completedAt);
             return (
               <div key={`${check.id ?? check.name}-${index}`} className="pr-check" data-check={check.id ?? check.name}>
@@ -302,12 +310,12 @@ export function Checks({ entry, openLogs, logs, canOpenActions, icons, live }: C
                 <span className="pr-check-title">{check.title || (check.event ? `on ${check.event}` : '')}</span>
                 <span className="pr-check-time">{secs}</span>
                 <span className="pr-check-tools">
-                  {canLog ? <button type="button" className="ws-ghost ws-ghost--sm" data-act="check-log" data-job={check.id as Id} aria-expanded={logOpen} onClick={live ? () => live.log(check.id as Id) : undefined}>{logOpen ? 'Hide log' : 'Log'}</button> : null}
-                  {canLog ? <RerunButton act="rerun-job" data={{ job: check.id as Id }} params={{ kind: 'rerun-job', jobId: Number(check.id) }} live={live}>Re-run</RerunButton> : null}
-                  {check.actions && check.runId && canOpenActions ? <button type="button" className="ws-ghost ws-ghost--sm" data-act="check-actions" data-run={check.runId} data-job={check.id || ''} title="Open this job in the Git tab's Actions view" onClick={live ? () => live.actions(check.runId as Id, Number(check.id) || null) : undefined}>Open in Actions</button> : null}
-                  {isWebUrl(check.url) ? <button type="button" className="ws-ghost ws-ghost--sm" data-act="check-details" data-url={check.url as string} onClick={live ? () => live.details(check.url as string) : undefined}>Details</button> : null}
+                  {job !== null ? <button type="button" className="ws-ghost ws-ghost--sm" data-act="check-log" data-job={job} aria-expanded={logOpen} onClick={live ? () => live.log(job) : undefined}>{logOpen ? 'Hide log' : 'Log'}</button> : null}
+                  {job !== null ? <RerunButton act="rerun-job" data={{ job }} params={{ kind: 'rerun-job', jobId: Number(check.id) }} live={live}>Re-run</RerunButton> : null}
+                  {check.actions && runId && canOpenActions ? <button type="button" className="ws-ghost ws-ghost--sm" data-act="check-actions" data-run={runId} data-job={check.id || ''} title="Open this job in the Git tab's Actions view" onClick={live ? () => live.actions(runId, Number(check.id) || null) : undefined}>Open in Actions</button> : null}
+                  {webUrl !== null ? <button type="button" className="ws-ghost ws-ghost--sm" data-act="check-details" data-url={webUrl} onClick={live ? () => live.details(webUrl) : undefined}>Details</button> : null}
                 </span>
-                {logOpen ? <div className="pr-check-log"><JobLogView log={logs.get(check.id as Id)} id={check.id as Id} live={live} /></div> : null}
+                {logOpen ? <div className="pr-check-log"><JobLogView log={logs.get(job)} id={job} live={live} /></div> : null}
               </div>
             );
           })}

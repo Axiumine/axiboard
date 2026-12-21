@@ -11,7 +11,7 @@ import { flushSync } from 'react-dom';
 
 /** What an avatar reads: the tab state's cache of URLs by lower-cased email. */
 export interface GgAvatarSource {
-  avatarCache?: Map<string, unknown> | null;
+  avatarCache?: Map<string, string | null> | null;
 }
 
 const listeners = new Map<string, Set<() => void>>();
@@ -34,8 +34,7 @@ export function gitGraphAvatarArrived(email: string): void {
 }
 
 function cachedUrl(source: GgAvatarSource | null | undefined, key: string): string | null {
-  const cache = source && source.avatarCache;
-  return cache && cache.has(key) ? (cache.get(key) as string | null) : null;
+  return source?.avatarCache?.get(key) ?? null;
 }
 
 /**

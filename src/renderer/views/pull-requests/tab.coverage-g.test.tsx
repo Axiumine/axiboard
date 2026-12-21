@@ -12,6 +12,8 @@ import { pageDeps } from './page-deps';
 import { prParseSearch } from './search';
 import { REPO_A, REPO_B, all, listAnswer, mountTab, one, pageAnswer, pr, settle } from '../../../../testing/pull-requests-tab-coverage-kit';
 import type { Mounted } from '../../../../testing/pull-requests-tab-coverage-kit';
+import { unchecked } from '../../../../testing/stand-in';
+import { callsOf, instance } from '../../../../testing/must';
 
 let current: Mounted | null = null;
 afterEach(() => {
@@ -22,7 +24,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  delete (window as unknown as { api?: unknown }).api;
+  delete (unchecked<{ api?: unknown }>(window)).api;
 });
 
 async function open(options?: Parameters<typeof mountTab>[0]): Promise<Mounted> {
@@ -93,7 +95,7 @@ describe('painting from nothing', () => {
     const data = prRepoState(t.project.id, t.state, REPO_A);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     data.listPending = true;
-    act(() => { (t.body as unknown as { onfocusout: () => void }).onfocusout(); });
+    act(() => { (unchecked<{ onfocusout: () => void }>(t.body)).onfocusout(); });
     act(() => { vi.advanceTimersByTime(200); });
     vi.useRealTimers();
     expect(data.listPending).toBe(false);
@@ -110,16 +112,16 @@ describe('a repaint that waits', () => {
     const t = await open({ answers: ONE });
     const data = prRepoState(t.project.id, t.state, REPO_A);
     await editTitle(t, '.pr-item[data-pr="7"]');
-    const input = one('.pr-title-input', t.body) as HTMLInputElement;
+    const input = instance(one('.pr-title-input', t.body), HTMLInputElement);
     act(() => { prPaintList(t.project, t.state, t.body); });
     expect(data.listPending).toBe(true);
     expect(one('.pr-title-input', t.body)).toBe(input);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    act(() => { (t.body as unknown as { onfocusout: () => void }).onfocusout(); });
+    act(() => { (unchecked<{ onfocusout: () => void }>(t.body)).onfocusout(); });
     act(() => { vi.advanceTimersByTime(200); });
     expect(data.listPending).toBe(true);
     input.blur();
-    act(() => { (t.body as unknown as { onfocusout: () => void }).onfocusout(); });
+    act(() => { (unchecked<{ onfocusout: () => void }>(t.body)).onfocusout(); });
     act(() => { vi.advanceTimersByTime(200); });
     vi.useRealTimers();
     expect(data.listPending).toBe(false);
@@ -247,7 +249,7 @@ describe('the filter and the pages', () => {
     act(() => { prSetFilter(t.project, t.state, t.body, ['open', 'closed']); });
     await settle();
     expect(t.api.getPullRequestsPage).toHaveBeenCalledTimes(1);
-    expect(t.api.getPullRequestsPage.mock.calls.at(0)?.at(1)).toBe(REPO_A);
+    expect(callsOf(t.api.getPullRequestsPage).at(0)?.at(1)).toBe(REPO_A);
     act(() => { prSetFilter(t.project, t.state, t.body, ['open', 'closed']); });
     await settle();
     expect(t.api.getPullRequestsPage).toHaveBeenCalledTimes(1);

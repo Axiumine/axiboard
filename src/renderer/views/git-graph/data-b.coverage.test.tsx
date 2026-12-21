@@ -6,7 +6,7 @@
 // Run: npx vitest run src/renderer/views/git-graph/data-b.coverage.test.tsx
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ paint: vi.fn(), openDetails: vi.fn(), bindKeyboard: vi.fn(), bindWatcher: vi.fn() }));
+const mocks = vi.hoisted(() => ({ paint: vi.fn<(...args: unknown[]) => unknown>(), openDetails: vi.fn(), bindKeyboard: vi.fn(), bindWatcher: vi.fn() }));
 vi.mock('./paint', async (original) => ({ ...(await original<object>()), gitGraphPaint: mocks.paint }));
 vi.mock('./details', async (original) => ({ ...(await original<object>()), gitGraphOpenDetails: mocks.openDetails, gitGraphIsUncommittedOpen: () => false }));
 vi.mock('./keyboard', () => ({ gitGraphBindKeyboard: mocks.bindKeyboard }));
@@ -18,7 +18,11 @@ import {
   gitGraphMultiRows, gitGraphPerRepoLimit, gitGraphReadSliceConfig, gitGraphRecomputeLayout, gitGraphReloadSlice, gitGraphSliceQuery,
 } from './data';
 import { gitGraphNewSlice, gitGraphState } from './state';
-import type { GgProject, GgSlice, GgState } from './types';
+import type { GgProject, GgSlice } from './types';
+import { answerWith } from '../../../../testing/git-graph/kit';
+import { stateWith } from '../../../../testing/git-graph/state-with';
+import { fieldsIn } from '../../../common/unknown-values';
+import { must } from '../../../../testing/must';
 
 const original = { ...pageDeps };
 const flush = async () => { for (let i = 0; i < 80; i++) await Promise.resolve(); };
@@ -33,8 +37,7 @@ function setApi(answers: Record<string, unknown> = {}): void {
   const method = (name: string, otherwise: unknown) => (...args: unknown[]) => {
     calls.push([name, ...args]);
     const answer = name in answers ? answers[name] : otherwise;
-    if (typeof answer === 'function') return (answer as (...a: unknown[]) => unknown)(...args);
-    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answerWith(answer, args));
   };
   Object.assign(window, { api: {
     getProjectGitInfo: method('getProjectGitInfo', { ok: true, repositories: [SHOP, API] }),
@@ -47,8 +50,8 @@ function setApi(answers: Record<string, unknown> = {}): void {
 }
 
 function multiTab(extra: Record<string, unknown> = {}) {
-  const project = { id: `data-b-${++n}`, root: SHOP.path, folders: [{ path: API.path }] } as unknown as GgProject;
-  const state = gitGraphState(project.id) as GgState & Record<string, unknown>;
+  const project: GgProject = { id: `data-b-${++n}`, root: SHOP.path, folders: [{ path: API.path }] };
+  const state = gitGraphState(project.id);
   Object.assign(state, { repositories: [SHOP, API], selectedRepo: SHOP.path, selectedRepos: [SHOP.path, API.path], ...extra });
   const body = document.body.appendChild(document.createElement('div'));
   return { project, state, body };
@@ -95,9 +98,9 @@ test('what a repository of the History is asked for is its own selections and th
   expect(gitGraphSliceQuery(state, slice, { skip: 3, limit: 50, refsUnchanged: true })).toMatchObject({
     branches: ['main'], order: 'topo', limit: 50, skip: 3, firstParentOnly: true, showRemote: true, showTags: false, refsUnchanged: true,
   });
-  expect(gitGraphPerRepoLimit({ initialLoad: undefined } as never, 2)).toBe(150);
-  expect(gitGraphPerRepoLimit({ initialLoad: 100 } as never, 0)).toBe(100);
-  expect(gitGraphPerRepoLimit({ initialLoad: 100 } as never, 4)).toBe(100);
+  expect(gitGraphPerRepoLimit(stateWith({ initialLoad: undefined }), 2)).toBe(150);
+  expect(gitGraphPerRepoLimit(stateWith({ initialLoad: 100 }), 0)).toBe(100);
+  expect(gitGraphPerRepoLimit(stateWith({ initialLoad: 100 }), 4)).toBe(100);
 });
 
 test('a repository\'s answer says which request it is, and a failed call says why, or nothing', async () => {
@@ -162,7 +165,7 @@ test('a History where every repository failed says so with their names; one wher
   expect(state.error).toBe('shop: bad ref; api: denied');
   expect(state.loading).toBe(false);
   state.error = '';
-  (state.slices.get(API.path) as GgSlice).error = '';
+  must(state.slices.get(API.path)).error = '';
   state.pendingFocusHash = 'zz';
   state.pendingUncommittedRepo = SHOP.path;
   gitGraphFinishMulti(project, state, body, { preserveScroll: true });
@@ -190,7 +193,7 @@ test('a load that keeps the scroll of a History that has rows asks for as many c
   const { project, state, body } = multiTab({ rows: [{ hash: 'r0:a' }] });
   state.slices = new Map([[SHOP.path, sliceOf(SHOP.path, { configLoaded: true, rawCommits: Array.from({ length: 150 }, (_, i) => commit(`c${i}`)) })], [API.path, sliceOf(API.path, { configLoaded: true })]]);
   await gitGraphLoadMultiGraph(project, state, body, { reset: true, keepScroll: true });
-  const limits = calls.filter(call => call[0] === 'getProjectGitGraph').map(call => (call[3] as { limit: number }).limit);
+  const limits = calls.filter(call => call[0] === 'getProjectGitGraph').map(call => fieldsIn(call[3]).limit);
   expect(limits).toEqual([150, 150]);
   expect(calls.some(call => call[0] === 'getGitGraphRemotes')).toBe(false);
   expect(mocks.paint).toHaveBeenLastCalledWith(project, state, body, { preserveScroll: true });
@@ -258,7 +261,7 @@ test('Load More of several repositories asks only the ones the merge needs; with
   await gitGraphLoadMoreMulti(project, state, body, slices, state.request);
   expect(state.hasMore).toBe(false);
   expect(mocks.paint).toHaveBeenLastCalledWith(project, state, body, { preserveScroll: true });
-  state.multiLists = [{ tag: 'r0', hashes: ['a'], hasMore: true }] as never;
+  Object.assign(state, { multiLists: [{ tag: 'r0', hashes: ['a'], hasMore: true }] });
   state.multiHeld = { r0: 0 };
   const spy = vi.spyOn(state, 'request', 'get');
   spy.mockRestore();

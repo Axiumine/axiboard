@@ -67,7 +67,7 @@ export const call = {
   findTreeProject: lazy<(id: string | null | undefined) => PProject | null | undefined>(() => projectHelpers().findTreeProject),
   projectNavigation: lazy<(project: PProject) => ProjectNavigation>(() => projectHelpers().projectNavigation),
   projectTab: lazy<(project: PProject) => string>(() => projectHelpers().projectTab),
-  setProjectTab: lazy<(project: PProject, tab: string) => void>(() => projectHelpers().setProjectTab),
+  setProjectTab: lazy<(project: { id: string }, tab: string) => void>(() => projectHelpers().setProjectTab),
   projectTabSession: lazy<(project: PProject) => PSession | null>(() => projectHelpers().projectTabSession),
   rememberProjectOverview: lazy<(project: PProject) => void>(() => projectHelpers().rememberProjectOverview),
   rememberProjectSession: lazy<(project: PProject, sessionId: string) => void>(() => projectHelpers().rememberProjectSession),

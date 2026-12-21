@@ -284,7 +284,7 @@ export function resetWorld(): void {
   responseReadySessions.clear();
   app.activePtyIds = new Set();
   app.cachedAllProjects = [];
-  app.cachedProjectTreeAll = { projects: PROJECTS.map(project => ({ ...project })) };
+  app.cachedProjectTreeAll = { projects: PROJECTS.map(project => ({ ...project, root: project.path, sessions: [] })) };
   app.activeSessionId = null;
   app.activeTab = 'sessions';
   app.visibleSessionCount = 10;

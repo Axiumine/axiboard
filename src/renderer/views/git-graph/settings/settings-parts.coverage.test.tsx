@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-const review = vi.hoisted(() => ({ end: vi.fn(), start: vi.fn(), keyFor: vi.fn(() => 'commit-1') }));
+const review = vi.hoisted(() => ({ end: vi.fn(), start: vi.fn(), keyFor: vi.fn((): string | null => 'commit-1') }));
 vi.mock('./settings', async (original) => ({
   ...(await original<object>()),
   gitGraphEndCodeReview: review.end, gitGraphStartCodeReview: review.start, gitGraphCodeReviewKeyFor: review.keyFor,
@@ -26,6 +26,8 @@ import { installGitGraphDialogsIn } from '../dialogs/legacy-page';
 import { installGitGraphCompare } from '../compare/island';
 import { installGitGraph } from '../island';
 import { installGitGraphParts } from '../parts-island';
+import { callLoosely } from '../../../../../testing/git-graph/kit';
+import { stateWith } from '../../../../../testing/git-graph/state-with';
 
 const drawers: HTMLElement[] = [];
 
@@ -52,9 +54,9 @@ test('an export note is added after the drawer is drawn, and the next one after 
 });
 
 test('a stand-in for the drawer that is not an element has nowhere to draw a note', () => {
-  const standIn = { nodeType: 9 } as unknown as Element;
-  expect(() => { gitGraphAddDrawerNote(standIn, { className: 'gg-note', text: 'lost' }); }).not.toThrow();
-  expect(gitGraphAdvancedError(standIn)).toBeNull();
+  const standIn = { nodeType: 9 };
+  expect(() => { callLoosely(gitGraphAddDrawerNote, standIn, { className: 'gg-note', text: 'lost' }); }).not.toThrow();
+  expect(callLoosely(gitGraphAdvancedError, standIn)).toBeNull();
 });
 
 test('a drawer drawn again starts without its notes, and one with none to take away is left as it is', () => {
@@ -95,7 +97,7 @@ test('the parse error shows under the Advanced textarea while there is one, and 
 });
 
 function withDraw(state: object, ui: ReactElement): GgDraw {
-  const ctx = { project: { id: 'p' }, state, body: document.body, draw: 1 } as unknown as GgDraw;
+  const ctx: GgDraw = { project: { id: 'p' }, state: stateWith(state), body: document.body, draw: 1 };
   render(<GgDrawContext.Provider value={ctx}>{ui}</GgDrawContext.Provider>);
   return ctx;
 }
@@ -104,28 +106,28 @@ test('the code review button starts a review, and ends the one that is on', () =
   const state = { detailsData: {}, codeReview: null };
   const ctx = withDraw(state, <GitGraphCodeReviewControls state={state} />);
   fireEvent.click(screen.getByRole('button', { name: 'Start Code Review' }));
-  expect(review.start).toHaveBeenCalledWith(ctx.project, state, ctx.body);
+  expect(review.start).toHaveBeenCalledWith(ctx.project, ctx.state, ctx.body);
   expect(review.end).not.toHaveBeenCalled();
   review.start.mockClear();
-  (state as { codeReview: unknown }).codeReview = { key: 'commit-1' };
+  ctx.state.codeReview = { key: 'commit-1', reviewedPaths: new Set(), startedAt: 1 };
   fireEvent.click(screen.getByRole('button', { name: 'Start Code Review' }));
-  expect(review.end).toHaveBeenCalledWith(ctx.project, state, ctx.body);
+  expect(review.end).toHaveBeenCalledWith(ctx.project, ctx.state, ctx.body);
   expect(review.start).not.toHaveBeenCalled();
 });
 
 test('the button says End Code Review while the review of the open record is on, and nothing when the record has no review', () => {
-  const on = { detailsData: {}, codeReview: { key: 'commit-1' } };
-  const view = render(<GitGraphCodeReviewControls state={on as never} />);
+  const on = { detailsData: {}, codeReview: { key: 'commit-1', reviewedPaths: new Set<string>(), startedAt: 1 } };
+  const view = render(<GitGraphCodeReviewControls state={on} />);
   expect(screen.getByRole('button', { name: 'End Code Review' })).toBeInTheDocument();
   view.unmount();
-  review.keyFor.mockReturnValue(null as never);
-  const none = render(<GitGraphCodeReviewControls state={on as never} />);
+  review.keyFor.mockReturnValue(null);
+  const none = render(<GitGraphCodeReviewControls state={on} />);
   expect(none.container.textContent).toBe('');
 });
 
 test('drawn as static markup, with no tab around it, the button does nothing', () => {
   const state = { detailsData: {}, codeReview: null };
-  render(<GitGraphCodeReviewControls state={state as never} />);
+  render(<GitGraphCodeReviewControls state={state} />);
   fireEvent.click(screen.getByRole('button', { name: 'Start Code Review' }));
   expect(review.start).not.toHaveBeenCalled();
   expect(review.end).not.toHaveBeenCalled();

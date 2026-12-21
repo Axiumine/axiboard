@@ -36,10 +36,12 @@ import {
   GgOpenFilePane, GgSingleCommitHeader, gitGraphDetailsDrawn, gitGraphOpenFileFor,
 } from './details';
 import { GgDrawContext } from './root';
-import type { GgProject, GgState } from './types';
+import type { GgOpenFile, GgProject, GgState } from './types';
+import { first } from '../../../../testing/must';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const original = { ...pageDeps };
-const project = { id: 'p1' } as unknown as GgProject;
+const project: GgProject = { id: 'p1' };
 const SHOP = { path: '/work/shop', git: true };
 const API = { path: '/work/api', git: true };
 const COMMIT = {
@@ -47,15 +49,20 @@ const COMMIT = {
   authorDate: '2026-01-01T10:00:00Z', commitDate: '2026-01-01T10:00:00Z', committerName: 'Grace',
 };
 
-const stateOf = (extra: Record<string, unknown> = {}): GgState => ({
-  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], rows: [], slices: new Map(), columnWidths: {}, collapsedFolders: new Set(),
-  fileViewType: 'tree', ...extra,
-}) as unknown as GgState;
+const stateOf = (extra: object = {}): GgState => stateWith({
+  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], rows: [], columnWidths: {}, fileViewType: 'tree', ...extra,
+});
+
+/** A file open in a record, with `fields` over an empty one. */
+const openFileOf = (fields: object): GgOpenFile => Object.assign(
+  { key: '', kind: '', repoPath: '', path: '', oldPath: null, status: null, fromRev: null, toRev: null, loading: false, result: null, error: null },
+  fields,
+);
 
 function withTab(state: GgState, ui: React.ReactElement) {
   const host = document.body.appendChild(document.createElement('div'));
   const ctx = { project, state, body: host, draw: 1 };
-  return { ...render(<GgDrawContext.Provider value={ctx as never}>{ui}</GgDrawContext.Provider>), host, state };
+  return { ...render(<GgDrawContext.Provider value={ctx}>{ui}</GgDrawContext.Provider>), host, state };
 }
 
 beforeEach(() => {
@@ -76,7 +83,7 @@ test('the small placeholders say what they say, with a missing message as nothin
   expect(render(<GgDetailsDiffNone message={null} />).container.textContent).toBe('');
   expect(render(<GgDetailsDiffNone message="No diff" />).container.textContent).toBe('No diff');
   expect(render(<GgDiffHost />).container.querySelector('.gg-diff-host-content')).not.toBeNull();
-  fireEvent.click(render(<GgDiffHost />).container.querySelector('.gg-details-close') as HTMLElement);
+  fireEvent.click(first(render(<GgDiffHost />).container, '.gg-details-close'));
   expect(mocks.closeHost).toHaveBeenCalledTimes(1);
 });
 
@@ -100,14 +107,14 @@ test('a record with files and an open one shows the file list, the commit header
   const bare = render(<GgDetailsBody state={state} />);
   expect(bare.container.querySelector('.gg-details-has-file')).not.toBeNull();
   expect(bare.container.querySelector('.gg-file-row-open')).not.toBeNull();
-  fireEvent.click(bare.container.querySelector('#gg-details-close') as HTMLElement);
+  fireEvent.click(first(bare.container, '#gg-details-close'));
   expect(mocks.paint).not.toHaveBeenCalled();
   const noFile = stateOf({ detailsData: { mode: 'single', hash: 'h1', commit: COMMIT }, openFile: { path: 'x', detailsKey: 'other' } });
   expect(render(<GgDetailsBody state={noFile} />).container.querySelector('.gg-details-has-file')).toBeNull();
   expect(gitGraphOpenFileFor(noFile)).toBeNull();
   expect(gitGraphOpenFileFor(stateOf({ openFile: null }))).toBeNull();
   const ticked = withTab(state, <GgDetailsBody state={state} />);
-  fireEvent.click(ticked.container.querySelector('#gg-details-close') as HTMLElement);
+  fireEvent.click(first(ticked.container, '#gg-details-close'));
   expect(state.detailsData).toBeNull();
 });
 
@@ -120,11 +127,11 @@ test('the Uncommitted Changes record is the Changes of its repository, expands, 
   expect(view.container.querySelector('#embedded')?.getAttribute('data-repo')).toBe(SHOP.path);
   expect(view.container.querySelector('.gg-uncommitted-repo')?.textContent).toBe('shop');
   expect(view.container.querySelector('#gg-uncommitted-max')?.getAttribute('title')).toBe('Expand over the History');
-  fireEvent.click(view.container.querySelector('#gg-uncommitted-max') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-uncommitted-max'));
   expect(state.uncommittedMaximized).toBe(true);
-  fireEvent.click(view.container.querySelector('#gg-uncommitted-window') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-uncommitted-window'));
   expect(open).toHaveBeenCalledWith('p1', SHOP.path);
-  fireEvent.click(view.container.querySelector('#gg-uncommitted-close') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-uncommitted-close'));
   expect(state.detailsData).toBeNull();
   const big = stateOf({ detailsData: { mode: 'single', kind: 'uncommitted', hash: '#uncommitted' }, uncommittedMaximized: true });
   expect(withTab(big, <GgDetailsBody state={big} />).container.querySelector('.is-maximized #gg-uncommitted-max')?.getAttribute('title')).toBe('Back among the commits');
@@ -136,17 +143,17 @@ test('the Uncommitted Changes record is the Changes of its repository, expands, 
 test('the Tree and List buttons switch the layout of the record that is open, and do nothing with no tab around them', () => {
   const state = stateOf({ detailsData: { mode: 'single', hash: 'h1', commit: COMMIT, files: [{ path: 'a/b.ts' }] }, detailsLocation: 'inline' });
   const bare = render(<GgDetailsBody state={state} />);
-  fireEvent.click(bare.container.querySelector('[data-view="list"]') as HTMLElement);
+  fireEvent.click(first(bare.container, '[data-view="list"]'));
   expect(state.fileViewType).toBe('tree');
   const view = withTab(state, <GgDetailsBody state={state} />);
-  fireEvent.click(view.container.querySelector('[data-view="list"]') as HTMLElement);
+  fireEvent.click(first(view.container, '[data-view="list"]'));
   expect(state.fileViewType).toBe('list');
   expect(mocks.paint).toHaveBeenCalled();
   expect(view.container.querySelector('[data-view="list"]')?.classList.contains('active')).toBe(false);
   state.fileViewType = 'list';
   const again = withTab(state, <GgDetailsBody state={state} />);
   expect(again.container.querySelector('[data-view="list"]')?.classList.contains('active')).toBe(true);
-  fireEvent.click(again.container.querySelector('[data-view="tree"]') as HTMLElement);
+  fireEvent.click(first(again.container, '[data-view="tree"]'));
   expect(state.fileViewType).toBe('tree');
 });
 
@@ -174,13 +181,13 @@ test('the files are a tree of folders that fold, or a flat list, and with none t
 test('a folder row folds and opens its folder, and does nothing with no tab around it', () => {
   const row = { kind: 'folder', key: 'src', name: 'src', depth: 1, count: 0, collapsed: true };
   const bare = render(<GgFolderRow row={row} />);
-  fireEvent.click(bare.container.querySelector('.gg-tree-folder') as HTMLElement);
+  fireEvent.click(first(bare.container, '.gg-tree-folder'));
   expect(bare.container.querySelector('.gg-tree-folder-count')).toBeNull();
   const state = stateOf({ detailsLocation: 'inline' });
   const view = withTab(state, <GgFolderRow row={row} />);
-  fireEvent.click(view.container.querySelector('.gg-tree-folder') as HTMLElement);
+  fireEvent.click(first(view.container, '.gg-tree-folder'));
   expect(state.collapsedFolders.has('src')).toBe(true);
-  fireEvent.click(view.container.querySelector('.gg-tree-folder') as HTMLElement);
+  fireEvent.click(first(view.container, '.gg-tree-folder'));
   expect(state.collapsedFolders.has('src')).toBe(false);
 });
 
@@ -195,44 +202,44 @@ test('a file row shows its letter, its name, the eye on the one last viewed and 
   expect(unreviewed.container.querySelector('.gg-file-unreviewed.gg-file-row-open')).not.toBeNull();
   expect(row({ codeReview: { reviewedPaths: new Set(['a.ts']) } }).container.querySelector('.gg-file-unreviewed')).toBeNull();
   const bare = row({});
-  fireEvent.click(bare.container.querySelector('.gg-file-row') as HTMLElement);
-  fireEvent.contextMenu(bare.container.querySelector('.gg-file-row') as HTMLElement);
+  fireEvent.click(first(bare.container, '.gg-file-row'));
+  fireEvent.contextMenu(first(bare.container, '.gg-file-row'));
   expect(mocks.openFileIn).not.toHaveBeenCalled();
   const state = stateOf();
   const view = withTab(state, <GgFileRow file={file} />);
-  fireEvent.click(view.container.querySelector('.gg-file-row') as HTMLElement);
+  fireEvent.click(first(view.container, '.gg-file-row'));
   expect(mocks.openFileIn).toHaveBeenCalledWith(project, state, view.host, SHOP, 'a.ts', 'diff');
-  fireEvent.contextMenu(view.container.querySelector('.gg-file-row') as HTMLElement, { clientX: 3, clientY: 4 });
+  fireEvent.contextMenu(first(view.container, '.gg-file-row'), { clientX: 3, clientY: 4 });
   expect(mocks.openContextMenu).toHaveBeenCalledWith(project, state, view.host, expect.any(HTMLElement), { x: 3, y: 4 });
 });
 
 test('the file open under the commit has its letter, name, the note of how it was opened and its three buttons, which need a tab', () => {
   const file = { path: 'b.ts', oldPath: 'a.ts', status: 'renamed', kind: 'revision', detailsKey: 'k' };
-  const bare = render(<GgOpenFilePane file={file as never} />);
+  const bare = render(<GgOpenFilePane file={openFileOf(file)} />);
   expect(bare.container.querySelector('.gg-details-diff-path')?.textContent).toBe('a.ts → b.ts');
   expect(bare.container.querySelector('.gg-details-diff-note')?.textContent).toBe('At this revision');
-  for (const id of ['expand', 'window', 'close']) fireEvent.click(bare.container.querySelector(`#gg-file-${id}`) as HTMLElement);
+  for (const id of ['expand', 'window', 'close']) fireEvent.click(first(bare.container, `#gg-file-${id}`));
   expect(mocks.expand).not.toHaveBeenCalled();
   const state = stateOf();
-  const view = withTab(state, <GgOpenFilePane file={{ path: 'c.ts', kind: 'working' } as never} />);
+  const view = withTab(state, <GgOpenFilePane file={openFileOf({ path: 'c.ts', kind: 'working' })} />);
   expect(view.container.querySelector('.gg-details-diff-note')?.textContent).toBe('With the working file');
   expect(view.container.querySelector('.gg-file-status')).toBeNull();
-  for (const id of ['expand', 'window', 'close']) fireEvent.click(view.container.querySelector(`#gg-file-${id}`) as HTMLElement);
+  for (const id of ['expand', 'window', 'close']) fireEvent.click(first(view.container, `#gg-file-${id}`));
   expect(mocks.expand).toHaveBeenCalledWith(state);
   expect(mocks.openWindow).toHaveBeenCalledWith(project, state);
   expect(mocks.closeFile).toHaveBeenCalledWith(project, state, view.host);
-  const plain = render(<GgOpenFilePane file={{ path: 'd.ts', oldPath: 'd.ts', kind: 'diff', status: 'added' } as never} />);
+  const plain = render(<GgOpenFilePane file={openFileOf({ path: 'd.ts', oldPath: 'd.ts', kind: 'diff', status: 'added' })} />);
   expect(plain.container.querySelector('.gg-details-diff-note')).toBeNull();
   expect(plain.container.querySelector('.gg-details-diff-path')?.textContent).toBe('d.ts');
 });
 
 test('a file in a window of its own has its commit, subject, letter, name and note as given', () => {
-  const full = render(<GgFileWindow file={{ path: 'b.ts', oldPath: 'a.ts', status: 'modified', kind: 'working', detailsKey: 'k' } as never} spec={{ label: 'abc1234', subject: 'Fix it' }} />);
+  const full = render(<GgFileWindow file={openFileOf({ path: 'b.ts', oldPath: 'a.ts', status: 'modified', kind: 'working', detailsKey: 'k' })} spec={{ label: 'abc1234', subject: 'Fix it' }} />);
   expect(full.container.querySelector('.gg-file-window-commit')?.textContent).toBe('abc1234');
   expect(full.container.querySelector('.gg-file-window-subject')?.getAttribute('title')).toBe('Fix it');
   expect(full.container.querySelector('.gg-details-diff-path')?.textContent).toBe('a.ts → b.ts');
   expect(full.container.querySelector('.gg-details-diff-note')?.textContent).toBe('With the working file');
-  const bare = render(<GgFileWindow file={{ path: 'c.ts', oldPath: 'c.ts', detailsKey: 'k' } as never} spec={{}} />);
+  const bare = render(<GgFileWindow file={openFileOf({ path: 'c.ts', oldPath: 'c.ts', detailsKey: 'k' })} spec={{}} />);
   expect(bare.container.querySelector('.gg-file-window-commit')).toBeNull();
   expect(bare.container.querySelector('.gg-file-window-subject')).toBeNull();
   expect(bare.container.querySelector('.gg-file-status')).toBeNull();
@@ -287,22 +294,22 @@ test('a parent opens its row when it is loaded, in the repository of the record,
   expect(mocks.openContextMenu).toHaveBeenCalledWith(project, state, view.host, links.item(0), { x: 1, y: 2 });
   const single = stateOf({ detailsData: { mode: 'compare', fromHash: 'h0' }, rows: [{ hash: 'p1' }] });
   const second = withTab(single, <GgSingleCommitHeader commit={COMMIT} state={single} />);
-  fireEvent.click(second.container.querySelector('[data-gg-hash="p1"]') as HTMLElement);
+  fireEvent.click(first(second.container, '[data-gg-hash="p1"]'));
   expect(single.selectedHash).toBe('p1');
   const bare = render(<GgSingleCommitHeader commit={COMMIT} />);
-  fireEvent.click(bare.container.querySelector('[data-gg-hash="p1"]') as HTMLElement);
-  fireEvent.contextMenu(bare.container.querySelector('[data-gg-hash="p1"]') as HTMLElement);
-  fireEvent.contextMenu(bare.container.querySelector('.gg-detail-body a') as HTMLElement);
+  fireEvent.click(first(bare.container, '[data-gg-hash="p1"]'));
+  fireEvent.contextMenu(first(bare.container, '[data-gg-hash="p1"]'));
+  fireEvent.contextMenu(first(bare.container, '.gg-detail-body a'));
 });
 
 test('the right click on a link of the body opens its menu, and on the rest of the body does nothing', () => {
   const state = stateOf();
   const view = withTab(state, <GgSingleCommitHeader commit={COMMIT} state={state} />);
-  const link = view.container.querySelector('.gg-detail-body a') as HTMLElement;
+  const link = first(view.container, '.gg-detail-body a');
   fireEvent.contextMenu(link, { clientX: 5, clientY: 6 });
   expect(mocks.openContextMenu).toHaveBeenCalledWith(project, state, view.host, link, { x: 5, y: 6 });
   mocks.openContextMenu.mockClear();
-  const prevented = fireEvent.contextMenu(view.container.querySelector('.gg-detail-body') as HTMLElement);
+  const prevented = fireEvent.contextMenu(first(view.container, '.gg-detail-body'));
   expect(prevented).toBe(true);
   expect(mocks.openContextMenu).not.toHaveBeenCalled();
 });
@@ -311,16 +318,18 @@ test('the subject is plain text with no Issue Regex or one that is not valid, an
   const plain = render(<GgLinkifiedSubject subject="Fix PROJ-3" />);
   expect(plain.container.textContent).toBe('Fix PROJ-3');
   expect(render(<GgLinkifiedSubject subject="x" issueLinking={{ regex: '(', url: 'u' }} />).container.textContent).toBe('x');
-  expect(render(<GgLinkifiedSubject subject={undefined as never} issueLinking={{ regex: 'a', url: 'u' }} />).container.textContent).toBe('');
+  const noSubject = { subject: '', issueLinking: { regex: 'a', url: 'u' } };
+  Reflect.set(noSubject, 'subject', undefined);
+  expect(render(<GgLinkifiedSubject {...noSubject} />).container.textContent).toBe('');
   const linked = render(<GgLinkifiedSubject subject="a #1 b" issueLinking={{ regex: '#(\\d)|(z)', url: 'https://i/$1/$2' }} />);
   expect(linked.container.querySelector('a')?.getAttribute('href')).toBe('https://i/1/');
   expect(linked.container.textContent).toBe('a #1 b');
   const skip = render(<GgLinkifiedSubject subject="abc" issueLinking={{ regex: 'x*', url: 'u' }} />);
   expect(skip.container.textContent).toBe('abc');
   const ctx = withTab(stateOf(), <GgLinkifiedSubject subject="PROJ-1" issueLinking={{ regex: 'PROJ-1', url: 'u' }} />);
-  fireEvent.contextMenu(ctx.container.querySelector('a') as HTMLElement, { clientX: 1, clientY: 1 });
+  fireEvent.contextMenu(first(ctx.container, 'a'), { clientX: 1, clientY: 1 });
   expect(mocks.openContextMenu).toHaveBeenCalled();
   mocks.openContextMenu.mockClear();
-  fireEvent.contextMenu(render(<GgLinkifiedSubject subject="PROJ-1" issueLinking={{ regex: 'PROJ-1', url: 'u' }} />).container.querySelector('a') as HTMLElement);
+  fireEvent.contextMenu(first(render(<GgLinkifiedSubject subject="PROJ-1" issueLinking={{ regex: 'PROJ-1', url: 'u' }} />).container, 'a'));
   expect(mocks.openContextMenu).not.toHaveBeenCalled();
 });

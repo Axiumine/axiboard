@@ -43,7 +43,7 @@ export type PrRepo = {
 };
 
 /** The filter's choices, in the order the label lists them. */
-export const PR_FILTERS: readonly (readonly [string, string])[] = [
+export const PR_FILTERS: readonly (readonly [PrStatus, string])[] = [
   ['open', 'Open'],
   ['draft', 'Draft'],
   ['closed', 'Closed'],
@@ -101,7 +101,8 @@ export function prFilterLabel(filter: PrFilter | null | undefined): string {
 }
 
 export function prIsDefaultFilter(filter: PrFilter | null | undefined): boolean {
-  return (filter || []).length === PR_DEFAULT_FILTER.length && PR_DEFAULT_FILTER.every(key => (filter as PrFilter).includes(key));
+  const chosen = filter || [];
+  return chosen.length === PR_DEFAULT_FILTER.length && PR_DEFAULT_FILTER.every(key => chosen.includes(key));
 }
 
 /** The filter with `key` turned on or off; the last choice left stays on. */
@@ -119,7 +120,8 @@ export function prWordList(words: readonly string[]): string {
 
 export function prEmptyText(filter: PrFilter | null | undefined, { people = [], search = '' }: { people?: readonly string[] | null; search?: string | null } = {}): string {
   const states = prWordList(PR_FILTERS.filter(([key]) => (filter || []).includes(key)).map(([, label]) => label.toLowerCase()));
-  const by = (people || []).length ? ` by ${prWordList(people as readonly string[])}` : '';
+  const who = people || [];
+  const by = who.length ? ` by ${prWordList(who)}` : '';
   const matching = String(search || '').trim() ? ` matching “${String(search).trim()}”` : '';
   return `No ${states} pull requests${by}${matching}`;
 }

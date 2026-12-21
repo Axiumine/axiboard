@@ -4,12 +4,14 @@
 // folded again, the table scrolled to the picked file, the diffs of a file that has none, one that cannot be read or
 // whose column left the page, and a page with no document.
 // Run: npx vitest run src/renderer/views/git-graph/compare/compare.coverage.test.tsx
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi, type Mock } from 'vitest';
 import {
   gitGraphCloseComparePopup, gitGraphShowComparePopup, gitGraphCompareStepTitle, gitGraphCompareSubject, gitGraphCompareFirstPath, gitGraphCompareMatrix, gitGraphCompareOrder, gitGraphCompareSteps,
   gitGraphCompareTitleCommits, gitGraphRenderCompareDiffs, gitGraphRenderCompareView, gitGraphSelectAllHashes,
 } from './compare';
 import type { CompareFile, MatrixRow } from './compare';
+import { first } from '../../../../../testing/must';
+import { answerWith, callLoosely } from '../../../../../testing/git-graph/kit';
 
 const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
 let n = 0;
@@ -25,7 +27,7 @@ function setApi(answers: Record<string, unknown> = {}): void {
   const method = (name: string, otherwise: unknown) => (...args: unknown[]) => {
     calls.push([name, ...args]);
     const answer = name in answers ? answers[name] : otherwise;
-    return typeof answer === 'function' ? (answer as (...a: unknown[]) => unknown)(...args) : Promise.resolve(answer);
+    return typeof answer === 'function' ? answerWith(answer, args) : Promise.resolve(answer);
   };
   Object.assign(window, { api: {
     getGitGraphCompareDetail: method('detail', { ok: true, files: [file('src/a.ts'), file('src/b.ts')] }),
@@ -40,7 +42,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
-  delete (window as { createUnifiedMergeViewer?: unknown }).createUnifiedMergeViewer;
+  Reflect.deleteProperty(window, 'createUnifiedMergeViewer');
   delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
 });
 
@@ -51,7 +53,7 @@ test('the order of the ticked commits, the steps, the matrix and the title all t
   expect(gitGraphCompareSteps(['a'])).toEqual([]);
   expect(gitGraphCompareMatrix(null)).toEqual([]);
   expect(gitGraphCompareMatrix([null, [file('a')]])).toEqual([{ path: 'a', cells: [null, file('a')] }]);
-  expect(gitGraphCompareTitleCommits({ hashes: undefined } as never)).toEqual([]);
+  expect(callLoosely(gitGraphCompareTitleCommits, { hashes: undefined })).toEqual([]);
   expect(gitGraphCompareTitleCommits({ hashes: ['a1'], labels: ['A'] })).toEqual([{ name: 'A', subject: '' }]);
 });
 
@@ -87,12 +89,12 @@ test('a folder folded and opened again, and the picked file scrolled into view w
   Object.assign(Element.prototype, { scrollIntoView: scrolled });
   const { host, view } = await drawn();
   expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' });
-  const folder = host.querySelector('.gg-cmp-folder') as HTMLElement;
+  const folder = first(host, '.gg-cmp-folder');
   folder.click();
   expect(view.collapsed.has('src')).toBe(true);
-  (host.querySelector('.gg-cmp-folder') as HTMLElement).click();
+  first(host, '.gg-cmp-folder').click();
   expect(view.collapsed.has('src')).toBe(false);
-  (host.querySelector('.gg-cmp-row[data-path="src/b.ts"]') as HTMLElement).click();
+  first(host, '.gg-cmp-row[data-path="src/b.ts"]').click();
   expect(view.selectedPath).toBe('src/b.ts');
 });
 
@@ -183,7 +185,7 @@ test('a Tree or List press before the files have come only changes the button', 
   const host = document.createElement('div');
   document.body.appendChild(host);
   const view = gitGraphRenderCompareView(host, spec(), {});
-  (host.querySelector('[data-cmp-view="list"]') as HTMLElement).click();
+  first(host, '[data-cmp-view="list"]').click();
   expect(view.fileView).toBe('list');
   expect(host.querySelector('.gg-cmp-row')).toBeNull();
   gate.release({ ok: true });
@@ -193,22 +195,22 @@ test('a Tree or List press before the files have come only changes the button', 
 });
 
 /** Viewers that can be destroyed, as the editor's own are, in the order they were made. */
-function destroyableViewers(): { destroy: ReturnType<typeof vi.fn> }[] {
-  const made: { destroy: ReturnType<typeof vi.fn> }[] = [];
+function destroyableViewers(): { destroy: Mock<() => void> }[] {
+  const made: { destroy: Mock<() => void> }[] = [];
   Object.assign(window, { createUnifiedMergeViewer: vi.fn(() => {
-    const viewer = { destroy: vi.fn() };
+    const viewer = { destroy: vi.fn<() => void>() };
     made.push(viewer);
     return viewer;
   }) });
   return made;
 }
-const destroyed = (made: { destroy: ReturnType<typeof vi.fn> }[]): number[] => made.map(viewer => viewer.destroy.mock.calls.length);
+const destroyed = (made: { destroy: Mock<() => void> }[]): number[] => made.map(viewer => viewer.destroy.mock.calls.length);
 
 test('the viewers of the diff columns are destroyed when another file is picked, and when the popup is closed', async () => {
   const made = destroyableViewers();
   const { host } = await drawn();
   expect(destroyed(made)).toEqual([0, 0]);
-  (host.querySelector('.gg-cmp-row[data-path="src/b.ts"]') as HTMLElement).click();
+  first(host, '.gg-cmp-row[data-path="src/b.ts"]').click();
   await flush();
   expect(destroyed(made)).toEqual([1, 1, 0, 0]);
   made.length = 0;

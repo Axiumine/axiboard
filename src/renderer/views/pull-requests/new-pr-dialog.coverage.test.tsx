@@ -9,13 +9,15 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { openNewPullRequest } from './new-pr-dialog';
 import type { NewPrAnswer, NewPrApi, NewPrFields } from './new-pr-dialog';
 import type { BranchesResult } from './detail-dialogs';
+import { first } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 const settle = () => act(async () => { await wait(0); });
 
 afterEach(() => { document.body.innerHTML = ''; });
 
-const field = (id: string): HTMLInputElement & HTMLTextAreaElement => document.getElementById(id) as HTMLInputElement & HTMLTextAreaElement;
+const field = (id: string): HTMLInputElement & HTMLTextAreaElement => unchecked<HTMLInputElement & HTMLTextAreaElement>(document.getElementById(id));
 /** Types into a field the way the user does: the base and the description answer to `change`, the others to `input`. */
 const type = async (id: string, value: string): Promise<void> => {
   await act(async () => {
@@ -24,7 +26,7 @@ const type = async (id: string, value: string): Promise<void> => {
     await Promise.resolve();
   });
 };
-const submit = async () => { await act(async () => { (document.querySelector('.gg-dialog-primary') as HTMLElement).click(); await wait(0); }); };
+const submit = async () => { await act(async () => { (first(document, '.gg-dialog-primary')).click(); await wait(0); }); };
 const options = () => [...document.querySelectorAll('#pr-new-branches option')].map(o => o.getAttribute('value'));
 
 type Seen = { asked: (string | null)[]; created: NewPrFields[]; made: NonNullable<NewPrAnswer>[]; closed: number };
@@ -88,7 +90,7 @@ describe('New pull request', () => {
 
   test('an answer that is not ok shows why, with GitHub\'s words or ours, and the next good one clears it', async () => {
     const answers: BranchesResult[] = [{ ok: false, error: 'rate limited' }, { ok: false }, BRANCHES];
-    open(() => Promise.resolve(answers.shift() as BranchesResult), () => Promise.resolve(MADE));
+    open(() => Promise.resolve(unchecked<BranchesResult>(answers.shift())), () => Promise.resolve(MADE));
     await settle();
     expect(document.querySelector('.gg-field-hint.is-error')?.textContent).toBe('rate limited');
     await act(async () => { await type('pr-new-head', 'a'); await wait(320); });
@@ -105,7 +107,7 @@ describe('New pull request', () => {
     await act(async () => { pending.at(1)?.({ ok: true, branches: ['new'] }); pending.at(0)?.({ ok: true, branches: ['old'], defaultBranch: 'old' }); await wait(0); });
     expect(options()).toEqual(['new']);
     expect(field('pr-new-base').value).toBe('');
-    await act(async () => { (document.querySelector('.gg-dialog-cancel') as HTMLElement).click(); await wait(0); });
+    await act(async () => { (first(document, '.gg-dialog-cancel')).click(); await wait(0); });
     await act(async () => { pending.push(() => {}); await wait(0); });
     expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
   });
@@ -159,7 +161,7 @@ describe('New pull request', () => {
 
   test('Cancel closes it and tells the tab', async () => {
     const seen = open(() => Promise.resolve(BRANCHES), () => Promise.resolve(MADE));
-    await act(async () => { (document.querySelector('.gg-dialog-cancel') as HTMLElement).click(); await wait(0); });
+    await act(async () => { (first(document, '.gg-dialog-cancel')).click(); await wait(0); });
     expect(seen.closed).toBe(1);
     expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
   });

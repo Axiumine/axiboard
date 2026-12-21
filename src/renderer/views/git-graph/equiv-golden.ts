@@ -18,8 +18,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect } from 'vitest';
+import { fieldsIn, isList } from '../../../common/unknown-values';
 
 const GOLDEN_DIR = path.join(import.meta.dirname, '../../../../testing/golden/r12-equiv');
+
+// What `instanceof` proves, with what they hold left unknown.
+const isMap = (value: object): value is Map<unknown, unknown> => value instanceof Map;
+const isSet = (value: object): value is Set<unknown> => value instanceof Set;
 
 export function encodeForGolden(value: unknown, seen: WeakSet<object> = new WeakSet()): unknown {
   if (value === undefined) return { $undefined: true };
@@ -36,11 +41,11 @@ export function encodeForGolden(value: unknown, seen: WeakSet<object> = new Weak
   if (seen.has(value)) return '[cycle]';
   seen.add(value);
   try {
-    if (value instanceof Map) return { $map: [...value].map(([k, v]) => [encodeForGolden(k, seen), encodeForGolden(v, seen)]) };
-    if (value instanceof Set) return { $set: [...value].map(v => encodeForGolden(v, seen)) };
-    if (Array.isArray(value)) return Array.from(value, v => encodeForGolden(v, seen));
+    if (isMap(value)) return { $map: [...value].map(([k, v]) => [encodeForGolden(k, seen), encodeForGolden(v, seen)]) };
+    if (isSet(value)) return { $set: [...value].map(v => encodeForGolden(v, seen)) };
+    if (isList(value)) return Array.from(value, v => encodeForGolden(v, seen));
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value)) if (v !== undefined) out[k] = encodeForGolden(v, seen);
+    for (const [k, v] of Object.entries(fieldsIn(value))) if (v !== undefined) out[k] = encodeForGolden(v, seen);
     return out;
   } finally {
     seen.delete(value);

@@ -24,7 +24,7 @@ export interface LaunchesEnv {
 }
 
 /** Who launched whom among `sessions` (any iterable): { parentOf(id) -> session | null, childrenOf(id) -> session[] }. */
-export function buildLaunchIndex(sessions: Iterable<PSession>): LaunchIndex {
+export function buildLaunchIndex(sessions: Iterable<PSession, unknown, unknown>): LaunchIndex {
   const byId = new Map<string, PSession>();
   for (const session of sessions) if (session?.sessionId) byId.set(session.sessionId, session);
   const parentOf = (id: string): PSession | null => {
@@ -35,8 +35,9 @@ export function buildLaunchIndex(sessions: Iterable<PSession>): LaunchIndex {
   for (const session of byId.values()) {
     const parent = parentOf(session.sessionId);
     if (!parent) continue;
-    if (!children.has(parent.sessionId)) children.set(parent.sessionId, []);
-    children.get(parent.sessionId)!.push(session);
+    const kin = children.get(parent.sessionId) ?? [];
+    kin.push(session);
+    children.set(parent.sessionId, kin);
   }
   return { parentOf, childrenOf: (id) => children.get(id) || [] };
 }
@@ -106,7 +107,7 @@ export function createSessionLaunches(env: LaunchesEnv): SessionLaunches {
 
   /** The squad's story.md, written now, in a window of its own. */
   async function openSquadMessages(session: PSession): Promise<void> {
-    const { file, error } = await window.api.getSquadStory(session.sessionId) as { file?: string; error?: string };
+    const { file, error } = await window.api.getSquadStory(session.sessionId);
     if (file) env.openFileInWindow(file);
     else alertOnTarget(error);
   }

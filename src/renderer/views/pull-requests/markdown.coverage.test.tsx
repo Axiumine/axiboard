@@ -7,13 +7,15 @@ import DOMPurify from 'dompurify';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { prEscape, prLinkClick, prPurify, prQuoteText, prSafeHtml } from './markdown';
 import { PR_SAFE_URI, SafeHtml, safeHtml } from './pr-markdown';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { fieldsOf } from '../../../common/unknown-values';
 
-const win = window as unknown as Record<string, unknown>;
+const win = fieldsOf(window);
 const open = vi.fn<(url: string) => void>();
 
 beforeEach(() => {
   delete win.DOMPurify;
-  window.api = { openExternal: open } as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>({ openExternal: open });
 });
 
 afterEach(() => {
@@ -137,7 +139,7 @@ describe('a click in GitHub\'s text', () => {
 
   test('a link the page cannot give an address for is read from its attribute, and opened only when that is a web address', () => {
     const div = holder('<a href="https://example.com/attr">web</a><a href="relative/x">relative</a><a href="">empty</a>');
-    const [web, relative, empty] = [...div.querySelectorAll('a')] as [HTMLAnchorElement, HTMLAnchorElement, HTMLAnchorElement];
+    const [web, relative, empty] = unchecked<[HTMLAnchorElement, HTMLAnchorElement, HTMLAnchorElement]>([...div.querySelectorAll('a')]);
     for (const link of [web, relative, empty]) Object.defineProperty(link, 'href', { value: '' });
     expect(click(relative, div)).toHaveBeenCalledTimes(1);
     expect(click(empty, div)).toHaveBeenCalledTimes(1);
@@ -148,8 +150,8 @@ describe('a click in GitHub\'s text', () => {
 
   test('a click on something that cannot look for a link is left alone', () => {
     const div = holder('<p>text</p>');
-    expect(click({} as Element, div)).not.toHaveBeenCalled();
-    expect(click(document as unknown as Element, div)).not.toHaveBeenCalled();
+    expect(click(partly<Element>({}), div)).not.toHaveBeenCalled();
+    expect(click(unchecked<Element>(document), div)).not.toHaveBeenCalled();
   });
 
   test('a click that is not in a link, or in a link outside the holder, is left alone', () => {
@@ -162,7 +164,7 @@ describe('a click in GitHub\'s text', () => {
   });
 
   test('a page whose api cannot open links does nothing more', () => {
-    window.api = {} as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({});
     const div = holder('<a href="https://example.com">x</a>');
     expect(click(div.querySelector('a'), div)).toHaveBeenCalledTimes(1);
   });

@@ -7,6 +7,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { GitGraphRefPills, GitGraphRepoCell, GitGraphRow, gitGraphShowCols } from './table';
 import type { GgRow, GgState } from './types';
 import { makeState, project, row } from './table.scenarios';
+import { first as firstMatch } from '../../../../testing/must';
+import { firstOf } from '../../../../testing/git-graph/kit';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -57,7 +59,7 @@ describe('a row', () => {
     const state = makeState([]);
     const withMeta = render(<GitGraphRow row={row('h1', { repoPath: '/w/a' })} state={state} index={0}
       showCols={{ date: true, repoMeta: { '/w/a': { name: 'alpha', color: '#123456', title: '/w/a' } } }} />);
-    const cell = withMeta.container.querySelector('.gg-cell-repo') as HTMLElement;
+    const cell = firstMatch(withMeta.container, '.gg-cell-repo');
     expect(cell.textContent).toBe('alpha');
     expect(cell.title).toBe('/w/a');
     expect(cell.style.getPropertyValue('--repo-color')).toBe('#123456');
@@ -84,7 +86,7 @@ describe('a row', () => {
     const state = makeState([]);
     const r = row('s1', { kind: 'stash', stashIndex: 3 });
     const { container } = draw(state, r, { draw: 1 });
-    const badge = container.querySelector('.gg-stash-badge') as HTMLElement;
+    const badge = firstMatch(container, '.gg-stash-badge');
     expect(badge.textContent).toBe('stash@{3}');
     expect(badge.title).toBe('Stash');
     fireEvent.mouseEnter(badge);
@@ -92,7 +94,7 @@ describe('a row', () => {
     fireEvent.mouseEnter(badge);
     expect(badge.title).toBe('subject s1');
     const noHover = draw(state, r);
-    const plain = noHover.container.querySelector('.gg-stash-badge') as HTMLElement;
+    const plain = firstMatch(noHover.container, '.gg-stash-badge');
     fireEvent.mouseEnter(plain);
     expect(plain.title).toBe('Stash');
     expect(noHover.container.querySelector('.gg-row')?.getAttribute('title')).toBeNull();
@@ -101,12 +103,12 @@ describe('a row', () => {
   test('a hover over the row gives it the commit\'s subject, or the HEAD line', () => {
     const state = makeState([]);
     const first = draw(state, row('h1', { isHead: true }), { draw: 4 });
-    const el = first.container.querySelector('.gg-row') as HTMLElement;
+    const el = firstMatch(first.container, '.gg-row');
     expect(el.title).toBe('');
     fireEvent.mouseEnter(el);
     expect(el.title).toBe('HEAD — the currently checked-out commit');
     const second = draw(state, row('h2', { subject: undefined }), { draw: 4 });
-    const el2 = second.container.querySelector('.gg-row') as HTMLElement;
+    const el2 = firstMatch(second.container, '.gg-row');
     fireEvent.mouseEnter(el2);
     expect(el2.title).toBe('');
   });
@@ -118,11 +120,11 @@ describe('a row', () => {
     state.checkedHashes = new Set(['h1']);
     const a = draw(state, row('h1', { parents: ['p', 'q'] }), { findMark: 'current', flash: true });
     expect(a.container.querySelector('.gg-row')?.className).toBe('gg-row gg-muted gg-row-selected gg-row-checked gg-find-match gg-find-current gg-flash');
-    expect((a.container.querySelector('.gg-select-box') as HTMLInputElement).checked).toBe(true);
+    expect(firstOf(a.container, '.gg-select-box', HTMLInputElement).checked).toBe(true);
     const b = draw(state, row('h2'), { findMark: 'match', checked: false, drawnChecked: true });
     expect(b.container.querySelector('.gg-row')?.className).toBe('gg-row gg-row-selected gg-find-match');
-    expect((b.container.querySelector('.gg-select-box') as HTMLInputElement).checked).toBe(false);
-    expect((b.container.querySelector('.gg-select-box') as HTMLInputElement).defaultChecked).toBe(true);
+    expect(firstOf(b.container, '.gg-select-box', HTMLInputElement).checked).toBe(false);
+    expect(firstOf(b.container, '.gg-select-box', HTMLInputElement).defaultChecked).toBe(true);
   });
 
   test('a row of a History of several repositories reads the issue links of its own repository', () => {
@@ -140,7 +142,7 @@ describe('the ref pills of a commit', () => {
 
   test('a local branch with the remote branch of its name beside it, the other remotes, then the tags', () => {
     const c = pills(row('h', { isHead: true, refs: {
-      heads: [{ name: 'main' }, { name: '' }, 'dev' as never],
+      heads: [{ name: 'main' }, { name: '' }, 'dev'],
       remotes: [{ remote: 'origin', name: 'main' }, { remote: 'up', name: 'main' }, { remote: 'origin', name: 'other' }],
       tags: [{ name: 'v1' }, 'v2', { name: '' }],
     } }), { headBranchName: 'main' });
@@ -158,7 +160,7 @@ describe('the ref pills of a commit', () => {
     expect(pills(row('h', { isHead: false, refs: { heads: [{ name: 'x' }] } }), { headBranchName: 'y' }).querySelector('.gg-pill-head')).toBeNull();
     expect(pills(row('h', { isHead: true, refs: { heads: [{ name: 'x' }] } }), { headBranchName: 'y' }).querySelector('.gg-pill-head')).toBeNull();
     expect(pills(row('h')).querySelectorAll('.gg-pill')).toHaveLength(0);
-    expect(pills(row('h', { refs: { heads: [], remotes: undefined as never, tags: undefined as never } })).querySelectorAll('.gg-pill')).toHaveLength(0);
+    expect(pills(row('h', { refs: { heads: [] } })).querySelectorAll('.gg-pill')).toHaveLength(0);
   });
 
   test('a hover gives a pill the tooltip of the row', () => {
@@ -171,7 +173,7 @@ describe('the ref pills of a commit', () => {
     els.forEach(p => fireEvent.mouseEnter(p));
     expect(entered).toEqual(['pill:0', 'pill:1', 'pill:2']);
     const remoteOnly = pills(row('h', { refs: { remotes: [{ remote: 'o', name: 'n' }] } }), {}, hover);
-    fireEvent.mouseEnter(remoteOnly.querySelector('.gg-pill') as HTMLElement);
+    fireEvent.mouseEnter(firstMatch(remoteOnly, '.gg-pill'));
     expect(entered.at(-1)).toBe('pill:0');
   });
 });

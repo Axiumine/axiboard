@@ -19,14 +19,17 @@ import * as compare from './compare';
 import * as markup from '../../../../../testing/git-graph/compare-markup';
 import { pageDeps } from '../page-deps';
 import { GIT_GRAPH_COMPARE_GLOBALS, GIT_GRAPH_COMPARE_VALUES, installGitGraphCompare } from '../../../../../testing/page-names/views/git-graph/compare/island';
+import { byId, first, must } from '../../../../../testing/must';
+import { answerWith, callable, golden, invoke, isPromise } from '../../../../../testing/git-graph/kit';
 
 const require = createRequire(import.meta.url);
-const golden = require('../../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r12b/__goldens__');
 type Fn = (...args: unknown[]) => unknown;
-type Target = Record<string, Fn> & { gitGraphCompareCache: Map<string, unknown>; GG_COMPARE_MAX: number };
-const html = markup as unknown as Record<string, Fn>;
+type Target = Record<string, Fn>;
+const html = callable(markup);
+/** A builder of markup.tsx, by name: its HTML. */
+const markupOf = (name: string, ...args: unknown[]): string => String(invoke(html, name, ...args));
 
 // --- Stand-ins for what other files give the page (the same for every run) ---
 
@@ -41,7 +44,7 @@ function buildGitChangeTree(changes: Change[]): TreeNode[] {
     for (const part of parts.slice(0, -1)) {
       let folder = level.find(n => n.kind === 'folder' && n.name === part);
       if (!folder) { folder = { kind: 'folder', name: part, children: [] }; level.push(folder); }
-      level = folder.children as TreeNode[];
+      level = must(folder.children);
     }
     level.push({ kind: 'file', name: parts[parts.length - 1], change });
   }
@@ -60,7 +63,7 @@ function gitTreeRows(tree: TreeNode[], collapsed: Set<string>, prefix: string, d
     const key = prefix ? `${prefix}/${node.name}` : node.name;
     if (node.kind === 'folder') {
       rows.push({ kind: 'folder', depth, name: node.name, key, count: 2, collapsed: collapsed.has(key) });
-      if (!collapsed.has(key)) rows.push(...gitTreeRows(node.children as TreeNode[], collapsed, key, depth + 1));
+      if (!collapsed.has(key)) rows.push(...gitTreeRows(must(node.children), collapsed, key, depth + 1));
     } else rows.push({ kind: 'file', depth, name: node.name, key, change: node.change });
   }
   return rows;
@@ -69,8 +72,8 @@ function gitTreeRows(tree: TreeNode[], collapsed: Set<string>, prefix: string, d
 let calls: unknown[][] = [];
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value === undefined ? null : value)) as T;
 const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
-const norm = (node: Node | null) => (node ? golden.normalizeHtml(node, { inner: true }) as string : null);
-const normHtml = (html: string) => (html ? golden.normalizeHtml(html) as string : '');
+const norm = (node: Node | null) => (node ? golden.normalizeHtml(node, { inner: true }) : null);
+const normHtml = (html: string) => (html ? golden.normalizeHtml(html) : '');
 
 const GLOBALS: Record<string, unknown> = {
   escapeHtml,
@@ -100,8 +103,8 @@ function installApi(answers: Record<string, ApiAnswer>) {
   for (const [name, answer] of Object.entries(answers)) {
     api[name] = (...args: unknown[]) => {
       calls.push([name, ...clone(args)]);
-      const value = typeof answer === 'function' ? (answer as Fn)(...args) : answer;
-      return value instanceof Promise ? value : Promise.resolve(clone(value));
+      const value = answerWith(answer, args);
+      return isPromise(value) ? value : Promise.resolve(clone(value));
     };
   }
   Reflect.set(window, 'api', api);
@@ -139,7 +142,7 @@ describe('Git Graph Compare goldens', () => {
 
   beforeAll(() => {
     setGlobals();
-    target = compare as unknown as Target;
+    target = callable(compare);
     // The comparison asks the page through page-deps.ts: the scenario's window is the page. What a scenario omits (setGlobals's `omit`) is
     // what the legacy code did without: the files as a flat list, no icons, the status's first letter, no stats, the hash as it is.
 const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.js') as {
@@ -163,10 +166,10 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
   test('the island publishes every global of git-graph-compare.js, and the constants', () => {
     installGitGraphCompare();
     for (const name of GIT_GRAPH_COMPARE_GLOBALS) {
-      expect(typeof (window as unknown as Record<string, unknown>)[name], name).toBe('function');
+      expect(typeof Reflect.get(window, name), name).toBe('function');
     }
-    for (const name of GIT_GRAPH_COMPARE_VALUES) expect((window as unknown as Record<string, unknown>)[name], name).toBe((compare as unknown as Record<string, unknown>)[name]);
-    expect((window as unknown as Record<string, unknown>).GG_COMPARE_MAX).toBe(4);
+    for (const name of GIT_GRAPH_COMPARE_VALUES) expect(Reflect.get(window, name), name).toBe(Reflect.get(compare, name));
+    expect(Reflect.get(window, 'GG_COMPARE_MAX')).toBe(4);
     for (const name of [...GIT_GRAPH_COMPARE_GLOBALS, ...GIT_GRAPH_COMPARE_VALUES]) Reflect.deleteProperty(window, name);
   });
 
@@ -183,7 +186,7 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
 
   t('helpers-order-steps-matrix', (m) => {
     const order = (rows: unknown, hashes: unknown) => m.gitGraphCompareOrder(rows, hashes);
-    const steps = m.gitGraphCompareSteps(['a1', 'b2', 'c3', '#uncommitted']) as { from: string; to: string }[];
+    const steps = compare.gitGraphCompareSteps(['a1', 'b2', 'c3', '#uncommitted']);
     return {
       order: [
         order(ROWS, ['c3', '#uncommitted', 'a1', 'gone', 'b2', 'a1']),
@@ -224,17 +227,17 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
     };
   });
 
-  t('buttons', (m) => ({
-    counts: [0, 1, 2, 3, 4, 5, 9].map(n => normHtml(html.gitGraphCompareButtonsHtml(n) as string)),
-    mixed: [1, 2, 5].map(n => normHtml(html.gitGraphCompareButtonsHtml(n, { mixed: true }) as string)),
-    max: m.GG_COMPARE_MAX,
-    noIcons: (() => { setGlobals(['gitGraphIcon']); return normHtml(html.gitGraphCompareButtonsHtml(2) as string); })(),
+  t('buttons', () => ({
+    counts: [0, 1, 2, 3, 4, 5, 9].map(n => normHtml(markupOf('gitGraphCompareButtonsHtml', n))),
+    mixed: [1, 2, 5].map(n => normHtml(markupOf('gitGraphCompareButtonsHtml', n, { mixed: true }))),
+    max: compare.GG_COMPARE_MAX,
+    noIcons: (() => { setGlobals(['gitGraphIcon']); return normHtml(markupOf('gitGraphCompareButtonsHtml', 2)); })(),
   }));
 
   t('table-and-title', (m) => {
-    const steps = m.gitGraphCompareSteps(SPEC3.hashes) as unknown[];
-    const matrix = m.gitGraphCompareMatrix(STEP_FILES);
-    const table = (display: unknown, selected: unknown, spec: unknown = SPEC3, mat: unknown = matrix) => normHtml(html.gitGraphCompareTableHtml(spec, steps, mat, selected, display) as string);
+    const steps = compare.gitGraphCompareSteps(SPEC3.hashes);
+    const matrix = compare.gitGraphCompareMatrix(STEP_FILES);
+    const table = (display: unknown, selected: unknown, spec: unknown = SPEC3, mat: unknown = matrix) => normHtml(markupOf('gitGraphCompareTableHtml', spec, steps, mat, selected, display));
     const out = {
       tree: table({}, 'src/cart/cart.ts'),
       treeSelectedNone: table(undefined, null),
@@ -242,9 +245,9 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
       treeFoldedDeep: table({ fileView: 'tree', collapsed: new Set(['src/cart']) }, 'README.md'),
       list: table({ fileView: 'list' }, 'README.md'),
       noLabels: table({ fileView: 'list' }, null, { hashes: ['a1', 'b2', 'c3'], subjects: [] }),
-      empty: normHtml(html.gitGraphCompareTableHtml(SPEC3, steps, [], null, {}) as string),
-      title: normHtml(html.gitGraphCompareTitleHtml(SPEC3) as string),
-      titleNoSubjects: normHtml(html.gitGraphCompareTitleHtml({ hashes: ['a1', 'b2'], labels: ['A', 'B'] }) as string),
+      empty: normHtml(markupOf('gitGraphCompareTableHtml', SPEC3, steps, [], null, {})),
+      title: normHtml(markupOf('gitGraphCompareTitleHtml', SPEC3)),
+      titleNoSubjects: normHtml(markupOf('gitGraphCompareTitleHtml', { hashes: ['a1', 'b2'], labels: ['A', 'B'] })),
       titleEmpty: html.gitGraphCompareTitleHtml({}),
       rowsTree: m.gitGraphCompareDisplayRows(matrix, 'tree', undefined),
       rowsList: m.gitGraphCompareDisplayRows(matrix, 'list', new Set()),
@@ -256,7 +259,7 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
       stepLabel: m.gitGraphCompareStepLabel(SPEC3, { from: 'a1', to: 'zz' }),
       stepTitle: m.gitGraphCompareStepTitle(SPEC3, { from: 'a1', to: 'b2' }),
       name: [m.gitGraphCompareName(SPEC3, 'b2'), m.gitGraphCompareName({ hashes: ['q'] }, 'q'), m.gitGraphCompareName({ hashes: [] }, '#uncommitted')],
-      status: ['added', 'modified', undefined, 'weird<'].map(status => normHtml(html.gitGraphCompareStatusHtml({ status, insertions: 1, deletions: 2 }) as string)),
+      status: ['added', 'modified', undefined, 'weird<'].map(status => normHtml(markupOf('gitGraphCompareStatusHtml', { status, insertions: 1, deletions: 2 }))),
     };
     // Without the tree builder the table is a flat list; without the icon and stat helpers it has no glyph markup.
     setGlobals(['buildGitChangeTree', 'gitTreeRows', 'gitGraphFileStatusGlyph', 'gitGraphDiffStatHtml', 'gitGraphIcon']);
@@ -265,8 +268,8 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
       bare: {
         table: table({}, 'README.md'),
         rows: m.gitGraphCompareDisplayRows(matrix, 'tree', new Set()),
-        status: normHtml(html.gitGraphCompareStatusHtml({ status: 'added' }) as string),
-        statusNone: normHtml(html.gitGraphCompareStatusHtml({}) as string),
+        status: normHtml(markupOf('gitGraphCompareStatusHtml', { status: 'added' })),
+        statusNone: normHtml(markupOf('gitGraphCompareStatusHtml', {})),
       },
     };
   });
@@ -274,13 +277,13 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
   t('calls-and-file-diff', async (m) => {
     const out: Record<string, unknown> = {};
     Reflect.deleteProperty(window, 'api');
-    out.noApi = await (m.gitGraphCompareCall('getX', 1) as Promise<unknown>);
+    out.noApi = await m.gitGraphCompareCall('getX', 1);
     installApi({ other: 1 });
-    out.noFn = await (m.gitGraphCompareCall('getX', 1) as Promise<unknown>);
+    out.noFn = await m.gitGraphCompareCall('getX', 1);
     installApi({ boom: () => Promise.reject(new Error('nope')), plain: () => { throw new Error('sync'); }, text: () => Promise.reject('just text'), ok: { ok: true } });
-    out.rejects = await (m.gitGraphCompareCall('boom') as Promise<unknown>);
-    out.rejectsText = await (m.gitGraphCompareCall('text') as Promise<unknown>);
-    out.ok = await (m.gitGraphCompareCall('ok', 'a', null, 2) as Promise<unknown>);
+    out.rejects = await m.gitGraphCompareCall('boom');
+    out.rejectsText = await m.gitGraphCompareCall('text');
+    out.ok = await m.gitGraphCompareCall('ok', 'a', null, 2);
     out.key = m.gitGraphCompareKey(SPEC3);
     calls = [];
     installApi({
@@ -288,21 +291,21 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
       getGitGraphFileAtRevision: { ok: true, content: 'old\n' },
     });
     const spec = { projectId: 'p', repoPath: '/repo' };
-    out.renamed = await (m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt') as Promise<unknown>);
-    out.sameName = await (m.gitGraphCompareFileDiff(spec, 'a1', null, 'c.txt', 'c.txt') as Promise<unknown>);
-    out.noOld = await (m.gitGraphCompareFileDiff(spec, 'a1', null, 'c.txt', null) as Promise<unknown>);
+    out.renamed = await m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt');
+    out.sameName = await m.gitGraphCompareFileDiff(spec, 'a1', null, 'c.txt', 'c.txt');
+    out.noOld = await m.gitGraphCompareFileDiff(spec, 'a1', null, 'c.txt', null);
     installApi({
       getGitGraphFileDiffBetween: { ok: false, error: 'bad diff' },
       getGitGraphFileAtRevision: { ok: true, content: 'old\n' },
     });
-    out.diffFails = await (m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt') as Promise<unknown>);
+    out.diffFails = await m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt');
     installApi({
       getGitGraphFileDiffBetween: { ok: true, newContent: 'n' },
       getGitGraphFileAtRevision: { ok: false },
     });
-    out.oldFails = await (m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt') as Promise<unknown>);
+    out.oldFails = await m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt');
     installApi({ getGitGraphFileDiffBetween: { ok: true }, getGitGraphFileAtRevision: { ok: true } });
-    out.oldEmpty = await (m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt') as Promise<unknown>);
+    out.oldEmpty = await m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt');
     out.calls = calls;
     return out;
   });
@@ -316,18 +319,18 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
     const log: Record<string, unknown>[] = [];
     const grab = (label: string) => { log.push({ step: label, html: norm(host), calls: clone(calls) }); calls = []; };
     const closed: string[] = [];
-    const view = m.gitGraphRenderCompareView(host, spec, {
+    const view = compare.gitGraphRenderCompareView(host, spec, {
       ...opts,
-      onClose: opts.noClose ? undefined : () => closed.push('close'),
-      onOpenWindow: opts.noWindow ? undefined : () => closed.push('window'),
-    }) as { fileView: string; selectedPath: string | null; collapsed: Set<string>; error: unknown; stepFiles: unknown };
+      ...(opts.noClose ? {} : { onClose: () => closed.push('close') }),
+      ...(opts.noWindow ? {} : { onOpenWindow: () => closed.push('window') }),
+    });
     grab('drawn');
     await flush();
     grab('loaded');
     for (const step of steps) {
-      const el = host.querySelector(step);
+      const el = host.querySelector<HTMLElement>(step);
       if (!el) { log.push({ step: `${step} missing` }); continue; }
-      (el as HTMLElement).click();
+      el.click();
       await flush();
       grab(step);
     }
@@ -419,19 +422,19 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
     // A press on the panel does not close; one beside it does.
     m.gitGraphShowComparePopup({ ...spec, projectId: 'pp3' });
     await flush();
-    document.querySelector('.gg-cmp-popup')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    first(document, '.gg-cmp-popup').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     log.push({ label: 'press on panel', open: !!document.getElementById('gg-cmp-overlay') });
-    document.getElementById('gg-cmp-overlay')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    byId('gg-cmp-overlay').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     log.push({ label: 'press beside', open: !!document.getElementById('gg-cmp-overlay') });
     // The × and the window button.
     m.gitGraphShowComparePopup({ ...spec, projectId: 'pp4' });
     await flush();
     calls = [];
-    (document.getElementById('gg-cmp-window') as HTMLElement).click();
+    byId('gg-cmp-window').click();
     log.push({ label: 'window button', open: !!document.getElementById('gg-cmp-overlay'), calls: clone(calls) });
     m.gitGraphShowComparePopup({ ...spec, projectId: 'pp5' });
     await flush();
-    (document.getElementById('gg-cmp-close') as HTMLElement).click();
+    byId('gg-cmp-close').click();
     log.push({ label: 'close button', open: !!document.getElementById('gg-cmp-overlay') });
     m.gitGraphCloseComparePopup();
     log.push({ label: 'closed twice', body: norm(document.body) });

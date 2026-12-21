@@ -15,6 +15,12 @@ import type { UpdaterApi } from './updater-api';
 
 export type Unsubscribe = () => void; // what every on* returns: removes the listener it added
 
+/** What a Git Graph action answers: `error` is git's own message; `cancelled` when the save dialog was closed. */
+export interface GitGraphActionAnswer { ok?: boolean; error?: string; cancelled?: boolean; [key: string]: unknown }
+
+/** A tag's own record, what its View Details shows beside what the graph already has. */
+export interface GitGraphTagAnswer { ok?: boolean; tag?: { name?: string; hash?: string; annotated?: boolean; [key: string]: unknown } }
+
 export interface LicenseDocumentsApi {
   list(): Promise<unknown>;
   read(id?: unknown): Promise<unknown>;
@@ -111,7 +117,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Notific
   onTaskManagerOpenOwner(callback: (owner: unknown) => void): Unsubscribe;
   getTerminalEngine(): Promise<unknown>;
   toggleStar(id?: unknown): Promise<unknown>;
-  setPinnedOrder(sessionIds?: unknown): Promise<unknown>;
+  setPinnedOrder(sessionIds?: unknown): Promise<{ error?: string } | undefined>;
   renameSession(id?: unknown, name?: unknown): Promise<unknown>;
   archiveSession(id?: unknown, archived?: unknown): Promise<unknown>;
   openTerminal(id?: unknown, projectPath?: unknown, isNew?: unknown, sessionOptions?: unknown): Promise<unknown>;
@@ -122,12 +128,12 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Notific
   searchSessions(query?: unknown, options?: unknown): Promise<unknown>;
   getSessionPreviews(sessionIds?: unknown): Promise<unknown>;
   readSessionJsonl(sessionId?: unknown): Promise<unknown>;
-  getSessionLastMessage(sessionId?: unknown): Promise<unknown>;
+  getSessionLastMessage(sessionId?: unknown): Promise<{ error?: unknown; text?: string; truncated?: boolean } | null | undefined>;
   readSessionEntries(sessionId?: unknown, cursor?: unknown): Promise<unknown>;
   readSessionTail(sessionId?: unknown, count?: unknown): Promise<unknown>;
   getGenUi(id?: unknown): Promise<GenUiRecord | null>;
   readSessionBefore(sessionId?: unknown, before?: unknown, count?: unknown): Promise<unknown>;
-  getSquadStory(sessionId?: unknown): Promise<unknown>;
+  getSquadStory(sessionId?: unknown): Promise<{ file?: string; error?: string }>;
   startSquad(request?: unknown): Promise<unknown>;
   getSessionStates(): Promise<unknown>;
   remoteAccessStatus(): Promise<unknown>;
@@ -154,18 +160,18 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Notific
   stopAllTasks(projectPath?: unknown): Promise<unknown>;
   restartTask(projectPath?: unknown, label?: unknown): Promise<unknown>;
   browseFolder(lastAdded?: unknown): Promise<unknown>;
-  browseFolders(lastAdded?: unknown): Promise<unknown>;
+  browseFolders(lastAdded?: unknown): Promise<string[] | null | undefined>;
   addProject(projectPath?: unknown): Promise<unknown>;
   removeProject(projectPath?: unknown): Promise<unknown>;
   getProjectTree(showArchived?: unknown): Promise<unknown>;
   createProject(spec?: unknown): Promise<unknown>;
-  updateProject(id?: unknown, patch?: unknown): Promise<unknown>;
-  setStarredOrder(ids?: unknown): Promise<unknown>;
+  updateProject(id?: unknown, patch?: unknown): Promise<{ error?: string } | undefined>;
+  setStarredOrder(ids?: unknown): Promise<{ error?: string } | undefined>;
   setProjectIcon(id?: unknown, png?: unknown): Promise<unknown>;
   deleteProject(id?: unknown): Promise<unknown>;
   attachProjectFolder(id?: unknown, spec?: unknown): Promise<unknown>;
   detachProjectFolder(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  setSessionAssignment(sessionId?: unknown, projectId?: unknown, trackId?: unknown): Promise<unknown>;
+  setSessionAssignment(sessionId?: unknown, projectId?: unknown, trackId?: unknown): Promise<{ error?: string } | undefined>;
   getProjectsRoot(): Promise<unknown>;
   getSideAnswers(): Promise<unknown>;
   setSideAnswers(on?: unknown): Promise<unknown>;
@@ -182,7 +188,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Notific
   ignoreProjectGitPaths(id?: unknown, folderPath?: unknown, paths?: unknown, untrack?: unknown, folders?: unknown): Promise<unknown>;
   readProjectGitEditFile(id?: unknown, folderPath?: unknown, filePath?: unknown): Promise<unknown>;
   saveProjectGitEditFile(id?: unknown, folderPath?: unknown, filePath?: unknown, content?: unknown, version?: unknown): Promise<unknown>;
-  getFolderGitStatus(folderPath?: unknown): Promise<unknown>;
+  getFolderGitStatus(folderPath?: unknown): Promise<{ git?: boolean; branch?: string } | null | undefined>;
   getFolderRepoUrl(folderPath?: unknown): Promise<unknown>;
   findFolderRepositories(folderPath?: unknown): Promise<unknown>;
   getProjectGitGraph(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
@@ -198,15 +204,15 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Notific
   getGitGraphGlobalPreferences(): Promise<unknown>;
   setGitGraphGlobalPreferences(patch?: unknown): Promise<unknown>;
   getGitGraphRemotes(id?: unknown, folderPath?: unknown): Promise<unknown>;
-  getGitGraphTagDetails(id?: unknown, folderPath?: unknown, tagName?: unknown): Promise<unknown>;
+  getGitGraphTagDetails(id?: unknown, folderPath?: unknown, tagName?: unknown): Promise<GitGraphTagAnswer | null>;
   getGitGraphAvatarUrl(id?: unknown, folderPath?: unknown, email?: unknown): Promise<unknown>;
   clearGitGraphAvatarCache(): Promise<unknown>;
-  runGitGraphAction(id?: unknown, folderPath?: unknown, actionId?: unknown, params?: unknown): Promise<unknown>;
+  runGitGraphAction(id?: unknown, folderPath?: unknown, actionId?: unknown, params?: unknown): Promise<GitGraphActionAnswer | null | undefined>;
   cancelGitGraphAction(id?: unknown, folderPath?: unknown, actionId?: unknown): Promise<unknown>;
-  saveGitGraphArchive(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  saveGitGraphArchive(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<GitGraphActionAnswer | null>;
   confirmGitGraphAvatarsGitLabHost(id?: unknown, folderPath?: unknown, host?: unknown): Promise<unknown>;
-  onGitGraphRepoChanged(callback: (folderPath: unknown, info: unknown) => void): Unsubscribe;
-  onGitGraphActionProgress(callback: (payload: unknown) => void): Unsubscribe;
+  onGitGraphRepoChanged(callback: (folderPath: string, info?: { workingTree?: boolean } | null) => void): Unsubscribe;
+  onGitGraphActionProgress(callback: (payload?: { folderPath?: string; actionId?: unknown; text?: string }) => void): Unsubscribe;
   getIssues(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getIssue(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getIssueCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
@@ -317,8 +323,8 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Notific
   resolveScheduleLaunch(id?: unknown): Promise<unknown>;
   getScheduleContext(spec?: unknown): Promise<unknown>;
   onScheduleDue(callback: (launch: unknown) => void): Unsubscribe;
-  createTrack(projectId?: unknown, spec?: unknown): Promise<unknown>;
-  updateTrack(id?: unknown, patch?: unknown): Promise<unknown>;
+  createTrack(projectId?: unknown, spec?: unknown): Promise<{ error?: string; track: { id: string } }>;
+  updateTrack(id?: unknown, patch?: unknown): Promise<{ error?: string } | undefined>;
   deleteTrack(id?: unknown, options?: unknown): Promise<unknown>;
   openExternal(url?: unknown): Promise<unknown>;
   openPath(target?: unknown): Promise<unknown>;

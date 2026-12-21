@@ -59,11 +59,13 @@ vi.mock('./menus-items', () => world.table('forkSessionInPlace', 'sessionMenuIte
 vi.mock('../../app/shell/open-session', () => world.table('launchNewSession'));
 
 import { noteScreenOfThisWindow, pageHelpersEnv } from './env';
+import { unchecked } from '../../../../testing/stand-in';
+import { fieldsOf } from '../../../common/unknown-values';
 
-const env = pageHelpersEnv as unknown as Record<string, unknown>;
+const env = fieldsOf(pageHelpersEnv);
 const descriptors = Object.entries(Object.getOwnPropertyDescriptors(pageHelpersEnv));
 const reads = descriptors.filter(([, descriptor]) => descriptor.get !== undefined).map(([name]) => name);
-const calls = descriptors.filter(([, descriptor]) => typeof descriptor.value === 'function').map(([name]) => name);
+const calls = descriptors.filter(([name, descriptor]) => descriptor.get === undefined && typeof env[name] === 'function').map(([name]) => name);
 
 /** What each property that is read stands for in the page. */
 const expectedReads: Record<string, unknown> = {
@@ -93,7 +95,7 @@ describe('pageHelpersEnv', () => {
   });
 
   test.each(calls.filter(name => name !== 'forgetTerminalHistory'))('%s calls the function of its name with the arguments it declares', (name) => {
-    const call = env[name] as (...args: unknown[]) => unknown;
+    const call = unchecked<(...args: unknown[]) => unknown>(env[name]);
     const given = ['first', 2, 'third'].slice(0, call.length);
     expect(call(...given)).toEqual({ name, args: given });
   });
@@ -108,10 +110,10 @@ describe('pageHelpersEnv', () => {
 describe('noteScreenOfThisWindow', () => {
   test('is the mouse\'s back button in the main window only', () => {
     expect(noteScreenOfThisWindow()).toBe(world.values.noteScreen);
-    world.state.projectWindow.mockReturnValue({ projectId: 'p' } as never);
+    world.state.projectWindow.mockReturnValue(unchecked({ projectId: 'p' }));
     expect(noteScreenOfThisWindow()).toBeUndefined();
     world.state.projectWindow.mockReturnValue(null);
-    world.state.sessionWindow.mockReturnValue({ sessionId: 's' } as never);
+    world.state.sessionWindow.mockReturnValue(unchecked({ sessionId: 's' }));
     expect(noteScreenOfThisWindow()).toBeUndefined();
   });
 });

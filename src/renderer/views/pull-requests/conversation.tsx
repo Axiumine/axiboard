@@ -12,10 +12,11 @@
 // icons (PICONS), GitHub's HTML made safe (prSafeHtml), the diff lines of a
 // hunk (gitDiffLines) and the relative time (prRelative).
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import type { CSSProperties, MouseEvent, ReactElement, ReactNode } from 'react';
+import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { Icon as SvgIcon } from '../../ui/Icon';
 import { Avatar } from './commits-checks';
-import { labelStyleVars } from './commits-checks-helpers';
+import { labelStyleObject } from './commits-checks-helpers';
+import { isCommit, isEvent } from './timeline-kinds';
 import { Fresh } from './paint-stamp';
 import { PrEditor } from './pr-editor';
 import type { EditorButton, PrEditorProps } from './pr-editor';
@@ -79,7 +80,7 @@ export type PrdLive = {
   /** Reply… */
   threadReply?(thread: PrThread): void;
   /** Resolve, Unresolve, Update with…: true once GitHub did it. */
-  change?(params: Record<string, unknown>, opts?: { tabs?: string[] }): Promise<boolean>;
+  change?(params: Record<string, unknown>, opts?: { tabs?: PrdTab[] }): Promise<boolean>;
   /** Load more. */
   timelineMore?(): void;
   /** The gear of a sidebar section. */
@@ -97,13 +98,13 @@ export function PrdLiveProvider({ live, children }: { live: PrdLive; children: R
 export const usePrdLive = (): PrdLive | null => useContext(PrdLiveContext);
 
 /** A button whose change is asked of GitHub: it waits (disabled, is-busy) until the answer, and is back when GitHub refused. */
-function ChangeButton(props: { className: string; act: string; method?: string; params: Record<string, unknown>; tabs?: string[]; children: ReactNode }): ReactElement {
+function ChangeButton(props: { className: string; act: string; method?: string; params: Record<string, unknown>; tabs?: PrdTab[]; children: ReactNode }): ReactElement {
   // A paint of the detail gives the button back as it was before the change.
   return <Fresh><ChangeButtonBody {...props} /></Fresh>;
 }
 
 function ChangeButtonBody({ className, act, method, params, tabs, children }: {
-  className: string; act: string; method?: string; params: Record<string, unknown>; tabs?: string[]; children: ReactNode;
+  className: string; act: string; method?: string; params: Record<string, unknown>; tabs?: PrdTab[]; children: ReactNode;
 }): ReactElement {
   const live = usePrdLive();
   const [busy, setBusy] = useState(false);
@@ -212,6 +213,9 @@ export type PrHead = {
 /** A message, a review, an event or a commit: told apart by `kind`. */
 export type PrTimelineItem = PrMessage & Partial<Omit<PrEvent, 'createdAt'>> & { headline?: string; short?: string; checks?: string | null };
 
+/** A tab of an open pull request that reads data of its own. */
+export type PrdTab = 'conversation' | 'commits' | 'checks' | 'viewed';
+
 export type PrConversation = {
   loading?: boolean;
   loadingMore?: boolean;
@@ -276,17 +280,12 @@ export const PrdAvatar = Avatar;
 
 function PrdWhen({ iso, now }: { iso?: string | null; now: Date }): ReactElement | null {
   const text = usePrDeps().relative(iso, now);
-  return text ? <span className="pr-when" title={iso as string}>{text}</span> : null;
+  return text && iso ? <span className="pr-when" title={iso}>{text}</span> : null;
 }
 
-/** A label's colours on the dark page: its own hue, lightened when it is dark. */
-function labelStyle(color: string | null | undefined): CSSProperties {
-  return Object.fromEntries(labelStyleVars(color));
-}
-
-export function PrdLabel({ label }: { label: PrLabel }): ReactElement {
+export function PrdLabel({ label }: { label: Omit<PrLabel, 'name'> & { name?: string } }): ReactElement {
   const painter = usePainter();
-  return <span className="pr-label" style={painter.style(labelStyle(label.color))} title={label.description || label.name}>{label.name}</span>;
+  return <span className="pr-label" style={painter.style(labelStyleObject(label.color))} title={label.description || label.name}>{label.name}</span>;
 }
 
 function PrdCheckDot({ state }: { state: string | null | undefined }): ReactElement | null {
@@ -579,7 +578,7 @@ export function PrdCommitsGroup({ commits, now = new Date() }: { commits: PrComm
 
 // --- Status box, composer, sidebar ---
 
-const UPDATE_BRANCH_TABS = ['conversation', 'commits', 'checks'];
+const UPDATE_BRANCH_TABS: PrdTab[] = ['conversation', 'commits', 'checks'];
 
 export function PrdStatusBox({ pr, conv }: { pr: PrListItem; conv?: PrConversation | null }): ReactElement | null {
   if (pr.state !== 'OPEN') return null;
@@ -714,9 +713,9 @@ export function PrdTimeline({ conv, pr, now = new Date(), d, drafts }: { conv: P
     <PrdThread key={`t${thread.id}-${parts.length}`} thread={thread} prAuthor={pr.author} now={now} d={d} drafts={drafts} />
   );
   for (const item of conv.items || []) {
-    if (item.kind === 'commit') { commits.push(item as unknown as PrCommit); continue; }
+    if (isCommit(item)) { commits.push(item); continue; }
     flush();
-    if (item.kind === 'event') { parts.push(<PrdEvent key={`e${parts.length}`} event={item as unknown as PrEvent} now={now} />); continue; }
+    if (isEvent(item)) { parts.push(<PrdEvent key={`e${parts.length}`} event={item} now={now} />); continue; }
     const message = item as PrMessage;
     const threads = item.kind === 'review' ? (threadsByReview.get(message.id) || []) : [];
     // A review that is nothing but its threads' comments shows them only.

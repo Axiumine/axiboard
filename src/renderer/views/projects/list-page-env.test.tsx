@@ -59,12 +59,15 @@ vi.mock('./list-env', () => ({ sessionRowViews: () => stand.views }));
 
 import { app, responseReadySessions, searchExcluded, sessionMap } from '../../app/shell/state';
 import { pageListEnv } from './list-page-env';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { PProject } from './types';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const SENTINEL = { sentinel: true };
 const own = Object.getOwnPropertyDescriptors(pageListEnv);
-const functions = Object.entries(own).filter(([, descriptor]) => typeof descriptor.value === 'function').map(([name]) => name);
 const getters = Object.entries(own).filter(([, descriptor]) => descriptor.get).map(([name]) => name);
-const read = (name: string): unknown => (pageListEnv as unknown as Record<string, unknown>)[name];
+const read = (name: string): unknown => (fieldsOf(pageListEnv))[name];
+const functions = Object.entries(own).filter(([name, descriptor]) => descriptor.get === undefined && typeof read(name) === 'function').map(([name]) => name);
 /** The page's element with this id, put in the document. */
 function put(id: string): HTMLElement {
   const element = document.createElement('div');
@@ -74,7 +77,7 @@ function put(id: string): HTMLElement {
 }
 
 beforeEach(() => { document.body.replaceChildren(); });
-afterEach(() => { delete (window as unknown as { AppTheme?: unknown }).AppTheme; });
+afterEach(() => { delete (unchecked<{ AppTheme?: unknown }>(window)).AppTheme; });
 
 describe('the functions of the page', () => {
   test('there are functions and values to check', () => {
@@ -82,13 +85,13 @@ describe('the functions of the page', () => {
   });
 
   test.each(functions)('%s is the function of the module that defines it, called with what it was given', name => {
-    const answer = (read(name) as (...args: unknown[]) => unknown)(SENTINEL, 2);
-    expect(answer).toEqual({ name: expect.any(String) as string, args: [SENTINEL, 2] });
-    expect((answer as { name: string }).name.split('.').pop()).toBe(name);
+    const answer = (unchecked<(...args: unknown[]) => unknown>(read(name)))(SENTINEL, 2);
+    expect(answer).toEqual({ name: unchecked<string>(expect.any(String)), args: [SENTINEL, 2] });
+    expect((unchecked<{ name: string }>(answer)).name.split('.').pop()).toBe(name);
   });
 
   test('archivedCounts asks the plan archive of the project files', () => {
-    expect(pageListEnv.archivedCounts({ id: 'p1' } as never)).toEqual({ name: 'archivedCounts', args: [{ id: 'p1' }] });
+    expect(pageListEnv.archivedCounts(partly<PProject>({ id: 'p1' }))).toEqual({ name: 'archivedCounts', args: [{ id: 'p1' }] });
   });
 });
 
@@ -122,10 +125,10 @@ describe('the values of the page', () => {
   test('the page\'s own objects come from their modules, and the theme only when the page has one', () => {
     expect([pageListEnv.projectsUi, pageListEnv.PROJECT_WINDOW_TAB_LABELS]).toEqual([stand.ui, stand.labels]);
     expect([pageListEnv.SessionRow, pageListEnv.ArchivedSection]).toEqual(['row', 'section']);
-    expect([pageListEnv.noteScreen, pageListEnv.launchMenuItems, pageListEnv.splitMenuItems]).toEqual(['note-screen', (stand.helpers).launchMenuItems, expect.any(Function) as unknown]);
+    expect([pageListEnv.noteScreen, pageListEnv.launchMenuItems, pageListEnv.splitMenuItems]).toEqual(['note-screen', (stand.helpers).launchMenuItems, unchecked<unknown>(expect.any(Function))]);
     expect(pageListEnv.AppTheme).toBeUndefined();
     const theme = { paint: vi.fn() };
-    (window as unknown as { AppTheme: unknown }).AppTheme = theme;
+    (unchecked<{ AppTheme: unknown }>(window)).AppTheme = theme;
     expect(pageListEnv.AppTheme).toBe(theme);
   });
 });

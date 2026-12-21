@@ -16,16 +16,19 @@ import {
 } from './find';
 import { GgDrawContext } from './root';
 import type { GgProject, GgState } from './types';
+import { first } from '../../../../testing/must';
+import { firstOf } from '../../../../testing/git-graph/kit';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const original = { ...pageDeps };
-const project = { id: 'p' } as unknown as GgProject;
+const project: GgProject = { id: 'p' };
 const ROWS = [
   { hash: 'h0', subject: 'Add the cart', authorName: 'Ada' }, { hash: 'h1', subject: 'Fix cart total', authorName: 'Grace' },
   { hash: 'h2', subject: 'Unrelated', authorName: 'Ada' },
 ];
 
-function stateOf(extra: Record<string, unknown> = {}): GgState {
-  return { rows: ROWS, findOpen: true, findQuery: 'cart', findCaseSensitive: false, findAlsoOpenDetails: false, findMatches: [], findIndex: -1, ...extra } as unknown as GgState;
+function stateOf(extra: object = {}): GgState {
+  return stateWith({ rows: ROWS, findOpen: true, findQuery: 'cart', findCaseSensitive: false, findAlsoOpenDetails: false, findMatches: [], findIndex: -1, ...extra });
 }
 
 function tabBody(rowCount = 3): HTMLElement {
@@ -63,16 +66,16 @@ test('a closed Find widget draws nothing', () => {
 test('drawn with no tab around it, the widget shows the query and the options and does nothing when used', () => {
   const state = stateOf({ findQuery: undefined, findCaseSensitive: true, findAlsoOpenDetails: true, findMatches: [0, 1], findIndex: 1 });
   const { container } = render(<GgFindWidget state={state} />);
-  expect((container.querySelector('#gg-find-input') as HTMLInputElement).value).toBe('');
+  expect(firstOf(container, '#gg-find-input', HTMLInputElement).value).toBe('');
   expect(container.querySelector('.gg-find-count')?.textContent).toBe('2/2');
-  expect((container.querySelector('#gg-find-case') as HTMLInputElement).checked).toBe(true);
-  expect((container.querySelector('#gg-find-open-details') as HTMLInputElement).checked).toBe(true);
-  const input = container.querySelector('#gg-find-input') as HTMLInputElement;
+  expect(firstOf(container, '#gg-find-case', HTMLInputElement).checked).toBe(true);
+  expect(firstOf(container, '#gg-find-open-details', HTMLInputElement).checked).toBe(true);
+  const input = firstOf(container, '#gg-find-input', HTMLInputElement);
   fireEvent.input(input, { target: { value: 'x' } });
   fireEvent.keyDown(input, { key: 'Enter' });
-  fireEvent.click(container.querySelector('#gg-find-case') as HTMLElement);
-  fireEvent.click(container.querySelector('#gg-find-open-details') as HTMLElement);
-  for (const id of ['prev', 'next', 'close']) fireEvent.click(container.querySelector(`#gg-find-${id}`) as HTMLElement);
+  fireEvent.click(first(container, '#gg-find-case'));
+  fireEvent.click(first(container, '#gg-find-open-details'));
+  for (const id of ['prev', 'next', 'close']) fireEvent.click(first(container, `#gg-find-${id}`));
   expect(state.findMatches).toEqual([0, 1]);
   expect(container.querySelector('#gg-find-input')).not.toBeNull();
 });
@@ -80,7 +83,7 @@ test('drawn with no tab around it, the widget shows the query and the options an
 test('typing searches the loaded rows, marks the matches and shows the count', () => {
   const state = stateOf();
   const { body } = widget(state);
-  const input = body.querySelector('#gg-find-input') as HTMLInputElement;
+  const input = firstOf(body, '#gg-find-input', HTMLInputElement);
   fireEvent.input(input, { target: { value: 'cart' } });
   expect(state.findMatches).toEqual([0, 1]);
   expect(state.findIndex).toBe(0);
@@ -95,7 +98,7 @@ test('typing searches the loaded rows, marks the matches and shows the count', (
 test('Enter steps to the next match and Shift+Enter to the previous one, round the ends; other keys do nothing', () => {
   const state = stateOf({ findMatches: [0, 1], findIndex: 0 });
   const { body } = widget(state);
-  const input = body.querySelector('#gg-find-input') as HTMLInputElement;
+  const input = firstOf(body, '#gg-find-input', HTMLInputElement);
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(state.findIndex).toBe(1);
   fireEvent.keyDown(input, { key: 'Enter' });
@@ -104,9 +107,9 @@ test('Enter steps to the next match and Shift+Enter to the previous one, round t
   expect(state.findIndex).toBe(1);
   fireEvent.keyDown(input, { key: 'a' });
   expect(state.findIndex).toBe(1);
-  fireEvent.click(body.querySelector('#gg-find-prev') as HTMLElement);
+  fireEvent.click(first(body, '#gg-find-prev'));
   expect(state.findIndex).toBe(0);
-  fireEvent.click(body.querySelector('#gg-find-next') as HTMLElement);
+  fireEvent.click(first(body, '#gg-find-next'));
   expect(state.findIndex).toBe(1);
 });
 
@@ -120,13 +123,13 @@ test('stepping with no match does nothing', () => {
 test('the case option searches again with what the box holds', () => {
   const state = stateOf({ findQuery: 'Cart' });
   const { body } = widget(state);
-  const input = body.querySelector('#gg-find-input') as HTMLInputElement;
+  const input = firstOf(body, '#gg-find-input', HTMLInputElement);
   input.value = 'Cart';
-  fireEvent.click(body.querySelector('#gg-find-case') as HTMLElement);
+  fireEvent.click(first(body, '#gg-find-case'));
   expect(state.findCaseSensitive).toBe(true);
   expect(state.findMatches).toEqual([]);
   input.value = 'cart';
-  fireEvent.click(body.querySelector('#gg-find-case') as HTMLElement);
+  fireEvent.click(first(body, '#gg-find-case'));
   expect(state.findCaseSensitive).toBe(false);
   expect(state.findMatches).toEqual([0, 1]);
 });
@@ -134,9 +137,9 @@ test('the case option searches again with what the box holds', () => {
 test('with Also open details, the current match is opened as the selected commit', () => {
   const state = stateOf({ findAlsoOpenDetails: false });
   const { body } = widget(state);
-  fireEvent.click(body.querySelector('#gg-find-open-details') as HTMLElement);
+  fireEvent.click(first(body, '#gg-find-open-details'));
   expect(state.findAlsoOpenDetails).toBe(true);
-  fireEvent.input(body.querySelector('#gg-find-input') as HTMLInputElement, { target: { value: 'fix' } });
+  fireEvent.input(firstOf(body, '#gg-find-input', HTMLInputElement), { target: { value: 'fix' } });
   expect(state.selectedHash).toBe('h1');
   expect(mocks.openDetails).toHaveBeenCalledWith(project, state, body, ROWS[1]);
 });
@@ -144,7 +147,7 @@ test('with Also open details, the current match is opened as the selected commit
 test('the close button closes the widget and paints the tab again', () => {
   const state = stateOf();
   const { body } = widget(state);
-  fireEvent.click(body.querySelector('#gg-find-close') as HTMLElement);
+  fireEvent.click(first(body, '#gg-find-close'));
   expect(state.findOpen).toBe(false);
   expect(mocks.paint).toHaveBeenCalledWith(project, state, body);
 });
@@ -174,7 +177,7 @@ test('with several repositories the name of the repository counts in the search 
   const input = document.createElement('input');
   input.value = 'storefront';
   gitGraphFindRun(project, state, tabBody(2), input);
-  expect((state as unknown as { findMatches: number[] }).findMatches).toEqual([0]);
+  expect(state.findMatches).toEqual([0]);
 });
 
 test('a search with no loaded rows finds nothing', () => {
@@ -183,7 +186,7 @@ test('a search with no loaded rows finds nothing', () => {
   const input = document.createElement('input');
   input.value = 'x';
   gitGraphFindRun(project, state, body, input);
-  expect((state as unknown as { findMatches: number[] }).findMatches).toEqual([]);
+  expect(state.findMatches).toEqual([]);
 });
 
 test('the settings toggle opens the drawer, and closing it hides the drawer\'s element', () => {
@@ -197,6 +200,6 @@ test('the settings toggle opens the drawer, and closing it hides the drawer\'s e
   expect(draw).toHaveBeenCalledWith(project, state, body);
   act(() => { gitGraphToggleSettings(project, state, body); });
   expect(state.settingsOpen).toBe(false);
-  expect((body.querySelector('#gg-settings-drawer') as HTMLElement).style.display).toBe('none');
+  expect(first(body, '#gg-settings-drawer').style.display).toBe('none');
   expect(() => { gitGraphToggleSettings(project, state, document.createElement('div')); gitGraphToggleSettings(project, state, document.createElement('div')); }).toThrow();
 });

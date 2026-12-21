@@ -12,7 +12,7 @@ import { BANNER_LABELS, FINAL_STAGES, bannerText, canFeedback, jobOfPr } from '.
 import { COMPOSERS } from '../../../../shared/src/factory-job-actions';
 import { wantJob } from '../factory/pending-job';
 import { useTabState } from '../factory/tab-state';
-import { showProjectTab } from '../project-page/routing';
+import { showPageTab } from '../project-page/routing';
 
 export interface FactoryPrBannerProps {
   readonly projectId: string;
@@ -28,7 +28,7 @@ function Banner({ projectId, job }: Readonly<{ projectId: string; job: FactoryJo
   const { busy, error, runJob } = useFactoryActions(projectId);
   const open = (): void => {
     wantJob(projectId, job.id);
-    showProjectTab({ id: projectId } as never, 'factory');
+    showPageTab({ id: projectId }, 'factory');
   };
   const send = async (text: string): Promise<void> => {
     if (mode !== null && await runJob(job.id, mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text })) {

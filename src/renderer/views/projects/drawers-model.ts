@@ -168,9 +168,10 @@ function launcherGroups(all: PSession[]): SessionGroup[] {
   let others: SessionGroup | null = null;
   for (const s of all) {
     const group = E.launchGroupOf(s, index);
-    if (!groups.has(group.key)) groups.set(group.key, { key: group.key, title: group.label, sessions: [] });
-    (groups.get(group.key) as SessionGroup).sessions.push(s);
-    if (group.last) others = groups.get(group.key) as SessionGroup;
+    const kept = groups.get(group.key) ?? { key: group.key, title: group.label, sessions: [] };
+    groups.set(group.key, kept);
+    kept.sessions.push(s);
+    if (group.last) others = kept;
   }
   return [...[...groups.values()].filter(g => g !== others), ...(others ? [others] : [])];
 }
@@ -214,7 +215,7 @@ function groupsOfMode(project: PProject, mode: string): SessionGroup[] {
 export function groupSessions(project: PProject, mode: string): SessionGroup[] {
   const listed = E.projectSessionsAll(project);
   const pinned = listed.filter(s => !s.archived && s.starred)
-    .sort(compareByRank((s: PSession) => s.pinRank as number | null | undefined, newestFirst));
+    .sort(compareByRank((s: PSession) => s.pinRank, newestFirst));
   const groups: SessionGroup[] = [{ key: 'pinned', title: 'Pinned', sessions: pinned, unlimited: true, ordered: true }, ...groupsOfMode(project, mode)];
   // A track keeps its heading when it is empty, with the + of a session in it.
   return keepSplitsWhole(groups, pageSplits(listed), eventTime).filter(g => g.sessions.length || g.plus);

@@ -8,20 +8,23 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { pageDeps } from './page-deps';
 import { PrTabCtl } from './tab-ctl';
-import type { ListSnap, ShellSnap, TabActions } from './tab-ctl';
+import type { ListSnap, ShellSnap, TabActions, PickerSnap } from './tab-ctl';
 import type { PrTabState, Repository } from './tab';
 import { PullRequestsTab } from './tab-view';
+import { byId, first } from '../../../../testing/must';
+import { queryOf } from '../../../../testing/test-dom';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
-const REPO = { path: '/demo/a', name: 'a' } as Repository;
+const REPO = partly<Repository & { name: string }>({ path: '/demo/a', name: 'a' });
 const ICONS: Record<string, ((size?: number) => string) | undefined> = { chevronDown: size => `<svg data-icon="down" width="${size}"></svg>`, search: size => `<svg data-icon="search" width="${size}"></svg>`, refresh: size => `<svg data-icon="refresh" width="${size}"></svg>`, x: size => `<svg data-icon="x" width="${size}"></svg>` };
 
 type Calls = Record<keyof TabActions, Mock>;
 
 function makeCtl(extra: Partial<PrTabState> = {}): { ctl: PrTabCtl; calls: Calls } {
-  const state = { filter: ['open', 'draft'], people: [], search: '', notice: null, repos: new Map(), selectedRepos: [], ...extra } as unknown as PrTabState;
+  const state = partly<PrTabState>({ filter: ['open', 'draft'], people: [], search: '', notice: null, repos: new Map(), selectedRepos: [], ...extra });
   const ctl = new PrTabCtl({ id: 'p1' }, state, document.createElement('div'));
   const names = ['refresh', 'openFilter', 'openPeople', 'openPrompt', 'openRemotes', 'openNew', 'pickRemote', 'pickOnly', 'toggleRepo', 'search', 'closeNotice', 'pageMore', 'pageRetry', 'retry', 'textsRetry', 'rowLive', 'dataOf', 'remoteChoice'] as const;
-  const calls = Object.fromEntries(names.map(name => [name, vi.fn()])) as Calls;
+  const calls = unchecked<Calls>(Object.fromEntries(names.map(name => [name, vi.fn()])));
   calls.remoteChoice.mockReturnValue(null);
   ctl.actions = calls;
   return { ctl, calls };
@@ -71,7 +74,7 @@ describe('what the tab shows for each phase', () => {
   test('the repository tabs, when the shell has a picker, call back on a pick', () => {
     const { ctl, calls } = makeCtl();
     ctl.phase = 'shell';
-    const picker = { repos: [REPO, { path: '/demo/b', name: 'b' } as unknown as Repository], selection: { selected: ['/demo/a'], single: false } as never, colors: {} };
+    const picker = { repos: [REPO, partly<Repository & { name: string }>({ path: '/demo/b', name: 'b' })], selection: unchecked<NonNullable<PickerSnap>['selection']>({ selected: ['/demo/a'], single: false }), colors: {} };
     ctl.shell = { kind: 'norepo', repo: REPO, picker };
     render(<PullRequestsTab ctl={ctl} />);
     expect(document.querySelectorAll('[role="tab"], .repo-tab, button').length).toBeGreaterThan(0);
@@ -106,24 +109,24 @@ describe('the heading and its buttons', () => {
     expect(document.getElementById('pr-people')?.className).toContain('is-on');
     expect(document.getElementById('pr-people-label')?.textContent).toBe('dev-two');
     cleanup();
-    open({ people: undefined as unknown as string[] });
+    open({ people: unchecked<string[]>(undefined) });
     expect(document.getElementById('pr-people-label')?.textContent).toBe('Everyone');
   });
 
   test('the buttons pass their element to the tab', () => {
     const { calls } = open();
     for (const [id, name] of [['pr-filter', 'openFilter'], ['pr-people', 'openPeople'], ['pr-prompt', 'openPrompt']] as const) {
-      const button = document.getElementById(id) as HTMLElement;
+      const button = byId(id);
       fireEvent.click(button);
       expect(calls[name]).toHaveBeenCalledWith(button);
     }
-    fireEvent.click(document.getElementById('pr-refresh') as HTMLElement);
+    fireEvent.click(byId('pr-refresh'));
     expect(calls.refresh).toHaveBeenCalledTimes(1);
   });
 
   test('New pull request is a button of the tab\'s buttons, and asks the tab for its dialog', () => {
     const { calls } = open();
-    const button = document.getElementById('pr-new') as HTMLElement;
+    const button = byId('pr-new');
     expect(button.textContent).toBe('New pull request');
     expect(button.closest('.pr-top-actions')).not.toBeNull();
     fireEvent.click(button);
@@ -137,7 +140,7 @@ describe('the heading and its buttons', () => {
     act(() => { ctl.touch('live'); });
     expect(document.getElementById('pr-summary')?.textContent).toBe('5 open');
     expect(document.getElementById('pr-people-label')?.textContent).toBe('3 people');
-    vi.spyOn(pageDeps, 'PICONS').mockReturnValue(undefined as never);
+    vi.spyOn(pageDeps, 'PICONS').mockReturnValue(unchecked(undefined));
     act(() => { ctl.paint('tab'); });
     expect(document.querySelector('[data-icon="refresh"]')).toBeNull();
   });
@@ -149,7 +152,7 @@ describe('the search box', () => {
     made.ctl.phase = 'shell';
     made.ctl.shell = shellOf();
     render(<PullRequestsTab ctl={made.ctl} />);
-    return { ...made, input: document.getElementById('pr-search') as HTMLInputElement };
+    return { ...made, input: queryOf(document, '#pr-search', HTMLInputElement) };
   };
 
   test('the list follows the text 200 ms after typing stops, and only once', () => {
@@ -199,7 +202,7 @@ describe('the search box', () => {
     input.value = 'typed';
     ctl.shell = shellOf({ search: 'kept' });
     act(() => { ctl.paint('tab'); });
-    expect((document.getElementById('pr-search') as HTMLInputElement).value).toBe('kept');
+    expect((queryOf(document, '#pr-search', HTMLInputElement)).value).toBe('kept');
   });
 });
 
@@ -219,11 +222,11 @@ describe('the Remote choice', () => {
     expect(document.getElementById('pr-remote-slot')?.innerHTML).toBe('');
     cleanup();
     const single = open({ kind: 'single', path: '/demo/a', data: { remotes, remote: 'origin' } });
-    fireEvent.change(document.getElementById('pr-remote') as HTMLSelectElement, { target: { value: 'upstream' } });
+    fireEvent.change(queryOf(document, '#pr-remote', HTMLSelectElement), { target: { value: 'upstream' } });
     expect(single.calls.pickRemote).toHaveBeenCalledWith('/demo/a', 'upstream');
     cleanup();
     const multi = open({ kind: 'multi', entries: [{ data: { remotes } }] });
-    const button = document.getElementById('pr-remotes') as HTMLElement;
+    const button = byId('pr-remotes');
     fireEvent.click(button);
     expect(multi.calls.openRemotes).toHaveBeenCalledWith(button);
   });
@@ -242,7 +245,7 @@ describe('the notice and the list', () => {
     const { ctl, calls } = open();
     ctl.state.notice = { kind: 'error', text: 'Could not refresh' };
     act(() => { ctl.paint('notice'); });
-    fireEvent.click(document.querySelector('.wt-notice-close') as HTMLElement);
+    fireEvent.click(first(document, '.wt-notice-close'));
     expect(calls.closeNotice).toHaveBeenCalledTimes(1);
   });
 
@@ -252,7 +255,7 @@ describe('the notice and the list', () => {
     ctl.list = { kind: 'loading' };
     act(() => { ctl.paint('list'); });
     expect(screen.getByText('Reading pull requests…')).toBeInTheDocument();
-    ctl.list = { kind: 'error', repoPath: '/demo/a', data: { error: 'gh is not logged in', code: 'AUTH' } } as unknown as ListSnap;
+    ctl.list = unchecked<ListSnap>({ kind: 'error', repoPath: '/demo/a', data: { error: 'gh is not logged in', code: 'AUTH' } });
     act(() => { ctl.paint('list'); });
     expect(document.getElementById('pr-list')?.textContent).toContain('gh is not logged in');
   });

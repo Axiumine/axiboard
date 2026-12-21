@@ -29,7 +29,8 @@ export interface MenuItem {
   muted?: boolean;
   submenu?: MenuEntry[];
   side?: MenuSideAction;
-  onClick?: () => unknown;
+  /** null as none: a row that does nothing. */
+  onClick?: (() => unknown) | null;
 }
 
 export type MenuEntry = MenuItem | null | undefined | false | 0 | '';

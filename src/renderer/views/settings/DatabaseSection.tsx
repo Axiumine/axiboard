@@ -9,6 +9,9 @@ import type { DatabaseState } from '../../../../shared/src/maintenance-types';
 import type { MaintenanceApi } from '../../../common/ipc/maintenance-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 
+/** What the call answers: nothing, in a page whose api is a stand-in. */
+type Answer = Awaited<ReturnType<MaintenanceApi['getDatabaseSpace']>> | undefined;
+
 /** The part of window.api that is there: the page of an old test has none of it. */
 const maintenanceApi = (): Partial<MaintenanceApi> | undefined => window.api;
 
@@ -19,7 +22,7 @@ function useDatabase(): DatabaseState | null {
   const [round, setRound] = React.useState(0);
   React.useEffect(() => {
     let isShown = true;
-    void api?.getDatabaseSpace?.().then((answer) => { if (isShown && !('error' in answer)) setState(answer); });
+    void api?.getDatabaseSpace?.().then((answer: Answer) => { if (isShown && answer && !('error' in answer)) setState(answer); });
     return () => { isShown = false; };
   }, [api, round]);
   useIpcEvent(api?.onDatabaseChanged, () => { setRound(before => before + 1); });

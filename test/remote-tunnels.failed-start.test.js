@@ -41,7 +41,8 @@ function plannedSpawn(plan) {
   return { spawn, children };
 }
 
-async function setup(plan) {
+/** `restartDelaysMs`: a test that looks at the state between a failure and the next try gives a delay it can look in. */
+async function setup(plan, restartDelaysMs = [5, 10]) {
   const settings = new Map();
   const { spawn, children } = plannedSpawn(plan);
   const warns = [];
@@ -55,7 +56,7 @@ async function setup(plan) {
     port: () => 47100,
     configDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ax-tunnels-start-')),
     findBinary: (name) => `/opt/bin/${name}`,
-    restartDelaysMs: [5, 10],
+    restartDelaysMs,
     onChange: () => {},
   });
   await tunnels.setupNgrok({ authtoken: 'token' });
@@ -73,7 +74,7 @@ const afterErrors = () => new Promise((resolve) => setImmediate(() => setImmedia
 const published = (url) => `${JSON.stringify({ lvl: 'info', msg: 'started tunnel', url })}\n`;
 
 test('a program that cannot start is not running, says why, and is started again with the back-off, until it runs', async (t) => {
-  const { tunnels, children, warns } = await setup(['never starts', 'never starts', 'never starts', 'runs']);
+  const { tunnels, children, warns } = await setup(['never starts', 'never starts', 'never starts', 'runs'], [100, 200]);
   t.after(() => tunnels.stop());
   tunnels.start();
   await settle();
@@ -82,9 +83,9 @@ test('a program that cannot start is not running, says why, and is started again
   await until(() => children.length >= 4);
   assert.equal(children.length, 4, 'tried again after each failure, then it ran');
   assert.deepEqual(warns, [
-    '[tunnel] ngrok could not be started, starting it again in 5 ms',
-    '[tunnel] ngrok could not be started, starting it again in 10 ms',
-    '[tunnel] ngrok could not be started, starting it again in 10 ms',
+    '[tunnel] ngrok could not be started, starting it again in 100 ms',
+    '[tunnel] ngrok could not be started, starting it again in 200 ms',
+    '[tunnel] ngrok could not be started, starting it again in 200 ms',
   ]);
   assert.equal(tunnels.status().ngrok.running, true);
   children[3].print(published('https://abc.ngrok-free.app'));
@@ -104,7 +105,7 @@ test('a spawn that throws, at the start and later from the timer, is told in the
 });
 
 test('a process that has no pipes because the system is out of file handles is not running, and is started again', async (t) => {
-  const { tunnels, children } = await setup(['no pipes', 'runs']);
+  const { tunnels, children } = await setup(['no pipes', 'runs'], [300]);
   t.after(() => tunnels.stop());
   tunnels.start();
   await settle();
@@ -127,7 +128,7 @@ test('an error of a process that runs is shown, and the process is left alone', 
 });
 
 test('turning access off while a start is waiting to be tried again leaves it off', async () => {
-  const { tunnels, children } = await setup(['never starts', 'runs']);
+  const { tunnels, children } = await setup(['never starts', 'runs'], [300]);
   tunnels.start();
   await settle();
   await afterErrors();

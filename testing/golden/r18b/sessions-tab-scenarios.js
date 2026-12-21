@@ -157,7 +157,7 @@ SCENARIOS['open-sessions'] = golden => run(golden, { sessions: 8, state: (/** @t
   const [p1, p2] = two(p.projects());
   const list = (/** @type {import('./types').PageProject | null} */ project) => w.projectOpenSessions(project).map(s => p.short(s.sessionId));
   add('p1 has S1, S5, S7 open (S3 stopped); p2 has S2, S6', { p1: list(p1), p2: list(p2), has1: w.projectHasOpenSessions(p1), has2: w.projectHasOpenSessions(p2) });
-  must(w.sessionMap.get(must(ids[4]))).archived = 1;
+  Reflect.set(must(w.sessionMap.get(must(ids[4]))), 'archived', 1);
   add('an archived session is not open for the tab', { p1: list(p1) });
   must(w.openSessions.get(must(ids[0]))).closed = true;
   must(w.openSessions.get(must(ids[6]))).closed = true;
@@ -674,7 +674,7 @@ function showAlone(p, i) {
 
 SCENARIOS['row-arming'] = golden => runRows(golden, {}, async (p, add) => {
   const { w, env, ids } = p;
-  must(w.sessionMap.get(must(ids[3]))).archived = 0;
+  Reflect.set(must(w.sessionMap.get(must(ids[3]))), 'archived', 0);
   const row = p.drawerRows([must(ids[0]), must(ids[1]), must(ids[2]), must(ids[3])], [must(ids[3])]);
   must(w.openSessions.get(must(ids[2]))).closed = true;
   must(w.openSessions.get(must(ids[1]))).shadow = {};
@@ -765,9 +765,9 @@ SCENARIOS['drag-cannot-drop'] = golden => runRows(golden, {}, async (p, add) => 
   must(w.openSessions.get(must(ids[2]))).shadow = {};
   await tryDrop(2, 'a session in a window of its own');
   must(w.openSessions.get(must(ids[2]))).shadow = null;
-  must(w.sessionMap.get(must(ids[2]))).archived = 1;
+  Reflect.set(must(w.sessionMap.get(must(ids[2]))), 'archived', 1);
   await tryDrop(2, 'an archived session');
-  must(w.sessionMap.get(must(ids[2]))).archived = 0;
+  Reflect.set(must(w.sessionMap.get(must(ids[2]))), 'archived', 0);
   w.activeSessionId = null;
   await tryDrop(2, 'nothing shown to drop on');
   w.activeSessionId = must(ids[2]);
@@ -832,7 +832,7 @@ SCENARIOS['can-drop'] = golden => run(golden, { sessions: 8 }, async (p, add) =>
   const { w, ids } = p;
   must(w.openSessions.get(must(ids[6]))).closed = true;
   must(w.openSessions.get(must(ids[2]))).shadow = {};
-  must(w.sessionMap.get(must(ids[4]))).archived = 1;
+  Reflect.set(must(w.sessionMap.get(must(ids[4]))), 'archived', 1);
   const can = (/** @type {number} */ a, /** @type {number} */ b) => w.canDropSession(must(ids[a]), must(ids[b]));
   add('canDropSession', {
     sameProject: can(0, 4),

@@ -14,7 +14,7 @@ export type GroupFolder = { projectPath: string; folder?: string; sessions?: unk
 declare module '../r18a/types' {
   interface PageSession {
     projectId?: string;
-    archived?: number | boolean;
+    archived?: boolean;
     slug?: string;
   }
   interface PageEntry {

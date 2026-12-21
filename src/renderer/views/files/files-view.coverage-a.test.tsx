@@ -163,7 +163,7 @@ describe('files with unsaved changes', () => {
     page.inProjectWindow.mockReturnValue(true);
     view.initFilesView();
     expect(api.listDrafts).not.toHaveBeenCalled();
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
     expect(() => view.initFilesView()).not.toThrow();
   });
 

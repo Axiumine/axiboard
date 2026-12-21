@@ -10,12 +10,13 @@ vi.mock('../../app/shell/open-session', () => ({ launchNewSession: (...args: unk
 
 import { must } from '../../../../testing/dom-query';
 import type { PProject } from '../projects/types';
+import { partly } from '../../../../testing/stand-in';
 import { sessionCommands } from './session-commands';
 
-const project = { id: 'p1', name: 'Shop', root: '/work/shop' } as PProject;
+const project = partly<PProject>({ id: 'p1', name: 'Shop', root: '/work/shop' });
 const api = {
-  getHarnesses: vi.fn(() => Promise.resolve([{ id: 'claude', label: 'Claude Code', enabled: true }, { id: 'codex', label: 'Codex' }, { id: 'opencode' }, { id: 'off', enabled: false }, { label: 'no id' }])),
-  getCodexModels: vi.fn(() => Promise.resolve([{ slug: 'gpt-5', label: 'GPT-5', visible: true }, { slug: 'hidden', visible: false }, { slug: 'bare' }, { label: 'no slug' }])),
+  getHarnesses: vi.fn((): Promise<{ id?: string; label?: string; enabled?: boolean }[] | null> => Promise.resolve([{ id: 'claude', label: 'Claude Code', enabled: true }, { id: 'codex', label: 'Codex' }, { id: 'opencode' }, { id: 'off', enabled: false }, { label: 'no id' }])),
+  getCodexModels: vi.fn((): Promise<{ slug?: string; label?: string; visible?: boolean }[] | null> => Promise.resolve([{ slug: 'gpt-5', label: 'GPT-5', visible: true }, { slug: 'hidden', visible: false }, { slug: 'bare' }, { label: 'no slug' }])),
 };
 
 beforeEach(() => { h.launched = []; Object.assign(window, { api }); });
@@ -45,11 +46,11 @@ test('the CLIs that are on, then each one’s models; the session starts with th
 });
 
 test('answers that are not lists give no choice', async () => {
-  api.getHarnesses.mockResolvedValueOnce(null as never);
+  api.getHarnesses.mockResolvedValueOnce(null);
   expect(await must(must(sessionCommands(project)[0]).choices)()).toEqual([]);
-  api.getCodexModels.mockResolvedValueOnce(null as never);
+  api.getCodexModels.mockResolvedValueOnce(null);
   const codex = { id: 'codex', label: 'Codex' };
-  api.getHarnesses.mockResolvedValueOnce([codex] as never);
+  api.getHarnesses.mockResolvedValueOnce([codex]);
   const [cli] = await must(must(sessionCommands(project)[0]).choices)();
   expect(await must(must(cli).choices)()).toEqual([]);
 });

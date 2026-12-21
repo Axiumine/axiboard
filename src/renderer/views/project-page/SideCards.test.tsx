@@ -13,22 +13,22 @@ const h = vi.hoisted(() => ({
   ids: new Map<number, string>(),
   data: null as null | { store: string },
   selected: { id: 'p1' },
-  toggle: vi.fn(() => Promise.resolve(true)),
-  append: vi.fn(() => Promise.resolve(true)),
-  renderSide: vi.fn(),
+  toggle: vi.fn<(...args: unknown[]) => Promise<boolean>>(() => Promise.resolve(true)),
+  append: vi.fn<(...args: unknown[]) => Promise<boolean>>(() => Promise.resolve(true)),
+  renderSide: vi.fn<(...args: unknown[]) => void>(),
   loadFiles: vi.fn(() => Promise.resolve()),
   loadRecent: vi.fn(() => Promise.resolve()),
   startMenu: vi.fn(),
-  editInline: vi.fn(),
+  editInline: vi.fn<(...args: [project: unknown, kind: string, entry: { id?: string; text: string }, span: unknown, afterSave: () => unknown]) => void>(),
   openFile: vi.fn(),
-  showTab: vi.fn(),
-  renderOverview: vi.fn(),
-  setTab: vi.fn(),
+  showTab: vi.fn<(...args: unknown[]) => void>(),
+  renderOverview: vi.fn<(...args: unknown[]) => void>(),
+  setTab: vi.fn<(...args: unknown[]) => void>(),
   detach: vi.fn(),
   attach: vi.fn(),
   stateDot: vi.fn((_state: string, extra: string) => `<span class="dot ${extra}"></span>`),
-  alert: vi.fn(),
-  clearCache: vi.fn(),
+  alert: vi.fn<(message: unknown) => void>(),
+  clearCache: vi.fn<() => void>(),
 }));
 
 vi.mock('./tabs-calls', () => ({
@@ -63,7 +63,11 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: h.alert, confirmOnTar
 
 import { SideCards } from './SideCards';
 import { recentFilesByProject } from './recent-files';
+import type { RecentFile } from './recent-files';
 import type { ShellFolder, ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
+import { instance, must } from '../../../../testing/must';
+import type { WindowApi } from '../../../common/ipc/types';
 
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 const folderAt = (path: string, mode = 'direct'): ShellFolder => ({ path, mode });
@@ -92,7 +96,7 @@ beforeEach(() => {
   h.data = null;
   h.selected = { id: 'p1' };
   recentFilesByProject.clear();
-  project = { id: 'p1', name: 'Alpha', root: '/demo/alpha', folders: [], addedFiles: [] } as unknown as ShellProject;
+  project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', folders: [], addedFiles: [] });
   side = document.createElement('div');
 });
 
@@ -149,7 +153,7 @@ describe('the Todos card', () => {
   test('a tick goes through the page, and the cards are drawn again; a refused one frees the box', async () => {
     h.todos = [todo(4, 'call')];
     const root = drawCards();
-    const box = pick(root, '#ws-todos input') as HTMLInputElement;
+    const box = instance(pick(root, '#ws-todos input'), HTMLInputElement);
     fireEvent.click(box);
     await flush();
     expect([h.toggle.mock.calls, h.renderSide.mock.calls]).toEqual([[[project, 'todos.md', 4, true]], [[project, side]]]);
@@ -163,7 +167,7 @@ describe('the Todos card', () => {
     h.todos = [todo(4, 'call')];
     h.data = { store: 'files' };
     const root = drawCards();
-    expect([(pick(root, '#ws-todos input') as HTMLInputElement).disabled, root.querySelector('#ws-todo-add'), pick(root, '#ws-todos .ws-todo-text').getAttribute('title')]).toEqual([true, null, null]);
+    expect([(instance(pick(root, '#ws-todos input'), HTMLInputElement)).disabled, root.querySelector('#ws-todo-add'), pick(root, '#ws-todos .ws-todo-text').getAttribute('title')]).toEqual([true, null, null]);
   });
 
   test('Start opens the menu of CLIs with the todo as the first prompt, and a double-click edits it', async () => {
@@ -174,7 +178,7 @@ describe('the Todos card', () => {
     fireEvent.click(start);
     expect(h.startMenu).toHaveBeenCalledWith(project, 'todos', 'call', 'todo:call', start);
     fireEvent.doubleClick(pick(root, '#ws-todos .ws-todo-text'));
-    const [, kind, entry, , afterSave] = h.editInline.mock.calls[0] as unknown as [unknown, string, { id?: string; text: string }, unknown, () => unknown];
+    const [, kind, entry, , afterSave] = must(h.editInline.mock.calls[0]);
     expect([kind, entry.id, entry.text]).toEqual(['todos', 't4', 'call']);
     await afterSave();
     expect(h.loadFiles).toHaveBeenCalledWith(project, { force: true });
@@ -183,7 +187,7 @@ describe('the Todos card', () => {
   test('Add opens a field: Enter appends the todo, Escape takes the field away', async () => {
     const root = drawCards();
     fireEvent.click(pick(root, '#ws-todo-add'));
-    const field = pick(root, '.ws-todo-input') as HTMLInputElement;
+    const field = instance(pick(root, '.ws-todo-input'), HTMLInputElement);
     field.value = 'phone Sam';
     fireEvent.keyDown(field, { key: 'Enter' });
     await flush();
@@ -201,8 +205,8 @@ describe('the Todos card', () => {
 
 describe('Recent Files', () => {
   const FILE = { relativePath: 'notes/a.md', name: 'a.md', added: Date.UTC(2026, 0, 2) };
-  const entry = (more: Partial<{ files: unknown[] | null; error: string | null }>): void => {
-    recentFilesByProject.set('p1', { at: 0, files: [], error: null, ...more } as never);
+  const entry = (more: Partial<{ files: RecentFile[] | null; error: string | null }>): void => {
+    recentFilesByProject.set('p1', { at: 0, files: [], error: null, ...more });
   };
 
   test('says what it is doing: looking, a failure, or nothing yet', () => {
@@ -278,30 +282,30 @@ describe('the attached folders', () => {
 });
 
 describe('the Added Files card', () => {
-  type Api = Record<string, (...args: unknown[]) => unknown>;
   const dropOf = (names: string[]) => ({ dataTransfer: { files: names.map(name => new File(['x'], name)), dropEffect: '' } });
-  let api: Api;
+  let api: Pick<WindowApi, 'getPathForFile' | 'addProjectFiles' | 'openPath'>;
   beforeEach(() => {
     api = {
       getPathForFile: (file: unknown) => {
-        const { name } = file as File;
+        if (!(file instanceof File)) throw new Error('not a File');
+        const { name } = file;
         if (name === 'bad') throw new Error('no path');
         return name === 'gone' ? '' : `/tmp/${name}`;
       },
       addProjectFiles: () => Promise.resolve({ ok: true, files: [{ name: 'a.txt', relativePath: 'added-files/a.txt' }], dirPath: '/demo/alpha/added-files' }),
       openPath: () => Promise.resolve({}),
     };
-    (window as unknown as { api: Api }).api = api;
+    window.api = partly<typeof window.api>(api);
   });
 
   test('a project with no added files has the drop target only', () => {
-    project.addedFiles = undefined;
+    delete project.addedFiles;
     const root = drawCards();
     expect([textOf(root, '.ws-added-files-card .ws-card-meta'), root.querySelector('#ws-added-files-open'), root.querySelector('.ws-added-list'), textOf(root, '.ws-added-drop-label')]).toEqual(['', null, null, 'Drop files here']);
   });
 
   test('the files are listed and counted, and Open shows the folder or tells the user what went wrong', async () => {
-    project.addedFiles = [{ name: 'a.txt', relativePath: 'added-files/a.txt' }, { name: 'b.txt', relativePath: 'added-files/b.txt' }] as never;
+    project.addedFiles = [{ name: 'a.txt', relativePath: 'added-files/a.txt' }, { name: 'b.txt', relativePath: 'added-files/b.txt' }];
     project.addedFilesPath = '/demo/alpha/added-files';
     const opened: unknown[] = [];
     api.openPath = (path: unknown) => { opened.push(path); return Promise.resolve(opened.length > 1 ? { error: 'Not there' } : {}); };
@@ -312,7 +316,7 @@ describe('the Added Files card', () => {
     fireEvent.click(pick(root, '#ws-added-files-open'));
     await flush();
     expect([opened, h.alert.mock.calls]).toEqual([['/demo/alpha/added-files', '/demo/alpha/added-files'], [['Not there']]]);
-    project.addedFiles = [{ name: 'one', relativePath: 'one' }] as never;
+    project.addedFiles = [{ name: 'one', relativePath: 'one' }];
     expect(textOf(drawCards(), '.ws-added-files-card .ws-card-meta')).toBe('1 file');
   });
 
@@ -382,16 +386,14 @@ describe('the Added Files card', () => {
 
 describe('the factory mark of a side todo', () => {
   test('a todo with an id has one, keyed todo:<id>; one without has none', async () => {
-    Object.assign(window as unknown as { api: object }, {
-      api: {
-        getFactoryState: vi.fn().mockResolvedValue({ settings: { enabled: true }, marks: [], jobs: [] }),
-        onFactoryChanged: vi.fn(),
-      },
+    window.api = partly<typeof window.api>({
+      getFactoryState: vi.fn().mockResolvedValue({ settings: { enabled: true }, marks: [], jobs: [] }),
+      onFactoryChanged: vi.fn(),
     });
     h.todos = [todo(1, 'call'), todo(2, 'write')];
     h.ids.set(1, 't1');
     const root = drawCards();
     await waitFor(() => expect(Array.from(root.querySelectorAll('.fx-mark')).map(mark => mark.getAttribute('data-factory-key'))).toEqual(['todo:t1']));
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
   });
 });

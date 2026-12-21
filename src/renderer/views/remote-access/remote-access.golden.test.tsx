@@ -11,10 +11,8 @@
 import { test } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
+import { golden } from '../../../../testing/golden-api';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r6/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -71,7 +69,7 @@ export interface View {
 function shot(view: View) {
   const doc = view.document;
   const overlay = doc.querySelector('body > .add-project-overlay');
-  const active = doc.activeElement as HTMLElement | null;
+  const active = doc.activeElement;
   return {
     buttonsHtml: view.html('#remote-access-devices-btn') + '\n' + view.html('#sidebar-expand-btn .remote-access-dot'),
     html: overlay ? golden.normalizeHtml(overlay) : '',

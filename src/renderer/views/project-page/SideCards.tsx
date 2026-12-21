@@ -26,6 +26,7 @@ import { more } from './tabs-page';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { RowFactoryMark } from '../factory/FactoryMark';
 import { FactoryCard } from './FactoryCard';
+import { textIn } from '../../../common/unknown-values';
 
 const MORE_TODOS = 8;
 
@@ -224,11 +225,9 @@ function FoldersCard({ project }: { project: ShellProject }): ReactElement {
   );
 }
 
-interface AddedFile { name: string; relativePath: string }
-
 /** Files dropped on the card are copied into added-files/ in the project folder. */
 function AddedFilesCard({ project, side }: CardProps): ReactElement {
-  const addedFiles = (project.addedFiles || []) as AddedFile[];
+  const addedFiles = project.addedFiles || [];
   const depth = useDrawRef(0);
   const [over, setOver] = useDrawState(false);
   const [busy, setBusy] = useDrawState(false);
@@ -245,9 +244,9 @@ function AddedFilesCard({ project, side }: CardProps): ReactElement {
 
     setBusy(true);
     setLabel(`Adding ${sourcePaths.length} file${sourcePaths.length === 1 ? '' : 's'}…`);
-    let result: { ok?: boolean; error?: string; files?: AddedFile[]; dirPath?: string; errors?: string[] } | undefined;
-    try { result = await window.api.addProjectFiles(project.id, sourcePaths) as typeof result; }
-    catch (err) { result = { error: (err as Error).message }; }
+    let result: Awaited<ReturnType<typeof window.api.addProjectFiles>>;
+    try { result = await window.api.addProjectFiles(project.id, sourcePaths); }
+    catch (err) { result = { error: textIn(err) }; }
     if (!result?.ok) {
       flushSync(() => { setBusy(false); setLabel('Drop files here'); });
       alertOnTarget(result?.error || 'Could not add the files.');
@@ -255,7 +254,7 @@ function AddedFilesCard({ project, side }: CardProps): ReactElement {
     }
 
     project.addedFiles = result.files || [];
-    project.addedFilesPath = result.dirPath || project.addedFilesPath;
+    if (result.dirPath) project.addedFilesPath = result.dirPath;
     more.filesState(project, project.root).cache.clear();
     own.renderSideCards(project, side);
     if (result.errors?.length) alertOnTarget(`Some items could not be added:\n\n${result.errors.join('\n')}`);
@@ -272,7 +271,7 @@ function AddedFilesCard({ project, side }: CardProps): ReactElement {
             className="ws-ghost ws-ghost--sm"
             id="ws-added-files-open"
             onClick={async () => {
-              const result = await window.api.openPath(project.addedFilesPath) as { error?: string } | undefined;
+              const result = await window.api.openPath(project.addedFilesPath);
               if (result?.error) alertOnTarget(result.error);
             }}
           >Open</button>

@@ -13,6 +13,7 @@ import { dracula } from '@ddietr/codemirror-themes/theme/dracula';
 import { tags, tagHighlighter } from '@lezer/highlight';
 import type { Highlighter, Tag } from '@lezer/highlight';
 import type { EditorPalette } from '../../../shared/src/app-themes';
+import { present } from '../../common/present';
 
 const THEME_EVENT = 'app-theme-changed';
 const FONT_EVENT = 'app-font-changed';
@@ -67,7 +68,7 @@ function paletteColours(p: EditorPalette & typeof ACCENT_VARIABLES): Extension[]
     '.cm-tooltip .cm-tooltip-arrow:after': { borderTopColor: p.widget.foreground, borderBottomColor: p.widget.foreground },
     '.cm-tooltip-autocomplete': { '& > ul > li[aria-selected]': { background: p.selection, color: p.foreground } },
   }, { dark: p.dark });
-  const style = HighlightStyle.define(p.rules.map(rule => ({ tag: appThemes()!.lezerTags<Tag>(rule.tags, tags), ...rule.style })));
+  const style = HighlightStyle.define(p.rules.map(rule => ({ tag: present(appThemes(), 'app themes').lezerTags<Tag>(rule.tags, tags), ...rule.style })));
   return [theme, syntaxHighlighting(style)];
 }
 
@@ -89,7 +90,7 @@ function editorColours(): Extension[] {
   const palette = { ...own, ...ACCENT_VARIABLES };
   const key = JSON.stringify(palette);
   if (!built.has(key)) built.set(key, paletteColours(palette));
-  return built.get(key)!;
+  return present(built.get(key), 'editor colours');
 }
 
 const coloursCompartment = new Compartment();
@@ -103,14 +104,15 @@ const themeSync = ViewPlugin.fromClass(class {
     this.follow = () => view.dispatch({ effects: coloursCompartment.reconfigure(editorColours()) });
     // The characters have another size: CodeMirror measures it once, as the
     // first fonts load, so it is told to again.
-    this.measure = () => { (view as unknown as { viewState: { mustMeasureContent: boolean | 'refresh' } }).viewState.mustMeasureContent = 'refresh'; view.requestMeasure(); };
+    // (CodeMirror's own field: nothing public asks it to measure the characters again.)
+    this.measure = () => { Reflect.set(Reflect.get(view, 'viewState'), 'mustMeasureContent', 'refresh'); view.requestMeasure(); };
     window.addEventListener(THEME_EVENT, this.follow);
     window.addEventListener(FONT_EVENT, this.measure);
   }
   destroy() {
     if (!this.follow) return;
     window.removeEventListener(THEME_EVENT, this.follow);
-    window.removeEventListener(FONT_EVENT, this.measure!);
+    window.removeEventListener(FONT_EVENT, present(this.measure, 'font listener'));
   }
 });
 
@@ -128,8 +130,9 @@ let tokenClasses: Highlighter | null = null;
  */
 function tokenClassHighlighter(): Highlighter | null {
   if (!tokenClasses && appThemes()) {
-    tokenClasses = tagHighlighter(appThemes()!.codeRules().map((rule, i) => ({
-      tag: appThemes()!.lezerTags<Tag>(rule.tags, tags), class: `sbt-${i}`,
+    const themes = present(appThemes(), 'app themes');
+    tokenClasses = tagHighlighter(themes.codeRules().map((rule, i) => ({
+      tag: themes.lezerTags<Tag>(rule.tags, tags), class: `sbt-${i}`,
     })));
   }
   return tokenClasses;

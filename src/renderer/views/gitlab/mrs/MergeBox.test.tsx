@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { ann, approvals, bob, ctxOf, flush, makeCtl, renderLive, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-mrs-kit';
 import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { MergeBox, statusRows } from './MergeBox';
+import { callsOf } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -15,11 +17,11 @@ function draw(extra: Parameters<typeof ctxOf>[1] = {}) {
   const ctx = ctxOf(makeCtl().ctl, extra);
   const view = renderLive(ctx.ctl, () => <MergeBox ctx={ctx} />);
   const rows = (): string[] => [...view.container.querySelectorAll('.pr-status-row')].map(row => row.textContent);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, ctx, rows, pick };
 }
 
-const sentKinds = (): string[] => world.api.editGitlabMergeRequest.mock.calls.map(call => (call[2] as { kind: string }).kind);
+const sentKinds = (): string[] => callsOf(world.api.editGitlabMergeRequest).map(call => (unchecked<{ kind: string }>(call[2])).kind);
 const press = async (id: string, view: ReturnType<typeof draw>): Promise<void> => { fireEvent.click(view.pick(id)); await flush(); };
 
 describe('what is known', () => {
@@ -99,7 +101,7 @@ describe('the buttons of an open merge request', () => {
     await press('#mr-rebase', view);
     expect(sentKinds()).toEqual(['rebase']);
     expect(draw({ head: { mergeability: { code: 'need_rebase', text: 'It needs a rebase', tone: 'blocked' } } }).pick('#mr-rebase')).not.toBeNull();
-    expect((draw({ head: { divergedCommits: 1, rebaseInProgress: true } }).pick('#mr-rebase') as HTMLButtonElement).disabled).toBe(true);
+    expect((unchecked<HTMLButtonElement>(draw({ head: { divergedCommits: 1, rebaseInProgress: true } }).pick('#mr-rebase'))).disabled).toBe(true);
   });
 
   test('a refusal is shown by the button, and the button comes back', async () => {
@@ -107,7 +109,7 @@ describe('the buttons of an open merge request', () => {
     const view = draw();
     await press('#mr-close', view);
     expect(screen.getByRole('alert').textContent).toBe('Nope');
-    expect((view.pick('#mr-close') as HTMLButtonElement).disabled).toBe(false);
+    expect((unchecked<HTMLButtonElement>(view.pick('#mr-close'))).disabled).toBe(false);
     world.api.editGitlabMergeRequest.mockResolvedValueOnce({ ok: false });
     await press('#mr-close', view);
     expect(screen.getByRole('alert').textContent).toBe('GitLab did not take the change.');
@@ -136,11 +138,11 @@ describe('merging', () => {
 
   test('is off when something blocks it, with the reason as the title; a draft and one the user may not merge too', () => {
     const blocked = draw({ head: { mergeability: { code: 'conflict', text: 'It has conflicts', tone: 'blocked' } } });
-    expect((blocked.pick('#mr-merge') as HTMLButtonElement).disabled).toBe(true);
+    expect((unchecked<HTMLButtonElement>(blocked.pick('#mr-merge'))).disabled).toBe(true);
     expect(blocked.pick('#mr-merge').title).toBe('It has conflicts');
-    expect((draw({ head: { draft: true } }).pick('#mr-merge') as HTMLButtonElement).disabled).toBe(true);
+    expect((unchecked<HTMLButtonElement>(draw({ head: { draft: true } }).pick('#mr-merge'))).disabled).toBe(true);
     const denied = draw({ head: { canMerge: false } });
-    expect((denied.pick('#mr-merge') as HTMLButtonElement).disabled).toBe(true);
+    expect((unchecked<HTMLButtonElement>(denied.pick('#mr-merge'))).disabled).toBe(true);
     expect(denied.pick('#mr-merge').title).toBe('Your account may not merge here');
     expect(draw().pick('#mr-merge').title).toBe('');
   });

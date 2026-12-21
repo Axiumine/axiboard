@@ -6,16 +6,20 @@
 // §2.7), this page's <html> attributes and <body> classes, and an empty
 // #app-container where the sidebar goes. This is the shell of another window's
 // document, set up the way a host sets up an iframe: copies by importNode, no UI.
+import { elementOf } from '../../ui/event-target';
 
 const STYLE_WAIT_MS = 3000;
 
+/** A link element, by its tag (the sidebar's window has classes of its own). */
+const isLink = (el: Element): el is HTMLLinkElement => el.tagName === 'LINK';
+
 /** A stylesheet or style of this page, copied into `target`; resolves once it applies. */
 export function copyStyle(target: Document, node: Element): Promise<unknown> {
-  const copy = target.importNode(node, true) as Element;
+  const copy = target.importNode(node, true);
   let ready: Promise<unknown> = Promise.resolve();
-  if (node.tagName === 'LINK') {
-    const link = copy as HTMLLinkElement;
-    link.href = (node as HTMLLinkElement).href;
+  if (isLink(node) && isLink(copy)) {
+    const link = copy;
+    link.href = node.href;
     ready = new Promise((done) => { link.onload = done; link.onerror = done; });
   }
   target.head.appendChild(copy);
@@ -39,6 +43,21 @@ export interface SidebarPage {
   stop(): void;
 }
 
+/** The MutationObserver class of `win` (the sidebar's window has its own). */
+function observerOf(win: Window): typeof MutationObserver;
+function observerOf(win: Window): unknown {
+  const found: unknown = Reflect.get(win, 'MutationObserver');
+  return found;
+}
+
+/** A node added to the source's head: a style or a stylesheet link is copied to the target. */
+function followAddedNode(target: Document, node: Node): void {
+  const element = elementOf(node);
+  // The theme's variables follow app-theme-changed (below).
+  if (element?.tagName === 'STYLE' && element.hasAttribute('data-app-theme-vars')) return;
+  if (element?.tagName === 'STYLE' || (element?.tagName === 'LINK' && element.getAttribute('rel') === 'stylesheet')) void copyStyle(target, element);
+}
+
 /** An empty page that looks like this one, kept like it until stop(). */
 export function buildSidebarPage(target: Document, source: Document = document, win: Window = window): SidebarPage {
   // With a doctype, as index.html: about:blank alone renders in quirks mode, and only document.write sets one.
@@ -55,18 +74,13 @@ export function buildSidebarPage(target: Document, source: Document = document, 
   container.id = 'app-container';
   target.body.appendChild(container);
   copyLook(target, source);
-  const MutationObserverOf = (win as unknown as { MutationObserver: typeof MutationObserver }).MutationObserver;
+  const MutationObserverOf = observerOf(win);
   const look = new MutationObserverOf(() => copyLook(target, source));
   look.observe(source.documentElement, { attributes: true });
   look.observe(source.body, { attributes: true, attributeFilter: ['class'] });
   const styles = new MutationObserverOf((changes) => {
     for (const change of changes) {
-      for (const node of Array.from(change.addedNodes)) {
-        const element = node as HTMLElement;
-        // The theme's variables follow app-theme-changed (below).
-        if (element.tagName === 'STYLE' && element.dataset.appThemeVars !== undefined) continue;
-        if (element.tagName === 'STYLE' || (element.tagName === 'LINK' && (element as HTMLLinkElement).rel === 'stylesheet')) void copyStyle(target, element);
-      }
+      for (const node of Array.from(change.addedNodes)) followAddedNode(target, node);
     }
   });
   styles.observe(source.head, { childList: true });

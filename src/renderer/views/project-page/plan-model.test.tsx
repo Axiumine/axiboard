@@ -21,17 +21,17 @@ import {
 } from './plan-model';
 import type { PlanData, PlanLink, PlanPhase } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1' });
 const api = { getProjectPlan: vi.fn(), applyPlanOps: vi.fn() };
-const win = window as unknown as { api: typeof api };
 
 const paths = { trackerPath: '/t.md', planPath: '/p.md', todosPath: '/d.md' };
 const phase: PlanPhase = {
   id: 'ph1', line: 3, title: 'Build', done: false, ticked: 1,
   items: [{ id: 'i1', line: 4, text: 'first', done: true }, { id: 'i2', line: 5, text: 'second', done: false }, { line: 6, text: 'third', done: false }],
 };
-const link = (itemText: string, sessionId: string, file = 'plan'): PlanLink => ({ file, itemText, sessionId, kind: 'start', at: 1 });
+const link = (itemText: string, sessionId: string, file = 'plan'): PlanLink => ({ file, itemText, sessionId, kind: 'start', at: '1' });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -39,7 +39,7 @@ beforeEach(() => {
   mocks.sessions.clear();
   mocks.own.planState.mockImplementation(planState);
   mocks.own.linksFor.mockImplementation(linksFor);
-  win.api = api;
+  window.api = partly<typeof window.api>(api);
   localStorage.clear();
 });
 
@@ -216,7 +216,9 @@ describe('the prompts', () => {
 });
 
 describe('planSignature', () => {
-  const plan = { phases: [phase, { ...phase, id: 'ph2', items: undefined as never }], done: 0, total: 2, next: null };
+  const noItems: PlanPhase = { ...phase, id: 'ph2' };
+  Reflect.deleteProperty(noItems, 'items');
+  const plan = { phases: [phase, noItems], done: 0, total: 2, next: null };
   const data: PlanData = {
     ...paths, plan, todos: [{ id: 't1', line: 1, text: 'call', done: false }],
     links: [link('first', 's1'), link('call', 's2', 'todos')], store: 'db', migrationError: null,

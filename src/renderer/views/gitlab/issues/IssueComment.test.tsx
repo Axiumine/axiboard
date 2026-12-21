@@ -17,6 +17,7 @@ import { IssueComment } from './IssueComment';
 import type { IssuesController } from './controller';
 import type { Message } from './model';
 import { REACTIONS } from './parts';
+import { unchecked } from '../../../../../testing/stand-in';
 
 /** The item at `index`, which the test knows is there. */
 function nth<T>(list: ArrayLike<T>, index: number): T {
@@ -35,7 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   tearDownWorld();
   vi.clearAllMocks();
-  const page = window as unknown as Record<string, unknown>;
+  const page = unchecked<Record<string, unknown>>(window);
   delete page.DOMPurify;
   delete page.marked;
 });
@@ -45,14 +46,14 @@ const note = (extra: Partial<Message> = {}): Message => message('101', { author:
 function draw(target: Message, headExtra: HeadExtra = {}, detail = {}) {
   const ctx = ctxOf(ctl, { head: headExtra, detail });
   const view = renderLive(ctl, () => <IssueComment ctx={ctx} message={target} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, ctx, pick, header: (): string => pick('.pr-msg-head').textContent };
 }
 
 const menu = (): MenuItem[] => menuOf(vi.mocked(showContextMenu));
 const entry = (label: string): MenuItem => menuEntry(vi.mocked(showContextMenu), label);
 const press = async (title: string): Promise<void> => { fireEvent.click(screen.getByRole('button', { name: title })); await flush(); };
-const sent = (): Record<string, unknown> => world.api.editGitlabIssue.mock.lastCall?.[2] as Record<string, unknown>;
+const sent = (): Record<string, unknown> => unchecked<Record<string, unknown>>(world.api.editGitlabIssue.mock.lastCall?.[2]);
 
 describe('the header', () => {
   test('the description says "opened this", with no Author badge', () => {
@@ -78,7 +79,7 @@ describe('the header', () => {
 
 describe('the text', () => {
   test('is drawn as Markdown, and a link in it opens in the browser', () => {
-    const page = window as unknown as Record<string, unknown>;
+    const page = unchecked<Record<string, unknown>>(window);
     page.DOMPurify = DOMPurify(window);
     page.marked = { parse: (text: string) => `<p>${text} <a href="https://x.test/page">this</a></p>` };
     const { pick } = draw(note());

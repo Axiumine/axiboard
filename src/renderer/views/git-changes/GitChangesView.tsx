@@ -18,20 +18,22 @@ import {
   GIT_SIDES, buildGitChangeTree, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSideLabel, gitEditKey,
   gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings,
 } from './changes-model';
-import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item, Side } from './changes-model';
+import type { DiffEntry, EditSession, GitChange, GitEditSession, GitRepo, GitTabState, Item, Side } from './changes-model';
 import {
   currentRepo, gitCanCommit, gitCanDiscard, gitCanEdit, gitCanStage, gitChangesViewMode, gitDiscard, gitStageFiles, gitStageLines,
   paintRepositories, prepareChanges, prepareRepository, refreshRepositories, requestDiff, rowMenuItems, setGitChangesViewMode, storeFor, tabState,
 } from './changes-store';
 import type { GitTabStore, Project } from './changes-store';
 import { gitExitEdit, gitSaveEdit, gitStartEdit, gitEditState, gitWatchEdit } from './edit-mode';
-import type { GitEditSession } from './edit-mode';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
 import { FoldedNote, FolderPane, canDiscardFolder, canDiscardRow, canDiscardTarget, entryNoun, isFolderEntry, rowParts } from './folder-entry';
 import { UnusableRepository } from './repo-unusable';
+import { elementOf } from '../../ui/event-target';
+import { present } from '../../../common/present';
+import { saidOr } from '../git-graph/view-values';
 
 export { gitChangesRefreshAfterCommit } from './changes-store';
 
@@ -40,7 +42,7 @@ const rowActs = (children: React.ReactNode): React.ReactElement => <span classNa
 
 function closestAct(event: React.MouseEvent): HTMLElement | null {
   // React hands a click on a text node over as a click on the element around it.
-  return (event.target as Element).closest<HTMLElement>('.git-row-act');
+  return elementOf(event.target)?.closest<HTMLElement>('.git-row-act') ?? null;
 }
 
 function fileIcon(name: string, opts?: { dir: boolean; open: boolean }): string {
@@ -255,7 +257,7 @@ function DiffHead({ store, repo, item, cached, pickable, picked, edit }: {
       <span className="git-diff-actions">
         <button type="button" className="ws-ghost ws-ghost--sm git-edit-exit" title="Back to the diff; what is not saved is dropped"
           onClick={() => { void gitExitEdit(store, repo, item); }}>Exit Edit Mode</button>
-        <SaveEditButton store={store} repo={repo} item={item} session={edit as GitEditSession} />
+        <SaveEditButton store={store} repo={repo} item={item} session={edit} />
       </span>
     );
   } else if (gitCanStage()) {
@@ -295,7 +297,7 @@ function DiffHead({ store, repo, item, cached, pickable, picked, edit }: {
 }
 
 function Hunks({ store, repo, item, cached, picked }: { store: GitTabStore; repo: GitRepo; item: Item; cached: DiffEntry; picked: Set<number> }): React.ReactElement {
-  const parsed = cached.parsed as DiffModel.ParsedDiff;
+  const parsed = present(cached.parsed, 'parsed diff');
   const verb = item.side === 'staged' ? 'Unstage' : 'Stage';
   return (
     <div className="git-hunks">
@@ -357,7 +359,7 @@ interface DiffMenuItem { label?: string; icon?: string; sep?: boolean; onClick?:
  * pointer; the hunk under the pointer; and Clear Selection while lines are picked.
  */
 export function diffMenuItems(store: GitTabStore, repo: GitRepo, item: Item, cached: DiffEntry, picked: Set<number>, pane: HTMLElement, target: Element | null): DiffMenuItem[] {
-  const parsed = cached.parsed as DiffModel.ParsedDiff;
+  const parsed = present(cached.parsed, 'parsed diff');
   const staged = item.side === 'staged';
   const verb = staged ? 'Unstage' : 'Stage';
   const icon = staged ? GICONS.minus(14) : GICONS.plus(14);
@@ -405,7 +407,7 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
           ref={(slot) => {
             if (!slot || slot.contains(editing.host)) return;
             slot.appendChild(editing.host);
-            (editing.view as { requestMeasure?: () => void }).requestMeasure?.();
+            editing.view.requestMeasure();
           }}
         />
       </>,
@@ -416,7 +418,7 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
   const stale = store.staleNote ? <div className="git-diff-note is-warning">{store.staleNote}</div> : null;
   if (!cached) return pane(isFolderEntry(change.path) ? <FolderPane head={<DiffHead store={store} repo={repo} item={item} cached={null} pickable={false} picked={new Set()} edit={null} />} /> : <>{stale}<div className="git-diff-empty">Loading diff…</div></>);
   if (cached.error) return pane(<>{stale}<div className="git-diff-empty">{cached.error}</div></>);
-  const parsed = cached.parsed as DiffModel.ParsedDiff;
+  const parsed = present(cached.parsed, 'parsed diff');
   const pickable = DiffModel.canPickLines(parsed) && !cached.truncated;
   // Picked lines belong to one exact diff; a new one starts with none.
   let entry = state.picked.get(key);
@@ -438,14 +440,14 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
   const handlers: React.HTMLAttributes<HTMLDivElement> = {};
   if (gitCanStage() && pickable) {
     handlers.onContextMenu = (event) => {
-      const items = diffMenuItems(store, repo, item, cached, picked, event.currentTarget, event.target as Element);
+      const items = diffMenuItems(store, repo, item, cached, picked, event.currentTarget, present(elementOf(event.target), 'target of the click'));
       if (!items.length) return;
       event.preventDefault();
       event.stopPropagation();
       pageDeps.showContextMenu(items, { x: event.clientX, y: event.clientY });
     };
     handlers.onMouseDown = (event) => {
-      const gutter = (event.target as Element).closest('.git-dl-gutter');
+      const gutter = elementOf(event.target)?.closest('.git-dl-gutter');
       const line = gutter?.closest<HTMLElement>('.git-dl[data-index]');
       if (!line || event.button !== 0) return;
       event.preventDefault();
@@ -466,7 +468,7 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
     handlers.onMouseOver = (event) => {
       const drag = store.drag;
       if (!drag) return;
-      const line = (event.target as Element).closest<HTMLElement>('.git-dl[data-index]');
+      const line = elementOf(event.target)?.closest<HTMLElement>('.git-dl[data-index]');
       if (!line) return;
       const range = new Set(between(drag.anchor, Number(line.dataset.index)));
       picked.clear();
@@ -640,7 +642,7 @@ function ChangesSection({ store, repo }: { store: GitTabStore; repo: GitRepo }):
         <span
           className="git-heading-right"
           onClick={(event) => {
-            const target = (event.target as Element).closest('[data-kn-act="git-impact"]');
+            const target = elementOf(event.target)?.closest('[data-kn-act="git-impact"]');
             if (target && pageDeps.knIsAttached(store.project, repo.path)) pageDeps.knOpenImpact(store.project, repo.path, 'uncommitted');
           }}
         >
@@ -727,10 +729,8 @@ function loadRepositories(store: GitTabStore): void {
   const state: GitTabState = tabState(project.id);
   const request = ++state.request;
   state.error = '';
-  type InfoResult = { ok?: boolean; error?: string; repositories?: GitRepo[] } | undefined;
-  window.api.getProjectGitInfo(project.id).then((raw) => {
+  window.api.getProjectGitInfo(project.id).then((result) => {
     if (request !== state.request) return;
-    const result = raw as InfoResult;
     if (!result?.ok) throw new Error(result?.error || 'Could not read Git information.');
     for (const entry of state.diffs.values()) entry.stale = true;
     state.repositories = result.repositories || [];
@@ -740,7 +740,7 @@ function loadRepositories(store: GitTabStore): void {
     }
   }).catch((err: unknown) => {
     if (request !== state.request) return;
-    state.error = (err as Error)?.message || 'Could not read Git information.';
+    state.error = saidOr(err, 'Could not read Git information.');
     if (body.isConnected) {
       store.mode = 'error';
       store.error = state.error;

@@ -9,6 +9,8 @@ vi.mock('./filter-menus', () => ({ openFilter: vi.fn() }));
 import { makeCtl, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-mrs-kit';
 import { FilterBar } from './FilterBar';
 import { openFilter } from './filter-menus';
+import { first, must } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 beforeEach(() => { setUpWorld(); });
 afterEach(tearDownWorld);
@@ -17,14 +19,14 @@ function draw(extra = {}) {
   const rig = makeCtl(extra);
   const spies = { setFilters: vi.spyOn(rig.ctl, 'setFilters').mockImplementation(() => {}), setState: vi.spyOn(rig.ctl, 'setState').mockImplementation(() => {}), clear: vi.spyOn(rig.ctl, 'clear').mockImplementation(() => {}) };
   const view = render(<FilterBar ctl={rig.ctl} data={rig.data} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, ...rig, ...spies, pick };
 }
 
 describe('the search', () => {
   test('shows the search that is on, and Enter searches for what was typed, trimmed', () => {
     const { pick, setFilters } = draw();
-    const box = pick('#mr-search') as HTMLInputElement;
+    const box = unchecked<HTMLInputElement>(pick('#mr-search'));
     fireEvent.change(box, { target: { value: '  cart  ' } });
     fireEvent.keyDown(box, { key: 'a' });
     expect(setFilters).not.toHaveBeenCalled();
@@ -35,7 +37,7 @@ describe('the search', () => {
   test('a search already on is in the box', () => {
     const rig = makeCtl();
     rig.data.filters.search = 'cart';
-    expect((render(<FilterBar ctl={rig.ctl} data={rig.data} />).container.querySelector('#mr-search') as HTMLInputElement).value).toBe('cart');
+    expect(must(render(<FilterBar ctl={rig.ctl} data={rig.data} />).container.querySelector<HTMLInputElement>('#mr-search')).value).toBe('cart');
   });
 });
 
@@ -47,7 +49,7 @@ describe('the menus', () => {
     const ids = [...container.querySelectorAll('.pr-filter-btn')].map(button => button.id);
     expect(ids).toEqual(['mr-filter-author', 'mr-filter-assignee', 'mr-filter-reviewer', 'mr-filter-labels', 'mr-filter-milestone', 'mr-filter-target', 'mr-filter-draft', 'mr-filter-sort']);
     expect([...container.querySelectorAll('.pr-filter-btn.is-on')].map(button => button.id)).toEqual(['mr-filter-author']);
-    fireEvent.click(container.querySelector('#mr-filter-labels') as HTMLElement);
+    fireEvent.click(first(container, '#mr-filter-labels'));
     expect(openFilter).toHaveBeenCalledWith(rig.ctl, 'labels', container.querySelector('#mr-filter-labels'));
   });
 
@@ -57,7 +59,7 @@ describe('the menus', () => {
     rig.data.filters.search = 'x';
     const clear = vi.spyOn(rig.ctl, 'clear').mockImplementation(() => {});
     const { container } = render(<FilterBar ctl={rig.ctl} data={rig.data} />);
-    fireEvent.click(container.querySelector('#mr-clear') as HTMLElement);
+    fireEvent.click(first(container, '#mr-clear'));
     expect(clear).toHaveBeenCalled();
   });
 });

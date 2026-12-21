@@ -4,13 +4,14 @@
 import { fireEvent, render } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { Labels, MilestoneLine, People, Section } from './side';
+import { must } from '../../../../../testing/must';
 
 test('a section has its title, what it holds and, for those who may edit it, a gear that passes its button on', () => {
   const edit = vi.fn();
   const { container, rerender } = render(<Section title="Labels" onEdit={edit}><i>inside</i></Section>);
   expect(container.querySelector('section')?.getAttribute('data-side')).toBe('labels');
   expect(container.querySelector('.pr-side-body')?.textContent).toBe('inside');
-  const gear = container.querySelector('.pr-side-edit') as HTMLButtonElement;
+  const gear = must(container.querySelector<HTMLButtonElement>('.pr-side-edit'));
   fireEvent.click(gear);
   expect(edit).toHaveBeenCalledWith(gear);
   rerender(<Section title="Labels" onEdit={null}><i>inside</i></Section>);

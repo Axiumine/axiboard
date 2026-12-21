@@ -5,13 +5,16 @@
 // project, a CLI's form) and the menus that list them. The launchers, the dialog and the tile view are stubs.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+interface Form { overrides: unknown; onStart(chosen: unknown): Promise<unknown> }
+type Project = { root: string; folders?: { path: string }[] };
+
 const mocks = vi.hoisted(() => ({
-  launchNew: vi.fn(),
-  showDialog: vi.fn(),
-  launchTerminal: vi.fn(),
-  resolveDefaults: vi.fn(),
-  projectForSession: vi.fn(),
-  placeTileSplit: vi.fn(),
+  launchNew: vi.fn<(project: unknown, options: unknown, behavior: unknown) => Promise<string | null | undefined>>(),
+  showDialog: vi.fn<(project: unknown, runtime: string, form: Form) => Promise<void>>(),
+  launchTerminal: vi.fn<(project: unknown, behavior: unknown) => Promise<string>>(),
+  resolveDefaults: vi.fn<(project: unknown) => Promise<Record<string, unknown>>>(),
+  projectForSession: vi.fn<(session: unknown) => { project: Project } | null>(),
+  placeTileSplit: vi.fn<(targetId: string, newId: string, options: unknown) => boolean>(),
   layouts: vi.fn((): unknown[] => []),
   windowItems: vi.fn((): unknown[] => []),
 }));
@@ -32,6 +35,9 @@ import { openSessions, sessionMap } from '../../app/shell/state';
 import { setProjectWindowInfo } from '../../app/shell/window-mode';
 import * as split from './session-split';
 import type { SplitKind, SplitMenuItem, SplitSourceSession } from './session-split';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
+import { must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 const APP = '/demo/app';
 const DEFAULTS = { model: 'sonnet', projectId: 'p0', trackId: 't0' };
@@ -152,8 +158,8 @@ describe('where a split runs and what it launches', () => {
 
   test('splitSourceSession reads the session map, then the open terminals', () => {
     const mapped = keep('S1');
-    openSessions.set('T1', { session: { sessionId: 'T1' } } as never);
-    openSessions.set('T2', {} as never);
+    openSessions.set('T1', partly<TerminalEntry>({ session: { sessionId: 'T1' } }));
+    openSessions.set('T2', partly<TerminalEntry>({}));
     expect(split.splitSourceSession('S1')).toBe(mapped);
     expect(split.splitSourceSession('T1')).toEqual({ sessionId: 'T1' });
     expect([split.splitSourceSession('T2'), split.splitSourceSession('none'), split.splitSourceSession(''), split.splitSourceSession(3)]).toEqual([null, null, null, null]);
@@ -191,7 +197,8 @@ describe('where a split runs and what it launches', () => {
 describe('splitSession', () => {
   test('a session that is not known starts nothing', async () => {
     expect(await split.splitSession('gone')).toBeNull();
-    expect([mocks.launchNew, mocks.launchTerminal].map(mock => mock.mock.calls.length)).toEqual([0, 0]);
+    expect(mocks.launchNew).not.toHaveBeenCalled();
+    expect(mocks.launchTerminal).not.toHaveBeenCalled();
   });
 
   test('like the session: it is launched with what it was launched with, and the new pane goes beside it', async () => {
@@ -204,7 +211,7 @@ describe('splitSession', () => {
 
   test('another CLI: the folder defaults with that CLI, without the project and the track of the defaults, and the caller places it', async () => {
     keep('S1');
-    const place = vi.fn();
+    const place = vi.fn<(newId: string) => void>();
     expect(await split.splitSession('S1', { kind: { runtime: 'opencode' }, place })).toBe('NEW');
     expect(mocks.launchNew).toHaveBeenCalledWith({ projectPath: APP, projectId: 'p', trackId: 't' }, { model: 'sonnet', runtime: 'opencode' }, { focus: false });
     expect([place.mock.calls, mocks.placeTileSplit.mock.calls.length]).toEqual([[['NEW']], 0]);
@@ -261,7 +268,7 @@ describe('splitSessionWithConfiguration', () => {
     keep('S1', { runtime: '' });
     split.rememberLaunchSpec('S1', { projectPath: APP, projectId: 'p', trackId: 't' }, { model: 'opus', worktree: true, runtime: 'claude' });
     await split.splitSessionWithConfiguration('S1');
-    const [project, cli, form] = mocks.showDialog.mock.calls[0] as [unknown, string, { overrides: unknown }];
+    const [project, cli, form] = must(mocks.showDialog.mock.calls[0]);
     expect([project, cli, form.overrides]).toEqual([{ projectPath: APP, projectId: 'p', trackId: 't' }, 'claude', { model: 'opus', worktree: false }]);
   });
 
@@ -269,7 +276,7 @@ describe('splitSessionWithConfiguration', () => {
     keep('S1', { runtime: 'claude' });
     const place = vi.fn();
     await split.splitSessionWithConfiguration('S1', { runtime: 'opencode', place });
-    const [project, cli, form] = mocks.showDialog.mock.calls[0] as [unknown, string, { overrides: unknown; onStart(chosen: unknown): Promise<unknown> }];
+    const [project, cli, form] = must(mocks.showDialog.mock.calls[0]);
     expect([project, cli, form.overrides]).toEqual([{ projectPath: APP, projectId: 'p', trackId: 't' }, 'opencode', {}]);
     await form.onStart({ runtime: 'opencode' });
     expect(mocks.launchNew).toHaveBeenCalledWith(project, { runtime: 'opencode' }, { focus: false });
@@ -279,7 +286,7 @@ describe('splitSessionWithConfiguration', () => {
   test('the form places the pane in the layout by default, and a start that fails or gives no id places nothing', async () => {
     keep('S1', { runtime: 'claude' });
     await split.splitSessionWithConfiguration('S1', { direction: 'right', scope: 'window' });
-    const onStart = (mocks.showDialog.mock.calls[0] as [unknown, string, { onStart(chosen: unknown): Promise<unknown> }])[2].onStart;
+    const { onStart } = must(mocks.showDialog.mock.calls[0])[2];
     await onStart({});
     expect(mocks.placeTileSplit).toHaveBeenCalledWith('S1', 'NEW', { direction: 'right', scope: 'window' });
     mocks.placeTileSplit.mockClear();
@@ -288,12 +295,13 @@ describe('splitSessionWithConfiguration', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     mocks.launchNew.mockRejectedValueOnce(new Error('no'));
     await onStart({});
-    expect([mocks.placeTileSplit.mock.calls.length, warn.mock.calls.length]).toEqual([0, 1]);
+    expect(mocks.placeTileSplit).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('the split menus', () => {
-  const start = vi.fn();
+  const start = vi.fn<(kind: SplitKind) => unknown>();
   const CLIS = ['Claude', 'Codex', 'OpenCode'];
   const labels = (items: SplitMenuItem[]): Array<string | undefined> => items.map(item => item.label);
   beforeEach(() => { start.mockReset(); });
@@ -303,7 +311,7 @@ describe('the split menus', () => {
     expect(labels(items)).toEqual(['Like this session', undefined, ...CLIS, 'Terminal', undefined, ...CLIS.map(name => `${name}, configure…`)]);
     expect(itemOf(items, 'Like this session').hint).toBe('Claude');
     for (const item of items) item.onClick?.();
-    expect(start.mock.calls.map(call => call[0] as SplitKind)).toEqual([
+    expect(start.mock.calls.map(call => call[0])).toEqual([
       null, { runtime: 'claude' }, { runtime: 'codex' }, { runtime: 'opencode' }, { terminal: true },
       { runtime: 'claude', configure: true }, { runtime: 'codex', configure: true }, { runtime: 'opencode', configure: true },
     ]);
@@ -324,7 +332,7 @@ describe('the split menus', () => {
     // The first row is the session's own folder; the project's own folder has no hint.
     expect(rows.map(row => row.hint)).toEqual(['in demo/app', '', 'in demo/docs']);
     for (const row of rows) clickOf(row)();
-    expect(start.mock.calls.map(call => call[0] as SplitKind)).toEqual([{ terminal: true }, { terminal: true, path: '/demo/shop' }, { terminal: true, path: '/demo/docs' }]);
+    expect(start.mock.calls.map(call => call[0])).toEqual([{ terminal: true }, { terminal: true, path: '/demo/shop' }, { terminal: true, path: '/demo/docs' }]);
     mocks.projectForSession.mockReturnValue({ project: { root: APP } });
     expect(split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start).filter(item => item.label === 'Terminal')).toHaveLength(1);
     mocks.projectForSession.mockReturnValue(null);

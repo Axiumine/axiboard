@@ -11,7 +11,7 @@ const BARE = { id: '/h/.claude-bare', dir: '/h/.claude-bare', label: '', signedI
 let getClaudeAccounts: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   getClaudeAccounts = vi.fn();
-  (window as unknown as { api: unknown }).api = { getClaudeAccounts };
+  Object.assign(window, { api: { getClaudeAccounts } });
 });
 afterEach(() => {
   claudeAccounts.set([]);

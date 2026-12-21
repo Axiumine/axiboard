@@ -25,6 +25,7 @@ vi.mock('./LoadEarlier', async (importOriginal) => {
 
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import { ChatView } from './ChatView';
+import { partly } from '../../../../testing/stand-in';
 
 const user = (id: string, text: string, extra: Partial<Extract<ChatItem, { kind: 'user' }>> = {}): ChatItem => ({ kind: 'user', id, text, ...extra });
 const assistant = (id: string, text: string): ChatItem => ({ kind: 'assistant', id, text });
@@ -45,7 +46,7 @@ function metrics(el: HTMLElement, values: { scrollHeight: number; clientHeight: 
   }
   return state;
 }
-const scroller = () => document.querySelector('.chat-scroll') as HTMLElement;
+const scroller = () => must(document.querySelector<HTMLElement>('.chat-scroll'));
 
 type Observer = { callback: () => void; disconnect: ReturnType<typeof vi.fn<() => void>> };
 let observers: Observer[];
@@ -139,7 +140,7 @@ describe('following the conversation', () => {
   test('a load asked for after the conversation went away leaves no anchor', () => {
     const onLoadEarlier = vi.fn();
     const { rerender } = render(view({ earlier: 25, onLoadEarlier }));
-    const onLoad = shownEarlier.props?.onLoad as (count: number) => void;
+    const onLoad = must(shownEarlier.props?.onLoad);
     rerender(view({ items: [], earlier: 25, onLoadEarlier, loading: true }));
     expect(document.querySelector('.chat-scroll')).toBeNull();
     onLoad(10);
@@ -168,7 +169,7 @@ describe('the way back to the latest message', () => {
   test('where the element cannot scroll by itself the jump sets the position', () => {
     render(view());
     const state = metrics(scroller(), { scrollHeight: 3000, clientHeight: 300, scrollTop: 100 });
-    (scroller() as unknown as { scrollTo?: unknown }).scrollTo = undefined;
+    Reflect.set(scroller(), 'scrollTo', undefined);
     fireEvent.scroll(scroller());
     fireEvent.click(screen.getByRole('button', { name: /Jump to latest/ }));
     expect(state.scrollTop).toBe(100);
@@ -247,7 +248,7 @@ describe('the viewer of images', () => {
 });
 
 describe('Find keys', () => {
-  const bar = () => document.querySelector('.chat-find-bar') as HTMLElement;
+  const bar = () => must(document.querySelector<HTMLElement>('.chat-find-bar'));
   const outside = () => {
     const el = document.createElement('input');
     document.body.appendChild(el);
@@ -255,7 +256,7 @@ describe('Find keys', () => {
   };
 
   beforeEach(() => {
-    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(partly<DOMRectList>({ length: 1 }));
   });
 
   test('Ctrl+F opens the bar, Cmd+F on a Mac', () => {
@@ -277,7 +278,7 @@ describe('Find keys', () => {
     expect(bar().style.display).toBe('none');
     unmount();
     vi.restoreAllMocks();
-    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([] as unknown as DOMRectList);
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(partly<DOMRectList>({ length: 0 }));
     render(view());
     fireEvent.keyDown(document.body, { key: 'f', ctrlKey: true });
     expect(bar().style.display).toBe('none');
@@ -303,7 +304,7 @@ describe('Find keys', () => {
     before.focus();
     fireEvent.keyDown(before, { key: 'f', ctrlKey: true });
     expect(bar().style.display).toBe('flex');
-    const field = bar().querySelector('input') as HTMLInputElement;
+    const field = must(bar().querySelector<HTMLInputElement>('input'));
     fireEvent.keyDown(field, { key: 'Escape' });
     expect(bar().style.display).toBe('none');
     expect(document.activeElement).toBe(before);
@@ -311,7 +312,7 @@ describe('Find keys', () => {
     before.focus();
     fireEvent.keyDown(before, { key: 'f', ctrlKey: true });
     before.remove();
-    fireEvent.keyDown(bar().querySelector('input') as HTMLInputElement, { key: 'Escape' });
+    fireEvent.keyDown(must(bar().querySelector<HTMLInputElement>('input')), { key: 'Escape' });
     expect(bar().style.display).toBe('none');
     expect(document.activeElement).not.toBe(before);
   });

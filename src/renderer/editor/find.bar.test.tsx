@@ -3,6 +3,8 @@
 // The find bar over an editor: opening and closing, the query and its options, going from match to match, the count,
 // and the history of what was searched.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { noRects } from '../../../testing/editor/rects';
+import { must } from '../../../testing/must';
 import { editorTarget, createFindBar, readHistory } from './find';
 import type { EditorView } from '@codemirror/view';
 import { areaOf, closeEditors, count, openEditor, part, press, type } from '../../../testing/editor/find-kit';
@@ -18,7 +20,7 @@ function clearHistory() {
 
 beforeEach(() => {
   clearHistory();
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getClientRects = () => noRects();
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 afterEach(() => {
@@ -30,7 +32,7 @@ afterEach(() => {
 /** A find bar over a new editor with `doc`. */
 function barOver(doc = DOC, options: Parameters<typeof openEditor>[1] = {}) {
   const view = openEditor(doc, options);
-  const parent = view.dom.parentElement as HTMLElement;
+  const parent = must(view.dom.parentElement);
   const bar = createFindBar(parent, editorTarget(view));
   const input = areaOf(bar.bar, '.cm-find-input');
   const replaceField = () => areaOf(bar.bar, '.cm-replace-input');
@@ -50,7 +52,7 @@ describe('opening and closing', () => {
 
   test('an element that is placed already is left as it is', () => {
     const view = openEditor('x');
-    const parent = view.dom.parentElement as HTMLElement;
+    const parent = must(view.dom.parentElement);
     parent.style.position = 'absolute';
     createFindBar(parent, editorTarget(view));
     expect(parent.style.position).toBe('absolute');

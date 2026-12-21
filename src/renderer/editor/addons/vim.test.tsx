@@ -4,9 +4,14 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { EditorView } from '@codemirror/view';
 import { Vim } from '@replit/codemirror-vim';
+import { must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 const defineEx = vi.spyOn(Vim, 'defineEx');
-type WriteCommand = (cm: { cm6?: EditorView }) => void;
+type Write = Parameters<typeof Vim.defineEx>[2];
+type Cm = Parameters<Write>[0];
+type Params = Parameters<Write>[1];
+type WriteCommand = (cm: Partial<Cm>) => void;
 let addon: typeof import('./vim');
 let writeCommand: WriteCommand;
 
@@ -15,7 +20,8 @@ beforeAll(async () => {
   // The call is read at once: the mocks are cleared between a hook and a test.
   const call = defineEx.mock.calls.find(([name]) => name === 'write');
   expect(call?.[1]).toBe('w');
-  writeCommand = call?.[2] as unknown as WriteCommand;
+  const write = must(call?.[2]);
+  writeCommand = (cm) => { write(partly<Cm>(cm), partly<Params>({})); };
 });
 afterEach(() => { document.body.replaceChildren(); });
 

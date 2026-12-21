@@ -47,11 +47,10 @@ vi.mock('../tiles/tile-view', () => ({
 import * as sw from './session-window';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { sessionWindow } from '../../app/shell/window-mode';
+import { keepOpen } from '../../../../testing/open-session-fake';
+import { unchecked } from '../../../../testing/stand-in';
 
 type Fn = ReturnType<typeof vi.fn>;
-interface Api { [name: string]: Fn }
-const w = window as unknown as { api?: Api };
-
 function entry(id: string | null, extra: Record<string, unknown> = {}): sw.ReplayEntry & { terminal: { write: Fn } } {
   return {
     ...(id ? { session: { sessionId: id } } : {}),
@@ -68,7 +67,7 @@ beforeEach(() => {
   stubs.tileStore.mockReturnValue({ all: () => [], drop: vi.fn() });
   openSessions.clear();
   sessionMap().clear();
-  app.activePtyIds = new Set() as never;
+  app.activePtyIds = new Set<string>();
   app.activeSessionId = null;
   sw.replayExpected.clear();
   sw.sessionWindowQuiet.clear();
@@ -78,13 +77,13 @@ beforeEach(() => {
   document.body.innerHTML = '';
   document.body.className = '';
   document.title = '';
-  w.api = {};
+  Reflect.set(window, 'api', {});
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-  delete w.api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 test('the window knows its session from the address, and the shell is told', () => {
@@ -107,10 +106,10 @@ test('a terminal answers and takes input, unless it reads a replay or stands for
 
 test('a terminal that cannot be muted is reported with its session', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const broken = { session: { sessionId: 'a' }, terminal: null } as unknown as sw.ReplayEntry;
+  const broken = unchecked<sw.ReplayEntry>({ session: { sessionId: 'a' }, terminal: null });
   sw.muteTerminalInput(broken);
   expect(warn).toHaveBeenCalledWith('[session window] Could not set whether the terminal of', 'a', 'answers:', expect.any(TypeError));
-  sw.muteTerminalInput({ terminal: null } as unknown as sw.ReplayEntry);
+  sw.muteTerminalInput(unchecked({ terminal: null }));
   expect(warn).toHaveBeenLastCalledWith('[session window] Could not set whether the terminal of', undefined, 'answers:', expect.any(TypeError));
 });
 
@@ -171,11 +170,11 @@ test('after open-terminal answers, a session that was started answers at once an
 test('when the whole replay came the buffer is written and the terminal answers once xterm has read it', () => {
   sw.onTerminalReplayed('nobody');
   const idle = entry('a');
-  openSessions.set('a', idle as never);
+  keepOpen('a', idle);
   sw.onTerminalReplayed('a');
   expect(stubs.flushTerminalBuffer).not.toHaveBeenCalled();
   const live = entry('b', { replaying: true });
-  openSessions.set('b', live as never);
+  keepOpen('b', live);
   sw.onTerminalReplayed('b');
   expect(stubs.flushTerminalBuffer).toHaveBeenCalledWith('b');
   expect(live.terminal.write).toHaveBeenCalledWith('', expect.any(Function));
@@ -240,12 +239,12 @@ test('a session is opened as the lists know it, then as main describes a live on
   stubs.persisted = [saved];
   expect(await sw.sessionToOpen('p')).toBe(saved);
 
-  w.api = { getSessionStates: vi.fn().mockResolvedValue([
+  Reflect.set(window, 'api', { getSessionStates: vi.fn().mockResolvedValue([
     { sessionId: 'a', projectPath: '/p', projectId: 'pid', trackId: 't', runtime: 'codex' },
     { sessionId: 'plain', type: 'terminal', projectPath: '/q' },
     { sessionId: 'bare' },
     { sessionId: 'gone', exited: true },
-  ]) };
+  ]) });
   const agent = await sw.sessionToOpen('a');
   expect(agent).toMatchObject({ sessionId: 'a', summary: 'New session', projectPath: '/p', projectId: 'pid', trackId: 't', runtime: 'codex', name: null, starred: 0 });
   expect(sessionMap().get('a')).toBe(agent);
@@ -257,9 +256,9 @@ test('a session is opened as the lists know it, then as main describes a live on
 
 test('main that cannot say which sessions run, or says nothing, leaves nothing to open', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  w.api = { getSessionStates: vi.fn().mockRejectedValue(new Error('down')) };
+  Reflect.set(window, 'api', { getSessionStates: vi.fn().mockRejectedValue(new Error('down')) });
   expect(await sw.sessionToOpen('a')).toBeNull();
   expect(warn).toHaveBeenCalledWith('[session window] Could not ask main which sessions run:', expect.any(Error));
-  w.api = { getSessionStates: vi.fn().mockResolvedValue(null) };
+  Reflect.set(window, 'api', { getSessionStates: vi.fn().mockResolvedValue(null) });
   expect(await sw.sessionToOpen('a')).toBeNull();
 });

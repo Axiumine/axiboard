@@ -7,6 +7,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vi
 import { installBrowserParts, resetWorld } from '../../../../testing/overview-kit';
 import { ovState } from './overview';
 import * as pan from './pan';
+import { first } from '../../../../testing/must';
+import { overviewEntry } from '../../../../testing/overview-stand-ins';
+import { partly } from '../../../../testing/stand-in';
+import { queryOf } from '../../../../testing/test-dom';
 
 beforeAll(installBrowserParts);
 
@@ -19,7 +23,7 @@ function limitScroll<T extends object>(target: T, start: number, max: number): T
     scrollTop: { configurable: true, get: () => top, set: (next: number) => { top = Math.min(max, Math.max(0, next)); } },
   });
 }
-const scroller = (start: number, max: number): HTMLElement => limitScroll({} as HTMLElement, start, max);
+const scroller = (start: number, max: number): HTMLElement => limitScroll(partly<HTMLElement>({}), start, max);
 
 describe('one axis of a move', () => {
   test('a move against the offset first brings the offset back', () => {
@@ -29,11 +33,11 @@ describe('one axis of a move', () => {
   });
 
   test('the scrollers take what they can, in order, and the area takes the rest', () => {
-    const first = scroller(10, 100);
-    const second = scroller(0, 100);
-    expect(pan.overviewPanAxis(15, 0, [first, second], 'scrollLeft')).toBe(5);
-    expect(first.scrollLeft).toBe(0);
-    expect(second.scrollLeft).toBe(0);
+    const one = scroller(10, 100);
+    const two = scroller(0, 100);
+    expect(pan.overviewPanAxis(15, 0, [one, two], 'scrollLeft')).toBe(5);
+    expect(one.scrollLeft).toBe(0);
+    expect(two.scrollLeft).toBe(0);
   });
 
   test('a scroller that takes it all leaves no move past the edge, and nothing to take it all goes to the offset', () => {
@@ -62,15 +66,15 @@ function page(): { root: HTMLElement; body: HTMLElement; cards: HTMLElement } {
   const root = document.createElement('div');
   root.innerHTML = '<div class="ov-header"></div><div class="ov-body"><div class="ov-cards"></div></div>';
   document.body.appendChild(root);
-  const cards = root.querySelector('.ov-cards') as HTMLElement;
+  const cards = first(root, '.ov-cards');
   ovState.cardsEl = cards;
-  return { root, body: root.querySelector('.ov-body') as HTMLElement, cards };
+  return { root, body: first(root, '.ov-body'), cards };
 }
 
 function pointer(type: string, init: { id?: number; x?: number; y?: number; button?: number } = {}): PointerEvent {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: init.x ?? 0, clientY: init.y ?? 0, button: init.button ?? 0 });
   Object.defineProperty(event, 'pointerId', { value: init.id ?? 1 });
-  return event as PointerEvent;
+  return partly<PointerEvent>(event);
 }
 
 beforeEach(() => { resetWorld(); });
@@ -85,7 +89,7 @@ describe('the button and the shield', () => {
   test('the button sits at the end of the header, off, with its title', () => {
     const { root } = page();
     pan.mountOverviewPan(root);
-    const button = root.querySelector('.ov-pan-btn') as HTMLButtonElement;
+    const button = queryOf(root, '.ov-pan-btn', HTMLButtonElement);
     expect(button.parentElement?.className).toBe('ov-header');
     expect(button.querySelector('svg')).not.toBeNull();
     expect(button.getAttribute('aria-pressed')).toBe('false');
@@ -96,7 +100,7 @@ describe('the button and the shield', () => {
   test('a click turns it on, with a shield over the body, and a click again turns it off', () => {
     const { root, body } = page();
     pan.mountOverviewPan(root);
-    const button = root.querySelector('.ov-pan-btn') as HTMLButtonElement;
+    const button = queryOf(root, '.ov-pan-btn', HTMLButtonElement);
     button.click();
     expect(pan.isOverviewPanOn()).toBe(true);
     expect(body.querySelector('.ov-pan-shield')).not.toBeNull();
@@ -146,7 +150,7 @@ describe('a drag and the wheel', () => {
     limitScroll(cards, 0, 0);
     pan.mountOverviewPan(root);
     pan.setOverviewPan(true);
-    return { shield: body.querySelector('.ov-pan-shield') as HTMLElement, cards, body };
+    return { shield: first(body, '.ov-pan-shield'), cards, body };
   }
 
   test('the left or middle button starts a drag, which captures the pointer; the right one does not', () => {
@@ -195,7 +199,7 @@ describe('a drag and the wheel', () => {
     shield.dispatchEvent(pointer('pointerdown', { id: 1 }));
     shield.dispatchEvent(pointer('pointermove', { id: 2, x: 50 }));
     expect(pan.ovPan.x).toBe(0);
-    ovState.maximized = {} as never;
+    ovState.maximized = overviewEntry();
     shield.dispatchEvent(pointer('pointermove', { id: 1, x: 50 }));
     expect(pan.ovPan.x).toBe(0);
     ovState.maximized = null;
@@ -232,7 +236,7 @@ describe('a drag and the wheel', () => {
     expect(cards.scrollLeft).toBe(25);
     wheel({ deltaY: 10, shiftKey: true });
     expect(cards.scrollLeft).toBe(35);
-    ovState.maximized = {} as never;
+    ovState.maximized = overviewEntry();
     wheel({ deltaY: 100 });
     expect(cards.scrollTop).toBe(40);
     expect([pan.ovPan.x, pan.ovPan.y]).toEqual([0, 0]);

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { need } from '../../../testing/need-value';
 import { PromptDialog } from './PromptDialog';
 import { promptDialogHtml, showPromptDialog } from './prompt-dialog';
+import { instance } from '../../../testing/must';
 
 afterEach(() => {
   cleanup();
@@ -47,7 +48,7 @@ describe('<PromptDialog>', () => {
 
   test('shows the label, the help, the placeholder, the type and the minimum', () => {
     render(<PromptDialog title="Count" label="How many" help="At least one" placeholder="1" type="number" min={1} value="3" onResult={() => {}} />);
-    const input = need(document.getElementById('ws-prompt-input'), 'input') as HTMLInputElement;
+    const input = instance(need(document.getElementById('ws-prompt-input'), 'input'), HTMLInputElement);
     expect(screen.getByText('How many')).toBeInTheDocument();
     expect(screen.getByText('At least one')).toBeInTheDocument();
     expect([input.type, input.min, input.placeholder, input.value]).toEqual(['number', '1', '1', '3']);
@@ -56,7 +57,7 @@ describe('<PromptDialog>', () => {
 
   test('without options the field is plain text with no minimum, label or help', () => {
     render(<PromptDialog title="Name" onResult={() => {}} />);
-    const input = need(document.getElementById('ws-prompt-input'), 'input') as HTMLInputElement;
+    const input = instance(need(document.getElementById('ws-prompt-input'), 'input'), HTMLInputElement);
     expect([input.type, input.hasAttribute('min')]).toEqual(['text', false]);
     expect(document.querySelector('.new-project-label')).toBeNull();
     expect(document.querySelector('.add-project-hint')).toBeNull();

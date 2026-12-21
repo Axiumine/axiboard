@@ -12,6 +12,7 @@ import {
 import { LEVEL_LABELS } from '../../../../shared/src/factory-labels';
 import { useFactoryRequest } from './use-request';
 import type { FolderDraft } from '../../../../shared/src/factory-settings-draft';
+import { present } from '../../../common/present';
 
 interface FolderProps {
   projectId: string;
@@ -97,7 +98,7 @@ export function FolderSection({ projectId, folder, draft, view, onChange }: Read
       <Field label={FIELD_TEXT.commitStyle.label}>
         <select
           className="settings-select" aria-label="Commit style" value={draft.commitStyle}
-          onChange={event => onChange({ commitStyle: event.target.value as FolderDraft['commitStyle'] })}
+          onChange={event => onChange({ commitStyle: present(COMMIT_STYLE_OPTIONS.find(option => option.value === event.target.value), 'commit style').value })}
         >
           {COMMIT_STYLE_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select>

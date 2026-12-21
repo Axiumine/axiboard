@@ -7,6 +7,7 @@ import type { FactoryPreflight } from '../../../common/ipc/factory-api';
 import { installApi, restoreApi, settingsOf } from './panels.scenarios';
 import { FolderSection } from './FolderSection';
 import { folderDraftOf } from '../../../../shared/src/factory-settings-draft';
+import { callsOf } from '../../../../testing/must';
 
 afterEach(restoreApi);
 
@@ -67,7 +68,7 @@ test('each field reports its change', () => {
   fireEvent.change(screen.getByLabelText('Base branch'), { target: { value: 'develop' } });
   fireEvent.change(screen.getByLabelText('Commit style'), { target: { value: 'conventional' } });
   fireEvent.change(screen.getByLabelText('Protected paths'), { target: { value: 'a\nb' } });
-  expect(onChange.mock.calls).toEqual([
+  expect(callsOf(onChange)).toEqual([
     [{ checkCommand: 'npm test' }], [{ setupCommand: 'npm ci' }], [{ baseBranch: 'develop' }], [{ commitStyle: 'conventional' }], [{ protectedPaths: 'a\nb' }],
   ]);
   expect(screen.getByRole('heading', { name: FOLDER })).toBeInTheDocument();

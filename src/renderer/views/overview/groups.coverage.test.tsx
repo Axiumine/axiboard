@@ -6,17 +6,18 @@
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installBrowserParts, mocks, resetWorld } from '../../../../testing/overview-kit';
 import { app } from '../../app/shell/state';
+import type { MenuItem } from '../../ui/menu-model';
 import * as groups from './groups';
+import { queryOf } from '../../../../testing/test-dom';
 
 beforeAll(installBrowserParts);
 beforeEach(() => resetWorld());
 
-type Item = { label?: string; hint?: string; sep?: boolean; onClick?: () => unknown; submenu?: unknown[] };
 const FOLDER = { group: { kind: 'folder', path: '/demo/alpha', key: '/demo/alpha', label: 'alpha' } };
 const WORKTREE = '/demo/alpha/.claude/worktrees/spike';
 const anchor = (): HTMLElement => document.createElement('button');
-const items = (group: Parameters<typeof groups.overviewGroupMenuItems>[0], at: Element = anchor()): Item[] => groups.overviewGroupMenuItems(group, at);
-const itemOf = (list: Item[], label: string): Item => {
+const items = (group: Parameters<typeof groups.overviewGroupMenuItems>[0], at: HTMLElement = anchor()): MenuItem[] => groups.overviewGroupMenuItems(group, at);
+const itemOf = (list: MenuItem[], label: string): MenuItem => {
   const found = list.find(item => item.label === label);
   if (!found) throw new Error(`No item "${label}" in ${list.map(item => item.label).join(', ')}`);
   return found;
@@ -39,7 +40,7 @@ describe('the folder of a group', () => {
     mocks.findProject.mockReturnValueOnce(listed);
     expect(groups.overviewGroupFolder({ path: '/demo/alpha' })).toBe(listed);
     const known = { projectPath: '/demo/alpha', folder: '-demo-alpha', sessions: [] };
-    app.cachedAllProjects = [known] as never;
+    app.cachedAllProjects = [known];
     expect(groups.overviewGroupFolder({ path: '/demo/alpha' })).toBe(known);
     expect(groups.overviewGroupFolder({ path: '/demo/zeta' })).toMatchObject({ projectPath: '/demo/zeta', sessions: [] });
   });
@@ -59,7 +60,7 @@ describe('the + of a group', () => {
     mocks.newSessionItems.mockReturnValue(menu);
     const button = anchor();
     groups.overviewGroupNew({ kind: 'project', projectId: 'p1' }, button);
-    expect(mocks.newSessionItems).toHaveBeenCalledWith(project);
+    expect(mocks.newSessionItems).toHaveBeenCalledWith(project, null);
     expect(mocks.showContextMenu).toHaveBeenCalledWith(menu, { anchor: button });
   });
 
@@ -162,10 +163,10 @@ describe('the header', () => {
     const element = header();
     groups.decorateOverviewGroupHeader(element, FOLDER.group);
     groups.decorateOverviewGroupHeader(element, { kind: 'folder', path: '/demo/beta' });
-    const plus = element.querySelector('.ov-group-new') as HTMLButtonElement;
+    const plus = queryOf(element, '.ov-group-new', HTMLButtonElement);
     plus.click();
     expect(mocks.showNewSessionPopover).toHaveBeenCalledWith(expect.objectContaining({ projectPath: '/demo/beta' }), plus);
-    const more = element.querySelector('.ov-group-more') as HTMLButtonElement;
+    const more = queryOf(element, '.ov-group-more', HTMLButtonElement);
     more.click();
     expect(mocks.showContextMenu).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ label: 'Folder settings' })]), { anchor: more });
   });

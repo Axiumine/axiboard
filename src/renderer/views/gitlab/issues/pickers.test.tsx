@@ -16,6 +16,8 @@ import { closeOpenSidePicker, openPrSidePicker } from '../../pull-requests/side-
 import type { PickItem, SidePickerOptions } from '../../pull-requests/side-picker';
 import type { IssuesController } from './controller';
 import { candidates, pickItems, pickMilestone, withScopes } from './pickers';
+import { callsOf } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 const menuMock = vi.mocked(showContextMenu);
 const pickerMock = vi.mocked(openPrSidePicker);
@@ -36,8 +38,8 @@ beforeEach(() => {
 });
 afterEach(tearDownWorld);
 
-const opened = (): SidePickerOptions => pickerMock.mock.lastCall?.[0] as SidePickerOptions;
-const rows = (): (MenuEntry & { label?: string; icon?: string; hint?: string; onClick?: () => void })[] => menuMock.mock.lastCall?.[0] as never;
+const opened = (): SidePickerOptions => unchecked<SidePickerOptions>(pickerMock.mock.lastCall?.[0]);
+const rows = (): (MenuEntry & { label?: string; icon?: string; hint?: string; onClick?: () => void })[] => unchecked<never>(menuMock.mock.lastCall?.[0]);
 
 test('candidates ask main for the kind and the query of the repository, on the remote in use', async () => {
   world.api.getGitlabIssueCandidates.mockResolvedValue({ ok: true, items: [bug] });
@@ -102,7 +104,7 @@ describe('pickMilestone', () => {
     ]);
     rows()[3]?.onClick?.();
     rows()[1]?.onClick?.();
-    expect(done.mock.calls).toEqual([[v2], [null]]);
+    expect(callsOf(done)).toEqual([[v2], [null]]);
     await pickMilestone(ctl, document.createElement('i'), null, done);
     expect(rows()[1]?.icon).toBe(check);
   });

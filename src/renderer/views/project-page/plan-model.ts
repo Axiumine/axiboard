@@ -11,13 +11,11 @@ import { lexical } from './tabs-page';
 import type { PSession } from './tabs-page';
 import type { ShellProject } from './shell-state';
 import { rememberPlanFiles } from './project-files';
+import { present } from '../../../common/present';
+import { fieldsOf, textIn } from '../../../common/unknown-values';
+import type { PlanArchive, PlanData, PlanItem, PlanLink, PlanPhase, PlanSummary } from '../../../common/ipc/plan-api';
 
-export interface PlanItem { id?: string; line: number; text: string; done: boolean; archivedAt?: string | null }
-export interface PlanPhase { id?: string; line: number; title: string; headingDone?: boolean | null; done: boolean; ticked: number; items: PlanItem[]; archivedAt?: string | null }
-export interface PlanSummary { phases: PlanPhase[]; done: number; total: number; next: { id?: string; line: number; title?: string } | null }
-/** What the archive holds: counted apart, as the window has its phases and todos only while it shows them. */
-export interface PlanArchive { phases: number; phasesDone: number; todos: number; todosDone: number }
-export interface PlanLink { file: string; itemText: string; sessionId: string; kind: string; at: number | string }
+export type { PlanArchive, PlanData, PlanItem, PlanLink, PlanPhase, PlanSummary };
 
 /** A change to the phases, items and todos (plan-store.ts PlanOp): `after` is a sibling's id, null for the first place. */
 export type PlanOp =
@@ -31,26 +29,6 @@ export type PlanOp =
   | { op: 'archive'; id: string }
   | { op: 'unarchive'; id: string }
   | { op: 'move'; id: string; after?: string | null };
-
-/** get-project-plan's answer when it worked. */
-export interface PlanData {
-  ok?: boolean;
-  plan?: PlanSummary;
-  todos?: PlanItem[];
-  links?: PlanLink[];
-  /** Left out by a plan still in its files. `plan.done` and `plan.total` count the archive too. */
-  archive?: PlanArchive;
-  trackerPath: string;
-  planPath: string;
-  todosPath: string;
-  /** The plan has phases. */
-  hasPlan?: boolean;
-  /** Where the plan is: 'db' (Axiboard's database), or 'files' when it could not be moved yet (read only). */
-  store?: 'db' | 'files';
-  /** Why the move into the database failed, for the banner with Retry. */
-  migrationError?: string | null;
-  backupDir?: string | null;
-}
 
 /** A session that still wrote one of the old files after the move (project-plan-straggler). */
 export interface PlanWriter { file: string; sessionId: string | null }
@@ -93,7 +71,7 @@ export function keepShowsArchived(show: boolean): void {
 export const phaseKey = (phase: { id?: string; line: number }): number | string => phase.id ?? phase.line;
 
 /** The plan could not be moved into the database: the tabs only read it. */
-export const planReadOnly = (data: PlanData | null | undefined): boolean => data?.store === 'files';
+export const planReadOnly = (data: Pick<PlanData, 'store'> | null | undefined): boolean => data?.store === 'files';
 
 export const planTabState = new Map<string, PlanTabState>(); // projectId → { data, error, expanded: Set<phase line>, showDone }
 
@@ -106,14 +84,20 @@ export function planState(project: ShellProject): PlanTabState {
   return state;
 }
 
+/** Why get-project-plan gave no plan. */
+function planFailure(answer: Awaited<ReturnType<typeof window.api.getProjectPlan>>): string {
+  const { error } = fieldsOf(answer);
+  return typeof error === 'string' && error ? error : 'Could not read the plan';
+}
+
 export async function loadProjectPlan(project: ShellProject): Promise<PlanTabState> {
   const state = own.planState(project);
   // The rows and the cards only count the archive: it is read for the tab that lists it.
   const archive = state.showDone || (!!state.onPlanTab && showsArchived());
-  let result: (PlanData & { error?: string }) | null | undefined;
-  try { result = await window.api.getProjectPlan(project.id, { archive }) as typeof result; } catch (err) { result = { error: (err as Error).message } as PlanData & { error?: string }; }
+  let result: Awaited<ReturnType<typeof window.api.getProjectPlan>>;
+  try { result = await window.api.getProjectPlan(project.id, { archive }); } catch (err) { result = { error: textIn(err) }; }
   state.data = result?.ok ? result : null;
-  state.error = result?.ok ? null : (result?.error || 'Could not read the plan');
+  state.error = result?.ok ? null : planFailure(result);
   // The side cards, the tab metas and the project rows count from the same answer.
   rememberPlanFiles(project, state.data);
   return state;
@@ -121,8 +105,8 @@ export async function loadProjectPlan(project: ShellProject): Promise<PlanTabSta
 
 /** Change the phases, items and todos, all or none: null when done, else why not. */
 export async function changePlan(project: ShellProject, ops: PlanOp[]): Promise<string | null> {
-  let result: { ok?: boolean; error?: string } | null | undefined;
-  try { result = await window.api.applyPlanOps(project.id, ops) as typeof result; } catch (err) { return (err as Error).message; }
+  let result: Awaited<ReturnType<typeof window.api.applyPlanOps>>;
+  try { result = await window.api.applyPlanOps(project.id, ops); } catch (err) { return textIn(err); }
   return result?.ok ? null : (result?.error || 'Could not change the plan');
 }
 
@@ -137,7 +121,7 @@ export function linkedSessions(data: PlanData | null | undefined, kind: string, 
   for (const link of own.linksFor(data, kind, text).slice().reverse()) {
     if (seen.has(link.sessionId)) continue;
     seen.add(link.sessionId);
-    const session = lexical.sessionMap()!.get(link.sessionId);
+    const session = present(lexical.sessionMap(), 'session map').get(link.sessionId);
     if (session) out.push({ session, link });
   }
   return out;
@@ -170,7 +154,7 @@ export function itemPrompt(data: PlanData, phase: PlanPhase, item: PlanItem): st
 
 /** The first prompt of a session started on a todo. */
 export function todoPrompt(data: Pick<PlanData, 'todosPath' | 'store'> | null | undefined, item: { id?: string; text: string }): string {
-  if (data && planReadOnly(data as PlanData)) return `Work on this todo from ${data.todosPath}:\n\n${item.text}\n\nWhen it is done, tick it in todos.md.`;
+  if (data && planReadOnly(data)) return `Work on this todo from ${data.todosPath}:\n\n${item.text}\n\nWhen it is done, tick it in todos.md.`;
   return `Work on this todo of the project${idNote(item)}. Axiboard keeps the todos: read them with read_plan.\n\n${item.text}\n\nWhen it is done, tick it with update_plan (set_done).`;
 }
 

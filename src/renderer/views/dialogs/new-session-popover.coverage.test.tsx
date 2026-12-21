@@ -21,6 +21,7 @@ vi.mock('../sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) =
 
 import { claudeAccounts } from '../../state/claude-accounts';
 import { showNewSessionPopover } from './new-session-popover';
+import { partly } from '../../../../testing/stand-in';
 
 const PROJECT = { projectPath: '/work/demo', projectId: 'p1' };
 const ACCOUNTS = [
@@ -36,13 +37,13 @@ const flush = () => act(async () => { await Promise.resolve(); await Promise.res
 
 beforeEach(() => {
   getHarnesses = vi.fn().mockResolvedValue([{ id: 'claude', label: 'Claude', enabled: true }]);
-  (window as unknown as { api: unknown }).api = { getHarnesses };
+  Reflect.set(window, 'api', { getHarnesses });
   resolveDefaultSessionOptions.mockReset().mockResolvedValue({ model: 'm' });
   for (const fn of [launchNewSession, showNewSessionDialog, launchTerminalSession, openNewAccountDialog]) fn.mockReset();
   claudeAccounts.set([]);
   anchor = document.createElement('button');
   document.body.append(anchor);
-  anchor.getBoundingClientRect = () => ({ top: 100, bottom: 120, left: 40, right: 80, width: 40, height: 20 }) as DOMRect;
+  anchor.getBoundingClientRect = () => partly<DOMRect>({ top: 100, bottom: 120, left: 40, right: 80, width: 40, height: 20 });
 });
 afterEach(async () => {
   // Taking the open popover down: a click outside it, once its listener is on.
@@ -52,7 +53,7 @@ afterEach(async () => {
   cleanup();
   claudeAccounts.set([]);
   document.body.replaceChildren();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('the rows', () => {
@@ -153,7 +154,7 @@ describe('where it sits and how it closes', () => {
     expect(must(popover()).getAttribute('style')).toContain('top: 124px');
     expect(must(popover()).getAttribute('style')).toContain('left: 40px');
     document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    anchor.getBoundingClientRect = () => ({ top: 780, bottom: 799, left: -30, right: 10, width: 40, height: 19 }) as DOMRect;
+    anchor.getBoundingClientRect = () => partly<DOMRect>({ top: 780, bottom: 799, left: -30, right: 10, width: 40, height: 19 });
     showNewSessionPopover(PROJECT, anchor);
     expect(must(popover()).getAttribute('style')).toContain('top: 776px');
     expect(must(popover()).getAttribute('style')).toContain('left: 0px');

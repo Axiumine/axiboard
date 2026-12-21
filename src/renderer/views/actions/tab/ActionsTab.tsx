@@ -20,6 +20,9 @@ import { ACT_SIDE_SHOWN, ActionsTabController, MANAGE_NAV, actWorkflow, actRunsK
 import type { PageHooks } from './controller';
 import { actOpenFilterMenu, actRunMenu, actWorkflowMenu, actDispatchDialog, actEditNow, actOpenWeb, actOpenGitHubPage } from './dialogs';
 import type { DispatchForm, Entry, Page, Project, RepoData, Repository, Run, RunsAnswer, Workflow, WorkflowFile } from './types';
+import { present } from '../../../../common/present';
+import { elementOf } from '../../../ui/event-target';
+import { findRun, kept } from '../kept';
 
 const plural = (n: number, word: string): string => `${n} ${n === 1 ? word : `${word}s`}`;
 
@@ -112,8 +115,8 @@ export function Sidebar({ data }: { data: RepoData }): React.ReactElement {
 
 /** The sidebar of a run's pages: back, Summary, the jobs, Run details. */
 function RunSidebar({ data, page }: { data: RepoData; page: Extract<Page, { kind: 'run' | 'job' }> }): React.ReactElement {
-  const key = `run:${page.runId}@${page.attempt || ''}`;
-  const entry = data.extra.get(key) as Entry<{ run: Run & { workflow: string }; jobs: { id: number; name: string; status: string | null; conclusion: string | null }[] }> | undefined;
+  const key = `run:${page.runId}@${page.attempt || ''}` as const;
+  const entry = kept(data.extra, key);
   const run = entry?.data?.run;
   const jobs = entry?.data?.jobs || [];
   const tab = page.kind === 'run' ? (page.tab || 'summary') : null;
@@ -147,9 +150,10 @@ export function countText(data: RepoData, entry: Entry<RunsAnswer> | undefined):
   const parsed = AM.parseQuery(data.query) as Record<string, string | undefined>;
   const filtered = Object.keys(parsed).some(k => k !== 'text' && parsed[k]) || !!parsed.text;
   const count = total > 2500 ? '2,500+' : total.toLocaleString('en-US');
-  if (parsed.text) {
-    const shown = (entry?.data?.runs || []).filter(run => AM.matchesText(run, parsed.text as string)).length;
-    return `${shown} of this page's ${plural((entry?.data?.runs || []).length, 'run')} match "${parsed.text}"`;
+  const { text } = parsed;
+  if (text) {
+    const shown = (entry?.data?.runs || []).filter(run => AM.matchesText(run, text)).length;
+    return `${shown} of this page's ${plural((entry?.data?.runs || []).length, 'run')} match "${text}"`;
   }
   return filtered ? `${count} workflow run result${total === 1 ? '' : 's'}` : `${count} workflow run${total === 1 ? '' : 's'}`;
 }
@@ -298,8 +302,7 @@ export function WorkflowHead({ data, workflow, form }: { data: RepoData; workflo
   );
 }
 
-function RunsPage({ controller, data }: { controller: ActionsTabController; data: RepoData }): React.ReactElement {
-  const page = data.page as Extract<Page, { kind: 'runs' }>;
+function RunsPage({ controller, data, page }: { controller: ActionsTabController; data: RepoData; page: Extract<Page, { kind: 'runs' }> }): React.ReactElement {
   const workflow = page.workflowId ? actWorkflow(data, page.workflowId) : null;
   const entry = data.runs.get(actRunsKey(data));
   return (
@@ -327,15 +330,14 @@ export function YamlViewer({ text, filePath }: { text: string; filePath: string 
   return <div className="act-yaml" id="act-yaml" ref={slot}>{hasViewer ? null : <pre>{text}</pre>}</div>;
 }
 
-function FilePage({ data }: { data: RepoData }): React.ReactElement {
-  const page = data.page as Extract<Page, { kind: 'file' }>;
+function FilePage({ data, page }: { data: RepoData; page: Extract<Page, { kind: 'file' }> }): React.ReactElement {
   const entry: Entry<WorkflowFile> | undefined = data.files.get(`${page.path}@${page.ref}`);
   const head = (
     <div className="act-page-head"><div className="act-page-title"><button type="button" className="act-back act-back--inline" data-act="back">{PICONS.back(12)}</button><h2>{page.path}</h2><span className="act-subtle">at {page.ref}</span></div></div>
   );
   if (!entry || (!entry.data && entry.loading)) return <>{head}<Loading text="Reading the workflow file…" /></>;
   if (entry.error && !entry.data) return <>{head}<ErrorBlock entry={entry} what="The workflow file" /></>;
-  const file = entry.data as WorkflowFile;
+  const file = present(entry.data, 'workflow file');
   return (
     <>
       {head}
@@ -388,7 +390,7 @@ function TabContent({ controller, renderPage }: { controller: ActionsTabControll
   if (!repos.length) {
     return <div className="git-empty-state"><div className="git-empty-title">No folders attached</div><div>Attach a repository to this project to see its GitHub Actions here.</div></div>;
   }
-  const repo = controller.selectedRepo() as Repository;
+  const repo = present(controller.selectedRepo(), 'repository');
   const onOnly = (picked: Repository) => {
     if (state.selectedRepo === picked.path) return;
     state.selectedRepo = picked.path;
@@ -421,8 +423,8 @@ function Shell({ controller, repo, picker, renderPage }: { controller: ActionsTa
   };
   let main: React.ReactNode;
   if (controller.mainError) main = <ErrorBlock entry={controller.mainError} />;
-  else if (page.kind === 'runs') main = <RunsPage controller={controller} data={data} />;
-  else if (page.kind === 'file') main = <FilePage data={data} />;
+  else if (page.kind === 'runs') main = <RunsPage controller={controller} data={data} page={page} />;
+  else if (page.kind === 'file') main = <FilePage data={data} page={page} />;
   else main = renderPage ? renderPage(controller, data) : null;
   // The run, job and Management pages handle their own clicks (the legacy actOnRunClick, actOnManageClick, "←" and "Try again" too).
   const ownClicks = !controller.mainError && page.kind !== 'runs' && page.kind !== 'file';
@@ -467,8 +469,8 @@ function actRepoDataLike(remote: string, old: RepoData): RepoData {
 
 /** actOnClick: the clicks of the sidebar and the page area, by their data-act. */
 export function handleClick(controller: ActionsTabController, e: React.MouseEvent): void {
-  const target = (e.target as Element).closest<HTMLElement>('[data-act]');
-  if (!target || (target as HTMLButtonElement).disabled) return;
+  const target = present(elementOf(e.target), 'click target').closest<HTMLElement>('[data-act]');
+  if (!target || ('disabled' in target && target.disabled)) return;
   const current = controller.current();
   if (!current) return;
   const { repo, data } = current;
@@ -480,14 +482,14 @@ export function handleClick(controller: ActionsTabController, e: React.MouseEven
     case 'nav-all': data.query = ''; controller.go({ kind: 'runs', workflowId: null }); return;
     case 'nav-workflow': data.query = ''; controller.go({ kind: 'runs', workflowId: Number(id) }); return;
     case 'nav-more': data.sideAll = true; controller.bump(); return;
-    case 'nav-github': actOpenGitHubPage(data, target.dataset.page as string); return;
+    case 'nav-github': actOpenGitHubPage(data, String(target.dataset.page)); return;
     case 'nav-lockfile':
       if (data.repo) actOpenWeb(`https://${data.repo.host}/${data.repo.owner}/${data.repo.repo}/blob/${encodeURIComponent(data.repo.defaultBranch || 'HEAD')}/.github/workflows/actions.lock`, 'actions.lock');
       return;
     case 'back': controller.back(); return;
     case 'retry': controller.refresh(); return;
     case 'open-run':
-      if ((e.target as Element).closest('[data-act="run-menu"]')) return;
+      if (present(elementOf(e.target), 'click target').closest('[data-act="run-menu"]')) return;
       controller.go({ kind: 'run', runId: Number(id), attempt: null, tab: 'summary' });
       return;
     case 'run-menu': {
@@ -497,9 +499,9 @@ export function handleClick(controller: ActionsTabController, e: React.MouseEven
       return;
     }
     case 'clear-filter': data.query = ''; data.pageNo = 1; controller.paintMain({ force: true }); void controller.loadRuns(); return;
-    case 'page-prev': data.pageNo = Math.max(1, data.pageNo - 1); data.page = { ...data.page, pageNo: data.pageNo } as Page; void controller.loadRuns(); return;
-    case 'page-next': data.pageNo += 1; data.page = { ...data.page, pageNo: data.pageNo } as Page; void controller.loadRuns(); return;
-    case 'filter-menu': void actOpenFilterMenu(controller, target, target.dataset.key as string); return;
+    case 'page-prev': data.pageNo = Math.max(1, data.pageNo - 1); data.page = Object.assign({}, data.page, { pageNo: data.pageNo }); void controller.loadRuns(); return;
+    case 'page-next': data.pageNo += 1; data.page = Object.assign({}, data.page, { pageNo: data.pageNo }); void controller.loadRuns(); return;
+    case 'filter-menu': void actOpenFilterMenu(controller, target, String(target.dataset.key)); return;
     case 'dispatch': actDispatchDialog(controller, actWorkflow(data, data.page.kind === 'runs' ? data.page.workflowId : null)); return;
     case 'workflow-menu': actWorkflowMenu(controller, target, actWorkflow(data, data.page.kind === 'runs' ? data.page.workflowId : null)); return;
     case 'enable': {
@@ -518,14 +520,3 @@ export function handleClick(controller: ActionsTabController, e: React.MouseEven
   }
 }
 
-function findRun(data: RepoData, id: string | undefined): Run | null {
-  for (const entry of data.runs.values()) {
-    const run = (entry.data?.runs || []).find(r => String(r.id) === String(id));
-    if (run) return run;
-  }
-  for (const entry of data.extra.values()) {
-    const run = (entry as Entry<{ run?: Run }>).data?.run;
-    if (run && String(run.id) === String(id)) return run;
-  }
-  return null;
-}

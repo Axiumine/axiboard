@@ -11,9 +11,9 @@ import { StatsBody, StatsWindow, resetStatsCache } from '../../../../src/rendere
  */
 export function StatsIsland(): React.ReactElement {
   const onReady = React.useCallback((load: () => Promise<void>) => {
-    (window as unknown as { loadStats?: () => Promise<void> }).loadStats = load;
+    Object.assign(window, { loadStats: load });
   }, []);
-  React.useEffect(() => () => { delete (window as unknown as { loadStats?: unknown }).loadStats; }, []);
+  React.useEffect(() => () => { Reflect.deleteProperty(window, 'loadStats'); }, []);
   return <StatsBody onReady={onReady} />;
 }
 

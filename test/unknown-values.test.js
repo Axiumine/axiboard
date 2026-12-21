@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  isRecord, isObject, isList, isWhole, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, saidBy, reasonOf, codeOf,
+  isRecord, isObject, isList, isWhole, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf,
 } = require(srcPaths.file('src/common/unknown-values'));
 
 test('an object with fields is a record, a list, null and a text are not', () => {
@@ -57,6 +57,8 @@ test('the message of a thrown value, when it is one, and as a template writes it
   assert.equal(messageIn(new Error('no')), 'no');
   assert.equal(messageIn({ message: 7 }), undefined);
   assert.equal(messageIn('thrown text'), undefined);
+  assert.equal(textIn(new Error('no')), 'no');
+  assert.equal(textIn('thrown text'), '');
   assert.equal(saidBy(new Error('no')), 'no');
   assert.equal(saidBy('thrown text'), 'undefined');
 });

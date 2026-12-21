@@ -17,15 +17,18 @@ vi.mock('../tiles/tile-view', async () => (await import('./host.scenarios')).fac
 vi.mock('./session-window', async () => (await import('./host.scenarios')).factories.sessionWindow());
 
 import * as host from './host';
-import { app, openSessions, sessionMap } from '../../app/shell/state';
+import { app, sessionMap } from '../../app/shell/state';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
-import { api, entry, resetHostWorld, stubs, terminal, w } from './host.scenarios';
+import { api, entry, resetHostWorld, stubs, terminal } from './host.scenarios';
+import { first } from '../../../../testing/must';
+import { keepOpen } from '../../../../testing/open-session-fake';
+import { must } from '../../../../testing/must';
 
 beforeEach(resetHostWorld);
 
 afterEach(() => {
   vi.restoreAllMocks();
-  delete w.api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 test('windows of their own exist only in the main window with the preload\'s api', () => {
@@ -36,9 +39,9 @@ test('windows of their own exist only in the main window with the preload\'s api
   setSessionWindowInfo({ sessionId: 'x' });
   expect(host.sessionWindowsHere()).toBe(false);
   setSessionWindowInfo(null);
-  delete (w.api as Record<string, unknown>).openSessionWindow;
+  Reflect.deleteProperty(api(), 'openSessionWindow');
   expect(host.sessionWindowsHere()).toBe(false);
-  delete w.api;
+  Reflect.deleteProperty(window, 'api');
   expect(host.sessionWindowsHere()).toBe(false);
 });
 
@@ -51,7 +54,7 @@ test('an action that fails is reported and its answer is still a promise', async
 
 test('Open in new window moves a session that exists and is not archived; nothing for another', async () => {
   sessionMap().set('a', { sessionId: 'a' });
-  openSessions.set('b', { session: { sessionId: 'b' } } as never);
+  keepOpen('b', { session: { sessionId: 'b' } });
   sessionMap().set('c', { sessionId: 'c', archived: 1 });
   expect(host.popOutSession('a')).toBe(true);
   expect(host.popOutSession('b')).toBe(true);
@@ -77,7 +80,7 @@ test('Bring back closes the window; with none to close the session is reattached
   await host.bringBackSession('a');
   expect(api().openTerminal).not.toHaveBeenCalled();
   app.activePtyIds = new Set(['a']);
-  openSessions.set('a', entry('a') as never);
+  keepOpen('a', entry('a'));
   await host.bringBackSession('a');
   expect(api().openTerminal).toHaveBeenCalledTimes(1);
 });
@@ -91,13 +94,13 @@ test('the menu items: Open in new window, or Show window and Bring back for a se
   setProjectWindowInfo(null);
 
   sessionMap().set('a', { sessionId: 'a' });
-  const open = host.sessionWindowMenuItems({ sessionId: 'a' }).at(0) as { label: string; icon?: string; onClick(): unknown };
+  const open = must(host.sessionWindowMenuItems({ sessionId: 'a' }).at(0));
   expect(open.label).toBe('Open in new window');
   expect(open.icon).toContain('svg');
   open.onClick();
   await vi.waitFor(() => expect(api().openSessionWindow).toHaveBeenCalledWith('a'));
 
-  openSessions.set('a', entry('a', { shadow: true }) as never);
+  keepOpen('a', entry('a', { shadow: true }));
   const items = host.sessionWindowMenuItems({ sessionId: 'a' });
   expect(items.map(i => i.label)).toEqual(['Show window', 'Bring back']);
   await items[0]?.onClick();
@@ -126,9 +129,9 @@ test('the placeholder\'s buttons bring the session back or show its window, and 
   document.body.appendChild(placeholder);
   expect(placeholder.className).toBe('session-popout-placeholder');
   expect(placeholder.textContent).toContain('In its own window');
-  fireEvent.click(placeholder.querySelector('.session-popout-show') as HTMLElement);
+  fireEvent.click(first(placeholder, '.session-popout-show'));
   await vi.waitFor(() => expect(api().focusSessionWindow).toHaveBeenCalledWith('a'));
-  fireEvent.click(placeholder.querySelector('.session-popout-back') as HTMLElement);
+  fireEvent.click(first(placeholder, '.session-popout-back'));
   await vi.waitFor(() => expect(api().closeSessionWindow).toHaveBeenCalledWith('a'));
   for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
     const outer = vi.fn();
@@ -157,7 +160,7 @@ test('a session shown in another window is a shadow under a placeholder, the ter
 test('the keys go to the placeholder, not to the terminal under it', () => {
   const e = entry('a');
   host.markPoppedOut(e);
-  const button = e.popOutPlaceholder?.querySelector('button') as HTMLButtonElement;
+  const button = must(e.popOutPlaceholder?.querySelector('button'));
   e.terminal.textarea.dispatchEvent(new Event('focus'));
   expect(document.activeElement).toBe(button);
   e.shadow = false;
@@ -201,7 +204,7 @@ test('clearing a shadow takes the placeholder away and gives the terminal back t
 
 test('the terminal here is the one it has, else one made hidden and marked as never fitted', () => {
   const have = entry('a');
-  openSessions.set('a', have as never);
+  keepOpen('a', have);
   expect(host.terminalHere('a')).toBe(have);
   expect(host.terminalHere('nobody')).toBeNull();
   expect(stubs.createTerminalEntry).not.toHaveBeenCalled();

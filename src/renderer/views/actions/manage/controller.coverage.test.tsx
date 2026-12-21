@@ -4,10 +4,11 @@
 // that fail, arrive late or carry the rate budget, the cache filters, and the deployments' pages.
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { need } from '../../../../../testing/need-value';
+import { partly, unchecked } from '../../../../../testing/stand-in';
+import type { WindowApi } from '../../../../common/ipc/types';
 import { ManageController, callApi } from './controller';
-import type { ManageHost, Notice } from './types';
+import type { ManageHost, ManagePage, Notice } from './types';
 
-const win = window as unknown as { api?: Record<string, unknown> };
 
 /** Lets what the controller started finish. */
 const settle = () => new Promise<void>(resolve => { setTimeout(resolve, 0); });
@@ -30,21 +31,20 @@ let answers: Record<string, (...args: unknown[]) => unknown>;
 beforeEach(() => {
   calls = [];
   answers = {};
-  const target: Record<string, unknown> = {};
-  win.api = new Proxy(target, {
+  window.api = new Proxy(partly<WindowApi>({}), {
     get: (_target, name: string) => {
       return name in answers ? (...args: unknown[]) => { calls.push({ name, args }); return need(answers[name], 'answer')(...args); } : undefined;
     },
   });
 });
 afterEach(() => {
-  delete win.api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('callApi', () => {
   test('answers an error for a method this version does not have, or when there is no api', async () => {
     await expect(callApi('missing')).resolves.toEqual({ error: 'This version of Axiboard cannot do that.' });
-    delete win.api;
+    Reflect.deleteProperty(window, 'api');
     await expect(callApi('missing')).resolves.toEqual({ error: 'This version of Axiboard cannot do that.' });
   });
 
@@ -88,7 +88,7 @@ describe('the pages and their readings', () => {
     expect(controller.getSnapshot().page).toBe('runners');
     controller.load('caches');
     controller.load('deployments');
-    controller.load('other' as never);
+    controller.load(unchecked<ManagePage>('other'));
     await settle();
     expect(calls.map(call => call.name)).toEqual(['getActionsRunners', 'getActionsCaches', 'getActionsDeployments']);
   });

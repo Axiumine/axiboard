@@ -10,16 +10,16 @@ process.env.TZ = 'UTC';
 
 import { describe, expect, test } from 'vitest';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import * as React from 'react';
 import { NOW, SCENARIOS, createWorld, plainValue } from '../../../../testing/golden/r16/project-flows.fixtures';
 import type { Driver, Started } from '../../../../testing/golden/r16/project-flows.fixtures';
 import { createProjectFlows } from './flows';
 import type { ProjectFlows } from './flows';
 import type { FlowsEnv } from './flows-env';
+import { must } from '../../../../testing/must';
+import { golden } from '../../../../testing/golden-api';
+import { unchecked } from '../../../../testing/stand-in';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -29,10 +29,17 @@ describe('project flows, TypeScript and React twin against the legacy goldens', 
     test(name, { skip, timeout: TIMEOUT }, async () => {
       const env = await golden.renderReact(React.createElement('div'), { results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true } });
       const world = createWorld(env.document);
-      const flows = createProjectFlows(world as unknown as FlowsEnv);
+      const flows = createProjectFlows(unchecked<FlowsEnv>(world)); // the world's sessions, tasks and tree are looser than the flows' types
       flows.installFocusRepaint();
       const steps: unknown[] = [];
-      const fn = (fnName: string): ((...args: unknown[]) => unknown) => (flows as unknown as Record<string, (...args: unknown[]) => unknown>)[fnName];
+      const fn = (fnName: string): ((...args: unknown[]) => unknown) => {
+        const held: unknown = Reflect.get(flows, fnName);
+        if (typeof held !== 'function') throw new TypeError(`${fnName} is not a flow`);
+        return (...args) => {
+          const out: unknown = Reflect.apply(held, undefined, args);
+          return out;
+        };
+      };
 
       const driver: Driver = {
         world,
@@ -46,21 +53,21 @@ describe('project flows, TypeScript and React twin against the legacy goldens', 
           await env.run(() => { box.done = Promise.resolve(fn(fnName)(...args)); });
           return box;
         },
-        click: (sel) => env.click(sel),
-        input: (sel, value) => env.input(sel, value),
-        keydown: (sel, key) => env.keydown(sel, key),
+        click: async (sel) => { await env.click(sel); },
+        input: async (sel, value) => { await env.input(sel, value); },
+        keydown: async (sel, key) => { await env.keydown(sel, key); },
         // A user's click on a box that is not in that state yet: React's change events follow the click.
         check: (sel, on) => env.run((w: Window & typeof globalThis) => {
-          const el = w.document.querySelector(sel) as HTMLInputElement;
+          const el = must(w.document.querySelector<HTMLInputElement>(sel));
           if (el.checked !== on) el.click();
         }),
         focusWindow: () => env.run((w: Window & typeof globalThis) => { w.dispatchEvent(new w.Event('focus')); }),
         tick: (ms) => env.tick(ms),
-        now: () => (env.window.Date as unknown as { now(): number }).now(),
+        now: () => env.window.Date.now(),
         settle: () => golden.settle(),
         snap(label, extra) {
-          const active = env.document.activeElement as HTMLElement | null;
-          const overlays = Array.from(env.document.querySelectorAll('.add-project-overlay')) as Element[];
+          const active = env.document.activeElement;
+          const overlays = Array.from(env.document.querySelectorAll('.add-project-overlay'));
           steps.push({
             label,
             html: overlays.map((el) => golden.normalizeHtml(el)),

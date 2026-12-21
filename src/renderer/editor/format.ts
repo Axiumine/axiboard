@@ -16,6 +16,7 @@ import { editorContext } from './prefs';
 import { currentIndentation, eolField } from './indentation';
 import { languageNameField } from './languages';
 import { linkOf, flash } from './lsp-hook';
+import { saidBy } from '../../common/unknown-values';
 
 /** What formatJson needs of jsonc-parser (the jsonc-parser package). */
 type JsonFormatter = Pick<typeof JsoncParserModule, 'format' | 'applyEdits'>;
@@ -77,7 +78,7 @@ function selectedRange(state: EditorState): { from: number; to: number } {
 async function runFormat(view: EditorView, selectionOnly: boolean): Promise<void> {
   const { state } = view;
   const doc = state.doc;
-  const context = state.facet(editorContext) as { file?: string | null };
+  const context = state.facet(editorContext);
   const indentation = currentIndentation(state);
   const eol = state.field(eolField, false) || '\n';
   const range = selectionOnly ? selectedRange(state) : null;
@@ -86,7 +87,7 @@ async function runFormat(view: EditorView, selectionOnly: boolean): Promise<void
   if (isJson(state, context.file)) {
     let formatted: string;
     try { formatted = formatWith(JsoncParserModule, text, { range, insertSpaces: indentation.insertSpaces, size: indentation.size, eol: '\n' }); } catch (err) {
-      flash(view, `Could not format: ${(err as Error).message}`);
+      flash(view, `Could not format: ${saidBy(err)}`);
       return;
     }
     applyFormatted(view, doc, formatted);
@@ -95,7 +96,7 @@ async function runFormat(view: EditorView, selectionOnly: boolean): Promise<void
 
   let result: FormatResult = { unsupported: true };
   if (context.file && typeof window !== 'undefined' && window.api && window.api.editorFormat) {
-    result = ((await window.api.editorFormat({ filePath: context.file, text, range, indentation, eol })) as FormatResult | null) || { unsupported: true };
+    result = (await window.api.editorFormat({ filePath: context.file, text, range, indentation, eol })) || { unsupported: true };
   }
   if (typeof result.formatted === 'string') { applyFormatted(view, doc, result.formatted); return; }
   if (result.ignored || result.error) { flash(view, result.message || 'Could not format'); return; }

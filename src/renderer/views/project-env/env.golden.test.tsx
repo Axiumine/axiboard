@@ -11,7 +11,8 @@
 import { test, vi } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
+import { must } from '../../../../testing/must';
+import { golden } from '../../../../testing/golden-api';
 
 // R23e: EnvTab imports what it uses; the world's stubs on window stand for it.
 vi.mock('../../ui/icons', async (actual) => (await import('../../../../testing/window-forward')).valuesFromWindow({ ...(await actual()) }, ['PICONS']));
@@ -21,8 +22,6 @@ vi.mock('../project-files/files-tab', async (actual) => ({ ...(await actual()), 
 vi.mock('../project-page/settings', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['shortPathLabel']) }));
 vi.mock('../projects/helpers-island', async (actual) => (await import('../../../../testing/window-forward')).projectHelpersFromWindow(await actual()));
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r14/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -59,14 +58,13 @@ export function envGlobals(log: unknown[][]) {
 }
 
 type Known = { path: string; exists?: boolean; filePath?: string; gitIgnored?: boolean };
-const entries = (overrides: Record<string, unknown> = {}): { ok: boolean; entries: Known[] } => ({
+const entries = (): { ok: boolean; entries: Known[] } => ({
   ok: true,
   entries: [
     { path: ROOT, exists: true, filePath: `${ROOT}/local.sh`, gitIgnored: true },
     { path: '/home/user/libs', exists: false },
     { path: '/home/user/demo-shop-wt', exists: true, filePath: '/home/user/demo-shop-wt/local.sh', gitIgnored: false },
     { path: '/home/user/"quoted"', exists: false },
-    ...(overrides.extra as Known[] || []),
   ],
 });
 
@@ -99,12 +97,19 @@ export interface View {
 }
 
 function shot(view: View, log: unknown[][]) {
-  return { html: view.html('#ws-body'), bodyClass: view.document.getElementById('ws-body')!.className, panel: log.splice(0), calls: view.fake.take() };
+  return { html: view.html('#ws-body'), bodyClass: must(view.document.getElementById('ws-body')).className, panel: log.splice(0), calls: view.fake.take() };
 }
+
+/** Draws the tab into the page's body again, through the function the harness put on window. */
+const drawTab = (view: View): Promise<unknown> => view.run(win => {
+  const draw = win.renderEnvTab;
+  if (typeof draw !== 'function') throw new Error('the harness published no renderEnvTab');
+  return Reflect.apply(draw, undefined, [PROJECT, must(view.document.getElementById('ws-body'))]);
+});
 
 export async function scenario(view: View, log: unknown[][], name: string) {
   const out: Record<string, unknown> = {};
-  await view.run(win => (win.renderEnvTab as (p: unknown, b: Element) => Promise<void>)(PROJECT, (win.document as unknown as Document).getElementById('ws-body')!));
+  await drawTab(view);
   out.loaded = shot(view, log);
   if (name !== 'typical') return out;
   await view.click('.ws-env-open[data-path="/home/user/demo-shop-wt"]');
@@ -115,7 +120,7 @@ export async function scenario(view: View, log: unknown[][], name: string) {
   out.created = shot(view, log);
   await view.click('.ws-env-create[data-path="/home/user/&quot;quoted&quot;"]').catch(() => view.click('.ws-env-row.missing .ws-env-create'));
   out.createFailed = shot(view, log);
-  await view.run(win => (win.renderEnvTab as (p: unknown, b: Element) => Promise<void>)(PROJECT, (win.document as unknown as Document).getElementById('ws-body')!));
+  await drawTab(view);
   out.drawnAgain = shot(view, log);
   return out;
 }

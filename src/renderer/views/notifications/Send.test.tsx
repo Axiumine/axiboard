@@ -7,8 +7,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { NotificationCounts, OwnCounts, UserNotification } from '../../../../shared/src/notifications-model';
 import type { SendAnswer, SendTarget } from '../../../../shared/src/send-model';
 import type { PickedFile, SavedSentFile } from '../../../common/ipc/sent-api';
+import { instance, must } from '../../../../testing/must';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const NONE: NotificationCounts = { unread: 0, read: 0, archived: 0 };
 const PHONE: SendTarget = { id: 'p', name: 'Phone', online: true, ready: true };
@@ -40,17 +41,18 @@ const api = {
   writeClipboard: vi.fn(() => Promise.resolve(true)),
 };
 
-const el = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
-const written = (): string => (el('.send-text') as HTMLTextAreaElement).value;
+const el = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
+const written = (): string => instance(el('.send-text'), HTMLTextAreaElement).value;
 const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map(node => node.textContent);
-const button = (name: string): HTMLButtonElement => [...document.querySelectorAll('button')].find(one => one.textContent === name || one.getAttribute('aria-label') === name) as HTMLButtonElement;
+const found = (name: string): HTMLButtonElement | undefined => [...document.querySelectorAll('button')].find(one => one.textContent === name || one.getAttribute('aria-label') === name);
+const button = (name: string): HTMLButtonElement => must(found(name));
 /** Does it, then waits for the fake main process to have answered, and for what asked it to have gone on. */
 const settle = (does: () => void) => act(async () => {
   does();
   for (let turn = 0; turn < 10; turn++) await Promise.resolve();
 });
 const click = (target: HTMLElement) => settle(() => { target.click(); });
-const box = (name: string): HTMLInputElement => [...document.querySelectorAll('.send-target')].find(one => one.querySelector('.send-target-name')?.textContent === name)?.querySelector('input') as HTMLInputElement;
+const box = (name: string): HTMLInputElement => must([...document.querySelectorAll('.send-target')].find(one => one.querySelector('.send-target-name')?.textContent === name)?.querySelector<HTMLInputElement>('input'));
 const write = (text: string) => settle(() => {
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(el('.send-text'), text);
   el('.send-text').dispatchEvent(new Event('input', { bubbles: true }));
@@ -89,7 +91,7 @@ beforeEach(async () => {
   vi.resetModules();
   page = await import('./install');
   ({ tabFigures } = await import('../sidebar/tab-figures'));
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   items = [];
   targets = [PHONE, TABLET, OLD];
   listeners.clear();
@@ -108,12 +110,12 @@ test('from the bubble: it closes, and what is written stays whatever is pressed'
   expect([...document.querySelectorAll('.notif-head button')].map(one => one.getAttribute('aria-label') ?? one.textContent))
     .toEqual(['Send', 'Open Notifications in a window of its own', 'Close']);
   await click(button('Send'));
-  expect([el('.notif-bubble'), el('.send-dialog h3').textContent]).toEqual([null, 'Send']);
+  expect([document.querySelector('.notif-bubble'), el('.send-dialog h3').textContent]).toEqual([null, 'Send']);
   await write('Look at this');
   await settle(() => { document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
   expect(written()).toBe('Look at this');
   await click(button('Cancel'));
-  expect(el('.send-dialog')).toBeNull();
+  expect(document.querySelector('.send-dialog')).toBeNull();
 });
 
 test('in its window, before the pin; a text goes to every device', async () => {
@@ -125,7 +127,7 @@ test('in its window, before the pin; a text goes to every device', async () => {
   await write('Hi');
   await go();
   expect(api.sendNotification).toHaveBeenCalledWith({ to: 'all', text: 'Hi', paths: [] });
-  expect(el('.send-dialog')).toBeNull();
+  expect(document.querySelector('.send-dialog')).toBeNull();
 });
 
 test('only to the devices ticked', async () => {
@@ -159,7 +161,7 @@ test('with no device paired it says how to have one', async () => {
   targets = [];
   await openSend();
   expect(el('.send-none').textContent).toContain('pair a phone or another computer');
-  expect(el('.send-to')).toBeNull();
+  expect(document.querySelector('.send-to')).toBeNull();
 });
 
 test('files are chosen, each once, and taken away', async () => {
@@ -221,7 +223,7 @@ test('what came is opened there, and read; no session opens', async () => {
   expect(api.writeClipboard).toHaveBeenCalledWith('Look at this');
   expect(button('Copied')).toBeDefined();
   await click(button('Close'));
-  expect(el('.send-dialog')).toBeNull();
+  expect(document.querySelector('.send-dialog')).toBeNull();
 });
 
 test('one read before is only opened, and may have files alone', async () => {
@@ -230,7 +232,7 @@ test('one read before is only opened, and may have files alone', async () => {
   expect(el('.notif-about').textContent).toBe('2 files');
   await click(el('.notif-open'));
   expect(api.moveNotifications).not.toHaveBeenCalled();
-  expect(el('.sent-text')).toBeNull();
+  expect(document.querySelector('.sent-text')).toBeNull();
   expect(texts('.send-file')).toEqual(['a.pdf2 KBSave…', 'old.zipNo longer available']);
 });
 
@@ -238,7 +240,7 @@ test('a text alone has no files under it', async () => {
   items = [sent({ files: [] })];
   await openWindow();
   await click(el('.notif-open'));
-  expect(el('.send-files')).toBeNull();
+  expect(document.querySelector('.send-files')).toBeNull();
 });
 
 test('its file is saved where the user says, then shown there', async () => {
@@ -246,13 +248,13 @@ test('its file is saved where the user says, then shown there', async () => {
   await openWindow();
   await click(el('.notif-open'));
   await click(button('Save a.pdf'));
-  expect([button('Show in folder'), el('.send-file-problem')]).toEqual([undefined, null]);
+  expect([found('Show in folder'), document.querySelector('.send-file-problem')]).toEqual([undefined, null]);
   api.saveSentFile.mockResolvedValueOnce({ error: 'a.pdf was not saved: the disk is full' });
   await click(button('Save a.pdf'));
   expect(el('.send-file-problem').textContent).toBe('a.pdf was not saved: the disk is full');
   api.saveSentFile.mockResolvedValueOnce({ saved: '/Downloads/a.pdf' });
   await click(button('Save a.pdf'));
-  expect(el('.send-file-problem')).toBeNull();
+  expect(document.querySelector('.send-file-problem')).toBeNull();
   await click(button('Show in folder'));
   expect(api.revealFile).toHaveBeenCalledWith('/Downloads/a.pdf');
 });

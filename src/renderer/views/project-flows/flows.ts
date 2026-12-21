@@ -19,6 +19,7 @@ import type {
   FlowFolder, FlowProject, FlowSchedule, FlowSession, FlowTrack, FlowsEnv, RunningWork,
 } from './flows-env';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
+import { fieldsIn } from '../../../common/unknown-values';
 import { listenOnThisWindow } from '../sidebar/owner-document';
 
 /** A row of a context menu, as showContextMenu takes it. */
@@ -45,8 +46,13 @@ interface ApiResult {
   dirty?: boolean;
   sessionIds?: string[];
   formerTrackName?: string | null;
-  byPath?: Record<string, { git?: boolean; dirty?: boolean } | undefined>;
 }
+
+/** Whether git reports uncommitted changes in a folder's state, as getProjectGitStatus gives it (unread until here). */
+const isDirty = (state: unknown): boolean => {
+  const { git, dirty } = fieldsIn(state);
+  return !!(git && dirty);
+};
 
 /** A project's snooze, remove and flow functions, by their legacy global names. */
 export interface ProjectFlows {
@@ -89,7 +95,7 @@ export interface ProjectFlows {
 
 export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDialogs): ProjectFlows {
   let projectWakeTimer: number | null = null;
-  const answer = (value: unknown): ApiResult | undefined => value as ApiResult | undefined;
+  const answer = (value: ApiResult | null | undefined): ApiResult | null | undefined => value;
 
   const f: ProjectFlows = {
     async promptNewTrack(project) {
@@ -133,7 +139,7 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
     },
 
     async attachFolderFlow(project, mode, folderPath = null) {
-      const folder = folderPath || await window.api.browseFolder(env.lastAttachedFolder(project)) as string | null | undefined;
+      const folder = folderPath || await window.api.browseFolder(env.lastAttachedFolder(project));
       if (!folder) return;
       let branch: string | null = null;
       if (mode === 'worktree' && !env.projectBranchName(project)) {
@@ -194,9 +200,9 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
     async projectWorktreesWithState(project) {
       const worktrees = (project.folders || []).filter((folder) => folder.mode === 'worktree');
       if (!worktrees.length) return [];
-      let byPath: NonNullable<ApiResult['byPath']> = {};
-      try { byPath = answer(await window.api.getProjectGitStatus(project.id, { force: true }))?.byPath || {}; } catch { /* the git state is a hint */ }
-      return worktrees.map((folder) => ({ path: folder.path, branch: folder.branch || '', dirty: !!(byPath[folder.path]?.git && byPath[folder.path]?.dirty) }));
+      let byPath: Record<string, unknown> = {};
+      try { byPath = fieldsIn(fieldsIn(await window.api.getProjectGitStatus(project.id, { force: true })).byPath); } catch { /* the git state is a hint */ }
+      return worktrees.map((folder) => ({ path: folder.path, branch: folder.branch || '', dirty: isDirty(byPath[folder.path]) }));
     },
 
     /**
@@ -285,7 +291,7 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
         title: `Mark ${project.name} as done?`,
         stopLines: f.runningWorkLines(running),
         busyNote: f.busyNote(running),
-        scheduleNames: schedules.map((s) => s.name as string),
+        scheduleNames: schedules.map((s) => s.name),
         worktrees,
         worktreeLines: worktrees.map((w) => `${env.pathBasename(w.path)}${w.branch ? ` · ${w.branch}` : ''}${w.dirty ? '  · uncommitted changes' : ''}`),
         shortPath: (path) => env.shortPathLabel(path),
@@ -421,7 +427,7 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
       }
       if (f.isProjectSnoozed(project)) {
         return [
-          { label: 'Wake now', icon: env.PICONS.clock(14), hint: `wakes ${snoozeWakeDescription(project.snoozedUntil as string)}`, onClick: () => f.wakeProject(project) },
+          { label: 'Wake now', icon: env.PICONS.clock(14), hint: `wakes ${snoozeWakeDescription(String(project.snoozedUntil))}`, onClick: () => f.wakeProject(project) },
           { label: 'Snooze again', icon: env.PICONS.clock(14), submenu: f.snoozeSubmenu(project) },
         ];
       }
@@ -430,7 +436,7 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
 
     projectStatusChip(project) {
       if (project.status === 'done') return '<span class="ws-chip ws-chip--status done">Done</span>';
-      if (f.isProjectSnoozed(project)) return `<span class="ws-chip ws-chip--status snoozed" title="Wakes ${escapeHtml(snoozeWakeDescription(project.snoozedUntil as string))}">Snoozed</span>`;
+      if (f.isProjectSnoozed(project)) return `<span class="ws-chip ws-chip--status snoozed" title="Wakes ${escapeHtml(snoozeWakeDescription(String(project.snoozedUntil)))}">Snoozed</span>`;
       return '<span class="ws-chip ws-chip--status active">Active</span>';
     },
 

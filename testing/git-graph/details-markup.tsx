@@ -20,7 +20,7 @@ type Props<T> = T extends (props: infer P) => unknown ? P : never;
 let dom: { window: { document: unknown } } | null = null;
 
 function markup(node: ReactElement): string {
-  const holder = globalThis as unknown as { document?: unknown };
+  const holder: { document?: unknown } = globalThis;
   const before = holder.document;
   if (!dom) {
     const { JSDOM } = require('jsdom') as { JSDOM: new (html: string) => { window: { document: unknown } } };

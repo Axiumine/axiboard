@@ -28,8 +28,9 @@ import { ProjectWindowHeader, windowHeaderModel } from './ProjectWindowHeader';
 import type { ShellProject } from './shell-state';
 import { must, pick } from '../../../../testing/dom-query';
 import { installApi } from '../activity/activity.scenarios';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha' });
 
 beforeEach(() => {
   h.win = { tab: 'plan' };

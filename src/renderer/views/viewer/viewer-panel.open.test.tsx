@@ -10,6 +10,8 @@ import { must } from '../../../../testing/test-dom';
 import type { ViewerSyntax } from './viewer-panel';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelWorld } from './viewer-panel.scenarios';
+import { callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 let world: PanelWorld;
 
@@ -30,7 +32,7 @@ describe('the editor of a file', () => {
     panel.open('app.js', '/repo/app.js', 'let a;');
     const options = editorOf(panel).options;
     expect([options.doc, options.filename, options.language, options.wrap, options.changeMarks, options.file]).toEqual(['let a;', '/repo/app.js', 'auto', false, true, '/repo/app.js']);
-    expect(Object.keys(options.hooks as object)).toEqual(['openLocation', 'remember', 'back', 'forward']);
+    expect(Object.keys(unchecked<object>(options.hooks))).toEqual(['openLocation', 'remember', 'back', 'forward']);
     expect(editorOf(panel).dom.parentElement).toBe(panel.editorEl);
   });
 
@@ -93,7 +95,7 @@ describe('the editor of a file', () => {
     expect(panel.toolbar.wrapBtn?.classList.contains('active')).toBe(true);
     panel.open('a.txt', '/a.txt', 'a');
     expect([panel.wrapMode, editorOf(panel).wrapExtensions]).toEqual([false, [[]]]);
-    editorOf(panel)._wrapCompartment = undefined as never;
+    editorOf(panel)._wrapCompartment = unchecked(undefined);
     panel.open('a.txt', '/a.txt', 'again');
     expect(editorOf(panel).wrapExtensions).toEqual([[]]);
     panel._toggleWrap();
@@ -294,7 +296,7 @@ describe('what a file says of itself', () => {
     expect(panel.isDirty()).toBe(true);
     expect(panel.toolbar.dirtyEl.hidden).toBe(false);
     editorOf(panel).type('one');
-    expect(onDirtyChange.mock.calls).toEqual([[true], [false]]);
+    expect(callsOf(onDirtyChange)).toEqual([[true], [false]]);
     panel.destroy();
     expect(panel.isDirty()).toBe(false);
   });

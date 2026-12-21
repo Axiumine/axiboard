@@ -8,6 +8,7 @@ import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { alertOnTarget, api, buildPage, ipc, setUpFilePanel, tabsOf } from '../../../../testing/page-doubles/cov12-file-panel';
 import { panelPage } from '../../../../testing/page-doubles/cov12-file-panel-page';
 import * as panel from './file-panel';
+import { unchecked } from '../../../../testing/stand-in';
 
 setUpFilePanel();
 
@@ -93,37 +94,37 @@ describe('building the panel', () => {
 describe('the messages of the main process', () => {
   test('a diff opens its tab, a file its tab; all the diffs close; one diff closes by its id', () => {
     ready();
-    ipc.openDiff?.('s1' as never, 'd1' as never, DIFF as never);
+    ipc.openDiff?.(unchecked('s1'), unchecked('d1'), unchecked(DIFF));
     expect(panel.getSessionState('s1').currentTab).toMatchObject({ type: 'diff', diffId: 'd1', label: 'a.ts' });
-    ipc.closeTab?.('s1' as never, 'other' as never);
+    ipc.closeTab?.(unchecked('s1'), unchecked('other'));
     expect(panel.getSessionState('s1').currentTab?.type).toBe('diff');
-    ipc.closeTab?.('s1' as never, 'd1' as never);
+    ipc.closeTab?.(unchecked('s1'), unchecked('d1'));
     expect(panel.getSessionState('s1').currentTab).toBeNull();
-    ipc.openDiff?.('s1' as never, 'd2' as never, DIFF as never);
-    ipc.closeAllDiffs?.('s1' as never);
+    ipc.openDiff?.(unchecked('s1'), unchecked('d2'), unchecked(DIFF));
+    ipc.closeAllDiffs?.(unchecked('s1'));
     expect(panel.getSessionState('s1').currentTab).toBeNull();
-    ipc.openFile?.('s1' as never, { filePath: '/p/src/b.ts', content: 'b' } as never);
+    ipc.openFile?.(unchecked('s1'), unchecked({ filePath: '/p/src/b.ts', content: 'b' }));
     expect(panel.getSessionState('s1').currentTab).toEqual({ type: 'file', filePath: '/p/src/b.ts' });
-    ipc.closeAllDiffs?.('s1' as never);
-    ipc.closeAllDiffs?.('nobody' as never);
+    ipc.closeAllDiffs?.(unchecked('s1'));
+    ipc.closeAllDiffs?.(unchecked('nobody'));
     expect(panel.getSessionState('s1').currentTab?.type).toBe('file');
   });
 
   test('a diff answered on a paired phone goes; one the window answered stays; a file stays as it is', () => {
     ready();
-    ipc.diffResolved?.('s1' as never, 'd1' as never);
+    ipc.diffResolved?.(unchecked('s1'), unchecked('d1'));
     panel.openDiffTab('s1', 'd1', DIFF);
-    ipc.diffResolved?.('nobody' as never, 'd1' as never);
+    ipc.diffResolved?.(unchecked('nobody'), unchecked('d1'));
     expect(panel.getSessionState('s1').currentTab).not.toBeNull();
     const diff = panel.getSessionState('s1').currentTab;
     if (diff?.type === 'diff') diff.resolved = true;
-    ipc.diffResolved?.('s1' as never, 'd1' as never);
+    ipc.diffResolved?.(unchecked('s1'), unchecked('d1'));
     expect(panel.getSessionState('s1').currentTab).toBe(diff);
     if (diff?.type === 'diff') diff.resolved = false;
-    ipc.diffResolved?.('s1' as never, 'd1' as never);
+    ipc.diffResolved?.(unchecked('s1'), unchecked('d1'));
     expect(panel.getSessionState('s1').currentTab).toBeNull();
     panel.openFileTab('s1', { filePath: '/p/a.ts', content: 'a' });
-    ipc.diffResolved?.('s1' as never, 'd1' as never);
+    ipc.diffResolved?.(unchecked('s1'), unchecked('d1'));
     expect(panel.getSessionState('s1').currentTab).toEqual({ type: 'file', filePath: '/p/a.ts' });
   });
 });
@@ -151,7 +152,7 @@ describe('a diff', () => {
     expect(q('#file-panel')).toHaveClass('open');
     const first = panel.getSessionState('s2').currentTab;
     panel.openDiffTab('s2', 'd2', { ...DIFF, oldFilePath: '' });
-    const view = panelPage.createMergeViewer.mock.results[0]?.value as { destroy: ReturnType<typeof vi.fn> };
+    const view = unchecked<{ destroy: ReturnType<typeof vi.fn> }>(Reflect.get(must(panelPage.createMergeViewer.mock.results[0]), 'value'));
     expect(view.destroy).toHaveBeenCalledOnce();
     expect(first).not.toBe(panel.getSessionState('s2').currentTab);
     expect(q('#diff-title').textContent).toBe('untitled');
@@ -175,7 +176,7 @@ describe('a diff', () => {
   test('the mode button switches to the inline view and remembers it', () => {
     ready();
     panel.openDiffTab('s1', 'd1', DIFF);
-    const first = panelPage.createMergeViewer.mock.results[0]?.value as { destroy: ReturnType<typeof vi.fn> };
+    const first = unchecked<{ destroy: ReturnType<typeof vi.fn> }>(Reflect.get(must(panelPage.createMergeViewer.mock.results[0]), 'value'));
     fireEvent.click(must(Array.from(document.querySelectorAll<HTMLElement>('.fp-toolbar-btn')).find((el) => el.textContent === 'Inline')));
     expect(first.destroy).toHaveBeenCalledOnce();
     expect(panelPage.createUnifiedMergeViewer).toHaveBeenCalledOnce();
@@ -204,7 +205,7 @@ describe('a diff', () => {
     ready();
     panel.openDiffTab('s1', 'd1', DIFF);
     expect(panelPage.createUnifiedMergeViewer).toHaveBeenCalledOnce();
-    const view = panelPage.createUnifiedMergeViewer.mock.results[0]?.value as { dom: HTMLElement };
+    const view = unchecked<{ dom: HTMLElement }>(Reflect.get(must(panelPage.createUnifiedMergeViewer.mock.results[0]), 'value'));
     const focus = vi.spyOn(view.dom, 'focus');
     view.dom.click();
     expect(focus).toHaveBeenCalledOnce();

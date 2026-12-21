@@ -15,17 +15,14 @@ import type { MouseEvent, ReactElement } from 'react';
 import { mountIsland } from '../../app/mount';
 import { claudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
+import { elementOf, isInput } from '../../ui/event-target';
+import type { CodexModelAnswer } from '../../../common/ipc/types';
+import { present } from '../../../common/present';
 import type { Field } from '../../../../shared/src/session-config';
 import { FormModel } from './form-model';
 import type { FormHandle, FormOptions } from './form-model';
 
-/** One entry of the codex model catalog window.api.getCodexModels() answers. */
-interface CodexModelInfo {
-  slug: string;
-  label?: string;
-  visible?: boolean;
-  efforts?: string[];
-}
+type CodexModelInfo = CodexModelAnswer;
 
 /** What the catalog does to one effort row: levels the model lacks are disabled, and a note says why one went back to Default. */
 interface EffortLimit {
@@ -42,6 +39,7 @@ export function nextFormUid(): number {
 }
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+const isSelect = (el: Control): el is HTMLSelectElement => el.localName === 'select';
 const text = (value: unknown): string => String(value ?? '');
 
 export interface SessionConfigFormProps {
@@ -81,7 +79,7 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
       const select = selects.current.get(field.key);
       if (!select) continue;
       const before = next[field.key];
-      const info = byModel.get(model.values[field.modelField as string]);
+      const info = byModel.get(model.values[present(field.modelField, 'modelField')]);
       const supported = info?.efforts?.length ? new Set(info.efforts) : null;
       const limit: EffortLimit = { supported, note: before?.note ?? '', noteHidden: true };
       next[field.key] = limit;
@@ -110,9 +108,8 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
     requested.current = true;
     void Promise.resolve(api.getCodexModels()).then((models) => {
       if (!alive.current || (host && !host.isConnected) || !Array.isArray(models) || !models.length) return;
-      const list = models as CodexModelInfo[];
-      catalog.current = new Map(list.map(m => [m.slug, m]));
-      setCatalogOptions(list.filter(m => m.visible));
+      catalog.current = new Map(models.map(m => [m.slug, m]));
+      setCatalogOptions(models.filter(m => m.visible));
       restrict(catalog.current);
     }).catch(() => {});
   }, []);
@@ -136,30 +133,30 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
 
   const setControl = (field: Field) => (el: Control | null): void => {
     if (el) controls.current.set(field.key, el); else controls.current.delete(field.key);
-    if (el && el.localName === 'select') selects.current.set(field.key, el as HTMLSelectElement);
+    if (el && isSelect(el)) selects.current.set(field.key, el);
     else if (!el) selects.current.delete(field.key);
   };
 
   const onInput = (field: Field) => (e: { currentTarget: Control }): void => {
     const el = e.currentTarget;
-    model.input(field, field.type === 'boolean' ? (el as HTMLInputElement).checked : el.value);
+    model.input(field, field.type === 'boolean' && isInput(el) ? el.checked : el.value);
     if (catalog.current && (field === catalogField || effortFields.includes(field))) restrict(catalog.current);
   };
 
   const onRowClick = (field: Field) => (e: MouseEvent<HTMLElement>): void => {
-    const target = e.target as Element;
+    const target = present(elementOf(e.target), 'clicked element');
     if (target.closest('.session-config-reset')) {
       model.forget(field);
       // The permission grid is drawn from the values; every other row has its control.
       if (field.type !== 'permission') {
-        const input = controls.current.get(field.key) as Control;
-        if (field.type === 'boolean') (input as HTMLInputElement).checked = !!model.values[field.key];
+        const input = present(controls.current.get(field.key), field.key);
+        if (field.type === 'boolean' && isInput(input)) input.checked = !!model.values[field.key];
         else input.value = text(model.values[field.key]);
       }
       model.changed();
     } else {
       const button = target.closest<HTMLElement>('[data-permission]');
-      if (button) model.pickPermission(button.dataset.permission as string);
+      if (button) model.pickPermission(present(button.dataset.permission, 'data-permission'));
     }
     // "Use folder default" changes the model without an input event.
     if (catalog.current && field === catalogField) restrict(catalog.current);
@@ -207,7 +204,7 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
           <datalist id={listId(field)}>
             {field.catalog
               ? null
-              : (field.suggestions as string[]).map(name => <option key={name} value={name}></option>)}
+              : present(field.suggestions, 'suggestions').map(name => <option key={name} value={name}></option>)}
             {field.catalog ? catalogOptions.map(m => <option key={m.slug} value={m.slug}>{m.label}</option>) : null}
           </datalist>
         ) : null}

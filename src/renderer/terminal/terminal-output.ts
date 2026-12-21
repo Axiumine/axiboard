@@ -13,7 +13,7 @@ import { FLUSH_CHARS, SYNC_FLUSH_CHARS } from './write-buffer';
 /** Holds the buffer for the end of its synchronized update; a timer writes it anyway, so nothing is held for ever. */
 function holdForSync(sessionId: string, buf: TerminalWriteBuffer): void {
   cancelAnimationFrame(buf.rafId);
-  clearTimeout(buf.timerId as ReturnType<typeof setTimeout>);
+  clearTimeout(buf.timerId);
   buf.timerId = setTimeout(() => flushTerminalBuffer(sessionId), SYNC_BUFFER_TIMEOUT);
 }
 
@@ -38,7 +38,7 @@ function settle(sessionId: string, buf: TerminalWriteBuffer, wasSync: boolean, s
   } else {
     // Not in a sync block (or sync just ended): the frame, and the timer that comes after it.
     if (wasSync) {
-      clearTimeout(buf.timerId as ReturnType<typeof setTimeout>);
+      clearTimeout(buf.timerId);
       buf.timerId = 0;
     }
     scheduleFlush(sessionId, buf);
@@ -65,7 +65,7 @@ export function moveTerminalOutput(oldId: string, newId: string): void {
   if (!buf || oldId === newId) return;
   terminalWriteBuffers.delete(oldId);
   cancelAnimationFrame(buf.rafId);
-  clearTimeout(buf.timerId as ReturnType<typeof setTimeout>);
+  clearTimeout(buf.timerId);
   buf.timerId = 0;
   const waiting = terminalWriteBuffers.get(newId);
   if (waiting) {
@@ -74,7 +74,7 @@ export function moveTerminalOutput(oldId: string, newId: string): void {
     buf.size = (buf.size ?? 0) + (waiting.size ?? 0);
     buf.syncDepth = Math.max(buf.syncDepth, waiting.syncDepth);
     cancelAnimationFrame(waiting.rafId);
-    clearTimeout(waiting.timerId as ReturnType<typeof setTimeout>);
+    clearTimeout(waiting.timerId);
   }
   terminalWriteBuffers.set(newId, buf);
   if (buf.syncDepth > 0) holdForSync(newId, buf);

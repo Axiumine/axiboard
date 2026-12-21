@@ -3,7 +3,12 @@
 // Running sessions with no terminal in the main window: each gets a hidden terminal that main reattaches (and never starts),
 // the ones that are archived, unknown or already open are left alone, and a project window or a session window does nothing.
 // Collaborators are doubles; state is the real one.
+import type { Terminal } from '@xterm/xterm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { terminalEntry } from '../../../../testing/apptest-entry';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { callsOf } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 const doubles = vi.hoisted(() => ({
   createTerminalEntry: vi.fn(),
@@ -30,12 +35,12 @@ beforeEach(() => {
   api.openTerminal.mockResolvedValue({ ok: true, reattached: true });
   // The entry createTerminalEntry makes is in openSessions, as the real one puts it.
   doubles.createTerminalEntry.mockImplementation((s: AppSession) => {
-    const entry = { session: s, terminal: { write: vi.fn() } };
-    openSessions.set(s.sessionId, entry as never);
+    const entry = terminalEntry({ session: s, terminal: partly<Terminal>({ write: vi.fn() }) });
+    openSessions.set(s.sessionId, entry);
     return entry;
   });
   doubles.destroySession.mockImplementation((id: string) => { openSessions.delete(id); });
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   app.activePtyIds = new Set();
 });
 
@@ -46,7 +51,7 @@ afterEach(() => {
   setProjectWindowInfo(null);
   setSessionWindowInfo(null);
   vi.restoreAllMocks();
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('attachRunningSessions', () => {
@@ -54,12 +59,12 @@ describe('attachRunningSessions', () => {
     known(session('a'), session('b', { type: 'terminal' }));
     app.activePtyIds = new Set(['a', 'b']);
     await attachRunningSessions();
-    expect(api.openTerminal.mock.calls).toEqual([
+    expect(callsOf(api.openTerminal)).toEqual([
       ['a', '/p', false, { reattachOnly: true }],
       ['b', '/p', false, { reattachOnly: true, type: 'terminal' }],
     ]);
     expect(doubles.endTerminalReplay).toHaveBeenCalledTimes(2);
-    expect(doubles.setSessionMcpActive.mock.calls).toEqual([['a', false], ['b', false]]);
+    expect(callsOf(doubles.setSessionMcpActive)).toEqual([['a', false], ['b', false]]);
     expect(doubles.destroySession).not.toHaveBeenCalled();
     expect([...openSessions.keys()]).toEqual(['a', 'b']);
   });
@@ -69,14 +74,14 @@ describe('attachRunningSessions', () => {
     api.openTerminal.mockResolvedValueOnce({ ok: true, mcpActive: true, ideLost: true }).mockResolvedValueOnce({ ok: true, ideLost: false });
     ideLostSessions.add('b');
     await attachRunningSessions(['a', 'b']);
-    expect(doubles.setSessionMcpActive.mock.calls).toEqual([['a', true], ['b', false]]);
+    expect(callsOf(doubles.setSessionMcpActive)).toEqual([['a', true], ['b', false]]);
     expect(ideLostSessions.has('a')).toBe(true);
     expect(ideLostSessions.has('b')).toBe(false);
   });
 
   it('leaves alone a session that is open, archived or not known, and an id it is asking for already', async () => {
     known(session('open'), session('gone', { archived: 1 }), session('slow'));
-    openSessions.set('open', {} as never);
+    openSessions.set('open', terminalEntry());
     let answer: (value: unknown) => void = () => {};
     api.openTerminal.mockImplementation(() => new Promise(resolve => { answer = resolve; }));
     const first = attachRunningSessions(['open', 'gone', 'unknown', 'slow']);
@@ -153,7 +158,7 @@ describe('attachRunningSessions', () => {
     api.openTerminal.mockImplementation(() => new Promise(resolve => { answers.push(resolve); }));
     const done = attachRunningSessions(ids);
     await vi.waitFor(() => expect(answers).toHaveLength(6));
-    openSessions.set('s6', {} as never);
+    openSessions.set('s6', terminalEntry());
     answers.splice(0).forEach(answer => answer({ ok: true }));
     await done;
     expect(api.openTerminal).toHaveBeenCalledTimes(6);

@@ -45,9 +45,12 @@ function requireEditorGlobal<K extends EditorGlobalName>(name: K): EditorGlobals
 }
 
 /** A function that calls the editor's member `name` when it is called (same arguments, same result). */
-function late<K extends Exclude<EditorGlobalName, 'cmEditorPrefs'>>(name: K): EditorGlobals[K] {
-  const call = (...args: unknown[]): unknown => (requireEditorGlobal(name) as unknown as (...a: unknown[]) => unknown)(...args);
-  return call as unknown as EditorGlobals[K];
+function late<K extends Exclude<EditorGlobalName, 'cmEditorPrefs'>>(name: K): EditorGlobals[K];
+function late(name: Exclude<EditorGlobalName, 'cmEditorPrefs'>): (...args: unknown[]) => unknown {
+  return (...args) => {
+    const result: unknown = Reflect.apply(requireEditorGlobal(name), undefined, args);
+    return result;
+  };
 }
 
 /**

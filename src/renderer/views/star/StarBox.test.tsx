@@ -5,6 +5,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { installStarIsland } from './island';
+import { must } from '../../../../testing/must';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -14,7 +15,7 @@ vi.mock('../../app/shell/state', async (orig) => ({
 }));
 
 const api = { getGithubStar: vi.fn(), openExternal: vi.fn() };
-const bar = (): HTMLElement => document.getElementById('donate-bar') as HTMLElement;
+const bar = (): HTMLElement => must(document.getElementById('donate-bar'));
 const press = (selector: string): void => { act(() => { bar().querySelector<HTMLElement>(selector)?.click(); }); };
 const pass = (ms: number): Promise<void> => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
@@ -31,7 +32,7 @@ beforeEach(() => {
   Object.assign(shell, { project: false, session: false });
   api.getGithubStar.mockReset().mockResolvedValue('not-starred');
   api.openExternal.mockReset();
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
 });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); document.body.innerHTML = ''; });
 

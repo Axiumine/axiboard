@@ -36,11 +36,13 @@ function choose({ ctl, path, key, entries, anchor }: { ctl: IssuesController; pa
   showContextMenu(items, { anchor });
 }
 
+const isText = (value: string | undefined): value is string => value !== undefined;
+
 async function openPeople(ctl: IssuesController, path: string, key: 'author' | 'assignee', anchor: Element): Promise<void> {
   const result = await candidates({ ctl, path }, 'users', null);
   if (!result.ok) { ctl.notice(path, { kind: 'error', text: result.error || 'The people could not be read.' }); return; }
   const current = filterValues(ctl.repoData(path).query, key)[0];
-  const logins = (result.items || []).map(item => item.login as string);
+  const logins = (result.items || []).map(item => item.login).filter(isText);
   const entries = [
     { value: '', label: key === 'author' ? 'Any author' : 'Any assignee' },
     ...(key === 'assignee' ? [{ value: 'none', label: 'Assigned to nobody' }] : []),
@@ -51,9 +53,9 @@ async function openPeople(ctl: IssuesController, path: string, key: 'author' | '
 }
 
 async function openMilestones(ctl: IssuesController, path: string, anchor: Element): Promise<void> {
-  const result = await candidates({ ctl, path }, 'milestones', null);
+  const result = await candidates<Milestone>({ ctl, path }, 'milestones', null);
   if (!result.ok) { ctl.notice(path, { kind: 'error', text: result.error || 'The milestones could not be read.' }); return; }
-  const titles = (result.items as unknown as Milestone[] | undefined || []).map(item => item.title);
+  const titles = (result.items || []).map(item => item.title);
   const current = filterValues(ctl.repoData(path).query, 'milestone')[0];
   const entries = [
     { value: '', label: 'Any milestone' },
@@ -68,14 +70,14 @@ async function openMilestones(ctl: IssuesController, path: string, anchor: Eleme
 async function openLabels(ctl: IssuesController, path: string, anchor: HTMLElement): Promise<void> {
   const result = await candidates({ ctl, path }, 'labels', null);
   if (!result.ok) { ctl.notice(path, { kind: 'error', text: result.error || 'The labels could not be read.' }); return; }
-  const named = new Set(filterValues(ctl.repoData(path).query, 'label'));
+  const named = new Set<string | undefined>(filterValues(ctl.repoData(path).query, 'label'));
   const known = result.items || [];
   // A named label beyond the first hundred stays named: it has no id yet, so its name stands for it.
-  const unseen: PickItem[] = [...named].filter(name => !known.some(item => item.name === name)).map(name => ({ id: `name:${name}`, name, color: '' }));
-  const current = [...known.filter(item => named.has(item.name as string)), ...unseen];
+  const unseen: PickItem[] = [...named].filter(isText).filter(name => !known.some(item => item.name === name)).map(name => ({ id: `name:${name}`, name, color: '' }));
+  const current = [...known.filter(item => named.has(item.name)), ...unseen];
   pickItems({
     where: { ctl, path }, side: 'labels', anchor, current,
-    done: (chosen) => { ctl.setQuery(path, withValues(ctl.repoData(path).query, 'label', chosen.map(item => item.name as string))); },
+    done: (chosen) => { ctl.setQuery(path, withValues(ctl.repoData(path).query, 'label', chosen.map(item => item.name).filter(isText))); },
   });
 }
 

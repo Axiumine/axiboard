@@ -19,6 +19,8 @@ import {
 import { buildCardSessionRow, buildTrackCard, cardSessionKey, sessionsOfTrack } from '../../../../src/renderer/views/project-page/TrackCard';
 
 import { installProjectWindow } from './project-window';
+import { pageWindow } from '../../publish';
+import { keysOf } from '../../../must';
 
 /** The functions the first half defined, by their global names. */
 export const PROJECT_SHELL_FUNCTIONS = {
@@ -53,10 +55,10 @@ export const PROJECT_SHELL_GLOBALS: readonly string[] = [
   'PROJECT_WINDOW_RUN', 'projectViewer', 'mainEl', 'workingHeaderHeight',
 ];
 
-export function installProjectShell(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installProjectShell(target: Record<string, unknown> = pageWindow()): void {
   // project-window.js: the window's own constants.
   installProjectWindow(target);
-  for (const name of Object.keys(PROJECT_SHELL_FUNCTIONS) as ProjectShellFunctionName[]) {
+  for (const name of keysOf(PROJECT_SHELL_FUNCTIONS)) {
     target[name] = PROJECT_SHELL_FUNCTIONS[name];
   }
   for (const [name, value] of Object.entries(PROJECT_SHELL_VALUES)) {

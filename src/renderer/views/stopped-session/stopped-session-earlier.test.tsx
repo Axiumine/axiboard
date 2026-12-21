@@ -12,6 +12,8 @@ vi.mock('../projects/menus-items', async () => (await import('./stopped-session.
 vi.mock('../transcript/viewer', async () => (await import('./stopped-session.scenarios')).viewerModule);
 
 import { hideStoppedSession, loadEarlierMessages, resetStoppedSession, showStoppedSession } from './stopped-session';
+import { instance } from '../../../../testing/must';
+import type { SessionReadAnswer } from '../../../common/ipc/types';
 
 beforeEach(() => {
   resetPanelPage(resetStoppedSession);
@@ -45,7 +47,7 @@ describe('the earlier-messages button', () => {
     expect(byId('load-earlier').hidden).toBe(false);
     expect(text('load-earlier-label')).toBe('Load 10 earlier messages');
     expect(byId('load-earlier-bubble').hidden).toBe(true);
-    expect((button() as HTMLButtonElement).disabled).toBe(false);
+    expect(instance(button(), HTMLButtonElement).disabled).toBe(false);
     byId('jsonlViewerBody').scrollTop = 500;
     byId('jsonlViewerBody').dispatchEvent(new Event('scroll'));
     expect(byId('load-earlier').hidden).toBe(true);
@@ -64,12 +66,12 @@ describe('the earlier-messages button', () => {
   test('while a load runs it shows even far down, says so, and is disabled', async () => {
     await shown();
     byId('jsonlViewerBody').scrollTop = 500;
-    let finish: (value: unknown) => void = () => {};
+    let finish: (value: SessionReadAnswer) => void = () => {};
     api.readSessionBefore.mockReturnValueOnce(new Promise((done) => { finish = done; }));
     const loading = loadEarlierMessages(10);
     expect(byId('load-earlier').hidden).toBe(false);
     expect(text('load-earlier-label')).toBe('Loading…');
-    expect((button() as HTMLButtonElement).disabled).toBe(true);
+    expect(instance(button(), HTMLButtonElement).disabled).toBe(true);
     finish({ entries: [], before: 0, earlier: 0 });
     await loading;
     expect(byId('load-earlier').hidden).toBe(true);

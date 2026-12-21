@@ -3,6 +3,8 @@
 // What the tests of the stopped session panel share: stand-ins for the modules it calls, the page it fills and window.api.
 import { vi } from 'vitest';
 import type { StoppedSession } from './stopped-session';
+import { must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 export const m = {
   clearNotifications: vi.fn(),
@@ -22,8 +24,8 @@ export const m = {
 
 export const api = {
   getActiveSessions: vi.fn((): Promise<string[]> => Promise.resolve([])),
-  readSessionTail: vi.fn<(id: string, count: number) => Promise<unknown>>(() => Promise.resolve({ entries: [{ id: 'e1' }], before: 5, earlier: 25 })),
-  readSessionBefore: vi.fn<(id: string, before: number, count: number) => Promise<unknown>>(() => Promise.resolve({ entries: [{ id: 'e0' }], before: 1, earlier: 0 })),
+  readSessionTail: vi.fn<typeof window.api.readSessionTail>(() => Promise.resolve({ entries: [{ id: 'e1' }], before: 5, earlier: 25 })),
+  readSessionBefore: vi.fn<typeof window.api.readSessionBefore>(() => Promise.resolve({ entries: [{ id: 'e0' }], before: 1, earlier: 0 })),
 };
 
 /** The modules the panel imports, as the tests' stand-ins. */
@@ -31,7 +33,7 @@ export const activityModule = { clearNotifications: m.clearNotifications };
 export const openSessionModule = { openSession: m.openSession, unarchiveSession: m.unarchiveSession };
 export const stateModule = {
   get app() { return m.app; },
-  el: (id: string) => document.getElementById(id) as HTMLElement,
+  el: (id: string) => must(document.getElementById(id)),
   openSessions: m.openSessions,
   sessionMap: () => m.sessions,
 };
@@ -46,7 +48,7 @@ export const viewerModule = {
 };
 
 export const stopped = (extra: Partial<StoppedSession> = {}): StoppedSession => ({ sessionId: 's1', ...extra });
-export const byId = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
+export const byId = (id: string): HTMLElement => must(document.getElementById(id));
 export const text = (id: string): string | null => byId(id).textContent;
 
 /** A clean page with the panel's markup, and every stand-in back to its first answer; `resetPanel` is the panel's own reset. */
@@ -70,5 +72,5 @@ export function resetPanelPage(resetPanel: () => void): void {
   api.getActiveSessions.mockImplementation(() => Promise.resolve([]));
   api.readSessionTail.mockImplementation(() => Promise.resolve({ entries: [{ id: 'e1' }], before: 5, earlier: 25 }));
   api.readSessionBefore.mockImplementation(() => Promise.resolve({ entries: [{ id: 'e0' }], before: 1, earlier: 0 }));
-  window.api = api as unknown as typeof window.api;
+  window.api = partly<typeof window.api>(api);
 }

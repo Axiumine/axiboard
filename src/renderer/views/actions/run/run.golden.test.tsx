@@ -13,16 +13,15 @@ import '../../../../../testing/pull-requests-page-setup';
 import * as React from 'react';
 import { test } from 'vitest';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { PICONS } from './icons';
 import { RunView } from './RunView';
 import { drive } from './run-driver';
-import type { View } from './run-driver';
 import { NOW, REPO_PATH, SCENARIOS } from './run-scenarios';
 import type { MenuItem, Notice, Rate, RunHost, RunPageRef } from './types';
+import { golden } from '../../../../../testing/golden-api';
+import { must } from '../../../../../testing/must';
+import { fieldsOf } from '../../../../common/unknown-values';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r8/__goldens__');
 const skip = !!golden.missingDeps();
@@ -36,7 +35,7 @@ function Harness({ initial, repo, canWrite, controller }: { initial: RunPageRef;
   const [notice, setNotice] = React.useState<Notice | null>(null);
   controller.setPage = setPage;
   const host = React.useMemo<RunHost>(() => ({
-    go: (next) => { if (next.kind !== 'runs') setPage(next); },
+    go: (next) => { setPage(next); },
     back: () => {},
     notice: (n) => setNotice(n),
     openWeb: () => {},
@@ -69,24 +68,27 @@ function Harness({ initial, repo, canWrite, controller }: { initial: RunPageRef;
 }
 
 async function renderRun(name: string) {
-  const scenario = SCENARIOS[name];
-  const workflows = await (scenario.results.getActionsWorkflows as () => Promise<{ repo: { host: string; owner: string; repo: string; canWrite: boolean } }>)();
+  const scenario = must(SCENARIOS[name], name);
+  const getWorkflows = scenario.results.getActionsWorkflows;
+  if (typeof getWorkflows !== 'function') throw new Error(`the scenario ${name} has no workflows`);
+  const info = fieldsOf(fieldsOf(await Reflect.apply(getWorkflows, undefined, [])).repo);
+  const repo = { host: String(info.host), owner: String(info.owner), repo: String(info.repo) };
   const open = scenario.open;
   const initial: RunPageRef = open.jobId
     ? { kind: 'job', runId: open.runId, jobId: open.jobId, attempt: open.attempt ?? null }
     : { kind: 'run', runId: open.runId, attempt: open.attempt ?? null, tab: 'summary' };
   const controller: Controller = { setPage: () => {}, menu: [] };
   const react = await golden.renderReact(
-    React.createElement(Harness, { initial, repo: workflows.repo, canWrite: workflows.repo.canWrite, controller }),
+    React.createElement(Harness, { initial, repo, canWrite: info.canWrite === true, controller }),
     { results: scenario.results, time: NOW },
   );
-  return { react: react as View & { run(fn: () => unknown): Promise<unknown>; unmount(): Promise<void> }, controller, initial };
+  return { react, controller, initial };
 }
 
 for (const name of Object.keys(SCENARIOS)) {
   test(`run React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
     const { react, controller, initial } = await renderRun(name);
-    const out = await drive(react, SCENARIOS[name].steps, {
+    const out = await drive(react, must(SCENARIOS[name], name).steps, {
       usageTab: () => react.run(() => controller.setPage({ kind: 'run', runId: initial.runId, attempt: initial.attempt, tab: 'usage' })),
       menuItem: (label: string) => react.run(() => {
         const item = controller.menu.find(i => i.label === label);

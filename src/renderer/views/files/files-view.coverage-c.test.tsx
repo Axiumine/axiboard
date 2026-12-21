@@ -12,6 +12,8 @@ import {
   alertOnTarget, api, page, view, file, NONE, fresh, rowFor, editor, settle, setUpFilesView,
 } from '../../../../testing/page-doubles/cov12-files-view';
 import type { EditorTab } from './page';
+import { callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 setUpFilesView();
 
@@ -120,7 +122,7 @@ describe('the editor of the main area', () => {
     await made.onSave?.('/h/CLAUDE.md', 'new', { create: true });
     await made.onSave?.('/h/data.json', '{}', undefined);
     await made.onSave?.('/other/x.md', 'x', undefined);
-    expect(api.saveFileForPanel.mock.calls).toEqual([['/h/CLAUDE.md', 'new', { create: true }], ['/h/data.json', '{}', undefined], ['/other/x.md', 'x', undefined]]);
+    expect(callsOf(api.saveFileForPanel)).toEqual([['/h/CLAUDE.md', 'new', { create: true }], ['/h/data.json', '{}', undefined], ['/other/x.md', 'x', undefined]]);
   });
 
   test('a panel\'s pop-out saves what is typed first, and a panel with no file does nothing', async () => {
@@ -130,7 +132,7 @@ describe('the editor of the main area', () => {
     const tab = tabOf('/p/a.md');
     editor().options.createPanel(document.createElement('div'), tab, {});
     const made: FakePanel['options'] = must(page.newViewerPanel.mock.calls[0])[1];
-    const panel = tab.panel as FakePanel;
+    const panel = unchecked<FakePanel>(tab.panel);
     panel.filePath = '/p/a.md';
     made.onPopOut?.();
     expect(panel.flush).not.toHaveBeenCalled();
@@ -216,7 +218,7 @@ describe('restoring and following the editor', () => {
     page.remapFileActionPath.mockImplementation(moveTrashed);
     const moved = tabOf('/p/moved.md');
     const trashed = tabOf('/p/trashed.md');
-    await view.applyFilesViewFileAction({ type: 'move' });
+    await view.applyFilesViewFileAction(unchecked({ type: 'move' }));
     expect(editor().relocate).toHaveBeenCalledWith(moved, '/q/moved.md');
     expect(editor().remove).toHaveBeenCalledWith(trashed, { discard: true });
     expect(editor().relocate).toHaveBeenCalledTimes(1);

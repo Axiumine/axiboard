@@ -17,6 +17,7 @@ import type { ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { JsonReaderTree } from './JsonReaderTree';
 import type { JsonReaderNode, JsonReaderState } from './json-reader';
+import { present } from '../../../common/present';
 
 /** What the preview shows (nothing when null). `key` is new for each draw: a new element, as the hand-built panel made. */
 export type ViewerPreviewContent =
@@ -96,7 +97,7 @@ function PreviewFrame({ content }: { content: Extract<ViewerPreviewContent, { ki
   const { onLoad, isolated, src, srcDoc } = content;
   useLayoutEffect(() => {
     // The ref is set before a layout effect runs.
-    const element = frame.current as HTMLIFrameElement;
+    const element = present(frame.current, 'frame of the preview');
     const listener = (): void => { if (onLoad) onLoad(element); };
     element.addEventListener('load', listener, { once: true });
     if (!started.current) {

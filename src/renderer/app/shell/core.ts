@@ -9,7 +9,7 @@
 // planViewer, the window's mode) comes from state.ts; the other modules' functions
 // are imported (R23c).
 import { sessionInFront } from '../../state/claude-accounts';
-import { ViewerPanel, type ViewerSaveResult } from '../../views/viewer/viewer-panel';
+import { ViewerPanel } from '../../views/viewer/viewer-panel';
 import { openFileHere } from '../../views/files/files-view';
 import { switchPanel } from '../../views/files/file-panel';
 import { taskLogViews } from '../../views/task-runner/task-runner';
@@ -20,11 +20,7 @@ import { queryAllInPage } from '../../views/sidebar/page-lookups';
 import { commandsMain } from '../../views/commands/CommandPalette';
 import { improverMain } from '../../views/prompt-improver/PromptImproverMain';
 
-/** What an app theme change touches of an open terminal or a task log view. */
-interface ThemedEntry {
-  terminal: { options: { theme: unknown; minimumContrastRatio: number } };
-  element: HTMLElement;
-}
+const isPanel = (opened: unknown): opened is ViewerPanel => typeof opened === 'object' && opened !== null && 'filePath' in opened;
 
 // The plan viewer's panel, made when the shell starts.
 let planPanelValue: ViewerPanel | null = null;
@@ -73,7 +69,7 @@ export function saveExpandedSlugs(): void {
 export function rememberedTab(): string {
   try {
     const saved = localStorage.getItem(LAST_TAB_KEY);
-    return REMEMBERED_TABS.includes(saved as string) ? (saved as string) : 'sessions';
+    return saved !== null && REMEMBERED_TABS.includes(saved) ? saved : 'sessions';
   } catch { return 'sessions'; }
 }
 
@@ -85,10 +81,13 @@ export function startCore(): void {
   planPanelValue = new ViewerPanel(el('planViewer'), {
     copyPath: true, copyContent: true,
     language: 'markdown', storageKey: 'markdownPreviewMode', previewByDefault: true,
-    onSave: (filePath, content) => window.api.savePlan(filePath, content) as Promise<ViewerSaveResult>,
+    onSave: (filePath, content) => window.api.savePlan(filePath, content),
     // This viewer saves plans only: a linked file opens as a click in the Files
     // tab would, in a tab there, whose panel shows the section.
-    openLinked: (filePath, { line, column }) => withReveal('openFileHere', openFileHere)(filePath, { line, column }) as Promise<false | ViewerPanel | void>,
+    openLinked: async (filePath, { line, column }) => {
+      const opened = await withReveal('openFileHere', openFileHere)(filePath, { line, column });
+      return isPanel(opened) ? opened : undefined;
+    },
   });
 
   // currentPlanContent, currentPlanFilePath, currentPlanFilename → views/plans (window accessors, install.ts)
@@ -100,10 +99,10 @@ export function startCore(): void {
   // Another app theme (app-theme.js): the open terminals take its colours.
   window.addEventListener('app-theme-changed', () => {
     const theme = setTerminalTheme(getTerminalTheme());
-    for (const entry of [...openSessions.values(), ...taskLogViews.values()] as unknown as ThemedEntry[]) {
+    for (const entry of [...openSessions.values(), ...taskLogViews.values()]) {
       entry.terminal.options.theme = theme;
       entry.terminal.options.minimumContrastRatio = terminalContrast();
-      entry.element.style.backgroundColor = theme.background as string;
+      entry.element.style.backgroundColor = String(theme.background);
     }
   });
 }

@@ -24,19 +24,12 @@ import type {
 } from '../../../../shared/src/session-view-model';
 import { placeOrder } from '../../ui/place-order';
 import {
-  loadSessionListPrefs, orderRenderItems as orderListItems, truncateRenderItems as truncateListItems,
+  loadSessionListPrefs, orderRenderItems,
 } from '../sidebar/session-list';
-
-interface RenderItem { sortTime: number; pinned?: boolean; running?: boolean; element?: { id: string } }
-// The list's ordering and truncation, typed for the cards' items (a stand-in has no element).
-const orderRenderItems = <T extends RenderItem>(
-  items: T[],
-  options: { order: string; resort?: boolean; previousIds?: string[] },
-): T[] => orderListItems(items as never, options) as unknown as T[];
-const truncateRenderItems = <T extends RenderItem>(
-  items: T[],
-  options: { showAll: boolean; visibleCount: number; maxAgeDays: number; now?: number },
-): { visible: T[]; older: T[] } => truncateListItems(items as never, options) as unknown as { visible: T[]; older: T[] };
+import { addTo, truncateCards } from './card-lists';
+import type { Cut } from './card-lists';
+import { present } from '../../../common/present';
+import { fieldsIn, isList, keysOf } from '../../../common/unknown-values';
 
 export interface OverviewStorage {
   getItem(key: string): string | null;
@@ -141,13 +134,14 @@ type LazyValue<N extends LazyName> = ReturnType<(typeof lazyConstants)[N]>;
 const lazyValues = new Map<LazyName, unknown>();
 
 /** The constant `name` (made from SessionViewModel the first time it is asked for). */
-function constant<N extends LazyName>(name: N): LazyValue<N> {
+function constant<N extends LazyName>(name: N): LazyValue<N>;
+function constant(name: LazyName): unknown {
   if (!lazyValues.has(name)) lazyValues.set(name, lazyConstants[name]());
-  return lazyValues.get(name) as LazyValue<N>;
+  return lazyValues.get(name);
 }
 
 /** The constants made from SessionViewModel when first read, by name (OVERVIEW_CLIS, OVERVIEW_SORTS...). */
-export const overviewLazyNames = Object.keys(lazyConstants) as LazyName[];
+export const overviewLazyNames: LazyName[] = keysOf(lazyConstants);
 
 /** The constant `name` (made when first asked for), for the tests' page names. */
 export const overviewConstant = constant;
@@ -173,16 +167,13 @@ export function overviewClamp(value: unknown, [min, max]: readonly [number, numb
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-type Obj = Record<string, unknown>;
-
 /** Saved prefs of any age or shape, as prefs this model can use: unknown values go back to the default, numbers are clamped. `dock` passes as it is. */
 export function normalizeOverviewPrefs(raw: unknown): OverviewPrefs {
   const d = own.overviewDefaults();
-  const r: Obj = raw && typeof raw === 'object' ? (raw as Obj) : {};
-  const obj = (value: unknown): Obj => (value && typeof value === 'object' ? (value as Obj) : {});
-  const g = obj(r.group);
-  const l = obj(r.layout);
-  const se = obj(r.search);
+  const r = fieldsIn(raw);
+  const g = fieldsIn(r.group);
+  const l = fieldsIn(r.layout);
+  const se = fieldsIn(r.search);
   const bool = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
   const clamp = own.overviewClamp;
   // What the page lists, in which order and groups.
@@ -198,7 +189,7 @@ export function normalizeOverviewPrefs(raw: unknown): OverviewPrefs {
       display: g.display === 'sections' || g.display === 'carousels' ? g.display : d.group.display,
       axis: g.axis === 'across' || g.axis === 'down' ? g.axis : d.group.axis,
       fit: bool(g.fit, d.group.fit),
-      collapsed: Array.isArray(g.collapsed) ? g.collapsed.filter((key): key is string => typeof key === 'string') : [],
+      collapsed: isList(g.collapsed) ? g.collapsed.filter((key): key is string => typeof key === 'string') : [],
     },
     layout: {
       mode: SessionViewModel.choice(OVERVIEW_LAYOUTS, l.mode, d.layout.mode),
@@ -281,7 +272,7 @@ export function orderCards<C extends OverviewCard>(
 ): C[] {
   if (!cards.length || resort || !previousIds) return SessionViewModel.sortCards(cards, sort);
   const known = new Set(previousIds);
-  const items = cards.map(card => ({ sortTime: card.sortTime, element: { id: card.id }, card }));
+  const items = cards.map(card => ({ sortTime: card.sortTime, pinned: card.pinned, running: card.running, element: { id: card.id }, card }));
   const placed = items.filter(item => item.card.live || known.has(item.card.id));
   const broughtIn = cards.filter(card => !card.live && !known.has(card.id));
   return [
@@ -331,7 +322,7 @@ export function buildOverview<S extends ViewSession & { slug?: string | null }>(
   const filtered = sessions.filter(session => {
     const id = session.sessionId;
     if (has(ctx.excludeIds, id) || has(ctx.leftOut, id)) return false;
-    if (searching && !ctx.searchIds!.has(id)) return false;
+    if (ctx.searchIds && !ctx.searchIds.has(id)) return false;
     return SessionViewModel.isListed(session, view, { isOpen: !!ctx.isOpen(id), searching })
       && SessionViewModel.passesFilters(session, view.filters, ctx);
   });
@@ -358,11 +349,10 @@ export function buildOverview<S extends ViewSession & { slug?: string | null }>(
   for (const card of cards) {
     const slug = card.session.slug;
     if (card.live || !slug) { shown.push(card); continue; }
-    const latest = latestBySlug.get(slug)!;
+    const latest = present(latestBySlug.get(slug), 'latest card of its slug');
     if (card === latest) { shown.push(card); continue; }
     latest.earlier++;
-    if (!earlierOf.has(latest)) earlierOf.set(latest, []);
-    earlierOf.get(latest)!.push(card);
+    addTo(earlierOf, latest, card);
   }
   for (const [latest, earlier] of earlierOf) {
     latest.earlierIds = earlier.sort((a, b) => b.sortTime - a.sortTime).map(card => card.id);
@@ -387,7 +377,7 @@ export function buildOverview<S extends ViewSession & { slug?: string | null }>(
   // A session just started has no place yet, whatever an earlier render gave it.
   const placesOf = (key: string): string[] | undefined => {
     const ids = ctx.previousOrder?.get(key);
-    return ids && ctx.newIds?.size ? ids.filter(id => !ctx.newIds!.has(id)) : ids;
+    return ids && ctx.newIds?.size ? ids.filter(id => !ctx.newIds?.has(id)) : ids;
   };
   for (const group of groups) {
     const ordered = own.orderCards(group.cards, { sort: view.sort, resort: ctx.resort, previousIds: placesOf(group.key) });
@@ -398,15 +388,15 @@ export function buildOverview<S extends ViewSession & { slug?: string | null }>(
     // counts running rows against visibleCount. Open cards are neither held
     // back nor spend closed places, so with some a running stand-in goes first.
     const standIn = { running: true, pinned: true, sortTime: ctx.now };
-    const result = truncateRenderItems<RenderItem>(hasOpen ? [standIn, ...closed] : closed, {
+    const result = truncateCards<Cut>(hasOpen ? [standIn, ...closed] : closed, {
       showAll,
       visibleCount: ctx.visibleCount + (hasOpen ? 1 : 0),
       maxAgeDays: ctx.maxAgeDays,
       now: ctx.now,
     });
-    const visible = new Set<RenderItem>(result.visible);
+    const visible = new Set<Cut>(result.visible);
     group.cards = ordered.filter(card => card.live || visible.has(card));
-    group.older = result.older as OverviewCard<S>[];
+    group.older = closed.filter(card => result.older.includes(card));
   }
   return { groups, total, running };
 }

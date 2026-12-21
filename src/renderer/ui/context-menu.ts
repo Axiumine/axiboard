@@ -13,6 +13,8 @@ import { placeOverlay } from './overlay-target';
 import { listenOnBothWindows } from '../views/sidebar/owner-document';
 import { chevronRight, menuPlacement, menuRowClass, menuSideClass, submenuPlacement } from './menu-model';
 import type { MenuEntry, MenuItem, MenuPosition } from './menu-model';
+import { present } from '../../common/present';
+import { nodeOf } from './event-target';
 
 export type { MenuEntry, MenuItem, MenuPosition } from './menu-model';
 
@@ -42,6 +44,12 @@ export function closeOnMenu(close: () => void): () => void {
   return () => { popoverClosers.delete(close); };
 }
 
+/** `gone` is no longer one of the open menu's submenus. */
+function forgetSub(gone: HTMLElement): void {
+  const root = present(openCtxMenu, 'open menu');
+  root._subs = root._subs.filter(s => s !== gone);
+}
+
 export function closeContextMenu(): void {
   if (!openCtxMenu) return;
   openCtxMenu.remove();
@@ -58,7 +66,7 @@ export function closeSubmenu(row: RowElement): void {
 function onCtxPointerDown(e: Event): void {
   if (!openCtxMenu) return;
   // Submenus hang off document.body, not the root menu, so they count as inside too.
-  const target = e.target as Node | null;
+  const target = nodeOf(e.target);
   const inside = openCtxMenu.contains(target) || openCtxMenu._subs.some(s => s.contains(target));
   if (!inside) closeContextMenu();
 }
@@ -115,13 +123,13 @@ export function buildMenu(items: readonly MenuEntry[], depth = 0): HTMLDivElemen
         built.style.left = `${left}px`;
         built.style.top = `${top}px`;
         row.classList.add('open');
-        (openCtxMenu as MenuElement)._subs.push(built);
+        present(openCtxMenu, 'open menu')._subs.push(built);
       };
       row._closeSub = () => {
         if (sub) {
           const gone = sub;
           gone.remove();
-          (openCtxMenu as MenuElement)._subs = (openCtxMenu as MenuElement)._subs.filter(s => s !== gone);
+          forgetSub(gone);
           sub = null;
           row.classList.remove('open');
         }
@@ -141,8 +149,7 @@ export function buildMenu(items: readonly MenuEntry[], depth = 0): HTMLDivElemen
 export function showContextMenu(items: readonly MenuEntry[], position?: MenuPosition | null): HTMLDivElement {
   closeContextMenu();
   for (const close of [...popoverClosers]) close();
-  const menu = buildMenu(items) as MenuElement;
-  menu._subs = [];
+  const menu: MenuElement = Object.assign(buildMenu(items), { _subs: [] });
   const remove = menu.remove.bind(menu);
   menu.remove = () => { for (const s of menu._subs) s.remove(); remove(); };
   placeOverlay(menu, 'menu');
@@ -153,7 +160,7 @@ export function showContextMenu(items: readonly MenuEntry[], position?: MenuPosi
     stopCtxListeners?.();
     const stops = [
       listenOnBothWindows('document', 'pointerdown', onCtxPointerDown, { capture: true }),
-      listenOnBothWindows('document', 'keydown', (e) => onCtxKey(e as KeyboardEvent), { capture: true }),
+      listenOnBothWindows('document', 'keydown', onCtxKey, { capture: true }),
     ];
     stopCtxListeners = () => { for (const stop of stops) stop(); };
   }, 0);

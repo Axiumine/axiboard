@@ -13,12 +13,10 @@ process.env.TZ = 'UTC';
 import { test } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import { app, attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { paletteCalls } from './PromptImproverMain';
-
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
+import { must } from '../../../../testing/must';
+import { golden } from '../../../../testing/golden-api';
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r2/__goldens__');
 const missing: string = golden.missingDeps();
@@ -77,9 +75,9 @@ export function scenarios(): Record<string, Scenario> {
 
 export interface View {
   document: Document;
-  window: Record<string, unknown> & { dispatchEvent(e: Event): boolean; Event: typeof Event };
+  window: Window & typeof globalThis;
   localStorage: { dump(): Record<string, string> };
-  fake: { take(): { method: string; args: unknown[] }[]; setResult(method: string, result: unknown): void; api: Record<string, (...args: unknown[]) => unknown> };
+  fake: { take(): { method: string; args: unknown[] }[]; setResult(method: string, result: unknown): void; api: Record<string, unknown> };
   html(selector?: string): string;
   click(selector: string): Promise<unknown>;
   input(selector: string, value: string): Promise<unknown>;
@@ -91,7 +89,7 @@ export interface View {
 
 export function shot(view: View) {
   const doc = view.document;
-  const active = doc.activeElement as HTMLElement | null;
+  const active = doc.activeElement;
   return {
     html: view.html('#pi-window-root'),
     title: doc.title,
@@ -112,11 +110,11 @@ export async function scenario(view: View, name: string, s: Scenario) {
     out.running = shot(view);
     await view.keydown('#pi-source', 'Escape');
     out.stopAsked = shot(view);
-    await view.run(() => s.improve!.answer({ ok: false, cancelled: true }));
+    await view.run(() => must(s.improve).answer({ ok: false, cancelled: true }));
     out.cancelled = shot(view);
     await view.keydown('#pi-source', 'Enter', { ctrlKey: true });
     out.runningByKey = shot(view);
-    await view.run(() => s.improve!.answer({ ok: true, text: 'Make the <cart> page load in under 1 s.', engine: 'claude', ms: 1234 }));
+    await view.run(() => must(s.improve).answer({ ok: true, text: 'Make the <cart> page load in under 1 s.', engine: 'claude', ms: 1234 }));
     out.result = shot(view);
     await view.input('#pi-result', 'Make the cart page fast.');
     await view.click('.pi-copy');
@@ -125,12 +123,12 @@ export async function scenario(view: View, name: string, s: Scenario) {
     out.insertFailed = shot(view);
     await view.click('.pi-again');
     out.again = shot(view);
-    await view.run(() => s.improve!.answer({ ok: false, error: '' }));
+    await view.run(() => must(s.improve).answer({ ok: false, error: '' }));
     out.againFailed = shot(view);
     await view.click('.pi-improve');
     await view.run(win => { win.dispatchEvent(new win.Event('beforeunload')); });
     out.unloadWhileRunning = shot(view);
-    await view.run(() => s.improve!.answer({ ok: true, text: 'Third.', ms: 0 }));
+    await view.run(() => must(s.improve).answer({ ok: true, text: 'Third.', ms: 0 }));
     await view.keydown('#pi-result', 'Escape');
     await view.keydown('#pi-result', 'Enter', { metaKey: true });
     out.replaceByKey = shot(view);
@@ -152,14 +150,21 @@ export async function scenario(view: View, name: string, s: Scenario) {
   return out;
 }
 
+/** Calls `holder[name]`, a function no type declares (a stand-in of the fake api, a function a page publishes). */
+function call(holder: object, name: string): unknown {
+  const held: unknown = Reflect.get(holder, name);
+  if (typeof held !== 'function') throw new TypeError(`${name} is not a function`);
+  return Reflect.apply(held, holder, []);
+}
+
 async function setup(view: View) {
-  view.window.close = () => { view.fake.api.windowClose!(); };
+  view.window.close = () => { call(view.fake.api, 'windowClose'); };
 }
 
 const reactEntry = path.join(import.meta.dirname, 'PromptImprover.tsx');
 for (const name of Object.keys(scenarios())) {
   test(`prompt improver window React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
-    const s = scenarios()[name]!;
+    const s = must(scenarios()[name]);
     const { renderPromptImproverWindow } = await import('./PromptImprover');
     const react: View & { unmount(): Promise<void> } = await renderPromptImproverWindow(golden, { url: URL, results: s.results, time: NOW });
     await setup(react);
@@ -188,7 +193,7 @@ export function fakeTerminal(lines: string[], log: unknown[][], id: string) {
           const text = term.lines[y];
           if (text === undefined) return undefined;
           const chars = Array.from(text);
-          return { length: chars.length, getCell: (x: number) => cell(chars[x]!) };
+          return { length: chars.length, getCell: (x: number) => cell(must(chars[x])) };
         },
       },
     },
@@ -210,7 +215,7 @@ export function mainGlobals(log: unknown[][]) {
       ['s2', { session: { sessionId: 's2', type: 'terminal' }, terminal: fakeTerminal(['$ ls'], log, 's2') }],
       ['s3', { session: { sessionId: 's3', runtime: 'codex', summary: 'Shadowed' }, terminal: fakeTerminal([], log, 's3'), shadow: true }],
     ]),
-    sessionMap: new Map(),
+    sessionMap: new Map<string, unknown>(),
     attentionSessions: new Set<string>(),
     sessionBusyState: new Map<string, boolean>(),
     activePtyIds: new Set(['s1', 's3']),
@@ -225,7 +230,7 @@ function pointMainWindow(globals: ReturnType<typeof mainGlobals>): () => void {
   app.activePtyIds = globals.activePtyIds;
   const fill = <K, V>(map: Map<K, V>, from: Map<K, V>) => { map.clear(); for (const [k, v] of from) map.set(k, v); };
   fill(openSessions as Map<string, unknown>, globals.openSessions);
-  fill(sessionMap() as Map<string, unknown>, globals.sessionMap as Map<string, unknown>);
+  fill(sessionMap() as Map<string, unknown>, globals.sessionMap);
   for (const id of globals.attentionSessions) attentionSessions.add(id);
   fill(sessionBusyState, globals.sessionBusyState);
   const show = paletteCalls.showSession;
@@ -248,7 +253,7 @@ interface MainView extends View {
 function mainShot(view: MainView, log: unknown[][]) {
   const doc = view.document;
   const overlay = doc.querySelector('.gg-dialog-overlay');
-  const active = doc.activeElement as HTMLElement | null;
+  const active = doc.activeElement;
   return {
     controlsHtml: view.html('#terminal-header-controls'),
     gridHtml: view.html('#grid-probe'),
@@ -264,14 +269,14 @@ function mainShot(view: MainView, log: unknown[][]) {
 export async function mainScenario(view: MainView, log: unknown[][], improve: ReturnType<typeof deferred>) {
   const out: Record<string, unknown> = {};
   await view.run(win => {
-    const probe = win.document as unknown as Document;
+    const probe = win.document;
     const grid = probe.createElement('div');
     grid.id = 'grid-probe';
     grid.innerHTML = '<button class="grid-card-improve-btn" data-session-id="s1"></button><button class="grid-card-improve-btn" data-session-id="s2"></button>';
     probe.body.appendChild(grid);
   });
-  await view.run(win => (win.initCommandCatalog as () => Promise<void>)());
-  await view.run(win => (win.initPromptImprover as () => Promise<void>)());
+  await view.run(win => call(win, 'initCommandCatalog'));
+  await view.run(win => call(win, 'initPromptImprover'));
   out.init = mainShot(view, log);
   await view.click('#prompt-improver-btn');
   out.opened = mainShot(view, log);
@@ -291,7 +296,7 @@ export async function mainScenario(view: MainView, log: unknown[][], improve: Re
   await view.click('#prompt-improver-btn');
   await view.keydown('#pi-source', 'Enter', { ctrlKey: true });
   await view.run(() => improve.answer({ ok: true, text: 'Second', engine: 'codex', ms: 10 }));
-  ((openSessions as unknown as Map<string, { terminal: { lines: string[] } }>).get('s1')!.terminal).lines = claudeScreen('something else');
+  Reflect.set(must(openSessions.get('s1')).terminal, 'lines', claudeScreen('something else'));
   await view.click('.pi-again');
   await view.run(() => improve.answer({ ok: true, text: 'Third', ms: 20 }));
   out.changedScreen = mainShot(view, log);
@@ -310,7 +315,7 @@ export async function mainScenario(view: MainView, log: unknown[][], improve: Re
   await view.click('.pi-window');
   out.ownWindow = mainShot(view, log);
   app.activeSessionId = 's3';
-  await view.run(win => (win.updatePromptImproverButton as () => void)());
+  await view.run(win => call(win, 'updatePromptImproverButton'));
   await view.click('#prompt-improver-btn');
   out.shadow = mainShot(view, log);
   await view.click('.pi-cancel');

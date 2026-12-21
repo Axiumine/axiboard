@@ -14,6 +14,7 @@ import type { Entry } from '../src/renderer/views/gitlab/pipelines/store';
 import type {
   Job, JobDetail, Person, Pipeline, PipelineDetail, PipelineList, Stage,
 } from '../src/renderer/views/gitlab/pipelines/types';
+import { unchecked } from './stand-in';
 
 export const PATH = '/code/widgets';
 export const BASE = 'https://gitlab.com/acme/widgets';
@@ -57,20 +58,20 @@ const ok = (data: object): Promise<unknown> => Promise.resolve({ ok: true, ...da
 
 /** A fake window.api whose channels answer with an empty but valid answer; tests change them with mockResolvedValue. */
 export function setUpApi(): Api {
-  const api = Object.fromEntries(METHODS.map(name => [name, vi.fn<(...args: unknown[]) => Promise<unknown>>(() => Promise.resolve({ ok: true }))])) as unknown as Api;
+  const api = unchecked<Api>(Object.fromEntries(METHODS.map(name => [name, vi.fn<(...args: unknown[]) => Promise<unknown>>(() => Promise.resolve({ ok: true }))])));
   api.getGitlabPipelines.mockImplementation(() => ok(listOf([])));
-  api.getGitlabPipeline.mockImplementation((_id, _folder, opts) => ok(detailOf((opts as { pipelineId: number }).pipelineId)));
-  api.getGitlabJob.mockImplementation((_id, _folder, opts) => ok(jobDetail((opts as { jobId: number }).jobId)));
+  api.getGitlabPipeline.mockImplementation((_id, _folder, opts) => ok(detailOf(unchecked<{ pipelineId: number }>(opts).pipelineId)));
+  api.getGitlabJob.mockImplementation((_id, _folder, opts) => ok(jobDetail(unchecked<{ jobId: number }>(opts).jobId)));
   api.getGitlabJobLog.mockImplementation(() => ok({ text: 'hello\n', truncated: false }));
   api.getGitlabRunForm.mockImplementation(() => ok({ defaultBranch: 'main', branches: ['main', 'dev'], tags: ['v1'], ref: 'main', variables: [] }));
   api.editGitlabPipelines.mockImplementation(() => ok({ kind: 'x', message: 'Done.' }));
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   return api;
 }
 
 export function tearDownApi(): void {
   resetStores();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 }
 
 /** A store for the project's folder on origin, fresh. */

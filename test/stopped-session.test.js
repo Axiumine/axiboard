@@ -85,7 +85,7 @@ function page({ live = [], open = {}, tail, before, openResult, unarchive = true
   };
   const context = sandbox({
     console, Map, Set, Math, Promise, ...earlierMessages,
-    document: { getElementById: byId, querySelectorAll: () => [], querySelector: () => null, createElement: element, addEventListener() {} },
+    document: { getElementById: byId, querySelectorAll: () => [], querySelector: selector => (selector.startsWith('#') ? byId(selector.slice(1)) : null), createElement: element, addEventListener() {} },
     activeSessionId: null, activePtyIds: new Set(), jsonlSearch: null,
     openSessions: new Map(Object.entries(open).map(([id, closed]) => [id, { closed }])),
     sessionMap: new Map(),
@@ -399,7 +399,7 @@ test('rows, search results, notifications and the start go through selectSession
   const app = fs.readFileSync(srcPaths.file('src/renderer/app/shell/init.ts'), 'utf8');
   assert.match(app, /import \{ selectSession } from '\.\.\/\.\.\/views\/stopped-session\/stopped-session';/);
   assert.match(app, /else void selectSession\(session\);\n\s+revealActiveSessionInSidebar\(\);/);
-  assert.match(app, /onOpenSessionAlert\?\.\(\(sessionId\) => \{\n\s+const session = sessionMap\(\)\.get\(sessionId as string\);\n\s+if \(session\) void selectSession\(session\);/);
+  assert.match(app, /onOpenSessionAlert\?\.\(\(sessionId\) => \{\n\s+const session = sessionMap\(\)\.get\(sessionId\);\n\s+if \(session\) void selectSession\(session\);/);
   // The buttons that say Resume still resume.
   assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), /label: 'Resume latest'[^\n]+openSession\(sessions\[0]\)/);
   // The closed card's Resume is views/overview/closed.ts since R18b.
@@ -413,7 +413,7 @@ test('a project window asks the main window to do it, which allows it', () => {
   const listed = source => [.../PROJECT_WINDOW_RUN(?::[^=]+)? = [^;]+;/.exec(source)[0].matchAll(/'(\w+)'/g)].map(match => match[1]);
   assert.ok(listed(main).includes('selectSession'));
   assert.deepEqual(listed(fs.readFileSync(srcPaths.file('src/renderer/views/project-page/project-window.ts'), 'utf8')), listed(main));
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/app/shell/init.ts'), 'utf8'), /const run = \(\{[^}]*\bselectSession\b[^}]*} as Rec\)\[name as string]/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/app/shell/init.ts'), 'utf8'), /const run: unknown = Reflect\.get\(\{[^}]*\bselectSession\b[^}]*}, String\(name\)\)/);
 });
 
 test('the page loads what the panel needs before it', () => {

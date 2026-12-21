@@ -30,6 +30,8 @@ import {
 } from './tile-view';
 import type { TilePaneActions, TilePaneElement } from './tile-view';
 import * as view from './tile-view';
+import { must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 function actionsOf(extra: Partial<TilePaneActions> = {}): TilePaneActions {
   return {
@@ -108,7 +110,7 @@ describe('createTilePane', () => {
     part(made, '.tile-pane-body').append(textarea);
     textarea.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     expect(actions.focus).toHaveBeenCalledWith('S1', { focusTerminal: false });
-    (actions.focus as ReturnType<typeof vi.fn>).mockClear();
+    vi.mocked(actions.focus).mockClear();
     focused.mockReturnValue(true);
     textarea.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     part(made, '.tile-pane-name').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
@@ -148,7 +150,7 @@ describe('the buttons of a pane', () => {
   it('Improve prompt opens the improver, and Browse files toggles the panel and paints the pane', () => {
     addSession('S1');
     tileState.panes.set('S1', pane('S1'));
-    const made = tileState.panes.get('S1') as TilePaneElement;
+    const made = must(tileState.panes.get('S1'));
     btn(made, 'improve').click();
     expect(fns.openPromptImprover).toHaveBeenCalledWith({ anchor: btn(made, 'improve') });
     filePanel.currentPanel.sessionId = 'S1';
@@ -180,7 +182,7 @@ describe('the buttons of a pane', () => {
     btn(pane('S1', withMenu), 'split').click();
     const [shownItems, shownAt] = fns.showContextMenu.mock.calls.at(0) ?? [];
     expect(shownItems).toBe(items);
-    expect((shownAt as { anchor: Element }).anchor.className).toContain('tile-btn-split');
+    expect(shownAt?.anchor?.className).toContain('tile-btn-split');
     expect(withMenu.split).not.toHaveBeenCalled();
     const emptyMenu = actionsOf({ splitMenu: vi.fn(() => []) });
     btn(pane('S2', emptyMenu), 'split').click();
@@ -202,13 +204,13 @@ describe('the buttons of a pane', () => {
     header.draggable = true;
     header.click();
     expect(actions.focus).toHaveBeenCalledWith('S1', { focusTerminal: true });
-    (actions.focus as ReturnType<typeof vi.fn>).mockClear();
+    vi.mocked(actions.focus).mockClear();
     header.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 1 }));
     btn(made, 'max').click();
     expect(actions.focus).not.toHaveBeenCalled();
     header.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     expect(actions.maximize).toHaveBeenCalledWith('S1');
-    (actions.maximize as ReturnType<typeof vi.fn>).mockClear();
+    vi.mocked(actions.maximize).mockClear();
     btn(made, 'max').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     expect(actions.maximize).not.toHaveBeenCalled();
     const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 12, clientY: 34 });
@@ -242,7 +244,7 @@ describe('a pane that fits its terminal', () => {
     const body = part(made, '.tile-pane-body');
     resizeTo(body, 0, 300);
     resizeTo(body, 300, 0);
-    observers.find(observer => observer.target === body)?.callback([], {} as ResizeObserver);
+    observers.find(observer => observer.target === body)?.callback([], partly<ResizeObserver>({}));
     runFrames();
     const entry = addSession('S1');
     resizeTo(body, 400, 300);
@@ -282,7 +284,7 @@ describe('what a pane says of its session', () => {
   });
 
   it('tilePaneButtons: what the session has, and nothing for a session that is not known', () => {
-    const live = addSession('S1', { shadow: {} });
+    const live = addSession('S1', { shadow: true });
     expect(live.session).toBeDefined();
     const session = { sessionId: 'S1' };
     expect(tilePaneButtons('S1', session, { running: true })).toEqual({ commands: true, improve: true, window: true, windowOpen: true, split: true, stop: true });
@@ -322,7 +324,7 @@ describe('what a pane says of its session', () => {
     expect(part(made, '.tile-pane-dot').className).toContain('stopped');
     expect(btn(made, 'stop').hidden).toBe(true);
     expect(btn(made, 'window').title).toBe('Open in new window');
-    addSession('S1', { shadow: {}, running: false });
+    addSession('S1', { shadow: true, running: false });
     paintTilePaneState(made, 'S1', false);
     expect(btn(made, 'window').title).toBe('Show window');
     expect(btn(made, 'files').getAttribute('aria-pressed')).toBe('false');
@@ -425,7 +427,7 @@ describe('fillTilePane and disposeTilePane', () => {
 describe('Open in new window and Resume', () => {
   it('opens a window for a session, or shows the one it has', () => {
     addSession('S1');
-    addSession('S2', { shadow: {} });
+    addSession('S2', { shadow: true });
     popOutTilePane('S1');
     popOutTilePane('S2');
     expect(fns.popOutSession).toHaveBeenCalledWith('S1');
@@ -450,7 +452,7 @@ describe('Open in new window and Resume', () => {
     const button = document.createElement('button');
     resumeTilePane('S1', button);
     await vi.waitFor(() => expect(warn).toHaveBeenCalled());
-    expect(String(warn.mock.calls[0]?.[0])).toContain('S1');
+    expect(warn).toHaveBeenNthCalledWith(1, expect.stringContaining('S1'), expect.anything());
     await vi.waitFor(() => expect(button.disabled).toBe(false));
     resumeTilePane('Nobody', button);
     expect(button.disabled).toBe(false);

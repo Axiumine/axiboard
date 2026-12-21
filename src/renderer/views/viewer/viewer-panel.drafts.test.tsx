@@ -10,6 +10,8 @@ import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './view
 import type { PanelOptions, PanelWorld } from './viewer-panel.scenarios';
 import type { ViewerPanel } from './viewer-panel';
 import { nth } from '../../../../testing/test-dom';
+import { callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 let world: PanelWorld;
 
@@ -51,7 +53,7 @@ describe('the draft while typing', () => {
       vi.advanceTimersByTime(250);
     }
     expect(world.api.setDraft).toHaveBeenCalled();
-    const first = nth(world.api.setDraft.mock.calls, 0)[1] as { content: string };
+    const first = unchecked<{ content: string }>(nth(callsOf(world.api.setDraft), 0)[1]);
     expect(first.content).toMatch(/^typed (1500|1750|2000)$/);
   });
 

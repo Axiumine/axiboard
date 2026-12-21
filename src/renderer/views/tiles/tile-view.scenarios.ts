@@ -3,17 +3,23 @@
 // The world the tile view's tests run in: stand-ins for what tile-view.ts calls in the shell (recorded, with the answers a
 // test changes), a page with the terminal area, the open sessions, and a ResizeObserver and a frame queue a test drives.
 // (It never imports tile-view itself: the mocks are made while tile-view loads.) Each test file mocks the modules with `vi.mock(path, async () => (await import('./tile-view.scenarios')).modules[path])`.
+import type { Terminal } from '@xterm/xterm';
 import { vi } from 'vitest';
+import type { Mock } from 'vitest';
+import { partly } from '../../../../testing/stand-in';
+import type { KeyBinding } from '../../app/keymap/keymap';
 import { app, ideLostSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
+import type { MenuEntry, MenuPosition } from '../../ui/menu-model';
 import type { SplitMenuItem, SplitSourceSession } from '../split/session-split';
 import type * as TileView from './tile-view';
 
 export interface FakeEntry {
   element: HTMLElement;
-  terminal: { focus: ReturnType<typeof vi.fn>; scrollToBottom: ReturnType<typeof vi.fn> };
+  terminal: Terminal & { focus: Mock<() => void>; scrollToBottom: Mock<() => void> };
   session?: SplitSourceSession;
-  shadow?: unknown;
+  shadow?: boolean;
 }
 
 /** The terminal entry `drawn` made for a session. */
@@ -21,6 +27,12 @@ export function entryOf(all: Record<string, FakeEntry>, id: string): FakeEntry {
   const found = all[id] as FakeEntry | undefined;
   if (!found) throw new Error(`no entry ${id}`);
   return found;
+}
+
+/** Presses the first item of the menu shown last. */
+export function pickFirst(): void {
+  const item = fns.showContextMenu.mock.calls.at(-1)?.[0][0];
+  if (item) item.onClick?.();
 }
 
 /** What the shell, the menus and the other views answer, and what they were asked. */
@@ -38,7 +50,7 @@ export const fns = {
   platformIsMac: vi.fn<() => boolean>(),
   safeFit: vi.fn<(entry: unknown) => void>(),
   showSession: vi.fn<(id: string) => void>(),
-  showContextMenu: vi.fn<(items: unknown, position?: unknown) => void>(),
+  showContextMenu: vi.fn<(items: readonly MenuEntry[], position?: MenuPosition) => void>(),
   closeCommandPalette: vi.fn<() => void>(),
   commandPaletteOpenAt: vi.fn<(anchor: Element) => boolean>(),
   openCommandPalette: vi.fn<(options: unknown) => void>(),
@@ -55,9 +67,9 @@ export const fns = {
   startSessionDrag: vi.fn<(event: unknown, id: unknown) => void>(),
   toggleProjectBrowser: vi.fn<() => void>(),
   activeTaskView: vi.fn<() => unknown>(),
-  registerKeys: vi.fn<(binding: unknown) => () => void>(),
+  registerKeys: vi.fn<(binding: KeyBinding) => () => void>(),
   gpuTouch: vi.fn<(id: string) => void>(),
-  sessionTitle: vi.fn<(session: unknown) => string>(),
+  sessionTitle: vi.fn<(session: SplitSourceSession) => string>(),
   projectForSession: vi.fn<(session: unknown) => { project: unknown } | null>(),
   rememberProjectSession: vi.fn<(project: unknown, id: string) => void>(),
   saveProjectsUi: vi.fn<() => void>(),
@@ -122,22 +134,23 @@ export function runFrames(): void {
 export function resizeTo(target: Element, width: number, height: number): void {
   const record = observers.find(observer => observer.target === target);
   if (!record) throw new Error('no observer on the target');
-  const contentRect = { width, height } as DOMRectReadOnly;
-  record.callback([{ contentRect } as ResizeObserverEntry], {} as ResizeObserver);
+  const contentRect = partly<DOMRectReadOnly>({ width, height });
+  record.callback([partly<ResizeObserverEntry>({ contentRect })], partly<ResizeObserver>({}));
 }
 
 /** A session of the app: a row of sessionMap, a terminal in #terminals when `open`, running when `running`. */
-export function addSession(id: string, options: { open?: boolean; running?: boolean; visible?: boolean; archived?: boolean; row?: boolean; shadow?: unknown } = {}): FakeEntry {
+export function addSession(id: string, options: { open?: boolean; running?: boolean; visible?: boolean; archived?: boolean; row?: boolean; shadow?: boolean } = {}): FakeEntry {
   const chosen = { open: true, visible: false, archived: false, row: true, ...options };
   const session: SplitSourceSession = { sessionId: id, name: `Session ${id}`, ...(chosen.archived ? { archived: 1 } : {}) };
   if (chosen.row) sessionMap().set(id, session);
   const element = document.createElement('div');
   element.className = `terminal-container${chosen.visible ? ' visible' : ''}`;
   element.dataset.session = id;
-  const entry: FakeEntry = { element, terminal: { focus: vi.fn(), scrollToBottom: vi.fn() }, session, shadow: chosen.shadow };
+  const terminal = partly<FakeEntry['terminal']>({ focus: vi.fn(), scrollToBottom: vi.fn() });
+  const entry: FakeEntry = { element, terminal, session, shadow: chosen.shadow ?? false };
   if (chosen.open) {
     document.getElementById('terminals')?.append(element);
-    openSessions.set(id, entry as never);
+    openSessions.set(id, partly<TerminalEntry>(entry));
   }
   if (options.running ?? chosen.open) app.activePtyIds.add(id);
   return entry;
@@ -181,7 +194,7 @@ export function resetWorld(view: Pick<typeof TileView, 'tileState' | 'tileViewPa
   fns.sessionCanImprove.mockReturnValue(true);
   fns.sessionHasCommandCatalog.mockReturnValue(true);
   fns.sessionMenuItems.mockReturnValue([{ label: 'Menu item' }]);
-  fns.sessionTitle.mockImplementation(session => `Title ${(session as { sessionId: string }).sessionId}`);
+  fns.sessionTitle.mockImplementation(session => `Title ${session.sessionId}`);
   fns.registerKeys.mockReturnValue(() => undefined);
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback));

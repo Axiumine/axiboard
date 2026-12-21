@@ -15,7 +15,7 @@ export type Stats = {
   modelUsage?: Record<string, { inputTokens?: number; outputTokens?: number } | null>;
 };
 
-export type UsageLimit = { label: string; percent: number | null | undefined; reset?: string };
+export type UsageLimit = { label?: string; percent: number | null | undefined; reset?: string };
 
 export type Usage = {
   limits?: UsageLimit[];

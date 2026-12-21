@@ -28,7 +28,7 @@ function Remember({ made }: Readonly<{ made: string[] }>): ReactElement {
 
 function Field({ kind, value, attach = true }: Readonly<{ kind: 'value' | 'checked'; value: string | boolean; attach?: boolean }>): ReactElement {
   const ref = useRef<HTMLInputElement | null>(null);
-  useDrawField(ref, kind, value as never);
+  useDrawField<'value' | 'checked'>(ref, kind, value);
   return attach ? <input id="field" type={kind === 'checked' ? 'checkbox' : 'text'} ref={ref} /> : <span />;
 }
 

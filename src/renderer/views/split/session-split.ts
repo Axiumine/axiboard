@@ -36,6 +36,7 @@ import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel } from '../../ui/u
 import { showNewSessionDialog } from '../dialogs/dialogs';
 import { launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
 import { projectHelpers } from '../projects/helpers-island';
+import type { PSession } from '../projects/types';
 import { terminalFolders } from '../projects/terminal-folders';
 import { sessionWindowMenuItems } from '../session-window/host';
 import { withReveal } from '../sidebar/reveal';
@@ -51,16 +52,7 @@ export interface LaunchSpec { project: LaunchTarget; options: LaunchOptions; sav
 /** What a split starts: null (like the session), a CLI with the folder's defaults, a terminal (`path`: in that folder, not the session's), or a CLI's form. */
 export type SplitKind = null | { runtime: string } | { terminal: true; path?: string } | { runtime: string; configure: true };
 /** The session a split starts from (a row of sessionMap, or an open terminal's). */
-export interface SplitSourceSession {
-  sessionId: string;
-  projectPath?: unknown;
-  projectId?: unknown;
-  trackId?: unknown;
-  runtime?: string;
-  type?: string;
-  archived?: unknown;
-  [key: string]: unknown;
-}
+export type SplitSourceSession = PSession;
 export interface SplitOptions {
   direction?: string;
   scope?: string;
@@ -83,7 +75,6 @@ export interface SplitMenuItem {
   splitItem?: boolean;
   submenu?: SplitMenuItem[];
   onClick?: () => unknown;
-  [key: string]: unknown;
 }
 
 
@@ -95,7 +86,8 @@ export const LAUNCH_SPEC_ONE_OFF = ['worktree', 'worktreeName', 'forkFrom', 'res
 export const isLaunchSpecObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
-type Loose = Record<string, unknown> | null | undefined;
+/** Anything but null and undefined, whose members can be read (whatever it is). */
+const hasMembers = (value: unknown): value is Partial<Record<string, unknown>> => value !== null && value !== undefined;
 
 /** The functions that call each other (and the menus call) go through this table, at call time, so one a test replaced is the one that runs. */
 const calls = { splitSession, splitSessionWithConfiguration };
@@ -106,13 +98,16 @@ export const sessionSplitCalls = calls;
 /** launchNewSession runs its chain (open-session.ts's hook: a session window sends its launches to the main window). */
 const launchNewSessionNow: typeof launchNewSession = (...args) => launchNewSession(...args);
 
+/** A project's or track's id; null when there is none. */
+const idOf = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
+
 /** Where a session goes: its folder, project and track, and nothing else of the object given. */
 export function launchSpecTarget(place: unknown): LaunchTarget {
-  const at = place as Loose;
+  const at = hasMembers(place) ? place : {};
   return {
-    projectPath: typeof at?.projectPath === 'string' ? at.projectPath : '',
-    projectId: (at?.projectId || null) as string | null,
-    trackId: (at?.trackId || null) as string | null,
+    projectPath: typeof at.projectPath === 'string' ? at.projectPath : '',
+    projectId: idOf(at.projectId),
+    trackId: idOf(at.trackId),
   };
 }
 
@@ -178,7 +173,7 @@ export async function splitSpecFor(session: SplitSourceSession): Promise<{ proje
 
 export function splitSourceSession(id: unknown): SplitSourceSession | null {
   if (typeof id !== 'string' || !id) return null;
-  return (sessionMap().get(id) || (openSessions.get(id) as { session?: unknown } | undefined)?.session || null) as SplitSourceSession | null;
+  return sessionMap().get(id) || openSessions.get(id)?.session || null;
 }
 
 export function defaultSplitPlace(targetId: string, { direction, scope }: { direction?: string; scope?: string }): (newId: string) => void {
@@ -284,7 +279,7 @@ export async function splitSessionWithConfiguration(
     const spec = await splitSpecFor(session);
     project = spec.project;
     // Like a plain split, it runs where the session runs unless a worktree is asked for.
-    overrides = splitFormOverrides(spec.options.runtime as string, { ...spec.options, worktree: false });
+    overrides = splitFormOverrides(String(spec.options.runtime), { ...spec.options, worktree: false });
   } else {
     project = splitTargetFor(session);
     overrides = splitFormOverrides(cli, { worktree: false });
@@ -294,7 +289,7 @@ export async function splitSessionWithConfiguration(
     onStart: chosen => Promise.resolve()
       .then(() => launchNewSessionNow(project, chosen, { focus: false }))
       .then(newId => { if (typeof newId === 'string' && newId) put(newId); })
-      .catch(err => console.warn('[split] The configured split could not start:', err)),
+      .catch((err: unknown) => console.warn('[split] The configured split could not start:', err)),
   });
 }
 
@@ -309,7 +304,7 @@ function splitTerminalItems(session: SplitSourceSession | null | undefined, star
   if (!session) return [here];
   let project: { root: string; folders?: { path: string }[] } | undefined;
   // The projects may not be there yet (a window that just opened): the session's own folder is.
-  try { project = projectHelpers().projectForSession(session as never)?.project; } catch { project = undefined; }
+  try { project = projectHelpers().projectForSession(session)?.project; } catch { project = undefined; }
   const folders = project ? terminalFolders(project, splitTargetFor(session).projectPath) : [];
   if (folders.length < 2) return [here];
   return folders.map(({ path, hint }, index) => (index === 0 ? { ...here, hint } : { label: 'Terminal', icon, hint, onClick: () => start({ terminal: true, path }) }));
@@ -353,7 +348,7 @@ export function splitMenuItems(session: SplitSourceSession | null | undefined): 
   const scope = tileState.scope;
   const icon = (name: 'split' | 'splitRight' | 'splitDown', size = 14): string => TILE_ICONS[name](size);
   const run = (label: string, start: () => unknown) => () => Promise.resolve().then(start)
-    .catch(err => console.warn(`[split] ${label} failed:`, err));
+    .catch((err: unknown) => console.warn(`[split] ${label} failed:`, err));
   const split = (label: string, direction: string): SplitMenuItem => ({
     label,
     icon: icon(direction === 'right' ? 'splitRight' : direction === 'down' ? 'splitDown' : 'split'),
@@ -361,6 +356,6 @@ export function splitMenuItems(session: SplitSourceSession | null | undefined): 
   });
   const items = [split('Split', 'auto'), split('Split right', 'right'), split('Split down', 'down')];
   // Open in new window, or Show window and Bring back (session-window-host.js).
-  items.push(...(sessionWindowMenuItems(session as Parameters<typeof sessionWindowMenuItems>[0]) as SplitMenuItem[]));
+  items.push(...sessionWindowMenuItems(session));
   return [...items, { sep: true }].map(item => ({ ...item, splitItem: true }));
 }

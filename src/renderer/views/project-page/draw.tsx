@@ -16,7 +16,10 @@ export function useDraw(): number {
   return useContext(DrawContext);
 }
 
-const first = <T,>(init: T | (() => T)): T => (typeof init === 'function' ? (init as () => T)() : init);
+// (A state that is itself a function is taken for what makes it, as React's own state does.)
+const isMaker = <T,>(init: T | (() => T)): init is () => T => typeof init === 'function';
+const isUpdate = <T,>(next: SetStateAction<T>): next is (value: T) => T => typeof next === 'function';
+const first = <T,>(init: T | (() => T)): T => (isMaker(init) ? init() : init);
 
 /** State that starts again from `init` at each new draw, as it did in a new tree. */
 export function useDrawState<T>(init: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
@@ -28,7 +31,7 @@ export function useDrawState<T>(init: T | (() => T)): [T, Dispatch<SetStateActio
     setBox(current);
   }
   const set = useCallback<Dispatch<SetStateAction<T>>>((next) => {
-    setBox(prev => ({ draw: prev.draw, value: typeof next === 'function' ? (next as (value: T) => T)(prev.value) : next }));
+    setBox(prev => ({ draw: prev.draw, value: isUpdate(next) ? next(prev.value) : next }));
   }, []);
   return [current.value, set];
 }

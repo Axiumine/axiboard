@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The question before a project is removed: what stays, what is deleted with it,
 // and the word to type. What its agents did can be downloaded from here first.
+import { present } from '../../../common/present';
 import { escapeHtml } from '../../ui/utils';
 import { showHistoryDialog } from '../activity/HistoryDialog';
 import type { FlowProject, GitGraphDialogHandle, GitGraphDialogOptions } from './flows-env';
@@ -37,13 +38,13 @@ export function askRemoveProject(openDialog: (options: GitGraphDialogOptions) =>
       },
       onCancel: () => resolve(false),
     });
-    const field = handle.dialog.querySelector<HTMLInputElement>('#ws-remove-word') as HTMLInputElement;
+    const field = present(handle.dialog.querySelector<HTMLInputElement>('#ws-remove-word'), '#ws-remove-word');
     input = field;
-    const primary = handle.dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary') as HTMLButtonElement;
+    const primary = present(handle.dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), '.gg-dialog-primary');
     const sync = (): void => { primary.disabled = !isRemoveProjectWord(field.value); };
     field.addEventListener('input', sync);
     sync();
-    const history = handle.dialog.querySelector<HTMLButtonElement>('#ws-remove-history') as HTMLButtonElement;
+    const history = present(handle.dialog.querySelector<HTMLButtonElement>('#ws-remove-history'), '#ws-remove-history');
     // In its place, not over it: the keys that confirm one dialog would confirm the other too.
     history.addEventListener('click', () => {
       handle.close();

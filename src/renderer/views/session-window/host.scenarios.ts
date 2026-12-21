@@ -6,6 +6,8 @@ import { vi } from 'vitest';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
 import type * as Host from './host';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { must } from '../../../../testing/must';
 
 export const stubs = {
   launchNewSession: vi.fn(),
@@ -67,18 +69,23 @@ export const factories = {
 
 export type Fn = ReturnType<typeof vi.fn>;
 export type HostApi = Record<'openSessionWindow' | 'focusSessionWindow' | 'closeSessionWindow' | 'openTerminal' | 'resizeTerminal' | 'moveSessionToWindow', Fn> & Record<string, Fn | undefined>;
-export const w = window as unknown as { api?: HostApi };
-export const api = (): HostApi => w.api as HostApi;
+const w = {
+  get api(): HostApi | undefined { return unchecked<HostApi | undefined>(Reflect.get(window, 'api')); },
+  set api(value: HostApi | undefined) { Reflect.set(window, 'api', value); },
+};
+export const api = (): HostApi => must(w.api);
 export type HostEntry = Parameters<typeof Host.markPoppedOut>[0];
 
 export function terminal(extra: Record<string, unknown> = {}) {
-  return { reset: vi.fn(), write: vi.fn(), cols: 80, rows: 24, options: {}, textarea: document.createElement('textarea'), ...extra };
+  return { reset: vi.fn(), resize: vi.fn(), write: vi.fn(), cols: 80, rows: 24, options: {}, textarea: document.createElement('textarea'), ...extra };
 }
 
-export function entry(id: string, extra: Record<string, unknown> = {}): HostEntry & { terminal: ReturnType<typeof terminal> } {
+type FakeEntry = HostEntry & { terminal: ReturnType<typeof terminal> };
+
+export function entry(id: string, extra: Record<string, unknown> = {}): FakeEntry {
   const element = document.createElement('div');
   document.body.appendChild(element);
-  return { session: { sessionId: id }, element, terminal: terminal(), ...extra };
+  return { session: { sessionId: id }, element, terminal: terminal(), fitAddon: partly<HostEntry['fitAddon']>({}), ...extra };
 }
 
 /** Every stand-in empty, the page and its api as at the start. */
@@ -90,7 +97,7 @@ export function resetHostWorld(): void {
   stubs.tileViewState.mockReturnValue({ tileState: stubs.tileState, tileStore: stubs.tileStore, graftTile: stubs.graftTile });
   openSessions.clear();
   sessionMap().clear();
-  app.activePtyIds = new Set() as never;
+  app.activePtyIds = new Set<string>();
   app.activeSessionId = null;
   setProjectWindowInfo(null);
   setSessionWindowInfo(null);

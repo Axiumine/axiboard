@@ -15,6 +15,12 @@ function isList(value: unknown): value is unknown[] {
   return Array.isArray(value);
 }
 
+/** Object.keys, typed as the object's own keys: for a table this code declares, which has no others. */
+function keysOf<T extends object>(table: T): (keyof T & string)[];
+function keysOf(table: object): string[] {
+  return Object.keys(table);
+}
+
 /** The fields of `value`, none when it is not an object that holds any. */
 function fieldsOf(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
@@ -62,9 +68,14 @@ function saidBy(thrown: unknown): string {
   return String(fieldOf(thrown, 'message'));
 }
 
+/** The `message` of a thrown value, empty (so falsy) where it has no text: for an `error` that is shown only when there is one. */
+function textIn(thrown: unknown): string {
+  return messageIn(thrown) ?? '';
+}
+
 /** What a thrown value says: its `message`, or else the value itself as text (null and undefined too). */
 function reasonOf(thrown: unknown): string {
   return (thrown === null || thrown === undefined ? '' : messageIn(thrown)) || String(thrown);
 }
 
-export { present, isRecord, isObject, isList, isWhole, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, saidBy, reasonOf, codeOf };
+export { present, isRecord, isObject, isList, isWhole, keysOf, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf };

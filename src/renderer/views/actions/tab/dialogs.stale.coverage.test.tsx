@@ -5,6 +5,7 @@
 // stand-in that keeps the callbacks it was given.
 // Run: npx vitest run src/renderer/views/actions/tab/dialogs.stale.coverage.test.tsx
 import { callArg, reactHandler } from '../../../../../testing/must';
+import { queryOf } from '../../../../../testing/test-dom';
 import * as React from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -41,12 +42,12 @@ test('the badge fields of a dialog that is gone are not read, and the Markdown i
   const ctl = readyController();
   actBadgeDialog(ctl, ciWorkflow());
   const view = render(<>{ctl.dialog?.node}</>);
-  const branch = view.container.querySelector('#act-badge-branch') as HTMLInputElement;
+  const branch = queryOf(view.container, '#act-badge-branch', HTMLInputElement);
   const onInput = reactHandler(branch, 'onInput');
   view.unmount();
   onInput();
   const copy = vi.fn();
-  (window as unknown as { api: Record<string, unknown> }).api.writeClipboard = copy;
+  window.api.writeClipboard = copy;
   await frame.onSubmit?.();
   expect(copy).toHaveBeenCalledWith('');
 });

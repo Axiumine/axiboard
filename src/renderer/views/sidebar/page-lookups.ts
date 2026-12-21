@@ -37,22 +37,24 @@ function otherDocument(): Document | null {
 }
 
 /** The element with this id in this page's document, else in the sidebar window's. */
-export function byIdInPage<E extends HTMLElement = HTMLElement>(id: string): E | null {
-  return (document.getElementById(id) ?? otherDocument()?.getElementById(id) ?? null) as E | null;
+export function byIdInPage<E extends HTMLElement = HTMLElement>(id: string): E | null;
+export function byIdInPage(id: string): HTMLElement | null {
+  return document.getElementById(id) ?? otherDocument()?.getElementById(id) ?? null;
 }
 
 /** The first match in this page's document, else in the sidebar window's. */
-export function queryInPage<E extends Element = Element>(selector: string): E | null {
-  return (document.querySelector(selector) ?? otherDocument()?.querySelector(selector) ?? null) as E | null;
+export function queryInPage<E extends Element = Element>(selector: string): E | null;
+export function queryInPage(selector: string): Element | null {
+  return document.querySelector(selector) ?? otherDocument()?.querySelector(selector) ?? null;
 }
 
 /** Every match, in this page's document and then in the sidebar window's. */
 export function queryAllInPage<E extends Element = Element>(selector: string): E[] {
-  const found = Array.from(document.querySelectorAll(selector)) as E[];
+  const found = Array.from(document.querySelectorAll<E>(selector));
   const other = otherDocument();
   if (!other) return found;
   // The two documents hold different nodes: nothing is found twice.
-  for (const element of Array.from(other.querySelectorAll(selector))) found.push(element as E);
+  for (const element of Array.from(other.querySelectorAll<E>(selector))) found.push(element);
   return found;
 }
 

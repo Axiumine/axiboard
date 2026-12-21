@@ -3,6 +3,7 @@
 // The calendar of scheduled tasks: a month grid with what is planned on each day (calendar-model.ts), and under it the
 // runs of the day that is chosen, each one opening its task. It gets the tasks that are on and what to do with the one
 // chosen (the caller opens its dialog), so it needs nothing of the schedules' own module.
+import { present } from '../../../common/present';
 import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
@@ -92,7 +93,7 @@ function ScheduleCalendar<T extends CalendarSchedule>({ schedules, title, skippe
   const days = useMemo(() => buildMonth(schedules, shown, firstDay, now()), [schedules, shown, firstDay, now]);
 
   useGlobalEvent('document', 'keydown', (event: Event) => {
-    if ((event as KeyboardEvent).key === 'Escape') { event.stopPropagation(); onClose(); }
+    if ('key' in event && event.key === 'Escape') { event.stopPropagation(); onClose(); }
   });
 
   /** To a month: the day chosen is today when it is the month of today, else its first day. */
@@ -103,7 +104,7 @@ function ScheduleCalendar<T extends CalendarSchedule>({ schedules, title, skippe
   };
   const open = (id: string): void => {
     onClose();
-    onOpen(schedules.find(schedule => schedule.id === id) as T);
+    onOpen(present(schedules.find(schedule => schedule.id === id), 'schedule'));
   };
 
   return (

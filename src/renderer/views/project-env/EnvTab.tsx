@@ -10,33 +10,28 @@
 // edit survives a re-render. Its goldens (testing/golden/r14/__goldens__/env-*.json) pin it.
 import * as React from 'react';
 import * as EnvFilesModel from '../../../../shared/src/env-files-model';
+import type { EnvFileAnswer } from '../../../common/ipc/p3-answers';
+import { messageIn, present } from '../../../common/unknown-values';
 import { PICONS } from '../../ui/icons';
 import { escapeHtml } from '../../ui/utils';
 import { filesRoots } from '../files-common/paths';
+import type { FilesProject } from '../files-common/paths';
 import { bindFilesDivider } from '../project-files/files-tab';
 import { shortPathLabel } from '../project-page/settings';
 import { projectHelpers } from '../projects/helpers-island';
 import { ViewerPanel as PageViewerPanel } from '../viewer/viewer-panel';
+import type { ViewerPanelOptions } from '../viewer/viewer-panel';
 import { saveRefused, saveWritten } from '../viewer/save-answer';
-import type { SaveAnswer } from '../viewer/save-answer';
 
-export type Project = { id: string; name: string; root: string; folders?: unknown[] };
+export type Project = FilesProject & { name: string };
 type Root = { path: string; label: string; kind: string };
-type Known = { path: string; exists?: boolean; filePath?: string; gitIgnored?: boolean };
-type Entry = Root & Known;
-type TabState = { selected: string | null; entries: Known[] | null; error: string | null };
+type Entry = Root & EnvFileAnswer;
+type TabState = { selected: string | null; entries: EnvFileAnswer[] | null; error: string | null };
 
-type Panel = { filePath?: string | null; open(title: string, filePath: string, content: string, result: unknown): void; confirmLeave(): Promise<boolean> };
-type PanelClass = new (host: HTMLElement, options: Record<string, unknown>) => Panel;
+type Panel = { filePath?: string | null; open(title: string, filePath: string | undefined, content: string, result: object): void; confirmLeave(): Promise<boolean> };
+type PanelClass = new (host: HTMLElement, options: ViewerPanelOptions) => Panel;
 
-type EnvApi = {
-  saveFileForPanel(filePath: string, content: string, options: unknown): Promise<SaveAnswer | null>;
-  projectEnvFiles(projectId: string): Promise<{ ok?: boolean; entries?: Known[]; error?: string } | null>;
-  createProjectEnvFile(projectId: string, dir: string): Promise<{ ok?: boolean; error?: string } | null>;
-  excludeProjectEnvFile(projectId: string, dir: string): Promise<{ ok?: boolean; error?: string } | null>;
-  readProjectFile(dir: string, name: string): Promise<{ ok?: boolean; content?: string; filePath?: string; error?: string; version?: string } | null>;
-};
-const api = (): EnvApi => (window as unknown as { api: EnvApi }).api;
+const api = () => window.api;
 type Icons = { dashboard(size: number): string; folder(size: number): string; plus(size: number): string };
 
 /**
@@ -44,13 +39,13 @@ type Icons = { dashboard(size: number): string; folder(size: number): string; pl
  * test that runs the tab outside a page gives stand-ins (test/project-env-view.test.js).
  */
 export const envTabPage = {
-  icons: (): Icons => PICONS as unknown as Icons,
-  ViewerPanel: (): PanelClass => PageViewerPanel as unknown as PanelClass,
-  filesRoots: (project: Project): Root[] => filesRoots(project as unknown as Parameters<typeof filesRoots>[0]) as unknown as Root[],
-  findTreeProject: (id: string): Project | null => projectHelpers().findTreeProject(id) as unknown as Project | null,
+  icons: (): Icons => PICONS,
+  ViewerPanel: (): PanelClass => PageViewerPanel,
+  filesRoots: (project: Project): Root[] => filesRoots(project),
+  findTreeProject: (id: string): Project | null => projectHelpers().findTreeProject(id),
   selectedProject: (): { id?: string } | null => projectHelpers().selectedProject() as { id?: string } | null,
   shortPathLabel: (p: string): string => shortPathLabel(p),
-  bindFilesDivider: (project: Project, container: HTMLElement): void => bindFilesDivider(project as unknown as Parameters<typeof bindFilesDivider>[0], container),
+  bindFilesDivider: (project: Project, container: HTMLElement): void => bindFilesDivider(project, container),
 };
 const icons = (): Icons => envTabPage.icons();
 
@@ -113,8 +108,8 @@ function showEnvError(projectId: string | null, message: string): void {
 
 async function loadEnvFiles(project: Project): Promise<TabState> {
   const state = envTabState(project);
-  let result: Awaited<ReturnType<EnvApi['projectEnvFiles']>>;
-  try { result = await api().projectEnvFiles(project.id); } catch (err) { result = { error: (err as Error).message }; }
+  let result: Awaited<ReturnType<typeof window.api.projectEnvFiles>> | { ok?: false; error: string | undefined };
+  try { result = await api().projectEnvFiles(project.id); } catch (err) { result = { error: messageIn(err) }; }
   if (result?.ok) {
     state.entries = result.entries || [];
     state.error = null;
@@ -197,8 +192,8 @@ export function EnvTab({ project, body }: { project: Project; body: HTMLElement 
       paintEnvOrder(entry);
       if (same) { host.replaceChildren(ed.host); return; }
       const fileName = EnvFilesModel.ENV_FILE_NAME;
-      let result: Awaited<ReturnType<EnvApi['readProjectFile']>>;
-      try { result = await api().readProjectFile(dirPath, fileName); } catch (err) { result = { ok: false, error: (err as Error).message }; }
+      let result: Awaited<ReturnType<typeof window.api.readProjectFile>> | { ok: false; error: string | undefined };
+      try { result = await api().readProjectFile(dirPath, fileName); } catch (err) { result = { ok: false, error: messageIn(err) }; }
       if (!host.isConnected || envTabPage.selectedProject()?.id !== project.id || envTabState(project).selected !== dirPath) return;
       if (!result?.ok) {
         host.innerHTML = `<div class="ws-editor-empty">${escapeHtml(result?.error || 'Could not open the file.')}</div>`;
@@ -207,7 +202,7 @@ export function EnvTab({ project, body }: { project: Project; body: HTMLElement 
       ed.projectId = project.id;
       ed.dir = dirPath;
       host.replaceChildren(ed.host);
-      ed.panel.open(`${entry.kind === 'project' ? project.name : `${project.name} · ${entry.label}`} · ${fileName}`, result.filePath || entry.filePath!, result.content || '', result);
+      ed.panel.open(`${entry.kind === 'project' ? project.name : `${project.name} · ${entry.label}`} · ${fileName}`, result.filePath || entry.filePath, typeof result.content === 'string' ? result.content : '', result);
     }
     async function create(button: HTMLButtonElement, dir: string) {
       button.disabled = true;
@@ -232,12 +227,12 @@ export function EnvTab({ project, body }: { project: Project; body: HTMLElement 
   // then the files read, the list drawn again and the file of the folder picked opened.
   React.useLayoutEffect(() => {
     body.classList.add('ws-body--files');
-    const editor = editorRef.current!;
+    const editor = present(editorRef.current, 'editor');
     editor.innerHTML = `<div class="ws-editor-empty">Pick a folder to edit its ${escapeHtml(EnvFilesModel.ENV_FILE_NAME)}.</div>`;
-    envTabPage.bindFilesDivider(project, filesRef.current as HTMLElement);
+    envTabPage.bindFilesDivider(project, present(filesRef.current, 'files'));
     const ed = envEditor;
     const reopened = ed?.projectId === project.id && ed.panel.filePath;
-    if (reopened) editor.replaceChildren(ed!.host);
+    if (reopened) editor.replaceChildren(ed.host);
     void (async () => {
       await loadEnvFiles(project);
       if (!body.isConnected) return;
@@ -247,7 +242,7 @@ export function EnvTab({ project, body }: { project: Project; body: HTMLElement 
       if (!entries.some(entry => entry.path === st.selected && entry.exists)) st.selected = entries.find(entry => entry.exists)?.path || null;
       const current = entries.find(entry => entry.path === st.selected);
       paintEnvOrder(current);
-      if (reopened && ed!.dir === st.selected) return;
+      if (reopened && ed.dir === st.selected) return;
       if (current) await actions.open(current.path);
     })();
   }, [project, body, actions]);

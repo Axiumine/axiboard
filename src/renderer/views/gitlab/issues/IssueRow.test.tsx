@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { PATH, PROJECT, TARGET, issue, label, person, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
 import { IssueRow } from './IssueRow';
 import type { Issue } from './model';
+import { first } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 beforeEach(() => { setUpWorld(); });
 afterEach(tearDownWorld);
@@ -14,7 +16,7 @@ const source = { project: PROJECT, repoPath: PATH, target: TARGET };
 
 function draw(item: Issue, onOpen = vi.fn()) {
   const view = render(<IssueRow source={source} issue={item} links={[]} onOpen={onOpen} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, onOpen, pick, row: pick('.pr-row'), text: (): string => pick('.pr-meta').textContent };
 }
 
@@ -74,8 +76,8 @@ describe('opening it', () => {
   test('a click on the tools or the badge does not open it; Start asks for the menu', () => {
     const { pick, onOpen, container } = draw(issue(1));
     fireEvent.click(pick('.pr-actions'));
-    fireEvent.click(container.querySelector('[data-act="copy-url"]') as HTMLElement);
-    fireEvent.keyDown(container.querySelector('.ws-item-start') as HTMLElement, { key: 'Enter' });
+    fireEvent.click(first(container, '[data-act="copy-url"]'));
+    fireEvent.keyDown(first(container, '.ws-item-start'), { key: 'Enter' });
     expect(onOpen).not.toHaveBeenCalled();
     expect(pick('.badge').textContent).toBe('acme/widgets#1');
   });

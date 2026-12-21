@@ -4,6 +4,7 @@
 // sidebar), as far as legacy projects-view.js touched them. Rows carry more fields than
 // are named here; they pass through untouched.
 
+import type { PlanArchive } from '../../../common/ipc/plan-api';
 import type { ProjectTask } from '../task-runner/model';
 import type { FilesUi } from '../project-files/files-ui-types';
 
@@ -43,6 +44,8 @@ export interface PTrack {
 export interface PFolder {
   path: string;
   mode?: string;
+  /** A worktree's own branch. */
+  branch?: string;
   /** The repository a worktree was made from. */
   sourcePath?: string;
   [key: string]: unknown;
@@ -64,6 +67,9 @@ export interface PProject {
   lastActivity?: string | number;
   modified?: string | number;
   folders?: PFolder[];
+  /** The files copied into the project folder's added-files/. */
+  addedFiles?: { name: string; relativePath: string }[];
+  addedFilesPath?: string;
   sessions: PSession[];
   tracks?: PTrack[];
   [key: string]: unknown;
@@ -100,8 +106,14 @@ export interface ProjectsUi {
   doneCardsOpen: Record<string, boolean>;
   snoozedKey: string;
   archivedOpen: Record<string, boolean>;
-  files: Map<string, unknown>;
-  git: Map<string, unknown>;
+  /** `${projectId}:${name}`: a project file as the page last read it (project-page/project-files.ts). */
+  files: Map<string, { content: string; at: number; ids?: (string | null)[]; archive?: PlanArchive }>;
+  /** By project id: what get-project-git-status said of its folders (project-page/folder-git.tsx). */
+  git: Map<string, { at: number; byPath?: Record<string, { git?: boolean; branch?: string; dirty?: boolean }> }>;
+  /** The "Saved" mark of a setting, kept while the tab is drawn again (project-page/settings.tsx). */
+  savedFlash?: { id?: string; until: number };
+  /** The sessions the last render listed for a search. */
+  searchShown?: PSession[];
   /** The Files tab's state of each project. */
   filesByProject?: Record<string, FilesUi>;
   [key: string]: unknown;

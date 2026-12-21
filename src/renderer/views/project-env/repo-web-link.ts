@@ -18,7 +18,6 @@ import { ICONS } from '../../ui/icons';
 const REPO_WEB_LINK_TTL_MS = 30 * 1000;
 
 type Entry = { at: number; url: string | null; request: Promise<void> | null };
-type Button = HTMLElement & { dataset: DOMStringMap; hidden: boolean; title: string; onclick: ((event: { stopPropagation(): void }) => void) | null };
 
 /** What the button needs from its page, read when called (the islands bundle passes the window's own). */
 export interface RepoWebLinkDeps {
@@ -26,7 +25,7 @@ export interface RepoWebLinkDeps {
   getFolderRepoUrl(folderPath: string): Promise<{ ok?: boolean; url?: string | null } | null>;
   openExternal(url: string): void;
   globe(size: number): string;
-  buttons(): Iterable<Button>;
+  buttons(): Iterable<HTMLElement>;
   escapeAttr(text: string): string;
 }
 
@@ -44,7 +43,7 @@ export function createRepoWebLinks(deps: RepoWebLinkDeps) {
     return `<button type="button" class="repo-web-link" data-repo-path="${deps.escapeAttr(folderPath)}" title="${deps.escapeAttr(repoWebLinkTitle(url))}" aria-label="Open the repository's page in the browser"${url ? '' : ' hidden'}>${deps.globe(12)}</button>`;
   }
 
-  function paintRepoWebLink(button: Button): void {
+  function paintRepoWebLink(button: HTMLElement): void {
     const url = repoWebLinks.get(button.dataset.repoPath || '')?.url || '';
     button.hidden = !url;
     button.title = repoWebLinkTitle(url);
@@ -72,8 +71,8 @@ export function createRepoWebLinks(deps: RepoWebLinkDeps) {
   }
 
   /** Wires the buttons under `root`, which was just drawn, and fills in their pages. */
-  function bindRepoWebLinks(root: { querySelectorAll(selector: string): Iterable<Element> } | null | undefined): void {
-    for (const button of (root?.querySelectorAll('.repo-web-link') || []) as Iterable<Button>) {
+  function bindRepoWebLinks(root: { querySelectorAll<E extends Element>(selector: string): Iterable<E> } | null | undefined): void {
+    for (const button of root?.querySelectorAll<HTMLElement>('.repo-web-link') || []) {
       const folderPath = button.dataset.repoPath || '';
       // The button sits in headers that do something of their own on a click.
       button.onclick = event => {
@@ -89,30 +88,28 @@ export function createRepoWebLinks(deps: RepoWebLinkDeps) {
   /** The button of `folderPath` right after `name`, in its parent; with no path, none. Safe to call on every draw. */
   function placeRepoWebLink(name: Element | null | undefined, folderPath: string): void {
     const parent = name?.parentElement;
-    if (!parent) return;
-    let button = parent.querySelector<Button>('.repo-web-link');
+    if (!name || !parent) return;
+    let button = parent.querySelector<HTMLElement>('.repo-web-link');
     if (button && button.dataset.repoPath !== folderPath) {
       button.remove();
       button = null;
     }
     if (!folderPath) return;
-    if (!button) name!.insertAdjacentHTML('afterend', repoWebLinkHtml(folderPath));
+    if (!button) name.insertAdjacentHTML('afterend', repoWebLinkHtml(folderPath));
     bindRepoWebLinks(parent);
   }
 
   return { repoWebLinkTitle, repoWebLinkHtml, paintRepoWebLink, loadRepoWebLink, bindRepoWebLinks, placeRepoWebLink };
 }
 
-type PageApi = { getFolderRepoUrl(folderPath: string): Promise<{ ok?: boolean; url?: string | null } | null>; openExternal(url: string): void };
-
 /** The page's own: its window.api, buttons and clock, read when called (the icons are ui/icons.ts's). */
 export function pageRepoWebLinks() {
   return createRepoWebLinks({
     now: () => Date.now(),
-    getFolderRepoUrl: folderPath => (window as unknown as { api: PageApi }).api.getFolderRepoUrl(folderPath),
-    openExternal: url => (window as unknown as { api: PageApi }).api.openExternal(url),
+    getFolderRepoUrl: folderPath => window.api.getFolderRepoUrl(folderPath),
+    openExternal: url => { void window.api.openExternal(url); },
     globe: size => ICONS.globe(size),
-    buttons: () => document.querySelectorAll<Button>('.repo-web-link'),
+    buttons: () => document.querySelectorAll<HTMLElement>('.repo-web-link'),
     escapeAttr,
   });
 }

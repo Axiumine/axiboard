@@ -15,7 +15,7 @@ import { gitGraphOpenDialog } from '../git-graph/dialogs/dialogs';
 import { leaveProjectViews } from '../project-page/routing';
 import { shortPathLabel } from '../project-page/settings';
 import { projectHelpers, projectsUi } from '../projects/helpers-island';
-import type { ProjectsUi } from '../projects/types';
+import type { PProject, ProjectsUi } from '../projects/types';
 import { pathBasename } from '../projects/helpers';
 import { renderProjectList } from '../projects/list-render';
 import { lastAttachedFolder } from '../projects/menus-items';
@@ -113,7 +113,7 @@ export interface FlowsEnv {
   projectSessionsAll(project: FlowProject): FlowSession[];
   isSessionRunning(sessionId: string): boolean;
   /** Absent before projects-view.js runs. */
-  readonly taskPseudoProject: ((project: FlowProject) => { tasks?: FlowTask[] } | null | undefined) | undefined;
+  taskPseudoProject?(project: FlowProject): { tasks?: FlowTask[] } | null | undefined;
   sessionTitle(session: FlowSession): string;
   pathBasename(path: string): string;
   shortPathLabel(path: string): string;
@@ -134,37 +134,36 @@ export interface FlowsEnv {
   readonly PICONS: { clock(size: number): string };
 }
 
-/** One of the helpers (views/projects/helpers.ts), called when used: they are built when the page installs them. */
-const helper = <K extends keyof ReturnType<typeof projectHelpers>>(name: K) => (...args: unknown[]): unknown =>
-  (projectHelpers()[name] as (...a: unknown[]) => unknown)(...args);
-
-/** The page's flows environment: each name from the module that defines it. */
+/**
+ * The page's flows environment: each name from the module that defines it. The projects the flows are given are the
+ * tree's (PProject), and the helpers (views/projects/helpers.ts) are read when used: the page installs them later.
+ */
 export const pageFlowsEnv: FlowsEnv = {
   loadProjects: () => loadProjects(),
   showPromptDialog: (options) => showPromptDialog(options),
-  gitGraphOpenDialog: (options) => gitGraphOpenDialog(options as Parameters<typeof gitGraphOpenDialog>[0]) as unknown as GitGraphDialogHandle,
+  gitGraphOpenDialog: (options) => gitGraphOpenDialog(options),
   saveProjectsUi: () => projectHelpers().saveProjectsUi(),
   leaveProjectViews: () => leaveProjectViews(),
   renderProjectList: () => { renderProjectList(); },
   pollActiveSessions: () => pollActiveSessions(),
-  projectSessionsAll: helper('projectSessionsAll') as FlowsEnv['projectSessionsAll'],
+  projectSessionsAll: (project: PProject) => projectHelpers().projectSessionsAll(project),
   isSessionRunning: (sessionId) => isSessionRunning(sessionId),
-  get taskPseudoProject() { return projectHelpers().taskPseudoProject as unknown as FlowsEnv['taskPseudoProject']; },
-  sessionTitle: helper('sessionTitle') as FlowsEnv['sessionTitle'],
+  get taskPseudoProject() { return projectHelpers().taskPseudoProject; },
+  sessionTitle: (session) => projectHelpers().sessionTitle(session),
   pathBasename: (path) => pathBasename(path),
   shortPathLabel: (path) => shortPathLabel(path),
-  lastAttachedFolder: (project) => lastAttachedFolder(project as never),
-  projectBranchName: helper('projectBranchName') as FlowsEnv['projectBranchName'],
+  lastAttachedFolder: (project: PProject) => lastAttachedFolder(project),
+  projectBranchName: (project: PProject) => projectHelpers().projectBranchName(project),
   forgetTerminalHistory: (sessionId) => { forgetTerminalHistory(sessionId); },
   forgetPersistedTerminalSession: (sessionId) => { forgetPersistedTerminalSession(sessionId); },
-  persistTerminalSession: (session) => { persistTerminalSession(session as never); },
-  groupState: helper('groupState') as FlowsEnv['groupState'],
-  currentProjectTree: helper('currentProjectTree') as FlowsEnv['currentProjectTree'],
-  schedulesForProject: (project) => schedulesForProject(project as never) as unknown as FlowSchedule[],
+  persistTerminalSession: (session) => { persistTerminalSession(session); },
+  groupState: (sessions) => projectHelpers().groupState(sessions),
+  currentProjectTree: () => projectHelpers().currentProjectTree(),
+  schedulesForProject: (project: PProject) => schedulesForProject(project),
   get projectsUi() { return projectsUi(); },
   get placeholder() { return el('placeholder'); },
-  get sessionMap() { return sessionMap() as unknown as Map<string, FlowSession>; },
+  get sessionMap() { return sessionMap(); },
   get activePtyIds() { return app.activePtyIds; },
   get sessionBusyState() { return sessionBusyState; },
-  get PICONS() { return PICONS as unknown as { clock(size: number): string }; },
+  get PICONS() { return PICONS; },
 };

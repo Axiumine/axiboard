@@ -3,18 +3,20 @@
 // project-window.ts: a project, or one tab of it, in a window of its own: what the address says, what the main window does for it,
 // the switch of tab, and the pages of the Git windows.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { first, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
   return { call: spyBag('drawWithFilesViewFromMain', 'findTreeProject', 'gitGraphRenderCompareView', 'gitGraphRenderFileWindow', 'renderProjectGitTab', 'setProjectTab'), maybe: spyBag('leaveFilesViewForWindow'), own: spyBag('renderOverview', 'showProjectOverview') };
 });
+type Wrapper = (wrap: () => (...args: unknown[]) => unknown) => void;
 const mocks = vi.hoisted(() => ({
-  wrapOpenSession: vi.fn(),
-  wrapLaunchNewSession: vi.fn(),
-  wrapShowSession: vi.fn(),
-  wrapSelectSession: vi.fn(),
-  wrapOpenRawTerminalSession: vi.fn(),
+  wrapOpenSession: vi.fn<Wrapper>(),
+  wrapLaunchNewSession: vi.fn<Wrapper>(),
+  wrapShowSession: vi.fn<Wrapper>(),
+  wrapSelectSession: vi.fn<Wrapper>(),
+  wrapOpenRawTerminalSession: vi.fn<Wrapper>(),
   startFailedElsewhere: vi.fn(),
   ui: { selectedProjectId: null as string | null },
 }));
@@ -35,22 +37,22 @@ import {
 } from './project-window';
 import type { ProjectWindowInfo } from './project-window';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
 const { call, maybe, own } = bags;
-const project = { id: 'p1' } as unknown as ShellProject;
-const api = { runInMainWindow: vi.fn(), onRelayedStartFailed: vi.fn(), switchProjectWindowTab: vi.fn(), openProjectWindow: vi.fn() };
-const win = window as unknown as { api: typeof api };
+const project = partly<ShellProject>({ id: 'p1' });
+const api = { runInMainWindow: vi.fn(), onRelayedStartFailed: vi.fn<(callback: (startId: string | null, error: string) => void) => () => void>(), switchProjectWindowTab: vi.fn(), openProjectWindow: vi.fn() };
 const json = (value: unknown): string => encodeURIComponent(JSON.stringify(value));
 
 function windowOf(extra: Partial<ProjectWindowInfo> = {}): ProjectWindowInfo {
   const info: ProjectWindowInfo = { projectId: 'p1', tab: 'plan', compare: null, file: null, ...extra };
-  setProjectWindowInfo(info as unknown as Record<string, unknown>);
+  setProjectWindowInfo(info);
   return info;
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
-  win.api = api;
+  window.api = partly<typeof window.api>(api);
   mocks.ui.selectedProjectId = null;
   setProjectWindowInfo(null);
   history.replaceState(null, '', '/');
@@ -97,8 +99,8 @@ describe('parseProjectWindow', () => {
   });
 
   test('is null for a query that cannot be read', () => {
-    const broken = { get: () => { throw new Error('bad'); } };
-    vi.spyOn(globalThis, 'URLSearchParams').mockImplementation(() => broken as unknown as URLSearchParams);
+    const broken = partly<URLSearchParams>({ get: () => { throw new Error('bad'); } });
+    vi.spyOn(globalThis, 'URLSearchParams').mockImplementation(() => broken);
     expect(parseProjectWindow('?projectWindow=p1')).toBeNull();
   });
 });
@@ -118,13 +120,13 @@ describe('installProjectWindow', () => {
     expect(document.body.classList.contains('project-window')).toBe(true);
     expect(mocks.wrapOpenSession).not.toHaveBeenCalled();
     document.dispatchEvent(new Event('DOMContentLoaded'));
-    const wrappers: Array<[string, ReturnType<typeof vi.fn>]> = [
+    const wrappers: Array<[string, Mock<Wrapper>]> = [
       ['openSession', mocks.wrapOpenSession], ['selectSession', mocks.wrapSelectSession], ['showSession', mocks.wrapShowSession],
       ['launchNewSession', mocks.wrapLaunchNewSession], ['openRawTerminalSession', mocks.wrapOpenRawTerminalSession],
     ];
     for (const [name, wrap] of wrappers) {
       expect(PROJECT_WINDOW_RUN).toContain(name);
-      const relay = (must(wrap.mock.calls[0])[0] as () => (...args: unknown[]) => unknown)();
+      const relay = must(wrap.mock.calls[0])[0]();
       api.runInMainWindow.mockReturnValue(`${name} done`);
       expect(relay(1, 'two')).toBe(`${name} done`);
       expect(api.runInMainWindow).toHaveBeenLastCalledWith(name, [1, 'two']);
@@ -139,7 +141,7 @@ describe('a start the main window could not do for a project window', () => {
     history.replaceState(null, '', '/?projectWindow=p1&tab=plan');
     installProjectWindow();
     expect(api.onRelayedStartFailed).toHaveBeenCalledTimes(1);
-    const heard = must(api.onRelayedStartFailed.mock.calls[0])[0] as (sessionId: unknown, error: unknown) => void;
+    const heard = must(api.onRelayedStartFailed.mock.calls[0])[0];
     expect(mocks.startFailedElsewhere).not.toHaveBeenCalled();
     heard('t1', 'no shell');
     expect(mocks.startFailedElsewhere).toHaveBeenCalledWith('t1', 'no shell');
@@ -210,7 +212,7 @@ describe('openProjectTabWindow', () => {
   });
 
   test('a page that cannot leave the Files view opens the window all the same', async () => {
-    maybe.leaveFilesViewForWindow = undefined as never;
+    Reflect.set(maybe, 'leaveFilesViewForWindow', undefined);
     await openProjectTabWindow(project, 'files');
     expect(api.openProjectWindow).toHaveBeenCalledWith('p1', 'files');
     Reflect.deleteProperty(maybe, 'leaveFilesViewForWindow');
@@ -274,11 +276,13 @@ describe('showProjectWindow', () => {
     placeholder();
     windowOf({ tab: 'git' });
     call.findTreeProject.mockReturnValue(project);
+    const drawn: Array<[ShellProject, () => void]> = [];
+    call.drawWithFilesViewFromMain.mockImplementation((shown: ShellProject, draw: () => void) => { drawn.push([shown, draw]); });
     showProjectWindow();
     expect(call.findTreeProject).toHaveBeenCalledWith('p1');
     expect(mocks.ui.selectedProjectId).toBe('p1');
     expect(call.setProjectTab).toHaveBeenCalledWith(project, 'git');
-    const [shown, draw] = call.drawWithFilesViewFromMain.mock.calls[0] as [ShellProject, () => void];
+    const [shown, draw] = must(drawn[0]);
     expect(shown).toBe(project);
     draw();
     expect(own.showProjectOverview).toHaveBeenCalledTimes(1);

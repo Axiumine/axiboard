@@ -7,9 +7,11 @@
 // dialog). It reads the buffer's text, not the escape sequences, so it works in
 // a history restored after a restart too. A link wrapped over several rows is
 // found as the one logical line it is (the way createFileLinkProvider reads).
-import type { IDisposable, ILink, ILinkProvider, Terminal } from '@xterm/xterm';
+import type { IDisposable, ILink, ILinkProvider } from '@xterm/xterm';
 import { logicalLine } from '../../../shared/src/terminal-links';
+import type { XtermTerminal } from '../../../shared/src/terminal-links';
 import { GENUI_ID_PATTERN } from '../../../shared/src/chat/genui';
+import { present } from '../../common/present';
 
 /** A link in a text: its id, and where it starts and ends (end exclusive). */
 export type GenUiMatch = { id: string; start: number; end: number };
@@ -23,14 +25,14 @@ const matcher = () => new RegExp(`${GENUI_ID_PATTERN}(?![A-Za-z0-9])`, 'g');
 /** Every `axiboard-ui://<id>` in a text, in order. */
 export function findGenUiLinks(text: string): GenUiMatch[] {
   const found: GenUiMatch[] = [];
-  for (const match of text.matchAll(matcher())) found.push({ id: match[1]!, start: match.index, end: match.index + match[0].length });
+  for (const match of text.matchAll(matcher())) found.push({ id: present(match[1], 'id of the link'), start: match.index, end: match.index + match[0].length });
   return found;
 }
 
 /** The id of an `axiboard-ui://<id>` URI (an OSC 8 link's), or null for any other URI. */
 export function genUiIdOfUri(uri: string): string | null {
   const match = new RegExp(`^${GENUI_ID_PATTERN}$`).exec(uri.trim());
-  return match ? match[1]! : null;
+  return match ? present(match[1], 'id of the link') : null;
 }
 
 type LinkEvent = { clientX: number; clientY: number };
@@ -42,7 +44,7 @@ export type GenUiLinkTooltip = { showTooltip(event: LinkEvent, text: string): vo
  * disposed with the terminal.
  */
 export function createGenUiLinkProvider(
-  terminal: Pick<Terminal, 'buffer' | 'cols'>,
+  terminal: XtermTerminal,
   open: (id: string) => void,
   { showTooltip = () => {}, hideTooltip = () => {} }: Partial<GenUiLinkTooltip> = {},
 ): ILinkProvider & IDisposable {
@@ -54,14 +56,15 @@ export function createGenUiLinkProvider(
     dispose() { disposed = true; hideTooltip(); },
     provideLinks(y: number, callback: (links: ILink[] | undefined) => void) {
       if (disposed) { callback(undefined); return; }
-      const context = logicalLine(terminal as unknown as Parameters<typeof logicalLine>[0], y);
+      const context = logicalLine(terminal, y);
       if (!context) { callback(undefined); return; }
+      const cell = (at: number) => present(context.positions[at], 'cell of the link');
       const links: ILink[] = findGenUiLinks(context.text)
         // The rows of the line this request is for: xterm asks once per row.
-        .filter(match => context.positions[match.start]!.start.y <= y && context.positions[match.end - 1]!.end.y >= y)
+        .filter(match => cell(match.start).start.y <= y && cell(match.end - 1).end.y >= y)
         .map(match => ({
           text: context.text.slice(match.start, match.end),
-          range: { start: context.positions[match.start]!.start, end: context.positions[match.end - 1]!.end },
+          range: { start: cell(match.start).start, end: cell(match.end - 1).end },
           decorations: { pointerCursor: true, underline: true },
           activate: () => { activated = true; hideTooltip(); if (!disposed) open(match.id); },
           hover: (event: MouseEvent) => { if (!disposed && !activated) showTooltip(event, GENUI_LINK_HINT); },

@@ -7,6 +7,7 @@ import * as React from 'react';
 import { ACT_ICONS, PICONS, StateIcon } from './icons';
 import { AM, plural, relative } from './format';
 import type { Annotation, AnnotationEntry, Artifact, JobInfo, RunAnswer } from './types';
+import { optionalApi } from '../../../state/optional-api';
 
 export type OnAct = (event: React.MouseEvent<HTMLElement>) => void;
 
@@ -16,8 +17,7 @@ function CopyTool({ url, label, title }: { url: string; label: string; title: st
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   React.useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const copy = () => {
-    const api = (window as unknown as { api?: { writeClipboard?: (text: string) => void } }).api;
-    api?.writeClipboard?.(url);
+    void optionalApi()?.writeClipboard?.(url);
     setDone(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setDone(false), 1200);
@@ -135,7 +135,7 @@ export function Waits({ answer, canWrite, now, onAct }: { answer: RunAnswer; can
   (answer.concurrency || []).forEach((group, i) => {
     const members = group.members || [];
     const me = members.find(m => String(m.runId) === String(run.id));
-    const position = me && Number.isFinite(me.position) ? ` (position ${(me.position as number) + 1} of ${members.length})` : '';
+    const position = me && typeof me.position === 'number' && Number.isFinite(me.position) ? ` (position ${me.position + 1} of ${members.length})` : '';
     parts.push(<div key={`c${i}`} className="act-banner act-banner--quiet"><span>{ACT_ICONS.queued(12)} Waiting in the concurrency group <code>{group.name}</code>{position}.</span></div>);
   });
   return <>{parts}</>;
@@ -170,13 +170,15 @@ function GraphNode({ node, open, onAct }: { node: Node; open: boolean; onAct: On
 /** The lines between the graph's boxes (actDrawEdges): the svg's size and one path per edge, measured from the laid out boxes. */
 interface EdgeLayout { width: number; height: number; paths: string[] }
 
+const isBox = (element: Element | null | undefined): element is HTMLElement => !!element && 'offsetLeft' in element;
+
 function measureEdges(graph: HTMLElement, edges: { from: string; to: string }[]): EdgeLayout {
   const box = (key: string) => {
     const el = graph.querySelector<HTMLElement>(`[data-node="${CSS.escape(key)}"]`);
     if (!el) return null;
     let x = 0;
     let y = 0;
-    for (let n: HTMLElement | null = el; n && n !== graph; n = n.offsetParent as HTMLElement | null) { x += n.offsetLeft; y += n.offsetTop; }
+    for (let n: Element | null = el; isBox(n) && n !== graph; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
     return { x, y, w: el.offsetWidth, h: el.offsetHeight };
   };
   const paths: string[] = [];
@@ -197,15 +199,15 @@ function measureEdges(graph: HTMLElement, edges: { from: string; to: string }[])
 /** The zoom at which the graph's columns fit the room the graph scrolls in, never above 1 (actFitZoom). */
 export function fitZoom(scroller: Element | null | undefined): number {
   const graph = scroller?.querySelector<HTMLElement>('.act-graph');
-  const last = graph?.lastElementChild as HTMLElement | null | undefined;
-  if (!graph || !last || !scroller) return 1;
+  const last = graph?.lastElementChild;
+  if (!graph || !isBox(last) || !scroller) return 1;
   const zoom = graph.style.zoom;
   // Measured at zoom 1 (set as the number the legacy actFitZoom set: a page reads it back as '1').
-  (graph.style as unknown as { zoom: unknown }).zoom = 1;
+  Reflect.set(graph.style, 'zoom', 1);
   const natural = last.offsetLeft + last.offsetWidth;
   graph.style.zoom = zoom;
   if (!natural) return 1;
-  return Math.min(1, Math.max(0.4, Math.floor((((scroller as HTMLElement).clientWidth - 32) / natural) * 100) / 100));
+  return Math.min(1, Math.max(0.4, Math.floor(((scroller.clientWidth - 32) / natural) * 100) / 100));
 }
 
 function Graph({ answer, open, zoom, now, onAct }: { answer: RunAnswer; open: Set<string>; zoom: number; now: Date; onAct: OnAct }): React.ReactElement | null {

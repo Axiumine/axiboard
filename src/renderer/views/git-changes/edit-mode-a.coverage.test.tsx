@@ -10,6 +10,10 @@ import {
 } from './edit-mode';
 import type { GitEditSession } from './edit-mode';
 import { pageDeps } from './page-deps';
+import { callsOf } from '../../../../testing/must';
+import type { EditorView } from '@codemirror/view';
+import type { EditorState, Text } from '@codemirror/state';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 type Api = Record<string, unknown>;
 const shared = vi.fn();
@@ -21,7 +25,7 @@ function session(text: string, saved = text, extra: Partial<GitEditSession> = {}
   document.body.appendChild(host);
   const out: GitEditSession & { text: string; destroyed: boolean } = {
     text, destroyed: false, host, version: 1, saved, busy: false, filePath: '/r/f.ts', kept: null, draftTimer: null,
-    view: { state: { doc: { toString: () => out.text } }, destroy() { out.destroyed = true; }, focus() {}, requestMeasure() {} },
+    view: partly<EditorView>({ state: partly<EditorState>({ doc: partly<Text>({ toString: () => out.text }) }), destroy() { out.destroyed = true; }, focus() {}, requestMeasure() {} }),
     ...extra,
   };
   return out;
@@ -39,8 +43,8 @@ afterEach(() => {
   pageDeps.shareViewerDraft = original;
   gitEditSessions.clear();
   document.body.replaceChildren();
-  delete (window as { cmGetText?: unknown }).cmGetText;
-  delete (window as { cmSetText?: unknown }).cmSetText;
+  delete (unchecked<{ cmGetText?: unknown }>(window)).cmGetText;
+  delete (unchecked<{ cmSetText?: unknown }>(window)).cmSetText;
   vi.useRealTimers();
 });
 
@@ -56,7 +60,7 @@ test('stopping the draft timer clears one that is running and leaves none', () =
   vi.useFakeTimers();
   const timed = session('a');
   const fired = vi.fn();
-  timed.draftTimer = setTimeout(fired, 100) as unknown as GitEditSession['draftTimer'];
+  timed.draftTimer = unchecked<GitEditSession['draftTimer']>(setTimeout(fired, 100));
   gitStopDraftTimer(timed);
   vi.advanceTimersByTime(500);
   expect(fired).not.toHaveBeenCalled();
@@ -82,7 +86,7 @@ test('dropping the draft of a file tells the viewers it is clean, once, and only
   useApi({ removeDraft });
   const none = session('a');
   gitDropEditDraft(none);
-  const unset = session('a', 'a', { kept: undefined as unknown as null });
+  const unset = session('a', 'a', { kept: unchecked<null>(undefined) });
   gitDropEditDraft(unset);
   expect(removeDraft).not.toHaveBeenCalled();
   const kept = session('typed', 'saved', { kept: 'typed' });
@@ -191,7 +195,7 @@ test('the window\'s events are bound once, and follow the drafts of the file or 
   const stopped = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(stopped);
   expect(stopped.defaultPrevented).toBe(true);
-  expect((stopped as unknown as { returnValue: unknown }).returnValue).toBe(false);
+  expect((unchecked<{ returnValue: unknown }>(stopped as unknown)).returnValue).toBe(false);
   spy.mockRestore();
 });
 
@@ -199,7 +203,7 @@ test('a file that leaves edit mode takes its editor and its place away', () => {
   vi.useFakeTimers();
   const fired = vi.fn();
   const one = session('a');
-  one.draftTimer = setTimeout(fired, 50) as unknown as GitEditSession['draftTimer'];
+  one.draftTimer = unchecked<GitEditSession['draftTimer']>(setTimeout(fired, 50));
   gitEditSessions.add(one);
   const parent = document.createElement('div');
   parent.appendChild(one.host);
@@ -225,5 +229,5 @@ test('Save shows saving while a save runs, unsaved text, or nothing to save, and
   gitFollowDraft(one, { state: 'dirty', content: 'b' });
   stopFirst();
   gitFollowDraft(one, { state: 'dirty', content: 'b' });
-  expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 2]);
+  expect([callsOf(first).length, callsOf(second).length]).toEqual([1, 2]);
 });

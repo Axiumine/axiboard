@@ -16,12 +16,13 @@ import { mountIsland } from '../../app/mount';
 import { call, state } from './shell-page';
 import { isPathInside, pathBasename } from '../projects/helpers';
 import { sessionRowViews } from '../projects/list-env';
-import type { PProject, PSession } from '../projects/types';
 import { htmlElements } from './html-elements';
 import { own } from './shell-calls';
 import { ui } from './shell-state';
 import type { ShellProject, ShellSession, ShellTrack } from './shell-state';
 import { usePainter } from '../../theme/react';
+import { present } from '../../../common/present';
+import { elementOf } from '../../ui/event-target';
 
 export interface TrackCardModel {
   project: ShellProject;
@@ -52,8 +53,8 @@ function CardSessionRow({ project, session, archived = false }: { project: Shell
   const SessionRow = sessionRowViews().SessionRow;
   return (
     <SessionRow
-      project={project as unknown as PProject}
-      session={session as unknown as PSession}
+      project={project}
+      session={session}
       showTrack={false}
       className={archived ? 'pane-session tcard-session pane-session--archived' : 'pane-session tcard-session'}
       hoverPreview
@@ -63,7 +64,7 @@ function CardSessionRow({ project, session, archived = false }: { project: Shell
 }
 
 /** The heading's buttons keep their own jobs: a click on one is not a click on the heading. */
-const fromButton = (e: MouseEvent): boolean => !!(e.target as Element).closest('button');
+const fromButton = (e: MouseEvent): boolean => !!present(elementOf(e.target), 'click target').closest('button');
 
 function TrackCardParts({ model, onToggle, onArchived }: TrackCardPartsProps): ReactElement {
   const painter = usePainter();
@@ -142,7 +143,7 @@ export function cardSessionKey(sessions: ShellSession[]): string {
 
 /** A track's live sessions, the most recent first ('general' is the project's sessions outside every track). */
 export function sessionsOfTrack(project: ShellProject, trackKey: string): ShellSession[] {
-  const list = trackKey === 'general' || !trackKey ? project.sessions : (project.tracks!.find(t => t.id === trackKey)?.sessions || []);
+  const list = trackKey === 'general' || !trackKey ? project.sessions : (present(project.tracks, 'tracks').find(t => t.id === trackKey)?.sessions || []);
   return list.filter(s => !s.archived).sort((a, b) => call.sessionEventTime(b) - call.sessionEventTime(a));
 }
 

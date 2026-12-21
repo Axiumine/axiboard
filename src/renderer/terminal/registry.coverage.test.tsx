@@ -8,8 +8,10 @@ import { TerminalRegistry } from './registry';
 vi.mock('../app/shell/state', async (actual) => (await import('../../../testing/window-forward')).stateFromWindow(await actual()));
 
 import type { TerminalEntry } from './terminal-manager';
+import type { IBuffer, IBufferNamespace, Terminal } from '@xterm/xterm';
+import type { FitAddon } from '@xterm/addon-fit';
+import { partly } from '../../../testing/stand-in';
 
-const g = globalThis as unknown as Record<string, unknown>;
 let open: Map<string, TerminalEntry>;
 let frames: FrameRequestCallback[];
 
@@ -18,9 +20,10 @@ function makeEntry(id: string, parent?: HTMLElement): TerminalEntry {
   const element = document.createElement('div');
   element.className = 'terminal-container';
   parent?.appendChild(element);
-  const terminal = { buffer: { active: { viewportY: 0, baseY: 0 } }, resize: () => {}, scrollToBottom: () => {} };
-  const fitAddon = { proposeDimensions: () => ({ cols: 80, rows: 24 }), fit: () => {} };
-  const entry = { terminal, element, fitAddon, session: { sessionId: id }, closed: false } as unknown as TerminalEntry;
+  const active = partly<IBuffer>({ viewportY: 0, baseY: 0 });
+  const terminal = partly<Terminal>({ buffer: partly<IBufferNamespace>({ active }), resize: () => {}, scrollToBottom: () => {} });
+  const fitAddon = partly<FitAddon>({ proposeDimensions: () => ({ cols: 80, rows: 24 }), fit: () => {} });
+  const entry = partly<TerminalEntry>({ terminal, element, fitAddon, session: { sessionId: id }, closed: false });
   open.set(id, entry);
   return entry;
 }
@@ -28,12 +31,12 @@ function makeEntry(id: string, parent?: HTMLElement): TerminalEntry {
 beforeEach(() => {
   open = new Map();
   frames = [];
-  g.openSessions = open;
+  Reflect.set(globalThis, 'openSessions', open);
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.push(fn); return frames.length; });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete g.openSessions;
+  Reflect.deleteProperty(globalThis, 'openSessions');
   document.body.innerHTML = '';
 });
 

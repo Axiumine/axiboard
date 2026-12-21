@@ -15,8 +15,9 @@ import { ContextMenu } from './ContextMenu';
 import { GOLDENS, SCENARIOS, golden, installLayout, runScenario } from './context-menu.scenarios';
 import type { MenuApi } from './context-menu.scenarios';
 import type { MenuEntry, MenuPosition } from './menu-model';
+import { must } from '../../../testing/must';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
 function reactApi(): MenuApi & { dispose(): void } {
   const host = document.createElement('div');
@@ -24,13 +25,13 @@ function reactApi(): MenuApi & { dispose(): void } {
   let shown = 0;
   const render = (items: readonly MenuEntry[] | null, position?: MenuPosition | null) => {
     shown += 1;
-    root!.render(items ? createElement(ContextMenu, { key: shown, items, position, onClose: () => root!.render(null) }) : null);
+    must(root).render(items ? createElement(ContextMenu, { key: shown, items, position, onClose: () => must(root).render(null) }) : null);
   };
   const open = () => document.querySelector<HTMLElement>('body > .ctx-menu:not(.ctx-submenu)');
   return {
     showContextMenu(items, position) {
       act(() => render(items, position));
-      return open() as HTMLElement;
+      return must(open());
     },
     closeContextMenu() { act(() => render(null)); },
     open,

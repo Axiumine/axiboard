@@ -130,7 +130,7 @@ describe('loading and saving the choices', () => {
     expect(loadOverviewPrefs(memory({ [OVERVIEW_PREFS_KEY]: '{not json', 'sessions.status': 'attention' }))).toEqual(overviewDefaults());
     expect(loadOverviewPrefs(throwing)).toEqual(overviewDefaults());
     expect(() => { saveOverviewPrefs(throwing, overviewDefaults()); }).not.toThrow();
-    const undef: OverviewStorage = { getItem: () => undefined as unknown as null, setItem: () => undefined };
+    const undef: OverviewStorage = { getItem: vi.fn(), setItem: () => undefined };
     expect(loadOverviewPrefs(undef, OVERVIEW_PROJECT_PREFS_KEY)).toEqual(overviewDefaults());
     expect(loadOverviewPrefs(undef).filters.status).toBe('all');
   });

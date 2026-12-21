@@ -9,8 +9,9 @@ import {
 import { knOpenLens } from '../../../../src/renderer/views/knowledge/lens';
 import { renderKnowledgeTab } from '../../../../src/renderer/views/knowledge/state';
 import type { KnProject } from '../../../../src/renderer/views/knowledge/state';
+import { pageWindow } from '../../publish';
 
-export function installKnowledgeIsland(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installKnowledgeIsland(target: Record<string, unknown> = pageWindow()): void {
   target.renderKnowledgeTab = (project: KnProject, body: HTMLElement) => renderKnowledgeTab(project, body);
   target.knRenderSideCard = (project: KnProject, el: HTMLElement | null | undefined) => knRenderSideCard(project, el);
   target.knIsAttached = (project: KnProject | null | undefined, folderPath: string | null | undefined) => knIsAttached(project, folderPath);

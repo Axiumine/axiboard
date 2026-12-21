@@ -226,7 +226,9 @@ describe('opening a change or a version', () => {
     expect(api.getFileAtCommit).toHaveBeenCalledWith(ROOT, 'docs/a.md', 'abc1234def', undefined);
     api.getFileAtCommit.mockResolvedValue({ ok: false });
     await world.tab.openTimelineVersion(world.project, timelineOf(), COMMIT);
-    expect(h.alerts).toEqual(['bad object', 'Could not read this version.']);
+    api.getFileAtCommit.mockImplementation(() => { throw new Error('Offline'); });
+    await world.tab.openTimelineVersion(world.project, timelineOf(), COMMIT);
+    expect(h.alerts).toEqual(['bad object', 'Could not read this version.', 'Offline']);
   });
 });
 

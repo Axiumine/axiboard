@@ -5,12 +5,12 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { need } from '../../../../../testing/need-value';
+import { partly } from '../../../../../testing/stand-in';
+import type { WindowApi } from '../../../../common/ipc/types';
 import { confirmEdit } from './confirm';
 import { ManageController } from './controller';
 import { StateIcon } from './icons';
 import type { ManageHost, Notice } from './types';
-
-const win = window as unknown as { api?: Record<string, unknown> };
 
 function makeHost(remote: string | null) {
   const log: string[] = [];
@@ -29,11 +29,11 @@ let answer: unknown;
 beforeEach(() => {
   edits = [];
   answer = { ok: true };
-  win.api = { editActions: (...args: unknown[]) => { edits.push(args); return Promise.resolve(answer); } };
+  window.api = partly<WindowApi>({ editActions: (...args: unknown[]) => { edits.push(args); return Promise.resolve(answer); } });
 });
 afterEach(() => {
   cleanup();
-  delete win.api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 /** Opens the confirmation the controller shows and draws it. */

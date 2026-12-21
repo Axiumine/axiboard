@@ -34,7 +34,7 @@ async function tick(project: ShellProject, kind: string, entry: { id?: string; l
   setBusy(true);
   const error = entry.id
     ? await changePlan(project, [{ op: 'set_done', id: entry.id, done: box.checked }])
-    : (await window.api.setPlanItem(project.id, kind, entry.line, box.checked) as { error?: string } | undefined)?.error;
+    : (await window.api.setPlanItem(project.id, kind, entry.line, box.checked))?.error;
   if (error) { alertOnTarget(error); flushSync(() => setBusy(false)); box.checked = !box.checked; return false; }
   return true;
 }

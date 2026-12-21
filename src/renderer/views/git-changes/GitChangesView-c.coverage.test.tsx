@@ -9,6 +9,8 @@ import { GitChangesEmbedded, renderProjectGitTab } from './GitChangesView';
 import { storeFor, tabState } from './changes-store';
 import { pageDeps } from './page-deps';
 import type { GitChange, GitRepo } from './changes-model';
+import { must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 const original = { ...pageDeps };
@@ -47,7 +49,7 @@ async function mount(info: Info, options: { repoPath?: string } = {}, extra: Rec
 }
 
 const ok = (...repositories: GitRepo[]) => ({ ok: true, repositories });
-const one = (body: HTMLElement, selector: string): HTMLElement => body.querySelector(selector) as HTMLElement;
+const one = (body: HTMLElement, selector: string): HTMLElement => unchecked<HTMLElement>(body.querySelector(selector));
 const text = (body: HTMLElement, selector: string): string | null | undefined => body.querySelector(selector)?.textContent;
 
 beforeEach(() => {
@@ -103,7 +105,7 @@ test('several repositories get a picker that changes the repository shown; a win
   const options = [...body.querySelectorAll<HTMLElement>('.git-repo-option')];
   expect(options.map(option => option.textContent)).toEqual(['shop', 'api']);
   expect(options[0]?.classList.contains('active')).toBe(true);
-  fireEvent.click(options.at(1) as HTMLElement);
+  fireEvent.click(must(options.at(1)));
   expect(state.selectedRepo).toBe('/work/api');
   expect(text(body, '.git-branch')).toBe('dev');
   const fixed = await mount(ok(repoOf(), other), { repoPath: '/work/api' });
@@ -138,7 +140,7 @@ test('a change without a name still gets a row, in the tree and in the list', as
 
 test('a click on a text node of a row is a click on the row', async () => {
   const { body, state } = await mount(ok(repoOf()));
-  fireEvent.click(one(body, '.git-file-code').firstChild as Node);
+  fireEvent.click(unchecked<Node>(one(body, '.git-file-code').firstChild));
   expect(state.selectedFiles.get('/work/shop')).toBe('unstaged\0f.ts');
 });
 

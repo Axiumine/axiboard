@@ -13,8 +13,10 @@
 // openRawTerminalSession. The head scripts' window.AccentColor,
 // window.AppTheme and window.AppFont are looked up when used; the editor's
 // preferences come from the editor registry (app/page-vendors.ts).
-import { byIdInPage, queryInPage } from '../../views/sidebar/page-lookups';
-import { app, el, openSessions, projectWindow, sessionMap, sessionWindow } from './state';
+import { queryInPage } from '../../views/sidebar/page-lookups';
+import { fieldsOf, isRecord } from '../../../common/unknown-values';
+import { app, el, openSessions, pageElement, projectWindow, sessionMap, sessionWindow } from './state';
+import { startAnswerIn } from './answer-of-start';
 import { showProjectWindow } from '../../views/project-page/project-window';
 import { startSessionWindow } from '../../views/session-window/session-window';
 import { rememberedTab, saveExpandedSlugs, setActiveSession } from './core';
@@ -116,13 +118,22 @@ let projectsChangedTimer: ReturnType<typeof setTimeout> | null = null;
 // The strongest reason seen while the debounce window is open: projectsChangedReason (state.ts).
 // projectsChangedWhileAway is projectsChangedWhileAway.
 
+const isSessionRef = (value: unknown): value is { sessionId?: string } =>
+  isRecord(value) && (value.sessionId === undefined || typeof value.sessionId === 'string');
+
+/** The saved settings, null when there are none. */
+async function savedSettings(): Promise<Rec | null> {
+  const saved = await window.api.getSetting('global');
+  return isRecord(saved) ? saved : null;
+}
+
 /**
  * What a project window asks this window to do: one of the openers, by name, with its arguments. A raw terminal
  * that does not start is told to that window at once, which draws its row as running until then. A terminal that was
  * to be shown (the default) is shown with its failure here, where this window came forward: that window hears no reason.
  */
 function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): void {
-  const run = ({
+  const run: unknown = Reflect.get({
     openSession,
     selectSession,
     showSession,
@@ -130,14 +141,14 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
     openRawTerminalSession,
     openConversation,
     openStartedSession,
-  } as Rec)[name as string];
+  }, String(name));
   if (typeof run !== 'function' || !Array.isArray(args)) return;
   const list: unknown[] = args;
   const started: unknown = run(...list);
   if (name !== 'openRawTerminalSession') return;
-  const session = list[0] as { sessionId?: string } | undefined;
-  const shownHere = (list[1] as { show?: unknown } | null | undefined)?.show !== false;
-  void Promise.resolve(started).then(result => tellTerminalFailed(windowId, session, result as Parameters<typeof tellTerminalFailed>[2], shownHere));
+  const session = isSessionRef(list[0]) ? list[0] : undefined;
+  const shownHere = fieldsOf(list[1]).show !== false;
+  void Promise.resolve(started).then(result => tellTerminalFailed(windowId, session, startAnswerIn(result), shownHere));
 }
 
 /**
@@ -149,7 +160,7 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
 export function startInit(): void {
   // --- Init: restore settings ---
   (async () => {
-    const global = (await window.api.getSetting('global')) as Rec | null;
+    const global = await savedSettings();
     // The saved app theme, accent colour and fonts win over the copies the page was painted with.
     w().AccentColor?.sync(global || {});
     w().AppTheme?.sync(global || {});
@@ -158,24 +169,23 @@ export function startInit(): void {
     pageEditor()?.cmEditorPrefs?.sync(global || {});
     if (global) {
       if (global.sidebarWidth) {
-        byIdInPage('sidebar')!.style.width = global.sidebarWidth + 'px';
+        pageElement('sidebar').style.width = global.sidebarWidth + 'px';
       }
       if (global.visibleSessionCount) {
-        app.visibleSessionCount = global.visibleSessionCount as number;
+        app.visibleSessionCount = Number(global.visibleSessionCount);
       }
       if (global.sessionMaxAgeDays) {
-        app.sessionMaxAgeDays = global.sessionMaxAgeDays as number;
+        app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
       }
     }
   })();
 
   // A setting changed elsewhere (Settings here, the phone): follow it. `changed` names what the patch touched.
-  window.api.onGlobalSettingsChanged?.((payload) => {
-    const { settings, changed } = payload as { settings?: Rec | null; changed?: string[] | null };
+  window.api.onGlobalSettingsChanged?.(({ settings, changed }) => {
     const global = settings || {};
     const touched = new Set(changed || []);
-    if (touched.has('visibleSessionCount') && global.visibleSessionCount) app.visibleSessionCount = global.visibleSessionCount as number;
-    if (touched.has('sessionMaxAgeDays') && global.sessionMaxAgeDays) app.sessionMaxAgeDays = global.sessionMaxAgeDays as number;
+    if (touched.has('visibleSessionCount') && global.visibleSessionCount) app.visibleSessionCount = Number(global.visibleSessionCount);
+    if (touched.has('sessionMaxAgeDays') && global.sessionMaxAgeDays) app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
     if (touched.has('accentColor')) w().AccentColor?.sync(global);
     if (touched.has('appTheme')) w().AppTheme?.sync(global);
     if (touched.has('uiFont') || touched.has('codeFont')) w().AppFont?.sync(global);
@@ -191,9 +201,9 @@ export function startInit(): void {
     window.api.onProjectWindowRun(runForProjectWindow);
     // A session's system notification was clicked (main.js, openAlertSession).
     window.api.onOpenSessionAlert?.((sessionId) => {
-      const session = sessionMap().get(sessionId as string);
+      const session = sessionMap().get(sessionId);
       if (session) void selectSession(session);
-      else if (openSessions.has(sessionId as string)) showSession(sessionId as string);
+      else if (openSessions.has(sessionId)) showSession(sessionId);
     });
     // A file opened with Axiboard from the system went into the opened files (main.js, app/open-with.ts):
     // the Files tab shows it at once when it is in sight; a later visit reloads it anyway.

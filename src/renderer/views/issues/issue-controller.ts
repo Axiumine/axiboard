@@ -9,6 +9,7 @@ import type { IssuesController } from './controller';
 import type { Answer, DetailAnswer, IssueDetail, IssueTemplate } from './model';
 import { newIssueDraft } from './model';
 import { readIssuePage, takeIssueRead } from './read-issue';
+import { fieldsOf } from '../../../common/unknown-values';
 
 /** The most pages of a timeline read again after a change. */
 const MAX_REREAD_PAGES = 10;
@@ -59,10 +60,10 @@ export async function openNewIssue(ctl: IssuesController, path: string): Promise
   const draft = data.draft || newIssueDraft(data.repoId);
   data.draft = draft;
   if (draft.templates) return;
-  const answer = await ask('getIssueTemplates', ctl.project.id, path, withRemote(data.remote));
+  const answer = await ask<Answer & { repoId?: string; templates?: IssueTemplate[] }>('getIssueTemplates', ctl.project.id, path, withRemote(data.remote));
   if (data.draft !== draft) return;
-  draft.repoId = (answer.repoId as string | undefined) || draft.repoId;
-  draft.templates = answer.ok ? (answer.templates as IssueTemplate[] | undefined) || [] : [];
+  draft.repoId = answer.repoId || draft.repoId;
+  draft.templates = answer.ok ? answer.templates || [] : [];
   draft.templatesError = answer.ok ? null : answer.error || 'Could not read the templates.';
   // Nothing to choose from: the blank issue is the one to write.
   draft.started = !draft.templates.length;
@@ -79,8 +80,8 @@ export async function createIssue(ctl: IssuesController, path: string): Promise<
     labelIds: draft.labels.map(label => label.id), assigneeIds: draft.assignees.map(person => person.id), ...(draft.milestone && { milestoneId: draft.milestone.id }),
   });
   if (!answer.ok) return answer;
-  const created = (answer.result as { createIssue?: { issue?: { number?: number } } } | undefined)?.createIssue?.issue?.number;
+  const created = fieldsOf(fieldsOf(fieldsOf(answer.result).createIssue).issue).number;
   data.draft = null;
-  ctl.go(path, created ? { kind: 'issue', number: created } : { kind: 'list' });
+  ctl.go(path, typeof created === 'number' && created ? { kind: 'issue', number: created } : { kind: 'list' });
   return answer;
 }

@@ -3,10 +3,11 @@
 // The main page's entry installs each part on its own: one that throws is reported by its name and the parts after it are
 // installed all the same (the dev bridge is the last one).
 import { afterAll, describe, expect, test, vi } from 'vitest';
+import { byName } from '../../../testing/must';
 
 vi.mock('../views/stats/island', () => ({ installStatsIsland: () => { throw new Error('stats failed'); } }));
 
-const w = window as unknown as Record<string, unknown>;
+const w = byName(window);
 
 describe('islands-index entry: a part that fails', () => {
   afterAll(() => {

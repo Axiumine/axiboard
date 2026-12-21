@@ -64,7 +64,8 @@ import type { ViewerPanelHooks, ViewerPanelUi, ViewerPreviewContent } from './Vi
 import { createViewerToolbar, setToolbarButton } from './viewer-toolbar';
 import { headingSlugs, parseMarkdownLink } from '../../../../shared/src/markdown-links';
 import { sanitizeMarkdownHtml } from '../../ui/markdown-html';
-import { pageEditor, pageMarked } from '../../app/page-vendors';
+import { pageEditor } from '../../app/page-vendors';
+import { markdownText } from './markdown-text';
 import type { PageEditor } from '../../app/page-vendors';
 import type { ViewerToolbarApi } from './viewer-toolbar';
 import { alertOnTarget } from '../../ui/overlay-target';
@@ -72,6 +73,13 @@ import { listenOnBothWindows } from '../sidebar/owner-document';
 import { registerKeys } from '../../app/keymap/keymap';
 import { createZoomWheelListener } from '../../terminal/terminal-zoom';
 import { saveViewerPanel } from './viewer-save';
+import { editorGlobal, requireEditorGlobal } from '../../editor/factories';
+import { elementOf, nodeOf } from '../../ui/event-target';
+import { VIEWER_FONT_STEP_EVENT, VIEWER_FONT_STEP_KEY, VIEWER_FONT_STEP_MAX, VIEWER_FONT_STEP_MIN, clampViewerFontStep, readViewerFontStep, setViewerFontStep } from './viewer-font-step';
+import { present } from '../../../common/present';
+import { fieldsIn, messageIn, messageOf } from '../../../common/unknown-values';
+
+export { VIEWER_FONT_STEP_EVENT, clampViewerFontStep, readViewerFontStep, setViewerFontStep };
 
 // ── Types of what this file talks to ────────────────────────────────
 
@@ -193,37 +201,21 @@ interface ViewerPageGlobals {
   AppTheme?: { frame(frame: HTMLIFrameElement, stylesheet: string): void };
 }
 
-const api = (): ViewerApi => window.api as unknown as ViewerApi;
+/** window.api as the viewer reads it: what an older preload or a test's world may lack is optional (the overload says so). */
+function api(): ViewerApi;
+function api(): object { return window.api; }
+/** The file as the panel reads it. An older preload has no read: that throws. */
+function readForPanel(filePath: string): Promise<ViewerFileResult> {
+  const bridge = api();
+  if (!bridge.readFileForPanel) throw new TypeError('No readFileForPanel');
+  return bridge.readFileForPanel(filePath);
+}
 const page = (): ViewerPageGlobals => window;
 /** clearTimeout of a timer that may not be set. */
 type Timer = ReturnType<typeof setTimeout>;
 /** The editor's own bars, remembered on the element it sits in (editor/find.ts). */
 type EditorHost = HTMLElement & { _cmSearchBar?: unknown; _cmGotoLine?: unknown; _cmSymbolPicker?: unknown };
-const clearTimer = (timer: Timer | null): void => clearTimeout(timer as Timer);
-
-// The text size of every editor and Markdown preview, as steps of one pixel
-// from their own size. One value for all of them, remembered, and followed by
-// every open editor, in this window and in the others. Changed with A− / A+, or
-// Ctrl + wheel (Cmd too on the Mac) over the text.
-export const VIEWER_FONT_STEP_KEY = 'viewerFontStep';
-export const VIEWER_FONT_STEP_MIN = -4;
-export const VIEWER_FONT_STEP_MAX = 12;
-export const VIEWER_FONT_STEP_EVENT = 'viewer-font-step';
-
-export function clampViewerFontStep(step: unknown): number {
-  const n = Math.round(Number(step));
-  return Number.isFinite(n) ? Math.min(VIEWER_FONT_STEP_MAX, Math.max(VIEWER_FONT_STEP_MIN, n)) : 0;
-}
-
-export function readViewerFontStep(): number {
-  try { return clampViewerFontStep(localStorage.getItem(VIEWER_FONT_STEP_KEY) || 0); } catch { return 0; }
-}
-
-export function setViewerFontStep(step: unknown): void {
-  const value = clampViewerFontStep(step);
-  try { localStorage.setItem(VIEWER_FONT_STEP_KEY, String(value)); } catch {}
-  window.dispatchEvent(new CustomEvent(VIEWER_FONT_STEP_EVENT, { detail: value }));
-}
+const clearTimer = (timer: Timer | null): void => clearTimeout(timer ?? undefined);
 
 export const IS_MAC_VIEWER = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -247,8 +239,8 @@ export function viewerFindKey(e: KeyboardEvent): string | null {
 }
 
 export function isTypingTarget(target: unknown): boolean {
-  const el = target as HTMLElement | null | undefined;
-  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || ''));
+  const { isContentEditable, tagName } = fieldsIn(target);
+  return !!isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(String(tagName));
 }
 
 // Every viewer of this window, and the one used last: Cmd/Ctrl+F pressed where
@@ -274,7 +266,7 @@ export function shareViewerDraft(change: ViewerDraftChange, from: ViewerPanel | 
 
 /** Whether two texts differ in their line breaks at most. */
 export function sameViewerText(a: string | null | undefined, b: string | null | undefined): boolean {
-  return pageEditor()?.cmNormalizeEol ? pageEditor()!.cmNormalizeEol!(a, '\n') === pageEditor()!.cmNormalizeEol!(b, '\n') : a === b;
+  return editorGlobal('cmNormalizeEol') ? requireEditorGlobal('cmNormalizeEol')(a, '\n') === requireEditorGlobal('cmNormalizeEol')(b, '\n') : a === b;
 }
 
 /** What is typed in every viewer goes into the drafts now. False when one could not be written. */
@@ -307,7 +299,7 @@ export function bindViewerEvents(): void {
   window.addEventListener('beforeunload', (event) => {
     if (flushViewerDrafts()) return;
     event.preventDefault();
-    (event as unknown as { returnValue: unknown }).returnValue = false;
+    Reflect.set(event, 'returnValue', false);
   });
 }
 
@@ -324,7 +316,7 @@ export function installViewerPanelEvents(): void {
     if (e.defaultPrevented) return;
     const action = viewerFindKey(e);
     if (!action || isTypingTarget(e.target)) return;
-    for (const panel of viewerPanels) if (panel.container.contains(e.target as Node | null)) return;
+    for (const panel of viewerPanels) if (panel.container.contains(nodeOf(e.target))) return;
     const shown = [...viewerPanels].filter(panel => panel.isShown());
     const panel = lastViewerPanel && shown.includes(lastViewerPanel) ? lastViewerPanel : shown[shown.length - 1];
     if (panel && panel.runFindKey(action, e)) e.preventDefault();
@@ -497,7 +489,7 @@ export class ViewerPanel {
     this._wireZoomWheel();
 
     this._applyFontStep(readViewerFontStep());
-    this._onFontStep = (e) => this._applyFontStep((e as CustomEvent<number>).detail);
+    this._onFontStep = (e) => this._applyFontStep(Number(Reflect.get(e, 'detail')));
     window.addEventListener(VIEWER_FONT_STEP_EVENT, this._onFontStep);
     // Another window changed it (localStorage is shared by the app's windows).
     this._onStorage = (e) => {
@@ -527,8 +519,7 @@ export class ViewerPanel {
 
   /** Change the markup's state; drawn at once, and only when something differs. */
   _setUi(patch: Partial<ViewerPanelUi>): void {
-    const keys = Object.keys(patch) as (keyof ViewerPanelUi)[];
-    if (keys.every(key => this._ui[key] === patch[key])) return;
+    if (Object.entries(patch).every(([key, value]) => Reflect.get(this._ui, key) === value)) return;
     this._ui = { ...this._ui, ...patch };
     this._paint();
   }
@@ -556,9 +547,7 @@ export class ViewerPanel {
     if (toolbar.gotoLineBtn) {
       toolbar.gotoLineBtn.addEventListener('click', () => {
         if (this.previewMode) this._setPreview(false);
-        if (this.editorView && pageEditor()?.cmOpenGotoLine) {
-          pageEditor()!.cmOpenGotoLine!(this.editorView);
-        }
+        if (this.editorView && editorGlobal('cmOpenGotoLine')) requireEditorGlobal('cmOpenGotoLine')(this.editorView);
       });
     }
 
@@ -589,12 +578,12 @@ export class ViewerPanel {
     }
 
     if (toolbar.popOutBtn && opts.onPopOut) {
-      toolbar.popOutBtn.addEventListener('click', () => opts.onPopOut!());
+      toolbar.popOutBtn.addEventListener('click', () => opts.onPopOut?.());
     }
 
     if (toolbar.closeBtn && opts.onClose) {
       toolbar.closeBtn.addEventListener('click', async () => {
-        if (await this.confirmLeave()) opts.onClose!();
+        if (await this.confirmLeave()) opts.onClose?.();
       });
     }
 
@@ -843,13 +832,13 @@ export class ViewerPanel {
   /** Open `filePath` in this viewer, at { line, column }, after Save / Don't Save for unsaved changes. */
   async openHere(filePath: string, { line, column }: { line?: number; column?: number } = {}): Promise<ViewerEditorView | null> {
     if (!(await this.confirmLeave())) return null;
-    let result;
-    try { result = await api().readFileForPanel!(filePath); } catch (err) { result = { ok: false, error: (err as Error).message }; }
+    let result: ViewerFileResult | { ok: false; error: string; content?: undefined } | null | undefined;
+    try { result = await readForPanel(filePath); } catch (err) { result = { ok: false, error: messageOf(err) }; }
     if (!result?.ok || typeof result.content !== 'string') {
       alertOnTarget(result?.error || `Could not open ${filePath}`);
       return null;
     }
-    this.open(filePath.split(/[\\/]/).pop()!, filePath, result.content, { line, column, version: result.version });
+    this.open(String(filePath.split(/[\\/]/).pop()), filePath, result.content, { line, column, version: result.version });
     this.editorView?.focus();
     return this.editorView;
   }
@@ -858,10 +847,10 @@ export class ViewerPanel {
 
   _onPreviewClick(e: MouseEvent): void {
     if (!this._isMarkdown(this.filePath)) return;
-    const link = (e.target as Element).closest?.('a[href]');
+    const link = elementOf(e.target)?.closest('a[href]');
     if (!link) return;
     e.preventDefault();
-    this.openLink(link.getAttribute('href')).catch((err) => alertOnTarget(err.message || 'Could not open the link.'));
+    this.openLink(link.getAttribute('href')).catch((err: unknown) => alertOnTarget(messageIn(err) || 'Could not open the link.'));
   }
 
   /**
@@ -870,7 +859,7 @@ export class ViewerPanel {
    * somebody else's text.
    */
   async openLink(href: string | null): Promise<void> {
-    const link = parseMarkdownLink(href as string);
+    const link = parseMarkdownLink(href);
     if (link.kind === 'anchor') { this.showAnchor(link.anchor); return; }
     // The main process opens web addresses only.
     if (link.kind === 'external') { await api().openExternal(link.url); return; }
@@ -929,14 +918,15 @@ export class ViewerPanel {
     const target = doc.line(Math.min(line, doc.lines));
     const from = target.from + Math.max(0, Math.min(Number(column) || 0, target.length));
     const to = Math.min(target.to, from + Math.max(0, Number(length) || 0));
-    const effects = pageEditor()?.CMEditorView?.scrollIntoView ? [pageEditor()!.CMEditorView!.scrollIntoView(from, { y: 'center' })] : [];
+    const view = pageEditor()?.CMEditorView;
+    const effects = view?.scrollIntoView ? [view.scrollIntoView(from, { y: 'center' })] : [];
     this.editorView.dispatch({ selection: { anchor: from, head: to }, effects, scrollIntoView: !effects.length });
   }
 
   _createEditor(content: string, filePath: string): void {
     const onChange = () => this._edited();
-    if (pageEditor()?.createCodeEditor) {
-      this.editorView = pageEditor()!.createCodeEditor!(this.editorEl, {
+    if (editorGlobal('createCodeEditor')) {
+      this.editorView = requireEditorGlobal('createCodeEditor')(this.editorEl, {
         doc: content,
         filename: filePath,
         language: this.opts.language === 'auto' ? 'auto' : 'markdown',
@@ -948,11 +938,11 @@ export class ViewerPanel {
         hooks: this._editorHooks(),
       });
     } else if (this.opts.language === 'auto') {
-      this.editorView = pageEditor()!.createEditableViewer!(
+      this.editorView = requireEditorGlobal('createEditableViewer')(
         this.editorEl, content, filePath, { wrap: this.wrapMode, onChange },
       );
     } else {
-      this.editorView = pageEditor()!.createPlanEditor!(this.editorEl, { onChange });
+      this.editorView = requireEditorGlobal('createPlanEditor')(this.editorEl, { onChange });
       if (content) {
         this.editorView.dispatch({
           changes: { from: 0, to: this.editorView.state.doc.length, insert: content },
@@ -969,19 +959,19 @@ export class ViewerPanel {
   /** The change marks are measured from the last save; before one, from git's staged copy of the file, else from the text as opened. */
   async _refreshChangeBase(): Promise<void> {
     const view = this.editorView;
-    if (!view || !this.filePath || !this._marksChanges() || !pageEditor()?.cmSetChangeBase || this._isMedia()) return;
+    if (!view || !this.filePath || !this._marksChanges() || !editorGlobal('cmSetChangeBase') || this._isMedia()) return;
     const version = this._openVersion;
     const request = ++this._changeBaseRequest;
     this._changeBaseAt = Date.now();
     if (this._savedMarkBase !== null) {
-      pageEditor()!.cmSetChangeBase!(view, this._savedMarkBase);
+      requireEditorGlobal('cmSetChangeBase')(view, this._savedMarkBase);
       return;
     }
-    let staged = null;
+    let staged: unknown = null;
     try { staged = (await api().getFileChangeBase?.(this.filePath))?.base; } catch {}
     // Another file, or a later read, since.
     if (request !== this._changeBaseRequest || version !== this._openVersion || view !== this.editorView) return;
-    pageEditor()!.cmSetChangeBase!(view, typeof staged === 'string' ? staged : this._openedContent);
+    requireEditorGlobal('cmSetChangeBase')(view, typeof staged === 'string' ? staged : this._openedContent);
   }
 
   /** The text differs from what is on disk. */
@@ -993,7 +983,7 @@ export class ViewerPanel {
   /** The editor's text replaced with `content`, changing only what differs (the cursor stays). */
   _setEditorText(content: string): void {
     if (!this.editorView) return;
-    if (pageEditor()?.cmSetText) pageEditor()!.cmSetText!(this.editorView, content);
+    if (editorGlobal('cmSetText')) requireEditorGlobal('cmSetText')(this.editorView, content);
     else this.editorView.dispatch({ changes: { from: 0, to: this.editorView.state.doc.length, insert: content } });
   }
 
@@ -1002,8 +992,8 @@ export class ViewerPanel {
    * null when the file has no check, else { errors, warnings, first }.
    */
   _updateSyntax(): void {
-    const found = this.editorView && this.filePath && !this._isMedia() && pageEditor()?.cmSyntaxCheck
-      ? pageEditor()!.cmSyntaxCheck!(this.filePath, this.getContent()) : null;
+    const found = this.editorView && this.filePath && !this._isMedia() && editorGlobal('cmSyntaxCheck')
+      ? requireEditorGlobal('cmSyntaxCheck')(this.filePath, this.getContent()) : null;
     const same = found === this.syntax
       || (found && this.syntax && found.errors === this.syntax.errors
         && found.warnings === this.syntax.warnings && found.first === this.syntax.first);
@@ -1032,7 +1022,7 @@ export class ViewerPanel {
     if (this.opts.autosaveMs) { await this.flush(); return true; }
     if (!this.opts.onSave || !api().confirmUnsavedChanges) return true;
     const name = this.toolbar.titleEl.textContent || this.filePath.split(/[\\/]/).pop();
-    const choice = await api().confirmUnsavedChanges!(name);
+    const choice = await api().confirmUnsavedChanges?.(name);
     if (choice === 'cancel') return false;
     if (choice === 'save') {
       await this._save({ quiet: true });
@@ -1057,8 +1047,8 @@ export class ViewerPanel {
       }
       this._setPreview(false);
     }
-    if (!this.editorView || !pageEditor()?.cmOpenSearch) return false;
-    return pageEditor()!.cmOpenSearch!(this.editorView, { replace });
+    if (!this.editorView || !editorGlobal('cmOpenSearch')) return false;
+    return requireEditorGlobal('cmOpenSearch')(this.editorView, { replace });
   }
 
   _canFindInPreview(): boolean {
@@ -1067,7 +1057,7 @@ export class ViewerPanel {
 
   _previewFind() {
     if (!this._previewFindBar) {
-      this._previewFindBar = pageEditor()!.cmCreatePreviewFind!(this.previewFindHost, this.previewEl, {
+      this._previewFindBar = requireEditorGlobal('cmCreatePreviewFind')(this.previewFindHost, this.previewEl, {
         onReplaceInSource: () => this.openFind({ replace: true }),
       });
     }
@@ -1087,14 +1077,14 @@ export class ViewerPanel {
     }
     if (!this.editorView) return false;
     if (action === 'find' || action === 'replace') return this.openFind({ replace: action === 'replace' });
-    return !!(pageEditor()?.cmRunEditorKeys && pageEditor()!.cmRunEditorKeys!(this.editorView, event));
+    return !!(editorGlobal('cmRunEditorKeys') && requireEditorGlobal('cmRunEditorKeys')(this.editorView, event));
   }
 
   /** Keys on the toolbar or the preview (the editor and its bars take their own). */
   _onKeyDown(e: KeyboardEvent): void {
     if (e.defaultPrevented) return;
-    if (this.editorView && this.editorView.dom.contains(e.target as Node | null)) return;
-    if ((e.target as Element).closest && (e.target as Element).closest('.terminal-search-bar, .cm-symbol-picker, .viewer-conflict-bar')) return;
+    if (this.editorView && this.editorView.dom.contains(nodeOf(e.target))) return;
+    if (elementOf(e.target)?.closest('.terminal-search-bar, .cm-symbol-picker, .viewer-conflict-bar')) return;
     if (isTypingTarget(e.target)) return;
     const mod = IS_MAC_VIEWER ? e.metaKey : e.ctrlKey;
     if (mod && !e.shiftKey && !e.altKey && (e.key || '').toLowerCase() === 's' && this.editorView) {
@@ -1152,7 +1142,7 @@ export class ViewerPanel {
     this._base = typeof draft.base === 'string' ? draft.base : disk;
     this._updateDirty();
     // The file moved on since the edits began: asked, as for a change on disk.
-    if (!this._missing && !sameViewerText(this._base, disk)) this._showConflict(disk as string, this._diskVersion);
+    if (!this._missing && !sameViewerText(this._base, disk)) this._showConflict(present(disk, 'text on disk'), this._diskVersion);
     if (this.opts.autosaveMs) this._edited();
   }
 
@@ -1168,7 +1158,7 @@ export class ViewerPanel {
     const content = this.getContent();
     if (this._draftStored && content === this._draftContent) return true;
     const draft = { content, base: this._base ?? this._savedContent };
-    const result = api().setDraft!(this.filePath, draft);
+    const result = api().setDraft?.(this.filePath, draft);
     if (!result?.ok) {
       this._draftContent = null;
       this._showNotice(`Axiboard could not keep a copy of your unsaved changes (${result?.error || 'unknown error'}). Save the file.`);
@@ -1257,7 +1247,7 @@ export class ViewerPanel {
     if (this._isMarkdown(this.filePath) && this.opts.storageKey) {
       localStorage.setItem(this.opts.storageKey, String(this.previewMode));
     } else if (this._isJson(this.filePath) && this._jsonPreviewKey()) {
-      localStorage.setItem(this._jsonPreviewKey() as string, String(this.previewMode));
+      localStorage.setItem(String(this._jsonPreviewKey()), String(this.previewMode));
     }
   }
 
@@ -1266,7 +1256,7 @@ export class ViewerPanel {
   }
 
   _renderPreview(): void {
-    const name = this.filePath.split(/[\\/]/).pop()!;
+    const name = String(this.filePath.split(/[\\/]/).pop());
     const key = ++this._previewKey;
     let className = 'markdown-preview';
     let display: ViewerPanelUi['previewDisplay'] = 'block';
@@ -1283,7 +1273,7 @@ export class ViewerPanel {
           if (version !== this._openVersion || !frame.contentWindow) return;
           // The sandbox has an opaque origin, so postMessage needs '*'. The
           // destination is this exact frame, and only deck bytes are shared.
-          frame.contentWindow.postMessage({ type: 'axiboard-pptx', buffer: bytes!.buffer }, '*', [bytes!.buffer]);
+          frame.contentWindow.postMessage({ type: 'axiboard-pptx', buffer: present(bytes, 'bytes of the deck').buffer }, '*', [present(bytes, 'bytes of the deck').buffer]);
           // The page around the slides in the app theme, now and when it changes.
           page().AppTheme?.frame(frame, 'pptx-preview.css');
         },
@@ -1291,13 +1281,13 @@ export class ViewerPanel {
     } else if (this.previewType === 'image') {
       className = 'viewer-media-preview viewer-media-preview--image';
       display = 'flex';
-      preview = { kind: 'image', key, alt: name, src: this._objectUrl as string };
+      preview = { kind: 'image', key, alt: name, src: present(this._objectUrl, 'object URL of the image') };
     } else if (this.previewType === 'pdf' || this.previewType === 'html') {
       className = 'viewer-media-preview';
       const title = `${this.previewType === 'pdf' ? 'PDF' : 'HTML'} preview: ${name}`;
       if (this.previewType === 'pdf') {
         // Chromium's built-in PDF viewer provides zoom, page navigation and print.
-        preview = { kind: 'frame', key, title, src: this._objectUrl as string, isolated: false };
+        preview = { kind: 'frame', key, title, src: present(this._objectUrl, 'object URL of the PDF'), isolated: false };
       } else {
         // Scripts run with an opaque origin: no parent DOM, app APIs or
         // shared storage. Never combine allow-scripts with allow-same-origin.
@@ -1322,7 +1312,7 @@ export class ViewerPanel {
     } else {
       // Relative images and videos, and uploaded videos (markdown-images.ts).
       const walkTokens = previewMedia(this.filePath);
-      preview = { kind: 'markdown', html: sanitizeMarkdownHtml(pageMarked()!.parse(this.getContent(), { walkTokens }) as string) };
+      preview = { kind: 'markdown', html: sanitizeMarkdownHtml(markdownText(this.getContent(), { walkTokens })) };
     }
     this._setUi({ previewClass: className, previewDisplay: display, preview });
     // The text was drawn again: an open find bar searches it again.
@@ -1378,7 +1368,7 @@ export class ViewerPanel {
     if (!this.editorView || !this.editorView._wrapCompartment) return;
     this.editorView.dispatch({
       effects: this.editorView._wrapCompartment.reconfigure(
-        this.wrapMode ? pageEditor()!.CMEditorView!.lineWrapping : []
+        this.wrapMode ? present(pageEditor()?.CMEditorView, 'CodeMirror view').lineWrapping : []
       ),
     });
   }
@@ -1394,7 +1384,7 @@ export class ViewerPanel {
       const opened = await api().openFileExternally(this.filePath, null);
       if (!opened?.ok) alertOnTarget(opened?.error || 'Could not open the file in its default application.');
     } catch (error) {
-      alertOnTarget((error as Error).message || 'Could not open the file in its default application.');
+      alertOnTarget(messageOf(error) || 'Could not open the file in its default application.');
     }
   }
 
@@ -1405,7 +1395,7 @@ export class ViewerPanel {
       const shared = await api().shareFile(this.filePath);
       if (!shared?.ok) alertOnTarget(shared?.error || 'Could not share the file.');
     } catch (error) {
-      alertOnTarget((error as Error).message || 'Could not share the file.');
+      alertOnTarget(messageOf(error) || 'Could not share the file.');
     }
   }
 
@@ -1423,13 +1413,13 @@ export class ViewerPanel {
     this.filePath = filePath;
     this.toolbar.setTitle(title);
     this.toolbar.setPath(filePath);
-    let result;
-    try { result = await api().readFileForPanel!(filePath); } catch {}
+    let result: ViewerFileResult | null | undefined;
+    try { result = await api().readFileForPanel?.(filePath); } catch {}
     if (version !== this._openVersion) return null;
     if (result?.ok) {
       // A new extension must not discard an editable buffer by switching it
       // to a binary preview. Reopening later uses the new file type normally.
-      const preview = this.editorView && ['image', 'pdf', 'pptx'].includes(result.previewType as string)
+      const preview = this.editorView && ['image', 'pdf', 'pptx'].includes(String(result.previewType))
         ? { ...result, previewType: 'text' } : result;
       this.open(title, filePath, this.editorView ? this.getContent() : result.content, { ...preview, fresh: true });
       if (dirty && this.editorView) {
@@ -1447,7 +1437,7 @@ export class ViewerPanel {
   /** The editor's text, with the file's line breaks (CRLF stays CRLF). */
   getContent(): string {
     if (!this.editorView) return '';
-    return pageEditor()?.cmGetText ? pageEditor()!.cmGetText!(this.editorView) : this.editorView.state.doc.toString();
+    return editorGlobal('cmGetText') ? requireEditorGlobal('cmGetText')(this.editorView) : this.editorView.state.doc.toString();
   }
 
   /** Empty the viewer. Unsaved text stays in its draft, unless `discard` (the file went to the Trash). */
@@ -1501,12 +1491,12 @@ export class ViewerPanel {
   _watchFile(filePath: string): void {
     if (!filePath || !api().watchFile) return;
     this._watchedPath = filePath;
-    api().watchFile!(filePath);
+    api().watchFile?.(filePath);
   }
 
   _unwatchFile(): void {
     if (this._watchedPath && api().unwatchFile) {
-      api().unwatchFile!(this._watchedPath);
+      api().unwatchFile?.(this._watchedPath);
       this._watchedPath = null;
     }
   }
@@ -1514,7 +1504,7 @@ export class ViewerPanel {
   async _reloadFromDisk(): Promise<void> {
     if (!this.filePath || !api().readFileForPanel) return;
     const version = this._openVersion;
-    const result = await api().readFileForPanel!(this.filePath);
+    const result = await readForPanel(this.filePath);
     if (version !== this._openVersion) return;
     if (!result.ok) return;
     if (this._isMedia()) {
@@ -1569,7 +1559,7 @@ export class ViewerPanel {
   }
 
   _onConflictClick(e: MouseEvent): void {
-    const act = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
+    const act = elementOf(e.target)?.closest<HTMLElement>('[data-act]')?.dataset.act;
     if (act === 'reload') this._applyDiskContent(this._diskContent, this._conflictVersion);
     else if (act === 'keep') this._keepMine();
     else if (act === 'compare') this._toggleCompare();
@@ -1593,11 +1583,11 @@ export class ViewerPanel {
   _toggleCompare(refresh = false): void {
     if (this._compareView && !refresh) { this._closeCompare(); return; }
     this._closeCompare();
-    if (!pageEditor()?.createUnifiedMergeViewer) return;
+    if (!editorGlobal('createUnifiedMergeViewer')) return;
     if (this.previewMode) this._setPreview(false);
     // The compare slot is made after the editor, which is hidden meanwhile.
     this._setUi({ compareHost: true, editorHidden: true });
-    this._compareView = pageEditor()!.createUnifiedMergeViewer!(this._compareHost as HTMLElement, this._diskContent || '', this.getContent(), this.filePath, { readOnly: true });
+    this._compareView = requireEditorGlobal('createUnifiedMergeViewer')(present(this._compareHost, 'slot of the comparison'), this._diskContent || '', this.getContent(), this.filePath, { readOnly: true });
     this._setUi({ comparing: true });
   }
 

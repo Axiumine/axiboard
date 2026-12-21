@@ -6,6 +6,7 @@ import * as React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { need } from '../../../../../testing/need-value';
+import { unchecked } from '../../../../../testing/stand-in';
 import { JobHead, JobPage, Log, Steps } from './JobPage';
 import type { StepsProps } from './JobPage';
 import type { JobInfo, RunInfo, StepInfo, StepLog } from './types';
@@ -17,9 +18,12 @@ const RUN: RunInfo = { id: 1, number: 1, title: 'Build', workflow: 'CI', path: '
 const step = (number: number, patch: Partial<StepInfo> = {}): StepInfo => ({ number, name: `Step ${number}`, status: 'completed', conclusion: 'success', startedAt: '2026-01-10T11:00:00Z', completedAt: '2026-01-10T11:01:00Z', ...patch });
 /** `base` with `patch` laid over it, a property the patch gives as undefined being taken away (the strict options tell absent from undefined). */
 function merged<T extends object>(base: T, patch: { [K in keyof T]?: T[K] | undefined }): T {
-  const out: Record<string, unknown> = { ...base, ...patch };
-  for (const key of Object.keys(out)) if (out[key] === undefined) Reflect.deleteProperty(out, key);
-  return out as T;
+  const out = { ...base, ...patch };
+  for (const key of Object.keys(out)) {
+    const held: unknown = Reflect.get(out, key);
+    if (held === undefined) Reflect.deleteProperty(out, key);
+  }
+  return out;
 }
 type Loose<T> = { [K in keyof T]?: T[K] | undefined };
 const job = (patch: Loose<JobInfo> = {}): JobInfo => merged<JobInfo>({
@@ -170,7 +174,7 @@ describe('Steps', () => {
   });
 
   test('a job whose steps are missing altogether says it has none', () => {
-    render(<Steps {...stepsProps({ ...job(), steps: undefined as unknown as StepInfo[] })} />);
+    render(<Steps {...stepsProps(job({ steps: undefined }))} />);
     expect(screen.getByText('This job has no steps.')).toBeInTheDocument();
   });
 
@@ -261,7 +265,7 @@ describe('JobPage', () => {
     page({ jobAnnotations: [{ level: 'failure', message: 'It broke', title: 'Test', path: 'a.ts', startLine: 3 }] });
     expect(screen.getByText(/It broke/)).toBeInTheDocument();
     cleanup();
-    page({ jobAnnotations: undefined as never });
+    page({ jobAnnotations: unchecked<React.ComponentProps<typeof JobPage>['jobAnnotations']>(undefined) });
     expect(screen.queryByText(/It broke/)).toBeNull();
   });
 });

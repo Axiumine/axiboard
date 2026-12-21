@@ -11,18 +11,14 @@ import type { ColumnKey } from './pending-model';
 import type {
   CacheOptions, CachesAnswer, DeploymentsAnswer, Entry, Failure, ManageHost, ManagePage, ManageSnapshot, PendingAnswer, RateInfo, RunnersAnswer,
 } from './types';
+import { askMain } from '../api-call';
 
 type Answer = { ok: true; rate?: RateInfo } | Failure;
 
 /** actApi: call a preload method; a missing one or a throw comes back as { error }. */
-export async function callApi<T = Answer>(name: string, ...args: unknown[]): Promise<T> {
-  const fn = (window.api as unknown as Record<string, unknown> | undefined)?.[name];
-  if (typeof fn !== 'function') return { error: 'This version of Axiboard cannot do that.' } as T;
-  try {
-    return ((await (fn as (...a: unknown[]) => Promise<T | null | undefined>)(...args)) || { error: 'No answer from Axiboard.' }) as T;
-  } catch (err) {
-    return { error: err instanceof Error ? err.message || String(err) : String(err) } as T;
-  }
+export function callApi<T = Answer>(name: string, ...args: unknown[]): Promise<T>;
+export function callApi(name: string, ...args: unknown[]): Promise<unknown> {
+  return askMain(name, args, err => (err instanceof Error ? err.message || String(err) : String(err)));
 }
 
 function newEntry<T>(): Entry<T> {
@@ -93,15 +89,15 @@ export class ManageController {
   }
 
   /** actLoadInto: ask, keep the answer unless a newer ask began, tell the tab. */
-  private async loadInto<T extends { rate?: RateInfo }>(
+  private async loadInto<T extends { ok: true; rate?: RateInfo }>(
     get: () => Entry<T>, put: (entry: Entry<T>) => void, method: string, opts: Record<string, unknown>, quiet: boolean,
   ): Promise<Answer | null> {
     const request = ++this.seq;
     put({ ...get(), request, loading: true });
-    const result = await callApi<Answer>(method, this.host.projectId, this.host.repoPath, this.remoteOpts(opts));
+    const result = await callApi<T | Failure>(method, this.host.projectId, this.host.repoPath, this.remoteOpts(opts));
     if (get().request !== request) return null;
     if (result.ok) {
-      put({ ...get(), loading: false, data: result as unknown as T, error: null, loadedAt: Date.now() });
+      put({ ...get(), loading: false, data: result, error: null, loadedAt: Date.now() });
       if (result.rate) this.host.setRate(result.rate);
     } else {
       const had = get().data;

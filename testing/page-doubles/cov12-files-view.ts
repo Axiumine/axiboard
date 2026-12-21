@@ -10,6 +10,7 @@ import { must } from './cov12-dom';
 import { makePage, pageElement } from './cov12-files-page';
 import type { FakeTabs, MockFilesPage } from './cov12-files-page';
 import type { MenuItem } from '../../src/renderer/views/files/page';
+import { unchecked } from '../stand-in';
 
 const overlay = vi.hoisted(() => ({
   alertOnTarget: vi.fn<(message?: unknown) => void>(),
@@ -63,7 +64,7 @@ const PROJECTS = [{ id: 'p1', name: 'Demo', root: '/work/demo' }];
 export async function fresh(over: { agents?: unknown; opened?: unknown } = {}): Promise<void> {
   vi.resetModules();
   view = await import('../../src/renderer/views/files/files-view');
-  page = (await import('../../src/renderer/views/files/page')).page as unknown as MockFilesPage;
+  page = unchecked<MockFilesPage>((await import('../../src/renderer/views/files/page')).page);
   // The mocked module is made once: its members are swapped for new ones, so no test inherits another's answers.
   Object.assign(page, makePage());
   page.projects.mockReturnValue(PROJECTS);
@@ -79,8 +80,8 @@ export const headerOf = (label: string): HTMLElement => must(Array.from(document
 export const labels = (menu: { items: MenuItem[] }): (string | undefined)[] => menu.items.map((item) => (item.sep ? '-' : item.label));
 export const lastMenu = () => must(page.shown.at(-1));
 export const item = (label: string): MenuItem => must(lastMenu().items.find((entry) => entry.label === label));
-export const editor = (): FakeTabs => must(page.newEditorTabs.mock.results[0]).value as FakeTabs;
-export const setPlatform = (platform: string): void => { (window as unknown as { api: { platform: string } }).api.platform = platform; };
+export const editor = (): FakeTabs => unchecked<FakeTabs>(Reflect.get(must(page.newEditorTabs.mock.results[0]), 'value'));
+export const setPlatform = (platform: string): void => { Object.assign(window.api, { platform }); };
 /** Lets the timers and promises of the module run, with the fake clock the harness sets. */
 export const settle = async (): Promise<void> => { await vi.advanceTimersByTimeAsync(0); };
 
@@ -98,7 +99,7 @@ export function setUpFilesView(): void {
     };
     // The platform is a plain value of the api, not a call.
     Object.defineProperty(api, 'platform', { value: 'linux', writable: true, enumerable: true });
-    (window as unknown as { api: unknown }).api = api;
+    Object.assign(window, { api: api });
     // Timers are the test's: what a copy of the module left pending does not run in the next test.
     vi.useFakeTimers();
     localStorage.clear();
@@ -118,6 +119,6 @@ export function setUpFilesView(): void {
     cleanup();
     vi.useRealTimers();
     document.body.replaceChildren();
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
   });
 }

@@ -6,9 +6,9 @@ import type { InstallersState } from '../installers/state';
 
 /** The part of window.api for the Commands palette: the catalog of a session's CLI, and the installers (types.ts has the rest). */
 export interface CommandsApi {
-  getCommandCatalogClis(): Promise<unknown>;
+  getCommandCatalogClis(): Promise<string[] | null>;
   getCommandCatalog(sessionId?: unknown, options?: unknown): Promise<unknown>;
-  onCommandCatalogUpdated(callback: (info: unknown) => void): () => void;
+  onCommandCatalogUpdated(callback: (info: { cli?: string } | null) => void): () => void;
   getInstallers(): Promise<InstallersState>;
   saveInstaller(id: string | null, fields: InstallerFields): Promise<{ ok: true; id: string } | { ok: false; error: string }>;
   deleteInstaller(id: string): Promise<{ ok: boolean }>;

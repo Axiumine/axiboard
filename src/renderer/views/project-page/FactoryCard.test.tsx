@@ -10,13 +10,14 @@ import { makeJob } from '../factory/factory.scenarios';
 import { installApi, restoreApi, stateOf } from '../factory/panels.scenarios';
 import { FactoryCard } from './FactoryCard';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
 afterEach(() => {
   restoreApi();
   shell.showProjectTab.mockReset();
 });
 
-const projectOf = (id: string): ShellProject => ({ id, name: 'Shop' }) as ShellProject;
+const projectOf = (id: string): ShellProject => partly<ShellProject>({ id, name: 'Shop' });
 
 function show(id: string, state: ReturnType<typeof stateOf>): ShellProject {
   installApi({ getFactoryState: vi.fn().mockResolvedValue(state), onFactoryChanged: vi.fn(() => () => undefined) });

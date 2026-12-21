@@ -9,6 +9,8 @@ import { pageDeps } from '../src/renderer/views/actions/page-deps';
 import type { ActionsPageDeps } from '../src/renderer/views/actions/page-deps';
 import { ActionsTabController } from '../src/renderer/views/actions/tab/controller';
 import type { Workflow } from '../src/renderer/views/actions/tab/types';
+import { partly } from './stand-in';
+import { callable } from './must';
 
 export type Api = ActionsApi;
 export interface Project { id: string; name: string; root: string; folders: { path: string }[] }
@@ -34,10 +36,10 @@ const saved: ActionsPageDeps = { ...pageDeps };
 export function installKit(project: Project, results: Record<string, unknown> = {}): Kit {
   const mocks: Record<string, Mock> = {};
   for (const [name, value] of Object.entries(results)) {
-    mocks[name] = vi.fn(typeof value === 'function' ? value as (...args: unknown[]) => unknown : () => Promise.resolve(value));
+    mocks[name] = vi.fn(typeof value === 'function' ? callable(value) : () => Promise.resolve(value));
   }
-  (window as unknown as { api: Record<string, Mock> }).api = mocks;
-  const kit: Kit = { api: mocks as Api, menus: [], web: [], filterMenus: [], restore: () => {} };
+  Object.assign(window, { api: mocks });
+  const kit: Kit = { api: partly<Api>(mocks), menus: [], web: [], filterMenus: [], restore: () => {} };
   Object.assign(pageDeps, {
     showContextMenu: (items: Kit['menus'][number]) => { kit.menus.push(items); },
     selectedProject: () => ({ id: project.id }),
@@ -73,7 +75,7 @@ export function installKit(project: Project, results: Record<string, unknown> = 
   });
   kit.restore = () => {
     Object.assign(pageDeps, saved);
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
     for (const menu of kit.filterMenus) menu.remove();
   };
   return kit;

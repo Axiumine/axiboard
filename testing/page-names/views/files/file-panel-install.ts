@@ -8,8 +8,9 @@ import {
   initFilePanel, openDiffTab, openFileInPanel, openFileTab, rekeyFilePanelState, setSessionMcpActive,
   switchPanel, toggleProjectBrowser,
 } from '../../../../src/renderer/views/files/file-panel';
+import { pageWindow } from '../../publish';
 
-export function installFilePanel(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installFilePanel(target: Record<string, unknown> = pageWindow()): void {
   target.initFilePanel = initFilePanel;
   target.handleClose = handleClose;
   target.handleDiffSave = handleDiffSave;

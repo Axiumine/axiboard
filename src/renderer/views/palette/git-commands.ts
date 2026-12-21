@@ -9,7 +9,7 @@ import { gitGraphRefreshAfterCommit } from '../git-graph/data';
 import { gitGraphShowCreateBranchDialog, gitGraphShowPushBranchDialog, gitGraphShowStashPushDialog } from '../git-graph/dialogs/dialogs';
 import { gitGraphRunImmediateAction } from '../git-graph/menus/menus';
 import { setProjectGitView } from '../git-workspace/workspace';
-import { showProjectTab } from '../project-page/routing';
+import { showPageTab } from '../project-page/routing';
 import { pathBasename } from '../projects/helpers';
 import { defaultCreateHost, wtCreateDialog } from '../worktrees/worktrees-create-dialog';
 import { wtHomeDir } from '../worktrees/worktrees-actions';
@@ -88,7 +88,7 @@ export function gitCommands(project: GitProject): PaletteCommand[] {
   const ctx = (repo: Repo) => ({ projectId: project.id, folderPath: repo.path, refresh: () => { gitGraphRefreshAfterCommit(project.id); } });
   const views = VIEWS.map(([view, label]): PaletteCommand => ({
     id: `git-view:${view}`, label: `Git: ${label}`, group: 'Git', keys: '',
-    run: () => { setProjectGitView(project, view); showProjectTab(project as never, 'git'); },
+    run: () => { setProjectGitView(project, view); showPageTab(project, 'git'); },
   }));
   return [
     ...views,
@@ -102,6 +102,6 @@ export function gitCommands(project: GitProject): PaletteCommand[] {
     onRepo(project, 'branch', 'Create branch…', repo => gitGraphShowCreateBranchDialog({ ...ctx(repo), commitHash: repo.head })),
     switchBranch(project),
     onRepo(project, 'stash', 'Stash…', repo => gitGraphShowStashPushDialog(ctx(repo))),
-    { id: 'git:worktree', label: 'New worktree…', group: 'Git', keys: '', run: async () => { await wtActions().reload(project as never); return wtCreateDialog(project as never, null, defaultCreateHost, wtHomeDir()); } },
+    { id: 'git:worktree', label: 'New worktree…', group: 'Git', keys: '', run: async () => { await wtActions().reload({ ...project }); return wtCreateDialog({ ...project }, null, defaultCreateHost, wtHomeDir()); } },
   ];
 }

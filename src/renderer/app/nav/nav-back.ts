@@ -31,6 +31,8 @@ import { showProjectHome } from '../../views/project-page/routing';
 import { selectProject } from '../../views/projects/drawers-render';
 import { currentPlan, openPlan } from '../../views/plans/controller';
 import type { Plan } from '../../views/plans/plans-list';
+import { optionalApi } from '../../state/optional-api';
+import { isRecord } from '../../../common/unknown-values';
 import { withReveal } from '../../views/sidebar/reveal';
 
 /** What nav-back.ts reads of a project's navigation state (projects-view.js). */
@@ -39,12 +41,18 @@ interface ProjectNavigationState {
   sessionId?: string | null;
 }
 
-/** A screen of the main area, as the history keeps it. */
-interface Screen extends NavEntry {
-  page?: 'settings' | 'process';
-  tab?: string;
-  scope?: string;
-  projectPath?: string;
+/** A screen of the main area, as the history keeps it: the Settings page, the Task Manager, or a sidebar tab. */
+type Screen = NavEntry & (SettingsScreen | { page: 'process' } | TabScreen);
+
+interface SettingsScreen {
+  page: 'settings';
+  scope: string;
+  projectPath: string;
+}
+
+interface TabScreen {
+  page?: undefined;
+  tab: string;
   projectId?: string | null;
   projectTab?: string;
   sessionId?: string | null;
@@ -70,6 +78,14 @@ function processViewer(): NonNullable<ReturnType<typeof processViewerMain>> {
 let installedNoteScreen: (() => void) | null = null;
 let installedNavBack: { noteScreen(): void; goBack(): Promise<boolean>; history: unknown } | null = null;
 
+/** The element with this id when it is on show (it has a display of its own, not none). */
+function shownElement(id: string): HTMLElement | null {
+  const el = document.getElementById(id);
+  return el && el.style.display !== 'none' && el.style.display !== '' ? el : null;
+}
+
+const isMouse = (event: Event): event is MouseEvent => 'button' in event;
+
 /** The mouse's back button's functions and history, once installNavBack has run (never in a project or a session window), else null. */
 export function currentNavBack(): { noteScreen(): void; goBack(): Promise<boolean>; history: unknown } | null {
   return installedNavBack;
@@ -87,28 +103,23 @@ export function installNavBack(): void {
   if (projectWindow()) return;
   if (sessionWindow()) return;
 
-  const history: NavHistory = createNavHistory();
+  const history: NavHistory<Screen> = createNavHistory<Screen>();
   // After a click the screen may need a moment to settle (a page opens after
   // reading its settings); the record waits for it.
   const SETTLE_MS = 80;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function shown(id: string): boolean {
-    const el = document.getElementById(id);
-    return !!el && el.style.display !== 'none' && el.style.display !== '';
-  }
-
   const projectNavigation = (projectId: string): ProjectNavigationState => projectHelpers().projectNavigation(projectId) as ProjectNavigationState;
 
   /** The screen on show, as an entry for the history: { key, ... }. */
   function currentScreen(): Screen {
-    if (shown('settings-viewer')) {
-      const el = document.getElementById('settings-viewer') as HTMLElement;
+    const el = shownElement('settings-viewer');
+    if (el) {
       const scope = el.dataset.scope || 'global';
       const projectPath = el.dataset.projectPath || '';
       return { key: `settings:${scope}:${projectPath}`, page: 'settings', scope, projectPath };
     }
-    if (shown('process-viewer')) return { key: 'process', page: 'process' };
+    if (shownElement('process-viewer')) return { key: 'process', page: 'process' };
     const activeTab = app.activeTab;
     switch (activeTab) {
       case 'sessions': {
@@ -125,7 +136,7 @@ export function installNavBack(): void {
         return { key: `projects:${projectId}:${projectTab}:${sessionId || ''}`, tab: 'projects', projectId, projectTab, sessionId };
       }
       case 'plans': {
-        const filename = shown('plan-viewer') && currentPlan.filename ? currentPlan.filename : null;
+        const filename = shownElement('plan-viewer') && currentPlan.filename ? currentPlan.filename : null;
         return { key: `plans:${filename || ''}`, tab: 'plans', filename };
       }
       default:
@@ -148,13 +159,12 @@ export function installNavBack(): void {
   const tabButton = (tab: string): HTMLElement | null => queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${tab}"]`);
 
   /** Brings an earlier screen back. Answers false when it is gone (a closed session, a removed project). */
-  async function restoreScreen(entry: NavEntry): Promise<boolean> {
-    const screen = entry as Screen;
-    if (shown('settings-viewer')) settingsMain()?.closeSettingsViewer();
-    if (shown('process-viewer')) processViewerMain()?.close();
+  async function restoreScreen(screen: Screen): Promise<boolean> {
+    if (shownElement('settings-viewer')) settingsMain()?.closeSettingsViewer();
+    if (shownElement('process-viewer')) processViewerMain()?.close();
 
     if (screen.page === 'settings') {
-      await settingsPage().openSettingsViewer(screen.scope as string, screen.projectPath || undefined);
+      await settingsPage().openSettingsViewer(screen.scope, screen.projectPath || undefined);
       return true;
     }
     if (screen.page === 'process') {
@@ -162,6 +172,7 @@ export function installNavBack(): void {
       return true;
     }
 
+    let plan: Plan | undefined;
     switch (screen.tab) {
       case 'sessions':
         if (screen.sessionId && !openSessions.has(screen.sessionId)) return false;
@@ -171,11 +182,12 @@ export function installNavBack(): void {
         if (screen.projectTab === 'session' && !(screen.sessionId && openSessions.has(screen.sessionId))) return false;
         break;
       case 'plans':
-        if (screen.filename && !(app.cachedPlans as unknown as Plan[]).some(plan => planKey(plan) === screen.filename)) return false;
+        plan = screen.filename ? app.cachedPlans.find(known => planKey(known) === screen.filename) : undefined;
+        if (screen.filename && !plan) return false;
         break;
     }
 
-    if (app.activeTab !== screen.tab) tabButton(screen.tab as string)?.click();
+    if (app.activeTab !== screen.tab) tabButton(screen.tab)?.click();
 
     switch (screen.tab) {
       case 'sessions':
@@ -185,12 +197,12 @@ export function installNavBack(): void {
       case 'projects':
         if (!screen.projectId) { showProjectHome(); break; }
         // The page and, on its Session tab, the session it shows.
-        projectHelpers().setProjectTab(screen.projectId, screen.projectTab as string);
+        projectHelpers().setProjectTab(screen.projectId, String(screen.projectTab));
         if (screen.sessionId) projectNavigation(screen.projectId).sessionId = screen.sessionId;
         withReveal('selectProject', selectProject)(screen.projectId);
         break;
       case 'plans':
-        if (screen.filename) await withReveal('openPlan', openPlan)((app.cachedPlans as unknown as Plan[]).find(plan => planKey(plan) === screen.filename) as Plan);
+        if (plan) await withReveal('openPlan', openPlan)(plan);
         break;
     }
     return true;
@@ -217,18 +229,18 @@ export function installNavBack(): void {
   }
 
   // In the capture phase, before a terminal (xterm) or a page sees the button.
-  function onMouseButton(event: MouseEvent): void {
-    if (event.button !== BACK_BUTTON || !rightOfSidebar(event)) return;
+  function onMouseButton(event: Event): void {
+    if (!isMouse(event) || event.button !== BACK_BUTTON || !rightOfSidebar(event)) return;
     if (history.depth === 0) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.type === 'mouseup') void goBack();
   }
-  for (const type of ['mousedown', 'mouseup', 'auxclick']) listenOnThisWindow('window', type, onMouseButton as (event: Event) => void, { capture: true });
+  for (const type of ['mousedown', 'mouseup', 'auxclick']) listenOnThisWindow('window', type, onMouseButton, { capture: true });
 
   // A click can change the screen without any opener of ours running (a
   // Close button, a tab of a page): look again after it.
-  listenOnThisWindow('document', 'click', noteScreen as (event: Event) => void, { capture: true });
+  listenOnThisWindow('document', 'click', noteScreen, { capture: true });
 
   // --- The setting ---
 
@@ -236,12 +248,9 @@ export function installNavBack(): void {
     history.setDepth(value);
     if (history.depth > 0 && !history.size) noteScreen();
   }
-  const api = window.api as unknown as {
-    getSetting?: (key: string) => Promise<{ navBackDepth?: unknown } | null | undefined>;
-    onGlobalSettingsChanged?: (callback: (payload: { settings?: { navBackDepth?: unknown }; changed?: string[] }) => void) => unknown;
-  } | undefined;
+  const api = optionalApi();
   api?.getSetting?.('global').then(global => {
-    if (global && global.navBackDepth !== undefined) applyDepth(global.navBackDepth);
+    if (isRecord(global) && global.navBackDepth !== undefined) applyDepth(global.navBackDepth);
     else noteScreen();
   }).catch(() => noteScreen());
   api?.onGlobalSettingsChanged?.(({ settings, changed }) => {

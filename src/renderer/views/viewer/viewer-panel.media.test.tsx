@@ -10,6 +10,7 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: () => {} }));
 import { must } from '../../../../testing/test-dom';
 import { IMAGE, editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelWorld } from './viewer-panel.scenarios';
+import { unchecked } from '../../../../testing/stand-in';
 
 let world: PanelWorld;
 
@@ -108,7 +109,7 @@ describe('a PowerPoint file', () => {
     const messages: unknown[][] = [];
     Object.defineProperty(frame, 'contentWindow', { value: { postMessage: (...args: unknown[]) => messages.push(args) }, configurable: true });
     act(() => { frame.dispatchEvent(new Event('load')); });
-    const [message, origin, transfer] = messages[0] as [{ type: string; buffer: ArrayBuffer }, string, ArrayBuffer[]];
+    const [message, origin, transfer] = unchecked<[{ type: string; buffer: ArrayBuffer }, string, ArrayBuffer[]]>(messages[0]);
     expect([message.type, [...new Uint8Array(message.buffer)], origin, transfer[0] === message.buffer]).toEqual(['axiboard-pptx', [0, 1, 2], '*', true]);
     expect(framed).toHaveBeenCalledWith(frame, 'pptx-preview.css');
     delete (window as { AppTheme?: unknown }).AppTheme;

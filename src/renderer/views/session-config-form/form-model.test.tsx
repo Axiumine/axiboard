@@ -36,7 +36,7 @@ test('overrides the runtime does not know are refused', () => {
 });
 
 test('typing saves the value, shows it, tells the listeners and gives onChange a copy', () => {
-  const onChange = vi.fn();
+  const onChange = vi.fn<(values: Record<string, unknown>) => void>();
   const model = new FormModel({ runtime: 'claude', onChange, defaults: { model: 'sonnet' } });
   expect(model.values.model).toBe('sonnet');
   const listener = vi.fn();
@@ -48,7 +48,7 @@ test('typing saves the value, shows it, tells the listeners and gives onChange a
   expect(model.values.model).toBe('opus');
   expect(model.getVersion()).toBe(before + 1);
   expect(listener).toHaveBeenCalledTimes(1);
-  const copy = onChange.mock.calls[0]?.[0] as Record<string, unknown>;
+  const copy = onChange.mock.calls[0]?.[0];
   expect(copy).toEqual({ model: 'opus' });
   expect(copy).not.toBe(model.saved);
   expect(model.getOptions().model).toBe('opus');

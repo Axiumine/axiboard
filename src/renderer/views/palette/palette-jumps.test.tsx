@@ -34,9 +34,10 @@ beforeEach(() => {
 
 describe('the places', () => {
   test('the tabs of the project on screen, the projects and the named sessions, each with what it does', () => {
-    h.viewer = document.createElement('div');
-    h.viewer.innerHTML = '<button class="ws-tab" data-tab="git"> Git </button><button class="ws-tab" data-tab="hidden">Hidden</button><button class="ws-tab" data-tab="empty"> </button><button class="ws-tab">No tab</button>';
-    const tab = (name: string) => pick(h.viewer as HTMLElement, `[data-tab="${name}"]`);
+    const viewer = document.createElement('div');
+    h.viewer = viewer;
+    viewer.innerHTML = '<button class="ws-tab" data-tab="git"> Git </button><button class="ws-tab" data-tab="hidden">Hidden</button><button class="ws-tab" data-tab="empty"> </button><button class="ws-tab">No tab</button>';
+    const tab = (name: string) => pick(viewer, `[data-tab="${name}"]`);
     for (const name of ['git', 'empty']) Object.defineProperty(tab(name), 'getClientRects', { value: () => [{}] });
     Object.defineProperty(tab('hidden'), 'getClientRects', { value: () => [] });
     const clicked = vi.fn();

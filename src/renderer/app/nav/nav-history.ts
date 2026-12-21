@@ -19,17 +19,17 @@ export interface NavEntry {
   [field: string]: unknown;
 }
 
-export interface NavHistory {
+export interface NavHistory<E extends NavEntry = NavEntry> {
   readonly depth: number;
   readonly size: number;
   readonly going: boolean;
   setDepth(value: unknown): void;
-  record(entry: NavEntry | null | undefined): boolean;
-  settle(entry: NavEntry | null | undefined): void;
+  record(entry: E | null | undefined): boolean;
+  settle(entry: E | null | undefined): void;
   canBack(): boolean;
-  back(restore: (entry: NavEntry) => unknown): Promise<NavEntry | null>;
+  back(restore: (entry: E) => unknown): Promise<E | null>;
   clear(): void;
-  snapshot(): NavEntry[];
+  snapshot(): E[];
 }
 
 /** A depth from a setting: a whole number from 0 to MAX_DEPTH, else `fallback`. */
@@ -38,16 +38,16 @@ export function normalizeDepth(value: unknown, fallback: number = DEFAULT_DEPTH)
   return Math.min(MAX_DEPTH, Math.max(0, Math.floor(value)));
 }
 
-export function createNavHistory({ depth = DEFAULT_DEPTH }: { depth?: unknown } = {}): NavHistory {
+export function createNavHistory<E extends NavEntry = NavEntry>({ depth = DEFAULT_DEPTH }: { depth?: unknown } = {}): NavHistory<E> {
   let limit = normalizeDepth(depth);
-  let entries: NavEntry[] = [];
+  let entries: E[] = [];
   let going = false;
 
   function trim(): void {
     if (entries.length > limit + 1) entries = entries.slice(entries.length - (limit + 1));
   }
 
-  const history: NavHistory = {
+  const history: NavHistory<E> = {
     get depth() { return limit; },
     get size() { return entries.length; },
     get going() { return going; },

@@ -3,6 +3,7 @@
 // The bar under the search box (SearchActions.tsx): empty and hidden before a search, then what updateSearchActions put in the view.
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
+import { byId, instance } from '../../../../testing/must';
 import { SearchActions } from './SearchActions';
 import { searchActionsView } from './search-actions-view';
 
@@ -11,8 +12,8 @@ afterEach(() => {
   searchActionsView.set({ barHidden: true, details: null });
 });
 
-const bar = (): HTMLElement => document.getElementById('search-actions') as HTMLElement;
-const button = (id: string): HTMLButtonElement => document.getElementById(id) as HTMLButtonElement;
+const bar = (): HTMLElement => byId('search-actions');
+const button = (id: string): HTMLButtonElement => instance(byId(id), HTMLButtonElement);
 
 test('before a search the bar is hidden, its texts are empty, the restore button hidden and the stop button enabled', () => {
   render(<SearchActions />);

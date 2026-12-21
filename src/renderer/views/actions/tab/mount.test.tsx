@@ -5,28 +5,31 @@
 import '../../../../../testing/pull-requests-page-setup';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act } from 'react';
+import { partly } from '../../../../../testing/stand-in';
+import { fieldsOf } from '../../../../common/unknown-values';
+import type { WindowApi } from '../../../../common/ipc/types';
 import { unmountIsland } from '../../../app/mount';
 import { actTabState, actRepoData, resetActionsTabState } from './controller';
 import { ACTIONS_BODY_CLASS, openActionsRun, renderProjectActionsTab } from './mount';
 import type { TabState } from './types';
 
 type W = Record<string, unknown>;
-const w = (): W => window as unknown as W;
+const w = (): W => fieldsOf(window);
 const project = { id: 'pm', root: '/home/user/demo-shop', folders: [{ path: '/home/user/demo-shop' }] };
 
 let body: HTMLElement;
 const calls: string[] = [];
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  fieldsOf(globalThis).IS_REACT_ACT_ENVIRONMENT = true;
   calls.length = 0;
   body = document.createElement('div');
   document.body.appendChild(body);
   const answer = (name: string, value: unknown) => (...args: unknown[]) => { calls.push(`${name} ${JSON.stringify(args.slice(2))}`); return Promise.resolve(value); };
-  w().api = {
+  window.api = partly<WindowApi>({
     getActionsWorkflows: answer('workflows', { ok: true, workflows: [], lockfile: false, repo: { nameWithOwner: 'acme/widgets', host: 'github.com', owner: 'acme', repo: 'widgets', canWrite: true, isAdmin: false } }),
     getActionsRuns: answer('runs', { ok: true, total: 0, runs: [] }),
-  } as unknown as Window['api'];
+  });
   w().prLoadRepositories = (_project: unknown, state: TabState) => { calls.push('repositories'); state.repositories = [{ path: '/home/user/demo-shop' }]; return Promise.resolve(); };
 });
 

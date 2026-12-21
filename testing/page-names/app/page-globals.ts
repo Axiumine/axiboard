@@ -56,9 +56,11 @@ import {
   shellEscape,
   shortProjectPath,
 } from '../../../src/renderer/ui/utils';
+import { byName } from '../../must';
+import { unchecked } from '../../stand-in';
 
 type Globals = Record<string, unknown>;
-const pageGlobals = (): Globals => window as unknown as Globals;
+const pageGlobals = (): Globals => byName(window);
 
 /** A module's exports as the API object its classic copy put on the page (a plain object, export order). */
 const api = <T extends object>(module: T): T => ({ ...module });
@@ -89,7 +91,7 @@ export function publishSessionConfig(target: Globals = pageGlobals()): void {
  * (a page without SessionConfig got a ReferenceError, as here).
  */
 export function publishUtils(target: Globals = pageGlobals()): void {
-  const config = target.SessionConfig as Pick<typeof SessionConfigModule, 'PERMISSION_MODES' | 'CODEX_SANDBOX_MODES' | 'CODEX_APPROVAL_POLICIES'> | undefined;
+  const config = unchecked<Pick<typeof SessionConfigModule, 'PERMISSION_MODES' | 'CODEX_SANDBOX_MODES' | 'CODEX_APPROVAL_POLICIES'> | undefined>(target.SessionConfig);
   if (!config) throw new ReferenceError('SessionConfig is not defined');
   const functions = {
     shortProjectPath, harnessLabel, harnessIcon, cliIconClass, cliCanFork, encodeProjectPath, cleanDisplayName,
@@ -112,8 +114,8 @@ export function publishUtils(target: Globals = pageGlobals()): void {
  * main): bundled, its API is its module.exports, the namespace's default.
  */
 const commonApi = (module: unknown): Globals => {
-  const value = (module as { default?: unknown }).default ?? module;
-  return { ...(value as Globals) };
+  const value = unchecked<{ default?: unknown }>(module).default ?? module;
+  return { ...unchecked<Globals>(value) };
 };
 
 /**
@@ -175,10 +177,12 @@ const PUBLISH: Record<'action-icons' | 'icons' | 'tool-window' | 'session-config
   'file-icon-theme': publishFileIconTheme,
 };
 
+const publishesItself = (helper: PageHelper): helper is keyof typeof PUBLISH => Object.hasOwn(PUBLISH, helper);
+
 /** Publish the globals of `helpers`, in the order given (the order of the page's old tags). */
 export function installPageGlobals(helpers: readonly PageHelper[], target: Globals = pageGlobals()): void {
   for (const helper of helpers) {
-    if (Object.hasOwn(PUBLISH, helper)) PUBLISH[helper as keyof typeof PUBLISH](target);
-    else publishModule(helper as keyof typeof MODULES, target);
+    if (publishesItself(helper)) PUBLISH[helper](target);
+    else publishModule(helper, target);
   }
 }

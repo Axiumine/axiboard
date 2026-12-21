@@ -4,6 +4,9 @@
 // resize handle, the global shortcuts and the xterm warm-up. The views and the terminal are doubles; state and the page
 // lookups are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { terminalEntry as entryOf } from '../../../../testing/apptest-entry';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { byId, callArg, callsOf, first, instance, must } from '../../../../testing/must';
 
 const doubles = vi.hoisted(() => ({
   hideAllViewers: vi.fn(),
@@ -28,7 +31,7 @@ const doubles = vi.hoisted(() => ({
   isMac: vi.fn(),
   showOverviewTab: vi.fn(),
   loadStats: vi.fn(),
-  registerKeys: vi.fn(),
+  registerKeys: vi.fn<typeof import('../keymap/keymap').registerKeys>(),
   terminalOpen: vi.fn(),
   terminalWrite: vi.fn(),
   terminalDispose: vi.fn(),
@@ -72,9 +75,9 @@ import { app, ELEMENT_IDS, LAST_TAB_KEY, openSessions, SIDEBAR_MIN_WIDTH } from 
 
 const api = { getSetting: vi.fn(), setSetting: vi.fn() };
 
-const byId = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 const named = (name: keyof typeof ELEMENT_IDS): HTMLElement => byId(ELEMENT_IDS[name]);
-const tabButton = (tab: string): HTMLElement => document.querySelector(`.sidebar-tab[data-tab="${tab}"]`) as HTMLElement;
+const tabButton = (tab: string): HTMLElement => first(document, `.sidebar-tab[data-tab="${tab}"]`);
+const searchInput = (): HTMLInputElement => instance(named('searchInput'), HTMLInputElement);
 
 function buildPage(): void {
   for (const [name, id] of Object.entries(ELEMENT_IDS)) {
@@ -98,7 +101,7 @@ function buildPage(): void {
   }
 }
 
-const terminalEntry = (closed = false) => ({ closed }) as never;
+const terminalEntry = (closed = false) => entryOf({ closed });
 
 beforeEach(() => {
   // The warm-up timer of every startTabs belongs to its test: a fake clock keeps it from firing in the next one.
@@ -106,7 +109,7 @@ beforeEach(() => {
   for (const fn of Object.values(doubles)) fn.mockReset();
   for (const fn of Object.values(api)) fn.mockReset();
   doubles.loadProjects.mockResolvedValue(undefined);
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   buildPage();
   app.activeTab = 'plans';
   app.activeSessionId = null;
@@ -124,7 +127,7 @@ afterEach(() => {
   document.body.style.cursor = '';
   document.body.style.userSelect = '';
   openSessions.clear();
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('restoreTerminalArea', () => {
@@ -138,7 +141,7 @@ describe('restoreTerminalArea', () => {
     expect(named('placeholder').style.display).toBe('none');
     expect(named('terminalHeader').style.display).toBe('none');
     expect(named('gridViewer').style.display).toBe('block');
-    expect(doubles.fitAndScroll.mock.calls).toEqual([[open]]);
+    expect(callsOf(doubles.fitAndScroll)).toEqual([[open]]);
   });
 
   it('shows the active terminal when it is open, the placeholder otherwise', () => {
@@ -215,12 +218,12 @@ describe('a click on a sidebar tab', () => {
 
   it('on another tab: clears the search, hides every sidebar area, and shows the new tab as active', () => {
     named('searchInput').setAttribute('value', 'x');
-    (named('searchInput') as HTMLInputElement).value = 'query';
+    searchInput().value = 'query';
     named('searchBar').classList.add('has-query', 'with-group');
     byId('overview-panel').removeAttribute('hidden');
     tabButton('other').click();
     expect(app.activeTab).toBe('other');
-    expect((named('searchInput') as HTMLInputElement).value).toBe('');
+    expect(searchInput().value).toBe('');
     expect(named('searchBar').classList.contains('has-query')).toBe(false);
     expect(named('searchBar').classList.contains('with-group')).toBe(false);
     expect(named('searchBar').style.display).toBe('none');
@@ -274,7 +277,7 @@ describe('a click on a sidebar tab', () => {
     expect(doubles.leaveProjectViews).toHaveBeenCalledTimes(1);
     expect(named('searchBar').style.display).toBe('');
     expect(named('searchBar').classList.contains('with-group')).toBe(true);
-    expect((named('searchInput') as HTMLInputElement).placeholder).toBe('Search projects and sessions...');
+    expect(searchInput().placeholder).toBe('Search projects and sessions...');
     expect(named('projectsContent').style.display).toBe('');
     expect(doubles.renderProjectList).toHaveBeenCalledTimes(1);
     expect(doubles.showProjectHome).toHaveBeenCalledTimes(1);
@@ -296,7 +299,7 @@ describe('a click on a sidebar tab', () => {
     tabButton('stats').click();
     app.activeTab = 'stats';
     tabButton('plans').click();
-    expect((named('searchInput') as HTMLInputElement).placeholder).toBe('Search plans...');
+    expect(searchInput().placeholder).toBe('Search plans...');
     expect(named('plansFilters').style.display).toBe('');
     expect(named('plansContent').style.display).toBe('');
     expect(doubles.loadPlans).toHaveBeenCalledTimes(1);
@@ -311,7 +314,7 @@ describe('a click on a sidebar tab', () => {
 
   it('to Files: shows the search, the filters and the editor', () => {
     tabButton('memory').click();
-    expect((named('searchInput') as HTMLInputElement).placeholder).toBe('Search files...');
+    expect(searchInput().placeholder).toBe('Search files...');
     expect(named('filesFilters').style.display).toBe('');
     expect(named('memoryContent').style.display).toBe('');
     expect(doubles.loadFiles).toHaveBeenCalled();
@@ -394,6 +397,15 @@ describe('the sidebar', () => {
     expect(doubles.safeFit).not.toHaveBeenCalled();
   });
 
+  it('leaves a stored setting that is no object as it is', async () => {
+    api.getSetting.mockResolvedValue('garbled');
+    byId('sidebar-resize-handle').dispatchEvent(new MouseEvent('mousedown'));
+    drag(420);
+    drop();
+    await Promise.resolve();
+    expect(api.setSetting).not.toHaveBeenCalled();
+  });
+
   it('saves nothing when the sidebar has no width of its own yet', () => {
     byId('sidebar-resize-handle').dispatchEvent(new MouseEvent('mousedown'));
     byId('sidebar').style.width = '';
@@ -405,7 +417,7 @@ describe('the sidebar', () => {
 describe('the global shortcuts', () => {
   function shortcut(): (event: KeyboardEvent) => void {
     tabs.startTabs();
-    const registered = doubles.registerKeys.mock.calls.at(-1)?.[0] as { id: string; target: string; phase: string; windows: string; handler: (event: KeyboardEvent) => void };
+    const registered = must(doubles.registerKeys.mock.lastCall?.[0]);
     expect(registered).toMatchObject({ id: 'session-shortcuts', target: 'document', phase: 'bubble', windows: 'both' });
     return registered.handler;
   }
@@ -472,7 +484,7 @@ describe('the xterm warm-up', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(doubles.terminalOptions).toHaveBeenCalledWith({ cols: 80, rows: 10 });
     expect(doubles.terminalLoadAddon).toHaveBeenCalledTimes(1);
-    const host = doubles.terminalOpen.mock.calls[0]?.[0] as HTMLElement;
+    const host = instance(callArg(doubles.terminalOpen, 0, 0), HTMLElement);
     expect(host.style.left).toBe('-9999px');
     expect(host.isConnected).toBe(true);
     expect(doubles.terminalWrite).toHaveBeenCalledWith(' ');

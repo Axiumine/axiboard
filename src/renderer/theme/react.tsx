@@ -90,6 +90,8 @@ export function usePainter(): Painter {
   return painterFor(raw ? null : theme);
 }
 
+const isStyle = (value: unknown): value is React.CSSProperties => typeof value === 'object' && value !== null;
+
 /**
  * An element of markup handed over as a string (htmlNodes, htmlElements) that
  * carries colours scripts set (INLINE_COLORED): drawn with its style, fill and
@@ -99,7 +101,7 @@ export function usePainter(): Painter {
 export function Painted({ tag, props, children }: { tag: string; props: Record<string, unknown>; children?: React.ReactNode[] }): React.ReactElement {
   const painter = usePainter();
   const painted: Record<string, unknown> = { ...props };
-  if (props.style) painted.style = painter.style(props.style as React.CSSProperties);
+  if (isStyle(props.style)) painted.style = painter.style(props.style);
   for (const name of PAINTED_ATTRIBUTES) if (typeof props[name] === 'string') painted[name] = painter.color(props[name] as string, name);
   return React.createElement(tag, painted, ...(children || []));
 }

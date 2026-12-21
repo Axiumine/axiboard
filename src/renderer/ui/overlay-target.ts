@@ -110,28 +110,28 @@ export function OverlayPortal({ kind, children }: { kind: OverlayKind; children?
 }
 
 /**
- * This window's confirm or alert: `window`'s (the page), else the global one
+ * Whose confirm or alert answers here: `window`'s (the page), else the global one
  * (a test or a worker scope without a window; where the page is, they are the same).
  */
-function ownQuestion(name: 'confirm' | 'alert', here?: Window): (message?: string) => unknown {
-  if (here) return here[name].bind(here);
+function asking(name: 'confirm' | 'alert', here?: Window): Pick<Window, 'alert' | 'confirm'> {
+  if (here) return here;
   const win = typeof window === 'undefined' ? undefined : window;
-  if (win && typeof win[name] === 'function') return win[name].bind(win);
-  return (globalThis as unknown as Window)[name];
+  if (win && typeof win[name] === 'function') return win;
+  return globalThis;
 }
 
 /** The native confirm(), asked over the window the user is in. */
 export function confirmOnTarget(message?: string, here?: Window): boolean {
   const other = lastInWindow();
   if (other) return other.confirm(message);
-  return ownQuestion('confirm', here)(message) as boolean;
+  return asking('confirm', here).confirm(message);
 }
 
 /** The native alert(), shown over the window the user is in. */
 export function alertOnTarget(message?: unknown, here?: Window): void {
   const other = lastInWindow();
-  if (other) { other.alert(message as string); return; }
-  ownQuestion('alert', here)(message as string);
+  if (other) { other.alert(message); return; }
+  asking('alert', here).alert(message);
 }
 
 /**

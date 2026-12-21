@@ -54,15 +54,15 @@ type TooltipElement = {
   remove(): void;
   getBoundingClientRect(): { width: number; height: number };
 };
-type TooltipContainer = {
+type TooltipContainer<E extends TooltipElement = TooltipElement> = {
   isConnected: boolean;
   ownerDocument: {
-    /** A container on screen is in a window. */
-    defaultView: { innerWidth: number; innerHeight: number };
-    createElement(tag: string): TooltipElement;
+    /** A container on screen is in a window; a document without one shows no tooltip. */
+    defaultView: { innerWidth: number; innerHeight: number } | null;
+    createElement(tag: string): E;
   };
-  querySelector(selector: string): { appendChild(element: TooltipElement): unknown } | null;
-  appendChild(element: TooltipElement): unknown;
+  querySelector(selector: string): { appendChild(element: E): unknown } | null;
+  appendChild(element: E): unknown;
 };
 
 function looksLikeFile(value: unknown): boolean {
@@ -238,16 +238,16 @@ function createLinkHandler({ getSession, getContext = () => null, resolve, openF
   };
 }
 
-function createTooltip(container: TooltipContainer) {
+function createTooltip<E extends TooltipElement>(container: TooltipContainer<E>) {
   const doc = container.ownerDocument;
   const view = doc.defaultView;
-  let element: TooltipElement | null = null;
+  let element: E | null = null;
   let disposed = false;
   const hide = () => { element?.remove(); element = null; };
   return {
     show(event: LinkEvent, text: string) {
       hide();
-      if (disposed || !container.isConnected) return;
+      if (disposed || !container.isConnected || !view) return;
       element = doc.createElement('div');
       element.className = 'xterm-hover terminal-link-tooltip';
       element.setAttribute('role', 'tooltip');

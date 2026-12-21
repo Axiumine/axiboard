@@ -11,18 +11,17 @@ process.env.TZ = 'UTC';
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import path from 'node:path';
+import fs from 'node:fs';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import * as React from 'react';
 import { NOW, PAGE_LEXICAL, PAGE_STUBS, SCENARIOS, playScenario } from '../../../../testing/golden/r15/transcript.fixtures';
-import type { Env } from '../../../../testing/golden/r15/transcript.fixtures';
 import { installStoppedSession } from '../stopped-session/install';
 import { installTranscript } from './install';
 import { installStoppedSession as publishStoppedSessionNames } from '../../../../testing/page-names/views/stopped-session/install';
 import { installTranscript as publishTranscriptNames } from '../../../../testing/page-names/views/transcript/install';
+import { golden } from '../../../../testing/golden-api';
+import { instance } from '../../../../testing/must';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r15/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -36,15 +35,19 @@ const EARLIER = path.join(import.meta.dirname, '../../../../testing/classic/earl
 // app/shell/state.ts over the world's lexical globals (renderReact's `lexical` puts them on globalThis): app.x,
 // sessionMap(), el(name) and the Maps are what the viewer read by name.
 vi.mock('../../app/shell/state', async (actual) => {
-  const g = globalThis as unknown as Record<string, unknown>;
+  const read = (name: PropertyKey): unknown => Reflect.get(globalThis, name);
   const live = (name: string): unknown => new Proxy({}, {
-    get: (_t, key) => { const o = g[name] as Record<string | symbol, unknown>; const v = o[key]; return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(o) : v; },
+    get: (_t, key) => {
+      const held: object = Object(read(name));
+      const value: unknown = Reflect.get(held, key);
+      return typeof value === 'function' ? value.bind(held) : value;
+    },
   });
   return {
     ...(await actual()),
-    app: new Proxy({}, { get: (_t, key) => (typeof key === 'string' ? g[key] : undefined) }),
-    sessionMap: () => g.sessionMap,
-    el: (name: string) => g[name],
+    app: new Proxy({}, { get: (_t, key) => (typeof key === 'string' ? read(key) : undefined) }),
+    sessionMap: () => read('sessionMap'),
+    el: (name: string) => read(name),
     openSessions: live('openSessions'),
   };
 });
@@ -77,14 +80,14 @@ describe('message viewer and stopped session, TypeScript twin against the legacy
       });
       // The page's console, as the legacy page's jsdom console was recorded.
       vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => { env.console.push({ level: 'warn', args: args.map(String) }); });
-      const context = env.dom.getInternalVMContext() as vm.Context;
+      const context = env.dom.getInternalVMContext();
       new vm.Script(PAGE_STUBS).runInContext(context);
-      new vm.Script(require('node:fs').readFileSync(EARLIER, 'utf8')).runInContext(context);
+      new vm.Script(fs.readFileSync(EARLIER, 'utf8')).runInContext(context);
       installTranscript();
       installStoppedSession();
       publishTranscriptNames();
       publishStoppedSessionNames();
-      const steps = await playScenario(env as Env, scenario, element => golden.normalizeHtml(element));
+      const steps = await playScenario(env, scenario, element => golden.normalizeHtml(instance(element, Node)));
       golden.matchGolden(name, { steps }, { dir: GOLDENS });
       expect(true).toBe(true);
       await env.unmount();

@@ -11,6 +11,7 @@ import { localLinkPath, looksLikePath } from '../../../../shared/src/chat/file-r
 import { renderJsonlText } from '../transcript/text';
 import { openGenUiDialog } from '../genui/genui-dialog';
 import { openFileRef } from './open-file';
+import { elementOf } from '../../ui/event-target';
 
 const UI_SCHEME = 'axiboard-ui://';
 
@@ -36,7 +37,7 @@ export function chatHtml(text: string): string {
 
 /** What a click on the rendered markdown does; `sessionId` is the session whose folder resolves a path. */
 export function onMarkdownClick(event: MouseEvent<HTMLElement>, sessionId: string | null): void {
-  const target = event.target as Element | null;
+  const target = elementOf(event.target);
   const link = target?.closest?.('a');
   if (link) {
     event.preventDefault();

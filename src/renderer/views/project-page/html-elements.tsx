@@ -36,10 +36,13 @@ export function styleObject(css: string): Record<string, string> {
   return style;
 }
 
+// By its nodeType: a template's nodes belong to a document of its own, whose Element is not the window's.
+const isElement = (node: ChildNode): node is Element => node.nodeType === 1;
+
 function toReact(node: ChildNode, key: number, extra: Record<string, unknown> = {}): ReactNode {
-  if (node.nodeType === 3) return (node as Text).data;
-  if (node.nodeType !== 1) return null;
-  const el = node as Element;
+  if (node.nodeType === 3) return node.nodeValue;
+  if (!isElement(node)) return null;
+  const el = node;
   const props: Record<string, unknown> = { key, ...extra };
   for (const { name, value } of Array.from(el.attributes)) {
     if (name === 'style') props.style = styleObject(value);
@@ -50,7 +53,7 @@ function toReact(node: ChildNode, key: number, extra: Record<string, unknown> = 
   // Colours scripts set (a project's square): in the theme's terms (theme/paint.ts).
   if (el.matches(INLINE_COLORED)) {
     const { key: own, ...rest } = props;
-    return createElement(Painted, { key: own as number, tag: el.localName, props: rest, children });
+    return createElement(Painted, { key: String(own), tag: el.localName, props: rest, children });
   }
   return createElement(el.localName, props, ...children);
 }

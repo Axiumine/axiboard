@@ -10,7 +10,7 @@ const m = vi.hoisted(() => {
       activePtyIds: new Set<string>(), activeSessionId: null as string | null, searchMatchIds: null as Set<string> | null, sessionListPrefs: {},
       visibleSessionCount: 0, sessionMaxAgeDays: 0, cachedProjects: [] as unknown[], cachedAllProjects: [] as unknown[], sortedOrder: [] as unknown[],
     },
-    sessionMapValue: new Map(),
+    sessionMapValue: new Map<string, unknown>(),
     elValue: {},
     settings: null as null | { openSettingsViewer: ReturnType<typeof vi.fn> },
     helpers: {
@@ -63,6 +63,7 @@ vi.mock('../../transcript/viewer', () => m.viewer);
 vi.mock('../reveal', () => ({ withReveal: (name: string, fn: (...args: unknown[]) => unknown) => (...args: unknown[]) => { m.withRevealCalls.push(name); return fn(...args); } }));
 
 import { env } from './env';
+import { timeOf } from '../../../ui/utils';
 
 beforeEach(() => {
   m.withRevealCalls.length = 0;
@@ -192,4 +193,10 @@ test('the functions the legacy code guarded are the page\'s own, read when used'
   expect(env.scheduleChipHtml).toBe(m.schedules.scheduleChipHtml);
   expect(env.launchChipHtml).toBe(m.helpers.launchChipHtml);
   expect(env.launchMenuItems).toBe(m.helpers.launchMenuItems);
+});
+
+test('a session time reads as the Date constructor does: null is the epoch, none is invalid', () => {
+  expect(timeOf('2026-01-02T03:04:05.000Z').toISOString()).toBe('2026-01-02T03:04:05.000Z');
+  expect(timeOf(null).getTime()).toBe(0);
+  expect(timeOf(undefined).getTime()).toBeNaN();
 });

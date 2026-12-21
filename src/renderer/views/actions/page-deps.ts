@@ -15,16 +15,13 @@ import {
 } from '../pull-requests/tab';
 import { openWebPagePanel } from '../web/WebPage';
 
-/** What these modules pass the callees: their own loose types, cast at the edge. */
-type Loose = never;
-
 export interface ActionsPageDeps {
-  showContextMenu(items: unknown, position: unknown): unknown;
+  showContextMenu(...args: Parameters<typeof showContextMenu>): unknown;
   selectedProject(): { id?: string } | null | undefined;
-  projectTab(project: unknown): unknown;
-  projectGitView(project: unknown): unknown;
-  setProjectGitView(project: unknown, view: string): unknown;
-  renderProjectGitWorkspace(project: unknown, body: Element): unknown;
+  projectTab(project: { id?: string }): unknown;
+  projectGitView(project: Parameters<typeof projectGitView>[0]): unknown;
+  setProjectGitView(project: Parameters<typeof setProjectGitView>[0], view: string): unknown;
+  renderProjectGitWorkspace(project: Parameters<typeof renderProjectGitWorkspace>[0], body: HTMLElement): unknown;
   gitTabState(projectId: string): { selectedRepo: string | null };
   gitGraphState(projectId: string): { selectedRepo: string | null };
   openWebPagePanel(options: { url: string; title: string }): unknown;
@@ -32,30 +29,30 @@ export interface ActionsPageDeps {
   prSavedRemote(projectId: string, path: string): string | null;
   prSaveRemote(projectId: string, path: string, remote: string): unknown;
   prRelative(iso: string | null | undefined, now: Date): string;
-  prRepoPaths(project: unknown): string[];
+  prRepoPaths(project: Parameters<typeof prRepoPaths>[0]): string[];
   prSameSet(a: string[], b: string[]): boolean;
-  prLoadRepositories(project: unknown, state: unknown): Promise<void>;
+  prLoadRepositories(...args: Parameters<typeof prLoadRepositories>): Promise<void>;
   prCloseFilterMenu(): unknown;
   prOpenCheckMenu(button: HTMLElement, id: string, fill: (menu: HTMLElement) => void): HTMLElement | null;
 }
 
 export const pageDeps: ActionsPageDeps = {
-  showContextMenu: (items, position) => showContextMenu(items as Loose, position as Loose),
+  showContextMenu: (items, position) => showContextMenu(items, position),
   selectedProject: () => projectHelpers().selectedProject(),
-  projectTab: (project) => projectHelpers().projectTab(project as Loose),
-  projectGitView: (project) => projectGitView(project as Loose),
-  setProjectGitView: (project, view) => setProjectGitView(project as Loose, view),
-  renderProjectGitWorkspace: (project, body) => renderProjectGitWorkspace(project as Loose, body as HTMLElement),
-  gitTabState: (projectId) => gitTabState(projectId) as unknown as { selectedRepo: string | null },
-  gitGraphState: (projectId) => gitGraphState(projectId) as unknown as { selectedRepo: string | null },
+  projectTab: (project) => projectHelpers().projectTab(project),
+  projectGitView: (project) => projectGitView(project),
+  setProjectGitView: (project, view) => setProjectGitView(project, view),
+  renderProjectGitWorkspace: (project, body) => renderProjectGitWorkspace(project, body),
+  gitTabState: (projectId) => gitTabState(projectId),
+  gitGraphState: (projectId) => gitGraphState(projectId),
   openWebPagePanel: (options) => openWebPagePanel(options),
-  prTabState: (projectId) => prTabState(projectId) as unknown as { selectedRepo: string | null },
-  prSavedRemote: (projectId, path) => prSavedRemote(projectId, path) as string | null,
+  prTabState: (projectId) => prTabState(projectId),
+  prSavedRemote: (projectId, path) => prSavedRemote(projectId, path),
   prSaveRemote: (projectId, path, remote) => prSaveRemote(projectId, path, remote),
   prRelative: (iso, now) => prRelative(iso, now),
-  prRepoPaths: (project) => prRepoPaths(project as Loose),
+  prRepoPaths: (project) => prRepoPaths(project),
   prSameSet: (a, b) => prSameSet(a, b),
-  prLoadRepositories: (project, state) => prLoadRepositories(project as Loose, state as Loose),
+  prLoadRepositories: (project, state) => prLoadRepositories(project, state),
   prCloseFilterMenu: () => prCloseFilterMenu(),
-  prOpenCheckMenu: (button, id, fill) => prOpenCheckMenu(button, id, fill) as HTMLElement | null,
+  prOpenCheckMenu: (button, id, fill) => prOpenCheckMenu(button, id, fill),
 };

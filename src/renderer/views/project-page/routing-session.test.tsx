@@ -27,11 +27,12 @@ import { app, openSessions } from '../../app/shell/state';
 import {
   applySessionStatus, enterWorking, leaveWorking, observeProjectViewer, onMessagesShown, onSessionShown, onTaskLogShown, showProjectOverview, showProjectTab, syncWorkingHeaderHeight, workingHeaderHeight,
 } from './routing';
-import type { ShellProject, ShellSession } from './shell-state';
+import type { ShellProject, ShellSession, ShellTrack } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', tracks: [{ id: 't1' }] } as unknown as ShellProject;
-const other = { id: 'p2' } as unknown as ShellProject;
-const session = { sessionId: 's1', trackId: 't1' } as unknown as ShellSession;
+const project = partly<ShellProject>({ id: 'p1', tracks: [partly<ShellTrack>({ id: 't1' })] });
+const other = partly<ShellProject>({ id: 'p2' });
+const session = partly<ShellSession>({ sessionId: 's1', trackId: 't1' });
 const { call, maybe, own, state } = bags;
 
 let viewer: HTMLElement;
@@ -254,7 +255,7 @@ describe('enterWorking', () => {
 
 describe('the header height', () => {
   function measured(height: number): void {
-    vi.spyOn(viewer, 'getBoundingClientRect').mockReturnValue({ height } as DOMRect);
+    vi.spyOn(viewer, 'getBoundingClientRect').mockReturnValue(partly<DOMRect>({ height }));
   }
 
   test('is kept for the others to read and write', () => {
@@ -365,7 +366,7 @@ describe('showProjectTab', () => {
     maybe.sessionsTabMode.mockReturnValue('terminal');
     showProjectTab(project, 'session');
     expect(call.showTabSession).toHaveBeenCalledWith(session);
-    maybe.sessionsTabMode = undefined as never;
+    Reflect.set(maybe, 'sessionsTabMode', undefined);
     call.showTabSession.mockClear();
     showProjectTab(project, 'session');
     expect(call.showTabSession).toHaveBeenCalledWith(session);

@@ -23,8 +23,9 @@ vi.mock('./SideCards', async () => {
 
 import { bindAddedFilesCard, bindRecentFilesCard, renderSideCards } from './side-cards';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1' });
 let side: HTMLElement;
 
 beforeEach(() => {

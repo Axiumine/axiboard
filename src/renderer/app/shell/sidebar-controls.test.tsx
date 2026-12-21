@@ -4,9 +4,11 @@
 // tab lights (startSidebarControls: sidebar-controls.start.test.tsx). The views it draws through are doubles; state, search-results,
 // the search bar's state and the page lookups are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { byId, instance, must } from '../../../../testing/must';
 
 const doubles = vi.hoisted(() => ({
-  renderProjects: vi.fn(),
+  renderProjects: vi.fn<typeof import('../../views/sidebar/sessions/render').renderProjects>(),
   getSidebarSearchShown: vi.fn(),
   refreshProjectViews: vi.fn(),
   isSessionRunning: vi.fn(),
@@ -42,9 +44,10 @@ import type { AppProject, AppSession } from './state';
 
 const api = { getSetting: vi.fn(), setSetting: vi.fn(), search: vi.fn() };
 
-const byId = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 const named = (name: keyof typeof ELEMENT_IDS): HTMLElement => byId(ELEMENT_IDS[name]);
-const inputOf = () => named('searchInput') as HTMLInputElement;
+const inputNamed = (name: keyof typeof ELEMENT_IDS): HTMLInputElement => instance(named(name), HTMLInputElement);
+const selectNamed = (name: keyof typeof ELEMENT_IDS): HTMLSelectElement => instance(named(name), HTMLSelectElement);
+const inputOf = () => inputNamed('searchInput');
 
 function tagOf(name: string): string {
   if (name === 'searchInput' || name === 'groupFoldersToggle') return 'input';
@@ -56,7 +59,7 @@ function buildPage(): void {
     const tag = tagOf(name);
     const node = document.createElement(tag);
     node.id = id;
-    if (name === 'groupFoldersToggle') (node as HTMLInputElement).type = 'checkbox';
+    if (name === 'groupFoldersToggle') instance(node, HTMLInputElement).type = 'checkbox';
     if (tag === 'select') {
       for (const value of ['all', 'running', 'recent', 'pinned']) node.append(new Option(value, value));
     }
@@ -79,7 +82,7 @@ beforeEach(() => {
   doubles.projectsUi.mockReturnValue({});
   doubles.isSessionRunning.mockImplementation((id: string) => id.startsWith('run'));
   doubles.loadProjects.mockResolvedValue(undefined);
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   buildPage();
   app.searchMatchIds = null;
   app.searchMatchProjectPaths = null;
@@ -100,7 +103,7 @@ afterEach(() => {
   vi.useRealTimers();
   controls.clearSearch();
   document.body.innerHTML = '';
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('refreshSidebar', () => {
@@ -125,7 +128,7 @@ describe('refreshSidebar', () => {
     app.searchMatchIds = new Set(['hit', 'out']);
     searchExcluded.sessions.add('out');
     controls.refreshSidebar();
-    const [drawn] = doubles.renderProjects.mock.calls.at(-1) as [AppProject[]];
+    const [drawn] = must(doubles.renderProjects.mock.lastCall);
     expect(drawn.map(p => [p.projectPath, p.sessions.map(s => s.sessionId)])).toEqual([['/a', ['hit']]]);
     expect(searchActionsView.get().barHidden).toBe(false);
   });
@@ -250,9 +253,9 @@ describe('the session list combos', () => {
   it('show the saved choices and light the combos that hide sessions', () => {
     app.sessionListPrefs = { status: 'running', pinned: 'all', order: 'pinned', groupByFolders: true };
     controls.syncSessionListControls();
-    expect((named('sessionStatusSelect') as HTMLSelectElement).value).toBe('running');
-    expect((named('sessionOrderSelect') as HTMLSelectElement).value).toBe('pinned');
-    expect((named('groupFoldersToggle') as HTMLInputElement).checked).toBe(true);
+    expect(selectNamed('sessionStatusSelect').value).toBe('running');
+    expect(selectNamed('sessionOrderSelect').value).toBe('pinned');
+    expect(inputNamed('groupFoldersToggle').checked).toBe(true);
     expect(named('sessionStatusSelect').classList.contains('is-on')).toBe(true);
     expect(named('sessionPinnedSelect').classList.contains('is-on')).toBe(false);
     app.sessionListPrefs = { status: 'all', pinned: 'pinned', order: 'recent', groupByFolders: false };
@@ -266,7 +269,7 @@ describe('the session list combos', () => {
     expect(app.sessionListPrefs).toMatchObject({ status: 'running', order: 'recent' });
     expect(doubles.saveSessionListPrefs).toHaveBeenCalledWith(localStorage, app.sessionListPrefs);
     expect(doubles.renderProjects).toHaveBeenCalledWith([], true);
-    expect((named('sessionStatusSelect') as HTMLSelectElement).value).toBe('running');
+    expect(selectNamed('sessionStatusSelect').value).toBe('running');
   });
 });
 

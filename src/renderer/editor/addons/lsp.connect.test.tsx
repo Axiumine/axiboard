@@ -3,11 +3,13 @@
 // What an editor gets from joining its session's client: Go to Definition, Rename Symbol and the server's formatting, against
 // a fake server that answers the real LSPClient.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { indentUnit } from '@codemirror/language';
 import { LSPPlugin } from '@codemirror/lsp-client';
 import { installFakeServer } from '../lsp-fake.scenarios';
 import type { FakeServer } from '../lsp-fake.scenarios';
+import { instance } from '../../../../testing/must';
 
 type Lsp = typeof import('./lsp');
 
@@ -33,11 +35,11 @@ function stub(): EditorView {
 }
 
 /** An editor joined to the client, once the server has answered initialize. */
-async function joined(doc = 'let name = 1;', options: { readOnly?: boolean; extra?: unknown[]; cursor?: number } = {}) {
+async function joined(doc = 'let name = 1;', options: { readOnly?: boolean; extra?: Extension[]; cursor?: number } = {}) {
   const connection = lsp.connect(stub(), { sessionId: 's1', rootUri: 'file:///proj', languageId: 'typescript' }, { file: FILE, readOnly: options.readOnly ?? false });
   const host = document.createElement('div');
   document.body.append(host);
-  const view = new EditorView({ doc, selection: { anchor: options.cursor ?? 5 }, extensions: [connection.extension, ...(options.extra ?? []) as never[]], parent: host });
+  const view = new EditorView({ doc, selection: { anchor: options.cursor ?? 5 }, extensions: [connection.extension, ...(options.extra ?? [])], parent: host });
   views.push(view);
   await server.seen('initialized');
   await vi.waitFor(() => expect(LSPPlugin.get(view)?.client.serverCapabilities).not.toBeNull());
@@ -56,7 +58,7 @@ describe('joining a client', () => {
   test('gives the extensions of the editor, with suggestions and signature help only when it can be edited', async () => {
     const editable = lsp.connect(stub(), { sessionId: 's1', rootUri: 'file:///proj', languageId: 'typescript' }, { file: FILE });
     const viewer = lsp.connect(stub(), { sessionId: 's1', rootUri: 'file:///proj', languageId: 'typescript' }, { file: FILE, readOnly: true });
-    expect(editable.extension[2] as unknown[]).toHaveLength(2);
+    expect(editable.extension[2]).toHaveLength(2);
     expect(viewer.extension[2]).toEqual([]);
     editable.release();
     await joined();
@@ -164,7 +166,7 @@ describe('Rename Symbol', () => {
     if (name === null) {
       view.dom.querySelector<HTMLButtonElement>('.cm-dialog-close')?.click();
     } else {
-      (form?.elements.namedItem('name') as HTMLInputElement).value = name;
+      instance(form?.elements.namedItem('name'), HTMLInputElement).value = name;
       form?.dispatchEvent(new Event('submit', { cancelable: true }));
     }
     await vi.waitFor(() => expect(view.dom.querySelector('.cm-lsp-rename-panel')).toBeNull());

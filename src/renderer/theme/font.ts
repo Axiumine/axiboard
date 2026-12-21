@@ -38,19 +38,20 @@ const KINDS: Record<FontSetting, { variable: string; attribute: string; stacks: 
     },
   },
 };
-const SETTINGS = Object.keys(KINDS) as FontSetting[];
+const SETTINGS: FontSetting[] = ['uiFont', 'codeFont'];
 
 const storageKey = (setting: FontSetting) => `axiboard.${setting}`;
 
 /** A choice the setting accepts; anything else is the default. */
 function normalize(setting: FontSetting, id: unknown): string {
-  return Object.prototype.hasOwnProperty.call(KINDS[setting].stacks, id as PropertyKey) ? (id as string) : DEFAULT;
+  const name = String(id);
+  return Object.hasOwn(KINDS[setting].stacks, name) ? name : DEFAULT;
 }
 
 /** Set window.AppFont and paint the stored choices. */
 export function installFont(win: ThemeWindow): AppFontApi {
   const document = win.document;
-  const shown = Object.fromEntries(SETTINGS.map(setting => [setting, DEFAULT])) as Record<FontSetting, string>;
+  const shown: Record<FontSetting, string> = { uiFont: DEFAULT, codeFont: DEFAULT };
 
   // What draws or measures text by itself (the editors) listens to 'app-font-changed'.
   function announce(): void {

@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   installProjectWindow: vi.fn(),
   installActivity: vi.fn(),
   observeProjectViewer: vi.fn(),
-  closeOnMenu: vi.fn(),
+  closeOnMenu: vi.fn<(close: () => void) => void>(),
   closeProjectPopover: vi.fn(),
   onProjectPlanChanged: vi.fn(),
   onProjectNoteChanged: vi.fn(),
@@ -30,12 +30,11 @@ import { lazy } from './lazy';
 import { installProjectPage } from './install';
 import { installProjectShell } from './shell-install';
 import { installProjectTabs } from './tabs-install';
-
-const win = window as unknown as { api?: Record<string, unknown> };
+import { partly } from '../../../../testing/stand-in';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  delete win.api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('installProjectShell', () => {
@@ -51,19 +50,19 @@ describe('installProjectShell', () => {
 describe('installProjectTabs', () => {
   test('makes a menu that opens close the Move popover, and subscribes to the plan and note events', () => {
     const api = { onProjectPlanChanged: vi.fn(), onProjectNoteChanged: vi.fn(), onProjectPlanStraggler: vi.fn() };
-    win.api = api;
+    window.api = partly<typeof window.api>(api);
     installProjectTabs();
     expect(api.onProjectPlanChanged).toHaveBeenCalledWith(mocks.onProjectPlanChanged);
     expect(api.onProjectNoteChanged).toHaveBeenCalledWith(mocks.onProjectNoteChanged);
     expect(api.onProjectPlanStraggler).toHaveBeenCalledWith(mocks.onProjectPlanStraggler);
-    const close = must(mocks.closeOnMenu.mock.calls[0])[0] as () => void;
+    const close = must(mocks.closeOnMenu.mock.calls[0])[0];
     close();
     expect(mocks.closeProjectPopover).toHaveBeenCalledTimes(1);
   });
 
   test('works in a page whose preload lacks the events', () => {
     installProjectTabs();
-    win.api = {};
+    window.api = partly<typeof window.api>({});
     installProjectTabs();
     expect(mocks.closeOnMenu).toHaveBeenCalledTimes(2);
   });

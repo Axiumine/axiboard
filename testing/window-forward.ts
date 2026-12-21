@@ -7,17 +7,18 @@
 //
 //   vi.mock('../../app/shell/state', async (actual) => (await import('<rel>/testing/window-forward')).stateFromWindow(await actual()));
 //   vi.mock('../../app/shell/running', async (actual) => ({ ...(await actual()), ...(await import('<rel>/testing/window-forward')).callsToWindow(['pollActiveSessions']) }));
+import { byName, callable } from './must';
+
 type Rec = Record<string, unknown>;
-type AnyFn = (...args: unknown[]) => unknown;
 
 /** The page's window (in vitest's jsdom, not globalThis): where the worlds put their globals. */
-const win = (): Rec => window as unknown as Rec;
+const win = (): Rec => byName(window);
 
 /** Functions that call window[name] when called; a missing one gives undefined (legacy.ts callLegacy). */
 export function callsToWindow(names: readonly string[]): Rec {
   return Object.fromEntries(names.map(name => [name, (...args: unknown[]): unknown => {
     const fn = win()[name];
-    return typeof fn === 'function' ? (fn as AnyFn)(...args) : undefined;
+    return typeof fn === 'function' ? callable(fn)(...args) : undefined;
   }]));
 }
 
@@ -26,7 +27,7 @@ export function strictCallsToWindow(names: readonly string[]): Rec {
   return Object.fromEntries(names.map(name => [name, (...args: unknown[]): unknown => {
     const fn = win()[name];
     if (typeof fn !== 'function') throw new ReferenceError(`${name} is not defined`);
-    return (fn as AnyFn)(...args);
+    return callable(fn)(...args);
   }]));
 }
 
@@ -38,11 +39,11 @@ export function valuesFromWindow(target: Rec, names: readonly string[]): Rec {
 
 /** An object whose properties are window's (read and written there): what the code reaches as `app.x`. */
 export function windowObject(): Rec {
-  return new Proxy({}, {
+  return new Proxy<Rec>({}, {
     get: (_target, name) => (typeof name === 'string' ? win()[name] : undefined),
-    set: (_target, name, value) => { if (typeof name === 'string') win()[name] = value; return true; },
+    set: (_target, name, value: unknown) => { if (typeof name === 'string') win()[name] = value; return true; },
     has: (_target, name) => typeof name === 'string' && name in win(),
-  }) as Rec;
+  });
 }
 
 /** The consts of app/shell/state.ts, the same objects as the page's globals. */
@@ -59,9 +60,9 @@ export function stateFromWindow(actual: Rec): Rec {
 
 /** An object whose every property is a function calling window[name] when called (undefined when missing, as callLegacy). */
 export function callsObjectToWindow(): Rec {
-  return new Proxy({}, {
+  return new Proxy<Rec>({}, {
     get: (_target, name) => (typeof name === 'string' ? callsToWindow([name])[name] : undefined),
-  }) as Rec;
+  });
 }
 
 /** views/projects/helpers-island.ts over window: projectHelpers() calls the world's functions. */

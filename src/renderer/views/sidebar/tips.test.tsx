@@ -4,6 +4,7 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { SidebarTips, startSidebarTips } from './tips';
+import { unchecked } from '../../../../testing/stand-in';
 
 const api = { openToolWindow: vi.fn() };
 let strip: HTMLElement;
@@ -24,7 +25,7 @@ const advance = (ms: number) => { act(() => { vi.advanceTimersByTime(ms); }); };
 
 beforeEach(() => {
   vi.useFakeTimers();
-  window.api = api as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>(api);
   api.openToolWindow.mockClear();
   widthSpy = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(80);
   strip = document.createElement('div');
@@ -172,7 +173,7 @@ describe('the tooltip', () => {
     fireEvent.mouseEnter(tab);
     advance(350);
     fireEvent.mouseLeave(tab);
-    const tip = tipEl() as HTMLElement;
+    const tip = unchecked<HTMLElement>(tipEl());
     tip.dispatchEvent(new MouseEvent('mouseenter'));
     advance(1000);
     expect(tipEl()?.hidden).toBe(false);
@@ -186,7 +187,7 @@ describe('the tooltip', () => {
     render(<SidebarTips strip={strip} />);
     fireEvent.mouseEnter(tab);
     advance(350);
-    const tip = tipEl() as HTMLElement;
+    const tip = unchecked<HTMLElement>(tipEl());
     const button = tip.querySelector('.sidebar-tip-window');
     fireEvent.focusOut(tip, { relatedTarget: tab });
     fireEvent.focusOut(tip, { relatedTarget: button });
@@ -244,7 +245,7 @@ describe('the tab of another window', () => {
   test('a tooltip for a tab in another document goes to that document\'s body and is placed by that window', () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
-    const otherDoc = frame.contentDocument as Document;
+    const otherDoc = unchecked<Document>(frame.contentDocument);
     const otherStrip = otherDoc.createElement('div');
     otherDoc.body.append(otherStrip);
     const tab = addTab(otherStrip, 'Sessions');

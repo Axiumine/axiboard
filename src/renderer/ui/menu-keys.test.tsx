@@ -4,11 +4,13 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { closeContextMenu, openContextMenu, showContextMenu } from './context-menu';
 import { chooseWithKeys } from './menu-keys';
+import { byId, first } from '../../../testing/must';
+import { callsOf } from '../../../testing/must';
 
 const chosen = vi.fn();
 const item = (label: string, over = {}) => ({ label, onClick: () => { chosen(label); }, ...over });
 const focused = () => document.activeElement?.querySelector('.ctx-label')?.textContent ?? document.activeElement?.id;
-const before = () => document.getElementById('before') as HTMLElement;
+const before = () => byId('before');
 const heard = vi.fn();
 const press = (key: string) => {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
@@ -55,7 +57,7 @@ test('the arrows go through the rows that can be chosen, around the ends', () =>
 test('Enter chooses the row and the keys are the page\'s again', () => {
   press('ArrowDown');
   press('Enter');
-  expect(chosen.mock.calls).toEqual([['Two']]);
+  expect(callsOf(chosen)).toEqual([['Two']]);
   expect(openContextMenu()).toBeNull();
   expect(press('ArrowDown')).toBe(false);
   expect(heard).toHaveBeenCalledTimes(1);
@@ -75,7 +77,7 @@ test('a submenu opens to the right and closes to the left', () => {
   press('Enter');
   press('ArrowDown');
   press('Enter');
-  expect(chosen.mock.calls).toEqual([['B']]);
+  expect(callsOf(chosen)).toEqual([['B']]);
 });
 
 test('Escape closes it and gives the focus back', () => {
@@ -96,7 +98,7 @@ test('a row that is there for its submenu alone stays chosen while that is open'
   press('End');
   press('Enter');
   expect(focused()).toBe('A');
-  (document.querySelector('.ctx-item.open') as HTMLElement).focus();
+  first(document, '.ctx-item.open').focus();
   press('Enter');
   expect(focused()).toBe('In a track');
   expect(document.querySelectorAll('.ctx-submenu')).toHaveLength(1);

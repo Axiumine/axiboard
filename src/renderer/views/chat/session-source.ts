@@ -23,12 +23,12 @@ export type ChatSessionInfo = {
   cwd: string | undefined;
 };
 
-type SessionLike = { runtime?: string; type?: string; projectPath?: string };
+type SessionLike = { sessionId: string; runtime?: string; type?: string; projectPath?: string };
 
 const LABELS: Record<string, string> = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
 
 /** A CLI's name. Sessions from before the desktop recorded the CLI are Claude's. */
-export function cliLabel(session: SessionLike | null | undefined): string {
+export function cliLabel(session: Partial<SessionLike> | null | undefined): string {
   if (session?.type === 'terminal') return 'Terminal';
   const id = session?.runtime || 'claude';
   return LABELS[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
@@ -36,7 +36,7 @@ export function cliLabel(session: SessionLike | null | undefined): string {
 
 function sessionOf(sessionId: string): SessionLike | null {
   const entry = openSessions.get(sessionId);
-  return (entry && (entry.session as SessionLike)) || (sessionMap().get(sessionId) as SessionLike | undefined) || null;
+  return (entry && entry.session) || sessionMap().get(sessionId) || null;
 }
 
 export function readSessionInfo(sessionId: string): ChatSessionInfo {
@@ -56,7 +56,7 @@ export function fileContextOf(sessionId: string): { cwd: string | undefined; pro
   const entry = openSessions.get(sessionId);
   let project: { root?: string; folders?: { path: string }[] } | undefined;
   try {
-    project = (projectHelpers().projectForSession(session as never) as { project?: typeof project } | null | undefined)?.project;
+    project = projectHelpers().projectForSession(session)?.project;
   } catch {
     project = undefined;
   }
@@ -98,7 +98,7 @@ export function useChatSession(sessionId: string | null): ChatSessionInfo & { ac
     if (id !== sessionId) return;
     if (kind === 'attention') setActivity('attention');
     else if (kind === 'idle') setActivity('idle');
-    else if (kind === 'answered') setActivity(workOf(id as string));
+    else if (kind === 'answered') setActivity(workOf(id));
   });
   useIpcEvent(window.api.onProcessExited, (id) => {
     if (id !== sessionId) return;

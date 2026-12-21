@@ -34,10 +34,14 @@ vi.mock('../prompt-improver/PromptImproverMain', () => ({
 
 import type { Place } from '../../app/nav/current-place';
 import { must } from '../../../../testing/dom-query';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { partly } from '../../../../testing/stand-in';
+import type { PProject, PSession } from '../projects/types';
 import { appCommands, matchCommands, paletteCommands, rememberCommand } from './palette-commands';
 
-const SESSION = { kind: 'session', session: { sessionId: 's1' }, project: { id: 'p1' } } as unknown as Place;
-const PROJECT = { kind: 'project', project: { id: 'p1' }, tab: 'files' } as unknown as Place;
+// The project beside the session is for the stand-in of projectOf, which reads it off the place.
+const SESSION: Place & { project: { id: string } } = { kind: 'session', session: partly<PSession>({ sessionId: 's1' }), project: { id: 'p1' } };
+const PROJECT = partly<Place>({ kind: 'project', project: partly<PProject>({ id: 'p1' }), tab: 'files' });
 const ids = (place: Place | null = h.place) => paletteCommands(place).map(command => command.id);
 const openUntitledFile = vi.fn();
 
@@ -45,9 +49,9 @@ beforeEach(() => {
   Object.assign(h, { place: null, projectWindow: false, sessionWindow: false, ran: [], canImprove: true, hasCatalog: true, improver: true, commands: true });
   localStorage.clear();
   openUntitledFile.mockClear();
-  (window as unknown as { api: unknown }).api = { openUntitledFile };
+  setApi({ openUntitledFile });
 });
-afterEach(() => { delete (window as unknown as { api?: unknown }).api; });
+afterEach(() => { dropApi(); });
 
 describe('the commands that show', () => {
   test('in a session: Improve prompt first, then the session’s and the project’s, with the keys they have now', () => {
@@ -153,7 +157,7 @@ describe('what each one runs', () => {
 
   test('the palette’s own command of the app looks for updates', () => {
     const updaterCheck = vi.fn();
-    (window as unknown as { api: unknown }).api = { updaterCheck };
+    setApi({ updaterCheck });
     const check = must(appCommands()[0]);
     expect(check).toMatchObject({ id: 'app:check-updates', label: 'Check for updates', group: 'App', keys: '' });
     check.run();

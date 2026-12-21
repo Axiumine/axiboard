@@ -6,18 +6,17 @@ import { escapeHtml } from '../../ui/utils';
 import { sanitizeMarkdownHtml } from '../../ui/markdown-html';
 import { pageMarked } from '../../app/page-vendors';
 
-interface MarkedGlobal { parse(text: string): string }
-
 /** A message's text as HTML: marked when the page has it (XML-like tags shown as text, sanitized), a small fallback when not. */
 export function renderJsonlText(text: string): string {
-  const marked: MarkedGlobal | null = pageMarked() as MarkedGlobal | null;
+  const marked = pageMarked();
   if (marked) {
     // Escape XML/HTML-like tags so they render as visible text,
     // but preserve markdown code blocks (which may contain HTML examples).
     const escaped = text.replace(/<(\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*)?\/?)>/g, '&lt;$1&gt;');
     // The escape misses some HTML (<img/src=…>, a line opening an HTML comment) and every
     // script URL ([x](javascript:…)): the result is sanitized as the Markdown preview is.
-    return sanitizeMarkdownHtml(marked.parse(escaped));
+    const html: unknown = marked.parse(escaped);
+    return sanitizeMarkdownHtml(String(html));
   }
   // Fallback if marked isn't loaded
   let html = escapeHtml(text);

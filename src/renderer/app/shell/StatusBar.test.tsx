@@ -4,6 +4,8 @@
 // each CLI, and what main says it does.
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { first } from '../../../../testing/must';
+import { nth } from '../../../../testing/nth';
 import { StatusBar, shortQuotaLabel, statusBarView, updateStatusBar } from './StatusBar';
 import type { QuotaRow } from './StatusBar';
 
@@ -30,10 +32,10 @@ describe('the status bar', () => {
   test('before anything is measured it shows the markup\'s empty parts and a gauge that is hidden', () => {
     const { container } = render(<StatusBar onOpenQuota={() => {}} />);
     expect(container.querySelector('#status-bar-info')?.textContent).toBe('');
-    const resources = container.querySelector('#status-bar-resources') as HTMLElement;
+    const resources = first(container, '#status-bar-resources');
     expect(resources.title).toBe('Open the Task Manager');
     expect(resources.textContent).toBe('');
-    expect((container.querySelector('#status-bar-quota') as HTMLElement).style.display).toBe('none');
+    expect((first(container, '#status-bar-quota')).style.display).toBe('none');
     expect(container.querySelector('#status-bar-quota .quota-track .quota-fill')).not.toBeNull();
     expect(container.querySelector('#status-bar-activity')?.getAttribute('class')).toBeNull();
   });
@@ -49,7 +51,7 @@ describe('the status bar', () => {
       });
     });
     expect(container.querySelector('#status-bar-info')?.textContent).toBe('3 sessions');
-    const resources = container.querySelector('#status-bar-resources') as HTMLElement;
+    const resources = first(container, '#status-bar-resources');
     expect(resources.title).toBe('RAM and disk');
     // The first part follows a no-break space, the next ones an ordinary one.
     expect(resources.textContent).toBe('\u00a0· RAM 4 GB · Disk 90%');
@@ -61,7 +63,7 @@ describe('the status bar', () => {
   test('the resources open on a click and on Enter or Space, and not on another key; without the opener it is not a button that does anything', () => {
     const open = vi.fn();
     const { container, rerender } = render(<StatusBar onOpenResources={open} onOpenQuota={() => {}} />);
-    const resources = container.querySelector('#status-bar-resources') as HTMLElement;
+    const resources = first(container, '#status-bar-resources');
     fireEvent.click(resources);
     fireEvent.keyDown(resources, { key: 'Enter' });
     fireEvent.keyDown(resources, { key: ' ' });
@@ -92,7 +94,7 @@ describe('the status bar', () => {
         ],
       });
     });
-    const quota = container.querySelector('#status-bar-quota') as HTMLElement;
+    const quota = first(container, '#status-bar-quota');
     expect(quota.style.display).toBe('');
     expect(container.querySelector('.quota-account')?.getAttribute('title')).toBe('Claude account: /home/me/.claude-work');
     expect(container.querySelector('.quota-note')?.getAttribute('title')).toBe('Sign in again');
@@ -103,8 +105,8 @@ describe('the status bar', () => {
     expect(items.at(2)?.className).toBe('quota-item');
     expect(items.at(2)?.querySelector('.quota-fill')?.className).toBe('quota-fill');
     expect(items.at(3)?.title).toBe('Codex — Odd: 0%');
-    expect((items.at(3)?.querySelector('.quota-fill') as HTMLElement).style.width).toBe('1%');
-    expect((items.at(4)?.querySelector('.quota-fill') as HTMLElement).style.width).toBe('100%');
+    expect((first(nth(items, 3), '.quota-fill')).style.width).toBe('1%');
+    expect((first(nth(items, 4), '.quota-fill')).style.width).toBe('100%');
     expect(container.querySelector('.quota-group-codex .quota-runtime-icon')?.getAttribute('title')).toBe('Codex');
     expect(container.querySelector('.quota-group-claude .quota-runtime-icon')?.getAttribute('title')).toBe('Claude');
     fireEvent.click(quota);

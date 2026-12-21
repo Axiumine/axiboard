@@ -7,16 +7,14 @@
 // snapshot; render() makes a new one where the legacy view drew, and the view
 // draws the dialog's content anew each time, as the legacy innerHTML did.
 import * as ImproverModel from '../../../../shared/src/prompt-improver-model';
+import type { ApplyRequest, ImproverState, PromptRead } from '../../../common/ipc/types';
+import { messageIn, reasonOf } from '../../../common/unknown-values';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 
 const PROMPT_IMPROVER_MAX_KEY = 'promptImprover.expanded';
 
-export type Read = { text: string; confident: boolean; reason?: string | null };
-
-export type ImproverState = {
-  sessionId: string; cli: string; title?: string; folder?: string; read: Read; original: string;
-  improved?: string | null; mode?: string; engine?: string; ms?: number;
-};
+export type Read = PromptRead;
+export type { ApplyRequest, ImproverState };
 
 export type Dialog = {
   windowMode: boolean;
@@ -28,7 +26,8 @@ export type Dialog = {
   entry: { session?: { sessionId?: string } } | null;
 };
 
-export type ApplyRequest = { sessionId: string; cli: string; how: string; readText: string; readConfident: boolean; text: string };
+/** A keydown as the listeners of both windows give it: the members of a KeyboardEvent the window reads. */
+type KeyEvent = Event & Partial<Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'isComposing'>>;
 
 /** What the window needs from the page it is in: the main window, or a window of its own. */
 export interface ImproverHost {
@@ -46,7 +45,7 @@ interface ImproverApi {
   openPromptImproverWindow(state: object): Promise<{ ok?: boolean; error?: string } | null>;
 }
 
-const api = (): ImproverApi => (window as unknown as { api: ImproverApi }).api;
+const api = (): ImproverApi => window.api;
 /** The shared improver model (prompt-improver-model.ts), as the phone uses it. */
 export const improverModel = (): typeof ImproverModel => ImproverModel;
 
@@ -105,7 +104,7 @@ export class PromptImproverController {
 
   /** Shows a dialog and listens to its keys (Escape, Mod+Enter), on the document's capture. */
   show(d: Dialog): void {
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e: KeyEvent) => {
       if (this.dialog !== d) return;
       if (e.key === 'Escape') {
         if (d.running) { e.stopPropagation(); e.preventDefault(); this.stop(d); return; }
@@ -123,7 +122,7 @@ export class PromptImproverController {
       }
     };
     this.stopKeyListener?.();
-    this.stopKeyListener = listenOnBothWindows('document', 'keydown', (event) => onKey(event as KeyboardEvent), { capture: true });
+    this.stopKeyListener = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
     this.dialog = d;
     this.render();
   }
@@ -163,7 +162,7 @@ export class PromptImproverController {
     try {
       res = await api().improvePrompt(this.sessionId(d), d.original, { mode: d.mode, runtime: d.cli });
     } catch (err) {
-      res = { ok: false, error: err && (err as Error).message ? (err as Error).message : String(err) };
+      res = { ok: false, error: reasonOf(err) };
     }
     if (this.dialog !== d) return;
     d.running = false;
@@ -202,7 +201,7 @@ export class PromptImproverController {
       original: d.original, improved: d.improved, mode: d.mode, engine: d.engine, ms: d.ms,
     };
     let res: { ok?: boolean; error?: string } | null;
-    try { res = await api().openPromptImproverWindow(state); } catch (err) { res = { ok: false, error: err ? (err as Error).message : undefined }; }
+    try { res = await api().openPromptImproverWindow(state); } catch (err) { res = { ok: false, error: err ? messageIn(err) : undefined }; }
     if (!res || !res.ok) {
       d.error = (res && res.error) || 'The window could not open.';
       this.render();
@@ -222,7 +221,7 @@ export class PromptImproverController {
     }
     const request: ApplyRequest = { sessionId: this.sessionId(d), cli: d.cli, how, readText: d.read.text, readConfident: !!d.read.confident, text };
     let res: { ok: boolean; error?: string } | null;
-    try { res = await this.host.apply(request); } catch (err) { res = { ok: false, error: err ? (err as Error).message : undefined }; }
+    try { res = await this.host.apply(request); } catch (err) { res = { ok: false, error: err ? messageIn(err) : undefined }; }
     if (this.dialog !== d) return;
     if (!res || !res.ok) {
       d.error = (res && res.error) || 'Not done.';

@@ -5,6 +5,7 @@
 // Run: npx vitest run src/renderer/views/git-changes/render.coverage.test.tsx
 import { expect, test } from 'vitest';
 import { renderGitChanges } from './render';
+import { unchecked } from '../../../../testing/stand-in';
 
 type View = Record<string, unknown>;
 
@@ -18,23 +19,23 @@ interface LoadOptions {
 test('the page loads with the default answers, and a scenario answers over them', async () => {
   let loaded: LoadOptions | undefined;
   const golden = {
-    loadLegacy: (opts: object): Promise<View> => { loaded = opts as LoadOptions; return Promise.resolve({ loaded: true }); },
+    loadLegacy: (opts: object): Promise<View> => { loaded = unchecked<LoadOptions>(opts); return Promise.resolve({ loaded: true }); },
     renderReact: (_element: unknown, opts: object): Promise<View> => Promise.resolve({ rendered: opts }),
   };
   const view = await renderGitChanges(golden, { results: { getProjects: () => Promise.resolve(['mine']) }, time: 42 });
 
   expect(view).toEqual({ rendered: { env: { loaded: true } } });
   expect(loaded).toMatchObject({ page: 'index', time: 42, onScriptError: 'collect' });
-  const results = (loaded as LoadOptions).results;
+  const results = (unchecked<LoadOptions>(loaded)).results;
   expect(await results.remoteAccessStatus()).toEqual({ enabled: false, running: false, port: null, error: null, clients: [], paired: 0 });
   expect(await results.getProjectTree()).toEqual([]);
   expect(await results.getProjects()).toEqual(['mine']);
 });
 
 test('with no answer of its own a scenario gets no projects', async () => {
-  let results = {} as LoadOptions['results'];
+  let results = unchecked<LoadOptions['results']>({});
   const golden = {
-    loadLegacy: (opts: object) => { results = (opts as LoadOptions).results; return Promise.resolve({}); },
+    loadLegacy: (opts: object) => { results = (unchecked<LoadOptions>(opts)).results; return Promise.resolve({}); },
     renderReact: () => Promise.resolve({}),
   };
   await renderGitChanges(golden, { results: {}, time: 0 });

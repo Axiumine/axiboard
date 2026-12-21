@@ -10,6 +10,8 @@ import { alertOnTarget, api, ipc, setUpFilePanel, tabsOf } from '../../../../tes
 import { FakeEditorTabs, panelPage, world } from '../../../../testing/page-doubles/cov12-file-panel-page';
 import type { FakeTab } from '../../../../testing/page-doubles/cov12-file-panel-page';
 import * as panel from './file-panel';
+import { callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 setUpFilePanel();
 
@@ -154,7 +156,7 @@ describe('the project browser', () => {
     panel.toggleProjectBrowser();
     await settle();
     expect(panelPage.bindFileEntryMenu).toHaveBeenCalledWith(q('[data-path="a.ts"]'), '/p', FILE, expect.any(Function));
-    const open = must(panelPage.bindFileEntryMenu.mock.calls.at(-1))[3] as () => Promise<void>;
+    const open = unchecked<() => Promise<void>>(must(callsOf(panelPage.bindFileEntryMenu).at(-1))[3]);
     await open();
     expect(api.readProjectFile).toHaveBeenCalledWith('/p', 'a.ts');
     panel.getSessionState('s1').projectPath = '';
@@ -408,7 +410,7 @@ describe('refitting the terminal', () => {
     world.fits.set('s1', { fit });
     panel.openFileTab('s1', { filePath: '/p/a.ts', content: 'a' });
     expect(fit).toHaveBeenCalled();
-    const fitted = fit.mock.calls.length;
+    const fitted = callsOf(fit).length;
     panel.switchPanel(null);
     expect(fit).toHaveBeenCalledTimes(fitted);
     fit.mockImplementation(() => { throw new Error('not shown'); });
@@ -429,16 +431,16 @@ describe('corners of the panel', () => {
   test('a diff of a session that left, or closed with the panel not built, changes only its state', () => {
     ready();
     panel.openDiffTab('s2', 'd1', DIFF);
-    ipc.closeAllDiffs?.('s2' as never);
+    ipc.closeAllDiffs?.(unchecked('s2'));
     expect(panel.getSessionState('s2').currentTab).toBeNull();
     expect(q('#file-panel')).not.toHaveClass('open');
   });
 
   test('a diff or a tab closed by id for a session with no tab does nothing', () => {
     ready();
-    ipc.closeTab?.('nobody' as never, 'd1' as never);
+    ipc.closeTab?.(unchecked('nobody'), unchecked('d1'));
     panel.getSessionState('s1');
-    ipc.closeTab?.('s1' as never, 'd1' as never);
+    ipc.closeTab?.(unchecked('s1'), unchecked('d1'));
     expect(panel.getSessionState('s1').currentTab).toBeNull();
   });
 
@@ -447,7 +449,7 @@ describe('corners of the panel', () => {
     panel.switchPanel('s1');
     panel.openDiffTab('s1', 'd1', DIFF);
     expect(document.getElementById('file-panel')).toBeNull();
-    await panel.handleDiffAction('s1', must(panel.getSessionState('s1').currentTab as never), 'reject');
+    await panel.handleDiffAction('s1', must(unchecked(panel.getSessionState('s1').currentTab)), 'reject');
     expect(api.mcpDiffResponse).toHaveBeenCalledWith('s1', 'd1', 'reject', null);
     expect(alertOnTarget).not.toHaveBeenCalled();
     expect(panel.getSessionState('s1').currentTab).not.toBeNull();

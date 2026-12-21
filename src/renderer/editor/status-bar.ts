@@ -20,29 +20,15 @@ import {
 import type { IndentationSetting } from './indentation';
 import { PREFS, readPref, togglePref, setPref } from './prefs';
 import { lspStatus, languageServerOf } from './lsp-hook';
+import type { LspStatus } from './lsp-hook';
+import { effectsOf } from './effects';
 import { vimMode } from './vim-hook';
 import { pageProjectOpener } from '../app/page-vendors';
 
 const ICON = (body: string) => `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${body}</svg>`;
 
-/** What the status bar shows of a language server's state (lsp-hook.ts). */
-interface LspStatus {
-  state: string;
-  label?: string;
-  message?: string;
-  install?: string;
-  command?: string;
-  sessionId?: string;
-  projectId?: string;
-}
-
 /** A preference switched from the status bar: a text or an icon. */
-interface BarToggle {
-  name: string;
-  className: string;
-  text?: string;
-  html?: string;
-}
+type BarToggle = { name: string; className: string } & ({ text: string; html?: undefined } | { html: string; text?: undefined });
 
 /** The preferences switched from the status bar, in this order, when the editor has them. */
 const BAR_TOGGLES: BarToggle[] = [
@@ -111,7 +97,7 @@ function lspLabel(status: LspStatus | null | undefined): string {
   const suffix = ({
     starting: ' …', indexing: ' …', error: ' ⚠', 'not-installed': ' (not installed)', off: ' (off)',
     'too-many': ' (paused)', elsewhere: '', stopped: ' (stopped)',
-  } as Record<string, string | undefined>)[status.state] ?? '';
+  } as Record<string, string | undefined>)[String(status.state)] ?? '';
   return `{ } ${name}${suffix}`;
 }
 
@@ -122,65 +108,75 @@ function lspTitle(status: LspStatus | null | undefined): string {
     error: status.message || 'stopped with an error', 'not-installed': `not installed: ${status.install || ''}`,
     off: 'off for this project (its Settings tab)', 'too-many': 'not started: too many language servers are running',
     elsewhere: 'serving another editor of this file', stopped: status.message || 'stopped',
-  } as Record<string, string | undefined>)[status.state] || status.state;
+  } as Record<string, string | undefined>)[String(status.state)] || status.state;
   return `${status.label}: ${what}`;
 }
 
 function lspMenu(view: EditorView): MenuItem[] {
   const link = languageServerOf(view);
-  const status = (link && link.status) as LspStatus | null | undefined;
-  if (!status) return [];
+  if (!link?.status) return [];
+  const { status } = link;
   const items: MenuItem[] = [];
   if (status.sessionId && window.api && window.api.lspRestart) {
     items.push({ label: 'Restart Language Server', run: () => window.api.lspRestart(status.sessionId) });
   } else if (status.state === 'too-many' || status.state === 'stopped') {
-    items.push({ label: 'Start Language Server', run: () => link!.retry() });
+    items.push({ label: 'Start Language Server', run: () => link.retry() });
   }
   if (status.install && status.state === 'not-installed') {
     items.push({ label: 'Copy Install Command', hint: status.command || '', run: () => window.api.writeClipboard(status.install) });
   }
   const openProject = pageProjectOpener();
-  if (status.projectId && typeof openProject === 'function') {
-    items.push({ label: 'Project Language Servers…', run: () => openProject(status.projectId!, { tab: 'settings' }) });
+  const { projectId } = status;
+  if (projectId && typeof openProject === 'function') {
+    items.push({ label: 'Project Language Servers…', run: () => openProject(projectId, { tab: 'settings' }) });
   }
   items.push({ sep: true }, { label: 'Turn Language Servers Off', run: () => setPref('languageServers', false) });
   return items;
 }
 
+/** An item of the bar: `el`, with its class and its title, put in `dom`. */
+function addItem<E extends HTMLElement>(dom: HTMLElement, el: E, className: string, title: string): E {
+  el.className = `cm-status-item ${className}`;
+  if (title) el.title = title;
+  dom.appendChild(el);
+  return el;
+}
+
+/** An item that only tells (a span). */
+const span = (dom: HTMLElement, className: string, title: string): HTMLSpanElement => addItem(dom, document.createElement('span'), className, title);
+
+/** An item that is clicked (a button). */
+function button(dom: HTMLElement, className: string, title: string, onClick: (el: HTMLButtonElement) => void): HTMLButtonElement {
+  const el = addItem(dom, document.createElement('button'), className, title);
+  el.type = 'button';
+  el.addEventListener('mousedown', e => e.preventDefault());
+  el.addEventListener('click', () => onClick(el));
+  return el;
+}
+
 function statusBarPanel(view: EditorView): Panel {
   const dom = document.createElement('div');
   dom.className = 'cm-status-bar';
-  // A button when it has a click handler, else a span (typed as the button: the one that has `type` and `disabled`).
-  const item = (className: string, title: string, onClick?: (el: HTMLButtonElement) => void): HTMLButtonElement => {
-    const el = document.createElement(onClick ? 'button' : 'span') as HTMLButtonElement;
-    el.className = `cm-status-item ${className}`;
-    if (title) el.title = title;
-    if (onClick) {
-      el.type = 'button';
-      el.addEventListener('mousedown', e => e.preventDefault());
-      el.addEventListener('click', () => onClick(el));
-    }
-    dom.appendChild(el);
-    return el;
-  };
-  const toggles = BAR_TOGGLES.filter(toggle => PREFS.has(toggle.name)).map((toggle) => {
-    const el = item(`cm-status-toggle ${toggle.className}`, PREFS.get(toggle.name)!.label, () => togglePref(toggle.name));
-    if (toggle.html) el.innerHTML = toggle.html; else el.textContent = toggle.text!;
-    return { name: toggle.name, el };
+  const toggles = BAR_TOGGLES.flatMap((toggle) => {
+    const pref = PREFS.get(toggle.name);
+    if (!pref) return [];
+    const el = button(dom, `cm-status-toggle ${toggle.className}`, pref.label, () => togglePref(toggle.name));
+    if (toggle.text === undefined) el.innerHTML = toggle.html; else el.textContent = toggle.text;
+    return [{ name: toggle.name, el }];
   });
-  const vim = item('cm-status-vim', 'Vim mode');
+  const vim = span(dom, 'cm-status-vim', 'Vim mode');
   vim.hidden = true;
   const spacer = document.createElement('span');
   spacer.className = 'cm-status-spacer';
   dom.appendChild(spacer);
-  const cursor = item('cm-status-cursor', 'Go to Line (Ctrl+G)', () => openGotoLine(view));
-  const indent = item('cm-status-indent', 'Select Indentation', el => showEditorMenu(indentMenu(view), { anchor: el }, { onClose: () => view.focus() }));
-  const eol = item('cm-status-eol', 'Select End of Line Sequence', el => {
+  const cursor = button(dom, 'cm-status-cursor', 'Go to Line (Ctrl+G)', () => openGotoLine(view));
+  const indent = button(dom, 'cm-status-indent', 'Select Indentation', el => showEditorMenu(indentMenu(view), { anchor: el }, { onClose: () => view.focus() }));
+  const eol = button(dom, 'cm-status-eol', 'Select End of Line Sequence', el => {
     if (canEdit(view.state)) showEditorMenu(eolMenu(view), { anchor: el }, { onClose: () => view.focus() });
   });
-  const encoding = item('cm-status-encoding', 'Encoding');
-  const server = item('cm-status-lsp', '', el => showEditorMenu(lspMenu(view), { anchor: el }, { onClose: () => view.focus() }));
-  const language = item('cm-status-language', 'Select Language Mode', el => showEditorMenu(languageMenu(view), { anchor: el }, { onClose: () => view.focus() }));
+  const encoding = span(dom, 'cm-status-encoding', 'Encoding');
+  const server = button(dom, 'cm-status-lsp', '', el => showEditorMenu(lspMenu(view), { anchor: el }, { onClose: () => view.focus() }));
+  const language = button(dom, 'cm-status-language', 'Select Language Mode', el => showEditorMenu(languageMenu(view), { anchor: el }, { onClose: () => view.focus() }));
 
   function render(state: EditorState) {
     cursor.textContent = cursorLabel(state);
@@ -192,7 +188,7 @@ function statusBarPanel(view: EditorView): Panel {
     const mode = state.field(vimMode, false);
     vim.hidden = !mode;
     vim.textContent = mode ? `-- ${mode} --` : '';
-    const lsp = state.field(lspStatus, false) as LspStatus | null | undefined;
+    const lsp = state.field(lspStatus, false);
     server.hidden = !lsp;
     server.textContent = lspLabel(lsp);
     server.title = lspTitle(lsp);
@@ -208,7 +204,7 @@ function statusBarPanel(view: EditorView): Panel {
     dom,
     top: false,
     update(update: ViewUpdate) {
-      if (update.docChanged || update.selectionSet || update.transactions.some(tr => tr.effects.length || tr.reconfigured)) render(update.state);
+      if (update.docChanged || update.selectionSet || update.transactions.some(tr => effectsOf(tr).length || tr.reconfigured)) render(update.state);
     },
   };
 }

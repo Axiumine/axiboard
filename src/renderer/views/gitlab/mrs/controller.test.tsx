@@ -7,6 +7,7 @@ import { PATH, PROJECT, TARGET, flush, makeCtl, row, setUpWorld, tearDownWorld }
 import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { MRS_STALE_MS, MrsController, mrsController, resetMrsControllers } from './controller';
 import * as detail from './mr-controller';
+import { callsOf } from '../../../../../testing/must';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -171,7 +172,7 @@ describe('the place', () => {
     ctl.bump();
     stop();
     ctl.bump();
-    expect([heard.mock.calls.length, ctl.getVersion()]).toEqual([1, 2]);
+    expect([callsOf(heard).length, ctl.getVersion()]).toEqual([1, 2]);
   });
 });
 

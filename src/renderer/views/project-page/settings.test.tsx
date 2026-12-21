@@ -33,16 +33,16 @@ vi.mock('./ProjectSettings', async () => {
 
 import { chooseProjectIcon, flashSaved, renderSettings, saveProjectIcon, shortPathLabel, showSavedFlash } from './settings';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
 const { own, shell, more, maybeMore } = bags;
-const project = { id: 'p1' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1' });
 const api = { setProjectIcon: vi.fn() };
-const win = window as unknown as { api: typeof api };
 let body: HTMLElement;
 
 beforeEach(() => {
   vi.resetAllMocks();
-  win.api = api;
+  window.api = partly<typeof window.api>(api);
   mocks.ui.savedFlash = undefined;
   body = document.createElement('div');
   document.body.replaceChildren(body);

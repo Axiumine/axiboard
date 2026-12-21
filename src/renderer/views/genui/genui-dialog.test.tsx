@@ -27,13 +27,13 @@ const RECORD = { id: 'aB3dE6gH9j', sessionId: 'session-of-record', projectId: nu
 
 beforeEach(() => {
   api = { getGenUi: vi.fn(), writeClipboard: vi.fn(() => Promise.resolve()) };
-  (window as unknown as { api: Api }).api = api;
+  Object.assign(window, { api: api });
   sendLine.mockClear();
   store = new GenUiStore();
 });
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { api?: Api }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 const mount = () => render(<GenUiDialog store={store} />);

@@ -7,6 +7,7 @@
 // new-project-controller.ts.
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
+import { present } from '../../../common/present';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { activeElementInPage, listenOnBothWindows } from '../sidebar/owner-document';
@@ -18,7 +19,7 @@ import type { NewProjectOptions, NpFolder } from './new-project-controller';
 /** A checkbox the page sets by property, as legacy does (no checked attribute), and reports its changes. */
 function PropCheckbox({ checked, onToggle }: { checked: boolean; onToggle(on: boolean): void }): ReactElement {
   const ref = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => { (ref.current as HTMLInputElement).checked = checked; });
+  useLayoutEffect(() => { present(ref.current, 'checkbox').checked = checked; });
   return <input ref={ref} type="checkbox" onChange={e => onToggle(e.currentTarget.checked)} />;
 }
 
@@ -26,7 +27,7 @@ function PropCheckbox({ checked, onToggle }: { checked: boolean; onToggle(on: bo
 function PropTextInput({ value, placeholder, onInput }: { value: string; placeholder: string; onInput(value: string): void }): ReactElement {
   const ref = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
-    const input = ref.current as HTMLInputElement;
+    const input = present(ref.current, 'text field');
     input.spellcheck = false;
     input.value = value;
   }, []);

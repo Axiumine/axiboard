@@ -4,6 +4,9 @@
 // session, the notices that outlive the app, and the time a session is sorted by. The project views and helpers it calls are
 // stand-ins; the state is the shell's own.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { setApi } from '../../../../testing/apptest-window';
+import { callsOf, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const mocks = vi.hoisted(() => ({
   refreshProjectViews: vi.fn(),
@@ -24,6 +27,7 @@ import {
   app, attentionSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap, sessionSubagentState,
   setProjectWindowInfo, setSessionWindowInfo,
 } from './state';
+import type { AppSession } from './state';
 
 const publishSessionNotices = vi.fn();
 const NOW = Date.parse('2026-06-01T10:00:00.000Z');
@@ -46,7 +50,7 @@ function rows(id: string): readonly [HTMLElement, HTMLElement] {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
-  (window as unknown as { api: unknown }).api = { publishSessionNotices };
+  setApi({ publishSessionNotices });
   localStorage.clear();
   publishSessionNotices.mockClear();
   for (const fn of Object.values(mocks)) fn.mockClear();
@@ -84,7 +88,9 @@ describe('the time a session is sorted by', () => {
     sessionBusyState.set('s1', true);
     expect(sessionEventTime({ sessionId: 's1', modified: '2026-06-02T00:00:00.000Z' })).toBe(NOW);
     expect(sessionEventTime({ sessionId: 'new', modified: 'not a date' })).toBe(0);
-    expect(sessionEventTime({ sessionId: 'new', modified: 1234 })).toBe(1234);
+    expect(sessionEventTime({ sessionId: 'bare' })).toBe(0);
+    // A time kept as a number is not what a session row carries, and still counts.
+    expect(sessionEventTime(unchecked<AppSession>({ sessionId: 'new', modified: 1234 }))).toBe(1234);
   });
 });
 
@@ -97,7 +103,7 @@ describe('the notices that outlive the app', () => {
     expect(notices.ready[0]).toBe('r50');
     expect(notices.attention).toEqual(['a1']);
     saveSessionNotices();
-    expect((JSON.parse(localStorage.getItem('sessionNotices') as string) as { attention: string[] }).attention).toEqual(['a1']);
+    expect((JSON.parse(must(localStorage.getItem('sessionNotices'))) as { attention: string[] }).attention).toEqual(['a1']);
     expect(publishSessionNotices).toHaveBeenCalledWith(notices);
   });
 
@@ -230,9 +236,9 @@ describe('the marks the user changes', () => {
     const [row] = rows('s1');
     markUnread('s1');
     expect(row.classList.contains('response-ready')).toBe(true);
-    const calls = publishSessionNotices.mock.calls.length;
+    const calls = callsOf(publishSessionNotices).length;
     markUnread('s1');
-    expect(publishSessionNotices.mock.calls).toHaveLength(calls);
+    expect(callsOf(publishSessionNotices)).toHaveLength(calls);
     clearUnread('s1');
     expect(row.classList.contains('response-ready')).toBe(false);
     expect(responseReadySessions.has('s1')).toBe(false);

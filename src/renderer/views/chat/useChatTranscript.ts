@@ -6,7 +6,6 @@
 // a change during a read is picked up by reading again. Everything starts
 // over when the session changes.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SessionRead } from '../../../../shared/src/remote/dto-files';
 import { Transcript } from '../../../../shared/src/chat/transcript';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import { useIpcEvent } from '../../state/useIpcEvent';
@@ -57,9 +56,9 @@ export function useChatTranscript(sessionId: string | null): ChatTranscript {
         again.current = false;
         try {
           const first = cursor.current === 0;
-          const result = (first
+          const result = first
             ? await window.api.readSessionTail(id, FIRST_ENTRIES)
-            : await window.api.readSessionEntries(id, cursor.current)) as SessionRead | null | undefined;
+            : await window.api.readSessionEntries(id, cursor.current);
           if (!live()) return;
           if (!result) { setLoading(false); continue; }
           if (result.error) {
@@ -123,7 +122,7 @@ export function useChatTranscript(sessionId: string | null): ChatTranscript {
     const mine = epoch.current;
     const into = transcript.current;
     try {
-      const result = (await window.api.readSessionBefore(id, before, count)) as SessionRead | null | undefined;
+      const result = await window.api.readSessionBefore(id, before, count);
       // Left the session, or its transcript was read again from the start meanwhile: what came is dropped.
       if (epoch.current !== mine || transcript.current !== into) return;
       if (!result) return;

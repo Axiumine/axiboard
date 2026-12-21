@@ -11,6 +11,7 @@ import type { MrCtx } from './mr-actions';
 import { setTab } from './mr-controller';
 import type { Tab } from './model';
 import { StateBadge, Tools } from './parts';
+import { fieldsIn } from '../../../../common/unknown-values';
 
 function Title({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   const { head, detail, ctl } = ctx;
@@ -24,7 +25,7 @@ function Title({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   }
   const stop = (): void => { detail.editing = null; ctl.bump(); };
   return (
-    <form className="iss-title iss-title-edit" onSubmit={(event) => { event.preventDefault(); void saveTitle(ctx, (event.currentTarget.elements.namedItem('title') as HTMLInputElement).value); }}>
+    <form className="iss-title iss-title-edit" onSubmit={(event) => { event.preventDefault(); void saveTitle(ctx, String(fieldsIn(event.currentTarget.elements.namedItem('title')).value)); }}>
       <input name="title" type="text" className="pr-title-input" defaultValue={head.title} maxLength={256} aria-label="Title" autoFocus onKeyDown={(event) => { if (event.key === 'Escape') stop(); }} />
       <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary">Save</button>
       <button type="button" className="ws-btn ws-btn--sm" onClick={stop}>Cancel</button>

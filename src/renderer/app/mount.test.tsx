@@ -3,6 +3,8 @@
 import { act } from 'react';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { dropApi, setApi } from '../../../testing/apptest-window';
+import { instance } from '../../../testing/must';
 import { IslandBoundary } from './IslandBoundary';
 import { isMounted, mountIsland, unmountIsland } from './mount';
 
@@ -60,8 +62,9 @@ describe('mountIsland', () => {
 });
 
 describe('a view that throws while it draws', () => {
-  const w = window as unknown as { api?: { reportPageError?: (entry: unknown) => void } };
-  const sent: { kind: string; message: string; where: string }[] = [];
+  const sent: unknown[] = [];
+  /** Where the entry of the log says it happened. */
+  const whereOf = (entry: unknown): unknown => (typeof entry === 'object' && entry !== null && 'where' in entry ? entry.where : undefined);
   const failing = { now: true };
   const Bomb = () => {
     if (failing.now) throw new Error('bad view');
@@ -71,12 +74,12 @@ describe('a view that throws while it draws', () => {
   beforeEach(() => {
     sent.length = 0;
     failing.now = true;
-    w.api = { reportPageError: (entry) => { sent.push(entry as (typeof sent)[number]); } };
+    setApi({ reportPageError: (entry) => { sent.push(entry); } });
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    delete w.api;
+    dropApi();
     vi.restoreAllMocks();
   });
 
@@ -93,13 +96,13 @@ describe('a view that throws while it draws', () => {
     expect(box.querySelector('section')).toBeNull();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ kind: 'render', message: 'bad view' });
-    expect(sent[0]?.where).toContain('Bomb');
+    expect(String(whereOf(sent[0]))).toContain('Bomb');
     expect(isMounted(box)).toBe(true);
   });
 
   test('the button draws the same view again: it fails again while it must, and shows once it can', () => {
     const box = mountBomb();
-    const button = (): HTMLButtonElement => box.querySelector('button') as HTMLButtonElement;
+    const button = (): HTMLButtonElement => instance(box.querySelector('button'), HTMLButtonElement);
     act(() => button().click());
     expect(box.querySelector('[role="alert"]')).not.toBeNull();
     expect(sent).toHaveLength(2);

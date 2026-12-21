@@ -9,6 +9,8 @@ import { pageDeps, pageHas } from '../src/renderer/views/pull-requests/page-deps
 import { renderProjectPullRequestsTab, prTabState } from '../src/renderer/views/pull-requests/tab';
 import type { Pr, PrTabState, Project } from '../src/renderer/views/pull-requests/tab';
 import { unmountIsland } from '../src/renderer/app/mount';
+import { partly } from './stand-in';
+import { callable } from './must';
 
 export const REPO_A = '/work/demo-a';
 export const REPO_B = '/work/demo-b';
@@ -52,11 +54,11 @@ export type Api = Record<(typeof API_NAMES)[number], ReturnType<typeof vi.fn>>;
 export function installApi(answers: Record<string, unknown> = {}): Api {
   const spy = (name: string): ReturnType<typeof vi.fn> => {
     const given = answers[name];
-    if (typeof given === 'function') return vi.fn(given as (...a: unknown[]) => unknown);
+    if (typeof given === 'function') return vi.fn(callable(given));
     return vi.fn(() => Promise.resolve(name in answers ? given : { ok: false, error: 'Not read in this test.' }));
   };
-  const api = Object.fromEntries(API_NAMES.map(name => [name, spy(name)])) as Api;
-  (window as unknown as { api: Api }).api = api;
+  const api = partly<Api>(Object.fromEntries(API_NAMES.map(name => [name, spy(name)])));
+  Object.assign(window, { api: api });
   return api;
 }
 

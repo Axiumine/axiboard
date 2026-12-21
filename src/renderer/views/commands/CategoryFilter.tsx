@@ -6,6 +6,7 @@
 import * as React from 'react';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
+import { nodeOf } from '../../ui/event-target';
 
 function labelOf(chosen: readonly string[] | null): string {
   if (!chosen) return 'All categories';
@@ -18,7 +19,7 @@ export function CategoryFilter({ categories, chosen, onToggle }: Readonly<{ cate
   React.useEffect(() => {
     if (!isOpen) return undefined;
     const doc = ref.current?.ownerDocument;
-    const onDown = (event: Event): void => { if (!ref.current?.contains(event.target as Node)) setOpen(false); };
+    const onDown = (event: Event): void => { if (!ref.current?.contains(nodeOf(event.target))) setOpen(false); };
     doc?.addEventListener('mousedown', onDown);
     return () => { doc?.removeEventListener('mousedown', onDown); };
   }, [isOpen]);

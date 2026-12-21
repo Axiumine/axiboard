@@ -17,6 +17,8 @@ import { syntaxTree, foldNodeProp, language as languageFacet, StreamLanguage, hi
 import { getStyleTags } from '@lezer/highlight';
 import { languageNameField } from './languages';
 import { leadingColumns } from './indentation';
+import { present } from '../../common/present';
+import { elementOf } from '../ui/event-target';
 
 /** What the sticky header's measure step reads, for its draw step. */
 interface StickyMeasured {
@@ -242,7 +244,7 @@ class StickyScrollView {
     }
     // The text follows a sideways scroll, the numbers stay.
     for (const text of this.dom.querySelectorAll<HTMLElement>('.cm-sticky-text')) text.style.transform = `translateX(${-m.scrollLeft}px)`;
-    const last = this.dom.lastElementChild as HTMLElement | null;
+    const last = this.dom.querySelector<HTMLElement>(':scope > :last-child');
     if (last) last.style.marginTop = m.slide ? `${m.slide}px` : '';
   }
 
@@ -267,7 +269,7 @@ class StickyScrollView {
   }
 
   click(event: MouseEvent): void {
-    const row = (event.target as Element).closest<HTMLElement>('.cm-sticky-line');
+    const row = present(elementOf(event.target), 'click target').closest<HTMLElement>('.cm-sticky-line');
     if (!row || event.button !== 0) return;
     event.preventDefault();
     const line = this.view.state.doc.line(Number(row.dataset.line));

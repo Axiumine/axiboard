@@ -21,9 +21,10 @@ vi.mock('../../app/shell/state', () => ({ sessionMap: () => mocks.sessions }));
 import { foldSplit, splitFolded } from '../projects/split-folds';
 import { revealSessionInProjects, showTrackInDrawer, trackGroupIndex } from './reveal';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
 const { call, state, own } = bags;
-const project = { id: 'p1' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1' });
 const scroll = vi.fn();
 let content: HTMLElement;
 
@@ -182,7 +183,7 @@ describe('revealSessionInProjects', () => {
 
     beforeEach(() => {
       sessionStorage.clear();
-      call.sessionEventTime.mockImplementation((session: unknown) => (session as { time: number }).time);
+      call.sessionEventTime.mockImplementation((session: { time: number }) => session.time);
       call.paneGroupMode.mockReturnValue('track');
       call.projectForSession.mockReturnValue({ project });
     });

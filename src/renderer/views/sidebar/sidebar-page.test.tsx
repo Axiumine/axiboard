@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { buildSidebarPage, copyLook, copyStyle, keepScroll } from './sidebar-page';
 import type { SidebarPage } from './sidebar-page';
+import { unchecked } from '../../../../testing/stand-in';
 
 let frame: HTMLIFrameElement;
 let target: Document;
@@ -13,7 +14,7 @@ let page: SidebarPage | null = null;
 beforeEach(() => {
   frame = document.createElement('iframe');
   document.body.append(frame);
-  target = (frame.contentDocument as Document);
+  target = (unchecked<Document>(frame.contentDocument));
   source = document.implementation.createHTMLDocument('Axiboard');
 });
 

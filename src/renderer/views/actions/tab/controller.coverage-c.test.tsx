@@ -3,7 +3,7 @@
 // The Actions tab's controller on its own, against a canned window.api and stand-ins for the views it calls:
 // reading the workflows, the runs, the dispatch form and the workflow file.
 // Run: npx vitest run src/renderer/views/actions/tab/controller.coverage-c.test.tsx
-import { callArg } from '../../../../../testing/must';
+import { callArg, must } from '../../../../../testing/must';
 import { describe, expect, test, vi } from 'vitest';
 import { ACT_STALE_MS } from './controller';
 import { OTHER, REPO, controllerHarness, flush, repoInfo, started, workflow } from '../../../../../testing/actions-controller-harness';
@@ -124,7 +124,7 @@ describe('the controller: reading the runs', () => {
     await ctl.loadRuns({ quiet: true });
     expect(ctl.state.notice).toBeNull();
     // Quiet over runs that were read: a notice.
-    (entry as NonNullable<typeof entry>).data = { total: 0, runs: [] };
+    must(entry, 'the entry').data = { total: 0, runs: [] };
     await ctl.loadRuns({ quiet: true });
     expect(ctl.state.notice).toEqual({ kind: 'error', text: 'Rate limited' });
     h.api.getActionsRuns.mockResolvedValue({ ok: false });

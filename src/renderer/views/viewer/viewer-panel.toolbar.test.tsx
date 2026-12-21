@@ -12,6 +12,8 @@ import { must, nth } from '../../../../testing/test-dom';
 import { VIEWER_FONT_STEP_EVENT, setViewerFontStep } from './viewer-panel';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelWorld } from './viewer-panel.scenarios';
+import { callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 let world: PanelWorld;
 
@@ -108,12 +110,12 @@ describe('the buttons', () => {
     must(panel.toolbar.saveBtn).click();
     await vi.waitFor(() => { expect(onSave).toHaveBeenCalledWith('/app.js', 'let b;'); });
     must(panel.toolbar.revealBtn).click();
-    expect(world.api.revealFile.mock.calls).toEqual([['/app.js']]);
+    expect(callsOf(world.api.revealFile)).toEqual([['/app.js']]);
     must(panel.toolbar.openExternalBtn).click();
     must(panel.toolbar.copyPathBtn).click();
     must(panel.toolbar.copyContentBtn).click();
     await vi.waitFor(() => { expect(world.api.openFileExternally).toHaveBeenCalledWith('/app.js', null); });
-    expect((navigator.clipboard.writeText as ReturnType<typeof vi.fn>).mock.calls).toEqual([['/app.js'], ['let b;']]);
+    expect(callsOf(vi.mocked(navigator.clipboard.writeText))).toEqual([['/app.js'], ['let b;']]);
   });
 
   test('Open in the default application and Share say what went wrong', async () => {
@@ -196,7 +198,7 @@ describe('the text size', () => {
     panel.open('Notes', '/notes.md', '# One\n\ntext');
     must(panel.toolbar.previewBtn).click();
     const preview = panel.previewEl;
-    const blocks = [...preview.children] as HTMLElement[];
+    const blocks = unchecked<HTMLElement[]>([...preview.children]);
     let tall = false;
     preview.getBoundingClientRect = () => new DOMRect(0, 100, 300, 300);
     nth(blocks, 0).getBoundingClientRect = () => new DOMRect(0, tall ? 40 : 60, 300, tall ? 60 : 40);
@@ -223,7 +225,7 @@ describe('the text size', () => {
     must(panel.toolbar.previewBtn).click();
     panel.previewEl.scrollTop = 20;
     panel.previewEl.getBoundingClientRect = () => new DOMRect(0, 100, 300, 300);
-    for (const block of panel.previewEl.children) (block as HTMLElement).getBoundingClientRect = () => new DOMRect(0, 0, 300, 10);
+    for (const block of panel.previewEl.children) (unchecked<HTMLElement>(block)).getBoundingClientRect = () => new DOMRect(0, 0, 300, 10);
     expect(panel._holdPreviewPlace()).toBeNull();
     panel.previewEl.className = 'viewer-media-preview';
     expect(panel._holdPreviewPlace()).toBeNull();
@@ -234,7 +236,7 @@ describe('the text size', () => {
     panel.open('Notes', '/notes.md', '# One');
     must(panel.toolbar.previewBtn).click();
     const preview = panel.previewEl;
-    const block = preview.children[0] as HTMLElement;
+    const block = unchecked<HTMLElement>(preview.children[0]);
     preview.scrollTop = 50;
     preview.getBoundingClientRect = () => new DOMRect(0, 100, 300, 300);
     block.getBoundingClientRect = () => new DOMRect(0, 80, 300, 100);

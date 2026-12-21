@@ -10,6 +10,7 @@ import { IssuesController } from './controller';
 import type { IssuesRepoData, Page } from './model';
 import { IssuesTab } from './IssuesTab';
 import { pageDeps } from './page-deps';
+import { must } from '../../../../testing/must';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -21,7 +22,7 @@ async function draw(prepare: (ctl: IssuesController) => void = () => {}) {
   const view = render(<IssuesTab ctl={ctl} />);
   const before = view.container.textContent;
   await flush();
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => must(view.container.querySelector<HTMLElement>(selector));
   return { ...view, ctl, pick, before };
 }
 
@@ -88,7 +89,7 @@ describe('the repository tabs', () => {
     const { pick, container, ctl } = await draw();
     expect(pick('#iss-summary').textContent).toBe('acme/widgets');
     expect(container.querySelectorAll('.gg-repo-option')).toHaveLength(2);
-    fireEvent.click(container.querySelector('.gg-repo-name[data-index="1"]') as HTMLElement);
+    fireEvent.click(must(container.querySelector<HTMLElement>('.gg-repo-name[data-index="1"]')));
     await flush();
     expect(ctl.state.selectedRepo).toBe('/code/gadgets');
     expect(pick('#iss-summary').textContent).toBe('acme/gadgets');
@@ -126,11 +127,11 @@ describe('the page it draws', () => {
   test('follows the controller: opening an issue from the list draws its page', async () => {
     world.api.getIssues.mockResolvedValue({ ok: true, nameWithOwner: 'acme/widgets', items: [issue(7)] });
     const { container } = await draw();
-    fireEvent.click(container.querySelector('.pr-row') as HTMLElement);
+    fireEvent.click(must(container.querySelector<HTMLElement>('.pr-row')));
     await flush();
     expect(world.api.getIssue).toHaveBeenCalledWith('p1', PATH, { number: 7 });
     expect(container.querySelector('.iss-title')?.textContent).toContain('Fix the cart');
-    fireEvent.click(container.querySelector('#iss-back') as HTMLElement);
+    fireEvent.click(must(container.querySelector<HTMLElement>('#iss-back')));
     await flush();
     expect(container.querySelector('#iss-list')).not.toBeNull();
   });

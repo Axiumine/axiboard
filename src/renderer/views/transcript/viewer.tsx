@@ -7,9 +7,12 @@
 // through app/shell/state.ts); the entries are drawn by Transcript.tsx. What it
 // called by name it imports (R23); the tests replace its own drawing steps
 // through viewerSeams.
+import type { TranscriptReply } from '../../../common/ipc/p3-answers';
+import { messageIn } from '../../../common/unknown-values';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { setActiveSession } from '../../app/shell/core';
 import { app, el } from '../../app/shell/state';
+import { elementOf } from '../../ui/event-target';
 import { hideAllViewers } from '../plans/controller';
 import { onMessagesShown } from '../project-page/routing';
 import { hideStoppedSession } from '../stopped-session/stopped-session';
@@ -31,8 +34,6 @@ export interface TranscriptSession {
   summary?: string | null;
   [key: string]: unknown;
 }
-
-interface TranscriptReply { error?: string; entries?: JsonlEntry[] }
 
 let search: MessageSearch | null = null;
 
@@ -86,7 +87,7 @@ export function onJsonlFindKey(event: KeyboardEvent): void {
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? event.metaKey : event.ctrlKey;
   if (!mod || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f' || !el('jsonlViewer').getClientRects().length) return;
   // An editor beside the messages (the session's side panel) keeps its own find.
-  const target = event.target as Element | null;
+  const target = elementOf(event.target);
   if (target && typeof target.closest === 'function' && target.closest('.cm-editor, .viewer-toolbar, .viewer-panel-editor, .terminal-search-bar') && !el('jsonlViewer').contains(target)) return;
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -119,7 +120,7 @@ export function openJsonlViewer(session: TranscriptSession): number {
   el('jsonlViewerTitle').textContent = session.name || session.aiTitle || session.summary || session.sessionId;
   el('jsonlViewerSessionId').textContent = session.sessionId;
   setBodyMessage('Loading messages…');
-  onMessagesShown(session as unknown as Parameters<typeof onMessagesShown>[0]);
+  onMessagesShown(session);
   return request;
 }
 
@@ -142,11 +143,11 @@ function keepInView(found: Element): void {
 export async function showJsonlViewer(session: TranscriptSession, call?: WantedCall): Promise<void> {
   const request = openJsonlViewer(session);
 
-  let result: TranscriptReply;
+  let result: TranscriptReply | { error: string | undefined; entries?: never };
   try {
-    result = (await window.api.readSessionJsonl(session.sessionId)) as TranscriptReply;
+    result = await window.api.readSessionJsonl(session.sessionId);
   } catch (error) {
-    result = { error: (error as Error).message };
+    result = { error: messageIn(error) };
   }
   if (!isJsonlViewCurrent(request, session)) return;
 

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the shell's modules read of the page, each looked up when it is used (never at module load:
 // the classic scripts that define them run after the islands bundle).
+import { pageElement, type AppSession } from '../../app/shell/state';
 import { projectsUi } from '../projects/helpers-island';
 import type { PFolder, PProject, PSession, PTrack, ProjectsUi } from '../projects/types';
 
@@ -17,13 +18,7 @@ export const ui = (): ProjectsUi => projectsUi();
 export const projectViewerEl = (): HTMLElement | null => document.getElementById('project-viewer');
 
 /** #main: the main area (legacy `mainEl`). */
-export const mainEl = (): HTMLElement => document.getElementById('main') as HTMLElement;
+export const mainEl = (): HTMLElement => pageElement('main');
 
 /** A session row of the shell as the project helpers type it. */
-export const asSession = (session: unknown): PSession => session as PSession;
-
-/** What a live terminal entry of the shell holds that the shell reads. */
-export interface OpenSessionEntry {
-  element: HTMLElement;
-  session?: PSession;
-}
+export const asSession = (session: AppSession): PSession => session;

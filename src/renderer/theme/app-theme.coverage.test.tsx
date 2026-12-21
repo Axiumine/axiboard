@@ -4,14 +4,15 @@
 // choice kept in localStorage, and the readability fallback of the pages' headers.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as AppThemes from '../../../shared/src/app-themes';
-import type { Slot } from '../../../shared/src/app-themes';
 import { need } from '../../../testing/need-value';
 import palette from './palette.generated.json';
-import { installAppTheme } from './app-theme';
+import { generatedManifest, installAppTheme } from './app-theme';
 import type { AccentColorApi, AppThemeApi, AppThemesApi, ThemeWindow } from './types';
+import { partly } from '../../../testing/stand-in';
+import { fieldsOf } from '../../common/unknown-values';
 
 const win = window as ThemeWindow;
-const manifest = palette.variables as Record<string, Slot>;
+const manifest = generatedManifest(palette.variables);
 const THEME = 'dark-modern';
 const KEY = 'axiboard.appTheme';
 
@@ -127,7 +128,7 @@ describe('the frames', () => {
     api.apply(THEME);
     const theme = need(AppThemes.getAppTheme(THEME), 'theme');
     expect(posted.at(-1)).toEqual({ type: 'axiboard-theme', vars: AppThemes.themeVariables(theme, manifest) });
-    expect((posted.at(-1) as { vars: string }).vars.length).toBeGreaterThan(0);
+    expect(String(fieldsOf(posted.at(-1)).vars).length).toBeGreaterThan(0);
     api.apply(null);
     expect(posted.at(-1)).toEqual({ type: 'axiboard-theme', vars: '' });
   });
@@ -274,7 +275,7 @@ describe('the variables of a theme', () => {
 
   test('the accent is refreshed when there is one, once at install and at each change', () => {
     const refresh = vi.fn(() => '#000000');
-    win.AccentColor = { refresh } as unknown as AccentColorApi;
+    win.AccentColor = partly<AccentColorApi>({ refresh });
     const api = install();
     expect(refresh).toHaveBeenCalledTimes(1);
     api.apply(THEME);

@@ -8,13 +8,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../terminal/terminal-manager', () => ({ fitAndScroll: vi.fn() }));
 
 import { openSessions } from '../../app/shell/state';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
 import {
   claimTilePaneTerminal, mountTilePane, releaseTilePaneTerminal, renderTilePane, tilePaneModel, unmountTilePane,
 } from './TilePane';
 import type { TilePaneConfig, TilePaneHandlers, TilePanePaint } from './TilePane';
+import { instance } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 const NAMES = ['commands', 'improve', 'files', 'window', 'split', 'max', 'remove', 'stop', 'more'] as const;
-const icons = Object.fromEntries(NAMES.map(name => [name, `<i data-icon="${name}"></i>`])) as unknown as TilePaneConfig['icons'];
+const icon = (name: (typeof NAMES)[number]): string => `<i data-icon="${name}"></i>`;
+const icons: TilePaneConfig['icons'] = {
+  commands: icon('commands'), improve: icon('improve'), files: icon('files'), window: icon('window'), split: icon('split'),
+  max: icon('max'), remove: icon('remove'), stop: icon('stop'), more: icon('more'),
+};
 
 function handlers(): TilePaneHandlers {
   return {
@@ -83,7 +90,7 @@ describe('the header', () => {
   it('every button calls its handler with itself, without the header hearing the press', () => {
     const { pane, on } = made();
     for (const name of NAMES) {
-      const button = part(pane, `.tile-btn-${name}`) as HTMLButtonElement;
+      const button = instance(part(pane, `.tile-btn-${name}`), HTMLButtonElement);
       fireEvent.click(button);
       expect(on[name]).toHaveBeenCalledWith(button);
     }
@@ -96,7 +103,7 @@ describe('the header', () => {
     fireEvent.click(header);
     fireEvent.doubleClick(header);
     fireEvent.contextMenu(header);
-    expect([on.headerClick, on.headerDoubleClick, on.headerContextMenu].map(fn => (fn as ReturnType<typeof vi.fn>).mock.calls.length)).toEqual([1, 1, 1]);
+    for (const heard of [on.headerClick, on.headerDoubleClick, on.headerContextMenu]) expect(heard).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -109,7 +116,7 @@ describe('the body', () => {
     expect(part(pane, '.tile-pane-state').textContent).toBe('Stopped');
     renderTilePane(pane, { painted: paint() });
     expect(part(pane, '.tile-pane-state').textContent).toBe('Running');
-    const resume = part(pane, '.tile-resume-btn') as HTMLButtonElement;
+    const resume = instance(part(pane, '.tile-resume-btn'), HTMLButtonElement);
     fireEvent.click(resume);
     expect(on.resume).toHaveBeenCalledWith(resume);
     renderTilePane(pane, { stopped: false });
@@ -137,7 +144,7 @@ describe('the pane\'s model and its terminal', () => {
     element.className = 'terminal-container';
     home.append(element);
     document.body.append(home);
-    openSessions.set('S1', { element } as never);
+    openSessions.set('S1', partly<TerminalEntry>({ element }));
     expect(releaseTilePaneTerminal(pane, home)).toBe(false);
     expect(claimTilePaneTerminal(pane, 'S1')).toBe(true);
     expect(element.parentElement).toBe(part(pane, '.tile-pane-body'));

@@ -4,6 +4,8 @@
 // sidebar's own window first brings the main window forward; other functions, and a press elsewhere, do not.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { OPENERS, revealFromSidebar, withReveal } from './reveal';
+import { callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const reveal = vi.fn();
 const bridge = { justUsed: vi.fn(() => true) };
@@ -11,24 +13,24 @@ const bridge = { justUsed: vi.fn(() => true) };
 beforeEach(() => {
   vi.clearAllMocks();
   bridge.justUsed.mockReturnValue(true);
-  (window as unknown as { api: unknown }).api = { revealMainFromSidebar: reveal };
-  (globalThis as unknown as { sidebarBridge?: unknown }).sidebarBridge = bridge;
+  Reflect.set(window, 'api', { revealMainFromSidebar: reveal });
+  (unchecked<{ sidebarBridge?: unknown }>(globalThis)).sidebarBridge = bridge;
 });
 afterEach(() => {
-  delete (globalThis as unknown as { sidebarBridge?: unknown }).sidebarBridge;
-  delete (window as unknown as { api?: unknown }).api;
+  delete (unchecked<{ sidebarBridge?: unknown }>(globalThis)).sidebarBridge;
+  Reflect.deleteProperty(window, 'api');
 });
 
 test('after a press in the sidebar\'s window the main window comes forward, with the keyboard when asked', () => {
   revealFromSidebar(true);
   revealFromSidebar(false);
-  expect(reveal.mock.calls).toEqual([[true], [false]]);
+  expect(callsOf(reveal)).toEqual([[true], [false]]);
 });
 
 test('with no press there, or no sidebar window, the main window stays where it is', () => {
   bridge.justUsed.mockReturnValue(false);
   revealFromSidebar(true);
-  delete (globalThis as unknown as { sidebarBridge?: unknown }).sidebarBridge;
+  delete (unchecked<{ sidebarBridge?: unknown }>(globalThis)).sidebarBridge;
   revealFromSidebar(true);
   expect(reveal).not.toHaveBeenCalled();
 });

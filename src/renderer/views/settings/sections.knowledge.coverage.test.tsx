@@ -10,6 +10,8 @@ import type { Api } from './settings.scenarios';
 vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')).factories.agents());
 
 import { EditorFields, EditorSection, KnControl, KnowledgeSection, KnowledgeStore, knRenderGlobalSettings, knShowConfigValues } from './sections';
+import { callsOf, first, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 let api: Api;
 
@@ -20,7 +22,7 @@ const drawn = async (store: KnowledgeStore, options?: { follow?: (cb: (event: { 
   await act(async () => { await store.render(options); await flushAll(); });
 };
 const FOUND = { found: { version: '0.6.0', source: 'path', ok: true, path: '/bin/cbm' }, minimum: '0.5.0', pinned: '0.6.0' };
-const binaryCalls = (): unknown[][] => (api.getKnowledgeBinary as ReturnType<typeof vi.fn>).mock.calls;
+const binaryCalls = (): unknown[][] => callsOf(must(api.getKnowledgeBinary));
 const binary = (value: unknown) => api.getKnowledgeBinary?.mockResolvedValue({ binary: value });
 
 test('the editor section draws a switch for each preference the editor has; without a listener a switch still works', () => {
@@ -33,7 +35,7 @@ test('the editor section draws a switch for each preference the editor has; with
   const calls: unknown[][] = [];
   cleanup();
   const again = render(<EditorFields prefs={[{ name: 'minimap', label: 'Minimap', on: false }]} onToggle={(...args) => { calls.push(args); }} />);
-  const second = again.container.querySelector<HTMLInputElement>('.sv-editor-pref') as HTMLInputElement;
+  const second = must(again.container.querySelector<HTMLInputElement>('.sv-editor-pref'));
   second.checked = true;
   second.dispatchEvent(new Event('change', { bubbles: true }));
   expect(calls).toEqual([['minimap', true]]);
@@ -45,7 +47,7 @@ test('the editor section without the editor is empty; with preferences none of w
   cleanup();
   w.cmEditorPrefs = { names: () => ['other'], label: () => 'Other', get: () => true, set: vi.fn(), onChange: () => () => {} };
   const unknown = render(<EditorSection />);
-  expect((unknown.container.querySelector('#sv-editor') as HTMLElement).hidden).toBe(true);
+  expect((first(unknown.container, '#sv-editor')).hidden).toBe(true);
   delete w.cmEditorPrefs;
 });
 
@@ -59,7 +61,7 @@ test('the editor section follows the editor\'s preferences and passes a switch o
   const set = vi.fn((name: string, on: boolean) => { state[name] = on; });
   w.cmEditorPrefs = { names: () => ['minimap'], label: () => 'Minimap', get: (name: string) => state[name], set, onChange: (fn: () => void) => { listeners.push(fn); return () => {}; } };
   const { container } = render(<EditorSection />);
-  const box = container.querySelector<HTMLInputElement>('.sv-editor-pref') as HTMLInputElement;
+  const box = must(container.querySelector<HTMLInputElement>('.sv-editor-pref'));
   box.checked = false;
   box.dispatchEvent(new Event('change', { bubbles: true }));
   expect(set).toHaveBeenCalledWith('minimap', false);
@@ -85,7 +87,7 @@ test('the store says nothing without its element; with it, the line shows and ma
   expect(container.querySelector('#sv-knowledge')?.textContent).toBe('');
   await drawn(store);
   store.say('Saved.');
-  const saved = container.querySelector('[data-kn-saved]') as HTMLElement;
+  const saved = first(container, '[data-kn-saved]');
   expect(saved.textContent).toBe('Saved.');
   store.say('Bad', true);
   expect(saved.classList.contains('kn-error-text')).toBe(true);
@@ -129,7 +131,7 @@ test('a refused setting whose key CBM does not list is shown empty; with no sett
   const { container } = render(<KnowledgeSection store={store} />);
   await drawn(store);
   store.values = {};
-  const limit = container.querySelector<HTMLInputElement>('#sv-kn-auto_index_limit') as HTMLInputElement;
+  const limit = must(container.querySelector<HTMLInputElement>('#sv-kn-auto_index_limit'));
   api.setKnowledgeConfig?.mockResolvedValueOnce({ error: 'No.' });
   limit.value = '3';
   limit.dispatchEvent(new Event('change', { bubbles: true }));
@@ -191,14 +193,14 @@ test('each setting saves as it changes, and says what it saved; a refusal puts a
   const store = new KnowledgeStore();
   const { container } = render(<KnowledgeSection store={store} />);
   await drawn(store);
-  const watch = container.querySelector<HTMLInputElement>('#sv-kn-auto_watch') as HTMLInputElement;
+  const watch = must(container.querySelector<HTMLInputElement>('#sv-kn-auto_watch'));
   watch.checked = false;
   watch.dispatchEvent(new Event('change', { bubbles: true }));
   await act(async () => { await flushAll(); });
   expect(api.setKnowledgeConfig).toHaveBeenCalledWith('auto_watch', 'false');
   expect(container.querySelector('[data-kn-saved]')?.textContent).toBe('Saved auto watch.');
 
-  const limit = container.querySelector<HTMLInputElement>('#sv-kn-auto_index_limit') as HTMLInputElement;
+  const limit = must(container.querySelector<HTMLInputElement>('#sv-kn-auto_index_limit'));
   api.setKnowledgeConfig?.mockResolvedValueOnce({ error: 'Not a number.' });
   limit.value = ' abc ';
   limit.dispatchEvent(new Event('change', { bubbles: true }));
@@ -228,7 +230,7 @@ test('the Lens port defaults to 9749 and saves with the others', async () => {
   const store = new KnowledgeStore();
   const { container } = render(<KnowledgeSection store={store} />);
   await drawn(store);
-  const port = container.querySelector<HTMLInputElement>('[data-kn-key="ui_port"]') as HTMLInputElement;
+  const port = must(container.querySelector<HTMLInputElement>('[data-kn-key="ui_port"]'));
   expect(port.value).toBe('9749');
   port.value = '9000';
   port.dispatchEvent(new Event('change', { bubbles: true }));
@@ -250,7 +252,7 @@ test('CBM\'s settings are put into the controls, all but the field being typed i
   expect(port.value).toBe('1');
   expect(b.value).toBe('z');
   expect(a.checked).toBe(false);
-  const select = root.querySelector('select') as HTMLSelectElement;
+  const select = must(root.querySelector<HTMLSelectElement>('select'));
   knShowConfigValues(root, {}, select);
   expect(select.value).toBe('');
 });
@@ -277,7 +279,7 @@ test('changes made elsewhere: the settings are read again and shown, a program c
   await act(async () => { await on.hold.cb({}); });
   await act(async () => { await on.hold.cb({ reason: 'other' }); });
   expect(api.getKnowledgeBinary).toHaveBeenCalledTimes(3);
-  await act(async () => { await (on.hold.cb as (event?: unknown) => Promise<void> | void)(undefined); });
+  await act(async () => { await on.hold.cb(unchecked(undefined)); });
 });
 
 test('a config change that cannot be read, or arrives when there are no settings, leaves the controls as they are', async () => {
@@ -310,14 +312,14 @@ test('a change that arrives after the section was drawn again is ignored; one th
   await act(async () => { await stale({ reason: 'binary' }); await stale({ reason: 'config' }); });
   expect(binaryCalls()).toHaveLength(before);
 
-  const port = container.querySelector<HTMLInputElement>('[data-kn-key="ui_port"]') as HTMLInputElement;
+  const port = must(container.querySelector<HTMLInputElement>('[data-kn-key="ui_port"]'));
   port.focus();
   await act(async () => { await on.hold.cb({ reason: 'binary' }); });
   expect(binaryCalls()).toHaveLength(before);
   await act(async () => { port.blur(); await flushAll(); });
   expect(binaryCalls()).toHaveLength(before + 1);
 
-  const again = container.querySelector<HTMLInputElement>('[data-kn-key="ui_port"]') as HTMLInputElement;
+  const again = must(container.querySelector<HTMLInputElement>('[data-kn-key="ui_port"]'));
   again.focus();
   await act(async () => { await on.hold.cb({ reason: 'latest' }); });
   await drawn(store, { follow: on.follow });
@@ -355,7 +357,7 @@ test('Download says it is downloading, shows why it failed and enables the butto
   const store = new KnowledgeStore();
   const { container } = render(<KnowledgeSection store={store} />);
   await drawn(store);
-  const button = container.querySelector<HTMLButtonElement>('[data-kn-act="download"]') as HTMLButtonElement;
+  const button = must(container.querySelector<HTMLButtonElement>('[data-kn-act="download"]'));
   fireEvent.click(button);
   expect(button.disabled).toBe(true);
   await act(async () => { await flushAll(); });

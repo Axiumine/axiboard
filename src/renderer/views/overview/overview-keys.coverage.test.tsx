@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { demoSessions, installBrowserParts, mocks, pageVariable, resetOverviewModules, resetWorld } from '../../../../testing/overview-kit';
 import { app } from '../../app/shell/state';
 import * as ov from './overview';
+import { first, instance, must } from '../../../../testing/must';
+import { setActiveSession } from '../../app/shell/core';
 
-type PageVar = ReturnType<typeof pageVariable>;
-const lastFocus = (): string | undefined => mocks.setActiveSession.mock.calls.at(-1)?.[0] as string | undefined;
+const lastFocus = (): string | null | undefined => vi.mocked(setActiveSession).mock.calls.at(-1)?.[0];
 /** The key as the page hears it: on the window, in the capture phase. */
 function press(init: KeyboardEventInit, target: EventTarget = document.body): KeyboardEvent {
   const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
@@ -100,7 +101,7 @@ describe('the arrows', () => {
     expect(press({ key: 'ArrowRight' }).defaultPrevented).toBe(false);
     expect(press({ key: 'a', ctrlKey: true }).defaultPrevented).toBe(false);
     expect(press({ key: 'x', code: 'KeyX', ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(false);
-    const terminalInput = document.querySelector('.xterm-helper-textarea') as HTMLElement;
+    const terminalInput = first(document, '.xterm-helper-textarea');
     expect(press({ key: 'ArrowRight', ctrlKey: true }, terminalInput).defaultPrevented).toBe(true);
   });
 
@@ -125,8 +126,8 @@ describe('the brackets', () => {
   test('go through the cards in order, round the ends', () => {
     fourCards();
     /** The card a key leaves in focus, with the keyboard back on the page. */
-    const from = (id: string, run: () => unknown): string | undefined => {
-      (document.activeElement as HTMLElement).blur();
+    const from = (id: string, run: () => unknown): string | null | undefined => {
+      instance(document.activeElement, HTMLElement).blur();
       app.activeSessionId = id;
       run();
       return lastFocus();
@@ -159,7 +160,7 @@ describe('Esc', () => {
     ov.toggleOverviewMaximize('S2-0000');
     const outside = document.createElement('div');
     document.body.appendChild(outside);
-    expect(press({ key: 'Escape' }, document.querySelector('.xterm-helper-textarea') as HTMLElement).defaultPrevented).toBe(false);
+    expect(press({ key: 'Escape' }, first(document, '.xterm-helper-textarea')).defaultPrevented).toBe(false);
     const field = document.createElement('input');
     document.body.appendChild(field);
     expect(press({ key: 'Escape' }, field).defaultPrevented).toBe(false);
@@ -167,7 +168,7 @@ describe('Esc', () => {
     mocks.openContextMenu.mockReturnValue({});
     expect(press({ key: 'Escape' }).defaultPrevented).toBe(false);
     mocks.openContextMenu.mockReturnValue(null);
-    expect(press({ key: 'Escape' }, ov.ovState.cardsEl as HTMLElement).defaultPrevented).toBe(true);
+    expect(press({ key: 'Escape' }, must(ov.ovState.cardsEl)).defaultPrevented).toBe(true);
     expect(ov.overviewMaximizedId()).toBeNull();
   });
 
@@ -179,7 +180,10 @@ describe('Esc', () => {
 
 describe('the page variables of the tests\' worlds', () => {
   test('read and write the module\'s own variables', () => {
-    const [overviewPrefs, overviewScope, sessionOverviewReady, overviewLifecycle] = (['overviewPrefs', 'overviewScope', 'sessionOverviewReady', 'overviewLifecycle'] as const).map(pageVariable) as [PageVar, PageVar, PageVar, PageVar];
+    const overviewPrefs = pageVariable('overviewPrefs');
+    const overviewScope = pageVariable('overviewScope');
+    const sessionOverviewReady = pageVariable('sessionOverviewReady');
+    const overviewLifecycle = pageVariable('overviewLifecycle');
     expect(overviewPrefs.get()).toBeNull();
     expect(overviewScope.get()).toBeNull();
     expect(sessionOverviewReady.get()).toBe(false);

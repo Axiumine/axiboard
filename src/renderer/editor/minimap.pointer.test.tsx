@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { EditorView } from '@codemirror/view';
 import { MINIMAP_WIDTH, MinimapView } from './minimap';
 import { closeEditors, draw, installCanvas, open } from '../../../testing/editor/minimap-kit';
+import { must } from '../../../testing/must';
 import { nth } from '../../../testing/nth';
 
 const DOC = Array.from({ length: 10 }, (_, i) => `line ${i + 1}`).join('\n');
@@ -25,7 +26,7 @@ describe('the wheel', () => {
 
   test('scrolls the text, and keeps the page from scrolling too', () => {
     const { view, scroller } = open(DOC);
-    scroller.scrollBy = vi.fn((x: number, y: number) => { scroller.scrollTop += y; scroller.scrollLeft += x; }) as never;
+    Object.assign(scroller, { scrollBy: vi.fn((x: number, y: number) => { scroller.scrollTop += y; scroller.scrollLeft += x; }) });
     const event = wheel(view, { deltaY: 30, deltaX: 5 });
     expect(scroller.scrollBy).toHaveBeenCalledWith(5, 30);
     expect(scroller.scrollTop).toBe(30);
@@ -34,13 +35,13 @@ describe('the wheel', () => {
 
   test('at the end of the text it lets whatever is around the editor scroll', () => {
     const { view, scroller } = open(DOC);
-    scroller.scrollBy = vi.fn() as never;
+    scroller.scrollBy = vi.fn();
     expect(wheel(view, { deltaY: 30 }).defaultPrevented).toBe(false);
   });
 
   test('with Ctrl held (a zoom) it does nothing', () => {
     const { view, scroller } = open(DOC);
-    scroller.scrollBy = vi.fn() as never;
+    scroller.scrollBy = vi.fn();
     expect(wheel(view, { deltaY: 30, ctrlKey: true }).defaultPrevented).toBe(false);
     expect(scroller.scrollBy).not.toHaveBeenCalled();
   });
@@ -72,8 +73,7 @@ describe('the pointer', () => {
     plugin.dom.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     const wanted = Math.floor((40 + (layout?.offset ?? 0)) / 2) + 1;
-    const effect = (nth(dispatch.mock.calls, 0)[0] as { effects: { value: { range: { from: number } } } }).effects;
-    expect(effect.value.range.from).toBe(view.state.doc.line(wanted).from);
+    expect(nth(dispatch.mock.calls, 0)[0]).toMatchObject({ effects: { value: { range: { from: view.state.doc.line(wanted).from } } } });
     expect(plugin.slider.classList.contains('cm-minimap-dragging')).toBe(true);
     expect(plugin.dom.setPointerCapture).toHaveBeenCalledWith(3);
     plugin.dom.dispatchEvent(pointer('pointermove', TOP + 90));
@@ -122,7 +122,7 @@ describe('the pointer', () => {
 
   test('a drag is never faster than a pixel of the minimap for a pixel of the slider\'s travel', () => {
     const { scroller, plugin } = drawn();
-    const stubbed = { ...plugin.layout, total: 1, sliderHeight: 50 } as NonNullable<typeof plugin.layout>;
+    const stubbed = { ...must(plugin.layout), total: 1, sliderHeight: 50 };
     plugin.layout = stubbed;
     const y = TOP + stubbed.sliderTop + 1;
     const start = scroller.scrollTop;

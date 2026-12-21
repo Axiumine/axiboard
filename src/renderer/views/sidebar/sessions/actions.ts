@@ -87,7 +87,7 @@ export function toggleArchive(session: SidebarSession): Promise<void> {
  * search result. Every view shows the change at once; main tells the phones (projects-changed).
  */
 export async function toggleSessionStar(session: SidebarSession): Promise<void> {
-  const result = await window.api.toggleStar(session.sessionId) as unknown as boolean | { starred?: boolean; starTint?: number | null } | null;
+  const result = await window.api.toggleStar(session.sessionId);
   // An older main answered with the flag alone.
   const starred = typeof result === 'object' && result ? result.starred : result;
   session.starred = starred ? 1 : 0;

@@ -15,10 +15,12 @@ function propName(name: string): string {
   return name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 }
 
+const isElement = (node: Node): node is Element => node.nodeType === 1;
+
 function convert(node: Node, key: number): React.ReactNode {
   if (node.nodeType === 3) return node.nodeValue;
-  if (node.nodeType !== 1) return null;
-  const el = node as Element;
+  if (!isElement(node)) return null;
+  const el = node;
   const props: Record<string, unknown> = { key };
   for (const attr of Array.from(el.attributes)) props[propName(attr.name)] = attr.value;
   const children = Array.from(el.childNodes).map(convert);

@@ -25,6 +25,7 @@
 // 'app-theme-changed'.
 import type { AppTheme, EditorPalette, RegionColors, Slot } from '../../../shared/src/app-themes';
 import type { AppThemeApi, ThemeWindow } from './types';
+import { present } from '../../common/present';
 
 const KEY = 'axiboard.appTheme';
 // The elements whose colours scripts set: stars, project and track marks,
@@ -39,18 +40,29 @@ const ATTRIBUTES = ['style', 'fill', 'stroke'];
 
 type Kept = Record<string, { original: string; written: string }>;
 type Variables = Record<string, string>;
-type Nested = { [key: string]: string | Nested | unknown };
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
 
 /** `object`'s colours as variables named after their keys, under `prefix`. */
-function variables(prefix: string, object: Nested, out: Variables): Variables {
-  for (const [key, value] of Object.entries(object)) {
+function variables(prefix: string, object: object, out: Variables): Variables {
+  for (const [key, value] of Object.entries<unknown>({ ...object })) {
     const name = `${prefix}-${kebab(key)}`;
     if (typeof value === 'string') out[name] = value;
-    else if (value && typeof value === 'object' && !Array.isArray(value)) variables(name, value as Nested, out);
+    else if (value && typeof value === 'object' && !Array.isArray(value)) variables(name, value, out);
   }
   return out;
+}
+
+/** A comment or a text is not painted: an element, by its node type (a frame's nodes are of other classes). */
+const isElement = (node: Node): node is Element => node.nodeType === 1;
+
+/**
+ * The generated manifest (scripts/css-vars), each variable with its slot: the slots are Slots by construction, which
+ * the types of an imported JSON cannot say.
+ */
+export function generatedManifest(variables: object): Record<string, Slot>;
+export function generatedManifest(variables: object): object {
+  return variables;
 }
 
 /**
@@ -59,7 +71,7 @@ function variables(prefix: string, object: Nested, out: Variables): Variables {
  */
 export function installAppTheme(win: ThemeWindow, manifest: Record<string, Slot>): AppThemeApi {
   const document = win.document;
-  const Themes = win.AppThemes!;
+  const Themes = present(win.AppThemes, 'AppThemes');
   const root = document.documentElement;
 
   let theme: AppTheme | null = null;
@@ -73,7 +85,7 @@ export function installAppTheme(win: ThemeWindow, manifest: Record<string, Slot>
 
   function remember(id: unknown): void {
     try {
-      if (Themes.getAppTheme(id)) win.localStorage.setItem(KEY, id as string);
+      if (Themes.getAppTheme(id)) win.localStorage.setItem(KEY, String(id));
       else win.localStorage.removeItem(KEY);
     } catch { /* as before */ }
   }
@@ -83,8 +95,8 @@ export function installAppTheme(win: ThemeWindow, manifest: Record<string, Slot>
   /** The style sheet of the theme's variables (the sheets', then its own) and of the code highlighted outside the editors. */
   function themeCss(current: AppTheme, palette: EditorPalette, regions: RegionColors): string {
     const { tokens, rules, ...editor } = palette;
-    const vars = variables('--cm', editor, variables('--vs', regions as unknown as Nested, {}));
-    for (const [kind, style] of Object.entries(tokens)) vars[`--code-${kind}`] = (style as { color: string }).color;
+    const vars = variables('--cm', editor, variables('--vs', regions, {}));
+    for (const [kind, style] of Object.entries(tokens)) vars[`--code-${kind}`] = String(style.color);
     const alpha = (color: string, share: number) => `color-mix(in srgb, ${color} ${share}%, transparent)`;
     // The pages' headers: the title bar's colour, unless muted text would fade on it
     // (Dark+'s grey, Quiet Light's purple); then the editor tabs', then the page's.
@@ -108,8 +120,8 @@ export function installAppTheme(win: ThemeWindow, manifest: Record<string, Slot>
       '--cm-change-changed': recolor.color('#8be9fd'),
       '--cm-change-deleted': recolor.color('#ff5555'),
     });
-    const declarations = (style: Record<string, string>) => Object.entries(style).map(([k, v]) => `${kebab(k)}: ${v};`).join(' ');
-    const code = rules.map((rule, i) => `:root[data-app-theme] .sbt-${i} { ${declarations(rule.style as Record<string, string>)} }`);
+    const declarations = (style: object) => Object.entries<unknown>({ ...style }).map(([k, v]) => `${kebab(k)}: ${String(v)};`).join(' ');
+    const code = rules.map((rule, i) => `:root[data-app-theme] .sbt-${i} { ${declarations(rule.style)} }`);
     const sheets = Themes.themeVariables(current, manifest);
     const own = Object.entries(vars).map(([k, v]) => `  ${k}: ${v};`).join('\n');
     return [`:root[data-app-theme] {\n${sheets ? `${sheets}\n` : ''}${own}\n}`, ...code].join('\n');
@@ -134,10 +146,9 @@ export function installAppTheme(win: ThemeWindow, manifest: Record<string, Slot>
   }
 
   function paintTree(node: Node): void {
-    if (node.nodeType !== 1) return;
-    const element = node as Element;
-    if (element.matches(INLINE)) paintElement(element);
-    if (element.firstElementChild) element.querySelectorAll(INLINE).forEach(paintElement);
+    if (!isElement(node)) return;
+    if (node.matches(INLINE)) paintElement(node);
+    if (node.firstElementChild) node.querySelectorAll(INLINE).forEach(paintElement);
   }
 
   // ── Frames ─────────────────────────────────────────────────────────

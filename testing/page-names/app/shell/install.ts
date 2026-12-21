@@ -18,6 +18,7 @@ import * as statusBar from '../../../../src/renderer/app/shell/status-bar';
 import { publishSessionOpeners } from './open-session';
 import { publishAppState } from './state';
 import { publishWindowMode } from './window-mode';
+import { pageWindow } from '../../publish';
 
 type AnyFunction = (...args: never[]) => unknown;
 
@@ -27,7 +28,7 @@ const GLOBALS: Record<string, AnyFunction>[] = [
   projects.globals, openSession.globals, tabs.globals, init.globals, statusBar.globals,
 ];
 
-export function installAppShell(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installAppShell(target: Record<string, unknown> = pageWindow()): void {
   publishWindowMode(target);
   publishAppState({ planPanel: () => core.planPanel() }, target);
   // launchNewSession and openSession: open-session.ts's chains (a session or project window replaces them).

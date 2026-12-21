@@ -22,8 +22,8 @@ import { gitCommitToast, openCommitDialog } from './commit-dialog';
 import type { Project } from './changes-store';
 
 export const pageDeps = {
-  selectedProject: (): Project | null | undefined => projectHelpers().selectedProject() as unknown as Project | null,
-  projectTab: (project: Project): string => projectHelpers().projectTab(project as never),
+  selectedProject: (): Project | null | undefined => projectHelpers().selectedProject(),
+  projectTab: (project: Project): string => projectHelpers().projectTab(project),
   projectGitView: (project: Project): string => projectGitView(project),
   fileIconHtml: (name: string, opts?: { dir: boolean; open: boolean }): string => fileIconHtml(name, opts),
   showContextMenu: (items: readonly MenuEntry[], position?: MenuPosition | null): unknown => showContextMenu(items, position),

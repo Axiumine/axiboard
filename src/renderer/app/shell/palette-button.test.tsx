@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({ opened: vi.fn(), keys: [] as ((keys: string) => vo
 vi.mock('../../views/project-files/quick-open', () => ({ openCommandPalette: h.opened }));
 vi.mock('../shortcuts/bindings', () => ({ followKeys: (_id: string, show: (keys: string) => void) => { h.keys.push(show); show(' (⇧⌘P)'); } }));
 
+import { byId } from '../../../../testing/must';
 import { startPaletteButton } from './palette-button';
 
 beforeEach(() => { document.body.innerHTML = ''; h.opened.mockClear(); h.keys = []; });
@@ -15,7 +16,7 @@ beforeEach(() => { document.body.innerHTML = ''; h.opened.mockClear(); h.keys = 
 test('a click opens the palette, and the tip says the keys it has now', () => {
   document.body.innerHTML = '<button id="command-palette-btn" data-tip="Command palette"></button>';
   startPaletteButton();
-  const button = document.getElementById('command-palette-btn') as HTMLElement;
+  const button = byId('command-palette-btn');
   expect(button.dataset.tip).toBe('Command palette (⇧⌘P)');
   h.keys[0]?.('');
   expect(button.dataset.tip).toBe('Command palette');

@@ -11,6 +11,7 @@ vi.mock('../../ui/overlay-target', async () => (await import('./controller.scena
 
 import { TaskManagerController } from './controller';
 import { TaskManagerBody } from './TaskManager';
+import { must } from '../../../../testing/must';
 
 const NOW = Date.UTC(2026, 0, 1, 12, 0, 0);
 
@@ -157,7 +158,7 @@ describe('the processes of a row', () => {
   test('a row opens to its tree, with a Kill button for each process but the first', async () => {
     const { container, controller } = await drawn(usage([owner]));
     expect(container.querySelector('.pm-procs')).toBeNull();
-    fireEvent.click(q(container, '.pm-expand') as HTMLElement);
+    fireEvent.click(must(q(container, '.pm-expand')));
     expect(controller.getSnapshot().expanded.has('session:a')).toBe(true);
     const procs = all(container, '.pm-proc:not(.pm-proc-head)');
     expect(procs).toHaveLength(3);
@@ -175,13 +176,13 @@ describe('the processes of a row', () => {
 
   test('a tree with no process says so, and a long one is cut at 60 rows', async () => {
     const empty = await drawn(usage([sessionOwner('a', { found: true, processes: [] })]));
-    fireEvent.click(q(empty.container, '.pm-expand') as HTMLElement);
+    fireEvent.click(must(q(empty.container, '.pm-expand')));
     expect(q(empty.container, '.pm-proc-empty')?.textContent).toBe('No process found for this PID.');
     empty.unmount();
     for (const [count, expected] of [[61, '…and 1 more process, 10 MB in all.'], [63, '…and 3 more processes, 30 MB in all.']] as const) {
       const many = Array.from({ length: count }, (_, i) => proc(1000 + i, { depth: i ? 1 : 0 }));
       const { container, unmount } = await drawn(usage([sessionOwner('a', { found: true, processes: many })]));
-      fireEvent.click(q(container, '.pm-expand') as HTMLElement);
+      fireEvent.click(must(q(container, '.pm-expand')));
       expect(all(container, '.pm-proc:not(.pm-proc-head)')).toHaveLength(60);
       expect(q(container, '.pm-proc-empty')?.textContent).toBe(expected);
       unmount();
@@ -190,7 +191,7 @@ describe('the processes of a row', () => {
 
   test('a process already asked to end offers SIGKILL', async () => {
     const { container, controller } = await drawn(usage([owner]));
-    fireEvent.click(q(container, '.pm-expand') as HTMLElement);
+    fireEvent.click(must(q(container, '.pm-expand')));
     await act(async () => { fireEvent.click(at(all(container, '.pm-proc [data-action="kill"]'), 0)); await Promise.resolve(); });
     expect(api.killOwnedProcess).toHaveBeenCalledWith({ kind: 'session', id: 'a' }, 11, false);
     act(() => { controller.render(); });
@@ -204,23 +205,23 @@ describe('the processes of a row', () => {
 describe('the buttons of a row', () => {
   test('Open shows the session, Stop asks to stop it, and then Force kill takes its place', async () => {
     const { container, host } = await drawn(usage([sessionOwner('a', { found: true })]));
-    fireEvent.click(q(container, '[data-action="open"]') as HTMLElement);
+    fireEvent.click(must(q(container, '[data-action="open"]')));
     expect(host.calls.openOwner).toHaveBeenCalledWith({ kind: 'session', id: 'a' });
     let finish: (value: { ok: boolean }) => void = () => {};
     api.stopOwner.mockReturnValueOnce(new Promise((done) => { finish = done; }));
-    fireEvent.click(q(container, '[data-action="stop"]') as HTMLElement);
+    fireEvent.click(must(q(container, '[data-action="stop"]')));
     expect(q(container, '.pm-btn-stop')?.textContent).toBe('Stopping…');
     expect(q(container, '.pm-btn-stop')?.hasAttribute('disabled')).toBe(true);
     expect(q(container, '.pm-badge-stop')?.textContent).toBe('stopping…');
     await act(async () => { finish({ ok: true }); await vi.advanceTimersByTimeAsync(0); });
     expect(q(container, '[data-action="force"]')?.textContent).toBe('Force kill');
-    await act(async () => { fireEvent.click(q(container, '[data-action="force"]') as HTMLElement); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { fireEvent.click(must(q(container, '[data-action="force"]'))); await vi.advanceTimersByTimeAsync(0); });
     expect(api.forceStopOwner).toHaveBeenCalledWith({ kind: 'session', id: 'a' });
   });
 
   test('a click on an action of an owner that is gone does nothing', async () => {
     const { container, controller } = await drawn(usage([sessionOwner('a', { found: true })]));
-    const button = q(container, '[data-action="stop"]') as HTMLElement;
+    const button = must(q(container, '[data-action="stop"]'));
     button.dataset.key = 'session:gone';
     fireEvent.click(button);
     expect(page.confirmOnTarget).not.toHaveBeenCalled();
@@ -229,7 +230,7 @@ describe('the buttons of a row', () => {
 
   test('a button with an action that is not known does nothing', async () => {
     const { container } = await drawn(usage([sessionOwner('a', { found: true })]));
-    const button = q(container, '[data-action="stop"]') as HTMLElement;
+    const button = must(q(container, '[data-action="stop"]'));
     button.dataset.action = 'unknown';
     fireEvent.click(button);
     expect(page.confirmOnTarget).not.toHaveBeenCalled();
@@ -237,9 +238,9 @@ describe('the buttons of a row', () => {
 
   test('clicking the name toggles the row, a click on nothing in particular does not', async () => {
     const { container, controller } = await drawn(usage([sessionOwner('a', { found: true })]));
-    fireEvent.click(q(container, '.pm-name') as HTMLElement);
+    fireEvent.click(must(q(container, '.pm-name')));
     expect(controller.getSnapshot().expanded.has('session:a')).toBe(true);
-    fireEvent.click(q(container, '.pm-footnote') as HTMLElement);
+    fireEvent.click(must(q(container, '.pm-footnote')));
     expect(controller.getSnapshot().expanded.size).toBe(1);
   });
 });

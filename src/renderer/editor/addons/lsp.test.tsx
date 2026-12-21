@@ -7,6 +7,7 @@ import { EditorView } from '@codemirror/view';
 import { LSPPlugin } from '@codemirror/lsp-client';
 import { installFakeServer } from '../lsp-fake.scenarios';
 import type { FakeServer } from '../lsp-fake.scenarios';
+import { unchecked } from '../../../../testing/stand-in';
 
 type Lsp = typeof import('./lsp');
 
@@ -41,7 +42,7 @@ interface JoinOptions { file?: string; doc?: string; session?: Record<string, un
 
 /** An editor joined to the session's client, for a file. */
 function joined(lsp: Lsp, { file = '/proj/a.ts', doc = 'let a = 1;', session: sessionExtra = {}, onState }: JoinOptions = {}) {
-  const connection = lsp.connect(stub(), session('s1', sessionExtra), { file, onState: onState as never });
+  const connection = lsp.connect(stub(), session('s1', sessionExtra), { file, onState: onState ?? null });
   const host = document.createElement('div');
   document.body.append(host);
   const view = new EditorView({ doc, extensions: connection.extension, parent: host });
@@ -153,12 +154,16 @@ describe('the sessions of the main process', () => {
 });
 
 describe('the app\'s workspace', () => {
-  const workspaceOf = (view: EditorView) => LSPPlugin.get(view)?.client.workspace as InstanceType<Lsp['AppWorkspace']>;
+  const workspaceOf = (lsp: Lsp, view: EditorView) => {
+    const workspace = LSPPlugin.get(view)?.client.workspace;
+    if (!(workspace instanceof lsp.AppWorkspace)) throw new Error('the client has no app workspace');
+    return workspace;
+  };
 
   test('finds a file by its URI, or by the path the URI stands for', async () => {
     const lsp = await load();
     const { view } = joined(lsp, { file: '/proj/a~b.ts' });
-    const workspace = workspaceOf(view);
+    const workspace = workspaceOf(lsp, view);
     expect(workspace.getFile(lsp.fileUri('/proj/a~b.ts'))?.view).toBe(view);
     expect(workspace.getFile('file:///proj/a~b.ts')?.view).toBe(view);
     expect(workspace.getFile('file:///proj/other.ts')).toBeNull();
@@ -168,7 +173,7 @@ describe('the app\'s workspace', () => {
   test('opens a file once, and closes it only for the editor that opened it', async () => {
     const lsp = await load();
     const { view } = joined(lsp);
-    const workspace = workspaceOf(view);
+    const workspace = workspaceOf(lsp, view);
     const uri = lsp.fileUri('/proj/a.ts');
     expect(workspace.files).toHaveLength(1);
     workspace.openFile(uri, 'typescript', view);
@@ -180,14 +185,14 @@ describe('the app\'s workspace', () => {
     expect(workspace.files).toHaveLength(0);
     await vi.waitFor(() => expect(server.methods()).toContain('textDocument/didClose'));
     workspace.openFile(uri, 'typescript', view);
-    workspace.closeFile(uri, null as never);
+    workspace.closeFile(uri, unchecked<EditorView>(null));
     expect(workspace.files).toHaveLength(0);
   });
 
   test('counts the versions of each file from 0', async () => {
     const lsp = await load();
     const { view } = joined(lsp);
-    const workspace = workspaceOf(view);
+    const workspace = workspaceOf(lsp, view);
     expect(workspace.nextVersion('file:///x')).toBe(0);
     expect(workspace.nextVersion('file:///x')).toBe(1);
     expect(workspace.nextVersion('file:///y')).toBe(0);
@@ -196,7 +201,7 @@ describe('the app\'s workspace', () => {
   test('hands the unsent changes of the files over once, with their versions', async () => {
     const lsp = await load();
     const { view } = joined(lsp, { doc: 'abc' });
-    const workspace = workspaceOf(view);
+    const workspace = workspaceOf(lsp, view);
     const file = workspace.files.at(0);
     expect(workspace.syncFiles()).toEqual([]);
     view.dispatch({ changes: { from: 3, insert: 'd' } });
@@ -214,7 +219,7 @@ describe('the app\'s workspace', () => {
   test('reads a file nobody has open through the app, and gives the open one as it is', async () => {
     const lsp = await load();
     const { view } = joined(lsp);
-    const workspace = workspaceOf(view);
+    const workspace = workspaceOf(lsp, view);
     expect(await workspace.requestFile(lsp.fileUri('/proj/a.ts'))).toBe(workspace.files[0]);
     server.api.readFileForPanel.mockResolvedValueOnce({ ok: true, content: 'one\r\ntwo\nthree' });
     const read = await workspace.requestFile('file:///proj/other.ts');
@@ -234,7 +239,7 @@ describe('the app\'s workspace', () => {
   test('shows a file where the editor that jumps says, or nowhere', async () => {
     const lsp = await load();
     const { view, connection } = joined(lsp);
-    const workspace = workspaceOf(view);
+    const workspace = workspaceOf(lsp, view);
     expect(await workspace.displayFile(lsp.fileUri('/proj/a.ts'))).toBe(view);
     expect(await workspace.displayFile('file:///proj/other.ts')).toBeNull();
     const opener = vi.fn(() => Promise.resolve(view));

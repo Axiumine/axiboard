@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 import { chevronRight, menuPlacement, menuRowClass, menuSideClass, submenuPlacement } from './menu-model';
 import type { MenuEntry, MenuItem, MenuPosition } from './menu-model';
 import { useOverlayTarget } from './overlay-target';
+import { nodeOf } from './event-target';
 
 export type { MenuEntry, MenuItem, MenuPosition } from './menu-model';
 
@@ -122,7 +123,7 @@ export function ContextMenu({ items, position, onClose }: ContextMenuProps): Rea
   useEffect(() => {
     const doc = target.document;
     const onPointerDown = (e: Event) => {
-      const node = e.target as Node | null;
+      const node = nodeOf(e.target);
       const inside = !!menu.current?.contains(node) || [...scope.subs].some(s => s.contains(node));
       if (!inside) scope.close();
     };

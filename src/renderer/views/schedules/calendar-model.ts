@@ -56,7 +56,7 @@ export function dayKey(ms: number): string {
 
 /** The first day of the week for a locale: 0 is Sunday, 1 Monday; Monday when the browser does not say. */
 export function firstWeekday(locale: string = navigator.language): number {
-  const place = new Intl.Locale(locale) as unknown as { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } };
+  const place: Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } } = new Intl.Locale(locale);
   const info = place.getWeekInfo?.() ?? place.weekInfo;
   return info ? info.firstDay % 7 : 1;
 }

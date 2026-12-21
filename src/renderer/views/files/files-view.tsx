@@ -27,19 +27,18 @@ import {
 import type { AgentFiles, FileEntry, FilesFilter, FilesGroup, OpenedFiles } from './files-list';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { page } from './page';
-import type { EditorTab, EditorTabsHandle, FileRead, MenuItem, MenuPosition } from './page';
+import type { EditorTab, EditorTabsHandle, MenuItem, MenuPosition } from './page';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { byIdInPage, queryInPage } from '../sidebar/owner-document';
 import { countOpenFiles, followEditorFiles, openFilesSignature } from './open-files';
 import type { OpenEditorFile } from './open-files';
 import { draftsSignature, fileBaseName, lookAgain, unsavedFile, type Draft } from './not-answering';
+import type { FileReadAnswer } from '../../../common/ipc/types';
+import type { AddedFilesAnswer } from '../../../common/ipc/files-answers';
+import { present } from '../../../common/present';
+import type { FileActionChange } from '../viewer/file-actions';
 
 /** The bits of window.api this file calls whose answers it reads. */
-interface OpenedChange extends OpenedFiles {
-  added?: string[];
-  rejected?: { filePath: string; reason: string }[];
-}
-
 /** What the list shows, drawn again when the selection, the marked file or a fold changes. */
 let filesView: FilesListView | null = null;
 let shownGroups: GroupModel[] = [];
@@ -80,7 +79,7 @@ const FILES_ICONS = {
 const content = (): HTMLElement => page.el('memory-content');
 const filterSelect = (): HTMLSelectElement | null => byIdInPage<HTMLSelectElement>('files-filter-select');
 /** The memory tab of the sidebar. */
-const memoryTab = (): Element | null => queryInPage('.sidebar-tab[data-tab="memory"]');
+const memoryTab = (): HTMLElement | null => queryInPage<HTMLElement>('.sidebar-tab[data-tab="memory"]');
 
 function isAgentFilePath(filePath: string): boolean {
   const data = cachedMemoryData;
@@ -97,8 +96,8 @@ export async function loadFiles({ keepSearch = false }: { keepSearch?: boolean }
   // A draft's file that did not answer is looked up again too; the tab does not wait for it.
   if (cachedDrafts.some(draft => draft.unreachable)) void loadDrafts();
   const [memories, opened] = await Promise.all([
-    (window.api.getMemories() as Promise<AgentFiles | null>).catch(() => null),
-    (window.api.getOpenedFiles() as Promise<OpenedFiles | null>).catch(() => null),
+    window.api.getMemories().catch(() => null),
+    window.api.getOpenedFiles().catch(() => null),
   ]);
   if (memories) cachedMemoryData = memories;
   if (opened) cachedOpenedFiles = knownOpened(opened);
@@ -229,7 +228,7 @@ export function renderFiles(matchIds: Set<string> | null = null): void {
   if (sections.pinned.length) {
     groups.push({ key: '__pinned__', label: 'Pinned', className: 'files-pinned-group', project: null, rows: groupRows(sections.pinned) });
   }
-  const shownPinned = sections.pinnedGroups.map(g => g.pinKey as string);
+  const shownPinned = sections.pinnedGroups.map(g => String(g.pinKey));
   const projectGroup = (group: FilesGroup, pinned: boolean): GroupModel => ({
     key: group.key, label: group.label, className: '', rows: groupRows(group.files),
     project: group.pinKey ? { key: group.pinKey, pinned, shownPinned } : null,
@@ -333,7 +332,7 @@ const filesListActions: FilesListActions = {
 // --- Files with unsaved changes ---
 
 async function loadDrafts(): Promise<void> {
-  const drafts = await (window.api.listDrafts() as Promise<Draft[] | null>).catch(() => null);
+  const drafts = await window.api.listDrafts().catch(() => null);
   if (!Array.isArray(drafts)) return;
   const changed = draftsSignature(drafts) !== draftsSignature(cachedDrafts);
   cachedDrafts = drafts;
@@ -443,13 +442,13 @@ async function openSeveral(paths: string[], target: string): Promise<void> {
 // --- Changes to the list ---
 
 async function toggleFilePinned(filePath: string, pinned: boolean): Promise<void> {
-  try { applyOpenedFiles(await window.api.setFilePinned(filePath, pinned) as OpenedFiles); }
+  try { applyOpenedFiles(await window.api.setFilePinned(filePath, pinned)); }
   catch (err) { alertOnTarget(errorMessage(err) || 'Could not change the pin.'); }
 }
 
 async function moveFilePinned(filePath: string, toIndex: number | null | undefined): Promise<void> {
   if (toIndex === null || toIndex === undefined) return;
-  try { applyOpenedFiles(await window.api.movePinnedFile(filePath, toIndex) as OpenedFiles); }
+  try { applyOpenedFiles(await window.api.movePinnedFile(filePath, toIndex)); }
   catch (err) { alertOnTarget(errorMessage(err) || 'Could not move the file.'); }
 }
 
@@ -458,13 +457,13 @@ function isPinnedFilePath(filePath: string): boolean {
 }
 
 async function toggleProjectPinned(key: string, pinned: boolean): Promise<void> {
-  try { applyOpenedFiles(await window.api.setFilesProjectPinned(key, pinned) as OpenedFiles); }
+  try { applyOpenedFiles(await window.api.setFilesProjectPinned(key, pinned)); }
   catch (err) { alertOnTarget(errorMessage(err) || 'Could not change the pin.'); }
 }
 
 async function moveProjectPinned(key: string, toIndex: number | null | undefined): Promise<void> {
   if (toIndex === null || toIndex === undefined) return;
-  try { applyOpenedFiles(await window.api.movePinnedFilesProject(key, toIndex) as OpenedFiles); }
+  try { applyOpenedFiles(await window.api.movePinnedFilesProject(key, toIndex)); }
   catch (err) { alertOnTarget(errorMessage(err) || 'Could not move the project.'); }
 }
 
@@ -476,7 +475,7 @@ async function moveProjectPinned(key: string, toIndex: number | null | undefined
 async function removeFileFromList(filePath: string, { confirmed = false }: { confirmed?: boolean } = {}): Promise<void> {
   if (!confirmed && isPinnedFilePath(filePath)
     && !confirmOnTarget(`“${fileBaseName(filePath)}” is pinned. Are you sure you want to remove it from the list?\n\nIt is unpinned too. The file itself stays on disk.`)) return;
-  try { applyOpenedFiles(await window.api.removeOpenedFile(filePath) as OpenedFiles); }
+  try { applyOpenedFiles(await window.api.removeOpenedFile(filePath)); }
   catch (err) { alertOnTarget(errorMessage(err) || 'Could not remove the file from the list.'); }
 }
 
@@ -556,12 +555,12 @@ export async function openFileHere(filePath: string, { line, column }: { line?: 
   let tab = tabs.find(filePath);
   // A file already open keeps its tab, with whatever is typed in it.
   if (!tab?.loaded) {
-    let result: FileRead;
-    try { result = (await window.api.readFileForPanel(filePath)) as FileRead; } catch (err) { result = { ok: false, error: errorMessage(err) }; }
+    let result: FileReadAnswer | null | undefined;
+    try { result = await window.api.readFileForPanel(filePath); } catch (err) { result = { ok: false, error: errorMessage(err) }; }
     if (request !== filesOpenRequest) return null;
     tab = tabs.find(filePath);
     // Unsaved text of a file that is gone is still shown, to be saved again.
-    const draft = result?.ok ? null : (window.api.getDraft?.(filePath) as { base?: string } | null | undefined);
+    const draft = result?.ok ? null : window.api.getDraft?.(filePath);
     if (!result?.ok && !draft) {
       if (tab && !tab.loaded) tabs.remove(tab);
       if (await page.openUnsupportedFile(result, filePath)) return null;
@@ -569,7 +568,8 @@ export async function openFileHere(filePath: string, { line, column }: { line?: 
       return null;
     }
     tab = tabs.add(filePath);
-    if (!tab.loaded) tabs.fill(tab, draft ? (draft.base as string) : result.content || '', draft ? { missing: true } : result);
+    const text = typeof result?.content === 'string' ? result.content : '';
+    if (!tab.loaded) tabs.fill(tab, draft ? draft.base : text, draft ? { missing: true } : present(result, 'file read'));
   }
 
   showFilesViewer();
@@ -580,7 +580,7 @@ export async function openFileHere(filePath: string, { line, column }: { line?: 
 }
 
 /** After a file action of an explorer: the tabs follow a rename or a move, and close what went to the Trash. */
-export async function applyFilesViewFileAction(change: unknown): Promise<void> {
+export async function applyFilesViewFileAction(change: FileActionChange): Promise<void> {
   const tabs = ensureFilesEditor();
   for (const tab of [...tabs.tabs]) {
     const next = page.remapFileActionPath(tab.path, change);
@@ -593,7 +593,7 @@ export async function applyFilesViewFileAction(change: unknown): Promise<void> {
 export function openFileInWindow(filePath: string): Promise<void> {
   return (window.api.openFileWindow(filePath) as Promise<unknown>).then((opened) => {
     if (!opened) alertOnTarget(`Could not open ${fileBaseName(filePath)} in a window: it is no longer there.`);
-  }).catch(err => alertOnTarget(errorMessage(err) || 'Could not open the window.'));
+  }).catch((err: unknown) => alertOnTarget(errorMessage(err) || 'Could not open the window.'));
 }
 
 /** The editor's pop-out: what it shows, saved first, in a window of its own. */
@@ -617,8 +617,8 @@ function saveFilesViewFile(filePath: string, text: string, options?: { create?: 
  */
 export async function openDroppedFiles(paths: string[], target: string): Promise<void> {
   if (!paths.length) return;
-  let result: OpenedChange | null;
-  try { result = (await window.api.addOpenedFiles(paths)) as OpenedChange | null; } catch (err) { alertOnTarget(errorMessage(err) || 'Could not open the files.'); return; }
+  let result: AddedFilesAnswer;
+  try { result = await window.api.addOpenedFiles(paths); } catch (err) { alertOnTarget(errorMessage(err) || 'Could not open the files.'); return; }
   if (!result) return;
   applyOpenedFiles(result);
   if (result.rejected?.length) {
@@ -631,7 +631,7 @@ export async function openDroppedFiles(paths: string[], target: string): Promise
   // Open here: the Files tab, with the file in sight.
   if (target !== 'window') {
     if (currentFilter() === 'agents') setFilesFilter('all');
-    if (page.activeTab() !== 'memory') (memoryTab() as HTMLElement | null)?.click();
+    if (page.activeTab() !== 'memory') memoryTab()?.click();
     else renderFiles(filesMatchIds);
   }
   await openSeveral(files, target);

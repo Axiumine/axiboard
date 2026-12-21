@@ -126,11 +126,14 @@ function rectOf(target: { getBoundingClientRect?: () => DOMRect }): { top: numbe
   return rect ? { top: rect.top, bottom: rect.bottom, height: rect.height } : { top: 0, bottom: 0, height: 0 };
 }
 
+/** By its nodeType: the detached sidebar's window has classes of its own. */
+const isElementNode = (node: Node): node is Element => node.nodeType === 1;
+
 /** How long new messages wait before the search runs again. */
 const REFRESH_DELAY = 80;
 
 export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
-  const page = window as unknown as HighlightPage;
+  const page: HighlightPage = window;
   let regex: RegExp | null = null;
   let matches: Match[] = [];
   let active = -1;
@@ -202,8 +205,8 @@ export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
           if (child.nodeType === 3) {
             nodes.push({ node: child, start: text.length });
             text += child.nodeValue || '';
-          } else if (child.nodeType === 1) {
-            visit(child as Element);
+          } else if (isElementNode(child)) {
+            visit(child);
           }
         }
         const id = el.getAttribute('data-find-block');

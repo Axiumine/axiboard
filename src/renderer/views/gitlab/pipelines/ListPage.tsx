@@ -15,6 +15,7 @@ const mrUrl = (base: string, iid: number): string => `${base}/-/merge_requests/$
 function Row({ pipeline, store, base, now }: Readonly<{ pipeline: Pipeline; store: PipelinesStore; base: string; now: Date }>): ReactElement {
   const open = (): void => store.go({ kind: 'pipeline', id: pipeline.id });
   const state = stateOf(pipeline.status);
+  const { mrIid } = pipeline;
   const onKey = (event: KeyboardEvent): void => { if (event.key === 'Enter' && event.target === event.currentTarget) open(); };
   return (
     <div className="act-run" role="listitem" data-pipeline={pipeline.id} tabIndex={0} aria-label={`${state.a11y}: ${titleOf(pipeline)}`} onClick={open} onKeyDown={onKey}>
@@ -26,9 +27,9 @@ function Row({ pipeline, store, base, now }: Readonly<{ pipeline: Pipeline; stor
         </div>
       </div>
       <div className="act-run-branch">
-        {pipeline.mrIid === null ? <span className="act-branch" title={pipeline.ref}>{pipeline.ref}</span> : (
+        {mrIid === null ? <span className="act-branch" title={pipeline.ref}>{pipeline.ref}</span> : (
           <span className="act-branch">
-            <button type="button" className="act-link" data-act="open-mr" title="Open the merge request on GitLab" onClick={(e) => { e.stopPropagation(); openOutside(mrUrl(base, pipeline.mrIid as number)); }}>!{pipeline.mrIid}</button>
+            <button type="button" className="act-link" data-act="open-mr" title="Open the merge request on GitLab" onClick={(e) => { e.stopPropagation(); openOutside(mrUrl(base, mrIid)); }}>!{mrIid}</button>
           </span>
         )}
       </div>
@@ -42,11 +43,15 @@ function Row({ pipeline, store, base, now }: Readonly<{ pipeline: Pipeline; stor
 }
 
 /** The filters: the two that are lists apply at once, the two that are typed apply on Enter or when left. */
+/** Object.keys, typed as the object's own keys. */
+function keysOf<T extends object>(table: T): (keyof T & string)[];
+function keysOf(table: object): string[] { return Object.keys(table); }
+
 function FilterBar({ store }: Readonly<{ store: PipelinesStore }>): ReactElement {
   const [typed, setTyped] = useState({ ref: store.filters.ref, username: store.filters.username });
   const apply = (extra: Partial<Filters> = {}): void => {
     const next = { ...typed, ...extra };
-    const changed = (Object.keys(next) as (keyof Filters)[]).some(key => next[key] !== store.filters[key]);
+    const changed = keysOf(next).some(key => next[key] !== store.filters[key]);
     if (changed) store.setFilters(next);
   };
   const text = (key: 'ref' | 'username', placeholder: string): ReactElement => (

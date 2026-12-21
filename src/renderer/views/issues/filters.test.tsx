@@ -17,6 +17,8 @@ import { filterValues, openFilter, stateTab } from './filters';
 import type { FilterKey } from './filters';
 import { resetIssuesTabState } from './model';
 import { pageDeps } from './page-deps';
+import { must } from '../../../../testing/must';
+import type { MenuItem } from '../../ui/menu-model';
 
 const untouched = { ...pageDeps };
 const PATH = '/code/widgets';
@@ -35,7 +37,7 @@ let ctl: IssuesController;
 beforeEach(() => {
   resetIssuesTabState();
   vi.resetAllMocks();
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   Object.assign(pageDeps, { savedRemote: () => null });
   candidateItems = { users: people, labels, milestones };
   api.getIssueCandidates.mockImplementation((_id: unknown, _path: unknown, opts: { kind: string }) => Promise.resolve({ ok: true, items: candidateItems[opts.kind] }));
@@ -51,8 +53,7 @@ const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0)
 const queryIs = (query: string): void => { ctl.repoData(PATH).query = query; };
 const query = (): string => ctl.repoData(PATH).query;
 
-interface Row { label?: string; head?: string; icon?: string; hint?: string; onClick?: () => void }
-const rows = (): Row[] => menuMock.mock.lastCall?.[0] as Row[];
+const rows = (): MenuItem[] => must(menuMock.mock.lastCall)[0].filter((row): row is MenuItem => !!row);
 const labelsOf = (): (string | undefined)[] => rows().map(row => row.head ?? row.label);
 const ticked = (): (string | undefined)[] => rows().filter(row => row.icon === TICK).map(row => row.label);
 const choose = (label: string): void => { rows().find(row => row.label === label)?.onClick?.(); };
@@ -271,7 +272,7 @@ describe('milestone', () => {
 });
 
 describe('labels', () => {
-  const popover = (): SidePickerOptions => pickerMock.mock.lastCall?.[0] as SidePickerOptions;
+  const popover = (): SidePickerOptions => must(pickerMock.mock.lastCall?.[0]);
 
   test('opens the labels\' popover at the button, with the labels the query names ticked', async () => {
     queryIs('is:open label:bug');

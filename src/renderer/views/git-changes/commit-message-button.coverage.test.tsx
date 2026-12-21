@@ -6,11 +6,13 @@
 import { afterEach, expect, test } from 'vitest';
 import { gitCommitGenerateButton } from './commit-message-button';
 import type { CommitInputContext } from './commit-dialog';
+import { must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const tick = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 
 afterEach(() => {
-  for (const toast of document.querySelectorAll('.git-commit-toast')) (toast as HTMLElement).click();
+  for (const toast of document.querySelectorAll('.git-commit-toast')) (unchecked<HTMLElement>(toast)).click();
   document.body.replaceChildren();
 });
 
@@ -20,12 +22,12 @@ function context(): { ctx: CommitInputContext; slot: HTMLElement; input: HTMLInp
   document.body.appendChild(input);
   const slot = document.createElement('span');
   document.body.appendChild(slot);
-  const ctx = {
+  const ctx = unchecked<CommitInputContext>({
     projectId: 'p', repoPath: '/r', input, slot,
     ready: Promise.resolve({ stagedFiles: ['a.js'] }),
     getMessage: () => input.value,
     setMessage(text: string) { input.value = text; },
-  } as unknown as CommitInputContext;
+  });
   return { ctx, slot, input };
 }
 
@@ -50,7 +52,7 @@ test('a dialog opened before the previous button was ready takes the first one a
   gitCommitGenerateButton(second.ctx);
   await tick();
   expect(first.slot.querySelector('button')).toBeNull();
-  expect((second.slot.querySelector('button') as HTMLButtonElement).disabled).toBe(false);
+  expect((must(second.slot.querySelector<HTMLButtonElement>('button'))).disabled).toBe(false);
 });
 
 test('a second click while the message is being written does not ask again', async () => {
@@ -60,7 +62,7 @@ test('a second click while the message is being written does not ask again', asy
   const { ctx, slot, input } = context();
   gitCommitGenerateButton(ctx);
   await tick();
-  const button = slot.querySelector('button') as HTMLButtonElement;
+  const button = must(slot.querySelector<HTMLButtonElement>('button'));
   button.click();
   button.click();
   await tick();
@@ -75,7 +77,7 @@ test('a call that throws an Error says its message', async () => {
   const { ctx, slot } = context();
   gitCommitGenerateButton(ctx);
   await tick();
-  (slot.querySelector('button') as HTMLButtonElement).click();
+  (must(slot.querySelector<HTMLButtonElement>('button'))).click();
   await tick();
   expect(toasts()).toEqual(['git is gone']);
 });
@@ -87,7 +89,7 @@ test('a call that rejects with something that is not an Error says its message f
   const { ctx, slot } = context();
   gitCommitGenerateButton(ctx);
   await tick();
-  (slot.querySelector('button') as HTMLButtonElement).click();
+  (must(slot.querySelector<HTMLButtonElement>('button'))).click();
   await tick();
   expect(toasts()).toEqual(['plain object']);
 });
@@ -98,9 +100,9 @@ test('a failed answer with no error text, or no answer, says the staged changes 
     const { ctx, slot } = context();
     gitCommitGenerateButton(ctx);
     await tick();
-    (slot.querySelector('button') as HTMLButtonElement).click();
+    (must(slot.querySelector<HTMLButtonElement>('button'))).click();
     await tick();
     expect(toasts()).toEqual(['Could not read the staged changes.']);
-    for (const toast of document.querySelectorAll('.git-commit-toast')) (toast as HTMLElement).click();
+    for (const toast of document.querySelectorAll('.git-commit-toast')) (unchecked<HTMLElement>(toast)).click();
   }
 });

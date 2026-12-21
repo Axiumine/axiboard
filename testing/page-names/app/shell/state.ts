@@ -9,7 +9,7 @@ import {
   SIDEBAR_MIN_WIDTH, app, attentionSessions, el, ideLostSessions, openSessions, pendingSessions, responseReadySessions, searchExcluded,
   sessionBusyState, sessionEventTimes, sessionMap, sessionSubagentState,
 } from '../../../../src/renderer/app/shell/state';
-import type { AppLets, ElementName } from '../../../../src/renderer/app/shell/state';
+import { byName, keysOf } from '../../../must';
 
 let published = false;
 
@@ -22,7 +22,7 @@ export function publishAppState(extra: Record<string, () => unknown> = {}, targe
   if (published && target === window) return;
   if (target === window) published = true;
   installBridge();
-  for (const name of Object.keys(app) as (keyof AppLets)[]) {
+  for (const name of keysOf(app)) {
     define(name, { get: () => app[name], set: (v: never) => { app[name] = v; } });
   }
   const consts: Record<string, unknown> = {
@@ -33,6 +33,6 @@ export function publishAppState(extra: Record<string, () => unknown> = {}, targe
   };
   for (const [name, value] of Object.entries(consts)) define(name, { value, writable: true });
   define('sessionMap', { get: () => sessionMap() });
-  for (const name of Object.keys(ELEMENT_IDS) as ElementName[]) define(name, { get: () => el(name) });
-  (target as Record<string, unknown>)._openSessions = openSessions;
+  for (const name of keysOf(ELEMENT_IDS)) define(name, { get: () => el(name) });
+  byName(target)._openSessions = openSessions;
 }

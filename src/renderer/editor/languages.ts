@@ -31,6 +31,8 @@ import { draculaHighlightStyle } from '@ddietr/codemirror-themes/theme/dracula';
 import { tokenClassHighlighter } from './theme';
 import { highlightCode } from '@lezer/highlight';
 import { StyleModule } from 'style-mod';
+import { effectsOf } from './effects';
+import { present } from '../../common/present';
 
 // ── Languages ────────────────────────────────────────────────────────
 // The languages Axiboard highlights: a file by its name or extension, and
@@ -126,9 +128,14 @@ const CODE_LANGUAGES: CodeLanguage[] = [
   { name: 'Markdown', alias: ['md'], extensions: ['md', 'mdx', 'markdown'], support: () => markdownSupport() },
 ];
 
+/** What `support` makes, which colours once its add-on (if any) is loaded. */
+function madeBy(support: LanguageFactory): LanguageSupport {
+  return present([support()].find((made): made is LanguageSupport => made instanceof LanguageSupport), 'language support');
+}
+
 /** The same languages for Markdown code blocks, each made when a block first needs it. */
 const CODE_BLOCK_LANGUAGES = CODE_LANGUAGES.map(({ name, alias, extensions, filename, support }) =>
-  LanguageDescription.of({ name, alias, extensions, filename, load: async () => { if (support.lazy) await loadAddon(support.addon!); return support() as LanguageSupport; } }));
+  LanguageDescription.of({ name, alias, extensions, filename, load: async () => { if (support.addon) await loadAddon(support.addon); return madeBy(support); } }));
 
 function markdownSupport(): LanguageSupport {
   return markdown({ base: markdownLanguage, codeLanguages: CODE_BLOCK_LANGUAGES });
@@ -138,8 +145,8 @@ function markdownSupport(): LanguageSupport {
 
 /** The entry of CODE_LANGUAGES for a file, by its name, then its extension; null when it is none of them. */
 function languageEntry(filename?: string | null): CodeLanguage | null {
-  const base = (filename || '').split(/[\\/]/).pop()!;
-  const ext = base.includes('.') ? base.split('.').pop()!.toLowerCase() : '';
+  const base = (filename || '').replace(/^[^]*[\\/]/, '');
+  const ext = base.includes('.') ? base.slice(base.lastIndexOf('.') + 1).toLowerCase() : '';
   return CODE_LANGUAGES.find(l => l.filename && l.filename.test(base))
     || CODE_LANGUAGES.find(l => l.extensions && l.extensions.includes(ext))
     || null;
@@ -176,8 +183,8 @@ function highlightCodeLines(code: unknown, filename?: string | null): string[] |
   const entry = languageEntry(filename);
   const text = String(code ?? '');
   if (!entry || text.length > MAX_HIGHLIGHT) return null;
-  if (!highlightSupports.has(entry.name)) highlightSupports.set(entry.name, entry.support() as LanguageSupport);
-  const support = highlightSupports.get(entry.name)!;
+  const support = highlightSupports.get(entry.name) ?? madeBy(entry.support);
+  highlightSupports.set(entry.name, support);
   // The highlight style's rules reach the page with an editor; without one yet, here.
   if (!draculaStyleMounted && draculaHighlightStyle.module && typeof document !== 'undefined') {
     StyleModule.mount(document, draculaHighlightStyle.module);
@@ -221,7 +228,7 @@ const languageCompartment = new Compartment();
 const languageNameField = StateField.define<string>({
   create() { return 'Markdown'; },
   update(value, tr) {
-    for (const e of tr.effects) if (e.is(setLanguageName)) return e.value;
+    for (const e of effectsOf(tr)) if (e.is(setLanguageName)) return e.value;
     return value;
   },
 });

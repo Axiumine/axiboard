@@ -10,11 +10,14 @@ import type { InstallerRun, InstallersState } from '../../../common/installers/s
 import type { CommandPaletteController, Confirm, Palette } from './controller';
 import { InstallDialog } from './InstallDialog';
 import { InstallersController } from './installers-controller';
+import { partly } from '../../../../testing/stand-in';
+import { callsOf } from '../../../../testing/must';
+import type { CommandCatalog } from '../../../../shared/src/command-catalog-model';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 function ask(action: Confirm['action']) {
-  const act = vi.fn();
+  const act = vi.fn<(action: string) => void>();
   render(<InstallDialog name="superpowers" confirm={{ id: 'd1', action, question: 'It installs.', expect: 'It tells you.' }} act={act} />);
   return { act, user: userEvent.setup() };
 }
@@ -47,8 +50,8 @@ async function openTab(runs: InstallersState['runs'] = {}) {
   const runInstaller = vi.fn();
   const send = vi.fn();
   vi.stubGlobal('api', { getInstallers: () => Promise.resolve(list), onInstallersChanged: () => () => {}, runInstaller });
-  const palette = { sessionId: 's1', catalog: { cli: 'claude', target: 'agent' }, tab: 'installers', query: '', selected: 0, confirm: null } as unknown as Palette;
-  const controller = new InstallersController({ palette, send, target: () => null, render: vi.fn(), redraw: vi.fn() } as unknown as CommandPaletteController);
+  const palette = partly<Palette>({ sessionId: 's1', catalog: partly<CommandCatalog>({ cli: 'claude', target: 'agent' }), tab: 'installers', query: '', selected: 0, confirm: null });
+  const controller = new InstallersController(partly<CommandPaletteController>({ palette, send, target: () => null, render: vi.fn(), redraw: vi.fn() }));
   await controller.open();
   return { controller, palette, runInstaller, send };
 }
@@ -71,5 +74,5 @@ test('the notification comes within the time limit, which starts after an instal
 test('an answer to a question nobody asked does nothing, nor does an action there is not', async () => {
   const { controller, runInstaller, send } = await openTab();
   for (const asked of ['confirm', 'cancel', 'unknown']) await controller.act(asked);
-  expect([runInstaller.mock.calls, send.mock.calls]).toEqual([[], []]);
+  expect([callsOf(runInstaller), callsOf(send)]).toEqual([[], []]);
 });

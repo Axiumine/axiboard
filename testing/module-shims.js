@@ -86,6 +86,8 @@ function stateShim() {
   const lines = [
     "export const app = new Proxy({}, { get: (_, key) => __axGlobal(key), set: (_, key, value) => { __axSetGlobal(key, value); return true; } });",
     'export function el(name) { return __axGlobal(name); }',
+    "export function pageElement(id) { return document.getElementById(id); }",
+    'export function inFolder(session) { return session; }',
     "export function sessionMap() { return __axGlobal('sessionMap'); }",
     "export function projectWindow() { return __axGlobal('PROJECT_WINDOW') ?? null; }",
     "export function sessionWindow() { return __axGlobal('SESSION_WINDOW') ?? null; }",

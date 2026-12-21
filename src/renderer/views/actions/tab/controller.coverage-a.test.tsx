@@ -4,14 +4,13 @@
 // actApi, the data helpers, the polling delay and the controller's state.
 // Run: npx vitest run src/renderer/views/actions/tab/controller.coverage-a.test.tsx
 import { describe, expect, test, vi } from 'vitest';
+import { must } from '../../../../../testing/must';
 import { pageDeps } from '../page-deps';
 import { ACT_BACKGROUND_POLL_MS, ACT_LIST_POLL_MS, ACT_RUN_POLL_MS, actApi, actEntry, actPollDelay, actRemoteOpts, actRepoData, actRunsKey, actTabState, actWorkflow, resetActionsTabState } from './controller';
 import type { Page, RepoData } from './types';
 import { OTHER, REPO, controllerHarness, started, workflow } from '../../../../../testing/actions-controller-harness';
-import type { Api } from '../../../../../testing/actions-controller-harness';
 
 const h = controllerHarness();
-const win = window as unknown as { api?: Api };
 
 describe('actApi', () => {
   test('answers what the preload does, and an error for a missing method, an empty answer or a throw', async () => {
@@ -28,7 +27,7 @@ describe('actApi', () => {
     expect(await actApi('boom')).toEqual({ error: 'Broke' });
     expect(await actApi('plain')).toEqual({ error: '404' });
     expect(await actApi('silent')).toEqual({ error: 'Error' });
-    delete win.api;
+    Reflect.deleteProperty(window, 'api');
     expect(await actApi('good')).toEqual({ error: 'This version of Axiboard cannot do that.' });
   });
 });
@@ -47,7 +46,7 @@ describe('the data helpers', () => {
     const state = actTabState('p-a');
     expect(actTabState('p-a')).toBe(state);
     const tick = vi.fn();
-    state.timer = setTimeout(tick, 1000) as unknown as NonNullable<typeof state.timer>;
+    Object.assign(state, { timer: setTimeout(tick, 1000) });
     actTabState('p-b');
     resetActionsTabState();
     vi.advanceTimersByTime(2000);
@@ -152,9 +151,9 @@ describe('the controller: state', () => {
     ctl.closeDialog();
     expect(heard).not.toHaveBeenCalled();
     ctl.showDialog('one');
-    const first = ctl.dialog?.key;
+    const first = must(ctl.dialog, 'the dialog').key;
     ctl.showDialog('two');
-    expect(ctl.dialog?.key).toBe((first as number) + 1);
+    expect(ctl.dialog?.key).toBe(first + 1);
     expect(heard).toHaveBeenCalledTimes(2);
     ctl.closeDialog();
     expect(ctl.dialog).toBeNull();

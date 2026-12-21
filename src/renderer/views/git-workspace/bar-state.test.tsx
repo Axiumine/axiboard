@@ -19,12 +19,12 @@ const microtasks = () => new Promise<void>((resolve) => { setTimeout(resolve, 0)
 let getProjectForges: ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<unknown>>>;
 beforeEach(() => {
   getProjectForges = vi.fn(() => Promise.resolve({ ok: true, repositories: [repo('/w/a', { github: true }), repo('/w/b', { gitlab: true })] }));
-  (window as unknown as { api: unknown }).api = { getProjectForges };
+  Object.assign(window, { api: { getProjectForges } });
 });
 afterEach(() => {
   resetGitBars();
   vi.useRealTimers();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('the row of repositories', () => {
@@ -63,7 +63,7 @@ describe('the row of repositories', () => {
 
   test('the same row again asks for no draw but its clicks are the new ones; a row without repositories is one too', () => {
     openGitBar('p', { view: 'history', handed: nothing, onMove: vi.fn() });
-    const heard = vi.fn();
+    const heard = vi.fn<() => void>();
     const leave = subscribeGitBar(heard);
     publishRepoRow('p', 'history', row('/w/a'));
     const onOnly = vi.fn();

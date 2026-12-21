@@ -3,7 +3,8 @@
 import { act, render } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { EditorView } from '@codemirror/view';
+import { must } from '../../../testing/must';
+import { nth } from '../../../testing/nth';
 import { CodeEditor } from './CodeEditor';
 import type { EditorHandle } from './CodeEditor';
 import { MergeView } from './MergeView';
@@ -23,6 +24,13 @@ interface FakeView {
 
 const GLOBALS = ['createCodeEditor', 'createUnifiedMergeViewer', 'createMergeViewer', 'cmGetText', 'cmSetText'] as const;
 
+/** Calls the function the code gave the editor as option `name`; a missing one fails the test. */
+function callOption(options: Record<string, unknown>, name: string, ...args: unknown[]): void {
+  const fn = options[name];
+  if (typeof fn !== 'function') throw new Error(`no ${name} option`);
+  Reflect.apply(fn, undefined, args);
+}
+
 /** Puts stand-ins for the editor bundle's globals on window; returns what they saw. */
 function fakeBundle() {
   const made: FakeView[] = [];
@@ -39,21 +47,22 @@ function fakeBundle() {
     return view;
   };
   const setText = vi.fn((view: FakeView, text: string) => { const changed = view.text !== text; view.text = text; return changed; });
-  const w = window as unknown as Record<string, unknown>;
-  w.createCodeEditor = vi.fn((parent: Element, options: Record<string, unknown> = {}) => make(parent, options, String(options.doc ?? '')));
-  w.createUnifiedMergeViewer = vi.fn((parent: Element, original: string, modified: string, filename: string, options: Record<string, unknown> = {}) => make(parent, { original, filename, ...options }, modified));
-  w.createMergeViewer = vi.fn((parent: Element, original: string, modified: string, filename: string) => {
+  const createCodeEditor = vi.fn((parent: Element, options: Record<string, unknown> = {}) => make(parent, options, String(options.doc ?? '')));
+  const createUnifiedMergeViewer = vi.fn((parent: Element, original: string, modified: string, filename: string, options: Record<string, unknown> = {}) => make(parent, { original, filename, ...options }, modified));
+  const createMergeViewer = vi.fn((parent: Element, original: string, modified: string, filename: string) => {
     const b = make(parent, { original, filename, layout: 'split' }, modified);
     return { a: null, b, destroy: () => b.destroy() };
   });
-  w.cmGetText = vi.fn((view: FakeView | { b: FakeView }) => ('b' in view ? view.b.text : view.text));
-  w.cmSetText = setText;
-  return { made, setText, globals: w };
+  Reflect.set(window, 'createCodeEditor', createCodeEditor);
+  Reflect.set(window, 'createUnifiedMergeViewer', createUnifiedMergeViewer);
+  Reflect.set(window, 'createMergeViewer', createMergeViewer);
+  Reflect.set(window, 'cmGetText', vi.fn((view: FakeView | { b: FakeView }) => ('b' in view ? view.b.text : view.text)));
+  Reflect.set(window, 'cmSetText', setText);
+  return { made, setText, createCodeEditor, createUnifiedMergeViewer, createMergeViewer };
 }
 
 afterEach(() => {
-  const w = window as unknown as Record<string, unknown>;
-  for (const name of GLOBALS) delete w[name];
+  for (const name of GLOBALS) Reflect.deleteProperty(window, name);
 });
 
 describe('the factories facade', () => {
@@ -64,7 +73,7 @@ describe('the factories facade', () => {
     expect(editorAvailable()).toBe(true);
     const host = document.createElement('div');
     editor.createCodeEditor(host, { doc: 'x', filename: 'a.js' });
-    expect(bundle.globals.createCodeEditor).toHaveBeenCalledWith(host, { doc: 'x', filename: 'a.js' });
+    expect(bundle.createCodeEditor).toHaveBeenCalledWith(host, { doc: 'x', filename: 'a.js' });
   });
 });
 
@@ -74,7 +83,7 @@ describe('<CodeEditor>', () => {
     const onReady = vi.fn();
     const view = render(<CodeEditor className="files-editor" doc="one" filename="a.ts" readOnly onReady={onReady} />);
     expect(bundle.made).toHaveLength(1);
-    const made = bundle.made[0];
+    const made = nth(bundle.made, 0);
     expect(made.parent).toBe(view.container.querySelector('.files-editor'));
     expect(made.options).toEqual({ doc: 'one', filename: 'a.ts', readOnly: true });
     expect(onReady).toHaveBeenCalledWith(made);
@@ -91,17 +100,17 @@ describe('<CodeEditor>', () => {
 
   test('onChange: the latest handler hears the edits; without one, the editor gets none', () => {
     const bundle = fakeBundle();
-    const first = vi.fn();
-    const second = vi.fn();
+    const first = vi.fn<(update: unknown) => void>();
+    const second = vi.fn<(update: unknown) => void>();
     const view = render(<CodeEditor doc="" onChange={first} />);
-    const listener = bundle.made[0].options.onChange as (update: unknown) => void;
-    listener('edit 1');
+    const { options } = nth(bundle.made, 0);
+    callOption(options, 'onChange', 'edit 1');
     view.rerender(<CodeEditor doc="" onChange={second} />);
-    listener('edit 2');
+    callOption(options, 'onChange', 'edit 2');
     expect(first.mock.calls).toEqual([['edit 1']]);
     expect(second.mock.calls).toEqual([['edit 2']]);
     render(<CodeEditor doc="" />);
-    expect(bundle.made[1].options).toEqual({ doc: '' });
+    expect(nth(bundle.made, 1).options).toEqual({ doc: '' });
   });
 
   test("onSave hears the editor's cm-save and stops it there", () => {
@@ -110,7 +119,7 @@ describe('<CodeEditor>', () => {
     const outside = vi.fn();
     const view = render(<div onClick={() => {}}><CodeEditor doc="" onSave={onSave} /></div>);
     view.container.addEventListener('cm-save', outside);
-    act(() => { bundle.made[0].dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true })); });
+    act(() => { nth(bundle.made, 0).dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true })); });
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(outside).not.toHaveBeenCalled();
   });
@@ -119,12 +128,13 @@ describe('<CodeEditor>', () => {
     const bundle = fakeBundle();
     const ref = createRef<EditorHandle>();
     render(<CodeEditor doc="abc" ref={ref} />);
-    const made = bundle.made[0];
-    expect(ref.current!.view).toBe(made as unknown as EditorView);
-    expect(ref.current!.text()).toBe('abc');
-    expect(ref.current!.setText('abd')).toBe(true);
+    const made = nth(bundle.made, 0);
+    const handle = must(ref.current);
+    expect(handle.view).toBe(made);
+    expect(handle.text()).toBe('abc');
+    expect(handle.setText('abd')).toBe(true);
     expect(made.text).toBe('abd');
-    ref.current!.focus();
+    handle.focus();
     expect(made.focused).toBe(1);
   });
 });
@@ -134,29 +144,31 @@ describe('<MergeView>', () => {
     const bundle = fakeBundle();
     const onDocChange = vi.fn();
     const view = render(<MergeView className="diff" original="a" modified="b" filename="f.js" readOnly collapse={false} onDocChange={onDocChange} />);
-    expect(bundle.globals.createUnifiedMergeViewer).toHaveBeenCalledTimes(1);
-    const [parent, original, modified, filename, options] = (bundle.globals.createUnifiedMergeViewer as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(bundle.createUnifiedMergeViewer).toHaveBeenCalledTimes(1);
+    const [parent, original, modified, filename, options] = nth(bundle.createUnifiedMergeViewer.mock.calls, 0);
     expect(parent).toBe(view.container.querySelector('.diff'));
     expect([original, modified, filename]).toEqual(['a', 'b', 'f.js']);
-    expect(Object.keys(options).sort()).toEqual(['collapse', 'onDocChange', 'readOnly']);
-    expect(options.readOnly).toBe(true);
-    expect(options.collapse).toBe(false);
-    options.onDocChange('edit');
+    const given = must(options);
+    expect(Object.keys(given).sort()).toEqual(['collapse', 'onDocChange', 'readOnly']);
+    expect(given.readOnly).toBe(true);
+    expect(given.collapse).toBe(false);
+    callOption(given, 'onDocChange', 'edit');
     expect(onDocChange).toHaveBeenCalledWith('edit');
     view.rerender(<MergeView className="diff" original="x" modified="y" filename="f.js" readOnly collapse={false} />);
     expect(bundle.made).toHaveLength(1);
     view.unmount();
-    expect(bundle.made[0].destroyed).toBe(true);
+    expect(nth(bundle.made, 0).destroyed).toBe(true);
   });
 
   test("two columns: createMergeViewer, and the handle reads the edited side", () => {
     const bundle = fakeBundle();
     const ref = createRef<EditorHandle>();
     const view = render(<MergeView original="old" modified="new" filename="f.md" layout="split" ref={ref} />);
-    expect(bundle.globals.createMergeViewer).toHaveBeenCalledWith(view.container.firstChild, 'old', 'new', 'f.md');
-    expect(ref.current!.view).toBe(bundle.made[0] as unknown as EditorView);
-    expect(ref.current!.text()).toBe('new');
+    expect(bundle.createMergeViewer).toHaveBeenCalledWith(view.container.firstChild, 'old', 'new', 'f.md');
+    const handle = must(ref.current);
+    expect(handle.view).toBe(nth(bundle.made, 0));
+    expect(handle.text()).toBe('new');
     view.unmount();
-    expect(bundle.made[0].destroyed).toBe(true);
+    expect(nth(bundle.made, 0).destroyed).toBe(true);
   });
 });

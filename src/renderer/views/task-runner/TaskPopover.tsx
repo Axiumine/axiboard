@@ -158,7 +158,7 @@ export function TaskPopoverBody({ project, actions }: { project: TaskProject; ac
         <div className="task-popover-group" key={`group-${index}`}>
           {task.groupLabel || pathBasename(taskPath)}
           {source?.inherited && (
-            <div className="task-popover-inherited" title={String(source.filePath)}>{`Inherited from ${pathBasename(source.parentPath as string)}`}</div>
+            <div className="task-popover-inherited" title={String(source.filePath)}>{`Inherited from ${pathBasename(String(source.parentPath))}`}</div>
           )}
         </div>,
       );

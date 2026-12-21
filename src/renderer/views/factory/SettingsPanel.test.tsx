@@ -7,6 +7,9 @@ import type { FactorySettings } from '../../../common/factory/types';
 import { PHASE_HELP } from '../../../../shared/src/factory-labels';
 import { installApi, restoreApi, settingsOf, storedSettingsOf } from './panels.scenarios';
 import { SettingsPanel } from './SettingsPanel';
+import { must, callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const A = '/work/app';
 const B = '/work/lib';
@@ -125,7 +128,7 @@ describe('Save', () => {
     expect(await screen.findByText('Saved')).toBeInTheDocument();
     expect(screen.getByText('Left as they were, because they were blank: Issue label, Highest load per CPU, Max rounds, Daily jobs, Judge budget.')).toBeInTheDocument();
     expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', expect.objectContaining({ concurrency: 2 }));
-    const patch = api.saveFactorySettings.mock.calls[0]?.[1] as Partial<FactorySettings>;
+    const patch = unchecked<Partial<FactorySettings>>(callsOf(api.saveFactorySettings)[0]?.[1]);
     expect(Object.keys(patch).filter(key => key !== 'resources' && key !== 'concurrency')).toEqual([]);
   });
 
@@ -185,7 +188,7 @@ describe('Save', () => {
     fireEvent.change(screen.getByLabelText('Setup command'), { target: { value: 'npm ci' } });
     save();
     expect(await screen.findByText('Saved')).toBeInTheDocument();
-    const folders = (api.saveFactorySettings.mock.calls[0]?.[1] as Partial<FactorySettings>).folders;
+    const folders = (unchecked<Partial<FactorySettings>>(callsOf(api.saveFactorySettings)[0]?.[1])).folders;
     expect(folders?.[A]?.protectedPaths).toEqual(['docs/**']);
   });
 
@@ -197,12 +200,12 @@ describe('Save', () => {
     fireEvent.click(screen.getByLabelText('Any time'));
     fireEvent.change(screen.getByLabelText('From hour'), { target: { value: '8' } });
     fireEvent.change(screen.getByLabelText('To hour'), { target: { value: '19' } });
-    fireEvent.change(screen.getAllByLabelText('Check command').pop() as HTMLElement, { target: { value: 'make' } });
+    fireEvent.change(must(screen.getAllByLabelText('Check command').pop()), { target: { value: 'make' } });
     fireEvent.change(screen.getByLabelText('Default folder'), { target: { value: A } });
     fireEvent.change(screen.getByLabelText('Trusted bots'), { target: { value: 'sentry, renovate' } });
     save();
     await screen.findByText('Saved');
-    const patch = api.saveFactorySettings.mock.calls[0]?.[1] as Partial<FactorySettings>;
+    const patch = unchecked<Partial<FactorySettings>>(callsOf(api.saveFactorySettings)[0]?.[1]);
     expect(patch).toMatchObject({
       models: { intake: 'opus', spec: 'fable', build: 'sonnet', approve: 'opus' },
       budgets: { judgeUsd: 3, buildUsd: 20 },
@@ -237,10 +240,10 @@ describe('Save', () => {
     const { api, view } = setup(settingsOf(), [A]);
     view.rerender(<SettingsPanel projectId="p1" projectName="Demo" settings={settingsOf()} folders={[A, B]} />);
     expect(screen.getAllByLabelText('Check command')).toHaveLength(2);
-    fireEvent.change(screen.getAllByLabelText('Check command').pop() as HTMLElement, { target: { value: 'make' } });
+    fireEvent.change(must(screen.getAllByLabelText('Check command').pop()), { target: { value: 'make' } });
     save();
     await waitFor(() => expect(api.saveFactorySettings).toHaveBeenCalled());
-    const patch = api.saveFactorySettings.mock.calls[0]?.[1] as Partial<FactorySettings>;
+    const patch = unchecked<Partial<FactorySettings>>(callsOf(api.saveFactorySettings)[0]?.[1]);
     expect(patch.folders?.[B]?.checkCommand).toBe('make');
   });
 });
@@ -320,7 +323,7 @@ describe('the models', () => {
     for (const stage of ['intake', 'spec', 'build', 'approve'] as const) {
       const select = screen.getByLabelText<HTMLSelectElement>(`Model for ${stage}`);
       expect(select.closest('label')?.title).toBe(PHASE_HELP[stage]);
-      expect(document.getElementById(select.getAttribute('aria-describedby') as string)?.textContent).toBe(PHASE_HELP[stage]);
+      expect(document.getElementById(must(select.getAttribute('aria-describedby')))?.textContent).toBe(PHASE_HELP[stage]);
     }
     expect(screen.getAllByRole('option', { name: 'opus (default)' })).toHaveLength(3);
     expect(screen.getAllByRole('option', { name: 'sonnet (default)' })).toHaveLength(1);
@@ -370,7 +373,7 @@ describe('the folders the engine found', () => {
     expect(screen.getByText(/Automatic: npm test, found in the repository/)).toBeInTheDocument();
     save();
     await screen.findByText('Saved');
-    const patch = api.saveFactorySettings.mock.calls[0]?.[1] as Partial<FactorySettings>;
+    const patch = unchecked<Partial<FactorySettings>>(callsOf(api.saveFactorySettings)[0]?.[1]);
     expect(patch.folders?.[A]).toMatchObject({ baseBranch: 'develop', checkCommand: '' });
   });
 });
@@ -406,7 +409,7 @@ describe('the consents and the off switch', () => {
     fireEvent.click(screen.getByText('Revoke working without branch protection'));
     fireEvent.click(screen.getByText('Revoke the autopilot consent'));
     await waitFor(() => expect(api.factoryAction).toHaveBeenCalledTimes(3));
-    expect(api.factoryAction.mock.calls.map(call => (call[1] as { what: string }).what)).toEqual(['merge', 'unprotected', 'autopilot']);
+    expect(callsOf(api.factoryAction).map(call => fieldsOf(call[1]).what)).toEqual(['merge', 'unprotected', 'autopilot']);
   });
 
   test('with no autopilot consent there is nothing to revoke', () => {

@@ -11,6 +11,8 @@ import type { World } from '../../../../../testing/gitlab-issues-kit';
 import { confirmDestructive } from '../../../ui/form-dialog';
 import { comment, deleteComment, deleteIssue, react, saveText, saveTitle, setAssignees, setConfidential, setDueDate, setLabels, setLocked, setMilestone } from './issue-actions';
 import type { IssueCtx } from './issue-actions';
+import { callsOf } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 let ctx: IssueCtx;
@@ -22,7 +24,7 @@ beforeEach(() => {
 afterEach(tearDownWorld);
 
 /** What the last change asked of GitLab. */
-const sent = (): Record<string, unknown> => world.api.editGitlabIssue.mock.lastCall?.[2] as Record<string, unknown>;
+const sent = (): Record<string, unknown> => unchecked<Record<string, unknown>>(world.api.editGitlabIssue.mock.lastCall?.[2]);
 
 describe('text', () => {
   test('a new title is saved, and the edit is over', async () => {
@@ -57,7 +59,7 @@ describe('comments and reactions', () => {
     await comment(ctx, 'Hello');
     expect(sent()).toMatchObject({ kind: 'comment', body: 'Hello' });
     await comment(ctx, 'Done', 'close');
-    expect(world.api.editGitlabIssue.mock.calls.map(call => (call[2] as { kind: string }).kind)).toEqual(['comment', 'comment', 'close']);
+    expect(callsOf(world.api.editGitlabIssue).map(call => (unchecked<{ kind: string }>(call[2])).kind)).toEqual(['comment', 'comment', 'close']);
     await comment(ctx, '  ', 'reopen');
     expect(sent()).toMatchObject({ kind: 'reopen' });
   });

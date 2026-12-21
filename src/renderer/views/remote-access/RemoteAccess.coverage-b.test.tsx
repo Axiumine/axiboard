@@ -10,6 +10,7 @@ import type { Status } from './RemoteAccess';
 vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<Record<string, unknown>>()), confirmOnTarget: vi.fn(() => true) }));
 
 import { confirmOnTarget } from '../../ui/overlay-target';
+import { must } from '../../../../testing/must';
 
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const OFF: Status = { enabled: false, running: false, port: 8787, error: null, clients: [], paired: 0, tunnels: {} };
@@ -58,14 +59,14 @@ async function openDialog(status: Status, devices: unknown[] = [TABLET]): Promis
   await flush();
 }
 
-const row = (provider: string): HTMLElement => document.querySelector(`.remote-tunnel[data-provider="${provider}"]`) as HTMLElement;
+const row = (provider: string): HTMLElement => must(document.querySelector<HTMLElement>(`.remote-tunnel[data-provider="${provider}"]`));
 const stateText = (provider: string): string => row(provider).querySelector('.remote-tunnel-state')?.textContent ?? '';
 const click = async (element: Element | null): Promise<void> => {
   if (!element) throw new Error('nothing to click');
   await act(async () => { fireEvent.click(element); await vi.advanceTimersByTimeAsync(0); });
 };
 const typeInto = (key: string, value: string): void => {
-  fireEvent.change(document.querySelector(`.remote-tunnel-form input[data-key="${key}"]`) as HTMLInputElement, { target: { value } });
+  fireEvent.change(must(document.querySelector<HTMLInputElement>(`.remote-tunnel-form input[data-key="${key}"]`)), { target: { value } });
 };
 
 beforeEach(() => {
@@ -75,7 +76,7 @@ beforeEach(() => {
   api.setRemoteAccessEnabled.mockImplementation((on) => Promise.resolve(on ? ON : OFF));
   api.startRemotePairing.mockResolvedValue(pairing());
   api.revokeRemoteDevice.mockResolvedValue([]);
-  window.api = api as unknown as typeof window.api;
+  Object.assign(window, { api });
 });
 
 afterEach(() => {
@@ -164,7 +165,7 @@ describe('setting up and removing a way in', () => {
     await openDialog(ON);
     await click(row('cloudflare').querySelector('[data-action="setup"]'));
     typeInto('apiToken', 'secret');
-    await act(async () => { fireEvent.keyDown(document.querySelector('input[data-key="apiToken"]') as Element, { key: 'Enter' }); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { fireEvent.keyDown(must(document.querySelector('input[data-key="apiToken"]')), { key: 'Enter' }); await vi.advanceTimersByTimeAsync(0); });
     expect(document.querySelector('.remote-tunnel-submit')?.textContent).toBe('Working…');
     expect(document.querySelector<HTMLButtonElement>('.remote-tunnel-submit')?.disabled).toBe(true);
     await act(async () => { finish({ status: { cloudflare: { configured: true, url: 'wss://new.example.com' } } }); await vi.advanceTimersByTimeAsync(0); });
@@ -176,7 +177,7 @@ describe('setting up and removing a way in', () => {
   test('another key in a field does not submit', async () => {
     await openDialog(ON);
     await click(row('cloudflare').querySelector('[data-action="setup"]'));
-    await act(async () => { fireEvent.keyDown(document.querySelector('input[data-key="apiToken"]') as Element, { key: 'a' }); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { fireEvent.keyDown(must(document.querySelector('input[data-key="apiToken"]')), { key: 'a' }); await vi.advanceTimersByTimeAsync(0); });
     expect(api.setupRemoteTunnel).not.toHaveBeenCalled();
   });
 
@@ -233,7 +234,7 @@ describe('drawing the dialog again', () => {
 describe('the port', () => {
   test('a port main refuses shows why; a port it takes is the new one and ends the pairing', async () => {
     await openDialog(ON);
-    const input = document.querySelector('.remote-port-input') as HTMLInputElement;
+    const input = must(document.querySelector<HTMLInputElement>('.remote-port-input'));
     expect(input.value).toBe('8787');
     api.setRemoteAccessPort.mockResolvedValueOnce({ error: 'Port out of range.' });
     input.value = '80';
@@ -241,7 +242,7 @@ describe('the port', () => {
     expect(api.setRemoteAccessPort).toHaveBeenCalledWith(80);
     expect(screen.getByText('Port out of range.')).toBeInTheDocument();
     api.setRemoteAccessPort.mockResolvedValueOnce({ ...ON, port: 9000 });
-    (document.querySelector('.remote-port-input') as HTMLInputElement).value = '9000';
+    must(document.querySelector<HTMLInputElement>('.remote-port-input')).value = '9000';
     await click(document.querySelector('.remote-port-btn'));
     expect(screen.getByText('Port set to 9000.')).toBeInTheDocument();
     expect(live().status.port).toBe(9000);
@@ -249,7 +250,7 @@ describe('the port', () => {
 
   test('a status with no port leaves the field empty', async () => {
     await openDialog({ ...ON, port: null });
-    expect((document.querySelector('.remote-port-input') as HTMLInputElement).value).toBe('');
+    expect(must(document.querySelector<HTMLInputElement>('.remote-port-input')).value).toBe('');
   });
 });
 
@@ -258,7 +259,7 @@ describe('the paired devices', () => {
     await openDialog(ON, [TABLET, PHONE]);
     const devices = [...document.querySelectorAll('.remote-device')];
     expect(devices).toHaveLength(2);
-    const [tablet, phone] = devices as [Element, Element];
+    const [tablet, phone] = [must(devices[0]), must(devices[1])];
     expect(tablet.textContent).toContain('Demo <tablet>');
     expect(tablet.querySelector('.remote-device-live')?.textContent).toBe('connected');
     expect(tablet.querySelector('.remote-device-meta')?.textContent).toContain(', now');

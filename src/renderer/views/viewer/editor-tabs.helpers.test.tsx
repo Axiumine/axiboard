@@ -10,6 +10,7 @@ import {
   announceEditorTabs, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath, editorTabLabels,
   editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs,
 } from './editor-tabs';
+import { unchecked } from '../../../../testing/stand-in';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => { app.cachedProjectTreeAll = { projects: [] }; });
@@ -82,9 +83,9 @@ describe('editorProjectRoot', () => {
   });
 
   test('is null for a window without a project tree', () => {
-    app.cachedProjectTreeAll = null as never;
+    app.cachedProjectTreeAll = unchecked(null);
     expect(editorProjectRoot('/work/a.ts')).toBeNull();
-    app.cachedProjectTreeAll = {} as never;
+    app.cachedProjectTreeAll = unchecked({});
     expect(editorProjectRoot('/work/a.ts')).toBeNull();
   });
 });

@@ -29,6 +29,7 @@ import { app, el, openSessions, sessionMap } from '../../app/shell/state';
 import { sessionStep } from '../../app/shortcuts/bindings';
 import { replaceable } from '../../app/shell/replaceable';
 import { fitAndScroll, platformIsMac, showSession } from '../../terminal/terminal-manager';
+import { fieldsIn } from '../../../common/unknown-values';
 import { ICONS } from '../../ui/icons';
 import { placeOrder } from '../../ui/place-order';
 import { cleanDisplayName, formatDate, shortProjectPath } from '../../ui/utils';
@@ -45,9 +46,9 @@ import { GridCardFooter, GridCardHeader, GridProjectHeading } from './GridCard';
 
 /** A session row, as the app shell keeps it (the fields the grid reads). */
 interface GridSession {
-  name?: string;
-  aiTitle?: string;
-  summary?: string;
+  name?: string | null;
+  aiTitle?: string | null;
+  summary?: string | null;
   projectPath?: string | null;
   modified?: string | number | Date;
   type?: string;
@@ -63,8 +64,8 @@ interface GridEntry {
 }
 
 // The app's open terminals and sessions (app/shell/state.ts), with the fields the grid reads.
-const gridOpen = (): Map<string, GridEntry> => openSessions as unknown as Map<string, GridEntry>;
-const gridSessions = (): Map<string, GridSession> => sessionMap() as unknown as Map<string, GridSession>;
+const gridOpen = (): Map<string, GridEntry> => openSessions;
+const gridSessions = (): Map<string, GridSession> => sessionMap();
 
 // The page variables of the classic script, this module's now (gridPageVariables gives the tests' page names
 // their accessors): gridCardMap (one live Map: the shell reads it, the overview sets and deletes entries; a test may replace it) and
@@ -122,7 +123,7 @@ export function wrapInGridCard(sessionId: string): void {
   // Footer
   const footer = document.createElement('div');
   footer.className = 'grid-card-footer';
-  mountIsland(footer, createElement(GridCardFooter, { time: formatDate(new Date(session.modified as string)) }), { sync: true });
+  mountIsland(footer, createElement(GridCardFooter, { time: formatDate(new Date(session.modified ?? Number.NaN)) }), { sync: true });
 
   // Build the card DOM
   card.appendChild(header);
@@ -150,7 +151,7 @@ export function wrapInGridCard(sessionId: string): void {
       let inserted = false;
       if (myIdx !== undefined) {
         for (const h of el('terminalsEl').querySelectorAll<HTMLElement>('.grid-project-heading')) {
-          const hIdx = orderIndex.get(h.dataset.projectPath as string);
+          const hIdx = orderIndex.get(String(h.dataset.projectPath));
           if (hIdx !== undefined && hIdx > myIdx) {
             el('terminalsEl').insertBefore(targetHeading, h);
             inserted = true;
@@ -162,10 +163,8 @@ export function wrapInGridCard(sessionId: string): void {
     }
     // Insert card after the heading and any existing cards in this group
     // (find next heading or end of container)
-    let insertBefore = targetHeading.nextSibling as HTMLElement | null;
-    while (insertBefore && !insertBefore.classList.contains('grid-project-heading')) {
-      insertBefore = insertBefore.nextSibling as HTMLElement | null;
-    }
+    let insertBefore = targetHeading.nextElementSibling;
+    while (insertBefore && !insertBefore.classList.contains('grid-project-heading')) insertBefore = insertBefore.nextElementSibling;
     el('terminalsEl').insertBefore(card, insertBefore);
   } else {
     // Not in grid view: just place where the terminal container was
@@ -213,7 +212,7 @@ export function unwrapGridCards(): void {
     if (entry) {
       entry.element.classList.remove('grid-mode', 'visible');
       // The terminal goes back out of the card, before the card, whoever holds it now.
-      terminalRegistry.restore(entry.element, { to: card.parentNode!, before: card });
+      terminalRegistry.restore(entry.element, { to: card.parentNode, before: card });
     }
     unmountCard(card);
     card.remove();
@@ -285,7 +284,7 @@ export function showGridView(): void {
   // The flat list can come back to a folder after another one: one heading each.
   const headed = new Set<string>();
   for (const item of sidebarItems) {
-    const sid = item.dataset.sessionId as string;
+    const sid = String(item.dataset.sessionId);
     if (!openSet.has(sid)) continue;
     // Determine project path for this session
     const session = gridSessions().get(sid);
@@ -309,8 +308,8 @@ export function showGridView(): void {
 
   // Fit all terminals after layout resolves
   for (const sid of sessionIds) {
-    const entry = gridOpen().get(sid);
-    if (entry) fitAndScroll(entry as unknown as Parameters<typeof fitAndScroll>[0]);
+    const entry = openSessions.get(sid);
+    if (entry) fitAndScroll(entry);
   }
   // Focus active or first (deferred so fitAndScroll's rAF runs first)
   requestAnimationFrame(() => {
@@ -372,8 +371,8 @@ export function toggleGridView(): unknown {
 // is the project's own list; following the Sessions sidebar from there jumped
 // between projects in an order nobody could see. Which list that is, the
 // page's track cards or a drawer in the sidebar, is projects-view.js's call.
-export function sessionNavRows(): ArrayLike<HTMLElement> {
-  if (app.activeTab === 'projects' && !app.gridViewActive) return projectsTabNavRows() as unknown as ArrayLike<HTMLElement>;
+export function sessionNavRows(): ArrayLike<Element | { dataset: { sessionId?: string } }> {
+  if (app.activeTab === 'projects' && !app.gridViewActive) return projectsTabNavRows();
   return el('sidebarContent').querySelectorAll<HTMLElement>('.session-item[data-session-id]');
 }
 
@@ -381,7 +380,7 @@ export function sessionNavRows(): ArrayLike<HTMLElement> {
 export function getOrderedOpenSessionIds(): string[] {
   const ids: string[] = [];
   for (const item of Array.from(own.sessionNavRows())) {
-    const sid = item.dataset.sessionId as string;
+    const sid = String(fieldsIn(fieldsIn(item).dataset).sessionId);
     const entry = gridOpen().get(sid);
     if (entry && !entry.closed && !ids.includes(sid)) ids.push(sid);
   }
@@ -392,7 +391,7 @@ export function getOrderedOpenSessionIds(): string[] {
 function navigateSessionNow(direction: number): void {
   const ids = own.getOrderedOpenSessionIds();
   const current = app.gridViewActive ? gridFocusedSessionId : app.activeSessionId;
-  const idx = ids.indexOf(current as string);
+  const idx = ids.findIndex(id => id === current);
   let next: string | undefined;
   if (idx === -1) {
     next = ids[0];
@@ -427,7 +426,7 @@ export function navigateGrid(direction: string): void {
   if (!app.gridViewActive) return;
   const cards = [...el('terminalsEl').querySelectorAll<HTMLElement>('.grid-card')];
   if (cards.length === 0) return;
-  const currentCard = gridCardMap.get((gridFocusedSessionId || app.activeSessionId) as string);
+  const currentCard = gridCardMap.get(String(gridFocusedSessionId || app.activeSessionId));
   if (!currentCard || !cards.includes(currentCard)) {
     for (const [sid, card] of gridCardMap) {
       if (card === cards[0]) { own.focusGridCard(sid); return; }
@@ -482,8 +481,8 @@ export function isLineJumpKey(e: KeyboardEvent): boolean {
 
 // Text fields and editors (CodeMirror is contenteditable) keep Cmd+Arrow for
 // moving the cursor, so session navigation leaves those keys to them.
-export function isTextEditingTarget(el: Element | null | undefined): boolean {
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el as HTMLElement).isContentEditable);
+export function isTextEditingTarget(el: (Element & { isContentEditable?: boolean }) | null | undefined): boolean | undefined {
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 }
 
 // Returns true if the key combo is a session nav shortcut (used by xterm to block without acting)

@@ -28,6 +28,7 @@ const path = require('node:path');
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
 const { legacyOrClassic } = require('../../classic/pages');
+const { plain } = require('./common');
 
 const PAGE = `<!doctype html><html><head></head><body>
 <div id="app-container">
@@ -62,24 +63,9 @@ function sourceOf(name) {
 }
 
 /**
- * @typedef {object} SessionWindowPageOptions
- * @property {'main' | 'project' | 'session'} [window]  the kind of window (default 'main'); 'session' opens ?sessionWindow=<sessionId>
- * @property {string} [sessionId]  the session of a session window (default 'S1')
- * @property {string} [url]  the page's address, instead of the one `window` makes
- * @property {boolean} [host]  load session-window-host.js too (default false)
- * @property {boolean} [hostOnly]  load session-window-host.js without session-window.js
- * @property {boolean} [keepLoad]  keep what the scripts called while loading in the first snapshot
- * @property {Array<any>} [layouts]  the layouts the tile store holds at load: {id, scope, tree}
- * @property {Record<string, string>} [localStorage]
- * @property {Record<string, string>} [sessionStorage]
- * @property {string[]} [without]  stand-ins to leave out (the page does not have them): 'tileStore', 'setupWindowPin', 'graftTile'...
- * @property {string | null} [active]  activeSessionId at load
- */
-
-/**
  * The page.
- * @param {any} golden testing/golden
- * @param {SessionWindowPageOptions} [opts]
+ * @param {typeof import('../index')} golden testing/golden
+ * @param {import('./types').SessionWindowPageOptions} [opts]
  */
 async function loadSessionWindowPage(golden, opts = {}) {
   const { rendererScript, LEGACY } = require('../../renderer-classic');
@@ -99,27 +85,29 @@ async function loadSessionWindowPage(golden, opts = {}) {
 
   /** @type {string[]} */
   const log = [];
-  /** @param {...any} parts */
+  /** @param {...unknown} parts */
   const L = (...parts) => log.push(parts.map(p => (typeof p === 'string' ? p : JSON.stringify(p) ?? 'undefined')).join(' '));
 
   /** What the scenarios change in what the stand-ins say and do. */
+  /** @type {import('./types').WindowConfig} */
   const config = {
-    /** @type {any[]} getSessionStates' answer */ states: [],
-    /** @type {null | (() => Promise<any>)} */ statesCall: null,
-    /** @type {any[]} persistedTerminalSessions' answer */ persisted: [],
-    /** the answer of closeSessionWindow */ closes: true,
-    /** @type {(...a: any[]) => Promise<any>} */ run: () => Promise.resolve(true),
-    /** @type {(...a: any[]) => Promise<any>} */ openTerminal: () => Promise.resolve({ ok: true, reattached: true, mcpActive: true }),
-    /** @type {'ok' | 'closed' | 'none' | 'throw'} what the page's openSession does */ openMode: 'ok',
-    /** @type {any} what openRawTerminalSession answers */ rawResult: { ok: true, reattached: true },
-    /** @type {'id' | 'none'} */ launch: 'id',
-    /** @type {Record<string, string>} tileCurrentId's re-keys */ tileRekeys: {},
-    /** @type {any[]} the tile store's layouts */ layouts: opts.layouts ? JSON.parse(JSON.stringify(opts.layouts)) : [],
-    /** @type {any} the overview's dock tree */ dock: null,
+    states: [],
+    statesCall: null,
+    persisted: [],
+    closes: true,
+    run: () => Promise.resolve(true),
+    openTerminal: () => Promise.resolve({ ok: true, reattached: true, mcpActive: true }),
+    openMode: 'ok',
+    rawResult: { ok: true, reattached: true },
+    launch: 'id',
+    tileRekeys: {},
+    layouts: opts.layouts ? JSON.parse(JSON.stringify(opts.layouts)) : [],
+    dock: null,
     overviewOpen: false,
     hidden: false,
   };
 
+  /** @type {import('./types').WindowEnv} */
   const env = await golden.loadLegacy({
     html,
     url,
@@ -128,31 +116,31 @@ async function loadSessionWindowPage(golden, opts = {}) {
     sessionStorage: opts.sessionStorage || {},
     results: {
       getSessionStates: () => (config.statesCall ? config.statesCall() : Promise.resolve(config.states)),
-      sessionWindowRun: (/** @type {any[]} */ ...a) => config.run(...a),
-      openTerminal: (/** @type {any[]} */ ...a) => config.openTerminal(...a),
+      sessionWindowRun: (/** @type {unknown[]} */ ...a) => config.run(...a),
+      openTerminal: (/** @type {unknown[]} */ ...a) => config.openTerminal(...a),
       closeSessionWindow: () => Promise.resolve(config.closes),
       focusSessionWindow: () => Promise.resolve(true),
       openSessionWindow: () => Promise.resolve(true),
       moveSessionToWindow: () => Promise.resolve(true),
     },
-    beforeScripts: (/** @type {any} */ page) => {
+    beforeScripts: (/** @type {import('./types').WindowEnv} */ page) => {
       const w = page.window;
       const doc = w.document;
-      const define = (/** @type {any} */ target, /** @type {string} */ name, /** @type {any} */ value) => Object.defineProperty(target, name, { value, configurable: true, writable: true, enumerable: true });
+      const define = (/** @type {object} */ target, /** @type {string} */ name, /** @type {unknown} */ value) => Object.defineProperty(target, name, { value, configurable: true, writable: true, enumerable: true });
       // React's scheduler (the converted modules' roots) takes setImmediate when the page has one, else the page's
       // setTimeout, which is the fake clock: its own tasks would count as the page's timers. Node's setImmediate keeps
       // them out of the clock (the legacy scripts never call it).
-      define(w, 'setImmediate', (/** @type {any} */ fn, /** @type {any[]} */ ...args) => setImmediate(fn, ...args));
+      define(w, 'setImmediate', (/** @type {(...a: unknown[]) => void} */ fn, /** @type {unknown[]} */ ...args) => setImmediate(fn, ...args));
       if (kind === 'project') w.PROJECT_WINDOW = { projectId: 'p1' };
 
       // ---- jsdom has no geometry and a window.close that closes it ----
       define(w, 'close', () => L('window.close'));
       Object.defineProperty(doc, 'hidden', { configurable: true, get: () => config.hidden });
       const zero = { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0 };
-      w.HTMLElement.prototype.getBoundingClientRect = function () {
+      Reflect.set(w.HTMLElement.prototype, 'getBoundingClientRect', /** @this {import('./types').RectElement} */ function () {
         const box = this.__rect;
         return box ? { left: 0, top: 0, x: 0, y: 0, right: box.width, bottom: box.height, ...box } : { ...zero };
-      };
+      });
 
       // ---- the sessions and their terminals ----
       w.activePtyIds = new w.Set();
@@ -162,9 +150,12 @@ async function loadSessionWindowPage(golden, opts = {}) {
       w.activeSessionId = opts.active ?? null;
 
       /** An xterm with what these files use; writes wait for parse(), as xterm parses later. */
-      const fakeTerminal = (/** @type {string} */ id, /** @type {any} */ textarea, /** @type {{cols?: number, rows?: number}} */ size = {}) => {
-        const pending = /** @type {any[]} */ ([]);
-        const resized = /** @type {any[]} */ ([]);
+      const fakeTerminal = (/** @type {string} */ id, /** @type {import('../r18a/types').PageElement} */ textarea, /** @type {{cols?: number, rows?: number}} */ size = {}) => {
+        /** @type {import('./types').WindowTerminal['pending']} */
+        const pending = [];
+        /** @type {((size: import('./types').TermSize) => void)[]} */
+        const resized = [];
+        /** @type {import('./types').WindowTerminal} */
         const terminal = {
           options: { disableStdin: false },
           cols: size.cols ?? 120,
@@ -172,28 +163,29 @@ async function loadSessionWindowPage(golden, opts = {}) {
           textarea,
           pending,
           reset: () => L(`terminal ${id} reset`),
-          write: (/** @type {string} */ data, /** @type {any} */ done) => { L(`terminal ${id} write ${JSON.stringify(data)}${done ? ' (with callback)' : ''}`); pending.push({ data, done }); },
+          write: (data, done) => { L(`terminal ${id} write ${JSON.stringify(data)}${done ? ' (with callback)' : ''}`); pending.push({ data, done }); },
           focus: () => textarea.focus(),
           /** As xterm 6's: an unchanged size does nothing, a change reaches onResize. */
-          resize: (/** @type {number} */ cols, /** @type {number} */ rows) => {
+          resize: (cols, rows) => {
             if (cols === terminal.cols && rows === terminal.rows) return;
             terminal.cols = cols;
             terminal.rows = rows;
             [...resized].forEach(fn => fn({ cols, rows }));
           },
-          onResize: (/** @type {Function} */ fn) => {
+          onResize: fn => {
             resized.push(fn);
             return { dispose: () => { resized.splice(resized.indexOf(fn), 1); } };
           },
           resizeListeners: () => resized.length,
           /** xterm has read what was written: the callbacks run. */
-          parse: () => { while (pending.length) pending.shift().done?.(); },
+          parse: () => { while (pending.length) pending.shift()?.done?.(); },
         };
         return terminal;
       };
 
       /** The terminal of a session, as createTerminalEntry leaves it in #terminals. */
-      const makeEntry = (/** @type {string} */ id, /** @type {any} */ extra = {}, /** @type {{cols?: number, rows?: number, closed?: boolean}} */ more = {}) => {
+      /** @type {import('./types').MakeEntry} */
+      const makeEntry = (id, extra = {}, more = {}) => {
         const element = doc.createElement('div');
         element.className = 'terminal-container';
         element.dataset.sessionId = id;
@@ -204,12 +196,14 @@ async function loadSessionWindowPage(golden, opts = {}) {
         if (!w.sessionMap.has(id) || Object.keys(extra).length) {
           w.sessionMap.set(id, { sessionId: id, name: `Demo ${id}`, projectPath: '/demo/app', runtime: 'claude', ...extra });
         }
+        /** @type {import('./types').WindowEntry} */
         const entry = { session: w.sessionMap.get(id), element, terminal: fakeTerminal(id, textarea, more), closed: !!more.closed };
         w.openSessions.set(id, entry);
         return entry;
       };
       /** A session the lists know, with no terminal here yet. */
-      const know = (/** @type {string} */ id, /** @type {any} */ extra = {}) => {
+      /** @type {import('./types').Know} */
+      const know = (id, extra = {}) => {
         const session = { sessionId: id, name: `Demo ${id}`, projectPath: '/demo/app', runtime: 'claude', ...extra };
         w.sessionMap.set(id, session);
         return session;
@@ -219,7 +213,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
       let launched = 0;
       const nameEl = doc.getElementById('terminal-header-name');
       const idEl = doc.getElementById('terminal-header-id');
-      w.showSession = (/** @type {string} */ id) => {
+      w.showSession = id => {
         L('showSession', id);
         if (!id) return;
         w.activeSessionId = id;
@@ -227,7 +221,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
         nameEl.textContent = s ? s.name || s.summary || id : id;
         idEl.textContent = id;
       };
-      w.openSession = async (/** @type {any} */ session) => {
+      w.openSession = async session => {
         const id = session.sessionId;
         L('openSession', id);
         if (config.openMode === 'throw') throw new w.Error('open failed');
@@ -243,7 +237,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
         }
         w.showSession(id);
       };
-      w.launchNewSession = async (/** @type {any} */ project, /** @type {any} */ options, /** @type {any} */ o) => {
+      w.launchNewSession = async (project, options, o) => {
         L('launchNewSession', project, options ?? null, o ?? null);
         if (config.launch === 'none') return undefined;
         const id = `N${++launched}`;
@@ -251,85 +245,86 @@ async function loadSessionWindowPage(golden, opts = {}) {
         w.activePtyIds.add(id);
         return id;
       };
-      w.openRawTerminalSession = async (/** @type {any} */ session, /** @type {any} */ options) => {
+      w.openRawTerminalSession = async (session, options) => {
         L('openRawTerminalSession', session && session.sessionId, options ?? null);
         if (session && session.sessionId && !w.openSessions.has(session.sessionId)) makeEntry(session.sessionId, session);
         return config.rawResult;
       };
-      w.navigateSession = (/** @type {any[]} */ ...a) => L('navigateSession', a);
+      w.navigateSession = (...a) => L('navigateSession', a);
       w.loadProjects = () => { L('loadProjects'); return Promise.resolve(); };
       w.persistedTerminalSessions = () => config.persisted;
-      w.flushTerminalBuffer = (/** @type {string} */ id) => L('flushTerminalBuffer', id);
-      w.destroySession = (/** @type {string} */ id, /** @type {any} */ o) => {
+      w.flushTerminalBuffer = id => L('flushTerminalBuffer', id);
+      w.destroySession = (id, o) => {
         L('destroySession', id, o);
         const entry = w.openSessions.get(id);
         if (entry) { entry.element.remove(); w.openSessions.delete(id); }
       };
-      w.createTerminalEntry = (/** @type {any} */ session) => {
+      w.createTerminalEntry = session => {
         L('createTerminalEntry', session.sessionId);
         return makeEntry(session.sessionId, {}, { cols: 80, rows: 24 });
       };
-      w.safeFit = (/** @type {any} */ entry) => L('safeFit', entry.session.sessionId);
-      w.setSessionMcpActive = (/** @type {string} */ id, /** @type {boolean} */ on) => L('setSessionMcpActive', id, on);
-      w.setupWindowPin = (/** @type {any} */ button) => { L('setupWindowPin', button.id); button.dataset.pin = 'set up'; };
-      w.terminalGpu = { hold: (/** @type {string} */ id, /** @type {boolean} */ on, /** @type {any} */ terminal) => L('terminalGpu.hold', id, on, terminal ? 'terminal' : 'no terminal') };
-      w.ICONS = { popOut: (/** @type {number} */ size) => `<svg data-icon="popOut" width="${size}"></svg>` };
+      w.safeFit = entry => L('safeFit', entry.session.sessionId);
+      w.setSessionMcpActive = (id, on) => L('setSessionMcpActive', id, on);
+      w.setupWindowPin = button => { L('setupWindowPin', button.id); button.dataset.pin = 'set up'; };
+      w.terminalGpu = { hold: (id, on, terminal) => L('terminalGpu.hold', id, on, terminal ? 'terminal' : 'no terminal') };
+      w.ICONS = { popOut: size => `<svg data-icon="popOut" width="${size}"></svg>` };
 
       // The split's tiles and the overview's dock: a store of layouts and trees that record what is done to them.
       w.tileState = { scope: 'main', tree: null };
-      /** @type {(tree: any) => string[]} */
-      const tileIds = (/** @type {any} */ tree) => (!tree ? [] : tree.session ? [tree.session] : [...tileIds(tree.a), ...tileIds(tree.b)]);
+      /** @type {import('./types').SessionWindow['tileIds']} */
+      const tileIds = tree => (!tree ? [] : tree.session ? [tree.session] : [...tileIds(tree.a), ...tileIds(tree.b)]);
       /** graftTile: the leaf of `anchor` becomes `sub`. */
-      /** @type {(tree: any, anchor: string, sub: any) => any} */
-      const graft = (/** @type {any} */ tree, /** @type {string} */ anchor, /** @type {any} */ sub) => (tree.session
-        ? (tree.session === anchor ? sub : tree)
-        : { ...tree, a: graft(tree.a, anchor, sub), b: graft(tree.b, anchor, sub) });
+      /** @type {import('./types').SessionWindow['graftTile']} */
+      const graft = (tree, anchor, sub) => (tree.a
+        ? { ...tree, a: graft(tree.a, anchor, sub), b: graft(tree.b, anchor, sub) }
+        : (tree.session === anchor ? sub : tree));
       w.tileIds = tileIds;
-      w.graftTile = (/** @type {any} */ tree, /** @type {string} */ anchor, /** @type {any} */ sub) => { L('graftTile', tree, anchor, sub); return graft(tree, anchor, sub); };
+      w.graftTile = (tree, anchor, sub) => { L('graftTile', tree, anchor, sub); return graft(tree, anchor, sub); };
       w.tileStore = () => ({
-        all: () => config.layouts.map((/** @type {any} */ l) => ({ ...l })),
-        drop: (/** @type {string} */ id) => { L('tileStore.drop', id); config.layouts = config.layouts.filter((/** @type {any} */ l) => l.id !== id); },
-        set: (/** @type {string} */ id, /** @type {any} */ tree, /** @type {string} */ scope) => {
+        all: () => config.layouts.map(l => ({ ...l })),
+        drop: id => { L('tileStore.drop', id); config.layouts = config.layouts.filter(l => l.id !== id); },
+        set: (id, tree, scope) => {
           L('tileStore.set', id, tree, scope);
-          const at = config.layouts.findIndex((/** @type {any} */ l) => l.id === id);
+          const at = config.layouts.findIndex(l => l.id === id);
           const layout = { id, scope, tree };
           if (at >= 0) config.layouts[at] = layout; else config.layouts.push(layout);
         },
       });
       let layoutIds = 0;
       w.newTileLayoutId = () => `L${++layoutIds}`;
-      w.tileCurrentId = (/** @type {string} */ id) => config.tileRekeys[id] || id;
-      w.removeFromSplit = (/** @type {string} */ id) => L('removeFromSplit', id);
-      w.placeTileSplit = (/** @type {string} */ a, /** @type {string} */ b) => L('placeTileSplit', a, b);
+      w.tileCurrentId = id => config.tileRekeys[id] || id;
+      w.removeFromSplit = id => L('removeFromSplit', id);
+      w.placeTileSplit = (a, b) => L('placeTileSplit', a, b);
       w.refreshTileView = () => L('refreshTileView');
-      w.syncTileLayout = (/** @type {string} */ id) => L('syncTileLayout', id);
+      w.syncTileLayout = id => L('syncTileLayout', id);
       w.refreshTileHeaderButtons = () => L('refreshTileHeaderButtons');
       w.overviewDock = () => config.dock;
-      w.saveOverviewDock = (/** @type {any} */ tree) => { L('saveOverviewDock', tree); config.dock = tree; };
+      w.saveOverviewDock = tree => { L('saveOverviewDock', tree); config.dock = tree; };
       w.isSessionOverviewOpen = () => config.overviewOpen;
       w.refreshSessionOverview = () => L('refreshSessionOverview');
 
       // R23: the modules import what the scripts guarded with typeof, so what "the page does not have it" did is a
       // stand-in that does the same: an empty store, no re-keys, no icon, no pin button; the layout state is
       // kept for the module (it holds the object it was given) and gone from the page after it ran.
-      const absent = /** @type {Record<string, any>} */ ({
+      /** @type {Record<string, unknown>} */
+      const absent = {
         tileStore: () => ({ all: () => [], drop() {}, set() {} }),
         tileCurrentId: (/** @type {string} */ id) => id,
-        setupWindowPin: (/** @type {any} */ button) => button.remove(),
-      });
-      const goneAfterLoad = [];
+        setupWindowPin: (/** @type {Element} */ button) => button.remove(),
+      };
+      /** @type {string[]} */ const goneAfterLoad = [];
       for (const name of opts.without || []) {
         if (name === 'tileState') goneAfterLoad.push(name);
-        else if (name in absent) w[name] = absent[name];
-        else delete w[name];
+        else if (name in absent) Reflect.set(w, name, absent[name]);
+        else Reflect.deleteProperty(w, name);
       }
       page.__original = {
         launchNewSession: w.launchNewSession, openRawTerminalSession: w.openRawTerminalSession,
         showSession: w.showSession, navigateSession: w.navigateSession,
       };
-      page.__tools = { makeEntry, know, L };
+      page.__tools = { makeEntry, know };
       if (convertedScript) w.eval(convertedScript);
-      for (const name of goneAfterLoad) delete w[name];
+      for (const name of goneAfterLoad) Reflect.deleteProperty(w, name);
     },
   });
   const w = env.window;
@@ -343,7 +338,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
   }
 
   /** A terminal whose options cannot be read says so. */
-  const stdin = (/** @type {any} */ e) => { try { return e.terminal.options.disableStdin; } catch { return 'throws'; } };
+  const stdin = (/** @type {import('./types').WindowEntry} */ e) => { try { return e.terminal.options.disableStdin; } catch { return 'throws'; } };
 
   /** What the page's own state says, beside the HTML. */
   const entries = () => Object.fromEntries([...w.openSessions].map(([id, e]) => [id, {
@@ -355,7 +350,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
     disableStdin: stdin(e),
     holdTimer: !!e.replayTimer,
     resizeListeners: e.terminal.resizeListeners(),
-    classes: [...e.element.classList].filter((/** @type {string} */ c) => c !== 'terminal-container').sort(),
+    classes: [...e.element.classList].filter(c => c !== 'terminal-container').sort(),
     placeholder: !!e.popOutPlaceholder,
     focusGuard: !!e.popOutFocusGuard,
     pendingWrites: e.terminal.pending.length,
@@ -369,7 +364,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
     relays: typeof sessionWindowRelays === 'undefined' ? null : sessionWindowRelays.map(r => r.id),
   })`)));
 
-  const dumped = (/** @type {Record<string, string>} */ stored) => Object.fromEntries(Object.entries(stored).map(([k, v]) => {
+  const dumped = (/** @type {Record<string, string>} */ stored) => Object.fromEntries(Object.entries(stored).map(/** @returns {[string, unknown]} */ ([k, v]) => {
     try { return [k, /^[[{]/.test(v) ? JSON.parse(v) : v]; } catch { return [k, v]; }
   }));
 
@@ -389,7 +384,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
   /** @type {Map<string, string>} what the page's state said at the step before, per part */
   const lastState = new Map();
   /** A part of the page's state, or '= the step before' when it did not change (the goldens stay readable). */
-  const part = (/** @type {string} */ key, /** @type {any} */ value) => {
+  const part = (/** @type {string} */ key, /** @type {unknown} */ value) => {
     const text = JSON.stringify(value);
     const same = lastState.get(key) === text;
     lastState.set(key, text);
@@ -404,8 +399,8 @@ async function loadSessionWindowPage(golden, opts = {}) {
       html: same ? '= the html of the step before' : html,
       calls: env.fake.take(),
       log: log.splice(0),
-      warnings: env.console.splice(0).map((/** @type {any} */ c) => `${c.level}: ${c.args.join(' ')}`),
-      errors: env.errors.splice(0).map((/** @type {any} */ e) => String((e && e.message) || e)),
+      warnings: env.console.splice(0).map(c => `${c.level}: ${c.args.join(' ')}`),
+      errors: env.errors.splice(0).map(e => String((e && e.message) || e)),
       body: doc.body.className,
       title: doc.title,
       tileScope: w.tileState ? w.tileState.scope : 'no tileState',
@@ -420,7 +415,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
   };
 
   /** Calls a page function and lets the promises settle; returns what it returned. */
-  const call = async (/** @type {(w: any) => any} */ fn) => {
+  const call = async (/** @type {(w: import('./types').SessionWindow) => unknown} */ fn) => {
     const out = fn(w);
     await env.settle();
     return out;
@@ -430,18 +425,18 @@ async function loadSessionWindowPage(golden, opts = {}) {
    * Starts a page function that may stay pending (a relayed start waits for main): lets the promises settle and
    * returns a box that says how it ended, for `outcome`.
    */
-  const start = async (/** @type {(w: any) => any} */ fn) => {
-    /** @type {{ done: boolean, value: any, error: string | undefined }} */
+  const start = async (/** @type {(w: import('./types').SessionWindow) => unknown} */ fn) => {
+    /** @type {{ done: boolean, value: unknown, error: string | undefined }} */
     const box = { done: false, value: undefined, error: undefined };
-    Promise.resolve(fn(w)).then(v => { box.done = true; box.value = v; }, e => { box.done = true; box.error = String(e); });
+    Promise.resolve(fn(w)).then(v => { box.done = true; box.value = v; }, (/** @type {unknown} */ e) => { box.done = true; box.error = String(e); });
     await env.settle();
     return box;
   };
-  /** How a started call stands now. @param {any} box */
+  /** How a started call stands now. @param {Awaited<ReturnType<typeof start>>} box */
   const outcome = box => {
     if (!box.done) return 'pending';
     if (box.error !== undefined) return { rejected: box.error };
-    return { resolved: box.value === undefined ? 'undefined' : JSON.parse(JSON.stringify(box.value)) };
+    return { resolved: box.value === undefined ? 'undefined' : plain(box.value) };
   };
 
   /** Shows or hides the document, and tells the page. */
@@ -455,7 +450,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
   const listeners = () => Object.fromEntries(SUBSCRIPTIONS.map(m => [m, env.fake.listeners(m).length]));
 
   /** Which of the page's functions are still the stand-ins (or the originals the scripts replaced). */
-  const untouched = () => Object.fromEntries(Object.entries(original).map(([name, fn]) => [name, w[name] === fn]));
+  const untouched = () => Object.fromEntries(Object.entries(original).map(([name, fn]) => [name, Reflect.get(w, name) === fn]));
 
   return { env, w, doc, log, snap, call, start, outcome, config, makeEntry, know, setHidden, listeners, untouched, original, sources, entries, state, legacy: sources['session-window.js'] === 'legacy' };
 }

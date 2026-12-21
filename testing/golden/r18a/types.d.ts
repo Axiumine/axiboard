@@ -64,6 +64,7 @@ export interface PageEnv<W> {
   close(): void;
   eval(code: 'ovState'): OvState;
   eval(code: 'ovDock'): OvDock;
+  eval(code: 'overviewSearch'): OverviewSearch | null;
   eval(code: string): unknown;
   click(selector: string | Element): Promise<PageElement>;
   input(selector: string | Element, value: string): Promise<PageElement>;
@@ -92,11 +93,12 @@ export interface PageSession {
   messageCount?: number;
   commands?: boolean;
   improve?: boolean;
+  archived?: boolean;
 }
 
 export interface PageTerminal {
   focus(): void;
-  scrollToBottom(): unknown;
+  scrollToBottom?(): unknown;
 }
 
 /** An openSessions entry, as createTerminalEntry leaves it. */
@@ -200,6 +202,7 @@ export interface OvState {
   maximized: PageEntry | null;
   adopted: Set<string>;
   newIds: Set<string>;
+  bornHere: WeakSet<PageEntry>;
   covered: boolean;
   exit: { id: string; shown: boolean } | null;
   results: OverviewResults | null;
@@ -224,6 +227,12 @@ export interface OvDock {
   timer: unknown;
 }
 
+/**
+ * A map of the app's records. A lookup is typed non-null, as the lookups of the page are: the scenarios look up
+ * what they put there.
+ */
+export type PageMap<V> = { get(key: string): V } & Map<string, V>;
+
 /** The state a scenario puts a session in. */
 export type SessionState = 'running' | 'busy' | 'attention' | 'ready' | 'stopped' | 'closed';
 
@@ -244,6 +253,7 @@ export interface LaunchPlace {
 export interface OverviewWindow {
   eval(code: 'ovState'): OvState;
   eval(code: 'ovDock'): OvDock;
+  eval(code: 'overviewSearch'): OverviewSearch | null;
   eval(code: string): unknown;
   document: PageDocument;
   Map: MapConstructor;
@@ -268,9 +278,9 @@ export interface OverviewWindow {
   confirmAnswer: boolean;
 
   // ---- app state ----
-  sessionMap: Map<string, PageSession>;
+  sessionMap: PageMap<PageSession>;
   /** The panel's page keeps only the session of an entry. */
-  openSessions: Map<string, PageEntry> & { set(id: string, entry: { session: PageSession | undefined }): unknown };
+  openSessions: PageMap<PageEntry> & { set(id: string, entry: { session: PageSession } | null): unknown };
   activePtyIds: Set<string>;
   attentionSessions: Set<string>;
   responseReadySessions: Set<string>;
@@ -318,7 +328,7 @@ export interface OverviewWindow {
   escapeHtml(text: string): string;
   escapeAttr(text: string): string;
   isTextEditingTarget(element: PageElement | null): boolean;
-  projectForSession(session: PageSession): { project: PageProject } | null;
+  projectForSession(session: PageSession): { project: Pick<PageProject, 'id' | 'name'> } | null;
   projectRootLabel(): string | null;
   currentLaunchIndex(): unknown;
   launchChip(): unknown;
@@ -363,7 +373,7 @@ export interface OverviewWindow {
   activeTaskView?: unknown;
   openCtxMenu: unknown;
   openSession(session: PageSession): Promise<void>;
-  showSession(id: string): unknown;
+  showSession(id: string | null): unknown;
   resolveDefaultSessionOptions(): Promise<LaunchOptions>;
   launchNewSession(project: LaunchPlace, options: LaunchOptions): Promise<string>;
   launchTerminalSession(project: LaunchPlace): Promise<string>;
@@ -383,7 +393,7 @@ export interface OverviewWindow {
   overviewOwnsSessionsTab(): boolean;
   onAppRestored(): void;
   overviewAdopt(id: string): void;
-  openSessionNormally(id: string): void;
+  openSessionNormally(id: string | null): void;
   layoutSessionOverview(): void;
   turnOverviewPage(step: number): void;
   selectOverviewCard(id: string, options?: { focusTerminal?: boolean }): void;
@@ -397,7 +407,7 @@ export interface OverviewWindow {
   ensureOverviewPrefs(): OverviewSavedPrefs;
   overviewAppliedPrefs(): OverviewSavedPrefs & { filters: OverviewFilters };
   setOverviewPrefs(patch: OverviewSavedPrefs): void;
-  mergeOverviewPrefs(patch: OverviewSavedPrefs): void;
+  mergeOverviewPrefs(base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown>;
   overviewFiltersActive(prefs: OverviewSavedPrefs): boolean;
   overviewSessions(): PageSession[];
   overviewLastResults(): OverviewResults | null;
@@ -423,13 +433,14 @@ export interface OverviewWindow {
   showOverviewNewSessionPopover(folder: LaunchPlace, anchor: PageElement | null): void;
   dockInOverview(id: string, side?: string): unknown;
   undockFromOverview(id: string): unknown;
-  placeInOverviewDock(id: string, side?: string): unknown;
-  isOverviewDocked(id: string): boolean;
+  placeInOverviewDock(id: string, side?: string): (opened?: string) => void;
+  isOverviewDocked(id?: string): boolean;
+  overviewDock(): unknown;
   toggleOverviewDockZoom(id: string): void;
   overviewDockZoomedId(): string | null;
   overviewDockPaneOf(id: string): PageElement | null;
   overviewDockValue(): unknown;
-  overviewDockMenuItems(session: PageSession): MenuItem[];
+  overviewDockMenuItems(session: PageSession | null): MenuItem[];
   overviewSplitMenuItems(session: Partial<PageSession> | null | undefined): MenuItem[];
   saveOverviewDock(dock: unknown): void;
   saveOverviewDockRatio(path: string[], ratio: number): void;

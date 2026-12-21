@@ -78,44 +78,29 @@ const PROJECTS = [
  * @property {boolean} [projects]  the project tree (default true)
  */
 
-/**
- * The jsdom env of the page (testing/golden/env.js), as far as the scenarios use it.
- * @typedef {object} PanelEnv
- * @property {(fn: (win: any) => any) => Promise<any>} run  runs `fn(window)` as an interaction
- * @property {(ms: number) => Promise<void>} tick  moves the fake clock
- * @property {(method: string, ...args: any[]) => Promise<number>} emit  calls the listeners of an on* subscription of window.api
- * @property {(selector: string) => Promise<any>} click
- * @property {() => Promise<void>} settle
- * @property {() => void} close
- * @property {(code: string) => any} eval
- * @property {{ take: () => any[] }} fake
- * @property {any} document
- * @property {any} window
- * @property {any} localStorage
- * @property {(selector: string) => string} html
- */
+/** @typedef {import('./types').PageEnv<import('./types').OverviewWindow>} PanelEnv */
 
 /**
  * The page and what the scenarios do with it.
  * @typedef {object} PanelPage
  * @property {PanelEnv} env
- * @property {any} w  the page's window
+ * @property {import('./types').OverviewWindow} w  the page's window
  * @property {string[]} log  what the page's stand-ins were called with
- * @property {(selector?: string) => any} snap  the panel's HTML and the state around it
- * @property {() => any} state
- * @property {(selector: string, on: boolean) => Promise<any>} check
- * @property {(selector: string, value: string) => Promise<any>} pick
- * @property {(selector: string, value: string) => Promise<any>} type
- * @property {(selector: string, value: string) => Promise<any>} commit
- * @property {(selector: string, key: string) => Promise<any>} press
- * @property {(selector: string) => Promise<any>} click
- * @property {(results: { total: number, runningIds: string[] } | null) => Promise<any>} setResults
- * @property {() => Promise<any>} showTab
+ * @property {(selector?: string) => object} snap  the panel's HTML and the state around it
+ * @property {() => object} state
+ * @property {(selector: string, on: boolean) => Promise<void>} check
+ * @property {(selector: string, value: string) => Promise<void>} pick
+ * @property {(selector: string, value: string) => Promise<void>} type
+ * @property {(selector: string, value: string) => Promise<void>} commit
+ * @property {(selector: string, key: string) => Promise<void>} press
+ * @property {(selector: string) => Promise<unknown>} click
+ * @property {(results: import('./types').OverviewResults | null) => Promise<void>} setResults
+ * @property {() => Promise<void>} showTab
  * @property {boolean} legacy
  */
 
 /**
- * @param {any} golden testing/golden
+ * @param {typeof import('../index')} golden testing/golden
  * @param {PanelPageOptions} [opts]
  * @returns {Promise<PanelPage>}
  */
@@ -131,12 +116,12 @@ async function loadPanelPage(golden, opts = {}) {
   /** @type {string[]} */
   const log = [];
   const harnesses = [{ id: 'claude', enabled: true }, { id: 'codex', enabled: true }, { id: 'opencode', enabled: false }];
-  const env = await golden.loadLegacy({
+  const /** @type {PanelEnv} */ env = await golden.loadLegacy({
     html,
     primitives: false,
     localStorage: opts.localStorage,
     results: { getHarnesses: () => Promise.resolve(harnesses), ...(opts.results || {}) },
-    beforeScripts: (/** @type {any} */ page) => {
+    beforeScripts: (/** @type {PanelEnv} */ page) => {
       const w = page.window;
       const doc = w.document;
       if (!api) w.api = undefined;
@@ -152,7 +137,7 @@ async function loadPanelPage(golden, opts = {}) {
       w.sidebarContent = doc.getElementById('sidebar-content');
       w.restoreTerminalArea = () => log.push('restoreTerminalArea');
       w.refreshSidebar = () => log.push('refreshSidebar');
-      w.sessionMap = new w.Map(known.map(s => [s.sessionId, s]));
+      w.sessionMap = new w.Map(); known.forEach(s => w.sessionMap.set(s.sessionId, s));
       w.openSessions = new w.Map();
       w.sessionBusyState = new w.Map();
       const folders = [...new Set(known.map(s => s.projectPath))].map(projectPath => ({
@@ -163,29 +148,29 @@ async function loadPanelPage(golden, opts = {}) {
       const tree = projects ? { projects: PROJECTS.map(p => ({ ...p })) } : { projects: [] };
       w.cachedProjectTree = tree;
       w.cachedProjectTreeAll = tree;
-      w.sessionEventTime = (/** @type {any} */ s) => Date.parse(s.modified);
-      w.projectForSession = (/** @type {any} */ s) => {
-        const project = tree.projects.find((/** @type {any} */ p) => s.projectPath === p.path || s.projectPath.startsWith(`${p.path}/`));
+      w.sessionEventTime = s => Date.parse(String(s.modified));
+      w.projectForSession = s => {
+        const project = tree.projects.find(p => s.projectPath === p.path || s.projectPath.startsWith(`${p.path}/`));
         return project ? { project } : null;
       };
-      w.projectListGroups = (/** @type {any[]} */ list, /** @type {any} */ o) => ({
+      w.projectListGroups = (list, o) => ({
         starred: list.filter(p => p.starred),
         active: list.filter(p => !p.starred && !o.isSnoozed(p)),
         snoozed: list.filter(p => !p.starred && o.isSnoozed(p)),
       });
-      w.isProjectSnoozed = (/** @type {any} */ p) => !!p.snoozed;
+      w.isProjectSnoozed = p => !!p.snoozed;
       w.projectSortTime = () => 0;
-      w.encodeProjectPath = (/** @type {string} */ p) => p.replace(/\//g, '-');
+      w.encodeProjectPath = p => p.replace(/\//g, '-');
       w.PICONS = new Proxy({}, { get: (_, name) => (/** @type {number} */ size) => `<svg data-picon="${String(name)}" width="${size}"></svg>` });
-      w.newSessionItems = (/** @type {any} */ project) => [{ label: `Claude in ${project.name}` }, { label: `Codex in ${project.name}` }];
-      w.showContextMenu = (/** @type {any[]} */ items, /** @type {any} */ at) => {
+      w.newSessionItems = project => [{ label: `Claude in ${project.name}` }, { label: `Codex in ${project.name}` }];
+      w.showContextMenu = (items, at) => {
         const where = at && at.anchor ? `anchor ${at.anchor.className || at.anchor.id}` : `at ${at && at.x},${at && at.y}`;
-        const text = (/** @type {any} */ item) => (item.sep ? '-' : item.head ? `# ${item.head}` : item.label + (item.icon ? ` [${item.icon.match(/data-picon="(\w+)"/)?.[1] || 'icon'}]` : '') + (item.submenu ? ` > ${item.submenu.map(text).join(', ')}` : ''));
+        const /** @type {(item: import('./types').MenuItem) => string} */ text = item => (item.sep ? '-' : item.head ? `# ${item.head}` : item.label + (item.icon ? ` [${item.icon.match(/data-picon="(\w+)"/)?.[1] || 'icon'}]` : '') + (item.submenu ? ` > ${item.submenu.map(text).join(', ')}` : ''));
         log.push(`menu ${where}: ${items.map(text).join(' | ')}`);
         w.lastMenu = items;
       };
-      w.showAddProjectDialog = (/** @type {any} */ options) => { log.push(`showAddProjectDialog onAdded=${typeof options?.onAdded}`); w.lastAddOptions = options; };
-      w.showNewSessionPopover = (/** @type {any} */ folder, /** @type {any} */ anchor) => {
+      w.showAddProjectDialog = options => { log.push(`showAddProjectDialog onAdded=${typeof options?.onAdded}`); w.lastAddOptions = options; };
+      w.showNewSessionPopover = (folder, anchor) => {
         log.push(`showNewSessionPopover ${folder.projectPath} anchor=${anchor && (anchor.className || anchor.id)}`);
         const popover = doc.createElement('div');
         popover.className = 'new-session-popover';
@@ -194,21 +179,21 @@ async function loadPanelPage(golden, opts = {}) {
         doc.body.appendChild(popover);
       };
       w.confirmAnswer = true;
-      w.confirmStopWork = async (/** @type {any} */ _project, /** @type {any} */ running, /** @type {any} */ options) => {
-        log.push(`confirmStopWork ${running.sessions.map((/** @type {any} */ s) => s.sessionId).join(',')} busy=${running.busy.map((/** @type {any} */ s) => s.sessionId).join(',')} ${options.where}`);
+      w.confirmStopWork = async (_project, running, options) => {
+        log.push(`confirmStopWork ${running.sessions.map(s => s.sessionId).join(',')} busy=${running.busy.map(s => s.sessionId).join(',')} ${options.where}`);
         return w.confirmAnswer;
       };
-      w.stopRunningWork = async (/** @type {any} */ running) => { log.push(`stopRunningWork ${running.sessions.length}`); };
+      w.stopRunningWork = async running => { log.push(`stopRunningWork ${running.sessions.length}`); };
       w.innerWidth = 1000;
     },
   });
   const w = env.window;
   // Stand-ins for the Overview's page: its prefs and results are real, its drawing is not.
-  w.refreshSessionOverview = (/** @type {any} */ options = {}) => { log.push(`refreshSessionOverview ${JSON.stringify({ resort: !!options.resort })}`); };
+  w.refreshSessionOverview = (options = {}) => { log.push(`refreshSessionOverview ${JSON.stringify({ resort: !!options.resort })}`); };
   w.openSessionOverview = () => { log.push('openSessionOverview'); };
   const state = () => {
-    const stored = (/** @type {string} */ key) => { const text = env.localStorage.getItem(key); return text ? JSON.parse(text) : null; };
-    const search = JSON.parse(JSON.stringify(env.eval(`(() => ({
+    const /** @type {(key: string) => unknown} */ stored = key => { const text = env.localStorage.getItem(key); return text ? JSON.parse(text) : null; };
+    const /** @type {Record<string, unknown>} */ search = JSON.parse(JSON.stringify(env.eval(`(() => ({
       search: overviewSearch && { query: overviewSearch.query, ids: [...overviewSearch.ids].sort() },
       leftOut: [...overviewLeftOut].sort(),
       kept: [...overviewSearchKept].sort(),
@@ -228,25 +213,25 @@ async function loadPanelPage(golden, opts = {}) {
    * @param {string} selector
    * @param {boolean} on
    */
-  const check = (selector, on) => env.run((/** @type {any} */ win) => {
+  const check = (selector, on) => env.run(win => {
     const box = win.document.querySelector(selector);
     box.checked = on;
     box.dispatchEvent(new win.Event('change', { bubbles: true }));
   });
   /** A select's choice: change only. @param {string} selector @param {string} value */
-  const pick = (selector, value) => env.run((/** @type {any} */ win) => {
+  const pick = (selector, value) => env.run(win => {
     const select = win.document.querySelector(selector);
     select.value = value;
     select.dispatchEvent(new win.Event('change', { bubbles: true }));
   });
   /** Types into a field: input only. @param {string} selector @param {string} value */
-  const type = (selector, value) => env.run((/** @type {any} */ win) => {
+  const type = (selector, value) => env.run(win => {
     const input = win.document.querySelector(selector);
     input.value = value;
     input.dispatchEvent(new win.Event('input', { bubbles: true }));
   });
   /** A committed value: change only. @param {string} selector @param {string} value */
-  const commit = (selector, value) => env.run((/** @type {any} */ win) => {
+  const commit = (selector, value) => env.run(win => {
     const input = win.document.querySelector(selector);
     input.value = value;
     input.dispatchEvent(new win.Event('change', { bubbles: true }));
@@ -255,15 +240,15 @@ async function loadPanelPage(golden, opts = {}) {
    * @param {string} selector
    * @param {string} key
    */
-  const press = (selector, key) => env.run((/** @type {any} */ win) => {
+  const press = (selector, key) => env.run(win => {
     win.document.querySelector(selector).dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   });
   /** @param {string} selector */
   const click = selector => env.click(selector);
   /** What the page's last render counted, for the results bar (session-overview.js keeps it). @param {{ total: number, runningIds: string[] } | null} results */
-  const setResults = results => env.run((/** @type {any} */ win) => { win.eval('ovState').results = results ? { total: results.total, runningIds: [...results.runningIds] } : null; });
+  const setResults = results => env.run(win => { win.eval('ovState').results = results ? { total: results.total, runningIds: [...results.runningIds] } : null; });
   /** The tab, as app.js shows it. */
-  const showTab = () => env.run((/** @type {any} */ win) => { win.activeTab = 'sessions'; win.showOverviewTab(); });
+  const showTab = () => env.run(win => { win.activeTab = 'sessions'; win.showOverviewTab(); });
   return { env, w, log, snap, state, check, pick, type, commit, press, click, setResults, showTab, legacy };
 }
 

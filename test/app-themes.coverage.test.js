@@ -148,3 +148,12 @@ test('a background no colour reads well on gets the plainest text there is', () 
   const recolor = A.createRecolor(madeUp('test-mid-grey', 'hcDark', { 'editor.background': '#777777' }));
   assert.equal(recolor.color('rgba(255, 255, 255, 0.5)'), 'rgb(255, 255, 255)');
 });
+
+test('a theme with a colour that is none is refused', () => {
+  const theme = madeUp('test-broken', 'dark', { 'editor.foreground': 'no colour' });
+  assert.throws(() => A.editorPalette(theme), /^Error: Not a colour: no colour$/);
+});
+
+test('a rule that applies a tag which is no modifier is refused', () => {
+  assert.throws(() => A.lezerTags(['name(string)'], { name: 'a tag', string: 'another' }), /^TypeError: Not a modifier of tags: name\(string\)$/);
+});

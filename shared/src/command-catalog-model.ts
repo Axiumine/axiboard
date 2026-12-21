@@ -150,6 +150,8 @@ function sigilsOf(catalog: Pick<CommandCatalog, 'entries' | 'target'> | null | u
   return out;
 }
 
+const SIGILS: readonly ('/' | '$' | '@')[] = ['/', '$', '@'];
+
 /**
  * The command being typed when the text is only `/comp`, `$dep` or `@rev`
  * (no space yet): { sigil, query }. Null otherwise, in a plain terminal, and
@@ -158,9 +160,10 @@ function sigilsOf(catalog: Pick<CommandCatalog, 'entries' | 'target'> | null | u
  */
 function typedCommand(text: string, catalog?: Pick<CommandCatalog, 'entries' | 'target'> | null): { sigil: '/' | '$' | '@'; query: string } | null {
   const m = /^([/$@])(\S*)$/.exec(String(text || ''));
-  if (!m) return null;
-  if (catalog && (catalog.target !== 'agent' || !sigilsOf(catalog).has(m[1]))) return null;
-  return { sigil: m[1] as '/' | '$' | '@', query: m[2] };
+  const sigil = m && SIGILS.find(known => known === m[1]);
+  if (!m || !sigil) return null;
+  if (catalog && (catalog.target !== 'agent' || !sigilsOf(catalog).has(sigil))) return null;
+  return { sigil, query: m[2] };
 }
 
 /**
@@ -304,7 +307,8 @@ function badgesOf(entry: CommandDoc, version?: string | null): CommandBadge[] {
   if (!entry) return out;
   if (entry.bundled === 'skill') out.push({ id: 'bundled', label: 'Bundled skill' });
   if (entry.bundled === 'workflow') out.push({ id: 'bundled', label: 'Workflow' });
-  if (SOURCE_LABELS[entry.source]) out.push({ id: 'source', label: entry.origin ? `${SOURCE_LABELS[entry.source]}: ${entry.origin}` : SOURCE_LABELS[entry.source]! });
+  const source = SOURCE_LABELS[entry.source];
+  if (source) out.push({ id: 'source', label: entry.origin ? `${source}: ${entry.origin}` : source });
   const flags = entry.flags || [];
   if (flags.includes('endsSession')) out.push({ id: 'danger', label: 'Ends the session' });
   if (flags.includes('replacesConversation')) out.push({ id: 'danger', label: 'New conversation' });

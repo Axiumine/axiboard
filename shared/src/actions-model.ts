@@ -86,9 +86,6 @@ export type Graph = { columns: GraphNode[][]; edges: { from: string; to: string 
 
 export type LogLine = { kind: string; text: string; group: number | null; time: string | null };
 
-// What the code reads of a loosely shaped value (YAML, REST answers).
-type Raw = Record<string, any>;
-
 // --- States ---
 
 const STATUSES: readonly string[] = Object.freeze(['queued', 'in_progress', 'completed', 'waiting', 'requested', 'pending']);
@@ -159,19 +156,18 @@ const BUCKET_WEIGHT: Record<string, number> = { failure: 7, action: 6, running: 
 function groupState(items: { status?: string | null; conclusion?: string | null }[]): RunStateInfo {
   const list = (items || []).filter(Boolean);
   if (!list.length) return runState('pending', null);
-  let best: RunStateInfo | null = null;
-  let allSkipped = true;
+  // Skipped weighs least: it speaks for the group only when nothing else is in it.
+  let best = runState('completed', 'skipped');
   for (const item of list) {
     const state = runState(item.status, item.conclusion);
-    if (state.bucket !== 'skipped') allSkipped = false;
-    if (!best || BUCKET_WEIGHT[state.bucket] > BUCKET_WEIGHT[best.bucket]) best = state;
+    if (BUCKET_WEIGHT[state.bucket] > BUCKET_WEIGHT[best.bucket]) best = state;
   }
-  if (allSkipped) return runState('completed', 'skipped');
-  return best as RunStateInfo;
+  return best;
 }
 
 // --- Time and size ---
 
+const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
 function parseTime(value: string | null | undefined): number | null {
   if (!value) return null;
   const t = Date.parse(value);
@@ -182,15 +178,15 @@ function parseTime(value: string | null | undefined): number | null {
 function durationMs(start: string | null | undefined, end: string | null | undefined, now?: number): number | null {
   const a = parseTime(start);
   if (a === null) return null;
-  const b = end ? parseTime(end) : (Number.isFinite(now) ? (now as number) : null);
+  const b = end ? parseTime(end) : (isFiniteNumber(now) ? now : null);
   if (b === null || b < a) return null;
   return b - a;
 }
 
 /** "45s", "3m 8s", "1h 2m": the way GitHub writes a run's or a job's duration. */
 function formatDuration(ms: number | null | undefined): string {
-  if (!Number.isFinite(ms) || (ms as number) < 0) return '';
-  const total = Math.round((ms as number) / 1000);
+  if (!isFiniteNumber(ms) || ms < 0) return '';
+  const total = Math.round(ms / 1000);
   if (total < 60) return `${total}s`;
   const m = Math.floor(total / 60);
   const s = total % 60;
@@ -318,11 +314,11 @@ function tokens(text: string | null | undefined): { key?: string; value?: string
  */
 function parseQuery(text: string | null | undefined): ParsedQuery {
   const parsed: ParsedQuery = { text: '' };
-  const words = [];
+  const words: string[] = [];
   for (const token of tokens(text)) {
     if (token.key && QUALIFIERS.includes(token.key)) (parsed as Record<string, string | undefined>)[token.key] = token.value;
     else if (token.key) words.push(`${token.key}:${token.quoted ? `"${token.value}"` : token.value}`);
-    else words.push(token.text as string);
+    else words.push(String(token.text));
   }
   parsed.text = words.join(' ');
   return parsed;
@@ -334,7 +330,7 @@ function quote(value: string): string {
 
 /** The search box's text for parsed filters, qualifiers first in GitHub's order. */
 function queryString(parsed: Partial<ParsedQuery> | null | undefined): string {
-  const parts = [];
+  const parts: string[] = [];
   for (const key of QUALIFIERS) {
     const value = parsed && (parsed as Record<string, unknown>)[key];
     if (value !== undefined && value !== null && value !== '') parts.push(`${key}:${quote(String(value))}`);
@@ -434,7 +430,7 @@ function badgeMarkdown({ name, host = 'github.com', owner, repo, file, branch = 
 
 // --- "Run workflow" ---
 
-const INPUT_TYPES: readonly string[] = Object.freeze(['string', 'boolean', 'choice', 'number', 'environment']);
+const INPUT_TYPES: readonly DispatchField['type'][] = Object.freeze(['string', 'boolean', 'choice', 'number', 'environment']);
 const MAX_INPUTS = 25;
 const MAX_INPUTS_SIZE = 65535;
 
@@ -444,17 +440,21 @@ function plain(value: unknown): string {
   return String(value);
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+
 /**
  * The fields of the "Run workflow" form from a workflow's
  * `on.workflow_dispatch.inputs`: { name, type, description, required,
  * default, options }, in the file's order. An unknown type is a string.
  */
 function dispatchFields(inputs: unknown): DispatchField[] {
-  if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs)) return [];
+  if (!isRecord(inputs) || isList(inputs)) return [];
   return Object.keys(inputs).map((name) => {
-    const def: Raw = (inputs as Raw)[name] && typeof (inputs as Raw)[name] === 'object' ? (inputs as Raw)[name] : {};
-    const type: DispatchField['type'] = INPUT_TYPES.includes(def.type) ? def.type : 'string';
-    const options: string[] = type === 'choice' && Array.isArray(def.options) ? def.options.map(plain) : [];
+    const given = inputs[name];
+    const def = isRecord(given) ? given : {};
+    const type: DispatchField['type'] = INPUT_TYPES.find(known => known === def.type) ?? 'string';
+    const options: string[] = type === 'choice' && isList(def.options) ? def.options.map(plain) : [];
     let fallback = plain(def.default);
     if (type === 'boolean') fallback = String(def.default) === 'true' ? 'true' : 'false';
     if (type === 'choice' && !fallback && options.length) fallback = options[0];
@@ -484,7 +484,7 @@ function validateDispatch(fields: DispatchField[], values: Record<string, string
   }
   const inputs: Record<string, string> = {};
   for (const field of list) {
-    const raw = Object.prototype.hasOwnProperty.call(given, field.name) ? given[field.name] : field.default;
+    const raw = Object.hasOwn(given, field.name) ? given[field.name] : field.default;
     const value = raw === undefined || raw === null ? '' : String(raw);
     if (field.type === 'boolean') {
       if (value !== 'true' && value !== 'false') { errors[field.name] = 'Either true or false'; continue; }
@@ -535,7 +535,7 @@ function spanMs(jobs: JobLike[], now?: number): number | null {
     if (b !== null && (end === null || b > end)) end = b;
     if (isActive(job.status)) running = true;
   }
-  if (running) end = Number.isFinite(now) ? (now as number) : null;
+  if (running) end = isFiniteNumber(now) ? now : null;
   if (start === null || end === null || end < start) return null;
   return end - start;
 }
@@ -593,7 +593,7 @@ function graphLayout(yamlJobs: YamlJob[], apiJobs: JobLike[], now?: number, fini
   const depth = new Map<string, number>();
   const visiting = new Set<string>();
   const depthOf = (node: GraphDef): number => {
-    if (depth.has(node.key)) return depth.get(node.key) as number;
+    const known = depth.get(node.key); if (known !== undefined) return known;
     if (visiting.has(node.key)) return 0;
     visiting.add(node.key);
     let d = 0;

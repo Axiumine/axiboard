@@ -67,12 +67,16 @@ function fileIconFile(theme: FileIconTheme | null | undefined, icon: string): st
   return (theme && theme.files && theme.files[icon]) || icon;
 }
 
+/** The page's theme, where there is one as a global. */
+declare const FILE_ICON_THEME: FileIconTheme | undefined;
+const pageTheme = (): FileIconTheme | undefined => (typeof FILE_ICON_THEME === 'undefined' ? undefined : FILE_ICON_THEME);
+
 // The theme and the icons' folder are the page's unless opts gives them. The desktop's
 // renderer no longer has a global FILE_ICON_THEME: its views call the wrapper in
 // src/renderer/ui/file-icons.ts, which passes the imported theme. Only the classic
 // copy the tests run (testing/classic) still finds the theme on the window.
 function fileIconHtml(name: string | null | undefined, opts: FileIconHtmlOptions = {}): string {
-  const theme = opts != null && opts.theme !== undefined ? opts.theme : (globalThis as { FILE_ICON_THEME?: FileIconTheme }).FILE_ICON_THEME;
+  const theme = opts != null && opts.theme !== undefined ? opts.theme : pageTheme();
   const iconBase = (opts != null && opts.iconBase) || ICON_BASE;
   const icon = fileIconFile(theme, fileIconName(theme, name, opts));
   const cls = opts.className ? ` ${opts.className}` : '';

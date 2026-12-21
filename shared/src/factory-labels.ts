@@ -40,21 +40,22 @@ interface AutonomyInfo {
 }
 
 /** The four levels of autonomy, from the least to the most. */
-const AUTONOMY_LEVELS: readonly AutonomyInfo[] = [
-  { value: 'manual', code: 'L0', name: 'Manual', description: 'You start every job. It writes the spec and stops there, for you to approve it. Nothing is built or merged without you.' },
-  { value: 'assisted', code: 'L1', name: 'Assisted', description: 'You start every job. It goes on by itself to the pull request and stops there. Nothing is merged without you.' },
-  {
+const BY_AUTONOMY: Readonly<Record<FactoryAutonomy, AutonomyInfo>> = {
+  manual: { value: 'manual', code: 'L0', name: 'Manual', description: 'You start every job. It writes the spec and stops there, for you to approve it. Nothing is built or merged without you.' },
+  assisted: { value: 'assisted', code: 'L1', name: 'Assisted', description: 'You start every job. It goes on by itself to the pull request and stops there. Nothing is merged without you.' },
+  pr: {
     value: 'pr', code: 'L2', name: 'To the pull request',
     description: 'It also starts marked items, labeled issues and production errors by itself, within the quota and slot limits, and stops at the pull request. Nothing is merged without you.',
   },
-  {
+  merge: {
     value: 'merge', code: 'L3', name: 'With merge',
     description: 'The full autopilot: it starts work by itself and merges the pull requests its approver lets through, with nobody reading them first, on base branches that require pull requests.',
   },
-];
+};
+const AUTONOMY_LEVELS: readonly AutonomyInfo[] = Object.values(BY_AUTONOMY);
 
 function autonomyInfo(value: FactoryAutonomy): AutonomyInfo {
-  return AUTONOMY_LEVELS.find(level => level.value === value) as AutonomyInfo;
+  return BY_AUTONOMY[value];
 }
 
 /** A level as the combobox and the dialog name it: 'L2 To the pull request'. */

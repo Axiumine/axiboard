@@ -6,13 +6,22 @@
 
 export type DiffLine = { sign: '+' | '-'; text: string };
 
+/** Whether a value from a transcript's JSON is an object, so that its fields can be read. */
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
+
+/** The fields of such a value: none when it is not an object. */
+const fieldsOf = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+
+/** Whether such a value is a list; what is in it is still to be read. */
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+
 /** A tool's input as an object: Codex passes its arguments as JSON text. */
-function inputObject(input: unknown): Record<string, any> | null {
-  if (input && typeof input === 'object') return input as Record<string, any>;
+function inputObject(input: unknown): Record<string, unknown> | null {
+  if (isRecord(input)) return input;
   if (typeof input === 'string') {
     try {
-      const parsed = JSON.parse(input);
-      return parsed && typeof parsed === 'object' ? parsed : null;
+      const parsed: unknown = JSON.parse(input);
+      return isRecord(parsed) ? parsed : null;
     } catch {
       return null;
     }
@@ -30,8 +39,8 @@ function diffLines(name: string, input: unknown, max = 60): { lines: DiffLine[];
   if (name === 'Edit' && value) {
     add('-', value.old_string);
     add('+', value.new_string);
-  } else if (name === 'MultiEdit' && Array.isArray(value?.edits)) {
-    for (const edit of value.edits) { add('-', edit?.old_string); add('+', edit?.new_string); }
+  } else if (name === 'MultiEdit' && isList(value?.edits)) {
+    for (const edit of value.edits.map(fieldsOf)) { add('-', edit.old_string); add('+', edit.new_string); }
   } else if (name === 'Write' && value) {
     add('+', value.content);
   } else if (name === 'NotebookEdit' && value) {
@@ -53,14 +62,17 @@ function commandOf(input: unknown): string {
   if (!value) return '';
   const command = value.command ?? value.cmd;
   if (typeof command === 'string') return command;
-  if (Array.isArray(command)) {
-    const shell = command.length === 3 && /(^|\/)(ba|z)?sh$/.test(command[0]) && /^-l?c$/.test(command[1]);
+  if (isList(command)) {
+    const shell = command.length === 3 && /(^|\/)(ba|z)?sh$/.test(String(command[0])) && /^-l?c$/.test(String(command[1]));
     return shell ? String(command[2]) : command.join(' ');
   }
   return '';
 }
 
 export {
+  isRecord,
+  fieldsOf,
+  isList,
   inputObject,
   diffLines,
   commandOf,

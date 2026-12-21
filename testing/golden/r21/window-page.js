@@ -140,7 +140,7 @@ async function loadWindowPage(golden, opts = {}) {
   /** @type {import('./types').SidebarWindow[]} */ const children = [];
   /** @type {import('./types').WindowState} */
   const state = { resizes: 0, pinRefused: false, onTop: !!opts.onTop, styles: opts.styles || 'load', popupBlocked: !!opts.popupBlocked, flags: { focusVisible: false } };
-  /** @type {Map<string, {target: string, type: string, fn: (event: Event) => void, options?: boolean | AddEventListenerOptions, stop: () => void}>} */
+  /** @type {Map<string, {target: string, type: string, fn: (event: Event) => void, options?: boolean | AddEventListenerOptions | undefined, stop: () => void}>} */
   const listeners = new Map();
 
   /** @type {(value: unknown) => value is unknown[]} */
@@ -294,13 +294,17 @@ async function loadWindowPage(golden, opts = {}) {
     return found;
   };
   /** @param {'main'|'child'} where */
-  const winOf = where => (where === 'child' ? children[children.length - 1] : w);
+  const winOf = where => {
+    const win = where === 'child' ? children[children.length - 1] : w;
+    if (!win) throw new Error('window page: no sidebar window');
+    return win;
+  };
 
   /** @type {import('./types').WindowPage} */
   const page = {
     env, w, log, heard, children, state, whereOf, el,
     /** The sidebar's window; none before the first detach. */
-    child: () => children[children.length - 1],
+    child: () => winOf('child'),
     click: (/** @type {string|Element} */ s) => env.click(typeof s === 'string' ? el(s) : s),
     run: fn => env.run(fn),
     tick: (/** @type {number} */ ms) => env.tick(ms),
@@ -374,7 +378,7 @@ async function loadWindowPage(golden, opts = {}) {
     /** What `selector` matches in the sidebar's window's or the main one, with its window. @param {string} selector */
     where: selector => {
       const main = w.document.documentElement.querySelector(selector);
-      const child = children.length ? children[children.length - 1].document.querySelector(selector) : null;
+      const child = children[children.length - 1]?.document.querySelector(selector) ?? null;
       return main ? 'main' : child ? 'child' : null;
     },
     /** A rectangle for an element's getBoundingClientRect. @param {Element} element @param {Partial<Record<'left' | 'top' | 'width' | 'height', number>>} r */
@@ -431,7 +435,7 @@ async function loadWindowPage(golden, opts = {}) {
         out.parts = {};
         for (const selector of more.parts) {
           const at = page.where(selector);
-          const found = at === 'main' ? w.document.querySelector(selector) : at === 'child' ? child.document.querySelector(selector) : null;
+          const found = at === 'main' ? w.document.querySelector(selector) : at === 'child' ? child?.document.querySelector(selector) ?? null : null;
           out.parts[selector] = at ? { in: at, html: norm(found) } : null;
         }
       }

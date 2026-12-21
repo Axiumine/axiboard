@@ -8,11 +8,10 @@ import type { PageElement, PageEnv, PageDocument } from '../r18a/types';
 /** A map of the page. Like its elements, what a scenario looks up in it is there. */
 export type PageLookup<V> = { get(key: string): V } & Map<string, V>;
 
-export interface WindowSession {
+export interface WindowSession extends Partial<{ projectPath: string | undefined }> {
   sessionId: string;
   name?: string;
   summary?: string;
-  projectPath?: string;
   runtime?: string;
   type?: string;
   projectId?: string | null;
@@ -37,15 +36,16 @@ export interface TermSize {
 }
 
 /** The stand-in xterm of a session. */
-export interface WindowTerminal extends TermSize {
+type ResizeListening = (listener: (size: TermSize) => void) => { dispose(): void };
+
+export interface WindowTerminal extends TermSize, Partial<{ onResize: ResizeListening | undefined }> {
   options: { disableStdin: boolean };
   textarea: PageElement;
-  pending: { data: string; done?: () => void }[];
+  pending: ({ data: string } & Partial<{ done: (() => void) | undefined }>)[];
   reset(): unknown;
   write(data: string, done?: () => void): void;
   focus(): void;
   resize(cols: number, rows: number): void;
-  onResize?(listener: (size: TermSize) => void): { dispose(): void };
   resizeListeners(): number;
   parse(): void;
 }

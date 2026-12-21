@@ -119,7 +119,7 @@ async function loadPanelPage(golden, opts = {}) {
   const /** @type {PanelEnv} */ env = await golden.loadLegacy({
     html,
     primitives: false,
-    localStorage: opts.localStorage,
+    localStorage: opts.localStorage || {},
     results: { getHarnesses: () => Promise.resolve(harnesses), ...(opts.results || {}) },
     beforeScripts: (/** @type {PanelEnv} */ page) => {
       const w = page.window;

@@ -160,13 +160,13 @@ SCENARIOS['menu-items'] = golden => run(golden, {}, async (p, add) => {
   await popOut(p, 'S2');
   add('a session here: Open in new window (with its icon)', { menu: describe(w.sessionWindowMenuItems(normal)) });
   const items = w.sessionWindowMenuItems(normal);
-  items[0].onClick();
+  items[0]?.onClick();
   await p.env.settle();
   add('its click opens the window', { menu: 'clicked' });
   const shadowItems = w.sessionWindowMenuItems(shadowed);
   add('a session in a window: Show window (icon) and Bring back (no icon)', { menu: describe(shadowItems) });
-  shadowItems[0].onClick();
-  shadowItems[1].onClick();
+  shadowItems[0]?.onClick();
+  shadowItems[1]?.onClick();
   await p.env.settle();
   add('their clicks: focus and close the window', { menu: 'clicked' });
   add('no items for an archived session, one with no id, or none', {
@@ -328,14 +328,14 @@ const returning = (more = []) => [{ id: 'w1', scope: 'window:W', tree: split(lea
 SCENARIOS['returning-graft'] = golden => runEach(golden, [
   ['into a main layout', { late: returning([{ id: 'm1', scope: 'main', tree: split(leaf('S1'), leaf('S4')) }]) }, async (p, add) => {
     await popOut(p, 'S1');
-    p.w.tileState.tree = p.config.layouts[1].tree;
+    p.w.tileState.tree = p.config.layouts[1]?.tree ?? null;
     await p.env.emit('onSessionOwnerChanged', 'S1', 'returning', false);
     add('the window\'s panes replace the placeholder\'s leaf in the main layout (the window layout is gone); the layout drawn is refreshed; S1 is reattached', {});
   }],
   ['overview open', { late: returning([{ id: 'm1', scope: 'main', tree: split(leaf('S1'), leaf('S4')) }]) }, async (p, add) => {
     await popOut(p, 'S1');
     p.config.overviewOpen = true;
-    p.w.tileState.tree = p.config.layouts[1].tree;
+    p.w.tileState.tree = p.config.layouts[1]?.tree ?? null;
     await p.env.emit('onSessionOwnerChanged', 'S1', 'returning', false);
     add('the overview open: it is refreshed, not the layout', {});
   }],

@@ -27,7 +27,7 @@ export type PageElement = PageQueries & {
   cloneNode(deep?: boolean): PageElement;
   value: string;
   checked: boolean;
-  dataset: Record<string, string>;
+  dataset: Record<string, string> & { sessionId: string; tab: string };
   parentNode: PageElement | null;
   parentElement: PageElement | null;
   firstElementChild: PageElement;
@@ -49,11 +49,11 @@ export interface PageEnv<W> extends LegacyEnv<W> {
 
 // ---- the app's data, as far as the pages make it ----
 
-export interface PageSession {
+/** `Partial<…>` where a page may also set the member to undefined (exactOptionalPropertyTypes). */
+export interface PageSession extends Partial<{ runtime: string | undefined }> {
   sessionId: string;
   name?: string;
   projectPath: string;
-  runtime?: string;
   type?: string;
   modified: string | number;
   starred?: boolean;
@@ -199,6 +199,9 @@ export interface OvDock {
  * what they put there.
  */
 export type PageMap<V> = { get(key: string): V } & Map<string, V>;
+
+/** The ids of the sessions a page made, read by their position. */
+export type PageIds = string[] & { readonly [K in 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11]: string };
 
 /** The state a scenario puts a session in. */
 export type SessionState = 'running' | 'busy' | 'attention' | 'ready' | 'stopped' | 'closed';

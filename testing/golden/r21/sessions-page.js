@@ -182,7 +182,7 @@ async function loadSessionsPage(golden, opts = {}) {
     localStorage: opts.localStorage || {},
     sessionStorage: opts.sessionStorage || {},
     results: opts.results || {},
-    dialogs: opts.dialogs,
+    dialogs: opts.dialogs || {},
     beforeScripts: (/** @type {import('./types').SidebarEnv<import('./types').SessionsWindow>} */ page) => {
       const w = page.window;
       const doc = w.document;

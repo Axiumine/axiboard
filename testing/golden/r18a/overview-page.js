@@ -29,7 +29,7 @@ const crypto = require('node:crypto');
 
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages');
+const { legacyOrClassic } = require('../../classic/pages'), { sessionIds } = require('./ids');
 const OVERVIEW_DIR = path.join(DESKTOP, 'src/renderer/views/overview');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
@@ -123,7 +123,7 @@ const BASE_TIME = Date.UTC(2025, 11, 31, 12, 0, 0);
  * @param {number} i
  * @returns {SessionState}
  */
-const defaultState = i => { const /** @type {SessionState[]} */ states = ['running', 'busy', 'running', 'attention', 'stopped', 'ready']; return states[i % 6]; };
+const defaultState = i => { const /** @type {SessionState[]} */ states = ['running', 'busy', 'running', 'attention', 'stopped', 'ready']; return states[i % 6] ?? 'running'; };
 
 /**
  * @typedef {object} OverviewPageOptions
@@ -184,8 +184,8 @@ async function loadOverviewPage(golden, opts = {}) {
 
   /** @type {string[]} */
   const log = [];
-  const short = (/** @type {string | null} */ id) => String(id).split('-')[0];
-  const ids = Array.from({ length: sessions }, (/** @type {unknown} */ _, i) => `S${i + 1}-0000-aaaa-bbbb`);
+  const short = (/** @type {string | null} */ id) => String(id).split('-', 1).join('');
+  const ids = sessionIds(sessions);
   /** What the scenarios change in the page's geometry. */
   const geometry = { cols: 2, width: 0, height: 0 };
   const harnesses = [{ id: 'claude', enabled: true }, { id: 'codex', enabled: true }, { id: 'opencode', enabled: false }];
@@ -287,7 +287,7 @@ async function loadOverviewPage(golden, opts = {}) {
       w.__makeSession = (i, more = {}) => ({
         sessionId: `S${i + 1}-0000-aaaa-bbbb`,
         name: `Session ${i + 1}`,
-        projectPath: FOLDERS[i % FOLDERS.length],
+        projectPath: String(FOLDERS[i % FOLDERS.length]),
         runtime: i % 3 === 2 ? 'codex' : 'claude',
         modified: new Date(BASE_TIME - i * 3600_000).toISOString(),
         starred: i === 1,

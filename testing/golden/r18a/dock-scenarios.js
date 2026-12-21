@@ -15,7 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const LEGACY_DIR = path.resolve(__dirname, '../../../src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages');
+const { legacyOrClassic } = require('../../classic/pages'), { sessionIds } = require('./ids');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
 const PAGE = `<!doctype html><html><head></head><body>
@@ -51,7 +51,7 @@ async function loadDockPage(golden, { sessions = 5, running, localStorage = {}, 
   const html = PAGE.replace('SCRIPTS', scripts.map(src => `<script src="${src}"></script>`).join('\n'));
   /** @type {string[]} */
   const log = [];
-  const ids = Array.from({ length: sessions }, (/** @type {unknown} */ _, i) => `S${i + 1}-0000-aaaa-bbbb`);
+  const ids = sessionIds(sessions);
   const /** @type {import('./types').PageEnv<import('./types').OverviewWindow>} */ env = await golden.loadLegacy({
     html,
     scripts,
@@ -218,10 +218,10 @@ const /** @type {(page: DockPage, key?: string) => unknown} */ savedDock = (page
 function mouse(/** @type {Element} */ el, /** @type {string} */ type, /** @type {import('./types').OverviewWindow} */ w, /** @type {MouseEventInit} */ init = {}) {
   el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }));
 }
-function pointer(/** @type {Element} */ el, /** @type {string} */ type, /** @type {import('./types').OverviewWindow} */ w, /** @type {MouseEventInit} */ init = {}) {
+function pointer(/** @type {Element | undefined} */ el, /** @type {string} */ type, /** @type {import('./types').OverviewWindow} */ w, /** @type {MouseEventInit} */ init = {}) {
   const event = new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
   Object.defineProperty(event, 'pointerId', { value: 1 });
-  el.dispatchEvent(event);
+  el?.dispatchEvent(event);
 }
 function key(/** @type {EventTarget} */ target, /** @type {string} */ keyName, /** @type {import('./types').OverviewWindow} */ w, /** @type {KeyboardEventInit} */ mods = {}) {
   target.dispatchEvent(new w.KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true, ...mods }));
@@ -255,7 +255,7 @@ for (const count of [1, 2, 3]) {
     for (let i = 0; i < count; i++) {
       // The first by the card's own Split button, the others through the card's menu items.
       if (i === 0) card(page, page.ids[i]).querySelector('.ov-btn-split').click();
-      else page.w.overviewSplitMenuItems(sessionOf(page, page.ids[i]))[0].onClick();
+      else page.w.overviewSplitMenuItems(sessionOf(page, page.ids[i]))[0]?.onClick();
       steps.push({ step: `session ${i + 1} docked`, ...page.snap() });
     }
     await page.env.tick(2100);
@@ -283,13 +283,13 @@ SCENARIOS['dock-directions'] = async golden => {
   steps.push({ step: 'tall cards area', ...page.snap() });
   // A pane's own Split, Split right, Split down.
   dockPane(page, page.ids[0]).getBoundingClientRect = rect(500, 400);
-  w.overviewSplitMenuItems(sessionOf(page, page.ids[0]))[0].submenu?.[0].onClick();
+  w.overviewSplitMenuItems(sessionOf(page, page.ids[0]))[0]?.submenu?.[0]?.onClick();
   await page.env.settle();
   steps.push({ step: 'Split of pane 1 (Like this session)', ...page.snap() });
-  w.overviewSplitMenuItems(sessionOf(page, page.ids[1]))[1].submenu?.[2].onClick();
+  w.overviewSplitMenuItems(sessionOf(page, page.ids[1]))[1]?.submenu?.[2]?.onClick();
   await page.env.settle();
   steps.push({ step: 'Split right of pane 2 (a claude)', ...page.snap() });
-  w.overviewSplitMenuItems(sessionOf(page, page.ids[1]))[2].submenu?.[3].onClick();
+  w.overviewSplitMenuItems(sessionOf(page, page.ids[1]))[2]?.submenu?.[3]?.onClick();
   await page.env.settle();
   steps.push({ step: 'Split down of pane 2 (a terminal)', ...page.snap() });
   doc.querySelector('.ov-dock-pane .tile-btn-split')?.click();
@@ -470,7 +470,7 @@ SCENARIOS['menus'] = async golden => {
   steps.push({ step: 'the whole menu of a card', items: labels(w.overviewCardMenuItems(sessionOf(page, ids[0]))) });
   w.dockInOverview(ids[0]);
   page.snap();
-  steps.push({ step: 'a docked pane', items: labels(w.overviewSplitMenuItems(sessionOf(page, ids[0]))), kinds: w.overviewSplitMenuItems(sessionOf(page, ids[0]))[1].submenu?.map(i => (i.sep ? '-' : i.label)) });
+  steps.push({ step: 'a docked pane', items: labels(w.overviewSplitMenuItems(sessionOf(page, ids[0]))), kinds: w.overviewSplitMenuItems(sessionOf(page, ids[0]))[1]?.submenu?.map(i => (i.sep ? '-' : i.label)) });
   steps.push({ step: 'the whole menu of a docked pane', items: labels(w.overviewCardMenuItems(sessionOf(page, ids[0]))) });
   dockPane(page, ids[0]).querySelector('.tile-btn-more').click();
   steps.push({ step: 'more of the pane', ...page.snap() });
@@ -478,7 +478,7 @@ SCENARIOS['menus'] = async golden => {
   steps.push({ step: 'right click on its header', ...page.snap() });
   dockPane(page, ids[0]).querySelector('.tile-btn-split').click();
   steps.push({ step: 'the Split button of the pane: its kinds', ...page.snap() });
-  w.lastMenu[0].onClick();
+  w.lastMenu[0]?.onClick();
   await page.env.settle();
   steps.push({ step: 'Like this session', ...page.snap() });
   card(page, ids[1]).querySelector('.ov-btn-more').click();
@@ -494,14 +494,14 @@ SCENARIOS['new-split-session'] = async golden => {
   openOverview(page);
   page.snap();
   const items = w.overviewSplitMenuItems(sessionOf(page, ids[0]));
-  const kinds = items[1].submenu;
-  kinds?.[0].onClick();
+  const kinds = items[1]?.submenu;
+  kinds?.[0]?.onClick();
   await page.env.settle();
   steps.push({ step: 'New split session, like this one: docked beside the cards', ...page.snap() });
-  kinds?.[5].onClick();
+  kinds?.[5]?.onClick();
   await page.env.settle();
   steps.push({ step: 'a terminal', ...page.snap() });
-  kinds?.[3].onClick();
+  kinds?.[3]?.onClick();
   await page.env.settle();
   steps.push({ step: 'a codex', ...page.snap() });
   steps.push({ step: 'a split of a session that left', placed: (() => { w.placeInOverviewDock(ids[1])('N9-0000-aaaa-bbbb'); return true; })(), ...page.snap() });
@@ -516,7 +516,7 @@ SCENARIOS['new-split-session'] = async golden => {
 };
 
 SCENARIOS['saved-dock-and-prune'] = async golden => {
-  const ids = Array.from({ length: 5 }, (/** @type {unknown} */ _, i) => `S${i + 1}-0000-aaaa-bbbb`);
+  const ids = sessionIds(5);
   const tree = { split: 'row', ratio: 0.4, a: { session: ids[0] }, b: { split: 'col', ratio: 0.5, a: { session: ids[1] }, b: { cards: true } } };
   const page = await loadDockPage(golden, {
     sessions: 5,

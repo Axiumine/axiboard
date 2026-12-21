@@ -32,7 +32,7 @@ const scenario = (name, opts, body) => {
     /** A step with the tip and the tabs that point at it. */
     const step = (/** @type {string} */ label, /** @type {object} */ more = {}) => {
       // Not document.querySelectorAll: the page's own lookup already looks in both windows.
-      const described = [...p.w.document.documentElement.querySelectorAll('[aria-describedby]'), ...(p.child() ? p.child().document.documentElement.querySelectorAll('[aria-describedby]') : [])]
+      const described = [...p.w.document.documentElement.querySelectorAll('[aria-describedby]'), ...(p.children.length ? p.child().document.documentElement.querySelectorAll('[aria-describedby]') : [])]
         .map(n => `${n.dataset.tip}: ${n.getAttribute('aria-describedby')}`);
       add(label, { html: 'none', parts: ['.sidebar-tip'], extra: { described, ...more } });
     };

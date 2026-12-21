@@ -114,7 +114,7 @@ const labelOf = (k, init) => [init.metaKey && 'Cmd', init.ctrlKey && 'Ctrl', ini
  * @property {'main' | 'child'} [in]  the window (default main)
  * @property {string} key
  * @property {import('./types').KeyInit} [init]
- * @property {string} [target]  a selector in that window (default the body)
+ * @property {string | undefined} [target]  a selector in that window (default the body)
  */
 
 /**

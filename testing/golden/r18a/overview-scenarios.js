@@ -230,7 +230,7 @@ SCENARIOS['lifecycle-12'] = golden => run(golden, { sessions: 12, ready: true },
 // ---- Statuses ----
 
 SCENARIOS['statuses'] = golden => run(golden, {
-  sessions: 6, ready: true, state: i => { const /** @type {import('./types').SessionState[]} */ states = ['running', 'busy', 'attention', 'ready', 'stopped', 'closed']; return states[i]; },
+  sessions: 6, ready: true, state: i => { const /** @type {import('./types').SessionState[]} */ states = ['running', 'busy', 'attention', 'ready', 'stopped', 'closed']; return states[i] ?? 'closed'; },
   localStorage: saved({ includeClosed: true, layout: { mode: 'grid-down', cols: 3, rows: 2 } }),
 }, async (page, add) => {
   const { w, env, ids } = page;
@@ -853,7 +853,7 @@ SCENARIOS['card-menu'] = golden => run(golden, { sessions: 3, ready: true, state
   await env.settle();
   add('during a search: Leave out of this search', { labels: labels(w.overviewCardMenuItems(session)) });
   const items = w.overviewCardMenuItems(session);
-  items[0].onClick();
+  items[0]?.onClick();
   await env.settle();
   add('Open in project');
   w.openSessionOverview();

@@ -11,11 +11,10 @@ export type Where = 'main' | 'child';
 export type KeyInit = KeyboardEventInit & { _handled?: boolean };
 
 /** A key to press. */
-export interface Press {
+export interface Press extends Partial<{ target: string | undefined }> {
   in?: Where;
   key: string;
   init?: KeyInit;
-  target?: string;
 }
 
 /** A window of the app page: the main one, or the detached sidebar's. */

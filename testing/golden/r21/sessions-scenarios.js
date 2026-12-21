@@ -402,11 +402,11 @@ SCENARIOS['order-priority'] = golden => run(golden, {
 SCENARIOS['order-kept-new-row'] = golden => run(golden, { folders: twoFolders() }, async (page, add) => {
   await call(page, 'renderProjects(cachedProjects, true)');
   add('first render');
-  const alpha = page.w.cachedProjects[0];
+  const alpha = page.w.cachedProjects[0]; if (!alpha) throw new Error('no project');
   // a3 gets newer: a resort would move it to the top; a new session arrives (older).
-  alpha.sessions.filter(s => s.sessionId === 'a3')[0].modified = iso(1);
-  alpha.sessions.push({ sessionId: 'a4', name: 'Brand new', modified: iso(2 * DAY), runtime: 'claude', projectPath: ALPHA, messageCount: 1 });
-  page.w.sessionMap.set('a4', alpha.sessions[alpha.sessions.length - 1]);
+  for (const a3 of alpha.sessions.filter(s => s.sessionId === 'a3')) a3.modified = iso(1);
+  const a4 = { sessionId: 'a4', name: 'Brand new', modified: iso(2 * DAY), runtime: 'claude', projectPath: ALPHA, messageCount: 1 };
+  alpha.sessions.push(a4); page.w.sessionMap.set('a4', a4);
   await page.refresh();
   add('kept: rows stay where they were, the new one goes on top');
   await page.refresh({ resort: true });
@@ -429,7 +429,7 @@ SCENARIOS['order-folders-kept'] = golden => run(golden, { folders: twoFolders() 
 SCENARIOS['order-flat-kept'] = golden => run(golden, { folders: twoFolders(), prefs: { groupByFolders: false } }, async (page, add) => {
   await call(page, 'renderProjects(cachedProjects, true)');
   add('flat, resorted');
-  page.w.cachedProjects[1].sessions.filter(s => s.sessionId === 'b2')[0].modified = iso(1);
+  for (const b2 of page.w.cachedProjects[1]?.sessions.filter(s => s.sessionId === 'b2') ?? []) b2.modified = iso(1);
   await page.refresh();
   add('flat, kept');
   await page.refresh({ resort: true });

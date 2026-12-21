@@ -395,7 +395,7 @@ SCENARIOS['search-leave-out-items'] = golden => steps(golden, async (page, step)
   out.searching = await page.env.run(win => items(win, ['s1', '', null, 's2']));
   out.empty = await page.env.run(win => items(win, []));
   out.undefined = await page.env.run(win => items(win, undefined));
-  await page.env.run(win => win.overviewLeaveOutItems(['s1', 's2'])[1].onClick());
+  await page.env.run(win => win.overviewLeaveOutItems(['s1', 's2'])[1]?.onClick());
   step('the item takes the sessions off the page');
   return { out };
 });

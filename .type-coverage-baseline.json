@@ -3,8 +3,8 @@
   "target": 100,
   "floors": {
     "tsconfig.json": 98.91,
-    "tsconfig.common.json": 99.7,
-    "tsconfig.preload.json": 99.89,
+    "tsconfig.common.json": 100,
+    "tsconfig.preload.json": 100,
     "tsconfig.renderer.json": 98.38,
     "tsconfig.scripts.json": 71.08,
     "shared/tsconfig.json": 96.66,

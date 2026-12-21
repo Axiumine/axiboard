@@ -44,9 +44,10 @@ export function withReviews<L extends Launch>(
       return launch;
     },
     recordScheduleRun(scheduleId, sessionId) {
-      const review = waiting.get(scheduleId ?? '');
+      const started = scheduleId ?? '';
+      const review = waiting.get(started);
       if (review) {
-        waiting.delete(scheduleId ?? '');
+        waiting.delete(started);
         deps.service.store.addReview({ ...review, sessionId });
         changed(review.projectId);
       }

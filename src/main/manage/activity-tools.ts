@@ -21,7 +21,7 @@ export interface ActivitySource {
 }
 
 interface ActivityToolsDeps {
-  reads: Pick<SessionReads, 'projectToRead' | 'projectOfSession' | 'readableId'>;
+  reads: Pick<SessionReads, 'projectToRead' | 'readableId'>;
   scope: Pick<ReadScope, 'mayRead' | 'mayReadProject'>;
   activity: () => ActivitySource;
   refuse: (message: string) => never;
@@ -64,7 +64,7 @@ export class ActivityTools {
     if (sessionId !== undefined) {
       // By the id it has now: Codex and OpenCode give a session another one after it has started.
       const id = this.isReadable(caller, sessionId) ? sessionId : reads.readableId(caller, sessionId);
-      return { ids: [id], projectId: service.projectOf(id) ?? reads.projectOfSession(id)?.id ?? null };
+      return { ids: [id], projectId: service.projectOf(id) ?? null };
     }
     const project = reads.projectToRead(caller, given) ?? refuse(NO_PROJECT);
     if (!service.settings(project.id).index) refuse(NO_INDEX);

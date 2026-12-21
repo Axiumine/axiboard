@@ -8,15 +8,16 @@ const paths = require('./paths');
 const { memoryDatabase } = require('./memory-sqlite');
 const { at, call, commit } = require('./activity-rig');
 
+/** @type {typeof import('../src/main/activity/service')} */
 const { ActivityService } = require(paths.file('src/main/activity/service'));
 
 /**
  * The activity of an app, made when it is first asked for: an index of its own with one action, the first (id 1), of the session
  * `lead`, so that a test can call every tool of the activity. `db` is what the app knows of its projects and its sessions.
- * @param {Record<string, (...args: any[]) => unknown>} db
+ * @param {import('../src/main/activity/service').ActivityServiceDeps['db']} db
  */
 function lazyActivity(db) {
-  /** @type {{ service: any, readText: () => Promise<{ input: null, output: null }> } | null} */
+  /** @type {{ service: InstanceType<typeof ActivityService>, readText: () => Promise<{ input: null, output: null }> } | null} */
   let made = null;
   return () => {
     if (made) return made;
@@ -30,7 +31,7 @@ function lazyActivity(db) {
 /**
  * What main.ts's cut needs to wire the activity over a real database, and the care of that database: the real wiring, with no
  * window, no dialog and no indexing worker.
- * @param {(name: string) => any} load
+ * @param {(name: string) => Record<string, unknown>} load
  * @param {() => void} quiet
  */
 function activityContext(load, quiet) {

@@ -11,8 +11,8 @@ function fakeSecurity({ failFind = false, failAdd = false } = {}) {
   const entries = new Map();
   /** @type {{ args: string[], input: string | null }[]} */
   const calls = [];
-  const nameOf = (service, account) => `${service}\u0000${account}`;
-  async function run(args, input) {
+  const nameOf = (/** @type {string} */ service, /** @type {string} */ account) => `${service}\u0000${account}`;
+  async function run(/** @type {string[]} */ args, /** @type {string | null} */ input) {
     calls.push({ args, input });
     if (args[0] === 'find-generic-password') {
       if (failFind) return { code: 36, stdout: '', stderr: 'security: the keychain is locked' };

@@ -37,7 +37,8 @@ const BODYLESS_DOCUMENT = {
  * @param {unknown} value
  */
 function override(name, value) {
-  const g = /** @type {any} */ (globalThis);
+  /** @type {Record<string, unknown>} */
+  const g = globalThis;
   const own = Object.getOwnPropertyDescriptor(g, name);
   Object.defineProperty(g, name, { value, configurable: true, writable: true, enumerable: true });
   return () => {
@@ -46,28 +47,36 @@ function override(name, value) {
   };
 }
 
+/** @typedef {import('./vm').Fn} Fn */
+/** @typedef {import('./vm').VmContext} VmContext */
+
+/** @returns {value is Fn} */
+const isFn = (/** @type {unknown} */ value) => typeof value === 'function';
+
 /**
  * Points the functions of the module's `pageDeps` seam (the views and states the workspace asks of the page) at the
  * context's functions of the same name; returns what puts them back.
- * @param {Record<string, Function> | undefined} deps
- * @param {any} context
+ * @param {Record<string, unknown> | undefined} deps
+ * @param {VmContext} context
  */
 function bindContextDeps(deps, context) {
-  /** @type {Record<string, Function>} */
+  /** @type {Record<string, unknown>} */
   const saved = {};
-  for (const key of Object.keys(deps || {})) {
+  const seam = deps || {};
+  for (const key of Object.keys(seam)) {
     if (typeof context[key] !== 'function') continue;
-    saved[key] = /** @type {Record<string, Function>} */ (deps)[key];
-    /** @type {Record<string, Function>} */ (deps)[key] = context[key];
+    saved[key] = seam[key];
+    seam[key] = context[key];
   }
   return () => { Object.assign(deps || {}, saved); };
 }
 
-/** @param {any} context a vm context */
+/** @param {VmContext} context a vm context */
 function windowOf(context) {
   const own = context.window || {};
   // A DOM window's event methods refuse any other `this`, the proxy included.
-  const listen = typeof own.addEventListener === 'function' ? own.addEventListener.bind(own) : undefined;
+  const add = own.addEventListener;
+  const listen = isFn(add) ? add.bind(own) : undefined;
   return new Proxy(own, {
     get: (target, prop) => {
       if (prop === 'addEventListener' && listen) return listen;
@@ -80,13 +89,13 @@ function windowOf(context) {
 /**
  * Assigns the workspace helpers into `context`, each run against the context's
  * window and document. Call it where project-git-view.js used to be loaded.
- * @param {any} context a vm context (or a jsdom window: its own window and document)
- * @param {any} [workspace] the module, when the caller loads it (vitest gives each page a fresh one)
- * @returns {Record<string, Function>} the wrapped functions
+ * @param {VmContext} context a vm context (or a jsdom window: its own window and document)
+ * @param {import('./vm').WorkspaceModule} [workspace] the module, when the caller loads it (vitest gives each page a fresh one)
+ * @returns {Record<string, Fn>} the wrapped functions
  */
 function installGitWorkspace(context, workspace = require(srcPaths.file('src/renderer/views/git-workspace/workspace.ts'))) {
   const win = windowOf(context);
-  /** @type {Record<string, Function>} */
+  /** @type {Record<string, Fn>} */
   const wrapped = {};
   for (const name of NAMES) {
     const fn = workspace[name];
@@ -96,6 +105,7 @@ function installGitWorkspace(context, workspace = require(srcPaths.file('src/ren
       const restoreDocument = override('document', context.document || BODYLESS_DOCUMENT);
       const restoreDeps = bindContextDeps(workspace.pageDeps, context);
       try {
+        if (!isFn(fn)) throw new TypeError(`${name} is not a function of the module`);
         return fn(...args);
       } finally {
         restoreDeps();

@@ -6,8 +6,11 @@
 const crypto = require('node:crypto');
 const srcPaths = require('./paths');
 
-/** @param {() => object} safeStorage  the fake, got when the box first needs it */
+/** @typedef {Parameters<typeof import('../src/main/secret-box').createSecretBox>[0]} BoxOptions */
+
+/** @param {BoxOptions['safeStorage']} safeStorage  the fake, got when the box first needs it */
 function systemSecrets(safeStorage) {
+  /** @type {typeof import('../src/main/secret-box')} */
   const { createSecretBox } = require(srcPaths.file('secret-box'));
   return () => createSecretBox({ mode: 'system', safeStorage, toolKey: null, random: crypto.randomBytes });
 }

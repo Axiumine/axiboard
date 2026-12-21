@@ -5,25 +5,32 @@
 // the JSON GitLab 17 gives (shaped on real answers of gitlab.com's REST API).
 const srcPaths = require('./paths');
 
+/** @type {typeof import('../src/main/gitlab/glab')} */
 const glab = require(srcPaths.file('src/main/gitlab/glab'));
+/** @type {typeof import('../src/main/gitlab/remote')} */
 const remote = require(srcPaths.file('src/main/gitlab/remote'));
+/** @type {typeof import('../src/main/gitlab/issues-common')} */
 const common = require(srcPaths.file('src/main/gitlab/issues-common'));
+/** @type {typeof import('../src/main/gitlab/issues-viewer')} */
 const viewers = require(srcPaths.file('src/main/gitlab/issues-viewer'));
 
 const DIR = '/code/widgets';
 const HOSTS = JSON.stringify({ hosts: [{ host: 'gitlab.com', state: 'success', token_source: 'keyring' }] });
 
-const headerLines = (headers) => Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join('');
+/** @typedef {import('./glab-fakes').AnswerHeaders} AnswerHeaders */
+/** @typedef {import('./glab-fakes').Remote} Remote */
+
+const headerLines = (/** @type {AnswerHeaders} */ headers) => Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join('');
 
 /** What `glab api -i` prints for a JSON body. */
-const answer = (json, headers = {}, status = '200 OK') => ({
+const answer = (/** @type {unknown} */ json, /** @type {AnswerHeaders} */ headers = {}, status = '200 OK') => ({
   stdout: `HTTP/2.0 ${status}\r\nContent-Type: application/json\r\n${headerLines(headers)}\r\n${JSON.stringify(json)}`, stderr: '', code: 0,
 });
 
 /** What glab prints and exits with when GitLab refuses. */
-const refusal = (status, message) => ({ stdout: JSON.stringify({ message }), stderr: `glab: ${message} (HTTP ${status})\n`, code: 1 });
+const refusal = (/** @type {number} */ status, /** @type {string} */ message) => ({ stdout: JSON.stringify({ message }), stderr: `glab: ${message} (HTTP ${status})\n`, code: 1 });
 
-const GIT = (remotes) => ({ remoteList: async () => remotes, configListIncludes: async () => [] });
+const GIT = (/** @type {Remote[]} */ remotes) => ({ remoteList: async () => remotes, configListIncludes: async () => [] });
 const ORIGIN = [{ name: 'origin', url: 'git@gitlab.com:acme/widgets.git' }, { name: 'fork', url: 'git@gitlab.com:ann/widgets.git' }];
 
 /**
@@ -32,16 +39,19 @@ const ORIGIN = [{ name: 'origin', url: 'git@gitlab.com:acme/widgets.git' }, { na
  * a prefix ending in $ having to be the whole request; `reply` is an answer
  * or a function of the call. The calls come back as they are made.
  */
-function setUp(routes = [], remotes = ORIGIN) {
+function setUp(/** @type {import('./glab-fakes').IssueRoute[]} */ routes = [], remotes = ORIGIN) {
   common.forgetHosts();
   viewers.forgetViewers();
+  /** @type {import('./glab-fakes').IssueCall[]} */
   const calls = [];
   glab.init({
     runGlab: async (args, opts = {}) => {
       if (args[0] === 'auth') return { stdout: HOSTS, stderr: '', code: 0 };
       const method = args[args.indexOf('-X') + 1];
       const endpoint = args[1].replace(/^projects\/[^/]+/, '') || '/';
-      const call = { method, endpoint, body: opts.input ? JSON.parse(opts.input) : null, args };
+      /** @type {unknown} */
+      const body = opts.input ? JSON.parse(opts.input) : null;
+      const call = { method, endpoint, body, args };
       calls.push(call);
       const line = `${method} ${endpoint}`;
       const route = routes.find(([prefix]) => (prefix.endsWith('$') ? line === prefix.slice(0, -1) : line.startsWith(prefix)));
@@ -55,7 +65,7 @@ function setUp(routes = [], remotes = ORIGIN) {
 
 const tearDown = () => { glab.init({}); remote.init({}); common.forgetHosts(); viewers.forgetViewers(); };
 
-const USER = (name, id) => ({ id, username: name, name: name.toUpperCase(), state: 'active', avatar_url: `https://gitlab.com/uploads/-/system/user/avatar/${id}/avatar.png`, web_url: `https://gitlab.com/${name}` });
+const USER = (/** @type {string} */ name, /** @type {number} */ id) => ({ id, username: name, name: name.toUpperCase(), state: 'active', avatar_url: `https://gitlab.com/uploads/-/system/user/avatar/${id}/avatar.png`, web_url: `https://gitlab.com/${name}` });
 
 /** An issue as GitLab's REST list gives it, with labels in details. */
 const issue = (extra = {}) => ({

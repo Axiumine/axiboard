@@ -357,6 +357,42 @@ test('an attached folder with no GitHub remote answers no-github-remote', async 
   assert.equal((await ipc.invoke('get-issue-templates', 1, '/f', {})).code, 'no-github-remote');
 });
 
+/** What `gh api -i` prints for a REST answer. */
+const restAnswer = body => ({ code: 0, stderr: '', stdout: `HTTP/2.0 200 OK\r\n\r\n${JSON.stringify(body)}` });
+
+test('get-actions-pending reads the waiting jobs of an attached folder; a folder that is not a string is the empty path; a folder not attached stops before gh', async () => {
+  const asked = [];
+  const paths = [];
+  require(srcPaths.file('pull-requests')).init({
+    git: { remoteList: async () => [{ name: 'origin', url: 'git@github.com:acme/widgets.git' }], configListIncludes: async () => [] },
+    runGh: async (args) => {
+      const apiPath = args.find(a => /^repos\//.test(a));
+      paths.push(apiPath);
+      if (apiPath.includes('/actions/runs?')) return restAnswer({ workflow_runs: [] });
+      return restAnswer(apiPath.includes('/actions/runners') ? { total_count: 0, runners: [] } : { private: false, owner: { type: 'User' } });
+    },
+  });
+  const ipc = fakeIpc();
+  let attached = true;
+  github.register(ipc.ipcMain, wrappers, () => ({
+    projects: {
+      requireGitFolder: (id, folder) => {
+        asked.push([id, folder]);
+        if (!attached) throw new Error('Not a folder of this project');
+        return { path: '/attached' };
+      },
+    },
+  }));
+  const answer = await ipc.invoke('get-actions-pending', 1, '/f', { remote: 'origin' });
+  assert.deepEqual([answer.ok, answer.jobs, answer.runs, answer.remote], [true, [], 0, 'origin']);
+  assert.equal(paths[0], 'repos/acme/widgets');
+  assert.equal((await ipc.invoke('get-actions-pending', 1)).ok, true);
+  assert.equal((await ipc.invoke('get-actions-pending', 1, 7, null)).ok, true);
+  assert.deepEqual(asked, [[1, '/f'], [1, ''], [1, '']]);
+  attached = false;
+  await assert.rejects(() => ipc.invoke('get-actions-pending', 1, '/other', {}), /Not a folder of this project/);
+});
+
 test('an artifact is downloaded into the folder the dialog returns, and shown there', async () => {
   const { ipc, calls, dialogs, shown } = githubWorld({ picked: { canceled: false, filePaths: ['/dl'] } });
   const answer = await ipc.invoke('save-actions-artifact', 1, '/f', { name: 'build', remote: 'origin', runId: 9 });

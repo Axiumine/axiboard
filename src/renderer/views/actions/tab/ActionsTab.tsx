@@ -16,7 +16,7 @@ import { pageDeps } from '../page-deps';
 import { ACT_ICONS, PICONS } from './icons';
 import { WorkspaceRepoTabs } from '../../git-workspace/WorkspaceRepoTabs';
 import { useGlobalEvent } from '../../sidebar/owner-document';
-import { ACT_SIDE_SHOWN, ActionsTabController, actWorkflow, actRunsKey, actRepoData } from './controller';
+import { ACT_SIDE_SHOWN, ActionsTabController, MANAGE_NAV, actWorkflow, actRunsKey, actRepoData } from './controller';
 import type { PageHooks } from './controller';
 import { actOpenFilterMenu, actRunMenu, actWorkflowMenu, actDispatchDialog, actEditNow, actOpenWeb, actOpenGitHubPage } from './dialogs';
 import type { DispatchForm, Entry, Page, Project, RepoData, Repository, Run, RunsAnswer, Workflow, WorkflowFile } from './types';
@@ -97,6 +97,7 @@ export function Sidebar({ data }: { data: RepoData }): React.ReactElement {
       </div>
       <div className="act-side-section">
         <div className="act-side-head">Management</div>
+        <NavItem attrs={{ 'data-act': 'nav-pending', title: 'Jobs waiting to start, and why' }} label="Pending jobs" on={page.kind === 'pending'} icon={ACT_ICONS.waiting(13)} />
         <NavItem attrs={{ 'data-act': 'nav-caches' }} label="Caches" on={page.kind === 'caches'} icon={ACT_ICONS.database(13)} />
         <NavItem attrs={{ 'data-act': 'nav-deployments' }} label="Deployments" on={page.kind === 'deployments'} icon={ACT_ICONS.rocket(13)} />
         <NavItem attrs={{ 'data-act': 'nav-runners' }} label="Runners" on={page.kind === 'runners'} icon={ACT_ICONS.server(13)} />
@@ -473,13 +474,12 @@ export function handleClick(controller: ActionsTabController, e: React.MouseEven
   const { repo, data } = current;
   const act = target.dataset.act;
   const id = target.dataset.id;
+  const managePage = MANAGE_NAV.get(act);
+  if (managePage) { controller.go(managePage); return; }
   switch (act) {
     case 'nav-all': data.query = ''; controller.go({ kind: 'runs', workflowId: null }); return;
     case 'nav-workflow': data.query = ''; controller.go({ kind: 'runs', workflowId: Number(id) }); return;
     case 'nav-more': data.sideAll = true; controller.bump(); return;
-    case 'nav-caches': controller.go({ kind: 'caches' }); return;
-    case 'nav-runners': controller.go({ kind: 'runners' }); return;
-    case 'nav-deployments': controller.go({ kind: 'deployments' }); return;
     case 'nav-github': actOpenGitHubPage(data, target.dataset.page as string); return;
     case 'nav-lockfile':
       if (data.repo) actOpenWeb(`https://${data.repo.host}/${data.repo.owner}/${data.repo.repo}/blob/${encodeURIComponent(data.repo.defaultBranch || 'HEAD')}/.github/workflows/actions.lock`, 'actions.lock');

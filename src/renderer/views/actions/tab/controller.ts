@@ -12,6 +12,11 @@ import * as AM from '../../../../../shared/src/actions-model';
 import { pageDeps } from '../page-deps';
 import type { DispatchForm, Entry, Notice, Page, Project, Rate, RepoData, Repository, Run, RunsAnswer, TabState, Workflow, WorkflowFile } from './types';
 
+/** The sidebar's Management entries (their data-act) and the page each opens. */
+export const MANAGE_NAV: ReadonlyMap<string | undefined, Page> = new Map<string | undefined, Page>([
+  ['nav-pending', { kind: 'pending' }], ['nav-caches', { kind: 'caches' }], ['nav-runners', { kind: 'runners' }], ['nav-deployments', { kind: 'deployments' }],
+]);
+
 export const ACT_LIST_POLL_MS = 30_000;
 export const ACT_RUN_POLL_MS = 5_000;
 export const ACT_BACKGROUND_POLL_MS = 60_000;
@@ -96,7 +101,7 @@ export function actPollDelay(data: RepoData, { focused = true } = {}): number | 
     const run = entry?.data?.run;
     const job = page.kind === 'job' ? (data.extra.get(`job:${page.jobId}`) as Entry<{ job: { status?: string | null } }> | undefined)?.data?.job : null;
     if ((run && AM.runStillGoing(run, entry?.data?.jobs)) || (job && AM.isActive(job.status))) delay = ACT_RUN_POLL_MS;
-  } else if (page.kind === 'deployments') delay = ACT_LIST_POLL_MS;
+  } else if (page.kind === 'deployments' || page.kind === 'pending') delay = ACT_LIST_POLL_MS;
   if (delay !== null && !focused) delay = Math.max(delay, ACT_BACKGROUND_POLL_MS);
   return delay;
 }

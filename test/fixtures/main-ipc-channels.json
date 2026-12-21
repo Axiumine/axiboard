@@ -68,6 +68,7 @@
   "handle get-actions-dispatch-form",
   "handle get-actions-job",
   "handle get-actions-job-log",
+  "handle get-actions-pending",
   "handle get-actions-refs",
   "handle get-actions-run",
   "handle get-actions-runners",

@@ -11,6 +11,8 @@ import * as React from 'react';
 import { pageDeps } from '../page-deps';
 import { formatBytes, shortSha } from '../../../../../shared/src/actions-model';
 import { ManageController } from './controller';
+import { PendingPage } from './PendingPage';
+import { ErrorState, Loading } from './pieces';
 import { confirmEdit } from './confirm';
 import { BranchIcon, DotsIcon, GlobeIcon, SearchIcon, StateIcon, TrashIcon } from './icons';
 import type { StateInfo } from './icons';
@@ -23,32 +25,6 @@ const plural = (n: number, word: string): string => `${n} ${n === 1 ? word : `${
 /** actRelative: the tab's relative time (prRelative), or the day when the page has none. */
 function relative(iso: string | null | undefined, now: Date): string {
   return pageDeps.prRelative(iso, now);
-}
-
-function Loading({ text }: { text: string }) {
-  return <div className="git-loading act-loading"><span className="git-loading-dot" />{text}</div>;
-}
-
-/** actErrorHtml. */
-function ErrorState({ entry, what, host }: { entry: Entry<unknown>; what: string; host: ManageHost }) {
-  const titles: Record<string, string> = {
-    'gh-missing': 'The GitHub CLI is needed',
-    'gh-auth': 'Sign in to GitHub',
-    'no-github-remote': 'No GitHub remote',
-    'not-found': 'Not found on GitHub',
-    'rate-limited': 'GitHub needs a pause',
-  };
-  const title = (entry.errorCode && titles[entry.errorCode]) || `${what} could not be read`;
-  const text = entry.errorCode === 'no-github-remote'
-    ? 'GitHub Actions is shown for repositories on GitHub, and this one has no GitHub remote.'
-    : entry.error;
-  return (
-    <div className="git-empty-state act-empty">
-      <div className="git-empty-title">{title}</div>
-      <div>{text}</div>
-      <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={() => host.retry()}>Try again</button>
-    </div>
-  );
 }
 
 // --- Caches ---
@@ -383,15 +359,18 @@ export function DeploymentsPage({ controller, snap }: { controller: ManageContro
 
 // --- The page on screen ---
 
+const PAGES: Record<ManagePage, (props: { controller: ManageController; snap: ManageSnapshot }) => React.ReactElement> = {
+  caches: CachesPage, runners: RunnersPage, pending: PendingPage, deployments: DeploymentsPage,
+};
+
 /**
- * The content of the Actions tab's main area for Caches, Runners or
- * Deployments (the tab's own `<section id="act-main">` wraps it).
+ * The content of the Actions tab's main area for Caches, Runners, Pending jobs
+ * or Deployments (the tab's own `<section id="act-main">` wraps it).
  */
 export function ManageView({ controller }: { controller: ManageController }): React.ReactElement {
   const snap = React.useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const page = snap.page === 'caches' ? <CachesPage controller={controller} snap={snap} />
-    : snap.page === 'runners' ? <RunnersPage controller={controller} snap={snap} /> : <DeploymentsPage controller={controller} snap={snap} />;
-  return <>{page}{snap.dialog ? <React.Fragment key={snap.dialog.key}>{snap.dialog.node}</React.Fragment> : null}</>;
+  const Page = PAGES[snap.page];
+  return <><Page controller={controller} snap={snap} />{snap.dialog ? <React.Fragment key={snap.dialog.key}>{snap.dialog.node}</React.Fragment> : null}</>;
 }
 
 // --- The harness of the golden tests ---

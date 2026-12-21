@@ -239,6 +239,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Notific
   getActionsRefs(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getActionsCaches(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getActionsRunners(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getActionsPending(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getActionsDeployments(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   editActions(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
   saveActionsArtifact(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;

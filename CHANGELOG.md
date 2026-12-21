@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each part can be turned off in a project's Settings; turning the index off deletes what is kept of the project.
 - Sessions have three more tools: `search_actions`, `read_activity` and `read_action`.
 - Axiboard Mobile and Axiboard Remote have the Activity tab and its switches, with this version on the computer.
+- GH Actions, in a project's Git tab, has a Pending jobs page (under Management): every job of the repository that has not started, with how long it has waited and why (runners busy or offline, no runner with its labels, waiting for approval, a concurrency group, GitHub's own queue), as the Axirunners dashboard shows it but read through the GitHub CLI with your own login, with no GitHub App and no exporter. The Columns button chooses which columns the table shows, and the choice is kept.
 
 ### Fixed
 

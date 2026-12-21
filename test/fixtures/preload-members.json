@@ -78,6 +78,7 @@
   "getActionsDispatchForm": "function",
   "getActionsJob": "function",
   "getActionsJobLog": "function",
+  "getActionsPending": "function",
   "getActionsRefs": "function",
   "getActionsRun": "function",
   "getActionsRunners": "function",

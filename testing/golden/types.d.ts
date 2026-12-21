@@ -76,7 +76,12 @@ export interface Clock {
   pending(): number;
 }
 
-export interface EnvOptions {
+/** Options a caller may also pass as undefined, as the capture tests do (exactOptionalPropertyTypes). */
+type MayBeUndefined<T> = { [K in keyof T]?: T[K] | undefined };
+
+export type EnvOptions = MayBeUndefined<EnvSettings>;
+
+interface EnvSettings {
   /** The page's HTML (default: an empty page). */
   html?: string;
   /** Sets location (and its query, for the page modes). Default 'http://localhost/index.html'. */
@@ -221,7 +226,9 @@ export interface View extends Interactions {
 /** An env with a view in it (withView). */
 export type Env = CoreEnv & View;
 
-export interface LegacyOptions extends EnvOptions {
+export type LegacyOptions = MayBeUndefined<LegacySettings>;
+
+interface LegacySettings extends EnvSettings {
   page?: string;
   root?: string;
   scripts?: Array<string | RegExp> | ((src: string) => boolean);

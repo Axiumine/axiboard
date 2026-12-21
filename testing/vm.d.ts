@@ -93,6 +93,7 @@ export type WorktreesTabState = Record<string, unknown> & {
 /** The repository tabs, the git workspace and the graph renderer: their exports by the pages' names. */
 export interface RepoTabsModule {
   [name: string]: Fn;
+  gitRepoTabsHtml: Fn;
 }
 
 export interface WorkspaceModule {

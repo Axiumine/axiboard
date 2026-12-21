@@ -32,7 +32,10 @@ function xtermGlobalsPlugin() {
     name: 'xterm-globals',
     /** @param {import('esbuild').PluginBuild} build */
     setup(build) {
-      build.onResolve({ filter: /^@xterm\// }, (args) => (args.path in aliases ? { path: aliases[args.path] } : undefined));
+      build.onResolve({ filter: /^@xterm\// }, (args) => {
+        const to = aliases[args.path];
+        return to === undefined ? undefined : { path: to };
+      });
     },
   };
 }

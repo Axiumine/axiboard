@@ -267,12 +267,12 @@ function importedNames(importerFile, target) {
   const fs = require('node:fs');
   const source = fs.readFileSync(importerFile, 'utf8');
   /** @type {Set<string>} */ const names = new Set();
-  for (const m of source.matchAll(/^import\s+(?!type\s)([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/gm)) {
-    if (resolveFile(path.resolve(path.dirname(importerFile), m[2])) !== target) continue;
-    const clause = m[1].trim();
+  for (const [, imports = '', from = ''] of source.matchAll(/^import\s+(?!type\s)([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/gm)) {
+    if (resolveFile(path.resolve(path.dirname(importerFile), from)) !== target) continue;
+    const clause = imports.trim();
     const braces = clause.match(/\{([\s\S]*)}/);
     if (braces) {
-      for (const part of braces[1].split(',')) {
+      for (const part of (braces[1] ?? '').split(',')) {
         const spec = part.trim();
         if (!spec || spec.startsWith('type ')) continue;
         const [imported, local] = spec.split(/\s+as\s+/);
@@ -442,7 +442,7 @@ function pageGlobalImportsPlugin(modules) {
         const once = (/** @type {string} */ name, /** @type {string} */ line) => { if (!done.has(name)) { done.add(name); lines.push(line); } };
         for (const entry of names) {
           if (entry === 'default') { once('default', `export { default } from ${real};`); continue; }
-          const [name, local] = entry.split(':');
+          const [name = '', local = ''] = entry.split(':');
           if (name === '*') {
             // A namespace that was a page global object (window.SessionConfig): each export is the global's member.
             if (!listed.has(local) && !listed.has(`${local}=`)) { lines.push(`export * from ${real};`); continue; }

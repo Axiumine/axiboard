@@ -70,8 +70,8 @@ const REPLACED = {
 function exportedFunctions(source) {
   /** @type {Set<string>} */
   const names = new Set();
-  for (const m of source.matchAll(/^export\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/gm)) names.add(m[1]);
-  for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=>/gm)) names.add(m[1]);
+  for (const m of source.matchAll(/^export\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/gm)) names.add(m[1] ?? '');
+  for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=>/gm)) names.add(m[1] ?? '');
   return [...names];
 }
 
@@ -255,7 +255,8 @@ function forwardGlobalsPlugin({ keep = [], forwarded = FORWARDED, values = {}, o
         // R23g: the publishers of testing/page-names are over the real modules, as the install functions were.
         if (args.importer && args.importer.split(path.sep).join('/').includes('/testing/page-names/')) return undefined;
         const file = resolveSource(path.resolve(args.resolveDir, args.path).replace(/\.(tsx?|js)$/, ''));
-        if (file && replaced.has(file)) return { path: replaced.get(file) };
+        const swap = file && replaced.get(file);
+        if (swap) return { path: swap };
         if (!file || !targets.has(file)) return undefined;
         // A module's own folder reaches it directly, as it did before R23 (an install publishing it).
         if (path.dirname(file) === path.resolve(args.resolveDir)) return undefined;
@@ -267,7 +268,7 @@ function forwardGlobalsPlugin({ keep = [], forwarded = FORWARDED, values = {}, o
         if (rel === undefined) return undefined; // only the targets are in this namespace
         const real = `ax-real:${args.path}`;
         const source = fs.readFileSync(args.path, 'utf8');
-        if (rel.startsWith('accessors:')) return { contents: accessorsStandIn(real, ACCESSORS_FORWARDED[rel.slice('accessors:'.length)]), loader: 'js', resolveDir: path.dirname(args.path) };
+        if (rel.startsWith('accessors:')) return { contents: accessorsStandIn(real, ACCESSORS_FORWARDED[rel.slice('accessors:'.length)] ?? []), loader: 'js', resolveDir: path.dirname(args.path) };
         if (rel.startsWith('wraps:')) return { contents: wrapsStandIn(real, source), loader: 'js', resolveDir: path.dirname(args.path) };
         const contents = (rel === 'app/shell/state' ? stateStandIn(real)
           : rel === 'views/projects/helpers-island' ? helpersStandIn(real)

@@ -59,6 +59,7 @@ function installRepoTabs(context, tabs = require(srcPaths.file('src/renderer/vie
   const isDoc = (/** @type {unknown} */ value) => !!value && typeof value === 'object' && 'createElement' in value;
   for (const name of NAMES) {
     const fn = tabs[name];
+    if (!fn) throw new TypeError(`repo-tabs has no ${name}`);
     wrapped[name] = function (/** @type {unknown[]} */ ...args) {
       // Defined, not assigned: under vitest's jsdom, document is a getter.
       const doc = context.document;

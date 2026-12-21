@@ -78,6 +78,7 @@ function pointPage(context) {
   for (const name of SEAM_CALLS) {
     // The context's own function when it has one at call time (a test may set it after the load), else the module's.
     const real = seam[name];
+    if (!real) throw new TypeError(`page-deps has no ${name}`);
     seam[name] = (/** @type {unknown[]} */ ...args) => {
       const own = context[name];
       return isFn(own) ? own.apply(context, args) : real(...args);
@@ -149,6 +150,7 @@ function override(name, value) {
 function installPullRequestHelpers(win, tab) {
   for (const name of HELPERS) {
     const fn = tab[name];
+    if (!fn) throw new TypeError(`the tab has no ${name}`);
     win[name] = /** @param {unknown[]} args */ function (...args) {
       const restore = [
         override('window', win), override('document', win.document), override('localStorage', win.localStorage),

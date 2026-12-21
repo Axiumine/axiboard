@@ -114,6 +114,13 @@ const SESSIONS_ONE = () => [folder('/work/alpha', [session('a1', { name: 'Fix th
 // Boot: every window mode
 // ======================================================================
 
+/** The sessions of the page's first folder. @param {import('./app-page-types').AppPage} page */
+const sessionsOf = page => {
+  const [first] = page.cfg.folders;
+  if (!first) throw new Error('app-shell scenarios: the page has no folder');
+  return first.sessions;
+};
+
 scenario('boot-main-empty', { keepLoad: true }, async (page, add) => {
   // Every subscription and call the scripts made while loading, in order, and the whole page.
   add('the page after boot, no projects', ['body'], { shown: shown(page) });
@@ -372,7 +379,7 @@ scenario('process-exited-terminal-session', () => ({
 scenario('session-detected-rekey', () => ({ folders: SESSIONS_ONE() }), async (page, add) => {
   await page.call(w => w.launchNewSession({ projectPath: '/work/alpha' }, { runtime: 'codex' }));
   page.cfg.active.push('real-1');
-  page.cfg.folders[0].sessions.unshift(session('real-1', { summary: 'The real one', runtime: 'codex' }, 0));
+  sessionsOf(page).unshift(session('real-1', { summary: 'The real one', runtime: 'codex' }, 0));
   add('before: a temporary id', [LIST, HEADER]);
   await page.emit('onSessionDetected', '00000000-0000-4000-8000-000000000001', 'real-1');
   add('onSessionDetected: everything moves to the real id (active session, pending entry, terminal map, header), the sidebar reloads', [LIST, HEADER, '#terminals']);
@@ -385,7 +392,7 @@ scenario('session-detected-unknown', () => ({ folders: SESSIONS_ONE() }), async 
 
 scenario('session-forked-rekey', () => ({ folders: SESSIONS_ONE(), active: ['a1'] }), async (page, add) => {
   await open(page, 'a1');
-  page.cfg.folders[0].sessions.unshift(session('a1-fork', { summary: 'The fork' }, 0));
+  sessionsOf(page).unshift(session('a1-fork', { summary: 'The fork' }, 0));
   page.cfg.active.push('a1-fork');
   await page.emit('onSessionForked', 'a1', 'a1-fork');
   add('onSessionForked: the open session continues under the new id; the header name follows the row', [LIST, HEADER, '#terminals']);

@@ -457,6 +457,10 @@ export const API_TABLE = {
   reviewActivity: { kind: 'invoke', channel: 'review-activity', args: ['projectId'] },
   downloadHistory: { kind: 'invoke', channel: 'download-history', args: ['projectId', 'request'] },
   onActivityChanged: { kind: 'on', channel: 'activity-changed', args: ['projectId'] },
+  // The room the database takes (src/main/maintenance/ipc.ts, src/common/ipc/maintenance-api.d.ts).
+  getDatabaseSpace: { kind: 'invoke', channel: 'get-database-space', args: [] },
+  compactDatabase: { kind: 'invoke', channel: 'compact-database', args: [] },
+  onDatabaseChanged: { kind: 'on', channel: 'database-changed', args: [] },
   // The software factory (src/main/factory/ipc.ts, src/common/ipc/factory-api.d.ts).
   getFactoryState: { kind: 'invoke', channel: 'get-factory-state', args: ['projectId'] },
   getFactoryWorkItems: { kind: 'invoke', channel: 'get-factory-work-items', args: ['projectId', 'source'] },

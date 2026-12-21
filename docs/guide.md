@@ -72,6 +72,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Crashed windows** — A window whose page crashes loads again by itself, and its sessions keep running; after three crashes in five minutes it asks you first.
 - **Updates** — Axiboard looks for a new version by itself and says so, in the status bar and in a small notice. Nothing is downloaded before you press Download, nor installed before you press Restart: in the notice, or in Settings › Application › Updates. Sessions in herdr-core keep running through the restart. On Linux the AppImage replaces itself, and the deb and pacman packages ask for your password.
 - **Activity stats** — Heatmap of your coding activity across all projects.
+- **The database's space** — Settings › Application › **Database** says how much Axiboard's own database (`axiboard.db` in the data folder) takes on the disk, how much of it is empty and what fills the rest. What is deleted leaves empty room in the file, for new data: **Compact now** gives it back to the disk, in a few seconds. When Axiboard quits it does it by itself, if a fifth of the file and at least 50 MB are empty, unless it would take more than about ten seconds, or the app quits for an update or because the computer goes off. It needs free room on the disk for about twice the file.
 
 ## Sessions
 

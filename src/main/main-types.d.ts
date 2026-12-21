@@ -139,7 +139,11 @@ export interface SessionIndexerModule {
     onChanged?: () => void;
     onActivity?: (progress: { read: number; left: number }) => void;
     onError?: (err: unknown) => void;
-  }) => NonNullable<FirstArg<typeof SessionCache.init>['indexer']> & { activity(scope?: 'found' | 'all'): Promise<unknown> };
+  }) => NonNullable<FirstArg<typeof SessionCache.init>['indexer']> & {
+    activity(scope?: 'found' | 'all'): Promise<unknown>;
+    maintain(job: import('./maintenance/jobs').MaintenanceJob): Promise<import('./maintenance/jobs').MaintenanceResult>;
+    close(): Promise<void>;
+  };
 }
 
 /** cbm-locator.ts. */

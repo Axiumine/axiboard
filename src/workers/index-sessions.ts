@@ -5,6 +5,7 @@ import type Database from 'better-sqlite3';
 import { ActivityScan, type ScanDb } from '../main/activity/scan';
 import { ActivityStore } from '../main/activity/store';
 import type { Harness } from '../main/harnesses/types';
+import { maintain, type MaintenanceJob } from '../main/maintenance/jobs';
 // Required in the original order (db first: it opens the database when loaded).
 // db and harnesses/index keep CommonJS module.exports objects, so they are typed
 // with what this worker hands on.
@@ -30,6 +31,8 @@ interface IndexRequest {
   pauseMs?: number;
   /** Read the actions in the transcripts for a while: of what the passes before found, or of everything. */
   activity?: 'found' | 'all';
+  /** Work on the database itself. */
+  maintain?: MaintenanceJob;
 }
 
 if (!parentPort) throw new Error('index-sessions must run in a worker thread');
@@ -54,6 +57,8 @@ port.on('message', async (args: IndexRequest) => {
     let result;
     if (args.harnessId) {
       result = { count: 0, changed: !!cache.refreshHarnessTitles(getHarness(args.harnessId)) };
+    } else if (args.maintain) {
+      result = { count: 0, changed: false, maintained: await maintain(db.database, args.maintain) };
     } else if (args.activity) {
       if (args.activity === 'all') activity.note();
       result = { count: 0, changed: false, activity: await activity.work(ACTIVITY_TURN_MS) };

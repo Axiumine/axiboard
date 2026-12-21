@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { Worker } from 'node:worker_threads';
+import type { MaintenanceJob, MaintenanceResult } from './maintenance/jobs';
 
 /** What a job asks the index-sessions worker to do. */
 interface JobArgs {
@@ -9,6 +10,8 @@ interface JobArgs {
   harnessId?: string;
   /** Read the actions in the transcripts for a while (activity/scan.ts): of what the passes before found, or of everything. */
   activity?: 'found' | 'all';
+  /** Work on the database itself (maintenance/jobs.ts). */
+  maintain?: MaintenanceJob;
 }
 
 /** The worker's answer to a job (index-sessions.js posts { type: 'done', ...result }). */
@@ -18,6 +21,8 @@ interface IndexResult {
   count?: number;
   /** After a turn of reading the actions: the transcripts read, and those left for the next turns. */
   activity?: { read: number; left: number };
+  /** What came of the work on the database. */
+  maintained?: MaintenanceResult;
   [field: string]: unknown;
 }
 
@@ -115,6 +120,12 @@ class SessionIndexer {
   /** Reads the actions in the transcripts, those of every session when `scope` is 'all'. The lists of sessions come first, always. */
   activity(scope: 'found' | 'all' = 'found'): Promise<IndexResult> { return this.enqueue(`activity:${scope}`, { activity: scope }); }
 
+  /** Does some work on the database, between the other jobs. */
+  async maintain(job: MaintenanceJob): Promise<MaintenanceResult> {
+    const { maintained, error } = await this.enqueue(`maintain:${JSON.stringify(job)}`, { maintain: job });
+    return maintained ?? { error: String(error) };
+  }
+
   enqueue(key: string, args: JobArgs): Promise<IndexResult> {
     if (this.pending.has(key)) return this.pending.get(key)!.promise;
     let resolve!: (result: IndexResult) => void;
@@ -200,7 +211,7 @@ class SessionIndexer {
   /** The actions are read after the sessions, a turn at a time behind the other jobs, until none is left. */
   readActions(job: Job, msg: IndexResult): void {
     const { onActivity } = this;
-    if (!onActivity || msg.error || job.args.harnessId) return;
+    if (!onActivity || msg.error || job.args.harnessId || job.args.maintain) return;
     const { activity } = msg;
     if (activity) this.tell(() => onActivity(activity));
     if (!activity || activity.left > 0) void this.activity();

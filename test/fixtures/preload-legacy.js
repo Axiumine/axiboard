@@ -658,4 +658,9 @@ contextBridge.exposeInMainWorld('api', {
   onActivityChanged: (callback) => {
     ipcRenderer.on('activity-changed', (_event, projectId) => callback(projectId));
   },
+  getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
+  compactDatabase: () => ipcRenderer.invoke('compact-database'),
+  onDatabaseChanged: (callback) => {
+    ipcRenderer.on('database-changed', () => callback());
+  },
 });

@@ -7,6 +7,7 @@ import type { GithubStar } from '../repository';
 import type { ActivityApi } from './activity-api';
 import type { CommandsApi } from './commands-api';
 import type { FactoryApi } from './factory-api';
+import type { MaintenanceApi } from './maintenance-api';
 import type { NotificationsApi } from './notifications-api';
 import type { SentApi } from './sent-api';
 import type { ShortcutsApi } from './shortcuts-api';
@@ -22,7 +23,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, MaintenanceApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<unknown>;
   getGithubStar(): Promise<GithubStar>;
   getGitlabMergeRequests(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;

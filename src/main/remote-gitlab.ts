@@ -23,14 +23,15 @@ import { checkParams as checkMergeRequest } from './gitlab/merge-request-edits';
 import { checkParams as checkPipelines } from './gitlab/pipeline-edits';
 import { allow } from './remote-api';
 import { fields, isPath, isPlainObject, isString, isText, oneOf, optional, type Check } from './remote-checks';
+import { fieldsOf, isList } from '../common/unknown-values';
 
 const isId = isString(200);
 
 // A remote's name, never something that reads as an option.
-const isRemote: Check = v => isString(200)(v) && !(v as string).startsWith('-');
-const isNumber: Check = v => Number.isSafeInteger(v) && (v as number) > 0 && (v as number) <= 2_000_000_000;
-const isBigId: Check = v => Number.isSafeInteger(v) && (v as number) > 0; // pipeline and job ids grow past 10^9
-const isPage: Check = v => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 10_000;
+const isRemote: Check = v => typeof v === 'string' && isString(200)(v) && !v.startsWith('-');
+const isNumber: Check = v => typeof v === 'number' && Number.isSafeInteger(v) && v > 0 && v <= 2_000_000_000;
+const isBigId: Check = v => typeof v === 'number' && Number.isSafeInteger(v) && v > 0; // pipeline and job ids grow past 10^9
+const isPage: Check = v => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 10_000;
 const isName = isText(255);
 const isSearch = isText(200);
 
@@ -44,7 +45,7 @@ const MR_LIST_OPTS = optional(fields({
   author: optional(isName),
   assignee: optional(isName),
   reviewer: optional(isName),
-  labels: optional(v => Array.isArray(v) && v.length <= 20 && v.every(isName)),
+  labels: optional(v => isList(v) && v.length <= 20 && v.every(isName)),
   milestone: optional(isName),
   draft: optional(oneOf('yes', 'no', '')),
   target: optional(isName),
@@ -84,7 +85,7 @@ const JOB_OPTS = fields({ remote: optional(isRemote), jobId: isBigId }, ['jobId'
 /** One of an edits module's kinds, with its own fields and nothing else. */
 const editOf = (check: (params: unknown) => unknown): Check => v => isPlainObject(v)
   && (v.remote === undefined || v.remote === null || isRemote(v.remote))
-  && !(check(v) as { error?: string }).error;
+  && !fieldsOf(check(v)).error;
 
 allow('get-gitlab-status', [isId, isPath, REMOTE_ONLY]);
 allow('get-gitlab-merge-requests', [isId, isPath, MR_LIST_OPTS]);

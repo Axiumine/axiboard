@@ -8,11 +8,9 @@
 // main.js unchanged; register() is called where main.js registered the
 // handlers, and main.js's state is read through `get` when a page asks.
 
-import type { BrowserWindow, Dialog, Shell } from 'electron';
+import type { BrowserWindow, Shell } from 'electron';
 import type * as PathModule from 'path';
-import type { IpcMainLike, Wrappers } from './handler-types';
-
-type Method = (...args: unknown[]) => unknown;
+import type { IpcMainLike, Method, Wrappers, Dialogs } from './handler-types';
 
 export interface GitDeps {
   projects: Record<
@@ -31,8 +29,8 @@ export interface GitDeps {
   gitGraphService: { getGitGraphGlobalPreferences: Method; setGitGraphGlobalPreferences: Method };
   gitGraphAvatars: { clearCache: Method };
   shell: Pick<Shell, 'trashItem'>;
-  dialog: Pick<Dialog, 'showMessageBox' | 'showSaveDialog'>;
-  mainWindow: BrowserWindow;
+  dialog: Pick<Dialogs, 'showMessageBox' | 'showSaveDialog'>;
+  mainWindow: BrowserWindow | null;
   path: Pick<typeof PathModule, 'extname'>;
 }
 

@@ -20,6 +20,7 @@ import { SERVERS, serverById } from './servers';
 import type { ServerDef } from './servers';
 import { detectLanguages, mergeFound } from './detect';
 import type { Found, FoundEntry } from './detect';
+import { saidBy } from '../../common/unknown-values';
 
 /** A project's saved choice (column lspServers). */
 export interface LspConfig {
@@ -112,7 +113,7 @@ export function createProjectServers({ db, detect = detectLanguages, locate = nu
       if (!todo.length && config(projectId)) return current;
       let found = current.found;
       for (const folder of todo) {
-        try { found = mergeFound(found, await detect(folder)); } catch (err) { log.warn?.(`[lsp] could not look at ${folder}: ${(err as Error).message}`); }
+        try { found = mergeFound(found, await detect(folder)); } catch (err) { log.warn?.(`[lsp] could not look at ${folder}: ${saidBy(err)}`); }
       }
       const enabled = { ...current.enabled };
       for (const id of Object.keys(found)) if (enabled[id] === undefined) enabled[id] = true;

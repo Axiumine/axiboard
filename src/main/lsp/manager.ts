@@ -37,6 +37,7 @@ import type { ServerDef } from './servers';
 import { encodeMessage, MessageReader } from './framing';
 import { describeSession, newSession, spawnServer } from './session';
 import type { LocatedServer, LspSessionInfo, LspState, Place, Session, SpawnFn } from './session';
+import { isObject, messageIn, saidBy, present } from '../../common/unknown-values';
 
 type Timer = ReturnType<typeof setTimeout>;
 
@@ -141,8 +142,8 @@ export function settingsSection(settings: Record<string, unknown> | null | undef
   if (!section) return settings;
   let value: unknown = settings;
   for (const key of String(section).split('.')) {
-    if (!value || typeof value !== 'object' || !(key in value)) return null;
-    value = (value as Record<string, unknown>)[key];
+    if (!isObject(value) || !(key in value)) return null;
+    value = value[key];
   }
   return value;
 }
@@ -290,15 +291,15 @@ export function createLspManager({
       if (!sessions.has(s.id)) return; // stopped while it started: nothing is left to run
       child = spawnServer(spawn, s.located, { cwd: s.folder, env: childEnv, platform });
     } catch (err) {
-      setState(s, 'error', `Could not start ${s.located.bin}: ${(err as Error).message}`);
+      setState(s, 'error', `Could not start ${s.located.bin}: ${saidBy(err)}`);
       return;
     }
     s.child = child;
     setState(s, 'starting');
     child.stdout.on('data', (chunk: Buffer) => {
       let messages: string[];
-      try { messages = (s.reader as MessageReader).push(chunk); } catch (err) {
-        logServer(s, (err as Error).message);
+      try { messages = present(s.reader, 'message reader').push(chunk); } catch (err) {
+        logServer(s, messageIn(err));
         if (s.child === child) child.kill();
         return;
       }
@@ -317,7 +318,7 @@ export function createLspManager({
 
   function write(s: Session, message: unknown): void {
     if (!s.child || !s.child.stdin || s.child.stdin.destroyed) return;
-    try { s.child.stdin.write(encodeMessage(message as string | object)); } catch (err) { logServer(s, `write failed: ${(err as Error).message}`); }
+    try { s.child.stdin.write(encodeMessage(message)); } catch (err) { logServer(s, `write failed: ${saidBy(err)}`); }
   }
 
   /** A message from the window's client to the server. */
@@ -371,7 +372,7 @@ export function createLspManager({
   function progress(s: Session, { token, value }: RpcParams): void {
     if (!value) return;
     if (value.kind === 'begin') s.progress.set(token, value.title || '');
-    else if (value.kind === 'report' && s.progress.has(token)) s.progress.set(token, value.message || (s.progress.get(token) as string));
+    else if (value.kind === 'report' && s.progress.has(token)) s.progress.set(token, value.message || String(s.progress.get(token)));
     else if (value.kind === 'end') s.progress.delete(token);
     if (s.state === 'error' || s.state === 'starting') return;
     if (s.progress.size) setState(s, 'indexing', [...s.progress.values()].filter(Boolean).pop() || 'Indexing…');

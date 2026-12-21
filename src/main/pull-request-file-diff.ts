@@ -22,6 +22,7 @@ import os from 'os';
 import path from 'path';
 import * as pr from './pull-requests';
 import { BINARY_EXTENSIONS } from './project-files';
+import { fieldsOf, messageOf } from '../common/unknown-values';
 
 /** What this module uses of git.js. */
 interface GitApi {
@@ -74,7 +75,7 @@ export function contentsPath(target: Target, filePath: string, ref: string): str
 
 /** Run `gh api` for one JSON answer: { json } or { failure }. */
 async function ghJson<T>(target: Target, endpoint: string, jq: string): Promise<JsonAnswer<T>> {
-  let result;
+  let result: pr.GhResult;
   try {
     result = await pr.run(['api', '--hostname', target.host, endpoint, '--jq', jq], { timeoutMs: pr.READ_TIMEOUT_MS });
   } catch (err) {
@@ -118,7 +119,7 @@ async function versionAt(target: Target, filePath: string, ref: string): Promise
   if (answer.failure) return answer;
   const { type, encoding, size, content } = answer.json || {};
   if (type !== 'file') return { notFile: true };
-  if (!((size as number) <= MAX_TEXT_BYTES) || encoding !== 'base64' || typeof content !== 'string') return { tooLarge: true };
+  if (!(Number(size) <= MAX_TEXT_BYTES) || encoding !== 'base64' || typeof content !== 'string') return { tooLarge: true };
   return { bytes: Buffer.from(content, 'base64') };
 }
 
@@ -196,10 +197,10 @@ export async function textDiff(
   if (before.failure) return before.failure;
   if (after.failure) return after.failure;
   if (before.tooLarge || after.tooLarge) return { ok: true, tooLarge: true };
-  if (before.notFile || after.notFile || !isText(before.bytes as Buffer) || !isText(after.bytes as Buffer)) return { ok: true, binary: true };
+  if (!before.bytes || !after.bytes || !isText(before.bytes) || !isText(after.bytes)) return { ok: true, binary: true };
   try {
-    return { ok: true, patch: await diffBytes(before.bytes as Buffer, after.bytes as Buffer) };
+    return { ok: true, patch: await diffBytes(before.bytes, after.bytes) };
   } catch (err) {
-    return { error: (err as Error | null)?.message || String(err), code: 'git-failed' };
+    return { error: fieldsOf(err).message ? messageOf(err) : String(err), code: 'git-failed' };
   }
 }

@@ -13,6 +13,7 @@ import { runEachRecord } from './git-exec';
 import type { PorcelainChange } from './git-parse';
 import * as ChangeActions from '../../shared/src/git-change-actions';
 import type { IgnoredFolder } from '../../shared/src/git-change-actions';
+import { isList } from '../common/unknown-values';
 
 /** How long the files of a folder are counted before the question goes without their number. */
 const COUNT_TIMEOUT_MS = 15_000;
@@ -66,7 +67,7 @@ async function filesIn(top: string, relative: string): Promise<number | null> {
 
 /** The folders shown as one entry that were not agreed to. */
 async function unagreedFolders(asked: Asked): Promise<IgnoredFolder[]> {
-  const agreed = new Set((Array.isArray(asked.agreed) ? asked.agreed : []).map(entry => String(entry).replace(/\/$/, '')));
+  const agreed = new Set((isList(asked.agreed) ? asked.agreed : []).map(entry => String(entry).replace(/\/$/, '')));
   const folders: IgnoredFolder[] = [];
   for (const row of asked.rows) {
     if (agreed.has(row.relative) || !await standsForFolder(asked, row)) continue;

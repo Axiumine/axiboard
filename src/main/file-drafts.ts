@@ -11,6 +11,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { createDraftIndex } from './draft-index';
 import { fileLookup, type FileLookup } from './file-lookup';
+import { fieldsOf, messageOf } from '../common/unknown-values';
 
 const MAX_PATH_LENGTH = 4096;
 
@@ -43,8 +44,9 @@ function isFilePath(value: unknown): value is string {
 /** The draft a file's text holds, or null when it is not one. */
 function parseDraft(text: string): Draft | null {
   try {
-    const draft = JSON.parse(text) as Partial<Draft> | null;
-    return isFilePath(draft?.filePath) && typeof draft.content === 'string' && typeof draft.base === 'string' ? (draft as Draft) : null;
+    const { filePath, content, base, updatedAt } = fieldsOf(JSON.parse(text));
+    if (!isFilePath(filePath) || typeof content !== 'string' || typeof base !== 'string') return null;
+    return { filePath, content, base, ...(typeof updatedAt === 'string' ? { updatedAt } : {}) };
   } catch { return null; }
 }
 
@@ -80,7 +82,7 @@ function createDraftStore({ dir, lookup = fileLookup }: { dir: string; lookup?: 
     } catch (err) {
       try { fs.rmSync(temp, { force: true }); } catch {}
       failed.add(filePath);
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageOf(err) };
     }
   }
 

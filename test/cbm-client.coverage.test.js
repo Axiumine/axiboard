@@ -165,3 +165,16 @@ test('a halted client with no words of its own says why in its own words', async
   assert.deepEqual(await client.call('a'), { again: true }, 'after reset() the next call starts again');
   client.stop();
 });
+
+test('without a spawn of a test the program is started by Node, and one that is not there says why', async () => {
+  const client = createCbmClient({ locate: () => ({ ...FOUND, path: '/no/such/codebase-memory-mcp' }), log: quiet });
+  await assert.rejects(client.call('a'), (err) => err.code === 'cbm-exited' && /ENOENT/.test(err.message));
+});
+
+test('an answer under a text id belongs to no call', async () => {
+  const wrong = { jsonrpc: '2.0', id: '3', result: { structuredContent: { wrong: true } } };
+  const { spawnImpl, spawned } = fakeSpawn({ ...INIT, 'tools/call': () => { spawned[0].child.say(wrong); return { structuredContent: { right: true } }; } });
+  const client = createCbmClient({ locate: () => FOUND, spawnImpl, log: quiet });
+  assert.deepEqual(await client.call('a'), { right: true });
+  client.stop();
+});

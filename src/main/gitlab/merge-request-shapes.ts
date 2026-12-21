@@ -6,6 +6,7 @@
 
 import { bool, colorOf, dig, num, rows, str, text } from '../gql-read';
 import type { Node } from '../gql-read';
+import { isList } from '../../common/unknown-values';
 
 /** A GitLab user as the views draw them. */
 export interface Person {
@@ -98,7 +99,7 @@ export function labelOf(item: unknown): Label {
   return { name: str(dig(item, 'name')), color: colorOf(str(dig(item, 'color')).replace(/^#/, '')), description: str(dig(item, 'description')) };
 }
 
-export const labelsOf = (list: unknown): Label[] => (Array.isArray(list) ? list.map(labelOf).filter(label => label.name) : []);
+export const labelsOf = (list: unknown): Label[] => (isList(list) ? list.map(labelOf).filter(label => label.name) : []);
 
 export function milestoneOf(node: unknown): Milestone | null {
   const title = str(dig(node, 'title'));

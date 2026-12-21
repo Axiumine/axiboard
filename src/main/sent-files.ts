@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { SentFile } from '../../shared/src/notifications-model';
 import type { FileChunk, SentUploadAnswer } from '../../shared/src/remote/dto-files';
+import { messageOf } from '../common/unknown-values';
 import { SENT_PIECE_BYTES, fileProblem } from '../../shared/src/send-model';
 import { freeBytesOf } from './disk-free';
 import { checkEntryName } from './file-management';
@@ -124,7 +125,7 @@ export class SentFiles {
       this.#finished.keep(upload, answer);
       return answer;
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageOf(err) };
     }
   }
 
@@ -220,7 +221,7 @@ export class SentFiles {
       fs.rmSync(this.#place(id), { force: true });
       return true;
     } catch (err) {
-      this.#log.warn('[sent-files] a file could not be removed, it stays for the next sweep', id, (err as Error).message);
+      this.#log.warn('[sent-files] a file could not be removed, it stays for the next sweep', id, messageOf(err));
       return false;
     }
   }

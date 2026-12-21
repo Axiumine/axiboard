@@ -113,6 +113,7 @@ test('a release of a folder nobody holds changes nothing', async () => {
   const { graph, timers } = makeGraph({ registered: () => true });
   await graph.ensure(APP, SERVER);
   graph.release('/work/other');
+  graph.release('/work/gone');
   assert.equal(timers.pending.size, 1, 'the folder that is held is still watched');
   graph.close();
 });

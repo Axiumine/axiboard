@@ -16,8 +16,10 @@ import { claudeReader } from './extract-claude';
 import { codexReader } from './extract-codex';
 import { readOpencodeMessages } from './extract-opencode';
 import { createOwnership, type OwnerOf, type OwnershipDb } from './ownership';
-import { claudeAnswers, codexParent, factsOf, OPENCODE, READ_AS, sourcesOf, stampOf, type ListedSession, type OpencodeSource, type Source } from './sources';
+import { claudeAnswers, codexParent, factsOf, isOpencodeSource, OPENCODE, READ_AS, sourcesOf, stampOf, type ListedSession, type Source } from './sources';
 import type { ActivityStore, FileCursor } from './store';
+import { present } from '../../common/present';
+import { narrowed } from '../../common/narrow';
 
 export interface ScanDb extends OwnershipDb {
   getAllCached(): ListedSession[];
@@ -84,7 +86,7 @@ export class ActivityScan {
     const end = this.#now() + budgetMs;
     let read = 0;
     while (this.#waiting.length && this.#now() < end) {
-      const source = this.#waiting.shift() as Source;
+      const source = present(this.#waiting.shift(), 'transcript to read');
       try {
         await this.#read(source);
       } catch (err) {
@@ -207,7 +209,7 @@ export class ActivityScan {
 
   #readOpencode(source: Source): void {
     const sessionId = source.path.slice(OPENCODE.length);
-    const harness = this.#deps.getHarness('opencode') as Harness & OpencodeSource;
+    const harness = narrowed(this.#deps.getHarness('opencode'), isOpencodeSource, 'OpenCode');
     const open = (size: number): FileCursor => this.#deps.store.open(source.path, { sessionId: source.facts.sessionId, agent: source.agent, head: READ_AS, size });
     let cursor = open(Infinity);
     const { messages, cursor: next, reset } = harness.readMessagesSince(sessionId, cursor.offset);

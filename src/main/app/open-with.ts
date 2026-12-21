@@ -13,6 +13,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import type { BrowserWindow, Dialog } from 'electron';
 import type { OpenedFilesState } from '../opened-files';
+import { saidBy } from '../../common/unknown-values';
 
 export interface OpenWithDeps {
   openedFiles: {
@@ -79,7 +80,7 @@ export function createOpenWith(get: () => OpenWithDeps) {
 
   /** openNow, whose failure is logged: what hands a file over does not wait for it. */
   function openLogged(paths: readonly string[]): void {
-    openNow(paths).catch((err: unknown) => get().log.warn(`[open-with] ${(err as Error).message}`));
+    openNow(paths).catch((err: unknown) => get().log.warn(`[open-with] ${saidBy(err)}`));
   }
 
   return {

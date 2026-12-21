@@ -8,6 +8,7 @@ import type Database from 'better-sqlite3';
 import { addSink } from '../broadcast';
 import { createLaunchStore } from '../app/session-launch-store';
 import { sessionLaunches } from '../app/session-launches';
+import { messageIn } from '../../common/unknown-values';
 
 export interface SessionLaunchesDeps {
   dbModule: { database: Database.Database };
@@ -21,7 +22,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
   try {
     sessionLaunches.keepIn(createLaunchStore(ctx.dbModule.database, ctx.log), cached);
   } catch (err) {
-    ctx.log.error('[session-launches] they are not kept across a restart', (err as Error).message);
+    ctx.log.error('[session-launches] they are not kept across a restart', messageIn(err));
   }
   // What a new session was started with, until it has a transcript: a window that did not start it asks.
   ipcMain.handle('get-session-launch', (_event: unknown, sessionId: unknown) => sessionLaunches.of(sessionId, cached));

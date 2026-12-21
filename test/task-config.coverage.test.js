@@ -187,3 +187,13 @@ test('an npm task runs npm.cmd on Windows and npm elsewhere', (t) => {
   Object.defineProperty(process, 'platform', { ...real, value: 'linux' });
   assert.equal(run(), 'npm');
 });
+
+test('a type that is no text names no type that runs, and a presentation that is no object is none', () => {
+  const [number, list] = load({ tasks: [{ label: 'n', type: 5, command: 'a' }, { label: 'l', type: ['shell'], command: 'a' }] });
+  assert.deepEqual([number.type, number.supported, number.error], ['5', false, 'Task type "5" is not supported yet']);
+  assert.deepEqual([list.type, list.supported], ['["shell"]', false]);
+  const [unsupported] = load({ tasks: [{ label: 'u', command: '${file}', presentation: 'shared' }] });
+  assert.deepEqual([unsupported.supported, unsupported.presentation], [false, {}]);
+  const [kept] = load({ tasks: [{ label: 'k', command: '${file}', presentation: { reveal: 'never' } }] });
+  assert.deepEqual(kept.presentation, { reveal: 'never' });
+});

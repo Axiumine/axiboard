@@ -7,6 +7,7 @@
 
 import path from 'path';
 import { inTurns } from './file-lookup';
+import { isList } from '../common/unknown-values';
 
 type SettingsObject = Record<string, unknown>;
 type CheckedPatch = { ok: true; patch: SettingsObject } | { ok: false; error: string };
@@ -37,12 +38,14 @@ function keepOneHarnessOn(disabled: string[], before: Set<string>, launchable: s
 const FOLDER_PREFIX = 'project:';
 const isFolderKey = (key: unknown): key is string => typeof key === 'string' && key.startsWith(FOLDER_PREFIX) && path.isAbsolute(key.slice(FOLDER_PREFIX.length));
 const isObject = (value: unknown): value is SettingsObject => !!value && typeof value === 'object' && !Array.isArray(value);
+/** The names a saved list of switched-off CLIs holds. */
+const namesIn = (value: unknown): string[] => (isList(value) ? value.filter((id): id is string => typeof id === 'string') : []);
 
 /** The global settings a patch makes: the saved ones with the patch over them, and the CLIs that were switched off before. */
 function mergeGlobal(current: SettingsObject, checked: SettingsObject, launchable: () => string[]): { written: SettingsObject; before: Set<string> } {
   const patch = { ...checked };
-  const before = new Set((current.disabledHarnesses as string[] | undefined) || []);
-  if (patch.disabledHarnesses) patch.disabledHarnesses = keepOneHarnessOn(patch.disabledHarnesses as string[], before, launchable());
+  const before = new Set(namesIn(current.disabledHarnesses));
+  if (patch.disabledHarnesses) patch.disabledHarnesses = keepOneHarnessOn(namesIn(patch.disabledHarnesses), before, launchable());
   if (patch.editorPrefs) patch.editorPrefs = { ...(isObject(current.editorPrefs) ? current.editorPrefs : {}), ...patch.editorPrefs };
   return { written: { ...current, ...patch }, before };
 }
@@ -110,9 +113,9 @@ function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableH
     const saved = await inTurn(() => saveGlobal(rawPatch, { setSetting, harnessIds, launchableHarnessIds, shellProfileIds, withTransaction }, () => stored('global')));
     if (!saved.ok) return saved;
     const { written, before, patch: changes } = saved;
-    const after = new Set((written.disabledHarnesses as string[] | undefined) || []);
+    const after = new Set(namesIn(written.disabledHarnesses));
     if (before.size !== after.size || [...before].some(id => !after.has(id))) await sideEffect('CLIs', onHarnessesChanged);
-    if ('languageServers' in changes) await sideEffect('language servers', () => onLanguageServers(changes.languageServers as boolean));
+    if ('languageServers' in changes) await sideEffect('language servers', () => onLanguageServers(changes.languageServers === true));
     // Read again: another patch may have been saved while an effect ran.
     const settings = stored('global');
     emit('global-settings-changed', { settings, changed: Object.keys(changes) });

@@ -272,7 +272,7 @@ function matchesLaunch(signals: LaunchSignals | null, { forkFrom, spawnedAt }: P
   if (signals.forkedFrom !== forkFrom) return false;
   if (!signals.startedAt) return false;
   const started = Date.parse(signals.startedAt);
-  return Number.isFinite(started) && started >= (spawnedAt as number) - SPAWN_SKEW_MS;
+  return Number.isFinite(started) && started >= Number(spawnedAt) - SPAWN_SKEW_MS;
 }
 
 // --- Transcript parsing ---
@@ -374,12 +374,12 @@ function readSessionFile(filePath: string, folder: string, projectPath: string |
       && prev.sessionFile === filePath && prev.headHash === headHash
       // A row cached before the message windows existed is read once from the start.
       && typeof prev.headTexts === 'string'
-      && Number.isSafeInteger(prev.indexedBytes) && (prev.indexedBytes as number) > 0
-      && (prev.indexedBytes as number) <= stat.size
+      && Number.isSafeInteger(prev.indexedBytes) && Number(prev.indexedBytes) > 0
+      && Number(prev.indexedBytes) <= stat.size
       // fileMtime is the ISO string here (SessionRow types it as a number).
-      && ((prev.indexedBytes as number) < stat.size || (prev.fileMtime as unknown) === fileMtime);
-    const st = canResume ? stateFrom(prev as SessionRow) : emptyState();
-    const start = canResume ? (prev as SessionRow).indexedBytes as number : 0;
+      && (Number(prev.indexedBytes) < stat.size || prev.fileMtime === fileMtime);
+    const st = canResume ? stateFrom(prev) : emptyState();
+    const start = canResume ? Number(prev.indexedBytes) : 0;
     // Hash and scan the same descriptor and only the size captured above.
     // Concurrent appends are left for the next pass; read errors return null
     // rather than saving partial metadata under a supposedly up-to-date mtime.
@@ -393,7 +393,7 @@ function readSessionFile(filePath: string, folder: string, projectPath: string |
       summary: st.summary, firstPrompt: st.summary,
       created: st.firstTimestamp || stat.birthtime.toISOString(),
       modified: st.lastTimestamp || fileMtime,
-      fileMtime: fileMtime as unknown as number, // an ISO string, see canResume
+      fileMtime, // an ISO string, see canResume
       messageCount: st.messageCount, textContent: st.textParts.join('\n'),
       ...messageWindowColumns(st.windows),
       slug: st.slug, customTitle: st.customTitle, aiTitle: st.aiTitle,
@@ -483,8 +483,8 @@ function buildLaunchArgs({ sessionId, isNew, options, settings }: LaunchArgsInpu
     if (options.model) {
       args.push('--model', String(options.model));
     }
-    if (EFFORT_LEVELS.has(options.effort as string)) {
-      args.push('--effort', options.effort as string);
+    if (typeof options.effort === 'string' && EFFORT_LEVELS.has(options.effort)) {
+      args.push('--effort', options.effort);
     }
     if (options.chrome) {
       args.push('--chrome');
@@ -517,4 +517,4 @@ const harness = {
 
 // Checked against the interface without the excess-property check: each
 // harness also exports helpers of its own.
-module.exports = harness satisfies Harness;
+Object.assign(module, { exports: harness satisfies Harness }); // module.exports itself would be untyped (`any`)

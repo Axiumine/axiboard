@@ -3,6 +3,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { fieldOf } from '../common/unknown-values';
 
 /** How many links in a row are followed to the file a write lands in. */
 const MAX_LINKS = 16;
@@ -13,7 +14,7 @@ const IN_USE = new Set(['EPERM', 'EBUSY', 'EACCES']);
 /** How long to wait before each new try of a rename that failed: 310 ms at most in all, for callers that wait for the write. */
 const RETRY_WAITS_MS = [10, 20, 40, 80, 160];
 
-const isInUse = (err: unknown): boolean => IN_USE.has(String((err as NodeJS.ErrnoException).code));
+const isInUse = (err: unknown): boolean => IN_USE.has(String(fieldOf(err, 'code')));
 
 /** Wait without leaving the thread, as the callers of a write are synchronous. */
 function pause(ms: number): void {
@@ -63,7 +64,7 @@ export function writeFileThrough(file: string, data: string | Buffer, mode = 0o6
   } catch (err) {
     try { fs.rmSync(temporary, { force: true }); } catch { /* the first error is the one to report */ }
     if (!isInUse(err)) throw err;
-    console.warn(`[files] could not replace ${target} by a new file (${(err as NodeJS.ErrnoException).code}): written where it is`);
+    console.warn(`[files] could not replace ${target} by a new file (${String(fieldOf(err, 'code'))}): written where it is`);
     fs.writeFileSync(target, data, { mode: kept });
   }
 }

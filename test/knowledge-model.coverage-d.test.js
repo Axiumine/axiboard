@@ -114,3 +114,15 @@ test('ago takes the present as now when none is given', () => {
   assert.equal(KM.ago(new Date(Date.now() - 1000).toISOString()), 'just now');
   assert.equal(KM.ago(new Date(Date.now() - 2 * 3600 * 1000).toISOString()), '2 h ago');
 });
+
+test('a document that describes a file is read with its section and line, or with empty ones', () => {
+  const o = KM.outlineModel({ possibly_described_in: [{ section: 'Payments', file_path: 'docs/pay.md', start_line: 4 }, {}] });
+  assert.deepEqual(o.docs, [{ section: 'Payments', file: 'docs/pay.md', line: 4 }, { section: '', file: '', line: 0 }]);
+});
+
+test('answers of an unexpected shape read as empty', () => {
+  assert.deepEqual(KM.modulesModel({ modules: [null] }).modules, [{ path: '', rel: '', kind: 'clone', state: 'unknown', gaps: 0, graph: null, attached: false }]);
+  assert.deepEqual(KM.architectureModel({ cycles: [{ members: 'x' }] }).cycles, [{ size: 0, members: [] }]);
+  const tree = { qn: 'root', callers: [] };
+  assert.equal(KM.expandTrace(tree, 'c', [{ qn: 'a' }]), tree, 'a side without a node changes nothing');
+});

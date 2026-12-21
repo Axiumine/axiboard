@@ -22,12 +22,12 @@ import type { RunHook, StageDeps, StagePlan } from './stage-run';
 type StageResult<T> = { outcome: StageOutcome; output: T; costUsd: number; runs: StageRunInfo[] };
 
 type Judged = 'intake' | 'spec' | 'approve';
-type JudgePlan = Pick<StagePlan, 'cwd' | 'prompt' | 'schema'> & { name: Judged };
+type JudgePlan<T> = Pick<StagePlan<T>, 'cwd' | 'prompt' | 'schema'> & { name: Judged };
 
 const ANSWER = /^answer-\d+\.md$/;
 
 /** The plan of a judge stage: it reads, on the provider and the model the settings give the stage, at high effort. */
-function judgePlan(settings: FactorySettings, plan: JudgePlan): StagePlan {
+function judgePlan<T>(settings: FactorySettings, plan: JudgePlan<T>): StagePlan<T> {
   return {
     ...plan, log: `${plan.name}.log`, mode: 'judge', ...stageProvider(settings, plan.name, settings.models[plan.name]), effort: 'high',
     budgetUsd: settings.budgets.judgeUsd, timeoutMs: JUDGE_TIMEOUT_MS,
@@ -47,7 +47,7 @@ function approveOutcome(output: ApproveOutput): StageOutcome {
 type Hooked<T> = (job: FactoryJob, hook?: RunHook) => Promise<T>;
 
 /** One judge stage, run with the model of the stage, in the folder it names. */
-function judge<T>(deps: StageDeps, job: FactoryJob, plan: JudgePlan, hook: RunHook) {
+function judge<T>(deps: StageDeps, job: FactoryJob, plan: JudgePlan<T>, hook: RunHook) {
   return runStage<T>(deps, job, judgePlan(deps.settings(job.projectId), plan), hook);
 }
 

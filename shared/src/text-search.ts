@@ -35,7 +35,7 @@ const WORD = '[\\w\\u00C0-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF]';
  * A global RegExp for { query, isRegex, matchCase, wholeWord }, or throws
  * an Error whose message says what is wrong with the pattern.
  */
-function buildSearchRegExp({ query, isRegex = false, matchCase = false, wholeWord = false }: SearchOptions = {} as SearchOptions): RegExp {
+function buildSearchRegExp({ query, isRegex = false, matchCase = false, wholeWord = false }: Partial<SearchOptions> = {}): RegExp {
   const text = String(query || '');
   if (!text) throw new Error('Type something to search for');
   let source = isRegex ? text : escapeRegExp(text);
@@ -43,7 +43,8 @@ function buildSearchRegExp({ query, isRegex = false, matchCase = false, wholeWor
   try {
     return new RegExp(source, `g${matchCase ? '' : 'i'}`);
   } catch (err) {
-    throw new Error(`Invalid regular expression: ${(err as Error).message.replace(/^Invalid regular expression: /, '')}`);
+    // What the engine threw, without its name and its own start.
+    throw new Error(`Invalid regular expression: ${String(err).replace(/^SyntaxError: (?:Invalid regular expression: )?/, '')}`);
   }
 }
 
@@ -58,7 +59,7 @@ function matchesInLine(regex: RegExp, line: string, limit = Infinity): LineMatch
   let m: RegExpExecArray | null;
   while (out.length < limit && (m = regex.exec(line)) !== null) {
     if (m[0].length === 0) {
-      regex.lastIndex = m.index + (line.codePointAt(m.index)! > 0xffff ? 2 : 1);
+      regex.lastIndex = m.index + (Number(line.codePointAt(m.index)) > 0xffff ? 2 : 1);
       if (regex.lastIndex > line.length) break;
       continue;
     }

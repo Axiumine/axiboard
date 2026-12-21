@@ -6,9 +6,7 @@
 // called where main.js registered the handlers, and main.js's state is read
 // through `get` when a page asks.
 
-import type { IpcMainLike } from './handler-types';
-
-type Method = (...args: unknown[]) => unknown;
+import type { IpcMainLike, Method } from './handler-types';
 
 export interface TasksDeps {
   taskManager: Record<

@@ -298,3 +298,9 @@ test('how Codex is logged in: a ChatGPT plan, an API key, or not at all (and nev
     if (prev === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prev;
   }
 });
+
+test('fetchUsage: a body that is JSON null is no usage', async () => {
+  await withCodexHome({ tokens: { access_token: 'tok' } }, () => codexReply(200, null), async () => {
+    assert.equal(await codexAuth.fetchUsage(), null);
+  });
+});

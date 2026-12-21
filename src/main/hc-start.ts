@@ -13,7 +13,8 @@
 //     with the terminals that were attached.
 // A start that fails in any other way ends as it did.
 
-import type { HcError, HcLog, HcPty, TerminalRecord } from './hc-engine';
+import { fieldsOf, messageOf } from '../common/unknown-values';
+import type { HcLog, HcPty, TerminalRecord } from './hc-engine';
 
 /** The label that tells one run from every other: nothing else reads the labels as a whole, they are read by name. */
 export const RUN_LABEL = 'runId';
@@ -37,7 +38,7 @@ interface Start {
   /** Is the engine closed? Then nothing can be asked. */
   closing: () => boolean;
   /** An error of the start, as it can be shown. */
-  show: (err: HcError) => HcError;
+  show: (err: unknown) => unknown;
   log: HcLog;
 }
 
@@ -47,7 +48,7 @@ async function findRun({ pty, app, call, log }: Start): Promise<TerminalRecord |
     const { terminals } = await call<{ terminals?: TerminalRecord[] }>('terminal.list', { labels: { app } });
     return (terminals || []).find(record => record.labels?.[RUN_LABEL] === pty.labels[RUN_LABEL]);
   } catch (err) {
-    log.warn?.(`[hc] could not look for a terminal that may have been started: ${(err as Error).message}`);
+    log.warn?.(`[hc] could not look for a terminal that may have been started: ${messageOf(err)}`);
     return undefined;
   }
 }
@@ -57,8 +58,8 @@ async function runOrFind(start: Start): Promise<RunRecord> {
   try {
     return await start.call<RunRecord>('terminal.run', start.params());
   } catch (err) {
-    if (!(err as HcError).sent || start.closing()) throw err;
-    start.log.warn?.(`[hc] a terminal's start was cut (${(err as Error).message}): looking for it when the connection is back`);
+    if (!fieldsOf(err).sent || start.closing()) throw err;
+    start.log.warn?.(`[hc] a terminal's start was cut (${messageOf(err)}): looking for it when the connection is back`);
     const found = await findRun(start);
     if (!found) throw err;
     return found;
@@ -66,8 +67,9 @@ async function runOrFind(start: Start): Promise<RunRecord> {
 }
 
 /** Was the attach of a terminal that is in the core cut by the connection? The reconnection attaches it again. */
-function cutAttach(start: Start, err: HcError): boolean {
-  return !!start.pty.address && (err.kind === 'timeout' || err.kind === 'disconnected') && !start.closing();
+function cutAttach(start: Start, err: unknown): boolean {
+  const { kind } = fieldsOf(err);
+  return !!start.pty.address && (kind === 'timeout' || kind === 'disconnected') && !start.closing();
 }
 
 /** Start the terminal: run it, then attach it. A failure ends it, or is left to the reconnection (see above). */
@@ -79,12 +81,12 @@ export async function startTerminal(start: Start): Promise<void> {
     if (pty._killWhenStarted) void pty.kill();
     await pty._attach({ history: 0 });
   } catch (err) {
-    if (cutAttach(start, err as HcError)) {
+    if (cutAttach(start, err)) {
       start.log.warn?.(`[hc] the attach of ${pty.address} was cut: it is attached again after the reconnection`);
       pty._wasAttached = true;
       return;
     }
-    const shown = start.show(err as HcError);
+    const shown = start.show(err);
     start.log.error?.('[hc] could not start a terminal', shown);
     pty._failStart(shown);
   }

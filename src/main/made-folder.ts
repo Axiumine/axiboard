@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import fs from 'fs';
 import path from 'path';
+import { codeOf } from '../common/unknown-values';
 
 /** Whether nothing is at `at`: not even a link, so a link that leads nowhere counts as there. Any other error says nothing about it. */
 function isMissing(at: string): boolean {
-  try { fs.lstatSync(at); return false; } catch (err) { return (err as NodeJS.ErrnoException).code === 'ENOENT'; }
+  try { fs.lstatSync(at); return false; } catch (err) { return codeOf(err) === 'ENOENT'; }
 }
 
 /**

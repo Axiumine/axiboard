@@ -144,3 +144,13 @@ test('a draft that cannot be removed is left where it is, with no error', { skip
   assert.doesNotThrow(() => store.remove(stuck));
   assert.equal(fs.statSync(path.join(dir, nameOf(stuck))).isDirectory(), true);
 });
+
+test('a draft read back holds only what a draft holds, with its date when that is a text', (t) => {
+  const { home, dir, store } = setup(t);
+  const filePath = path.join(home, 'a.txt');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, nameOf(filePath)), JSON.stringify({ filePath, content: 'c', base: '' }));
+  assert.deepEqual(store.get(filePath), { filePath, content: 'c', base: '' });
+  fs.writeFileSync(path.join(dir, nameOf(filePath)), JSON.stringify({ filePath, content: 'c', base: '', updatedAt: 5, other: 1 }));
+  assert.deepEqual(store.get(filePath), { filePath, content: 'c', base: '' });
+});

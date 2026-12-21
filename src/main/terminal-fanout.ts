@@ -96,9 +96,10 @@ export function createTerminalFanout({
 
   function trimRing(ring: Ring): void {
     while (ring.bytes > RING_BYTES && ring.chunks.length > 1) {
-      const dropped = ring.chunks.shift()!;
-      ring.bytes -= dropped.data.length;
-      ring.startSeq = dropped.start + dropped.data.length;
+      for (const dropped of ring.chunks.splice(0, 1)) {
+        ring.bytes -= dropped.data.length;
+        ring.startSeq = dropped.start + dropped.data.length;
+      }
     }
   }
 
@@ -109,8 +110,7 @@ export function createTerminalFanout({
       // The phone cannot keep up. Drop what is queued and let it reattach,
       // which starts it from a fresh replay instead of a growing backlog.
       sub.pending = [];
-      session.remoteSubscribers!.delete(sub);
-      sub.client.attached?.delete(session);
+      detach(session, sub.client); // the one it has
       sub.client.send({ event: 'terminal-overflow', args: [idOf(session, sub.sessionId)] });
       return;
     }
@@ -122,12 +122,12 @@ export function createTerminalFanout({
   /** Call for every PTY chunk, right after it goes to the window. */
   function feed(session: FanoutSession, data: string): void {
     session.outputSeq = (session.outputSeq || 0) + data.length;
-    const ring = session.remoteRing;
-    if (!ring) return;
+    const { remoteRing: ring, remoteSubscribers: subscribers } = session; // attach() makes both
+    if (!ring || !subscribers) return;
     ring.chunks.push({ start: session.outputSeq - data.length, data });
     ring.bytes += data.length;
     trimRing(ring);
-    for (const sub of session.remoteSubscribers!) {
+    for (const sub of subscribers) {
       sub.pending.push(data);
       if (!sub.timer) sub.timer = setTimer(() => flush(session, sub), BATCH_MS);
     }

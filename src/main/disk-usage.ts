@@ -372,7 +372,7 @@ export function summarize(projects: DiskProject[], sizes: Map<string, number | n
   const ring = new Map(list.map(item => [item.project.id, 0]));
   for (const top of globalTops) {
     const owner = list.filter(item => item.reals.includes(top)).sort((a, b) => b.bytes - a.bytes)[0];
-    if (owner) ring.set(owner.project.id, (ring.get(owner.project.id) as number) + (sizes.get(top) || 0));
+    if (owner) ring.set(owner.project.id, Number(ring.get(owner.project.id)) + (sizes.get(top) || 0));
   }
 
   const result = list.map(({ project, reals, bytes }) => {
@@ -447,7 +447,7 @@ export function createDiskUsage({ listProjects, measure, measureMany, listMounts
 
   function start(): Promise<void> {
     if (!running) {
-      running = run().catch((err) => { log?.warn?.('[disk-usage] measuring failed', err); }).finally(() => { running = null; });
+      running = run().catch((err: unknown) => { log?.warn?.('[disk-usage] measuring failed', err); }).finally(() => { running = null; });
     }
     return running as Promise<void>;
   }

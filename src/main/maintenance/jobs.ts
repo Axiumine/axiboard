@@ -6,6 +6,7 @@
 import type Database from 'better-sqlite3';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { CompactResult } from '../../../shared/src/maintenance-types';
+import { messageOf } from '../../common/unknown-values';
 import { compact, mergeSearch } from './compact';
 
 /** What the worker is asked for. */
@@ -32,6 +33,6 @@ export async function maintain(db: Database.Database, job: MaintenanceJob): Prom
   try {
     return await run(db, job);
   } catch (err) {
-    return { error: (err as Error).message };
+    return { error: messageOf(err) };
   }
 }

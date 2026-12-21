@@ -9,6 +9,7 @@ import { isRecord, parseLine, recordOf, textOf } from './events';
 import type { OpencodeMessage } from './extract-opencode';
 import { redact } from './redact';
 import { OPENCODE } from './sources';
+import { isList } from '../../common/unknown-values';
 
 export interface ActionText {
   /** The arguments as JSON, or the script of a tool that takes one; null when the transcript no longer has it. */
@@ -35,7 +36,7 @@ function shown(value: unknown): string {
 /** The text of a result's content, which may be in parts. */
 function contentText(content: unknown): string {
   if (typeof content === 'string') return content;
-  if (!Array.isArray(content)) return JSON.stringify(content ?? '');
+  if (!isList(content)) return JSON.stringify(content ?? '');
   return content.map(part => textOf(recordOf(part).text) || `[${textOf(recordOf(part).type) || 'part'}]`).join('\n');
 }
 

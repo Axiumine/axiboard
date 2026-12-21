@@ -8,10 +8,11 @@
 // for. What a connection may do once it is accepted is remote-server.ts's.
 
 import http from 'http';
-import type { AddressInfo } from 'net';
+
 import type { Duplex } from 'stream';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
+import { listeningPort } from './listening-port';
 
 const HEARTBEAT_MS = 30_000;
 
@@ -38,13 +39,13 @@ interface Running {
   server: http.Server;
   wss: WebSocketServer;
   /** What is made once it listens, kept here so that closing it reaches it. */
-  live: { heartbeat: ReturnType<typeof setInterval> | null };
+  live: { heartbeat: ReturnType<typeof setInterval> | undefined };
   /** Never rejects. */
   started: Promise<Started>;
 }
 
 /** Ends the connections that did not answer the last ping, and pings the others. */
-function beat(sockets: Iterable<Socket>): void {
+function beat(sockets: Iterable<Socket, unknown, unknown>): void {
   for (const ws of sockets) {
     if (!ws.isAlive) { ws.terminate(); continue; }
     ws.isAlive = false;
@@ -66,7 +67,7 @@ function notFound(_req: http.IncomingMessage, res: http.ServerResponse): void {
 function open(port: number, { log, maxPayload, admit, onConnection, heartbeatMs = HEARTBEAT_MS }: ListenerOptions, failed: () => void): Running {
   const server = http.createServer(notFound);
   const wss = new WebSocketServer({ noServer: true, maxPayload });
-  const live: Running['live'] = { heartbeat: null };
+  const live: Running['live'] = { heartbeat: undefined };
   wss.on('connection', onConnection);
   server.on('upgrade', (req, socket, head) => {
     if (admit(req, socket)) wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
@@ -85,8 +86,8 @@ function open(port: number, { log, maxPayload, admit, onConnection, heartbeatMs 
     });
     server.listen(port, '0.0.0.0', () => {
       listening = true;
-      live.heartbeat = setInterval(() => beat(wss.clients as Set<Socket>), heartbeatMs);
-      resolve({ port: (server.address() as AddressInfo).port });
+      live.heartbeat = setInterval(() => beat(wss.clients), heartbeatMs);
+      resolve({ port: listeningPort(server) });
     });
   });
   return { server, wss, live, started };
@@ -95,7 +96,7 @@ function open(port: number, { log, maxPayload, admit, onConnection, heartbeatMs 
 /** Close what `run` made, once it has finished starting: the heartbeat, every socket, the server. */
 async function close({ server, wss, live, started }: Running): Promise<boolean> {
   const result = await started;
-  clearInterval(live.heartbeat as ReturnType<typeof setInterval>);
+  clearInterval(live.heartbeat);
   for (const ws of wss.clients) { try { ws.terminate(); } catch { /* it is closing already */ } }
   if ('error' in result) return false;
   await new Promise<void>((resolve) => {

@@ -9,6 +9,7 @@
 // Its own log is <data folder>/ide-bridge.log, kept short. A kill (SIGTERM,
 // SIGINT) keeps the servers for the next bridge, as a handover does.
 import fs from 'node:fs';
+import { fieldsOf } from '../common/unknown-values';
 import { bridgeFiles } from './ide-bridge-protocol';
 import { createIdeBridge } from './ide-bridge-server';
 
@@ -41,7 +42,7 @@ function write(level: string, message: string): void {
 
 const log = {
   info: (message: string) => write('info', message),
-  error: (message: string, err?: unknown) => write('error', err ? `${message}: ${(err as Error)?.message ?? String(err)}` : message),
+  error: (message: string, err?: unknown) => write('error', err ? `${message}: ${String(fieldsOf(err).message ?? err)}` : message),
 };
 
 const bridge = createIdeBridge({
@@ -66,7 +67,7 @@ bridge.start().then((started) => {
     log.info('another bridge already runs for this data folder');
     process.exit(0);
   }
-}, (err) => {
+}, (err: unknown) => {
   log.error('could not start', err);
   process.exit(1);
 });

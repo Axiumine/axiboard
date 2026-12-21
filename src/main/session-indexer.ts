@@ -112,7 +112,8 @@ class SessionIndexer {
     // A full pass already covers this request. Watcher events still queue a
     // follow-up folder refresh, including changes to folders already scanned.
     if (this.current?.key === 'populate' || this.current?.key === 'reconcile') return this.current.promise;
-    if (this.pending.has('populate')) return this.pending.get('populate')!.promise;
+    const populate = this.pending.get('populate');
+    if (populate) return populate.promise;
     return this.enqueue('reconcile', {});
   }
   folder(folder: string): Promise<IndexResult> { return this.enqueue(`folder:${folder}`, { folders: [folder] }); }
@@ -127,7 +128,8 @@ class SessionIndexer {
   }
 
   enqueue(key: string, args: JobArgs): Promise<IndexResult> {
-    if (this.pending.has(key)) return this.pending.get(key)!.promise;
+    const queued = this.pending.get(key);
+    if (queued) return queued.promise;
     let resolve!: (result: IndexResult) => void;
     const promise = new Promise<IndexResult>(r => { resolve = r; });
     this.pending.set(key, { key, args, resolve, promise });
@@ -185,7 +187,7 @@ class SessionIndexer {
     this.watch();
     if (message.type === 'progress') {
       if (this.current) this.current.reportedProgress = true;
-      this.tell(() => this.onStatus((message as { text: string }).text, 'active'));
+      this.tell(() => this.onStatus(String(message.text), 'active'));
       return;
     }
     if (message.type === 'done' && this.current) this.finish(this.current, message as { type: string } & IndexResult);
@@ -288,5 +290,4 @@ class SessionIndexer {
   }
 }
 
-const api = { SessionIndexer };
-module.exports = api;
+export { SessionIndexer };

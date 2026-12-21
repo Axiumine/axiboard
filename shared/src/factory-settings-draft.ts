@@ -201,10 +201,10 @@ function foldersPatch(before: Draft, after: Draft, current: FactorySettings): Pa
  * fields that differ.
  */
 function settingsPatch(before: Draft, after: Draft, current: FactorySettings): Partial<FactorySettings> {
-  const was = valuesOf(before);
-  const now = valuesOf(after);
+  const was: Record<string, unknown> = valuesOf(before);
+  const now: Record<string, unknown> = valuesOf(after);
   const patch: Record<string, unknown> = {};
-  for (const key of Object.keys(now) as (keyof FactorySettings)[]) {
+  for (const key of Object.keys(now)) {
     if (now[key] !== undefined && differs(now[key], was[key])) patch[key] = now[key];
   }
   return { ...(patch as Partial<FactorySettings>), ...resourcesPatch(before, after, current), ...foldersPatch(before, after, current) };
@@ -223,7 +223,9 @@ function touchedFolders(form: Form): Map<string, FolderDraft> {
 }
 
 /** The fields of the draft that hold a value for each of several parts (the stages, the fields of a folder), each part kept on its own. */
-const PARTED: readonly (keyof Draft)[] = ['models', 'providers', 'providerModels'];
+const PARTED = ['models', 'providers', 'providerModels'] satisfies (keyof Draft)[];
+const isParted = (key: keyof Draft): key is 'models' | 'providers' | 'providerModels' => PARTED.some(part => part === key);
+const isDraftKey = (draft: Draft, key: string): key is keyof Draft => key in draft;
 
 /**
  * `fresh` with the parts the user changed in `edited` (against `was`): a part that nobody else touched since follows the stored
@@ -231,15 +233,16 @@ const PARTED: readonly (keyof Draft)[] = ['models', 'providers', 'providerModels
  */
 function withTouchedParts<T extends object>(was: T | undefined, edited: T, fresh: T): T {
   if (!differs(was, fresh)) return edited;
-  const before = (was ?? {}) as Record<string, unknown>;
-  const after = edited as Record<string, unknown>;
-  const stored = fresh as Record<string, unknown>;
-  const parts = new Set([...Object.keys(stored), ...Object.keys(before), ...Object.keys(after)]);
-  const kept = [...parts].flatMap((part) => {
-    const value = differs(after[part], before[part]) ? after[part] : stored[part];
-    return value === undefined ? [] : [[part, value] as const];
-  });
-  return Object.fromEntries(kept) as T;
+  const before = new Map<string, unknown>(Object.entries(was ?? {}));
+  const after = new Map<string, unknown>(Object.entries(edited));
+  const stored = new Map<string, unknown>(Object.entries(fresh));
+  const kept: T = { ...fresh };
+  for (const part of new Set([...stored.keys(), ...before.keys(), ...after.keys()])) {
+    const value = differs(after.get(part), before.get(part)) ? after.get(part) : stored.get(part);
+    if (value === undefined) Reflect.deleteProperty(kept, part);
+    else Object.assign(kept, { [part]: value });
+  }
+  return kept;
 }
 
 /**
@@ -250,9 +253,9 @@ function withTouchedParts<T extends object>(was: T | undefined, edited: T, fresh
 function rebase(form: Form, fresh: Draft): Form {
   if (!differs(form.saved, fresh)) return form;
   const draft: Draft = { ...fresh };
-  for (const key of Object.keys(fresh) as (keyof Draft)[]) {
+  for (const key of Object.keys(fresh).filter((name): name is keyof Draft => isDraftKey(fresh, name))) {
     if (key === 'folders' || !differs(form.draft[key], form.saved[key])) continue;
-    Object.assign(draft, { [key]: PARTED.includes(key) ? withTouchedParts(form.saved[key] as object, form.draft[key] as object, fresh[key] as object) : form.draft[key] });
+    Object.assign(draft, { [key]: isParted(key) ? withTouchedParts(form.saved[key], form.draft[key], fresh[key]) : form.draft[key] });
   }
   const touched = touchedFolders(form);
   draft.folders = Object.fromEntries(Object.entries(fresh.folders).map(([folder, block]) => [folder, withTouchedParts(form.saved.folders[folder], touched.get(folder) ?? block, block)]));

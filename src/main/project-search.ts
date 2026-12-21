@@ -21,6 +21,7 @@ import type { Worker as WorkerThread } from 'worker_threads';
 import { writeFileThrough } from './atomic-write';
 import { beginWrite, changesOf, createGate, endWrite, requestStop } from './replace-gate';
 import type { ReplaceGate } from './replace-gate';
+import { fieldsOf, messageOf as errorMessage, isList } from '../common/unknown-values';
 
 /** What this module uses of the search helpers the window shares (shared/src/text-search.ts). */
 interface TextSearchApi {
@@ -31,7 +32,7 @@ interface TextSearchApi {
   preserveCase(matched: string, replacement: string): string;
   globListMatcher(list: string): ((relPath: string) => boolean) | null;
 }
-const textSearch = textSearchModule as unknown as TextSearchApi;
+const textSearch: TextSearchApi = textSearchModule;
 
 /** The options of a search or a replace, as the window or a phone sends them. */
 interface SearchOptions {
@@ -138,11 +139,6 @@ const MAX_MATCHES_PER_LINE = 1000;
 // Left out of a folder that is not a Git checkout, as VS Code's files.exclude and search.exclude do.
 const SKIPPED_NAMES = new Set(['.git', '.svn', '.hg', 'CVS', '.DS_Store', 'Thumbs.db', 'node_modules', 'bower_components']);
 
-// The message of a thrown value.
-function errorMessage(err: unknown): string {
-  return (err as Error).message;
-}
-
 // --- Which files ---
 
 function gitFiles(root: string): string[] | null {
@@ -161,7 +157,7 @@ function walkFiles(root: string): string[] {
   const out: string[] = [];
   const stack = [''];
   while (stack.length && out.length < MAX_FILES) {
-    const rel = stack.pop() as string;
+    const rel = String(stack.pop());
     let entries: fs.Dirent[];
     try { entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true }); } catch { continue; }
     for (const entry of entries) {
@@ -333,9 +329,9 @@ function planEdits(pieces: string[], target: ReplaceTarget, run: ReplaceRun): { 
     if (list) list.push(edit); else edits.set(index, [edit]);
   };
   let stale = 0;
-  if (Array.isArray(target.matches)) {
-    for (const match of target.matches as ReplaceMatch[]) {
-      const edit = editForMatch(pieces, match, run);
+  if (isList(target.matches)) {
+    for (const match of target.matches) {
+      const edit = editForMatch(pieces, fieldsOf(match), run);
       if (edit) add(edit.index, edit); else stale += 1;
     }
     return { edits, stale };
@@ -386,7 +382,7 @@ function writeReplaced({ absolute, rel, next, count }: ReplacedFile, run: Replac
 
 /** Replace in one file of the list; false when it was asked to stop before writing it. */
 function replaceInFile(root: string, target: ReplaceTarget, run: ReplaceRun): boolean {
-  const raw = target?.path;
+  const raw = target.path;
   const rel = String(raw);
   const { skipped } = run.out;
   let absolute: string;
@@ -419,9 +415,9 @@ export function replaceInRoot(root: string, rawOptions: RawSearchOptions | undef
   const out: ReplaceSuccess = { ok: true, replaced: 0, files: 0, skipped: [] };
   const replace = typeof rawOptions?.replace === 'string' ? rawOptions.replace : '';
   const run: ReplaceRun = { options, replace, regex, sticky: new RegExp(regex.source, regex.flags.replace('g', '') + 'y'), gate, out };
-  const targets: ReplaceTarget[] = Array.isArray(rawOptions?.files) ? rawOptions.files : [];
+  const targets: unknown[] = isList(rawOptions?.files) ? rawOptions.files : [];
   for (const target of targets) {
-    if (Date.now() > deadline || !replaceInFile(root, target, run)) { out.timedOut = true; break; }
+    if (Date.now() > deadline || !replaceInFile(root, fieldsOf(target), run)) { out.timedOut = true; break; }
   }
   return out;
 }

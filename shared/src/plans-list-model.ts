@@ -104,6 +104,8 @@ const PLAN_LIST_STORAGE_KEYS: Record<PlanListKind, string> = {
 const PLAN_FILTER_KINDS: readonly PlanFilterKind[] = ['project', 'folder', 'date', 'session'];
 const PLAN_DAY_MS = 86400000;
 
+const DEFAULT_BY_KIND = new Map<string, string>(Object.entries(PLAN_LIST_DEFAULTS));
+
 function planListChoices(kind: string): readonly PlanChoice[] | null {
   const lists: Record<string, readonly PlanChoice[]> = { group: PLAN_GROUPS, sort: PLAN_SORTS, date: PLAN_DATE_FILTERS, session: PLAN_SESSION_FILTERS };
   return lists[kind] || null;
@@ -118,16 +120,17 @@ function validPlanListChoice(kind: PlanListKind, value: unknown): string;
 function validPlanListChoice(kind: string, value: unknown): string | undefined;
 function validPlanListChoice(kind: string, value: unknown): string | undefined {
   const choices = planListChoices(kind);
-  if (choices) return choices.some(([v]) => v === value) ? (value as string) : PLAN_LIST_DEFAULTS[kind as PlanListKind];
+  if (choices) return choices.some(([v]) => v === value) ? String(value) : DEFAULT_BY_KIND.get(kind);
   if (kind === 'project' || kind === 'folder') return typeof value === 'string' && value ? value : 'all';
   return undefined;
 }
 
-const STORAGE_ENTRIES = Object.entries(PLAN_LIST_STORAGE_KEYS) as [PlanListKind, string][];
+const isListKind = (kind: string): kind is PlanListKind => Object.hasOwn(PLAN_LIST_STORAGE_KEYS, kind);
+const STORAGE_ENTRIES = Object.keys(PLAN_LIST_STORAGE_KEYS).filter(isListKind).map((kind): [PlanListKind, string] => [kind, PLAN_LIST_STORAGE_KEYS[kind]]);
 
 /** The six choices as saved in `storage` (localStorage); defaults when it throws or is empty. */
 function loadPlanListPrefs(storage: Pick<PlanStorage, 'getItem'>): PlanListPrefs {
-  const prefs = {} as PlanListPrefs;
+  const prefs: PlanListPrefs = { ...PLAN_LIST_DEFAULTS };
   for (const [kind, key] of STORAGE_ENTRIES) {
     let value: string | null = null;
     try { value = storage.getItem(key); } catch { /* no storage: the default */ }
@@ -174,7 +177,7 @@ function planStartOfDay(now: number): number {
   return d.getTime();
 }
 
-function planMatchesDate(time: number, filter: string, now: number): boolean {
+function planMatchesDate(time: number, filter: string | undefined, now: number): boolean {
   if (filter === 'today') return time >= planStartOfDay(now);
   if (filter === 'week') return time >= now - 7 * PLAN_DAY_MS;
   if (filter === 'month') return time >= now - 30 * PLAN_DAY_MS;
@@ -182,7 +185,7 @@ function planMatchesDate(time: number, filter: string, now: number): boolean {
   return true;
 }
 
-function planMatchesSession(plan: Plan, filter: string): boolean {
+function planMatchesSession(plan: Plan, filter: string | undefined): boolean {
   if (filter === 'none') return !plan.sessionId;
   if (filter === 'active') return !!plan.sessionId && !plan.archived;
   if (filter === 'archived') return !!plan.sessionId && !!plan.archived;
@@ -195,8 +198,8 @@ function filterPlans(plans: readonly Plan[] | null | undefined, prefs?: Partial<
   return (plans || []).filter(plan =>
     (!p.project || p.project === 'all' || planProjectKey(plan) === p.project)
     && (!p.folder || p.folder === 'all' || planFolderKey(plan) === p.folder)
-    && planMatchesDate(planTime(plan), p.date as string, now)
-    && planMatchesSession(plan, p.session as string));
+    && planMatchesDate(planTime(plan), p.date, now)
+    && planMatchesSession(plan, p.session));
 }
 
 function comparePlanTitles(a: unknown, b: unknown): number {
@@ -242,14 +245,12 @@ function planDateBucket(time: number, now: number): string {
  * gives one group with every plan.
  */
 function groupPlans(sortedPlans: readonly Plan[] | null | undefined, mode: string, sort: string = 'modified', now: number = Date.now()): PlanGroup[] {
-  const plans = (sortedPlans || []) as Plan[];
+  const plans: Plan[] = [...(sortedPlans || [])];
   if (mode === 'date') {
     const field = sort === 'created' ? 'created' : 'modified';
-    const byBucket = new Map<string, Plan[]>(PLAN_DATE_BUCKETS.map(([key]) => [key, []]));
-    for (const plan of plans) (byBucket.get(planDateBucket(planTime(plan, field), now)) as Plan[]).push(plan);
     const buckets = sort === 'oldest' ? PLAN_DATE_BUCKETS.slice().reverse() : PLAN_DATE_BUCKETS;
     return buckets
-      .map(([key, title]) => ({ key, title, hint: '', plans: byBucket.get(key) as Plan[] }))
+      .map(([key, title]) => ({ key, title, hint: '', plans: plans.filter(plan => planDateBucket(planTime(plan, field), now) === key) }))
       .filter(g => g.plans.length);
   }
   if (mode !== 'project' && mode !== 'folder') {

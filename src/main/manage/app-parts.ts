@@ -10,6 +10,8 @@ import type { Caller, SessionReads } from '../session-control-read';
 import type { Project, Track } from '../session-control-types';
 import type { ManageSources, PlanUsage, ProcessUsage, ScheduleInfo } from './manage-types';
 import type { ReadScope } from './read-scope';
+import { isList, isObject } from '../../common/unknown-values';
+import { narrowed } from '../../common/narrow';
 
 export interface AppPartsDeps {
   app: ManageSources;
@@ -28,6 +30,13 @@ const GB = 1024 ** 3;
 
 const cut = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max)}…` : text);
 
+// What the window's own handlers answer, checked for what is read of it here (manage-types.ts).
+const isProcessUsage = (value: unknown): value is ProcessUsage => isObject(value) && isList(value.owners) && isObject(value.axiboard);
+const isAccounts = (value: unknown): value is { accounts: { id: string; label: string }[]; current: string } => isObject(value) && isList(value.accounts) && typeof value.current === 'string';
+const isPlanUsage = (value: unknown): value is PlanUsage | null | undefined => value === null || value === undefined || isObject(value);
+const isHarnesses = (value: unknown): value is { id: string; enabled: boolean }[] => isList(value) && value.every(isObject);
+const isModels = (value: unknown): value is { slug: string; efforts: string[]; visible: boolean }[] => isList(value) && value.every(isObject);
+
 /** How much of each limit is used, or why that is not known. */
 function usedOf(answer: PlanUsage | null | undefined) {
   if (answer?._rateLimited) return { problem: `It was asked too often. Try again in ${answer.retryAfterSeconds ?? 60} seconds.` };
@@ -38,7 +47,7 @@ function usedOf(answer: PlanUsage | null | undefined) {
 
 export class AppParts {
   private readonly deps: AppPartsDeps;
-  private codex: { at: number; answer: Promise<PlanUsage> } | null = null;
+  private codex: { at: number; answer: Promise<PlanUsage | null | undefined> } | null = null;
 
   constructor(deps: AppPartsDeps) {
     this.deps = deps;
@@ -57,7 +66,7 @@ export class AppParts {
 
   async resources(caller: Caller) {
     const { app, named, reads } = this.deps;
-    const usage = await app.ask('get-process-usage') as ProcessUsage;
+    const usage = narrowed(await app.ask('get-process-usage'), isProcessUsage, 'the usage of the processes');
     // Never a process's command line: a session's has its first prompt.
     const heaviest = usage.owners.slice(0, MAX_OWNERS).map(({ kind, id = '', label, projectPath, rssBytes, cpu }) => {
       const project = kind === 'task' && projectPath ? reads.projectHolding(projectPath)?.name : undefined;
@@ -76,25 +85,30 @@ export class AppParts {
 
   async quota({ id }: Caller) {
     const { app } = this.deps;
-    const { accounts, current } = await app.ask('get-claude-accounts', id) as { accounts: { id: string; label: string }[]; current: string };
+    const { accounts, current } = narrowed(await app.ask('get-claude-accounts', id), isAccounts, 'the Claude accounts');
     // Always with the account's id: without one, the API is asked at every call.
-    const [claude, codex] = await Promise.all([app.ask('get-usage', current) as Promise<PlanUsage>, this.codexUsage()]);
+    const [claude, codex] = await Promise.all([this.usage('get-usage', current), this.codexUsage()]);
     const label = accounts.length > 1 ? accounts.find(account => account.id === current)?.label : undefined;
     return { claude: { ...(label ? { account: label } : {}), ...usedOf(claude) }, codex: usedOf(codex) };
   }
 
+  /** How much of a CLI's plan is used, as the window's handler of `channel` answers it. */
+  private async usage(channel: string, ...args: unknown[]): Promise<PlanUsage | null | undefined> {
+    return narrowed(await this.deps.app.ask(channel, ...args), isPlanUsage, 'the use of a plan');
+  }
+
   /** Kept for a minute: nothing else keeps it, and several agents may ask. */
-  private codexUsage(): Promise<PlanUsage> {
+  private codexUsage(): Promise<PlanUsage | null | undefined> {
     if (!this.codex || this.deps.app.now() - this.codex.at >= CODEX_MAX_AGE_MS) {
-      this.codex = { at: this.deps.app.now(), answer: Promise.resolve(this.deps.app.ask('get-codex-usage') as Promise<PlanUsage>) };
+      this.codex = { at: this.deps.app.now(), answer: this.usage('get-codex-usage') };
     }
     return this.codex.answer;
   }
 
   async clis() {
     const { app } = this.deps;
-    const harnesses = await app.ask('get-harnesses') as { id: string; enabled: boolean }[];
-    const codexModels = await app.ask('get-codex-models') as { slug: string; efforts: string[]; visible: boolean }[];
+    const harnesses = narrowed(await app.ask('get-harnesses'), isHarnesses, 'the CLIs');
+    const codexModels = narrowed(await app.ask('get-codex-models'), isModels, 'the models of Codex');
     const choices: Record<string, object> = {
       claude: { models: fieldsFor('claude').flatMap(({ key, suggestions = [] }) => (key === 'model' ? suggestions : [])), efforts: CLAUDE_EFFORTS.map(({ value }) => value).filter(Boolean) },
       codex: { models: codexModels.filter(({ visible }) => visible).map(({ slug, efforts }) => ({ model: slug, efforts })) },

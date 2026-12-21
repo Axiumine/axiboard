@@ -10,12 +10,16 @@
 
 import crypto from 'crypto';
 import { toBase64, fromBase64, equalBytes, KEY_BYTES } from '../../shared/src/remote-protocol';
+import { narrowed } from '../common/narrow';
+import { fieldsOf } from '../common/unknown-values';
 
 export const PAIRING_TTL_MS = 2 * 60 * 1000;
 /** A code copied as a link has to reach the other computer first (a message, a shared clipboard). */
 export const PAIRING_LINK_TTL_MS = 10 * 60 * 1000;
 export const PAIRING_MAX_FAILURES = 5;
 const MAX_DEVICE_NAME = 80;
+
+const isText = (value: unknown): value is string => typeof value === 'string';
 
 /** The desktop's key pair (tweetnacl's box.keyPair). */
 export interface KeyPair {
@@ -55,9 +59,9 @@ export function createRemoteAuth({ nacl, getSetting, setSetting, now = () => Dat
   let pairing: Pairing | null = null; // { code, expiresAt, failures }
 
   function identity(): KeyPair {
-    const stored = getSetting('remoteAccessIdentity') as { publicKey?: string; secretKey?: string } | null | undefined;
-    if (stored?.publicKey && stored?.secretKey) {
-      return { publicKey: fromBase64(stored.publicKey), secretKey: fromBase64(stored.secretKey) };
+    const stored = fieldsOf(getSetting('remoteAccessIdentity'));
+    if (stored.publicKey && stored.secretKey) {
+      return { publicKey: fromBase64(narrowed(stored.publicKey, isText, 'a stored key')), secretKey: fromBase64(narrowed(stored.secretKey, isText, 'a stored key')) };
     }
     const pair = nacl.box.keyPair();
     setSetting('remoteAccessIdentity', { publicKey: toBase64(pair.publicKey), secretKey: toBase64(pair.secretKey) });
@@ -107,11 +111,11 @@ export function createRemoteAuth({ nacl, getSetting, setSetting, now = () => Dat
    * Check a pairing code from a proof and, if it matches, add the device.
    * The code works once. Too many wrong codes close the pairing.
    */
-  function completePairing(code: Uint8Array, publicKey: Uint8Array, name?: unknown): { ok: false; error: string } | { ok: true; device: RemoteDevice } {
-    if (!pairingOpen()) return { ok: false, error: 'No pairing is open' };
-    if (!equalBytes(code, pairing!.code)) {
-      pairing!.failures += 1;
-      if (pairing!.failures >= PAIRING_MAX_FAILURES) pairing = null;
+  function completePairing(code: Uint8Array | null, publicKey: Uint8Array, name?: unknown): { ok: false; error: string } | { ok: true; device: RemoteDevice } {
+    if (!pairingOpen() || !pairing) return { ok: false, error: 'No pairing is open' };
+    if (!code || !equalBytes(code, pairing.code)) {
+      pairing.failures += 1;
+      if (pairing.failures >= PAIRING_MAX_FAILURES) pairing = null;
       return { ok: false, error: 'Wrong pairing code' };
     }
     pairing = null;

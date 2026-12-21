@@ -4,6 +4,7 @@
 // address, the query. It is all that is kept of a call's arguments, with the
 // secrets it may carry masked. A tool that is not known keeps its name only.
 import { redact } from './redact';
+import { isObject } from '../../common/unknown-values';
 
 export const TARGET_MAX = 2000;
 
@@ -70,8 +71,8 @@ export const keep = (value: string): string => cut(redact(value.trim().slice(0, 
 export function targetsOf(tool: string, input: unknown): string[] {
   if (tool === 'apply_patch') return patchedFiles(text(input)).map(keep);
   const read = Object.hasOwn(TARGETS, tool) ? TARGETS[tool] : undefined;
-  if (!read || typeof input !== 'object' || input === null) return [''];
-  return [keep(read(input as Input))];
+  if (!read || !isObject(input)) return [''];
+  return [keep(read(input))];
 }
 
 /** What goes before a command to say where it runs, and after it to cut what it prints. */

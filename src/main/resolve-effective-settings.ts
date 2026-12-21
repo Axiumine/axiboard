@@ -16,7 +16,7 @@
  */
 function resolveEffectiveSettings<T extends object>(defaults: T, global: Partial<T> = {}, project: Partial<T> = {}): T {
   const effective = { ...defaults };
-  for (const key of Object.keys(defaults) as Array<keyof T>) {
+  for (const key of Object.keys(defaults).filter((name): name is string & keyof T => Object.hasOwn(defaults, name))) {
     if (global[key] !== undefined) {
       effective[key] = global[key];
     }

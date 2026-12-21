@@ -57,7 +57,8 @@ type TooltipElement = {
 type TooltipContainer = {
   isConnected: boolean;
   ownerDocument: {
-    defaultView: { innerWidth: number; innerHeight: number } | null;
+    /** A container on screen is in a window. */
+    defaultView: { innerWidth: number; innerHeight: number };
     createElement(tag: string): TooltipElement;
   };
   querySelector(selector: string): { appendChild(element: TooltipElement): unknown } | null;
@@ -135,7 +136,7 @@ function logicalLine(terminal: XtermTerminal, y: number): LogicalLine | null {
 }
 
 function openTarget(target: FileTarget, event: LinkEvent, { getSession, openFile, chooseFile }: LinkCallbacks) {
-  const open = (choice: FileTarget) => openFile(getSession().sessionId, choice.filePath as string, choice);
+  const open = (choice: FileTarget) => (choice.filePath ? openFile(getSession().sessionId, choice.filePath, choice) : undefined);
   if (target.choices?.length) return chooseFile?.(event, target.choices, open);
   if (target.filePath) return open(target);
 }
@@ -162,7 +163,7 @@ function createFileLinkProvider(terminal: XtermTerminal, { getSession, getContex
         else promise = Promise.resolve([]);
         cached = { promise, until: Date.now() + 1500 };
         cache.set(key, cached);
-        if (cache.size > 128) cache.delete(cache.keys().next().value as string);
+        for (const oldest of [...cache.keys()].slice(0, -128)) cache.delete(oldest);
       }
       const targets = await cached.promise;
       if (disposed || JSON.stringify(getContext()) !== resolutionContext) { callback([]); return; }
@@ -186,7 +187,7 @@ function createFileLinkProvider(terminal: XtermTerminal, { getSession, getContex
 
 function formatTarget(target: FileTarget): string {
   if (target.choices?.length) return target.choices.map(choice => `${choice.label}: ${formatTarget(choice)}`).join('\n');
-  return (target.filePath as string) + (target.line ? `:${target.line}${target.column ? ':' + target.column : ''}` : '');
+  return String(target.filePath) + (target.line ? `:${target.line}${target.column ? ':' + target.column : ''}` : '');
 }
 
 function createLinkHandler({ getSession, getContext = () => null, resolve, openFile, chooseFile, openExternal, showTooltip, hideTooltip }: LinkHandlerOptions) {
@@ -203,7 +204,7 @@ function createLinkHandler({ getSession, getContext = () => null, resolve, openF
       cached = { until: Date.now() + 1500,
         promise: Promise.resolve().then(() => resolve([uri])).then(targets => targets?.[0] || null).catch(() => null) };
       cache.set(key, cached);
-      if (cache.size > 64) cache.delete(cache.keys().next().value as string);
+      for (const oldest of [...cache.keys()].slice(0, -64)) cache.delete(oldest);
     }
     return cached.promise;
   };
@@ -239,7 +240,7 @@ function createLinkHandler({ getSession, getContext = () => null, resolve, openF
 
 function createTooltip(container: TooltipContainer) {
   const doc = container.ownerDocument;
-  const view = doc.defaultView!;
+  const view = doc.defaultView;
   let element: TooltipElement | null = null;
   let disposed = false;
   const hide = () => { element?.remove(); element = null; };

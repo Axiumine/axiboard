@@ -15,7 +15,8 @@ import childProcess from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { formatResetTime } from './codex-auth';
+import { asText, formatResetTime, isRateLimited, type RateLimited } from './codex-auth';
+import { fieldsOf, messageOf, isList } from '../common/unknown-values';
 
 /** The OAuth block Claude Code stores under `claudeAiOauth`. */
 export interface ClaudeOAuth {
@@ -26,19 +27,6 @@ export interface ClaudeOAuth {
 interface ClaudeCredentials {
   claudeAiOauth?: ClaudeOAuth;
   [key: string]: unknown;
-}
-
-interface UsageBucket {
-  utilization?: number | null;
-  resets_at?: string | number | null;
-}
-
-interface UsageLimit {
-  kind?: string | null;
-  percent?: number | null;
-  resets_at?: string | number | null;
-  severity?: string | null;
-  scope?: { model?: { display_name?: string | null } | null } | null;
 }
 
 /** The body of the usage endpoint, as far as this module reads it. */
@@ -58,14 +46,6 @@ export interface MappedLimit {
 
 type UsageResult = Record<string, unknown> & { limits?: MappedLimit[] };
 
-interface RateLimited {
-  _rateLimited: true;
-  retryAfterSeconds: number;
-}
-
-function errorMessage(err: unknown): string {
-  return (err as Error).message;
-}
 
 /** CLAUDE_CONFIG_DIR of an account: null when unset. */
 type ConfigDir = string | null;
@@ -95,7 +75,7 @@ const keychainReads = new Map<string, Promise<ClaudeCredentials | null>>();
 function askKeychain(service: string): Promise<ClaudeCredentials | null> {
   return new Promise((resolve) => {
     const fail = (err: unknown): void => {
-      console.error('[claude-auth] Keychain read error:', errorMessage(err));
+      console.error('[claude-auth] Keychain read error:', messageOf(err));
       resolve(null);
     };
     try {
@@ -130,7 +110,7 @@ function readFromFile(configDir: ConfigDir): ClaudeCredentials | null {
     const credPath = path.join(getConfigDir(configDir), '.credentials.json');
     return JSON.parse(fs.readFileSync(credPath, 'utf8'));
   } catch (err) {
-    console.error('[claude-auth] Credentials file read error:', errorMessage(err));
+    console.error('[claude-auth] Credentials file read error:', messageOf(err));
     return null;
   }
 }
@@ -142,12 +122,12 @@ export async function getOAuthToken(configDir: ConfigDir = ownConfigDir()): Prom
 
 function mapBucket(apiUsage: ApiUsage, apiKey: string, usageKey: string, usage: UsageResult): void {
   try {
-    const u = apiUsage[apiKey] as UsageBucket | null | undefined;
-    if (!u || u.utilization === null || u.utilization === undefined) return;
-    usage[usageKey] = Math.floor(u.utilization);
+    const u = fieldsOf(apiUsage[apiKey]);
+    if (u.utilization === null || u.utilization === undefined) return;
+    usage[usageKey] = Math.floor(Number(u.utilization));
     if (u.resets_at) usage[usageKey + 'Reset'] = formatResetTime(u.resets_at);
   } catch (err) {
-    console.error('[claude-auth] Error mapping bucket', apiKey, errorMessage(err));
+    console.error('[claude-auth] Error mapping bucket', apiKey, messageOf(err));
   }
 }
 
@@ -162,22 +142,22 @@ function mapBucket(apiUsage: ApiUsage, apiKey: string, usageKey: string, usage: 
  * needing a new key added here every time one ships.
  */
 function mapLimits(apiUsage: ApiUsage, usage: UsageResult): void {
-  const rows: Array<UsageLimit | null | undefined> = Array.isArray(apiUsage.limits) ? apiUsage.limits : [];
   const out: MappedLimit[] = [];
-  for (const l of rows) {
-    if (!l || l.percent === null || l.percent === undefined) continue;
-    const model = l.scope?.model?.display_name || null;
+  for (const l of (isList(apiUsage.limits) ? apiUsage.limits : []).map(fieldsOf)) {
+    if (l.percent === null || l.percent === undefined) continue;
+    const named = fieldsOf(fieldsOf(l.scope).model).display_name;
+    const model = named ? asText(named) : null;
     const label = l.kind === 'session' ? 'Current session'
       : l.kind === 'weekly_all' ? 'Week (all models)'
       : model ? `Week (${model})`
       : 'Week';
     out.push({
-      kind: l.kind || null,
+      kind: l.kind ? asText(l.kind) : null,
       label,
       model,
-      percent: Math.floor(l.percent),
+      percent: Math.floor(Number(l.percent)),
       reset: l.resets_at ? formatResetTime(l.resets_at) : null,
-      severity: l.severity || 'normal',
+      severity: asText(l.severity || 'normal'),
     });
   }
   if (out.length) usage.limits = out;
@@ -235,7 +215,8 @@ export async function fetchUsage(configDir?: ConfigDir): Promise<ApiUsage | Rate
     console.error('[claude-auth] Usage API error:', res.status, res.statusText);
     return null;
   }
-  return await res.json() as ApiUsage;
+  const body: unknown = await res.json();
+  return body === null ? null : fieldsOf(body);
 }
 
 /** What the status bar shows of an answer of the usage endpoint (`fetchUsage`): the usage, or why there is none. */
@@ -243,16 +224,16 @@ export function transformUsageAnswer(raw: ApiUsage | RateLimited | null): UsageR
   if (raw === null) {
     return { _error: true, message: 'Could not fetch usage (no token or API error)' };
   }
-  if ((raw as RateLimited | undefined)?._rateLimited) {
-    return { _rateLimited: true, retryAfterSeconds: (raw as RateLimited).retryAfterSeconds };
+  if (isRateLimited(raw)) {
+    return { _rateLimited: true, retryAfterSeconds: raw.retryAfterSeconds };
   }
-  return transformUsageResponse(raw as ApiUsage);
+  return transformUsageResponse(raw);
 }
 
 export async function fetchAndTransformUsage(configDir?: ConfigDir): Promise<UsageResult | RateLimited | { _error: true; message: string }> {
   try {
     return transformUsageAnswer(await fetchUsage(configDir));
   } catch (err) {
-    return { _error: true, message: errorMessage(err) };
+    return { _error: true, message: messageOf(err) };
   }
 }

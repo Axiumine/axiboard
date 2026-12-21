@@ -20,7 +20,7 @@ export interface PageWindowSpec {
 }
 
 /** A kind's saved place, size and pin, or one window's own place. */
-interface WindowSettings {
+export interface WindowSettings {
   x?: number | null;
   y?: number | null;
   width?: number;
@@ -108,7 +108,7 @@ export function createPageWindows(get: () => PageWindowsDeps) {
    * size are remembered. `offset` moves it down and right from that place, so
    * a second window of the same kind does not hide the first.
    */
-  function createPageWindow(kind: string, spec: PageWindowSpec, { offset = 0, bounds: place = null, inactive = false }: { offset?: number; bounds?: WindowSettings | null; inactive?: boolean } = {}): BrowserWindow {
+  function createPageWindow(kind: string, spec: PageWindowSpec, { offset = 0, bounds: place = null, inactive = false }: Partial<{ offset: number; bounds: WindowSettings | null | undefined; inactive: boolean }> = {}): BrowserWindow {
     const { BrowserWindow, windowTheme, appPaths, shell } = get();
     // `place`: where this very window was (opened again at a start), rather
     // than where its kind last was.
@@ -150,12 +150,12 @@ export function createPageWindows(get: () => PageWindowsDeps) {
     const { screen } = get();
     const saved = { ...toolWindowSettings(kind), ...(place || {}) };
     const bounds: Bounds = { width: saved.width || spec.width, height: saved.height || spec.height };
-    const onScreen = saved.x != null && saved.y != null && screen.getAllDisplays().some(d => {
+    const { x, y } = saved;
+    const onScreen = x != null && y != null && screen.getAllDisplays().some(d => {
       const b = d.workArea;
-      // Both are there (onScreen's first test), read inside the callback.
-      return saved.x! >= b.x - 100 && saved.x! < b.x + b.width && saved.y! >= b.y - 50 && saved.y! < b.y + b.height;
+      return x >= b.x - 100 && x < b.x + b.width && y >= b.y - 50 && y < b.y + b.height;
     });
-    if (onScreen) Object.assign(bounds, { x: (saved.x as number) + offset, y: (saved.y as number) + offset });
+    if (onScreen) Object.assign(bounds, { x: x + offset, y: y + offset });
     return { saved, bounds };
   }
 

@@ -15,6 +15,8 @@ import path from 'path';
 import { EventEmitter } from 'events';
 import { StringDecoder } from 'string_decoder';
 import { answerError, unreadableAnswer } from './hc-answers';
+import { narrowed } from '../common/narrow';
+import { fieldsOf, isRecord, messageOf } from '../common/unknown-values';
 import type { ExitInfoIn, HcMessage } from './hc-answers';
 import { HcLink, attachAgain, openCore } from './hc-link';
 import { RUN_LABEL, startTerminal } from './hc-start';
@@ -143,10 +145,10 @@ export function frameBytes(channel: number, kind: number, payload: Buffer = Buff
 }
 
 /** The object that a message is, or null when it cannot be parsed or is something else. */
-function parseMessage(text: string): HcMessage | null {
+function parseMessage(text: string): Record<string, unknown> | null {
   try {
-    const msg = JSON.parse(text);
-    return typeof msg === 'object' && !Array.isArray(msg) ? msg : null;
+    const msg: unknown = JSON.parse(text);
+    return isRecord(msg) ? msg : null;
   } catch {
     return null;
   }
@@ -188,12 +190,12 @@ export function createWire({ input, output, onClose = () => {}, readError = erro
   readError?: (error: unknown) => HcError;
 }): Wire {
   const ev = new EventEmitter();
-  const pending = new Map<number, { resolve: (value: unknown) => void; reject: (reason: unknown) => void }>();
+  const pending = new Map<number, { resolve(value: unknown): void; reject: (reason: unknown) => void }>();
   const listeners = new Map<number, (frame: Frame) => void>();
   const backlog = new Map<number, Frame[]>();
   // How many answers did not say whose they were, and the calls that waited when they came.
   let ownerless = 0;
-  const maybeOwners = new Set<number>();
+  const maybeOwners = new Map<number, { reject: (reason: unknown) => void }>();
   let nextId = 1;
   let framed = false;
   let closed = false;
@@ -211,26 +213,26 @@ export function createWire({ input, output, onClose = () => {}, readError = erro
   function settleOwners() {
     if (maybeOwners.size > ownerless) return;
     ownerless = 0;
-    for (const id of [...maybeOwners]) take(id)!.reject(unreadableAnswer());
+    for (const [id, call] of [...maybeOwners]) { take(id); call.reject(unreadableAnswer()); }
   }
 
   /** Whatever a message holds, its own call ends, and nothing else does. */
   function receive(text: string): void {
     const msg = parseMessage(text);
     // The reply to hello {framed: true} is the last plain line.
-    if (msg?.result?.framed) framed = true;
+    if (fieldsOf(msg?.result).framed) framed = true;
     const id = msg ? msg.id : readId(text);
-    if (pending.has(id as number)) {
-      const { resolve, reject } = take(id as number)!;
-      if (!msg) reject(unreadableAnswer());
-      else if (msg.error) reject(readError(msg.error));
-      else resolve(msg.result);
+    const call = typeof id === 'number' ? take(id) : undefined;
+    if (call) {
+      if (!msg) call.reject(unreadableAnswer());
+      else if (msg.error) call.reject(readError(msg.error));
+      else call.resolve(msg.result);
       settleOwners();
     } else if (msg) {
       if (msg.method) ev.emit('notification', msg);
     } else if (id === undefined && !afterName(text, 'method')) {
       ownerless += 1;
-      for (const waiting of pending.keys()) maybeOwners.add(waiting);
+      for (const [waiting, call] of pending) maybeOwners.set(waiting, call);
       settleOwners();
     }
   }
@@ -260,11 +262,9 @@ export function createWire({ input, output, onClose = () => {}, readError = erro
       // A stream's first frames come in the same read as the attach reply,
       // before anyone listens: keep them until a listener takes the channel.
       const frame: Frame = { channel, kind, payload };
-      if (listeners.has(channel)) listeners.get(channel)!(frame);
-      else {
-        if (!backlog.has(channel)) backlog.set(channel, []);
-        backlog.get(channel)!.push(frame);
-      }
+      const listener = listeners.get(channel);
+      if (listener) listener(frame);
+      else backlog.set(channel, [...backlog.get(channel) ?? [], frame]);
     }
   });
 
@@ -294,7 +294,7 @@ export function createWire({ input, output, onClose = () => {}, readError = erro
       const id = nextId++;
       const text = JSON.stringify({ jsonrpc: '2.0', id, method, params });
       return new Promise<T>((resolve, reject) => {
-        pending.set(id, { resolve: resolve as (value: unknown) => void, reject });
+        pending.set(id, { resolve, reject });
         try {
           if (framed) input.write(frameBytes(0, KIND.DATA, Buffer.from(text, 'utf8')));
           else input.write(text + '\n');
@@ -327,7 +327,7 @@ export function createWire({ input, output, onClose = () => {}, readError = erro
 const QUEUE_LIMIT = 256 * 1024;
 
 /** Call each listener on its own: one that throws is logged, and the ones after it still run. */
-function callAll<T>(listeners: Iterable<(arg: T) => void>, arg: T, log: HcLog, what: string): void {
+function callAll<T>(listeners: Iterable<(arg: T) => void, unknown, unknown>, arg: T, log: HcLog, what: string): void {
   for (const listener of [...listeners]) {
     try {
       listener(arg);
@@ -488,10 +488,10 @@ export class HcPty {
     if (kind === KIND.DATA) {
       const text = this._decoder.write(payload);
       // Give the bytes back as consumed: hc stops sending past 256 KiB unacknowledged.
-      this._engine._wire().credit(this.channel as number, payload.length);
+      this._engine._wire().credit(Number(this.channel), payload.length);
       if (text) this._emitData(text);
     } else if (kind === KIND.CLOSE) {
-      this._engine._wire().unlisten(this.channel as number);
+      this._engine._wire().unlisten(Number(this.channel));
       this.channel = null;
       let reason: ExitInfoIn | null = null;
       try { reason = payload.length ? JSON.parse(payload.toString('utf8')) : null; } catch {}
@@ -516,11 +516,11 @@ export class HcPty {
     callAll(this._exitListeners, info, this._log, 'exit');
   }
 
-  _failStart(err: HcError): void {
-    const message = `\r\n\x1b[31mAxiboard could not start this terminal in herdr-core: ${err.message}\x1b[0m\r\n`;
+  _failStart(err: unknown): void {
+    const message = `\r\n\x1b[31mAxiboard could not start this terminal in herdr-core: ${messageOf(err)}\x1b[0m\r\n`;
     this._emitData(message);
     // With an address, the program was started. Then it is over only if hc no longer has it.
-    const lost = this.address ? err.kind !== 'not_found' : !!err.sent;
+    const lost = this.address ? fieldsOf(err).kind !== 'not_found' : !!fieldsOf(err).sent;
     this._finish({ exit_code: 1, lost });
   }
 }
@@ -528,8 +528,8 @@ export class HcPty {
 // --- The engine ---
 
 /** The error of a start whose environment had a token, as it can be shown: only what the app uses of it. */
-function startError(err: HcError, clean: (text: string) => string): HcError {
-  return Object.assign(new Error(clean(err.message)), { kind: err.kind, sent: err.sent });
+function startError(err: unknown, clean: (text: string) => string): Error {
+  return Object.assign(new Error(clean(messageOf(err))), { kind: fieldsOf(err).kind, sent: fieldsOf(err).sent });
 }
 
 /**
@@ -636,10 +636,10 @@ export async function createHcEngine({ binary, env, log = console, connect, timi
     if (trust.known) return answerError(error, clean);
     const safe: HcError = new Error(WITHHELD);
     // The engine uses this protocol value to distinguish ended terminals.
-    if ((error as { data?: { kind?: string } } | null | undefined)?.data?.kind === 'not_found') safe.kind = 'not_found';
+    if (fieldsOf(fieldsOf(error).data).kind === 'not_found') safe.kind = 'not_found';
     return safe;
   }
-  const live = new Map<string, HcPty>(); // address -> HcPty
+  const live = new Map<string | undefined, HcPty>(); // address -> HcPty
   let info: { version: string | null } | null = null;
   let listed: TerminalRecord[] | null | undefined = null; // what the last terminal.list answered, whatever it is
 
@@ -694,7 +694,7 @@ export async function createHcEngine({ binary, env, log = console, connect, timi
   function onEvent(msg: HcMessage): void {
     if (msg.method !== 'event') return;
     const { type, terminal, data } = msg.params || {};
-    const pty = live.get(terminal as string);
+    const pty = live.get(terminal);
     if (!pty) return;
     if (type === 'foreground') pty._foreground = data?.name || '';
     else if (type === 'finished') pty._finish(data || {});
@@ -702,7 +702,7 @@ export async function createHcEngine({ binary, env, log = console, connect, timi
   }
 
   const link: HcLink = new HcLink({
-    open: connect || (() => openCore(binary as string, env, log)),
+    open: connect || (() => openCore(narrowed(binary, (value): value is string => typeof value === 'string', 'the path of herdr-core'), env, log)),
     dial,
     // A terminal not attached yet is left out: its first attach waits for this to end (one whose first attach was cut is in, hc-start.ts).
     reattach: () => attachAgain([...live.values()].filter(pty => pty._wasAttached), link.wire, log),

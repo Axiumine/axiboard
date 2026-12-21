@@ -11,11 +11,18 @@ import { scanLines } from '../jsonl-scan';
 import { parseLine, recordOf, textOf } from './events';
 import type { OpencodeMessage } from './extract-opencode';
 import type { SessionFacts } from './store';
+import { isObject } from '../../common/unknown-values';
+import { narrowed } from '../../common/narrow';
 
 /** The part of the OpenCode harness that is not every harness's. */
 export interface OpencodeSource {
   childSessionIds(sessionId: string): string[];
   readMessagesSince(sessionId: string, cursor: number): { messages: OpencodeMessage[]; cursor: number; reset: boolean };
+}
+
+/** Is it the harness that keeps its sessions in a database, as OpenCode's does. */
+export function isOpencodeSource(harness: unknown): harness is Harness & OpencodeSource {
+  return isObject(harness) && typeof harness.childSessionIds === 'function';
 }
 
 /** One transcript to read. */
@@ -83,7 +90,7 @@ function opencodeSources(row: ListedSession, harness: Harness & OpencodeSource):
 
 /** The transcripts of a listed session. */
 export function sourcesOf(row: ListedSession, harness: Harness): Source[] {
-  if (harness.id === 'opencode') return opencodeSources(row, harness as Harness & OpencodeSource);
+  if (harness.id === 'opencode') return opencodeSources(row, narrowed(harness, isOpencodeSource, 'OpenCode'));
   const file = harness.transcriptPath(row);
   if (!file) return [];
   return harness.id === 'claude' ? claudeSources(row, file) : fileSource(file, null, factsOf(row));

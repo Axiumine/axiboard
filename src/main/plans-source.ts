@@ -96,11 +96,17 @@ export function projectResolver(projectRows: PlanProjectRow[] | null | undefined
   const byId = new Map(rows.map(r => [r.id, r]));
   const byCwd = new Map<string, PlanProjectRow | null>();
   return (sessions) => {
-    for (const s of sessions) if (s.projectId && byId.has(s.projectId)) return byId.get(s.projectId) as PlanProjectRow;
+    for (const s of sessions) {
+      const filed = s.projectId ? byId.get(s.projectId) : undefined;
+      if (filed) return filed;
+    }
     const cwd = sessions[0] && sessions[0].projectPath;
     if (!cwd || typeof projectForCwd !== 'function') return null;
-    if (!byCwd.has(cwd)) byCwd.set(cwd, projectForCwd(cwd, rows) || null);
-    return byCwd.get(cwd) as PlanProjectRow | null;
+    const known = byCwd.get(cwd);
+    if (known !== undefined) return known;
+    const found = projectForCwd(cwd, rows) || null;
+    byCwd.set(cwd, found);
+    return found;
   };
 }
 

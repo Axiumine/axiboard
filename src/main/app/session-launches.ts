@@ -111,9 +111,10 @@ class SessionLaunches {
    * itself once its CLI is gone), the launch kept, as a window would start it again (startedOptions: its plan item and
    * its schedule were recorded by its first start).
    */
-  startWith<T extends Options>(sessionId: string, options: T | null | undefined): T | null | undefined {
+  startWith<T extends Options>(sessionId: string, options: T | null | undefined): T | null | undefined;
+  startWith(sessionId: string, options: Options | null | undefined): Options | null | undefined {
     if (Object.keys(options ?? {}).length) return options;
-    return (startedOptions(this.#kept.get(sessionId)?.options) as T | null) ?? options;
+    return startedOptions(this.#kept.get(sessionId)?.options) ?? options;
   }
 
   /** The user removed the row of the session: its launch is not asked for again. */

@@ -10,6 +10,7 @@ import type { FactoryAutonomy, FactoryLevel, FactorySource, HumanAction } from '
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { FactoryEngine } from './engine';
 import type { JobFiles } from './job-files';
+import { isList } from '../../common/unknown-values';
 
 /** The OpenRouter side of the settings (app/factory-opencode.ts): its model list and its key, which the app keeps and never sends back. */
 export interface OpenRouterIpc {
@@ -26,13 +27,14 @@ export interface FactoryIpcDeps {
   openrouter?: OpenRouterIpc;
 }
 
+type Request<Op extends FactoryActionRequest['op']> = Extract<FactoryActionRequest, { op: Op }>;
 type Bad = { error: string };
 type Raw = Record<string, unknown>;
 
-const SOURCES: readonly string[] = ['plan', 'todo', 'issue'];
-const LEVELS: readonly string[] = ['spec', 'pr', 'merge'];
-const AUTONOMIES: readonly string[] = ['manual', 'assisted', 'pr', 'merge'];
-const CONSENTS: readonly string[] = ['enable', 'autopilot', 'merge', 'unprotected'];
+const SOURCES: readonly FactorySource[] = ['plan', 'todo', 'issue'];
+const LEVELS: readonly FactoryLevel[] = ['spec', 'pr', 'merge'];
+const AUTONOMIES: readonly FactoryAutonomy[] = ['manual', 'assisted', 'pr', 'merge'];
+const CONSENTS: readonly Request<'consent'>['what'][] = ['enable', 'autopilot', 'merge', 'unprotected'];
 const WRONG_ACTION: Bad = { error: 'This is not an action of the factory.' };
 const NO_OPENROUTER: Bad = { error: 'OpenCode is not set up in this app.' };
 
@@ -67,7 +69,8 @@ function humanOf(raw: unknown): HumanAction | null {
 /** The level of an enqueue request: nothing, or one of the three; null for anything else. */
 function levelOf(level: unknown): { level?: FactoryLevel } | null {
   if (level === undefined) return {};
-  return typeof level === 'string' && LEVELS.includes(level) ? { level: level as FactoryLevel } : null;
+  const known = LEVELS.find((one) => one === level);
+  return known ? { level: known } : null;
 }
 
 /** The folder of an enqueue request: nothing, or a full path; null for anything else. */
@@ -80,7 +83,7 @@ function enqueueOf(raw: Raw): FactoryActionRequest | null {
   const { keys } = raw;
   const level = levelOf(raw.level);
   const folder = folderOf(raw.folder);
-  if (!Array.isArray(keys) || !keys.every(isText) || level === null || folder === null) return null;
+  if (!isList(keys) || !keys.every(isText) || level === null || folder === null) return null;
   return { op: 'enqueue', keys, ...level, ...folder };
 }
 
@@ -97,23 +100,25 @@ function movedOn(engine: FactoryEngine, projectId: string, jobId: string, stage:
 }
 
 function revokeOf(raw: Raw): FactoryActionRequest | null {
-  const { what } = raw;
-  return typeof what === 'string' && CONSENTS.includes(what) ? ({ op: 'revoke', what } as FactoryActionRequest) : null;
+  const what = CONSENTS.find((one) => one === raw.what);
+  return what ? { op: 'revoke', what } : null;
 }
 
 function consentOf(raw: Raw): FactoryActionRequest | null {
-  const { what, typed } = raw;
-  if (typeof what !== 'string' || !CONSENTS.includes(what) || (typed !== undefined && typeof typed !== 'string')) return null;
-  const consent = { op: 'consent', what } as Extract<FactoryActionRequest, { op: 'consent' }>;
+  const { typed } = raw;
+  const what = CONSENTS.find((one) => one === raw.what);
+  if (!what || (typed !== undefined && typeof typed !== 'string')) return null;
+  const consent: Request<'consent'> = { op: 'consent', what };
   return typed === undefined ? consent : { ...consent, typed };
 }
 
 /** The level of autonomy to set: one of the four, the name typed for merging alone (optional) and whether to run the queue now (optional). */
 function autonomyOf(raw: Raw): FactoryActionRequest | null {
-  const { to, typed, runNow } = raw;
-  if (typeof to !== 'string' || !AUTONOMIES.includes(to)) return null;
+  const { typed, runNow } = raw;
+  const to = AUTONOMIES.find((one) => one === raw.to);
+  if (!to) return null;
   if ((typed !== undefined && typeof typed !== 'string') || (runNow !== undefined && typeof runNow !== 'boolean')) return null;
-  return { op: 'autonomy', to: to as FactoryAutonomy, ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) };
+  return { op: 'autonomy', to, ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) };
 }
 
 /** Whether the project's code may go to Codex or OpenCode: the provider and on or off. */
@@ -157,9 +162,6 @@ function requestOf(action: unknown): FactoryActionRequest | null {
   return PARSERS.get(action.op)?.(action) ?? null;
 }
 
-type Request<Op extends FactoryActionRequest['op']> = Extract<FactoryActionRequest, { op: Op }>;
-type Perform = (engine: FactoryEngine, projectId: string, request: FactoryActionRequest, deps: FactoryIpcDeps) => FactoryAnswer | Promise<FactoryAnswer>;
-
 /** What each request does to the engine; the ones that only change its own state answer `{ ok: true }`. */
 const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, projectId: string, request: Request<Op>, deps: FactoryIpcDeps) => FactoryAnswer | Promise<FactoryAnswer> } = {
   enqueue: (engine, projectId, { keys, level, folder }) =>
@@ -180,8 +182,8 @@ const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, pro
   'stop-all': (engine, projectId) => { engine.stopAll(projectId); return { ok: true }; },
 };
 
-async function perform(deps: FactoryIpcDeps, projectId: string, request: FactoryActionRequest): Promise<FactoryAnswer> {
-  return (PERFORM[request.op] as Perform)(deps.engine, projectId, request, deps);
+async function perform<Op extends FactoryActionRequest['op']>(deps: FactoryIpcDeps, projectId: string, op: Op, request: Request<Op>): Promise<FactoryAnswer> {
+  return PERFORM[op](deps.engine, projectId, request, deps);
 }
 
 async function factoryAction(deps: FactoryIpcDeps, projectId: unknown, action: unknown): Promise<FactoryAnswer> {
@@ -189,7 +191,7 @@ async function factoryAction(deps: FactoryIpcDeps, projectId: unknown, action: u
   if (isBad(found)) return found;
   const { id } = found;
   const request = requestOf(action);
-  return request === null ? WRONG_ACTION : perform(deps, id, request);
+  return request === null ? WRONG_ACTION : perform(deps, id, request.op, request);
 }
 
 /** The question to the factory, once the project and the text are known to be right. */
@@ -206,8 +208,9 @@ async function workItems(deps: FactoryIpcDeps, projectId: unknown, source: unkno
   const found = projectOf(deps, projectId);
   if (isBad(found)) return found;
   const { id } = found;
-  if (typeof source !== 'string' || !SOURCES.includes(source)) return { error: 'The source of work is plan, todo or issue.' };
-  return deps.engine.workItems(id, source as FactorySource);
+  const known = SOURCES.find((one) => one === source);
+  if (!known) return { error: 'The source of work is plan, todo or issue.' };
+  return deps.engine.workItems(id, known);
 }
 
 function saveSettings(deps: FactoryIpcDeps, projectId: unknown, patch: unknown) {

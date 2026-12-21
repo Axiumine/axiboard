@@ -5,6 +5,24 @@
 // (guarded, guardedEvent), which stay main.js's and are handed in when the
 // module registers its handlers.
 
+import type {
+  BrowserWindow, MessageBoxOptions, MessageBoxReturnValue, OpenDialogOptions, OpenDialogReturnValue, SaveDialogOptions, SaveDialogReturnValue,
+} from 'electron';
+
+/** A method of another module as a handler calls it: with what a page sent, which that module checks itself. */
+export type Method<R = unknown> = { call(...args: unknown[]): R }['call'];
+
+/** A dialog's parent: the window that asks (a BrowserWindow, by the id it has), or none. */
+type Parent = Pick<BrowserWindow, 'id'> | null | undefined;
+
+/** Electron's dialogs, with the window that asks; with none (null or undefined) a dialog has no parent, which Electron's own types do not say. */
+export interface Dialogs {
+  showMessageBox(window: Parent, options: MessageBoxOptions): Promise<MessageBoxReturnValue>;
+  showMessageBox(options: MessageBoxOptions): Promise<MessageBoxReturnValue>;
+  showOpenDialog(window: Parent, options: OpenDialogOptions): Promise<OpenDialogReturnValue>;
+  showSaveDialog(window: Parent, options: SaveDialogOptions): Promise<SaveDialogReturnValue>;
+}
+
 /** A listener as ipcMain takes it; the event comes first. */
 export type Listener = (...args: never[]) => unknown;
 

@@ -9,18 +9,22 @@
 // own. The texts (titles, bodies, logins) travel only as GraphQL variables on stdin: gh's arguments are always
 // the same fixed words.
 
-import { KINDS as PR_KINDS, checkChangeParams, isBody, isBool, isNodeId, isText, isTitle, listOf, oneOf } from './pull-request-edits';
+import { SHARED_KINDS, checkChangeParams, isBody, isBool, isNodeId, isText, isTitle, listOf, oneOf } from './pull-request-edits';
 import * as pr from './pull-requests';
+import { fieldsOf } from '../common/unknown-values';
 
 export const CLOSE_REASONS = ['COMPLETED', 'NOT_PLANNED'];
 export const LOCK_REASONS = ['OFF_TOPIC', 'RESOLVED', 'SPAM', 'TOO_HEATED'];
 
 /** The fields of a change, once checkChangeParams has accepted them. */
 interface Fields {
+  /** A comment's kind and id: what the comments' changes read. */
+  type: string;
+  id: string;
   repositoryId: string;
   issueId: string;
   title: string;
-  body?: string;
+  body: string;
   labelIds?: string[];
   assigneeIds?: string[];
   milestoneId?: string;
@@ -53,9 +57,6 @@ const idsVariables = (p: Fields): Record<string, unknown> => ({
 const nothingToChange = (p: Fields): string | null => (p.add.length || p.remove.length ? null : 'Nothing to change.');
 
 const issueUpdate = (field: string, type: string): string => `mutation($issueId: ID!, $${field}: ${type}) { updateIssue(input: { id: $issueId, ${field}: $${field} }) { issue { id } } }`;
-
-/** What a comment's or a reaction's change is: the Pull Requests view's own kind. */
-const shared = (name: string): Kind => PR_KINDS[name] as unknown as Kind;
 
 /**
  * Each kind: `fields` (name → check), `optional` field names, the `mutation` and its `variables` (the fields
@@ -105,12 +106,12 @@ export const KINDS: Record<string, Kind> = {
     mutation: 'mutation($issueId: ID!, $body: String!) { addComment(input: { subjectId: $issueId, body: $body }) { clientMutationId } }',
     done: () => 'Comment added.',
   },
-  'comment-edit': shared('comment-edit'),
-  'comment-delete': shared('comment-delete'),
-  'comment-hide': shared('comment-hide'),
-  'comment-unhide': shared('comment-unhide'),
-  react: shared('react'),
-  unreact: shared('unreact'),
+  'comment-edit': SHARED_KINDS['comment-edit'],
+  'comment-delete': SHARED_KINDS['comment-delete'],
+  'comment-hide': SHARED_KINDS['comment-hide'],
+  'comment-unhide': SHARED_KINDS['comment-unhide'],
+  react: SHARED_KINDS.react,
+  unreact: SHARED_KINDS.unreact,
   labels: {
     fields: { issueId: isNodeId, add: listOf(isNodeId), remove: listOf(isNodeId) },
     check: nothingToChange,
@@ -177,8 +178,8 @@ export async function edit(dir: string, params: unknown = {}) {
   const checked = checkParams(params);
   if ('error' in checked) return { error: checked.error, code: 'bad-request' };
   const { spec, fields } = checked;
-  const input = params as Record<string, unknown>;
-  const { target, failure } = await pr.targetFor(dir, (input.remote as string | undefined) || null);
+  const input = fieldsOf(params);
+  const { target, failure } = await pr.targetFor(dir, typeof input.remote === 'string' ? input.remote : null);
   if (failure) return failure;
   const mutation = typeof spec.mutation === 'function' ? spec.mutation(fields) : spec.mutation;
   const answer = await pr.graphql<Record<string, unknown>>(target, mutation, spec.variables ? spec.variables(fields) : { ...fields }, pr.ACTION_TIMEOUT_MS, { repository: false });

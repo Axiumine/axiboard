@@ -8,8 +8,9 @@
 // unchanged; register() is called where main.js registered the handlers, and
 // main.js's state is read through `get` when an editor asks.
 
-import type { BrowserWindow, Dialog, MessageBoxOptions, WebContents } from 'electron';
-import type { IpcMainLike, Wrappers } from './handler-types';
+import type { BrowserWindow, MessageBoxOptions, WebContents } from 'electron';
+import type { Dialogs, IpcMainLike, Wrappers } from './handler-types';
+import { messageIn } from '../../common/unknown-values';
 
 interface IpcEvent {
   sender: WebContents;
@@ -41,8 +42,8 @@ export interface LspDeps {
   }, filePath: unknown, word: unknown): unknown;
   knowledge: { query(projectId: unknown, folder: unknown, tool: unknown, args: unknown): unknown };
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
-  mainWindow: BrowserWindow;
-  dialog: Pick<Dialog, 'showMessageBox'>;
+  mainWindow: BrowserWindow | null;
+  dialog: Pick<Dialogs, 'showMessageBox'>;
   log: { error(...args: unknown[]): void };
 }
 
@@ -54,7 +55,7 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
       return await lspManager.open({ ownerId: event.sender.id, filePath });
     } catch (err) {
       log.error('[lsp] open', err);
-      return { unavailable: 'error', error: (err as Error).message };
+      return { unavailable: 'error', error: messageIn(err) };
     }
   });
   ipcMain.on('lsp-send', (event: IpcEvent, sessionId: unknown, message: unknown) => get().lspManager.fromClient(event.sender.id, sessionId, message));

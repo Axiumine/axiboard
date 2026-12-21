@@ -2,8 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // stage-validate.ts: a light structural check of what a stage answered, against the JSON schema it was given (schemas.ts):
 // the type of each value, the required keys and the enums. It says which field is wrong, in plain words.
+import { isList } from '../../common/unknown-values';
 
 type Json = Record<string, unknown>;
+/** A schema of schemas.ts, with the type its answers have (common/factory/outputs.d.ts). */
+type AnswerSchema<T> = Json & { readonly answersAs?: T };
 
 const isRecord = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -37,7 +40,7 @@ function itemsProblem(value: unknown[], items: unknown, path: string): string | 
 /** The first problem with the keys of an object, or null: a required key that is missing, or a value that is wrong. */
 function propertiesProblem(value: Json, schema: Json, path: string): string | null {
   const properties = isRecord(schema.properties) ? schema.properties : {};
-  const required: unknown[] = Array.isArray(schema.required) ? (schema.required as unknown[]) : [];
+  const required = isList(schema.required) ? schema.required : [];
   const missing = required.find((key) => typeof key === 'string' && !(key in value));
   if (typeof missing === 'string') return `${child(path, missing)} is missing`;
   for (const [key, sub] of Object.entries(properties)) {
@@ -51,7 +54,7 @@ function propertiesProblem(value: Json, schema: Json, path: string): string | nu
 function problemOf(value: unknown, schema: Json, path: string): string | null {
   const type = String(schema.type);
   if (TYPES.get(type)?.(value) !== true) return `${label(path)} must be of type ${type} (got ${shown(value)})`;
-  const allowed: unknown[] = Array.isArray(schema.enum) ? (schema.enum as unknown[]) : [];
+  const allowed = isList(schema.enum) ? schema.enum : [];
   if (allowed.length > 0 && !allowed.includes(value)) {
     return `${label(path)} must be one of ${allowed.join(', ')} (got ${shown(value)})`;
   }
@@ -64,4 +67,10 @@ function schemaProblem(value: unknown, schema: Json): string | null {
   return problemOf(value, schema, '');
 }
 
-export { schemaProblem };
+/** Whether an answer is one its schema accepts. */
+function fits<T>(value: unknown, schema: AnswerSchema<T>): value is T {
+  return schemaProblem(value, schema) === null;
+}
+
+export { fits, schemaProblem };
+export type { AnswerSchema };

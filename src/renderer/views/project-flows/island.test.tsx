@@ -8,6 +8,11 @@ import type { FlowsEnv } from './flows-env';
 type Island = typeof import('./island');
 let island: Island;
 
+// The beforeEach imports the island afresh for each test. The first import also compiles its modules, which takes more
+// than the ten seconds a hook has on a loaded computer: they are compiled here, once, when the test file loads. Each
+// import after it only runs them again.
+await import('./island');
+
 beforeEach(async () => {
   vi.resetModules();
   island = await import('./island');

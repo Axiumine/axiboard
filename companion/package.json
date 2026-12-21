@@ -1,6 +1,6 @@
 {
   "name": "axiboard-mobile",
-  "version": "1.23.0",
+  "version": "1.24.1",
   "main": "index.ts",
   "dependencies": {
     "@axiboard/shared": "file:../shared",
@@ -69,7 +69,8 @@
     "zustand": "^5.1.0"
   },
   "overrides": {
-    "markdown-it": "^14.3.3"
+    "markdown-it": "^14.3.3",
+    "plist": "^5.2.2"
   },
   "devDependencies": {
     "@codemirror/commands": "^6.11.2",

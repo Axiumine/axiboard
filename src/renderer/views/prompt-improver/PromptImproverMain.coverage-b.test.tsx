@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The improver set up on the main window (setupPromptImproverMain): its button in the terminal header, Ctrl or Cmd+Shift+P,
+// The improver set up on the main window (setupPromptImproverMain): its button in the terminal header, Ctrl or Cmd+Shift+B,
 // the settings and the apply requests of a window of its own, what the overlay asks of the page when it closes or replaces.
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -97,7 +97,7 @@ const header = (): HTMLElement => {
 };
 const button = (): HTMLElement => must(document.getElementById('prompt-improver-btn'));
 const press = (init: KeyboardEventInit): KeyboardEvent => {
-  const event = new KeyboardEvent('keydown', { code: 'KeyP', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true, ...init });
+  const event = new KeyboardEvent('keydown', { code: 'KeyB', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true, ...init });
   act(() => { document.dispatchEvent(event); });
   return event;
 };
@@ -141,7 +141,7 @@ describe('the button in the terminal header', () => {
     const controls = header();
     await improverMain()?.initPromptImprover();
     expect(controls.children[1]).toBe(button());
-    expect(button().title).toBe('Improve prompt (Ctrl+Shift+P)');
+    expect(button().title).toBe('Improve prompt (Ctrl+Shift+B)');
     expect(button().style.display).toBe('');
     await improverMain()?.initPromptImprover();
     expect(controls.querySelectorAll('#prompt-improver-btn')).toHaveLength(1);
@@ -154,7 +154,7 @@ describe('the button in the terminal header', () => {
     setup = setupPromptImproverMain();
     header();
     await improverMain()?.initPromptImprover();
-    expect(button().title).toBe('Improve prompt (⇧⌘P)');
+    expect(button().title).toBe('Improve prompt (⇧⌘B)');
   });
 
   test('without a Commands button it goes before the Files or the Stop button, or last', async () => {
@@ -249,7 +249,7 @@ describe('opening the window', () => {
     expect(setup.controller.dialog?.read.confident).toBe(false);
   });
 
-  test('Ctrl+Shift+P opens it and closes it, once per key press', () => {
+  test('Ctrl+Shift+B opens it and closes it, once per key press', () => {
     setup = setupPromptImproverMain();
     setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
     expect(press({ ctrlKey: false }).defaultPrevented).toBe(false);
@@ -262,7 +262,7 @@ describe('opening the window', () => {
   test('the key of another window\'s listener, already handled, is left alone', () => {
     setup = setupPromptImproverMain();
     setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
-    const event = new KeyboardEvent('keydown', { code: 'KeyP', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true });
+    const event = new KeyboardEvent('keydown', { code: 'KeyB', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true });
     Object.assign(event, { _promptImproverHandled: true });
     act(() => { document.dispatchEvent(event); });
     expect(setup.controller.dialog).toBeNull();

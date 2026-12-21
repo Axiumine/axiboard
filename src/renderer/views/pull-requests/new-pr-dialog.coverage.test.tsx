@@ -15,7 +15,10 @@ import { unchecked } from '../../../../testing/stand-in';
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 const settle = () => act(async () => { await wait(0); });
 
-afterEach(() => { document.body.innerHTML = ''; });
+// A dialog left open keeps its React root, and with it a question about the branches that waits 250 ms: every one is
+// closed, or that question is answered after the file's window is gone ("window is not defined", as CI saw it).
+const closeAll = () => { for (const cancel of document.querySelectorAll<HTMLElement>('.gg-dialog-cancel')) act(() => { cancel.click(); }); };
+afterEach(() => { closeAll(); document.body.innerHTML = ''; });
 
 const field = (id: string): HTMLInputElement & HTMLTextAreaElement => unchecked<HTMLInputElement & HTMLTextAreaElement>(document.getElementById(id));
 /** Types into a field the way the user does: the base and the description answer to `change`, the others to `input`. */
@@ -62,12 +65,12 @@ describe('New pull request', () => {
     await type('pr-new-base', 'release');
     await act(async () => { answer(BRANCHES); await wait(0); });
     expect(field('pr-new-base').value).toBe('release');
-    document.body.innerHTML = '';
+    closeAll();
     open(() => Promise.resolve({ ok: true, branches: ['a'] }), () => Promise.resolve(MADE));
     await settle();
     expect(field('pr-new-base').value).toBe('');
     expect(options()).toEqual(['a']);
-    document.body.innerHTML = '';
+    closeAll();
     open(() => Promise.resolve({ ok: true }), () => Promise.resolve(MADE));
     await settle();
     expect(options()).toEqual([]);

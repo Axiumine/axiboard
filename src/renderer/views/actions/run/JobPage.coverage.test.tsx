@@ -156,7 +156,8 @@ describe('Log', () => {
     expect(document.querySelectorAll('.act-log-line')).toHaveLength(4000);
     expect(screen.queryByText('line 10')).toBeNull();
     expect(screen.getByText('line 4010')).toBeInTheDocument();
-  });
+    // 4,000 lines in jsdom under coverage: CI has taken 4.2 s of the default 5 s.
+  }, 30_000);
 });
 
 describe('Steps', () => {

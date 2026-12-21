@@ -289,7 +289,7 @@ export async function mainScenario(view: MainView, log: unknown[][], improve: Re
   out.replaced = mainShot(view, log);
   await view.tick(60);
   out.typed = mainShot(view, log);
-  await view.dispatch('body', 'keydown', { key: 'P', code: 'KeyP', shiftKey: true, ctrlKey: true }, 'KeyboardEvent');
+  await view.dispatch('body', 'keydown', { key: 'B', code: 'KeyB', shiftKey: true, ctrlKey: true }, 'KeyboardEvent');
   out.byKey = mainShot(view, log);
   await view.keydown('#pi-source', 'Escape');
   out.escaped = mainShot(view, log);

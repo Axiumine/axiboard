@@ -10,24 +10,39 @@ const fs = require('fs');
 const path = require('path');
 const h = require('./boot');
 
+/** @typedef {import('./types').Ctx} Ctx */
+
+/** @returns {import('../../src/main/main-types').DbModule} */
 const db = () => require(h.src('db.ts'));
+/** @type {{ rows: Map<string, object>, tree: { projects: object[] }, projectsList: object[], entries?: object[] }} */
 const state = { rows: new Map(), tree: { projects: [] }, projectsList: [] };
 const stubs = {
-  'db.getCachedSessionInfo': (id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
+  'db.getCachedSessionInfo': (/** @type {string} */ id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
   'projects.buildProjectTree': () => state.tree,
   'session-cache.buildProjectsFromCache': () => state.projectsList,
   // The transcript worker is not started: what it would read at the end of the transcript is `state.entries`.
-  'transcript-reads.createTranscriptReads': () => ({ lastMessages: async (row, count, fold) => fold(state.entries || [], count) }),
+  'transcript-reads.createTranscriptReads': () => ({ lastMessages: async (/** @type {unknown} */ row, /** @type {number} */ count, /** @type {(entries: object[], count: number) => unknown} */ fold) => fold(state.entries || [], count) }),
 };
-const fresh = (extra = {}, more = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra }, ...more });
-const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
-const control = (ctx) => ctx.first('createSessionControl').args[0];
+const fresh = (/** @type {Record<string, unknown>} */ extra = {}, /** @type {import('./types').BootOptions} */ more = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra }, ...more });
+/** @returns {Map<string, import('./types').FakeSession>} */
+const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
+const control = (/** @type {Ctx} */ ctx) => ctx.first('createSessionControl').args[0];
+const appOf = (/** @type {Ctx} */ ctx) => h.need(control(ctx).app, 'what the control core reads of the app');
+
+/** @typedef {{ tools: import('../../src/main/main-types').SessionTools, options?: Record<string, unknown>, env: Record<string, string> | undefined, token?: string, proxyBypass?: string }} GivenTools what a session is given to reach Axiboard's tools */
+
+/** What gives a session its tools and takes them back, taken without the graph no scenario here launches with. */
+const toolsOf = (/** @type {Ctx} */ ctx) => {
+  /** @type {{ giveTools(sessionId: string, launch: { harnessId: string, projectPath: string }): GivenTools | null, endTools(tools: object | null | undefined): void, CLIS_WITH_TOOLS: Set<string> }} */
+  const deps = ctx.first('register', 'app/open-terminal').args[1]();
+  return deps;
+};
 
 test('the control core reads the sessions of a project, its tracks too, and whether a folder has any', async () => {
   const ctx = await fresh();
   const { projects } = control(ctx);
   state.tree = { projects: [{ id: 'p1', sessions: [{ id: 'a' }], tracks: [{ sessions: [{ id: 'b' }] }, { sessions: [] }] }, { id: 'p2', sessions: [], tracks: [] }] };
-  assert.deepEqual(projects.listProjectSessions('p1').map((s) => s.id), ['a', 'b']);
+  assert.deepEqual(projects.listProjectSessions('p1').map((s) => h.record(s).id), ['a', 'b']);
   assert.deepEqual(projects.listProjectSessions('p2'), []);
   assert.deepEqual(projects.listProjectSessions('missing'), []);
   state.projectsList = [
@@ -41,10 +56,12 @@ test('the control core reads the sessions of a project, its tracks too, and whet
 
 test('what the tools read of the app is what its window shows, asked of the same handlers', async () => {
   const ctx = await fresh();
-  const { app } = control(ctx);
+  const app = appOf(ctx);
   assert.deepEqual([app.unread(), app.alerts(), app.runningTasks(), app.notifications(), app.schedules()], [[], [], [], [], []]);
+  /** @type {typeof import('../../src/main/projects')} */
   const { createSchedule, deleteSchedule } = require(h.src('projects.ts'));
-  const { schedule: { id } } = createSchedule({ name: 'Nightly', cwd: __dirname, prompt: 'Check it', every: 'day', enabled: false });
+  const made = createSchedule({ name: 'Nightly', cwd: __dirname, prompt: 'Check it', every: 'day', enabled: false });
+  const { id } = h.need('schedule' in made ? made.schedule : undefined, 'the schedule');
   assert.deepEqual(app.schedules().map(({ name, paused }) => [name, paused]), [['Nightly', 'off']], 'and why it does not run');
   deleteSchedule(id);
   assert.deepEqual(app.findText({ query: 'nothing here', limit: 5 }), []);
@@ -54,17 +71,17 @@ test('what the tools read of the app is what its window shows, asked of the same
   const place = app.place();
   await ctx.fire(1000);
   assert.equal(await place, null);
-  const harnesses = await app.ask('get-harnesses');
-  assert.ok(harnesses.some(({ id }) => id === 'claude'));
+  const harnesses = h.list(await app.ask('get-harnesses'));
+  assert.ok(harnesses.some((harness) => h.record(harness).id === 'claude'));
 });
 
 test('what the user has in front is asked of the main window, and a window that does not answer has nothing', async () => {
   const ctx = await fresh();
-  const { app } = control(ctx);
-  const { webContents } = ctx.windows.find((win) => win.loaded.some((file) => String(file).endsWith('index.html')));
+  const app = appOf(ctx);
+  const { webContents } = h.need(ctx.windows.find((win) => win.loaded.some((file) => String(file).endsWith('index.html'))), 'the main window');
   const asked = () => webContents.sent.filter(([channel]) => channel === 'place-folder-asked').map(([, id]) => id);
   const place = app.place();
-  ctx.handler('answer-place-folder').fn({ sender: webContents }, asked().at(-1), '/p', { view: 'settings' });
+  ctx.handler('answer-place-folder').fn({ sender: webContents }, h.last(asked()), '/p', { view: 'settings' });
   assert.deepEqual(await place, { view: 'settings' });
   const unanswered = app.place();
   assert.equal(asked().length, 2);
@@ -79,7 +96,7 @@ test('the last messages of a session are read from its transcript, none before i
   state.rows.set('r1', { sessionId: 'r1', folder: '-r1', runtime: 'claude' });
   state.entries = [{ type: 'user', uuid: 'u1', message: { role: 'user', content: 'hello there' } }];
   const answer = await readTail('r1', 5);
-  assert.deepEqual(answer.messages.map((m) => [m.role, m.text]), [['user', 'hello there']]);
+  assert.deepEqual(h.need(answer.messages).map((m) => [h.record(m).role, h.record(m).text]), [['user', 'hello there']]);
   state.rows.delete('r1');
 });
 
@@ -91,7 +108,7 @@ test('a live session is shown to the control core with what it can do now', asyn
   sessions.set('term', { isPlainTerminal: true, pty: {} });
   sessions.set('gone', { realSessionId: 'g', runtime: 'claude', exited: true, pty: {} });
   assert.deepEqual(core.liveStates().map((s) => s.sessionId).sort(), ['g', 'real-1', 'term']);
-  assert.equal(core.liveState('real-1').busy, true);
+  assert.equal(h.need(core.liveState('real-1')).busy, true);
   assert.equal(core.liveState('absent'), null);
   assert.equal(core.hasTools('absent'), false);
   assert.equal(core.hasTools('term'), false);
@@ -122,6 +139,7 @@ test('the squad delivery asks main whether a session can take a line and how to 
   assert.deepEqual(delivery.stateOf('t1'), { live: false });
   assert.deepEqual(delivery.stateOf('dead'), { live: false });
   assert.deepEqual(delivery.stateOf('nobody'), { live: false });
+  /** @type {string[]} */
   const typed = [];
   sessions.set('typed', { realSessionId: 'to-type', runtime: 'claude', pty: { write: (data) => typed.push(data) } });
   delivery.write('to-type', 'read your messages\r');
@@ -140,9 +158,13 @@ test('the squad delivery asks main whether a session can take a line and how to 
 test('a session id change and the events that can free a session wake the squad delivery', async () => {
   const ctx = await fresh();
   const wake = ctx.first('createSquadDelivery').result;
+  /** @type {unknown[][]} */
   const seen = [];
-  wake.rekey = (from, to) => seen.push(['rekey', from, to]);
-  wake.onStateChange = (id) => seen.push(['change', id]);
+  Object.assign(wake, {
+    rekey: (/** @type {string} */ from, /** @type {string} */ to) => seen.push(['rekey', from, to]),
+    onStateChange: (/** @type {string} */ id) => seen.push(['change', id]),
+  });
+  /** @type {typeof import('../../src/main/broadcast')} */
   const { emit } = require(h.src('broadcast.ts'));
   emit('session-detected', 'old', 'new');
   emit('session-forked', 'parent', 'child');
@@ -160,9 +182,12 @@ test('a session id change and the events that can free a session wake the squad 
 
 test('a worktree an agent asks for is made through the project, and an unknown project is an error', async () => {
   const ctx = await fresh();
-  const core = control(ctx);
-  await assert.rejects(core.createWorktree('no-such-project', { branch: 'x' }), /Project not found/);
-  await assert.rejects(core.createWorktree('no-such-project', null), /Project not found/);
+  /** @type {{ createWorktree?(projectId: string, options: object | null): Promise<unknown> }} */
+  const loose = control(ctx);
+  const maker = h.having(loose, 'createWorktree');
+  const core = h.having(control(ctx), 'newId', 'stopSession', 'agentState', 'stopEnded', 'settingsFor');
+  await assert.rejects(maker.createWorktree('no-such-project', { branch: 'x' }), /Project not found/);
+  await assert.rejects(maker.createWorktree('no-such-project', null), /Project not found/);
   assert.match(core.newId(), /^[0-9a-f-]{36}$/);
   const stopped = await core.stopSession('no-such-session');
   assert.ok(stopped && typeof stopped === 'object');
@@ -174,10 +199,11 @@ test('a worktree an agent asks for is made through the project, and an unknown p
 });
 
 test('the answer Claude Code keeps about CLAUDE.md imports follows a session to its new folder', async () => {
+  /** @type {string[][]} */
   const calls = [];
   const answers = [{ error: 'cannot read' }, { keys: ['/to'] }, { keys: [] }];
-  const ctx = await fresh({ 'claude-trust.copyIncludesDecision': async (from, to, options) => { calls.push([from, to, options.file]); return answers[calls.length - 1]; } });
-  const { carryClaudeAnswers } = control(ctx);
+  const ctx = await fresh({ 'claude-trust.copyIncludesDecision': async (/** @type {string} */ from, /** @type {string} */ to, /** @type {{ file: string }} */ options) => { calls.push([from, to, options.file]); return answers[calls.length - 1]; } });
+  const carryClaudeAnswers = h.need(control(ctx).carryClaudeAnswers);
   await carryClaudeAnswers('/from', '/to');
   await carryClaudeAnswers('/from', '/to');
   await carryClaudeAnswers('/from', '/to');
@@ -191,8 +217,10 @@ test('the answer Claude Code keeps about CLAUDE.md imports follows a session to 
 });
 
 test('the MCP server starts on the port it had, and a new port makes the old tokens useless', async () => {
+  /** @type {boolean[]} */
   const cleared = [];
-  const ctx = await fresh({ 'db.clearControlTokenHashes': () => { cleared.push(true); } }, {
+  const noteCleared = () => { cleared.push(true); };
+  const ctx = await fresh({ 'db.clearControlTokenHashes': noteCleared }, {
     before: (c) => { db().setSetting('global', {}); db().setSetting('agentSessions:port', 4999); c.fakes.control.port = 4999; },
   });
   await ctx.flush();
@@ -200,7 +228,7 @@ test('the MCP server starts on the port it had, and a new port makes the old tok
   assert.deepEqual(ctx.fakes.control.starts, [4999]);
   assert.equal(db().getSetting('agentSessions:port'), 4999);
   assert.deepEqual(cleared, []);
-  const moved = await fresh({ 'db.clearControlTokenHashes': () => { cleared.push(true); } }, {
+  const moved = await fresh({ 'db.clearControlTokenHashes': noteCleared }, {
     before: (c) => { db().setSetting('global', {}); db().setSetting('agentSessions:port', 4999); c.fakes.control.forcePort = 5100; },
   });
   await moved.until(() => moved.fakes.control.starts.length === 1, 'the control server start');
@@ -217,10 +245,12 @@ test('the MCP server starts on the port it had, and a new port makes the old tok
 
 test('a server that cannot start is logged, and one that is stopped at once is not left running', async () => {
   const failing = await fresh({}, { before: (c) => { db().setSetting('global', {}); c.fakes.control.startError = new Error('port busy'); } });
-  await failing.until(() => failing.logCalls.some(([, text]) => /MCP server could not start/.test(text)), 'the start error');
+  await failing.until(() => failing.logCalls.some(([, text]) => /MCP server could not start/.test(String(text))), 'the start error');
   await failing.until(() => failing.fakes.control.stops === 1, 'the stop');
   for (const outcome of ['fails', 'starts']) {
+    /** @type {((value?: unknown) => void) | undefined} */
     let release;
+    /** @type {Promise<unknown>} */
     const gate = new Promise((resolve) => { release = resolve; });
     const quitting = await fresh({}, { before: (c) => {
       db().setSetting('global', {});
@@ -230,16 +260,17 @@ test('a server that cannot start is logged, and one that is stopped at once is n
     await quitting.until(() => quitting.fakes.control.starts.length === 1, 'the start in progress');
     quitting.electron.app.emit('before-quit', { preventDefault() {} });
     assert.equal(quitting.fakes.control.stops, 1);
-    release();
+    h.need(release)();
     await quitting.until(() => quitting.fakes.control.stops === 2, 'the second stop');
-    assert.ok(!quitting.logCalls.some(([, text]) => /MCP server could not start/.test(text)));
+    assert.ok(!quitting.logCalls.some(([, text]) => /MCP server could not start/.test(String(text))));
     assert.equal(db().getSetting('agentSessions:port') ?? null, null);
   }
 });
 
 test('the sessions that ended while the app was closed lose their MCP files at the start', async () => {
+  /** @type {[string, string[]][]} */
   const removed = [];
-  const ctx = await fresh({ 'session-mcp-config.removeSessionMcpFiles': (dir, ids) => { removed.push([dir, ids]); } }, {
+  const ctx = await fresh({ 'session-mcp-config.removeSessionMcpFiles': (/** @type {string} */ dir, /** @type {string[]} */ ids) => { removed.push([dir, ids]); } }, {
     before: (c) => { db().setSetting('global', {}); c.fakes.hc.found = { path: '/opt/hc', version: '1', source: 'path' }; c.fakes.hc.mayBe = [{ labels: { launchId: 'launch-1', sid: 'kept-1' } }]; },
   });
   await ctx.until(() => removed.length === 1, 'the cleaning');
@@ -248,33 +279,34 @@ test('the sessions that ended while the app was closed lose their MCP files at t
   const broken = await fresh({ 'session-mcp-config.removeSessionMcpFiles': () => { throw new Error('locked'); } }, {
     before: (c) => { db().setSetting('global', {}); c.fakes.hc.found = { path: '/opt/hc', version: '1', source: 'path' }; },
   });
-  await broken.until(() => broken.logCalls.some(([, text]) => /could not remove the files of ended sessions/.test(text)), 'the error');
+  await broken.until(() => broken.logCalls.some(([, text]) => /could not remove the files of ended sessions/.test(String(text))), 'the error');
 });
 
 test('a session gets a token and a config of its own, and loses them when it ends', async () => {
   const ctx = await fresh();
   await ctx.until(() => ctx.fakes.control.starts.length === 1, 'the control server');
-  const { giveTools, endTools, CLIS_WITH_TOOLS } = ctx.first('register', 'app/open-terminal').args[1]();
+  const { giveTools, endTools, CLIS_WITH_TOOLS } = toolsOf(ctx);
   assert.deepEqual([...CLIS_WITH_TOOLS].sort(), ['claude', 'codex']);
   assert.equal(giveTools('s-none', { harnessId: 'opencode', projectPath: '/p' }), null);
   db().setSetting('global', { agentSessions: false });
   assert.equal(giveTools('s-off', { harnessId: 'claude', projectPath: '/p' }), null);
   db().setSetting('global', {});
-  const claude = giveTools('s-claude', { harnessId: 'claude', projectPath: '/p' });
+  const claude = h.need(giveTools('s-claude', { harnessId: 'claude', projectPath: '/p' }));
   assert.equal(claude.proxyBypass, '127.0.0.1:4310');
   assert.ok(claude.tools.launchId);
-  assert.equal(claude.tools.tokenHash, db().getMeta('s-claude').controlTokenHash);
-  assert.ok(fs.existsSync(claude.options.mcpConfig));
-  const codex = giveTools('s-codex', { harnessId: 'codex', projectPath: '/p' });
+  assert.equal(claude.tools.tokenHash, db().getMeta('s-claude')?.controlTokenHash);
+  const mcpConfig = String(h.need(claude.options).mcpConfig);
+  assert.ok(fs.existsSync(mcpConfig));
+  const codex = h.need(giveTools('s-codex', { harnessId: 'codex', projectPath: '/p' }));
   assert.equal(codex.proxyBypass, '127.0.0.1');
   assert.equal(codex.tools.launchId, null);
-  assert.equal(Object.values(codex.env)[0], codex.token);
+  assert.equal(Object.values(h.need(codex.env))[0], codex.token);
   endTools(null);
   endTools(claude.tools);
-  assert.equal(fs.existsSync(claude.options.mcpConfig), false);
-  assert.equal(db().sessionIdForTokenHash(claude.tools.tokenHash), null);
+  assert.equal(fs.existsSync(mcpConfig), false);
+  assert.equal(db().sessionIdForTokenHash(h.need(claude.tools.tokenHash)), null);
   endTools({ launchId: null, tokenHash: codex.tools.tokenHash });
-  assert.equal(db().sessionIdForTokenHash(codex.tools.tokenHash), null);
+  assert.equal(db().sessionIdForTokenHash(h.need(codex.tools.tokenHash)), null);
   ctx.fakes.control.urlValue = '';
   assert.equal(giveTools('s-nourl', { harnessId: 'claude', projectPath: '/p' }), null);
   ctx.fakes.control.urlValue = 'http://127.0.0.1:4310/mcp';
@@ -283,10 +315,10 @@ test('a session gets a token and a config of its own, and loses them when it end
 test('a session that cannot be given its tools starts without them and its token is undone', async () => {
   const ctx = await fresh({ 'session-mcp-config.sessionMcpOptions': () => { throw new Error('disk full TOKEN'); } });
   await ctx.until(() => ctx.fakes.control.starts.length === 1, 'the control server');
-  const { giveTools } = ctx.first('register', 'app/open-terminal').args[1]();
+  const { giveTools } = toolsOf(ctx);
   assert.equal(giveTools('s-broken', { harnessId: 'codex', projectPath: '/p' }), null);
-  assert.ok(ctx.logCalls.some(([level, text]) => level === 'error' && text.startsWith('[session-control] s-broken starts without Axiboard')));
-  assert.equal(db().getMeta('s-broken').controlTokenHash, null);
+  assert.ok(ctx.logCalls.some(([level, text]) => level === 'error' && String(text).startsWith('[session-control] s-broken starts without Axiboard')));
+  assert.equal(db().getMeta('s-broken')?.controlTokenHash, null);
   ctx.stubs['db.setControlTokenHash'] = () => { throw new Error('db closed'); };
   assert.equal(giveTools('s-broken-2', { harnessId: 'codex', projectPath: '/p' }), null);
   assert.ok(ctx.logCalls.some(([, text]) => text === '[session-control] could not undo the token of s-broken-2'));
@@ -294,9 +326,9 @@ test('a session that cannot be given its tools starts without them and its token
 
 test('ending the tools never throws, and says nothing while the app quits', async () => {
   const ctx = await fresh({ 'db.clearControlTokenHash': () => { throw new Error('closed'); }, 'session-mcp-config.removeLaunchFiles': () => { throw new Error('locked'); } });
-  const { endTools } = ctx.first('register', 'app/open-terminal').args[1]();
+  const { endTools } = toolsOf(ctx);
   endTools({ launchId: 'launch-1', tokenHash: 'h' });
-  assert.equal(ctx.logCalls.filter(([level, text]) => level === 'error' && /could not remove a session's token or file/.test(text)).length, 2);
+  assert.equal(ctx.logCalls.filter(([level, text]) => level === 'error' && /could not remove a session's token or file/.test(String(text))).length, 2);
   ctx.logCalls.length = 0;
   ctx.electron.app.emit('before-quit', { preventDefault() {} });
   endTools({ launchId: 'launch-1', tokenHash: 'h' });
@@ -306,9 +338,12 @@ test('ending the tools never throws, and says nothing while the app quits', asyn
 test('a session that exits ends its tools once, and tells OpenCode', async () => {
   const ctx = await fresh();
   const wiring = ctx.first('createWireSessionPty').args[0];
+  /** @type {{ endSessionTools(session: { tools?: unknown, opencode?: unknown }): void }} */
   const { endSessionTools } = wiring.exit();
+  /** @type {string[]} */
   const cleared = [];
-  ctx.stubs['db.clearControlTokenHash'] = (hash) => { cleared.push(hash); };
+  ctx.stubs['db.clearControlTokenHash'] = (/** @type {string} */ hash) => { cleared.push(hash); };
+  /** @type {{ tools?: object | null, opencode: boolean }} */
   const session = { tools: { launchId: null, tokenHash: 'hash-1' }, opencode: true };
   endSessionTools(session);
   endSessionTools(session);

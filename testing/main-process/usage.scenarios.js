@@ -11,16 +11,22 @@ const os = require('os');
 const path = require('path');
 const h = require('./boot');
 
+/** @typedef {import('./types').Ctx} Ctx */
+/** @typedef {{ kind: string, id?: string, projectPath?: string | null, pid?: number | null, type?: string, runtime?: string | null, startedAt?: number, busy?: boolean, stopRequested?: boolean }} MeasuredOwner */
+
+/** @returns {import('../../src/main/main-types').DbModule} */
 const db = () => require(h.src('db.ts'));
+/** @type {{ rows: Map<string, object>, harness: null }} */
 const state = { rows: new Map(), harness: null };
-const fakeHarness = { id: 'fake', readEntriesSince: (row, offset) => ({ entries: [{ from: row.sessionId, offset }] }) };
+const fakeHarness = { id: 'fake', readEntriesSince: (/** @type {{ sessionId: string }} */ row, /** @type {number} */ offset) => ({ entries: [{ from: row.sessionId, offset }] }) };
 const stubs = {
-  'db.getCachedSessionInfo': (id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
-  'harnesses/index.getHarness': (runtime) => (runtime === 'fake' ? fakeHarness : h.real('harnesses/index').getHarness(runtime)),
+  'db.getCachedSessionInfo': (/** @type {string} */ id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
+  'harnesses/index.getHarness': (/** @type {string} */ runtime) => (runtime === 'fake' ? fakeHarness : h.real('harnesses/index').getHarness(runtime)),
 };
-const fresh = (extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra } });
-const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
-const tmpDir = (name) => h.tmp(name);
+const fresh = (/** @type {Record<string, unknown>} */ extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra } });
+/** @returns {Map<string, import('./types').FakeSession>} */
+const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
+const tmpDir = (/** @type {string} */ name) => h.tmp(name);
 
 test('a live session is found by its id or by the real id a fork gave it, until it exits', async () => {
   const ctx = await fresh();
@@ -59,7 +65,7 @@ test('a Claude account added or forgotten refreshes the lists, the hooks, the wa
   assert.ok(ctx.windows.some((w) => w.webContents.sent.some(([channel]) => channel === 'projects-changed')));
   const failing = await fresh({ 'session-cache.reconcileCacheFromFilesystem': () => { throw new Error('no disk'); } });
   failing.first('register', 'ipc/claude-accounts').args[1]().accountsChanged();
-  assert.equal(failing.logCalls.find(([, tag]) => tag === '[claude-account]')[2], 'no disk');
+  assert.equal(h.need(failing.logCalls.find(([, tag]) => tag === '[claude-account]'))[2], 'no disk');
 });
 
 test('the accounts handler reaches the live sessions, the folders and the indexed folders', async () => {
@@ -73,7 +79,7 @@ test('the accounts handler reaches the live sessions, the folders and the indexe
   assert.equal(deps.liveSession('l1'), live);
   assert.equal(deps.frontSessionId, null);
   assert.equal(deps.homedir, os.homedir());
-  assert.equal(typeof deps.indexedFolders().next, 'function');
+  assert.equal(typeof h.record(deps.indexedFolders()).next, 'function');
   deps.removeIndexedFolder('-tmp-not-indexed');
   assert.equal(deps.listProjects, db().listProjects);
   sessions.clear();
@@ -82,12 +88,15 @@ test('the accounts handler reaches the live sessions, the folders and the indexe
 test('the Task Manager lists a process owner for each live session and each running task', async () => {
   const ctx = await fresh();
   const monitor = ctx.first('createProcessMonitor').result;
+  /** @type {{ owners: MeasuredOwner[], options: { hostNames: string[] } }[]} */
   const seen = [];
-  monitor.usage = async (owners, options) => { seen.push({ owners, options }); return { measure: 'rss', app: { pid: 1 }, total: { bytes: 5 }, owners: [{ id: 'o' }] }; };
-  monitor.systemMemory = async () => ({ totalBytes: 100, usedBytes: 40 });
-  monitor.disks = async () => [{ name: 'root', mount: '/', totalBytes: 10, freeBytes: 5, primary: true }];
+  Object.assign(monitor, {
+    usage: async (/** @type {MeasuredOwner[]} */ owners, /** @type {{ hostNames: string[] }} */ options) => { seen.push({ owners, options }); return { measure: 'rss', app: { pid: 1 }, total: { bytes: 5 }, owners: [{ id: 'o' }] }; },
+    systemMemory: async () => ({ totalBytes: 100, usedBytes: 40 }),
+    disks: async () => [{ name: 'root', mount: '/', totalBytes: 10, freeBytes: 5, primary: true }],
+  });
   const tasks = ctx.first('createTaskManager').result;
-  tasks.listProcesses = () => [{ projectPath: '/p', label: 'dev', pid: 77, startedAt: 5, stopRequested: false }];
+  Object.assign(tasks, { listProcesses: () => [{ projectPath: '/p', label: 'dev', pid: 77, startedAt: 5, stopRequested: false }] });
   const sessions = sessionsOf(ctx);
   const cli = { exited: false, realSessionId: 'real-a', runtime: 'codex', projectPath: '/p', _openedAt: 11, _cliBusy: true, stopRequested: true, pty: { pid: 301 } };
   sessions.set('temp-a', cli);
@@ -96,7 +105,7 @@ test('the Task Manager lists a process owner for each live session and each runn
   sessions.set('done', { exited: true, pty: { pid: 303 } });
   sessions.set('cli-b', { exited: false, pty: { pid: 304 } });
   const { measureProcessUsage } = ctx.first('register', 'ipc/process-usage').args[1]();
-  const answer = await measureProcessUsage();
+  const answer = h.record(await measureProcessUsage());
   const [{ owners, options }] = seen;
   assert.deepEqual(options.hostNames, ['herdr-core', 'herdr-core.exe']);
   assert.deepEqual(owners.map((owner) => [owner.kind, owner.id, owner.pid, owner.type, owner.runtime]), [
@@ -107,17 +116,18 @@ test('the Task Manager lists a process owner for each live session and each runn
   ]);
   assert.deepEqual([owners[0].startedAt, owners[0].busy, owners[0].stopRequested, owners[1].busy, owners[1].projectPath], [11, true, true, false, null]);
   assert.deepEqual([answer.platform, answer.totalMemBytes, answer.usedMemBytes, answer.memoryMeasure, answer.axiboard, answer.owners], [process.platform, 100, 40, 'rss', { bytes: 5 }, [{ id: 'o' }]]);
-  assert.equal(answer.disks[0].mount, '/');
+  assert.equal(h.record(h.list(answer.disks)[0]).mount, '/');
   assert.equal(typeof answer.sampledAt, 'number');
   sessions.clear();
 });
 
 test('the root process of an owner is the live session pid or the running task pid', async () => {
   const ctx = await fresh();
+  /** @type {{ ownerRootPid(owner: { kind: string, id?: string, projectPath?: string | null, label?: string | null } | null): number | null | undefined }} */
   const { ownerRootPid } = ctx.first('register', 'ipc/task-manager').args[1]();
   sessionsOf(ctx).set('s1', { exited: false, pty: { pid: 555 } });
   sessionsOf(ctx).set('s2', { exited: false, pty: {} });
-  ctx.first('createTaskManager').result.listProcesses = () => [{ projectPath: '/p', label: 'a', pid: 1 }, { projectPath: '/p', label: 'b', pid: 2 }, { projectPath: '/q', label: 'b', pid: 3 }];
+  Object.assign(ctx.first('createTaskManager').result, { listProcesses: () => [{ projectPath: '/p', label: 'a', pid: 1 }, { projectPath: '/p', label: 'b', pid: 2 }, { projectPath: '/q', label: 'b', pid: 3 }] });
   assert.equal(ownerRootPid({ kind: 'session', id: 's1' }), 555);
   assert.equal(ownerRootPid({ kind: 'session', id: 's2' }), null);
   assert.equal(ownerRootPid({ kind: 'session', id: 'none' }), null);
@@ -131,10 +141,11 @@ test('the root process of an owner is the live session pid or the running task p
 test('the disks are measured at most every fifteen seconds, and a failure is an empty list', async () => {
   const ctx = await fresh();
   const monitor = ctx.first('createProcessMonitor').result;
+  /** @type {unknown[]} */
   const asked = [];
-  monitor.disks = async (query) => { asked.push(query); return [{ mount: '/a' }, { mount: '/b' }]; };
-  monitor.usage = async () => ({ owners: [] });
-  monitor.systemMemory = async () => ({ totalBytes: 1, usedBytes: 1 });
+  const disksAre = (/** @type {(query: unknown) => Promise<unknown>} */ disks) => Object.assign(monitor, { disks });
+  disksAre(async (query) => { asked.push(query); return [{ mount: '/a' }, { mount: '/b' }]; });
+  Object.assign(monitor, { usage: async () => ({ owners: [] }), systemMemory: async () => ({ totalBytes: 1, usedBytes: 1 }) });
   db().setSetting('global', { projectsRoot: '/work' });
   const { diskUsage, measureProcessUsage } = ctx.first('register', 'ipc/process-usage').args[1]();
   const realNow = Date.now;
@@ -147,15 +158,15 @@ test('the disks are measured at most every fifteen seconds, and a failure is an 
     assert.equal(asked.length, 1);
     assert.deepEqual(asked[0], { paths: ['/work', ctx.electron.app.getAppPath()] });
     now += 2_000;
-    monitor.disks = async () => { throw new Error('no df'); };
-    assert.deepEqual((await measureProcessUsage()).disks, []);
+    disksAre(async () => { throw new Error('no df'); });
+    assert.deepEqual(h.record(await measureProcessUsage()).disks, []);
     db().setSetting('global', {});
     now += 20_000;
-    monitor.disks = async (query) => { asked.push(query); return []; };
+    disksAre(async (query) => { asked.push(query); return []; });
     await measureProcessUsage();
     assert.deepEqual(asked.at(-1), { paths: [ctx.electron.app.getAppPath()] });
-    const listed = ctx.first('createDiskUsage').args[0];
-    monitor.disks = async () => [{ mount: '/a' }, { mount: '/b' }];
+    const listed = h.having(ctx.first('createDiskUsage').args[0], 'listMounts');
+    disksAre(async () => [{ mount: '/a' }, { mount: '/b' }]);
     now += 20_000;
     assert.deepEqual(await listed.listMounts(), ['/a', '/b']);
     assert.deepEqual(listed.listProjects(), db().listProjects().map((p) => ({ id: p.id, name: p.name, root: p.root, status: p.status, folders: db().listProjectFolders(p.id).map((f) => f.path) })));
@@ -167,7 +178,8 @@ test('the disks are measured at most every fifteen seconds, and a failure is an 
 
 test('the command catalog knows a session by its live state, its cached row or the hint it was given', async () => {
   const ctx = await fresh();
-  const { commandCatalogContext } = ctx.first('register', 'ipc/commands').args[1]();
+  const catalogDeps = ctx.first('register', 'ipc/commands').args[1]();
+  const commandCatalogContext = (/** @type {string} */ sessionId, /** @type {string | null} */ hint) => h.record(catalogDeps.commandCatalogContext(sessionId, hint));
   const sessions = sessionsOf(ctx);
   assert.deepEqual(commandCatalogContext('none', null), { runtime: 'claude', isPlainTerminal: false, transcript: null, projectPath: null, addDirs: [] });
   assert.equal(commandCatalogContext('none', 'terminal').isPlainTerminal, true);
@@ -177,7 +189,7 @@ test('the command catalog knows a session by its live state, its cached row or t
   state.rows.set('row-1', { sessionId: 'row-1', folder: '-live', runtime: 'claude', projectPath: '/row' });
   const live = commandCatalogContext('live', null);
   assert.deepEqual([live.runtime, live.projectPath, live.addDirs, live.isPlainTerminal], ['opencode', '/live', ['/more'], false]);
-  assert.match(live.transcript, /-live\/row-1\.jsonl$/);
+  assert.match(String(live.transcript), /-live\/row-1\.jsonl$/);
   sessions.set('terminal-session', { isPlainTerminal: true, realSessionId: 'row-1' });
   const plain = commandCatalogContext('terminal-session', null);
   assert.deepEqual([plain.isPlainTerminal, plain.transcript], [true, null]);

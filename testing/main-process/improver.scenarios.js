@@ -9,22 +9,37 @@ const os = require('os');
 const path = require('path');
 const h = require('./boot');
 
+/** @typedef {import('./types').Ctx} Ctx */
+/** @typedef {import('./types').RunContext} RunContext */
+
+/** @returns {import('../../src/main/main-types').DbModule} */
 const db = () => require(h.src('db.ts'));
+/** @type {{ rows: Map<string, object>, meta: Map<string, object>, wsl: boolean, envError: boolean, launch: object | null, launchError: boolean, account: string | null, entries: object[] }} */
 const state = { rows: new Map(), meta: new Map(), wsl: false, envError: false, launch: null, launchError: false, account: null, entries: [] };
-const failWith = (message) => { throw new Error(message); };
+/** @returns {never} */
+const failWith = (/** @type {string} */ message) => { throw new Error(message); };
 const stubs = {
-  'db.getCachedSessionInfo': (id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
-  'db.getMeta': (id) => state.meta.get(id) ?? h.real('db').getMeta(id),
+  'db.getCachedSessionInfo': (/** @type {string} */ id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
+  'db.getMeta': (/** @type {string} */ id) => state.meta.get(id) ?? h.real('db').getMeta(id),
   'shell-profiles.isWslShell': () => state.wsl,
   // The transcript worker is not started: what it would read at the end of the transcript is `state.entries`.
   'transcript-reads.createTranscriptReads': () => ({ recent: async () => ({ entries: state.entries, complete: true }) }),
-  'projects.envFilesFor': async (projectId, projectPath) => (state.envError ? failWith('env broke') : [{ projectId, projectPath }]),
+  'projects.envFilesFor': async (/** @type {string} */ projectId, /** @type {string} */ projectPath) => (state.envError ? failWith('env broke') : [{ projectId, projectPath }]),
   'projects.launchContext': () => (state.launchError ? failWith('launch broke') : state.launch),
   'projects.claudeAccountOf': () => state.account,
 };
-const fresh = (extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra } });
-const improverOf = (ctx) => ctx.first('createPromptImprover').args[0];
-const sessionsOf = (ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
+const fresh = (/** @type {Record<string, unknown>} */ extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra } });
+const improverOf = (/** @type {Ctx} */ ctx) => ctx.first('createPromptImprover').args[0];
+/** @returns {Map<string, import('./types').FakeSession>} */
+const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
+/** @returns {value is RunContext} @param {unknown} value */
+const isRunContext = (value) => h.isRecord(value) && typeof value.projectPath === 'string' && h.isRecord(value.launch) && h.isRecord(value.env);
+/** What the improver is told of a session. */
+const contextOf = async (/** @type {ReturnType<typeof improverOf>} */ options, /** @type {string} */ sessionId, /** @type {string | null} */ cli) => {
+  const context = await options.getContext(sessionId, cli);
+  if (!isRunContext(context)) throw new Error(`no context for ${sessionId}`);
+  return context;
+};
 const reset = () => Object.assign(state, { wsl: false, envError: false, launch: null, launchError: false, account: null, entries: [] });
 
 test('the improver reads its settings from the global ones and hides the session it makes', async () => {
@@ -38,13 +53,13 @@ test('the improver reads its settings from the global ones and hides the session
   assert.equal(options.tmpDir, ctx.electron.app.getPath('temp'));
   assert.match(options.newOpencodeId(), /^ses_/);
   db().setSetting('global', {});
-  options.hideSession('hidden-1');
-  assert.equal(db().getMeta('hidden-1').archived, 1);
+  h.need(options.hideSession)('hidden-1');
+  assert.equal(db().getMeta('hidden-1')?.archived, 1);
 });
 
 test('a plain terminal gives the improver nothing but that it is one', async () => {
   const ctx = await fresh();
-  const context = await improverOf(ctx).getContext('anything', 'terminal');
+  const context = await contextOf(improverOf(ctx), 'anything', 'terminal');
   assert.equal(context.isPlainTerminal, true);
   assert.deepEqual([context.version, context.entries, context.readEntries], ['', [], undefined]);
 });
@@ -54,26 +69,27 @@ test('a session with no project is improved from its folder, its catalog and its
   const ctx = await fresh();
   const options = improverOf(ctx);
   const catalog = ctx.first('createCommandCatalog').result;
-  catalog.forSession = () => ({ version: { session: '1.2.3', installed: '1.0.0' }, entries: [{ name: '/x' }] });
+  const forSession = (/** @type {() => unknown} */ answer) => Object.assign(catalog, { forSession: answer });
+  forSession(() => ({ version: { session: '1.2.3', installed: '1.0.0' }, entries: [{ name: '/x' }] }));
   sessionsOf(ctx).set('s1', { runtime: 'claude', projectPath: '/work/app', realSessionId: 'real-1' });
   state.rows.set('real-1', { sessionId: 'real-1', folder: '-work-app', runtime: 'claude', projectPath: '/work/app' });
   state.entries = [{ type: 'user' }];
-  const context = await options.getContext('s1', null);
+  const context = await contextOf(options, 's1', null);
   assert.deepEqual([context.runtime, context.isPlainTerminal, context.projectPath, context.project, context.version], ['claude', false, '/work/app', 'app', '1.2.3']);
   assert.deepEqual(context.entries, [{ name: '/x' }]);
-  assert.deepEqual(await context.readEntries(), [{ type: 'user' }]);
+  assert.deepEqual(await h.need(context.readEntries)(), [{ type: 'user' }]);
   assert.deepEqual(context.launch.envFiles, []);
   assert.equal(context.launch.accountPrefix, '');
   assert.deepEqual(context.launch.extraArgs, [...(context.launch.extraArgs)]);
   assert.equal(typeof context.launch.shell, 'string');
   assert.deepEqual(Object.keys(context.env).filter((name) => name.startsWith('AXIBOARD_MCP_TOKEN')), []);
-  catalog.forSession = () => ({ version: { installed: '1.0.0' }, entries: [] });
-  assert.equal((await options.getContext('s1', null)).version, '1.0.0');
-  catalog.forSession = () => ({ version: null, entries: null });
-  const bare = await options.getContext('s1', null);
+  forSession(() => ({ version: { installed: '1.0.0' }, entries: [] }));
+  assert.equal((await contextOf(options, 's1', null)).version, '1.0.0');
+  forSession(() => ({ version: null, entries: null }));
+  const bare = await contextOf(options, 's1', null);
   assert.deepEqual([bare.version, bare.entries], ['', []]);
-  catalog.forSession = () => null;
-  assert.equal((await options.getContext('s1', null)).version, '');
+  forSession(() => null);
+  assert.equal((await contextOf(options, 's1', null)).version, '');
   sessionsOf(ctx).clear();
 });
 
@@ -81,8 +97,8 @@ test('a session without a row or a folder gets the home folder and no transcript
   reset();
   const ctx = await fresh();
   const catalog = ctx.first('createCommandCatalog').result;
-  catalog.forSession = () => failWith('no catalog');
-  const context = await improverOf(ctx).getContext('unknown-session', 'codex');
+  Object.assign(catalog, { forSession: () => failWith('no catalog') });
+  const context = await contextOf(improverOf(ctx), 'unknown-session', 'codex');
   assert.deepEqual([context.runtime, context.projectPath, context.project, context.readEntries], ['codex', os.homedir(), path.basename(os.homedir()), undefined]);
   assert.ok(ctx.logCalls.some(([level, text, why]) => level === 'warn' && text === '[cli-run] catalog' && why === 'no catalog'));
 });
@@ -95,24 +111,24 @@ test('a session of a project gets the project environment, its files and no toke
   state.meta.set('real-proj', { projectId: 'proj-2' });
   state.meta.set('real-without-project', {});
   state.launch = { addDirs: ['/more'], env: { KEPT: '1', AXIBOARD_MCP_TOKEN_abc: 'secret', axiboard_mcp_token_x: 'secret' } };
-  const context = await options.getContext('proj-session', 'claude');
+  const context = await contextOf(options, 'proj-session', 'claude');
   assert.deepEqual(context.launch.envFiles, [{ projectId: 'proj-1', projectPath: os.homedir() }]);
   assert.equal(context.env.KEPT, '1');
   assert.deepEqual(Object.keys(context.env).filter((name) => name.toUpperCase().startsWith('AXIBOARD_MCP_TOKEN')), []);
   sessionsOf(ctx).set('temp-id', { runtime: 'claude', realSessionId: 'real-proj', projectPath: '/p' });
-  assert.deepEqual((await options.getContext('temp-id', null)).launch.envFiles, [{ projectId: 'proj-2', projectPath: '/p' }]);
+  assert.deepEqual((await contextOf(options, 'temp-id', null)).launch.envFiles, [{ projectId: 'proj-2', projectPath: '/p' }]);
   sessionsOf(ctx).set('temp-without', { runtime: 'claude', realSessionId: 'real-without-project', projectPath: '/q' });
   state.meta.set('temp-without', { projectId: 'proj-3' });
-  assert.deepEqual((await options.getContext('temp-without', null)).launch.envFiles, [{ projectId: 'proj-3', projectPath: '/q' }]);
+  assert.deepEqual((await contextOf(options, 'temp-without', null)).launch.envFiles, [{ projectId: 'proj-3', projectPath: '/q' }]);
   state.launch = { addDirs: [], env: { NOT_USED: '1' } };
-  assert.equal(Object.hasOwn((await options.getContext('proj-session', null)).env, 'NOT_USED'), false);
+  assert.equal(Object.hasOwn((await contextOf(options, 'proj-session', null)).env, 'NOT_USED'), false);
   state.launch = null;
-  await options.getContext('proj-session', null);
+  await contextOf(options, 'proj-session', null);
   state.launch = { addDirs: ['/x'] };
-  assert.ok(await options.getContext('proj-session', null));
+  assert.ok(await contextOf(options, 'proj-session', null));
   state.envError = true;
   state.launchError = true;
-  const failing = await options.getContext('proj-session', null);
+  const failing = await contextOf(options, 'proj-session', null);
   assert.deepEqual(failing.launch.envFiles, []);
   assert.ok(ctx.logCalls.some(([, text, why]) => text === '[cli-run] env files' && why === 'env broke'));
   assert.ok(ctx.logCalls.some(([, text, why]) => text === '[cli-run] launch context' && why === 'launch broke'));
@@ -124,28 +140,30 @@ test('a WSL shell is replaced by the automatic one, and the improver runs in the
   const ctx = await fresh();
   const options = improverOf(ctx);
   state.wsl = true;
-  const wsl = await options.getContext('x', 'claude');
+  const wsl = await contextOf(options, 'x', 'claude');
   state.wsl = false;
-  const plain = await options.getContext('x', 'claude');
-  assert.equal(wsl.launch.shell, require(h.src('shell-profiles.ts')).resolveShell('auto').path);
+  const plain = await contextOf(options, 'x', 'claude');
+  /** @type {typeof import('../../src/main/shell-profiles')} */
+  const shellProfiles = require(h.src('shell-profiles.ts'));
+  assert.equal(wsl.launch.shell, shellProfiles.resolveShell('auto').path);
   assert.equal(typeof plain.launch.shell, 'string');
   const other = h.tmp('account');
   const accounts = ctx.first('createClaudeAccounts').result;
-  assert.equal((await options.getContext('x', 'claude')).launch.accountPrefix, '');
+  assert.equal((await contextOf(options, 'x', 'claude')).launch.accountPrefix, '');
   accounts.remember(other);
   try {
     sessionsOf(ctx).set('with-account', { runtime: 'claude', claudeAccount: other, projectPath: '/p' });
-    const own = await options.getContext('with-account', null);
+    const own = await contextOf(options, 'with-account', null);
     assert.ok(own.launch.accountPrefix.includes(other));
     state.meta.set('with-project', { projectId: 'pa' });
     state.account = other;
-    const fromProject = await options.getContext('with-project', 'claude');
+    const fromProject = await contextOf(options, 'with-project', 'claude');
     assert.ok(fromProject.launch.accountPrefix.includes(other));
     state.account = '/not/an/account';
-    assert.equal((await options.getContext('with-project', 'claude')).launch.accountPrefix, '');
+    assert.equal((await contextOf(options, 'with-project', 'claude')).launch.accountPrefix, '');
     state.account = null;
-    assert.equal((await options.getContext('with-project', 'claude')).launch.accountPrefix, '');
-    assert.equal((await options.getContext('x', 'claude')).launch.accountPrefix, '');
+    assert.equal((await contextOf(options, 'with-project', 'claude')).launch.accountPrefix, '');
+    assert.equal((await contextOf(options, 'x', 'claude')).launch.accountPrefix, '');
   } finally {
     accounts.forget(other);
     sessionsOf(ctx).clear();

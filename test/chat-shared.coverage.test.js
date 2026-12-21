@@ -135,3 +135,17 @@ test('a time row already in the list passes through and gets no separator of its
   const out = withSeparators([old, row], Date.parse('2026-01-01T12:00:00Z'));
   assert.deepEqual(out, [old, { kind: 'time', id: 'time:a', label: 'Today, 10:00' }, row]);
 });
+
+test('what is not an object, in the entries or in a message, is passed over', () => {
+  const t = new Transcript();
+  const items = t.add([null, 'text', 5, { type: 'user', message: 'text' }, blockEntry('a1', null, 'x', { type: 'text', text: 'hi' })]);
+  assert.deepEqual(items.map((i) => [i.id, i.text]), [['a1:2', 'hi']]);
+  assert.deepEqual(diffLines('MultiEdit', { edits: [null, 'x', { new_string: 'a' }] }), { lines: [{ sign: '+', text: 'a' }], more: 0 });
+});
+
+test('an id, a name or a time that is not text reads as its text', () => {
+  const entry = { type: 'assistant', uuid: 7, timestamp: 2026, message: { content: [{ type: 'tool_use', id: 5, name: 9 }] } };
+  const result = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 5, content: 'done' }] } };
+  const [item] = new Transcript().add([entry, result]);
+  assert.deepEqual([item.id, item.name, item.time, item.result], ['5', '9', '2026', 'done']);
+});

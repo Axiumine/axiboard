@@ -69,7 +69,7 @@ export function KnTable({ columns, rows, qnColumn = null, fileColumn = null, max
               <tr key={i} className={linked ? 'kn-row-link' : undefined} data-kn-row={linked ? String(i) : undefined} onClick={linked && onRow ? () => onRow(row, i) : undefined}>
                 {columns.map(c => {
                   const v = row[c];
-                  const text = c === qnColumn ? KnowledgeModel.shortName(v as string) : KnowledgeModel.cellText(Array.isArray(v) ? v.join(', ') : v);
+                  const text = c === qnColumn ? KnowledgeModel.shortName(v) : KnowledgeModel.cellText(Array.isArray(v) ? v.join(', ') : v);
                   return <td key={c} title={c === qnColumn ? String(v) : undefined}>{text}</td>;
                 })}
               </tr>

@@ -30,7 +30,7 @@ type ParsedPlan = { phases: PlanPhase[]; done: number; total: number; next: Plan
 type LineEdit = { ok: boolean; content: string; text: string | null; previous?: string };
 
 // A phase before its ticks are counted.
-type DraftPhase = Omit<PlanPhase, 'ticked' | 'done'> & Partial<Pick<PlanPhase, 'ticked' | 'done'>>;
+type DraftPhase = Omit<PlanPhase, 'ticked' | 'done'>;
 
 const CHECKBOX_RE = /^(\s*[-*]\s+\[)([ xX])(]\s*)(.*)$/;
 const HEADING_RE = /^(#{1,6})(\s+)(?:\[([ xX])]\s+)?(.*)$/;
@@ -46,7 +46,7 @@ function itemAt(lines: string[], i: number): PlanItem | null {
 
 function parsePlan(content: string | null | undefined): ParsedPlan {
   const phases: DraftPhase[] = [];
-  if (!content) return { phases: phases as PlanPhase[], done: 0, total: 0, next: null };
+  if (!content) return { phases: [], done: 0, total: 0, next: null };
   const lines = splitLines(content);
   let current: DraftPhase | null = null;
   let sawHeading = false;
@@ -68,13 +68,14 @@ function parsePlan(content: string | null | undefined): ParsedPlan {
       if (item && !/^\s/.test(lines[i])) phases.push({ title: item.text, line: i, headingDone: item.done, items: [], single: true });
     }
   }
-  for (const p of phases) {
-    p.ticked = p.items.filter(it => it.done).length;
-    p.done = p.headingDone === true || (p.headingDone === null && p.items.length > 0 && p.items.every(it => it.done));
-  }
-  const done = phases.filter(p => p.done).length;
-  const next = (phases.find(p => !p.done) as PlanPhase | undefined) || null;
-  return { phases: phases as PlanPhase[], done, total: phases.length, next };
+  const counted: PlanPhase[] = phases.map(p => ({
+    ...p,
+    ticked: p.items.filter(it => it.done).length,
+    done: p.headingDone === true || (p.headingDone === null && p.items.length > 0 && p.items.every(it => it.done)),
+  }));
+  const done = counted.filter(p => p.done).length;
+  const next = counted.find(p => !p.done) || null;
+  return { phases: counted, done, total: counted.length, next };
 }
 
 function parseTodos(content: string | null | undefined): PlanItem[] {

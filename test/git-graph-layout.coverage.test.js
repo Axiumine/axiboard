@@ -153,3 +153,8 @@ test('a convergence on the second page corrects the edges of the first page in p
   computeGitGraphLayout([commit('h')], 'date', { priorState: first.state });
   assert.deepEqual([edge.toLane, edge.style], [0, 'merge-in']);
 });
+
+test('a saved state that awaits a commit in a lane that is not active is refused', () => {
+  const priorState = { activeLanes: new Map(), awaited: new Map([['a', new Set([3])]]), freeLanes: [], nextNewLane: 4, colorCounter: 0 };
+  assert.throws(() => computeGitGraphLayout([commit('a')], 'date', { priorState }), /^Error: Lane 3 is not active$/);
+});

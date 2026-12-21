@@ -229,8 +229,14 @@ export type Comparison = {
 
 export type IndexJob = { state: string; mode?: string; kind?: 'index' | 'refresh'; startedAt?: number; finishedAt?: number | null; error?: string | null };
 
-// CBM answers are untyped JSON: read field by field, as the code always did.
-type Raw = Record<string, any>;
+// CBM answers are untyped JSON: a non-object has no fields, a non-list no items, and a text field is read as String() gives it.
+type Raw = Record<string, unknown>;
+const isRecord = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+const asRecord = (value: unknown): Raw => (isRecord(value) ? value : {});
+const asList = (value: unknown): unknown[] => (isList(value) ? value : []);
+const asText = (value: unknown): string => String(value);
+const textOrNull = (value: unknown): string | null => (value ? asText(value) : null);
 
 const VIEWS: readonly Choice[] = Object.freeze([
   { id: 'overview', label: 'Overview' },
@@ -294,8 +300,8 @@ const CYPHER_EXAMPLES: readonly { name: string; query: string }[] = Object.freez
 // --- Tables and symbols ---
 
 /** The last part of a qualified name, without the quotes CBM puts around names with dots or dashes. */
-function shortName(qn: string | null | undefined): string {
-  const text = String(qn == null ? '' : qn);
+function shortName(qn: unknown): string {
+  const text = asText(qn == null ? '' : qn);
   if (text.endsWith("'")) {
     const open = text.lastIndexOf("'", text.length - 2);
     if (open >= 0) return text.slice(open + 1, -1);
@@ -305,9 +311,9 @@ function shortName(qn: string | null | undefined): string {
 }
 
 /** "12-40" → { start: 12, end: 40 }. */
-function parseLines(value: string | number | null | undefined): { start: number; end: number } | null {
+function parseLines(value: unknown): { start: number; end: number } | null {
   if (typeof value === 'number') return { start: value, end: value };
-  const m = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(String(value == null ? '' : value).trim());
+  const m = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(asText(value == null ? '' : value).trim());
   if (!m) return null;
   const start = Number(m[1]);
   return { start, end: m[2] ? Number(m[2]) : start };
@@ -315,69 +321,70 @@ function parseLines(value: string | number | null | undefined): { start: number;
 
 function rowObject(cols: string[], row: unknown): Raw {
   const out: Raw = {};
-  if (Array.isArray(row)) cols.forEach((col, i) => { out[col] = row[i]; });
-  else if (row && typeof row === 'object') Object.assign(out, row);
+  if (isList(row)) cols.forEach((col, i) => { out[col] = row[i]; });
+  else if (isRecord(row)) Object.assign(out, row);
   return out;
 }
 
 /** A CBM table as rows of objects; grouped tables get qn and file from their group. */
 function tableRows(table: unknown): Raw[] {
-  if (!table || typeof table !== 'object') return [];
-  const cols = Array.isArray((table as Raw).cols) ? (table as Raw).cols : Array.isArray((table as Raw).columns) ? (table as Raw).columns : [];
-  if (Array.isArray((table as Raw).groups)) {
+  if (!isRecord(table)) return [];
+  const cols = (isList(table.cols) ? table.cols : asList(table.columns)).map(String);
+  if (isList(table.groups)) {
     const out: Raw[] = [];
-    for (const group of (table as Raw).groups) {
-      const prefix = group && typeof group.qn_prefix === 'string' ? group.qn_prefix : '';
-      for (const row of Array.isArray(group?.rows) ? group.rows : []) {
+    for (const group of table.groups.map(asRecord)) {
+      const prefix = typeof group.qn_prefix === 'string' ? group.qn_prefix : '';
+      for (const row of asList(group.rows)) {
         const obj = rowObject(cols, row);
-        if (obj.qn == null && obj.name != null) obj.qn = prefix ? `${prefix}.${obj.name}` : String(obj.name);
+        if (obj.qn == null && obj.name != null) obj.qn = prefix ? `${prefix}.${asText(obj.name)}` : asText(obj.name);
         if (obj.file == null && group.file != null) obj.file = group.file;
         out.push(obj);
       }
     }
     return out;
   }
-  return (Array.isArray((table as Raw).rows) ? (table as Raw).rows : []).map((row: unknown) => rowObject(cols, row));
+  return asList(table.rows).map(row => rowObject(cols, row));
 }
 
 const SYMBOL_EXTRAS = ['rank', 'in', 'out', 'fan_in', 'hop', 'risk', 'strategy', 'confidence', 'matches', 'matches_omitted'];
 
 /** One symbol of any table: { qn, name, label, file, start, end, … }. */
 function symbol(obj: unknown): KnowledgeSymbol {
-  const o = (obj || {}) as Raw;
-  const qn = o.qn != null ? String(o.qn) : o.qualified_name != null ? String(o.qualified_name) : '';
+  const o = asRecord(obj);
+  const qn = o.qn != null ? asText(o.qn) : o.qualified_name != null ? asText(o.qualified_name) : '';
   const lines = parseLines(o.lines) || (o.start_line != null ? { start: Number(o.start_line), end: Number(o.end_line || o.start_line) } : null);
   const out: KnowledgeSymbol = {
     qn,
     name: o.name != null ? shortName(o.name) : shortName(qn),
-    label: o.label != null ? String(o.label) : null,
-    file: o.file != null ? String(o.file) : o.file_path != null ? String(o.file_path) : null,
+    label: o.label != null ? asText(o.label) : null,
+    file: o.file != null ? asText(o.file) : o.file_path != null ? asText(o.file_path) : null,
     start: lines ? lines.start : null,
     end: lines ? lines.end : null,
   };
-  for (const key of SYMBOL_EXTRAS) if (o[key] !== undefined) (out as Raw)[key] = o[key];
+  for (const key of SYMBOL_EXTRAS) if (o[key] !== undefined) Object.assign(out, { [key]: o[key] });
   if (out.risk != null) out.risk = riskOf(out.risk);
   return out;
 }
 
 /** CBM could not tell which symbol was meant: { message, suggestions } or null. */
 function ambiguity(result: unknown): Ambiguity | null {
-  if (!result || (result as Raw).status !== 'ambiguous') return null;
+  const r = asRecord(result);
+  if (r.status !== 'ambiguous') return null;
   return {
-    message: String((result as Raw).message || 'More than one symbol has this name.'),
-    suggestions: (Array.isArray((result as Raw).suggestions) ? (result as Raw).suggestions : []).map(symbol),
+    message: asText(r.message || 'More than one symbol has this name.'),
+    suggestions: asList(r.suggestions).map(symbol),
   };
 }
 
 /** search_graph: the text matches and the semantic ones, with paging. */
 function searchResults(result: unknown): SearchResults {
-  const r = (result || {}) as Raw;
+  const r = asRecord(result);
   return {
     items: tableRows(r).map(symbol),
     total: Number(r.total) || 0,
     hasMore: !!r.has_more,
     nextOffset: r.next_offset != null ? Number(r.next_offset) : null,
-    mode: r.search_mode || null,
+    mode: textOrNull(r.search_mode),
     semantic: tableRows(r.semantic).map(symbol),
     semanticTotal: Number(r.semantic_total) || 0,
     semanticHasMore: !!r.semantic_has_more,
@@ -387,13 +394,11 @@ function searchResults(result: unknown): SearchResults {
 
 /** search_code: symbols holding matches, plain matches outside any symbol, and where they are. */
 function codeResults(result: unknown): CodeResults {
-  const r = (result || {}) as Raw;
-  const directories = r.directories && typeof r.directories === 'object' && !Array.isArray(r.directories)
-    ? Object.entries(r.directories).map(([dir, count]) => ({ path: dir, count: Number(count) || 0 }))
-    : [];
+  const r = asRecord(result);
+  const directories = isList(r.directories) ? [] : Object.entries(asRecord(r.directories)).map(([dir, count]) => ({ path: dir, count: Number(count) || 0 }));
   return {
     items: tableRows(r).map(symbol),
-    raw: tableRows(r.raw_matches).map(m => ({ file: m.file != null ? String(m.file) : null, line: Number(m.line) || null, content: m.content != null ? String(m.content) : '' })),
+    raw: tableRows(r.raw_matches).map(m => ({ file: m.file != null ? asText(m.file) : null, line: Number(m.line) || null, content: m.content != null ? asText(m.content) : '' })),
     directories,
     total: Number(r.total_results) || 0,
     matches: Number(r.total_grep_matches) || 0,
@@ -404,36 +409,36 @@ function codeResults(result: unknown): CodeResults {
 
 /** get_code_snippet: the symbol and its source. */
 function snippetModel(result: unknown): Snippet {
-  const r = (result || {}) as Raw;
+  const r = asRecord(result);
   return {
     ...symbol(r),
-    source: r.source != null ? String(r.source) : '',
-    sourceMode: r.source_mode || null,
+    source: r.source != null ? asText(r.source) : '',
+    sourceMode: textOrNull(r.source_mode),
     callers: Number(r.callers) || 0,
     callees: Number(r.callees) || 0,
-    callerNames: Array.isArray(r.caller_names) ? r.caller_names.map(String) : [],
-    calleeNames: Array.isArray(r.callee_names) ? r.callee_names.map(String) : [],
+    callerNames: asList(r.caller_names).map(String),
+    calleeNames: asList(r.callee_names).map(String),
   };
 }
 
 /** get_file_outline: the declarations of a file in source order. */
 function outlineModel(result: unknown): Outline {
-  const r = (result || {}) as Raw;
+  const r = asRecord(result);
   return {
-    file: r.file_path || null,
+    file: textOrNull(r.file_path),
     items: tableRows(r).map(symbol),
     total: Number(r.total) || 0,
     hasMore: !!r.has_more,
     nextOffset: r.has_more ? (Number(r.offset) || 0) + (Number(r.returned) || 0) : null,
-    docs: Array.isArray(r.possibly_described_in) ? r.possibly_described_in.map(d => ({ section: d.section, file: d.file_path, line: d.start_line })) : [],
+    docs: asList(r.possibly_described_in).map(asRecord).map(d => ({ section: asText(d.section || ''), file: asText(d.file_path || ''), line: Number(d.start_line) || 0 })),
   };
 }
 
 // --- Risk ---
 
 function riskOf(value: unknown): Risk | null {
-  const v = String(value == null ? '' : value).toUpperCase();
-  return RISKS.includes(v as Risk) ? (v as Risk) : null;
+  const v = asText(value == null ? '' : value).toUpperCase();
+  return RISKS.find(risk => risk === v) || null;
 }
 
 function riskColor(value: unknown): string {
@@ -444,15 +449,15 @@ function riskColor(value: unknown): string {
 
 /** trace_path: { root, callers, callees } with each side sorted by hop. */
 function traceSides(result: unknown): TraceSides {
-  const r = (result || {}) as Raw;
+  const r = asRecord(result);
   const byHop = (a: KnowledgeSymbol, b: KnowledgeSymbol) => (a.hop || 0) - (b.hop || 0);
   return {
-    root: r.function != null ? String(r.function) : null,
+    root: r.function != null ? asText(r.function) : null,
     callers: tableRows(r.callers).map(symbol).sort(byHop),
     callees: tableRows(r.callees).map(symbol).sort(byHop),
     callersTotal: Number(r.callers_total) || 0,
     calleesTotal: Number(r.callees_total) || 0,
-    cursor: r.next_cursor || r.cursor || null,
+    cursor: textOrNull(r.next_cursor || r.cursor),
   };
 }
 
@@ -463,40 +468,41 @@ function traceSides(result: unknown): TraceSides {
  * the user opened that node). Leaves stack from the top; a parent sits in the
  * middle of its children. Edges point the way the calls go.
  */
-type WorkNode = Omit<TraceLayoutNode, 'x' | 'y'> & { x?: number; y?: number; kids?: WorkNode[]; row?: number };
+type WorkNode = { node: TraceLayoutNode; kids: WorkNode[]; row: number };
 
 function traceLayout(root: TraceTree | null, opts: { colWidth?: number; rowHeight?: number } = {}): TraceLayout {
   const colWidth = opts.colWidth || 200;
   const rowHeight = opts.rowHeight || 34;
-  const nodes: WorkNode[] = [];
+  const placed: WorkNode[] = [];
   const edges: TraceLayout['edges'] = [];
-  if (!root) return { nodes: nodes as TraceLayoutNode[], edges, width: 0, height: 0, minX: 0, maxX: 0 };
-  const rootNode: WorkNode = { id: 'root', qn: root.qn, name: root.name || shortName(root.qn), label: root.label || null, risk: riskOf(root.risk), side: 'root', depth: 0 };
+  if (!root) return { nodes: [], edges, width: 0, height: 0, minX: 0, maxX: 0 };
+  const top: WorkNode = { node: { id: 'root', qn: root.qn, name: root.name || shortName(root.qn), label: root.label || null, risk: riskOf(root.risk), side: 'root', depth: 0, x: 0, y: 0 }, kids: [], row: 0 };
 
   function place(list: TraceTreeNode[] | undefined, side: 'callers' | 'callees', depth: number, parentId: string, path: string): WorkNode[] {
-    const placed: WorkNode[] = [];
+    const column: WorkNode[] = [];
     for (const child of list || []) {
       const id = `${path}/${child.qn}`;
-      const node: WorkNode = { id, qn: child.qn, name: child.name || shortName(child.qn), label: child.label || null, risk: riskOf(child.risk), side, depth, expandable: child.children == null };
-      nodes.push(node);
+      const work: WorkNode = { node: { id, qn: child.qn, name: child.name || shortName(child.qn), label: child.label || null, risk: riskOf(child.risk), side, depth, expandable: child.children == null, x: (side === 'callers' ? -depth : depth) * colWidth, y: 0 }, kids: [], row: 0 };
+      placed.push(work);
       edges.push(side === 'callees' ? { from: parentId, to: id, side } : { from: id, to: parentId, side });
-      node.kids = place(child.children, side, depth + 1, id, id);
-      placed.push(node);
+      work.kids = place(child.children, side, depth + 1, id, id);
+      column.push(work);
     }
-    return placed;
+    return column;
   }
-  nodes.push(rootNode);
+  placed.push(top);
   const left = place(root.callers, 'callers', 1, 'root', 'c');
   const right = place(root.callees, 'callees', 1, 'root', 'e');
 
   function assignY(list: WorkNode[], next: number): number {
     let cursor = next;
-    for (const node of list) {
-      if (node.kids!.length) {
-        cursor = assignY(node.kids!, cursor);
-        node.row = (node.kids![0].row! + node.kids![node.kids!.length - 1].row!) / 2;
+    for (const work of list) {
+      if (work.kids.length) {
+        cursor = assignY(work.kids, cursor);
+        const spanned = work.kids.map(kid => kid.row);
+        work.row = (Math.min(...spanned) + Math.max(...spanned)) / 2;
       } else {
-        node.row = cursor;
+        work.row = cursor;
         cursor += 1;
       }
     }
@@ -506,23 +512,19 @@ function traceLayout(root: TraceTree | null, opts: { colWidth?: number; rowHeigh
   const rightRows = assignY(right, 0);
   const rows = Math.max(leftRows, rightRows, 1);
   // Centre the shorter side and the root on the taller one.
-  const shift = (list: WorkNode[], by: number): void => { for (const n of list) { n.row! += by; shift(n.kids!, by); } };
+  const shift = (list: WorkNode[], by: number): void => { for (const n of list) { n.row += by; shift(n.kids, by); } };
   if (leftRows < rows) shift(left, (rows - leftRows) / 2);
   if (rightRows < rows) shift(right, (rows - rightRows) / 2);
-  rootNode.row = (rows - 1) / 2;
+  top.row = (rows - 1) / 2;
 
   let minX = 0;
   let maxX = 0;
-  for (const node of nodes) {
-    const col = node.side === 'callers' ? -node.depth : node.depth;
-    node.x = col * colWidth;
-    node.y = node.row! * rowHeight;
+  for (const { node, row } of placed) {
+    node.y = row * rowHeight;
     minX = Math.min(minX, node.x);
     maxX = Math.max(maxX, node.x);
-    delete node.kids;
-    delete node.row;
   }
-  return { nodes: nodes as TraceLayoutNode[], edges, width: maxX - minX + colWidth, height: rows * rowHeight, minX, maxX };
+  return { nodes: placed.map(work => work.node), edges, width: maxX - minX + colWidth, height: rows * rowHeight, minX, maxX };
 }
 
 /** The tree with `children` set on the node at `path` (ids from traceLayout). */
@@ -531,18 +533,15 @@ function expandTrace(root: TraceTree, nodeId: string, children: TraceTreeNode[])
   const parts = nodeId.split('/');
   const sideKey = parts[0] === 'c' ? 'callers' : parts[0] === 'e' ? 'callees' : null;
   if (!sideKey) return root;
-  const copy = { ...root, [sideKey]: (root[sideKey] || []).map(n => ({ ...n })) } as TraceTree;
-  let list = copy[sideKey] as TraceTreeNode[];
-  let target: TraceTreeNode | null | undefined = null;
-  for (let i = 1; i < parts.length; i++) {
-    target = list.find(n => n.qn === parts[i]);
-    if (!target) return root;
-    if (i < parts.length - 1) {
-      target.children = (target.children || []).map(n => ({ ...n }));
-      list = target.children;
-    }
+  const list = (root[sideKey] || []).map(n => ({ ...n }));
+  const copy: TraceTree = { ...root, [sideKey]: list };
+  let target: TraceTreeNode | undefined = list.find(n => n.qn === parts[1]);
+  for (let i = 2; target && i < parts.length; i++) {
+    target.children = (target.children || []).map(n => ({ ...n }));
+    target = target.children.find(n => n.qn === parts[i]);
   }
-  target!.children = (children || []).map(n => ({ qn: n.qn, name: n.name, label: n.label, risk: n.risk }));
+  if (!target) return root;
+  target.children = (children || []).map(n => ({ qn: n.qn, name: n.name, label: n.label, risk: n.risk }));
   return copy;
 }
 
@@ -550,46 +549,46 @@ function expandTrace(root: TraceTree, nodeId: string, children: TraceTreeNode[])
 
 /** detect_changes (scope impact or files): what changed and what depends on it. */
 function impactModel(result: unknown): Impact {
-  const r = (result || {}) as Raw;
-  const impacted = (Array.isArray(r.impacted) ? r.impacted : tableRows(r.impacted)).map(item => ({
+  const r = asRecord(result);
+  const impacted = (isList(r.impacted) ? r.impacted.map(asRecord) : tableRows(r.impacted)).map(item => ({
     ...symbol(item),
-    via: item.via_qn != null ? String(item.via_qn) : null,
+    via: item.via_qn != null ? asText(item.via_qn) : null,
     viaName: item.via_qn != null ? shortName(item.via_qn) : null,
-    viaEdge: item.via_edge || null,
+    viaEdge: textOrNull(item.via_edge),
   }));
   return {
-    base: r.base || null,
-    mergeBase: r.merge_base || null,
-    changedFiles: Array.isArray(r.changed_files) ? r.changed_files.map(String) : [],
+    base: textOrNull(r.base),
+    mergeBase: textOrNull(r.merge_base),
+    changedFiles: asList(r.changed_files).map(String),
     changedTotal: Number(r.changed_total) || 0,
-    changedCursor: r.changed_has_more ? r.changed_next_cursor || null : null,
+    changedCursor: r.changed_has_more ? textOrNull(r.changed_next_cursor) : null,
     seeds: Number(r.seed_symbols) || 0,
     impacted,
     impactedTotal: Number(r.impacted_total) || 0,
-    impactedCursor: r.impacted_has_more ? r.impacted_next_cursor || null : null,
-    modules: (Array.isArray(r.impacted_modules) ? r.impacted_modules : []).map(m => ({ module: String(m.module), count: Number(m.count) || 0 })),
+    impactedCursor: r.impacted_has_more ? textOrNull(r.impacted_next_cursor) : null,
+    modules: asList(r.impacted_modules).map(asRecord).map(m => ({ module: String(m.module), count: Number(m.count) || 0 })),
     truncated: !!r.truncated,
   };
 }
 
 /** detect_changes with scope tests (experimental in CBM 0.12). */
 function testImpactModel(result: unknown): TestImpact {
-  const t = ((result && (result as Raw).test_impact) || {}) as Raw;
-  const totals = (t.totals || {}) as Raw;
+  const t = asRecord(asRecord(result).test_impact);
+  const totals = asRecord(t.totals);
   return {
-    decision: t.decision || null,
+    decision: textOrNull(t.decision),
     experimental: t.experimental !== false,
-    lanes: Array.isArray(t.lanes) ? t.lanes : [],
+    lanes: asList(t.lanes),
     tests: Number(totals.tests) || 0,
     suites: Number(totals.suites) || 0,
-    runAllReasons: Array.isArray(t.run_all_reasons) ? t.run_all_reasons.map(String) : [],
-    warnings: Array.isArray(t.warnings) ? t.warnings.map(w => (typeof w === 'string' ? w : JSON.stringify(w))) : [],
+    runAllReasons: asList(t.run_all_reasons).map(String),
+    warnings: asList(t.warnings).map(w => (typeof w === 'string' ? w : JSON.stringify(w))),
   };
 }
 
 // --- Architecture, schema, index status, coverage ---
 
-const ARCH_SECTIONS = [
+const ARCH_SECTIONS: readonly (readonly [key: string, title: string])[] = [
   ['languages', 'Languages'],
   ['packages', 'Packages'],
   ['entry_points', 'Entry points'],
@@ -604,51 +603,50 @@ const ARCH_SECTIONS = [
 
 /** get_architecture: its tables in a fixed order, cycles apart. */
 function architectureModel(result: unknown): Architecture {
-  const r = (result || {}) as Raw;
+  const r = asRecord(result);
   const sections: ArchitectureSection[] = [];
   for (const [key, title] of ARCH_SECTIONS) {
     const table = r[key];
-    if (!table || typeof table !== 'object') continue;
-    const columns = Array.isArray(table.cols) ? table.cols : [];
-    sections.push({ id: key, title, columns, rows: tableRows(table) });
+    if (!isRecord(table)) continue;
+    sections.push({ id: key, title, columns: asList(table.cols).map(String), rows: tableRows(table) });
   }
   return {
     nodes: Number(r.total_nodes) || 0,
     edges: Number(r.total_edges) || 0,
     sections,
-    cycles: Array.isArray(r.cycles) ? r.cycles.map(c => ({ size: Number(c.size) || (c.members || []).length, members: (c.members || []).map(String) })) : [],
+    cycles: asList(r.cycles).map(asRecord).map(c => ({ size: Number(c.size) || asList(c.members).length, members: asList(c.members).map(String) })),
     cyclesTotal: r.cycles_total != null ? Number(r.cycles_total) : null,
   };
 }
 
 /** get_graph_schema: node kinds and relationships with their counts. */
 function schemaModel(result: unknown): Schema {
-  const r = (result || {}) as Raw;
-  const list = (v: unknown, key: string) => (Array.isArray(v) ? v.map(x => ({ [key]: String(x[key]), count: Number(x.count) || 0 })) : tableRows(v).map(x => ({ [key]: String(x[key]), count: Number(x.count) || 0 })));
-  return { labels: list(r.node_labels, 'label') as Schema['labels'], edges: list(r.edge_types, 'type') as Schema['edges'], adr: !!r.adr_present };
+  const r = asRecord(result);
+  const counted = (v: unknown): Raw[] => (isList(v) ? v.map(asRecord) : tableRows(v));
+  return { labels: counted(r.node_labels).map(x => ({ label: String(x.label), count: Number(x.count) || 0 })), edges: counted(r.edge_types).map(x => ({ type: String(x.type), count: Number(x.count) || 0 })), adr: !!r.adr_present };
 }
 
 function countOf(block: unknown, key = 'count'): number {
-  return block && typeof block === 'object' ? Number((block as Raw)[key]) || 0 : 0;
+  return Number(asRecord(block)[key]) || 0;
 }
 
 /** index_status, short: readiness, size, freshness, cross-repo links and gaps. */
 function indexSummary(status: unknown): IndexSummary {
-  const s = (status || {}) as Raw;
-  const cross = s.cross_repo || {};
-  const notIndexed = s.not_indexed || {};
+  const s = asRecord(status);
+  const cross = asRecord(s.cross_repo);
+  const notIndexed = asRecord(s.not_indexed);
   return {
-    status: s.status || null,
+    status: textOrNull(s.status),
     nodes: Number(s.nodes) || 0,
     edges: Number(s.edges) || 0,
-    indexedAt: s.indexed_at || null,
-    root: s.root_path || null,
+    indexedAt: textOrNull(s.indexed_at),
+    root: textOrNull(s.root_path),
     crossRepo: {
-      status: cross.status || 'never_run',
-      lastRunAt: cross.last_run_at || null,
-      targets: Array.isArray(cross.targets) ? cross.targets.map(String) : [],
+      status: asText(cross.status || 'never_run'),
+      lastRunAt: textOrNull(cross.last_run_at),
+      targets: asList(cross.targets).map(String),
       edges: Number(cross.total_cross_edges) || 0,
-      outcome: cross.outcome || null,
+      outcome: textOrNull(cross.outcome),
     },
     gaps: {
       partial: countOf(s.parse_partial),
@@ -657,13 +655,13 @@ function indexSummary(status: unknown): IndexSummary {
       files: countOf(notIndexed, 'files_count'),
       dirs: countOf(notIndexed, 'dirs_count'),
     },
-    docs: s.doc_links && typeof s.doc_links === 'object' ? { mentions: Number(s.doc_links.mentions) || 0 } : null,
+    docs: isRecord(s.doc_links) ? { mentions: Number(s.doc_links.mentions) || 0 } : null,
   };
 }
 
 /** The first folder of a path in a graph ('.' for a file at its top). */
 function topFolder(p: unknown): string {
-  const parts = String(p || '').split('/').filter(Boolean);
+  const parts = asText(p || '').split('/').filter(Boolean);
   return parts.length > 1 ? parts[0] : '.';
 }
 
@@ -702,15 +700,15 @@ function dirsByName(dirs: string[]): DirGroup[] {
  * rows came, and `complete` whether a list is the whole of it.
  */
 function indexGaps(status: unknown): IndexGaps {
-  const s = (status || {}) as Raw;
-  const entry = (f: unknown): Raw => (typeof f === 'string' ? { path: f } : (f || {}) as Raw);
-  const files = <T>(block: Raw | undefined, fn: (f: Raw) => T): T[] => (block && Array.isArray(block.files) ? block.files.map(f => fn(entry(f))) : []);
+  const s = asRecord(status);
+  const entry = (f: unknown): Raw => (typeof f === 'string' ? { path: f } : asRecord(f));
+  const files = <T>(block: unknown, fn: (f: Raw) => T): T[] => asList(asRecord(block).files).map(f => fn(entry(f)));
   const blocks = [s.parse_partial, s.parse_unusable, s.skipped, s.not_indexed];
-  const partial = files(s.parse_partial, f => ({ path: String(f.path || ''), ranges: f.error_ranges ? String(f.error_ranges) : null }));
-  const unusable = files(s.parse_unusable, f => ({ path: String(f.path || ''), reason: f.reason || f.error || null }));
-  const skipped = files(s.skipped, f => ({ path: String(f.path || ''), reason: f.reason || null }));
-  const notIndexed = files(s.not_indexed, f => ({ path: String(f.path || ''), reason: f.reason || null }));
-  const notIndexedDirs = Array.isArray(s.not_indexed?.dirs) ? s.not_indexed.dirs.map((d: unknown) => String(typeof d === 'string' ? d : (d as Raw | null)?.path || '')).filter(Boolean) : [];
+  const partial = files(s.parse_partial, f => ({ path: asText(f.path || ''), ranges: f.error_ranges ? asText(f.error_ranges) : null }));
+  const unusable = files(s.parse_unusable, f => ({ path: asText(f.path || ''), reason: textOrNull(f.reason || f.error) }));
+  const skipped = files(s.skipped, f => ({ path: asText(f.path || ''), reason: textOrNull(f.reason) }));
+  const notIndexed = files(s.not_indexed, f => ({ path: asText(f.path || ''), reason: textOrNull(f.reason) }));
+  const notIndexedDirs = asList(asRecord(s.not_indexed).dirs).map(d => asText(typeof d === 'string' ? d : asRecord(d).path || '')).filter(Boolean);
   // The lists can be cut short; the counts are whole (never below what was listed).
   const counts = {
     partial: Math.max(countOf(s.parse_partial), partial.length),
@@ -720,8 +718,8 @@ function indexGaps(status: unknown): IndexGaps {
     notIndexedDirs: Math.max(countOf(s.not_indexed, 'dirs_count'), notIndexedDirs.length),
   };
   const listed = { partial: partial.length, unusable: unusable.length, skipped: skipped.length, notIndexed: notIndexed.length, notIndexedDirs: notIndexedDirs.length };
-  const complete = {} as IndexGaps['complete'];
-  for (const key of Object.keys(counts) as (keyof GapCounts)[]) complete[key] = listed[key] >= counts[key];
+  const whole = (key: keyof GapCounts): boolean => listed[key] >= counts[key];
+  const complete = { partial: whole('partial'), unusable: whole('unusable'), skipped: whole('skipped'), notIndexed: whole('notIndexed'), notIndexedDirs: whole('notIndexedDirs') };
   // Why files were left out, from the rows listed.
   const reasons = new Map<string, number>();
   for (const f of notIndexed) reasons.set(f.reason || 'other', (reasons.get(f.reason || 'other') || 0) + 1);
@@ -731,30 +729,30 @@ function indexGaps(status: unknown): IndexGaps {
     skipped,
     notIndexed,
     notIndexedDirs,
-    truncated: blocks.some(b => b && b.truncated) || Object.values(complete).some(c => !c),
+    truncated: blocks.some(b => asRecord(b).truncated) || Object.values(complete).some(c => !c),
     counts,
     listed,
     complete,
     dirsByName: dirsByName(notIndexedDirs),
     partialByFolder: byTopFolder(partial.map(f => f.path)),
     reasons: [...reasons].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
-    note: s.coverage_note || null,
+    note: textOrNull(s.coverage_note),
   };
 }
 
 /** knowledge.modules(): each repository inside a folder and where its code is. */
 function modulesModel(result: unknown): Modules {
-  const r = (result || {}) as Raw;
-  const list = (Array.isArray(r.modules) ? r.modules : []).map(m => ({
-    path: String(m.path || ''),
-    rel: String(m.rel || ''),
-    kind: ['submodule', 'clone', 'checkout'].includes(m.kind) ? m.kind : 'clone',
-    state: ['own', 'in', 'out', 'unknown'].includes(m.state) ? m.state : 'unknown',
+  const r = asRecord(result);
+  const modules = asList(r.modules).map(asRecord).map(m => ({
+    path: asText(m.path || ''),
+    rel: asText(m.rel || ''),
+    kind: (['submodule', 'clone', 'checkout'] satisfies ModuleKind[]).find(kind => kind === m.kind) || 'clone',
+    state: (['own', 'in', 'out', 'unknown'] satisfies ModuleState[]).find(state => state === m.state) || 'unknown',
     gaps: Number(m.gaps) || 0,
-    graph: m.graph ? String(m.graph) : null,
+    graph: m.graph ? asText(m.graph) : null,
     attached: !!m.attached,
   }));
-  return { modules: list, limited: !!r.limited };
+  return { modules, limited: !!r.limited };
 }
 
 const MODULE_STATE_TEXT: Readonly<Record<ModuleState, string>> = Object.freeze({
@@ -768,34 +766,34 @@ const MODULE_KIND_TEXT: Readonly<Record<ModuleKind, string>> = Object.freeze({ s
 
 /** check_index_coverage: each path asked about, and what to do with it. */
 function coverageModel(result: unknown): Coverage {
-  const r = (result || {}) as Raw;
+  const r = asRecord(result);
   return {
-    signal: r.signal || null,
-    indexedAt: r.indexed_at || null,
-    caveat: r.caveat || null,
-    paths: (Array.isArray(r.paths) ? r.paths : []).map(p => ({
-      path: String(p.path || p.requested_path || ''),
-      status: p.status || null,
-      freshness: p.freshness || null,
-      action: p.recommended_action || null,
-      details: (Array.isArray(p.coverage) ? p.coverage : []).map((c: Raw) => ({ path: c.path || null, kind: c.kind || null, detail: c.detail || null })),
+    signal: textOrNull(r.signal),
+    indexedAt: textOrNull(r.indexed_at),
+    caveat: textOrNull(r.caveat),
+    paths: asList(r.paths).map(asRecord).map(p => ({
+      path: asText(p.path || p.requested_path || ''),
+      status: textOrNull(p.status),
+      freshness: textOrNull(p.freshness),
+      action: textOrNull(p.recommended_action),
+      details: asList(p.coverage).map(asRecord).map(c => ({ path: textOrNull(c.path), kind: textOrNull(c.kind), detail: textOrNull(c.detail) })),
     })),
-    scopes: Array.isArray(r.scopes) ? r.scopes : [],
+    scopes: asList(r.scopes),
     hasMore: !!r.has_more,
   };
 }
 
 /** query_graph: columns and rows as CBM gives them, with paging. */
 function queryTable(result: unknown): QueryTable {
-  const r = (result || {}) as Raw;
-  const columns = Array.isArray(r.columns) ? r.columns.map(String) : Array.isArray(r.cols) ? r.cols.map(String) : [];
+  const r = asRecord(result);
+  const columns = (isList(r.columns) ? r.columns : asList(r.cols)).map(String);
   return {
     columns,
-    rows: Array.isArray(r.rows) ? r.rows.map(row => (Array.isArray(row) ? row : columns.map(c => row?.[c]))) : [],
+    rows: asList(r.rows).map(row => (isList(row) ? row : columns.map(c => asRecord(row)[c]))),
     total: Number(r.total) || 0,
     hasMore: !!r.has_more,
     truncated: !!r.truncated,
-    cursor: r.next_cursor || null,
+    cursor: textOrNull(r.next_cursor),
   };
 }
 
@@ -803,24 +801,24 @@ function queryTable(result: unknown): QueryTable {
 function cellText(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'string') return value;
-  try { return JSON.stringify(value); } catch { return String(value); }
+  try { return JSON.stringify(value); } catch { return asText(value); }
 }
 
 // --- ADR ---
 
 /** manage_adr outline: the headings. */
 function adrOutline(result: unknown): AdrOutline {
-  const r = (result || {}) as Raw;
+  const r = asRecord(result);
   return {
-    headings: (Array.isArray(r.headings) ? r.headings : []).map(h => ({
+    headings: asList(r.headings).map(asRecord).map(h => ({
       level: Number(h.level) || 1,
-      title: String(h.heading || '').replace(/^#+\s*/, ''),
+      title: asText(h.heading || '').replace(/^#+\s*/, ''),
       start: Number(h.start_line) || null,
       end: Number(h.end_line) || null,
     })),
     lines: Number(r.total_lines) || 0,
     hasMore: !!r.sections_has_more,
-    empty: !r.full_content_available && !(Array.isArray(r.headings) && r.headings.length),
+    empty: !r.full_content_available && !asList(r.headings).length,
   };
 }
 
@@ -841,7 +839,7 @@ function utf8Bytes(text: string | null | undefined): number {
 // --- Compare ---
 
 function withoutProject(qn: unknown, project: string): string {
-  const text = String(qn || '');
+  const text = asText(qn || '');
   if (project && text === project) return '';
   if (project && text.startsWith(project + '.')) return text.slice(project.length + 1);
   return text;
@@ -854,27 +852,29 @@ function withoutProject(qn: unknown, project: string): string {
  * the result is partial.
  */
 function compareModel(result: unknown): Comparison {
-  const r = (result || {}) as Raw;
-  const baseName = r.base?.project || '';
-  const targetName = r.target?.project || '';
-  const nodeKey = (n: Raw, project: string) => `${n.label || ''}|${withoutProject(n.qualified_name, project)}`;
-  const edgeKey = (e: Raw, project: string) => `${e.type || ''}|${withoutProject(e.source?.qualified_name, project)}|${withoutProject(e.target?.qualified_name, project)}`;
-  const list = (block: Raw | undefined): Raw[] => (block && Array.isArray(block.items) ? block.items : []);
-  const nodesAdded = list(r.nodes?.added);
-  const nodesRemoved = list(r.nodes?.removed);
-  const edgesAdded = list(r.edges?.added);
-  const edgesRemoved = list(r.edges?.removed);
+  const r = asRecord(result);
+  const base = asRecord(r.base), target = asRecord(r.target);
+  const nodes = asRecord(r.nodes), edges = asRecord(r.edges);
+  const baseName = asText(base.project || ''), targetName = asText(target.project || '');
+  const end = (e: Raw, side: 'source' | 'target', project: string) => withoutProject(asRecord(e[side]).qualified_name, project);
+  const nodeKey = (n: Raw, project: string) => `${asText(n.label || '')}|${withoutProject(n.qualified_name, project)}`;
+  const edgeKey = (e: Raw, project: string) => `${asText(e.type || '')}|${end(e, 'source', project)}|${end(e, 'target', project)}`;
+  const list = (block: unknown): Raw[] => asList(asRecord(block).items).map(asRecord);
+  const nodesAdded = list(nodes.added);
+  const nodesRemoved = list(nodes.removed);
+  const edgesAdded = list(edges.added);
+  const edgesRemoved = list(edges.removed);
   const removedNodeKeys = new Set(nodesRemoved.map(n => nodeKey(n, baseName)));
   const addedNodeKeys = new Set(nodesAdded.map(n => nodeKey(n, targetName)));
   const removedEdgeKeys = new Set(edgesRemoved.map(e => edgeKey(e, baseName)));
   const addedEdgeKeys = new Set(edgesAdded.map(e => edgeKey(e, targetName)));
   const node = (n: Raw, project: string): KnowledgeSymbol => ({ ...symbol({ qn: withoutProject(n.qualified_name, project) || project, label: n.label, file: n.file_path === '{}' ? null : n.file_path }) });
-  const edge = (e: Raw, project: string) => ({ type: e.type || null, from: shortName(withoutProject(e.source?.qualified_name, project)), to: shortName(withoutProject(e.target?.qualified_name, project)), fromFile: e.source?.file_path === '{}' ? null : e.source?.file_path || null });
+  const edge = (e: Raw, project: string) => ({ type: textOrNull(e.type), from: shortName(end(e, 'source', project)), to: shortName(end(e, 'target', project)), fromFile: asRecord(e.source).file_path === '{}' ? null : textOrNull(asRecord(e.source).file_path) });
   const isStructural = (n: Raw) => n.label === 'Project' || n.label === 'Branch';
-  const partial = [r.nodes?.added, r.nodes?.removed, r.edges?.added, r.edges?.removed].some(b => b && b.truncated);
+  const partial = [nodes.added, nodes.removed, edges.added, edges.removed].some(b => asRecord(b).truncated);
   return {
-    base: { project: baseName, nodes: Number(r.base?.node_count) || 0, edges: Number(r.base?.edge_count) || 0, generation: r.base?.generation || null },
-    target: { project: targetName, nodes: Number(r.target?.node_count) || 0, edges: Number(r.target?.edge_count) || 0, generation: r.target?.generation || null },
+    base: { project: baseName, nodes: Number(base.node_count) || 0, edges: Number(base.edge_count) || 0, generation: textOrNull(base.generation) },
+    target: { project: targetName, nodes: Number(target.node_count) || 0, edges: Number(target.edge_count) || 0, generation: textOrNull(target.generation) },
     addedNodes: nodesAdded.filter(n => !isStructural(n) && !removedNodeKeys.has(nodeKey(n, targetName))).map(n => node(n, targetName)),
     removedNodes: nodesRemoved.filter(n => !isStructural(n) && !addedNodeKeys.has(nodeKey(n, baseName))).map(n => node(n, baseName)),
     addedEdges: edgesAdded.filter(e => !removedEdgeKeys.has(edgeKey(e, targetName)) && e.type !== 'HAS_BRANCH').map(e => edge(e, targetName)),
@@ -900,7 +900,7 @@ function jobActive(job: IndexJob | null | undefined): boolean {
 
 /** "2026-11-23T11:25:16Z" → a short relative time ("5 min ago"), for status lines. */
 function ago(iso: string | null | undefined, now?: number): string {
-  const t = Date.parse(iso as string);
+  const t = Date.parse(String(iso));
   if (!Number.isFinite(t)) return '';
   const s = Math.max(0, Math.round(((now == null ? Date.now() : now) - t) / 1000));
   if (s < 60) return 'just now';

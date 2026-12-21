@@ -39,6 +39,7 @@ function donateLabel(amount: string): string {
   return '€' + amount;
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 const count = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0);
 
 /**
@@ -48,7 +49,7 @@ const count = (value: unknown): number => (typeof value === 'number' && Number.i
  * donated.
  */
 function donateState(saved: unknown): DonateState {
-  const s = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>;
+  const s = isRecord(saved) ? saved : {};
   return {
     usageMs: count(s.usageMs),
     showAtMs: count(s.showAtMs) || DONATE_EVERY_MS,

@@ -576,10 +576,6 @@
    "kind": "border",
    "text": "rgba(200,176,224,0.15)"
   },
-  "--axc-border-8088ff": {
-   "kind": "border",
-   "text": "#8088ff"
-  },
   "--axc-plain-80c0e0": {
    "kind": "plain",
    "text": "#80c0e0"
@@ -2206,6 +2202,10 @@
   },
   "--axc-plain-8088ff": {
    "kind": "plain",
+   "text": "#8088ff"
+  },
+  "--axc-border-8088ff": {
+   "kind": "border",
    "text": "#8088ff"
   },
   "--axc-plain-000000-2": {

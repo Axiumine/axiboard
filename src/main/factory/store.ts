@@ -39,6 +39,12 @@ const SCHEMA = `
     at TEXT NOT NULL,
     PRIMARY KEY (projectId, itemKey)
   );
+  CREATE TABLE IF NOT EXISTS factory_known (
+    projectId TEXT NOT NULL,
+    itemKey TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    PRIMARY KEY (projectId, itemKey)
+  );
   CREATE TABLE IF NOT EXISTS factory_quota (
     key TEXT PRIMARY KEY,
     data TEXT NOT NULL,
@@ -65,7 +71,14 @@ function prepareAll(db: Database.Database) {
       VALUES (@projectId, @id, @seq, @stage, @data, @updatedAt)
       ON CONFLICT(projectId, id) DO UPDATE SET seq = @seq, stage = @stage, data = @data, updatedAt = @updatedAt
     `),
-    maxSeq: db.prepare<[string], { seq: number }>('SELECT COALESCE(MAX(seq), 0) AS seq FROM factory_jobs WHERE projectId = ?'),
+    maxSeq: db.prepare<[string, string], { seq: number }>(`
+      SELECT COALESCE(MAX(seq), 0) AS seq FROM (
+        SELECT seq FROM factory_jobs WHERE projectId = ? UNION ALL SELECT seq FROM factory_known WHERE projectId = ?)`),
+    deleteJob: db.prepare<[string, string]>('DELETE FROM factory_jobs WHERE projectId = ? AND id = ?'),
+    deleteEvents: db.prepare<[string, string]>('DELETE FROM factory_events WHERE projectId = ? AND jobId = ?'),
+    know: db.prepare<[string, string, number]>(`
+      INSERT INTO factory_known (projectId, itemKey, seq) VALUES (?, ?, ?) ON CONFLICT(projectId, itemKey) DO UPDATE SET seq = MAX(seq, excluded.seq)`),
+    known: db.prepare<[string], { itemKey: string }>('SELECT itemKey FROM factory_known WHERE projectId = ? ORDER BY itemKey'),
     addEvent: db.prepare<[string, string, string, string, string]>('INSERT INTO factory_events (projectId, jobId, at, kind, data) VALUES (?, ?, ?, ?, ?)'),
     events: db.prepare<[string, string, number], { at: string; kind: string; data: string }>(
       'SELECT at, kind, data FROM factory_events WHERE projectId = ? AND jobId = ? ORDER BY rowid DESC LIMIT ?'),
@@ -76,6 +89,7 @@ function prepareAll(db: Database.Database) {
     `),
     marks: db.prepare<[string], { itemKey: string }>('SELECT itemKey FROM factory_marks WHERE projectId = ? ORDER BY itemKey'),
     mark: db.prepare<[string, string, string]>('INSERT OR REPLACE INTO factory_marks (projectId, itemKey, at) VALUES (?, ?, ?)'),
+    forget: ['factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'factory_known'].map(table => db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`)),
     unmark: db.prepare<[string, string]>('DELETE FROM factory_marks WHERE projectId = ? AND itemKey = ?'),
     quota: db.prepare<[string], { data: string }>('SELECT data FROM factory_quota WHERE key = ?'),
     saveQuota: db.prepare<[string, string, string]>(`
@@ -103,14 +117,18 @@ function jobOf(row: { data: string }): FactoryJob | null {
   }
 }
 
+type Deleted = Pick<FactoryJob, 'id' | 'seq' | 'item'>;
+
 export class FactoryStore {
   readonly #stmts: ReturnType<typeof prepareAll>;
   readonly #now: () => Date;
+  readonly #deleteJobs: (projectId: string, jobs: readonly Deleted[]) => void;
 
   constructor(db: Database.Database, { now = () => new Date() }: FactoryStoreOptions = {}) {
     db.exec(SCHEMA);
     this.#stmts = prepareAll(db);
     this.#now = now;
+    this.#deleteJobs = db.transaction((projectId: string, jobs: readonly Deleted[]) => { for (const job of jobs) this.#deleteJob(projectId, job); });
   }
 
   /** The jobs of a project, oldest first. */
@@ -130,9 +148,28 @@ export class FactoryStore {
     this.#stmts.saveJob.run({ projectId: job.projectId, id: job.id, seq: job.seq, stage: job.stage, data: JSON.stringify(job), updatedAt: job.updatedAt });
   }
 
-  /** The number of the next job of a project: one after the highest, 1 when there is none. */
+  /** The number of the next job of a project: one after the highest there ever was, 1 when there was none. */
   nextSeq(projectId: string): number {
-    return Number(fieldsOf(this.#stmts.maxSeq.get(projectId)).seq) + 1;
+    return Number(fieldsOf(this.#stmts.maxSeq.get(projectId, projectId)).seq) + 1;
+  }
+
+  /**
+   * Deletes some jobs, with their events. Their work items stay known: the autopilot does not start again what was merged or
+   * rejected, and no other job gets their number (its branch is named after it).
+   */
+  deleteJobs(projectId: string, jobs: readonly Deleted[]): void {
+    this.#deleteJobs(projectId, jobs);
+  }
+
+  #deleteJob(projectId: string, { id, seq, item }: Deleted): void {
+    this.#stmts.know.run(projectId, item.key, seq);
+    this.#stmts.deleteEvents.run(projectId, id);
+    this.#stmts.deleteJob.run(projectId, id);
+  }
+
+  /** The keys of the work items whose jobs were deleted. */
+  knownItems(projectId: string): string[] {
+    return this.#stmts.known.all(projectId).map(({ itemKey }) => itemKey);
   }
 
   addEvent(projectId: string, jobId: string, kind: string, data: unknown): void {
@@ -162,6 +199,11 @@ export class FactoryStore {
     // eslint-disable-next-line sonarjs/no-selector-parameter -- the contract of the store is setMark(projectId, key, on): the engine and the IPC call it so
     if (on) this.#stmts.mark.run(projectId, key, this.#now().toISOString());
     else this.#stmts.unmark.run(projectId, key);
+  }
+
+  /** Deletes all there is of a project; its jobs' files are job-files.ts's. */
+  forgetProject(projectId: string): void {
+    for (const table of this.#stmts.forget) table.run(projectId);
   }
 
   /** The last good usage reading kept for an account (its config folder), as it was saved; undefined when there is none. */

@@ -658,4 +658,11 @@ contextBridge.exposeInMainWorld('api', {
   onActivityChanged: (callback) => {
     ipcRenderer.on('activity-changed', (_event, projectId) => callback(projectId));
   },
+  getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
+  compactDatabase: () => ipcRenderer.invoke('compact-database'),
+  getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),
+  deleteOldProjectData: (projectId, day, parts) => ipcRenderer.invoke('delete-old-project-data', projectId, day, parts),
+  onDatabaseChanged: (callback) => {
+    ipcRenderer.on('database-changed', () => callback());
+  },
 });

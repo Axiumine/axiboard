@@ -1223,7 +1223,7 @@ function updateProject(id: string, patch: Record<string, unknown>): number {
   return updatePatch('projects', PROJECT_PATCH_KEYS, id, patch);
 }
 
-const deleteProjectTx = db.transaction((id: string) => {
+const deleteProjectTx = db.transaction((id: string, clean?: () => void) => {
   stmts.assignmentClearProject.run(id);
   stmts.tracksDeleteByProject.run(id);
   stmts.schedulesDeleteByProject.run(id);
@@ -1234,7 +1234,7 @@ const deleteProjectTx = db.transaction((id: string) => {
   stmts.planRevisionsDeleteByProject.run(id);
   stmts.planEntriesDeleteByProject.run(id);
   stmts.planImportsDeleteByProject.run(id);
-  stmts.projectDelete.run(id);
+  stmts.projectDelete.run(id); clean?.();
 });
 
 // --- Plan links ---
@@ -1252,8 +1252,8 @@ function rekeyPlanLinks(fromId: string, toId: string): number {
   return stmts.planLinksRekey.run(toId, fromId).changes;
 }
 
-function deleteProject(id: string): void {
-  deleteProjectTx(id);
+function deleteProject(id: string, clean?: () => void): void {
+  deleteProjectTx(id, clean);
 }
 
 // --- The plan (plan-store.ts) ---

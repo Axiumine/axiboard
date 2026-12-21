@@ -15,6 +15,7 @@ const paths = require('../testing/paths');
 const { createActivity } = require(paths.file('src/main/app/activity-wiring'));
 const { FactoryStore } = require(paths.file('src/main/factory/store'));
 const { createJobFiles } = require(paths.file('src/main/factory/job-files'));
+const { sessionFiled } = require(paths.file('src/main/project-hooks'));
 const { createRemoteApi } = require(paths.file('src/main/remote-api'));
 
 let dir;
@@ -43,6 +44,7 @@ function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {} } = {}
   const parts = createActivity(ipc.ipcMain, {
     db,
     projects: {
+      onProjectCreated: (hear) => { log.created = hear; },
       planTools: () => ({ read: (id) => { log.planReads.push(id); return plan; } }),
       resolveScheduleLaunch: () => ({ schedule: { id: 'weekly', prompt: '/review-sessions' }, target: { projectPath: app, projectId: 'p1' }, runtime: 'claude' }),
       recordScheduleRun: () => true,
@@ -266,4 +268,13 @@ test('a phone is refused what is not well formed, and the history, which stays o
   assert.equal(await refused('save-activity-setting', ['p1', 'cost', 'yes']), 'Wrong parameter 3 for save-activity-setting');
   assert.equal(await refused('download-history', ['p1', {}]), 'Not available remotely: download-history');
   assert.deepEqual(calls, []);
+});
+
+test('the transcripts are looked at again when a project is made, and when a session is filed under one', () => {
+  const { log } = rig();
+  assert.deepEqual(log.again, []);
+  log.created({ projectId: 'p2' });
+  assert.deepEqual(log.again, ['all']);
+  sessionFiled();
+  assert.deepEqual(log.again, ['all', 'all']);
 });

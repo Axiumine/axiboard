@@ -64,6 +64,18 @@
           ]
         },
         {
+          "method": "getProjectData",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onDatabaseChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getActivitySettings",
           "args": [
             "p1"
@@ -71,6 +83,18 @@
         },
         {
           "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getProjectData",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onDatabaseChanged",
           "args": [
             "[fn]"
           ]

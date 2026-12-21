@@ -175,3 +175,36 @@ test('jobs started since a moment are counted by the time they left the queue', 
   assert.equal(store.startedSince(P, '2027-01-01T00:00:00.000Z'), 0);
   assert.equal(store.startedSince('nobody', '2000-01-01T00:00:00.000Z'), 0);
 });
+
+test('deleted jobs go with their events; their items stay known, and their numbers used', () => {
+  const { store } = setup();
+  for (const seq of [1, 2, 3]) {
+    store.saveJob(job(seq, { item: { key: `todo:${seq}` } }));
+    store.addEvent(P, `00${seq}-job`, 'k', null);
+  }
+  store.deleteJobs(P, store.listJobs(P).slice(1));
+  assert.deepEqual(store.listJobs(P).map(({ seq }) => seq), [1]);
+  assert.deepEqual([store.events(P, '001-job').length, store.events(P, '003-job').length], [1, 0]);
+  assert.deepEqual(store.knownItems(P), ['todo:2', 'todo:3']);
+  assert.equal(store.nextSeq(P), 4);
+  // The same item again, with a later job that is deleted too: it is known by the higher number.
+  store.saveJob(job(4, { item: { key: 'todo:2' } }));
+  store.deleteJobs(P, [store.getJob(P, '004-job')]);
+  assert.deepEqual([store.knownItems(P), store.nextSeq(P)], [['todo:2', 'todo:3'], 5]);
+});
+
+test('a project that is forgotten leaves nothing, and the others stay', () => {
+  const { db, store } = setup();
+  for (const projectId of [P, 'other']) {
+    store.saveJob(job(1, { projectId, item: { key: 'todo:1' } }));
+    store.saveJob(job(2, { projectId, item: { key: 'todo:2' } }));
+    store.deleteJobs(projectId, [store.getJob(projectId, '002-job')]);
+    store.addEvent(projectId, '001-job', 'k', null);
+    store.saveSettings(projectId, defaultFactorySettings());
+    store.setMark(projectId, 'todo:1', true);
+  }
+  store.forgetProject(P);
+  for (const table of ['factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'factory_known']) {
+    assert.deepEqual(db.prepare(`SELECT projectId FROM ${table}`).all().map(({ projectId }) => projectId), ['other'], table);
+  }
+});

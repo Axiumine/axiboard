@@ -8126,7 +8126,8 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .ws-search-opt:hover { background: var(--axc-plain-ffffff12); color: var(--axc-plain-d8d8f0); }
 .ws-search-opt.on { color: var(--axc-plain-e8e8ff); background: rgb(from var(--accent) r g b / 0.24); border-color: rgb(from var(--accent) r g b / 0.6); }
 .ws-search-opt:focus-visible, .ws-search-replace-toggle:focus-visible, .ws-search-details-toggle:focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
-.ws-search-details-row { display: flex; justify-content: flex-end; margin: -2px 0 -2px; }
+.ws-search-details-row { display: flex; align-items: center; justify-content: space-between; }
+.ws-search-ignored { width: auto; padding: 0 6px; font: inherit; font-size: 11px; }
 .ws-search-details-toggle {
   width: 24px;
   height: 16px;

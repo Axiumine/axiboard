@@ -8998,13 +8998,7 @@
     }
   },
   "src/renderer/views/project-flows/flows.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
     "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
       "count": 1
     },
     "complexity": {
@@ -13103,11 +13097,6 @@
     },
     "sonarjs/no-nested-conditional": {
       "count": 4
-    }
-  },
-  "test/project-remove-flow.test.js": {
-    "sonarjs/no-nested-conditional": {
-      "count": 1
     }
   },
   "test/project-search.test.js": {

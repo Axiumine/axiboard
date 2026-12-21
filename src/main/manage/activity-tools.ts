@@ -32,6 +32,7 @@ interface SearchArgs extends Span { text?: string; tool?: string; failed?: boole
 interface ActivityArgs extends Span { sessionId?: string; project?: string }
 
 const NO_PROJECT = 'Your session is in no project: name one, or a session.';
+const NOT_KEPT = 'This session is in no project: what is done is kept only for the sessions of a project.';
 const NO_INDEX = 'The index of the actions is turned off in the settings of this project.';
 const NO_ACTION = 'There is no action with this id among those you may read.';
 const NOT_A_TIME = 'must be a time such as 2026-01-31T09:00:00Z.';
@@ -64,7 +65,9 @@ export class ActivityTools {
     if (sessionId !== undefined) {
       // By the id it has now: Codex and OpenCode give a session another one after it has started.
       const id = this.isReadable(caller, sessionId) ? sessionId : reads.readableId(caller, sessionId);
-      return { ids: [id], projectId: service.projectOf(id) ?? null };
+      const projectId = service.projectOf(id) ?? null;
+      if (projectId === null && !service.isKept(id)) refuse(NOT_KEPT);
+      return { ids: [id], projectId };
     }
     const project = reads.projectToRead(caller, given) ?? refuse(NO_PROJECT);
     if (!service.settings(project.id).index) refuse(NO_INDEX);

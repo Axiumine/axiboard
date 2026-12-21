@@ -18,6 +18,7 @@ import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import { createActivity } from './app/activity-wiring';
+import { createMaintenance } from './app/maintenance-wiring';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
@@ -131,7 +132,6 @@ protocol.registerSchemesAsPrivileged(PREVIEW_SCHEMES);
 const { createTaskManager } = require('./task-manager') as typeof import('./task-manager');
 const { createProcessMonitor } = require('./process-monitor') as typeof import('./process-monitor');
 
-
 // --- The app's own updates, from one release to the next (app-updates.ts) ---
 const { AppUpdates, findUpdater, hasCertificate } = require('./app-updates') as typeof import('./app-updates');
 const appUpdates = new AppUpdates({
@@ -148,9 +148,7 @@ const dbModule = require('./db') as DbModule;
 const {
   getMeta, getAllMeta, toggleStar, setPinnedOrder, setName, setArchived,
   isCachePopulated, getAllCached, getCachedByFolder, getCachedSessionInfo: getCachedSession, upsertCachedSessions,
-  updateCachedAiTitle,
-  deleteCachedSession, deleteCachedFolder,
-  getAllFolderMeta, setFolderMeta,
+  updateCachedAiTitle, deleteCachedSession, deleteCachedFolder, getAllFolderMeta, setFolderMeta,
   upsertSearchEntries, updateSearchTitle, deleteSearchSession, deleteSearchFolder, deleteSearchType,
   searchByType, isSearchIndexPopulated, searchFtsRecreated,
   getSetting, setSetting, deleteSetting,
@@ -1562,6 +1560,8 @@ const activity = createActivity(ipcMain, {
   db: dbModule, projects, indexer: sessionIndexer, launcher: sessionLauncher, settingsFor: effectiveSettings, transcripts, wrappers: { guarded, guardedEvent }, emit, addSink,
   dialog, windowOf: windowOfPage, downloads: () => app.getPath('downloads'), appVersion: app.getVersion(),
 });
+// The care of the database (app/maintenance-wiring.ts).
+const maintenance = createMaintenance(ipcMain, { powerMonitor, db: dbModule, projects, activity: activity.service, wrappers: { guarded }, emit, indexer: sessionIndexer, log, isUpdating: () => appUpdates.state.phase === 'installing' });
 
 // --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---
 // What a running session may do to others and see of the app. main.ts's state is read when something happens.
@@ -2083,7 +2083,7 @@ app.whenReady().then(() => runStartup(log, [
   ['search index', () => { if (searchFtsRecreated) populateCacheViaWorker(); }],
   // It looks for a new version after the launch, and every few hours.
   ['updates', () => appUpdates.start()],
-  ['factory', factory.start],
+  ['factory', factory.start], ['database', () => { maintenance.start(); }],
   // The Dock icon: the main window, also when only a file window is open.
   ['dock icon', () => app.on('activate', () => (!mainWindow || mainWindow.isDestroyed() ? createWindow() : showWindow(mainWindow)))],
 ], 'window'));
@@ -2125,6 +2125,6 @@ app.on('will-quit', () => {
   runSteps(log, 'quit', [
     // A language server still there after its shutdown and exit messages goes now.
     ['language servers', () => lspManager.killAll()],
-    ['database', closeDb],
+    ['database', () => { maintenance.beforeClosing(); closeDb(); }],
   ]);
 });

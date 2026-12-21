@@ -16,6 +16,7 @@ delete process.env.XDG_DATA_HOME;
 delete process.env.CLAUDE_CONFIG_DIR;
 
 const srcPaths = require('../testing/paths');
+require('../testing/compiler-worker'); // before the fake Worker of these tests
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');

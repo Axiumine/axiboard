@@ -196,6 +196,8 @@ describe('the sidebar', () => {
     expect(here().data.page.kind).toBe('caches');
     await click('[data-act="nav-runners"]');
     expect(here().data.page.kind).toBe('runners');
+    await click('[data-act="nav-pending"]');
+    expect(here().data.page.kind).toBe('pending');
     await click('[data-act="nav-deployments"]');
     expect(here().data.page.kind).toBe('deployments');
     // With no page of their own to draw them, these pages leave the area empty.

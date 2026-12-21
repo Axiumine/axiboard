@@ -21,9 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote have the Database section and the Data group too, with this version on the computer.
 - GH Actions, in a project's Git tab, has a Pending jobs page (under Management): every job of the repository that has not started, with how long it has waited and why (runners busy or offline, no runner with its labels, waiting for approval, a concurrency group, GitHub's own queue), as the Axirunners dashboard shows it but read through the GitHub CLI with your own login, with no GitHub App and no exporter. The Columns button chooses which columns the table shows, and the choice is kept.
 
+- The search of a project's Files tab has **Include ignored files**: it looks in the files Git ignores too, such as `.env`, which it left out without saying so. `node_modules` and the build folders stay out.
+
 ### Fixed
 
 - Removing a project deletes what the database holds of it: the activity of its agents, the reviews, and the jobs of its software factory with their files. They stayed for good. A project whose factory has jobs that are not over is not removed, and says which. Only the sessions of a project are read into the activity.
+- Node Knowledge: a search in the code that finds nothing says that the graph leaves out the files Git ignores, and opens the same search over them in the Files tab.
 - A Claude session is no longer said to have finished while it still works: Claude Code 2.1.348 marks its title idle in the middle of a turn, and Axiboard now waits for the end its progress report gives, so the real end of the turn is announced.
 - On a new install, a project made before any Claude session shows in the list, and so do projects whose folders have no session yet, as soon as the first index of the sessions is done.
 - Axiboard Mobile: a drag on the terminal scrolls a program that fills the screen (Claude Code in full screen, OpenCode, vim) back to the start of its history. It moved only the part of the screen that does not fit on the phone.

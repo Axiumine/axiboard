@@ -17,7 +17,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent
 import { escapeHtml } from '../../ui/utils';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { SearchForm, SearchResults, SummaryText } from './SearchParts';
-import { replaceNotice } from './search-notice';
+import { noResultsText, replaceNotice } from './search-notice';
 import type { MatchLine, SearchResultsView, SearchRow } from './SearchParts';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { activeElementInPage } from '../sidebar/owner-document';
@@ -37,7 +37,7 @@ import { currentFilesRoot, filesSideView, filesState as tabFilesState, filesUi a
 
 export const FILES_SEARCH_DEBOUNCE_MS = 300;
 export const FILES_SEARCH_PAGE = 2500; // match rows drawn at once; "Show more" draws the next ones
-export const SEARCH_OPTION_KEYS: string[] = ['query', 'replace', 'matchCase', 'wholeWord', 'isRegex', 'preserveCase', 'include', 'exclude', 'showReplace', 'showDetails'];
+export const SEARCH_OPTION_KEYS: string[] = ['query', 'replace', 'matchCase', 'wholeWord', 'isRegex', 'preserveCase', 'include', 'exclude', 'includeIgnored', 'showReplace', 'showDetails'];
 // Preserve Case, as the editor's find bar draws it (editor/find.mjs).
 export const PRESERVE_CASE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5.6 11.5h-1.2l-.7-2H1.2l-.7 2H-.6L2 3.8h1.1zM3.4 8.4 2.5 5.6l-1 2.8zM7 3.8h2.7c1.6 0 2.4.7 2.4 1.9 0 .8-.4 1.3-1.1 1.6.9.2 1.4.9 1.4 1.8 0 1.5-1 2.4-2.7 2.4H7zm1.1 3.2h1.4c.9 0 1.4-.4 1.4-1.1s-.5-1.1-1.4-1.1H8.1zm0 3.5h1.6c1 0 1.6-.5 1.6-1.3s-.6-1.2-1.6-1.2H8.1z"/><path d="M13 13h3v1h-3z"/></svg>';
 
@@ -71,15 +71,15 @@ export interface SearchResults { ok?: boolean; files?: SearchFile[]; limitHit?: 
 /** What a root's search keeps: the form, the results and the bookkeeping of the run. */
 export interface SearchState {
   query: string; replace: string; matchCase: boolean; wholeWord: boolean; isRegex: boolean; preserveCase: boolean;
-  include: string; exclude: string; showReplace: boolean; showDetails: boolean;
+  include: string; exclude: string; includeIgnored: boolean; showReplace: boolean; showDetails: boolean;
   results: SearchResults | null; error: string; notice: string; running: boolean; request: number;
   collapsed: Set<string>; shown: number; timer: ReturnType<typeof setTimeout> | null;
   pending?: boolean; focusOnRender?: boolean;
 }
-export interface SearchOptions { query: string; isRegex: boolean; matchCase: boolean; wholeWord: boolean; preserveCase: boolean; include: string; exclude: string }
+export interface SearchOptions { query: string; isRegex: boolean; matchCase: boolean; wholeWord: boolean; preserveCase: boolean; include: string; exclude: string; includeIgnored: boolean }
 interface ReplyOfReplace { ok?: boolean; error?: string; replaced?: number; files?: number; skipped?: { path: string; reason: string }[]; timedOut?: boolean }
 type Container = HTMLElement | null | undefined;
-type OptionFlag = 'matchCase' | 'wholeWord' | 'isRegex' | 'preserveCase';
+type OptionFlag = 'matchCase' | 'wholeWord' | 'isRegex' | 'preserveCase' | 'includeIgnored';
 
 export function filesSearchState(project: FilesProject, root: string): SearchState {
   const state = filesState(project, root);
@@ -87,7 +87,7 @@ export function filesSearchState(project: FilesProject, root: string): SearchSta
     const last = filesUi(project).lastSearch || {};
     state.search = {
       query: '', replace: '', matchCase: false, wholeWord: false, isRegex: false, preserveCase: false,
-      include: '', exclude: '', showReplace: false, showDetails: false,
+      include: '', exclude: '', includeIgnored: false, showReplace: false, showDetails: false,
       ...last,
       results: null, error: '', notice: '', running: false, request: 0,
       collapsed: new Set(), shown: FILES_SEARCH_PAGE, timer: null,
@@ -99,7 +99,7 @@ export function filesSearchState(project: FilesProject, root: string): SearchSta
 }
 
 export function searchOptionsOf(s: Pick<SearchState, keyof SearchOptions>): SearchOptions {
-  return { query: s.query, isRegex: s.isRegex, matchCase: s.matchCase, wholeWord: s.wholeWord, preserveCase: !!s.preserveCase, include: s.include, exclude: s.exclude };
+  return { query: s.query, isRegex: s.isRegex, matchCase: s.matchCase, wholeWord: s.wholeWord, preserveCase: !!s.preserveCase, include: s.include, exclude: s.exclude, includeIgnored: s.includeIgnored };
 }
 
 export function rememberSearch(project: FilesProject, s: SearchState): void {
@@ -108,14 +108,14 @@ export function rememberSearch(project: FilesProject, s: SearchState): void {
   filesUi(project).lastSearch = last as Partial<SearchState>;
 }
 
-/** Open the Search view of the Files tab (Find in Folder… gives a folder to include). */
-export function openFilesSearch(project: FilesProject, { root = null, include = null, replace = false }: { root?: string | null; include?: string | null; replace?: boolean } = {}): void {
+/** Open the Search view of the Files tab (Find in Folder… gives a folder to include, Node Knowledge what to find). */
+export function openFilesSearch(project: FilesProject, { root = null, include = null, replace = false, find }: { root?: string | null; include?: string | null; replace?: boolean; find?: Partial<SearchOptions> } = {}): void {
   const ui = filesUi(project);
   if (root) ui.root = root;
   const s = filesSearchState(project, root || currentFilesRoot(project));
+  Object.assign(s, find);
   if (include !== null) {
-    s.include = include;
-    if (include) s.showDetails = true;
+    Object.assign(s, { include, showDetails: s.showDetails || !!include });
     s.pending = !!s.query;
   }
   if (replace) s.showReplace = true;
@@ -176,7 +176,7 @@ export function renderFilesSearch(project: FilesProject, root: string, container
       key={++searchFormDraws}
       query={s.query} replace={s.replace} include={s.include} exclude={s.exclude}
       showReplace={s.showReplace} showDetails={s.showDetails}
-      matchCase={s.matchCase} wholeWord={s.wholeWord} isRegex={s.isRegex} preserveCase={!!s.preserveCase}
+      matchCase={s.matchCase} wholeWord={s.wholeWord} isRegex={s.isRegex} preserveCase={!!s.preserveCase} includeIgnored={s.includeIgnored}
       keys={{ matchCase: key('⌥⌘C', 'Alt+C'), wholeWord: key('⌥⌘W', 'Alt+W'), isRegex: key('⌥⌘R', 'Alt+R'), preserveCase: key('⌥⌘P', 'Alt+P'), replaceAll: key('⌥⌘↩', 'Ctrl+Alt+Enter') }}
       icons={{
         replaceToggle: s.showReplace ? PICONS.chevronDown(12) : PICONS.chevronRight(12),
@@ -308,7 +308,7 @@ function summaryText(s: SearchState): string {
   const { files, matches } = searchCounts(s.results);
   let text = matches
     ? `${matches} result${matches === 1 ? '' : 's'} in ${files} file${files === 1 ? '' : 's'}`
-    : 'No results found. Review your settings for configured exclusions and check your gitignore files.';
+    : noResultsText(s.includeIgnored);
   if (s.results.limitHit) text += s.results.timedOut ? ' — the search stopped early, narrow it to see the rest' : ' — more results than shown, narrow the search';
   if (s.notice) text = `${s.notice} ${text}`;
   return text;

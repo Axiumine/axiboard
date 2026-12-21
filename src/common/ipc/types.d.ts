@@ -4,6 +4,7 @@
 // until typed; what is checked is that a member exists and how it is called (an on* takes a callback and returns its unsubscribe).
 import type { GenUiRecord } from '../genui-types';
 import type { GithubStar } from '../repository';
+import type { ActivityApi } from './activity-api';
 import type { CommandsApi } from './commands-api';
 import type { FactoryApi } from './factory-api';
 import type { NotificationsApi } from './notifications-api';
@@ -21,7 +22,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends CommandsApi, FactoryApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<unknown>;
   getGithubStar(): Promise<GithubStar>;
   getGitlabMergeRequests(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;

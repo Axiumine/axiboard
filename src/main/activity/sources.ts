@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The transcripts whose actions are to be read: those of the sessions Axiboard
+// lists, and those of their subagents, which the lists leave out. Claude Code
+// keeps a subagent's in a folder named after its session; Codex among the
+// others, naming its parent; OpenCode in its database.
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Harness, SessionRow } from '../harnesses/types';
+import { scanLines } from '../jsonl-scan';
+import { parseLine, recordOf, textOf } from './events';
+import type { OpencodeMessage } from './extract-opencode';
+import type { SessionFacts } from './store';
+
+/** The part of the OpenCode harness that is not every harness's. */
+export interface OpencodeSource {
+  childSessionIds(sessionId: string): string[];
+  readMessagesSince(sessionId: string, cursor: number): { messages: OpencodeMessage[]; cursor: number; reset: boolean };
+}
+
+/** One transcript to read. */
+export interface Source {
+  /** Its path, or `opencode:<session>` for a session of OpenCode's database. */
+  path: string;
+  /** Changes when there is more to read. */
+  stamp: string;
+  agent: string | null;
+  facts: SessionFacts;
+}
+
+export type ListedSession = Pick<SessionRow, 'sessionId' | 'folder' | 'projectPath' | 'runtime' | 'sessionFile' | 'aiTitle' | 'summary'>;
+
+export const OPENCODE = 'opencode:';
+
+/** What a file is now, or null when it is not there. */
+export function stampOf(file: string): string | null {
+  try {
+    const { size, mtimeMs } = fs.statSync(file);
+    return `${size}:${mtimeMs}`;
+  } catch {
+    return null;
+  }
+}
+
+function transcriptsIn(dir: string): string[] {
+  try {
+    return fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.jsonl')).map(file => path.join(dir, file));
+  } catch {
+    return [];
+  }
+}
+
+export const factsOf = (row: ListedSession): SessionFacts => ({
+  sessionId: row.sessionId, cli: row.runtime || 'claude', projectPath: row.projectPath, title: row.aiTitle || row.summary || null,
+});
+
+function fileSource(file: string, agent: string | null, facts: SessionFacts): Source[] {
+  const stamp = stampOf(file);
+  return stamp === null ? [] : [{ path: file, stamp, agent, facts }];
+}
+
+function claudeSources(row: ListedSession, file: string): Source[] {
+  const facts = factsOf(row);
+  const agents = transcriptsIn(path.join(path.dirname(file), row.sessionId, 'subagents'));
+  return [
+    ...fileSource(file, null, facts),
+    ...agents.flatMap(agent => fileSource(agent, path.basename(agent, '.jsonl').replace(/^agent-/, ''), facts)),
+  ];
+}
+
+function opencodeSources(row: ListedSession, harness: Harness & OpencodeSource): Source[] {
+  const facts = factsOf(row);
+  const source = (sessionId: string, agent: string | null): Source => ({
+    path: `${OPENCODE}${sessionId}`, stamp: String(harness.sessionStamp?.({ sessionId }) ?? ''), agent, facts,
+  });
+  return [source(row.sessionId, null), ...harness.childSessionIds(row.sessionId).map(id => source(id, id))];
+}
+
+/** The transcripts of a listed session. */
+export function sourcesOf(row: ListedSession, harness: Harness): Source[] {
+  if (harness.id === 'opencode') return opencodeSources(row, harness as Harness & OpencodeSource);
+  const file = harness.transcriptPath(row);
+  if (!file) return [];
+  return harness.id === 'claude' ? claudeSources(row, file) : fileSource(file, null, factsOf(row));
+}
+
+/** The thread that started a Codex subagent, from the first line of its rollout; null for a thread of the user's. */
+export function codexParent(file: string): string | null {
+  let parent: string | null = null;
+  try {
+    scanLines(file, 0, (line) => {
+      parent = textOf(recordOf(parseLine(line)?.payload).parent_thread_id) || null;
+      return false;
+    });
+  } catch {
+    return null;
+  }
+  return parent;
+}

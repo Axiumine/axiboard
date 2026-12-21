@@ -24,6 +24,7 @@ import { existsSync, statSync, type Stats } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
+import { toolCall } from './opencode-tool-names';
 import { decodeField, statusFields } from './status-record';
 import type { Harness, LaunchArgsInput, PendingLaunch, TitleState, EntriesSince, SessionRow } from './types';
 
@@ -113,9 +114,6 @@ interface ViewerEntry {
   message: { role: string; content: unknown[] };
   isApiErrorMessage?: boolean;
 }
-
-type ToolInput = Record<string, unknown>;
-type ToolMapper = (input: ToolInput) => [string, unknown];
 
 const id = 'opencode';
 const label = 'OpenCode';
@@ -421,53 +419,6 @@ function readSessionRow(locator: string, folder: string) {
 
 // --- Viewer ---
 
-// OpenCode's tool names and arguments, mapped onto Claude's so the viewer (and
-// the phone's tool details) show them without knowing which CLI ran them.
-// Sessions imported from 1.x keep their old names (bash, task, list) and
-// camelCase paths, so both are accepted.
-function pathOf(input: ToolInput): unknown {
-  return input.path ?? input.filePath;
-}
-
-function defined(obj: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
-}
-
-const TOOL_MAP: Record<string, ToolMapper> = {
-  shell: input => ['Bash', input],
-  bash: input => ['Bash', input],
-  edit: input => ['Edit', defined({
-    file_path: pathOf(input), old_string: input.oldString, new_string: input.newString, replace_all: input.replaceAll,
-  })],
-  write: input => ['Write', defined({ file_path: pathOf(input), content: input.content })],
-  read: input => ['Read', defined({ file_path: pathOf(input), offset: input.offset, limit: input.limit })],
-  glob: input => ['Glob', defined({ pattern: input.pattern, path: input.path })],
-  grep: input => ['Grep', defined({ pattern: input.pattern, path: input.path, glob: input.include })],
-  list: input => ['LS', defined({ path: input.path })],
-  patch: input => ['apply_patch', input.patchText ?? ''],
-  apply_patch: input => ['apply_patch', input.patchText ?? ''],
-  webfetch: input => ['WebFetch', defined({ url: input.url, prompt: input.format })],
-  websearch: input => ['WebSearch', defined({ query: input.query })],
-  subagent: input => ['Task', defined({ subagent_type: input.agent, description: input.description, prompt: input.prompt })],
-  task: input => ['Task', defined({ subagent_type: input.agent ?? input.subagent_type, description: input.description, prompt: input.prompt })],
-  todowrite: input => ['TodoWrite', input],
-  question: input => ['AskUserQuestion', {
-    ...input,
-    questions: Array.isArray(input.questions)
-      ? (input.questions as Array<Record<string, unknown>>).map(({ multiple, ...q }) => defined({ ...q, multiSelect: multiple }))
-      : input.questions,
-  }],
-  skill: input => ['Skill', defined({ skill: input.id ?? input.name })],
-};
-
-function toolCall(part: Part): { name: string; input: unknown } {
-  const raw = part.state?.input;
-  const map: ToolMapper | undefined = part.name === undefined ? undefined : TOOL_MAP[part.name];
-  if (!map || !raw || typeof raw !== 'object') return { name: part.name || 'tool', input: raw ?? '' };
-  const [name, input] = map(raw as ToolInput);
-  return { name, input };
-}
-
 function resultText(content: unknown): string {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
@@ -548,7 +499,12 @@ const CONVERSATION = new Set<string>(['user', 'assistant']);
  * cursor beyond the session's last message starts over, with `reset` set.
  */
 function readEntriesSince(row: Partial<SessionRow> | null | undefined, cursor = 0): EntriesSince {
-  const sessionId = row?.sessionId;
+  const { messages, ...where } = readMessagesSince(row?.sessionId, cursor);
+  return { entries: toViewerEntries(messages), ...where };
+}
+
+/** The same, as the messages themselves: what the activity index reads (activity/extract-opencode.ts). */
+function readMessagesSince(sessionId: string | undefined, cursor: number): { messages: ReturnType<typeof withParts>; cursor: number; reset: boolean } {
   let start = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
   let reset = false;
   const max = get<{ last: number | null }>('SELECT MAX(seq) AS last FROM session_message WHERE session_id = ?', sessionId)?.last ?? 0;
@@ -569,7 +525,7 @@ function readEntriesSince(row: Partial<SessionRow> | null | undefined, cursor = 
     ready.push(m);
     next = m.seq;
   }
-  return { entries: toViewerEntries(ready), cursor: next, reset };
+  return { messages: ready, cursor: next, reset };
 }
 
 // --- Activity signalling ---
@@ -710,6 +666,11 @@ function parentSessionId(sessionId: string): string | null {
   return sessionColumn(sessionId, 'parent_id');
 }
 
+/** The subagents a session started. */
+function childSessionIds(sessionId: string): string[] {
+  return all<{ id: string }>('SELECT id FROM session_v2 WHERE parent_id = ? ORDER BY time_created', sessionId).map(r => r.id);
+}
+
 /** The folder a session is in now, as OpenCode has it, or null when there is no such session. */
 function sessionFolder(sessionId: string): string | null {
   return sessionColumn(sessionId, 'directory');
@@ -742,7 +703,7 @@ const harness = {
   listFolders, folderPath, folderForProject, deriveProjectPath,
   listTranscripts, sessionIdFromPath, transcriptPath,
   folderExists, folderStamp, listSessionStamps, sessionStamp,
-  readSessionFile, toViewerEntries, readEntriesSince,
+  readSessionFile, toViewerEntries, readEntriesSince, readMessagesSince, childSessionIds,
 };
 
 // Checked against the interface without the excess-property check: each

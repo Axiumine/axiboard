@@ -9,6 +9,7 @@
 // are one read.
 
 import { Worker } from 'node:worker_threads';
+import type { ActionText } from './activity/read-action';
 import { worker } from './app-paths';
 import type { RecentEntries, TranscriptRow } from './transcript-ops';
 import type { ConversationPart, TranscriptEntry, TranscriptRead } from './transcript-reader';
@@ -82,6 +83,11 @@ class TranscriptReads {
   /** The entries at the end of the transcript, from the first of at least `messages` messages on. */
   recent(row: TranscriptRow, messages: number): Promise<RecentEntries> {
     return this.#read('recent', row, { messages });
+  }
+
+  /** What one tool call was given and what it answered: `path` is the transcript it is in, a subagent's or the session's. */
+  action(row: TranscriptRow, action: { path: string; callId: string }): Promise<ActionText> {
+    return this.#read('action', row, { action });
   }
 
   /**

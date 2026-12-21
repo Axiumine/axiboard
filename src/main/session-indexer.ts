@@ -7,6 +7,8 @@ interface JobArgs {
   force?: boolean;
   folders?: string[];
   harnessId?: string;
+  /** Read the actions in the transcripts for a while (activity/scan.ts): of what the passes before found, or of everything. */
+  activity?: 'found' | 'all';
 }
 
 /** The worker's answer to a job (index-sessions.js posts { type: 'done', ...result }). */
@@ -14,6 +16,8 @@ interface IndexResult {
   error?: string;
   changed?: boolean;
   count?: number;
+  /** After a turn of reading the actions: the transcripts read, and those left for the next turns. */
+  activity?: { read: number; left: number };
   [field: string]: unknown;
 }
 
@@ -36,6 +40,8 @@ interface SessionIndexerOptions {
   projectsDir: string;
   onStatus?: (text: string, state: StatusState) => void;
   onChanged?: () => void;
+  /** After each turn of reading the actions; without it they are not read. */
+  onActivity?: (progress: { read: number; left: number }) => void;
   onError?: (err: unknown) => void;
   /** How long a job may go without a sign of life before its worker is ended. */
   silenceLimitMs?: number;
@@ -60,6 +66,7 @@ class SessionIndexer {
   options: { projectsDir: string };
   onStatus: (text: string, state: StatusState) => void;
   onChanged: () => void;
+  onActivity: SessionIndexerOptions['onActivity'];
   onError: (err: unknown) => void;
   silenceLimitMs: number;
   restartPauseMs: number;
@@ -74,10 +81,11 @@ class SessionIndexer {
   watchdog: ReturnType<typeof setTimeout> | null;
   resumeTimer: ReturnType<typeof setTimeout> | null;
 
-  constructor({ projectsDir, onStatus = () => {}, onChanged = () => {}, onError = console.error, silenceLimitMs = SILENCE_LIMIT_MS, restartPauseMs = RESTART_PAUSE_MS }: SessionIndexerOptions) {
+  constructor({ projectsDir, onStatus = () => {}, onChanged = () => {}, onActivity, onError = console.error, silenceLimitMs = SILENCE_LIMIT_MS, restartPauseMs = RESTART_PAUSE_MS }: SessionIndexerOptions) {
     this.options = { projectsDir };
     this.onStatus = onStatus;
     this.onChanged = onChanged;
+    this.onActivity = onActivity;
     this.onError = onError;
     this.silenceLimitMs = silenceLimitMs;
     this.restartPauseMs = restartPauseMs;
@@ -104,6 +112,8 @@ class SessionIndexer {
   }
   folder(folder: string): Promise<IndexResult> { return this.enqueue(`folder:${folder}`, { folders: [folder] }); }
   titles(harnessId: string): Promise<IndexResult> { return this.enqueue(`titles:${harnessId}`, { harnessId }); }
+  /** Reads the actions in the transcripts, those of every session when `scope` is 'all'. The lists of sessions come first, always. */
+  activity(scope: 'found' | 'all' = 'found'): Promise<IndexResult> { return this.enqueue(`activity:${scope}`, { activity: scope }); }
 
   enqueue(key: string, args: JobArgs): Promise<IndexResult> {
     if (this.pending.has(key)) return this.pending.get(key)!.promise;
@@ -176,7 +186,17 @@ class SessionIndexer {
         : msg.count ? `Indexed ${msg.count} sessions` : 'Sessions up to date', msg.error ? 'error' : 'done'));
     }
     job.resolve(msg);
+    this.readActions(job, msg);
     this.start();
+  }
+
+  /** The actions are read after the sessions, a turn at a time behind the other jobs, until none is left. */
+  readActions(job: Job, msg: IndexResult): void {
+    const { onActivity } = this;
+    if (!onActivity || msg.error || job.args.harnessId) return;
+    const { activity } = msg;
+    if (activity) this.tell(() => onActivity(activity));
+    if (!activity || activity.left > 0) void this.activity();
   }
 
   /** Whether the job ends the first full pass (a populate or a reconcile that did not fail), which is then over. */

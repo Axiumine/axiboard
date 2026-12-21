@@ -5,6 +5,7 @@
 // 'once'`, a task that runs at the minute of its `runAt` and never again.
 // Main and the renderer ask here, and get schedule-time's own answer for any
 // other timing. Pure functions, no timers, no I/O.
+import { narrowed } from './narrow';
 import * as ScheduleTimeModule from './schedule-time';
 
 /** A schedule row's timing fields, as far as they are read here. */
@@ -40,10 +41,13 @@ interface RepeatingTimes {
 
 const MINUTE_MS = 60 * 1000;
 
+const hasDefault = (value: object): value is { default: unknown } => 'default' in value;
+const isRepeatingTimes = (value: unknown): value is RepeatingTimes => typeof value === 'object' && value !== null && 'EVERY_VALUES' in value;
+
 /** schedule-time's API: a classic script for the pages, a CommonJS module for main. */
 function repeating(): RepeatingTimes {
-  const module = ScheduleTimeModule as unknown as { default?: unknown };
-  return (module.default ?? module) as RepeatingTimes;
+  const module: object = ScheduleTimeModule;
+  return narrowed((hasDefault(module) && module.default) || module, isRepeatingTimes, 'the repeating times of schedule-time');
 }
 
 /** The choices of the dialog: the repeating ones, then the one-shot. */

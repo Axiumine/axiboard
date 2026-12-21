@@ -14,7 +14,8 @@ export type InvokeName = {
   [K in TableMemberName]: (typeof API_TABLE)[K]['kind'] extends 'invoke' ? K : never;
 }[TableMemberName];
 
-type Listener = (event: unknown, ...args: unknown[]) => unknown;
+// Every function is one of these, whatever arguments it names: ipcMain calls it with the ones the page sent.
+type Listener = (...args: never) => unknown;
 
 /** What handle() needs of ipcMain. */
 export interface HandleTarget {
@@ -26,5 +27,5 @@ export function handle<K extends InvokeName>(
   name: K,
   listener: (event: unknown, ...args: Parameters<WindowApi[K]>) => unknown,
 ): void {
-  ipcMain.handle(API_TABLE[name].channel, listener as Listener);
+  ipcMain.handle(API_TABLE[name].channel, listener);
 }

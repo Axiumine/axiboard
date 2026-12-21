@@ -143,7 +143,7 @@ const vendor = (src) => src.startsWith('../node_modules/') || /^(codemirror-bund
  */
 const classicIslandsTag = (html) => html.replace(
   /<script\b[^>]*\btype="module"[^>]*\bsrc="\.\/islands\/([\w-]+)\.tsx?"[^>]*>\s*<\/script\s*>/g,
-  (_all, page) => `<script src="islands-${page}.js"></script>`,
+  (/** @type {string} */ _all, /** @type {string} */ page) => `<script src="islands-${page}.js"></script>`,
 );
 
 /** @param {string} page */

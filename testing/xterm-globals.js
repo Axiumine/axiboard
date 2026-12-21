@@ -30,9 +30,9 @@ function xtermGlobalsPlugin() {
   const aliases = xtermAliases();
   return {
     name: 'xterm-globals',
-    /** @param {any} build */
+    /** @param {import('esbuild').PluginBuild} build */
     setup(build) {
-      build.onResolve({ filter: /^@xterm\// }, (/** @type {any} */ args) => (args.path in aliases ? { path: aliases[args.path] } : undefined));
+      build.onResolve({ filter: /^@xterm\// }, (args) => (args.path in aliases ? { path: aliases[args.path] } : undefined));
     },
   };
 }

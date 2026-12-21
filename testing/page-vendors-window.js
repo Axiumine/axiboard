@@ -15,9 +15,9 @@ const path = require('node:path');
 function pageVendorsWindowPlugin() {
   return {
     name: 'page-vendors-window',
-    /** @param {any} build */
+    /** @param {import('esbuild').PluginBuild} build */
     setup(build) {
-      build.onLoad({ filter: /[\\/]src[\\/]renderer[\\/]app[\\/]page-vendors\.ts$/ }, (/** @type {any} */ args) => ({
+      build.onLoad({ filter: /[\\/]src[\\/]renderer[\\/]app[\\/]page-vendors\.ts$/ }, (args) => ({
         contents: `${fs.readFileSync(args.path, 'utf8')}\nbindPageVendors(() => (typeof window !== 'undefined' ? window : globalThis));\n`,
         loader: 'ts',
         resolveDir: path.dirname(args.path),

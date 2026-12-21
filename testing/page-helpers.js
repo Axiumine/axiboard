@@ -59,8 +59,19 @@ const WORLD_ICONS = ['utils.js', 'tool-window.js', 'cli-table.js'];
 const NAMES = ['utils.js', 'icons.js', 'tool-window.js'];
 
 const KEY = Symbol.for('axiboard.testing.pageHelpers');
-/** @type {{ dir?: string }} */
-const shared = /** @type {any} */ (globalThis)[KEY] || (/** @type {any} */ (globalThis)[KEY] = {});
+/** @type {(holder: unknown) => holder is { dir?: string }} */
+const isShared = (holder) => typeof holder === 'object' && holder !== null;
+/** What every copy of this module in the process shares, made by the first. */
+function sharedState() {
+  /** @type {unknown} */
+  const held = Reflect.get(globalThis, KEY);
+  if (isShared(held)) return held;
+  /** @type {{ dir?: string }} */
+  const made = {};
+  Reflect.set(globalThis, KEY, made);
+  return made;
+}
+const shared = sharedState();
 
 /** The folder the scripts are written to (once per process; removed when it ends). */
 function build() {
@@ -70,7 +81,9 @@ function build() {
   const run = spawnSync(process.execPath, [path.join(__dirname, 'page-helpers-build.js'), JSON.stringify(ENTRIES), JSON.stringify(WORLD_ICONS)], { cwd: APP_DIR, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (run.status !== 0) throw new Error(`page-helpers: the helper scripts could not be built: ${run.stderr}`);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-page-helpers-'));
-  for (const [name, text] of Object.entries(JSON.parse(run.stdout))) fs.writeFileSync(path.join(dir, name), /** @type {string} */ (text));
+  /** @type {Record<string, string>} */
+  const built = JSON.parse(run.stdout);
+  for (const [name, text] of Object.entries(built)) fs.writeFileSync(path.join(dir, name), text);
   process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* the temp folder goes with the system's */ } });
   shared.dir = dir;
   return dir;

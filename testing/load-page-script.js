@@ -10,40 +10,47 @@
 // tells a page from main: it then puts its names on `window`, or on globalThis when there is no window.
 const Module = require('node:module');
 
+/** @typedef {(this: { exports: unknown }, content: string, filename: string) => unknown} Compile */
+
 /**
  * @param {string} file absolute path of the module
  * @param {{ window?: Record<string, unknown> | null }} [options] the page's window; none: the module uses globalThis
  * @returns {Record<string, unknown>} what the module set on the window (or globalThis) while it loaded
  */
 function loadAsPageScript(file, { window = null } = {}) {
-  const root = /** @type {Record<string, unknown>} */ (window || globalThis);
+  /** @type {Record<string | symbol, unknown>} */
+  const root = window || globalThis;
   const before = new Set(Reflect.ownKeys(root));
   const hadWindow = 'window' in globalThis;
-  const previousWindow = /** @type {{ window?: unknown }} */ (globalThis).window;
-  if (window) /** @type {{ window?: unknown }} */ (globalThis).window = window;
-  else delete (/** @type {{ window?: unknown }} */ (globalThis)).window;
+  /** @type {{ window?: unknown }} */
+  const world = globalThis;
+  const previousWindow = world.window;
+  if (window) world.window = window;
+  else delete world.window;
   // _compile is not in the public types: the loader's own hook, wrapped for the one file.
-  const proto = /** @type {{ _compile(this: { exports: unknown }, content: string, filename: string): unknown }} */ (/** @type {unknown} */ (Module.prototype));
-  const compile = proto._compile;
-  proto._compile = function (content, filename) {
+  /** @type {Compile} */
+  const compile = Reflect.get(Module.prototype, '_compile');
+  /** @type {Compile} */
+  const wrapped = function (content, filename) {
     if (filename === file) this.exports = null;
     return compile.call(this, content, filename);
   };
+  Reflect.set(Module.prototype, '_compile', wrapped);
   try {
     delete require.cache[file];
     require(file);
   } finally {
-    proto._compile = compile;
+    Reflect.set(Module.prototype, '_compile', compile);
     delete require.cache[file];
-    if (hadWindow) /** @type {{ window?: unknown }} */ (globalThis).window = previousWindow;
-    else delete (/** @type {{ window?: unknown }} */ (globalThis)).window;
+    if (hadWindow) world.window = previousWindow;
+    else delete world.window;
   }
-  /** @type {Record<string, unknown>} */
+  /** @type {Record<string | symbol, unknown>} */
   const added = {};
   for (const key of Reflect.ownKeys(root)) {
     if (before.has(key)) continue;
-    added[/** @type {string} */ (key)] = root[/** @type {string} */ (key)];
-    if (!window) delete root[/** @type {string} */ (key)];
+    added[key] = root[key];
+    if (!window) delete root[key];
   }
   return added;
 }

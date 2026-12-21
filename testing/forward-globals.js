@@ -49,6 +49,7 @@ const WRAPS_FORWARDED = ['views/grid/grid-view'];
  * Owners' accessors of what an island makes (R23g): in these bundles each returns an object whose properties are
  * the page's global functions of those names (a test's stubs), as the bare names were read. Their other exports
  * stay real. (renderer-classic.js marks the same with `name(object)` in page-global-imports.json.)
+ * @type {Record<string, string[]>}
  */
 const ACCESSORS_FORWARDED = { 'views/settings/SettingsPanel': ['settingsMain'] };
 
@@ -67,6 +68,7 @@ const REPLACED = {
 
 /** The names a module exports as functions (declarations and arrow consts). @param {string} source */
 function exportedFunctions(source) {
+  /** @type {Set<string>} */
   const names = new Set();
   for (const m of source.matchAll(/^export\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/gm)) names.add(m[1]);
   for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=>/gm)) names.add(m[1]);
@@ -214,12 +216,14 @@ function resolveSource(base) {
  * @param {{ keep?: string[], forwarded?: string[], values?: Record<string, string[]>, optional?: Record<string, string[]> }} [options]
  */
 function forwardGlobalsPlugin({ keep = [], forwarded = FORWARDED, values = {}, optional = {} } = {}) {
+  /** @type {Map<string, string>} */
   const replaced = new Map();
   for (const [rel, double] of Object.entries(REPLACED)) {
     if (keep.includes(rel)) continue;
     const file = resolveSource(path.join(RENDERER, rel));
     if (file) replaced.set(file, path.join(__dirname, double));
   }
+  /** @type {Map<string, string>} */
   const targets = new Map();
   for (const rel of forwarded) {
     if (keep.includes(rel)) continue;
@@ -238,7 +242,7 @@ function forwardGlobalsPlugin({ keep = [], forwarded = FORWARDED, values = {}, o
   }
   return {
     name: 'forward-globals',
-    /** @param {any} build */
+    /** @param {import('esbuild').PluginBuild} build */
     setup(build) {
       // R23g: xterm and its add-ons are stand-ins over the page's globals (testing/xterm-globals.js).
       require('./xterm-globals').xtermGlobalsPlugin().setup(build);
@@ -246,7 +250,7 @@ function forwardGlobalsPlugin({ keep = [], forwarded = FORWARDED, values = {}, o
       require('./page-vendors-window').pageVendorsWindowPlugin().setup(build);
       // R23g: the action icons are the world's window.ActionIcons, or empty (testing/action-icons-world.js).
       require('./action-icons-world').actionIconsWorldPlugin().setup(build);
-      build.onResolve({ filter: /^\.\.?\// }, (/** @type {any} */ args) => {
+      build.onResolve({ filter: /^\.\.?\// }, (args) => {
         if (args.namespace === 'ax-forward') return undefined;
         // R23g: the publishers of testing/page-names are over the real modules, as the install functions were.
         if (args.importer && args.importer.split(path.sep).join('/').includes('/testing/page-names/')) return undefined;
@@ -257,12 +261,13 @@ function forwardGlobalsPlugin({ keep = [], forwarded = FORWARDED, values = {}, o
         if (path.dirname(file) === path.resolve(args.resolveDir)) return undefined;
         return { path: file, namespace: 'ax-forward' };
       });
-      build.onResolve({ filter: /^ax-real:/ }, (/** @type {any} */ args) => ({ path: args.path.slice('ax-real:'.length) }));
-      build.onLoad({ filter: /.*/, namespace: 'ax-forward' }, (/** @type {any} */ args) => {
+      build.onResolve({ filter: /^ax-real:/ }, (args) => ({ path: args.path.slice('ax-real:'.length) }));
+      build.onLoad({ filter: /.*/, namespace: 'ax-forward' }, (args) => {
         const rel = targets.get(args.path);
+        if (rel === undefined) return undefined; // only the targets are in this namespace
         const real = `ax-real:${args.path}`;
         const source = fs.readFileSync(args.path, 'utf8');
-        if (rel.startsWith('accessors:')) return { contents: accessorsStandIn(real, ACCESSORS_FORWARDED[/** @type {keyof typeof ACCESSORS_FORWARDED} */ (rel.slice('accessors:'.length))]), loader: 'js', resolveDir: path.dirname(args.path) };
+        if (rel.startsWith('accessors:')) return { contents: accessorsStandIn(real, ACCESSORS_FORWARDED[rel.slice('accessors:'.length)]), loader: 'js', resolveDir: path.dirname(args.path) };
         if (rel.startsWith('wraps:')) return { contents: wrapsStandIn(real, source), loader: 'js', resolveDir: path.dirname(args.path) };
         const contents = (rel === 'app/shell/state' ? stateStandIn(real)
           : rel === 'views/projects/helpers-island' ? helpersStandIn(real)

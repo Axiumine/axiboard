@@ -14084,12 +14084,6 @@
     }
   },
   "testing/module-calls.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
     "security/detect-unsafe-regex": {
       "count": 2
     },
@@ -14270,9 +14264,6 @@
     }
   },
   "testing/window-forward.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
     "sonarjs/no-unenclosed-multiline-block": {
       "count": 1
     }

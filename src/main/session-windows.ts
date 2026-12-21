@@ -29,8 +29,10 @@
 
 import type { BrowserWindow, WebContents } from 'electron';
 import { page } from './app-paths';
+import { fieldsOf, isList } from '../common/unknown-values';
 
 export const RETURNING = 'returning';
+
 
 /** Channels that belong to one session (args[0] is its id): only its owner gets them. */
 export const ROUTED_CHANNELS = ['terminal-data', 'mcp-open-diff', 'mcp-open-file', 'mcp-close-tab', 'mcp-close-all-diffs', 'mcp-diff-resolved'];
@@ -143,7 +145,7 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
   /** The session window that owns a session, or null. */
   function ownerWindow(sessionId: unknown): BrowserWindow | null {
     const owner = ownerOf(sessionFor(sessionId));
-    return owner && owner !== RETURNING ? windows.get(owner.id)!.win : null;
+    return (owner && owner !== RETURNING ? windows.get(owner.id) : undefined)?.win ?? null;
   }
 
   /** The window that shows a session: its owner, or one opened for it that has not taken it yet. */
@@ -282,7 +284,7 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
       if (win.isDestroyed()) return;
       // Any other failure would leave a blank window that open() and focus()
       // keep bringing forward: it goes.
-      log.error(`[session-windows] could not load the window of ${sessionId}: ${(err as Error | undefined)?.message || err}`);
+      log.error(`[session-windows] could not load the window of ${sessionId}: ${String(fieldsOf(err).message || err)}`);
       win.close();
     }
   }
@@ -320,7 +322,7 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
   /** A session window asks the main window to start a session for it (session-window-run). */
   function run(sender: WebContents | null | undefined, name: unknown, args: unknown): boolean {
     const entry = entryOf(sender);
-    if (!entry || !SESSION_WINDOW_RUN.has(name as string) || !Array.isArray(args)) return false;
+    if (!entry || typeof name !== 'string' || !SESSION_WINDOW_RUN.has(name) || !isList(args)) return false;
     const main = mainContents();
     if (!main) return false;
     main.send('session-window-run', name, args, entry.win.webContents.id);

@@ -17,6 +17,7 @@
 import path from 'node:path';
 import type { FactoryJob } from '../../common/factory/types';
 import type { PromptGraph } from './prompts';
+import { isList } from '../../common/unknown-values';
 
 type Dict = Record<string, unknown>;
 
@@ -104,7 +105,7 @@ async function listGraphs(client: CbmCaller, withSizes: boolean): Promise<CbmGra
   const graphs: CbmGraph[] = [];
   for (let page = 0; page < PAGES_MAX; page += 1) {
     const answer = await client.call('list_projects', { limit: PAGE, offset: page * PAGE, ...(withSizes ? { detail: 'stats' } : {}) });
-    const items = isDict(answer) && Array.isArray(answer.projects) ? (answer.projects as unknown[]) : [];
+    const items = isDict(answer) && isList(answer.projects) ? answer.projects : [];
     graphs.push(...items.flatMap((item) => graphOfItem(item)));
     if (!isDict(answer) || answer.has_more !== true || items.length === 0) break;
   }

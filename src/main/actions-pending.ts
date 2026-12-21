@@ -19,6 +19,7 @@
 
 import * as pr from './pull-requests';
 import { rateNow, repoPath, restJson, restPages, reword, withTarget } from './actions';
+import { isList } from '../common/unknown-values';
 
 type Target = pr.RepoTarget;
 type Failure = { ok?: false; error: string; code?: string };
@@ -97,7 +98,7 @@ export function pendingReason(status: string, labels: string[], runners: RunnerI
   return online.every(r => r.busy) ? 'runners_busy' : 'idle_runner_available';
 }
 
-const stringList = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
+const stringList = (value: unknown): string[] => (isList(value) ? value.filter((v): v is string => typeof v === 'string') : []);
 
 interface RunContext { runners: RunnerInfo[]; complete: boolean }
 

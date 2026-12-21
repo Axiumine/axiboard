@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import type { ActionState, ActivitySearch, HistoryRequest, HistorySection } from '../../../shared/src/activity-types';
 import { HISTORY_SECTIONS } from '../../../shared/src/activity-text';
+import type { IpcMainInvokeEvent } from 'electron';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import { isRecord } from './events';
 import { historyText, type HistoryDeps, type HistoryProject } from './history';
@@ -13,6 +14,7 @@ import { startReview, type ReviewDeps } from './review';
 import type { ActivityService } from './service';
 import { isSignalKind } from './signal-kinds';
 import { dayOf, isActivityUse } from './store';
+import { isList, isWhole, saidBy } from '../../common/unknown-values';
 
 export interface ActivityIpcDeps {
   service: ActivityService;
@@ -25,7 +27,7 @@ export interface ActivityIpcDeps {
   review: Omit<ReviewDeps, 'service'>;
   history: Omit<HistoryDeps, 'service'>;
   /** Asks where to save a file, in the window that asked; null when the user changes their mind. */
-  askWhere: (event: unknown, name: string) => Promise<string | null>;
+  askWhere: (event: IpcMainInvokeEvent, name: string) => Promise<string | null>;
 }
 
 type Bad = { error: string };
@@ -43,36 +45,44 @@ export function timeOf(value: unknown): string | undefined {
 }
 
 const textIn = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
-const countIn = (value: unknown): number | undefined => (Number.isInteger(value) && (value as number) > 0 ? value as number : undefined);
+const countIn = (value: unknown): number | undefined => (isWhole(value) && value > 0 ? value : undefined);
+const isState = (value: unknown): value is ActionState => STATES.includes(value);
 
 /** A signal by its kind and its subject, which is taken as it is: it is compared with what was counted. */
 const signalIn = (value: unknown): ActivitySearch['signal'] => (
   isRecord(value) && isSignalKind(value.kind) && typeof value.subject === 'string' ? { kind: value.kind, subject: value.subject } : undefined);
 
 /** The fields that have a value. */
-const given = <T extends object>(fields: { [K in keyof T]: T[K] | undefined }): T => Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as T;
+function given<T extends object>(fields: { [K in keyof T]: T[K] | undefined }): Partial<T> {
+  const kept: Partial<T> = {};
+  for (const key in fields) {
+    const value = fields[key];
+    if (value !== undefined) kept[key] = value;
+  }
+  return kept;
+}
 
 /** What a page (or a phone) looks for, with what is not understood left out. */
 export function searchOf(raw: unknown): ActivitySearch {
   const asked = isRecord(raw) ? raw : {};
   return given<ActivitySearch>({
     text: textIn(asked.text), tool: textIn(asked.tool), sessionId: textIn(asked.sessionId),
-    state: STATES.includes(asked.state) ? asked.state as ActionState : undefined, signal: signalIn(asked.signal),
+    state: isState(asked.state) ? asked.state : undefined, signal: signalIn(asked.signal),
     since: timeOf(asked.since), until: timeOf(asked.until), after: countIn(asked.after), limit: countIn(asked.limit),
   });
 }
 
 function historyOf(raw: unknown): HistoryRequest {
   const asked = isRecord(raw) ? raw : {};
-  const sections = Array.isArray(asked.sections) ? asked.sections.filter((id): id is HistorySection => SECTIONS.has(id)) : [];
-  return given<HistoryRequest>({ sections, since: timeOf(asked.since), until: timeOf(asked.until) });
+  const sections = isList(asked.sections) ? asked.sections.filter((id): id is HistorySection => SECTIONS.has(id)) : [];
+  return { sections, ...given<Omit<HistoryRequest, 'sections'>>({ since: timeOf(asked.since), until: timeOf(asked.until) }) };
 }
 
 /** A project's name as a part of a file's. */
 const fileName = (name: string): string => name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).join('-') || 'project';
 
 /** Writes the history where the user says. A file that could not be written whole is not left there. */
-async function downloadHistory(deps: ActivityIpcDeps, event: unknown, { project, request }: { project: HistoryProject; request: HistoryRequest }) {
+async function downloadHistory(deps: ActivityIpcDeps, event: IpcMainInvokeEvent, { project, request }: { project: HistoryProject; request: HistoryRequest }) {
   const { service, history, askWhere } = deps;
   const target = await askWhere(event, `${fileName(project.name)}-history-${dayOf(history.now().toISOString())}.md`);
   if (target === null) return { canceled: true as const };
@@ -83,7 +93,7 @@ async function downloadHistory(deps: ActivityIpcDeps, event: unknown, { project,
     return { saved: target };
   } catch (err) {
     await fs.promises.rm(partial, { force: true });
-    return { error: `The history was not saved: ${(err as Error).message}` };
+    return { error: `The history was not saved: ${saidBy(err)}` };
   }
 }
 
@@ -111,7 +121,7 @@ export function registerActivity(ipcMain: IpcMainLike, { guarded, guardedEvent }
     if (!('error' in started)) deps.changed(id);
     return started;
   })));
-  ipcMain.handle('download-history', guardedEvent((event: unknown, projectId: unknown, raw: unknown) => forProject(projectId, (project) => {
+  ipcMain.handle('download-history', guardedEvent((event: IpcMainInvokeEvent, projectId: unknown, raw: unknown) => forProject(projectId, (project) => {
     const request = historyOf(raw);
     return request.sections.length ? downloadHistory(deps, event, { project, request }) : NOTHING_CHOSEN;
   })));

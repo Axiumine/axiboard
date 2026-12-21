@@ -7,11 +7,17 @@
 
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
+import { isObject, present } from '../../common/unknown-values';
 
 interface LaunchSignals {
   sessionId: string;
   originator?: string | null;
   [field: string]: unknown;
+}
+
+/** What a transcript that matches a launch says: the session it wrote, at least. */
+function isLaunchSignals(value: unknown): value is LaunchSignals {
+  return isObject(value) && typeof value.sessionId === 'string';
 }
 
 interface PendingLaunchInfo {
@@ -24,7 +30,7 @@ interface PendingSession {
   runtime?: string;
   exited?: boolean;
   pendingLaunch?: PendingLaunchInfo | null;
-  realSessionId?: string | null;
+  realSessionId?: string;
   projectId?: string | null;
   pty?: { relabel?(labels: Record<string, string>): void } | null;
 }
@@ -33,8 +39,8 @@ interface LaunchHarness {
   id: string;
   folderPrefix?: string | null;
   watchPaths?: unknown;
-  matchesLaunch?(signals: LaunchSignals | null, launch: PendingLaunchInfo): signals is LaunchSignals;
-  readLaunchSignals(fileOrId: string): LaunchSignals | null;
+  matchesLaunch?(signals: unknown, launch: PendingLaunchInfo): boolean;
+  readLaunchSignals(fileOrId: string): unknown;
   listFolders(): string[];
   folderPath(folder: string): string;
   listTranscripts(dir: string): string[];
@@ -74,7 +80,7 @@ export function createPendingLaunch(get: () => PendingLaunchDeps) {
    * onto the real id — everything downstream (terminal data, exit, the renderer's
    * sidebar row) follows session.realSessionId, exactly as fork detection does.
    */
-  function resolvePendingLaunches(candidatePaths: Iterable<string>, harnessId: string | null = null): void {
+  function resolvePendingLaunches(candidatePaths: readonly string[], harnessId: string | null = null): void {
     const {
       activeSessions, getHarness, log, emit, dbModule, claimSessionId, isSessionIdClaimed,
       rekeyMcpServer, moveSessionAssignment, rekeyPlanLinks,
@@ -88,7 +94,7 @@ export function createPendingLaunch(get: () => PendingLaunchDeps) {
 
       for (const filePath of candidatePaths) {
         const signals = harness.readLaunchSignals(filePath);
-        if (!harness.matchesLaunch(signals, session.pendingLaunch)) continue;
+        if (!harness.matchesLaunch(signals, session.pendingLaunch) || !isLaunchSignals(signals)) continue;
         // Another live session already owns this transcript, or one was given it
         // earlier in this run (and may have exited since).
         if (activeSessions.has(signals.sessionId) || isSessionIdClaimed(signals.sessionId)) continue;
@@ -141,7 +147,7 @@ export function createPendingLaunch(get: () => PendingLaunchDeps) {
       const candidates: string[] = [];
       // Claude's folders live under the injected PROJECTS_DIR, not its own root.
       const dirs = h.folderPrefix
-        ? h.listFolders().map(f => h.folderPath(f.slice((h.folderPrefix as string).length)))
+        ? h.listFolders().map(f => h.folderPath(f.slice(present(h.folderPrefix, 'folder prefix').length)))
         : h.listFolders().map(f => path.join(PROJECTS_DIR, f));
       for (const dir of dirs) {
         for (const filePath of h.listTranscripts(dir)) {

@@ -19,7 +19,9 @@ import type { GraphServer } from './graph-server';
 import type { createGitOps } from './git-ops';
 import type { JobFiles } from './job-files';
 import type { intakePrompt } from './prompts';
-import { schemaProblem } from './stage-validate';
+import { fits, schemaProblem } from './stage-validate';
+import type { AnswerSchema } from './stage-validate';
+import { fieldsOf } from '../../common/unknown-values';
 
 type PromptContext = Parameters<typeof intakePrompt>[0];
 
@@ -51,7 +53,7 @@ interface RunHook {
 }
 
 /** One headless run: what it is, where it runs and what it is told. */
-interface StagePlan {
+interface StagePlan<T = unknown> {
   /** For the messages and the log file: intake, build, review-code... */
   name: string;
   /** The live log, relative to the job folder. */
@@ -63,7 +65,7 @@ interface StagePlan {
   provider: StageProvider;
   model: string;
   effort: string;
-  schema: Record<string, unknown>;
+  schema: AnswerSchema<T>;
   budgetUsd: number;
   timeoutMs: number;
   /** A builder: a new conversation, or the one to resume. */
@@ -105,7 +107,7 @@ function failedRunOf(error: unknown): FailedRun {
 
 /** The costUsd of an error a stage threw, 0 when it did not say. */
 function costOf(error: unknown): number {
-  const cost = (error as { costUsd?: unknown } | null)?.costUsd;
+  const cost = fieldsOf(error).costUsd;
   return typeof cost === 'number' ? cost : 0;
 }
 
@@ -165,7 +167,7 @@ async function graphOf(deps: StageDeps, job: FactoryJob): Promise<JobGraph | nul
  */
 async function graphKey(deps: StageDeps, job: FactoryJob, extras: Pick<ContextExtras, 'provider' | 'builder'>): Promise<{ graph?: JobGraph | null; graphWithheld?: true; provider?: Exclude<StageProvider, 'claude'> }> {
   const { provider } = extras;
-  if (provider !== undefined && !capabilitiesOf(provider).graph) return { provider: provider as Exclude<StageProvider, 'claude'> };
+  if (provider !== undefined && provider !== 'claude' && !capabilitiesOf(provider).graph) return { provider };
   if (graphWithheld(job, extras.builder === true ? 'builder' : 'judge')) return { graph: null, graphWithheld: true };
   return deps.graph === undefined ? {} : { graph: await graphOf(deps, job) };
 }
@@ -192,7 +194,7 @@ async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextEx
 }
 
 /** The structured answer of a finished run, or the reason it cannot be used. */
-function answerOf(plan: StagePlan, result: AgentStageResult): Record<string, unknown> {
+function answerOf<T>(plan: StagePlan<T>, result: AgentStageResult): T {
   const failed: FailedRun = {
     provider: result.provider,
     ...(result.errorKind === undefined ? {} : { errorKind: result.errorKind }),
@@ -201,9 +203,9 @@ function answerOf(plan: StagePlan, result: AgentStageResult): Record<string, unk
   if (!result.ok || result.structured === null) {
     throw stageError(`The ${plan.name} stage failed: ${result.error ?? 'it gave no structured answer'}`, result.costUsd, failed);
   }
-  const problem = schemaProblem(result.structured, plan.schema);
-  if (problem !== null) throw stageError(`The ${plan.name} stage gave an answer that is not valid: ${problem}.`, result.costUsd, failed);
-  return result.structured;
+  const output: unknown = result.structured;
+  if (!fits(output, plan.schema)) throw stageError(`The ${plan.name} stage gave an answer that is not valid: ${schemaProblem(output, plan.schema)}.`, result.costUsd, failed);
+  return output;
 }
 
 /** A run, and one more after a wait when it failed for a rate limit or a passing fault of the provider; both runs are paid for. */
@@ -245,7 +247,7 @@ async function grantGraph(deps: StageDeps, job: FactoryJob, plan: StagePlan, env
 }
 
 /** Runs one stage and checks its answer against the schema it was given. */
-async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, hook: RunHook = {}): Promise<StageRun<T>> {
+async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan<T>, hook: RunHook = {}): Promise<StageRun<T>> {
   const { launch, env } = await deps.launchFor(job.projectId, plan.cwd);
   const jobDir = deps.jobDir(job.projectId, job.id);
   const grant = await grantGraph(deps, job, plan, env);
@@ -260,7 +262,7 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, ho
       ...(hook.onSession === undefined ? {} : { onSession: hook.onSession }),
     };
     const result = await runOrRetry(deps, spec, job.projectId);
-    const output = answerOf(plan, result) as T;
+    const output = answerOf(plan, result);
     const model = plan.model === '' ? 'default' : plan.model;
     const run: StageRunInfo = {
       stage: plan.name, provider: plan.provider, model, costUsd: result.costUsd, ...(result.costEstimated === true ? { costEstimated: true } : {}),

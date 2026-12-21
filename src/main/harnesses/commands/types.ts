@@ -7,7 +7,7 @@ export type EntryKind = 'slash' | 'cli' | 'flag' | 'skill' | 'custom' | 'mcp' | 
 export type EntrySource = 'official-docs' | 'cli-source' | 'cli-completion' | 'project' | 'user' | 'plugin' | 'config';
 
 /** One command of a CLI, as the catalog lists it. */
-export interface CommandEntry {
+export type CommandEntry = {
   id: string;
   cli: string;
   kind: EntryKind;
@@ -26,7 +26,7 @@ export interface CommandEntry {
   flags?: string[];
   group?: string;
   docUrl?: string;
-}
+};
 
 /** A page a CLI's module reads: a url (`{tag}` filled in by tagFor), or the output of a command run by the build only. */
 export interface SourceSpec {
@@ -48,13 +48,13 @@ export interface SnapshotSource {
 }
 
 /** One CLI's part of the snapshot. */
-export interface CliPart {
+export type CliPart = {
   generatedAt: string;
   parser: string;
   cliVersion?: string;
   sources: Record<string, SnapshotSource>;
   entries: CommandEntry[];
-}
+};
 
 /** Which of the flag groups a slash command is in. */
 export type CommandFlags = Record<string, string[]>;

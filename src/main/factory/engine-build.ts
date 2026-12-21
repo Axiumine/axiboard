@@ -25,6 +25,7 @@ import { alive } from './engine-guard';
 import { cleanTitle, publicList } from './engine-text';
 import type { EngineDeps } from './engine-types';
 import { dependencyGone, mergeParent } from './engine-wait';
+import { fieldsOf } from '../../common/unknown-values';
 
 /** What the engine found wrong with a build that said READY: where the job goes instead of the gate. */
 interface Verdict {
@@ -114,7 +115,7 @@ async function inspect(ctx: EngineCtx, job: FactoryJob): Promise<Verdict | null>
 
 /** What a failed stage run says it cost. */
 function costOf(err: unknown): number {
-  const cost = (err as { costUsd?: unknown } | null)?.costUsd;
+  const cost = fieldsOf(err).costUsd;
   return typeof cost === 'number' ? cost : 0;
 }
 

@@ -9,6 +9,7 @@ import { homedir } from 'node:os';
 import { basename } from 'node:path';
 import { turnsFromEntries } from '../prompt-improver';
 import type { CliRunContext, CliRunDeps } from './cli-run-context-types';
+import { fieldsIn, messageIn } from '../../common/unknown-values';
 
 type Catalog = ReturnType<CliRunDeps['commandCatalog']['forSession']>;
 type SessionRowOf = NonNullable<ReturnType<CliRunDeps['getCachedSession']>>;
@@ -16,7 +17,7 @@ type SessionRowOf = NonNullable<ReturnType<CliRunDeps['getCachedSession']>>;
 /** How many messages at the end of the transcript the prompt improver reads first; its turns may be made of more of them, and it asks for twice as many again. */
 const FIRST_MESSAGES = 100;
 
-const reason = (err: unknown): string => (err as Error).message;
+const reason = (err: unknown): string | undefined => messageIn(err);
 
 /** The session's Claude account, or the one chosen for its project; nothing to say with only one. */
 function accountPrefix(deps: CliRunDeps, shell: string, sessionId: string, projectId: string | null): string {
@@ -45,11 +46,15 @@ function catalogOf({ commandCatalog, log }: CliRunDeps, context: ReturnType<CliR
   return null;
 }
 
+/** The variables that have a value: a process is started without the others. */
+const defined = (env: Record<string, string | undefined>): Record<string, string> =>
+  Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined));
+
 /** The session's commands and the version of its CLI. */
 function commandsOf(deps: CliRunDeps, context: ReturnType<CliRunDeps['commandCatalogContext']>): Pick<CliRunContext, 'version' | 'entries'> {
   const catalog = catalogOf(deps, context);
-  const version = catalog?.version as { session?: string; installed?: string } | undefined;
-  return { version: version?.session ?? version?.installed ?? '', entries: catalog?.entries ?? [] };
+  const { session, installed } = fieldsIn(catalog?.version); const said = session ?? installed;
+  return { version: typeof said === 'string' ? said : '', entries: catalog?.entries ?? [] };
 }
 
 /** The shell a session of the folder has. One inside WSL cannot be run out of sight: the computer's own, then. */
@@ -95,9 +100,9 @@ function createCliRunContext(get: () => CliRunDeps) {
       ...commandsOf(deps, context),
       readEntries: row ? (turns) => recentEntries(deps, row, turns) : undefined,
       launch: { shell: shell.path, extraArgs: shell.args, envFiles: files, accountPrefix: accountPrefix(deps, shell.path, sessionId, projectId) },
-      env: { ...deps.cleanPtyEnv, ...Object.fromEntries(Object.entries(variables).filter(([name]) => !deps.isTokenVar(name))) } as Record<string, string>,
+      env: defined({ ...deps.cleanPtyEnv, ...Object.fromEntries(Object.entries(variables).filter(([name]) => !deps.isTokenVar(name))) }),
     };
   };
 }
 
-module.exports = { createCliRunContext };
+Object.assign(module, { exports: { createCliRunContext } }); // module.exports itself would be untyped (`any`)

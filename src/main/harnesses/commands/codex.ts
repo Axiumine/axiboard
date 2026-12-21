@@ -325,7 +325,7 @@ export function parseCompletion(script: string | undefined): CommandEntry[] {
     if (s.path.length === 1 && (hiddenSubs.has(s.path[0]) || aliasSubs.has(s.path[0]) || s.path[0] === 'help')) continue;
     const key = `${s.path.join(' ')}\n${s.description}`;
     const first = s.description ? byDesc.get(key) : null;
-    if (first && name.length < (first.name.split(' ').pop() as string).length) {
+    if (first && name.length < String(first.name.split(' ').pop()).length) {
       first.aliases = [...(first.aliases || []), name];
       if (!s.path.length) aliasSubs.add(name);
       continue;

@@ -3,6 +3,7 @@
 // The window's own save of a file (save-file-for-panel): any path, unlike a phone's.
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
+import { messageOf } from '../common/unknown-values';
 import { sha1Hex } from './project-files';
 import { changedAnswer, saveText } from './versioned-save';
 
@@ -42,6 +43,6 @@ export function savePanelFile({ path, fs }: PanelSaveDeps, filePath: string, con
     fs.writeFileSync(resolved, content, 'utf8');
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: (err as Error).message };
+    return { ok: false, error: messageOf(err) };
   }
 }

@@ -9,6 +9,7 @@ const { createRig } = require('../testing/factory-engine-rig');
 const paths = require('../testing/paths');
 
 const { createFactoryEngine } = require(paths.file('src/main/factory/engine'));
+const { apply } = require(paths.file('src/main/factory/engine-core'));
 
 const CONSENT_AT = '2026-12-01T00:00:00.000Z';
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -187,4 +188,15 @@ test('a pull request closed without a merge rejects the job with the reason, and
   assert.equal(open.stage('001-job'), 'pr-ready');
   h.cleanup();
   open.cleanup();
+});
+
+test('a field that a move leaves without a value keeps what the job holds', () => {
+  const h = createRig();
+  h.enable();
+  h.job();
+  const [job] = h.deps.store.listJobs(h.P);
+  const t = { stage: job.stage, round: job.round, roundLimit: job.roundLimit, createdAt: undefined };
+  const next = apply({ deps: h.deps }, job, { kind: 'start', t, silent: true });
+  assert.equal(next.createdAt, job.createdAt);
+  h.cleanup();
 });

@@ -38,7 +38,7 @@ const isJobFileName: Check = (v) => {
   if (typeof v !== 'string' || v.length > 200) return false;
   if (v === '') return true;
   const parts = v.split('/');
-  const file = parts.pop() as string;
+  const file = String(parts.pop()); // a split text has one part at least
   return parts.length <= 1 && parts.every(part => FOLDER_PATTERN.test(part)) && FILE_PATTERN.test(file);
 };
 

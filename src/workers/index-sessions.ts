@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { parentPort, workerData } from 'worker_threads';
+import * as threads from 'worker_threads';
 import type Database from 'better-sqlite3';
 import { ActivityScan, type ScanDb } from '../main/activity/scan';
 import { ActivityStore } from '../main/activity/store';
 import type { Harness } from '../main/harnesses/types';
+import { fieldsOf, messageOf } from '../common/unknown-values';
 // Required in the original order (db first: it opens the database when loaded).
 // db and harnesses/index keep CommonJS module.exports objects, so they are typed
 // with what this worker hands on.
@@ -32,9 +33,10 @@ interface IndexRequest {
   activity?: 'found' | 'all';
 }
 
-if (!parentPort) throw new Error('index-sessions must run in a worker thread');
-const port = parentPort;
-const data: IndexSessionsData = workerData;
+if (!threads.parentPort) throw new Error('index-sessions must run in a worker thread');
+const port = threads.parentPort;
+// What the indexer started the thread with (session-indexer.ts). Node declares it as anything.
+const data: IndexSessionsData = Reflect.get(threads, 'workerData');
 
 // The indexer ends a worker that has said nothing for minutes. While a long job runs between its progress messages,
 // this tells the indexer that the worker's event loop still turns; a hang, in a read that never ends, stops it.
@@ -51,7 +53,7 @@ const activity = new ActivityScan({ store: new ActivityStore(db.database), db, g
 
 port.on('message', async (args: IndexRequest) => {
   try {
-    let result;
+    let result: object;
     if (args.harnessId) {
       result = { count: 0, changed: !!cache.refreshHarnessTitles(getHarness(args.harnessId)) };
     } else if (args.activity) {
@@ -68,6 +70,6 @@ port.on('message', async (args: IndexRequest) => {
     }
     port.postMessage({ type: 'done', ...result });
   } catch (err) {
-    port.postMessage({ type: 'done', error: (err as Error).stack || (err as Error).message });
+    port.postMessage({ type: 'done', error: fieldsOf(err).stack || messageOf(err) });
   }
 });

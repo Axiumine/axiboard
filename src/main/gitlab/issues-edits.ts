@@ -13,8 +13,9 @@ import { rest } from './api';
 import type { Method } from './api';
 import { projectEndpoint } from './api';
 import { NOT_FOUND, badRequest, summary, targetFor } from './issues-common';
-import type { Failure, Json } from './issues-common';
+import type { Failure } from './issues-common';
 import { forgetViewers } from './issues-viewer';
+import { fieldsIn } from '../../common/unknown-values';
 
 type Check = (value: unknown) => boolean;
 
@@ -127,7 +128,7 @@ export async function edit(dir: string, params: unknown = {}) {
   const checked = checkParams(params);
   if ('error' in checked) return badRequest(checked.error);
   const { spec, fields } = checked;
-  const input = params as Json;
+  const input = fieldsIn(params);
   const { target, failure } = await targetFor(dir, typeof input.remote === 'string' && input.remote ? input.remote : null);
   if (failure) return failure;
   const answer = await rest(target, spec.method, projectEndpoint(target, spec.endpoint(fields)), spec.body ? { body: spec.body(fields) } : {});

@@ -11,9 +11,10 @@ import * as issues from '../gitlab/issues';
 import { folderChecker, remoteOf } from './gitlab-common';
 import type { GitlabDeps } from './gitlab-common';
 import type { IpcMainLike, Wrappers } from './handler-types';
+import { isList, isObject } from '../../common/unknown-values';
 
 /** What a view sent with its call: an object, never a list or nothing. */
-const optionsOf = (opts: unknown): Record<string, unknown> => (typeof opts === 'object' && opts !== null && !Array.isArray(opts) ? opts as Record<string, unknown> : {});
+const optionsOf = (opts: unknown): Record<string, unknown> => (isObject(opts) && !isList(opts) ? opts : {});
 
 type Options = { remote: string | null; [key: string]: unknown };
 

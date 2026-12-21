@@ -10,10 +10,11 @@ import { edit } from '../gitlab/merge-request-edits';
 import { list } from '../gitlab/merge-requests';
 import { remoteOf } from './gitlab-common';
 import type { IpcMainLike, Wrappers } from './handler-types';
+import { isList, isObject } from '../../common/unknown-values';
 
 /** What a caller sent as its options, with the remote it may name. */
 function optionsOf(opts: unknown): Record<string, unknown> & { remote: string | null } {
-  const given = typeof opts === 'object' && opts !== null && !Array.isArray(opts) ? opts as Record<string, unknown> : {};
+  const given = isObject(opts) && !isList(opts) ? opts : {};
   return { ...given, remote: remoteOf(opts) };
 }
 

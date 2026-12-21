@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { parentPort, workerData } from 'worker_threads';
+import * as threads from 'worker_threads';
 import { readdirSync } from 'fs';
 import { join } from 'path';
 import { getFolderIndexMtimeMs } from '../main/folder-index-state';
+import { fieldsOf, messageOf } from '../common/unknown-values';
+// @types/node declares workerData as any: it is taken here as a value nothing has declared.
+const { parentPort, workerData }: { parentPort: typeof threads.parentPort; workerData: unknown } = threads;
 // What this worker uses of the default harness (Claude's reads the folder key too).
 interface ScanHarness {
   deriveProjectPath(folderPath: string, folder: string): string | null;
   readSessionFile(file: string, folder: string, projectPath: string): unknown;
 }
 const { getHarness, DEFAULT_HARNESS } = require('../main/harnesses') as { getHarness(harnessId?: string): ScanHarness; DEFAULT_HARNESS: string };
-
-interface ScanProjectsData {
-  projectsDir: string;
-}
 
 interface FolderResult {
   folder: string;
@@ -24,11 +23,10 @@ interface FolderResult {
 
 if (!parentPort) throw new Error('scan-projects must run in a worker thread');
 const port = parentPort;
-const data: ScanProjectsData = workerData;
 
 const { deriveProjectPath, readSessionFile } = getHarness(DEFAULT_HARNESS);
 
-const PROJECTS_DIR = data.projectsDir;
+const PROJECTS_DIR = String(fieldsOf(workerData).projectsDir);
 
 function readFolderFromFilesystem(folder: string): FolderResult | null {
   const folderPath = join(PROJECTS_DIR, folder);
@@ -64,5 +62,5 @@ try {
   }
   port.postMessage({ ok: true, results });
 } catch (err) {
-  port.postMessage({ ok: false, error: (err as Error).message });
+  port.postMessage({ ok: false, error: messageOf(err) });
 }

@@ -17,6 +17,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { codeOf } from '../common/unknown-values';
 
 export interface SquadMessage {
   number: number;
@@ -111,7 +112,7 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
     try {
       names = fs.readdirSync(messagesDir);
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      if (codeOf(err) === 'ENOENT') return [];
       throw err;
     }
     return names.map(name => ({ number: Number(MESSAGE_FILE.exec(name)?.[1]), file: path.join(messagesDir, name) }))
@@ -155,7 +156,7 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
     try {
       text = fs.readFileSync(cursorFile(squadId, name), 'utf8');
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return 0;
+      if (codeOf(err) === 'ENOENT') return 0;
       throw err;
     }
     const number = Number(text.trim());
@@ -173,7 +174,7 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
     const messages = newer.map(readMessage).filter(message => message.to === name || (message.to === ALL && message.from !== name));
     if (!peek && newer.length) {
       folder(squadId, 'cursors');
-      writeWhole(cursorFile(squadId, name), String(newer.at(-1)!.number));
+      writeWhole(cursorFile(squadId, name), String(Math.max(...newer.map(entry => entry.number))));
     }
     return messages;
   }
@@ -190,7 +191,7 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
     try {
       text = fs.readFileSync(statusFile(squadId, name), 'utf8');
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      if (codeOf(err) === 'ENOENT') return null;
       throw err;
     }
     const status: SquadStatus = {};
@@ -241,7 +242,7 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
     try {
       text = fs.readFileSync(path.join(squadDir(squadId), 'claims.json'), 'utf8');
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      if (codeOf(err) === 'ENOENT') return [];
       throw err;
     }
     const list: unknown = JSON.parse(text);
@@ -297,7 +298,7 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
     ];
     // A name that cannot be a file's has no status.
     const statuses = members.filter(member => NAME.test(String(member.name)))
-      .map((member): [string, SquadStatus | null] => [member.name as string, statusOf(squadId, member.name as string)])
+      .map((member): [string, SquadStatus | null] => [String(member.name), statusOf(squadId, String(member.name))])
       .filter((entry): entry is [string, SquadStatus] => entry[1] !== null && Boolean(entry[1]));
     if (statuses.length) {
       lines.push('## Status', '');

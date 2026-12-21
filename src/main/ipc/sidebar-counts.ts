@@ -24,4 +24,4 @@ function register(ipcMain: IpcMainLike, get: () => SidebarCountsDeps): void {
   });
 }
 
-module.exports = { register };
+Object.assign(module, { exports: { register } }); // module.exports itself would be untyped (`any`)

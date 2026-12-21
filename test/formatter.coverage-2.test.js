@@ -142,3 +142,10 @@ test('a file in no folder of the project is formatted by the app, and its own fo
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a project\'s Prettier module that cannot format as Prettier does is an error, not a crash', async () => {
+  const files = { ...prettierFiles(false), 'node_modules/prettier/index.js': 'module.exports = { format: async () => "x" };' };
+  await withProject(files, async (dir, formatter) => {
+    assert.deepEqual(await formatter.format({ filePath: path.join(dir, 'a.js'), text: 'x' }), { error: 'failed', message: 'Not a Prettier module' });
+  });
+});

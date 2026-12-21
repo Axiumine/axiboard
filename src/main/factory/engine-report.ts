@@ -4,6 +4,7 @@
 // jobs of a project were merged (the report and Ask show it; no level waits for it).
 import type { FactoryJob, FactoryReport, FactorySettings } from '../../common/factory/types';
 import type { EngineDeps } from './engine-types';
+import { fieldsOf } from '../../common/unknown-values';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EVENTS_READ = 200;
@@ -29,7 +30,7 @@ function decidedSince(
   const approved = (job: FactoryJob): boolean =>
     store
       .events(job.projectId, job.id, EVENTS_READ)
-      .some((event) => event.at > since && event.kind === 'approve' && (event.data as { decision?: unknown } | null)?.decision === 'APPROVE');
+      .some((event) => event.at > since && event.kind === 'approve' && fieldsOf(event.data).decision === 'APPROVE');
   return jobs.filter(approved).map((job) => ({ ...entry(job), decision: 'APPROVE' }));
 }
 

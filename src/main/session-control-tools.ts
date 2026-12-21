@@ -7,7 +7,8 @@
 // read_plan answers.
 
 import { MANAGE_TOOLS } from './manage/manage-tools';
-import type { OpsResult, PlanOp } from './plan-store';
+import { isRecord, isList } from '../common/unknown-values';
+import type { OpsResult } from './plan-store';
 import { MAKES_OTHERS_ACT, READS, STOPS, choice, schema, text, wholeNumber, yesOrNo, type Tool, type ToolAnnotations, type ToolProperty } from './tool-schema';
 
 export const INSTRUCTIONS = `Axiboard runs this session. Its tools start other coding-agent sessions in the user's projects, read them, wait for them and stop them. Sessions you start appear in Axiboard under the session that started them.
@@ -247,19 +248,21 @@ const OWN_ERRORS: Record<string, string> = {
   changes: '"changes" must be a list of 1 to 200 changes, each an object with "op" and only the fields of update_plan\'s description: id, phase, text (one line of 1 to 2000 characters), done, after, ref.',
 };
 
-function fits(value: unknown, { type, enum: choices, pattern, minLength = 0, maxLength = Infinity, minimum, maximum, minItems, maxItems, items, properties, required = [] }: ToolProperty): boolean {
-  if (type === 'integer') return Number.isInteger(value) && (value as number) >= (minimum as number) && (value as number) <= (maximum as number);
+const isNumber = (value: unknown): value is number => typeof value === 'number';
+
+// A limit that a tool leaves out is NaN, which nothing is inside of: each number and list of TOOLS names both.
+function fits(value: unknown, { type, enum: choices, pattern, minLength = 0, maxLength = Infinity, minimum = NaN, maximum = NaN, minItems = NaN, maxItems = NaN, items, properties, required = [] }: ToolProperty): boolean {
+  if (type === 'integer') return isNumber(value) && Number.isInteger(value) && value >= minimum && value <= maximum;
   if (type === 'object') {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-    const given = value as Record<string, unknown>;
+    if (!isRecord(value)) return false;
     // Only its own properties (additionalProperties: false); null counts as left out.
-    if (Object.keys(given).some(key => !properties || !Object.hasOwn(properties, key))) return false;
-    return Object.entries(properties || {}).every(([key, property]) => (given[key] ?? undefined) === undefined
-      ? !required.includes(key) : fits(given[key], property));
+    if (Object.keys(value).some(key => !properties || !Object.hasOwn(properties, key))) return false;
+    return Object.entries(properties || {}).every(([key, property]) => (value[key] ?? undefined) === undefined
+      ? !required.includes(key) : fits(value[key], property));
   }
   if (type === 'boolean') return typeof value === 'boolean';
   if (type === 'array') {
-    return Array.isArray(value) && value.length >= (minItems as number) && value.length <= (maxItems as number) && value.every(item => fits(item, items as ToolProperty));
+    return isList(value) && value.length >= minItems && value.length <= maxItems && value.every(item => !!items && fits(item, items));
   }
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the pattern is one of TOOLS above, never what an agent sends
   if (typeof value !== 'string') return false;
@@ -287,11 +290,11 @@ function accepted({ type, enum: choices, minLength, maxLength, minimum, maximum,
  */
 export function readArguments(tool: Tool, args: unknown): { values: Record<string, unknown> } | { error: string } {
   const given = args ?? {};
-  if (typeof given !== 'object' || Array.isArray(given)) return { error: 'The arguments must be an object.' };
+  if (!isRecord(given)) return { error: 'The arguments must be an object.' };
   const { properties, required = [] } = tool.inputSchema;
   const values: Record<string, unknown> = {};
   for (const [key, property] of Object.entries(properties)) {
-    const value = (given as Record<string, unknown>)[key] ?? property.default;
+    const value = given[key] ?? property.default;
     if (value === undefined && !required.includes(key)) continue;
     if (!fits(value, property)) return { error: OWN_ERRORS[key] || `"${key}" must be ${accepted(property)}.` };
     values[key] = value;
@@ -352,7 +355,8 @@ export function planView(
 /** What the plan's tools use of the projects' plans (projects.js planTools). */
 export interface PlanTools {
   read(projectId: string): { ok: true; phases: PlanEntryView[]; todos: PlanEntryView[] } | { error: string };
-  applyOps(projectId: string, ops: PlanOp[], sessionId: string): OpsResult;
+  /** The changes as they came: plan-store.ts checks each one. */
+  applyOps(projectId: string, ops: Record<string, unknown>[], sessionId: string): OpsResult;
 }
 
 interface NamedProject {
@@ -375,10 +379,10 @@ const NO_PLANS = "Axiboard cannot reach the projects' plans now.";
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
 /** A change as plan-store.ts takes it: null is left out, and "after": "" is the first place. */
-function opOf(change: Record<string, unknown>): PlanOp {
+function opOf(change: Record<string, unknown>): Record<string, unknown> {
   const op: Record<string, unknown> = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== null && value !== undefined));
   if (op.after === '') op.after = null;
-  return op as PlanOp;
+  return op;
 }
 
 export function createPlanControl({ plans, listProjects, projectOf, refuse }: PlanControlDeps) {

@@ -22,8 +22,8 @@ export const isReviewPrompt = (prompt: string | undefined): boolean => prompt?.t
 const NO_PROJECT = 'A review reads the sessions of a project: schedule it in one.';
 
 /** The projects, with their schedules' start as it is here: everything else is theirs, as it is when it is asked for. */
-export function withReviews<P extends object>(projects: P, deps: Omit<ReviewDeps, 'launcher' | 'placeOf'>, changed: (projectId: string) => void): P {
-  const starts = projects as unknown as ScheduleStarts;
+export function withReviews<P extends ScheduleStarts>(projects: P, deps: Omit<ReviewDeps, 'launcher' | 'placeOf'>, changed: (projectId: string) => void): P {
+  const starts: ScheduleStarts = projects;
   /** The reviews that are about to start, by their schedule: they are kept once their session has an id. */
   const waiting = new Map<string, PreparedReview['review']>();
   const own: ScheduleStarts = {

@@ -22,6 +22,7 @@ import * as R from './prompt-improver-runners';
 import type { RunSpec, Parsed } from './prompt-improver-runners';
 import { runThroughShell } from './shell-run';
 import type { Launch, ShellRun, ShellResult } from './shell-run';
+import { fieldsOf, messageOf, isList } from '../common/unknown-values';
 
 /** The settings as the shared model normalizes them (only what is read here). */
 interface ImproverSettings {
@@ -36,7 +37,7 @@ interface ImproverSettings {
 /** What is used of the shared model (shared's prompt-improver-model). */
 interface PromptImproverModel {
   MODES: string[];
-  checkPrompt(prompt: unknown): { ok: boolean; error?: string };
+  checkPrompt(prompt: unknown): { ok: true; error?: undefined } | { ok: false; error: string };
   normalizeSettings(raw: unknown): ImproverSettings;
   engineFor(settings: ImproverSettings, runtime: unknown): string;
   buildImproverInput(input: {
@@ -51,14 +52,6 @@ const M = require('../../shared/src/prompt-improver-model') as PromptImproverMod
 export interface Turn {
   role: 'user' | 'assistant';
   text: string;
-}
-
-/** A viewer entry of a transcript, as far as it is read here. */
-interface ViewerEntry {
-  type?: string;
-  isMeta?: boolean;
-  isSidechain?: boolean;
-  message?: { role?: string; content?: unknown };
 }
 
 /** What a session gives the improver (main's getContext). */
@@ -105,17 +98,23 @@ const COMMAND_TEXT = /^<(command-name|command-message|local-command-stdout|local
  * tool result, and nothing of a side chain. Claude's api-request-blob records
  * are pieces of what it sends to the model, not of the conversation.
  */
-function turnOf(e: ViewerEntry | null | undefined): Turn | null {
-  if (!e || e.isMeta || e.isSidechain || e.type === 'api-request-blob') return null;
-  const role = e.type === 'assistant' || e.message?.role === 'assistant'
+function turnOf(entry: unknown): Turn | null {
+  const e = fieldsOf(entry);
+  if (e.isMeta || e.isSidechain || e.type === 'api-request-blob') return null;
+  const message = fieldsOf(e.message);
+  const role = e.type === 'assistant' || message.role === 'assistant'
     ? 'assistant'
-    : (e.type === 'user' || e.message?.role === 'user') ? 'user' : null;
+    : (e.type === 'user' || message.role === 'user') ? 'user' : null;
   if (!role) return null;
-  const c = e.message?.content;
-  const text = typeof c === 'string'
-    ? c
-    : Array.isArray(c) ? (c as Array<{ type?: unknown; text?: unknown } | null>).filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b!.text as string).join('\n\n') : '';
-  return text.trim() ? { role, text: text.trim() } : null;
+  const c = message.content;
+  const said = typeof c === 'string' ? c : textBlocks(c).join('\n\n');
+  return said.trim() ? { role, text: said.trim() } : null;
+}
+
+/** The words of the text blocks of a message's content. */
+function textBlocks(content: unknown): string[] {
+  const blocks = (isList(content) ? content : []).map(fieldsOf).filter((block) => block.type === 'text');
+  return blocks.map((block) => block.text).filter((words): words is string => typeof words === 'string');
 }
 
 /**
@@ -127,7 +126,7 @@ function turnOf(e: ViewerEntry | null | undefined): Turn | null {
 function turnsFromEntries(entries: unknown, count: number): Turn[] {
   if (!(count > 0)) return [];
   const turns: Turn[] = [];
-  for (const e of (entries || []) as ViewerEntry[]) {
+  for (const e of isList(entries) ? entries : []) {
     const turn = turnOf(e);
     if (!turn || COMMAND_TEXT.test(turn.text)) continue;
     const last = turns[turns.length - 1];
@@ -154,16 +153,16 @@ function createPromptImprover(deps: PromptImproverDeps) {
   } = deps;
   const running = new Map<string, { cancelled: boolean; kill: (() => void) | null }>();
 
-  function specFor(engine: string, { model, outFile, helperId }: { model: string; outFile: string | null; helperId: string | null }): RunSpec {
+  function specFor(engine: string, { model, outFile, helperId }: { model: string; outFile: string; helperId: string | null }): RunSpec {
     if (engine === 'codex') return R.codexSpec({ model, outFile });
     if (engine === 'opencode') return R.opencodeSpec({ model, sessionId: helperId });
     return R.claudeSpec({ model });
   }
 
-  function parse(engine: string, result: ShellResult, outFile: string | null): Parsed {
+  function parse(engine: string, result: ShellResult, outFile: string): Parsed {
     if (engine === 'codex') {
       let fileText: string;
-      try { fileText = fsImpl.readFileSync(outFile as string, 'utf8'); } catch { fileText = ''; }
+      try { fileText = fsImpl.readFileSync(outFile, 'utf8'); } catch { fileText = ''; }
       return R.parseCodex({ fileText, stderr: result.stderr, code: result.code });
     }
     if (engine === 'opencode') return R.parseOpencode(result);
@@ -179,7 +178,7 @@ function createPromptImprover(deps: PromptImproverDeps) {
   async function improve(sessionId: unknown, prompt: unknown, options: { mode?: string; runtime?: string | null } = {}): Promise<ImproveResult> {
     if (typeof sessionId !== 'string' || !sessionId) return { ok: false, error: 'No session.' };
     const check = M.checkPrompt(prompt);
-    if (!check.ok) return { ok: false, error: check.error as string };
+    if (!check.ok) return { ok: false, error: check.error };
     if (running.has(sessionId)) return { ok: false, error: 'This prompt is already being improved.' };
     const settings = M.normalizeSettings(getSettings());
     if (!settings.enabled) return { ok: false, error: 'The prompt improver is off in Settings.' };
@@ -187,13 +186,13 @@ function createPromptImprover(deps: PromptImproverDeps) {
     const control: { cancelled: boolean; kill: (() => void) | null } = { cancelled: false, kill: null };
     running.set(sessionId, control);
     const started = now();
-    let outFile: string | null = null;
+    let outFile = '';
     let helperId: string | null = null;
     let ctx: ImproverContext | null | undefined = null;
     try {
       ctx = await getContext(sessionId, options.runtime || null);
       if (!ctx || ctx.isPlainTerminal) return { ok: false, error: 'Only a CLI session\'s prompt can be improved.' };
-      const mode = M.MODES.includes(options.mode as string) ? options.mode as string : settings.context;
+      const mode = M.MODES.find((known) => known === options.mode) ?? settings.context;
       const engine = M.engineFor(settings, ctx.runtime);
       let recent: Turn[] = [];
       if (mode === 'recent' && settings.recentTurns > 0 && ctx.readEntries) {
@@ -206,7 +205,7 @@ function createPromptImprover(deps: PromptImproverDeps) {
       if (engine === 'codex') outFile = path.join(tmpDir, `axiboard-improver-${crypto.randomBytes(6).toString('hex')}.txt`);
       if (engine === 'opencode') {
         helperId = newOpencodeId();
-        try { hideSession(helperId); } catch (err) { log.warn?.('[prompt-improver] hide', (err as Error).message); }
+        try { hideSession(helperId); } catch (err) { log.warn?.('[prompt-improver] hide', messageOf(err)); }
       }
       if (control.cancelled) return { ok: false, cancelled: true, error: 'Cancelled.' };
       const spec = specFor(engine, { model: settings.models[engine] || '', outFile, helperId });
@@ -232,7 +231,7 @@ function createPromptImprover(deps: PromptImproverDeps) {
       return { ok: true, text, engine, mode, ms: now() - started };
     } catch (err) {
       log.error?.('[prompt-improver]', err);
-      return { ok: false, error: (err as Error).message || String(err) };
+      return { ok: false, error: messageOf(err) || String(err) };
     } finally {
       running.delete(sessionId);
       if (outFile) {

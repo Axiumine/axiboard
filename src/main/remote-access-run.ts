@@ -23,12 +23,12 @@ interface RunDeps {
 }
 
 export function createRemoteAccessRun({ server, tunnels, settings, retryMs = RETRY_MS }: RunDeps) {
-  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Forget a start that is waiting to be tried again. */
   function cancel(): void {
-    clearTimeout(retryTimer as ReturnType<typeof setTimeout>);
-    retryTimer = null;
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
   }
 
   /** Listen on `port`, and once it listens, `onListening`. When the port is busy, try again while access is on. */

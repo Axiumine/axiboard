@@ -17,6 +17,7 @@ import type { MrRow } from './merge-request-shapes';
 import { targetFor, targetSummary } from './mr-target';
 import { dig, nodes, str } from '../gql-read';
 import type { Node } from '../gql-read';
+import { isList } from '../../common/unknown-values';
 
 const PAGE_SIZE = 30;
 
@@ -87,7 +88,7 @@ export async function list(dir: string, opts: ListOptions = {}) {
   const summary = targetSummary(target);
   if ('error' in answer) return { ...answer, ...summary };
   const base = baseOf(target.host);
-  const items = (Array.isArray(answer.json) ? answer.json : []).filter((item): item is Node => typeof item === 'object' && item !== null).map(item => rowOf(item, base));
+  const items = (isList(answer.json) ? answer.json : []).filter((item): item is Node => typeof item === 'object' && item !== null).map(item => rowOf(item, base));
   const decorated = await decorate(target, items);
   return { ok: true as const, ...summary, state, page, items, nextPage: answer.nextPage, total: answer.total, counts, decorated };
 }

@@ -5,7 +5,8 @@
 // made by scripts/build-genui-guide.mjs, so the React library never loads in the main process.
 // Only @openuidev/lang-core does, and only at the first check.
 
-import type { LibraryJSONSchema, Parser } from '@openuidev/lang-core';
+import type { Parser } from '@openuidev/lang-core';
+import { messageOf } from '../common/unknown-values';
 import generated from './genui-guide.generated.json';
 
 /** The guide: syntax, the components' signatures, the actions and examples, for an agent inside Axiboard. */
@@ -18,7 +19,7 @@ let parser: Parser | null = null;
 function openuiParser(): Parser {
   if (!parser) {
     const { createParser } = require('@openuidev/lang-core') as typeof import('@openuidev/lang-core');
-    parser = createParser(generated.schema as unknown as LibraryJSONSchema);
+    parser = createParser(generated.schema);
   }
   return parser;
 }
@@ -33,11 +34,11 @@ const OPEN_URL = /@OpenUrl\(\s*"((?:[^"\\]|\\.)*)"/g;
  */
 export function checkUiSource(source: string): string[] {
   const problems: string[] = [];
-  let result;
+  let result: ReturnType<Parser['parse']>;
   try {
     result = openuiParser().parse(source);
   } catch (err) {
-    return [`The source could not be read: ${(err as Error).message}`];
+    return [`The source could not be read: ${messageOf(err)}`];
   }
   for (const error of result.meta.errors) {
     const where = error.statementId ? ` (in "${error.statementId}")` : '';

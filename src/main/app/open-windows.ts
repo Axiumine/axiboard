@@ -8,6 +8,7 @@
 // read through `get` when these run.
 
 import type { BrowserWindow } from 'electron';
+import { saidBy } from '../../common/unknown-values';
 
 interface Log {
   info(...args: unknown[]): void;
@@ -22,12 +23,12 @@ interface RestoreEntry {
 }
 
 export interface OpenWindowsDeps {
-  getSetting(key: string): unknown;
+  getSetting(key: 'global'): { openWindows?: unknown } | null | undefined;
   setSetting(key: string, value: unknown): void;
-  describeOpenWindows(toolWindows: Map<string, BrowserWindow>, projectWindows: Map<string, unknown>): unknown;
+  describeOpenWindows(toolWindows: Map<string, BrowserWindow>, projectWindows: Map<string, BrowserWindow>): unknown;
   windowsToRestore(list: unknown, options: { toolKinds: Set<string>; projectTabs: Set<string>; projectExists(id: string): boolean }): RestoreEntry[];
   toolWindows: Map<string, BrowserWindow>;
-  projectWindows: Map<string, unknown>;
+  projectWindows: Map<string, BrowserWindow>;
   log: Log;
   TOOL_WINDOWS: Record<string, unknown>;
   PROJECT_WINDOW_TABS: Set<string>;
@@ -48,11 +49,11 @@ export function createOpenWindows(get: () => OpenWindowsDeps) {
     const { getSetting, setSetting, describeOpenWindows, toolWindows, projectWindows, log } = get();
     if (openWindowsFrozen) return;
     try {
-      const global = (getSetting('global') || {}) as { openWindows?: unknown };
+      const global = getSetting('global') || {};
       global.openWindows = describeOpenWindows(toolWindows, projectWindows);
       setSetting('global', global);
     } catch (err) {
-      log.warn(`[windows] could not remember the open windows: ${(err as Error).message}`);
+      log.warn(`[windows] could not remember the open windows: ${saidBy(err)}`);
     }
   }
 
@@ -67,20 +68,20 @@ export function createOpenWindows(get: () => OpenWindowsDeps) {
     if (!openWindowsFrozen) return;
     let list: RestoreEntry[] = [];
     try {
-      list = windowsToRestore(((getSetting('global') || {}) as { openWindows?: unknown }).openWindows, {
+      list = windowsToRestore((getSetting('global') || {}).openWindows, {
         toolKinds: new Set(Object.keys(TOOL_WINDOWS)),
         projectTabs: PROJECT_WINDOW_TABS,
         projectExists: id => !!dbModule.getProject(id),
       });
     } catch (err) {
-      log.warn(`[windows] could not read the windows to open again: ${(err as Error).message}`);
+      log.warn(`[windows] could not read the windows to open again: ${saidBy(err)}`);
     }
     for (const entry of list) {
       try {
-        if (entry.kind === 'project') openProjectWindow(entry.projectId, entry.tab as string, { bounds: entry.bounds, inactive: true });
+        if (entry.kind === 'project') openProjectWindow(entry.projectId, String(entry.tab), { bounds: entry.bounds, inactive: true });
         else openToolWindow(entry.kind, { bounds: entry.bounds, inactive: true });
       } catch (err) {
-        log.warn(`[windows] could not open ${entry.kind} again: ${(err as Error).message}`);
+        log.warn(`[windows] could not open ${entry.kind} again: ${saidBy(err)}`);
       }
     }
     if (list.length) log.info(`[windows] opened again ${list.length} window(s) of their own`);

@@ -17,6 +17,7 @@ import type { Press } from '../../common/shortcuts/keys';
 import type { UntitledSaved } from '../../common/ipc/untitled-api';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { UntitledDeps, UntitledWindowsLike } from './untitled-types';
+import { saidBy } from '../../common/unknown-values';
 
 /** How long a page has to say it got the question about its text, before the user is asked in its place. */
 const ACK_MS = 3000;
@@ -181,7 +182,7 @@ class UntitledWindows implements UntitledWindowsLike {
     const defaultPath = join(await startFolder(this.deps, file.from), `Untitled-${file.number}.md`);
     const { canceled, filePath } = await this.deps.dialog.showSaveDialog(file.win, { title: 'Save As', defaultPath, properties: ['createDirectory', 'showOverwriteConfirmation'] });
     if (canceled || !filePath) return { canceled: true };
-    try { writeFileSync(filePath, String(text), 'utf8'); } catch (err) { return { ok: false, error: (err as Error).message }; }
+    try { writeFileSync(filePath, String(text), 'utf8'); } catch (err) { return { ok: false, error: saidBy(err) }; }
     this.open.delete(page);
     this.deps.files.shows(file.win, filePath);
     file.answer?.(true);
@@ -189,4 +190,4 @@ class UntitledWindows implements UntitledWindowsLike {
   }
 }
 
-module.exports = { UntitledWindows };
+Object.assign(module, { exports: { UntitledWindows } }); // module.exports itself would be untyped (`any`)

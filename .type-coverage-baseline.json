@@ -2,7 +2,7 @@
   "version": 1,
   "target": 100,
   "floors": {
-    "tsconfig.json": 99.17,
+    "tsconfig.json": 100,
     "tsconfig.common.json": 100,
     "tsconfig.preload.json": 100,
     "tsconfig.renderer.json": 98.8,

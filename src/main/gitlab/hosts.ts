@@ -9,7 +9,8 @@
 // still works and where its token comes from are read.
 
 import { glabFailure, runGlab, thrownFailure } from './glab';
-import type { GlabError, GlabLocation } from './glab';
+import type { GlabError, GlabLocation, GlabResult } from './glab';
+import { fieldOf, isList } from '../../common/unknown-values';
 
 /** One host glab knows. */
 export interface HostLogin {
@@ -25,30 +26,26 @@ export interface HostLogin {
 /** The hosts, and the glab that told (a bundled one is named in full when the user is asked to sign in). */
 export type HostsResult = { ok: true; hosts: HostLogin[]; glab: GlabLocation | null } | GlabError;
 
-interface StatusHost {
-  host?: unknown;
-  state?: unknown;
-  error?: unknown;
-  token_source?: unknown;
-}
-
 const hostName = (value: unknown): string => (typeof value === 'string' ? value.toLowerCase() : '');
 
 /** A host of glab's answer as a HostLogin, or null for one without a name. */
-function loginOf(entry: StatusHost): HostLogin | null {
-  const host = hostName(entry.host);
+/** One entry of the list: glab gives its `host`, `state`, `error` and `token_source`. */
+function loginOf(entry: unknown): HostLogin | null {
+  const host = hostName(fieldOf(entry, 'host'));
   if (!host) return null;
-  const tokenSource = typeof entry.token_source === 'string' && entry.token_source !== 'none' ? entry.token_source : null;
-  const error = typeof entry.error === 'string' && entry.error ? entry.error : null;
-  return { host, signedIn: tokenSource !== null && error === null && entry.state !== 'error', tokenSource, error };
+  const source = fieldOf(entry, 'token_source');
+  const said = fieldOf(entry, 'error');
+  const tokenSource = typeof source === 'string' && source !== 'none' ? source : null;
+  const error = typeof said === 'string' && said ? said : null;
+  return { host, signedIn: tokenSource !== null && error === null && fieldOf(entry, 'state') !== 'error', tokenSource, error };
 }
 
 function parseHosts(stdout: string): HostLogin[] | null {
   let parsed: { hosts?: unknown };
   try { parsed = JSON.parse(stdout) as { hosts?: unknown }; } catch { return null; }
-  if (!Array.isArray(parsed.hosts)) return null;
+  if (!isList(parsed.hosts)) return null;
   const logins: HostLogin[] = [];
-  for (const entry of parsed.hosts as StatusHost[]) {
+  for (const entry of parsed.hosts) {
     const login = loginOf(entry);
     if (login) logins.push(login);
   }
@@ -60,7 +57,7 @@ function parseHosts(stdout: string): HostLogin[] | null {
  * same, so the list is read whatever the exit code; a failure is glab missing, or an answer that is no list.
  */
 export async function glabHosts(): Promise<HostsResult> {
-  let result;
+  let result: GlabResult;
   try {
     result = await runGlab(['auth', 'status', '--all', '--output', 'json'], {});
   } catch (err) {

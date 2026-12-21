@@ -6,6 +6,7 @@
 import type { BrowserWindow, WebContents } from 'electron';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { PlaceInFront } from '../manage/manage-types';
+import { fieldsIn } from '../../common/unknown-values';
 
 export interface WhereTheUserIs { folder: unknown; place: PlaceInFront | null }
 
@@ -17,7 +18,7 @@ const isShort = (value: unknown): value is string => typeof value === 'string' &
 
 /** A page's answer with only what it may say. */
 function placeFrom(given: unknown): PlaceInFront | null {
-  const { view, ...more } = (given ?? {}) as Record<string, unknown>;
+  const { view, ...more } = fieldsIn(given);
   if (!isShort(view)) return null;
   return { view, ...Object.fromEntries(['sessionId', 'projectId', 'tab'].filter(key => isShort(more[key])).map(key => [key, more[key]])) };
 }

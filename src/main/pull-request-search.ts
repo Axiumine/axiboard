@@ -15,6 +15,7 @@
 
 import * as pr from './pull-requests';
 import type { GqlConnection } from './pull-requests';
+import { isList } from '../common/unknown-values';
 
 interface BodyNode { body?: unknown }
 
@@ -114,9 +115,9 @@ export function textsOf(node: TextsNode): PullRequestTexts {
 
 /** The numbers asked for, each a pull request number, once; null when the list is not one. */
 export function validNumbers(value: unknown): number[] | null {
-  if (!Array.isArray(value) || !value.length || value.length > MAX_NUMBERS) return null;
+  if (!isList(value) || !value.length || value.length > MAX_NUMBERS) return null;
   const numbers: number[] = [];
-  for (const item of value as unknown[]) {
+  for (const item of value) {
     const n = pr.validNumber(item);
     if (!n) return null;
     if (!numbers.includes(n)) numbers.push(n);

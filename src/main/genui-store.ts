@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { codeOf, fieldsOf } from '../common/unknown-values';
 import type { GenUiRecord } from '../common/genui-types';
 
 const ID_LENGTH = 10;
@@ -46,14 +47,14 @@ export function save(input: { sessionId: string; projectId: string | null; title
       fs.writeFileSync(path.join(dir, `${record.id}.json`), JSON.stringify(record), { flag: 'wx' });
       return record;
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+      if (codeOf(err) !== 'EEXIST') throw err;
     }
   }
 }
 
 function isRecord(value: unknown, id: string): value is GenUiRecord {
-  const record = value as Partial<GenUiRecord> | null;
-  return !!record && typeof record === 'object' && record.id === id
+  const record = fieldsOf(value);
+  return record.id === id
     && typeof record.sessionId === 'string' && (record.projectId === null || typeof record.projectId === 'string')
     && typeof record.title === 'string' && typeof record.source === 'string' && typeof record.createdAt === 'number';
 }

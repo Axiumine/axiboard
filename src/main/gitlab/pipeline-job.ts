@@ -134,7 +134,8 @@ export async function jobDetail(dir: string, opts: unknown = {}): Promise<{ ok: 
   const job = normalizeJob(answer.json);
   if (!job) return { error: 'GitLab answered with something the app cannot read.', code: 'glab-failed' };
   const p = rec(rec(answer.json).pipeline);
-  const pipeline = num(p.id) === null ? null : { id: num(p.id) as number, ref: str(p.ref), sha: str(p.sha), status: str(p.status) };
+  const id = num(p.id);
+  const pipeline = id === null ? null : { id, ref: str(p.ref), sha: str(p.sha), status: str(p.status) };
   return { ok: true, job, commit: commitOf(rec(answer.json).commit), pipeline };
 }
 

@@ -33,6 +33,7 @@ import childProcess from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { codeOf, messageOf } from '../common/unknown-values';
 
 /** One project record of Claude Code's config, as far as this module reads it. */
 export interface ProjectRecord {
@@ -115,7 +116,7 @@ async function locate(folder: string): Promise<Location | null> {
   if (!out) return { real, repoRoot: null, mainRoot: null };
   const [top, common] = out.split(/\r?\n/);
   const repoRoot = top ? realPath(top) : null;
-  let mainRoot = null;
+  let mainRoot: string | null = null;
   if (common) {
     const commonDir = path.resolve(real, common);
     if (path.basename(commonDir) === '.git') mainRoot = realPath(path.dirname(commonDir));
@@ -192,7 +193,7 @@ async function withLock<T>(file: string, fn: () => T | Promise<T>): Promise<T> {
       fs.mkdirSync(lock);
       break;
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+      if (codeOf(err) !== 'EEXIST') throw err;
       let stale = false;
       try { stale = Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS; } catch { continue; }
       if (stale) {
@@ -268,7 +269,7 @@ export async function recordTrust(folders: Array<string | null | undefined> | nu
       return added;
     });
   } catch (err) {
-    return { error: (err as Error).message };
+    return { error: messageOf(err) };
   }
 }
 
@@ -309,6 +310,6 @@ export async function copyIncludesDecision(from: string, to: string, { file = co
       return [target];
     });
   } catch (err) {
-    return { error: (err as Error).message };
+    return { error: messageOf(err) };
   }
 }

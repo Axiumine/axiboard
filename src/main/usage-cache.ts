@@ -6,6 +6,7 @@
 // limits how often it may be asked, and a project that is paced on the quota must not use up the status bar's turn.
 import type { fetchUsage as FetchUsage } from './claude-auth';
 import { fetchUsage, transformUsageAnswer } from './claude-auth';
+import { messageOf } from '../common/unknown-values';
 
 /** How long an answer is kept. */
 const MAX_AGE_MS = 60 * 1000;
@@ -45,7 +46,7 @@ function createUsageCache(deps: UsageCacheDeps): UsageCache {
     try {
       return deps.transform(await raw(configDir, force));
     } catch (err) {
-      return { _error: true, message: (err as Error).message };
+      return { _error: true, message: messageOf(err) };
     }
   }
 

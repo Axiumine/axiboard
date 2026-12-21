@@ -160,7 +160,7 @@ function runsOk(file: string, args: string[], { run = childProcess.execFile as E
  */
 export async function locateServer(
   server: ServerDef,
-  context: Partial<ArgsContext> = {},
+  context: ArgsContext = { root: '', dataDir: '' },
   { dirs = null, exists, run, platform }: { dirs?: string[] | null; exists?: (file: string) => boolean; run?: ExecFileFn; platform?: NodeJS.Platform } = {},
 ): Promise<LocatedServer | null> {
   const where = dirs || searchDirs({ login: await loginPath() });
@@ -168,7 +168,7 @@ export async function locateServer(
     const file = findExecutable(command.bin, where, { platform, exists });
     if (!file) continue;
     if (command.verify && !(await runsOk(file, command.verify, { run, env: { ...process.env, PATH: where.join(path.delimiter) } }))) continue;
-    return { bin: command.bin, path: file, args: commandArgs(command, context as ArgsContext) };
+    return { bin: command.bin, path: file, args: commandArgs(command, context) };
   }
   return null;
 }

@@ -17,6 +17,7 @@
 
 import http from 'http';
 import path from 'path';
+import { codeOf } from '../common/unknown-values';
 
 export const MIN_VERSION = '2.4.1';
 // A name the route refuses (400) when it is there; without it, the path is unknown (404).
@@ -66,7 +67,7 @@ interface Service {
   authorization: string;
 }
 type Registration = { ok: true; service: Service } | { ok: false; reason: string };
-type DiscoverResult = { ok: true; id: string; version: string; url: string } | { ok: false; reason: string };
+type DiscoverResult = { ok: true; id: string; version: string; url: string; reason?: undefined } | { ok: false; reason: string };
 interface Answer {
   status: number;
   body: unknown;
@@ -102,9 +103,9 @@ function loopbackOrigin(text: string): string | null {
  * this user's service either.
  */
 export function processAlive(pid: unknown, kill: (pid: number, signal: number) => unknown = process.kill): boolean {
-  if (!Number.isSafeInteger(pid) || (pid as number) <= 0) return false;
+  if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return false;
   try {
-    kill(pid as number, 0);
+    kill(pid, 0);
     return true;
   } catch {
     return false;
@@ -133,7 +134,7 @@ export function loopbackFetch(url: string, { method = 'GET', headers = {}, body,
       });
       response.on('end', () => {
         const text = Buffer.concat(chunks).toString('utf8');
-        resolve({ status: response.statusCode as number, text: async () => text });
+        resolve({ status: Number(response.statusCode), text: async () => text });
       });
       response.on('error', reject);
     });
@@ -153,7 +154,7 @@ function readRegistration(fs: RegistrationFs, file: string, uid: number | null):
   try {
     fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
   } catch (err) {
-    const code = (err as NodeJS.ErrnoException | null)?.code;
+    const code = codeOf(err);
     return { ok: false, reason: code === 'ENOENT' || code === 'ENOTDIR' ? 'missing' : 'unsafe' };
   }
   let text: string;
@@ -169,14 +170,14 @@ function readRegistration(fs: RegistrationFs, file: string, uid: number | null):
   }
   const registration = parseJson(text);
   if (!isObject(registration)) return { ok: false, reason: 'broken' };
-  const { id, version, url, pid, password } = registration as { id: unknown; version: unknown; url: unknown; pid: unknown; password: unknown };
+  const { id, version, url, pid, password } = registration;
   const isComplete = typeof id === 'string' && id !== '' && typeof version === 'string' && typeof url === 'string'
     && typeof pid === 'number' && Number.isSafeInteger(pid) && pid > 0 && typeof password === 'string' && password !== '';
   if (!isComplete) return { ok: false, reason: 'broken' };
-  const origin = loopbackOrigin(url as string);
+  const origin = loopbackOrigin(url);
   if (!origin) return { ok: false, reason: 'not local' };
   const authorization = `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}`;
-  return { ok: true, service: { id: id as string, version: version as string, url: origin, pid: pid as number, authorization } };
+  return { ok: true, service: { id, version, url: origin, pid, authorization } };
 }
 
 /**
@@ -262,8 +263,8 @@ export function createOpencodeService({
     if (!service) return { status: 0, body: null };
     const answer = await ask(service, method, apiPath, { query, body, signal });
     // A new password: the service has started again, and its file says so.
-    if (answer.status !== 401 || !(await discover({ signal })).ok) return answer;
-    return ask(found as Service, method, apiPath, { query, body, signal });
+    const renewed = answer.status === 401 && (await discover({ signal })).ok ? found : null;
+    return renewed ? ask(renewed, method, apiPath, { query, body, signal }) : answer;
   }
 
   async function supportsClientMcp(): Promise<string> {

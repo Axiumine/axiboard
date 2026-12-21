@@ -6,6 +6,7 @@
 import { fireEvent } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { KnowledgeSearch } from './search';
+import { pageDeps } from './page-deps';
 import * as StateModule from './state';
 import { knSearchState, knState } from './state';
 import { knowledgeHarness, project, renderKnowledgeView, settle } from './knowledge.scenarios';
@@ -59,7 +60,16 @@ describe('a search in the code', () => {
     h.answers.knowledgeQuery = () => code({ ...rows(['qn', 'name'], []), raw_matches: rows(['file', 'line', 'content'], []), total_results: 0, total_grep_matches: 0 });
     fireEvent.change(view.container.querySelector('[data-kn-field="query"]') as HTMLElement, { target: { value: 'nothing' } });
     await submit(view);
-    expect(view.container.querySelector('.kn-empty')?.textContent).toBe('Nothing found.');
+    expect(view.container.querySelector('.kn-empty')?.textContent).toContain('Nothing found. The graph leaves out the files Git ignores, such as .env');
+  });
+
+  test('nothing found in the code: the same search opens in the Files tab, over the ignored files too', async () => {
+    h.answers.knowledgeQuery = () => code({ ...rows(['qn', 'name'], []), raw_matches: rows(['file', 'line', 'content'], []), total_results: 0, total_grep_matches: 0 });
+    const open = vi.spyOn(pageDeps, 'openFilesSearch').mockImplementation(() => undefined);
+    const view = await search({ kind: 'code', query: ' API_KEY ', regex: true, filePattern: ' *.env ' });
+    await submit(view);
+    fireEvent.click(view.container.querySelector('[data-kn-act="search-ignored"]') as HTMLElement);
+    expect(open).toHaveBeenCalledWith(P, { root: '/work/api', include: '*.env', find: { query: 'API_KEY', isRegex: true, includeIgnored: true } });
   });
 
   test('the regular expression and the file pattern are read from the form', async () => {

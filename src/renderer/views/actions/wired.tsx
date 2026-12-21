@@ -24,7 +24,7 @@ import type { JobInfo, RunAnswer, RunHost, RunPageRef } from './run/types';
 
 type RunEntry = Entry<RunAnswer>;
 
-const MANAGE_PAGES = new Set<string>(['caches', 'runners', 'deployments']);
+const MANAGE_PAGES = new Set<string>(['caches', 'runners', 'pending', 'deployments']);
 const runKey = (runId: number | string, attempt: number | null | undefined): string => `${runId}@${attempt || ''}`;
 
 function repoPathOf(controller: ActionsTabController): string {

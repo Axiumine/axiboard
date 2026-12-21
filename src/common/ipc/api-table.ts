@@ -233,6 +233,7 @@ export const API_TABLE = {
   getActionsRefs: { kind: 'invoke', channel: 'get-actions-refs', args: ['id', 'folderPath', 'opts'] },
   getActionsCaches: { kind: 'invoke', channel: 'get-actions-caches', args: ['id', 'folderPath', 'opts'] },
   getActionsRunners: { kind: 'invoke', channel: 'get-actions-runners', args: ['id', 'folderPath', 'opts'] },
+  getActionsPending: { kind: 'invoke', channel: 'get-actions-pending', args: ['id', 'folderPath', 'opts'] },
   getActionsDeployments: { kind: 'invoke', channel: 'get-actions-deployments', args: ['id', 'folderPath', 'opts'] },
   editActions: { kind: 'invoke', channel: 'edit-actions', args: ['id', 'folderPath', 'params'] },
   saveActionsArtifact: { kind: 'invoke', channel: 'save-actions-artifact', args: ['id', 'folderPath', 'opts'] },

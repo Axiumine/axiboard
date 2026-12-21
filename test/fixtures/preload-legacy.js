@@ -273,6 +273,7 @@ contextBridge.exposeInMainWorld('api', {
   getActionsRefs: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-refs', id, folderPath, opts),
   getActionsCaches: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-caches', id, folderPath, opts),
   getActionsRunners: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-runners', id, folderPath, opts),
+  getActionsPending: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-pending', id, folderPath, opts),
   getActionsDeployments: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-deployments', id, folderPath, opts),
   editActions: (id, folderPath, params) => ipcRenderer.invoke('edit-actions', id, folderPath, params),
   saveActionsArtifact: (id, folderPath, opts) => ipcRenderer.invoke('save-actions-artifact', id, folderPath, opts),

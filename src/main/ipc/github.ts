@@ -9,6 +9,7 @@
 // `get` when a page asks.
 
 import type { BrowserWindow, Dialog, Shell, WebContents } from 'electron';
+import { pendingJobs } from '../actions-pending';
 // What of the Issues view a paired phone may use: its module registers the phone's whitelist when it loads (main.ts is
 // over its line cap, so it is loaded here, as the GitLab one is in gitlab.ts).
 import '../remote-issues';
@@ -98,6 +99,7 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('edit-pull-request', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectPullRequest(id, String(folderPath || ''), params || {})));
   registerIssues(ipcMain, guarded, get);
   // --- IPC: Actions tab (actions.js, through the GitHub CLI) ---
+  ipcMain.handle('get-actions-pending', guarded((id: unknown, folderPath: unknown, opts: unknown) => pendingJobs(folderChecker(get)(id, folderPath), opts || {})));
   ipcMain.handle('get-actions-workflows', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsWorkflows(id, String(folderPath || ''), opts || {})));
   ipcMain.handle('get-actions-runs', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRuns(id, String(folderPath || ''), opts || {})));
   ipcMain.handle('get-actions-run', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRun(id, String(folderPath || ''), opts || {})));

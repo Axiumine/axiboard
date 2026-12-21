@@ -80,6 +80,7 @@
   "getActionsRefs": "invoke get-actions-refs",
   "getActionsRun": "invoke get-actions-run",
   "getActionsRunners": "invoke get-actions-runners",
+  "getActionsPending": "invoke get-actions-pending",
   "getActionsRuns": "invoke get-actions-runs",
   "getActionsStepLog": "invoke get-actions-step-log",
   "getActionsWorkflowFile": "invoke get-actions-workflow-file",

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each part can be turned off in a project's Settings; turning the index off deletes what is kept of the project.
 - Sessions have three more tools: `search_actions`, `read_activity` and `read_action`.
 - Axiboard Mobile and Axiboard Remote have the Activity tab and its switches, with this version on the computer.
+- Settings › Application has a **Database** section: how much Axiboard's database takes on the disk, how much of it is empty and what fills the rest, with **Compact now** to give the empty part back. The file only grew until now. Axiboard also compacts it when it quits, if a fifth of it and at least 50 MB are empty, and merges the search index once a week.
 - GH Actions, in a project's Git tab, has a Pending jobs page (under Management): every job of the repository that has not started, with how long it has waited and why (runners busy or offline, no runner with its labels, waiting for approval, a concurrency group, GitHub's own queue), as the Axirunners dashboard shows it but read through the GitHub CLI with your own login, with no GitHub App and no exporter. The Columns button chooses which columns the table shows, and the choice is kept.
 
 - The search of a project's Files tab has **Include ignored files**: it looks in the files Git ignores too, such as `.env`, which it left out without saying so. `node_modules` and the build folders stay out.

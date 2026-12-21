@@ -490,7 +490,7 @@
     "src/renderer/views/sessions-tab/sessions-tab.ts::file::-": 808,
     "src/renderer/views/settings/ClaudeSection.tsx::function::ClaudeSection": 53,
     "src/renderer/views/settings/SettingsForm.tsx::function::AgentsSections": 67,
-    "src/renderer/views/settings/SettingsForm.tsx::function::ApplicationSections": 108,
+    "src/renderer/views/settings/SettingsForm.tsx::function::ApplicationSections": 89,
     "src/renderer/views/settings/behaviour.ts::function::bindPanel": 248,
     "src/renderer/views/settings/search.ts::function::bindSettingsSearch": 84,
     "src/renderer/views/settings/sections.tsx::function::ImproverContent": 52,

@@ -119,6 +119,20 @@ test('a step of the quit that fails is logged, and the sessions are still stoppe
   sessions.clear();
 });
 
+test('a database with much empty room is compacted before it is closed', async () => {
+  const { database } = db();
+  const sizes = [];
+  const bytes = () => database.prepare('SELECT page_count * page_size AS n FROM pragma_page_count, pragma_page_size').get().n;
+  const ctx = await fresh({ 'db.closeDb': () => { sizes.push(bytes()); } });
+  database.exec('CREATE TABLE ballast (x)');
+  database.prepare('INSERT INTO ballast SELECT zeroblob(1048576) FROM json_each(?)').run(JSON.stringify(Array.from({ length: 60 })));
+  database.exec('DROP TABLE ballast');
+  assert.ok(bytes() > 60 * 1048576);
+  ctx.electron.app.emit('will-quit');
+  assert.equal(sizes.length, 1);
+  assert.ok(sizes[0] < 10 * 1048576, `${sizes[0]} bytes`);
+});
+
 test('a language server that cannot be killed does not keep the database open', async () => {
   const closed = [];
   const ctx = await fresh({ 'db.closeDb': () => { closed.push('db'); } });

@@ -28,13 +28,14 @@ const TIME_GLOBALS = ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clea
 const LEXICAL = ['sessionMap', 'openSessions', 'pendingSessions', 'attentionSessions', 'activeSessionId', 'gridViewActive',
   'activePtyIds', 'cachedProjects', 'LAUNCH_CLIS', 'PROJECT_WINDOW', 'SESSION_WINDOW', 'sessionBusyState', 'isMac'];
 
+/** @type {{ env: import('./types').CoreEnv, restore: () => void } | null} */
 let installed = null;
 
 /** Puts the env's window members on globalThis; returns the function that puts the old ones back. */
-function installGlobals(env, { lexical = [] } = {}) {
+function installGlobals(/** @type {import('./types').CoreEnv} */ env, /** @type {{ lexical?: string[] }} */ { lexical = [] } = {}) {
   if (installed) installed.restore();
   const names = [...GLOBALS, ...(env.clock ? TIME_GLOBALS : [])];
-  const saved = [...names, ...lexical].map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+  const saved = [...names, ...lexical].map(name => ({ name, desc: Object.getOwnPropertyDescriptor(globalThis, name) }));
   for (const name of names) {
     Object.defineProperty(globalThis, name, { value: env.window[name], configurable: true, writable: true, enumerable: true });
   }
@@ -48,15 +49,15 @@ function installGlobals(env, { lexical = [] } = {}) {
   const random = Math.random;
   Math.random = env.window.Math.random;
   const restore = () => {
-    for (const [name, desc] of saved) {
+    for (const { name, desc } of saved) {
       if (desc) Object.defineProperty(globalThis, name, desc);
-      else delete globalThis[name];
+      else Reflect.deleteProperty(globalThis, name);
     }
     Math.random = random;
     if (installed && installed.env === env) installed = null;
   };
   installed = { env, restore };
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   return restore;
 }
 
@@ -71,8 +72,9 @@ function installGlobals(env, { lexical = [] } = {}) {
  *   that src/renderer/app/legacy.ts reads by bare name resolve in the env.
  * Returns the env plus `container`, html(selector), snapshot(selector), the
  * interactions (each inside act), `rerender(element)` and `unmount()`.
- * @param {import('react').ReactElement} element
- * @param {import('./env').EnvOptions & {env?: object, container?: string}} [opts]
+ * @param {import('./types').ViewElement} element
+ * @param {import('./types').RenderOptions} [opts]
+ * @returns {Promise<import('./types').ReactEnv>}
  */
 async function renderReact(element, opts = {}) {
   const env = opts.env || createEnv(opts);
@@ -81,19 +83,13 @@ async function renderReact(element, opts = {}) {
   const React = require('react');
   const { createRoot } = require('react-dom/client');
   const act = React.act;
-  let container;
-  if (opts.container) {
-    container = env.document.querySelector(opts.container);
-    if (!container) { restore(); throw new Error(`renderReact: nothing matches ${opts.container}`); }
-  } else {
-    container = env.document.createElement('div');
-    env.document.body.appendChild(container);
-  }
+  const container = opts.container ? env.document.querySelector(opts.container) : env.document.body.appendChild(env.document.createElement('div'));
+  if (!container) { restore(); throw new Error(`renderReact: nothing matches ${opts.container}`); }
   const root = createRoot(container);
   // Each interaction, and the Promises it starts, settle inside act, so the
   // state updates they cause are flushed before the snapshot.
-  const wrap = async fn => { await act(async () => { fn(); await env.settle(); }); };
-  withView(env, () => container, wrap);
+  const wrap = async (/** @type {() => void} */ fn) => { await act(async () => { fn(); await env.settle(); }); };
+  const view = withView(env, () => container, wrap);
   try {
     await act(async () => { root.render(element); await env.settle(); });
   } catch (error) {
@@ -101,14 +97,15 @@ async function renderReact(element, opts = {}) {
     env.close();
     throw error;
   }
-  env.container = container;
-  env.rerender = async next => { await act(async () => { root.render(next); await env.settle(); }); };
-  env.unmount = async () => {
-    await act(async () => { root.unmount(); });
-    restore();
-    env.close();
-  };
-  return env;
+  return Object.assign(view, {
+    container,
+    rerender: async (/** @type {import('./types').ViewElement} */ next) => { await act(async () => { root.render(next); await env.settle(); }); },
+    unmount: async () => {
+      await act(async () => { root.unmount(); });
+      restore();
+      env.close();
+    },
+  });
 }
 
 module.exports = { renderReact, installGlobals, LEXICAL };

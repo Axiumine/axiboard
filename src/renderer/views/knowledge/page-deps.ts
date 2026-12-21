@@ -21,6 +21,7 @@ import { projectHelpers } from '../projects/helpers-island';
 import { attachFolderAsk } from '../projects/menus-items';
 import type { LaunchTarget, PProject, PTrack } from '../projects/types';
 import type { FilesProject } from '../files-common/paths';
+import type { FilesState } from '../project-files/files-ui-types';
 import type { KnProject } from './state';
 
 /**
@@ -53,7 +54,7 @@ export interface KnPageDeps {
   resolveDefaultSessionOptions(target: LaunchTarget): Promise<Record<string, unknown>>;
   attachFolderAsk(project: KnProject): unknown;
   filesUi(project: KnProject): { root?: string } | null | undefined;
-  filesState(project: KnProject, root: string): { selected?: string | null } | null | undefined;
+  filesState(project: KnProject, root: string): Pick<FilesState, 'selected'> | null | undefined;
   openFileInProjectEditor(project: KnProject, rel: string, options: { root: string }): unknown;
   /** The Files tab's Search view over a folder, with what to find. */
   openFilesSearch(project: KnProject, options: Parameters<typeof filesEnv.openFilesSearch>[1]): void;

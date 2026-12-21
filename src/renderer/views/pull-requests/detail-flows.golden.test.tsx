@@ -13,6 +13,7 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
+import { golden, piconsSource } from '../../../../testing/golden-api';
 import '../../../../testing/pull-requests-page-setup';
 import { pointFreshPageFrom } from '../../../../testing/pull-requests-page';
 import { test, vi } from 'vitest';
@@ -22,25 +23,21 @@ import vm from 'node:vm';
 import * as repoTabsModule from '../worktrees/repo-tabs';
 import { installGitGraphDialogsIn } from '../git-graph/dialogs/legacy-page';
 import { createRequire } from 'node:module';
+import { first } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
-const { LEXICAL } = require('../../../../testing/golden/render-react.js');
+const { LEXICAL }: { LEXICAL: string[] } = require('../../../../testing/golden/render-react.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
-const { installRepoTabs } = require('../../../../testing/repo-tabs-vm.js') as { installRepoTabs(context: unknown, tabs: unknown): unknown };
+const { installRepoTabs } = unchecked<{ installRepoTabs(context: unknown, tabs: unknown): unknown }>(require('../../../../testing/repo-tabs-vm.js'));
 
 const REPO = '/home/user/demo-shop';
 const PROJECT = { id: 'p1', name: 'demo-shop', root: REPO, folders: [{ path: REPO }] };
 
 // The legacy capture's scripts, without the Pull Requests ones (now the islands') nor git-repo-tabs.js (repo-tabs.ts, installed below).
 const SCRIPTS = ['session-config.js', 'utils.js', 'purify.min.js'];
-
-/** PICONS, which projects-view.js declared: the typed dictionary of src/renderer/ui/icons.ts as a script of the page (R20a). */
-function piconsSource(): string {
-  return require('../../../../testing/r20a-islands-classic.js').r20aGlobalsScript(['PICONS']) as string;
-}
 
 const NOW = Date.UTC(2026, 0, 10, 12, 0);
 // --- What GitHub (through main) answers ---
@@ -178,13 +175,13 @@ async function openView(results: Results, localStorage: Record<string, string> =
   (await import('../../../../testing/page-names/views/pull-requests/island')).installPullRequestsIsland();
   // The fresh modules' page seams follow the env's window.
   await pointFreshPageFrom();
-  await view.run((win: Record<string, unknown> & { document: Document }) => {
+  await view.run((win) => {
     const body = win.document.createElement('div');
     body.id = 'git-workspace-view';
     win.document.body.appendChild(body);
-    (win.renderProjectPullRequestsTab as (p: unknown, b: Element) => void)(PROJECT, body);
+    unchecked<{ renderProjectPullRequestsTab(p: unknown, b: Element): void }>(win).renderProjectPullRequestsTab(PROJECT, body);
   });
-  return view as View;
+  return unchecked<View>(view);
 }
 
 function maybe(view: View, selector: string): string | null {
@@ -214,7 +211,7 @@ function scenario(name: string, opts: { override?: Results; localStorage?: Recor
     const view = await openView(results, opts.localStorage);
     const steps: ReturnType<typeof shot>[] = [];
     const snap: Snap = (label, o) => {
-      steps.push(o?.callsOnly ? { step: label, calls: view.fake.take() } as unknown as ReturnType<typeof shot> : shot(view, label));
+      steps.push(o?.callsOnly ? partly<ReturnType<typeof shot>>({ step: label, calls: view.fake.take() }) : shot(view, label));
     };
     snap('list loaded');
     try {
@@ -232,7 +229,7 @@ const TAB = (key: string) => `.pr-tab[data-tab="${key}"]`;
 const COMPOSER = '.pr-editor[data-editor="composer:7"]';
 const BOX = `${COMPOSER} textarea`;
 const focus = (view: View, selector: string, on = true) => view.run((win) => {
-  const el = win.document.querySelector(selector) as HTMLElement;
+  const el = first(win.document, selector);
   if (on) el.focus(); else el.blur();
 });
 

@@ -24,6 +24,7 @@ import { byIdInPage } from '../../views/sidebar/page-lookups';
 import { loadSessionListPrefs } from '../../views/sidebar/session-list';
 import type { ObservableValue } from '../../state/observable';
 import type { TerminalEntry } from '../../terminal/terminal-manager';
+import type { PProject } from '../../views/projects/types';
 
 type Rec = Record<string, unknown>;
 
@@ -31,7 +32,7 @@ type Rec = Record<string, unknown>;
 export type AppSession = Rec & { sessionId: string };
 /** A project as getProjects gives it (shape not typed yet). */
 export type AppProject = Rec & { projectPath: string; sessions: AppSession[] };
-export interface AppProjectTree { projects: Rec[] }
+export type AppProjectTree = { projects: PProject[] };
 export interface SortedGroup { projectPath: string; itemIds: string[] }
 /** An open terminal: an openSessions entry (terminal-manager's createTerminalEntry). */
 export type OpenSessionEntry = TerminalEntry;

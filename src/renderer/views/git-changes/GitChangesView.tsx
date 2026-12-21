@@ -95,7 +95,7 @@ function FileRow({ store, repo, side, change, selected, tree, depth = 0, name: t
       tabIndex={0}
       role="treeitem"
       data-key={key}
-      style={tree ? ({ '--depth': String(depth) } as React.CSSProperties) : undefined}
+      style={tree ? ({ '--depth': String(depth) }) : undefined}
       title={title}
       onClick={(event) => {
         const act = closestAct(event);
@@ -165,7 +165,7 @@ function FolderRow({ store, repo, side, collapsedSet, row, folderPath, holdsSele
       tabIndex={0}
       role="treeitem"
       data-key={row.key}
-      style={{ '--depth': String(row.depth) } as React.CSSProperties}
+      style={{ '--depth': String(row.depth) }}
       aria-expanded={row.collapsed ? 'false' : 'true'}
       onClick={(event) => {
         const act = closestAct(event);

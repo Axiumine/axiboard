@@ -335,7 +335,7 @@ describe('projectTreeReveal', () => {
   const tabOf = (path: string, data?: Record<string, unknown>) => ({ path, ...(data ? { data } : {}) });
 
   test('no tree to show it in: a session window, a file outside every project, a hidden folder, another project than the window', () => {
-    app.cachedProjectTreeAll = { projects: [{ id: 'p1', name: 'Demo', root: ROOT, folders: [{ path: APP }] }] };
+    Object.assign(app, { cachedProjectTreeAll: { projects: [{ id: 'p1', name: 'Demo', root: ROOT, folders: [{ path: APP }] }] } });
     world.globals.SESSION_WINDOW = { sessionId: 's1' };
     expect(world.tab.projectTreeReveal(tabOf(`${ROOT}/a.md`, { projectId: 'p1' }))).toBeNull();
     world.globals.SESSION_WINDOW = null;
@@ -347,7 +347,7 @@ describe('projectTreeReveal', () => {
 
   test('a tab of the project shows its row: by the folder it came from, by the folder that holds it, or by the project that owns it', async () => {
     installApi({ readProjectFile: { ok: true, content: 'x' }, listProjectDirectory: { ok: true, entries: [] } });
-    app.cachedProjectTreeAll = { projects: [{ id: 'p1', name: 'Demo', root: ROOT, folders: [{ path: APP }] }] };
+    Object.assign(app, { cachedProjectTreeAll: { projects: [{ id: 'p1', name: 'Demo', root: ROOT, folders: [{ path: APP }] }] } });
     const fromData = world.tab.projectTreeReveal(tabOf(`${APP}/lib/main.js`, { projectId: 'p1', root: APP }));
     expect(typeof fromData).toBe('function');
     const byFolder = world.tab.projectTreeReveal(tabOf(`${ROOT}/docs/a.md`, { projectId: 'p1', root: '/gone' }));

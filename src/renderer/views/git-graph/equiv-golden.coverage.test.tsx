@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { encodeForGolden, equivGolden } from './equiv-golden';
+import { narrowed } from '../../../common/narrow';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -129,7 +130,7 @@ describe('equivGolden capturing from the legacy files', () => {
     expect(() => { recorder.check({ a: 1 }, () => ({ a: 2 })); }).toThrow();
     recorder.save();
     expect(mkdir).toHaveBeenCalledWith(expect.stringContaining('r12-equiv'), { recursive: true });
-    const text = (write.mock.calls[0]?.[1] as string);
+    const text = narrowed(write.mock.calls[0]?.[1], (value): value is string => typeof value === 'string', 'the text written');
     const written = JSON.parse(text) as Record<string, unknown[]>;
     const key = 'equivGolden capturing from the legacy files > each comparison is checked against the legacy output, and kept for the golden file';
     expect(written[key]).toEqual([{ a: 1 }, [{ $undefined: true }], { $set: [1] }, { a: 2 }]);
@@ -167,7 +168,9 @@ describe('equivGolden capturing from the legacy files', () => {
 describe('equivGolden outside a test', () => {
   test('a comparison made outside a test is looked up under that name', () => {
     vi.spyOn(fs, 'existsSync').mockReturnValue(true);
-    vi.spyOn(expect, 'getState').mockReturnValue({ currentTestName: undefined } as never);
+    const unnamed = { ...expect.getState() };
+  delete unnamed.currentTestName;
+  vi.spyOn(expect, 'getState').mockReturnValue(unnamed);
     vi.spyOn(fs, 'readFileSync').mockReturnValue(JSON.stringify({ '(outside a test)': [7] }));
     expect(equivGolden('unit', ['x.js']).capturing).toBe(true);
     vi.stubEnv('GIT_GRAPH_LEGACY_DIR', '/x');

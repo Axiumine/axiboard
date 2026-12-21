@@ -44,7 +44,7 @@ interface SettingsSyncs {
   AppTheme?: { sync(global: Rec): void };
   AppFont?: { sync(global: Rec): void };
 }
-const w = (): SettingsSyncs => window as unknown as SettingsSyncs;
+const w = (): SettingsSyncs => window;
 
 /**
  * At start, the session opened again is in sight in the sidebar: its project's

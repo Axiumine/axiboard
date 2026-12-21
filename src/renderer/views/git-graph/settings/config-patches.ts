@@ -19,6 +19,6 @@ export async function gitGraphSendPatch<T>(path: string, patch: Patch, send: () 
 
 /** A config the main process answered with, and over it the changes it has not seen yet. */
 export function gitGraphWithPatches<C extends object>(path: unknown, config: C): C {
-  const patches = underWay.get(path as string);
+  const patches = underWay.get(String(path));
   return patches?.size ? Object.assign({}, config, ...patches) as C : config;
 }

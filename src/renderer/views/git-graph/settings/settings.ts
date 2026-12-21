@@ -31,11 +31,12 @@ import { createElement } from 'react';
 import { SettingsDrawerContent } from './SettingsDrawer';
 import type { DrawerPanel } from './SettingsDrawer';
 import { gitGraphAddDrawerNote, gitGraphAdvancedError, gitGraphResetDrawerNotes, gitGraphSetAdvancedError } from './DrawerNotes';
-import type { GlobalPrefsView, RepositoryConfigView, RepositorySettingsProps } from './SettingsPanels';
+import type { RepositorySettingsProps } from './SettingsPanels';
 import { gitGraphDraw, gitGraphHostStyle } from '../root';
 import type { GgDraw } from '../root';
-import type { GgProject as GgDrawProject, GgState as GgDrawState } from '../types';
+import type { CodeReviewState, GgApiResult as ApiResult, GgProject as GgDrawProject, GgRemote, GgState as GgDrawState, GlobalPrefs, GlobalPrefsView, RepoConfig } from '../types';
 import { pageDeps } from '../page-deps';
+import { fieldsIn, saidBy } from '../../../../common/unknown-values';
 import { gitGraphSendPatch, gitGraphWithPatches } from './config-patches';
 
 export {
@@ -49,40 +50,6 @@ export const GG_EXTERNAL_CONFIG_FIELDS = ['issueLinking', 'pullRequestProvider',
 /** The project a tab belongs to (what the view passes on). */
 export interface GgProject { id?: unknown; [key: string]: unknown }
 export interface GgRepo { path: string; [key: string]: unknown }
-export interface GgRemote { name: string; url?: string; remote?: string }
-
-/** A repository's config as the desktop keeps it (the fields this file reads). */
-export interface RepoConfig extends RepositoryConfigView {
-  trustedExternalConfig?: boolean;
-  branchDropdownSelection?: string[];
-  showRemoteBranches?: boolean;
-  columnWidths?: Record<string, number>;
-  showTags?: boolean;
-  showStashes?: boolean;
-  showUncommittedChanges?: boolean;
-  onLoadShowCheckedOutBranch?: boolean;
-  codeReview?: Record<string, { reviewedPaths?: string[]; startedAt?: number } | undefined>;
-  muteMergeCommits?: boolean;
-  muteNonAncestors?: boolean;
-  onlyFollowFirstParent?: boolean;
-  includeCommitsMentionedByReflogs?: boolean;
-}
-
-/** The app-wide preferences as the desktop keeps them. */
-export interface GlobalPrefs extends GlobalPrefsView {
-  dateType?: string;
-  columnVisibility?: { date?: boolean; author?: boolean; commit?: boolean };
-  combineLocalAndRemoteBranchLabels?: boolean;
-  markdownRendering?: boolean;
-  compactFolders?: boolean;
-  loadMoreAutomatically?: boolean;
-  fetchAvatars?: boolean;
-  dialogDefaults?: unknown;
-  contextMenuActionsVisibility?: unknown;
-  customBranchGlobPatterns?: unknown;
-  customPullRequestProviders?: unknown;
-  customEmojiShortcodeMappings?: unknown;
-}
 
 /** What a History of several repositories keeps for each repository shown. */
 export interface RepoSlice {
@@ -95,24 +62,16 @@ export interface RepoSlice {
   [key: string]: unknown;
 }
 
-export interface CodeReviewState { key: string; reviewedPaths: Set<string>; startedAt?: number }
-
-export interface ReviewDetails {
-  mode?: string;
-  kind?: string;
-  hash?: string;
-  fromHash?: string;
-  toHash?: string;
-}
+export type ReviewDetails = Partial<Record<'mode' | 'kind' | 'hash' | 'fromHash' | 'toHash', string | undefined>>;
 
 /** The tab's working state (the fields this file reads and writes). */
 export interface SettingsState {
-  repositories?: GgRepo[];
+  repositories?: GgRepo[] | null;
   selectedRepo?: string | null;
   repoConfig?: RepoConfig | null;
   remotes?: GgRemote[];
   globalPrefs?: GlobalPrefs | null;
-  headBranchName?: string;
+  headBranchName?: string | null;
   rawCommits?: { subject?: string }[];
   settingsTab?: string;
   avatarCache?: Map<unknown, unknown>;
@@ -134,22 +93,22 @@ export interface SettingsState {
   [key: string]: unknown;
 }
 
-interface ApiResult { ok?: boolean; error?: string; config?: RepoConfig; preferences?: GlobalPrefs; content?: unknown; details?: unknown; [key: string]: unknown }
 type Body = HTMLElement;
 
-const gitGraphApi = (name: string, ...args: unknown[]): Promise<ApiResult | null> => pageDeps.gitGraphApi(name, ...args) as Promise<ApiResult | null>;
+const gitGraphApi = (name: string, ...args: unknown[]): Promise<ApiResult | null> => pageDeps.gitGraphApi(name, ...args);
 const pathBasename = (p: string): string => pageDeps.pathBasename(p);
 
 // --- Small shared helpers ---
 
-export function gitGraphOptionalDialog(name: string, ...args: unknown[]): unknown {
-  const fn = (pageDeps as unknown as Record<string, unknown>)[name];
-  if (typeof fn !== 'function') {
+const isDialog = (fn: unknown): fn is (...args: unknown[]) => Promise<unknown> => typeof fn === 'function'; // a dialog answers once it is closed
+export function gitGraphOptionalDialog(name: string, ...args: unknown[]): Promise<unknown> {
+  const fn: unknown = Reflect.get(pageDeps, name);
+  if (!isDialog(fn)) {
     // Not one of the dialogs page-deps.ts knows: never a native alert popup, just decline the open.
     console.error(`Git Graph: ${name} is not available yet.`);
     return Promise.resolve(null);
   }
-  return (fn as (...args: unknown[]) => unknown)(...args);
+  return fn(...args);
 }
 
 // --- Repository picker ordering ---
@@ -170,7 +129,7 @@ export function gitGraphSortRepositories(repos: readonly GgRepo[] | null | undef
 
 export function gitGraphVisibleRemotes<R extends { remote?: string; name?: string }>(remotes: readonly R[] | null | undefined, perRemoteVisibility?: Record<string, unknown> | null): R[] {
   const hidden = perRemoteVisibility || {};
-  return (remotes || []).filter(r => hidden[(r.remote || r.name) as string] !== false);
+  return (remotes || []).filter(r => hidden[String(r.remote || r.name)] !== false);
 }
 
 // --- On-load behaviour — applied once, right after a repo's
@@ -188,11 +147,11 @@ export function gitGraphApplyOnLoadSelection(state: SettingsState, repoConfig: R
 
 export function gitGraphSummarizeExternalConfig(parsed: unknown): Record<string, unknown> | null {
   if (!parsed || typeof parsed !== 'object') return null;
-  const fields = GG_EXTERNAL_CONFIG_FIELDS.filter(key => key in (parsed as object));
+  const fields = GG_EXTERNAL_CONFIG_FIELDS.filter(key => key in parsed);
   if (!fields.length) return null;
   // Flat shape, matching what gitGraphSummarizeTrustFields (git-graph-dialogs)
   // reads straight off its `summary` argument.
-  return Object.fromEntries(fields.map(k => [k, (parsed as Record<string, unknown>)[k]]));
+  return Object.fromEntries(fields.map(k => [k, fieldsIn(parsed)[k]]));
 }
 
 /**
@@ -240,7 +199,7 @@ export function gitGraphApplyRepoConfigToState(state: SettingsState, answered: R
   state.muteNonAncestors = !!config.muteNonAncestors;
   state.columnWidths = config.columnWidths || state.columnWidths;
   // With several repositories shown, the primary's own slice follows it.
-  const slice = state.slices && state.slices.get(state.selectedRepo as string);
+  const slice = state.slices && state.slices.get(String(state.selectedRepo));
   if (slice) applyRepoConfig(slice, config);
 }
 
@@ -327,7 +286,7 @@ export async function gitGraphPatchRepoConfigFor(project: GgProject, state: Sett
   return result;
 }
 
-export async function gitGraphPatchGlobalPrefs(state: SettingsState, patch: Record<string, unknown>): Promise<ApiResult | null> {
+export async function gitGraphPatchGlobalPrefs(state: SettingsState, patch: unknown): Promise<ApiResult | null> {
   const result = await gitGraphApi('setGitGraphGlobalPreferences', patch);
   if (result && result.ok) gitGraphApplyGlobalPrefsToState(state, result.preferences);
   return result;
@@ -363,7 +322,7 @@ export async function gitGraphExportRepoConfig(project: GgProject, state: Settin
 export function gitGraphCodeReviewKeyFor(data: ReviewDetails | null | undefined): string | null {
   if (!data) return null;
   // The repository's own config holds the record, under the hashes git knows.
-  const plain = (hash: string): string => pageDeps.gitGraphPlainHash(hash) as string;
+  const plain = (hash: string): string => pageDeps.gitGraphPlainHash(hash);
   if (data.mode === 'compare' && data.fromHash && data.toHash) return `${plain(data.fromHash)}..${plain(data.toHash)}`;
   if (data.mode === 'single' && data.kind !== 'uncommitted' && data.hash) return plain(data.hash);
   return null;
@@ -371,7 +330,7 @@ export function gitGraphCodeReviewKeyFor(data: ReviewDetails | null | undefined)
 
 /** The repository the open record belongs to (in a History of several, the row's), as the state-like view holding its config. */
 export function gitGraphCodeReviewView(state: SettingsState): { repoConfig?: RepoConfig | null } {
-  return pageDeps.gitGraphDetailsView(state as never) as { repoConfig?: RepoConfig | null };
+  return pageDeps.gitGraphDetailsView(state);
 }
 
 export function gitGraphHydrateCodeReviewForDetails(state: SettingsState): void {
@@ -384,12 +343,12 @@ export function gitGraphHydrateCodeReviewForDetails(state: SettingsState): void 
     : null;
 }
 
-export async function gitGraphPersistCodeReview(project: GgProject, state: SettingsState, key: string, record: { reviewedPaths: string[]; startedAt?: number } | null): Promise<ApiResult | null> {
+export async function gitGraphPersistCodeReview(project: GgProject, state: SettingsState, key: string, record: { reviewedPaths: string[]; startedAt: number | undefined } | null): Promise<ApiResult | null> {
   const config = gitGraphCodeReviewView(state).repoConfig;
   const current = (config && config.codeReview) || {};
   const next = { ...current };
   if (record) next[key] = record; else delete next[key];
-  const path = pageDeps.gitGraphDetailsRepoPath(state as never);
+  const path = pageDeps.gitGraphDetailsRepoPath(state);
   return gitGraphPatchRepoConfigFor(project, state, path, { codeReview: next });
 }
 
@@ -442,7 +401,7 @@ export function gitGraphWireCodeReviewControls(project: GgProject, state: Settin
 export function gitGraphSettingsHeaderProps(state: SettingsState): { title: string; tab: string } {
   const tab = state.settingsTab || 'repository';
   // These settings are the primary repository's: with several shown, the title says which.
-  const repo = pageDeps.gitGraphIsMulti(state as never) ? gitGraphSelectedRepo(state) : null;
+  const repo = pageDeps.gitGraphIsMulti(state) ? gitGraphSelectedRepo(state) : null;
   const title = repo ? `Repository Settings: ${pathBasename(repo.path) || repo.path}` : 'Repository Settings';
   return { title, tab };
 }
@@ -469,7 +428,7 @@ export function gitGraphGlobalPreferencesProps(state: SettingsState): { prefs: G
   return { prefs, advancedJson: gitGraphAdvancedPrefsJson(prefs) };
 }
 
-export function gitGraphRenderSettingsDrawer(project: GgProject, state: SettingsState, body: Body): void {
+export function gitGraphRenderSettingsDrawer(project: GgDrawProject, state: GgDrawState, body: Body): void {
   const drawer = body.querySelector<HTMLElement>('#gg-settings-drawer');
   if (!drawer) return;
   const repo = gitGraphSelectedRepo(state);
@@ -490,13 +449,13 @@ export function gitGraphRenderSettingsDrawer(project: GgProject, state: Settings
   // The notes of the last draw go (an export note, a parse error); the controls stay and are put back to what the draw says.
   gitGraphResetDrawerNotes(drawer);
   gitGraphDraw(drawer, createElement(SettingsDrawerContent, { host: drawer, ...gitGraphSettingsHeaderProps(state), panel }), {
-    keep: true, ctx: { project: project as unknown as GgDrawProject, state: state as unknown as GgDrawState, body },
+    keep: true, ctx: { project, state, body },
   });
 }
 
 /** What the drawer's handlers act on: the tab's project, state and body, as this file knows them. */
-export function gitGraphSettingsActionContext(ctx: GgDraw): { project: GgProject; state: SettingsState; body: Body } {
-  return { project: ctx.project as unknown as GgProject, state: ctx.state as unknown as SettingsState, body: ctx.body };
+export function gitGraphSettingsActionContext(ctx: GgDraw): { project: GgDrawProject; state: GgDrawState; body: Body } {
+  return { project: ctx.project, state: ctx.state, body: ctx.body };
 }
 
 /** The × of the drawer. */
@@ -505,7 +464,7 @@ export function gitGraphSettingsClose(project: GgProject, state: SettingsState, 
 }
 
 /** A tab of the drawer: the drawer is drawn again on it. */
-export function gitGraphSettingsTab(project: GgProject, state: SettingsState, body: Body, tab: string | undefined): void {
+export function gitGraphSettingsTab(project: GgDrawProject, state: GgDrawState, body: Body, tab: string): void {
   state.settingsTab = tab;
   gitGraphRenderSettingsDrawer(project, state, body);
 }
@@ -535,22 +494,22 @@ export interface RepositoryActions {
   fetchAvatars(value: string): void;
 }
 
-export function gitGraphRepositoryActions(project: GgProject, state: SettingsState, body: Body, repo: GgRepo): RepositoryActions {
+export function gitGraphRepositoryActions(project: GgDrawProject, state: GgDrawState, body: Body, repo: GgRepo): RepositoryActions {
   const reloadDrawer = () => gitGraphRenderSettingsDrawer(project, state, body);
+  const read: Partial<GgDrawState> = state; // what may not have been read yet
   const ctxBase = {
     projectId: project.id, folderPath: repo.path, refresh: () => pageDeps.gitGraphLoadGraph(project, state, body, { reset: true }),
-    remotes: state.remotes || [], defaultBranch: state.headBranchName || 'main',
+    remotes: read.remotes || [], defaultBranch: state.headBranchName || 'main',
     customProviders: (state.globalPrefs && state.globalPrefs.customPullRequestProviders) || [],
     sampleSubjects: (state.rawCommits || []).slice(0, 40).map(c => c.subject),
   };
-  const dialog = (name: string, ...args: unknown[]) => gitGraphOptionalDialog(name, ...args) as Promise<unknown>;
-  const remoteOf = (name: string) => (state.remotes || []).find(r => r.name === name);
+  const remoteOf = (name: string) => (read.remotes || []).find(r => r.name === name);
   return {
     displayName: (value) => { gitGraphPatchRepoConfig(project, state, { customDisplayName: value.trim() || null }).then(reloadDrawer); },
-    addRemote: () => { dialog('gitGraphShowAddRemoteDialog', ctxBase).then(reloadDrawer); },
-    editRemote: (name) => { dialog('gitGraphShowEditRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer); },
-    deleteRemote: (name) => { dialog('gitGraphShowDeleteRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer); },
-    fetchRemote: (name) => { dialog('gitGraphShowFetchRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer); },
+    addRemote: () => { gitGraphOptionalDialog('gitGraphShowAddRemoteDialog', ctxBase).then(reloadDrawer); },
+    editRemote: (name) => { gitGraphOptionalDialog('gitGraphShowEditRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer); },
+    deleteRemote: (name) => { gitGraphOptionalDialog('gitGraphShowDeleteRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer); },
+    fetchRemote: (name) => { gitGraphOptionalDialog('gitGraphShowFetchRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer); },
     remoteVisible: (name, checked) => {
       const current: Record<string, boolean> = { ...(state.repoConfig && state.repoConfig.perRemoteVisibility) };
       current[name] = checked;
@@ -558,7 +517,7 @@ export function gitGraphRepositoryActions(project: GgProject, state: SettingsSta
     },
     userDetails: () => {
       gitGraphApi('getGitGraphUserDetails', project.id, repo.path)
-        .then(r => dialog('gitGraphShowUserDetailsDialog', ctxBase, (r && r.ok) ? r.details : null))
+        .then(r => gitGraphOptionalDialog('gitGraphShowUserDetailsDialog', ctxBase, (r && r.ok) ? r.details : null))
         .then(reloadDrawer);
     },
     // Issue Linking / Pull Request Creation are pure configuration dialogs
@@ -566,12 +525,12 @@ export function gitGraphRepositoryActions(project: GgProject, state: SettingsSta
     // value for *this* caller to persist, rather than calling
     // runGitGraphAction themselves the way every mutating dialog above does.
     issueLinking: () => {
-      dialog('gitGraphShowIssueLinkingDialog', ctxBase, state.repoConfig && state.repoConfig.issueLinking)
-        .then((result) => { const r = result as { regex?: string; url?: string; useGlobally?: boolean } | null; return r && gitGraphPatchRepoConfig(project, state, { issueLinking: { regex: r.regex, url: r.url, useGlobally: r.useGlobally } }); })
+      gitGraphOptionalDialog('gitGraphShowIssueLinkingDialog', ctxBase, state.repoConfig && state.repoConfig.issueLinking)
+        .then((r) => r && gitGraphPatchRepoConfig(project, state, { issueLinking: { regex: fieldsIn(r).regex, url: fieldsIn(r).url, useGlobally: fieldsIn(r).useGlobally } }))
         .then(reloadDrawer);
     },
     pullRequestConfig: () => {
-      dialog('gitGraphShowPullRequestConfigDialog', ctxBase, state.repoConfig && state.repoConfig.pullRequestProvider)
+      gitGraphOptionalDialog('gitGraphShowPullRequestConfigDialog', ctxBase, state.repoConfig && state.repoConfig.pullRequestProvider)
         .then(result => result && gitGraphPatchRepoConfig(project, state, { pullRequestProvider: result }))
         .then(reloadDrawer);
     },
@@ -623,7 +582,7 @@ export function gitGraphGlobalActions(project: GgProject, state: SettingsState, 
   // markdown/accessibility/file-view/details-panel choices), so one repaint
   // after the round trip resolves is what "apply live" means for all of them
   // — none needs a fresh commit-graph query the way a RepoConfig filter does.
-  const patch = (partial: Record<string, unknown>) => gitGraphPatchGlobalPrefs(state, partial).then(() => pageDeps.gitGraphPaint(project, state, body));
+  const patch = (partial: unknown) => gitGraphPatchGlobalPrefs(state, partial).then(() => pageDeps.gitGraphPaint(project, state, body));
   return {
     patch,
     colours: (value) => {
@@ -637,12 +596,12 @@ export function gitGraphGlobalActions(project: GgProject, state: SettingsState, 
     saveAdvanced: (drawer, text) => {
       const hadError = gitGraphAdvancedError(drawer) !== null;
       try {
-        const parsed = JSON.parse(text) as Record<string, unknown>;
+        const parsed: unknown = JSON.parse(text);
         void patch(parsed);
         if (hadError) gitGraphSetAdvancedError(drawer, null);
       } catch (err) {
         // The error under the textarea (drawn by the drawer's root) keeps its first message.
-        if (gitGraphAdvancedError(drawer) === null) gitGraphSetAdvancedError(drawer, `Could not parse: ${(err as Error).message}`);
+        if (gitGraphAdvancedError(drawer) === null) gitGraphSetAdvancedError(drawer, `Could not parse: ${saidBy(err)}`);
       }
     },
   };

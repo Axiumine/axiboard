@@ -5,8 +5,9 @@ import '../../../../testing/pull-requests-page-setup';
 import { describe, expect, test, vi } from 'vitest';
 import { PrTabCtl, itemKey } from './tab-ctl';
 import type { PrTabState } from './tab';
+import { partly } from '../../../../testing/stand-in';
 
-const make = (): PrTabCtl => new PrTabCtl({ id: 'p1' }, {} as PrTabState, document.createElement('div'));
+const make = (): PrTabCtl => new PrTabCtl({ id: 'p1' }, partly<PrTabState>({}), document.createElement('div'));
 
 describe('item keys', () => {
   test('a pull request is told by its repository and number', () => {

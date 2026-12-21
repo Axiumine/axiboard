@@ -22,7 +22,7 @@ interface CliOption { id: string; label: string }
 
 /** Change a track through main; false when main refused (the user has been told). */
 async function patchTrack(track: ShellTrack, fields: Record<string, unknown>): Promise<boolean> {
-  const result = await window.api.updateTrack(track.id, fields) as { error?: string } | undefined;
+  const result = await window.api.updateTrack(track.id, fields);
   if (result?.error) { alertOnTarget(result.error); return false; }
   more.loadProjects();
   return true;

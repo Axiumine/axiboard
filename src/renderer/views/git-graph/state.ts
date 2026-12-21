@@ -11,29 +11,14 @@
 // the repository it belongs to; a row's key is "<tag>:<hash>" (see
 // gitGraphRepoKey in render.ts). With one repository shown, none of that
 // exists: the state holds the repository's data itself, as always.
-import type { GgProjectFolder, GgRepo, GgRefs, GgRow, GgSlice, GgState } from './types';
+import type { GgApiResult, GgRepo, GgSlice, GgState } from './types';
 import { gitGraphSplitKey } from './render';
 import { pageDeps } from './page-deps';
+import { pageApi } from './shared/page-api';
+import { present } from '../../../common/present';
 
 export const GG_INITIAL_LOAD = 300;
 export const GG_LOAD_MORE = 100;
-
-/** A repository's answer from window.api: loosely typed, every field optional. */
-export interface GgApiResult {
-  ok?: boolean;
-  error?: string;
-  commits?: GgRow[];
-  refs?: GgRefs;
-  stashes?: unknown[];
-  uncommitted?: { stagedCount?: number; changes?: { status?: string }[]; [key: string]: unknown } | null;
-  hasMore?: boolean;
-  remotes?: unknown[];
-  config?: Record<string, unknown>;
-  preferences?: Record<string, unknown>;
-  repositories?: GgRepo[];
-  projectFolder?: GgProjectFolder | null;
-  [key: string]: unknown;
-}
 
 export interface GgSelection {
   primary: string | null;
@@ -142,18 +127,21 @@ export function gitGraphState(projectId: string): GgState {
       keptFileView: null,
     });
   }
-  return gitGraphTabState.get(projectId) as GgState;
+  return present(gitGraphTabState.get(projectId), 'Git Graph state');
 }
 
 // --- window.api wrapper: degrades gracefully if the preload bridge doesn't expose a given call yet ---
 
 export function gitGraphApi(name: string, ...args: unknown[]): Promise<GgApiResult> {
-  const api = window.api as unknown as Record<string, unknown> | undefined;
-  if (!api || typeof api[name] !== 'function') {
+  const api = pageApi();
+  if (!api || !isApiCall(api[name])) {
     return Promise.resolve({ error: `${name} is not available yet` });
   }
-  return (api[name] as (...a: unknown[]) => Promise<GgApiResult>)(...args);
+  return api[name](...args);
 }
+
+/** A member of window.api as this view calls it: by name, answering with the fields of GgApiResult. */
+const isApiCall = (member: unknown): member is (...args: unknown[]) => Promise<GgApiResult> => typeof member === 'function';
 
 // --- Per-viewer ephemeral UI-state persistence: localStorage, not server-side
 // — resets are acceptable, matching the existing tab-memory idiom. ---
@@ -203,7 +191,7 @@ export function gitGraphSaveUiPrefs(projectId: string, state: GgState): void {
 /** The selection ({ primary, paths }) made valid for the repositories listed (repo-tabs.ts's). */
 export function gitGraphSelection(state: GgState): GgSelection {
   const repos = state.repositories || [];
-  return pageDeps.gitRepoSelectionOf(state as never, repos as never) as GgSelection;
+  return pageDeps.gitRepoSelectionOf(state, repos);
 }
 
 /** The repositories the History shows, in the order of its tabs: the selected ones that are Git repositories, or else the primary alone. */
@@ -237,7 +225,7 @@ export function gitGraphForgetRepository(state: GgState): void {
   state.checkedHashes.clear();
   Object.assign(state, {
     rows: [], layout: [], rawCommits: [], refs: null, remotes: [], stashes: [], uncommitted: null, stagedCount: 0,
-    headHash: null, headBranchName: null, repoConfig: null, hasMore: false, skip: 0, childrenByHash: new Map(),
+    headHash: null, headBranchName: null, repoConfig: null, hasMore: false, skip: 0, childrenByHash: new Map<string, never>(),
     selectedHash: null, compareHash: null, detailsData: null, openFile: null, codeReview: null, lastViewedFilePath: null,
     findMatches: [], findIndex: -1,
     // A record still being read is of what was shown: its answer is dropped.
@@ -309,7 +297,7 @@ export function gitGraphViewByPath(state: GgState, path: string): GgView {
 
 /** The repository the open record (commit or comparison) belongs to. */
 export function gitGraphDetailsRepo(state: GgState): GgRepo | null {
-  const path = state.detailsData && (state.detailsData.repoPath as string | undefined);
+  const path = state.detailsData && state.detailsData.repoPath;
   return (path && (state.repositories || []).find(r => r.path === path)) || gitGraphPrimaryRepo(state);
 }
 
@@ -319,7 +307,7 @@ export function gitGraphDetailsRepoPath(state: GgState): string | null {
 }
 
 export function gitGraphDetailsView(state: GgState): GgView {
-  return gitGraphViewByPath(state, gitGraphDetailsRepoPath(state) as string);
+  return gitGraphViewByPath(state, String(gitGraphDetailsRepoPath(state)));
 }
 
 /** Whether ticked or named commits are of different repositories. */
@@ -345,7 +333,7 @@ export function gitGraphNewSlice(path: string): GgSlice {
 
 /** The primary's settings, as the state holds them, onto its slice (or the other way round). */
 export function gitGraphCopySettings(from: GgView, to: GgView): void {
-  for (const field of GG_SLICE_SETTINGS) (to as Record<string, unknown>)[field] = from[field];
+  for (const field of GG_SLICE_SETTINGS) Reflect.set(to, field, from[field]);
 }
 
 /** The slices for the repositories shown: made for the new ones, dropped for those no longer shown, tagged for where the tabs are now. */
@@ -368,7 +356,7 @@ export function gitGraphSyncSlices(state: GgState, repos: GgRepo[]): void {
 
 /** A repository becomes the primary: the state takes its settings and data, as the state holds the primary's. */
 export function gitGraphAdoptPrimary(state: GgState): void {
-  const slice = state.slices && state.slices.get(state.selectedRepo as string);
+  const slice = state.slices && state.slices.get(String(state.selectedRepo));
   if (!slice) return;
   gitGraphCopySettings(slice, state);
   gitGraphMirrorPrimary(state);
@@ -376,7 +364,7 @@ export function gitGraphAdoptPrimary(state: GgState): void {
 
 /** The primary's data from its slice onto the state, for what reads the state's own fields (the settings drawer, Fetch). */
 export function gitGraphMirrorPrimary(state: GgState): void {
-  const slice = state.slices && state.slices.get(state.selectedRepo as string);
+  const slice = state.slices && state.slices.get(String(state.selectedRepo));
   if (!slice) return;
   if (slice.repoConfig) state.repoConfig = slice.repoConfig;
   if (slice.refs) state.refs = slice.refs;

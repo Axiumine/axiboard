@@ -10,13 +10,14 @@
 process.env.TZ = 'UTC';
 
 import { beforeEach, expect, test, vi } from 'vitest';
-import { createRequire } from 'node:module';
 import { hashOf } from './golden-scenarios';
 import { ROOT, openView } from './golden-drive';
-import type { Golden, View } from './golden-drive';
+import type { View } from './golden-drive';
+import { first } from '../../../../testing/must';
+import { firstOf } from '../../../../testing/git-graph/kit';
+import { golden } from '../../../../testing/git-graph/kit';
+import { must } from '../../../../testing/must';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js') as Golden & { missingDeps(): string };
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
 
@@ -26,7 +27,7 @@ const row = (id: string) => `.gg-tbody .gg-row[data-gg-hash="${hashOf(id)}"]`;
 
 /** jsdom has no layout: give every element of the page a scrollTop that keeps what is written to it. */
 function rememberScrolls(view: View): void {
-  const win = view.window as unknown as { HTMLElement: typeof HTMLElement };
+  const win = view.window;
   const tops = new WeakMap<Element, number>();
   Object.defineProperty(win.HTMLElement.prototype, 'scrollTop', {
     configurable: true,
@@ -39,6 +40,8 @@ async function settle(view: View): Promise<void> {
   for (let i = 0; i < 3; i++) await view.settle();
 }
 
+/** An element of the tab that is there. */
+const inTab = (view: View, selector: string): HTMLElement => must(q(view, selector), selector);
 const q = <T extends Element = HTMLElement>(view: View, selector: string): T | null =>
   view.document.querySelector(ROOT)?.querySelector<T>(selector) ?? null;
 
@@ -56,21 +59,21 @@ async function withView(scenario: string, fn: (view: View) => Promise<void>): Pr
 test('the table keeps its scroll when the open record is drawn again', { skip, timeout: TIMEOUT }, () => withView('details', async (view) => {
   await view.click(row('e1'));
   await settle(view);
-  (q(view, '.gg-table-wrap') as HTMLElement).scrollTop = 37;
+  inTab(view, '.gg-table-wrap').scrollTop = 37;
   await view.click('.gg-details [data-view="list"]');
   await settle(view);
   expect(q(view, '.gg-details [data-view="list"]')?.className).toContain('active');
-  expect((q(view, '.gg-table-wrap') as HTMLElement).scrollTop).toBe(37);
+  expect(inTab(view, '.gg-table-wrap').scrollTop).toBe(37);
 }));
 
 test('the inline record keeps the scroll of its files when a folder folds', { skip, timeout: TIMEOUT }, () => withView('details', async (view) => {
   await view.click(row('e1'));
   await settle(view);
-  (q(view, '#gg-details-inline .gg-file-tree') as HTMLElement).scrollTop = 15;
+  inTab(view, '#gg-details-inline .gg-file-tree').scrollTop = 15;
   await view.click('.gg-details .gg-tree-folder');
   await settle(view);
   expect(q(view, '.gg-details .gg-tree-folder')?.getAttribute('aria-expanded') ?? 'false').toBe('false');
-  expect((q(view, '#gg-details-inline .gg-file-tree') as HTMLElement).scrollTop).toBe(15);
+  expect(inTab(view, '#gg-details-inline .gg-file-tree').scrollTop).toBe(15);
 }));
 
 test('Find keeps the focus and its text when the tab is drawn again', { skip, timeout: TIMEOUT }, () => withView('find', async (view) => {
@@ -81,7 +84,7 @@ test('Find keeps the focus and its text when the tab is drawn again', { skip, ti
   await settle(view);
   await view.click(row('b2'));
   await settle(view);
-  const input = q<HTMLInputElement>(view, '#gg-find-input') as HTMLInputElement;
+  const input = must(q<HTMLInputElement>(view, '#gg-find-input'));
   expect(input.value).toBe('the');
   expect(view.document.activeElement).toBe(input);
   expect(q(view, row('b2'))?.classList.contains('gg-row-selected')).toBe(true);
@@ -92,32 +95,32 @@ test('the Branches dropdown stays open with its filter when a branch is picked',
   await settle(view);
   await view.input('#gg-branches-filter', 'feature');
   await settle(view);
-  const box = q<HTMLInputElement>(view, '.gg-branches-list input[data-name^="feature"]') as HTMLInputElement;
-  const name = box.dataset.name as string;
+  const box = must(q<HTMLInputElement>(view, '.gg-branches-list input[data-name^="feature"]'));
+  const name = String(box.dataset.name);
   await view.click(box);
   await settle(view);
-  const menu = q(view, '#gg-branches-menu') as HTMLElement;
+  const menu = inTab(view, '#gg-branches-menu');
   expect(menu.style.display).toBe('block');
-  expect((q<HTMLInputElement>(view, '#gg-branches-filter') as HTMLInputElement).value).toBe('feature');
+  expect((must(q<HTMLInputElement>(view, '#gg-branches-filter'))).value).toBe('feature');
   const shown = [...menu.querySelectorAll<HTMLElement>('.gg-branches-list .gg-branches-row')].filter(el => el.style.display !== 'none').map(el => el.dataset.name);
   expect(shown.length).toBeGreaterThan(0);
   expect(shown.every(n => String(n).includes('feature'))).toBe(true);
-  expect((q<HTMLInputElement>(view, `.gg-branches-list input[data-name="${name}"]`) as HTMLInputElement).checked).toBe(false);
+  expect((must(q<HTMLInputElement>(view, `.gg-branches-list input[data-name="${name}"]`))).checked).toBe(false);
 }));
 
 test('the ticked commits and the open one stay so when the tab is drawn again', { skip, timeout: TIMEOUT }, () => withView('selection', async (view) => {
   await view.click('#gg-select-menu-btn');
   const items = [...view.document.querySelectorAll<HTMLElement>('.ctx-menu .ctx-item')];
-  const enable = items.find(el => el.querySelector('.ctx-label')?.textContent === 'Enable Selection') as HTMLElement;
+  const enable = must(items.find(el => el.querySelector('.ctx-label')?.textContent === 'Enable Selection'));
   await view.click(enable);
   await settle(view);
   await view.click(`${row('d1')} .gg-select-box`);
   await settle(view);
   await view.click(row('e1'));
   await settle(view);
-  const ticked = q(view, row('d1')) as HTMLElement;
+  const ticked = inTab(view, row('d1'));
   expect(ticked.classList.contains('gg-row-checked')).toBe(true);
-  expect((ticked.querySelector('.gg-select-box') as HTMLInputElement).checked).toBe(true);
+  expect(firstOf(ticked, '.gg-select-box', HTMLInputElement).checked).toBe(true);
   expect(q(view, row('e1'))?.classList.contains('gg-row-selected')).toBe(true);
   expect(q(view, '#gg-selected-count')?.textContent).toBe('1 selected');
 }));
@@ -141,9 +144,9 @@ test('a redraw keeps the elements of the tab, and no drawn element has a listene
   await view.click('#gg-branches-btn');
   await settle(view);
   expect(q(view, '#gg-find-input')).not.toBeNull();
-  expect((q(view, '#gg-settings-drawer') as HTMLElement).style.display).toBe('block');
-  expect((q(view, '#gg-branches-menu') as HTMLElement).style.display).toBe('block');
-  const root = view.document.querySelector(`${ROOT} #git-workspace-view`) as HTMLElement;
+  expect(inTab(view, '#gg-settings-drawer').style.display).toBe('block');
+  expect(inTab(view, '#gg-branches-menu').style.display).toBe('block');
+  const root = first(view.document, `${ROOT} #git-workspace-view`);
   // React itself sets onclick to an empty function on the elements it handles clicks of (for Safari): not a listener.
   const byHand = (fn: unknown) => typeof fn === 'function' && !/^function noop/.test(String(fn));
   const names = ['onclick', 'oncontextmenu', 'ondblclick', 'onchange', 'oninput', 'onkeydown', 'onscroll', 'onpointerdown', 'onmouseenter'] as const;

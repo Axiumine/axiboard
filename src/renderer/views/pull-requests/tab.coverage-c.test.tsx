@@ -9,6 +9,8 @@ import { pageDeps, pageHas } from './page-deps';
 import { gitTabState } from '../git-workspace/workspace';
 import { HEAD_OID, REPO_A, REPO_B, all, listAnswer, mountTab, one, pageAnswer, pr, settle } from '../../../../testing/pull-requests-tab-coverage-kit';
 import type { Mounted } from '../../../../testing/pull-requests-tab-coverage-kit';
+import { unchecked } from '../../../../testing/stand-in';
+import { callsOf, instance } from '../../../../testing/must';
 
 let current: Mounted | null = null;
 afterEach(() => {
@@ -18,7 +20,7 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
   pageHas.gitGraph = true;
-  delete (window as unknown as { api?: unknown }).api;
+  delete (unchecked<{ api?: unknown }>(window)).api;
 });
 
 /** The tab of a new project; the one before it, if any, is taken away. */
@@ -111,7 +113,7 @@ describe('drawing the tab', () => {
   test('the Remote combo is there for a repository with two remotes; choosing one reads the list from it', async () => {
     const remotes = [{ name: 'origin', slug: 'acme/widgets' }, { name: 'fork', slug: 'me/widgets' }];
     const t = await open({ answers: { getPullRequests: () => Promise.resolve(listAnswer([pr(7)], { remotes })) } });
-    const select = one('#pr-remote', t.body) as HTMLSelectElement;
+    const select = instance(one('#pr-remote', t.body), HTMLSelectElement);
     expect([...select.options].map(option => option.textContent)).toEqual(['origin · acme/widgets', 'fork · me/widgets']);
     expect(select.value).toBe('origin');
     fireEvent.change(select, { target: { value: 'fork' } });
@@ -177,10 +179,10 @@ describe('a row', () => {
     });
     const menuOf = async (number: number): Promise<Record<string, unknown>[]> => {
       await click(one(`.pr-item[data-pr="${number}"] [data-act="more"]`, t.body));
-      return t.seams.showContextMenu.mock.calls.at(-1)?.at(0) as Record<string, unknown>[];
+      return unchecked<Record<string, unknown>[]>(callsOf(t.seams.showContextMenu).at(-1)?.at(0));
     };
     const pick = async (items: Record<string, unknown>[], label: string): Promise<void> => {
-      act(() => { (items.find(item => item.label === label)?.onClick as () => void)(); });
+      act(() => { (unchecked<() => void>(items.find(item => item.label === label)?.onClick))(); });
       await settle();
     };
     const titles = (): string[] => all('.pr-dialog h3').map(heading => heading.textContent);
@@ -214,7 +216,7 @@ describe('a row', () => {
 describe('the confirmations', () => {
   const draftMenu = async (t: Mounted): Promise<void> => {
     await click(one('.pr-item[data-pr="7"] [data-act="more"]', t.body));
-    const items = t.seams.showContextMenu.mock.calls.at(-1)?.at(0) as { label?: string; onClick?: () => void }[];
+    const items = unchecked<{ label?: string; onClick?: () => void }[]>(callsOf(t.seams.showContextMenu).at(-1)?.at(0));
     act(() => { items.at(0)?.onClick?.(); });
     await settle();
   };
@@ -242,7 +244,7 @@ describe('the confirmations', () => {
     expect(one('.pr-dialog .gg-dialog-error').textContent).toBe('GitHub did not do it.');
     await click(one('.pr-dialog .gg-dialog-primary'));
     expect(one('.pr-dialog .gg-dialog-error').textContent).toBe('Base branch was modified');
-    const reads = t.api.getPullRequests.mock.calls.length;
+    const reads = callsOf(t.api.getPullRequests).length;
     await click(one('.pr-dialog .gg-dialog-cancel'));
     expect(all('.pr-dialog')).toHaveLength(0);
     expect(t.state.dialogOpen).toBe(false);
@@ -252,7 +254,7 @@ describe('the confirmations', () => {
   test('a dialog cancelled without a refusal leaves the list alone; an unknown action or no tab drawn opens nothing', async () => {
     const t = await open({ answers: OPEN2 });
     await draftMenu(t);
-    const reads = t.api.getPullRequests.mock.calls.length;
+    const reads = callsOf(t.api.getPullRequests).length;
     await click(one('.pr-dialog .gg-dialog-cancel'));
     expect(t.api.getPullRequests).toHaveBeenCalledTimes(reads);
     expect(prConfirmDialog(t.project, t.state, REPO_A, pr(7), 'explode')).toBe(false);
@@ -264,16 +266,16 @@ describe('the confirmations', () => {
 });
 
 describe('Merge', () => {
-  const mergeParams = (t: Mounted): unknown[] | undefined => t.api.runPullRequestAction.mock.calls.at(-1);
+  const mergeParams = (t: Mounted): unknown[] | undefined => callsOf(t.api.runPullRequestAction).at(-1);
 
   test('the dialog asks the method and the branch; the pull request\'s head goes with the request', async () => {
     const t = await open({ answers: { ...OPEN2, runPullRequestAction: () => Promise.resolve({ ok: true }) } });
     await click(one('.pr-item[data-pr="7"] [data-act="merge"]', t.body));
     expect(one('.pr-dialog h3').textContent).toBe('Merge pull request #7');
-    const method = one('#pr-merge-method') as HTMLSelectElement;
+    const method = instance(one('#pr-merge-method'), HTMLSelectElement);
     expect([...method.options].map(option => option.value)).toEqual(['merge', 'squash', 'rebase']);
     expect(method.value).toBe('squash');
-    expect((one('#pr-merge-delete') as HTMLInputElement).checked).toBe(true);
+    expect((instance(one('#pr-merge-delete'), HTMLInputElement)).checked).toBe(true);
     fireEvent.change(method, { target: { value: 'rebase' } });
     await click(one('.pr-dialog .gg-dialog-primary'));
     expect(mergeParams(t)).toEqual([t.project.id, REPO_A, { remote: 'origin', number: 7, action: 'merge', method: 'rebase', deleteBranch: true, headOid: HEAD_OID }]);
@@ -282,7 +284,7 @@ describe('Merge', () => {
   test('a branch of a fork is never deleted, and a head that is not a full hash is not sent', async () => {
     const t = await open({ answers: { getPullRequests: () => Promise.resolve(listAnswer([pr(8, { crossRepository: true, headOid: 'abc' })])), runPullRequestAction: () => Promise.resolve({ ok: true }) } });
     await click(one('.pr-item[data-pr="8"] [data-act="merge"]', t.body));
-    expect((one('#pr-merge-delete') as HTMLInputElement).disabled).toBe(true);
+    expect((instance(one('#pr-merge-delete'), HTMLInputElement)).disabled).toBe(true);
     await click(one('.pr-dialog .gg-dialog-primary'));
     expect(mergeParams(t)?.at(2)).toEqual({ remote: 'origin', number: 8, action: 'merge', method: 'squash', deleteBranch: false });
   });

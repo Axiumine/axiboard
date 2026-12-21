@@ -26,9 +26,9 @@ import { queryAllInPage, queryInPage } from '../sidebar/owner-document';
 /** The part of a session row the viewer reads. */
 export interface TranscriptSession {
   sessionId: string;
-  name?: string;
-  aiTitle?: string;
-  summary?: string;
+  name?: string | null;
+  aiTitle?: string | null;
+  summary?: string | null;
   [key: string]: unknown;
 }
 

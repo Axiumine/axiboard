@@ -12,6 +12,9 @@ import { PrChangeBaseBody, PrDeleteBody, openPrOverlay } from './detail-dialogs'
 import type { BranchesResult } from './detail-dialogs';
 import { closeOpenSidePicker, openPrSidePicker } from './side-picker';
 import type { PickItem } from './side-picker';
+import { first, instance } from '../../../../testing/must';
+import { queryOf } from '../../../../testing/test-dom';
+import { unchecked } from '../../../../testing/stand-in';
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 const settle = () => act(async () => { await wait(0); });
@@ -35,7 +38,7 @@ describe('Change base', () => {
 
   test('the dialog is in the body when the call returns, asks for the branches once, and lists them', async () => {
     const asked: (string | null)[] = [];
-    const chosen = { name: null as string | null };
+    const chosen = { name: unchecked<string | null>(null) };
     const handle = open((query) => { asked.push(query); return Promise.resolve({ ok: true, branches: ['develop', 'feature', 'main', 'release'], defaultBranch: 'release' }); }, chosen);
     expect(document.querySelector('.gg-dialog-overlay .gg-dialog.pr-dialog h3')?.textContent).toBe('Change base branch');
     expect(document.querySelector('.pr-dialog-branches')?.textContent).toBe('feature → main');
@@ -44,7 +47,7 @@ describe('Change base', () => {
     await settle();
     expect(asked).toEqual([null]);
     expect([...document.querySelectorAll('.pr-base-option')].map(b => b.getAttribute('data-branch'))).toEqual(['develop', 'release']);
-    (document.querySelector('.pr-base-option[data-branch="develop"]') as HTMLElement).click();
+    (first(document, '.pr-base-option[data-branch="develop"]')).click();
     await settle();
     expect(chosen.name).toBe('develop');
     expect(document.querySelector('.pr-base-option.on')?.getAttribute('data-branch')).toBe('develop');
@@ -57,7 +60,7 @@ describe('Change base', () => {
     const asked: (string | null)[] = [];
     const handle = open((query) => { asked.push(query); return Promise.resolve({ ok: true, branches: [] }); }, { name: null });
     await settle();
-    const input = document.querySelector('#pr-base-search') as HTMLInputElement;
+    const input = queryOf(document, '#pr-base-search', HTMLInputElement);
     await act(async () => {
       input.value = ' rel ';
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -75,7 +78,7 @@ describe('Change base', () => {
     open(() => Promise.resolve({ ok: false, error: 'HTTP 502' }), { name: null });
     await settle();
     expect(document.querySelector('#pr-base-list .is-error')?.textContent).toBe('HTTP 502');
-    await act(async () => { (document.querySelector('.gg-dialog-cancel') as HTMLElement).click(); });
+    await act(async () => { (first(document, '.gg-dialog-cancel')).click(); });
     expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
   });
 });
@@ -116,7 +119,7 @@ describe('the sidebar popover', () => {
 
   test('a menu at the end of the body, a filter with the focus, the candidates without the pull request\'s author', async () => {
     const { asked } = open();
-    const menu = document.body.lastElementChild as HTMLElement;
+    const menu = instance(document.body.lastElementChild, HTMLElement);
     expect(menu.className).toBe('ctx-menu pr-side-menu');
     expect(menu.style.position).toBe('fixed');
     expect(document.activeElement?.classList.contains('pr-side-search')).toBe(true);
@@ -124,16 +127,16 @@ describe('the sidebar popover', () => {
     await settle();
     expect(asked).toEqual(['']);
     expect([...menu.querySelectorAll('input[data-key]')].map(i => i.getAttribute('data-key'))).toEqual(['dev-two', 'dev-three']);
-    expect((menu.querySelector('input[data-key="dev-two"]') as HTMLInputElement).checked).toBe(true);
-    expect((menu.querySelector('input[data-key="dev-three"]') as HTMLInputElement).checked).toBe(false);
+    expect((queryOf(menu, 'input[data-key="dev-two"]', HTMLInputElement)).checked).toBe(true);
+    expect((queryOf(menu, 'input[data-key="dev-three"]', HTMLInputElement)).checked).toBe(false);
   });
 
   test('closing it (Escape) hands over what is chosen, and the menu goes', async () => {
     const { closed } = open();
     await settle();
     await act(async () => {
-      (document.querySelector('input[data-key="dev-three"]') as HTMLInputElement).click();
-      (document.querySelector('input[data-key="dev-two"]') as HTMLInputElement).click();
+      (queryOf(document, 'input[data-key="dev-three"]', HTMLInputElement)).click();
+      (queryOf(document, 'input[data-key="dev-two"]', HTMLInputElement)).click();
     });
     await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
     expect(closed).toEqual([['dev-three']]);
@@ -144,7 +147,7 @@ describe('the sidebar popover', () => {
     const { anchor, closed } = open();
     await settle();
     anchor.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    document.querySelector('.pr-side-search')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    first(document, '.pr-side-search').dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(document.querySelector('.pr-side-menu')).not.toBeNull();
     await act(async () => { document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })); });
     expect(document.querySelector('.pr-side-menu')).toBeNull();
@@ -155,7 +158,7 @@ describe('the sidebar popover', () => {
     const { closed } = open({ read: (query: string) => Promise.resolve(query ? { ok: false, error: 'Could not be read.' } : { ok: true, items: [] }) });
     await settle();
     expect([...document.querySelectorAll('input[data-key]')].map(i => i.getAttribute('data-key'))).toEqual(['dev-two']);
-    const input = document.querySelector('.pr-side-search') as HTMLInputElement;
+    const input = queryOf(document, '.pr-side-search', HTMLInputElement);
     await act(async () => {
       input.value = 'x';
       input.dispatchEvent(new Event('input', { bubbles: true }));

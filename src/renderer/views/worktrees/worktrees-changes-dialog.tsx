@@ -131,7 +131,7 @@ function DiffBody({ slot }: { slot: Slot }): ReactElement {
 }
 
 /** How far in a row of the tree starts (style.css). */
-const depthStyle = (depth: number): CSSProperties => ({ '--depth': String(depth) } as CSSProperties);
+const depthStyle = (depth: number): CSSProperties => ({ '--depth': String(depth) });
 
 /** A folder of the tree, drawn as the Git tab draws it: a click closes or opens it. */
 function FolderRow({ row, onToggle }: { row: Extract<TreeRow, { kind: 'folder' }>; onToggle: () => void }): ReactElement {
@@ -307,7 +307,7 @@ function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): React
       e.stopPropagation();
       latest.current(null);
     };
-    const stopKeys = listenOnBothWindows('document', 'keydown', onKey as (event: Event) => void, { capture: true });
+    const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
     closeRef.current?.focus();
     if (!r.started) {
       r.started = true;

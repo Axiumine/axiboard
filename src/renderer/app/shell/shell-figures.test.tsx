@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 test('Projects has the active projects, as the status bar counts them', () => {
-  app.cachedProjectTreeAll = { projects: [{ status: 'active' }, { status: 'done' }, { status: 'active' }] };
+  Object.assign(app, { cachedProjectTreeAll: { projects: [{ status: 'active' }, { status: 'done' }, { status: 'active' }] } });
   renderDefaultStatus();
   expect(tabFigures.get().projects).toBe('2');
   expect(statusBarView.get().info).toContain('2 projects');

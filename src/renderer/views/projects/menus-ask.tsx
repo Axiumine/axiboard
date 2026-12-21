@@ -13,7 +13,7 @@ type RepoMode = 'in-place' | 'worktree';
 
 function RepoModeDialog({ folderPaths, branch, onFinish }: { folderPaths: string[]; branch?: string; onFinish: (value: RepoMode | null) => void }): ReactElement {
   // Escape closes it, as legacy: a listener on the document (heard in the sidebar's window too).
-  useGlobalEvent('document', 'keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') onFinish(null); });
+  useGlobalEvent('document', 'keydown', (e) => { if ('key' in e && e.key === 'Escape') onFinish(null); });
   const several = folderPaths.length > 1;
   return (
     <div className="add-project-overlay">

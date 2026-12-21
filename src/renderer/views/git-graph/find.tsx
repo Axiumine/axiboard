@@ -13,17 +13,10 @@ import { pageDeps } from './page-deps';
 import { gitGraphFindMatches } from './helpers';
 import { gitGraphRepoName } from './state';
 import { gitGraphPaint } from './paint';
+import { present } from '../../../common/present';
 import { gitGraphOpenDetails } from './details';
 import { gitGraphHostStyle, gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
 import { gitGraphFindMarks } from './table';
-
-/** The matches are indexes into the loaded rows (types.ts declares them as strings). */
-interface FindState {
-  findMatches: number[];
-  findIndex: number;
-}
-
-const found = (state: GgState): FindState => state as unknown as FindState;
 
 export function GgFindWidget({ state }: { state: GgState }): ReactElement | null {
   const ctx = useGgDraw();
@@ -35,14 +28,14 @@ export function GgFindWidget({ state }: { state: GgState }): ReactElement | null
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state, draw]);
   if (!state.findOpen) return null;
-  const { findMatches, findIndex } = found(state);
+  const { findMatches, findIndex } = state;
   const run = ctx ? (input: HTMLInputElement) => gitGraphFindRun(ctx.project, ctx.state, ctx.body, input) : null;
   const onInput = run ? (e: InputEvent<HTMLInputElement>) => run(e.currentTarget) : undefined;
   const onKeyDown = ctx ? (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') { e.preventDefault(); gitGraphFindStep(ctx.project, ctx.state, ctx.body, e.shiftKey ? -1 : 1); }
   } : undefined;
   // The widget's own search box: the checkbox is drawn inside the widget that holds it.
-  const findInput = (e: { currentTarget: HTMLElement }) => (e.currentTarget.closest('.gg-find-widget') as HTMLElement).querySelector('#gg-find-input') as HTMLInputElement;
+  const findInput = (e: { currentTarget: HTMLElement }) => present(present(e.currentTarget.closest('.gg-find-widget'), 'Find widget').querySelector<HTMLInputElement>('#gg-find-input'), 'search box');
   const onCase = run && ctx ? (e: ReactMouseEvent<HTMLInputElement> | ChangeEvent<HTMLInputElement>) => {
     ctx.state.findCaseSensitive = e.currentTarget.checked;
     run(findInput(e));
@@ -65,9 +58,8 @@ export function GgFindWidget({ state }: { state: GgState }): ReactElement | null
 
 /** A search with what `input` holds: the matches, the first of them current. */
 export function gitGraphFindRun(project: GgProject, state: GgState, body: GgBody, input: HTMLInputElement): void {
-  const s = found(state);
-  s.findMatches = gitGraphFindMatches(state.rows, input.value, state.findCaseSensitive, path => gitGraphRepoName(state, path));
-  s.findIndex = s.findMatches.length ? 0 : -1;
+  state.findMatches = gitGraphFindMatches(state.rows, input.value, state.findCaseSensitive, path => gitGraphRepoName(state, path));
+  state.findIndex = state.findMatches.length ? 0 : -1;
   state.findQuery = input.value;
   gitGraphApplyFindHighlight(project, state, body);
 }
@@ -79,9 +71,8 @@ export function gitGraphFindDrawn(_state: GgState, body: GgBody): void {
 }
 
 export function gitGraphFindStep(project: GgProject, state: GgState, body: GgBody, dir: number): void {
-  const s = found(state);
-  if (!s.findMatches.length) return;
-  s.findIndex = (s.findIndex + dir + s.findMatches.length) % s.findMatches.length;
+  if (!state.findMatches.length) return;
+  state.findIndex = (state.findIndex + dir + state.findMatches.length) % state.findMatches.length;
   gitGraphApplyFindHighlight(project, state, body);
 }
 
@@ -93,14 +84,13 @@ export function gitGraphFindStep(project: GgProject, state: GgState, body: GgBod
  * are marked on the rows of that draw, as before.
  */
 export function gitGraphApplyFindHighlight(project: GgProject, state: GgState, body: GgBody): void {
-  const s = found(state);
   const marks = gitGraphFindMarks(state);
   marks.clear();
-  s.findMatches.forEach((rowIndex, i) => {
+  state.findMatches.forEach((rowIndex, i) => {
     const el = body.querySelector(`.gg-tbody [data-row-index="${rowIndex}"]`);
     if (!el) return;
-    marks.set(rowIndex, i === s.findIndex ? 'current' : 'match');
-    if (i === s.findIndex) {
+    marks.set(rowIndex, i === state.findIndex ? 'current' : 'match');
+    if (i === state.findIndex) {
       gitGraphNotify(state, 'find');
       el.scrollIntoView({ block: 'nearest' });
       if (state.findAlsoOpenDetails) {
@@ -121,9 +111,8 @@ export function gitGraphApplyFindHighlight(project: GgProject, state: GgState, b
 export function gitGraphToggleSettings(project: GgProject, state: GgState, body: GgBody): void {
   state.settingsOpen = !state.settingsOpen;
   if (!state.settingsOpen) {
-    const drawer = body.querySelector('#gg-settings-drawer') as HTMLElement;
     // As before, a tab without the drawer's element throws here.
-    void drawer.style;
+    const drawer = present(body.querySelector<HTMLElement>('#gg-settings-drawer'), 'settings drawer');
     gitGraphHostStyle(drawer, { display: 'none' });
     return;
   }

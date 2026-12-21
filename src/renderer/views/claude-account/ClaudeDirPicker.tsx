@@ -113,7 +113,7 @@ export async function openProjectAccountPicker(project: { id: string; name: stri
     <ClaudeDirPicker
       title={`Claude account — ${project.name}`} current={project.claudeConfigDir || ''} automatic={last?.label || null} onClose={close}
       onSave={async (claudeConfigDir) => {
-        const result = await window.api.updateProject(project.id, { claudeConfigDir }) as { error?: string } | undefined;
+        const result = await window.api.updateProject(project.id, { claudeConfigDir });
         if (result?.error) throw new Error(result.error);
         project.claudeConfigDir = claudeConfigDir;
         void loadProjects();

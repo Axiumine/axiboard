@@ -5,6 +5,13 @@
 import type { WindowApi } from '../common/ipc/types';
 import type { SbBridge } from './state/bridge';
 
+declare module 'react' {
+  interface CSSProperties {
+    /** A custom property set on an element. */
+    [name: `--${string}`]: string | number | undefined;
+  }
+}
+
 declare global {
   interface Window {
     __ax?: SbBridge;

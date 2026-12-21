@@ -12,7 +12,7 @@
 // double-fires. Plain Up/Down moves between commits when the details panel
 // is open (Shift+Up/Down crosses to the other side of a fork/merge); with it
 // closed, they scroll the table instead.
-import type { GgBody, GgProject, GgState } from './types';
+import type { GgBody, GgEdge, GgProject, GgState } from './types';
 import { pageDeps } from './page-deps';
 import { GG_ROW_HEIGHT } from './render';
 import { gitGraphHandleEscapePriority, gitGraphIsEditableTarget } from './helpers';
@@ -24,14 +24,8 @@ import { gitGraphCloseDiffHost } from './file-view';
 import { gitGraphFlashRow } from './table';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 
-/** The edges of a row of the layout the neighbours follow. */
-interface LayoutEdge {
-  style?: string;
-  parentHash?: string;
-  [key: string]: unknown;
-}
-
-const edgesAt = (state: GgState, index: number): LayoutEdge[] => ((state.layout[index] && state.layout[index].edges) || []) as LayoutEdge[];
+/** The edges of a row of the layout, which the neighbours follow. */
+const edgesAt = (state: GgState, index: number): GgEdge[] => (state.layout[index] && state.layout[index].edges) || [];
 
 /** The unsubscribe of the keydown listener each tab's state has bound (it is heard in both windows). */
 const keydownStops = new WeakMap<object, () => void>();
@@ -47,7 +41,7 @@ export function gitGraphBindKeyboard(project: GgProject, state: GgState, body: G
     // Keys in the open file's viewer are the viewer's: its arrows, its search.
     // Esc still closes the file expanded over the window.
     // The file expanded over the window (#gg-diff-host) and any editor count as the viewer too.
-    const target = e.target as Element | null;
+    const target: (EventTarget & Partial<Pick<Element, 'closest'>>) | null = e.target;
     const inViewer = target && typeof target.closest === 'function' && target.closest('.gg-inline-diff-body, #gg-diff-host, .cm-editor');
     if (inViewer && !(e.key === 'Escape' && document.getElementById('gg-diff-host'))) return;
     // The Uncommitted Changes' lists move with the arrows themselves; only
@@ -90,7 +84,7 @@ export function gitGraphBindKeyboard(project: GgProject, state: GgState, body: G
     }
   };
   state.keydownHandler = handler;
-  keydownStops.set(state, listenOnBothWindows('document', 'keydown', (event) => handler(event as KeyboardEvent)));
+  keydownStops.set(state, listenOnBothWindows('document', 'keydown', (event: KeyboardEvent) => handler(event)));
 }
 
 /**
@@ -106,7 +100,7 @@ export function gitGraphSameBranchNeighbor(state: GgState, hash: string, dir: nu
   if (index < 0) return null;
   if (dir > 0) {
     const edge = edgesAt(state, index).find(e => e.style === 'same-lane');
-    return edge ? (edge.parentHash as string) : null;
+    return edge ? edge.parentHash : null;
   }
   for (let i = index - 1; i >= 0; i--) {
     const hasEdge = edgesAt(state, i).some(e => e.style === 'same-lane' && e.parentHash === hash);
@@ -126,7 +120,7 @@ export function gitGraphAlternateBranchNeighbor(state: GgState, hash: string, di
   if (index < 0) return null;
   if (dir > 0) {
     const edge = edgesAt(state, index).find(e => e.style !== 'same-lane');
-    return edge ? (edge.parentHash as string) : null;
+    return edge ? edge.parentHash : null;
   }
   for (let i = index - 1; i >= 0; i--) {
     const hasEdge = edgesAt(state, i).some(e => e.style !== 'same-lane' && e.parentHash === hash);

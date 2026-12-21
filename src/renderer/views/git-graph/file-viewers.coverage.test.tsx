@@ -13,7 +13,7 @@ const slot = (): HTMLElement => {
   slots.push(el);
   return el;
 };
-const viewer = () => ({ destroy: vi.fn() });
+const viewer = () => ({ destroy: vi.fn<() => void>() });
 
 afterEach(() => {
   for (const el of slots.splice(0)) releaseFileViewer(el);
@@ -80,7 +80,8 @@ test('a viewer kept out of a panel that is not put back is destroyed, and the st
   const host = slot();
   const kept = viewer();
   holdFileViewer(host, kept);
-  const state = { keptFileView: { host, key: 'k', scrolls: [] } as unknown };
+  const view = { host, key: 'k', scrolls: [] };
+  const state: { keptFileView: { host: Element } | null } = { keptFileView: view };
   dropKeptFileView(state);
   expect(kept.destroy).toHaveBeenCalledTimes(1);
   expect(state.keptFileView).toBeNull();

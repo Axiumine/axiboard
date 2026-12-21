@@ -15,9 +15,10 @@ import { setListEnv, setStandIns } from './list-env';
 import type { ListEnv } from './list-env';
 import { forkSessionInPlace, sessionMenuItems, sessionMoveItems, trackMenuItems } from './menus-items';
 import type { PProject, PSession, PTrack } from './types';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
-const project = (extra: Record<string, unknown> = {}): PProject => ({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [], folders: [], ...extra }) as unknown as PProject;
-const track = (extra: Record<string, unknown> = {}): PTrack => ({ id: 't1', name: 'Build', status: 'active', ...extra }) as unknown as PTrack;
+const project = (extra: Record<string, unknown> = {}): PProject => partly<PProject>({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [], folders: [], ...extra });
+const track = (extra: Record<string, unknown> = {}): PTrack => partly<PTrack>({ id: 't1', name: 'Build', status: 'active', ...extra });
 const session = (extra: Record<string, unknown> = {}): PSession => ({ sessionId: 's1', runtime: 'claude', projectPath: '/demo/shop', ...extra });
 const target = { projectId: 'p1', projectPath: '/demo/shop' };
 
@@ -45,16 +46,16 @@ function makeEnv(values: Record<string, unknown> = {}): { env: ListEnv; m: Mocks
     if (!made.has(name)) made.set(name, vi.fn());
     return made.get(name);
   };
-  return { env: new Proxy<ListEnv>({} as ListEnv, { get: (_t, name) => get(name) }), m: (name) => get(name) as Mock };
+  return { env: new Proxy<ListEnv>(partly<ListEnv>({}), { get: (_t, name) => get(name) }), m: (name) => unchecked<Mock>(get(name)) };
 }
 
-const labels = (items: ReadonlyArray<unknown>): string[] => (items as MenuItem[]).map(item => item.label ?? (item as { head?: string }).head ?? '---');
+const labels = (items: ReadonlyArray<unknown>): string[] => (unchecked<MenuItem[]>(items)).map(item => item.label ?? (unchecked<{ head?: string }>(item)).head ?? '---');
 const named = (items: ReadonlyArray<unknown>, label: string): MenuItem => {
-  const found = (items as MenuItem[]).find(item => item.label === label);
+  const found = (unchecked<MenuItem[]>(items)).find(item => item.label === label);
   if (!found) throw new Error(`no row ${label}`);
   return found;
 };
-const submenu = (item: MenuItem): MenuItem[] => item.submenu as MenuItem[];
+const submenu = (item: MenuItem): MenuItem[] => unchecked<MenuItem[]>(item.submenu);
 
 let m: Mocks;
 let restore: ListEnv;
@@ -74,7 +75,7 @@ function setup(values: Record<string, unknown> = {}): void {
 beforeEach(() => {
   api.updateTrack.mockResolvedValue(undefined);
   api.setSessionAssignment.mockResolvedValue(undefined);
-  window.api = api as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>(api);
   vi.mocked(confirmOnTarget).mockReturnValue(true);
   setup();
 });

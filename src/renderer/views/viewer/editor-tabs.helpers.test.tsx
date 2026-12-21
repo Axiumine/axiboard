@@ -67,11 +67,11 @@ describe('editorRelativePath', () => {
 
 describe('editorProjectRoot', () => {
   test('is the deepest folder of a project that holds the file, with its project', () => {
-    app.cachedProjectTreeAll = { projects: [
+    Object.assign(app, { cachedProjectTreeAll: { projects: [
       { id: 'p1', name: 'One', root: '/work/one', folders: [{ path: '/work/one/deep' }, null, { path: undefined }] },
       { id: 'p2', name: 'Two', root: '/work' },
       { id: 'p3', name: 'Three', folders: [{ path: '/elsewhere' }] },
-    ] };
+    ] } });
     expect(editorProjectRoot('/work/one/deep/a.ts')).toEqual({ root: '/work/one/deep', projectId: 'p1', name: 'One' });
     expect(editorProjectRoot('/work/one/a.ts')).toEqual({ root: '/work/one', projectId: 'p1', name: 'One' });
     expect(editorProjectRoot('/work/other/a.ts')).toEqual({ root: '/work', projectId: 'p2', name: 'Two' });

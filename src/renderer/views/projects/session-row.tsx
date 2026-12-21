@@ -14,12 +14,12 @@ import { htmlNodes, propsOf } from './html-nodes';
 import type { ArchivedSectionProps, SessionRowOptions, SessionRowProject, SessionRowProps, SessionRowViews } from './list-env';
 import type { SessionLaunches } from './session-launches';
 import { usePainter } from '../../theme/react';
-import type { PProject, PSession, PTrack } from './types';
+import type { PSession, PTrack, TracksOf } from './types';
 
 /** What the row asks of the other helpers. */
 export interface RowHelpers {
   sessionState(session: PSession): string;
-  trackTagHtml(project: PProject, track: PTrack | null | undefined): string;
+  trackTagHtml(project: TracksOf, track: PTrack | null | undefined): string;
   cliLabel(session: PSession): string;
   cliIcon(session: PSession, size?: number): string;
   sessionTitle(session: PSession): string;
@@ -113,7 +113,7 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
     parts.push(`<span class="session-status-dot pane-dot${state === 'running' ? ' running' : ''}${state === 'attention' ? ' needs-attention' : ''}"></span>`);
     if (!track && session.formerTrackName) {
       parts.push(`<span class="pane-tag" title="Previously in a deleted track">Formerly: ${escapeHtml(String(session.formerTrackName))}</span>`);
-    } else if (showTrack) parts.push(h.trackTagHtml(project as PProject, track));
+    } else if (showTrack) parts.push(h.trackTagHtml(project, track));
     // Started by a scheduled task: which one, and when it fired.
     if (session.scheduleId && typeof env.scheduleChipHtml === 'function') parts.push(env.scheduleChipHtml(session));
     // Who launched it, or how many it launched (session-launches).
@@ -122,7 +122,7 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
     parts.push(`<span class="pane-cli-icon${session.runtime && session.runtime !== 'claude' && session.type !== 'terminal' ? ' is-' + session.runtime : ''}${session.type === 'terminal' ? ' is-terminal' : ''}" title="${escapeHtml(h.cliLabel(session))}">${h.cliIcon(session, 12)}</span>`);
     // The last message's time, the same as the Sessions tab. A session with no
     // transcript yet shows when it started.
-    parts.push(`<span>${escapeHtml(formatDate(new Date((session.modified || env.sessionEventTime(session)) as number)))}</span>`);
+    parts.push(`<span>${escapeHtml(formatDate(new Date(session.modified || env.sessionEventTime(session))))}</span>`);
     if (session.messageCount) parts.push(`<span class="pane-sep">·</span><span>${session.messageCount} msgs</span>`);
     const title = h.sessionTitle(session);
     // A floating button, shown on hover: archive or unarchive, or dismiss a session that never started (nothing to archive).
@@ -166,7 +166,7 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
     const painter = usePainter();
     const pin = useRef<HTMLButtonElement>(null);
     // A star painted since by paintPaneStar (a row of buildSessionRow, whose model stays as built) keeps its colour.
-    const pinColor = pin.current && paneStarColors.has(pin.current) ? paneStarColors.get(pin.current)! : model.pinColor;
+    const pinColor = (pin.current ? paneStarColors.get(pin.current) : undefined) ?? model.pinColor;
     return (
       <>
         <span className="pane-title">{model.title}</span>
@@ -182,7 +182,7 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
         ) : null}
         <button
           type="button" className={'pane-pin' + (model.pinned ? ' pinned' : '')} title={model.pinTitle} aria-label={model.pinTitle}
-          aria-pressed={String(model.pinned) as 'true' | 'false'} style={pinColor ? painter.style({ color: pinColor }) : undefined} onClick={handlers.onPin} ref={pin}
+          aria-pressed={model.pinned} style={pinColor ? painter.style({ color: pinColor }) : undefined} onClick={handlers.onPin} ref={pin}
         >{htmlNodes(model.starSvg)}</button>
         <span {...model.ram.props}>{model.ram.text || null}</span>
         {children}

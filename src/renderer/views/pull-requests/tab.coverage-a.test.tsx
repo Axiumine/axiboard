@@ -14,13 +14,14 @@ import type { RowMenuItem } from './list-helpers';
 import { pageDeps, pageHas } from './page-deps';
 import type { PrPageDeps } from './page-deps';
 import { pr } from '../../../../testing/pull-requests-tab-coverage-kit';
+import { unchecked } from '../../../../testing/stand-in';
 
 afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   pageHas.changeTree = true;
-  delete (window as unknown as { api?: unknown }).api;
+  delete (unchecked<{ api?: unknown }>(window)).api;
 });
 
 const entry = (path: string, data: PrRepoData, name = path.split('/').at(-1) ?? path): PrEntry => ({
@@ -37,7 +38,7 @@ const stateOf = (repos: { path: string; git?: boolean; label?: string; colorKey?
 describe('the preload call', () => {
   test('a missing api, a missing method and a window-less page each answer with an error that names the cause', async () => {
     expect(await prApi('getPullRequests')).toEqual({ error: 'This version of Axiboard cannot do that.' });
-    (window as unknown as { api: Record<string, unknown> }).api = { other: vi.fn() };
+    (unchecked<{ api: Record<string, unknown> }>(window)).api = { other: vi.fn() };
     expect(await prApi('getPullRequests')).toEqual({ error: 'This version of Axiboard cannot do that.' });
     vi.stubGlobal('window', undefined);
     expect(await prApi('getPullRequests')).toEqual({ error: 'This version of Axiboard cannot do that.' });
@@ -45,7 +46,7 @@ describe('the preload call', () => {
 
   test('an answer comes back whole; nothing, a thrown error and a thrown value without a message are errors', async () => {
     const call = vi.fn((x: string) => Promise.resolve({ ok: true, x }));
-    (window as unknown as { api: Record<string, unknown> }).api = { call, none: () => Promise.resolve(null), boom: () => Promise.reject(new Error('gh broke')), odd: () => ({ then: (_ok: unknown, fail: (reason: unknown) => void) => { fail(null); } }) };
+    (unchecked<{ api: Record<string, unknown> }>(window)).api = { call, none: () => Promise.resolve(null), boom: () => Promise.reject(new Error('gh broke')), odd: () => ({ then: (_ok: unknown, fail: (reason: unknown) => void) => { fail(null); } }) };
     expect(await prApi('call', 'a')).toEqual({ ok: true, x: 'a' });
     expect(await prApi('none')).toEqual({ error: 'No answer from Axiboard.' });
     expect(await prApi('boom')).toEqual({ error: 'gh broke' });
@@ -63,7 +64,7 @@ describe('small texts', () => {
   });
 
   test('the icons are the page\'s, or none when it has none', () => {
-    vi.spyOn(pageDeps, 'PICONS').mockImplementation((() => undefined) as unknown as PrPageDeps['PICONS']);
+    vi.spyOn(pageDeps, 'PICONS').mockImplementation(unchecked<PrPageDeps['PICONS']>(() => undefined));
     expect(picons()).toEqual({});
     const remotes = [{ name: 'origin', slug: 'a/b' }, { name: 'fork', slug: 'c/d' }];
     const items = prRemotesMenuItems([entry('/work/a', { ...prRepoData(), remotes })], () => undefined);
@@ -101,7 +102,7 @@ describe('the search of the tab', () => {
 
   test('a view without a state shows the default filter; one without pages or texts still answers', () => {
     const open = [pr(7), pr(6, { isDraft: true }), pr(5, { state: 'CLOSED' })];
-    const bare = { open: null, page: undefined } as unknown as Parameters<typeof prShownView>[0];
+    const bare = unchecked<Parameters<typeof prShownView>[0]>({ open: null, page: undefined });
     expect(prShownView(bare, null).items).toEqual([]);
     const view = prShownView(withOpen(open), undefined);
     expect(view.items.map(item => item.number)).toEqual([6, 7]);
@@ -253,7 +254,7 @@ describe('the summary', () => {
     expect(prSummaryText(withOpen([pr(7), pr(6, { isDraft: true }), pr(5, { isDraft: true })]))).toBe('acme/widgets · 1 open, 2 drafts');
     expect(prSummaryText(withOpen([pr(7)]))).toBe('acme/widgets · 1 open');
     const unnamed = { ...withOpen([pr(7)]) };
-    unnamed.open = { repo: {}, items: undefined as unknown as Pr[], totalCount: 0, truncated: false };
+    unnamed.open = { repo: {}, items: unchecked<Pr[]>(undefined), totalCount: 0, truncated: false };
     expect(prSummaryText(unnamed)).toBe(' · 0 open');
     expect(prSummaryText({ ...prRepoData(), loading: true })).toBe('Reading pull requests…');
     expect(prSummaryText(prRepoData())).toBe('');
@@ -290,7 +291,7 @@ describe('the list of several repositories', () => {
 
   test('a state without a filter shows open and draft; the search marks where its words are and the key tells the rows', () => {
     const data = withOpen([pr(7, { title: 'Add widgets' }), pr(6, { title: 'Docs', isDraft: true })]);
-    const bare = { ...stateWith(['open']), filter: undefined, people: undefined } as unknown as PrTabState;
+    const bare = unchecked<PrTabState>({ ...stateWith(['open']), filter: undefined, people: undefined });
     expect(prMergeRepoViews([entry('/a', data)], bare).rows.map(row => row.pr.number)).toEqual([6, 7]);
     const searching = stateWith(['open', 'draft'], { search: 'widgets' });
     const merged = prMergeRepoViews([entry('/a', { ...data, texts: { ...data.texts, map: new Map([[7, { updatedAt: '2026-01-20T00:00:00Z', body: 'widgets everywhere', comments: ['widgets'], files: [], truncated: false }]]) } })], searching);
@@ -309,12 +310,12 @@ describe('the remotes menu and the prompt of several repositories', () => {
     const a = entry('/a', { ...prRepoData('fork'), remotes }, 'Alpha');
     const b = entry('/b', { ...prRepoData(), remotes }, 'Beta');
     const c = entry('/c', { ...prRepoData(), remotes: remotes.slice(0, 1) }, 'Gamma');
-    const d = entry('/d', { ...prRepoData(), remotes: undefined as unknown as [] }, 'Delta');
+    const d = entry('/d', { ...prRepoData(), remotes: unchecked<[]>(undefined) }, 'Delta');
     const items = prRemotesMenuItems([a, c, b, d], (path, remote) => picked.push(`${path}:${remote}`));
     expect(items.map(item => item.head ?? item.label ?? 'sep')).toEqual(['Alpha', 'origin · acme/w', 'fork · me/w', 'sep', 'Beta', 'origin · acme/w', 'fork · me/w']);
     expect(items.filter(item => item.icon).map(item => item.label)).toEqual(['fork · me/w', 'origin · acme/w']);
-    (items.at(2)?.onClick as () => void)();
-    (items.at(5)?.onClick as () => void)();
+    (unchecked<() => void>(items.at(2)?.onClick))();
+    (unchecked<() => void>(items.at(5)?.onClick))();
     expect(picked).toEqual(['/a:fork', '/b:origin']);
   });
 

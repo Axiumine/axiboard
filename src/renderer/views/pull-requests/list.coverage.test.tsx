@@ -10,6 +10,8 @@ import type { PullRequest } from './list-helpers';
 import type { MultiEntry, RepoData } from './list-helpers';
 import { ListLiveProvider, PrError, PrMultiFooter, PrMultiList, PrRow, PrSearchStatus } from './list';
 import type { ListLive, RowLive, ShownView } from './list';
+import { first, instance } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const ICONS = { link: () => '<i data-i="link"></i>', check: () => '<i data-i="check"></i>', panel: () => '<i></i>', popOut: () => '<i></i>', globe: () => '<i></i>', pencil: () => '<i></i>', dots: () => '<i></i>', chevronRight: () => '<i></i>' };
 const deps = { icons: ICONS };
@@ -29,7 +31,7 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const row = (live: LiveMocks, extra: object = {}) => render(<PrRow pr={PR} deps={deps} live={live} {...extra} />);
-const el = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const el = (selector: string): HTMLElement => first(document, selector);
 
 describe('the copy button of a row', () => {
   test('it shows a check for a moment, a second click starts the moment over, and it goes back to the link', () => {
@@ -102,7 +104,7 @@ describe('the title field', () => {
   test('a title with no text starts empty; Enter saves, Escape cancels, other keys and a composing Enter do nothing', () => {
     const live = makeLive();
     row(live, { titleEdit: { text: null } });
-    const input = el('.pr-title-input') as HTMLInputElement;
+    const input = instance(el('.pr-title-input'), HTMLInputElement);
     expect(input.value).toBe('');
     fireEvent.keyDown(input, { key: 'a' });
     fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
@@ -120,7 +122,7 @@ describe('the title field', () => {
 });
 
 describe('the search line', () => {
-  const view = (extra: Partial<ShownView> = {}): ShownView => ({ items: [PR], candidates: [PR], search: { terms: ['x'], raw: 'x' }, ...extra });
+  const view = (extra: Partial<ShownView> = {}): ShownView => ({ items: [PR], candidates: [PR], search: unchecked({ terms: ['x'], raw: 'x' }), ...extra });
 
   test('with the texts of the repository it counts the matches', () => {
     const data = { texts: { failed: new Set<number>(), map: new Map<number, unknown>() } };
@@ -131,28 +133,28 @@ describe('the search line', () => {
   test('without texts it still counts, and without a search it draws nothing', () => {
     expect(render(<PrSearchStatus data={{}} view={view()} />).container.textContent).toBe('1 of 1 pull request match');
     expect(render(<PrSearchStatus data={{}} view={null} />).container.innerHTML).toBe('');
-    expect(render(<PrSearchStatus data={{}} view={view({ search: { terms: [] } })} />).container.innerHTML).toBe('');
+    expect(render(<PrSearchStatus data={{}} view={view({ search: { terms: [], raw: '' } })} />).container.innerHTML).toBe('');
   });
 });
 
 describe('a repository that could not be read', () => {
   test('without a message it has the general title and an empty line; its button asks again for this repository', () => {
     const retry = vi.fn();
-    const live = { retry } as unknown as ListLive;
+    const live = partly<ListLive>({ retry });
     const { container } = render(<ListLiveProvider live={live}><PrError data={{}} /></ListLiveProvider>);
     expect(container.querySelector('.git-empty-title')?.textContent).toBe('The pull requests could not be read');
-    fireEvent.click(container.querySelector('[data-act="retry"]') as HTMLElement);
+    fireEvent.click(first(container, '[data-act="retry"]'));
     expect(retry).toHaveBeenCalledWith(null);
   });
 
   test('among several it names the repository and asks again for that one', () => {
     const retry = vi.fn();
-    const live = { retry } as unknown as ListLive;
+    const live = partly<ListLive>({ retry });
     const entry = { tag: { name: 'demo-b', color: '#f00' }, index: 3 };
     const { container } = render(<ListLiveProvider live={live}><PrError data={{ error: 'boom', errorCode: 'gh-auth' }} entry={entry} /></ListLiveProvider>);
     expect(container.querySelector('.pr-error-repo')?.textContent).toBe('demo-b');
     expect(container.querySelector('.git-empty-title')?.textContent).toBe('Sign in to GitHub');
-    fireEvent.click(container.querySelector('[data-act="retry"]') as HTMLElement);
+    fireEvent.click(first(container, '[data-act="retry"]'));
     expect(retry).toHaveBeenCalledWith(3);
   });
 });
@@ -174,7 +176,7 @@ describe('the footer and the list of several repositories', () => {
   });
 
   test('with only repositories whose pages did not load and no error, nothing is drawn', () => {
-    const none = { ...entry(0, {}), data: { ...entry(0, {}).data, open: null } } as MultiEntry;
+    const none = partly<MultiEntry>({ ...entry(0, {}), data: { ...entry(0, {}).data, open: null } });
     expect(render(<PrMultiFooter entries={[none]} merged={{ rows: [] }} filter={['merged']} />).container.innerHTML).toBe('');
   });
 
@@ -189,14 +191,14 @@ describe('the footer and the list of several repositories', () => {
   test('a list of several with no views for a repository still draws its rows', () => {
     const open = { repo: null, items: [PR] };
     const one = entry(0, { open, page: page({ loaded: true }) });
-    const merged = { items: [PR], rows: [{ entry: one, pr: PR, where: null }], views: { get: () => undefined }, search: { terms: [] }, people: [], narrowed: false };
+    const merged = { items: [PR], rows: [{ entry: one, pr: PR, where: null }], views: { get: () => undefined }, search: { terms: [], raw: '' }, people: [], narrowed: false };
     const { container } = render(<PrMultiList entries={[one]} merged={merged} state={{ filter: ['open', 'draft'] }} deps={deps} />);
     expect(container.querySelector('.pr-item')?.getAttribute('data-repo')).toBe('0');
   });
 
   test('a row of a repository whose open list has no repository info is drawn with none', () => {
     const noRepo = entry(0, { open: { items: [PR] } });
-    const merged = { items: [PR], rows: [{ entry: noRepo, pr: PR, where: null }], views: { get: () => ({ candidates: [PR] }) }, search: { terms: [] }, people: [], narrowed: false };
+    const merged = { items: [PR], rows: [{ entry: noRepo, pr: PR, where: null }], views: { get: () => ({ candidates: [PR] }) }, search: { terms: [], raw: '' }, people: [], narrowed: false };
     const { container } = render(<PrMultiList entries={[noRepo]} merged={merged} state={{ filter: ['open', 'draft'] }} deps={deps} />);
     expect(container.querySelectorAll('.pr-item')).toHaveLength(1);
   });

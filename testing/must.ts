@@ -30,3 +30,14 @@ export function byId(id: string): HTMLElement {
 export function first(root: ParentNode, selector: string): HTMLElement {
   return must(root.querySelector<HTMLElement>(selector), selector);
 }
+
+/** The calls of a mock, their arguments unknown (a bare `vi.fn()` types them any). */
+export function callsOf(fn: { mock: { calls: unknown[][] } }): unknown[][] {
+  return fn.mock.calls;
+}
+
+/** `value` as an instance of `type`, or an Error saying it is none. */
+export function instance<T>(value: unknown, type: abstract new () => T): T {
+  if (!(value instanceof type)) throw new Error(`not a ${type.name}`);
+  return value;
+}

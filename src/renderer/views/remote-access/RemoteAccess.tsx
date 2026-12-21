@@ -194,7 +194,7 @@ export class RemoteAccessController {
       if (el) el.textContent = clock(left);
     }, 1000);
     this.stopKeys?.();
-    this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey as (event: Event) => void);
+    this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey);
     void api().listRemoteDevices().then((list) => {
       if (!this.dialog) return;
       this.dialog.devices = list;

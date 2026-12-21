@@ -162,7 +162,7 @@ function SquadDialog({ project, onClose }: { project: SquadProject; onClose: () 
 
   useEffect(() => {
     const handler = keyHandler.current;
-    stopKeys.current = listenOnBothWindows('document', 'keydown', handler as (event: Event) => void);
+    stopKeys.current = listenOnBothWindows('document', 'keydown', handler);
     const timer = setTimeout(() => goalRef.current?.focus(), 0);
     return () => { stopKeys.current?.(); clearTimeout(timer); };
   }, []);

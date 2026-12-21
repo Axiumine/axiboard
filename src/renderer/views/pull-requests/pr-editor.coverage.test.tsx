@@ -7,14 +7,18 @@ import DOMPurify from 'dompurify';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { PrEditor } from './pr-editor';
 import type { PrEditorPreviewResult, PrEditorProps, PrEditorUi } from './pr-editor';
+import { queryOf } from '../../../../testing/test-dom';
+import { first } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { fieldsOf } from '../../../common/unknown-values';
 
-const win = window as unknown as Record<string, unknown>;
+const win = fieldsOf(window);
 const open = vi.fn<(url: string) => void>();
 const BUTTONS = [{ act: 'save', label: 'Save', primary: true }, { act: 'draft', label: 'Draft' }];
 
 beforeEach(() => {
   win.DOMPurify = DOMPurify(window);
-  window.api = { openExternal: open } as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>({ openExternal: open });
 });
 
 afterEach(() => {
@@ -25,16 +29,16 @@ afterEach(() => {
 
 const editor = (props: Partial<PrEditorProps> = {}) => render(<PrEditor editorKey="k" buttons={BUTTONS} {...props} />);
 const box = (): HTMLTextAreaElement => screen.getByRole<HTMLTextAreaElement>('textbox', { hidden: true });
-const act_ = (name: string): HTMLButtonElement => document.querySelector(`[data-editor-act="${name}"]`) as HTMLButtonElement;
+const act_ = (name: string): HTMLButtonElement => queryOf(document, `[data-editor-act="${name}"]`, HTMLButtonElement);
 const error = (): string => document.querySelector('.pr-editor-error')?.textContent ?? '';
 const flush = async (): Promise<void> => { await act(async () => { await Promise.resolve(); }); };
 /** Runs `fn` inside act, then lets the promises it started finish. */
 const run = async (fn: () => void): Promise<void> => { act(fn); await flush(); };
 /** The props React holds for an element: its handlers, callable after the editor is gone. */
 const propsOf = (el: Element): { onClick: () => unknown } => {
-  const entry = Object.entries(el as unknown as Record<string, unknown>).find(([name]) => name.startsWith('__reactProps$'));
+  const entry = Object.entries(fieldsOf(el)).find(([name]) => name.startsWith('__reactProps$'));
   if (!entry) throw new Error('no props');
-  return entry[1] as { onClick: () => unknown };
+  return unchecked<{ onClick: () => unknown }>(entry[1]);
 };
 
 describe('an action that fails', () => {
@@ -62,7 +66,7 @@ describe('an action that fails', () => {
     expect(error()).toBe('nope');
     await run(() => { ui.current?.setError(''); });
     expect(error()).toBe('');
-    await run(() => { ui.current?.setError(undefined as unknown as string); });
+    await run(() => { ui.current?.setError(unchecked<string>(undefined)); });
     expect(error()).toBe('');
   });
 
@@ -116,7 +120,7 @@ describe('a handler that fires after the editor is gone', () => {
     const preview = vi.fn((text: string) => ({ ok: text.length > 0, html: '<p>x</p>' }));
     const onAction = vi.fn();
     const view = editor({ text: 'first draft', preview, onAction });
-    const previewTab = document.querySelector('[data-mode="preview"]') as HTMLElement;
+    const previewTab = first(document, '[data-mode="preview"]');
     const previewClick = propsOf(previewTab);
     const actionClick = propsOf(act_('save'));
     view.unmount();
@@ -129,7 +133,7 @@ describe('a handler that fires after the editor is gone', () => {
   test('a preview that answers after the editor is gone is dropped, and a failing action leaves it alone', async () => {
     let answer!: (value: PrEditorPreviewResult) => void;
     const view = editor({ text: 'x', preview: () => new Promise<PrEditorPreviewResult>((resolve) => { answer = resolve; }) });
-    await run(() => { fireEvent.click(document.querySelector('[data-mode="preview"]') as HTMLElement); });
+    await run(() => { fireEvent.click(first(document, '[data-mode="preview"]')); });
     view.unmount();
     await run(() => { answer({ ok: true, html: '<p>late</p>' }); });
     expect(document.querySelector('.pr-editor')).toBeNull();
@@ -145,22 +149,22 @@ describe('a handler that fires after the editor is gone', () => {
 describe('the preview', () => {
   test('a link in it opens in the browser; a click elsewhere, or on a link to another scheme, does nothing more', async () => {
     editor({ text: 'x', preview: () => ({ ok: true, html: '<p>text <a href="https://example.com/p"><b>link</b></a> <a href="mailto:a@example.com">mail</a></p>' }) });
-    await run(() => { fireEvent.click(document.querySelector('[data-mode="preview"]') as HTMLElement); });
-    const view = document.querySelector('.pr-editor-preview') as HTMLElement;
-    fireEvent.click(view.querySelector('b') as HTMLElement);
+    await run(() => { fireEvent.click(first(document, '[data-mode="preview"]')); });
+    const view = first(document, '.pr-editor-preview');
+    fireEvent.click(first(view, 'b'));
     expect(open).toHaveBeenCalledWith('https://example.com/p');
     const mail = new MouseEvent('click', { bubbles: true, cancelable: true });
     act(() => { view.querySelectorAll('a').item(1).dispatchEvent(mail); });
     expect(mail.defaultPrevented).toBe(true);
     expect(open).toHaveBeenCalledTimes(1);
-    fireEvent.click(view.querySelector('p') as HTMLElement);
+    fireEvent.click(first(view, 'p'));
     expect(open).toHaveBeenCalledTimes(1);
   });
 
   test('a link the page cannot give an address for is read from its attribute, and opened only when that is a web address', async () => {
     editor({ text: 'x', preview: () => ({ ok: true, html: '<a href="https://example.com/attr">web</a><a href="relative/x">relative</a><a href="">empty</a>' }) });
-    await run(() => { fireEvent.click(document.querySelector('[data-mode="preview"]') as HTMLElement); });
-    const [web, relative, empty] = [...document.querySelectorAll('.pr-editor-preview a')] as [HTMLAnchorElement, HTMLAnchorElement, HTMLAnchorElement];
+    await run(() => { fireEvent.click(first(document, '[data-mode="preview"]')); });
+    const [web, relative, empty] = unchecked<[HTMLAnchorElement, HTMLAnchorElement, HTMLAnchorElement]>([...document.querySelectorAll('.pr-editor-preview a')]);
     for (const link of [web, relative, empty]) Object.defineProperty(link, 'href', { value: '' });
     fireEvent.click(relative);
     fireEvent.click(empty);
@@ -170,12 +174,12 @@ describe('the preview', () => {
   });
 
   test('a page whose api cannot open links does nothing more', async () => {
-    window.api = {} as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({});
     editor({ text: 'x', preview: () => ({ ok: true, html: '<a href="https://example.com">l</a>' }) });
-    await run(() => { fireEvent.click(document.querySelector('[data-mode="preview"]') as HTMLElement); });
-    fireEvent.click(document.querySelector('.pr-editor-preview a') as HTMLElement);
+    await run(() => { fireEvent.click(first(document, '[data-mode="preview"]')); });
+    fireEvent.click(first(document, '.pr-editor-preview a'));
     expect(open).not.toHaveBeenCalled();
-    delete (window as unknown as { api?: unknown }).api;
-    fireEvent.click(document.querySelector('.pr-editor-preview a') as HTMLElement);
+    delete (unchecked<{ api?: unknown }>(window)).api;
+    fireEvent.click(first(document, '.pr-editor-preview a'));
   });
 });

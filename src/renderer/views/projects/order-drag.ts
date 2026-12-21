@@ -3,6 +3,8 @@
 // Order by dragging: the Starred section of the project list, and each drawer's Pinned group
 // (legacy projects-view.js, "Order by dragging"). A row marked with markOrderRow is dragged
 // among the rows of its own group; the new order shows at once, then main keeps it.
+import { nodeOf } from '../../ui/event-target';
+import { present } from '../../../common/present';
 import { dropIndex, moveId } from '../../../../shared/src/pinned-order';
 import { refreshProjectDrawer } from './drawers-render';
 import { renderProjectList } from './list-render';
@@ -55,11 +57,13 @@ export function bindOrderDrag(row: HTMLElement, onOrder: (ids: string[], group: 
     const rect = row.getBoundingClientRect();
     return e.clientY > rect.top + rect.height / 2;
   };
-  const accepts = (): boolean => !!orderDrag && orderDrag.group === row.dataset.orderGroup;
+  /** The drag in progress when it is of this row's group, else null. */
+  const accepted = (): OrderDrag | null => (orderDrag && orderDrag.group === row.dataset.orderGroup ? orderDrag : null);
   row.ondragstart = (e) => {
-    orderDrag = { group: row.dataset.orderGroup as string, id: row.dataset.orderId as string };
-    (e.dataTransfer as DataTransfer).setData(ORDER_DRAG_TYPE, orderDrag.id);
-    (e.dataTransfer as DataTransfer).effectAllowed = 'move';
+    orderDrag = { group: present(row.dataset.orderGroup, 'order group'), id: present(row.dataset.orderId, 'order id') };
+    const transfer = present(e.dataTransfer, 'drag data');
+    transfer.setData(ORDER_DRAG_TYPE, orderDrag.id);
+    transfer.effectAllowed = 'move';
     row.classList.add('is-dragging');
   };
   row.ondragend = () => {
@@ -68,28 +72,29 @@ export function bindOrderDrag(row: HTMLElement, onOrder: (ids: string[], group: 
     clearOrderDropMarks();
   };
   row.ondragover = (e) => {
-    if (!accepts()) return;
+    if (!accepted()) return;
     e.preventDefault();
-    (e.dataTransfer as DataTransfer).dropEffect = 'move';
+    present(e.dataTransfer, 'drag data').dropEffect = 'move';
     clearOrderDropMarks(row);
     const after = lowerHalf(e);
     row.classList.toggle('drop-after', after);
     row.classList.toggle('drop-before', !after);
   };
   row.ondragleave = (e) => {
-    if (!row.contains(e.relatedTarget as Node | null)) row.classList.remove('drop-before', 'drop-after');
+    if (!row.contains(nodeOf(e.relatedTarget))) row.classList.remove('drop-before', 'drop-after');
   };
   row.ondrop = (e) => {
-    if (!accepts()) return;
+    const drag = accepted();
+    if (!drag) return;
     e.preventDefault();
     e.stopPropagation();
-    const { group, id: fromId } = orderDrag as OrderDrag;
+    const { group, id: fromId } = drag;
     const after = lowerHalf(e);
     clearOrderDropMarks();
     const ids = [...queryAllInPage<HTMLElement>('[data-order-group]')]
       .filter(el => el.dataset.orderGroup === group)
-      .map(el => el.dataset.orderId as string);
-    const index = dropIndex(ids, fromId, row.dataset.orderId as string, after);
+      .map(el => present(el.dataset.orderId, 'order id'));
+    const index = dropIndex(ids, fromId, present(row.dataset.orderId, 'order id'), after);
     if (index !== null) onOrder(moveId(ids, fromId, index), group);
   };
 }
@@ -105,7 +110,7 @@ export function treeCopiesOf(projectId: string): PProject[] {
 export async function setStarredOrder(ids: string[]): Promise<void> {
   ids.forEach((id, rank) => { for (const project of treeCopiesOf(id)) project.starRank = rank; });
   standIn('renderProjectList', renderProjectList)();
-  const result = await window.api.setStarredOrder(ids) as { error?: string } | undefined;
+  const result = await window.api.setStarredOrder(ids);
   if (result?.error) alertOnTarget(result.error);
   E.loadProjects();
 }
@@ -115,10 +120,13 @@ export async function setPinnedOrder(ids: string[], group: string): Promise<void
   const projectId = group.slice('pinned:'.length);
   const rankOf = new Map(ids.map((id, rank) => [id, rank]));
   for (const project of treeCopiesOf(projectId)) {
-    for (const session of E.projectSessionsAll(project)) if (rankOf.has(session.sessionId)) session.pinRank = rankOf.get(session.sessionId);
+    for (const session of E.projectSessionsAll(project)) {
+      const rank = rankOf.get(session.sessionId);
+      if (rank !== undefined) session.pinRank = rank;
+    }
   }
   standIn('refreshProjectDrawer', refreshProjectDrawer)(projectId);
-  const result = await window.api.setPinnedOrder(ids) as { error?: string } | undefined;
+  const result = await window.api.setPinnedOrder(ids);
   if (result?.error) alertOnTarget(result.error);
   E.loadProjects();
 }

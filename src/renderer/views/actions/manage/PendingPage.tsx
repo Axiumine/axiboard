@@ -74,7 +74,7 @@ function Table({ data, columns, host }: Readonly<{ data: PendingAnswer; columns:
   const now = Date.now();
   return (
     <div className="act-pending-scroll">
-      <div className="act-table act-pending" role="table" style={{ '--act-pending-grid': gridTemplate(columns) } as React.CSSProperties}>
+      <div className="act-table act-pending" role="table" style={{ '--act-pending-grid': gridTemplate(columns) }}>
         <div className="act-tr act-th" role="row">{shown.map(c => <span role="columnheader" key={c.key}>{c.label}</span>)}</div>
         {data.jobs.map(job => (
           <div className="act-tr" role="row" key={job.key}>{shown.map(c => <Cell key={c.key} column={c.key} job={job} data={data} now={now} host={host} />)}</div>

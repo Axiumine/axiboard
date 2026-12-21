@@ -327,6 +327,11 @@ export function showProjectTab(project: ShellProject, tab: string): void {
     if (ui().working) return;
     tab = 'overview';
   }
+  showPageTab(project, tab);
+}
+
+/** A tab other than Session: only the project's id is read. */
+export function showPageTab(project: { id: string }, tab: string): void {
   call.setProjectTab(project, tab);
   const viewer = projectViewerEl();
   if (ui().working || !viewer || viewer.style.display === 'none') own.showProjectOverview();

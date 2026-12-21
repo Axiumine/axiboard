@@ -7,11 +7,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const model = vi.hoisted(() => ({
   live: new Set<string>(),
   data: { runningCount: 0 },
-  changes: [] as Array<Record<string, unknown>>,
+  changes: new Array<Record<string, unknown>>(),
 }));
 
 vi.mock('./list-render', () => ({
-  liveRowId: (row: Element) => (model.live.has((row as HTMLElement).dataset.projectId ?? '') ? (row as HTMLElement).dataset.projectId : null),
+  liveRowId: (row: Element) => (model.live.has((instance(row, HTMLElement)).dataset.projectId ?? '') ? (instance(row, HTMLElement)).dataset.projectId : null),
   updateListRow: (_id: string, change: (data: Record<string, unknown>) => Record<string, unknown>) => { model.changes.push(change(model.data)); return true; },
   batchListUpdates: <T,>(fn: () => T): T => fn(),
   renderDetached: vi.fn(),
@@ -22,8 +22,10 @@ import { setListEnv, setStandIns } from './list-env';
 import type { ListEnv } from './list-env';
 import { applyProjectSubline, syncProjectSide, updateProjectTaskIndicator } from './list-rows';
 import type { PProject } from './types';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { instance } from '../../../../testing/must';
 
-const project = { id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [] } as unknown as PProject;
+const project = partly<PProject>({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [] });
 let restore: ListEnv;
 let tasks = 0;
 
@@ -42,7 +44,7 @@ beforeEach(() => {
     stateDot: () => '<i></i>', runningTasksFor: () => tasks, projectSessionsAll: () => [], fileContent: () => '', groupState: () => 'idle',
     archivedCounts: () => ({ phasesDone: 0, phases: 0, todos: 0 }), sessionEventTime: () => 0,
   };
-  restore = setListEnv(new Proxy({} as ListEnv, { get: (_t, name) => values[name as string] ?? vi.fn() }));
+  restore = setListEnv(new Proxy(partly<ListEnv>({}), { get: (_t, name) => values[String(name)] ?? vi.fn() }));
 });
 
 afterEach(() => {
@@ -78,6 +80,6 @@ describe('a row of the rendered list', () => {
   test('its second line is rewritten from the project', () => {
     applyProjectSubline(liveRow(), project);
     expect(model.changes).toHaveLength(1);
-    expect(model.changes[0]).toMatchObject({ subline: expect.any(String) as string, stats: expect.any(Array) as unknown[] });
+    expect(model.changes[0]).toMatchObject({ subline: unchecked<string>(expect.any(String)), stats: unchecked<unknown[]>(expect.any(Array)) });
   });
 });

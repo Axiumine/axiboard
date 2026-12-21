@@ -194,7 +194,7 @@ interface ViewerPageGlobals {
 }
 
 const api = (): ViewerApi => window.api as unknown as ViewerApi;
-const page = (): ViewerPageGlobals => window as unknown as ViewerPageGlobals;
+const page = (): ViewerPageGlobals => window;
 /** clearTimeout of a timer that may not be set. */
 type Timer = ReturnType<typeof setTimeout>;
 /** The editor's own bars, remembered on the element it sits in (editor/find.ts). */

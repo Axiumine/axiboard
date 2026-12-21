@@ -17,7 +17,7 @@ import {
   type ListDeps, type MergedViews, type RowProps, type SearchPart, type ShownView, type TitleEdit,
 } from '../src/renderer/views/pull-requests/list';
 import type { MultiEntry } from '../src/renderer/views/pull-requests/list-helpers';
-import { prMarkHtml, prSearchWhereText, type Search, type SearchWhere } from '../src/renderer/views/pull-requests/search';
+import { prMarkHtml, prSearchWhereText } from '../src/renderer/views/pull-requests/search';
 import { PrConfirmBody, PrDialogHead, PrMergeBody, PrNotice, PrRemoteSelect, PrRemotesButton, type MergeRepo, type PrAction } from '../src/renderer/views/pull-requests/tab-parts';
 import type { Pr, PrEntry, PrMerged, PrRepoData, PrTabState, PrView } from '../src/renderer/views/pull-requests/tab';
 
@@ -32,8 +32,8 @@ const icons = (): Icons => (pageGlobal('PICONS') ?? {}) as Icons;
 function listDeps(): ListDeps {
   return {
     icons: icons(),
-    markHtml: (text, search) => prMarkHtml(text, search as Search),
-    whereText: where => prSearchWhereText(where as Partial<SearchWhere>),
+    markHtml: (text, search) => prMarkHtml(text, search),
+    whereText: where => prSearchWhereText(where),
   };
 }
 

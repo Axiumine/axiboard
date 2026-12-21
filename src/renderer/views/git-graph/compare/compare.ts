@@ -33,6 +33,8 @@ import { editor, editorGlobal } from '../../../editor/factories';
 import { pageDeps } from '../page-deps';
 import { pageApi } from '../shared/page-api';
 import { listenOnBothWindows } from '../../sidebar/owner-document';
+import { present } from '../../../../common/present';
+import { fieldsIn } from '../../../../common/unknown-values';
 
 export const GG_COMPARE_MAX = 4;
 export const GG_UNCOMMITTED_HASH = '#uncommitted';
@@ -71,7 +73,7 @@ export interface MatrixRow { path: string; cells: (CompareFile | null)[] }
 
 export interface CompareDisplay { fileView?: string; collapsed?: Set<string> }
 
-interface FolderItem { kind: 'folder'; depth?: number; name: string; key: string; count?: number; collapsed?: boolean }
+interface FolderItem { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean }
 interface FileItem { kind: 'file'; depth: number; name: string; row: MatrixRow }
 export type DisplayItem = FolderItem | FileItem;
 
@@ -116,13 +118,17 @@ export const gitGraphCompareCache = new Map<string, CompareViewState>();
  * Changes is the first row, so it always comes last. */
 export function gitGraphCompareOrder(rows: readonly CompareHistoryRow[] | null | undefined, hashes: Iterable<string> | null | undefined): string[] {
   const index = new Map((rows || []).map((row, i) => [row.hash, i] as const));
-  return [...new Set(hashes || [])].filter(hash => index.has(hash)).sort((a, b) => (index.get(b) as number) - (index.get(a) as number));
+  return [...new Set(hashes || [])].filter(hash => index.has(hash)).sort((a, b) => Number(index.get(b)) - Number(index.get(a)));
 }
 
 /** Each commit with the next one: [A, B, C] → A→B, B→C. */
 export function gitGraphCompareSteps(ordered: readonly string[] | null | undefined): CompareStep[] {
   const steps: CompareStep[] = [];
-  for (let i = 0; i + 1 < (ordered || []).length; i += 1) steps.push({ from: (ordered as readonly string[])[i], to: (ordered as readonly string[])[i + 1] });
+  let from: string | undefined;
+  for (const to of ordered || []) {
+    if (from !== undefined) steps.push({ from, to });
+    from = to;
+  }
   return steps;
 }
 
@@ -137,25 +143,27 @@ export function gitGraphCompareMatrix(stepFiles: readonly (readonly CompareFile[
   const perStep = stepFiles || [];
   perStep.forEach((files, step) => {
     for (const file of files || []) {
-      if (!byPath.has(file.path)) byPath.set(file.path, new Array(perStep.length).fill(null));
-      (byPath.get(file.path) as (CompareFile | null)[])[step] = file;
+      const cells = byPath.get(file.path) || new Array<CompareFile | null>(perStep.length).fill(null);
+      byPath.set(file.path, cells);
+      cells[step] = file;
     }
   });
-  return [...byPath.keys()].sort((a, b) => a.localeCompare(b)).map(path => ({ path, cells: byPath.get(path) as (CompareFile | null)[] }));
+  return [...byPath].sort(([a], [b]) => a.localeCompare(b)).map(([path, cells]) => ({ path, cells }));
 }
 
 /** What Select all ticks: the commits found while the search is open with results, otherwise every loaded one. */
 export function gitGraphSelectAllHashes(state: SelectAllState): string[] {
   const rows = state.rows || [];
-  if (state.findOpen && state.findQuery && (state.findMatches || []).length) {
-    return (state.findMatches as number[]).map(index => rows[index] && rows[index].hash).filter(Boolean);
+  const found = state.findMatches || [];
+  if (state.findOpen && state.findQuery && found.length) {
+    return found.flatMap(index => (rows[index] && rows[index].hash) || []);
   }
   return rows.map(row => row.hash);
 }
 
 /** The hash git knows, from a row's key (the History of several repositories names its rows "<tag>:<hash>") or a plain hash. */
 export function gitGraphCmpPlain(hash: string): string {
-  return pageDeps.gitGraphPlainHash(hash) as string;
+  return pageDeps.gitGraphPlainHash(hash);
 }
 
 /** A commit as the comparison names it. */
@@ -187,12 +195,15 @@ export function gitGraphCompareSpecFor(projectId: unknown, repoPath: unknown, ro
 
 export function gitGraphCompareCall(name: string, ...args: unknown[]): Promise<CompareResult> {
   const api = pageApi();
-  if (!api || typeof api[name] !== 'function') {
+  if (!api || !isCompareCall(api[name])) {
     return Promise.resolve({ error: `${name} is not available` });
   }
-  return Promise.resolve((api[name] as (...args: unknown[]) => CompareResult | Promise<CompareResult>)(...args))
-    .catch((err: unknown): CompareResult => ({ error: ((err && (err as Error).message) || String(err)) as string }));
+  return Promise.resolve(api[name](...args))
+    .catch((err: unknown): CompareResult => ({ error: String(fieldsIn(err).message || err) }));
 }
+
+/** A member of window.api as the comparison calls it: by name, answering with the fields of CompareResult. */
+const isCompareCall = (member: unknown): member is (...args: unknown[]) => CompareResult | Promise<CompareResult> => typeof member === 'function';
 
 export function gitGraphCompareKey(spec: CompareSpec): string {
   return JSON.stringify([spec.projectId, spec.repoPath, spec.hashes]);
@@ -223,15 +234,13 @@ export function gitGraphCompareTitleCommits(spec: CompareSpec): { name: string; 
   }));
 }
 
-type ChangeNode = unknown;
-
 /** The table's rows in the order shown: as a tree of folders (the default), or a flat list of paths. */
 export function gitGraphCompareDisplayRows(matrix: readonly MatrixRow[], fileView: string | undefined, collapsed?: Set<string>): DisplayItem[] {
   if (fileView === 'list') return matrix.map(row => ({ kind: 'file' as const, depth: 0, name: row.path, row }));
-  const tree = pageDeps.buildGitChangeTree(matrix as never) as ChangeNode;
-  return (pageDeps.gitTreeRows(tree as never, collapsed || new Set(), '') as unknown as { kind: string; depth: number; name: string; change?: MatrixRow }[]).map(item => (item.kind === 'folder'
-    ? item as unknown as FolderItem
-    : { kind: 'file' as const, depth: item.depth, name: item.name, row: item.change as MatrixRow }));
+  const tree = pageDeps.buildGitChangeTree([...matrix]);
+  return pageDeps.gitTreeRows(tree, collapsed || new Set(), '').map(item => (item.kind === 'folder'
+    ? item
+    : { kind: 'file' as const, depth: item.depth, name: item.name, row: item.change }));
 }
 
 /** The table: one row per file (under its folders, in the tree), one column per step (the props of CompareTable). */
@@ -243,7 +252,7 @@ export function gitGraphCompareTableModel(spec: CompareSpec, steps: readonly Com
     }
     const row = item.row;
     const renamed = row.cells.find(cell => cell && cell.oldPath && cell.oldPath !== row.path);
-    const title = renamed ? `${(renamed as CompareFile).oldPath} → ${row.path}` : row.path;
+    const title = renamed ? `${renamed.oldPath} → ${row.path}` : row.path;
     const slash = row.path.lastIndexOf('/');
     return {
       key: row.path, kind: 'file', depth: item.depth || 0, name: item.name, path: row.path, title,
@@ -265,6 +274,12 @@ export function gitGraphCompareFirstPath(matrix: readonly MatrixRow[], display: 
   return first ? first.row.path : (matrix[0] && matrix[0].path) || null;
 }
 
+/** What CompareView's × and window button call: the ones `opts` gives, undefined for the others. */
+const viewHandlers = ({ onClose, onOpenWindow }: CompareViewOptions) => ({ ...(onClose && { onClose: () => onClose() }), ...(onOpenWindow && { onOpenWindow: () => onOpenWindow() }) });
+
+/** The table's element, which CompareView draws. */
+const tableOf = (host: HTMLElement): HTMLElement => present(host.querySelector<HTMLElement>('#gg-cmp-table'), 'table of the comparison');
+
 /** The comparison of `spec` ({ projectId, repoPath, hashes oldest first, labels }) drawn into `host`.
  * opts.onClose: the × (popup only); opts.onOpenWindow: the button for a window of its own (not in that window). */
 export function gitGraphRenderCompareView(host: HTMLElement, spec: CompareSpec, opts: CompareViewOptions = {}): CompareViewState {
@@ -280,8 +295,7 @@ export function gitGraphRenderCompareView(host: HTMLElement, spec: CompareSpec, 
   gitGraphDraw(host, createElement(CompareView, {
     inPopup: !!opts.onClose, commits: gitGraphCompareTitleCommits(spec), stepCount: steps.length,
     hasWindowButton: !!opts.onOpenWindow, hasCloseButton: !!opts.onClose,
-    onClose: opts.onClose && (() => (opts.onClose as () => void)()),
-    onOpenWindow: opts.onOpenWindow && (() => (opts.onOpenWindow as () => void)()),
+    ...viewHandlers(opts),
     view,
     onView: (fileView: string) => {
       if (view.fileView === fileView) return;
@@ -294,7 +308,7 @@ export function gitGraphRenderCompareView(host: HTMLElement, spec: CompareSpec, 
   // The table alone, where it was scrolled to: folding a folder, picking a
   // file or switching Tree/List leaves the diffs below as they are.
   const paintTable = () => {
-    const tableHost = host.querySelector('#gg-cmp-table') as HTMLElement;
+    const tableHost = tableOf(host);
     const matrix = gitGraphCompareMatrix(view.stepFiles);
     const scrollTop = tableHost.scrollTop;
     gitGraphDraw(tableHost, createElement(CompareTable, {
@@ -315,7 +329,7 @@ export function gitGraphRenderCompareView(host: HTMLElement, spec: CompareSpec, 
 
   const paint = () => {
     if (!host.isConnected) return;
-    const tableHost = host.querySelector('#gg-cmp-table') as HTMLElement;
+    const tableHost = tableOf(host);
     if (view.error) { gitGraphDraw(tableHost, createElement('div', { className: 'gg-error-state' }, view.error), { keep: true }); return; }
     const matrix = gitGraphCompareMatrix(view.stepFiles);
     gitGraphSetCompareSummary(view, `${matrix.length} file${matrix.length === 1 ? '' : 's'} changed across ${steps.length} step${steps.length === 1 ? '' : 's'}`);
@@ -382,7 +396,7 @@ type Overlay = HTMLElement & { ggStopKey?: () => void };
 
 export function gitGraphCloseComparePopup(): void {
   if (typeof document === 'undefined') return;
-  const overlay = document.getElementById('gg-cmp-overlay') as Overlay | null;
+  const overlay: Overlay | null = document.getElementById('gg-cmp-overlay');
   if (!overlay) return;
   overlay.ggStopKey?.();
   const panel = overlay.querySelector<HTMLElement>('.gg-cmp-popup');
@@ -395,10 +409,10 @@ export function gitGraphCloseComparePopup(): void {
 export function gitGraphShowComparePopup(spec: CompareSpec): void {
   gitGraphCloseComparePopup();
   // A press on the overlay itself, beside the panel, closes it (the overlay's own handler).
-  const { overlay, panel } = gitGraphDrawComparePopup(gitGraphCloseComparePopup) as { overlay: Overlay; panel: HTMLElement };
+  const { overlay, panel } = gitGraphDrawComparePopup(gitGraphCloseComparePopup);
+  const popup: Overlay = overlay;
   // Before the History's own Esc (which closes the open record): the popup goes first.
-  overlay.ggStopKey = listenOnBothWindows('document', 'keydown', (event) => {
-    const e = event as KeyboardEvent;
+  popup.ggStopKey = listenOnBothWindows('document', 'keydown', (e: KeyboardEvent) => {
     if (e.key !== 'Escape' || document.getElementById('gg-diff-host')) return;
     e.preventDefault();
     e.stopPropagation();

@@ -114,7 +114,7 @@ describe('the menu of a tab', () => {
     expect(world.api.writeClipboard).toHaveBeenLastCalledWith('a.ts');
     const strayed = tabs.add('/repo/src/b.ts', { root: '/other' });
     expect(item(tabs, strayed, 'Copy Relative Path').disabled).toBe(true);
-    app.cachedProjectTreeAll = { projects: [{ id: 'p', name: 'P', root: '/repo' }] };
+    Object.assign(app, { cachedProjectTreeAll: { projects: [{ id: 'p', name: 'P', root: '/repo' }] } });
     expect(item(tabs, strayed, 'Copy Relative Path').disabled).toBe(false);
     item(tabs, strayed, 'Copy Relative Path').onClick?.();
     expect(world.api.writeClipboard).toHaveBeenLastCalledWith('src/b.ts');

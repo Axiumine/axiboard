@@ -242,7 +242,7 @@ export function openCommitDialog({ projectId, repoPath }: { projectId?: string; 
         result = (await window.api.runGitGraphAction(pid, path, 'commitStaged', {
           message,
           expectedBranch: current.detached ? 'HEAD' : current.branch || undefined,
-        })) as CommitResult | null | undefined;
+        }));
       } catch (err) {
         result = { error: errorMessage(err) };
       }

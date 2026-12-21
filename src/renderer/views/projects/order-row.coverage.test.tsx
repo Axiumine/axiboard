@@ -6,6 +6,7 @@ import { act, createEvent, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { currentOrderDrag, setCurrentOrderDrag } from './order-drag';
 import { clearOrderRowMarks, resetOrderRowMarks, useOrderRow } from './order-row';
+import { partly } from '../../../../testing/stand-in';
 
 const onOrder = vi.fn<(ids: string[], group: string) => void>();
 
@@ -29,7 +30,7 @@ function drag(type: 'dragStart' | 'dragEnd' | 'dragOver' | 'dragLeave' | 'drop',
 }
 
 beforeEach(() => {
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 0, height: 20 } as DOMRect);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(partly<DOMRect>({ top: 0, height: 20 }));
   setCurrentOrderDrag(null);
 });
 

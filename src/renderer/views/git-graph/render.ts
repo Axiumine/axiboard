@@ -11,9 +11,10 @@
 // page helpers it uses (escapeAttr, PICONS, computeGitGraphLayout) come
 // through page-deps.ts, looked up when called.
 import * as RepoSelection from '../../../../shared/src/repo-selection';
-import type { GgLayoutEntry, GgRefs, GgRow } from './types';
+import type { GgLayoutEntry, GgRefEntry, GgRow, GgStash, GgUncommitted } from './types';
 
 import { pageDeps } from './page-deps';
+import { present } from '../../../common/present';
 import { formatRelative } from '../pull-requests/commits-checks-helpers';
 
 type Escape = (value: unknown) => string;
@@ -55,9 +56,14 @@ const GG_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 
 export const gitGraphFormatRelative = formatRelative;
 
+type DateValue = string | number | Date | null | undefined;
+
+/** `new Date(value)`, which reads null as the epoch and undefined as no date. */
+const dateOf = (value: DateValue): Date => new Date(value === undefined ? NaN : value ?? 0);
+
 /** format: 'date-time'|'date-only'|'iso'|'iso-date-only'|'relative'. */
-export function gitGraphFormatDate(isoValue: string | number | Date | null | undefined, format = 'date-time', now: Date = new Date()): string {
-  const date = new Date(isoValue as string);
+export function gitGraphFormatDate(isoValue: DateValue, format = 'date-time', now: Date = new Date()): string {
+  const date = dateOf(isoValue);
   if (Number.isNaN(date.getTime())) return '';
   if (format === 'relative') return gitGraphFormatRelative(date, now);
   const y = date.getFullYear();
@@ -72,29 +78,15 @@ export function gitGraphFormatDate(isoValue: string | number | Date | null | und
 }
 
 /** Full localized string used in the Commit Details panel. */
-export function gitGraphFormatFullDate(isoValue: string | number | Date | null | undefined): string {
-  const date = new Date(isoValue as string);
+export function gitGraphFormatFullDate(isoValue: DateValue): string {
+  const date = dateOf(isoValue);
   if (Number.isNaN(date.getTime())) return '';
   return date.toString();
 }
 
 // --- Stash / Uncommitted pseudo-commit synthesis ---
 
-export interface GgStash {
-  hash?: string;
-  baseCommitHash?: string;
-  date?: string;
-  message?: string;
-  index?: number;
-  [key: string]: unknown;
-}
-
-export interface GgUncommitted {
-  changeCount?: number;
-  [key: string]: unknown;
-}
-
-const time = (value: unknown): number => new Date((value || 0) as string).getTime();
+const time = (value: string | undefined): number => new Date(value || 0).getTime();
 
 /**
  * Merges Stash[] and an optional Uncommitted entry into the ordered Commit[]
@@ -115,7 +107,7 @@ export function gitGraphBuildLayoutInput(
   const stashRows: (GgRow & { parents: string[] })[] = [];
   for (const stash of (stashes || [])) {
     stashRows.push({
-      hash: stash.hash as string,
+      hash: stash.hash,
       shortHash: (stash.hash || '').slice(0, 8),
       parents: stash.baseCommitHash ? [stash.baseCommitHash] : [],
       authorName: '', authorEmail: '', authorDate: stash.date,
@@ -166,7 +158,7 @@ export function gitGraphBuildLayoutInput(
 // plain hash stays on the row as `sha`, with `repoPath`. A single repository
 // keeps the plain hashes: gitGraphSplitKey gives {tag: null} for them.
 
-export function gitGraphRepoKey(tag: string, sha: string): string {
+export function gitGraphRepoKey(tag: string, sha: string | undefined): string {
   return `${tag}:${sha}`;
 }
 
@@ -196,14 +188,14 @@ export function gitGraphNamespaceRows(rows: readonly GgRow[] | null | undefined,
 /** How new a row is, to put repositories' rows in order: Uncommitted Changes always on top, otherwise the date the order goes by. */
 export function gitGraphRowRank(row: GgRow | null | undefined, order: string): number {
   if (row && row.kind === 'uncommitted') return Infinity;
-  const r = row as GgRow;
+  const r = present(row, 'row');
   const value = order === 'author-date' ? (r.authorDate || r.commitDate) : (r.commitDate || r.authorDate);
-  const parsed = Date.parse(value as string);
+  const parsed = Date.parse(String(value));
   return Number.isFinite(parsed) ? parsed : -Infinity;
 }
 
 export interface GgMergeSlice {
-  tag: string;
+  tag: string | null;
   path: string;
   rawCommits?: GgRow[];
   stashes?: GgStash[];
@@ -225,8 +217,8 @@ export function gitGraphMergeSlices(slices: readonly GgMergeSlice[] | null | und
   rows: GgRow[]; held: Record<string, number>; hasMore: boolean; lists: { key: string; hasMore: boolean }[];
 } {
   const lists = (slices || []).map(slice => ({
-    key: slice.tag,
-    items: gitGraphNamespaceRows(gitGraphBuildLayoutInput(slice.rawCommits, slice.stashes, slice.uncommitted, slice.headHash), slice.tag, slice.path),
+    key: String(slice.tag),
+    items: gitGraphNamespaceRows(gitGraphBuildLayoutInput(slice.rawCommits, slice.stashes, slice.uncommitted, slice.headHash), String(slice.tag), slice.path),
     hasMore: !!slice.hasMore,
   }));
   const result = RepoSelection.mergeRepoLists(lists, item => gitGraphRowRank(item, order));
@@ -252,21 +244,14 @@ export function gitGraphFallbackLayout(commits: readonly { hash: string }[] | nu
   return (commits || []).map((commit, index) => ({ hash: commit.hash, lane: 0, colorIndex: 0, edges: [], row: index }));
 }
 
-export type GgLayoutFn = (rows: unknown, order?: unknown, options?: unknown) => GgLayoutEntry[];
+export type GgLayoutFn = { layout(rows: GgRow[], order?: string, options?: { firstParentOnly?: boolean }): GgLayoutEntry[] }['layout'];
 
 /** The page's layout function (shared's), which the tests may replace. */
 export function gitGraphResolveLayoutFn(): GgLayoutFn {
-  return pageDeps.computeGitGraphLayout() as unknown as GgLayoutFn;
+  return pageDeps.computeGitGraphLayout();
 }
 
 // --- Graph SVG rendering ---
-
-interface GgSvgEdge {
-  parentHash?: string;
-  toLane: number;
-  viaLane?: number | null;
-  [key: string]: unknown;
-}
 
 export interface GgSvgOptions {
   style?: string;
@@ -313,14 +298,14 @@ export function gitGraphRenderGraphSvg(rows: readonly GgRow[], laneAssignments: 
     // to the checked-out commit are grey, not a branch colour.
     const color = row.kind === 'uncommitted' ? GG_UNCOMMITTED_COLOR : gitGraphPaletteColor(palette, assignment.colorIndex || 0);
 
-    for (const edge of (assignment.edges || []) as GgSvgEdge[]) {
+    for (const edge of assignment.edges || []) {
       // An edge bends into its own lane on the first row, runs straight down,
       // and only bends again on the last row if its parent sits in another lane.
       // A parent that isn't loaded yet keeps the lane running off the bottom.
       // Across an inline Commit Details panel a bend still takes one row's
       // height, as everywhere else, and the line runs straight beside the panel.
       const via = laneWidth / 2 + (edge.viaLane != null ? edge.viaLane : edge.toLane) * laneWidth;
-      const targetRow = byHash.get(edge.parentHash as string);
+      const targetRow = byHash.get(edge.parentHash);
       const loaded = targetRow !== undefined;
       const tx = loaded ? laneWidth / 2 + edge.toLane * laneWidth : via;
       const ty = loaded ? yOf(targetRow) : height + rowHeight / 2;
@@ -332,7 +317,7 @@ export function gitGraphRenderGraphSvg(rows: readonly GgRow[], laneAssignments: 
       paths.push(gitGraphEdgePath(cx, cy, tx, ty, color, style, route));
     }
 
-    let nodeMarkup;
+    let nodeMarkup: string;
     if (row.kind === 'uncommitted') {
       const hollow = uncommittedStyle === 'openAtUncommitted';
       nodeMarkup = gitGraphNodeCircle(cx, cy, color, { hollow, dashed: false, kind: 'uncommitted' });
@@ -360,7 +345,7 @@ export function gitGraphEdgePath(x1: number, y1: number, x2: number, y2: number,
     const d = `M${x1} ${y1}` + bend(x1, y1, route.via, top) + (bottom > top ? ` L${route.via} ${bottom}` : '') + bend(route.via, bottom, x2, y2);
     return `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.6" class="gg-edge gg-edge-${style}"/>`;
   }
-  let d;
+  let d: string;
   if (x1 === x2) {
     d = `M${x1} ${y1} L${x2} ${y2}`;
   } else if (style === 'angular') {
@@ -390,14 +375,15 @@ export function gitGraphNodeCircle(cx: number, cy: number, color: string, opts: 
 // --- Reference-label pills ---
 
 type IconFn = (size?: number) => string;
+const isIcon = (entry: unknown): entry is IconFn => typeof entry === 'function';
 
 /**
  * An icon's markup: projects-view.js's PICONS when it has one by that name,
  * else the few this tab brings itself.
  */
 export function gitGraphIcon(name: string, size?: number): string {
-  const picons = pageDeps.PICONS() as Record<string, unknown>;
-  if (typeof picons[name] === 'function') return (picons[name] as IconFn)(size);
+  const picons: Record<string, unknown> = pageDeps.PICONS();
+  if (isIcon(picons[name])) return picons[name](size);
   const icon = GG_FALLBACK_ICONS[name];
   return typeof icon === 'function' ? icon(size || 14) : (icon || '');
 }
@@ -421,11 +407,9 @@ const GG_FALLBACK_ICONS: Record<string, IconFn | string> = {
   tag: '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
 };
 
-type RefEntry = string | { name?: string; remote?: string; [key: string]: unknown } | null | undefined;
 type RefName = string | null | undefined;
-interface RemoteRef { remote: string; name: string; [key: string]: unknown }
 
-export function gitGraphRefName(entry: RefEntry): RefName {
+export function gitGraphRefName(entry: GgRefEntry): RefName {
   return typeof entry === 'string' ? entry : (entry && entry.name);
 }
 
@@ -444,13 +428,13 @@ export interface GgPillOptions {
  */
 export function gitGraphRenderRefPills(commit: GgRow, opts: GgPillOptions = {}): string {
   const combine = opts.combineLocalAndRemote !== false;
-  const refs = (commit.refs || { heads: [], remotes: [], tags: [] }) as GgRefs;
-  const remotes = (refs.remotes || []) as RemoteRef[];
+  const refs = commit.refs || { heads: [], remotes: [], tags: [] };
+  const remotes = refs.remotes || [];
   const pills: string[] = [];
   const usedRemotes = new Set<string>();
   const eh = attrEscaper();
 
-  for (const headEntry of (refs.heads || []) as RefEntry[]) {
+  for (const headEntry of refs.heads || []) {
     const name = gitGraphRefName(headEntry);
     if (!name) continue;
     const isHead = !!commit.isHead && (opts.headBranchName ? name === opts.headBranchName : true);
@@ -469,7 +453,7 @@ export function gitGraphRenderRefPills(commit: GgRow, opts: GgPillOptions = {}):
     pills.push(`<span class="gg-pill gg-pill-remote" data-gg-kind="remote-branch" data-gg-ref-name="${eh(remote.name)}" data-gg-remote="${eh(remote.remote)}" data-gg-hash="${eh(commit.hash)}" title="${eh(remote.remote)}/${eh(remote.name)}"><span>${eh(remote.remote)}/${eh(remote.name)}</span></span>`);
   }
 
-  for (const tagEntry of (refs.tags || []) as RefEntry[]) {
+  for (const tagEntry of refs.tags || []) {
     const name = gitGraphRefName(tagEntry);
     if (!name) continue;
     pills.push(`<span class="gg-pill gg-pill-tag" data-gg-kind="tag" data-gg-ref-name="${eh(name)}" data-gg-hash="${eh(commit.hash)}" title="${eh(name)}">${gitGraphIcon('tag', 9)}<span>${eh(name)}</span></span>`);

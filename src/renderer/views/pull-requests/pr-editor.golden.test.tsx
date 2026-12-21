@@ -15,16 +15,16 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
+import { golden } from '../../../../testing/golden-api';
 import '../../../../testing/pull-requests-page-setup';
 import { describe, expect, test } from 'vitest';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { createElement } from 'react';
 import { PrEditor } from './pr-editor';
 import type { EditorButton, PrEditorPreviewResult } from './pr-editor';
+import { first, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
@@ -208,13 +208,13 @@ type Log = unknown[];
 
 function harness(cfg: Cfg) {
   const log: Log = [];
-  const pending = { preview: [] as Deferred[], action: [] as Deferred[] };
+  const pending = { preview: unchecked<Deferred[]>([]), action: unchecked<Deferred[]>([]) };
   const drafts = new Map<string, string>(Object.entries(cfg.drafts ?? {}));
   const deferred = (list: Deferred[]) => new Promise<unknown>((resolve, reject) => { list.push({ resolve, reject }); });
   const mode = cfg.preview ?? 'none';
   const preview = mode === 'none' ? undefined : (text: string): Promise<PrEditorPreviewResult> => {
     log.push(['preview', text]);
-    if (mode === 'deferred') return deferred(pending.preview) as Promise<PrEditorPreviewResult>;
+    if (mode === 'deferred') return unchecked<Promise<PrEditorPreviewResult>>(deferred(pending.preview));
     if (mode === 'ok') return Promise.resolve({ ok: true, html: '<p>Hello <strong>world</strong> <a href="https://example.com/x">a link</a> <a href="#local">local</a></p><script>bad()</script>' });
     if (mode === 'error') return Promise.resolve({ error: 'Rate <limited>' });
     if (mode === 'notok') return Promise.resolve({ ok: false });
@@ -276,8 +276,8 @@ async function reactDriver(cfg: Cfg, h: ReturnType<typeof harness>): Promise<Dri
   return {
     env,
     // A new key: the editor is painted again, as the legacy view paints it again.
-    repaint: async () => { paints += 1; await env.rerender!(element()); },
-    end: async () => { await env.unmount!(); },
+    repaint: async () => { paints += 1; await must(env.rerender)(element()); },
+    end: async () => { await must(env.unmount)(); },
   };
 }
 
@@ -307,7 +307,7 @@ async function runScenario(cfg: Cfg, steps: Step[]): Promise<unknown[]> {
   const { env } = driver;
   const out: unknown[] = [];
   const capture = (label: string, extra: Record<string, unknown> = {}): void => {
-    const input = env.document.querySelector('.pr-editor-input') as HTMLTextAreaElement | null;
+    const input = unchecked<HTMLTextAreaElement | null>(env.document.querySelector('.pr-editor-input'));
     const shot = env.snapshot('.pr-editor', { normalize: { ignoreAttrs: ['data-label'] }, extra: {} });
     out.push({
       step: label,
@@ -324,7 +324,7 @@ async function runScenario(cfg: Cfg, steps: Step[]): Promise<unknown[]> {
   };
   /** A click as a browser makes it: a disabled button gets none (jsdom runs a legacy `onclick` on it all the same). */
   const press = async (sel: string): Promise<void> => {
-    const target = env.document.querySelector(sel) as HTMLButtonElement | null;
+    const target = unchecked<HTMLButtonElement | null>(env.document.querySelector(sel));
     if (target && !target.disabled) await env.click(sel);
   };
   capture('painted');
@@ -338,7 +338,7 @@ async function runScenario(cfg: Cfg, steps: Step[]): Promise<unknown[]> {
       await env.run(() => { h.settle(h.pending[step.what], step, step.do === 'reject'); });
     } else {
       extra = await env.run((win) => {
-        const area = env.document.querySelector('.pr-editor-input') as HTMLElement;
+        const area = first(env.document, '.pr-editor-input');
         let reached = false;
         const spy = (): void => { reached = true; };
         env.document.body.addEventListener('keydown', spy);

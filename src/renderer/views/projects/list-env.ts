@@ -7,9 +7,10 @@
 // them run after the islands bundle). The page's environment is list-page-env.ts (the default environment reads it); the golden tests
 // give a stand-in (a World, testing/golden/r20a/list-world.ts) with `setListEnv`.
 import type { ComponentType, ReactNode } from 'react';
+import { lateBound } from '../../state/late-bound';
 import type { MenuEntry, MenuItem, MenuPosition } from '../../ui/menu-model';
 import type { SplitLayout } from './split-groups';
-import type { LaunchGroup, LaunchIndex, LaunchTarget, PProject, PSession, PTrack, ProjectTree, ProjectsUi } from './types';
+import type { LaunchGroup, LaunchIndex, LaunchTarget, PProject, PSession, PTrack, ProjectTree, ProjectsUi, TaskEntry } from './types';
 
 /** A folder of the Sessions tab's list: the sessions that run in it. */
 export interface SessionFolder {
@@ -72,8 +73,8 @@ export function sessionRowViews(): SessionRowViews {
 
 export interface RunningWork {
   sessions: PSession[];
-  tasks: unknown[];
-  busy?: unknown[];
+  tasks: NonNullable<TaskEntry['tasks']>;
+  busy?: PSession[];
 }
 
 export interface SearchResult {
@@ -93,7 +94,8 @@ export type MenuItems = MenuEntry[];
 export interface ListEnv {
   // State: globals of the app shell, projects-view.js and the page, read when used.
   readonly projectsContent: HTMLElement | null;
-  readonly projectViewer: HTMLElement;
+  /** Null in a page without it. */
+  readonly projectViewer: HTMLElement | null;
   /** Absent in a window without the terminal header. */
   readonly terminalHeader: HTMLElement | undefined;
   readonly searchInput: { value: string };
@@ -165,7 +167,7 @@ export interface ListEnv {
   /** nav-back.js: the mouse's back button. Absent in a window without it. */
   readonly noteScreen: (() => unknown) | undefined;
   trackColors(project: PProject, track: PTrack | null): { fg: string };
-  launchFromTrack(project: PProject, track: PTrack | null, anchor: Element): unknown;
+  launchFromTrack(project: PProject, track: PTrack | null, anchor: Element | null): unknown;
   launchTargetFor(project: PProject, track?: PTrack | null): LaunchTarget;
   currentLaunchIndex(): LaunchIndex;
   launchGroupOf(session: PSession, index: LaunchIndex): LaunchGroup;
@@ -202,7 +204,7 @@ export interface ListEnv {
   persistTerminalSession(session: PSession): unknown;
   confirmAndStopSession(sessionId: string): unknown;
   showResumeSessionDialog(session: PSession): unknown;
-  forkSession(session: PSession, target: Record<string, unknown>): unknown;
+  forkSession(session: PSession, target: { projectPath: string | undefined; projectId?: string | null; trackId?: string | null }): unknown;
   clearUnread(sessionId: string): unknown;
   markUnread(sessionId: string): unknown;
   refreshSidebar(): unknown;
@@ -223,11 +225,9 @@ let pageEnv: ListEnv | null = null;
 export function setPageListEnv(env: ListEnv): void { pageEnv = env; }
 
 /** The page's environment, looked up when used. A page that has not installed the list has none. */
-const pageListEnvProxy: ListEnv = new Proxy({} as ListEnv, {
-  get(_target, name) {
-    if (!pageEnv) throw new ReferenceError('the project list is not installed');
-    return (pageEnv as unknown as Record<string | symbol, unknown>)[name];
-  },
+const pageListEnvProxy: ListEnv = lateBound<ListEnv>(() => {
+  if (!pageEnv) throw new ReferenceError('the project list is not installed');
+  return pageEnv;
 });
 
 let current: ListEnv = pageListEnvProxy;
@@ -240,9 +240,7 @@ export function setListEnv(env: ListEnv): ListEnv {
 }
 
 /** The environment in use, looked up on every access. */
-export const E: ListEnv = new Proxy({} as ListEnv, {
-  get: (_target, name) => (current as unknown as Record<string | symbol, unknown>)[name],
-});
+export const E: ListEnv = lateBound(() => current);
 
 type Fn = (...args: never[]) => unknown;
 
@@ -259,7 +257,11 @@ export function setStandIns(lookup: ((name: string) => Fn | undefined) | null): 
   return before;
 }
 
-/** `fn`, a function of these sections known by its page name, or the stand-in a test gave for that name. */
-export function standIn<F extends Fn>(name: string, fn: F): F {
-  return ((standIns?.(name) as F | undefined) ?? fn);
+/**
+ * `fn`, a function of these sections known by its page name, or the stand-in a test gave for that name: a
+ * stand-in takes the function's place, and so its shape (which the overload says).
+ */
+export function standIn<F extends Fn>(name: string, fn: F): F;
+export function standIn(name: string, fn: Fn): Fn {
+  return standIns?.(name) ?? fn;
 }

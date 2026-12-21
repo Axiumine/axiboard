@@ -11,11 +11,13 @@ import type { HoverPreview } from './hover-preview';
 import type { RowHelpers } from './session-row';
 import type { SessionLaunches } from './session-launches';
 import type { PProject, PSession } from './types';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { LaunchIndex } from './types';
 
 const stopped = vi.fn();
 const selected = vi.fn();
 const running = new Set(['shell', 'agent']);
-const env = {
+const env = partly<HelpersEnv>({
   isSessionRunning: (id: string) => running.has(id),
   sessionMap: new Map(),
   activeSessionId: null,
@@ -27,16 +29,16 @@ const env = {
   isDismissibleSession: (id: string) => id === 'never-started',
   confirmAndStopSession: stopped,
   selectSession: selected,
-} as unknown as HelpersEnv;
-const helpers = {
-  sessionState: () => 'running', trackTagHtml: () => '', cliLabel: () => 'Terminal', cliIcon: () => '', sessionTitle: (s: PSession) => s.name,
-} as unknown as RowHelpers;
-const launches = { launchChipHtml: () => '', currentLaunchIndex: () => null } as unknown as SessionLaunches;
-const { SessionRow } = createSessionRowViews(env, helpers, launches, { hideSessionHoverPreview: () => {} } as unknown as HoverPreview);
-const project = { id: 'p', name: 'Shop', tracks: [] } as unknown as PProject;
+});
+const helpers = partly<RowHelpers>({
+  sessionState: () => 'running', trackTagHtml: () => '', cliLabel: () => 'Terminal', cliIcon: () => '', sessionTitle: (s: PSession) => String(s.name),
+});
+const launches = partly<SessionLaunches>({ launchChipHtml: () => '', currentLaunchIndex: () => unchecked<LaunchIndex>(null) });
+const { SessionRow } = createSessionRowViews(env, helpers, launches, partly<HoverPreview>({ hideSessionHoverPreview: () => {} }));
+const project = partly<PProject>({ id: 'p', name: 'Shop', tracks: [] });
 
 const show = (sessionId: string, extra: object = {}, props: object = {}) =>
-  render(<SessionRow project={project} session={{ sessionId, name: sessionId, type: 'terminal', modified: 0, ...extra }} {...props} />);
+  render(<SessionRow project={project} session={{ sessionId, name: sessionId, type: 'terminal', modified: '', ...extra }} {...props} />);
 const stop = () => screen.queryByRole('button', { name: 'Stop terminal' });
 
 beforeEach(() => { stopped.mockClear(); selected.mockClear(); });
@@ -70,7 +72,7 @@ test('there is nothing to stop in a terminal that ended, nor room for it in a se
 });
 
 test('the button of a row that is only patched follows the terminal, too', () => {
-  const session = { sessionId: 'late', name: 'late', type: 'terminal', modified: 0 } as unknown as PSession;
+  const session = partly<PSession>({ sessionId: 'late', name: 'late', type: 'terminal', modified: '' });
   env.sessionMap.set('late', session);
   render(<SessionRow project={project} session={session} statusPatch />);
   expect(stop()).toBeNull();

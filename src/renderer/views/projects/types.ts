@@ -4,6 +4,8 @@
 // sidebar), as far as legacy projects-view.js touched them. Rows carry more fields than
 // are named here; they pass through untouched.
 
+import type { ProjectTask } from '../task-runner/model';
+
 export interface PSession {
   sessionId: string;
   name?: string | null;
@@ -19,8 +21,10 @@ export interface PSession {
   scheduleId?: string | null;
   archived?: number | boolean;
   starred?: number | boolean;
-  modified?: number | string | Date;
+  modified?: string;
   messageCount?: number;
+  /** Its place in its project's Pinned group. */
+  pinRank?: number | null;
   launchedBy?: string | null;
   squadName?: string | null;
   [key: string]: unknown;
@@ -38,6 +42,8 @@ export interface PTrack {
 export interface PFolder {
   path: string;
   mode?: string;
+  /** The repository a worktree was made from. */
+  sourcePath?: string;
   [key: string]: unknown;
 }
 
@@ -51,11 +57,19 @@ export interface PProject {
   sharedBranch?: boolean;
   branchName?: string | null;
   iconUrl?: string | null;
+  status?: string;
+  snoozedUntil?: string | null;
+  starRank?: number | null;
+  lastActivity?: string | number;
+  modified?: string | number;
   folders?: PFolder[];
   sessions: PSession[];
   tracks?: PTrack[];
   [key: string]: unknown;
 }
+
+/** What a track's tag reads of its project (the "No project" stand-in has a null id). */
+export type TracksOf = { id: unknown; tracks?: PTrack[] };
 
 export interface ProjectTree {
   projects?: PProject[];
@@ -92,8 +106,8 @@ export interface ProjectsUi {
 
 /** A folder's tasks as task-runner.js keeps them. */
 export interface TaskEntry {
-  tasks?: Array<Record<string, unknown> & { run?: { running?: boolean } | null }>;
-  error?: string;
+  tasks?: ProjectTask[];
+  error?: string | null;
   hasTaskFile?: boolean;
 }
 

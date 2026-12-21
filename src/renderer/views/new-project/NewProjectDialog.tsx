@@ -155,7 +155,7 @@ export function NewProjectDialog({ controller: c }: { controller: NewProjectCont
       if (e.key === 'Escape') c.close();
       if (e.key === 'Enter' && (activeElementInPage() === nameRef.current || activeElementInPage() === branchRef.current)) void c.create();
     };
-    return listenOnBothWindows('document', 'keydown', onKey as (event: Event) => void);
+    return listenOnBothWindows('document', 'keydown', onKey);
   }, [ready, c]);
 
   const any = c.hasWorktree();

@@ -11,6 +11,8 @@ import {
 import { closeOpenSidePicker } from './side-picker';
 import { clickOn, comment, conversationEntry, editsOf, listPr, one, openDetail, optionsOf, settle } from '../../../../testing/pull-requests-detail-coverage-kit';
 import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
+import { instance } from '../../../../testing/must';
+import { fieldsOf } from '../../../common/unknown-values';
 
 let open: Opened | null = null;
 afterEach(() => {
@@ -233,7 +235,7 @@ describe('the sidebar pickers', () => {
     open = openDetail({ render: false, conversation: conversationEntry({}, head), api: candidates([]) });
     prdOpenSidePicker(open.ctx, 'labels', document.body.appendChild(document.createElement('button')));
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    const input = (one('.pr-side-search') as HTMLInputElement);
+    const input = (instance(one('.pr-side-search'), HTMLInputElement));
     await act(async () => {
       fireEvent.input(input, { target: { value: 'bug' } });
       await vi.advanceTimersByTimeAsync(400);
@@ -326,7 +328,7 @@ describe('Viewed boxes', () => {
 
   test('with no map read yet one is made; a refusal puts back what was there, or nothing, and says why', async () => {
     open = openDetail({ render: false, viewed: null, api: { editPullRequest: { ok: false } } });
-    (open.d as unknown as Record<string, unknown>).viewed = null;
+    (fieldsOf(open.d)).viewed = null;
     await prdToggleViewed(open.ctx, { path: 'a.js' }, true);
     expect(open.d.viewed?.map).toEqual({});
     expect(open.state.notice).toEqual({ kind: 'error', text: 'GitHub did not take it.' });

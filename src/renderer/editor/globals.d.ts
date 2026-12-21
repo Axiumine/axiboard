@@ -5,11 +5,12 @@
 // islands entry puts the editor in the registry of app/page-vendors.ts, and
 // every module that used them asks it (R23g).
 import type * as AppThemesModule from '../../../shared/src/app-themes';
+import type { AppThemeApi } from '../theme/types';
 
 declare global {
   interface Window {
-    /** The app theme (legacy app-theme.js): the editor's palette of the current theme, or null. */
-    AppTheme?: { editorPalette(): AppThemesModule.EditorPalette | null };
+    /** The head's theme script (theme/app-theme.ts), when the page has it. */
+    AppTheme?: AppThemeApi;
     AppThemes?: typeof AppThemesModule;
   }
 }

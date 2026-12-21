@@ -5,7 +5,7 @@
 import { pageDeps } from './page-deps';
 
 export function escapeHtml(text: unknown): string {
-  return pageDeps.escapeHtml(text as string);
+  return pageDeps.escapeHtml(text);
 }
 
 export function escapeAttr(text: unknown): string {

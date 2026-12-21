@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Nothing changes in the apps: a test's list of the app's channels has the one of Go to File. 1.21.0 has no published release, so what it brings comes with this one.
+- **Go to File** has a button too, beside Search in the header of a project's Files tab.
+- 1.21.0 has no published release: what it brings comes with this one.
 
 ## [1.21.0] - 2026-12-21
 

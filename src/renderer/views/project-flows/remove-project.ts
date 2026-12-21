@@ -30,9 +30,10 @@ export function askRemoveProject(openDialog: (options: GitGraphDialogOptions) =>
       primaryDanger: true,
       focusSelector: '#ws-remove-word',
       onSubmit: () => {
-        if (!isRemoveProjectWord(input?.value)) throw new Error(`Type ${REMOVE_PROJECT_WORD} to remove the project.`);
+        if (!isRemoveProjectWord(input?.value)) return Promise.reject(new Error(`Type ${REMOVE_PROJECT_WORD} to remove the project.`));
         handle.close();
         resolve(true);
+        return undefined;
       },
       onCancel: () => resolve(false),
     });

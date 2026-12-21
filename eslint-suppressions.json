@@ -13909,11 +13909,6 @@
       "count": 4
     }
   },
-  "test/project-remove-flow.test.js": {
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    }
-  },
   "test/project-search.test.js": {
     "sonarjs/no-os-command-from-path": {
       "count": 3

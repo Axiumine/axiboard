@@ -10,10 +10,10 @@ export const maintenanceApi = (): Partial<MaintenanceApi> | undefined => window.
 
 const NOT_HERE = { error: 'The data of a project cannot be read here.' };
 
-/** The answer, or what went wrong as one. */
-async function asked<T>(call: Promise<T | { error: string }> | undefined): Promise<T | { error: string }> {
+/** The answer, or what went wrong as one; a page whose api is a stand-in has none. */
+async function asked<T>(call: Promise<T | { error: string } | undefined> | undefined): Promise<T | { error: string }> {
   try {
-    return await (call ?? NOT_HERE);
+    return await call ?? NOT_HERE;
   } catch (cause) {
     return { error: errorText(cause) };
   }

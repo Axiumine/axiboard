@@ -17,12 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sessions have three more tools: `search_actions`, `read_activity` and `read_action`.
 - Axiboard Mobile and Axiboard Remote have the Activity tab and its switches, with this version on the computer.
 - Settings › Application has a **Database** section: how much Axiboard's database takes on the disk, how much of it is empty and what fills the rest, with **Compact now** to give the empty part back. The file only grew until now. Axiboard also compacts it when it quits, if a fifth of it and at least 50 MB are empty, and merges the search index once a week.
+- A project's Settings have a **Data** group: about how much of the database is of the project, and **Delete old data…**, which deletes its activity, the factory's jobs that are over and the archive of its plan from before a day you choose, after saying how much there is of each. What was deleted is not read again from the transcripts. **Download the history…** is in the Activity tab too.
 - GH Actions, in a project's Git tab, has a Pending jobs page (under Management): every job of the repository that has not started, with how long it has waited and why (runners busy or offline, no runner with its labels, waiting for approval, a concurrency group, GitHub's own queue), as the Axirunners dashboard shows it but read through the GitHub CLI with your own login, with no GitHub App and no exporter. The Columns button chooses which columns the table shows, and the choice is kept.
 
 - The search of a project's Files tab has **Include ignored files**: it looks in the files Git ignores too, such as `.env`, which it left out without saying so. `node_modules` and the build folders stay out.
 
 ### Fixed
 
+- Removing a project deletes what the database holds of it: the activity of its agents, the reviews, and the jobs of its software factory with their files. They stayed for good. A project whose factory has jobs that are not over is not removed, and says which. Only the sessions of a project are read into the activity.
 - Node Knowledge: a search in the code that finds nothing says that the graph leaves out the files Git ignores, and opens the same search over them in the Files tab.
 - A Claude session is no longer said to have finished while it still works: Claude Code 2.1.348 marks its title idle in the middle of a turn, and Axiboard now waits for the end its progress report gives, so the real end of the turn is announced.
 - On a new install, a project made before any Claude session shows in the list, and so do projects whose folders have no session yet, as soon as the first index of the sessions is done.

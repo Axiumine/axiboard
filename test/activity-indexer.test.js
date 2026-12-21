@@ -31,6 +31,8 @@ function underElectron(script) {
       const appPaths = require(${JSON.stringify(srcPaths.file('src/main/app-paths'))});
       const db = require(${JSON.stringify(srcPaths.file('db'))});
       const root = path.join(process.env.AXIBOARD_DATA_DIR, 'projects');
+      // The sessions run in /test/<folder>: only those of a project are read.
+      db.insertProject({ id: 'p1', name: 'Test', slug: 'test', root: '/test', created: 'c', modified: 'c' });
       const T = n => '2026-12-01T10:00:' + String(n).padStart(2, '0') + '.000Z';
       const lines = (folder, id, commands) => [
         { type: 'user', cwd: '/test/' + folder, timestamp: T(0), message: { role: 'user', content: 'hello ' + folder } },

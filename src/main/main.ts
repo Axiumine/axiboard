@@ -1561,7 +1561,7 @@ const activity = createActivity(ipcMain, {
   dialog, windowOf: windowOfPage, downloads: () => app.getPath('downloads'), appVersion: app.getVersion(),
 });
 // The care of the database (app/maintenance-wiring.ts).
-const maintenance = createMaintenance(ipcMain, { powerMonitor, db: dbModule, wrappers: { guarded }, emit, indexer: sessionIndexer, log, isUpdating: () => appUpdates.state.phase === 'installing' });
+const maintenance = createMaintenance(ipcMain, { powerMonitor, db: dbModule, projects, activity: activity.service, wrappers: { guarded }, emit, indexer: sessionIndexer, log, isUpdating: () => appUpdates.state.phase === 'installing' });
 
 // --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---
 // What a running session may do to others and see of the app. main.ts's state is read when something happens.

@@ -434,7 +434,7 @@
     "src/renderer/views/project-files/search.tsx::function::renderFilesSearch": 86,
     "src/renderer/views/project-files/search.tsx::params::dismissSearchMatch": 5,
     "src/renderer/views/project-files/search.tsx::params::openSearchMatch": 5,
-    "src/renderer/views/project-flows/flows.ts::function::createProjectFlows": 400,
+    "src/renderer/views/project-flows/flows.ts::function::createProjectFlows": 372,
     "src/renderer/views/project-page/CwdField.tsx::params::buildCwdField": 5,
     "src/renderer/views/project-page/InlineEdit.tsx::params::editItemInline": 5,
     "src/renderer/views/project-page/PlanRows.tsx::function::PhaseRowBody": 53,

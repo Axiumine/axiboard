@@ -13,6 +13,7 @@ const { spawnSync } = require('child_process');
 const { makeFakeDb } = require('../testing/projects-fixture');
 
 const projects = require(srcPaths.file('projects'));
+const hooks = require(srcPaths.file('src/main/project-hooks'));
 
 // Git by its full path: a test does not run what a folder of PATH might hold.
 const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file));
@@ -68,6 +69,32 @@ test('the modules told of a deleted project hear its id and its folder, and one 
   assert.equal(projects.deleteProject(project.id).ok, true);
   assert.deepEqual(heard, [{ projectId: project.id, root: project.root }]);
   assert.ok(env.errors.some((line) => line.includes('a project listener failed')));
+});
+
+test('a module may keep a project from being deleted, and cleans up with its rows when it is', async (t) => {
+  const env = start(t);
+  const { project } = await projects.createProject({ name: 'Kept' });
+  let refusal = 'Kept was not removed: a job runs.';
+  const cleaned = [];
+  hooks.beforeProjectDeleted(({ id, name }) => (refusal && id === project.id ? { error: refusal } : { clean: () => cleaned.push([name, env.db.getProject(id)]) }));
+  hooks.beforeProjectDeleted(() => ({ clean: () => cleaned.push('second') }));
+  assert.deepEqual(projects.deleteProject(project.id), { error: refusal });
+  assert.equal(env.db.getProject(project.id).name, 'Kept');
+  assert.deepEqual(cleaned, []);
+  refusal = '';
+  assert.equal(projects.deleteProject(project.id).ok, true);
+  assert.deepEqual(cleaned, [['Kept', null], 'second']);
+});
+
+test('the modules that ask hear that a session was filed under a project, not that it left', async (t) => {
+  start(t);
+  let heard = 0;
+  hooks.onSessionFiled(() => { heard++; });
+  const { project } = await projects.createProject({ name: 'Filing' });
+  assert.deepEqual(projects.assignSession('s1', project.id), { ok: true });
+  assert.equal(heard, 1);
+  assert.deepEqual(projects.assignSession('s1', null), { ok: true });
+  assert.equal(heard, 1);
 });
 
 test('templates that cannot be copied are said in the log, and the list is empty', (t) => {

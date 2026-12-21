@@ -14,7 +14,8 @@ function fakeDialog() {
   const input = { value: '', addEventListener: (type, fn) => { listeners[type] = fn; } };
   const primary = { disabled: false };
   const opened = { closed: false };
-  const dialog = { querySelector: (sel) => (sel === '#ws-remove-word' ? input : sel === '.gg-dialog-primary' ? primary : null) };
+  const parts = { '#ws-remove-word': input, '.gg-dialog-primary': primary, '#ws-remove-history': { addEventListener: () => undefined } };
+  const dialog = { querySelector: (sel) => parts[sel] ?? null };
   const type = (text) => { input.value = text; listeners.input?.(); };
   return { input, primary, opened, dialog, type };
 }

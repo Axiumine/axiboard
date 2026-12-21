@@ -34,6 +34,7 @@ import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
 import type { BriefRead } from './brief-save';
 import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
 import { makeFolder } from './made-folder';
+import { askBeforeDelete, sessionFiled } from './project-hooks';
 import { readRepositories } from './git-overview';
 import * as scheduleTiming from '../common/schedule-timing';
 import { present } from '../common/present';
@@ -280,7 +281,7 @@ interface ProjectsDb {
   getProjectBySlug(slug: string): ProjectRow | null;
   insertProject(row: ProjectInput): void;
   updateProject(id: string, patch: Patch): number;
-  deleteProject(id: string): void;
+  deleteProject(id: string, clean?: () => void): void;
   insertPlanLink(row: PlanLinkInput): void;
   listPlanLinks(projectId: string): PlanLinkRow[];
   listProjectFolders(projectId: string): ProjectFolderRow[];
@@ -1529,16 +1530,14 @@ function projectIcon(id: string) {
 function deleteProject(id: string) {
   const row = db.getProject(id);
   if (!row) return { error: 'Project not found' };
+  const before = askBeforeDelete(row);
+  if ('error' in before) return { error: before.error };
   const folders = db.listProjectFolders(id);
   // Its plan is only in the database: kept as files first, or the project stays.
   const kept = exportPlanBeforeDelete(row);
   if ('error' in kept) return { error: kept.error };
-  db.deleteProject(id);
-  try {
-    projectIcons.removeIcons(projectIconsDir(), id);
-  } catch (err) {
-    log.error?.('[projects] could not remove the icon', err);
-  }
+  db.deleteProject(id, before.clean);
+  try { projectIcons.removeIcons(projectIconsDir(), id); } catch (err) { log.error?.('[projects] could not remove the icon', err); }
   log.info?.(`[projects] removed "${row.name}" (folder kept at ${row.root})`);
   for (const folder of folders) folderChanged(id, folder, 'detached');
   projectDeleted(id, row.root);
@@ -2271,6 +2270,7 @@ function assignSession(sessionId: string | null | undefined, projectId?: string 
     cleanTrack = trackId;
   }
   db.setSessionAssignment(sessionId, projectId, cleanTrack);
+  sessionFiled();
   notifyRendererProjectsChanged();
   return { ok: true };
 }

@@ -1564,7 +1564,7 @@ const activity = createActivity(ipcMain, {
   dialog, windowOf: windowOfPage, downloads: () => app.getPath('downloads'), appVersion: app.getVersion(),
 });
 // The care of the database (app/maintenance-wiring.ts).
-const maintenance = createMaintenance(ipcMain, { app, powerMonitor, db: dbModule, wrappers: { guarded }, emit, indexer: sessionIndexer, log, isUpdating: () => appUpdates.state.phase === 'installing' });
+const maintenance = createMaintenance(ipcMain, { powerMonitor, db: dbModule, wrappers: { guarded }, emit, indexer: sessionIndexer, log, isUpdating: () => appUpdates.state.phase === 'installing' });
 
 // --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---
 // What a running session may do to others and see of the app. main.ts's state is read when something happens.
@@ -2086,7 +2086,7 @@ app.whenReady().then(() => runStartup(log, [
   ['search index', () => { if (searchFtsRecreated) populateCacheViaWorker(); }],
   // It looks for a new version after the launch, and every few hours.
   ['updates', () => appUpdates.start()],
-  ['factory', factory.start],
+  ['factory', factory.start], ['database', () => { maintenance.start(); }],
   // The Dock icon: the main window, also when only a file window is open.
   ['dock icon', () => app.on('activate', () => (!mainWindow || mainWindow.isDestroyed() ? createWindow() : showWindow(mainWindow)))],
 ], 'window'));

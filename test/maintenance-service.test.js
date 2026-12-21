@@ -169,15 +169,16 @@ test('main.ts gives it the settings\' questions, a weekly look, and what makes a
   let updating = false;
   let closed = 0;
   const maintenance = createMaintenance({ handle: (channel, listener) => { handlers.set(channel, listener); }, on: () => undefined }, {
-    app: { whenReady: async () => undefined }, powerMonitor,
+    powerMonitor,
     db: { database, getSetting: key => settings[key], setSetting: (key, value) => { settings[key] = value; } },
     wrappers: { guarded: fn => async (_event, ...args) => fn(...args) },
     emit: (...args) => { emitted.push(args); }, isUpdating: () => updating,
     indexer: { maintain: async (job) => { jobs.push(job.kind); return job.kind === 'compact' ? { compacted: { before: 2, after: 1, ms: 1 } } : { done: true }; }, close: async () => { closed++; } },
     log: { info: () => undefined, error: () => undefined },
   });
-  await Promise.resolve();
   assert.deepEqual([...handlers.keys()], ['get-database-space', 'compact-database']);
+  assert.equal(powerMonitor.listenerCount('shutdown'), 0, 'before the app is ready it is not asked');
+  maintenance.start();
   assert.equal((await handlers.get('get-database-space')({})).bytes, 200 * MB);
   assert.deepEqual(await handlers.get('compact-database')({}), { before: 2, after: 1 });
   assert.deepEqual(emitted, [['database-changed'], ['database-changed']]);

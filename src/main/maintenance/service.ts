@@ -6,6 +6,7 @@
 // keeps of old texts then counts as room that can be given back.
 import type Database from 'better-sqlite3';
 import type { CompactResult, DatabaseState } from '../../../shared/src/maintenance-types';
+import { fieldsOf } from '../../common/unknown-values';
 import { compact, isWorthCompacting, MB, sizeOf, spaceOf } from './compact';
 import type { MaintenanceJob, MaintenanceResult } from './jobs';
 
@@ -95,12 +96,12 @@ export class DatabaseMaintenance {
 
   async #compact(): Promise<CompactAnswer> {
     const { database, indexer, log } = this.#deps;
-    const usual = database.pragma('busy_timeout', { simple: true }) as number;
+    const usual = Number(database.pragma('busy_timeout', { simple: true }));
     database.pragma(`busy_timeout = ${PATIENT_MS}`);
     try {
       const result = await indexer.maintain({ kind: 'compact' });
       if ('compacted' in result) return this.#noteCompacted(result.compacted);
-      const { error } = result as { error: string };
+      const error = String(fieldsOf(result).error);
       log.error('[database] was not compacted', error);
       return { error };
     } finally {

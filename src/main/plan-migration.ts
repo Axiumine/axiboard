@@ -37,6 +37,7 @@ import fs from 'fs';
 import path from 'path';
 import * as planParser from '../../shared/src/plan-parser';
 import * as serializer from '../../shared/src/plan-serializer';
+import { codeOf, fieldsOf, messageOf } from '../common/unknown-values';
 import type { PlanDb, PlanImportRow, PlanStoreKind } from './plan-types';
 import { toLf } from './plan-store';
 import type { PlanOp, PlanStore } from './plan-store';
@@ -84,12 +85,12 @@ const MISSING = new Set(['ENOENT', 'ENOTDIR']);
 function readFile(file: string): Buffer | null {
   let stat: fs.Stats;
   try { stat = fs.statSync(file); } catch (err) {
-    if (MISSING.has((err as NodeJS.ErrnoException).code || '')) return null;
+    if (MISSING.has(codeOf(err) || '')) return null;
     throw err;
   }
   if (!stat.isFile()) return null;
   try { return fs.readFileSync(file); } catch (err) {
-    if (MISSING.has((err as NodeJS.ErrnoException).code || '')) return null;
+    if (MISSING.has(codeOf(err) || '')) return null;
     throw err;
   }
 }
@@ -216,8 +217,8 @@ export function readPlanSteps(text: string, fallbackTitle: string): FilePhase[] 
     }
     const item = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[([ xX])]\s+)?(.*)$/.exec(line);
     const itemText = item ? serializer.oneLine(item[2]) : '';
-    if (!itemText) continue;
-    (current ? current.items : loose).push({ text: itemText, done: item![1] ? item![1] !== ' ' : false });
+    if (!item || !itemText) continue;
+    (current ? current.items : loose).push({ text: itemText, done: item[1] ? item[1] !== ' ' : false });
   }
   const steps = phases.filter(phase => phase.items.length);
   return loose.length ? [{ text: title || serializer.oneLine(fallbackTitle) || 'Plan', done: null, items: loose }, ...steps] : steps;
@@ -346,7 +347,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
         store.clearText(row.id, null);
       });
     } catch (err) {
-      log.error?.(`[plans] could not move the plan's text of ${row.name} into its note`, (err as Error)?.message || String(err));
+      log.error?.(`[plans] could not move the plan's text of ${row.name} into its note`, fieldsOf(err).message || String(err));
       return false;
     }
     log.info?.(`[plans] moved the plan's text of ${row.name} into its note; a copy is ${path.join(dir, name)}`);
@@ -361,7 +362,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
         addToNote(project, [{ heading: `plan.md written by a session after the plan moved into Axiboard (${row.importedAt.slice(0, 16).replace('T', ' ')} UTC)`, text: toLf(row.content) }]);
         db.updatePlanImport(row.id, { kind: 'noted' });
       } catch (err) {
-        log.error?.(`[plans] could not move a plan.md of ${project.name} into its note`, (err as Error)?.message || String(err));
+        log.error?.(`[plans] could not move a plan.md of ${project.name} into its note`, fieldsOf(err).message || String(err));
       }
     }
   }
@@ -388,20 +389,20 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
         flushDir(backupDir);
         flushDir(backupRoot(project));
       }
-      const text = (name: PlanFile) => lfText(files.get(name) as Buffer); // only asked for a file that was read
+      const [planMd, trackerMd, todosMd] = [files.get('plan.md'), files.get('plan-tracker.md'), files.get('todos.md')];
       const sections: NoteSection[] = [];
       const ops: PlanOp[] = [];
-      if (files.has('plan.md')) sections.push({ heading: `plan.md, moved here from the project folder (${date})`, text: text('plan.md') });
-      if (files.has('plan-tracker.md')) {
-        const { phases, notes } = readTracker(text('plan-tracker.md'));
+      if (planMd) sections.push({ heading: `plan.md, moved here from the project folder (${date})`, text: lfText(planMd) });
+      if (trackerMd) {
+        const { phases, notes } = readTracker(lfText(trackerMd));
         phases.forEach((phase, i) => {
           ops.push({ op: 'add_phase', text: phase.text, done: phase.done, ref: `phase-${i}` });
           for (const item of phase.items) ops.push({ op: 'add_item', phase: `phase-${i}`, text: item.text, done: item.done });
         });
         if (notes.length) sections.push({ heading: `Lines of plan-tracker.md that were not a phase or an item (${date})`, text: notes.join('\n') });
       }
-      if (files.has('todos.md')) {
-        const { todos, notes } = readTodos(text('todos.md'));
+      if (todosMd) {
+        const { todos, notes } = readTodos(lfText(todosMd));
         for (const todo of todos) ops.push({ op: 'add_todo', text: todo.text, done: todo.done });
         if (notes.length) sections.push({ heading: `Lines of todos.md that were not a todo (${date})`, text: notes.join('\n') });
       }
@@ -414,13 +415,13 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
         for (const [name, data] of files) {
           db.insertPlanImport({
             projectId: project.id, file: name, kind: 'migration', importedAt: stamp, sha256: sha256(data),
-            content: data.toString('utf8'), backupPath: path.join(backupDir as string, name), revision: null,
+            content: data.toString('utf8'), backupPath: path.join(String(backupDir), name), revision: null,
           });
         }
         db.setProjectPlanStore(project.id, 'db');
       });
     } catch (err) {
-      const message = (err as Error)?.message || String(err);
+      const message = String(fieldsOf(err).message || err);
       errors.set(project.id, message);
       log.error?.(`[plans] could not move the plan of ${project.name} into the database`, message);
       return { ok: false, error: message };
@@ -434,7 +435,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
         const nowData = readFile(file);
         if (!nowData || sha256(nowData) !== sha256(data)) continue;
         fs.unlinkSync(file);
-      } catch (err) { log.error?.(`[plans] could not delete ${file} after the move`, (err as Error).message); }
+      } catch (err) { log.error?.(`[plans] could not delete ${file} after the move`, messageOf(err)); }
     }
     if (files.size) log.info?.(`[plans] moved the plan of ${project.name} into the database; backup in ${backupDir}`);
     return { ok: true, migrated: true, backupDir };
@@ -503,7 +504,7 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
     const known = latestImport(project.id, name, imp => imp.sha256 === hash && imp.kind !== 'text');
     if (known) {
       // Read before (a crash between the import and the delete, or the same file written again).
-      try { fs.unlinkSync(file); } catch (err) { log.error?.(`[plans] could not delete ${file}`, (err as Error).message); }
+      try { fs.unlinkSync(file); } catch (err) { log.error?.(`[plans] could not delete ${file}`, messageOf(err)); }
       return { imported: false };
     }
     const stamp = now();
@@ -624,20 +625,19 @@ export function createPlanMigration({ db, store, now = () => new Date().toISOStr
       for (const name of ['plan-tracker.md', 'todos.md'] as const) writeDurable(path.join(dir, name), texts[name]);
       flushDir(dir);
     } catch (err) {
-      return { error: (err as Error).message };
+      return { error: messageOf(err) };
     }
     return { ok: true, dir };
   }
 
   /** The folder with the backup of the move, when the project has one. */
   function backupDir(projectId: string): string | null {
-    const moved = db.listPlanImports(projectId).filter(imp => imp.kind === 'migration' && imp.backupPath);
-    return moved.length ? path.dirname(moved[moved.length - 1].backupPath as string) : null;
+    const last = db.listPlanImports(projectId).flatMap(imp => (imp.kind === 'migration' && imp.backupPath ? [imp.backupPath] : [])).at(-1);
+    return last ? path.dirname(last) : null;
   }
 
   function storeOf(projectId: string): PlanStoreKind {
-    const row = db.getProject(projectId);
-    return row?.planStore === 'db' ? 'db' : 'files';
+    return db.getProject(projectId)?.planStore === 'db' ? 'db' : 'files';
   }
 
   return {

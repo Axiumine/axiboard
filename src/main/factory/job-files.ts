@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { writeFileThrough } from '../atomic-write';
+import { codeOf } from '../../common/unknown-values';
 
 const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 const FOLDER_PATTERN = /^[a-z0-9-]+$/;
@@ -14,7 +15,7 @@ const FILE_PATTERN = /^[a-z0-9-]+\.(md|log|patch|json)$/;
 /** A file name, in a round folder or not: `checks.md`, `round-2/checks.md`. */
 function isName(name: string): boolean {
   const parts = name.split('/');
-  const file = parts.pop() as string;
+  const file = String(parts.pop());
   return parts.length <= 1 && parts.every(part => FOLDER_PATTERN.test(part)) && FILE_PATTERN.test(file);
 }
 
@@ -67,7 +68,7 @@ export function createJobFiles(root: string): JobFiles {
       try {
         return fs.readFileSync(path.join(dir(projectId, jobId), ...name.split('/')), 'utf8');
       } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        if (codeOf(err) === 'ENOENT') return null;
         throw err;
       }
     },

@@ -161,3 +161,7 @@ test('one action is read again from the transcript it is in, as the CLI of its s
   assert.deepEqual(await action({ runtime: 'codex', file }, 'i1'), { input: 'ls', output: 'a b' });
   assert.deepEqual(await action({ runtime: 'claude', file }, 'i1'), { input: null, output: null });
 });
+
+test('a read of an action that names no tool call is refused', async () => {
+  await assert.rejects(async () => run(claudeLike, { op: 'action', row: {} }), /No tool call to read/);
+});

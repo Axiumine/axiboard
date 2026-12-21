@@ -25,9 +25,11 @@ interface ReviewResult {
   runs: StageRunInfo[];
 }
 
+const ROLES: readonly ReviewerRole[] = ['code', 'security', 'ux', 'ui'];
+
 /** The routed reviewers of the job, with their models. */
 function routed(job: FactoryJob): [ReviewerRole, ModelAlias][] {
-  return (Object.keys(job.reviewers) as ReviewerRole[]).flatMap((role) => {
+  return Object.keys(job.reviewers).flatMap((name) => ROLES.filter((known) => known === name)).flatMap((role) => {
     const model = job.reviewers[role];
     return model === undefined ? [] : [[role, model] as [ReviewerRole, ModelAlias]];
   });
@@ -59,12 +61,15 @@ async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [Revie
   return { role, output: run.output, costUsd: run.costUsd, run: run.run };
 }
 
+/** A reviewer's run that failed: what was thrown can be anything. */
+interface Rejected { status: 'rejected'; reason: unknown }
+
 /** The reviews that came back, or the first failure among the reviewers, with the cost of every run in it. */
-function collect(settled: PromiseSettledResult<Reviewed>[]): ReviewResult {
+function collect(settled: (PromiseFulfilledResult<Reviewed> | Rejected)[]): ReviewResult {
   const costUsd = settled.reduce((sum, run) => sum + (run.status === 'fulfilled' ? run.value.costUsd : costOf(run.reason)), 0);
-  const failed = settled.find((run): run is PromiseRejectedResult => run.status === 'rejected');
+  const failed = settled.find((run): run is Rejected => run.status === 'rejected');
   if (failed) throw Object.assign(failed.reason instanceof Error ? failed.reason : new Error(String(failed.reason)), { costUsd });
-  const reviews = (settled as PromiseFulfilledResult<Reviewed>[]).map((run) => run.value);
+  const reviews = settled.filter((run): run is PromiseFulfilledResult<Reviewed> => run.status === 'fulfilled').map((run) => run.value);
   return {
     outcome: { stage: 'review', changes: reviews.filter((review) => review.output.verdict === 'CHANGES').map((review) => review.role) },
     outputs: Object.fromEntries(reviews.map((review) => [review.role, review.output])),

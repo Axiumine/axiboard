@@ -5,6 +5,7 @@
 // the settings, and that list read back at the next start to open them again
 // where they were.
 import type { BrowserWindow } from 'electron';
+import { fieldsOf } from '../common/unknown-values';
 
 export const MAX_WINDOWS = 24;
 
@@ -64,10 +65,11 @@ export function describeOpenWindows(
 /** Tabs that became views of another one, in a list kept by an older Axiboard: GitLab is in the Git tab. */
 const MOVED_TABS: Readonly<Record<string, string>> = { gitlab: 'git' };
 
+const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
+
 function cleanBounds(bounds: unknown): Bounds | null {
-  if (!bounds || typeof bounds !== 'object') return null;
-  const { x, y, width, height } = bounds as Record<string, number>;
-  if (![x, y, width, height].every(Number.isFinite)) return null;
+  const { x, y, width, height } = fieldsOf(bounds);
+  if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(width) || !isFiniteNumber(height)) return null;
   if (width < 100 || height < 100 || width > 20000 || height > 20000) return null;
   return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
 }

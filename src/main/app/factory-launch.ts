@@ -17,6 +17,7 @@ import { runGate, runOwnOutput } from '../factory/gate';
 import type { createGitOps } from '../factory/git-ops';
 import type { Launch } from '../shell-run';
 import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
+import { messageIn } from '../../common/unknown-values';
 
 export type LaunchDeps = Pick<FactoryWiringDeps, 'projects' | 'claudeAccounts' | 'shell' | 'cleanPtyEnv' | 'isTokenVar' | 'log'>;
 
@@ -54,7 +55,7 @@ async function projectEnvironment(deps: LaunchDeps, projectId: string, cwd: stri
     const context = deps.projects.launchContext(projectId, cwd);
     return { files, variables: context !== null && context.addDirs.length > 0 ? context.env : {} };
   } catch (err) {
-    deps.log.warn('[factory] environment files', (err as Error).message);
+    deps.log.warn('[factory] environment files', messageIn(err));
     return { files: [], variables: {} };
   }
 }

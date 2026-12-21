@@ -46,7 +46,7 @@ function repoColorMap(paths: readonly string[]): Record<string, string> {
   const map: Record<string, string> = {};
   const taken = new Set();
   for (const path of paths || []) {
-    if (!path || Object.prototype.hasOwnProperty.call(map, path)) continue;
+    if (!path || Object.hasOwn(map, path)) continue;
     let slot = preferredSlot(path);
     if (taken.size < REPO_COLORS.length) {
       while (taken.has(slot)) slot = (slot + 1) % REPO_COLORS.length;

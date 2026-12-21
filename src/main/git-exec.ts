@@ -19,6 +19,7 @@
 // remove) take as long as they take.
 
 import cp from 'child_process';
+import { codeOf } from '../common/unknown-values';
 
 /** The room git's answer gets in memory. */
 const MAX_BUFFER = 4 * 1024 * 1024;
@@ -89,7 +90,7 @@ function readLimitOf(args: readonly string[]): number {
 
 /** Whether an error says that git did not answer in time. */
 export function didNotAnswer(err: unknown): boolean {
-  return (err as { code?: unknown } | null)?.code === TIMEOUT_CODE;
+  return codeOf(err) === TIMEOUT_CODE;
 }
 
 function timeoutError(args: readonly string[], ms: number): GitError {
@@ -159,7 +160,7 @@ interface RawOptions {
 function runRaw(args: string[], cwd: string | undefined, { allowExitCodes = [], maxBuffer }: RawOptions = {}): Promise<string> {
   return new Promise((resolve, reject) => {
     execGit(args, cwd, (err, stdout, stderr) => {
-      if (!err || allowExitCodes.includes(err.code as string | number)) {
+      if (!err || allowExitCodes.some((code) => code === err.code)) {
         resolve(stdout);
         return;
       }
@@ -237,7 +238,7 @@ function runEachRecord(args: string[], cwd: string, each: (record: string) => vo
     child.stdout.on('data', (chunk: string) => {
       if (heard) return;
       const records = (rest + chunk).split('\0');
-      rest = records.pop() as string;
+      rest = String(records.pop());
       records.forEach(each);
     });
     child.stderr.on('data', (chunk: string) => { stderr += chunk; });
@@ -264,7 +265,7 @@ async function readStatusList(read: StatusReader, args: string[], cwd: string): 
   try {
     return { text: await read(args, cwd, options), whole: true };
   } catch (err) {
-    if ((err as { code?: unknown } | null)?.code !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw err;
+    if (codeOf(err) !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw err;
     return { text: await read(args.map(arg => (arg === '--untracked-files=all' ? '--untracked-files=normal' : arg)), cwd, options), whole: false };
   }
 }

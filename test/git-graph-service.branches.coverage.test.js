@@ -331,3 +331,11 @@ test('a progress line that cannot be sent does not stop the action', async () =>
   assert.deepEqual(await service.runGitGraphAction('/r', 'slow', {}), { ok: true, done: true });
   assert.equal(tried, 1);
 });
+
+test('an action that fails is told by its message, or by what it threw when it has none', async () => {
+  const actions = { ACTIONS: { loud: { run: async () => { throw new Error('rejected'); } }, quiet: { run: async () => { throw new Error(''); } }, words: { run: async () => { throw 'plain words'; } } } };
+  setup({}, { gitActions: actions, send: () => {} });
+  assert.deepEqual(await service.runGitGraphAction('/r', 'loud', {}), { error: 'rejected' });
+  assert.deepEqual(await service.runGitGraphAction('/r', 'quiet', {}), { error: 'Error' });
+  assert.deepEqual(await service.runGitGraphAction('/r', 'words', {}), { error: 'plain words' });
+});

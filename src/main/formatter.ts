@@ -22,6 +22,8 @@ import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
+import { narrowed } from '../common/narrow';
+import { fieldsOf, isList } from '../common/unknown-values';
 
 /** Prettier options as plain data. */
 type PrettierOptions = Record<string, unknown>;
@@ -87,7 +89,25 @@ interface DataConfigDeps {
 
 /** Message of anything thrown. */
 function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : String((err as { message?: unknown } | null | undefined)?.message);
+  return err instanceof Error ? err.message : String(fieldsOf(err).message);
+}
+
+/** What a configuration file holds, as options: a copy of its fields, none when it holds no object. */
+function optionsOf(value: unknown): PrettierOptions {
+  return typeof value === 'object' ? { ...value } : {};
+}
+
+
+function isPrettier(value: unknown): value is Prettier {
+  const { format, getFileInfo, resolveConfig } = fieldsOf(value);
+  return typeof format === 'function' && typeof getFileInfo === 'function' && typeof resolveConfig === 'function';
+}
+
+/** The Prettier module at `resolved`: what it exports by default, when that one formats, or itself. */
+async function importPrettier(resolved: string): Promise<Prettier> {
+  const mod: unknown = await import(pathToFileURL(resolved).href);
+  const inner = fieldsOf(mod).default;
+  return narrowed(fieldsOf(inner).format ? inner : mod, isPrettier, 'a Prettier module');
 }
 
 // The app's Prettier: the parser for each file and the plugins it needs.
@@ -181,8 +201,7 @@ export function ignoreMatcher(lines: string[]): (rel: string) => boolean {
 
 /** A glob of an overrides entry against a path relative to the configuration's folder. */
 export function matchesFiles(files: unknown, rel: string): boolean {
-  const list = Array.isArray(files) ? files : [files];
-  return list.some((glob) => {
+  return [files].flat().some((glob) => {
     if (typeof glob !== 'string') return false;
     const re = new RegExp(glob.includes('/') ? `^${globRegex(glob)}$` : `(?:^|/)${globRegex(glob)}$`);
     return re.test(rel);
@@ -237,7 +256,7 @@ export function dataConfig(filePath: string, top: string | null | undefined, { r
       const text = readFile(file);
       let options: unknown;
       try { options = name.endsWith('.json') ? JSON.parse(text) : parseYaml(text); } catch (err) { throw new Error(`${file}: ${messageOf(err)}`); }
-      return { options: options && typeof options === 'object' ? options as PrettierOptions : {}, file, dir };
+      return { options: optionsOf(options), file, dir };
     }
     const pkg = path.join(dir, 'package.json');
     if (exists(pkg)) {
@@ -245,7 +264,7 @@ export function dataConfig(filePath: string, top: string | null | undefined, { r
       try { json = JSON.parse(readFile(pkg)); } catch {}
       if (json && json.prettier !== undefined) {
         if (typeof json.prettier === 'string') return { code: `${pkg} ("prettier": "${json.prettier}")` };
-        return { options: (json.prettier || {}) as PrettierOptions, file: pkg, dir };
+        return { options: optionsOf(json.prettier), file: pkg, dir };
       }
     }
   }
@@ -257,8 +276,9 @@ export function resolveOptions(config: { options: PrettierOptions; dir: string }
   const { overrides, ...base } = config.options;
   const rel = path.relative(config.dir, filePath).split(path.sep).join('/');
   const out = { ...base };
-  for (const o of Array.isArray(overrides) ? overrides : []) {
-    if (o && matchesFiles(o.files, rel) && !(o.excludeFiles && matchesFiles(o.excludeFiles, rel))) Object.assign(out, o.options || {});
+  for (const entry of isList(overrides) ? overrides : []) {
+    const { files, excludeFiles, options } = fieldsOf(entry);
+    if (matchesFiles(files, rel) && !(excludeFiles && matchesFiles(excludeFiles, rel))) Object.assign(out, options || {});
   }
   delete out.plugins;
   delete out.$schema;
@@ -280,11 +300,11 @@ export function createFormatter({ folderOf, log = console, appPrettier = null }:
       return null;
     }
     if (!within(folder, resolved)) return null;
-    if (!projectPrettiers.has(resolved)) {
-      const mod = await import(pathToFileURL(resolved).href);
-      projectPrettiers.set(resolved, mod.default && mod.default.format ? mod.default : mod);
-    }
-    return projectPrettiers.get(resolved) as Prettier;
+    const known = projectPrettiers.get(resolved);
+    if (known) return known;
+    const prettier = await importPrettier(resolved);
+    projectPrettiers.set(resolved, prettier);
+    return prettier;
   }
 
   function appModules(names: string[]) {
@@ -352,7 +372,7 @@ export function createFormatter({ folderOf, log = console, appPrettier = null }:
         return await format(request);
       } catch (err) {
         log.warn?.(`[format] ${request.filePath}: ${messageOf(err)}`);
-        return { error: 'failed', message: String((err as Error).message || err).split('\n')[0] };
+        return { error: 'failed', message: String(fieldsOf(err).message || err).split('\n')[0] };
       }
     },
   };

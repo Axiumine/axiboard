@@ -10,10 +10,9 @@
 // registered the handlers, and main.js's state is read through `get` when a
 // page asks.
 
-import type { BrowserWindow, Dialog } from 'electron';
-import type { IpcMainLike } from './handler-types';
-
-type Method = (...args: unknown[]) => unknown;
+import type { BrowserWindow } from 'electron';
+import type { IpcMainLike, Method, Dialogs } from './handler-types';
+import { fieldOf, isList, isObject, messageIn } from '../../common/unknown-values';
 
 export interface KnowledgeDeps {
   knowledge: Record<
@@ -23,8 +22,8 @@ export interface KnowledgeDeps {
     | 'query' | 'restart' | 'setConfig' | 'setGlobalSettings' | 'setSettings' | 'status',
     Method
   >;
-  dialog: Pick<Dialog, 'showOpenDialog'>;
-  mainWindow: BrowserWindow;
+  dialog: Pick<Dialogs, 'showOpenDialog'>;
+  mainWindow: BrowserWindow | null;
   log: { error(...args: unknown[]): void };
 }
 
@@ -34,13 +33,13 @@ export function register(ipcMain: IpcMainLike, get: () => KnowledgeDeps): void {
     return async (_event: unknown, ...args: A) => {
       try { return await fn(...args); } catch (err) {
         const { log } = get();
-        if (!(err as { code?: string }).code) log.error('[knowledge]', err);
-        return { error: (err as Error).message, code: (err as { code?: string }).code || null };
+        if (!fieldOf(err, 'code')) log.error('[knowledge]', err);
+        return { error: messageIn(err), code: fieldOf(err, 'code') || null };
       }
     };
   }
   const knPath = (value: unknown) => String(value || '');
-  const knObject = (value: unknown): { [key: string]: unknown } => (value && typeof value === 'object' && !Array.isArray(value) ? value as { [key: string]: unknown } : {});
+  const knObject = (value: unknown): { [key: string]: unknown } => (isObject(value) && !isList(value) ? value : {});
   ipcMain.handle('get-knowledge-status', knowledgeGuarded((id: unknown) => get().knowledge.status(id)));
   ipcMain.handle('get-knowledge-settings', knowledgeGuarded((id: unknown) => get().knowledge.getSettings(id)));
   ipcMain.handle('set-knowledge-settings', knowledgeGuarded((id: unknown, patch: unknown) => get().knowledge.setSettings(id, knObject(patch))));

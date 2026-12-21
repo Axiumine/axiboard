@@ -20,6 +20,7 @@ import type { ShellResult } from '../shell-run';
 import { failureMessage, opencodeCleanupSpec, parseClaude, parseCodex, parseOpencode } from '../prompt-improver-runners';
 import type { Parsed, RunSpec } from '../prompt-improver-runners';
 import type { InstallerRunnerDeps, InstallerRunnerLike, RunPlace, Started } from './types';
+import { saidBy } from '../../common/unknown-values';
 
 const MINUTE_MS = 60 * 1000;
 const CLEANUP_TIMEOUT_MS = 20 * 1000;
@@ -112,7 +113,7 @@ class InstallerRunner implements InstallerRunnerLike {
       return { ok: true };
     } catch (err) {
       this.#jobs.delete(id);
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: saidBy(err) };
     }
   }
 
@@ -188,4 +189,4 @@ class InstallerRunner implements InstallerRunnerLike {
   }
 }
 
-module.exports = { InstallerRunner };
+Object.assign(module, { exports: { InstallerRunner } }); // module.exports itself would be untyped (`any`)

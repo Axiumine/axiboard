@@ -21,11 +21,10 @@ interface Tab { key: TabKey; label: string }
 
 type FieldKind = 'bool' | 'int' | 'text' | 'path' | 'choice' | 'color' | 'harnesses' | 'editorPrefs';
 
-interface SettingField {
+interface FieldBase {
   key: string;
   tab: Exclude<TabKey, 'computer'>;
   section: string;
-  kind: FieldKind;
   label: string;
   help: string;
   default: unknown;
@@ -38,11 +37,12 @@ interface SettingField {
   multiline?: boolean;
   /** Each line a regular expression, as the command guard reads them (the guard's rules). */
   expressions?: boolean;
-  /** For shellProfile these are only 'auto': the rest come from the computer. */
-  choices?: FieldChoice[];
   /** Shown only with this app theme. */
   onlyTheme?: string;
 }
+
+/** A 'choice' field names its choices; for shellProfile these are only 'auto': the rest come from the computer. */
+type SettingField = FieldBase & ({ kind: Exclude<FieldKind, 'choice'>; choices?: undefined } | { kind: 'choice'; choices: FieldChoice[] });
 
 type EditorPrefName = 'minimap' | 'stickyScroll' | 'whitespace' | 'vim';
 type EditorPrefs = Record<EditorPrefName, boolean>;
@@ -91,15 +91,17 @@ const APP_THEME_CHOICES: ThemeChoice[] = [
 // the one of editor-settings.js). The first four are saved together under
 // `editorPrefs`; the language servers are a setting of their own, since the
 // main process keeps that one.
+const PREF_FALLBACKS: Readonly<EditorPrefs> = { minimap: true, stickyScroll: true, whitespace: false, vim: false };
+const LANGUAGE_SERVERS: EditorPrefInfo = { name: 'languageServers', label: 'Language Servers', help: 'Hover, errors, go to definition, rename and suggestions from the language servers installed on this computer, started for the languages found in a project\'s folders (each project\'s Settings) when a file of theirs opens. Off: none starts, in any project, and the running ones stop.', fallback: true };
 const EDITOR_PREFS: readonly EditorPrefInfo[] = [
-  { name: 'minimap', label: 'Minimap', help: 'A small view of the whole file at the right of each editor, with the matches of a search and the changes of a diff. Not in narrow editors.', fallback: true },
-  { name: 'stickyScroll', label: 'Sticky Scroll', help: 'The first lines of the blocks you are scrolling through stay at the top of the editor; a click goes to one.', fallback: true },
-  { name: 'whitespace', label: 'Show Whitespace', help: 'Draw spaces and tabs, and mark the ones at the end of a line.', fallback: false },
-  { name: 'vim', label: 'Vim Mode', help: 'Edit with Vim\'s keys and modes. The app\'s keys (find, save, go to line, go to symbol) stay the app\'s.', fallback: false },
-  { name: 'languageServers', label: 'Language Servers', help: 'Hover, errors, go to definition, rename and suggestions from the language servers installed on this computer, started for the languages found in a project\'s folders (each project\'s Settings) when a file of theirs opens. Off: none starts, in any project, and the running ones stop.', fallback: true },
+  { name: 'minimap', label: 'Minimap', help: 'A small view of the whole file at the right of each editor, with the matches of a search and the changes of a diff. Not in narrow editors.', fallback: PREF_FALLBACKS.minimap },
+  { name: 'stickyScroll', label: 'Sticky Scroll', help: 'The first lines of the blocks you are scrolling through stay at the top of the editor; a click goes to one.', fallback: PREF_FALLBACKS.stickyScroll },
+  { name: 'whitespace', label: 'Show Whitespace', help: 'Draw spaces and tabs, and mark the ones at the end of a line.', fallback: PREF_FALLBACKS.whitespace },
+  { name: 'vim', label: 'Vim Mode', help: 'Edit with Vim\'s keys and modes. The app\'s keys (find, save, go to line, go to symbol) stay the app\'s.', fallback: PREF_FALLBACKS.vim },
+  LANGUAGE_SERVERS,
 ];
-const EDITOR_PREF_NAMES: string[] = EDITOR_PREFS.filter(p => p.name !== 'languageServers').map(p => p.name);
-const editorPrefDefaults = (): Record<string, boolean> => Object.fromEntries(EDITOR_PREFS.filter(p => EDITOR_PREF_NAMES.includes(p.name)).map(p => [p.name, p.fallback]));
+const EDITOR_PREF_NAMES: EditorPrefName[] = EDITOR_PREFS.map(p => p.name).filter((n): n is EditorPrefName => n !== 'languageServers');
+const editorPrefDefaults = (): EditorPrefs => ({ ...PREF_FALLBACKS });
 
 // Node Knowledge: CBM's own settings (moved from project-knowledge-settings.js)
 // and where the binary the app runs came from.
@@ -199,11 +201,12 @@ const FIELDS: readonly SettingField[] = [
     help: 'For good, counted from when they were archived. 0 keeps them.', default: 0, folder: false, min: 0, max: 365 },
   { key: 'editorPrefs', tab: 'editor', section: 'Editor', kind: 'editorPrefs', label: 'Editor', help: '', default: editorPrefDefaults(), folder: false },
   { key: 'languageServers', tab: 'editor', section: 'Editor', kind: 'bool', label: 'Language Servers',
-    help: EDITOR_PREFS.find(p => p.name === 'languageServers')!.help, default: true, folder: false },
+    help: LANGUAGE_SERVERS.help, default: true, folder: false },
 ];
 const FIELD_BY_KEY = new Map<string, SettingField>(FIELDS.map((f): [string, SettingField] => [f.key, f]));
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 const isHex = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim());
 const normalizeAccent = (value: unknown): string => (isHex(value) ? value.trim().toLowerCase() : ACCENT_DEFAULT);
 const CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
@@ -230,11 +233,12 @@ function brokenExpressionLine(typed: string): number {
 /** One field's value, checked: { value } or { error }. `null` is not handled here. */
 function checkValue(field: SettingField, value: unknown, ctx: PatchContext): { value: unknown } | { error: string } {
   const fail = (error: string) => ({ error });
+  const { key } = field; // read here: the switch leaves no kind of field for its default
   switch (field.kind) {
     case 'bool':
       return typeof value === 'boolean' ? { value } : fail(`${field.label} must be on or off`);
     case 'int':
-      return Number.isInteger(value) && (value as number) >= field.min! && (value as number) <= field.max!
+      return Number.isInteger(value) && Number(value) >= Number(field.min) && Number(value) <= Number(field.max)
         ? { value } : fail(`${field.label} must be a whole number from ${field.min} to ${field.max}`);
     case 'text':
     case 'path': {
@@ -242,16 +246,16 @@ function checkValue(field: SettingField, value: unknown, ctx: PatchContext): { v
       const text = value.trim();
       if (CONTROL.test(text)) return fail(`${field.label} contains unsafe characters`);
       if (!field.multiline && /[\r\n]/.test(text)) return fail(`${field.label} must be a single line`);
-      if (text.length > field.maxLength!) return fail(`${field.label} is too long (at most ${field.maxLength} characters)`);
+      if (text.length > Number(field.maxLength)) return fail(`${field.label} is too long (at most ${field.maxLength} characters)`);
       if (field.kind === 'path' && text !== '' && !FULL_PATH.test(text)) return fail(`${field.label} must be a full path, like ~/Code`);
       const broken = field.expressions ? brokenExpressionLine(value) : 0;
       if (broken) return fail(`${field.label}: line ${broken} is not a regular expression`);
       return { value: text };
     }
     case 'choice': {
-      let values = field.choices!.map(c => c.value);
+      let values = field.choices.map(c => c.value);
       if (field.key === 'shellProfile') values = ['auto', ...(ctx.shellProfileIds || [])];
-      return values.includes(value as string | null) ? { value } : fail(`Invalid ${field.label}`);
+      return values.some(v => v === value) ? { value } : fail(`Invalid ${field.label}`);
     }
     case 'color':
       // null is the default accent.
@@ -259,20 +263,21 @@ function checkValue(field: SettingField, value: unknown, ctx: PatchContext): { v
       return isHex(value) ? { value: value.trim().toLowerCase() } : fail(`${field.label} must be a color like #8088ff`);
     case 'harnesses': {
       const known = ctx.harnessIds || [];
-      if (!Array.isArray(value) || value.some(id => typeof id !== 'string' || !known.includes(id))) return fail('Unknown CLI agent');
+      if (!isList(value) || value.some(id => typeof id !== 'string' || !known.includes(id))) return fail('Unknown CLI agent');
       return { value: [...new Set(value)] };
     }
     case 'editorPrefs': {
-      const names = isObject(value) ? Object.keys(value) : [];
+      const prefs = isObject(value) ? value : {};
+      const names = Object.keys(prefs);
       if (!names.length) return fail('Editor preferences must name at least one preference');
       for (const name of names) {
-        if (!EDITOR_PREF_NAMES.includes(name)) return fail(`Unknown editor preference: ${name}`);
-        if (typeof (value as Record<string, unknown>)[name] !== 'boolean') return fail(`${name} must be on or off`);
+        if (!EDITOR_PREF_NAMES.some(n => n === name)) return fail(`Unknown editor preference: ${name}`);
+        if (typeof prefs[name] !== 'boolean') return fail(`${name} must be on or off`);
       }
-      return { value: Object.fromEntries(names.map(n => [n, (value as Record<string, unknown>)[n]])) };
+      return { value: Object.fromEntries(names.map(n => [n, prefs[n]])) };
     }
     default:
-      return fail(`Unsupported setting: ${field.key}`);
+      return fail(`Unsupported setting: ${key}`);
   }
 }
 
@@ -300,6 +305,8 @@ function validateFolderPatch(patch: unknown): PatchResult {
   return validatePatch(patch, {}, true);
 }
 
+const FONT_CHOICES: Readonly<Record<string, readonly FieldChoice[]>> = { uiFont: UI_FONT_CHOICES, codeFont: CODE_FONT_CHOICES };
+
 /** Every setting's value as the app runs it: saved, else the app's default, else the catalog's. */
 function effectiveGlobalValues(stored: Record<string, unknown> | null | undefined, appDefaults: Record<string, unknown> | null | undefined): Record<string, unknown> {
   const saved: Record<string, unknown> = isObject(stored) ? stored : {};
@@ -307,19 +314,20 @@ function effectiveGlobalValues(stored: Record<string, unknown> | null | undefine
   const out: Record<string, unknown> = {};
   for (const field of FIELDS) {
     const value = saved[field.key] ?? defaults[field.key] ?? field.default;
-    out[field.key] = Array.isArray(value) ? [...value] : value;
+    out[field.key] = isList(value) ? [...value] : value;
   }
   const prefs = editorPrefDefaults();
   for (const name of EDITOR_PREF_NAMES) {
     for (const source of [saved.editorPrefs, defaults.editorPrefs]) {
-      if (isObject(source) && typeof source[name] === 'boolean') { prefs[name] = source[name] as boolean; break; }
+      const set = isObject(source) ? source[name] : undefined;
+      if (typeof set === 'boolean') { prefs[name] = set; break; }
     }
   }
   out.editorPrefs = prefs;
   out.accentColor = normalizeAccent(out.accentColor);
-  if (!AppThemes.getAppTheme(out.appTheme as string)) out.appTheme = AppThemes.DEFAULT_THEME_ID;
-  for (const key of ['uiFont', 'codeFont']) {
-    if (!FIELD_BY_KEY.get(key)!.choices!.some(c => c.value === out[key])) out[key] = 'default';
+  if (!AppThemes.getAppTheme(out.appTheme)) out.appTheme = AppThemes.DEFAULT_THEME_ID;
+  for (const [key, choices] of Object.entries(FONT_CHOICES)) {
+    if (!choices.some(c => c.value === out[key])) out[key] = 'default';
   }
   out.terminalEngine = saved.terminalEngine === 'inside' ? 'inside' : 'hc';
   return out;
@@ -329,7 +337,7 @@ function effectiveGlobalValues(stored: Record<string, unknown> | null | undefine
 function isFieldShown(field: SettingField, values: { appTheme?: unknown } | null | undefined): boolean {
   if (!field.onlyTheme) return true;
   const id = values && values.appTheme;
-  return (AppThemes.getAppTheme(id as string | null | undefined) ? id : AppThemes.DEFAULT_THEME_ID) === field.onlyTheme;
+  return (AppThemes.getAppTheme(id) ? id : AppThemes.DEFAULT_THEME_ID) === field.onlyTheme;
 }
 
 // The choices of the former Terminal Theme setting, as themes of the whole app.
@@ -346,12 +354,12 @@ const TERMINAL_THEME_SUCCESSORS: Record<string, string> = {
 function migrateTheme(stored: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
   if (!isObject(stored) || stored.appTheme !== undefined) return null;
   const old = stored.terminalTheme;
-  if (typeof old !== 'string' || !Object.prototype.hasOwnProperty.call(TERMINAL_THEME_SUCCESSORS, old)) return null;
+  if (typeof old !== 'string' || !Object.hasOwn(TERMINAL_THEME_SUCCESSORS, old)) return null;
   return { ...stored, appTheme: TERMINAL_THEME_SUCCESSORS[old] };
 }
 
 const sameValue = (a: unknown, b: unknown): boolean => {
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every(x => b.includes(x));
+  if (isList(a) && isList(b)) return a.length === b.length && a.every(x => b.includes(x));
   return (a ?? null) === (b ?? null);
 };
 
@@ -380,8 +388,12 @@ function editorPrefsSync(
   const have: Record<string, unknown> = isObject(current) ? current : {};
   const saved: Record<string, unknown> | null = isObject(storedGlobal) && isObject(storedGlobal.editorPrefs) ? storedGlobal.editorPrefs : null;
   if (!saved) {
-    const defaults = editorPrefDefaults();
-    return { migrate: Object.fromEntries(EDITOR_PREF_NAMES.map(n => [n, typeof have[n] === 'boolean' ? have[n] : defaults[n]])) as EditorPrefs, apply: {} };
+    const migrate = editorPrefDefaults();
+    for (const name of EDITOR_PREF_NAMES) {
+      const has = have[name];
+      if (typeof has === 'boolean') migrate[name] = has;
+    }
+    return { migrate, apply: {} };
   }
   const apply: Record<string, boolean> = {};
   for (const name of EDITOR_PREF_NAMES) {

@@ -8,7 +8,7 @@
 // where main.js registered the handlers, and main.js's state is read through
 // `get` when a page asks.
 
-import type { BrowserWindow, Dialog, Shell, WebContents } from 'electron';
+import type { BrowserWindow, Shell, WebContents } from 'electron';
 import { pendingJobs } from '../actions-pending';
 // What of the Issues view a paired phone may use: its module registers the phone's whitelist when it loads (main.ts is
 // over its line cap, so it is loaded here, as the GitLab one is in gitlab.ts).
@@ -20,17 +20,18 @@ import * as issueDetail from '../issue-detail';
 import * as issueEdits from '../issue-edits';
 import * as issues from '../issues';
 import { projectForges } from '../repo-forges';
-import type { IpcMainLike, Wrappers } from './handler-types';
-
-type Method = (...args: unknown[]) => unknown;
+import type { IpcMainLike, Method, Wrappers, Dialogs } from './handler-types';
+import { fieldsIn, present } from '../../common/unknown-values';
 
 interface IpcEvent {
   sender: WebContents;
 }
 
+/** What projects.ts answers of a download: saved (`ok`, at `path`), or why not. */
 interface Saved {
   ok?: boolean;
-  path: string;
+  path?: string;
+  error?: unknown;
 }
 
 export interface GithubDeps {
@@ -50,9 +51,9 @@ export interface GithubDeps {
     downloadProjectActionsArtifact(id: unknown, folderPath: string, opts: object): Promise<Saved | null | undefined>;
     saveProjectActionsLog(id: unknown, folderPath: string, opts: object): Promise<Saved | null | undefined>;
   };
-  dialog: Pick<Dialog, 'showOpenDialog' | 'showSaveDialog'>;
+  dialog: Pick<Dialogs, 'showOpenDialog' | 'showSaveDialog'>;
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
-  mainWindow: BrowserWindow;
+  mainWindow: BrowserWindow | null;
   shell: Pick<Shell, 'showItemInFolder'>;
 }
 
@@ -75,7 +76,7 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('get-github-star', () => githubStar());
   // Which services each repository of the project is on: the Git tab shows the views it has (repo-forges.ts).
   ipcMain.handle('get-project-forges', guarded((id: unknown, opts: unknown) => {
-    const fresh = (opts as { fresh?: unknown } | null | undefined)?.fresh === true;
+    const fresh = fieldsIn(opts).fresh === true;
     return projectForges(get().projects.projectGitFolders(id).map(folder => folder.path), { fresh });
   }));
   ipcMain.handle('get-pull-requests', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequests(id, String(folderPath || ''), opts || {})));
@@ -146,7 +147,7 @@ function registerDownloads(ipcMain: IpcMainLike, guardedEvent: Wrappers['guarded
     const result = await projects.downloadProjectActionsArtifact(id, String(folderPath || ''), {
       remote: opts.remote, runId: opts.runId, name: opts.name, destDir: picked.filePaths[0],
     });
-    if (result && result.ok) shell.showItemInFolder(result.path);
+    if (result && result.ok) shell.showItemInFolder(present(result.path, 'saved file'));
     return result;
   }));
   ipcMain.handle('save-actions-log', guardedEvent(async (event: IpcEvent, id: unknown, folderPath: unknown, opts: LogOptions = {}) => {
@@ -162,7 +163,7 @@ function registerDownloads(ipcMain: IpcMainLike, guardedEvent: Wrappers['guarded
     const result = await projects.saveProjectActionsLog(id, String(folderPath || ''), {
       remote: opts.remote, jobId: job ? opts.jobId : null, runId: job ? null : opts.runId, attempt: opts.attempt == null ? null : opts.attempt, filePath: picked.filePath,
     });
-    if (result && result.ok) shell.showItemInFolder(result.path);
+    if (result && result.ok) shell.showItemInFolder(present(result.path, 'saved file'));
     return result;
   }));
 }

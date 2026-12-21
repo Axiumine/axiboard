@@ -85,7 +85,10 @@ interface InstallersDialog {
 export interface InstallersDeps {
   store: InstallerStoreLike;
   runner: Pick<InstallerRunnerLike, 'start' | 'cancel'>;
-  getSetting: (key: string) => unknown;
+  getSetting: {
+    (key: 'global'): { installers?: unknown } | null | undefined;
+    (key: string): unknown;
+  };
   setSetting: (key: string, value: object) => void;
   emit: (channel: string, ...args: unknown[]) => void;
   /** The CLIs turned on in Settings. */
@@ -101,4 +104,5 @@ export interface InstallersIpcModule {
   tellInstallers: (deps: InstallersDeps) => void;
   installerSettings: (getSetting: InstallersDeps['getSetting']) => InstallerSettings;
   installNotice: (installer: Installer, run: InstallerRun) => SentNotification;
+  isInstallerCli: (cli: string) => cli is InstallerCli;
 }

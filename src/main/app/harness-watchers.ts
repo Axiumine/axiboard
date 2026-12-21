@@ -9,6 +9,7 @@
 
 import type * as PathModule from 'path';
 import { attempt } from './steps';
+import { saidBy, present } from '../../common/unknown-values';
 
 interface Closable {
   close(): void;
@@ -30,6 +31,13 @@ interface WatchedHarness {
   readSessionTitles?(): unknown;
 }
 
+/** A CLI that keeps its sessions in one database, watched through its files. */
+type DatabaseHarness = WatchedHarness & { watchPaths(): string[] };
+
+function keepsDatabase(harness: WatchedHarness): harness is DatabaseHarness {
+  return !!harness.watchPaths;
+}
+
 export interface HarnessWatchersDeps {
   fs: {
     existsSync(target: string): boolean;
@@ -41,11 +49,12 @@ export interface HarnessWatchersDeps {
   harnessEnabled(id: string): boolean;
   getHarnessForFolder(folder: string): WatchedHarness;
   hasPendingLaunches(): boolean;
-  resolvePendingLaunches(candidates: unknown[], harnessId?: string): unknown;
-  pendingLaunchTags(harness: WatchedHarness): unknown[];
-  sessionCache: { changedFolders(harness: WatchedHarness): string[] };
+  resolvePendingLaunches(candidates: string[], harnessId?: string): unknown;
+  pendingLaunchTags(harness: WatchedHarness): string[];
+  // Each module reads more of the harness than the watchers do: they hand on the one they were given.
+  sessionCache: { changedFolders(harness: { id: string }): string[] };
   refreshFolder(folder: string): unknown;
-  refreshHarnessTitles(harness: WatchedHarness): boolean;
+  refreshHarnessTitles(harness: { id: string }): number;
   notifyRendererProjectsChanged(scope: string): void;
   opencodeTools: { checkMoves(): void };
   log: { info(...args: unknown[]): void; error(...args: unknown[]): void };
@@ -64,7 +73,7 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
 
   function stopHarnessWatchers(): void {
     while (harnessWatchers.length) {
-      try { (harnessWatchers.pop() as Closable).close(); } catch {}
+      try { present(harnessWatchers.pop(), 'watcher').close(); } catch {}
     }
   }
 
@@ -76,7 +85,7 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
    * is written all through a turn, and a debounce would hold every update back
    * until the turn paused.
    */
-  function startDatabaseWatcher(h: WatchedHarness & { watchPaths(): string[] }): void {
+  function startDatabaseWatcher(h: DatabaseHarness): void {
     const { path, fs, log } = get();
     const files = h.watchPaths();
     const dir = path.dirname(files[0]);
@@ -91,9 +100,9 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
       // window learns the session's id in the same beat it appears.
       if (hasPendingLaunches()) resolvePendingLaunches(pendingLaunchTags(h), h.id);
       let folders: string[] = [];
-      try { folders = sessionCache.changedFolders(h); } catch (err) { log.error(`[harness-watch] ${h.id}:`, (err as Error).message); }
+      try { folders = sessionCache.changedFolders(h); } catch (err) { log.error(`[harness-watch] ${h.id}:`, saidBy(err)); }
       for (const folder of folders) {
-        try { refreshFolder(folder); } catch (err) { log.error('[harness-watch]', folder, (err as Error).message); }
+        try { refreshFolder(folder); } catch (err) { log.error('[harness-watch]', folder, saidBy(err)); }
       }
       if (folders.length) notifyRendererProjectsChanged('sessions');
       // An OpenCode session that moved gets its tools in its new folder.
@@ -112,7 +121,7 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
       harnessWatchers.push({ close() { const { clearTimeout } = get(); if (timer) clearTimeout(timer); timer = null; } });
       log.info(`[harness-watch] watching ${h.id} at ${files[0]}`);
     } catch (err) {
-      log.error(`[harness-watch] failed to watch ${h.id}:`, (err as Error).message);
+      log.error(`[harness-watch] failed to watch ${h.id}:`, saidBy(err));
     }
   }
 
@@ -121,7 +130,7 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
     for (const h of availableHarnesses()) {
       if (!h.folderPrefix) continue; // Claude's root is startProjectsWatcher's job
       if (!harnessEnabled(h.id)) continue;
-      if (h.watchPaths) { startDatabaseWatcher(h as WatchedHarness & { watchPaths(): string[] }); continue; }
+      if (keepsDatabase(h)) { startDatabaseWatcher(h); continue; }
       const root = h.sessionsRoot();
       if (!fs.existsSync(root)) continue;
 
@@ -145,7 +154,7 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
         }
 
         for (const folder of folders) {
-          try { refreshFolder(folder); } catch (err) { log.error('[harness-watch]', folder, (err as Error).message); }
+          try { refreshFolder(folder); } catch (err) { log.error('[harness-watch]', folder, saidBy(err)); }
         }
         const titlesChanged = refreshHarnessTitles(h);
         if (folders.size || titlesChanged) notifyRendererProjectsChanged('sessions');
@@ -167,7 +176,7 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
         harnessWatchers.push(watcher);
         log.info(`[harness-watch] watching ${h.id} at ${root}`);
       } catch (err) {
-        log.error(`[harness-watch] failed to watch ${h.id}:`, (err as Error).message);
+        log.error(`[harness-watch] failed to watch ${h.id}:`, saidBy(err));
       }
 
       // Codex names live next to sessions/, not underneath it, so the recursive
@@ -194,7 +203,7 @@ export function createHarnessWatchers(get: () => HarnessWatchersDeps) {
           harnessWatchers.push(titleWatcher);
           log.info(`[harness-title-watch] watching ${h.id} at ${indexPath}`);
         } catch (err) {
-          log.error(`[harness-title-watch] failed to watch ${h.id}:`, (err as Error).message);
+          log.error(`[harness-title-watch] failed to watch ${h.id}:`, saidBy(err));
         }
       }
     }

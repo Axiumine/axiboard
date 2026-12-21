@@ -176,6 +176,8 @@ function memoryTotals(data: UsageData | null | undefined): {
   };
 }
 
+const isInteger = (value: unknown): value is number => Number.isInteger(value);
+
 /**
  * Colours follow the session, not its rank: a session keeps its colour while
  * it stays among the largest ones, and a new one takes the first free colour.
@@ -187,8 +189,8 @@ function assignColors(previous: Colors | null | undefined, keys: string[], count
   const taken = new Set<number>();
   keys = [...keys].sort();
   for (const key of keys) {
-    const slot = previous?.[key] as number;
-    if (Number.isInteger(slot) && slot >= 0 && slot < count && !taken.has(slot)) {
+    const slot = previous?.[key];
+    if (isInteger(slot) && slot >= 0 && slot < count && !taken.has(slot)) {
       next[key] = slot;
       taken.add(slot);
     }

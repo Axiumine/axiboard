@@ -4,6 +4,7 @@
 // answer carries (cleaned of every secret), and the one for an answer that cannot
 // be read. Moved from hc-engine.ts unchanged.
 
+import { fieldsOf, isRecord, messageOf, isList } from '../common/unknown-values';
 import type { HcError } from './hc-engine';
 
 /** What hc says of a program that is over (the `finished` event, a CLOSE frame). */
@@ -27,10 +28,11 @@ export interface HcMessage {
 /** A part of an error with each of its texts and names cleaned, at any depth. */
 function cleanPart(part: unknown, clean: (text: string) => string): unknown {
   if (typeof part === 'string') return clean(part);
-  if (Array.isArray(part)) return part.map(inside => cleanPart(inside, clean));
-  if (!part || typeof part !== 'object') return part;
-  return Object.fromEntries(Object.entries(part as Record<string, unknown>).map(([name, value]) => [clean(name), cleanPart(value, clean)]));
+  if (isList(part)) return part.map(inside => cleanPart(inside, clean));
+  if (!isRecord(part)) return part;
+  return Object.fromEntries(Object.entries(part).map(([name, value]) => [clean(name), cleanPart(value, clean)]));
 }
+
 
 /**
  * The error of an answer. It may quote a terminal's environment and labels, and
@@ -39,9 +41,10 @@ function cleanPart(part: unknown, clean: (text: string) => string): unknown {
  */
 export function answerError(said: unknown, clean: (text: string) => string): HcError {
   try {
-    const error = cleanPart(said, clean) as { message?: string; data?: { kind?: string } };
-    const answer: HcError = Object.assign(new Error(error.message || 'hc error'), { data: error.data });
-    if (error.data?.kind !== undefined) answer.kind = error.data.kind;
+    const error = fieldsOf(cleanPart(said, clean));
+    const answer: HcError = Object.assign(new Error(messageOf(error.message || 'hc error')), { data: error.data });
+    const { kind } = fieldsOf(error.data);
+    if (typeof kind === 'string') answer.kind = kind;
     return answer;
   } catch { // too deep, or a message that cannot become text
     return new Error("herdr-core's error could not be read");

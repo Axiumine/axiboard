@@ -8,6 +8,7 @@
 // app, and by the refresh at run time. Both use this file, so it has no
 // dependencies and never touches the disk or the network.
 import type { CommandEntry } from './types';
+import { isList } from '../../../common/unknown-values';
 
 /** Split a table row on its unescaped pipes; `\|` stays a literal pipe. */
 export function splitRow(line: string): string[] {
@@ -132,8 +133,10 @@ export function slug(text: string | null | undefined): string {
 
 /** The entry without its empty fields (undefined, '' or an empty list). */
 export function compact(entry: CommandEntry): CommandEntry {
-  const isEmpty = (value: unknown): boolean => value === undefined || value === '' || (Array.isArray(value) && !value.length);
-  return Object.fromEntries(Object.entries(entry).filter(([, value]) => !isEmpty(value))) as unknown as CommandEntry;
+  const isEmpty = (value: unknown): boolean => value === undefined || value === '' || (isList(value) && !value.length);
+  const kept = { ...entry };
+  for (const [key, value] of Object.entries({ ...entry })) if (isEmpty(value)) Reflect.deleteProperty(kept, key);
+  return kept;
 }
 
 /**

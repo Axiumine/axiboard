@@ -37,7 +37,7 @@ export interface SessionState {
 }
 
 /** One entry per live session, under the id the rest of the app uses for it. */
-export function sessionStates(activeSessions: Iterable<[string, LiveSession]>): SessionState[] {
+export function sessionStates(activeSessions: Iterable<[string, LiveSession], unknown, unknown>): SessionState[] {
   const seen = new Set<LiveSession>();
   const states: SessionState[] = [];
   for (const [key, session] of activeSessions) {

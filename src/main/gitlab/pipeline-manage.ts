@@ -149,6 +149,8 @@ const NORMALIZERS: Record<Section, (raw: unknown) => ManageItem | null> = {
 
 const isSection = (value: unknown): value is Section => typeof value === 'string' && Object.hasOwn(NORMALIZERS, value);
 
+const isSchedule = (item: ManageItem): item is Schedule => 'cron' in item;
+
 /** A page of a Manage list: { ok, section, items, page, nextPage } or { error, code }. */
 export async function manage(dir: string, opts: unknown = {}): Promise<{ ok: true; section: Section; items: ManageItem[]; page: number; nextPage: number | null } | Failed> {
   const o = rec(opts);
@@ -158,6 +160,6 @@ export async function manage(dir: string, opts: unknown = {}): Promise<{ ok: tru
   const answer = await restGet(target, projectEndpoint(target, ENDPOINTS[o.section](filtersOf(o))));
   if (!answer.ok) return answer;
   const found = arr(answer.json).map(NORMALIZERS[o.section]).filter((item): item is ManageItem => item !== null);
-  const items = o.section === 'schedules' ? await withLastPipelines(target, found as Schedule[]) : found;
+  const items = o.section === 'schedules' ? await withLastPipelines(target, found.filter(isSchedule)) : found;
   return { ok: true, section: o.section, items, page: pageOf(o.page), nextPage: answer.nextPage };
 }

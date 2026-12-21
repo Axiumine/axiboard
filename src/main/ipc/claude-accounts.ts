@@ -7,7 +7,8 @@
 import path from 'path';
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';
 import type { ClaudeAccounts } from '../claude-accounts';
-import type { IpcMainLike } from './handler-types';
+import type { Dialogs, IpcMainLike } from './handler-types';
+import { isObject } from '../../common/unknown-values';
 
 /** A running session, as these handlers read it. */
 interface LiveSession {
@@ -26,7 +27,7 @@ export interface ClaudeAccountsDeps {
   getCachedSession(sessionId: string): { folder?: string | null; runtime?: string | null } | null | undefined;
   frontSessionId: string | null;
   /** The schedules, with the options each CLI starts with. */
-  listSchedules(): ({ name?: string; sessionConfig?: Record<string, { claudeConfigDir?: unknown } | undefined> | null } | null)[];
+  listSchedules(): ({ name?: string; sessionConfig?: Record<string, unknown> | null } | null)[];
   /** The keys of the folders in the sessions' index, and what takes one out of it (its sessions and their search). */
   indexedFolders(): Iterable<string>;
   removeIndexedFolder(folder: string): void;
@@ -35,7 +36,7 @@ export interface ClaudeAccountsDeps {
   accountsChanged(): void;
   BrowserWindow: { fromWebContents(contents: unknown): BrowserWindow | null };
   mainWindow: BrowserWindow | null;
-  dialog: { showOpenDialog(win: BrowserWindow, options: object): Promise<{ canceled: boolean; filePaths: string[] }> };
+  dialog: Pick<Dialogs, 'showOpenDialog'>;
   homedir: string;
 }
 
@@ -82,7 +83,7 @@ export function register(ipcMain: IpcMainLike, get: () => ClaudeAccountsDeps): v
     if (!accounts.has(id) || id === accounts.fallback() || accounts.configDir(id) === null) return { ok: false, error: 'This folder cannot be forgotten' };
     const project = listProjects().find(p => p.claudeConfigDir === id);
     if (project) return { ok: false, error: `The project ${project.name} uses it. Choose another account there first.` };
-    const schedule = listSchedules().find(s => Object.values(s?.sessionConfig || {}).some(options => options?.claudeConfigDir === id));
+    const schedule = listSchedules().find(s => Object.values(s?.sessionConfig || {}).some(options => isObject(options) && options.claudeConfigDir === id));
     if (schedule) return { ok: false, error: `The scheduled task ${schedule.name} uses it. Choose another account there first.` };
     if ([...liveSessions()].some(session => session.claudeAccount === id)) return { ok: false, error: 'A running session uses it. Stop it first.' };
     // Its conversations leave the list: resuming one would bring the account back.
@@ -96,7 +97,7 @@ export function register(ipcMain: IpcMainLike, get: () => ClaudeAccountsDeps): v
   // Only a folder's path comes back: it is added once the user confirms it.
   ipcMain.handle('choose-claude-folder', async (event: IpcMainInvokeEvent) => {
     const { BrowserWindow, dialog, homedir, mainWindow } = get();
-    const result = await dialog.showOpenDialog((BrowserWindow.fromWebContents(event.sender) || mainWindow) as BrowserWindow, {
+    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) || mainWindow, {
       // Claude's folders start with a dot.
       properties: ['openDirectory', 'createDirectory', 'showHiddenFiles'],
       title: 'Select a Claude folder',

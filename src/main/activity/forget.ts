@@ -9,6 +9,7 @@
 import type Database from 'better-sqlite3';
 import fs from 'node:fs';
 import type { OldData } from '../../../shared/src/maintenance-types';
+import { present } from '../../common/present';
 import { OPENCODE } from './sources';
 import { dayOf } from './store';
 
@@ -54,11 +55,12 @@ type Did = Pick<OldData, 'actions' | 'sessions'>;
 
 /** What some sessions did before a time, and the reviews of their project. */
 export function countBefore(db: Database.Database, { projectId, sessionIds, before }: { projectId: string; sessionIds: readonly string[]; before: string }): Did & Pick<OldData, 'reviews'> {
-  const { actions, sessions } = db.prepare<[string, string], Did>(`
+  const did = db.prepare<[string, string], Did>(`
     SELECT COUNT(*) AS actions, COUNT(DISTINCT sessionId) AS sessions FROM activity_actions
-    WHERE sessionId IN (SELECT value FROM json_each(?)) AND at < ?`).get(JSON.stringify(sessionIds), before) as Did;
-  const { reviews } = db.prepare<[string, string], { reviews: number }>('SELECT COUNT(*) AS reviews FROM activity_reviews WHERE projectId = ? AND at < ?').get(projectId, before) as { reviews: number };
-  return { actions, sessions, reviews };
+    WHERE sessionId IN (SELECT value FROM json_each(?)) AND at < ?`).get(JSON.stringify(sessionIds), before);
+  const asked = db.prepare<[string, string], Pick<OldData, 'reviews'>>('SELECT COUNT(*) AS reviews FROM activity_reviews WHERE projectId = ? AND at < ?').get(projectId, before);
+  const { actions, sessions } = present(did, 'count of the actions');
+  return { actions, sessions, reviews: present(asked, 'count of the reviews').reviews };
 }
 
 /** From now on nothing of a project from before a time is kept: its reviews go now, and what its sessions did with forgetBefore. */

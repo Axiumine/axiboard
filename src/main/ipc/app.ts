@@ -13,7 +13,8 @@ interface IpcMainLike {
   on(channel: string, listener: (...args: never[]) => unknown): unknown;
 }
 
-import type { App, BrowserWindow, Clipboard, IpcMainInvokeEvent } from 'electron';
+import type { App, BrowserWindow, Clipboard, IpcMainInvokeEvent, MessageBoxOptions } from 'electron';
+import type { Dialogs } from './handler-types';
 import type * as FsModule from 'fs';
 import type * as NodePty from 'node-pty';
 import type * as OsModule from 'os';
@@ -28,6 +29,7 @@ import type * as PlansSourceModule from '../plans-source';
 import type * as ShellProfilesModule from '../shell-profiles';
 import type * as StatsRefreshModule from '../stats-refresh';
 import { claudeUsage } from '../usage-cache';
+import { messageIn } from '../../common/unknown-values';
 
 /** The opened files as the setting keeps them (opened-files.ts). */
 type OpenedFilesState = ReturnType<typeof OpenedFilesModule.normalizeOpenedFiles>;
@@ -46,17 +48,6 @@ interface MdFile {
   modified: string;
 }
 
-/** A question box's options, as these handlers build them (Electron's MessageBoxOptions). */
-interface MessageBox {
-  type: string;
-  message: string;
-  detail: string;
-  buttons: string[];
-  defaultId: number;
-  cancelId: number;
-  noLink: boolean;
-}
-
 export interface AppDeps {
   claudeAccounts: Pick<ClaudeAccounts, 'has' | 'configDir' | 'statsFile' | 'each' | 'ids' | 'dir' | 'label' | 'plansDir' | 'projectsRoots'>;
   claudeAccountPrefix: typeof ShellProfilesModule.claudeAccountPrefix;
@@ -64,7 +55,7 @@ export interface AppDeps {
   appUpdates: Pick<AppUpdates, 'state' | 'check' | 'download' | 'install'>;
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
   CLAUDE_DIR: string;
-  cleanPtyEnv: Record<string, string>;
+  cleanPtyEnv: Record<string, string | undefined>;
   clipboard: Pick<Clipboard, 'writeText'>;
   codexAuth: Pick<typeof CodexAuthModule, 'fetchAndTransformUsage'>;
   console: Pick<Console, 'error'>;
@@ -76,7 +67,7 @@ export interface AppDeps {
   deleteSearchType(type: string): unknown;
   deriveProjectPath(folderPath: string, folder: string): string | null | undefined;
   describeOpenedFilesState(): Promise<object>;
-  dialog: { showMessageBox(...args: [BrowserWindow, MessageBox] | [MessageBox]): Promise<{ response: number }> };
+  dialog: Pick<Dialogs, 'showMessageBox'>;
   fetchAndTransformUsage: typeof ClaudeAuthModule.fetchAndTransformUsage;
   folderToShortPath(folder: string): string;
   fs: Pick<typeof FsModule, 'existsSync' | 'readFileSync' | 'writeFileSync' | 'readdirSync' | 'statSync'>;
@@ -92,7 +83,7 @@ export interface AppDeps {
   path: Pick<typeof PathModule, 'join' | 'basename' | 'resolve' | 'sep'>;
   PLANS_DIR: string;
   projectResolver: typeof PlansSourceModule.projectResolver;
-  projects: { projectForCwd: NonNullable<Parameters<typeof PlansSourceModule.projectResolver>[1]> };
+  projects: { projectForCwd(cwd: string | null | undefined, rows?: PlansSourceModule.PlanProjectRow[] | null): PlansSourceModule.PlanProjectRow | null | undefined };
   PROJECTS_DIR: string;
   pty: { spawn(file: string, args: string[], options: unknown): NodePty.IPty };
   readOpenedFilesState(): OpenedFilesState;
@@ -125,7 +116,7 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
     const sender = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
     const win = sender && !sender.isDestroyed() ? sender : ctx.mainWindow;
     const name = typeof fileName === 'string' && fileName ? fileName : 'this file';
-    const options: MessageBox = {
+    const options: MessageBoxOptions = {
       type: 'warning',
       message: `Do you want to save the changes you made to ${name}?`,
       detail: 'Your changes will be lost if you don\'t save them.',
@@ -169,7 +160,7 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
       } catch (err) {
         console.error('Error linking plans to sessions:', err);
       }
-      return linkPlans(plans, slugSessions, projectResolver(projectRows, projects.projectForCwd));
+      return linkPlans(plans, slugSessions, projectResolver(projectRows, (cwd, rows) => projects.projectForCwd(cwd, rows)));
     } catch (err) {
       console.error('Error reading plans:', err);
       return [];
@@ -201,7 +192,7 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
       return { ok: true };
     } catch (err) {
       console.error('Error saving plan:', err);
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 
@@ -447,7 +438,7 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
       return { ok: true };
     } catch (err) {
       console.error('Error saving memory file:', err);
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 

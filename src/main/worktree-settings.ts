@@ -12,6 +12,7 @@
 // A worktree the user makes is not here: the sessions there start as the user's.
 
 import { resolveEffectiveSettings } from './resolve-effective-settings';
+import { isList } from '../common/unknown-values';
 
 interface WorktreeSettingsDeps<T extends object> {
   getSetting: (key: string) => unknown;
@@ -24,13 +25,17 @@ interface WorktreeSettingsDeps<T extends object> {
 const KEY = 'agentSessions:worktrees';
 const MAX_REMEMBERED = 500;
 
+/** A remembered worktree and the folder it came from: whatever else is stored there is left out. */
+const isPair = (value: unknown): value is [string, string] => isList(value) && value.length === 2 && value.every((part) => typeof part === 'string');
+
 export class WorktreeSettings<T extends object> {
   private readonly deps: WorktreeSettingsDeps<T>;
   private readonly cameFrom: Map<string, string>;
 
   constructor(deps: WorktreeSettingsDeps<T>) {
     this.deps = deps;
-    this.cameFrom = new Map((deps.getSetting(KEY) ?? []) as [string, string][]);
+    const saved = deps.getSetting(KEY);
+    this.cameFrom = new Map(isList(saved) ? saved.filter(isPair) : []);
   }
 
   /** start_session made this worktree for a session that starts with the settings of `folder`. */

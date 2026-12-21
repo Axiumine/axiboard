@@ -42,7 +42,7 @@ function projectSnoozed(project: Snoozable | null | undefined, nowMs: number, at
 function projectWokeAt(project: Snoozable | null | undefined, nowMs: number): string | null {
   if (!project || project.status === 'done') return null;
   const wake = wakeTime(project);
-  return wake !== null && wake <= nowMs ? (project.snoozedUntil as string) : null;
+  return wake !== null && wake <= nowMs ? String(project.snoozedUntil) : null;
 }
 
 /**

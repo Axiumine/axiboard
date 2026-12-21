@@ -15,6 +15,8 @@
 // session is open in this app, the tools are on in its folder, and the call
 // came through the connection of that folder (or of either while it moves).
 
+import { fieldsOf } from '../common/unknown-values';
+
 export const REFUSALS = {
   notOurs: 'This session was not started by Axiboard, so it cannot use these tools.',
   notOpen: 'This session is not open in Axiboard. Open it there to use these tools.',
@@ -67,7 +69,7 @@ export function createOpencodeCaller({ parentOf, folderOf, liveSession, enabledF
     const seen = new Set<string>();
     let id = openCodeId;
     for (let level = 0; ; level++) {
-      if (launches.has(id)) return { ok: true, key: launches.get(id) as string };
+      const key = launches.get(id); if (key !== undefined) return { ok: true, key };
       if (level === MAX_LEVELS) return refused(REFUSALS.notOurs);
       seen.add(id);
       let parent: string | null | undefined;
@@ -82,7 +84,7 @@ export function createOpencodeCaller({ parentOf, folderOf, liveSession, enabledF
   }
 
   function callerOf(meta: unknown, folder: string): CallerOfResult {
-    const openCodeId = (meta as Record<string, unknown> | null | undefined)?.[META_KEY];
+    const openCodeId = fieldsOf(meta)[META_KEY];
     if (typeof openCodeId !== 'string' || !OPENCODE_ID.test(openCodeId)) return refused(REFUSALS.notOurs);
     const launch = launchKeyOf(openCodeId);
     if (!launch.ok) return launch;

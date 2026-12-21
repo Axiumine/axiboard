@@ -32,12 +32,12 @@ function selectAll(visible: string[]): Set<string> {
 }
 
 /** The rows the tree shows that were not ticked; ticks on hidden rows go. */
-function invertSelection(visible: string[], picked: Iterable<string>): Set<string> {
+function invertSelection(visible: string[], picked: Iterable<string, unknown, unknown>): Set<string> {
   const was = new Set(picked);
   return new Set(visible.filter(rel => !was.has(rel)));
 }
 
-function togglePicked(picked: Iterable<string>, rel: string): Set<string> {
+function togglePicked(picked: Iterable<string, unknown, unknown>, rel: string): Set<string> {
   const next = new Set(picked);
   if (next.has(rel)) next.delete(rel); else next.add(rel);
   return next;

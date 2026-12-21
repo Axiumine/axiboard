@@ -15,6 +15,7 @@ interface IpcMainLike {
 }
 
 import type * as ProjectsModule from '../projects';
+import { messageIn } from '../../common/unknown-values';
 
 /** A CLI as these handlers list it (harnesses/). */
 interface HarnessInfo {
@@ -59,7 +60,7 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
     const { log, settingsPatcher } = ctx;
     try { return await settingsPatcher.patch(key, patch); } catch (err) {
       log.error('[settings]', err);
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 
@@ -79,7 +80,7 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
     const { log, settingsPatcher } = ctx;
     try { return await settingsPatcher.patch('global', patch); } catch (err) {
       log.error('[settings]', err);
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 

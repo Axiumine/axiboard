@@ -6,13 +6,14 @@
 import { restGet } from './api';
 import type { RestResult } from './api';
 import type { GlabError } from './glab';
+import { isList, isObject, present } from '../../common/unknown-values';
 
 export type Rec = Record<string, unknown>;
 
 /** An error result, in words the view shows as they are. */
 export type Failed = GlabError | { ok?: false; error: string; code: string };
 
-export const rec = (value: unknown): Rec => (value && typeof value === 'object' && !Array.isArray(value) ? value as Rec : {});
+export const rec = (value: unknown): Rec => (isObject(value) && !isList(value) ? value : {});
 export const arr = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 export const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 export const textOrNull = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
@@ -118,6 +119,6 @@ export class Remembered<V> {
   set(key: string, value: V, now = Date.now()): void {
     this.map.delete(key);
     this.map.set(key, { at: now, value });
-    if (this.map.size > this.max) this.map.delete(this.map.keys().next().value as string);
+    if (this.map.size > this.max) this.map.delete(present(this.map.keys().next().value, 'oldest entry'));
   }
 }

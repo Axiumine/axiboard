@@ -37,6 +37,7 @@ import path from 'path';
 import crypto from 'crypto';
 import dns from 'dns';
 import https from 'https';
+import { messageOf } from '../common/unknown-values';
 
 /** The part of the repository's config this module reads. */
 export interface AvatarRepoConfig {
@@ -267,7 +268,7 @@ async function httpsGetPinned(hostname: string, requestPath: string, headers: Re
     }, (res) => {
       const chunks: Buffer[] = [];
       let total = 0;
-      res.on('data', (chunk) => {
+      res.on('data', (chunk: Buffer) => {
         total += chunk.length;
         if (total > MAX_RESPONSE_BYTES) { req.destroy(new Error('Avatar response too large')); return; }
         chunks.push(chunk);
@@ -420,7 +421,7 @@ export async function getAvatarUrl(email: string | null | undefined, { originUrl
     else if (provider === 'gitlab') looked = await lookupGitLab(requestHost, email);
     else if (provider === 'github') looked = await lookupGitHub(email);
   } catch (err) {
-    log.info?.('[git-graph-avatars] lookup failed', (err as Error).message);
+    log.info?.('[git-graph-avatars] lookup failed', messageOf(err));
     return null;
   }
   if (!looked) return null;

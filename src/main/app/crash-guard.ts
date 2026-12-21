@@ -14,6 +14,7 @@
 // stderr, so it waits for 'ready' (the log is written at once), and the app
 // still exits when 'ready' never comes. Nothing else of the app starts meanwhile.
 import type { App, Dialog } from 'electron';
+import { present } from '../../common/present';
 
 const REPEAT_MS = 60_000;
 const KEYS_KEPT = 50;
@@ -87,7 +88,7 @@ function reporter(log: CrashGuardDeps['log'], now: () => number): (err: unknown)
     log.error('[main] uncaught error', err);
     seen.delete(key);
     seen.set(key, { at, hidden: 0 });
-    if (seen.size > KEYS_KEPT) seen.delete(seen.keys().next().value as string);
+    if (seen.size > KEYS_KEPT) seen.delete(present(seen.keys().next().value, 'oldest key'));
   };
 }
 

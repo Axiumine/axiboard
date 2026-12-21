@@ -89,4 +89,4 @@ function createAlertCentre(deps: AlertWiringDeps) {
   return { sessionAlerts, notifications };
 }
 
-module.exports = { createAlertCentre, SWEEP_MS };
+Object.assign(module, { exports: { createAlertCentre, SWEEP_MS } }); // module.exports itself would be untyped (`any`)

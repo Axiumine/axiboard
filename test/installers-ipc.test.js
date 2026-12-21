@@ -11,7 +11,7 @@ const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { InstallerStore } = require(paths.file('src/main/installers/store'));
-const { installNotice, registerInstallers } = require(paths.file('src/main/installers/ipc'));
+const { installNotice, isInstallerCli, registerInstallers } = require(paths.file('src/main/installers/ipc'));
 const { createRemoteApi } = require(paths.file('remote-api'));
 const { DEFAULT_SETTINGS } = require(paths.file('src/common/installers/prompt'));
 
@@ -44,6 +44,10 @@ function setup(t) {
   return { dir, handlers, told, asked, state, store, ask: (channel, ...args) => handlers[channel]({ sender: 'page' }, ...args) };
 }
 const urls = state => state.installers.map(({ url }) => url);
+
+test('only the CLIs that can install are told as such', () => {
+  assert.deepStrictEqual(['claude', 'codex', 'opencode', 'terminal'].filter(isInstallerCli), ['claude', 'codex', 'opencode']);
+});
 
 test('a window gets the list, the last runs, the settings and the CLIs there are', (t) => {
   const { ask, store } = setup(t);

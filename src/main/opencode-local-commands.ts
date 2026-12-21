@@ -25,21 +25,26 @@ import { readFrontmatter, projectDirs, readHead, listDir, describe } from './cla
 import type { FsImpl, LocalEntry } from './claude-local-commands';
 import { slug } from './harnesses/commands/markdown';
 import { safeName } from '../../shared/src/command-catalog-model';
+import { fieldsOf, isRecord, isList } from '../common/unknown-values';
 
 type Config = Record<string, unknown>;
 type Origin = (name: string) => string;
 interface CommandInfo { name: string; description: string; source: string; origin: string; agent?: string }
 interface SkillInfo { id: string; description: string; source: string; origin: string }
-interface McpSpec { url?: string; type?: string; command?: unknown; disabled?: unknown }
 
 const MAX_ENTRIES = 400;
 const MAX_SKILL_DEPTH = 6;
 const MAX_COMMAND_DEPTH = 4;
 
+/** A field of a config, as text. */
+const asText = (value: unknown): string => String(value);
+/** The entries of a map of the config, by name or, written as a list, by place. */
+const entriesOf = (map: unknown): [string, unknown][] => Object.entries(isList(map) ? map : fieldsOf(map));
+
 function readJsonc(file: string, fsImpl: FsImpl): Config | null {
   try {
     const value: unknown = jsonc.parse(fsImpl.readFileSync(file, 'utf8'), [], { allowTrailingComma: true });
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Config) : null;
+    return isRecord(value) ? value : null;
   } catch {
     return null;
   }
@@ -72,11 +77,11 @@ function commandFiles(dir: string, { source, origin, fsImpl }: { source: string;
 }
 
 function jsonCommands(config: Config | null, { source, origin }: { source: string; origin: string }): CommandInfo[] {
-  const map = ((config && (config.commands || config.command)) || {}) as Record<string, { description?: unknown; template?: unknown } | null>;
   const out: CommandInfo[] = [];
-  for (const [key, spec] of Object.entries(map)) {
+  for (const [key, value] of entriesOf(config && (config.commands || config.command))) {
     const name = safeName(key);
-    if (!name || !spec || typeof spec !== 'object') continue;
+    if (!name || !value || typeof value !== 'object') continue;
+    const spec = fieldsOf(value);
     const text = typeof spec.description === 'string' && spec.description.trim()
       ? spec.description
       : typeof spec.template === 'string' ? spec.template.split(/\r?\n/).find((l) => l.trim()) || '' : '';
@@ -180,14 +185,13 @@ export function scanOpencodeLocal({ cwd, home = os.homedir(), env = process.env,
     out.push({ id: `opencode:skill:${slug(s.id)}`, cli: 'opencode', kind: 'skill', command: `@${s.id}`, name: s.id, description: s.description, source: s.source, origin: s.origin });
   }
   // MCP servers: the project's over the user's.
-  const servers = new Map<string, McpSpec>();
+  const servers = new Map<string, Record<string, unknown>>(); // name → its spec
   for (const config of [...globalConfig, ...projectConfigs]) {
-    const map = (config.mcp && typeof config.mcp === 'object' ? ((config.mcp as { servers?: unknown }).servers || {}) : {}) as Record<string, unknown>;
-    for (const [key, spec] of Object.entries(map)) if (safeName(key) && spec && typeof spec === 'object') servers.set(key, spec as McpSpec);
+    for (const [key, spec] of entriesOf(fieldsOf(config.mcp).servers)) if (safeName(key) && spec && typeof spec === 'object') servers.set(key, fieldsOf(spec));
   }
   for (const [name, spec] of servers) {
     if (out.length >= MAX_ENTRIES) break;
-    const what = spec.url ? `${spec.type || 'remote'} ${spec.url}` : Array.isArray(spec.command) ? `local: ${spec.command.join(' ')}` : '';
+    const what = spec.url ? `${asText(spec.type || 'remote')} ${asText(spec.url)}` : isList(spec.command) ? `local: ${spec.command.join(' ')}` : '';
     out.push({
       id: `opencode:mcp:${slug(name)}`,
       cli: 'opencode',

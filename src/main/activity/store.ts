@@ -11,6 +11,7 @@ import type { ActivitySettings, ActivityUse } from '../../../shared/src/activity
 import type { ActivityEvent, CallEvent, ResultEvent, UsageEvent } from './events';
 import { costOf, costOfMore } from './pricing';
 import { COMMANDS, gistOf } from './targets';
+import { present } from '../../common/present';
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS activity_files (
@@ -112,7 +113,7 @@ export interface SavedReview {
 }
 
 const USES: readonly ActivityUse[] = ['index', 'cost', 'view', 'review'];
-export const isActivityUse = (value: unknown): value is ActivityUse => USES.includes(value as ActivityUse);
+export const isActivityUse = (value: unknown): value is ActivityUse => USES.some(use => use === value);
 
 /** The day of an ISO time where the user is, YYYY-MM-DD. */
 export function dayOf(at: string): string {
@@ -196,7 +197,7 @@ export class ActivityStore {
     if (known) this.#dropFile(known.id);
     const { sessionId, agent, head } = whose;
     this.#stmts.addFile.run({ path, sessionId, agent, head });
-    return this.#stmts.file.get(path) as FileCursor;
+    return present(this.#stmts.file.get(path), 'row of the file just added');
   }
 
   /** What was found in a part of a transcript, and where the next part starts: all of it or none. */
@@ -283,7 +284,7 @@ export class ActivityStore {
   /** What a project shows: nothing works without the index. */
   settings(projectId: string): ActivitySettings {
     const off = this.turnedOff().get(projectId) ?? new Set<string>();
-    return Object.fromEntries(USES.map(use => [use, !off.has(use)])) as ActivitySettings;
+    return { index: !off.has('index'), cost: !off.has('cost'), view: !off.has('view'), review: !off.has('review') };
   }
 
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): void {

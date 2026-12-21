@@ -7,6 +7,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { codeOf, fieldsOf, messageOf, isList } from '../common/unknown-values';
 
 // What tells our hook from the user's own.
 const MARK = 'btw-hook.js';
@@ -14,12 +15,11 @@ const EVENT = 'SubagentStop';
 
 export type HookState = { on: boolean; command?: string; error?: string };
 
-type Hook = { type?: string; command?: unknown; timeout?: number };
-type Group = { matcher?: string; hooks?: Hook[] };
 type Settings = Record<string, unknown> & { hooks?: Record<string, unknown> };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
+const NOT_CLAUDES = 'its hooks are not in the form Claude Code uses';
 
 /** For the shell, in double quotes: nothing in it is read as the shell's own. */
 const quoted = (text: string): string => `"${text.replace(/[\\"$`]/g, '\\$&')}"`;
@@ -29,32 +29,50 @@ export function sideAnswersCommand({ execPath, script, answersFile }: { execPath
   return `if [ -x ${quoted(execPath)} ]; then ELECTRON_RUN_AS_NODE=1 ${quoted(execPath)} ${quoted(script)} ${quoted(answersFile)}; fi`;
 }
 
-const ours = (hook: Hook | null | undefined) => typeof hook?.command === 'string' && hook.command.includes(MARK);
+/** The command of one of our hooks; undefined for any other. */
+function ourCommand(hook: unknown): string | undefined {
+  const { command } = fieldsOf(hook);
+  return typeof command === 'string' && command.includes(MARK) ? command : undefined;
+}
+const ours = (hook: unknown): boolean => ourCommand(hook) !== undefined;
 
 function read(file: string): Settings {
   let text: string;
   try {
     text = fs.readFileSync(file, 'utf8');
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    if (codeOf(err) === 'ENOENT') return {};
     throw err;
   }
   const settings: unknown = text.trim() ? JSON.parse(text) : {};
   const hooks = isObject(settings) ? settings.hooks : undefined;
   if (!isObject(settings) || (hooks !== undefined && (!isObject(hooks) || (hooks[EVENT] !== undefined && !Array.isArray(hooks[EVENT]))))) {
-    throw new Error('its hooks are not in the form Claude Code uses');
+    throw new Error(NOT_CLAUDES);
   }
   return settings as Settings;
 }
 
-const groupsOf = (settings: Settings) => (settings.hooks?.[EVENT] || []) as Group[];
+function groupsOf(settings: Settings): unknown[] {
+  const groups = settings.hooks?.[EVENT];
+  return isList(groups) ? groups : [];
+}
 
 const stateOf = (settings: Settings): HookState => {
-  const hook = groupsOf(settings).flatMap((group) => group?.hooks || []).find(ours);
-  return hook ? { on: true, command: hook.command as string } : { on: false };
+  const command = groupsOf(settings).flatMap((group) => fieldsOf(group).hooks || []).map(ourCommand).find((found) => found !== undefined);
+  return command !== undefined ? { on: true, command } : { on: false };
 };
 
-const failure = (file: string, err: unknown): HookState => ({ on: false, error: `${file} was not changed: ${(err as Error).message}` });
+/** A group without our hook: itself when it holds none, gone when it held nothing else. */
+function withoutOurs(group: unknown): unknown[] {
+  const held = fieldsOf(group).hooks;
+  if (held === undefined || held === null) return [group];
+  if (!isList(held)) throw new Error(NOT_CLAUDES);
+  if (!held.some(ours)) return [group];
+  const hooks = held.filter((hook) => !ours(hook));
+  return hooks.length ? [{ ...fieldsOf(group), hooks }] : [];
+}
+
+const failure = (file: string, err: unknown): HookState => ({ on: false, error: `${file} was not changed: ${messageOf(err)}` });
 
 /** Whether the hook is there, and its command. */
 export function sideAnswersHook(file: string): HookState {
@@ -87,14 +105,10 @@ export function setSideAnswersHook(file: string, command: string | null): HookSt
   try {
     const settings = read(file);
     if (stateOf(settings).command === (command ?? undefined)) return stateOf(settings);
-    const groups = groupsOf(settings).flatMap((group) => {
-      if (!group?.hooks?.some(ours)) return [group];
-      const hooks = group.hooks.filter((hook) => !ours(hook));
-      return hooks.length ? [{ ...group, hooks }] : [];
-    });
+    const groups = groupsOf(settings).flatMap(withoutOurs);
     if (command) groups.push({ hooks: [{ type: 'command', command, timeout: 10 }] });
-    const hooks = { ...settings.hooks, [EVENT]: groups };
-    if (!groups.length) delete (hooks as Record<string, unknown>)[EVENT];
+    const hooks: Record<string, unknown> = { ...settings.hooks, [EVENT]: groups };
+    if (!groups.length) delete hooks[EVENT];
     const next: Settings = { ...settings, hooks };
     if (!Object.keys(hooks).length) delete next.hooks;
     write(file, next);

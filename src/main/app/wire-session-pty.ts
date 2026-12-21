@@ -11,6 +11,7 @@ import { unfinishedEscape } from '../cli-state';
 import { readSignals, type SignalDeps, type SignalHarness, type SignalSession } from './session-signals';
 import { launchEngineOf, sessionLaunches } from './session-launches';
 import { attempt } from './steps';
+import { present } from '../../common/present';
 
 /** The mouse modes a program has on ('' for none): which events it hears, and how they are written. */
 interface MouseModes {
@@ -19,11 +20,14 @@ interface MouseModes {
 }
 
 interface WiredSession extends SignalSession {
+  realSessionId?: string;
   pty: {
     onData(listener: (data: string) => void): void;
     onExit(listener: (exit: ExitInfo) => void): void;
     /** Only herdr-core's PTY has it. */
     relabel?: unknown;
+    cols?: number;
+    rows?: number;
   };
   exited?: boolean;
   activity?: { feedData(data: string): boolean | null } | null;
@@ -175,7 +179,8 @@ function sessionEnded(ended: Ended): void {
   }
   letGoOfLaunch(ended, realId, stopRequested);
   // What the session wrote in the project folder (plans, notes) gets into its graph.
-  if (!appIsQuitting && session.projectId) step('its project graph', () => knowledge.sessionEnded(session.projectId as string));
+  const { projectId } = session;
+  if (!appIsQuitting && projectId) step('its project graph', () => knowledge.sessionEnded(projectId));
 }
 
 export interface WireDataDeps extends SignalDeps {
@@ -246,7 +251,7 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
         session.outputBuffer.push(data);
         session.outputBufferSize += data.length;
         while (session.outputBufferSize > MAX_BUFFER_SIZE && session.outputBuffer.length > 1) {
-          session.outputBufferSize -= (session.outputBuffer.shift() as string).length;
+          session.outputBufferSize -= present(session.outputBuffer.shift(), 'buffered chunk').length;
         }
       }
 

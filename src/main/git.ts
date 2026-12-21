@@ -18,11 +18,11 @@ import type { GitError } from './git-exec';
 import { parsePorcelain, parseShortStat } from './git-parse';
 import type { PorcelainChange, ShortStat } from './git-parse';
 import { untrackedLineCounts } from './git-untracked-stats';
+import { codeOf, fieldsOf } from '../common/unknown-values';
 
 type DiffSide = 'unstaged' | 'staged';
 
-const errorMessage = (err: unknown): string => String((err as { message?: unknown } | null | undefined)?.message || '');
-
+const errorMessage = (err: unknown): string => String(fieldsOf(err).message || '');
 const MAX_DIFF_LENGTH = 256 * 1024;
 
 /** `git status` as the Git tab reads it: every untracked file by name. */
@@ -638,7 +638,7 @@ async function stageLines(dir: string, filePath: string, side: DiffSide, expecte
   if (reverse) args.push('--reverse');
   args.push('-');
   try {
-    await runWithInput(args, top, patch as string);
+    await runWithInput(args, top, String(patch));
   } catch (err) {
     throw new Error(`Could not ${reverse ? 'unstage' : 'stage'} these lines: ${errorMessage(err)}`);
   }
@@ -702,7 +702,7 @@ async function discardFiles(dir: string, paths: string[] | null, { trash }: { tr
   for (const rel of untracked) {
     const abs = path.join(top, ...rel.split('/'));
     try {
-      await trash!(abs);
+      await trash?.(abs);
       trashed += 1;
       await pruneEmptyFolders(abs, top);
     } catch (err) {
@@ -724,7 +724,7 @@ async function editablePath(dir: string, filePath: string): Promise<{ top: strin
   const abs = path.join(top, ...relative.split('/'));
   let stat: fs.Stats;
   try { stat = await fs.promises.lstat(abs); } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') throw codedError('The file is not on disk', 'MISSING');
+    if (codeOf(err) === 'ENOENT') throw codedError('The file is not on disk', 'MISSING');
     throw err;
   }
   if (stat.isSymbolicLink()) throw codedError('A link cannot be edited here', 'LINK');
@@ -813,7 +813,7 @@ async function ignorePaths(dir: string, paths: string[], { untrack = false, fold
   }
   const file = path.join(top, '.gitignore');
   let text = '';
-  try { text = await fs.promises.readFile(file, 'utf8'); } catch (err) { if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err; }
+  try { text = await fs.promises.readFile(file, 'utf8'); } catch (err) { if (codeOf(err) !== 'ENOENT') throw err; }
   const present = new Set(text.split('\n').map(line => line.replace(/\r$/, '')));
   const patterns = [...new Set(plan.wanted)].filter(line => !present.has(line));
   if (patterns.length) {
@@ -847,7 +847,7 @@ async function excludeLocally(dir: string, name: string): Promise<{ pattern: str
   const pattern = changeActions.ignorePattern(prefix + name, false);
   const file = path.resolve(dir, await run(['rev-parse', '--git-path', 'info/exclude'], dir));
   let text = '';
-  try { text = await fs.promises.readFile(file, 'utf8'); } catch (err) { if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err; }
+  try { text = await fs.promises.readFile(file, 'utf8'); } catch (err) { if (codeOf(err) !== 'ENOENT') throw err; }
   if (!text.split('\n').map(line => line.replace(/\r$/, '')).includes(pattern)) {
     await fs.promises.mkdir(path.dirname(file), { recursive: true });
     const lead = text && !text.endsWith('\n') ? '\n' : '';
@@ -1080,7 +1080,7 @@ async function isShallowRepo(dir: string): Promise<boolean> {
 async function rootCommitHashes(dir: string): Promise<string[]> {
   // An unborn HEAD is the one failure with exit code 1 and no words (--quiet).
   try { await run(['--no-optional-locks', 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], dir); } catch (err) {
-    if ((err as GitError).code === 1) return [];
+    if (fieldsOf(err).code === 1) return [];
     throw err;
   }
   return (await runRaw(['--no-optional-locks', 'rev-list', '--max-parents=0', 'HEAD'], dir)).split(/\s+/).filter(Boolean);

@@ -9,6 +9,7 @@
 import type * as PathModule from 'path';
 import { sessionLaunches } from './session-launches';
 import type { LaunchEngine } from './session-launch-store';
+import { messageIn } from '../../common/unknown-values';
 
 /** What open-terminal is given for a session; only what these read. */
 interface LaunchOptions {
@@ -21,7 +22,7 @@ interface LaunchOptions {
 
 interface StartedSession {
   /** The id a session of Codex's or a fork's took when its transcript turned up. */
-  realSessionId?: string | null;
+  realSessionId?: string;
   stopRequested?: boolean;
   rendererAttached?: boolean;
   firstResize?: boolean;
@@ -41,7 +42,8 @@ export interface LaunchHelpersDeps {
   log: Log;
   hcEngine: { isConnected(): boolean; reconnectIfLost(): void } | null;
   activeSessions: Map<string, StartedSession>;
-  sessionWindows: { reattach(key: string, session: StartedSession, sender: unknown): void };
+  /** session-windows.ts reads its own part of the session it is handed. */
+  sessionWindows: { reattach(key: string, session: object, sender: unknown): void };
   getCachedSession: (sessionId: string) => unknown;
 }
 
@@ -54,7 +56,7 @@ export interface LaunchHelpersDeps {
 function settleLaunches({ activeSessions, hcEngine, getCachedSession, log }: LaunchHelpersDeps, kept: string[] | null): void {
   try {
     sessionLaunches.settle(activeSessions, hcEngine ? kept : null, getCachedSession);
-  } catch (err) { log.error('[session-launches] could not let go of the launches of ended sessions', (err as Error).message); }
+  } catch (err) { log.error('[session-launches] could not let go of the launches of ended sessions', messageIn(err)); }
 }
 
 export function createLaunchHelpers(get: () => LaunchHelpersDeps) {

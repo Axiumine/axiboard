@@ -81,7 +81,7 @@ async function sweepStacked(ctx: EngineCtx, projectId: string): Promise<void> {
     .listJobs(projectId)
     .filter((job) => job.parentJobId !== undefined && job.stage !== 'queued' && !FINAL_STAGES.has(job.stage))
     .filter((job) => !ctx.inflight.has(jobKey(job)))
-    .filter((job) => store.getJob(projectId, job.parentJobId as string)?.stage === 'merged');
+    .filter((job) => store.getJob(projectId, String(job.parentJobId))?.stage === 'merged');
   for (const child of children) {
     const key = jobKey(child);
     const run = { ctx, key, epoch: ctx.epochs.get(key) ?? 0 };

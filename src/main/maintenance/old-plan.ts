@@ -7,6 +7,7 @@
 // versions of its text. What is active is left as it is, with its links.
 import type Database from 'better-sqlite3';
 import type { OldData } from '../../../shared/src/maintenance-types';
+import { present } from '../../common/present';
 
 type Of = { projectId: string; before: string };
 
@@ -29,9 +30,10 @@ const DELETIONS = [
 
 /** The phases and the todos in the archive since before a day. */
 export function countOldPlan(db: Database.Database, of: Of): Pick<OldData, 'phases' | 'todos'> {
-  return db.prepare<[Of], Pick<OldData, 'phases' | 'todos'>>(`
+  const count = db.prepare<[Of], Pick<OldData, 'phases' | 'todos'>>(`
     SELECT COALESCE(SUM(kind = 'phase'), 0) AS phases, COALESCE(SUM(kind = 'todo'), 0) AS todos
-    FROM plan_entries WHERE projectId = @projectId AND deletedAt IS NULL AND archivedAt < @before`).get(of) as Pick<OldData, 'phases' | 'todos'>;
+    FROM plan_entries WHERE projectId = @projectId AND deletedAt IS NULL AND archivedAt < @before`).get(of);
+  return present(count, 'count of the plan');
 }
 
 export function deleteOldPlan(db: Database.Database, of: Of): void {

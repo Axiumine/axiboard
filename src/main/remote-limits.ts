@@ -87,7 +87,7 @@ export function createPreAuthGate({ log, sharedAddress, maxTotal = MAX_BEFORE_HA
     waiting.delete(socket);
     socket.off('data', entry.onData);
     socket.off('close', entry.onClose);
-    const left = (perAddress.get(entry.address) as number) - 1;
+    const left = Number(perAddress.get(entry.address)) - 1;
     if (left) perAddress.set(entry.address, left);
     else perAddress.delete(entry.address);
   }

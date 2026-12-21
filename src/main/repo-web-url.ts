@@ -46,7 +46,7 @@ function decodeSegment(segment: string): string {
 /** A remote's path as its segments, without the slashes around it and the final ".git". */
 function pathSegments(remotePath: string): string[] {
   const segments = remotePath.split('/').filter(Boolean).map(decodeSegment);
-  if (segments.length) segments.push((segments.pop() as string).replace(/\.git$/, ''));
+  if (segments.length) segments.push(String(segments.pop()).replace(/\.git$/, ''));
   return segments.filter(Boolean);
 }
 

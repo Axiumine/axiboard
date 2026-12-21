@@ -439,8 +439,9 @@ function message(node: MessageNode, kind: string) {
   };
 }
 
-function reviewerOf(node: ReviewerNode | null | undefined): Reviewer | null {
-  if (!node) return null;
+const reviewerOf = (node: ReviewerNode | null | undefined): Reviewer | null => (node ? someReviewer(node) : null);
+
+function someReviewer(node: ReviewerNode): Reviewer {
   if (node.__typename === 'Team') return { kind: 'team', login: node.slug || '', name: node.name || node.slug || '' };
   return { kind: node.__typename === 'Bot' ? 'bot' : 'user', login: node.login || 'ghost', name: node.login || 'ghost', avatar: node.avatarUrl || null };
 }
@@ -556,7 +557,7 @@ function reviewers(head: HeadNode): Reviewer[] {
   const byKey = new Map<string, Reviewer>();
   for (const review of (head.latestReviews && head.latestReviews.nodes) || []) {
     if (!review || !review.author) continue;
-    const who = reviewerOf({ __typename: 'User', ...review.author }) as Reviewer;
+    const who = someReviewer({ __typename: 'User', ...review.author });
     byKey.set(`user:${who.login}`, { ...who, state: review.state || 'COMMENTED' });
   }
   for (const request of (head.reviewRequests && head.reviewRequests.nodes) || []) {
@@ -607,8 +608,8 @@ function pullRequestHead(node: HeadNode) {
     checks: (commit && commit.statusCheckRollup && commit.statusCheckRollup.state) || null,
     reactions: reactions(node.reactionGroups),
     reviewers: reviewers(node),
-    assignees: ((node.assignees && node.assignees.nodes) || []).filter(a => !!a).map(a => ({ id: a!.id, login: a!.login, avatar: a!.avatarUrl || null })),
-    labels: ((node.labels && node.labels.nodes) || []).filter(l => !!l).map(l => ({ id: l!.id, name: l!.name, color: l!.color || '', description: l!.description || '' })),
+    assignees: ((node.assignees && node.assignees.nodes) || []).filter(a => !!a).map(a => ({ id: a.id, login: a.login, avatar: a.avatarUrl || null })),
+    labels: ((node.labels && node.labels.nodes) || []).filter(l => !!l).map(l => ({ id: l.id, name: l.name, color: l.color || '', description: l.description || '' })),
     pendingReviewId: (pending && pending.id) || null,
   };
 }
@@ -623,12 +624,11 @@ async function read(
   variables: Record<string, unknown> = {},
   timeoutMs: number = pr.READ_TIMEOUT_MS,
 ): Promise<{ failure: Failure; target?: Target; data?: undefined } | { failure?: undefined; target: Target; data: GraphqlData }> {
-  const { target, failure } = await pr.targetFor(dir, remote || null) as { target?: Target; failure?: Failure };
+  const { target, failure } = await pr.targetFor(dir, remote || null);
   if (failure) return { failure };
-  const answer = await pr.graphql(target as Target, query, { owner: (target as Target).owner, repo: (target as Target).repo, ...variables }, timeoutMs) as
-    { ok: true; data: GraphqlData } | ({ ok: false } & Failure);
-  if (!answer.ok) return { failure: answer, target: target as Target };
-  return { target: target as Target, data: answer.data };
+  const answer = await pr.graphql<GraphqlData>(target, query, { owner: target.owner, repo: target.repo, ...variables }, timeoutMs);
+  if (!answer.ok) return { failure: answer, target };
+  return { target, data: answer.data };
 }
 
 function pullRequestOf(data: GraphqlData | undefined) {
@@ -733,9 +733,8 @@ export async function commits(dir: string, { remote = null, number }: PullReques
 /** One commit's files, each with its patch, in the shape of a pull request's files. */
 export async function commitFiles(dir: string, { remote = null, sha }: { remote?: string | null; sha?: unknown } = {}) {
   if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha)) return { error: 'Not a commit hash', code: 'bad-request' };
-  const { target, failure } = await pr.targetFor(dir, remote || null) as { target?: Target; failure?: Failure };
+  const { target: t, failure } = await pr.targetFor(dir, remote || null);
   if (failure) return failure;
-  const t = target as Target;
   let result: GhResult;
   try {
     result = await pr.run([
@@ -927,9 +926,8 @@ export async function readLog(target: Target, apiPath: string): Promise<GhResult
 export async function jobLog(dir: string, { remote = null, jobId, timestamps = false }: { remote?: string | null; jobId?: unknown; timestamps?: unknown } = {}) {
   const id = validJobId(jobId);
   if (!id) return { error: 'Not a job', code: 'bad-request' };
-  const { target, failure } = await pr.targetFor(dir, remote || null) as { target?: Target; failure?: Failure };
+  const { target: t, failure } = await pr.targetFor(dir, remote || null);
   if (failure) return failure;
-  const t = target as Target;
   let result: GhResult;
   try {
     result = await readLog(t, `repos/${t.owner}/${t.repo}/actions/jobs/${id}/logs`);
@@ -990,8 +988,8 @@ export async function candidates(dir: string, { remote = null, kind, query = nul
   const connection: Connection<{ id?: string; name?: string | null; login?: string; color?: string | null; description?: string | null; avatarUrl?: string | null }> =
     (kind === 'labels' ? repository.labels : repository.assignableUsers) || {};
   const items = (connection.nodes || []).filter(node => !!node).map(node => (kind === 'labels'
-    ? { id: node!.id, name: node!.name, color: node!.color || '', description: node!.description || '' }
-    : { id: node!.id, login: node!.login, name: node!.name || '', avatar: node!.avatarUrl || null }));
+    ? { id: node.id, name: node.name, color: node.color || '', description: node.description || '' }
+    : { id: node.id, login: node.login, name: node.name || '', avatar: node.avatarUrl || null }));
   return { ok: true, kind, items, totalCount: connection.totalCount || 0 };
 }
 
@@ -999,9 +997,8 @@ export async function candidates(dir: string, { remote = null, kind, query = nul
 export async function renderMarkdown(dir: string, { remote = null, text }: { remote?: string | null; text?: unknown } = {}) {
   if (typeof text !== 'string' || text.length > MAX_MARKDOWN) return { error: 'The text is longer than GitHub allows', code: 'bad-request' };
   if (!text.trim()) return { ok: true, html: '' };
-  const { target, failure } = await pr.targetFor(dir, remote || null) as { target?: Target; failure?: Failure };
+  const { target: t, failure } = await pr.targetFor(dir, remote || null);
   if (failure) return failure;
-  const t = target as Target;
   let result: GhResult;
   try {
     result = await pr.run(['api', '--hostname', t.host, '--method', 'POST', 'markdown', '--input', '-'], {

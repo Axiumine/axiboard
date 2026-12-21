@@ -127,7 +127,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     },
   };
   const nothing = () => {};
-  const context = vm.createContext({
+  const context = vm.createContext({ ...require(srcPaths.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
     URL, SettingsModel: require(srcPaths.file('public/settings-model.js')), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
     // The app's start calls app/start-theme.ts.
     require: name => require(name.startsWith('./app/') ? srcPaths.fromMain(name) : name), process, path,
@@ -669,7 +669,7 @@ async function startWholeApp(root, home) {
   const ipcMain = { handle() {}, on() {} };
   registry.install(ipcMain);
   const captured = {};
-  const context = vm.createContext({
+  const context = vm.createContext({ ...require(P.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
     URL, SettingsModel: load('public/settings-model'), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
     require: name => (name.startsWith('.') ? require(P.fromMain(name)) : require(name)),
     path, fs, os: require('node:os'), process, console, log, ipcMain, activeSessions, userNotifications: { send: (...sent) => ({ sent }) },

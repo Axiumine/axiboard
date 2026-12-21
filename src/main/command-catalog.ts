@@ -15,6 +15,7 @@
 // palette starts no process.
 
 import { catalogClis } from './harnesses/commands';
+import { messageOf } from '../common/unknown-values';
 
 /** One line of the catalog (the shape is in shared/command-catalog-model.d.ts). */
 export interface CatalogEntry {
@@ -119,11 +120,11 @@ export function createCommandCatalog({
     try {
       value = { entries: scan({ cwd: ctx.projectPath, addDirs: ctx.addDirs || [], ...(ctx.configDir !== undefined ? { configDir: ctx.configDir } : {}) }) || [] };
     } catch (err) {
-      value = { entries: [], note: `Your own commands could not be read: ${(err as Error).message}` };
+      value = { entries: [], note: `Your own commands could not be read: ${messageOf(err)}` };
     }
     localCache.set(key, { at: now(), value });
     // Keep the cache small: one entry per folder seen lately.
-    if (localCache.size > 50) localCache.delete(localCache.keys().next().value as string);
+    if (localCache.size > 50) for (const oldest of [...localCache.keys()].slice(0, 1)) localCache.delete(oldest);
     return value;
   }
 

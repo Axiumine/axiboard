@@ -24,9 +24,9 @@ import { arrayOf, fields, isBool, isPath, isString, isText, oneOf, optional, typ
 // Free text a phone may also clear: a template, a command, a lock reason.
 const isId = isString(200);
 // The service resolves a relative path or ~ itself (resolveUserPath).
-const isFolder: Check = v => isString(4096)(v) && !(v as string).startsWith('-');
+const isFolder: Check = v => typeof v === 'string' && isString(4096)(v) && !v.startsWith('-');
 // A ref or a hash, never something git could read as an option.
-const isRev: Check = v => isString(300)(v) && !(v as string).startsWith('-');
+const isRev: Check = v => typeof v === 'string' && isString(300)(v) && !v.startsWith('-');
 
 // Same as COMMAND_LENGTH_MAX in worktrees.js.
 const COMMAND_LENGTH_MAX = 2000;

@@ -71,7 +71,11 @@ const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowe
 /** The project an agent named, by its id or by its name, or null. */
 const projectNamed = <P extends Project>(rows: P[], given: string): P | null => rows.find(row => row.id === given) ?? rows.find(row => sameName(row.name, given)) ?? null;
 /** Said only when it holds: most rows have none of it. */
-const ifSo = <K extends string>(key: K, value: unknown): Partial<Record<K, true>> => (value ? { [key]: true } as Record<K, true> : {});
+const ifSo = <K extends string>(key: K, value: unknown): Partial<Record<K, true>> => {
+  const said: Partial<Record<K, true>> = {};
+  if (value) said[key] = true;
+  return said;
+};
 
 const modifiedAt = (row: ProjectSessionRow): number => new Date(row.modified || 0).getTime();
 const activity = ({ modified }: SessionRow): { modified?: string } => (modified ? { modified: new Date(modified).toISOString() } : {});

@@ -10,8 +10,6 @@ import { parseMarkdownLink } from '../markdown-links';
 import { inputObject } from './tool-details';
 import type { ChatItem } from './transcript';
 
-type ToolItem = Extract<ChatItem, { kind: 'tool' }>;
-
 // Kinds of file a path in `code` ends in. Without a slash or an extension
 // from here, `code` is taken for code: `useState`, `/compact`, `0.0.0.0`.
 const EXTENSIONS = new Set([
@@ -60,11 +58,10 @@ function pathsInText(text: string): (string | TextPath)[] {
   let from = 0;
   for (const match of text.matchAll(/\S+/g)) {
     const word = match[0];
-    const lead = /^[(["'«“‘<]*/.exec(word)![0].length;
-    const trail = /[)\]"'»”’>.,;:!?]*$/.exec(word.slice(lead))![0].length;
-    const path = word.slice(lead, word.length - trail);
+    const opened = word.replace(/^[(["'«“‘<]*/, '');
+    const path = opened.replace(/[)\]"'»”’>.,;:!?]*$/, '');
     if (!path || !looksLikePath(path)) continue;
-    const start = match.index! + lead;
+    const start = match.index + word.length - opened.length;
     if (start > from) parts.push(text.slice(from, start));
     parts.push({ path });
     from = start + path.length;
@@ -106,7 +103,7 @@ function planTitle(text: string): string {
 /** The plan an ExitPlanMode call put up for approval, or null for any other item. */
 function planOf(item: ChatItem): PlanRef | null {
   if (item.kind !== 'tool' || item.name !== 'ExitPlanMode') return null;
-  const value = inputObject((item as ToolItem).input);
+  const value = inputObject(item.input);
   const text = typeof value?.plan === 'string' ? value.plan : '';
   const file = typeof value?.planFilePath === 'string' && value.planFilePath ? value.planFilePath : null;
   if (!text.trim() && !file) return null;

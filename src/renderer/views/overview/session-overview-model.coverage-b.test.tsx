@@ -35,6 +35,7 @@ const ctx = ({ running = [], needing = [], open = 'all', ...rest }: CtxPatch = {
   timeOf: s => Date.parse(s.modified),
   folderOf: s => ({ key: s.projectPath, label: s.projectPath.split('/').pop() ?? '' }),
   projectOf: s => s.project ?? null,
+  launchGroupOf: () => ({ key: 'you', label: 'Started by you' }),
   now: NOW,
   visibleCount: 10,
   maxAgeDays: 30,

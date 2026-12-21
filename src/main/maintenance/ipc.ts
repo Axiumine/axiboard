@@ -5,6 +5,7 @@
 // from a page and is checked here.
 import type { OldDataPart } from '../../../shared/src/maintenance-types';
 import { OLD_PARTS } from '../../../shared/src/old-data';
+import { isList } from '../../common/unknown-values';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { OldProjectData } from './old-data';
 import type { DatabaseMaintenance } from './service';
@@ -34,7 +35,7 @@ export function registerMaintenance(ipcMain: IpcMainLike, { guarded }: Pick<Wrap
   ipcMain.handle('get-project-data', guarded((projectId: unknown, day: unknown) => (isKnown(projectId) ? oldData.state(projectId, dayIn(day)) : NO_PROJECT)));
   ipcMain.handle('delete-old-project-data', guarded(async (projectId: unknown, day: unknown, asked: unknown) => {
     if (!isKnown(projectId)) return NO_PROJECT;
-    const parts = Array.isArray(asked) ? asked.filter((part): part is OldDataPart => PARTS.has(part)) : [];
+    const parts = isList(asked) ? asked.filter((part): part is OldDataPart => PARTS.has(part)) : [];
     if (parts.length === 0) return NO_PARTS;
     const answer = await oldData.remove(projectId, dayIn(day) ?? '', parts);
     changed();

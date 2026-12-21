@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { parentPort, workerData } from 'worker_threads';
+import * as threads from 'worker_threads';
 import type { Harness, SessionRow } from '../main/harnesses/types';
+import { messageOf } from '../common/unknown-values';
 const { getHarness } = require('../main/harnesses') as { getHarness(harnessId?: string): Harness };
 
 interface ReadTranscriptsData {
@@ -13,9 +14,10 @@ interface ReadTranscriptsData {
   }[];
 }
 
-if (!parentPort) throw new Error('read-transcripts must run in a worker thread');
-const port = parentPort;
-const data: ReadTranscriptsData = workerData;
+if (!threads.parentPort) throw new Error('read-transcripts must run in a worker thread');
+const port = threads.parentPort;
+// What the thread was started with (session-cache.ts). Node declares it as anything.
+const data: ReadTranscriptsData = Reflect.get(threads, 'workerData');
 
 // Reads the transcripts a reconcile pass planned, one folder at a time, and
 // reports each folder as soon as it is read. The main thread owns the
@@ -30,7 +32,7 @@ data.plans.forEach((plan, index) => {
     }
     port.postMessage({ type: 'folder', index, sessions });
   } catch (err) {
-    port.postMessage({ type: 'folder', index, error: (err as Error).message });
+    port.postMessage({ type: 'folder', index, error: messageOf(err) });
   }
 });
 port.postMessage({ type: 'done' });

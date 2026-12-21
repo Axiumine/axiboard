@@ -71,4 +71,4 @@ class UnsavedClose implements UnsavedCloseLike {
   }
 }
 
-module.exports = { UnsavedClose };
+Object.assign(module, { exports: { UnsavedClose } }); // module.exports itself would be untyped (`any`)

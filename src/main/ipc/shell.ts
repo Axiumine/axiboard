@@ -10,13 +10,14 @@ import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import type { IpcMainLike } from './handler-types';
 import { register as registerPageLog } from './page-log';
+import { messageIn } from '../../common/unknown-values';
 
 export interface ShellDeps {
   log: { info(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void };
-  shell: Pick<Shell, 'openExternal' | 'openPath'>;
+  shell: Pick<Shell, 'openExternal' | 'openPath' | 'showItemInFolder'>;
   path: Pick<typeof PathModule, 'resolve'>;
   fs: Pick<typeof FsModule, 'existsSync' | 'statSync'>;
-  revealFile(filePath: unknown, options: { shell: Pick<Shell, 'openExternal' | 'openPath'> }): object;
+  revealFile(filePath: unknown, options: { shell: Pick<Shell, 'showItemInFolder'> }): object;
 }
 
 export function register(ipcMain: IpcMainLike, get: () => ShellDeps): void {
@@ -38,7 +39,7 @@ export function register(ipcMain: IpcMainLike, get: () => ShellDeps): void {
       const err = await shell.openPath(resolved);
       return err ? { error: err } : { ok: true };
     } catch (err) {
-      return { error: (err as Error).message };
+      return { error: messageIn(err) };
     }
   });
 
@@ -48,7 +49,7 @@ export function register(ipcMain: IpcMainLike, get: () => ShellDeps): void {
     try {
       return { ok: true, ...revealFile(filePath, { shell }) };
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 }

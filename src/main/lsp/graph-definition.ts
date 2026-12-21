@@ -8,6 +8,7 @@
 // not in the graph says so, and is not indexed from here.
 
 import path from 'path';
+import { fieldOf, saidBy } from '../../common/unknown-values';
 
 /** A symbol of the code graph, as knowledge-model.js reads it. */
 export interface GraphSymbol {
@@ -65,8 +66,8 @@ export async function findDefinitionInGraph({ folderOf, query }: GraphDefinition
   try {
     result = await query(place.projectId, place.folder, 'search_graph', { name_pattern: `^${escapeRegex(name)}$`, limit: MAX_RESULTS });
   } catch (err) {
-    const e = err as { code?: string; message: string };
-    return { error: e.code || 'error', message: e.message };
+    const code: unknown = fieldOf(err, 'code') || 'error';
+    return { error: String(code), message: saidBy(err) };
   }
   const items = KnowledgeModel.searchResults(result).items;
   // Symbols the search found without their lines: ask for them.

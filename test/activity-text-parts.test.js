@@ -261,3 +261,9 @@ test('prices: over the size of the window the long rates are used', () => {
   assert.equal(costOf('claude-haiku-5-5', { ...small, input: 100_000 }), 0.01 + 0.5);
   assert.equal(costOf('claude-haiku-5-5', { ...small, input: 100_001 }), 100_001 * 0.5 / 1e6 + 2.5);
 });
+
+test('a signal is named by what it is about', () => {
+  assert.equal(text.signalName({ kind: 'throwaway-script', subject: 'Python' }), 'Scripts in Python, written in the command');
+  for (const kind of ['retried', 'failing-tool']) assert.equal(text.signalName({ kind, subject: 'Bash' }), text.toolLabel('Bash'), kind);
+  for (const kind of ['repeated-command', 'reread-file']) assert.equal(text.signalName({ kind, subject: 'src/a.ts' }), 'src/a.ts', kind);
+});

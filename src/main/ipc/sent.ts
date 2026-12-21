@@ -14,6 +14,7 @@ import type { SendAnswer, SendTarget, SendTo } from '../../../shared/src/send-mo
 import type { SentCenter } from '../sent-center';
 import type { SentFiles } from '../sent-files';
 import type { IpcMainLike } from './handler-types';
+import { isList, saidBy } from '../../common/unknown-values';
 
 export interface SentIpcDeps {
   sent: Pick<SentCenter, 'targets' | 'sendFromHere'>;
@@ -39,7 +40,7 @@ async function describe(file: string): Promise<PickedFile> {
   }
 }
 
-const pathsOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string' && path.isAbsolute(one)) : []);
+const pathsOf = (value: unknown): string[] => (isList(value) ? value.filter((one): one is string => typeof one === 'string' && path.isAbsolute(one)) : []);
 
 async function choose({ dialog, BrowserWindow: windows }: SentIpcDeps, page: IpcMainInvokeEvent['sender']): Promise<PickedFile[]> {
   const win = windows.fromWebContents(page);
@@ -61,7 +62,7 @@ async function save({ files, dialog, BrowserWindow: windows, downloads }: SentIp
     await fs.promises.copyFile(found.file, filePath, fs.constants.COPYFILE_FICLONE);
     return { saved: filePath };
   } catch (err) {
-    return { error: `${found.name} was not saved: ${(err as Error).message}` };
+    return { error: `${found.name} was not saved: ${saidBy(err)}` };
   }
 }
 

@@ -147,7 +147,7 @@ export function createTaskManager(options: TaskManagerOptions) {
 
   function trimBuffer(run: Run): void {
     while (run.outputBufferSize > MAX_BUFFER_SIZE && run.outputBuffer.length > 1) {
-      run.outputBufferSize -= Buffer.byteLength(run.outputBuffer.shift() as string);
+      run.outputBufferSize -= Buffer.byteLength(String(run.outputBuffer.shift()));
     }
   }
 
@@ -494,7 +494,7 @@ export function createTaskManager(options: TaskManagerOptions) {
     startedAt: number | null;
     stopRequested: boolean;
   }> {
-    const out = [];
+    const out: ReturnType<typeof listProcesses> = [];
     for (const run of runs.values()) {
       if (run.state !== 'running' || run.virtual || !run.process?.pid) continue;
       out.push({

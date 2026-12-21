@@ -14,7 +14,7 @@ const path = require('node:path');
 
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages');
+const { legacyOrClassic } = require('../../classic/pages'), { loadPage } = require('./page-helpers');
 const OVERVIEW_DIR = path.join(DESKTOP, 'src/renderer/views/overview');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
@@ -116,7 +116,7 @@ async function loadPanelPage(golden, opts = {}) {
   /** @type {string[]} */
   const log = [];
   const harnesses = [{ id: 'claude', enabled: true }, { id: 'codex', enabled: true }, { id: 'opencode', enabled: false }];
-  const /** @type {PanelEnv} */ env = await golden.loadLegacy({
+  const /** @type {PanelEnv} */ env = await loadPage({
     html,
     primitives: false,
     localStorage: opts.localStorage || {},

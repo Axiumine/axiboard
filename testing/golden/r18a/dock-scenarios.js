@@ -15,7 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const LEGACY_DIR = path.resolve(__dirname, '../../../src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages'), { sessionIds } = require('./ids');
+const { legacyOrClassic } = require('../../classic/pages'), { loadPage, sessionIds } = require('./page-helpers');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
 const PAGE = `<!doctype html><html><head></head><body>
@@ -52,7 +52,7 @@ async function loadDockPage(golden, { sessions = 5, running, localStorage = {}, 
   /** @type {string[]} */
   const log = [];
   const ids = sessionIds(sessions);
-  const /** @type {import('./types').PageEnv<import('./types').OverviewWindow>} */ env = await golden.loadLegacy({
+  const /** @type {import('./types').PageEnv<import('./types').OverviewWindow>} */ env = await loadPage({
     html,
     scripts,
     primitives: false,

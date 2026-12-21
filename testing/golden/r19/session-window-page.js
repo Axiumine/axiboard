@@ -27,7 +27,7 @@ const path = require('node:path');
 
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages');
+const { legacyOrClassic } = require('../../classic/pages'), { loadPage } = require('../r18a/page-helpers');
 const { plain } = require('./common');
 
 const PAGE = `<!doctype html><html><head></head><body>
@@ -110,7 +110,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
   /** What beforeScripts keeps for the scenarios. @type {{ tools?: { makeEntry: import('./types').MakeEntry, know: import('./types').Know }, original?: Record<import('./types').SessionKey, unknown> }} */
   const kept = {};
   /** @type {import('./types').WindowEnv} */
-  const env = await golden.loadLegacy({
+  const env = await loadPage({
     html,
     url,
     primitives: false,

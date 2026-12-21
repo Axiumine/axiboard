@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 /// <reference lib="dom" />
-import type { LegacyEnv } from '../types';
+import type { LegacyEnv, LegacyOptions } from '../types';
 // Types of the golden test pages of the Overview (overview-page.js, dock-scenarios.js, panel-page.js) and of the
 // scenarios that drive them, shared with the pages of R19, R21 and R22b. Declarations only: import('./types').X.
 
@@ -43,9 +43,13 @@ export type PageDocument = PageQueries & {
 } & Document;
 
 /** The env of a test page (testing/golden/types.d.ts), with the page's own window. An interface, so R18b can add to it. */
-export interface PageEnv<W> extends LegacyEnv<W> {
+export interface PageEnv<W> extends Omit<LegacyEnv, 'window' | 'run'> {
   window: W;
+  run<T>(fn: (window: W) => T): Promise<T>;
 }
+
+/** loadLegacy's options, for a page whose beforeScripts reads its own window (r18a/page-helpers.js). */
+export type PageOptions<W> = Omit<LegacyOptions, 'beforeScripts'> & { beforeScripts?: (env: PageEnv<W>) => void };
 
 // ---- the app's data, as far as the pages make it ----
 
@@ -60,7 +64,7 @@ export interface PageSession extends Partial<{ runtime: string | undefined }> {
   messageCount?: number;
   commands?: boolean;
   improve?: boolean;
-  archived?: boolean;
+  archived?: boolean | number;
 }
 
 export interface PageTerminal {

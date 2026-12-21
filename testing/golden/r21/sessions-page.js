@@ -29,7 +29,7 @@ process.env.TZ = 'UTC';
 
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages');
+const { legacyOrClassic } = require('../../classic/pages'), { loadPage } = require('../r18a/page-helpers');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
 const PAGE = `<!doctype html><html><head><title>Axiboard</title></head><body>
@@ -176,7 +176,7 @@ async function loadSessionsPage(golden, opts = {}) {
   let lastMenu = null;
 
   /** @type {import('./types').SidebarEnv<import('./types').SessionsWindow>} */
-  const env = await golden.loadLegacy({
+  const env = await loadPage({
     html,
     primitives: false,
     localStorage: opts.localStorage || {},

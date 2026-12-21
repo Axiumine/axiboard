@@ -29,7 +29,7 @@ const crypto = require('node:crypto');
 
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages'), { sessionIds } = require('./ids');
+const { legacyOrClassic } = require('../../classic/pages'), { loadPage, sessionIds } = require('./page-helpers');
 const OVERVIEW_DIR = path.join(DESKTOP, 'src/renderer/views/overview');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
@@ -190,7 +190,7 @@ async function loadOverviewPage(golden, opts = {}) {
   const geometry = { cols: 2, width: 0, height: 0 };
   const harnesses = [{ id: 'claude', enabled: true }, { id: 'codex', enabled: true }, { id: 'opencode', enabled: false }];
 
-  const /** @type {import('./types').PageEnv<import('./types').OverviewWindow>} */ env = await golden.loadLegacy({
+  const /** @type {import('./types').PageEnv<import('./types').OverviewWindow>} */ env = await loadPage({
     html,
     primitives: false,
     localStorage: opts.localStorage || {},

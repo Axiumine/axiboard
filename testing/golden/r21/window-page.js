@@ -47,7 +47,7 @@ process.env.TZ = 'UTC';
 
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages');
+const { legacyOrClassic } = require('../../classic/pages'), { loadPage } = require('../r18a/page-helpers');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
 const ICON = '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M0 0"/></svg>';
@@ -222,7 +222,7 @@ async function loadWindowPage(golden, opts = {}) {
     return win;
   };
 
-  env = await golden.loadLegacy({
+  env = await loadPage({
     html,
     url: 'http://localhost/index.html',
     primitives: false,

@@ -33,7 +33,7 @@ export type Page =
   | { kind: 'run'; runId: number; attempt: number | null; tab: string }
   | { kind: 'job'; runId: number; jobId: number; attempt: number | null }
   | { kind: 'file'; path: string; ref: string }
-  | { kind: 'caches' | 'runners' | 'deployments' };
+  | { kind: 'caches' | 'runners' | 'pending' | 'deployments' };
 
 export interface Notice { kind: 'ok' | 'error' | 'busy'; text: string }
 

@@ -6351,13 +6351,13 @@
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/no-nested-template-literals": {
       "count": 2
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 10
+      "count": 8
     }
   },
   "src/renderer/views/actions/manage/confirm.tsx": {

@@ -6,8 +6,9 @@
 // and replacing all of them, the ones of a file, or one match.
 //
 // Which files: in a Git checkout, the ones Git knows plus the untracked ones it
-// does not ignore (git ls-files), so .gitignore is respected; elsewhere, every
-// file but the folders a code editor leaves out (node_modules, .git, …).
+// does not ignore (git ls-files), so .gitignore is respected; with includeIgnored,
+// the ignored ones too (a .env), but the dependency and build folders. Elsewhere,
+// every file but the folders a code editor leaves out (node_modules, .git, …).
 // Binary files and files over 2 MB are not searched.
 //
 // The work runs in a worker thread (workers/search-files.js), so a big folder
@@ -21,6 +22,7 @@ import type { Worker as WorkerThread } from 'worker_threads';
 import { writeFileThrough } from './atomic-write';
 import { beginWrite, changesOf, createGate, endWrite, requestStop } from './replace-gate';
 import type { ReplaceGate } from './replace-gate';
+import { outsideToolFolders } from './search-ignored';
 import { fieldsOf, messageOf as errorMessage, isList } from '../common/unknown-values';
 
 /** What this module uses of the search helpers the window shares (shared/src/text-search.ts). */
@@ -43,6 +45,8 @@ interface SearchOptions {
   preserveCase: boolean;
   include: string;
   exclude: string;
+  /** Also the files .gitignore ignores, outside the folders tools fill (search-ignored.ts). */
+  includeIgnored: boolean;
   maxResults: number;
 }
 
@@ -98,6 +102,7 @@ export interface RawSearchOptions {
   preserveCase?: unknown;
   include?: unknown;
   exclude?: unknown;
+  includeIgnored?: unknown;
   maxResults?: unknown;
   replace?: unknown;
   files?: unknown;
@@ -141,9 +146,9 @@ const SKIPPED_NAMES = new Set(['.git', '.svn', '.hg', 'CVS', '.DS_Store', 'Thumb
 
 // --- Which files ---
 
-function gitFiles(root: string): string[] | null {
+function gitFiles(root: string, which: string[]): string[] | null {
   try {
-    const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    const out = execFileSync('git', ['ls-files', '-z', ...which, '--exclude-standard'], {
       cwd: root, maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
       env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' },
     });
@@ -171,9 +176,11 @@ function walkFiles(root: string): string[] {
   return out.sort();
 }
 
-/** The folder's files, relative with '/' separators, in a stable order. */
-export function listFiles(root: string): string[] {
-  const files = gitFiles(root) || walkFiles(root);
+/** The folder's files, relative with '/' separators, in a stable order; with `includeIgnored`, the ones .gitignore ignores too. */
+export function listFiles(root: string, includeIgnored = false): string[] {
+  const known = gitFiles(root, ['--cached', '--others']);
+  const ignored = known && includeIgnored ? outsideToolFolders(gitFiles(root, ['--others', '--ignored'])) : [];
+  const files = known ? known.concat(ignored) : walkFiles(root);
   // A node_modules committed to the repository is still left out, as VS Code does.
   return files.filter(rel => !rel.split('/').some(part => SKIPPED_NAMES.has(part))).slice(0, MAX_FILES).sort();
 }
@@ -199,6 +206,7 @@ function normalizeOptions(opts: RawSearchOptions = {}): SearchOptions {
     preserveCase: !!opts.preserveCase,
     include: typeof opts.include === 'string' ? opts.include : '',
     exclude: typeof opts.exclude === 'string' ? opts.exclude : '',
+    includeIgnored: !!opts.includeIgnored,
     maxResults: typeof opts.maxResults === 'number' && Number.isInteger(opts.maxResults) && opts.maxResults > 0 ? Math.min(opts.maxResults, DEFAULT_MAX_RESULTS) : DEFAULT_MAX_RESULTS,
   };
 }
@@ -227,7 +235,7 @@ export function searchRoot(root: string, rawOptions: RawSearchOptions | undefine
   let matchCount = 0;
   let limitHit = false;
   let timedOut = false;
-  for (const rel of listFiles(root)) {
+  for (const rel of listFiles(root, options.includeIgnored)) {
     if (include && !include(rel)) continue;
     if (exclude && exclude(rel)) continue;
     if (Date.now() > deadline) { timedOut = true; break; }

@@ -97,6 +97,33 @@ describe('the query form', () => {
   });
 });
 
+describe('Include ignored files', () => {
+  test('the button is always on the form; it searches again with the files Git ignores, and the choice is kept', async () => {
+    const searchProjectFiles = vi.fn(() => Promise.resolve({ ok: true, files: [] }));
+    (window as unknown as { api: unknown }).api = { platform: 'linux', searchProjectFiles };
+    const container = formIn();
+    const s = search.filesSearchState(project, ROOT);
+    s.query = 'API_KEY';
+    await search.runFilesSearch(project, ROOT, container);
+    expect(searchProjectFiles).toHaveBeenLastCalledWith(ROOT, expect.objectContaining({ query: 'API_KEY', includeIgnored: false }));
+    expect(pick(container, '.ws-search-summary').textContent).toBe('No results found. Files ignored by Git are not searched: turn on “Include ignored files” to look in them too.');
+    const button = pick(container, '.ws-search-opt[data-opt="includeIgnored"]');
+    expect(button.textContent).toBe('Include ignored files');
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    await vi.waitFor(() => { expect(searchProjectFiles).toHaveBeenLastCalledWith(ROOT, expect.objectContaining({ includeIgnored: true })); });
+    await vi.waitFor(() => { expect(pick(container, '.ws-search-summary').textContent).toBe('No results found. Check the files to include and to exclude.'); });
+    expect(search.filesSearchState(project, '/demo/beta').includeIgnored).toBe(true);
+    search.renderFilesSearch(project, ROOT, container);
+    expect(pick(container, '.ws-search-ignored').classList.contains('on')).toBe(true);
+  });
+
+  test('a search handed over by another view opens with what it looks for', () => {
+    search.openFilesSearch(project, { root: ROOT, include: '*.env', find: { query: 'API_KEY', isRegex: true, includeIgnored: true } });
+    expect(search.filesSearchState(project, ROOT)).toMatchObject({ query: 'API_KEY', isRegex: true, includeIgnored: true, include: '*.env', showDetails: true, pending: true });
+  });
+});
+
 describe('painting the summary and the results', () => {
   test('without a container, or without a summary or results element, there is nothing to draw', () => {
     const s = search.filesSearchState(project, ROOT);

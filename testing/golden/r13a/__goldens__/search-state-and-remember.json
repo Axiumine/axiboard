@@ -8,6 +8,7 @@
     "preserveCase": false,
     "include": "",
     "exclude": "",
+    "includeIgnored": false,
     "showReplace": false,
     "showDetails": false,
     "results": null,
@@ -30,6 +31,7 @@
     "preserveCase": false,
     "include": "src/**, *.md",
     "exclude": "dist \"x\"",
+    "includeIgnored": false,
     "showReplace": true,
     "showDetails": true
   },
@@ -42,6 +44,7 @@
     "preserveCase": false,
     "include": "src/**, *.md",
     "exclude": "dist \"x\"",
+    "includeIgnored": false,
     "showReplace": true,
     "showDetails": true,
     "results": null,

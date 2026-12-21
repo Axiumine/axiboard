@@ -11,7 +11,7 @@
 import { launchNewSession } from '../../app/shell/open-session';
 import { openFormDialog } from '../../ui/form-dialog';
 import { resolveDefaultSessionOptions } from '../dialogs/session-launch';
-import { projectEditors, filesState, filesUi, openFileInProjectEditor } from '../project-files/files-tab';
+import { projectEditors, filesEnv, filesState, filesUi, openFileInProjectEditor } from '../project-files/files-tab';
 import { showProjectTab } from '../project-page/routing';
 import { flashSaved } from '../project-page/settings';
 import { projectViewerEl } from '../project-page/shell-state';
@@ -40,6 +40,8 @@ export interface KnPageDeps {
   filesUi(project: unknown): { root?: string } | null | undefined;
   filesState(project: unknown, root: string): { selected?: string } | null | undefined;
   openFileInProjectEditor(project: unknown, rel: string, options: { root: string }): unknown;
+  /** The Files tab's Search view over a folder, with what to find. */
+  openFilesSearch(project: unknown, options: Parameters<typeof filesEnv.openFilesSearch>[1]): void;
   gitGraphOpenDialog(options: Parameters<typeof openFormDialog>[0]): ReturnType<typeof openFormDialog>;
   flashSaved(el: HTMLElement | null | undefined): unknown;
 }
@@ -58,6 +60,7 @@ export const pageDeps: KnPageDeps = {
   filesUi: (project) => filesUi(project as Loose) as unknown as { root?: string },
   filesState: (project, root) => filesState(project as Loose, root) as unknown as { selected?: string },
   openFileInProjectEditor: (project, rel, options) => openFileInProjectEditor(project as Loose, rel, options),
+  openFilesSearch: (project, options) => { filesEnv.openFilesSearch(project as Loose, options); },
   // The form dialog under the name the pages call it (git-graph/dialogs gitGraphOpenDialog).
   gitGraphOpenDialog: (options) => openFormDialog(options),
   flashSaved: (el) => flashSaved(el),

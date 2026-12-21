@@ -121,7 +121,7 @@ function SearchToggle({ opt, label, icon, on }: { opt: string; label: string; ic
 export interface SearchFormProps {
   query: string; replace: string; include: string; exclude: string;
   showReplace: boolean; showDetails: boolean;
-  matchCase: boolean; wholeWord: boolean; isRegex: boolean; preserveCase: boolean;
+  matchCase: boolean; wholeWord: boolean; isRegex: boolean; preserveCase: boolean; includeIgnored: boolean;
   /** The shortcut of each action, as this platform writes it. */
   keys: { matchCase: string; wholeWord: string; isRegex: string; preserveCase: string; replaceAll: string };
   icons: { replaceToggle: string; matchCase: string; wholeWord: string; isRegex: string; preserveCase: string; replaceAll: string; details: string };
@@ -152,6 +152,7 @@ export function SearchForm(p: SearchFormProps) {
             <button type="button" className="ws-search-opt ws-replace-all" title={`Replace All (${p.keys.replaceAll})`} aria-label="Replace All"><Html html={p.icons.replaceAll} /></button>
           </div>
           <div className="ws-search-details-row">
+            <button type="button" className={`ws-search-opt ws-search-ignored${p.includeIgnored ? ' on' : ''}`} data-opt="includeIgnored" title="Also search the files Git ignores, such as .env (not node_modules, nor build folders)" aria-pressed={p.includeIgnored}>Include ignored files</button>
             <button type="button" className={`ws-search-details-toggle${p.showDetails ? ' on' : ''}`} aria-expanded={p.showDetails} title="Toggle Search Details" aria-label="Toggle Search Details"><Html html={p.icons.details} /></button>
           </div>
           <div className="ws-search-details" hidden={!p.showDetails}>

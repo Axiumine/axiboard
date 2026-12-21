@@ -12,6 +12,12 @@ import { readSignals, type SignalDeps, type SignalHarness, type SignalSession } 
 import { launchEngineOf, sessionLaunches } from './session-launches';
 import { attempt } from './steps';
 
+/** The mouse modes a program has on ('' for none): which events it hears, and how they are written. */
+interface MouseModes {
+  tracking: string;
+  encoding: string;
+}
+
 interface WiredSession extends SignalSession {
   pty: {
     onData(listener: (data: string) => void): void;
@@ -24,6 +30,7 @@ interface WiredSession extends SignalSession {
   /** The escape sequence the last chunk ended in the middle of. */
   _escapeCarry?: string;
   altScreen?: boolean;
+  mouse?: MouseModes;
   _suppressBuffer?: boolean;
   outputBuffer: string[];
   outputBufferSize: number;
@@ -75,6 +82,32 @@ function trackAltScreen(session: WiredSession, text: string, say: (now: 'ON' | '
     session.altScreen = on;
   }
   if (last !== -1) say(session.altScreen ? 'ON' : 'OFF');
+}
+
+const MOUSE_TRACKING = new Set(['9', '1000', '1002', '1003']);
+const MOUSE_ENCODINGS = new Set(['1006', '1016']);
+
+/**
+ * The mouse modes, from the marks in some output, as xterm reads them: the last
+ * one set counts, and turning any off turns its kind off. A program sets them
+ * once, and the replay buffer soon loses that: a phone's replay sets them again
+ * (terminal-fanout.ts).
+ */
+function trackMouse(session: WiredSession, text: string): void {
+  // eslint-disable-next-line no-control-regex -- the marks start with ESC
+  for (const [, modes = '', end] of text.matchAll(/\x1b\[\?([\d;]+)([hl])/g)) {
+    for (const mode of modes.split(';')) {
+      const now = end === 'h' ? mode : '';
+      if (MOUSE_TRACKING.has(mode)) session.mouse = { encoding: '', ...session.mouse, tracking: now };
+      else if (MOUSE_ENCODINGS.has(mode)) session.mouse = { tracking: '', ...session.mouse, encoding: now };
+    }
+  }
+}
+
+/** The modes a replay needs: the alternate screen and the mouse. */
+function trackModes(session: WiredSession, text: string, say: (now: 'ON' | 'OFF') => void): void {
+  trackAltScreen(session, text, say);
+  trackMouse(session, text);
 }
 
 /** What an ended session needs to be told that it is over. */
@@ -205,8 +238,8 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
         log.info(`[BEL] session=${currentId}`);
       }
 
-      // Track alternate screen mode (only if data contains the marker)
-      if (text.includes('\x1b[?')) trackAltScreen(session, text, now => log.info(`[altscreen] session=${currentId} ${now}`));
+      // Track alternate screen and mouse modes (only if data contains the marker)
+      if (text.includes('\x1b[?')) trackModes(session, text, now => log.info(`[altscreen] session=${currentId} ${now}`));
 
       // Buffer output (skip resize-triggered redraws for plain terminals)
       if (!session._suppressBuffer) {

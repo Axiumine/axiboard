@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A Claude session is no longer said to have finished while it still works: Claude Code 2.1.348 marks its title idle in the middle of a turn, and Axiboard now waits for the end its progress report gives, so the real end of the turn is announced.
 - On a new install, a project made before any Claude session shows in the list, and so do projects whose folders have no session yet, as soon as the first index of the sessions is done.
+- Axiboard Mobile: a drag on the terminal scrolls a program that fills the screen (Claude Code in full screen, OpenCode, vim) back to the start of its history. It moved only the part of the screen that does not fit on the phone.
 
 ## [1.20.1] - 2026-12-21
 

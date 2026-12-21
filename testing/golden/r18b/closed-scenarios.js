@@ -31,41 +31,41 @@
 //    failed answer is asked again no sooner than 60 s later (when a draw or the
 //    observer asks) and a changed `modified` asks again at once.
 const { loadOverviewPage, mouse, key } = require('../r18a/overview-page');
-const { runPage, saved, legacyExists, GOLDENS } = require('./common');
+const { runPage, saved, legacyExists, GOLDENS, must } = require('./common');
 
 /** Whether the legacy script is the one under test (phase A) or the module has replaced it (phase B). */
 const legacyClosed = () => legacyExists('session-overview-closed.js');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, import('./types').Scenario>} */
 const SCENARIOS = {};
 
 const CARDS = '.ov-cards';
-const closedOpts = (/** @type {object} */ more = {}) => ({
-  ready: true, visibleCount: 2, state: () => /** @type {any} */ ('closed'),
+const closedOpts = (/** @type {import('./types').OverviewOptions} */ more = {}) => /** @satisfies {import('./types').OverviewOptions} */ ({
+  ready: true, visibleCount: 2, state: () => 'closed',
   localStorage: saved({ includeClosed: true, layout: { mode: 'grid-down' } }),
   ...more,
 });
 
-const run = (/** @type {any} */ golden, /** @type {any} */ opts, /** @type {(page: any, add: any) => Promise<void>} */ body) => runPage(golden, loadOverviewPage(golden, opts), body, CARDS);
+const run = (/** @type {import('./types').Golden} */ golden, /** @type {import('./types').OverviewOptions} */ opts, /** @type {import('./types').Body<import('./types').OverviewPage>} */ body) => runPage(golden, loadOverviewPage(golden, opts), body, CARDS);
 
-/** The IntersectionObserver the closed cards are watched by (the last one made). @param {any} page */
+/** The IntersectionObserver the closed cards are watched by (the last one made). @param {import('./types').OverviewPage} page */
 const closedObserver = page => {
-  const all = page.env.observers.filter((/** @type {any} */ o) => o.type === 'IntersectionObserver');
+  const all = page.env.observers.filter(o => o.type === 'IntersectionObserver');
   return all.length ? all[all.length - 1].observer : null;
 };
 
-/** The observer says these cards are (not) in view. @param {any} page @param {string[]} ids */
+/** The observer says these cards are (not) in view. @param {import('./types').OverviewPage} page @param {string[]} ids */
 function seen(page, ids, isIntersecting = true) {
   const observer = closedObserver(page);
-  observer.callback(ids.map(id => ({ target: page.card(id), isIntersecting })));
+  must(observer).callback(ids.map(id => ({ target: page.card(id), isIntersecting })));
 }
 
-/** The observer says these elements are in view. @param {any} page @param {any[]} targets */
+/** The observer says these elements are in view. @param {import('./types').OverviewPage} page @param {Element[]} targets */
 function observed(page, targets) {
-  closedObserver(page).callback(targets.map(target => ({ target, isIntersecting: true })));
+  must(closedObserver(page)).callback(targets.map(target => ({ target, isIntersecting: true })));
 }
 
-/** A session added while the page is open. @param {any} page @param {number} i @param {object} [more] */
+/** A session added while the page is open. @param {import('./types').OverviewPage} page @param {number} i @param {object} [more] */
 function addSession(page, i, more = {}) {
   const session = page.w.__makeSession(i, more);
   page.w.sessionMap.set(session.sessionId, session);
@@ -73,15 +73,15 @@ function addSession(page, i, more = {}) {
   return session;
 }
 
-/** What the previews on the page show: the text of each card that has one. @param {any} page */
+/** What the previews on the page show: the text of each card that has one. @param {import('./types').OverviewPage} page */
 const previews = page => Object.fromEntries([...page.doc.querySelectorAll('.ov-card.closed')]
-  .map((/** @type {any} */ el) => [page.short(el.dataset.sessionId), el.querySelector('.ov-preview-text').hidden ? null : el.querySelector('.ov-preview-text').textContent]));
+  .map(el => [page.short(el.dataset.sessionId), el.querySelector('.ov-preview-text').hidden ? null : el.querySelector('.ov-preview-text').textContent]));
 
-/** Which cards are drawn, in order: closed ones by id, live ones, "+ N older" cards. @param {any} page */
+/** Which cards are drawn, in order: closed ones by id, live ones, "+ N older" cards. @param {import('./types').OverviewPage} page */
 const drawn = page => [...page.doc.querySelectorAll('.ov-card, .ov-older-card')]
-  .map((/** @type {any} */ el) => (el.classList.contains('ov-older-card') ? el.textContent : `${page.short(el.dataset.sessionId)}${el.classList.contains('closed') ? ' closed' : ''}`));
+  .map(el => (el.classList.contains('ov-older-card') ? el.textContent : `${page.short(el.dataset.sessionId)}${el.classList.contains('closed') ? ' closed' : ''}`));
 
-/** The api asks `getSessionPreviews`: a canned answer made per call from `script` (a list of behaviours) or the default text. @param {Array<(ids: string[]) => any>} script */
+/** The api asks `getSessionPreviews`: a canned answer made per call from `script` (a list of behaviours) or the default text. @param {import('./types').PreviewAnswer[]} script */
 const previewApi = script => ({
   getSessionPreviews: (/** @type {string[]} */ ids) => {
     const next = script.shift();
@@ -129,7 +129,7 @@ SCENARIOS['one'] = golden => run(golden, closedOpts({ sessions: 1, results: prev
 
 SCENARIOS['one-no-messages'] = golden => run(golden, closedOpts({ sessions: 1, results: previewApi([]) }), async (page, add) => {
   const { w, env, ids } = page;
-  const session = w.sessionMap.get(ids[0]);
+  const session = must(w.sessionMap.get(ids[0]));
   session.messageCount = 0;
   w.openSessionOverview();
   await env.settle();
@@ -214,9 +214,9 @@ SCENARIOS['search-leave-out'] = golden => run(golden, closedOpts({ sessions: 4, 
   await env.settle();
   add('a search over four closed sessions', { drawn: drawn(page) });
   doc.querySelector(`.ov-card[data-session-id="${ids[1]}"] .ov-btn-more`).click();
-  const labels = (/** @type {any[]} */ items) => items.map(i => (i.sep ? '-' : i.label));
+  const labels = (/** @type {import('./types').MenuItem[]} */ items) => items.map(i => (i.sep ? '-' : i.label));
   add('⋯ during a search: the menu has "Leave out of this search"', { labels: labels(w.lastMenu) });
-  w.lastMenu.find((/** @type {any} */ i) => i.label === 'Leave out of this search').onClick();
+  must(w.lastMenu.find(i => i.label === 'Leave out of this search')).onClick();
   await env.settle();
   add('left out: the card is gone', { drawn: drawn(page), log: log.slice() });
 });
@@ -259,7 +259,7 @@ SCENARIOS['previews-later-cards'] = golden => run(golden, closedOpts({ sessions:
 });
 
 SCENARIOS['previews-empty-retry'] = golden => {
-  /** @type {Array<(ids: string[]) => any>} */
+  /** @type {import('./types').PreviewAnswer[]} */
   const script = [
     () => Promise.resolve({}),
     () => Promise.resolve({ 'S1-0000-aaaa-bbbb': '' }),
@@ -288,7 +288,7 @@ SCENARIOS['previews-empty-retry'] = golden => {
 };
 
 SCENARIOS['previews-failing'] = golden => {
-  /** @type {Array<(ids: string[]) => any>} */
+  /** @type {import('./types').PreviewAnswer[]} */
   const script = [
     () => Promise.reject(new Error('index busy')),
     ids => Promise.resolve(Object.fromEntries(ids.map(id => [id, `Second try: ${id.split('-')[0]}`]))),
@@ -329,7 +329,7 @@ SCENARIOS['previews-modified'] = golden => run(golden, closedOpts({ sessions: 2,
   seen(page, ids);
   await env.tick(60);
   add('both previews read', { previews: previews(page) });
-  const session = w.sessionMap.get(ids[0]);
+  const session = must(w.sessionMap.get(ids[0]));
   session.modified = new Date(Date.UTC(2025, 11, 31, 13, 0, 0)).toISOString();
   w.refreshSessionOverview();
   add('one session was written to (modified changed): its preview is dropped, the other stays', { previews: previews(page) });
@@ -346,8 +346,8 @@ SCENARIOS['previews-not-in-view'] = golden => run(golden, closedOpts({ sessions:
   add('both read', { previews: previews(page) });
   seen(page, [ids[1]], false);
   const written = new Date(Date.UTC(2025, 11, 31, 13, 0, 0)).toISOString();
-  w.sessionMap.get(ids[1]).modified = written;
-  w.sessionMap.get(ids[0]).modified = written;
+  must(w.sessionMap.get(ids[1])).modified = written;
+  must(w.sessionMap.get(ids[0])).modified = written;
   w.refreshSessionOverview();
   await env.tick(60);
   add('both written to: only the card still in view is asked again', { previews: previews(page) });
@@ -376,12 +376,12 @@ SCENARIOS['previews-kept-across-close'] = golden => run(golden, closedOpts({ ses
 // ---- Resume ----
 
 SCENARIOS['resume'] = golden => {
-  /** @type {Array<(value?: any) => void>} */
+  /** @type {Array<(value?: undefined) => void>} */
   const opening = [];
   const resolveNext = () => { const resolve = opening.shift(); if (resolve) resolve(); };
   return run(golden, closedOpts({ sessions: 3, visibleCount: 10, results: previewApi([]) }), async (page, add) => {
     const { w, doc, env, ids, log } = page;
-    w.openSession = (/** @type {any} */ s) => { log.push(`openSession ${page.short(s.sessionId)}`); return new w.Promise((/** @type {any} */ resolve) => opening.push(resolve)); };
+    w.openSession = s => { log.push(`openSession ${page.short(s.sessionId)}`); return new w.Promise(resolve => opening.push(resolve)); };
     w.openSessionOverview();
     await env.settle();
     page.snap();
@@ -413,7 +413,7 @@ SCENARIOS['resume'] = golden => {
 
 SCENARIOS['resume-fails'] = golden => run(golden, closedOpts({ sessions: 2, visibleCount: 10 }), async (page, add) => {
   const { w, env, ids, log } = page;
-  w.openSession = (/** @type {any} */ s) => { log.push(`openSession ${page.short(s.sessionId)}`); return Promise.reject(new Error('cannot open')); };
+  w.openSession = s => { log.push(`openSession ${page.short(s.sessionId)}`); return Promise.reject(new Error('cannot open')); };
   w.openSessionOverview();
   await env.settle();
   page.snap();
@@ -424,7 +424,7 @@ SCENARIOS['resume-fails'] = golden => run(golden, closedOpts({ sessions: 2, visi
 
 SCENARIOS['resume-opens-live'] = golden => run(golden, closedOpts({ sessions: 3, visibleCount: 10, results: previewApi([]) }), async (page, add) => {
   const { w, env, ids, log } = page;
-  w.openSession = async (/** @type {any} */ session) => {
+  w.openSession = async session => {
     log.push(`openSession ${page.short(session.sessionId)}`);
     w.__openTerminal(session.sessionId, session);
     w.activePtyIds.add(session.sessionId);
@@ -462,12 +462,12 @@ SCENARIOS['menus'] = golden => run(golden, closedOpts({ sessions: 3, visibleCoun
   w.openSessionOverview();
   await env.settle();
   page.snap();
-  const labels = (/** @type {any[]} */ items) => items.map(i => (i.sep ? '-' : i.label));
+  const labels = (/** @type {import('./types').MenuItem[]} */ items) => items.map(i => (i.sep ? '-' : i.label));
   page.card(ids[1]).querySelector('.ov-btn-more').click();
   add('⋯: Resume, a separator, the session\'s own items but the splits', { labels: labels(w.lastMenu) });
   page.card(ids[1]).dispatchEvent(new w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 15, clientY: 25 }));
   add('right click: the same menu at the pointer', { labels: labels(w.lastMenu) });
-  w.lastMenu[0].onClick();
+  must(w.lastMenu[0]).onClick();
   await env.settle();
   add('the menu\'s Resume');
   w.setOverviewSearch({ query: 'x', ids: new w.Set(ids) });
@@ -482,21 +482,21 @@ SCENARIOS['menus'] = golden => run(golden, closedOpts({ sessions: 3, visibleCoun
 SCENARIOS['earlier'] = golden => run(golden, closedOpts({ sessions: 5, visibleCount: 10, results: previewApi([]) }), async (page, add) => {
   const { w, env, ids, log } = page;
   // Sessions 1, 2, 3 are one conversation (a slug); 4 and 5 are their own.
-  for (const i of [0, 1, 2]) w.sessionMap.get(ids[i]).slug = 'refactor-the-list';
+  for (const i of [0, 1, 2]) must(w.sessionMap.get(ids[i])).slug = 'refactor-the-list';
   w.openSessionOverview();
   await env.settle();
   add('one card for the three sessions of a slug: "+2 earlier"', { drawn: drawn(page) });
-  const labels = (/** @type {any[]} */ items) => items.map(i => (i.sep ? '-' : `${i.label}${i.hint ? ` (${i.hint})` : ''}`));
+  const labels = (/** @type {import('./types').MenuItem[]} */ items) => items.map(i => (i.sep ? '-' : `${i.label}${i.hint ? ` (${i.hint})` : ''}`));
   page.card(ids[0]).querySelector('.ov-earlier-btn').click();
   add('"+2 earlier": the earlier ones, newest first, each with its date', { labels: labels(w.lastMenu) });
-  w.lastMenu[0].onClick();
+  must(w.lastMenu[0]).onClick();
   await env.settle();
   add('an earlier session resumed here', { log: log.slice() });
   w.setOverviewSearch({ query: 'x', ids: new w.Set([ids[0], ids[1], ids[2]]) });
   await env.settle();
   page.card(ids[0]).querySelector('.ov-btn-more').click();
   add('a search: leaving the card out leaves out its earlier sessions too', { labels: labels(w.lastMenu) });
-  w.lastMenu.find((/** @type {any} */ i) => i.label === 'Leave out of this search').onClick();
+  must(w.lastMenu.find(i => i.label === 'Leave out of this search')).onClick();
   await env.settle();
   add('left out', { drawn: drawn(page) });
 });
@@ -518,8 +518,8 @@ SCENARIOS['focus-keys'] = golden => run(golden, closedOpts({
   w.overviewFocus('nobody');
   add('overviewFocus of an unknown session');
   const meta = { metaKey: true };
-  const press = async (/** @type {string} */ name, /** @type {string} */ keyName, /** @type {any} */ mods) => {
-    const event = key(doc.body, keyName, w, mods);
+  const press = async (/** @type {string} */ name, /** @type {string} */ keyName, /** @type {KeyboardEventInit} */ mods) => {
+    /** @type {KeyboardEvent} */ const event = key(doc.body, keyName, w, mods);
     await env.settle();
     add(name, { defaultPrevented: event.defaultPrevented });
   };
@@ -558,8 +558,8 @@ SCENARIOS['prune'] = golden => run(golden, closedOpts({ sessions: 6, visibleCoun
   add('three closed cards and "+ 3 older"', { drawn: drawn(page), previews: previews(page) });
   const gone = page.card(ids[1]);
   w.sessionMap.delete(ids[1]);
-  const second = w.cachedAllProjects.find((/** @type {any} */ f) => f.sessions.some((/** @type {any} */ s) => s.sessionId === ids[1]));
-  second.sessions = second.sessions.filter((/** @type {any} */ s) => s.sessionId !== ids[1]);
+  const second = must(w.cachedAllProjects.find(f => f.sessions.some(s => s.sessionId === ids[1])));
+  second.sessions = second.sessions.filter(s => s.sessionId !== ids[1]);
   w.refreshSessionOverview();
   await env.settle();
   add('a closed session the app forgot: its card is pruned, another comes up', { drawn: drawn(page) });

@@ -34,32 +34,32 @@
 //    only the left and the middle button start a drag. A maximized card: drags
 //    and wheel move nothing (the wheel is still prevented).
 const { loadOverviewPage } = require('../r18a/overview-page');
-const { runPage, saved, legacyExists, GOLDENS } = require('./common');
+const { runPage, saved, legacyExists, GOLDENS, must } = require('./common');
 
 /** Whether the legacy script is the one under test (phase A) or the module has replaced it (phase B). */
 const legacyPan = () => legacyExists('session-overview-pan.js');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, import('./types').Scenario>} */
 const SCENARIOS = {};
 
 const REGION = '#session-overview';
 
 /**
- * @param {any} golden
- * @param {any} [more]
+ * @param {import('./types').Golden} golden
+ * @param {import('./types').OverviewOptions} [more]
  */
 const page = (golden, more = {}) => loadOverviewPage(golden, { sessions: 4, ready: true, state: () => 'running', ...more });
 
 /**
- * @param {any} golden
- * @param {any} more
- * @param {(page: any, add: any) => Promise<void>} body
+ * @param {import('./types').Golden} golden
+ * @param {import('./types').OverviewOptions} more
+ * @param {import('./types').Body<import('./types').OverviewPage>} body
  */
 const run = (golden, more, body) => runPage(golden, page(golden, more), body, REGION);
 
 /**
  * A scroll position that clamps like a browser's: 0 to `maxX` across, 0 to `maxY` down.
- * @param {any} el
+ * @param {import('./types').PageElement} el
  * @param {number} maxX
  * @param {number} maxY
  */
@@ -67,20 +67,20 @@ function scrollable(el, maxX, maxY) {
   let left = 0;
   let top = 0;
   Object.defineProperties(el, {
-    scrollLeft: { configurable: true, get: () => left, set: value => { left = Math.min(maxX, Math.max(0, value)); } },
-    scrollTop: { configurable: true, get: () => top, set: value => { top = Math.min(maxY, Math.max(0, value)); } },
+    scrollLeft: { configurable: true, get: () => left, set: (/** @type {number} */ value) => { left = Math.min(maxX, Math.max(0, value)); } },
+    scrollTop: { configurable: true, get: () => top, set: (/** @type {number} */ value) => { top = Math.min(maxY, Math.max(0, value)); } },
   });
 }
 
 /**
  * What jsdom lacks, for the hand tool. `hit.el` is what document.elementsFromPoint says is under the pointer.
- * @param {any} p the page
+ * @param {import('./types').OverviewPage} p the page
  * @param {{ maxX?: number, maxY?: number, carouselMax?: [number, number] }} [options]
  */
 function prepare(p, options = {}) {
   const { maxX = 0, maxY = 0, carouselMax = [0, 0] } = options;
   const { w, doc, log } = p;
-  const hit = { /** @type {any} */ el: null };
+  /** @type {{ el: import('./types').PageElement | null }} */ const hit = { el: null };
   doc.elementsFromPoint = () => (hit.el ? [hit.el, doc.body] : [doc.body]);
   w.HTMLElement.prototype.setPointerCapture = function (/** @type {number} */ id) { log.push(`setPointerCapture ${id} on ${this.className}`); };
   p.geometry.width = 1000;
@@ -92,32 +92,32 @@ function prepare(p, options = {}) {
   return { hit, cards, carousels };
 }
 
-/** The state of the hand tool, from the page. @param {any} p @param {any} cards @param {any[]} [carousels] */
+/** The state of the hand tool, from the page. @param {import('./types').OverviewPage} p @param {import('./types').PageElement} cards @param {import('./types').PageElement[]} [carousels] */
 function state(p, cards, carousels = []) {
   const header = p.doc.querySelector('.ov-header');
   const button = p.doc.querySelector('.ov-pan-btn');
   const shield = p.doc.querySelector('.ov-pan-shield');
   return {
     button: button && { last: header.lastElementChild === button, title: button.title, pressed: button.getAttribute('aria-pressed'), active: button.classList.contains('active') },
-    shield: shield && { last: shield.parentNode.lastElementChild === shield, parent: shield.parentNode.className, classes: shield.className },
+    shield: shield && { last: must(shield.parentNode).lastElementChild === shield, parent: must(shield.parentNode).className, classes: shield.className },
     area: { style: cards.getAttribute('style'), panned: cards.hasAttribute('data-panned'), scroll: [cards.scrollLeft, cards.scrollTop] },
     carousels: carousels.map(el => [el.scrollLeft, el.scrollTop]),
   };
 }
 
-/** A pointer event of `type` on `target`. @param {any} p @param {any} target @param {string} type @param {object} [init] */
+/** A pointer event of `type` on `target`. @param {import('./types').OverviewPage} p @param {Element} target @param {string} type @param {object} [init] */
 function pointer(p, target, type, init = {}) {
   const event = new p.w.PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: 500, clientY: 300, ...init });
   target.dispatchEvent(event);
   return event;
 }
 
-const shieldOf = (/** @type {any} */ p) => p.doc.querySelector('.ov-pan-shield');
-const handOn = (/** @type {any} */ p) => p.doc.querySelector('.ov-pan-btn').click();
+const shieldOf = (/** @type {import('./types').OverviewPage} */ p) => p.doc.querySelector('.ov-pan-shield');
+const handOn = (/** @type {import('./types').OverviewPage} */ p) => p.doc.querySelector('.ov-pan-btn').click();
 
 /**
  * A drag of the pointer from (500, 300): down, a move by each of `moves` ([dx, dy] from the start), up.
- * @param {any} p
+ * @param {import('./types').OverviewPage} p
  * @param {Array<[number, number]>} moves
  * @param {object} [init]
  */
@@ -127,7 +127,7 @@ function drag(p, moves, init = {}) {
   for (const [dx, dy] of moves) pointer(p, shield, 'pointermove', { clientX: 500 + dx, clientY: 300 + dy, ...init });
   return down;
 }
-const release = (/** @type {any} */ p, type = 'pointerup') => pointer(p, shieldOf(p), type);
+const release = (/** @type {import('./types').OverviewPage} */ p, type = 'pointerup') => pointer(p, shieldOf(p), type);
 
 // ---- The button and the shield ----
 
@@ -222,7 +222,7 @@ SCENARIOS['drag-past-edge'] = golden => run(golden, { sessions: 6, localStorage:
   add('a small area: nothing is moved past the edge (its size is under the part left in view)', { tool: state(p, cards) });
 });
 
-/** The cards area's size, as the page measures it. @param {any} p @param {number} width @param {number} height */
+/** The cards area's size, as the page measures it. @param {import('./types').OverviewPage} p @param {number} width @param {number} height */
 function resizeArea(p, width, height) {
   p.geometry.width = width;
   p.geometry.height = height;
@@ -431,6 +431,7 @@ SCENARIOS['pure'] = golden => run(golden, { sessions: 1 }, async (p, add) => {
   };
   const a = scroller(100);
   const b = scroller(50);
+  /** @type {[string, ...number[]][]} */
   const rows = [];
   rows.push(['no move', w.overviewPanAxis(0, 0, [a], 'scrollLeft'), a.scrollLeft]);
   rows.push(['move left by 30', w.overviewPanAxis(-30, 0, [a], 'scrollLeft'), a.scrollLeft]);

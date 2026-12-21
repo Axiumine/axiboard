@@ -55,23 +55,23 @@
 //    syncSessionsBar, refreshSessionsBar, startSessionDrag, projectOpenSessions,
 //    addToSplitCandidates, canDropSession, sessionsTabUnavailable.
 const { loadSessionsTabPage } = require('./sessions-tab-page');
-const { runPage, legacyExists, GOLDENS } = require('./common');
+const { runPage, savedSort, legacyExists, GOLDENS, must } = require('./common');
 
 /** Whether the legacy script is the one under test (phase A) or the module has replaced it (phase B). */
 const legacySessionsTab = () => legacyExists('sessions-tab.js');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, import('./types').Scenario>} */
 const SCENARIOS = {};
 
 const BAR = '#sessions-bar';
 const ROWS = '#sidebar-content';
 
-const run = (/** @type {any} */ golden, /** @type {any} */ opts, /** @type {(page: any, add: any) => Promise<void>} */ body) => runPage(golden, loadSessionsTabPage(golden, opts), body, BAR);
+const run = (/** @type {import('./types').Golden} */ golden, /** @type {import('./types').SessionsTabPageOptions} */ opts, /** @type {import('./types').Body<import('./types').SessionsTabPage>} */ body) => runPage(golden, loadSessionsTabPage(golden, opts), body, BAR);
 
-/** The same, with the drawer's rows (their `draggable`) as the HTML of each step. @param {any} golden @param {any} opts @param {(page: any, add: any) => Promise<void>} body */
+/** The same, with the drawer's rows (their `draggable`) as the HTML of each step. @param {import('./types').Golden} golden @param {import('./types').SessionsTabPageOptions} opts @param {import('./types').Body<import('./types').SessionsTabPage>} body */
 const runRows = (golden, opts, body) => runPage(golden, loadSessionsTabPage(golden, opts), body, ROWS);
 
-/** The bar's page-side state: the tab's mode, the page that is open, what the sidebar says. @param {any} p */
+/** The bar's page-side state: the tab's mode, the page that is open, what the sidebar says. @param {import('./types').SessionsTabPage} p */
 const tab = p => ({
   mode: p.w.sessionsTabMode('p1'),
   working: p.w.projectsUi.working,
@@ -80,16 +80,16 @@ const tab = p => ({
   popover: !!p.doc.querySelector('.ax-view-popover'),
 });
 
-/** The header's buttons and where they are. @param {any} p */
-const buttons = p => Object.fromEntries(['command-catalog-btn', 'prompt-improver-btn', 'project-files-btn', 'terminal-stop-btn'].map(id => {
+/** The header's buttons and where they are. @param {import('./types').SessionsTabPage} p */
+const buttons = (/** @type {import('./types').SessionsTabPage} */ p) => Object.fromEntries(['command-catalog-btn', 'prompt-improver-btn', 'project-files-btn', 'terminal-stop-btn'].map(id => {
   const el = p.doc.getElementById(id);
-  return [id, el ? (el.parentNode.id || el.parentNode.className) : null];
+  return [id, el ? (must(el.parentNode).id || must(el.parentNode).className) : null];
 }));
-const headerOrder = (/** @type {any} */ p) => [...p.doc.querySelectorAll('#terminal-header-controls > *')].map((/** @type {any} */ el) => el.id || el.className);
+const headerOrder = (/** @type {import('./types').SessionsTabPage} */ p) => [...p.doc.querySelectorAll('#terminal-header-controls > *')].map(el => el.id || el.className);
 
 const SEG = (/** @type {string} */ mode) => `#sessions-bar .ax-seg button[data-mode="${mode}"]`;
 
-/** Project p1 in focus on a session of its own. @param {any} p @param {number} [i] */
+/** Project p1 in focus on a session of its own. @param {import('./types').SessionsTabPage} p @param {number} [i] */
 function focusSession(p, i = 0) { p.w.activeSessionId = p.ids[i]; }
 
 // ---- Load, windows, the tab's state ----
@@ -126,7 +126,7 @@ SCENARIOS['windows'] = async golden => {
       const row = p.drawerRows([p.ids[0]])(p.ids[0]);
       row.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
       add('no row is armed for a drag', { draggable: row.draggable });
-      add('mode and open sessions are still answered', { mode: w.sessionsTabMode('p1'), open: w.projectOpenSessions(p.projects()[0]).map((/** @type {any} */ s) => p.short(s.sessionId)), has: w.projectHasOpenSessions(p.projects()[0]) });
+      add('mode and open sessions are still answered', { mode: w.sessionsTabMode('p1'), open: w.projectOpenSessions(p.projects()[0]).map(s => p.short(s.sessionId)), has: w.projectHasOpenSessions(p.projects()[0]) });
     } finally {
       p.env.close();
     }
@@ -155,12 +155,12 @@ SCENARIOS['mode'] = golden => run(golden, { sessions: 2 }, async (p, add) => {
 SCENARIOS['open-sessions'] = golden => run(golden, { sessions: 8, state: (/** @type {number} */ i) => (i === 2 ? 'stopped' : 'running') }, async (p, add) => {
   const { w, ids } = p;
   const [p1, p2] = p.projects();
-  const list = (/** @type {any} */ project) => w.projectOpenSessions(project).map((/** @type {any} */ s) => p.short(s.sessionId));
+  const list = (/** @type {import('./types').PageProject | null} */ project) => w.projectOpenSessions(project).map(s => p.short(s.sessionId));
   add('p1 has S1, S5, S7 open (S3 stopped); p2 has S2, S6', { p1: list(p1), p2: list(p2), has1: w.projectHasOpenSessions(p1), has2: w.projectHasOpenSessions(p2) });
-  w.sessionMap.get(ids[4]).archived = 1;
+  must(w.sessionMap.get(ids[4])).archived = 1;
   add('an archived session is not open for the tab', { p1: list(p1) });
-  w.openSessions.get(ids[0]).closed = true;
-  w.openSessions.get(ids[6]).closed = true;
+  must(w.openSessions.get(ids[0])).closed = true;
+  must(w.openSessions.get(ids[6])).closed = true;
   add('closed entries are skipped: none left', { p1: list(p1), has1: w.projectHasOpenSessions(p1) });
   w.sessionMap.delete(ids[1]);
   add('a session the app forgot is still answered from its entry', { p2: list(p2) });
@@ -221,7 +221,7 @@ SCENARIOS['bar-cards'] = golden => run(golden, {}, async (p, add) => {
   w.showProjectCards(p1);
   await env.settle();
   add('Cards: hideAllViewers, the project\'s page, the Overview of the project, the bar for Cards', { tab: tab(p), mode: w.sessionsTabMode('p1') });
-  const prefs = (/** @type {any} */ patch) => { w.setOverviewPrefs(patch); w.refreshSessionsBar(); };
+  const prefs = (/** @type {import('../r18a/types').OverviewSavedPrefs} */ patch) => { w.setOverviewPrefs(patch); w.refreshSessionsBar(); };
   prefs({ sort: { by: 'name', dir: 'asc' } });
   add('sort by name, ascending: the select and the direction button follow', { tab: tab(p) });
   prefs({ filters: { status: 'running' } });
@@ -299,13 +299,13 @@ SCENARIOS['switch-chat'] = golden => run(golden, {}, async (p, add) => {
   /** @type {string[]} */
   const host = [];
   w.chatHostSource.load = async () => ({
-    mountChatHost: (/** @type {any} */ el) => {
+    mountChatHost: el => {
       host.push(`mounted on #${el.id}`);
-      return { setSession: (/** @type {any} */ id) => { host.push(`setSession ${id ? p.short(id) : 'null'}`); }, dispose: () => { host.push('disposed'); } };
+      return { setSession: id => { host.push(`setSession ${id ? p.short(id) : 'null'}`); }, dispose: () => { host.push('disposed'); } };
     },
   });
   const view = () => ({ ...tab(p), host: host.splice(0), chatShown: area.classList.contains('sessions-chat'), barClass: doc.querySelector(BAR).className, focus: p.short(w.activeSessionId) });
-  const chatButton = () => { const b = doc.querySelector(SEG('chat')); return { disabled: b.disabled, title: b.title }; };
+  const chatButton = () => { const b = doc.querySelector(SEG('chat')); return { disabled: b.hasAttribute('disabled'), title: b.title }; };
   focusSession(p, 0);
   w.enterWorking(p1, null);
   add('Terminal by default: the terminals show, Chat is offered for a session with an agent', { view: view(), chat: chatButton() });
@@ -315,7 +315,7 @@ SCENARIOS['switch-chat'] = golden => run(golden, {}, async (p, add) => {
   w.activeSessionId = ids[2];
   w.refreshSessionsBar();
   add('another session of the project in focus: still Chat, now of that session', { view: view() });
-  w.sessionMap.get(ids[2]).type = 'terminal';
+  must(w.sessionMap.get(ids[2])).type = 'terminal';
   w.refreshSessionsBar();
   add('a plain terminal session in focus has no chat: the terminal shows, Chat is disabled with its reason, the mode is remembered', { view: view(), chat: chatButton() });
   w.activeSessionId = ids[4];
@@ -337,7 +337,7 @@ SCENARIOS['switch-chat'] = golden => run(golden, {}, async (p, add) => {
   w.syncSessionsBar();
   add('the project\'s page left: #terminal-area is not the chat\'s any more', { view: view() });
   w.projectsUi.working = true;
-  for (const id of [ids[0], ids[2], ids[4], ids[6]]) w.sessionMap.get(id).type = 'terminal';
+  for (const id of [ids[0], ids[2], ids[4], ids[6]]) must(w.sessionMap.get(id)).type = 'terminal';
   w.showProjectChat(p1);
   add('only plain terminal sessions are open: no chat to show, the project\'s Overview tab, the mode is Terminal', { view: view() });
 });
@@ -415,29 +415,29 @@ SCENARIOS['leave-cards'] = golden => run(golden, {}, async (p, add) => {
 SCENARIOS['add-to-split'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc, ids } = p;
   const [p1] = p.projects();
-  const titles = () => w.lastMenu.map((/** @type {any} */ i) => i.label);
+  const titles = () => w.lastMenu.map(i => i.label);
   focusSession(p, 0);
   w.enterWorking(p1, null);
   p.snap();
   doc.querySelector('.ax-add').click();
-  add('+ Add to split: the project\'s other open sessions, under the button', { titles: titles(), candidates: w.addToSplitCandidates(p1).map((/** @type {any} */ s) => p.short(s.sessionId)) });
-  w.lastMenu[0].onClick();
+  add('+ Add to split: the project\'s other open sessions, under the button', { titles: titles(), candidates: w.addToSplitCandidates(p1).map(s => p.short(s.sessionId)) });
+  must(w.lastMenu[0]).onClick();
   add('the first one: placed beside the session in focus (placeTileSplit) and shown', { layouts: p.layouts() });
   focusSession(p, 0);
   w.tileState.tree = { split: 'row', ratio: 0.5, a: { session: ids[0] }, b: { session: ids[2] } };
   w.refreshSessionsBar();
-  add('S1 and S3 on screen in a layout: they are not offered again', { candidates: w.addToSplitCandidates(p1).map((/** @type {any} */ s) => p.short(s.sessionId)) });
+  add('S1 and S3 on screen in a layout: they are not offered again', { candidates: w.addToSplitCandidates(p1).map(s => p.short(s.sessionId)) });
   w.tileState.tree = { split: 'row', ratio: 0.5, a: { session: ids[1] }, b: { session: ids[2] } };
   w.refreshSessionsBar();
-  add('a layout that does not hold the session in focus is not the one on screen', { candidates: w.addToSplitCandidates(p1).map((/** @type {any} */ s) => p.short(s.sessionId)) });
+  add('a layout that does not hold the session in focus is not the one on screen', { candidates: w.addToSplitCandidates(p1).map(s => p.short(s.sessionId)) });
   w.tileState.tree = null;
-  w.openSessions.get(ids[2]).shadow = {};
+  must(w.openSessions.get(ids[2])).shadow = {};
   w.refreshSessionsBar();
-  add('a session in a window of its own is not offered', { candidates: w.addToSplitCandidates(p1).map((/** @type {any} */ s) => p.short(s.sessionId)) });
+  add('a session in a window of its own is not offered', { candidates: w.addToSplitCandidates(p1).map(s => p.short(s.sessionId)) });
   for (const id of [ids[4], ids[6]]) w.__setState(id, 'stopped');
   w.refreshSessionsBar();
   add('nothing left: the button is disabled', { candidates: w.addToSplitCandidates(p1).length });
-  w.lastMenu = null;
+  Reflect.set(w, 'lastMenu', null);
   w.showAddToSplitMenu(doc.querySelector('.ax-add'));
   add('the menu with nothing to offer does not open', { menu: w.lastMenu });
   w.activeSessionId = null;
@@ -491,17 +491,17 @@ SCENARIOS['cards-controls'] = golden => run(golden, {}, async (p, add) => {
   await env.settle();
   p.snap();
   const select = doc.querySelector('.ax-sort');
-  add('the sort choices of the bar (a project\'s: "Folder or project" is its folder alone)', { options: [...select.options].map((/** @type {any} */ o) => `${o.value}: ${o.textContent}`) });
+  add('the sort choices of the bar (a project\'s: "Folder or project" is its folder alone)', { options: [...select.querySelectorAll('option')].map(o => `${o.value}: ${o.textContent}`) });
   select.value = 'name';
   select.dispatchEvent(new w.Event('change', { bubbles: true }));
   await env.settle();
   add('a sort chosen: the project\'s prefs (overview.prefs.project.v1)', { prefs: p.env.localStorage.getItem('overview.prefs.project.v1') });
   doc.querySelector('.ax-dir').click();
   await env.settle();
-  add('the direction button reverses it (ascending)', { prefs: JSON.parse(p.env.localStorage.getItem('overview.prefs.project.v1')).sort });
+  add('the direction button reverses it (ascending)', { prefs: savedSort(p.env.localStorage) });
   doc.querySelector('.ax-dir').click();
   await env.settle();
-  add('and back (descending)', { prefs: JSON.parse(p.env.localStorage.getItem('overview.prefs.project.v1')).sort });
+  add('and back (descending)', { prefs: savedSort(p.env.localStorage) });
   doc.querySelector('.ax-resort').click();
   await env.settle();
   add('Re-sort: the Overview is drawn again with a new order');
@@ -591,7 +591,7 @@ SCENARIOS['view-popover-timing'] = golden => run(golden, {}, async (p, add) => {
   w.setSessionsTabMode(p1, 'terminal');
   w.refreshSessionsBar();
   add('switched to Terminal: the popover closes', { open: !!pop(), tab: tab(p) });
-  w.showOverviewPanelIn = undefined;
+  Reflect.set(w, 'showOverviewPanelIn', undefined);
   doc.querySelector('.ax-view').click();
   add('no showOverviewPanelIn: nothing opens', { open: !!pop() });
 });
@@ -602,7 +602,7 @@ SCENARIOS['buttons-in-bar'] = golden => run(golden, {}, async (p, add) => {
   const { w, doc } = p;
   const [p1] = p.projects();
   w.enterWorking(p1, null);
-  add('both in the bar, in order', { buttons: buttons(p), tools: [...doc.querySelectorAll('.ax-session-tools > *')].map((/** @type {any} */ el) => el.id) });
+  add('both in the bar, in order', { buttons: buttons(p), tools: [...doc.querySelectorAll('.ax-session-tools > *')].map(el => el.id) });
   w.projectsUi.working = false;
   w.syncSessionsBar();
   add('back in the header: command catalog, improve prompt, files, stop', { headerOrder: headerOrder(p), buttons: buttons(p) });
@@ -623,7 +623,7 @@ SCENARIOS['buttons-in-bar'] = golden => run(golden, {}, async (p, add) => {
   doc.getElementById('terminal-header-controls').insertBefore(catalog, doc.getElementById('terminal-stop-btn'));
   w.projectsUi.working = true;
   w.refreshSessionsBar();
-  add('a button made after the bar showed (the catalog\'s) comes in at the next refresh', { tools: [...doc.querySelectorAll('.ax-session-tools > *')].map((/** @type {any} */ el) => el.id) });
+  add('a button made after the bar showed (the catalog\'s) comes in at the next refresh', { tools: [...doc.querySelectorAll('.ax-session-tools > *')].map(el => el.id) });
   w.projectsUi.working = false;
   w.syncSessionsBar();
   add('and goes back before the stop button (no files button)', { headerOrder: headerOrder(p) });
@@ -655,8 +655,8 @@ const dataTransfer = () => ({
   getData(/** @type {string} */ type) { return this.data[type] || ''; },
 });
 
-/** A drag or mouse event of `type` on `target`. */
-function fire(/** @type {any} */ p, /** @type {any} */ target, /** @type {string} */ type, /** @type {{ dt?: any, x?: number, y?: number, related?: any, button?: number }} */ options = {}) {
+/** A drag or mouse event of `type` on `target`. @param {import('./types').SessionsTabPage} p */
+function fire(p, /** @type {Element} */ target, /** @type {string} */ type, /** @type {{ dt?: object, x?: number, y?: number, related?: Element | null, button?: number }} */ options = {}) {
   const { dt, x = 0, y = 0, related = null, button = 0 } = options;
   const event = new p.w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, relatedTarget: related, button });
   if (dt) Object.defineProperty(event, 'dataTransfer', { value: dt });
@@ -664,20 +664,20 @@ function fire(/** @type {any} */ p, /** @type {any} */ target, /** @type {string
   return event;
 }
 
-/** The session shown alone in the terminal area, as the drop target. @param {any} p @param {number} i */
+/** The session shown alone in the terminal area, as the drop target. @param {import('./types').SessionsTabPage} p @param {number} i */
 function showAlone(p, i) {
   p.w.activeSessionId = p.ids[i];
-  const entry = p.w.openSessions.get(p.ids[i]);
+  const entry = must(p.w.openSessions.get(p.ids[i]));
   entry.element.classList.add('visible');
   return entry.element;
 }
 
 SCENARIOS['row-arming'] = golden => runRows(golden, {}, async (p, add) => {
   const { w, env, ids } = p;
-  w.sessionMap.get(ids[3]).archived = 0;
+  must(w.sessionMap.get(ids[3])).archived = 0;
   const row = p.drawerRows([ids[0], ids[1], ids[2], ids[3]], [ids[3]]);
-  w.openSessions.get(ids[2]).closed = true;
-  w.openSessions.get(ids[1]).shadow = {};
+  must(w.openSessions.get(ids[2])).closed = true;
+  must(w.openSessions.get(ids[1])).shadow = {};
   const state = () => ({ draggable: [ids[0], ids[1], ids[2], ids[3]].map(id => `${p.short(id)}: ${row(id).draggable}`) });
   add('rows: S4 is a Pinned row (draggable anyway)', state());
   fire(p, row(ids[0]), 'mousedown');
@@ -759,15 +759,15 @@ SCENARIOS['drag-cannot-drop'] = golden => runRows(golden, {}, async (p, add) => 
   };
   await tryDrop(1, 'a session of another project (S2 onto S1): no hint, nothing placed');
   await tryDrop(3, 'a session of no project (S4)');
-  w.openSessions.get(ids[2]).closed = true;
+  must(w.openSessions.get(ids[2])).closed = true;
   await tryDrop(2, 'a stopped session: no drag starts at all');
-  w.openSessions.get(ids[2]).closed = false;
-  w.openSessions.get(ids[2]).shadow = {};
+  must(w.openSessions.get(ids[2])).closed = false;
+  must(w.openSessions.get(ids[2])).shadow = {};
   await tryDrop(2, 'a session in a window of its own');
-  w.openSessions.get(ids[2]).shadow = null;
-  w.sessionMap.get(ids[2]).archived = 1;
+  must(w.openSessions.get(ids[2])).shadow = null;
+  must(w.sessionMap.get(ids[2])).archived = 1;
   await tryDrop(2, 'an archived session');
-  w.sessionMap.get(ids[2]).archived = 0;
+  must(w.sessionMap.get(ids[2])).archived = 0;
   w.activeSessionId = null;
   await tryDrop(2, 'nothing shown to drop on');
   w.activeSessionId = ids[2];
@@ -811,17 +811,17 @@ SCENARIOS['drag-pane-header'] = golden => run(golden, {}, async (p, add) => {
   const header = doc.createElement('div');
   header.className = 'tile-pane-header';
   doc.body.appendChild(header);
-  const startOn = (/** @type {string} */ id, /** @type {any} */ el) => {
+  const startOn = (/** @type {string} */ id, /** @type {Element} */ el) => {
     const dt = dataTransfer();
     const event = new w.MouseEvent('dragstart', { bubbles: true, cancelable: true });
     Object.defineProperty(event, 'dataTransfer', { value: dt });
-    el.addEventListener('dragstart', (/** @type {any} */ e) => w.startSessionDrag(e, id), { once: true });
+    el.addEventListener('dragstart', e => w.startSessionDrag(e, id), { once: true });
     el.dispatchEvent(event);
     return { prevented: event.defaultPrevented, data: dt.data, effect: dt.effectAllowed };
   };
   add('a pane header of an open session: its id and title, a move', { drag: startOn(ids[2], header) });
   w.endSessionDrag();
-  w.openSessions.get(ids[2]).closed = true;
+  must(w.openSessions.get(ids[2])).closed = true;
   add('a pane header of a stopped session: nothing to drag, the drag is cancelled', { drag: startOn(ids[2], header) });
   add('an unknown id from a pane header', { drag: startOn('nobody', header) });
   add('a drawer\'s row of a stopped session: left alone (it may still reorder its group)', { drag: startOn(ids[2], doc.body) });
@@ -830,9 +830,9 @@ SCENARIOS['drag-pane-header'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['can-drop'] = golden => run(golden, { sessions: 8 }, async (p, add) => {
   const { w, ids } = p;
-  w.openSessions.get(ids[6]).closed = true;
-  w.openSessions.get(ids[2]).shadow = {};
-  w.sessionMap.get(ids[4]).archived = 1;
+  must(w.openSessions.get(ids[6])).closed = true;
+  must(w.openSessions.get(ids[2])).shadow = {};
+  must(w.sessionMap.get(ids[4])).archived = 1;
   const can = (/** @type {number} */ a, /** @type {number} */ b) => w.canDropSession(ids[a], ids[b]);
   add('canDropSession', {
     sameProject: can(0, 4),

@@ -27,21 +27,21 @@
 //    matching OV_WORKTREE_PATH, Hide worktree. A project's group opens
 //    projectMenuItems(project) itself.
 const { loadOverviewPage } = require('../r18a/overview-page');
-const { runPage, saved, legacyExists, GOLDENS } = require('./common');
+const { runPage, saved, legacyExists, GOLDENS, must } = require('./common');
 
 /** Whether the legacy script is the one under test (phase A) or the module has replaced it (phase B). */
 const legacyGroups = () => legacyExists('session-overview-groups.js');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, import('./types').Scenario>} */
 const SCENARIOS = {};
 
 const CARDS = '.ov-cards';
 
 /**
  * The page, grouped as `by`, with eight running sessions (two in each of four folders) and `more` options.
- * @param {any} golden
+ * @param {import('./types').Golden} golden
  * @param {string} by
- * @param {any} [more]
+ * @param {import('./types').OverviewOptions} [more]
  */
 const page = (golden, by, more = {}) => loadOverviewPage(golden, {
   sessions: 8, ready: true, state: () => 'running',
@@ -50,48 +50,48 @@ const page = (golden, by, more = {}) => loadOverviewPage(golden, {
 });
 
 /**
- * @param {any} golden
+ * @param {import('./types').Golden} golden
  * @param {string} by
- * @param {any} opts
- * @param {(page: any, add: any) => Promise<void>} body
+ * @param {import('./types').OverviewOptions} opts
+ * @param {import('./types').Body<import('./types').OverviewPage>} body
  */
 const run = (golden, by, opts, body) => runPage(golden, page(golden, by, opts), body, CARDS);
 
 /**
  * What projects-view.js, task-runner.js, schedules.js, sidebar.js, settings-panel.js and repo-web-link.js give the
  * groups: stand-ins that record what they were called with.
- * @param {any} p the page
+ * @param {import('./types').OverviewPage} p the page
  * @param {{ tasks?: string[], running?: Record<string, number>, schedules?: Record<string, string[]>, repoLink?: boolean }} [options]
  */
 function standIns(p, options = {}) {
   const { tasks = [], running = {}, schedules = {}, repoLink = true } = options;
   const { w, log } = p;
   w.findProject = (/** @type {string} */ path) => (tasks.includes(path) ? { projectPath: path, folder: path.replace(/\//g, '-'), sessions: [], hasTaskFile: true } : null);
-  w.runningTaskCount = (/** @type {any} */ folder) => running[folder.projectPath] || 0;
-  w.showTaskPopover = (/** @type {any} */ folder, /** @type {any} */ anchor) => log.push(`showTaskPopover ${folder.projectPath} hasTaskFile=${!!folder.hasTaskFile} anchor ${anchor.className}`);
+  w.runningTaskCount = folder => running[folder.projectPath] || 0;
+  w.showTaskPopover = (folder, anchor) => log.push(`showTaskPopover ${folder.projectPath} hasTaskFile=${!!folder.hasTaskFile} anchor ${anchor.className}`);
   w.schedulesForFolder = (/** @type {string} */ path) => schedules[path] || [];
-  w.scheduleMenuItems = (/** @type {string[]} */ list, /** @type {any} */ o) => list.map(label => ({ label: `${label} @ ${o.cwd}` }));
-  w.showScheduleDialog = (/** @type {any} */ o) => log.push(`showScheduleDialog ${JSON.stringify(o)}`);
+  w.scheduleMenuItems = (list, o) => list.map(label => ({ label: `${label} @ ${o.cwd}` }));
+  w.showScheduleDialog = o => log.push(`showScheduleDialog ${JSON.stringify(o)}`);
   w.openSettingsViewer = (/** @type {string} */ kind, /** @type {string} */ path) => log.push(`openSettingsViewer ${kind} ${path}`);
   w.archiveFolderSessions = (/** @type {string} */ path) => log.push(`archiveFolderSessions ${path}`);
   w.hideWorktree = (/** @type {string} */ path) => log.push(`hideWorktree ${path}`);
-  w.projectMenuItems = (/** @type {any} */ project) => [{ label: `Rename ${project.name}` }, { label: `Archive ${project.name}` }];
-  w.showNewSessionPopover = (/** @type {any} */ folder, /** @type {any} */ anchor) => log.push(`showNewSessionPopover ${folder.projectPath} sessions=${(folder.sessions || []).length} anchor ${anchor.className}`);
-  if (repoLink) w.placeRepoWebLink = (/** @type {any} */ name, /** @type {string} */ path) => { name.dataset.repo = path; };
+  w.projectMenuItems = project => [{ label: `Rename ${project.name}` }, { label: `Archive ${project.name}` }];
+  w.showNewSessionPopover = (folder, /** @type {Element | null | undefined} */ anchor) => log.push(`showNewSessionPopover ${folder.projectPath} sessions=${(folder.sessions || []).length} anchor ${must(anchor).className}`);
+  if (repoLink) w.placeRepoWebLink = (name, /** @type {string} */ path) => { name.dataset.repo = path; };
   else w.placeRepoWebLink = undefined;
 }
 
-/** The labels of the menu `showContextMenu` was last given. @param {any} p */
-const labels = p => (p.w.lastMenu || []).map((/** @type {any} */ i) => (i.sep ? '-' : `${i.label}${i.hint ? ` (${i.hint})` : ''}${i.submenu ? ` > ${i.submenu.map((/** @type {any} */ s) => s.label).join(', ')}` : ''}`));
+/** The labels of the menu `showContextMenu` was last given. @param {import('./types').OverviewPage} p */
+const labels = p => (p.w.lastMenu || []).map(i => (i.sep ? '-' : `${i.label}${i.hint ? ` (${i.hint})` : ''}${i.submenu ? ` > ${i.submenu.map(s => s.label).join(', ')}` : ''}`));
 
-/** The headers on the page: the group's key, its name, count and whether its actions show. @param {any} p */
-const headers = p => [...p.doc.querySelectorAll('.ov-group')].map((/** @type {any} */ group) => {
+/** The headers on the page: the group's key, its name, count and whether its actions show. @param {import('./types').OverviewPage} p */
+const headers = p => [...p.doc.querySelectorAll('.ov-group')].map(group => {
   const header = group.querySelector('.ov-group-header');
   const actions = header && header.querySelector('.ov-group-actions');
   return `${group.dataset.groupKey} | ${header && header.querySelector('.ov-group-name').textContent} | ${header && header.querySelector('.ov-group-count').textContent} | actions ${actions ? (actions.hidden ? 'hidden' : 'shown') : 'none'}${group.classList.contains('collapsed') ? ' | collapsed' : ''}`;
 });
 
-/** The header of the group with this key. @param {any} p @param {string} key */
+/** The header of the group with this key. @param {import('./types').OverviewPage} p @param {string} key */
 const header = (p, key) => p.doc.querySelector(`.ov-group[data-group-key="${key}"] .ov-group-header`);
 
 // ---- Which groups have them ----
@@ -143,7 +143,7 @@ SCENARIOS['new-in-folder'] = golden => run(golden, 'folder', {}, async (p, add) 
   add('+ on a folder: the New session popover of its entry in the Sessions lists, under the button');
   header(p, '/demo/beta').querySelector('.ov-group-new').click();
   add('+ on a folder the task runner knows: its own entry');
-  p.w.cachedAllProjects = p.w.cachedAllProjects.filter((/** @type {any} */ f) => f.projectPath !== '/demo/gamma');
+  p.w.cachedAllProjects = p.w.cachedAllProjects.filter(f => f.projectPath !== '/demo/gamma');
   header(p, '/demo/gamma').querySelector('.ov-group-new').click();
   add('+ on a folder the lists do not have: an entry made up for it');
   add('the clicks did not collapse any group', { headers: headers(p) });
@@ -159,7 +159,7 @@ SCENARIOS['new-in-project'] = golden => run(golden, 'project', {}, async (p, add
   p.w.findTreeProject = () => null;
   header(p, 'p2').querySelector('.ov-group-new').click();
   add('a project the page does not know any more: nothing opens');
-  p.w.findTreeProject = (/** @type {string} */ id) => p.w.cachedProjectTreeAll.projects.find((/** @type {any} */ x) => x.id === id) || null;
+  p.w.findTreeProject = (/** @type {string} */ id) => p.w.cachedProjectTreeAll.projects.find(x => x.id === id) || null;
   header(p, '__no-project__').querySelector('.ov-group-new').click();
   add('+ of a group that has none (its button is hidden but clickable here): nothing');
 });
@@ -167,7 +167,7 @@ SCENARIOS['new-in-project'] = golden => run(golden, 'project', {}, async (p, add
 SCENARIOS['new-session-shows'] = golden => run(golden, 'folder', {}, async (p, add) => {
   const { w, env } = p;
   standIns(p);
-  w.showNewSessionPopover = (/** @type {any} */ folder) => { w.launchNewSession(folder, { runtime: 'claude' }); };
+  w.showNewSessionPopover = folder => { w.launchNewSession(folder, { runtime: 'claude' }); };
   w.openSessionOverview();
   await env.settle();
   p.snap();
@@ -186,7 +186,7 @@ SCENARIOS['menu-folder'] = golden => run(golden, 'folder', {}, async (p, add) =>
   p.snap();
   header(p, '/demo/alpha').querySelector('.ov-group-more').click();
   add('⋯ on a folder with no task file and no schedule', { labels: labels(p) });
-  const run1 = (/** @type {string} */ label) => { p.w.lastMenu.find((/** @type {any} */ i) => i.label === label).onClick(); };
+  const run1 = (/** @type {string} */ label) => { must(p.w.lastMenu.find(i => i.label === label)).onClick(); };
   run1('New session…');
   run1('Set up project tasks');
   run1('New scheduled task…');
@@ -202,7 +202,7 @@ SCENARIOS['menu-folder-tasks'] = golden => run(golden, 'folder', {}, async (p, a
   p.snap();
   header(p, '/demo/beta').querySelector('.ov-group-more').click();
   add('⋯ on a folder with a task file, two tasks running and two schedules', { labels: labels(p) });
-  const run1 = (/** @type {string} */ label) => { p.w.lastMenu.find((/** @type {any} */ i) => i.label === label).onClick(); };
+  const run1 = (/** @type {string} */ label) => { must(p.w.lastMenu.find(i => i.label === label)).onClick(); };
   run1('Run project task');
   add('Run project task: the task popover under the ⋯');
   standIns(p, { tasks: ['/demo/beta'], running: {}, schedules: {} });
@@ -218,7 +218,7 @@ SCENARIOS['menu-worktree'] = golden => run(golden, 'folder', {}, async (p, add) 
   const key = '/demo/alpha/.claude/worktrees/spike';
   header(p, key).querySelector('.ov-group-more').click();
   add('⋯ on a worktree\'s group: Hide worktree last', { labels: labels(p) });
-  p.w.lastMenu.find((/** @type {any} */ i) => i.label === 'Hide worktree').onClick();
+  must(p.w.lastMenu.find(i => i.label === 'Hide worktree')).onClick();
   add('Hide worktree');
 });
 
@@ -239,7 +239,7 @@ SCENARIOS['context-menu'] = golden => run(golden, 'folder', {}, async (p, add) =
   p.w.openSessionOverview();
   await p.env.settle();
   p.snap();
-  const menu = (/** @type {any} */ el, /** @type {object} */ at = { clientX: 40, clientY: 60 }) => {
+  const menu = (/** @type {Element} */ el, /** @type {object} */ at = { clientX: 40, clientY: 60 }) => {
     const event = new p.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, ...at });
     el.dispatchEvent(event);
     return event.defaultPrevented;
@@ -285,7 +285,7 @@ SCENARIOS['redraw'] = golden => run(golden, 'folder', {}, async (p, add) => {
   p.snap();
   const first = header(p, '/demo/alpha');
   const actions = first.querySelector('.ov-group-actions');
-  w.sessionMap.get(ids[0]).name = 'Renamed';
+  must(w.sessionMap.get(ids[0])).name = 'Renamed';
   w.refreshSessionOverview();
   await env.settle();
   add('a redraw: the header and its actions are the same elements, drawn again', { sameHeader: header(p, '/demo/alpha') === first, sameActions: header(p, '/demo/alpha').querySelector('.ov-group-actions') === actions, count: header(p, '/demo/alpha').querySelectorAll('.ov-group-actions').length });

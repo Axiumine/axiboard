@@ -3,7 +3,7 @@
 // The part of the golden harness (../env.js, ../load-legacy.js) that the R17, R18b and R20b pages and scenarios use,
 // with the window of each page as `W`.
 import type { Context } from 'node:vm';
-import type { ApiCall } from '../fake-api';
+import type { ApiCall } from '../types';
 
 export type { ApiCall };
 

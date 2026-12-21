@@ -1042,6 +1042,16 @@
           "args": []
         },
         {
+          "method": "getDatabaseSpace",
+          "args": []
+        },
+        {
+          "method": "onDatabaseChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onInstallersChanged",
           "args": [
             "[fn]"

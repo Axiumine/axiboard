@@ -271,7 +271,7 @@ The CLIs handle this differently:
 
 ### Overview, Sessions tab and sessions drawer
 
-The Projects tab lists projects. Selecting one opens its **Overview**: the plan's progress, open todos, the newest files in the project folder, attached folders, files you've dropped in, and one card per track with its latest sessions. A file opens in the **Files** tab, which browses the whole project folder in the same viewer. Its search covers one folder at a time, the one picked on top, and leaves out what Git ignores; **Include ignored files** adds those (a `.env`), but not `node_modules` nor the build folders.
+The Projects tab lists projects. Selecting one opens its **Overview**: the plan's progress, open todos, the newest files in the project folder, attached folders, files you've dropped in, and one card per track with its latest sessions. A file opens in the **Files** tab, which browses the whole project folder in the same viewer. Its search covers one folder at a time, the one picked on top, and leaves out what Git ignores; **Include ignored files** adds those (a `.env`), but not `node_modules` nor the build folders. `Cmd+P` (`Ctrl+P` on Windows and Linux) opens **Go to File**: type a part of a file's name or path to find it in all the project's folders, ignored files included, choose with the arrows and open it with Enter.
 
 Opening a session, from the Overview or from the sidebar, opens the project's **Sessions** tab, right after Overview: the page header and tabs stay on top and the session fills the rest, alone or in its [split](#split-panes). Switching to another tab leaves the session running, and the Sessions tab brings it back. The tab is there whenever the project has an open session, or the messages of a stopped one to bring back.
 

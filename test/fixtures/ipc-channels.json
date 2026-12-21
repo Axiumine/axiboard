@@ -234,6 +234,7 @@
   "listDrafts": "invoke list-drafts",
   "listEnvFiles": "invoke list-env-files",
   "listProjectDirectory": "invoke list-project-directory",
+  "listProjectFileNames": "invoke list-project-file-names",
   "listProjectTasks": "invoke list-project-tasks",
   "listRecentProjectFiles": "invoke list-recent-project-files",
   "listRemoteDevices": "invoke remote-access-list-devices",

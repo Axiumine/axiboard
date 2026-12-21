@@ -426,6 +426,7 @@ export const API_TABLE = {
   promptImproverApplied: { kind: 'send', channel: 'prompt-improver-applied', args: ['id', 'result'] },
   listProjectDirectory: { kind: 'invoke', channel: 'list-project-directory', args: ['projectPath', 'relativePath'] },
   readProjectFile: { kind: 'invoke', channel: 'read-project-file', args: ['projectPath', 'relativePath'] },
+  listProjectFileNames: { kind: 'invoke', channel: 'list-project-file-names', args: ['folders'] },
   searchProjectFiles: { kind: 'invoke', channel: 'search-project-files', args: ['root', 'options'] },
   replaceInProjectFiles: { kind: 'invoke', channel: 'replace-in-project-files', args: ['root', 'options'] },
   manageProjectEntry: { kind: 'invoke', channel: 'manage-project-entry', args: ['projectPath', 'relativePath', 'action', 'newName'] },

@@ -391,6 +391,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Mainten
   promptImproverApplied(id?: unknown, result?: unknown): void;
   listProjectDirectory(projectPath?: unknown, relativePath?: unknown): Promise<unknown>;
   readProjectFile(projectPath?: unknown, relativePath?: unknown): Promise<unknown>;
+  listProjectFileNames(folders?: unknown): Promise<unknown>;
   searchProjectFiles(root?: unknown, options?: unknown): Promise<unknown>;
   replaceInProjectFiles(root?: unknown, options?: unknown): Promise<unknown>;
   manageProjectEntry(projectPath?: unknown, relativePath?: unknown, action?: unknown, newName?: unknown): Promise<unknown>;

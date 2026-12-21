@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The command palette has the commands of the Files tab's editor (a new file or folder, Format document, Go to line, Go to symbol, the preview), of Git (its views, Commit, Pull, Push, Fetch, Create branch, Switch branch, Stash, New worktree, through the Git tab's own dialogs) and of Settings (its pages, the theme, the zoom of the window, Compact the database).
+- **Start a session…** in the palette asks the CLI, among the ones that are on, then the model, and starts the session in the project you are in. A command with choices lists them in the same box; one choice alone is taken at once.
+- In the palette, `@` lists the symbols of the file open in the Files tab, and `?` what each prefix does.
+
 ## [1.22.0] - 2026-12-21
 
 ### Added

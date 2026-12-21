@@ -17,6 +17,12 @@ import { Html } from './HtmlNodes';
 import { matchFiles } from './quick-open-match';
 import { appCommands, matchCommands, paletteCommands, rememberCommand } from '../palette/palette-commands';
 import { paletteJumps } from '../palette/palette-jumps';
+import { editorCommands } from '../palette/editor-commands';
+import { gitCommands } from '../palette/git-commands';
+import { sessionCommands } from '../palette/session-commands';
+import { settingsCommands } from '../palette/settings-commands';
+import { symbolCommands } from '../palette/symbol-commands';
+import { messageOf } from '../../../common/unknown-values';
 import { openFilesSearch } from './search';
 import type { PaletteCommand } from '../palette/palette-commands';
 import { currentPlace } from '../../app/nav/current-place';
@@ -40,6 +46,8 @@ interface QuickOpenProps {
   commands: PaletteCommand[];
   /** The places it goes to by name, among the commands once something is typed. */
   jumps: PaletteCommand[];
+  /** The symbols of the file open in the Files tab, for @. */
+  symbols: () => PaletteCommand[];
   /** What the field starts with: '>' for the commands. */
   initial: string;
   onRun: (command: PaletteCommand) => void;
@@ -86,11 +94,12 @@ function CommandRow({ command, selected, onClick }: Readonly<{ command: PaletteC
 
 /** What the list says when it has no row. */
 function emptyText(asCommands: boolean, files: QuickOpenFile[] | null | undefined, failed: boolean, query: string): string {
+  if (query.startsWith('@')) return 'No symbol here: open a file in the Files tab.';
   if (asCommands) return 'No command matches.';
   if (files === undefined) return 'No project here: type > for the commands.';
   if (failed) return 'Could not read the files of the project.';
   if (!files) return 'Reading the files…';
-  return query.trim() ? 'No file matches.' : 'Type a part of a file’s name or path, or > for the commands.';
+  return query.trim() ? 'No file matches.' : 'Type a part of a file’s name or path; ? for the prefixes.';
 }
 
 /** The project's files once read: null while they are, undefined without a project. */
@@ -103,23 +112,60 @@ function useFiles(source: FilesSource | null): { files: QuickOpenFile[] | null |
 
 type Found = { kind: 'file'; file: QuickOpenFile } | { kind: 'command'; command: PaletteCommand };
 
-/** The rows for the field's text: after a > the commands (with the places once something is typed), else the project's files. */
-function foundFor(query: string, commands: PaletteCommand[], jumps: PaletteCommand[], files: QuickOpenFile[] | null | undefined): Found[] {
-  if (!query.startsWith('>')) return matchFiles(files ?? [], query).map(file => ({ kind: 'file', file }));
+/** What the field's first character makes it do (the rows of ?). */
+const PREFIXES: [string, string][] = [
+  ['', 'Go to a file of the project'], ['>', 'Run a command, or go to a tab, a project or a session'],
+  ['@', 'Go to a symbol of the file open in the Files tab'], ['?', 'These prefixes'],
+];
+
+const asRows = (commands: PaletteCommand[]): Found[] => commands.map(command => ({ kind: 'command', command }));
+
+/** What the rows come from: the commands, the places, the symbols of the open file and the project's files. */
+interface Sources { commands: PaletteCommand[]; jumps: PaletteCommand[]; symbols: () => PaletteCommand[]; files: QuickOpenFile[] | null | undefined; setQuery: (query: string) => void }
+
+/** The rows for the field's text: > the commands (with the places once something is typed), @ the symbols, ? the prefixes, else the files. */
+function foundFor(query: string, { commands, jumps, symbols, files, setQuery }: Sources): Found[] {
   const typed = query.slice(1);
-  return matchCommands(typed.trim() ? [...commands, ...jumps] : commands, typed).map(command => ({ kind: 'command', command }));
+  if (query.startsWith('>')) return asRows(matchCommands(typed.trim() ? [...commands, ...jumps] : commands, typed));
+  if (query.startsWith('@')) return asRows(matchCommands(symbols(), typed));
+  if (query.startsWith('?')) {
+    return asRows(PREFIXES.map(([prefix, label]) => ({ id: `prefix:${prefix}`, label, group: prefix || 'no prefix', keys: prefix, transient: true, stays: true, run: () => { setQuery(prefix); } })));
+  }
+  return matchFiles(files ?? [], query).map(file => ({ kind: 'file', file }));
 }
 
-function QuickOpen({ files: source, commands, jumps, initial, onRun, onClose }: Readonly<QuickOpenProps>) {
+/** A second choice under way: the command picked and its choices (an error when they could not be read). */
+interface Step { title: string; items: PaletteCommand[]; error?: string }
+
+/** The second choices: a command with choices lists them (one alone runs at once); `step` is the list on screen. */
+function useSteps(onRun: (command: PaletteCommand) => void, restart: (query: string) => void): { step: Step | null; choose: (command: PaletteCommand) => Promise<void> } {
+  const [step, setStep] = useState<Step | null>(null);
+  const choose = async (command: PaletteCommand): Promise<void> => {
+    if (command.stays) { void command.run(); return; }
+    if (!command.choices) { onRun(command); return; }
+    let items: PaletteCommand[];
+    try { items = await command.choices(); } catch (thrown) { setStep({ title: command.label, items: [], error: messageOf(thrown) }); restart(''); return; }
+    const only = items.length === 1 ? items.at(0) : undefined;
+    if (only) { await choose(only); return; }
+    setStep({ title: command.label, items });
+    restart('');
+  };
+  return { step, choose };
+}
+
+function QuickOpen({ files: source, commands, jumps, symbols, initial, onRun, onClose }: Readonly<QuickOpenProps>) {
   const { files, failed } = useFiles(source);
   const [query, setQuery] = useState(initial);
   const [selected, setSelected] = useState(0);
-  const asCommands = query.startsWith('>');
-  const found = useMemo(() => foundFor(query, commands, jumps, files), [query, commands, jumps, files]);
+  const restart = (text: string): void => { setQuery(text); setSelected(0); };
+  const { step, choose } = useSteps(onRun, restart);
+  const asCommands = query.startsWith('>') || !!step;
+  const found = useMemo(() => (step ? asRows(matchCommands(step.items, query)) : foundFor(query, { commands, jumps, symbols, files, setQuery: restart })),
+    [step, query, commands, jumps, symbols, files]);
   const input = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => { input.current?.focus(); }, []);
+  useLayoutEffect(() => { input.current?.focus(); }, [step]);
 
-  const pick = (item: Found): void => { if (item.kind === 'file') source?.open(item.file); else onRun(item.command); };
+  const pick = (item: Found): void => { if (item.kind === 'file') source?.open(item.file); else void choose(item.command); };
   const move = (step: number): void => { if (found.length) setSelected((selected + step + found.length) % found.length); };
   const keys: Partial<Record<string, () => void>> = {
     ArrowDown: () => { move(1); },
@@ -134,7 +180,7 @@ function QuickOpen({ files: source, commands, jumps, initial, onRun, onClose }: 
     event.stopPropagation();
     act();
   };
-  const placeholder = asCommands ? 'Type a command' : 'Go to file, or > for the commands';
+  const placeholder = step?.title ?? (asCommands ? 'Type a command' : 'Go to file, > for the commands, ? for the prefixes');
   return (
     <div className="quick-open" role="dialog" aria-modal="true" aria-label="Command palette">
       <div className="cmdp-head">
@@ -147,7 +193,7 @@ function QuickOpen({ files: source, commands, jumps, initial, onRun, onClose }: 
         {found.map((item, i) => (item.kind === 'file'
           ? <FileRow key={`${item.file.folder}\n${item.file.rel}`} file={item.file} label={source?.labels.get(item.file.folder)} selected={i === selected} onClick={() => { pick(item); }} />
           : <CommandRow key={item.command.id} command={item.command} selected={i === selected} onClick={() => { pick(item); }} />))}
-        {found.length ? null : <div className="cmdp-empty">{emptyText(asCommands, files, failed, query)}</div>}
+        {found.length ? null : <div className="cmdp-empty">{step ? step.error ?? 'Nothing to choose.' : emptyText(asCommands, files, failed, query)}</div>}
       </div>
     </div>
   );
@@ -182,6 +228,12 @@ function filesCommands(project: TabProject, body: HTMLElement | null): PaletteCo
   ];
 }
 
+/** The palette's own commands for a project: its Files tab, its editor, its Git; and starting a session where the user is. */
+function ownCommands(project: TabProject | null, body: HTMLElement | null): PaletteCommand[] {
+  const here = project ? [...filesCommands(project, body), ...editorCommands(project), ...gitCommands(project)] : [];
+  return [...here, ...sessionCommands(projectOf(currentPlace()))];
+}
+
 let shown: HTMLElement | null = null;
 
 /**
@@ -202,8 +254,12 @@ export function openQuickOpen(project: TabProject | null, body: HTMLElement | nu
   };
   overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) { event.preventDefault(); close(); } });
   const files = project ? filesOf(project, body, close) : null;
-  const onRun = (command: PaletteCommand): void => { close(); rememberCommand(command.id); void command.run(); };
-  mountIsland(overlay, <QuickOpen files={files} commands={paletteCommands(undefined, [...(project ? filesCommands(project, body) : []), ...appCommands()])} jumps={paletteJumps()} initial={initial} onRun={onRun} onClose={close} />, { sync: true });
+  const onRun = (command: PaletteCommand): void => {
+    close();
+    if (!command.transient) rememberCommand(command.id);
+    void command.run();
+  };
+  mountIsland(overlay, <QuickOpen files={files} commands={paletteCommands(undefined, [...ownCommands(project, body), ...appCommands(), ...settingsCommands()])} jumps={paletteJumps()} symbols={() => (project ? symbolCommands(project) : [])} initial={initial} onRun={onRun} onClose={close} />, { sync: true });
 }
 
 /** The Files tab of the project on screen, when it shows. */

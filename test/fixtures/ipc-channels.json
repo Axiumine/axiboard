@@ -464,5 +464,6 @@
   "updaterDownload": "invoke updater-download",
   "updaterInstall": "invoke updater-install",
   "watchFile": "invoke watch-file",
-  "writeClipboard": "invoke clipboard-write-text"
+  "writeClipboard": "invoke clipboard-write-text",
+  "zoomPage": "send zoom-page"
 }

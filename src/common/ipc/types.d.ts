@@ -124,6 +124,8 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, Mainten
   killOwnedProcess(owner?: unknown, pid?: unknown, force?: unknown): Promise<unknown>;
   forceStopOwner(owner?: unknown): Promise<unknown>;
   openToolWindow(kind?: unknown): Promise<unknown>;
+  /** The window's zoom, as the View menu's: 1 in, -1 out, 0 back to the start. */
+  zoomPage(step?: unknown): void;
   closeSidebarWindow(): Promise<unknown>;
   focusSidebarWindow(): Promise<unknown>;
   getSidebarWindowOnTop(): Promise<unknown>;

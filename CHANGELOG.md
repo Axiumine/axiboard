@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A Claude session is no longer said to have finished while it still works: Claude Code 2.1.348 marks its title idle in the middle of a turn, and Axiboard now waits for the end its progress report gives, so the real end of the turn is announced.
+
 ## [1.20.1] - 2026-12-21
 
 ### Security

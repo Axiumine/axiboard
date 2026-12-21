@@ -139,6 +139,18 @@ test('Claude: progress reports still raise and end a turn', () => {
   assert.deepEqual(events, [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
 });
 
+// Claude Code 2.1.348 writes an idle title in the middle of a turn while its progress report still says it runs.
+test('Claude: an idle title does not end a turn that the progress report says goes on, and the real end is told', () => {
+  const { feed, events, session } = wire('claude');
+  feed('\x1b]0;◐ Fix the form\x07\x1b]9;4;3;\x07');
+  feed('\x1b]0;✳ Fix the form\x07');
+  assert.deepEqual(events.splice(0), [['cli-busy-state', 's1', true]]);
+  assert.equal(session._cliBusy, true);
+  feed('\x1b]0;◐ Fix the form\x07');
+  feed('\x1b]0;✳ Fix the form\x07\x1b]9;4;0;\x07');
+  assert.deepEqual(events, [['cli-busy-state', 's1', false]]);
+});
+
 test('Codex: an "Action Required" title asks for attention once and ends busy', () => {
   const { feed, events } = wire('codex');
   feed('\x1b]0;⠋ my-project\x07');

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-21
+
 ### Added
 
 - The command palette has the commands of the Files tab's editor (a new file or folder, Format document, Go to line, Go to symbol, the preview), of Git (its views, Commit, Pull, Push, Fetch, Create branch, Switch branch, Stash, New worktree, through the Git tab's own dialogs) and of Settings (its pages, the theme, the zoom of the window, Compact the database).

@@ -50,6 +50,8 @@ interface Subscriber {
 export interface FanoutSession {
   realSessionId?: string;
   altScreen?: boolean;
+  /** The mouse modes its program has on (wire-session-pty.ts). */
+  mouse?: { tracking: string; encoding: string };
   isPlainTerminal?: boolean;
   outputBuffer?: string[];
   outputSeq?: number;
@@ -66,6 +68,14 @@ export interface TerminalFanout {
   resized(session: FanoutSession, cols: number, rows: number): void;
 }
 
+/**
+ * Turns the program's mouse modes on again, which the buffer may have lost: with
+ * them a drag on the phone scrolls the program (companion/scripts/terminal-scroll.ts).
+ */
+function mouseModes({ mouse }: FanoutSession): string {
+  return [mouse?.tracking, mouse?.encoding].map(mode => (mode ? `\x1b[?${mode}h` : '')).join('');
+}
+
 export function createTerminalFanout({
   setTimer = setTimeout as (callback: () => void, ms: number) => Timer,
   clearTimer = clearTimeout as (timer: Timer) => void,
@@ -74,13 +84,13 @@ export function createTerminalFanout({
     return session.realSessionId || fallback;
   }
 
-  /** The replay a terminal starts from, as the window's reattach builds it. */
+  /** The replay a terminal starts from: the window's reattach, and the mouse modes. */
   function replayOf(session: FanoutSession): string {
     let text = '';
     if (session.altScreen && !session.isPlainTerminal) text += '\x1b[?1049h';
     text += (session.outputBuffer || []).join('');
     // Hide the cursor until the live stream puts it back in place.
-    if (!session.isPlainTerminal) text += '\x1b[?25l';
+    if (!session.isPlainTerminal) text += `${mouseModes(session)}\x1b[?25l`;
     return text;
   }
 

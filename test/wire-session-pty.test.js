@@ -296,3 +296,16 @@ test('what the output says is the same wherever it is cut', () => {
     }
   }
 });
+
+test('the mouse modes a program has on are followed, set together or apart, and off again', () => {
+  const { feed, session } = wire('claude');
+  feed('text\x1b[?25l');
+  assert.equal(session.mouse, undefined);
+  feed('\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h');
+  assert.deepEqual(session.mouse, { tracking: '1003', encoding: '1006' });
+  feed('\x1b[?1003;1006l');
+  assert.deepEqual(session.mouse, { tracking: '', encoding: '' });
+  feed('\x1b[?10');
+  feed('00;1016h');
+  assert.deepEqual(session.mouse, { tracking: '1000', encoding: '1016' });
+});

@@ -47,6 +47,18 @@ test('a first attach gets the window replay, then live output in batches', () =>
   assert.deepEqual(phone.sent[1], { event: 'terminal-data', args: ['s1', 'abc', 14] });
 });
 
+test('the replay turns the program\'s mouse modes on again, which the buffer may have lost', () => {
+  const { fanout } = setup();
+  const s = session({ altScreen: true, mouse: { tracking: '1003', encoding: '1006' } });
+  output(fanout, s, 'screen');
+  const phone = client();
+  fanout.attach(s, 's1', phone);
+  assert.equal(phone.sent[0].args[1], '\x1b[?1049hscreen\x1b[?1003h\x1b[?1006h\x1b[?25l');
+  const plain = client();
+  fanout.attach({ ...s, isPlainTerminal: true, remoteRing: undefined, remoteSubscribers: undefined }, 't1', plain);
+  assert.equal(plain.sent[0].args[1], 'screen');
+});
+
 test('a plain terminal replays its buffer without screen or cursor codes', () => {
   const { fanout } = setup();
   const s = session({ isPlainTerminal: true, altScreen: true });

@@ -20,19 +20,22 @@ const xtermCss = read('@xterm/xterm/css/xterm.css');
 const fitJs = read('@xterm/addon-fit/lib/addon-fit.js');
 // The find bar's search (the desktop's terminal uses the same addon).
 const searchJs = read('@xterm/addon-search/lib/addon-search.js');
-// The terminal answers no questions: see terminal-replies.ts, whose functions
-// the page carries as TypeScript writes them in ES5.
-const { quietReplies, isFocusReport } = (() => {
+// Functions the page carries as TypeScript writes them in ES5.
+const pageFunctions = (fileName) => {
   const ts = createRequire(import.meta.url)('typescript');
-  const source = readFileSync(join(root, 'scripts', 'terminal-replies.ts'), 'utf8');
+  const source = readFileSync(join(root, 'scripts', fileName), 'utf8');
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { target: ts.ScriptTarget.ES5, module: ts.ModuleKind.CommonJS, removeComments: false },
-    fileName: 'terminal-replies.ts',
+    fileName,
   });
   const module = { exports: {} };
   new Function('module', 'exports', outputText)(module, module.exports);
   return module.exports;
-})();
+};
+// The terminal answers no questions.
+const { quietReplies, isFocusReport } = pageFunctions('terminal-replies.ts');
+// A drag scrolls a full-screen program.
+const { programScroll } = pageFunctions('terminal-scroll.ts');
 // The file paths in the terminal's lines, as the desktop's terminal finds them
 // (@axiboard/shared/terminal-links): a tap on one opens the file. The page
 // gets it as a classic script that sets TerminalFileLinks.
@@ -120,13 +123,15 @@ const fontFaces = await fontStyles();
 // Scrolling is done here, not by the browser: at the computer's width the
 // terminal is wider than the phone (one finger pans sideways) and often
 // taller (the page scrolls the part of the screen below the fold), and xterm
-// scrolls its scrollback only for a mouse wheel. A drag locks to one axis so
+// scrolls its scrollback only for a mouse wheel. A full-screen program scrolls
+// itself: it gets the wheel (terminal-scroll.ts). A drag locks to one axis so
 // sideways and up/down never fight.
 const bridge = `
 (function () {
   var post = function (message) { window.ReactNativeWebView.postMessage(JSON.stringify(message)); };
   ${quietReplies.toString()}
   ${isFocusReport.toString()}
+  ${programScroll.toString()}
   var family = '"${TERMINAL_FONT_FAMILY}", monospace';
   // The page's own colours (xterm's ANSI ones), without an app theme.
   var OWN_THEME = { background: '#111118', foreground: '#d0d0e0', cursor: '#8088ff', selectionBackground: 'rgba(128,136,255,0.35)' };
@@ -271,13 +276,30 @@ const bridge = `
       return null;
     }
 
+    // On the alternate screen there is no scrollback: the program scrolls, at
+    // the place the finger came down.
+    var wheelAt = { x: 0, y: 0 };
+    var program = programScroll({
+      top: function () { return wrap.scrollTop; },
+      maxTop: maxTop,
+      setTop: function (px) { wrap.scrollTop = px; follow = px >= maxTop() - 2; },
+      rowHeight: cellHeight,
+    }, function (direction) {
+      term.element.dispatchEvent(new WheelEvent('wheel', {
+        deltaY: direction, deltaMode: WheelEvent.DOM_DELTA_LINE, clientX: wheelAt.x, clientY: wheelAt.y, bubbles: true, cancelable: true,
+      }));
+    });
+    function inProgram() { return term.buffer.active.type === 'alternate'; }
+
     var touch = null;
     var fling = 0;
     wrap.addEventListener('touchstart', function (e) {
       cancelAnimationFrame(fling);
       if (e.touches.length !== 1) { touch = null; return; }
       var t = e.touches[0];
-      touch = { x: t.clientX, y: t.clientY, left: wrap.scrollLeft, pos: position(), axis: null, at: e.timeStamp, moves: [{ x: t.clientX, y: t.clientY, at: e.timeStamp }] };
+      wheelAt = { x: t.clientX, y: t.clientY };
+      program.start();
+      touch = { x: t.clientX, y: t.clientY, lastY: t.clientY, left: wrap.scrollLeft, pos: position(), axis: null, at: e.timeStamp, moves: [{ x: t.clientX, y: t.clientY, at: e.timeStamp }] };
     }, { passive: true });
     wrap.addEventListener('touchmove', function (e) {
       if (!touch || e.touches.length !== 1) return;
@@ -289,7 +311,9 @@ const bridge = `
       }
       e.preventDefault();
       if (touch.axis === 'x') setLeft(touch.left - dx);
+      else if (inProgram()) program.by(touch.lastY - t.clientY);
       else setPosition(touch.pos - dy);
+      touch.lastY = t.clientY;
       touch.moves.push({ x: t.clientX, y: t.clientY, at: e.timeStamp });
       if (touch.moves.length > 6) touch.moves.shift();
     }, { passive: false });
@@ -316,7 +340,10 @@ const bridge = `
         var dt = now - before;
         before = now;
         at -= speed * dt;
-        var reached = done.axis === 'x' ? setLeft(at) : setPosition(at);
+        var reached = at;
+        if (done.axis === 'x') reached = setLeft(at);
+        else if (inProgram()) program.by(-speed * dt);
+        else reached = setPosition(at);
         speed *= Math.pow(0.996, dt);
         if (Math.abs(speed) > 0.03 && Math.abs(reached - at) < 1) fling = requestAnimationFrame(step);
       };

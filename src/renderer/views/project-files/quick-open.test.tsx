@@ -11,6 +11,11 @@ const h = vi.hoisted(() => ({
   drawn: vi.fn(() => Promise.resolve()),
   viewer: null as HTMLElement | null,
   selected: null as { id: string } | null,
+  showTab: vi.fn(),
+  place: null as object | null,
+  remember: vi.fn(),
+  ran: [] as string[],
+  commands: [] as { id: string; label: string; group: string; keys: string; run: () => void }[],
 }));
 vi.mock('./files-tab', () => ({
   currentFilesRoot: () => h.root,
@@ -20,11 +25,19 @@ vi.mock('./files-tab', () => ({
   renderFilesTab: h.drawn,
 }));
 vi.mock('../project-page/shell-state', () => ({ projectViewerEl: () => h.viewer }));
+vi.mock('../project-page/routing', () => ({ showProjectTab: h.showTab }));
+vi.mock('../../app/nav/current-place', () => ({ currentPlace: () => h.place }));
+vi.mock('../../app/shortcuts/new-here', () => ({ projectOf: (place: { project?: object } | null) => place?.project ?? null }));
+vi.mock('../palette/palette-commands', () => ({
+  paletteCommands: () => h.commands,
+  matchCommands: (commands: { label: string }[], query: string) => commands.filter(command => command.label.toLowerCase().includes(query.trim().toLowerCase())),
+  rememberCommand: h.remember,
+}));
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ selectedProject: () => h.selected }) }));
 
 import { must, pick, pickOf } from '../../../../testing/dom-query';
 import { goToFile } from './go-to-file';
-import { onQuickOpenShortcut } from './quick-open';
+import { onQuickOpenShortcut, openCommandPalette } from './quick-open';
 import { installProjectFilesSearch } from './search-island';
 
 const project = { id: 'p1' };
@@ -58,6 +71,14 @@ beforeEach(() => {
   h.root = h.ui.root = '/work/shop';
   h.opened.mockClear();
   h.drawn.mockClear();
+  h.showTab.mockClear();
+  h.remember.mockClear();
+  h.ran = [];
+  h.place = null;
+  h.commands = [
+    { id: 'settings', label: 'Settings', group: 'App', keys: '', run: () => { h.ran.push('settings'); } },
+    { id: 'improve-prompt', label: 'Improve prompt', group: 'Session', keys: '⇧⌘B', run: () => { h.ran.push('improve'); } },
+  ];
   listProjectFileNames.mockReset().mockResolvedValue([
     { folder: '/work/shop', files: ['notes.md', 'src/view.ts'] },
     { folder: '/work/api', files: ['.env', 'lib/view.ts'] },
@@ -79,7 +100,7 @@ describe('the shortcut', () => {
     expect(document.querySelectorAll('.quick-open-overlay')).toHaveLength(1);
     expect(listProjectFileNames.mock.calls).toEqual([[['/work/shop', '/work/api']]]);
     await act(() => Promise.resolve());
-    expect(message()).toBe('Type a part of a file’s name or path.');
+    expect(message()).toBe('Type a part of a file’s name or path, or > for the commands.');
   });
 
   test('on a Mac it is Cmd+P, and Ctrl+P stays the editor’s', () => {
@@ -167,5 +188,61 @@ describe('closing', () => {
     await open();
     fireEvent.mouseDown(must(dialog()));
     expect(dialog()).toBeNull();
+  });
+});
+
+describe('the command palette', () => {
+  test('Cmd+Shift+P opens it on the commands of the place, with their keys; Enter runs one, closes and remembers it', async () => {
+    h.place = { kind: 'project', project };
+    act(() => { openCommandPalette(); });
+    await act(() => Promise.resolve());
+    expect(input().value).toBe('>');
+    expect(rows()).toEqual(['SettingsApp', 'Improve promptSession⇧⌘B']);
+    expect(listProjectFileNames).toHaveBeenCalledOnce();
+    fireEvent.change(input(), { target: { value: '>improve' } });
+    expect(rows()).toEqual(['Improve promptSession⇧⌘B']);
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(dialog()).toBeNull();
+    expect(h.ran).toEqual(['improve']);
+    expect(h.remember).toHaveBeenCalledWith('improve-prompt');
+  });
+
+  test('a click runs a command too; nothing named says so', () => {
+    act(() => { openCommandPalette(); });
+    fireEvent.change(input(), { target: { value: '>zzz' } });
+    expect(message()).toBe('No command matches.');
+    fireEvent.change(input(), { target: { value: '>' } });
+    fireEvent.click(must(document.querySelector('.quick-open-overlay [role="option"]')));
+    expect(h.ran).toEqual(['settings']);
+  });
+
+  test('out of a project, deleting the > says there are no files to look in', () => {
+    act(() => { openCommandPalette(); });
+    expect(listProjectFileNames).not.toHaveBeenCalled();
+    fireEvent.change(input(), { target: { value: 'view' } });
+    expect(message()).toBe('No project here: type > for the commands.');
+  });
+
+  test('a file picked from another tab of the project brings the Files tab on screen, on the file’s folder', async () => {
+    h.place = { kind: 'session', project };
+    h.selected = { id: 'other' };
+    act(() => { openCommandPalette(); });
+    await act(() => Promise.resolve());
+    fireEvent.change(input(), { target: { value: '.env' } });
+    await act(() => { fireEvent.keyDown(input(), { key: 'Enter' }); return Promise.resolve(); });
+    expect(h.ui.root).toBe('/work/api');
+    expect(h.showTab).toHaveBeenCalledWith(project, 'files');
+    expect(h.drawn).not.toHaveBeenCalled();
+    expect(h.opened).toHaveBeenCalledWith(project, '.env', { root: '/work/api' });
+  });
+
+  test('on the project on screen, a file opens in its Files tab as Go to File does', async () => {
+    h.place = { kind: 'project', project };
+    act(() => { openCommandPalette(); });
+    await act(() => Promise.resolve());
+    fireEvent.change(input(), { target: { value: 'notes' } });
+    await act(() => { fireEvent.keyDown(input(), { key: 'Enter' }); return Promise.resolve(); });
+    expect(h.showTab).not.toHaveBeenCalled();
+    expect(h.opened).toHaveBeenCalledWith(project, 'notes.md', { root: '/work/shop' });
   });
 });

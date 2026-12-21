@@ -58,7 +58,7 @@ function search(): void {
 }
 
 /** Run where they always were: the main process (a new untitled file), the shell's keys, the palette's and the improver's. */
-export const RUN_ELSEWHERE: readonly CommandId[] = ['new-untitled-file', 'session-overview', 'previous-session', 'next-session', 'commands', 'improve-prompt'];
+export const RUN_ELSEWHERE: readonly CommandId[] = ['new-untitled-file', 'session-overview', 'previous-session', 'next-session', 'commands', 'improve-prompt', 'command-palette'];
 
 export const RUN: Partial<Record<CommandId, Run>> = {
   new: newHere,

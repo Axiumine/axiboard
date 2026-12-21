@@ -407,6 +407,7 @@ export const API_TABLE = {
   resetShortcuts: { kind: 'invoke', channel: 'reset-shortcuts', args: [] },
   pauseShortcuts: { kind: 'invoke', channel: 'pause-shortcuts', args: ['on'] },
   onShortcutsChanged: { kind: 'on', channel: 'shortcuts-changed', args: ['changes'] },
+  openUntitledFile: { kind: 'send', channel: 'open-untitled-file', args: [] },
   saveUntitledFile: { kind: 'invoke', channel: 'save-untitled-file', args: ['text'] },
   setUntitledDirty: { kind: 'send', channel: 'set-untitled-dirty', args: ['dirty'] },
   onUntitledCloseAsked: { kind: 'on', channel: 'untitled-close-asked', args: [] },

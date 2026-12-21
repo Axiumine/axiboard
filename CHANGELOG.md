@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The command palette**: `Cmd+Shift+P` (`Ctrl+Shift+P` on Windows and Linux) runs any command of Settings › Shortcuts by its name, among the ones that can run where you are, with their keys beside them and the last ones used first. Without the `>` in front it finds a file of the project, as Go to File does.
+- A new untitled file can be opened from the command palette too.
+
+### Changed
+
+- **Improve prompt** is now `Cmd+Shift+B` (`Ctrl+Shift+B`), as `Cmd+Shift+P` opens the command palette, as in VS Code. Keys you set yourself stay; in a session the palette offers Improve prompt first.
+
 ## [1.21.1] - 2026-12-21
 
 ### Changed

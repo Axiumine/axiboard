@@ -563,6 +563,7 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer.removeListener('shortcuts-changed', handler);
   },
   saveUntitledFile: (text) => ipcRenderer.invoke('save-untitled-file', text),
+  openUntitledFile: () => ipcRenderer.send('open-untitled-file'),
   setUntitledDirty: (dirty) => ipcRenderer.send('set-untitled-dirty', dirty),
   onUntitledCloseAsked: (callback) => {
     const handler = () => callback();

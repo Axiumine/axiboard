@@ -310,3 +310,4 @@ body.prompt-improver-window { margin: 0; background: var(--axc-plain-1e1e2e); ov
 }
 .quick-open-list { overflow-y: auto; padding: 0 4px 4px; }
 .quick-open-list .cmdp-row-top { align-items: center; }
+.quick-open-keys { margin-left: auto; flex-shrink: 0; padding: 1px 6px; border: 1px solid var(--axc-border-ffffff1a-2); border-radius: 4px; font: inherit; font-size: 11px; color: var(--axc-plain-9a9ab0); }

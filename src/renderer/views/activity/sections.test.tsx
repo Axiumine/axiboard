@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The sections of the tab: the bar and the review button, the signals and reviews, tokens and cost, the tools and the commands.
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/dom-query';
 import { ALL_ON, installApi, makeOverview, makeProject, makeReview, makeSignal, makeUsage, makeWeek } from './activity.scenarios';
@@ -77,6 +77,16 @@ describe('ActivityBar', () => {
     expect(document.querySelector('.ac-totals')).not.toHaveClass('is-stale');
     expect(screen.getByRole('button', { name: 'Review the sessions' })).toBeInTheDocument();
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  test('the history button opens the dialog that downloads it', async () => {
+    restore();
+    restore = installApi({ reviewActivity, getActivitySettings: vi.fn().mockResolvedValue(ALL_ON) });
+    render(<ActivityBar project={makeProject()} overview={makeOverview()} period="month" onPeriod={vi.fn()} refreshing={false} />);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Download the history…' })); });
+    const dialog = await screen.findByRole('dialog', { name: 'Download the history' });
+    act(() => { fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' })); });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('a quiet line while the past is being read; no review where it is off; stale totals while the new ones come', () => {

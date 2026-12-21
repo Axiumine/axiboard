@@ -51,7 +51,7 @@ npm ci
 npm run electron-dev     # a development instance with its own data folder (~/.axiboard-dev)
 npm test                 # node:test, then vitest
 npm run typecheck
-npm run build:mac        # or build:win, build:linux; macOS builds are ad-hoc signed, not notarized
+npm run build:mac        # or build:win, build:linux; macOS builds are ad-hoc signed unless CSC_LINK holds a Developer ID (docs/guide.md, Code signing)
 ```
 
 The app keeps its data in `~/.axiboard` and its projects in `~/Axiboard`.

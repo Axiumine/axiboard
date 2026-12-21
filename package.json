@@ -1,7 +1,7 @@
 {
   "name": "axiboard",
   "productName": "Axiboard",
-  "version": "1.20.1",
+  "version": "1.21.0",
   "private": true,
   "description": "Axiboard: a desktop app for running and managing coding-agent sessions across projects",
   "homepage": "https://github.com/Axiumine/axiboard",
@@ -200,6 +200,7 @@
       "repo": "axiboard"
     },
     "afterPack": "scripts/after-pack.js",
+    "artifactBuildCompleted": "./scripts/sign-mac.mjs",
     "mac": {
       "target": [
         {
@@ -222,7 +223,6 @@
       "entitlementsInherit": "build/entitlements.mac.plist",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
-      "notarize": false,
       "identity": "-",
       "sign": "./scripts/sign-mac.mjs",
       "extendInfo": {
@@ -297,6 +297,7 @@
       ]
     },
     "dmg": {
+      "writeUpdateInfo": false,
       "background": "build/dmg-background.png",
       "iconSize": 100,
       "window": {

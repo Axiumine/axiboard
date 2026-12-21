@@ -65,7 +65,7 @@ const TEXT_KEYS = new Set([
 // What the system, the app's menu, the editor and the Files tab do with a
 // combination (docs/guide.md, Keyboard shortcuts). Mod: Cmd on the Mac, Ctrl elsewhere.
 const TAKEN = [
-  'KeyA', 'KeyC', 'KeyV', 'KeyX', 'KeyZ', 'KeyY', 'KeyW', 'KeyF', 'KeyS', 'KeyD', 'KeyL', 'KeyK', 'KeyI', 'KeyU', 'Slash', 'BracketLeft', 'BracketRight', 'Digit0', 'Minus', 'Equal',
+  'KeyA', 'KeyC', 'KeyV', 'KeyX', 'KeyZ', 'KeyY', 'KeyW', 'KeyF', 'KeyS', 'KeyD', 'KeyL', 'KeyK', 'KeyI', 'KeyU', 'KeyP', 'Slash', 'BracketLeft', 'BracketRight', 'Digit0', 'Minus', 'Equal',
   'Shift+KeyZ', 'Shift+KeyL', 'Shift+KeyO', 'Shift+KeyM', 'Shift+KeyF', 'Shift+KeyH', 'Shift+KeyE', 'Shift+KeyR', 'Shift+Equal',
 ].map(keys => `Mod+${keys}`);
 const TAKEN_MAC = ['Cmd+KeyQ', 'Cmd+KeyH', 'Cmd+KeyM', 'Cmd+KeyE', 'Cmd+KeyG', 'Cmd+KeyR', 'Cmd+Ctrl+KeyF', 'Ctrl+KeyG',

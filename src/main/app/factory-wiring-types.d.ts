@@ -6,7 +6,7 @@ import type Database from 'better-sqlite3';
 import type { Sink } from '../broadcast';
 import type { ClaudeAccounts } from '../claude-accounts';
 import type { MachineReading } from '../factory/engine-types';
-import type { SafeStorageLike } from './factory-opencode';
+import type { SecretBox } from '../secret-box';
 import type { GitOutput } from '../factory/git-run';
 import type { GraphDeps } from '../factory/graph';
 import type { GraphServerDeps } from '../factory/graph-server';
@@ -82,8 +82,8 @@ export interface FactoryIo {
   newId: () => string;
   /** The global fetch: OpenRouter's model list and the quota of its key. */
   fetch: ModelsDeps['fetch'];
-  /** Electron's safeStorage, got when it is first used (a lazy require of electron). */
-  safeStorage: () => SafeStorageLike;
+  /** The app's secret box, got when it is first used (app-secrets.ts: a lazy require of electron). */
+  secrets: () => SecretBox;
   /** What the code graph asks of the disk. */
   statfs: GraphDeps['statfs'];
   exists: GraphDeps['exists'];

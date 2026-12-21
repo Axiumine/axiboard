@@ -11,6 +11,7 @@ const paths = require('./paths');
 const { fakeIpc, wrappers } = require('./fake-ipc');
 const { memoryDatabase } = require('./memory-sqlite');
 const { shellAnswer } = require('./factory-shell');
+const { systemSecrets } = require('./system-secrets');
 
 const { buildFactory } = require(paths.file('src/main/app/factory-wiring'));
 const { FactoryStore } = require(paths.file('src/main/factory/store'));
@@ -130,11 +131,11 @@ function rig(t, over = {}) {
     env: { PATH: '/usr/bin' }, home: '/home/me', now: () => new Date(clock), newId: () => 'session-new',
     // OpenRouter answers what `over.fetch(url)` says; the keychain is a reversible stand-in.
     fetch: async (url, init) => { seen.fetched.push([url, init.headers]); return over.fetch ? over.fetch(url) : { ok: false, status: 500, json: async () => ({}) }; },
-    safeStorage: () => ({
+    secrets: over.secrets ?? systemSecrets(() => ({
       isAsyncEncryptionAvailable: async () => over.keychain !== false,
       encryptStringAsync: async (text) => Buffer.from(`sealed:${text}`),
       decryptStringAsync: async (data) => ({ result: data.toString().replace(/^sealed:/, ''), shouldReEncrypt: false }),
-    }),
+    })),
     statfs: async () => ({ bavail: 10_000_000, bsize: 4096 }),
     // A folder of the project has its .git here unless a test says it has not (the folders in these tests are not on the disk).
     exists: (file) => (over.exists ? over.exists(file) : file.endsWith('/.git') || fs.existsSync(file)),

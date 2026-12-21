@@ -17,6 +17,7 @@ import type { Dialogs, IpcMainLike } from './handler-types';
 import { fieldOf, messageIn } from '../../common/unknown-values';
 import { savePanelFile } from '../panel-save';
 import type { PanelSaveOptions } from '../panel-save';
+import { listFileNames } from '../quick-open';
 
 interface IpcEvent {
   sender: WebContents;
@@ -86,6 +87,13 @@ function openFileExternallyHandler(get: () => FilesDeps) {
       return { ok: false, error: messageIn(err) };
     }
   };
+}
+
+/** Finding files: Go to File's names, and search and replace across a folder's files, as VS Code's Search view does. */
+function registerSearch(ipcMain: IpcMainLike, get: () => FilesDeps): void {
+  ipcMain.handle('list-project-file-names', (_event: unknown, folders: unknown) => listFileNames(folders));
+  ipcMain.handle('search-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.search(String(root || ''), options || {}));
+  ipcMain.handle('replace-in-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.replace(String(root || ''), options || {}));
 }
 
 export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
@@ -232,9 +240,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     return { appPath: app, appName: path.basename(app, '.app') };
   }));
 
-  // Search and replace across a folder's files, as VS Code's Search view does.
-  ipcMain.handle('search-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.search(String(root || ''), options || {}));
-  ipcMain.handle('replace-in-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.replace(String(root || ''), options || {}));
+  registerSearch(ipcMain, get);
 
   ipcMain.handle('read-project-file', async (_event: unknown, projectPath: unknown, relativePath: unknown) => {
     const { readProjectFile } = get();

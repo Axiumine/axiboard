@@ -10,6 +10,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createRemoteAccessRun } from './remote-access-run';
+import { appSecrets } from './app/app-secrets';
 import { isList, isObject, messageIn, reasonOf, saidBy, present } from '../common/unknown-values';
 import { createOpenedIndex } from './opened-files-index';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
@@ -28,7 +29,7 @@ import { attempt, runStartup, runSteps } from './app/steps';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
 import type { AlertValues, CatalogScanner, CbmClientModule, CbmLocatorModule, LauncherModule, NoticesModule, RegistryModule, ScheduleReaders, StatesModule, TunnelsModule, VersionsFor, WebPagesSetup, DbModule, ElectronMain, HarnessesModule, KnowledgeModule, LaunchErrorOptions, MainSession, ProcessOwner, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule } from './main-types';
 
-const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session: electronSession, shell, ShareMenu, webContents } = require('electron') as ElectronMain;
+const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, screen, session: electronSession, shell, ShareMenu, webContents } = require('electron') as ElectronMain;
 // Capture every IPC handler as it is registered, so the remote-access server
 // can call the same functions. Must run before the first registration below.
 const { install: installIpcRegistry, getHandler }: RegistryModule = require('./ipc-registry');
@@ -1625,8 +1626,7 @@ addSink(remoteServer.eventSink);
 const remoteTunnels = createRemoteTunnels({
   getSetting,
   setSetting,
-  encrypt: (text) => safeStorage.encryptString(text).toString('base64'),
-  decrypt: (text) => safeStorage.decryptString(Buffer.from(text, 'base64')),
+  secrets: appSecrets,
   spawn,
   fetch: (...args: Parameters<typeof fetch>) => fetch(...args),
   log,

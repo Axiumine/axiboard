@@ -39,7 +39,7 @@ export interface RemoteDeps {
   remoteTunnels: {
     routes(): unknown;
     setupCloudflare(params: TunnelParams): Promise<unknown>;
-    setupNgrok(params: TunnelParams): unknown;
+    setupNgrok(params: TunnelParams): Promise<unknown>;
     removeCloudflare(params: TunnelParams): Promise<unknown>;
     removeNgrok(): unknown;
   };
@@ -104,7 +104,7 @@ export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
     const { remoteTunnels } = get();
     try {
       if (provider === 'cloudflare') return { status: await remoteTunnels.setupCloudflare(params) };
-      if (provider === 'ngrok') return { status: remoteTunnels.setupNgrok(params) };
+      if (provider === 'ngrok') return { status: await remoteTunnels.setupNgrok(params) };
       return { error: 'Unknown tunnel' };
     } catch (err) {
       return { error: messageIn(err) };

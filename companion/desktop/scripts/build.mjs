@@ -34,6 +34,9 @@ await build({
   sourcemap: 'linked',
   // bufferutil and utf-8-validate are ws's optional native parts: it works without.
   external: ['electron', 'bufferutil', 'utf-8-validate'],
+  // Whether the release workflow makes this build (AXIBOARD_RELEASE_BUILD=1): a constant of the bundle, which decides how the app
+  // seals its secrets (../src/main/secret-box.ts of the desktop app). The environment of a running app changes nothing.
+  define: { __AXIBOARD_RELEASE_BUILD__: String(process.env.AXIBOARD_RELEASE_BUILD === '1') },
   logLevel: 'warning',
 });
 for (const icon of ['icon.png', 'tray.png', 'tray@2x.png']) {

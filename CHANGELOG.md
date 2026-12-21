@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-21
+
 ### Added
 
 - A project has an **Activity** tab: what its agents did, read from the transcripts of Claude Code, Codex and OpenCode, the past ones and the subagents' too. Every tool call with its target, how it ended and how long it took; the tools used most, the commands that come back, a search, and the timeline of each session, with the way to where each action happened in the conversation. Axiboard keeps no answer of a tool, and masks the secrets it recognises in commands.
@@ -20,8 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A project's Settings have a **Data** group: about how much of the database is of the project, and **Delete old data…**, which deletes its activity, the factory's jobs that are over and the archive of its plan from before a day you choose, after saying how much there is of each. What was deleted is not read again from the transcripts. **Download the history…** is in the Activity tab too.
 - Axiboard Mobile and Axiboard Remote have the Database section and the Data group too, with this version on the computer.
 - GH Actions, in a project's Git tab, has a Pending jobs page (under Management): every job of the repository that has not started, with how long it has waited and why (runners busy or offline, no runner with its labels, waiting for approval, a concurrency group, GitHub's own queue), as the Axirunners dashboard shows it but read through the GitHub CLI with your own login, with no GitHub App and no exporter. The Columns button chooses which columns the table shows, and the choice is kept.
-
+- **Go to File** in a project's Files tab: `Cmd+P` (`Ctrl+P` on Windows and Linux) finds a file by a part of its name or path, in all the project's folders, and opens it. The files Git ignores, such as `.env`, are among them.
 - The search of a project's Files tab has **Include ignored files**: it looks in the files Git ignores too, such as `.env`, which it left out without saying so. `node_modules` and the build folders stay out.
+
+### Changed
+
+- The Mac apps, Axiboard and Axiboard Remote, are signed with an Apple Developer ID and notarized by Apple, the dmg and the app in it: a download opens without a question, with no right-click › Open and no `xattr`, even offline. The identity of the app is now its team, so macOS takes each version as the same app: the updates go by themselves, and the Keychain and the app's permissions are asked once, not at each version. A Mac on Axiboard 1.20.1, the first published version that accepts a Developer ID update, updates to this one by itself. A Mac on 1.20.0 (only builds made by hand exist) or on 1.19.0 or older, signed with the certificate of Axiboard's own, installs this version by hand once: its updater refuses it, says "update failed. The download is not signed as this app is: it was not installed." and stays as it was. Download the dmg from the release page (the **Download page** button) and drag the app over the old one in Applications; the system asks once more for the Keychain password and the app's permissions. From then on updates install by themselves. A build made on the computer is signed with the Developer ID when it has the certificate, and ad hoc when it has none.
+- The release workflow signs and notarizes with five secrets of the `macos-signing` environment (`APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_API_KEY_P8_BASE64`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`), which replace `MACOS_CERTIFICATE_BASE64` and `MACOS_CERTIFICATE_PASSWORD`. A tag without them stops before the gates, and the Mac files are checked (signature, notarization, ticket, team) before the draft release is made. `docs/guide.md` (Code signing) has the details.
+- On a Mac, a build made on the computer and installed by hand no longer asks for the login password after every update: it keeps its secrets (the tunnel tokens, the OpenRouter key and, in Axiboard Remote, the keys of the paired computers) with a key of its own in the login keychain, made and read by Apple's own `security` tool. The builds of a release keep using the system keychain. A secret saved by an earlier version is read as it was and sealed again in the build's way, and one that cannot be read is left untouched and said so. Windows and Linux are as before. `docs/guide.md` tells what each way protects from.
+- The tunnels no longer freeze the app at start while the system keychain asks: a tunnel starts when its token has been read.
 
 ### Fixed
 

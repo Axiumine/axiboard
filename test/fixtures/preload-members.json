@@ -238,6 +238,7 @@
   "listDrafts": "function",
   "listEnvFiles": "function",
   "listProjectDirectory": "function",
+  "listProjectFileNames": "function",
   "listProjectTasks": "function",
   "listRecentProjectFiles": "function",
   "listRemoteDevices": "function",

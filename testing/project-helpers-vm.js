@@ -202,4 +202,10 @@ function installSessionLaunches(context) {
   return launches;
 }
 
-module.exports = { installProjectHelpers, installSessionLaunches };
+/** node:vm types a context with string keys only; any object holds unknown values under any key. @param {object} value @returns {value is VmContext} */
+const isVmContext = value => value !== null;
+
+/** installSessionLaunches into the context of a jsdom window. @param {import('node:vm').Context} context */
+const installLaunchesInWindow = context => (isVmContext(context) ? installSessionLaunches(context) : undefined);
+
+module.exports = { installProjectHelpers, installSessionLaunches, installLaunchesInWindow };

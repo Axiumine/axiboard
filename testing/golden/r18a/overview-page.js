@@ -424,7 +424,7 @@ async function loadOverviewPage(golden, opts = {}) {
       Object.assign(w, typeof extra === 'function' ? extra(w, { log, short, doc }) : extra);
       // session-launches.js is an island since R20a (views/projects/session-launches.ts): its names
       // (launchChip, launchMenuItems...) come in here, as islands-index.js gives them on the page.
-      if (!legacyExists('session-launches.js')) require('../../project-helpers-vm').installSessionLaunches(page.dom.getInternalVMContext());
+      if (!legacyExists('session-launches.js')) require('../../project-helpers-vm').installLaunchesInWindow(page.dom.getInternalVMContext());
       w.eval(convertedScript);
     },
   });

@@ -38,14 +38,14 @@
 // jsdom lacks; its keys are pressed here with the gate closed), the Task Manager, the git graph, the settings
 // search, the editor and terminal-manager's own key handlers (xterm is a fake here; its _handled
 // flag is covered).
-const { loadAppPage, manyFolders, project, session } = require('../r22a/app-page');
+const { loadKeyboardPage, manyFolders, project, session } = require('./keyboard-page.ts');
 
 /** @type {Record<string, (golden: typeof import('../index'), variant?: 'legacy' | 'converted') => Promise<object>>} */
 const SCENARIOS = {};
 
 /** Loads the page, runs `body(page, add)` and closes it. */
 async function run(/** @type {typeof import('../index')} */ golden, /** @type {'legacy' | 'converted' | undefined} */ variant, /** @type {import('../r22a/app-page').AppPageOptions} */ opts, /** @type {(page: import('./types').AppPage, add: import('./types').AddStep) => Promise<void>} */ body) {
-  /** @type {import('./types').AppPage} */ const page = await loadAppPage(golden, { ...opts, variant: variant || 'legacy' });
+  const page = await loadKeyboardPage(golden, { ...opts, variant: variant || 'legacy' });
   /** @type {object[]} */
   const steps = [];
   const add = (/** @type {string} */ name, /** @type {string[]} */ regions = [], /** @type {Record<string, unknown>} */ extra = {}) => {

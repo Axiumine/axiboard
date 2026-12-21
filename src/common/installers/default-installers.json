@@ -45,6 +45,11 @@
       "url": "https://github.com/elementalsouls/Claude-BugHunter",
       "description": "Skills for bug bounty hunting and external red-team work, only on targets you are authorized to test.\nThey cover the method, the recon, the web vulnerability classes with patterns from disclosed reports, the attack chains of enterprise platforms and cloud identity, and the validation and writing of a report.\nMade for Claude Code, as a plugin with its slash commands; Codex and OpenCode get the skills only. A HackerOne account is optional. It brings more than 80 skills: install it where you do security work.",
       "category": "Security"
+    },
+    {
+      "url": "https://github.com/mvanhorn/last30days-skill",
+      "description": "Researches what people said about a topic, a person or a company in the last 30 days, and writes one brief with its sources.\nIt searches Reddit, X, YouTube, TikTok, Hacker News, Polymarket, GitHub and more, and ranks what it finds by real engagement: upvotes, likes, views and betting odds. It can also compare tools and find the topics that are growing.\nNeeds Python 3.12 or later and Node.js. Reddit, Hacker News, Polymarket and GitHub work at once; other sources ask for a key, some of them paid, or for your login in the browser.",
+      "category": "Research"
     }
   ]
 }

@@ -44,7 +44,7 @@ function windowScript() {
   return built;
 }
 
-/** @param {any} win  the page's window */
+/** @param {{ document: Document, eval(code: unknown): unknown }} win  the page's window */
 function loadConverted(win) {
   win.document.getElementById('sidebar-drop-overlay')?.remove();
   win.eval(windowScript());

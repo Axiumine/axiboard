@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 /// <reference lib="dom" />
+import type { LegacyEnv, LegacyOptions } from '../types';
 // Types of the golden test pages of the Overview (overview-page.js, dock-scenarios.js, panel-page.js) and of the
 // scenarios that drive them, shared with the pages of R19, R21 and R22b. Declarations only: import('./types').X.
 
@@ -26,7 +27,7 @@ export type PageElement = PageQueries & {
   cloneNode(deep?: boolean): PageElement;
   value: string;
   checked: boolean;
-  dataset: Record<string, string>;
+  dataset: Record<string, string> & { sessionId: string; tab: string };
   parentNode: PageElement | null;
   parentElement: PageElement | null;
   firstElementChild: PageElement;
@@ -41,62 +42,34 @@ export type PageDocument = PageQueries & {
   activeElement: PageElement;
 } & Document;
 
-/** One recorded window.api call (testing/golden/fake-api.js). */
-export interface ApiCall {
-  method: string;
-  args: unknown[];
-}
-
-/** A ResizeObserver or IntersectionObserver of the page (testing/golden/env.js). */
-export interface PageObserver {
-  type: string;
-  observer: { callback: (entries: unknown[], observer?: unknown) => void };
-}
-
-/** The jsdom env of a page (testing/golden/env.js), as far as the scenarios use it. */
-export interface PageEnv<W> {
+/** The env of a test page (testing/golden/types.d.ts), with the page's own window. An interface, so R18b can add to it. */
+export interface PageEnv<W> extends Omit<LegacyEnv, 'window' | 'run'> {
   window: W;
-  document: PageDocument;
-  run<R>(fn: (win: W) => R): Promise<Awaited<R>>;
-  tick(ms: number): Promise<void>;
-  emit(method: string, ...args: unknown[]): Promise<number>;
-  settle(rounds?: number): Promise<void>;
-  close(): void;
-  eval(code: 'ovState'): OvState;
-  eval(code: 'ovDock'): OvDock;
-  eval(code: string): unknown;
-  click(selector: string | Element): Promise<PageElement>;
-  input(selector: string | Element, value: string): Promise<PageElement>;
-  change(selector: string | Element, value?: string): Promise<PageElement>;
-  keydown(selector: string | Element, key: string, init?: KeyboardEventInit): Promise<PageElement>;
-  dispatch(selector: string | Element, type: string, init?: MouseEventInit & KeyboardEventInit, ctor?: string): Promise<PageElement>;
-  html(selector?: string): string;
-  snapshot(selector?: string): { html: string; calls: ApiCall[] };
-  fake: { calls: ApiCall[]; take(): ApiCall[]; emit(method: string, ...args: unknown[]): number };
-  localStorage: Storage & { dump(): Record<string, string> };
-  observers: PageObserver[];
-  errors: Error[];
-  dom: { getInternalVMContext(): import('node:vm').Context };
+  run<T>(fn: (window: W) => T): Promise<T>;
 }
+
+/** loadLegacy's options, for a page whose beforeScripts reads its own window (r18a/page-helpers.js). */
+export type PageOptions<W> = Omit<LegacyOptions, 'beforeScripts'> & { beforeScripts?: (env: PageEnv<W>) => void };
 
 // ---- the app's data, as far as the pages make it ----
 
-export interface PageSession {
+/** `Partial<…>` where a page may also set the member to undefined (exactOptionalPropertyTypes). */
+export interface PageSession extends Partial<{ runtime: string | undefined }> {
   sessionId: string;
   name?: string;
   projectPath: string;
-  runtime?: string;
   type?: string;
   modified: string | number;
   starred?: boolean;
   messageCount?: number;
   commands?: boolean;
   improve?: boolean;
+  archived?: boolean | number;
 }
 
 export interface PageTerminal {
   focus(): void;
-  scrollToBottom(): unknown;
+  scrollToBottom?(): unknown;
 }
 
 /** An openSessions entry, as createTerminalEntry leaves it. */
@@ -200,6 +173,7 @@ export interface OvState {
   maximized: PageEntry | null;
   adopted: Set<string>;
   newIds: Set<string>;
+  bornHere: WeakSet<PageEntry>;
   covered: boolean;
   exit: { id: string; shown: boolean } | null;
   results: OverviewResults | null;
@@ -224,6 +198,15 @@ export interface OvDock {
   timer: unknown;
 }
 
+/**
+ * A map of the app's records. A lookup is typed non-null, as the lookups of the page are: the scenarios look up
+ * what they put there.
+ */
+export type PageMap<V> = { get(key: string): V } & Map<string, V>;
+
+/** The ids of the sessions a page made, read by their position. */
+export type PageIds = string[] & { readonly [K in 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11]: string };
+
 /** The state a scenario puts a session in. */
 export type SessionState = 'running' | 'busy' | 'attention' | 'ready' | 'stopped' | 'closed';
 
@@ -244,6 +227,7 @@ export interface LaunchPlace {
 export interface OverviewWindow {
   eval(code: 'ovState'): OvState;
   eval(code: 'ovDock'): OvDock;
+  eval(code: 'overviewSearch'): OverviewSearch | null;
   eval(code: string): unknown;
   document: PageDocument;
   Map: MapConstructor;
@@ -268,9 +252,9 @@ export interface OverviewWindow {
   confirmAnswer: boolean;
 
   // ---- app state ----
-  sessionMap: Map<string, PageSession>;
+  sessionMap: PageMap<PageSession>;
   /** The panel's page keeps only the session of an entry. */
-  openSessions: Map<string, PageEntry> & { set(id: string, entry: { session: PageSession | undefined }): unknown };
+  openSessions: PageMap<PageEntry> & { set(id: string, entry: { session: PageSession } | null): unknown };
   activePtyIds: Set<string>;
   attentionSessions: Set<string>;
   responseReadySessions: Set<string>;
@@ -318,7 +302,7 @@ export interface OverviewWindow {
   escapeHtml(text: string): string;
   escapeAttr(text: string): string;
   isTextEditingTarget(element: PageElement | null): boolean;
-  projectForSession(session: PageSession): { project: PageProject } | null;
+  projectForSession(session: PageSession): { project: Pick<PageProject, 'id' | 'name'> } | null;
   projectRootLabel(): string | null;
   currentLaunchIndex(): unknown;
   launchChip(): unknown;
@@ -363,7 +347,7 @@ export interface OverviewWindow {
   activeTaskView?: unknown;
   openCtxMenu: unknown;
   openSession(session: PageSession): Promise<void>;
-  showSession(id: string): unknown;
+  showSession(id: string | null): unknown;
   resolveDefaultSessionOptions(): Promise<LaunchOptions>;
   launchNewSession(project: LaunchPlace, options: LaunchOptions): Promise<string>;
   launchTerminalSession(project: LaunchPlace): Promise<string>;
@@ -383,7 +367,7 @@ export interface OverviewWindow {
   overviewOwnsSessionsTab(): boolean;
   onAppRestored(): void;
   overviewAdopt(id: string): void;
-  openSessionNormally(id: string): void;
+  openSessionNormally(id: string | null): void;
   layoutSessionOverview(): void;
   turnOverviewPage(step: number): void;
   selectOverviewCard(id: string, options?: { focusTerminal?: boolean }): void;
@@ -397,7 +381,7 @@ export interface OverviewWindow {
   ensureOverviewPrefs(): OverviewSavedPrefs;
   overviewAppliedPrefs(): OverviewSavedPrefs & { filters: OverviewFilters };
   setOverviewPrefs(patch: OverviewSavedPrefs): void;
-  mergeOverviewPrefs(patch: OverviewSavedPrefs): void;
+  mergeOverviewPrefs(base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown>;
   overviewFiltersActive(prefs: OverviewSavedPrefs): boolean;
   overviewSessions(): PageSession[];
   overviewLastResults(): OverviewResults | null;
@@ -423,13 +407,14 @@ export interface OverviewWindow {
   showOverviewNewSessionPopover(folder: LaunchPlace, anchor: PageElement | null): void;
   dockInOverview(id: string, side?: string): unknown;
   undockFromOverview(id: string): unknown;
-  placeInOverviewDock(id: string, side?: string): unknown;
-  isOverviewDocked(id: string): boolean;
+  placeInOverviewDock(id: string, side?: string): (opened?: string) => void;
+  isOverviewDocked(id?: string): boolean;
+  overviewDock(): unknown;
   toggleOverviewDockZoom(id: string): void;
   overviewDockZoomedId(): string | null;
   overviewDockPaneOf(id: string): PageElement | null;
   overviewDockValue(): unknown;
-  overviewDockMenuItems(session: PageSession): MenuItem[];
+  overviewDockMenuItems(session: PageSession | null): MenuItem[];
   overviewSplitMenuItems(session: Partial<PageSession> | null | undefined): MenuItem[];
   saveOverviewDock(dock: unknown): void;
   saveOverviewDockRatio(path: string[], ratio: number): void;

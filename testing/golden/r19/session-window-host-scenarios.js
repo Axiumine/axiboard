@@ -54,19 +54,19 @@ const { runPage, legacyExists, GOLDENS } = require('./common');
 /** Whether the legacy script is the one under test (phase A) or the module has replaced it (phase B). */
 const legacySessionWindowHost = () => legacyExists('session-window-host.js');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
 const SCENARIOS = {};
 
-/** The main window with both scripts. @param {any} golden @param {any} opts @param {(page: any, add: any) => Promise<void>} body */
+/** The main window with both scripts. @param {typeof import('../index')} golden @param {import('./types').SessionWindowPageOptions} opts @param {import('./types').Body} body */
 const run = (golden, opts, body) => runPage(golden, loadSessionWindowPage(golden, { host: true, ...opts }), body, '#terminals');
 
 /** Several pages in one scenario: each `[label, opts, body]` runs on a page of its own; the steps carry the label. */
-async function runEach(/** @type {any} */ golden, /** @type {Array<[string, any, (page: any, add: any) => Promise<void>]>} */ list) {
-  /** @type {object[]} */
+async function runEach(/** @type {typeof import('../index')} */ golden, /** @type {Array<[string, import('./types').SessionWindowPageOptions & { late?: import('./types').TileLayout[] }, import('./types').Body]>} */ list) {
+  /** @type {import('./types').Step[]} */
   const steps = [];
   for (const [label, { late, ...opts }, body] of list) {
     // `late`: layouts the tile store gets once the page has loaded (the main window drops the window ones at load).
-    const out = /** @type {{ steps: any[] }} */ (await run(golden, opts, late ? async (p, add) => { p.config.layouts = JSON.parse(JSON.stringify(late)); await body(p, add); } : body));
+    const out = await run(golden, opts, late ? async (p, add) => { p.config.layouts = JSON.parse(JSON.stringify(late)); await body(p, add); } : body);
     for (const step of out.steps) steps.push({ ...step, step: `${label}: ${step.step}` });
   }
   return { steps };
@@ -77,16 +77,16 @@ const FUNCTIONS = [
   'popOutButton', 'buildPopOutPlaceholder', 'markPoppedOut', 'clearPoppedOut', 'terminalHere', 'markUnfitted', 'reattachHere',
   'graftSessionWindowLayout', 'showReturnedPanes', 'onSessionReturning', 'onSessionOwnerChangedHere', 'runForSessionWindow',
 ];
-const typesOf = (/** @type {any} */ w) => FUNCTIONS.map(name => `${name}: ${w.eval(`typeof ${name}`)}`);
+const typesOf = (/** @type {import('./types').SessionWindow} */ w) => FUNCTIONS.map(name => `${name}: ${w.eval(`typeof ${name}`)}`);
 
 const leaf = (/** @type {string} */ id) => ({ session: id });
-const split = (/** @type {any} */ a, /** @type {any} */ b) => ({ split: 'row', ratio: 0.5, a, b });
+const split = (/** @type {import('./types').TileTree} */ a, /** @type {import('./types').TileTree} */ b) => ({ split: 'row', ratio: 0.5, a, b });
 const PROJECT = { projectPath: '/demo/app', name: 'App' };
 
-/** The items of a menu as data: label, icon and whether it has a click. @param {any[]} items */
+/** The items of a menu as data: label, icon and whether it has a click. @param {import('./types').MenuEntry[]} items */
 const describe = items => items.map(i => ({ keys: Object.keys(i), label: i.label, icon: i.icon ?? null }));
 
-/** A session of the main window that stands on another window: its entry is a shadow under its placeholder. @param {any} p @param {string} id @param {any} [extra] */
+/** A session of the main window that stands on another window: its entry is a shadow under its placeholder. @param {import('./types').SessionWindowPage} p @param {string} id @param {Partial<import('./types').WindowSession>} [extra] */
 async function popOut(p, id, extra) {
   const entry = p.makeEntry(id, extra);
   p.w.activePtyIds.add(id);
@@ -108,27 +108,27 @@ SCENARIOS['load-main'] = golden => run(golden, {
 });
 
 SCENARIOS['gate'] = async golden => {
-  /** @type {object[]} */
+  /** @type {import('./types').Step[]} */
   const steps = [];
-  const know = (/** @type {any} */ p) => { p.know('S1'); return p.w.sessionMap.get('S1'); };
-  for (const [label, opts] of /** @type {Array<[string, any]>} */ ([
-    ['main window', {}], ['project window', { window: 'project' }], ['session window', { window: 'session', sessionId: 'S1' }],
-  ])) {
-    const out = /** @type {{ steps: any[] }} */ (await run(golden, { keepLoad: true, ...opts }, async (p, add) => {
+  const know = (/** @type {import('./types').SessionWindowPage} */ p) => { p.know('S1'); return p.w.sessionMap.get('S1'); };
+  /** @type {Array<[string, import('./types').SessionWindowPageOptions]>} */
+  const kinds = [['main window', {}], ['project window', { window: 'project' }], ['session window', { window: 'session', sessionId: 'S1' }]];
+  for (const [label, opts] of kinds) {
+    const out = await run(golden, { keepLoad: true, ...opts }, async (p, add) => {
       const session = know(p);
       add('gate and what hangs on it', {
         here: p.w.sessionWindowsHere(), listeners: p.listeners(), popOut: p.w.popOutSession('S1'), menu: describe(p.w.sessionWindowMenuItems(session)),
       });
-    }));
+    });
     steps.push(...out.steps.map(s => ({ ...s, step: `${label}: ${s.step}` })));
   }
-  const out = /** @type {{ steps: any[] }} */ (await run(golden, {}, async (p, add) => {
+  const out = await run(golden, {}, async (p, add) => {
     const session = know(p);
     p.w.api = {};
     add('an api with no openSessionWindow: closed', { here: p.w.sessionWindowsHere(), popOut: p.w.popOutSession('S1'), menu: describe(p.w.sessionWindowMenuItems(session)) });
     p.w.api = undefined;
     add('no api at all: closed', { here: p.w.sessionWindowsHere(), menu: describe(p.w.sessionWindowMenuItems(session)) });
-  }));
+  });
   steps.push(...out.steps.map(s => ({ ...s, step: `no api: ${s.step}` })));
   return { steps };
 };
@@ -141,15 +141,15 @@ SCENARIOS['pop-out'] = golden => run(golden, {}, async (p, add) => {
   p.know('S2', { archived: 1 });
   p.makeEntry('S3');
   w.sessionMap.delete('S3');
-  add('a known session moves to a window', { result: await p.call((/** @type {any} */ ww) => ww.popOutSession('S1')) });
-  add('an archived one is refused', { result: await p.call((/** @type {any} */ ww) => ww.popOutSession('S2')) });
-  add('an unknown one is refused', { result: await p.call((/** @type {any} */ ww) => ww.popOutSession('ZZ')) });
-  add('a session only the open terminals know is found there', { result: await p.call((/** @type {any} */ ww) => ww.popOutSession('S3')) });
+  add('a known session moves to a window', { result: await p.call(ww => ww.popOutSession('S1')) });
+  add('an archived one is refused', { result: await p.call(ww => ww.popOutSession('S2')) });
+  add('an unknown one is refused', { result: await p.call(ww => ww.popOutSession('ZZ')) });
+  add('a session only the open terminals know is found there', { result: await p.call(ww => ww.popOutSession('S3')) });
   p.env.fake.setResult('openSessionWindow', () => Promise.reject(new Error('no window')));
-  add('the window cannot open: said, not thrown (the answer is still true)', { result: await p.call((/** @type {any} */ ww) => ww.popOutSession('S1')) });
-  add('Show window asks main to bring the window forward', { result: await p.call((/** @type {any} */ ww) => { ww.showSessionWindow('S1'); return null; }) });
+  add('the window cannot open: said, not thrown (the answer is still true)', { result: await p.call(ww => ww.popOutSession('S1')) });
+  add('Show window asks main to bring the window forward', { result: await p.call(ww => { ww.showSessionWindow('S1'); return null; }) });
   p.env.fake.setResult('focusSessionWindow', () => Promise.reject(new Error('gone')));
-  add('Show window that fails says so', { result: await p.call((/** @type {any} */ ww) => { ww.showSessionWindow('S1'); return null; }) });
+  add('Show window that fails says so', { result: await p.call(ww => { ww.showSessionWindow('S1'); return null; }) });
 });
 
 SCENARIOS['menu-items'] = golden => run(golden, {}, async (p, add) => {
@@ -160,13 +160,13 @@ SCENARIOS['menu-items'] = golden => run(golden, {}, async (p, add) => {
   await popOut(p, 'S2');
   add('a session here: Open in new window (with its icon)', { menu: describe(w.sessionWindowMenuItems(normal)) });
   const items = w.sessionWindowMenuItems(normal);
-  items[0].onClick();
+  items[0]?.onClick();
   await p.env.settle();
   add('its click opens the window', { menu: 'clicked' });
   const shadowItems = w.sessionWindowMenuItems(shadowed);
   add('a session in a window: Show window (icon) and Bring back (no icon)', { menu: describe(shadowItems) });
-  shadowItems[0].onClick();
-  shadowItems[1].onClick();
+  shadowItems[0]?.onClick();
+  shadowItems[1]?.onClick();
   await p.env.settle();
   add('their clicks: focus and close the window', { menu: 'clicked' });
   add('no items for an archived session, one with no id, or none', {
@@ -322,20 +322,20 @@ SCENARIOS['bring-back'] = golden => runEach(golden, [
 
 // ---- A closed window's panes come back ----
 
-/** The window of S1 and S2 that closes, S1's shadow in the main window. @param {any[]} [more] */
+/** The window of S1 and S2 that closes, S1's shadow in the main window. @param {import('./types').TileLayout[]} [more] */
 const returning = (more = []) => [{ id: 'w1', scope: 'window:W', tree: split(leaf('S1'), leaf('S2')) }, ...more];
 
 SCENARIOS['returning-graft'] = golden => runEach(golden, [
   ['into a main layout', { late: returning([{ id: 'm1', scope: 'main', tree: split(leaf('S1'), leaf('S4')) }]) }, async (p, add) => {
     await popOut(p, 'S1');
-    p.w.tileState.tree = p.config.layouts[1].tree;
+    p.w.tileState.tree = p.config.layouts[1]?.tree ?? null;
     await p.env.emit('onSessionOwnerChanged', 'S1', 'returning', false);
     add('the window\'s panes replace the placeholder\'s leaf in the main layout (the window layout is gone); the layout drawn is refreshed; S1 is reattached', {});
   }],
   ['overview open', { late: returning([{ id: 'm1', scope: 'main', tree: split(leaf('S1'), leaf('S4')) }]) }, async (p, add) => {
     await popOut(p, 'S1');
     p.config.overviewOpen = true;
-    p.w.tileState.tree = p.config.layouts[1].tree;
+    p.w.tileState.tree = p.config.layouts[1]?.tree ?? null;
     await p.env.emit('onSessionOwnerChanged', 'S1', 'returning', false);
     add('the overview open: it is refreshed, not the layout', {});
   }],
@@ -393,7 +393,7 @@ SCENARIOS['reattach'] = golden => runEach(golden, [
     add('before: a pending write buffer and a timer and a frame of it', { buffers: p.w.terminalWriteBuffers.size });
     const result = await p.w.reattachHere('S1');
     add('the buffer is dropped (timer and frame cleared), the terminal reset, held, reattached (replay coming), unshadowed, fitted and the PTY sized', { result, buffers: p.w.terminalWriteBuffers.size });
-    p.env.clock.tick(100);
+    p.env.clock?.tick(100);
     add('100 ms later the cleared timer and frame never ran', {});
     await p.env.emit('onTerminalReplayed', 'S1');
     p.w.openSessions.get('S1').terminal.parse();
@@ -455,18 +455,18 @@ SCENARIOS['reattach'] = golden => runEach(golden, [
   }],
   ['twice at once', {}, async (p, add) => {
     await popOut(p, 'S1');
-    /** @type {(v: any) => void} */
+    /** @type {(v: import('./types').TerminalResult) => void} */
     let answer = () => {};
     p.config.openTerminal = () => new Promise(resolve => { answer = resolve; });
-    const first = await p.start((/** @type {any} */ w) => w.reattachHere('S1'));
-    const second = await p.start((/** @type {any} */ w) => w.reattachHere('S1'));
+    const first = await p.start(w => w.reattachHere('S1'));
+    const second = await p.start(w => w.reattachHere('S1'));
     add('the second call while one is under way does nothing', { first: p.outcome(first), second: p.outcome(second) });
     answer({ ok: true, reattached: true });
     await p.env.settle();
     add('the first finishes and lets the guard go', { first: p.outcome(first) });
   }],
   ['unknown', {}, async (p, add) => {
-    add('a session nobody knows: nothing', { result: await p.call((/** @type {any} */ w) => w.reattachHere('ZZ')) });
+    add('a session nobody knows: nothing', { result: await p.call(w => w.reattachHere('ZZ')) });
   }],
   ['mcp off', {}, async (p, add) => {
     const entry = await popOut(p, 'S1');
@@ -499,7 +499,7 @@ SCENARIOS['run-for-launch'] = golden => run(golden, {}, async (p, add) => {
   await p.env.emit('onSessionWindowRun', 'launchNewSession', 'not a list', 'W2');
   await p.env.emit('onSessionWindowRun', 'somethingElse', [PROJECT], 'W2');
   add('arguments that are not a list, or a start it does not know: nothing', {});
-  w.tileCurrentId = (/** @type {string} */ id) => id; // R23: no re-key is what its absence gave
+  w.tileCurrentId = id => id; // R23: no re-key is what its absence gave
   await p.env.emit('onSessionWindowRun', 'launchNewSession', [PROJECT, null, {}], 'W3');
   add('without tileCurrentId the id as it is', {});
   w.launchNewSession = () => Promise.reject(new Error('could not start'));
@@ -533,7 +533,7 @@ SCENARIOS['listener-failures'] = golden => run(golden, {}, async (p, add) => {
   let thrown = null;
   try { await p.env.emit('onSessionOwnerChanged', 'S1', 'window', false); } catch (error) { thrown = String(error); }
   add('a synchronous failure in following an owner change is not caught: it comes out of the listener', { thrown });
-  p.w.createTerminalEntry = (/** @type {any} */ session) => p.makeEntry(session.sessionId);
+  p.w.createTerminalEntry = session => p.makeEntry(session.sessionId);
   await popOut(p, 'S2');
   p.config.openTerminal = () => Promise.reject(new Error('ipc down'));
   await p.env.emit('onSessionOwnerChanged', 'S2', 'returning', false);

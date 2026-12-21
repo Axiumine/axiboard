@@ -40,15 +40,15 @@
 // flag is covered).
 const { loadAppPage, manyFolders, project, session } = require('../r22a/app-page');
 
-/** @type {Record<string, (golden: any, variant?: string) => Promise<object>>} */
+/** @type {Record<string, (golden: typeof import('../index'), variant?: 'legacy' | 'converted') => Promise<object>>} */
 const SCENARIOS = {};
 
 /** Loads the page, runs `body(page, add)` and closes it. */
-async function run(/** @type {any} */ golden, /** @type {string | undefined} */ variant, /** @type {import('../r22a/app-page').AppPageOptions} */ opts, /** @type {(page: any, add: (name: string, regions?: string[], extra?: object) => void) => Promise<void>} */ body) {
-  const page = await loadAppPage(golden, { ...opts, variant: /** @type {any} */ (variant || 'legacy') });
+async function run(/** @type {typeof import('../index')} */ golden, /** @type {'legacy' | 'converted' | undefined} */ variant, /** @type {import('../r22a/app-page').AppPageOptions} */ opts, /** @type {(page: import('./types').AppPage, add: import('./types').AddStep) => Promise<void>} */ body) {
+  /** @type {import('./types').AppPage} */ const page = await loadAppPage(golden, { ...opts, variant: variant || 'legacy' });
   /** @type {object[]} */
   const steps = [];
-  const add = (/** @type {string} */ name, /** @type {string[]} */ regions = [], /** @type {object} */ extra = {}) => {
+  const add = (/** @type {string} */ name, /** @type {string[]} */ regions = [], /** @type {Record<string, unknown>} */ extra = {}) => {
     steps.push({ step: name, ...extra, ...page.snap(regions, { storage: false }) });
   };
   try {
@@ -59,7 +59,7 @@ async function run(/** @type {any} */ golden, /** @type {string | undefined} */ 
   return { steps };
 }
 
-const scenario = (/** @type {string} */ name, /** @type {import('../r22a/app-page').AppPageOptions} */ opts, /** @type {(page: any, add: any) => Promise<void>} */ body) => {
+const scenario = (/** @type {string} */ name, /** @type {import('../r22a/app-page').AppPageOptions} */ opts, /** @type {(page: import('./types').AppPage, add: import('./types').AddStep) => Promise<void>} */ body) => {
   SCENARIOS[name] = (golden, variant) => run(golden, variant, opts, body);
 };
 
@@ -74,25 +74,25 @@ const FIXTURE = () => ({
 });
 const DETACHED = () => ({ ...FIXTURE(), sidebarWindow: true });
 
-/** A short name of an element: tag#id.classes. @param {any} el */
+/** A short name of an element: tag#id.classes. @param {Element | null} el */
 const describe = el => (el ? `${el.localName}${el.id ? '#' + el.id : ''}${typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : ''}` : null);
 
 /** What counts as an overlay: menus, dialogs, popovers, the Commands palette, the find bars. */
 const OVERLAYS = '.ctx-menu, [class*="overlay"], [class*="popover"], .cmdp, .message-search-bar, .jsonl-find';
-/** The overlays of one window's document, by the platform's own querySelectorAll (the page's patched one also answers with the other window's). The sidebar's own always-there drop overlay and what is hidden (the find bar once closed stays in the page, display none) are left out. @param {any} win */
-const overlaysOf = win => [...win.Document.prototype.querySelectorAll.call(win.document, OVERLAYS)].filter((/** @type {any} */ el) => el.id !== 'sidebar-drop-overlay' && !el.closest('#sidebar-drop-overlay') && el.style.display !== 'none').map(describe);
+/** The overlays of one window's document, by the platform's own querySelectorAll (the page's patched one also answers with the other window's). The sidebar's own always-there drop overlay and what is hidden (the find bar once closed stays in the page, display none) are left out. @param {import('./types').KeyboardWindow} win */
+const overlaysOf = win => [...win.Document.prototype.querySelectorAll.call(win.document, OVERLAYS)].filter(el => el.id !== 'sidebar-drop-overlay' && !el.closest('#sidebar-drop-overlay') && el.style.display !== 'none').map(describe);
 
-/** Opens a1 and b1: b1 is the active session. Opening a session leaves the sidebar on the Projects tab, where the navigation keys walk the project tree's rows (FIXTURE has a project with both sessions). @param {any} page */
+/** Opens a1 and b1: b1 is the active session. Opening a session leaves the sidebar on the Projects tab, where the navigation keys walk the project tree's rows (FIXTURE has a project with both sessions). @param {import('./types').AppPage} page */
 async function openBoth(page) {
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('a1')));
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('b1')));
+  await page.call(w => w.openSession(page.sessionOf('a1')));
+  await page.call(w => w.openSession(page.sessionOf('b1')));
 }
 
-/** The Session Overview, the maximized card, the active session. @param {any} page */
-const overviewOf = page => /** @type {{ open: boolean, maximized: string | null, active: string | null }} */ (JSON.parse(page.env.eval(`JSON.stringify({
+/** The Session Overview, the maximized card, the active session. @type {(page: import('./types').AppPage) => { open: boolean, maximized: string | null, active: string | null }} */
+const overviewOf = page => JSON.parse(String(page.env.eval(`JSON.stringify({
   open: !!isSessionOverviewOpen(), maximized: (typeof overviewMaximizedId === 'function' ? overviewMaximizedId() : null) || null, active: activeSessionId || null })`)));
 
-/** Where things are now: the overview, the active session, the focus, the overlays of each window. @param {any} page */
+/** Where things are now: the overview, the active session, the focus, the overlays of each window. @param {import('./types').AppPage} page */
 function look(page) {
   const o = overviewOf(page);
   const child = page.child();
@@ -105,7 +105,7 @@ function look(page) {
 }
 
 /**
- * A key as people write it. @param {string} k @param {Record<string, any>} init
+ * A key as people write it. @param {string} k @param {import('./types').KeyInit} init
  */
 const labelOf = (k, init) => [init.metaKey && 'Cmd', init.ctrlKey && 'Ctrl', init.altKey && 'Alt', init.shiftKey && 'Shift', init._handled && '(_handled)', k + (init.code ? `[${init.code}]` : '')].filter(Boolean).join('+');
 
@@ -113,13 +113,13 @@ const labelOf = (k, init) => [init.metaKey && 'Cmd', init.ctrlKey && 'Ctrl', ini
  * @typedef {object} Press
  * @property {'main' | 'child'} [in]  the window (default main)
  * @property {string} key
- * @property {Record<string, any>} [init]
- * @property {string} [target]  a selector in that window (default the body)
+ * @property {import('./types').KeyInit} [init]
+ * @property {string | undefined} [target]  a selector in that window (default the body)
  */
 
 /**
  * Presses the keys in order; one line each: where, on what, which key, whether the page cancelled it, and
- * the Session Overview and the active session after it. @param {any} page @param {Press[]} presses
+ * the Session Overview and the active session after it. @param {import('./types').AppPage} page @param {Press[]} presses
  */
 async function press(page, presses) {
   /** @type {string[]} */
@@ -136,16 +136,16 @@ async function press(page, presses) {
 const CMD = { metaKey: true };
 const CMD_SHIFT = { metaKey: true, shiftKey: true };
 /** The global shortcuts of app/shell/tabs.ts and grid-view.ts's session navigation, from a window's body. */
-const NAV = (/** @type {'main' | 'child'} */ w, /** @type {string | undefined} */ target = undefined) => /** @type {Press[]} */ ([
+/** @type {(w: 'main' | 'child', target?: string) => Press[]} */ const NAV = (w, target = undefined) => [
   { in: w, target, key: ']', init: { ...CMD_SHIFT, code: 'BracketRight' } },
   { in: w, target, key: '[', init: { ...CMD_SHIFT, code: 'BracketLeft' } },
   { in: w, target, key: 'ArrowRight', init: CMD },
   { in: w, target, key: 'ArrowLeft', init: CMD },
   { in: w, target, key: 'ArrowDown', init: CMD },
   { in: w, target, key: 'ArrowUp', init: CMD },
-]);
+];
 /** Keys that are not shortcuts, or are shortcuts with the wrong modifiers. */
-const NOT_SHORTCUTS = (/** @type {'main' | 'child'} */ w, /** @type {string | undefined} */ target = undefined) => /** @type {Press[]} */ ([
+/** @type {(w: 'main' | 'child', target?: string) => Press[]} */ const NOT_SHORTCUTS = (w, target = undefined) => [
   { in: w, target, key: 'x' },
   { in: w, target, key: 'ArrowRight' },
   { in: w, target, key: 'g', init: CMD },
@@ -156,17 +156,17 @@ const NOT_SHORTCUTS = (/** @type {'main' | 'child'} */ w, /** @type {string | un
   { in: w, target, key: 'ArrowRight', init: { ...CMD, altKey: true } },
   { in: w, target, key: ']', init: { ...CMD_SHIFT, altKey: true, code: 'BracketRight' } },
   { in: w, target, key: 'ArrowRight', init: { ...CMD_SHIFT } },
-]);
-const G = (/** @type {'main' | 'child'} */ w, /** @type {string | undefined} */ target = undefined) => /** @type {Press} */ ({ in: w, target, key: 'g', init: CMD_SHIFT });
+];
+/** @type {(w: 'main' | 'child', target?: string) => Press} */ const G = (w, target = undefined) => ({ in: w, target, key: 'g', init: CMD_SHIFT });
 
-/** Opens the Session Overview with Cmd+Shift+G in the main window and lets it settle. @param {any} page */
+/** Opens the Session Overview with Cmd+Shift+G in the main window and lets it settle. @param {import('./types').AppPage} page */
 async function openOverview(page) {
   if (overviewOf(page).open) return;
   await press(page, [G('main', undefined)]);
   await page.tick(100);
 }
 
-/** A text field in a window, to press into (the page has the sidebar's search box; a textarea is added). @param {any} win @param {string} id @param {string} [className] */
+/** A text field in a window, to press into (the page has the sidebar's search box; a textarea is added). @param {{ document: Document }} win @param {string} id @param {string} [className] */
 function addTextarea(win, id, className = '') {
   const ta = win.document.createElement('textarea');
   ta.id = id;
@@ -244,10 +244,10 @@ scenario('global-attached-overview', FIXTURE(), async (page, add) => {
  * The sweep of a detached sidebar: the same keys from the main window's body, the sidebar window's body and its search box.
  * Some keys leave the Session Overview (Cmd+Shift+] from a text field shows a session): `when === 'overview'` opens it again before each step.
  */
-async function detachedSweep(/** @type {any} */ page, /** @type {any} */ add, /** @type {string} */ when) {
+async function detachedSweep(/** @type {import('./types').AppPage} */ page, /** @type {import('./types').AddStep} */ add, /** @type {string} */ when) {
   const prep = async () => { if (when === 'overview') await openOverview(page); };
   addTextarea(page.child(), 'kb-probe');
-  for (const [where, target, label] of /** @type {Array<['main' | 'child', string | undefined, string]>} */ ([['main', undefined, "the main window's body"], ['child', undefined, "the sidebar window's body"], ['child', '#search-input', "the sidebar window's search box"], ['child', '#kb-probe', "a textarea in the sidebar window"]])) {
+  /** @type {['main' | 'child', string | undefined, string][]} */ const rounds = [['main', undefined, "the main window's body"], ['child', undefined, "the sidebar window's body"], ['child', '#search-input', "the sidebar window's search box"], ['child', '#kb-probe', "a textarea in the sidebar window"]]; for (const [where, target, label] of rounds) {
     await prep();
     add(`${when}: the navigation keys in ${label}`, [], { keys: await press(page, NAV(where, target)), look: look(page) });
     await prep();
@@ -281,7 +281,7 @@ scenario('global-detached-overview', DETACHED(), async (page, add) => {
 scenario('main-only-shortcuts', DETACHED(), async (page, add) => {
   await openBoth(page);
   // jsdom lays nothing out: the transcript viewer is given a box so the gate of its find sees it.
-  page.doc.getElementById('jsonl-viewer').getClientRects = () => [{ x: 0, y: 0, width: 10, height: 10 }];
+  Object.assign(page.doc.getElementById('jsonl-viewer'), { getClientRects: () => [{ x: 0, y: 0, width: 10, height: 10 }] });
   // ... and jsdom has no CSS Custom Highlight API, which the find bar's open() clears.
   page.w.CSS.highlights = { set() {}, delete() {} };
   add('two sessions open, b1 in front', [], { look: look(page) });
@@ -306,11 +306,11 @@ scenario('main-only-shortcuts', DETACHED(), async (page, add) => {
   };
   await sweep('attached', 'main');
   // The find bar stays open (its own keys close it): closed by hand before the sidebar leaves.
-  await page.call((/** @type {any} */ w) => w.jsonlSearch.close(false));
+  await page.call(w => w.jsonlSearch.close(false));
   await page.detach();
   add('the sidebar is in its own window', [], { look: look(page) });
   await sweep('detached', 'main');
-  await page.call((/** @type {any} */ w) => w.jsonlSearch.close(false));
+  await page.call(w => w.jsonlSearch.close(false));
   await sweep('detached', 'child');
 });
 
@@ -318,15 +318,15 @@ scenario('main-only-shortcuts', DETACHED(), async (page, add) => {
 // d. A dialog open
 // ======================================================================
 
-/** A dialog built outside React: ui/prompt-dialog.ts (listens on both windows, bubbling). @param {any} page */
-const openPrompt = page => page.call((/** @type {any} */ w) => { w.__kbResult = null; w.showPromptDialog({ title: 'Name' }).then((/** @type {any} */ value) => { w.__kbResult = { value }; }); });
-/** A React dialog: views/dialogs/dialogs.tsx's New session form (useGlobalEvent on both windows). @param {any} page */
-const openReact = page => page.call((/** @type {any} */ w) => { w.__kbResult = null; return w.showNewSessionDialog({ projectPath: '/work/alpha' }); });
-/** What the prompt answered, once it closed (null while it is open or for the React dialog). @param {any} page */
+/** A dialog built outside React: ui/prompt-dialog.ts (listens on both windows, bubbling). @param {import('./types').AppPage} page */
+const openPrompt = page => page.call(w => { w.__kbResult = null; w.showPromptDialog({ title: 'Name' }).then(value => { w.__kbResult = { value }; }); });
+/** A React dialog: views/dialogs/dialogs.tsx's New session form (useGlobalEvent on both windows). @param {import('./types').AppPage} page */
+const openReact = page => page.call(w => { w.__kbResult = null; return w.showNewSessionDialog({ projectPath: '/work/alpha' }); });
+/** What the prompt answered, once it closed (null while it is open or for the React dialog). @param {import('./types').AppPage} page */
 const answered = page => page.w.__kbResult || null;
 
 /** The same rounds for a dialog, in the windows there are. `opened()` is how the page tells it is open. */
-async function dialogRounds(/** @type {any} */ page, /** @type {any} */ add, /** @type {string} */ when, /** @type {(page: any) => Promise<any>} */ open, /** @type {boolean} */ detached) {
+async function dialogRounds(/** @type {import('./types').AppPage} */ page, /** @type {import('./types').AddStep} */ add, /** @type {string} */ when, /** @type {(page: import('./types').AppPage) => Promise<unknown>} */ open, /** @type {boolean} */ detached) {
   const state = () => ({ look: look(page), answered: answered(page) });
   await open(page);
   add(`${when}: the dialog is open`, [], state());
@@ -380,17 +380,17 @@ scenario('dialog-react', DETACHED(), async (page, add) => {
 // ======================================================================
 
 const MENU_ITEMS = [{ label: 'One', onClick() {} }, { label: 'Two', onClick() {} }];
-/** A context menu (ui/context-menu.ts; its key and click listeners are added on the next tick). @param {any} page */
+/** A context menu (ui/context-menu.ts; its key and click listeners are added on the next tick). @param {import('./types').AppPage} page */
 async function openMenu(page) {
-  await page.call((/** @type {any} */ w) => w.showContextMenu(MENU_ITEMS, { x: 10, y: 10 }));
+  await page.call(w => w.showContextMenu(MENU_ITEMS, { x: 10, y: 10 }));
   await page.tick(10);
 }
-/** Puts a maximized card back (the overview keeps its maximized card while it is open). @param {any} page */
-const unmaximize = async page => { const id = overviewOf(page).maximized; if (id) await page.call((/** @type {any} */ w) => w.toggleOverviewMaximize(id)); };
-/** Maximizes the card of a session in the Session Overview. @param {any} page @param {string} id */
-const maximize = async (page, id) => { if (overviewOf(page).maximized !== id) await page.call((/** @type {any} */ w) => w.toggleOverviewMaximize(id)); };
+/** Puts a maximized card back (the overview keeps its maximized card while it is open). @param {import('./types').AppPage} page */
+const unmaximize = async page => { const id = overviewOf(page).maximized; if (id) await page.call(w => w.toggleOverviewMaximize(id)); };
+/** Maximizes the card of a session in the Session Overview. @param {import('./types').AppPage} page @param {string} id */
+const maximize = async (page, id) => { if (overviewOf(page).maximized !== id) await page.call(w => w.toggleOverviewMaximize(id)); };
 
-/** Escape, one press per step, so each step shows what that press closed. @param {any} page @param {any} add @param {'main' | 'child'} where @param {number} count */
+/** Escape, one press per step, so each step shows what that press closed. @param {import('./types').AppPage} page @param {import('./types').AddStep} add @param {'main' | 'child'} where @param {number} count */
 async function escapes(page, add, where, count) {
   for (let i = 1; i <= count; i++) {
     add(`Escape ${i} in the ${where === 'main' ? 'main' : "sidebar's"} window`, [], { keys: await press(page, [{ in: where, key: 'Escape' }]), look: look(page), answered: answered(page) });
@@ -399,8 +399,8 @@ async function escapes(page, add, where, count) {
 
 /**
  * The Session Overview with a card maximized, a context menu over it and a prompt dialog over that.
- * @param {any} page
- * @param {any} add
+ * @param {import('./types').AppPage} page
+ * @param {import('./types').AddStep} add
  * @param {'main' | 'child'} lastIn  the window the user last pressed in (the menu opens there, the dialog in the main window)
  */
 async function stack(page, add, lastIn) {
@@ -457,7 +457,7 @@ scenario('escape-order-detached', DETACHED(), async (page, add) => {
 // f. The Session Overview's own keys
 // ======================================================================
 
-/** The overview's keys, from one window. @param {any} page @param {any} add @param {'main' | 'child'} where @param {string} when */
+/** The overview's keys, from one window. @param {import('./types').AppPage} page @param {import('./types').AddStep} add @param {'main' | 'child'} where @param {string} when */
 async function overviewKeys(page, add, where, when) {
   const doc = where === 'child' ? page.child() : page.w;
   addTextarea(doc, `kb-probe-${where}`);
@@ -494,7 +494,7 @@ async function overviewKeys(page, add, where, when) {
     keys: await press(page, [
       { in: where, key: 'Escape', target: probe },
       { in: where, key: 'Escape', target: term },
-      ...(where === 'main' ? [{ in: /** @type {'main'} */ ('main'), key: 'Escape', target: '.terminal-container' }] : []),
+      ...(where === 'main' ? [{ in: where, key: 'Escape', target: '.terminal-container' }] : []),
       { in: where, key: 'Escape', target: '#search-input' },
     ]),
     look: look(page),

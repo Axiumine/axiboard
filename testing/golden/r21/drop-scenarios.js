@@ -11,13 +11,15 @@
 // zone (parts) and what the page did to the event (`event`).
 const { runScenario } = require('./window-page');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
 const SCENARIOS = {};
+
+/** @typedef {(label: string, where: import('./types').Where, type: string, init?: import('./types').DragInit & { target?: Element }) => Promise<void>} Drag */
 
 /**
  * @param {string} name
  * @param {import('./window-page').WindowPageOptions} opts
- * @param {(page: any, add: (label: string, more?: object) => void, drag: Function) => Promise<void>} body
+ * @param {(page: import('./types').WindowPage, add: import('./types').AddStep, drag: Drag) => Promise<void>} body
  */
 const scenario = (name, opts, body) => {
   SCENARIOS[name] = golden => runScenario(golden, opts, async (p, add) => {
@@ -27,7 +29,7 @@ const scenario = (name, opts, body) => {
      * @param {string} label
      * @param {'main'|'child'} where
      * @param {string} type
-     * @param {{clientY?: number, types?: string[], files?: object[], target?: any}} [init]
+     * @param {import('./types').DragInit & { target?: Element }} [init]
      */
     const drag = async (label, where, type, init = {}) => {
       const event = await p.drag(where, init.target || p.el('#sidebar'), type, init);
@@ -81,13 +83,13 @@ scenario('drop-window', {}, async (p, add, drag) => {
 });
 
 scenario('collapsed', {}, async (p, add, drag) => {
-  await p.run((/** @type {any} */ w) => w.document.getElementById('sidebar').classList.add('collapsed'));
+  await p.run(w => w.document.getElementById('sidebar').classList.add('collapsed'));
   await drag('a file enters the collapsed sidebar: no zone', 'main', 'dragenter', { clientY: UPPER });
   await drag('moves over it: no zone', 'main', 'dragover', { clientY: UPPER });
   await drag('is dropped: taken, nothing opens', 'main', 'drop', { clientY: UPPER, files: [{ path: '/demo/a.txt' }] });
-  await p.run((/** @type {any} */ w) => w.document.getElementById('sidebar').classList.remove('collapsed'));
+  await p.run(w => w.document.getElementById('sidebar').classList.remove('collapsed'));
   await drag('expanded: enters, the zone shows', 'main', 'dragenter', { clientY: UPPER });
-  await p.run((/** @type {any} */ w) => w.document.getElementById('sidebar').classList.add('collapsed'));
+  await p.run(w => w.document.getElementById('sidebar').classList.add('collapsed'));
   await drag('collapsed meanwhile and dropped: the zone goes, nothing opens', 'main', 'drop', { clientY: UPPER, files: [{ path: '/demo/a.txt' }] });
 });
 

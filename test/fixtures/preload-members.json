@@ -467,5 +467,6 @@
   "updaterDownload": "function",
   "updaterInstall": "function",
   "watchFile": "function",
-  "writeClipboard": "function"
+  "writeClipboard": "function",
+  "zoomPage": "function"
 }

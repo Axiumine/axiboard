@@ -28,6 +28,12 @@ export interface PaletteCommand {
   /** Its keys as this system writes them, or ''. */
   keys: string;
   run: () => unknown;
+  /** A second choice: picked, the box lists these instead of running `run` (one alone is run at once). */
+  choices?: () => Promise<PaletteCommand[]>;
+  /** Not remembered among the ones used last: a place, a symbol, a choice. */
+  transient?: true;
+  /** Runs with the box left open (a row of ?, which writes its prefix in the field). */
+  stays?: true;
 }
 
 type Run = () => unknown;

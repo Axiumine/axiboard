@@ -16,6 +16,8 @@ const h = vi.hoisted(() => ({
   remember: vi.fn(),
   ran: [] as string[],
   searched: [] as unknown[][],
+  sessionCommands: [] as unknown[],
+  symbols: [] as unknown[],
   commands: [] as { id: string; label: string; group: string; keys: string; run: () => void }[],
 }));
 vi.mock('./files-tab', () => ({
@@ -30,6 +32,11 @@ vi.mock('../project-page/routing', () => ({ showProjectTab: h.showTab }));
 vi.mock('../../app/nav/current-place', () => ({ currentPlace: () => h.place }));
 vi.mock('../../app/shortcuts/new-here', () => ({ projectOf: (place: { project?: object } | null) => place?.project ?? null }));
 vi.mock('./search', async (original) => ({ ...await original<object>(), openFilesSearch: (...args: unknown[]) => { h.searched.push(args); } }));
+vi.mock('../palette/editor-commands', () => ({ editorCommands: () => [] }));
+vi.mock('../palette/git-commands', () => ({ gitCommands: () => [] }));
+vi.mock('../palette/settings-commands', () => ({ settingsCommands: () => [] }));
+vi.mock('../palette/session-commands', () => ({ sessionCommands: (project: unknown) => (project ? h.sessionCommands : []) }));
+vi.mock('../palette/symbol-commands', () => ({ symbolCommands: () => h.symbols }));
 vi.mock('../palette/palette-jumps', () => ({ paletteJumps: () => [{ id: 'project:p2', label: 'Go to project Api', group: 'Projects', keys: '', run: () => { h.ran.push('api'); } }] }));
 vi.mock('../palette/palette-commands', () => ({
   appCommands: () => [{ id: 'app:check-updates', label: 'Check for updates', group: 'App', keys: '', run: () => { h.ran.push('updates'); } }],
@@ -79,6 +86,8 @@ beforeEach(() => {
   h.remember.mockClear();
   h.ran = [];
   h.searched = [];
+  h.sessionCommands = [];
+  h.symbols = [];
   h.place = null;
   h.commands = [
     { id: 'settings', label: 'Settings', group: 'App', keys: '', run: () => { h.ran.push('settings'); } },
@@ -105,7 +114,7 @@ describe('the shortcut', () => {
     expect(document.querySelectorAll('.quick-open-overlay')).toHaveLength(1);
     expect(listProjectFileNames.mock.calls).toEqual([[['/work/shop', '/work/api']]]);
     await act(() => Promise.resolve());
-    expect(message()).toBe('Type a part of a file’s name or path, or > for the commands.');
+    expect(message()).toBe('Type a part of a file’s name or path; ? for the prefixes.');
   });
 
   test('on a Mac it is Cmd+P, and Ctrl+P stays the editor’s', () => {
@@ -234,7 +243,7 @@ describe('the command palette', () => {
     expect(h.searched).toEqual([[project], [project, { find: { includeIgnored: true } }], [project, { replace: true }]]);
     choose('Go to file');
     expect(input().value).toBe('');
-    expect(input().placeholder).toBe('Go to file, or > for the commands');
+    expect(input().placeholder).toBe('Go to file, > for the commands, ? for the prefixes');
   });
 
   test('the places it goes to come with the commands once something is typed, not before', () => {
@@ -274,5 +283,83 @@ describe('the command palette', () => {
     await act(() => { fireEvent.keyDown(input(), { key: 'Enter' }); return Promise.resolve(); });
     expect(h.showTab).not.toHaveBeenCalled();
     expect(h.opened).toHaveBeenCalledWith(project, 'notes.md', { root: '/work/shop' });
+  });
+});
+
+describe('more than one choice, @ and ?', () => {
+  const choice = (label: string, more: Record<string, unknown> = {}) => ({ id: `c:${label}`, label, group: 'Choice', keys: '', transient: true, run: () => { h.ran.push(label); }, ...more });
+
+  test('a command with choices lists them under its name; picking one runs it, and a choice is not remembered', async () => {
+    h.place = { kind: 'project', project };
+    h.sessionCommands = [{ id: 'session:start', label: 'Start a session…', group: 'New', keys: '', run: () => undefined, choices: () => Promise.resolve([choice('Claude Code'), choice('Codex')]) }];
+    act(() => { openCommandPalette(); });
+    fireEvent.change(input(), { target: { value: '>start' } });
+    await act(async () => { fireEvent.keyDown(input(), { key: 'Enter' }); await Promise.resolve(); });
+    expect(input().placeholder).toBe('Start a session…');
+    expect(input().value).toBe('');
+    expect(rows()).toEqual(['Claude CodeChoice', 'CodexChoice']);
+    fireEvent.change(input(), { target: { value: 'codex' } });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(h.ran).toEqual(['Codex']);
+    expect(h.remember).not.toHaveBeenCalled();
+    expect(dialog()).toBeNull();
+  });
+
+  test('one choice alone is taken at once, down a level too; none, or an error, says so', async () => {
+    h.place = { kind: 'project', project };
+    const deep = choice('main', { choices: () => Promise.resolve([choice('feature')]) });
+    h.sessionCommands = [
+      { id: 'one', label: 'One', group: 'Git', keys: '', run: () => undefined, choices: () => Promise.resolve([deep]) },
+      { id: 'none', label: 'None', group: 'Git', keys: '', run: () => undefined, choices: () => Promise.resolve([]) },
+      { id: 'bad', label: 'Bad', group: 'Git', keys: '', run: () => undefined, choices: () => Promise.reject(new Error('no repository')) },
+    ];
+    const pick = async (label: string) => {
+      act(() => { openCommandPalette(); });
+      fireEvent.change(input(), { target: { value: `>${label}` } });
+      await act(async () => { fireEvent.keyDown(input(), { key: 'Enter' }); await Promise.resolve(); await Promise.resolve(); });
+    };
+    await pick('One');
+    expect(h.ran).toEqual(['feature']);
+    await pick('None');
+    expect(message()).toBe('Nothing to choose.');
+    fireEvent.keyDown(input(), { key: 'Escape' });
+    await pick('Bad');
+    expect(message()).toBe('no repository');
+  });
+
+  test('@ lists the symbols of the open file; without one it says so', () => {
+    h.place = { kind: 'project', project };
+    act(() => { openCommandPalette(); });
+    fireEvent.change(input(), { target: { value: '@' } });
+    expect(message()).toBe('No symbol here: open a file in the Files tab.');
+    fireEvent.keyDown(input(), { key: 'Escape' });
+    h.symbols = [choice('start'), choice('stop')];
+    act(() => { openCommandPalette(); });
+    fireEvent.change(input(), { target: { value: '@sto' } });
+    expect(rows()).toEqual(['stopChoice']);
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(h.ran).toEqual(['stop']);
+    expect(h.remember).not.toHaveBeenCalled();
+  });
+
+  test('out of a project there are no symbols', () => {
+    act(() => { openCommandPalette(); });
+    h.symbols = [choice('start')];
+    fireEvent.change(input(), { target: { value: '@' } });
+    expect(rows()).toEqual([]);
+  });
+
+  test('? lists the prefixes; one picked is written in the field, with the box left open', () => {
+    act(() => { openCommandPalette(); });
+    fireEvent.change(input(), { target: { value: '?' } });
+    expect(rows()).toEqual([
+      'Go to a file of the projectno prefix', 'Run a command, or go to a tab, a project or a session>>',
+      'Go to a symbol of the file open in the Files tab@@', 'These prefixes??',
+    ]);
+    fireEvent.keyDown(input(), { key: 'ArrowDown' });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(dialog()).not.toBeNull();
+    expect(input().value).toBe('>');
+    expect(h.remember).not.toHaveBeenCalled();
   });
 });

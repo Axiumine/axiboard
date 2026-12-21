@@ -40,6 +40,7 @@ import type * as ChangeMarks from '../editor/change-marks';
 import type * as SyntaxLint from '../editor/syntax-lint';
 import type * as Find from '../editor/find';
 import type * as Symbols from '../editor/symbols';
+import type * as Format from '../editor/format';
 import type * as Indentation from '../editor/indentation';
 import type * as Prefs from '../editor/prefs';
 
@@ -75,6 +76,10 @@ export interface EditorApi {
   cmOpenGotoLine: typeof Find.openGotoLine;
   cmFindNext: (view: EditorView, direction?: number) => boolean;
   cmOpenSymbolPicker: typeof Symbols.openSymbolPicker;
+  /** The symbols of a document (functions, classes, headings, keys), for the command palette's @. */
+  cmDocumentSymbols: typeof Symbols.documentSymbols;
+  /** Format Document (Shift+Alt+F), for the command palette. */
+  cmFormatDocument: typeof Format.formatDocument;
   cmRunEditorKeys: typeof Find.runEditorKeys;
   cmCreatePreviewFind: typeof Find.createPreviewFind;
   cmGetText: typeof Core.editorText;

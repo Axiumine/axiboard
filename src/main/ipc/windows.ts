@@ -66,6 +66,15 @@ function tellStartFailed(ctx: WindowsDeps, event: IpcMainInvokeEvent, windowId: 
   return true;
 }
 
+/** What zoomPage needs of a page. */
+interface Zoomable { getZoomLevel(): number; setZoomLevel(level: number): void }
+
+/** A page's zoom, as the View menu's roles change it: half a level in (1) or out (-1), or back to the start (0); anything else, nothing. */
+export function zoomPage(page: Zoomable | null | undefined, step: unknown): void {
+  if (!page || (step !== 1 && step !== -1 && step !== 0)) return;
+  page.setZoomLevel(step === 0 ? 0 : page.getZoomLevel() + step / 2);
+}
+
 export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
   ipcMain.handle('open-tool-window', (_event: unknown, kind: unknown) => { const { openToolWindow } = ctx; openToolWindow(String(kind)); return true; });
 
@@ -116,12 +125,12 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
   ipcMain.handle('open-session-window', (_event: unknown, sessionId: string) => ctx.sessionWindows.open(sessionId));
 
   ipcMain.handle('focus-session-window', (_event: unknown, sessionId: string) => ctx.sessionWindows.focus(sessionId));
-
   ipcMain.handle('close-session-window', (_event: unknown, sessionId: string) => ctx.sessionWindows.close(sessionId));
 
   ipcMain.handle('session-window-run', (event: IpcMainInvokeEvent | null | undefined, name: string, args: unknown) => ctx.sessionWindows.run(event?.sender, name, args));
 
   ipcMain.handle('move-session-to-window', (event: IpcMainInvokeEvent | null | undefined, sessionId: string, windowId: number) => ctx.sessionWindows.move(event?.sender, sessionId, windowId));
 
+  ipcMain.on('zoom-page', (event: IpcMainEvent | null | undefined, step: unknown) => { zoomPage(event?.sender, step); });
   ipcMain.on('session-window-viewing', (event: IpcMainEvent | null | undefined, sessionId: unknown) => ctx.sessionWindows.viewing(event?.sender, sessionId));
 }

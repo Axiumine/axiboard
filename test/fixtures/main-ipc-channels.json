@@ -409,5 +409,6 @@
   "on task-input",
   "on task-resize",
   "on terminal-input",
-  "on terminal-resize"
+  "on terminal-resize",
+  "on zoom-page"
 ]

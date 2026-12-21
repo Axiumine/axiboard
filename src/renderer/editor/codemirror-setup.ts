@@ -18,7 +18,8 @@ import { highlightCodeLines } from './languages';
 import { setEditorChangeBase } from './change-marks';
 import { syntaxCheck } from './syntax-lint';
 import { openSearch, openGotoLine, findNext, findPrevious, runEditorKeys, createPreviewFind } from './find';
-import { openSymbolPicker } from './symbols';
+import { documentSymbols, openSymbolPicker } from './symbols';
+import { formatDocument } from './format';
 import { detectEol, normalizeEol } from './indentation';
 import { PREFS, readPref, setPref, togglePref, onPrefChange } from './prefs';
 // The modules the add-ons loaded later (editor/addons.ts) use as their own.
@@ -123,7 +124,7 @@ export function createEditorApi(): EditorApi {
     cmOpenSearch: openSearch,
     cmOpenGotoLine: openGotoLine,
     cmFindNext: (view: EditorView, direction = 1) => (direction < 0 ? findPrevious(view) : findNext(view)),
-    cmOpenSymbolPicker: openSymbolPicker,
+    cmOpenSymbolPicker: openSymbolPicker, cmDocumentSymbols: documentSymbols, cmFormatDocument: formatDocument,
     cmRunEditorKeys: runEditorKeys,
     cmCreatePreviewFind: createPreviewFind,
     // The text with its file's line breaks, and a file read again put in place.

@@ -77,6 +77,7 @@ export const API_TABLE = {
   killOwnedProcess: { kind: 'invoke', channel: 'kill-owned-process', args: ['owner', 'pid', 'force'] },
   forceStopOwner: { kind: 'invoke', channel: 'force-stop-owner', args: ['owner'] },
   openToolWindow: { kind: 'invoke', channel: 'open-tool-window', args: ['kind'] },
+  zoomPage: { kind: 'send', channel: 'zoom-page', args: ['step'] },
   closeSidebarWindow: { kind: 'invoke', channel: 'sidebar-window-close', args: [] },
   focusSidebarWindow: { kind: 'invoke', channel: 'sidebar-window-focus', args: [] },
   getSidebarWindowOnTop: { kind: 'invoke', channel: 'sidebar-window-get-on-top', args: [] },

@@ -313,6 +313,18 @@ function windowsRig(over = {}) {
   return { rec, log, projectWindows, deps };
 }
 
+test('zoom-page zooms the page that asks, half a level at a time, back to the start with 0, and nothing for anything else', () => {
+  const { rec } = windowsRig();
+  let level = 0;
+  const page = { getZoomLevel: () => level, setZoomLevel: (next) => { level = next; } };
+  for (const step of [1, 1, -1, 'big', 2]) rec.sendWith('zoom-page', { sender: page }, step);
+  assert.equal(level, 0.5);
+  rec.sendWith('zoom-page', { sender: page }, 0);
+  assert.equal(level, 0);
+  rec.sendWith('zoom-page', null, 1);
+  assert.equal(level, 0);
+});
+
 test('open-tool-window and open-project-window hand the request to main.ts', () => {
   const { rec, log } = windowsRig();
   assert.equal(rec.invoke('open-tool-window', 5), true);

@@ -69,6 +69,7 @@ contextBridge.exposeInMainWorld('api', {
   // The Task Manager and Stats in a window of their own ('task-manager', 'stats'),
   // and whether the window a page runs in stays above the others.
   openToolWindow: (kind) => ipcRenderer.invoke('open-tool-window', kind),
+  zoomPage: (step) => ipcRenderer.send('zoom-page', step),
   // The sidebar in a window of its own (sidebar-window.js).
   closeSidebarWindow: () => ipcRenderer.invoke('sidebar-window-close'),
   focusSidebarWindow: () => ipcRenderer.invoke('sidebar-window-focus'),

@@ -32,6 +32,9 @@ const FILES: Array<[string, Reading]> = [
   ...['opencode.json', 'opencode.jsonc', '.opencode/opencode.json', '.opencode/opencode.jsonc'].map((name): [string, Reading] => [name, json(['plugin'])]),
 ];
 
+/** The files looked at by their name, beside those of the script folders. */
+export const SETUP_FILES: readonly string[] = FILES.map(([name]) => name);
+
 export interface FolderSetup {
   /** The entries of each file that says something, by its path from the folder, with slashes. */
   files: Map<string, SetupEntry[]>;

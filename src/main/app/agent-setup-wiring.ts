@@ -4,6 +4,7 @@
 // together from the database, the sessions' projects, the settings and the
 // notification centre, for session-alert-wiring.ts.
 import type { Database } from 'better-sqlite3';
+import { setOwnWriteWatch } from '../agent-setup/own-writes';
 import { AgentSetup } from '../agent-setup/service';
 import type { AgentSetupDeps, SetupProject } from '../agent-setup/service';
 import type { NotificationCenterLike } from '../notification-center-types';
@@ -42,4 +43,5 @@ export function wireAgentSetup({ db, byId, addSink, notifications, ...deps }: Ag
     projects: { byId, folders: projectId => db.listProjectFolders(projectId).map(folder => folder.path) },
   });
   addSink((channel, args) => { agentSetup.hear(channel, args); });
+  setOwnWriteWatch(files => agentSetup.watch(files));
 }

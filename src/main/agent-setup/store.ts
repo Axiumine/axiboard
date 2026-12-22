@@ -27,6 +27,8 @@ export interface SetupFile {
 export interface SetupStore {
   /** By folder, then by the path of the file in it. A folder with no row is not there. */
   read(projectId: string): Map<string, Map<string, SetupFile>>;
+  /** Every row, of every project. */
+  all(): { projectId: string; folder: string; files: Map<string, SetupFile> }[];
   save(projectId: string, folder: string, files: Map<string, SetupFile>): void;
   remove(projectId: string, folder: string): void;
   clear(): void;
@@ -80,6 +82,10 @@ export function createSetupStore(database: Database): SetupStore {
     read(projectId) {
       const rows = database.prepare<[string], { folder: string; files: string }>('SELECT folder, files FROM agent_setup WHERE projectId = ?').all(projectId);
       return new Map(rows.map(row => [row.folder, filesOf(row.files)]));
+    },
+    all() {
+      const rows = database.prepare<[], { projectId: string; folder: string; files: string }>('SELECT projectId, folder, files FROM agent_setup').all();
+      return rows.map(row => ({ ...row, files: filesOf(row.files) }));
     },
     save(projectId, folder, files) {
       database.prepare('INSERT OR REPLACE INTO agent_setup (projectId, folder, files) VALUES (?, ?, ?)')

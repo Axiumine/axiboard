@@ -4,6 +4,7 @@
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import { messageOf } from '../common/unknown-values';
+import { ownWrite } from './agent-setup/own-writes';
 import { sha1Hex } from './project-files';
 import { changedAnswer, saveText } from './versioned-save';
 
@@ -25,7 +26,11 @@ interface PanelSaveDeps {
  * plain write has none. With `create` it makes the file again, and answers CHANGED when the file has come back
  * meanwhile. A panel that sends neither writes what it has.
  */
-export function savePanelFile({ path, fs }: PanelSaveDeps, filePath: string, content: string, options: PanelSaveOptions | null | undefined): object {
+export function savePanelFile(deps: PanelSaveDeps, filePath: string, content: string, options: PanelSaveOptions | null | undefined): object {
+  return ownWrite([filePath], () => save(deps, { filePath, content }, options));
+}
+
+function save({ path, fs }: PanelSaveDeps, { filePath, content }: { filePath: string; content: string }, options: PanelSaveOptions | null | undefined): object {
   try {
     const resolved = path.resolve(filePath);
     const there = fs.existsSync(resolved);

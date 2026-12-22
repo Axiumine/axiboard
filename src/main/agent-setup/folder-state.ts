@@ -26,6 +26,31 @@ function keep(files: Map<string, SetupFile>, name: string, base: SetupEntry[], t
   return known?.told !== told || known.base !== base;
 }
 
+/** The new state of a file the app wrote, given what it said before and says now; null when nothing changes. */
+function written({ base, told }: SetupFile, was: string, entries: SetupEntry[]): SetupFile | null {
+  const now = fingerprint(entries);
+  if (fingerprint(base) === was) return { base: entries, told: now };
+  // Told of already: still to be reviewed, but the write itself is no news.
+  return told === was ? { base, told: now } : null;
+}
+
+/**
+ * Takes a write of the app into what is kept of a folder, from what it said before and after: true when that changed.
+ * A change from outside that was not told of yet is left to be told.
+ */
+export function acceptWrite(files: Map<string, SetupFile>, before: FolderSetup, after: FolderSetup): boolean {
+  let changed = false;
+  const unread = [...before.unread, ...after.unread];
+  for (const name of new Set([...before.files.keys(), ...after.files.keys()])) {
+    const was = fingerprint(before.files.get(name) ?? []);
+    const entries = after.files.get(name) ?? [];
+    if (isUnread(unread, name) || was === fingerprint(entries)) continue;
+    const next = written(files.get(name) ?? { base: [], told: NOTHING }, was, entries);
+    if (next && keep(files, name, next.base, next.told)) changed = true;
+  }
+  return changed;
+}
+
 /**
  * Takes what a folder says now into what is kept of it. A file is news when it differs both from the accepted
  * version and from the one the user was last told about.

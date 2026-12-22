@@ -3,13 +3,15 @@
 // Warns when what a project's agents run has changed: local.sh, .mcp.json, hooks
 // and plugins of its folders. Nothing polls and nothing watches the disk: the
 // project of a session is checked at its first output, when a turn ends and when
-// the process exits, at most once in a while. With the switch off (Settings ›
+// the process exits, at most once in a while. What the user saves from the app is
+// accepted as it is written (own-writes.ts). With the switch off (Settings ›
 // Features) nothing is read and nothing is kept.
 import path from 'path';
 import type { Database } from 'better-sqlite3';
 import { codeOf, fieldOf, isList } from '../../common/unknown-values';
-import { baselineOf, lookAt } from './folder-state';
-import { createSetupReader, setupFolders } from './read';
+import { isInside, realOrResolved } from '../real-path';
+import { acceptWrite, baselineOf, lookAt } from './folder-state';
+import { createSetupReader, setupFolders, SETUP_FILES } from './read';
 import type { SetupReader } from './read';
 import { createSetupStore, setupHash } from './store';
 import type { SetupFile, SetupStore } from './store';
@@ -48,6 +50,13 @@ interface Paced {
   timer?: ReturnType<typeof setTimeout>;
 }
 
+/** A write is of a folder when a written file lies in it, or one it is looked at for leads to it. */
+function isTouched(folder: string, files: Map<string, SetupFile>, written: readonly string[]): boolean {
+  const real = realOrResolved(folder);
+  if (written.some(file => isInside(file, real))) return true;
+  return [...SETUP_FILES, ...files.keys()].some(name => written.includes(realOrResolved(path.join(folder, name))));
+}
+
 export class AgentSetup {
   readonly #deps: AgentSetupDeps;
   readonly #store: SetupStore;
@@ -69,6 +78,23 @@ export class AgentSetup {
     else if (channel === 'process-exited') this.#ended(String(first));
     else if (channel === 'session-detected' || channel === 'session-forked') this.#renamed(String(first), String(second));
     else if (channel === 'global-settings-changed') this.#switched(fieldOf(first, 'changed'));
+  }
+
+  /** Around a write of the app (own-writes.ts): reads the folders it touches, and gives back what takes the write in. */
+  watch(files: readonly string[]): () => void {
+    if (!this.#deps.isOn()) return () => undefined;
+    const written = files.map(realOrResolved);
+    const seen = this.#store.all()
+      .filter(row => isTouched(row.folder, row.files, written))
+      .map(({ projectId, folder }) => ({ projectId, folder, before: this.#open().read(folder) }));
+    return () => {
+      for (const { projectId, folder, before } of seen) {
+        const after = this.#open().read(folder);
+        // Read again: a check may have run while the write did.
+        const row = this.#store.read(projectId).get(folder);
+        if (before && after && row && acceptWrite(row, before, after)) this.#store.save(projectId, folder, row);
+      }
+    };
   }
 
   /** Every chunk of every terminal comes here: cheap once the session is known. */

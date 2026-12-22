@@ -52,7 +52,7 @@ test('the first look is taken as accepted, and one warning tells of every file t
   h.setup.hear('terminal-data', ['a', 'x']);
   assert.deepEqual(h.told, []);
   assert.deepEqual(h.rows().map(row => row.folder), [h.api, h.root]);
-  h.write('shop/local.sh', 'echo two\n');
+  h.write('shop/local.sh', 'echo second\n');
   h.write('api/.mcp.json', '{"mcpServers":{"x":{"command":"node"}}}');
   h.turn();
   assert.deepEqual(h.told, [['a', 'Shop', ['local.sh', 'api/.mcp.json']]]);
@@ -67,7 +67,7 @@ test('back to the accepted version there is no warning, and changed again there 
   const h = harness(t);
   h.write('shop/local.sh', 'echo one\n');
   h.turn();
-  for (const content of ['echo two\n', 'echo one\n', 'echo two\n']) {
+  for (const content of ['echo second\n', 'echo one\n', 'echo second\n']) {
     h.write('shop/local.sh', content);
     h.turn();
   }
@@ -138,7 +138,7 @@ test('a session is checked at its first output and when it exits, even when noth
   delete h.state.sessions.a;
   h.setup.hear('process-exited', ['real', 0]);
   assert.deepEqual(h.told, [['real', 'Shop', ['local.sh']]]);
-  h.write('shop/local.sh', 'echo two\n');
+  h.write('shop/local.sh', 'echo second\n');
   h.tick(GAP_MS);
   h.setup.hear('process-exited', ['b', 0]);
   assert.equal(h.told[1][0], 'b', 'one never heard of is asked about');
@@ -148,7 +148,7 @@ test('switched off nothing is read or kept, at once, and on again it starts anew
   const h = harness(t);
   h.write('shop/local.sh', 'echo one\n');
   h.turn();
-  h.write('shop/local.sh', 'echo two\n');
+  h.write('shop/local.sh', 'echo second\n');
   h.setup.hear('cli-busy-state', ['a', false]);
   h.state.on = false;
   h.setup.hear('global-settings-changed', [{ changed: ['appTheme'] }]);

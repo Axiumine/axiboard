@@ -329,6 +329,16 @@ describe('the report of what happened while the user was away', () => {
     expect(reportGroups(report, jobs)[3]?.rows[0]?.note).toBe('quota');
   });
 
+  test('says what went on by itself, and what the last jobs took without a count of its rows', () => {
+    const groups = reportGroups({
+      ...report, recovered: [{ jobId: 'w', title: 'Went on', why: 'Ran the stage again: it timed out' }], measures: { jobs: 4, rounds: 1.5, interventions: 0.25, costUsd: 2 },
+    }, []);
+    expect(groups.slice(-2).map(({ label, uncounted }) => [label, uncounted])).toEqual([['Went on by itself', undefined], ['Last 30 days', true]]);
+    expect(groups.at(-2)?.rows[0]?.note).toBe('Ran the stage again: it timed out');
+    expect(groups.at(-1)?.rows.map(({ title, note }) => `${title}: ${note ?? ''}`)).toEqual(['Jobs that ended: 4', 'Rounds for each: 1.5', 'Times you stepped in, for each: 0.3', 'Cost of each: $2.00']);
+    expect(reportGroups({ ...report, measures: { jobs: 1, rounds: 1, interventions: 0 } }, []).at(-1)?.rows).toHaveLength(3);
+  });
+
   test('leaves out a group with no row, and calls a ready job with no pull request by its own name', () => {
     const jobs = [makeJob({ id: 'r', stage: 'pr-ready' })];
     expect(reportGroups({ ...report, merged: [], stopped: [], decided: [], needsYou: [] }, jobs).map(group => group.label)).toEqual(['Ready for you']);

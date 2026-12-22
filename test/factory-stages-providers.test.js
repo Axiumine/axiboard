@@ -277,3 +277,9 @@ test('the builder runs in the sandbox only when the project asks for it and Clau
   assert.equal(await build({ ...consenting({ build: 'codex' }), ...on }, sandboxOf), undefined);
   await assert.rejects(build(on, async () => { throw new Error('no sandbox here'); }), /no sandbox here/);
 });
+
+test('the builder is told of an open merge and of a failure that came back', async () => {
+  const { stages, specs } = setup({ answers: () => ok('claude', BUILD) });
+  await stages.build(job({ stage: 'build' }), { sessionId: 'a', resume: false, conflict: ['src/a.ts'], repeated: 2 });
+  assert.ok(specs[0].prompt.includes('- src/a.ts') && specs[0].prompt.includes('2 rounds in a row'));
+});

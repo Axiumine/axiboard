@@ -190,6 +190,11 @@ test('feedback to a builder at work goes on with the same round, which costs non
   assert.deepEqual(human('build', { op: 'feedback', text: 'x' }, { round: 2, roundLimit: 3 }), { stage: 'build', round: 2, roundLimit: 3 });
 });
 
+test('retry of a job held by its base branch starts the build, or the stage it was to go on with', () => {
+  assert.equal(human('queued', { op: 'retry' }, { waitsFor: 'base' }).stage, 'build');
+  assert.equal(human('queued', { op: 'retry' }, { waitsFor: 'base', resumeStage: 'spec' }).stage, 'spec');
+});
+
 test('approve-spec: only a spec waiting for review starts the build', () => {
   const waiting = { humanReason: 'spec-review', round: 1 };
   assert.deepEqual(human('needs-human', { op: 'approve-spec' }, waiting), { stage: 'build', round: 1, roundLimit: 3 });

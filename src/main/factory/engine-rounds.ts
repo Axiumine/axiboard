@@ -17,12 +17,15 @@ function recovered(ctx: EngineCtx, job: FactoryJob, patch: JobRecovery): { recov
   return { recovery: { ...currentJob(ctx, job).recovery, ...patch } };
 }
 
+/** The rounds the job already spent on that. */
+const mergeRoundsOf = (ctx: EngineCtx, job: FactoryJob): number => currentJob(ctx, job).recovery?.mergeRounds ?? 0;
+
 /** Whether the job still has a round for a conflict, or for checks that fail with the base branch in. */
-const hasMergeRound = (ctx: EngineCtx, job: FactoryJob): boolean => (currentJob(ctx, job).recovery?.mergeRounds ?? 0) < MAX_MERGE_ROUNDS;
+const hasMergeRound = (ctx: EngineCtx, job: FactoryJob): boolean => mergeRoundsOf(ctx, job) < MAX_MERGE_ROUNDS;
 
 /** One of those rounds, counted. */
 function mergeRoundTaken(ctx: EngineCtx, job: FactoryJob): { recovery: JobRecovery } {
-  return recovered(ctx, job, { mergeRounds: (currentJob(ctx, job).recovery?.mergeRounds ?? 0) + 1 });
+  return recovered(ctx, job, { mergeRounds: mergeRoundsOf(ctx, job) + 1 });
 }
 
 /** What the builder has to put right in its next round, as a review of this round by `name` (`merge`, `approver`). */

@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 const { MAX_REPEATS, createStallWatch } = require(srcPaths.file('src/main/factory/stall-watch'));
 const { createAgentRunner, runnerOf } = require(srcPaths.file('src/main/factory/agent-run'));
 const { failureSignature, sameAgain } = require(srcPaths.file('src/main/factory/failure-signature'));
+const { stageOpts } = require(srcPaths.file('src/main/factory/engine-fallback'));
 const { opinionPrompt } = require(srcPaths.file('src/main/factory/prompts-opinion'));
 const { createStageRunner } = require(srcPaths.file('src/main/factory/stages'));
 const { defaultFactorySettings } = require(srcPaths.file('src/common/factory/settings'));
@@ -73,6 +74,15 @@ test('the same failing call again and again is a loop; one that works, or anothe
 
 const answer = (extra = {}) => ({ ok: true, structured: {}, costUsd: 1, sessionId: null, denials: [], durationMs: 1, error: null, timedOut: false, cancelled: false, provider: 'claude', ...extra });
 
+test('a call with a damaged name, or a result of a call nobody saw, stops nothing', (t) => {
+  const w = watch(t);
+  w.push(line({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 7, name: null, input: {} }] } }));
+  w.push(gives(undefined));
+  w.push(gives('never seen', true));
+  w.pass(9);
+  assert.deepEqual(w.why, []);
+});
+
 test('a run that stalls is killed, and comes back as a passing fault with the conversation to go on with', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const kills = [];
@@ -114,6 +124,14 @@ test('the provider named in place of the settings\' one runs on its own model, o
   assert.deepEqual(runnerOf(settings, 'build', 'sonnet'), { provider: 'codex', model: 'gpt-x' });
   assert.deepEqual(runnerOf(settings, 'build', 'sonnet', 'claude'), { provider: 'claude', model: 'sonnet' });
   assert.deepEqual(runnerOf(settings, 'spec', 'opus', 'codex'), { provider: 'codex', model: '' });
+});
+
+test('a stage that starts before any quota was read keeps the provider of the settings', () => {
+  const ctx = {
+    deps: { store: { settings: () => defaultFactorySettings(), getJob: () => null, note: () => null }, now: () => new Date(0) },
+    quotas: new Map(), providerQuotas: new Map(), providerPauses: new Map(),
+  };
+  assert.deepEqual(Object.keys(stageOpts({ ctx, key: 'k', epoch: 0 }, { projectId: 'p1', id: '001-job', stage: 'intake', costUsd: 0 })), ['onKill']);
 });
 
 test('a failure is the same whatever its times, lines, ids and folders are', () => {

@@ -165,6 +165,21 @@ test('once a week the last jobs are read for lessons, which go to the todos unma
   h.cleanup();
 });
 
+test('a job that waits for a person teaches too: its question, its feedback, and nothing from a file that is gone', async () => {
+  const { h, look, asked } = lessonsRig(says());
+  const now = new Date(h.clock.t).toISOString();
+  const { id } = h.job({ seq: 5, stage: 'pr-ready', updatedAt: now });
+  h.deps.files.write(h.P, id, 'feedback-1.md', 'Rename it');
+  h.job({ seq: 6, stage: 'needs-human', humanReason: 'gate', question: 'The checks still fail.', updatedAt: now });
+  const read = h.deps.files.read;
+  h.deps.files.read = (projectId, jobId, name) => (jobId === '001-job' ? null : read(projectId, jobId, name));
+  await look();
+  const [{ prompt }] = asked;
+  assert.ok(prompt.includes('Rename it') && prompt.includes('Why it ended or stopped: The checks still fail.'));
+  assert.ok(!prompt.includes('Job 001-job'));
+  h.cleanup();
+});
+
 test('more lessons are told as many; none, a failed call or a damaged answer adds nothing', async () => {
   const both = { change: 'Do it', jobs: ['001-job', '002-job'] };
   const two = lessonsRig(says(both, both));
@@ -212,6 +227,16 @@ test('the report has what the jobs of the last 30 days took; a cost nobody measu
   assert.deepEqual(report.measures, { jobs: 4, rounds: report.measures.rounds, interventions: 0.25, costUsd: 2 });
   assert.deepEqual(reportGroups(report, []).at(-1).rows.map(({ title, note }) => `${title}: ${note}`).filter((_, i) => i !== 1), ['Jobs that ended: 4', 'Times you stepped in, for each: 0.3', 'Cost of each: $2.00']);
   assert.ok(!reportGroups({ ...report, measures: { jobs: 1, rounds: 1, interventions: 0 } }, []).at(-1).rows.some(({ title }) => title === 'Cost of each'));
+  h.cleanup();
+});
+
+test('the report says the last way a job went on by itself, also one it has no words for', async () => {
+  const { h } = lessonsRig(says(), { lessons: false });
+  const told = () => h.engine.state(h.P).report.recovered.map(({ jobId, why }) => [jobId, why]);
+  h.store.addEvent(h.P, '001-job', 'recovered', { move: 'retry', why: 'it timed out' });
+  assert.deepEqual(told(), [['001-job', 'Ran the stage again: it timed out']]);
+  h.store.addEvent(h.P, '001-job', 'recovered', { move: 'nap', why: 'tired' });
+  assert.deepEqual(told(), [['001-job', 'nap: tired']]);
   h.cleanup();
 });
 

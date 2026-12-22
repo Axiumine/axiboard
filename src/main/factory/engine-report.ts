@@ -40,8 +40,7 @@ const WENT_ON: Partial<Record<string, string>> = { retry: 'Ran the stage again',
 /** The jobs that were about to stop and went on by a second opinion since `since`, each with the last move and the cause. */
 function recoveredSince(store: EngineDeps['store'], jobs: readonly FactoryJob[], since: string): { jobId: string; title: string; why: string }[] {
   return jobs.flatMap((job) => {
-    const moves = store.events(job.projectId, job.id, EVENTS_READ).filter((event) => event.at > since && event.kind === 'recovered');
-    const last = moves.reduce<(typeof moves)[number] | undefined>((latest, event) => (latest === undefined || event.at >= latest.at ? event : latest), undefined);
+    const last = store.events(job.projectId, job.id, EVENTS_READ).findLast((event) => event.at > since && event.kind === 'recovered');
     if (last === undefined) return [];
     const { move, why } = fieldsOf(last.data);
     return [{ ...entry(job), why: `${WENT_ON[String(move)] ?? String(move)}: ${String(why)}` }];

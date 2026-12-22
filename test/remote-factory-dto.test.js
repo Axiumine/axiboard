@@ -131,9 +131,10 @@ test('33: the reason of a provider pause and the why of a stopped job in the rep
   const state = {
     projectId: 'p', settings: { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [], marks: [], quota: null, running: 0, startedToday: 0,
     providerPause: { codex: { reason: 'Sign in again: cannot read /Users/me/.codex/auth.json', until: 'later' } },
-    report: { since: 's', merged: [{ jobId: 'a', title: 'A' }], prReady: [], needsYou: [], decided: [], stopped: [{ jobId: 'b', title: 'B', why: 'It failed in /home/me/repo/src.' }] },
+    report: { since: 's', merged: [{ jobId: 'a', title: 'A' }], prReady: [], needsYou: [], decided: [], stopped: [{ jobId: 'b', title: 'B', why: 'It failed in /home/me/repo/src.' }], recovered: [{ jobId: 'c', title: 'C', why: 'Ran again: no /home/me/repo/x.' }] },
   };
   const dto = toStateDto(state);
+  assert.equal(dto.report.recovered[0].why, 'Ran again: no [path].');
   assert.equal(dto.providerPause.codex.reason, 'Sign in again: cannot read [path]');
   assert.equal(dto.providerPause.codex.until, 'later');
   assert.equal(dto.report.stopped[0].why, 'It failed in [path].');

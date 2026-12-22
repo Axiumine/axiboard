@@ -39,6 +39,12 @@ describe('ReportCard', () => {
     expect(screen.getByText('Approved and merged')).toBeInTheDocument();
   });
 
+  test('the measures of the last jobs have no count beside their title', () => {
+    const { container } = render(<ReportCard projectId="p1" report={{ ...empty, measures: { jobs: 4, rounds: 1.5, interventions: 0.2 } }} level="pr" jobs={[]} onDone={onDone} />);
+    expect(container.querySelector('.fx-report-head')?.textContent.trim()).toBe('Last 30 days');
+    expect(screen.getByText('Jobs that ended')).toBeInTheDocument();
+  });
+
   test('leaves out a group with nothing in it', () => {
     const { container } = render(<ReportCard projectId="p1" report={{ ...empty, merged: full.merged }} level="pr" jobs={[]} onDone={onDone} />);
     expect([...container.querySelectorAll('.fx-report-head')]).toHaveLength(1);

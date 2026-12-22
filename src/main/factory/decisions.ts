@@ -32,9 +32,9 @@ function decisionsOf(deps: Pick<Deps, 'store'>, projectId: string): Decision[] {
 }
 
 /** Keeps what a person answered, or why they rejected the job; the oldest go. */
-function rememberDecision(deps: Deps, job: FactoryJob, kind: Decision['kind'], text: string): void {
+function rememberDecision(deps: Deps, job: FactoryJob & { question: string }, kind: Decision['kind'], text: string): void {
   const { source, title } = job.item;
-  const one: Decision = { kind, source, title: short(title), question: kind === 'answer' ? short(job.question ?? '') : '', text: short(text), at: deps.now().toISOString() };
+  const one: Decision = { kind, source, title: short(title), question: kind === 'answer' ? short(job.question) : '', text: short(text), at: deps.now().toISOString() };
   deps.store.saveNote(job.projectId, NOTE, [...decisionsOf(deps, job.projectId), one].slice(-MAX_DECISIONS));
 }
 

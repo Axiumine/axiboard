@@ -62,9 +62,9 @@ function rulesOf(settings: Pick<FactorySettings, 'rules'>): FactoryRules {
 function normalizeRules(raw: unknown): FactoryRules {
   const given = new Map<string, unknown>(typeof raw === 'object' && raw !== null ? Object.entries(raw) : []);
   const rules = defaultRules();
-  for (const { key, min, max, step } of RULE_NUMBERS) {
+  for (const { key, min, max } of RULE_NUMBERS) {
     const value = given.get(key);
-    if (typeof value === 'number' && Number.isFinite(value)) rules[key] = Math.min(max, Math.max(min, Number.isInteger(step) ? Math.round(value) : value));
+    if (typeof value === 'number' && Number.isFinite(value)) rules[key] = Math.min(max, Math.max(min, Math.round(value)));
   }
   for (const { key } of RULE_SWITCHES) {
     const value = given.get(key);

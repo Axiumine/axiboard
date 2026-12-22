@@ -32,7 +32,7 @@ async function writeCheckLogs(ctx: EngineCtx, job: FactoryJob, repo: string, fai
 }
 
 /** Checks that fail on the pull request and not on the base branch too: the builder gets their names and their logs. */
-async function failedChecks(ctx: EngineCtx, job: FactoryJob, repo: string, failed: FailedCheck[]): Promise<Problem | null> {
+async function failedChecks(ctx: EngineCtx, job: FactoryJob, repo: string, failed: FailedCheck[]): Promise<Required<Problem> | null> {
   const onBase = new Set(await ctx.deps.github.failingChecks(repo, job.baseBranch));
   const own = failed.filter((check) => !onBase.has(check.name));
   if (own.length === 0) return null;

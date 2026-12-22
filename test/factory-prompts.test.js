@@ -124,6 +124,14 @@ test('from round 2 the builder reads the gate log, the reviews and the feedback 
   assert.ok(!text.includes('run the setup'));
 });
 
+test('the builder finishes a merge the factory left open first, and takes another way when a failure came back', () => {
+  const some = prompts.buildPrompt(withContext({ conflict: ['src/a.ts'], repeated: 2 }));
+  includesAll(some, ['Finish the open merge first', '- src/a.ts', 'The same failure came back', 'the same reason 2 rounds in a row']);
+  assert.ok(prompts.buildPrompt(withContext({ conflict: [] })).includes('No file has a conflict any more'));
+  const none = prompts.buildPrompt(CONTEXT);
+  assert.ok(!none.includes('open merge') && !none.includes('came back'));
+});
+
 test('without a worktree the builder falls back to the repository folder', () => {
   const text = prompts.buildPrompt(withContext({ worktree: undefined }));
   assert.ok(text.includes('Worktree (checkout of the job branch): /repos/app'));

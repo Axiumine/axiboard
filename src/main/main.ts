@@ -20,7 +20,7 @@ import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import { createActivity } from './app/activity-wiring';
-import { createMaintenance } from './app/maintenance-wiring';
+import { createMaintenance } from './app/maintenance-wiring'; import { createMergeQueue } from './app/merge-queue-wiring';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
@@ -2042,12 +2042,12 @@ const scheduleClock = createSchedules({
   windowReady: () => !!mainWindow && !mainWindow.isDestroyed(), notify: () => notifyRendererProjectsChanged(),
 });
 
-// The software factory (app/factory-wiring.ts): started with the app, stopped when it quits.
+// The software factory and the merge queue (app/factory-wiring.ts, app/merge-queue-wiring.ts): started with the app, stopped when it quits.
+const mergeQueue = createMergeQueue({ db: dbModule, projects, emit, log });
 const factory = createFactory(ipcMain, {
   dataDir: dbModule.DATA_DIR, db: dbModule.database, listProjects: () => dbModule.listProjects(), log, emit, addSink, wrappers: { guarded }, projects, claudeAccounts, notifications: userNotifications,
   sessionLauncher, shell: { resolveShell, isWslShell, claudeAccountPrefix, effectiveShellProfileId }, cleanPtyEnv, isTokenVar, getSetting, setSetting, cbm: cbmClient, knowledge,
 });
-
 app.whenReady().then(() => runStartup(log, [
   ['preview pages', () => protocol.handle(PREVIEW_SCHEME, handlePreviewAssetRequest)],
   // A Terminal Theme chosen before the Theme setting covered the terminals becomes the Theme, once (app/start-theme.ts).
@@ -2079,7 +2079,7 @@ app.whenReady().then(() => runStartup(log, [
   ['search index', () => { if (searchFtsRecreated) populateCacheViaWorker(); }],
   // It looks for a new version after the launch, and every few hours.
   ['updates', () => appUpdates.start()],
-  ['factory', factory.start], ['database', () => { maintenance.start(); }],
+  ['factory', factory.start], ['merge queue', () => mergeQueue.start()], ['database', () => { maintenance.start(); }],
   // The Dock icon: the main window, also when only a file window is open.
   ['dock icon', () => app.on('activate', () => (!mainWindow || mainWindow.isDestroyed() ? createWindow() : showWindow(mainWindow)))],
 ], 'window'));
@@ -2103,7 +2103,7 @@ app.on('before-quit', (event) => {
     ['phone server', () => remoteServer.stop()],
     ['session control', () => sessionTools.server.stop()],
     ['installers', () => installerRunner.stopAll()],
-    ['factory', factory.stop], ['scheduled checks', scheduleClock.stop],
+    ['factory', factory.stop], ['merge queue', () => mergeQueue.stop()], ['scheduled checks', scheduleClock.stop],
     ['code graph watch', () => knowledge.stopWatching()],
     ['code graph', () => cbmClient.stop()],
     ['language servers', () => lspManager.stopAll()],

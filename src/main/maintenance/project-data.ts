@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the database and the data folder hold of a project beside its own rows
-// (db.ts deletes those): the activity of its sessions and the jobs of its
-// software factory. They go with the project. The transcripts of its sessions
+// (db.ts deletes those): the activity of its sessions, the jobs of its software
+// factory and what was accepted of its agent setup. They go with the project. The transcripts of its sessions
 // are the CLIs', and stay.
 import type Database from 'better-sqlite3';
 import { giveUpProject } from '../activity/forget';
 import { createOwnership, type OwnershipDb } from '../activity/ownership';
 import type { ActivityQueries } from '../activity/queries';
+import { forgetAgentSetup } from '../agent-setup/store';
 import type { JobFiles } from '../factory/job-files';
 import type { FactoryStore } from '../factory/store';
 import type { BeforeDelete } from '../project-hooks';
@@ -47,6 +48,7 @@ export class ProjectData {
       clean: () => {
         giveUpProject(database, id, sessionIds);
         factory.forgetProject(id);
+        forgetAgentSetup(database, id);
       },
     };
   }

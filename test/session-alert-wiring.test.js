@@ -4,9 +4,13 @@
 // (app/session-alert-wiring.ts), with windows and sessions that are not real.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
+const { GAP_MS } = require(paths.file('agent-setup/service'));
 const { createAlertCentre, SWEEP_MS } = require(paths.file('app/session-alert-wiring'));
 const { NotificationCenter, NotificationStore } = require(paths.file('notification-center'));
 const { FINISHED_DELAY_MS, ATTENTION_DELAY_MS, WORDS_DELAY_MS } = require(paths.file('session-alerts'));
@@ -20,7 +24,7 @@ const aWindow = () => {
   return { sent, destroyed: false, isDestroyed() { return this.destroyed; }, webContents: { send: (...args) => sent.push(args) } };
 };
 
-function harness(t, { settings = {} } = {}) {
+function harness(t, { settings = {}, db } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   const state = {
     settings: { desktopNotifications: true, notifyAttention: true, notifyFinished: true, notifyAgents: true, agentTextComputer: true, agentTextPhone: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings },
@@ -40,6 +44,7 @@ function harness(t, { settings = {} } = {}) {
   const store = new NotificationStore(memoryDatabase());
   const centre = createAlertCentre({
     app: { on: (name, fn) => { listeners[name] = fn; }, focus: () => did.push('focus the app') },
+    ...(db ? { store: db } : {}),
     Notification, powerMonitor: { getSystemIdleState: () => 'active' }, emit, addSink: sink => sinks.push(sink), log: { warn() {} }, createCenter: deps => new NotificationCenter({ ...deps, store }),
     settings: () => state.settings,
     // A transcript with the answer of a session, written when the test sets it.
@@ -58,7 +63,10 @@ function harness(t, { settings = {} } = {}) {
       front: () => state.front, onPhone: id => state.phone.has(id),
       live: id => state.live[id], row: id => (id in state.rows ? state.rows[id] : { summary: `Session ${id}`, projectPath: '/shop' }), meta: id => state.meta[id],
     },
-    projects: { byId: id => (id === 'p1' ? { name: 'Filed' } : null), ofFolder: folder => (folder === '/shop' ? { name: 'Shop' } : null) },
+    projects: {
+      byId: id => (id === 'p1' ? { id: 'p1', name: 'Filed', root: db?.root } : null),
+      ofFolder: folder => (folder === '/shop' ? { id: 'p2', name: 'Shop', root: db?.root } : null),
+    },
   });
   // A turn that ends, with every look at its transcript.
   const finish = async (id) => {
@@ -69,7 +77,7 @@ function harness(t, { settings = {} } = {}) {
     for (const wait of RETRY_AFTER_MS) { t.mock.timers.tick(wait); await settle(); }
   };
   const unread = () => centre.notifications.page('unread').items;
-  return { ...centre, state, store, heard, did, popups, listeners, emit, finish, unread, tick: ms => t.mock.timers.tick(ms) };
+  return { ...centre, centre: centre.notifications, state, store, heard, did, popups, listeners, emit, finish, unread, tick: ms => t.mock.timers.tick(ms) };
 }
 
 test('a notification has the name of its session and project as the lists show them', (t) => {
@@ -272,4 +280,45 @@ test('a notice loses the whole title the CLI gave its session, also one with a c
   h.emit('terminal-notification', 'a', 'Claude Code · Fix: login page: Which size?', 'attention');
   h.tick(ATTENTION_DELAY_MS);
   assert.equal(h.popups[0].body, 'Which size?');
+});
+
+test('a change of a project\'s agent setup is warned of, and a click on the warning asks for the differences', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-setup-wiring-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const h = harness(t, { db: { root, database: memoryDatabase(), DATA_DIR: root, listProjectFolders: () => [] } });
+  // The session is in front: the warning pops up all the same.
+  h.state.meta.a = { projectId: 'p1' };
+  h.state.focused = h.state.main;
+  h.state.front = 'a';
+  h.emit('terminal-data', 'a', 'x');
+  for (const name of ['local.sh', '.mcp.json', '.codex/hooks.json', '.claude/hooks/a.sh', '.claude/hooks/b.sh']) {
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), '{"a":1}\n');
+  }
+  h.tick(GAP_MS);
+  h.emit('cli-busy-state', 'a', false);
+  const [item] = h.unread();
+  assert.deepEqual([item.kind, item.title, item.setup, item.sessionId], ['agent', 'Agent setup changed: Filed', 'p1', 'a']);
+  assert.equal(item.body, 'Changed: local.sh, .mcp.json, .codex/hooks.json, .claude/hooks/a.sh and 1 more. See the differences on the computer.');
+  h.popups.at(-1).click();
+  assert.deepEqual(h.state.main.sent, [['open-agent-setup', 'p1']]);
+  // A session of no project has no setup; a few files are all named.
+  h.state.rows.stranger = null;
+  h.emit('terminal-data', 'stranger', 'x');
+  fs.writeFileSync(path.join(root, 'local.sh'), 'ls\n');
+  h.tick(GAP_MS);
+  h.emit('cli-busy-state', 'a', false);
+  assert.equal(h.unread()[0].body, 'Changed: local.sh. See the differences on the computer.');
+  const main = h.state.main;
+  h.state.main = null;
+  h.centre.open(item.id);
+  assert.deepEqual([h.did.at(-1), main.sent.length], ['make the main window', 1]);
+});
+
+test('switched off in Settings, no setup is read', (t) => {
+  const database = memoryDatabase();
+  const h = harness(t, { settings: { warnAgentSetup: false }, db: { root: os.tmpdir(), database, DATA_DIR: os.tmpdir(), listProjectFolders: () => [] } });
+  h.state.meta.a = { projectId: 'p1' };
+  h.emit('terminal-data', 'a', 'x');
+  assert.deepEqual(database.prepare('SELECT * FROM agent_setup').all(), []);
 });

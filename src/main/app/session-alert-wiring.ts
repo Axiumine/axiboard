@@ -9,6 +9,8 @@
 import { createDesktopNotifications, createLookingCheck } from '../desktop-notifications';
 import { createSessionAlerts } from '../session-alerts';
 import { createTurnText } from '../turn-text';
+import { wireAgentSetup } from './agent-setup-wiring';
+import type { NotificationCenterLike } from '../notification-center-types';
 import type { AlertWiringDeps } from './session-alert-wiring-types';
 
 /** How often what is too old leaves the notification centre. */
@@ -21,30 +23,44 @@ function titleIn({ live, row, meta }: AlertWiringDeps['sessions'], sessionId: st
   return name.replace(/<\/?[a-zA-Z][^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 }
 
-/** The name of the project a session is filed in, else of the one its folder is in. */
-function projectIn({ sessions, projects }: AlertWiringDeps, sessionId: string): string | null {
+/** The project a session is filed in, else the one its folder is in. */
+function projectIn({ sessions, projects }: AlertWiringDeps, sessionId: string) {
   const filed = sessions.meta(sessionId)?.projectId;
-  const project = filed ? projects.byId(filed) : projects.ofFolder(sessions.live(sessionId)?.projectPath || sessions.row(sessionId)?.projectPath);
-  return project?.name ?? null;
+  return filed ? projects.byId(filed) : projects.ofFolder(sessions.live(sessionId)?.projectPath || sessions.row(sessionId)?.projectPath);
+}
+
+type OpenerDeps = Pick<AlertWiringDeps, 'app' | 'windows'>;
+
+/** Brings the main window to the front and tells it; without one, makes it, and a second click reaches it. */
+function tellMain({ app, windows }: OpenerDeps, channel: string, id: string): void {
+  const main = windows.main();
+  if (!main || main.isDestroyed()) {
+    windows.createMain();
+    return;
+  }
+  windows.showMain(main);
+  if (process.platform === 'darwin') app.focus({ steal: true });
+  main.webContents.send(channel, id);
 }
 
 /** Brings the window that shows a session to the front, and the session in it. */
-function sessionOpener({ app, windows }: Pick<AlertWiringDeps, 'app' | 'windows'>) {
+function sessionOpener(deps: OpenerDeps) {
   return function openSession(sessionId: string): void {
-    const own = windows.ofSession(sessionId);
-    if (own) {
-      windows.bringForward(own);
-      return;
-    }
-    const main = windows.main();
-    if (!main || main.isDestroyed()) {
-      windows.createMain();
-      return;
-    }
-    windows.showMain(main);
-    if (process.platform === 'darwin') app.focus({ steal: true });
-    main.webContents.send('open-session-alert', sessionId);
+    const own = deps.windows.ofSession(sessionId);
+    if (own) deps.windows.bringForward(own);
+    else tellMain(deps, 'open-session-alert', sessionId);
   };
+}
+
+/** The warning about a project's agent setup, where there is a database to keep it in. */
+function watchAgentSetup(deps: AlertWiringDeps, notifications: NotificationCenterLike): void {
+  const { store: db, addSink, log, settings, projects } = deps;
+  if (!db) return;
+  wireAgentSetup({
+    db, addSink, log, notifications, byId: projects.byId,
+    isOn: () => settings().warnAgentSetup !== false,
+    projectOf: sessionId => projectIn(deps, sessionId)?.id ?? null,
+  });
 }
 
 function createAlertCentre(deps: AlertWiringDeps) {
@@ -71,7 +87,7 @@ function createAlertCentre(deps: AlertWiringDeps) {
   });
   const notifications = deps.createCenter({
     emit, settings, show: desktop.show, close: desktop.close,
-    about: sessionId => ({ session: titleOf(sessionId), project: projectIn(deps, sessionId) }),
+    about: sessionId => ({ session: titleOf(sessionId), project: projectIn(deps, sessionId)?.name ?? null }),
     isSeen: sessionId => isLooking(sessionId) || sessions.onPhone(sessionId),
     alerts: { standing: () => sessionAlerts.snapshot().map(alert => alert.sessionId), read: sessionAlerts.read },
     openSession: (sessionId) => {
@@ -80,6 +96,7 @@ function createAlertCentre(deps: AlertWiringDeps) {
       return true;
     },
     openList: windows.openNotifications,
+    openSetup: projectId => { tellMain(deps, 'open-agent-setup', projectId); },
   });
 
   addSink(sessionAlerts.eventSink);
@@ -88,6 +105,7 @@ function createAlertCentre(deps: AlertWiringDeps) {
     const win = channel === 'notifications-changed' ? windows.ofNotifications() : undefined;
     if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
   });
+  watchAgentSetup(deps, notifications);
   app.on('browser-window-focus', () => sessionAlerts.refresh());
   notifications.sweep();
   setInterval(() => { notifications.sweep(); }, SWEEP_MS).unref();

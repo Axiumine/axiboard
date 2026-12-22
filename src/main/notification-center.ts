@@ -37,9 +37,10 @@ const TURNED_OFF = 'The user has turned off notifications from agents in Axiboar
 const TOO_MANY = `The user has ${MAX_UNREAD_SENT} notifications of yours to read. Send no more until they have read some.`;
 const WRONG = { error: 'Wrong notification.' };
 
-interface NotificationRow extends Omit<UserNotification, 'diffId' | 'files'> {
+interface NotificationRow extends Omit<UserNotification, 'diffId' | 'files' | 'setup'> {
   diffId: string | null;
   shareId: string | null;
+  setup: string | null;
 }
 
 const SCHEMA = `
@@ -56,16 +57,17 @@ const SCHEMA = `
     box TEXT NOT NULL DEFAULT 'unread',
     createdAt INTEGER NOT NULL,
     lastAt INTEGER NOT NULL,
-    movedAt INTEGER NOT NULL
+    movedAt INTEGER NOT NULL,
+    setup TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_notifications_box ON notifications(box, lastAt, id);
   CREATE INDEX IF NOT EXISTS idx_notifications_session ON notifications(sessionId, box);
 `;
 
-/** Columns a database from before Send does not have: whose line it is alone, and what was sent. */
-const ADDED = ['target', 'shareId'];
+/** Columns an older database does not have: whose line it is alone, what was sent, and whose agent setup it is about. */
+const ADDED = ['target', 'shareId', 'setup'];
 
-const COLUMNS = 'id, sessionId, kind, title, body, session, project, diffId, count, box, createdAt, lastAt, shareId';
+const COLUMNS = 'id, sessionId, kind, title, body, session, project, diffId, count, box, createdAt, lastAt, shareId, setup';
 /** The lines every device shows, and those of one device; with null for it, only the first. */
 const SEEN = '(target IS NULL OR target = ?)';
 
@@ -87,8 +89,8 @@ function prepareAll(db: Database.Database) {
       SELECT id FROM notifications WHERE sessionId = ? AND box = 'unread' AND ${AUTOMATIC} ORDER BY lastAt DESC, id DESC LIMIT 1
     `),
     insert: db.prepare<[Record<string, unknown>]>(`
-      INSERT INTO notifications (sessionId, kind, title, body, session, project, diffId, target, shareId, createdAt, lastAt, movedAt)
-      VALUES (@sessionId, @kind, @title, @body, @session, @project, @diffId, @target, @shareId, @at, @at, @at)
+      INSERT INTO notifications (sessionId, kind, title, body, session, project, diffId, target, shareId, setup, createdAt, lastAt, movedAt)
+      VALUES (@sessionId, @kind, @title, @body, @session, @project, @diffId, @target, @shareId, @setup, @at, @at, @at)
     `),
     raiseAgain: db.prepare<[Record<string, unknown>]>(`
       UPDATE notifications SET kind = @kind, title = @title, body = @body, session = @session, project = @project, diffId = @diffId,
@@ -162,7 +164,7 @@ class NotificationStore implements NotificationStoreLike {
 
   /** Adds it, or raises again the unread line its session has for its own alerts. Returns the line's id. */
   add(notification: NewNotification): number {
-    const row = { ...notification, diffId: notification.diffId ?? null, target: notification.target ?? null, shareId: notification.shareId ?? null };
+    const row = { ...notification, diffId: notification.diffId ?? null, target: notification.target ?? null, shareId: notification.shareId ?? null, setup: notification.setup ?? null };
     return this.#once(() => {
       const open = isAutomatic(notification.kind) ? this.#stmts.ownUnread.get(notification.sessionId) : undefined;
       if (!open) return Number(this.#stmts.insert.run(row).lastInsertRowid);
@@ -241,8 +243,8 @@ class NotificationStore implements NotificationStoreLike {
     return removed;
   }
 
-  #notificationOf({ diffId, shareId, ...row }: NotificationRow): UserNotification {
-    return { ...row, ...(diffId ? { diffId } : {}), ...(shareId ? { files: this.#files.ofShare(shareId) } : {}) };
+  #notificationOf({ diffId, shareId, setup, ...row }: NotificationRow): UserNotification {
+    return { ...row, ...(diffId ? { diffId } : {}), ...(shareId ? { files: this.#files.ofShare(shareId) } : {}), ...(setup ? { setup } : {}) };
   }
 }
 
@@ -273,8 +275,12 @@ class NotificationCenter implements NotificationCenterLike {
     this.#tell();
   }
 
-  /** An agent's notification: { id }, or the sentence that tells it why not. With `always` the choice about agents and the cap do not hold it back (the factory's, of what the user must learn of). */
-  send(sessionId: string, { kind, title, body }: SentNotification, options: { always?: boolean } = {}): { id: number } | { error: string } {
+  /**
+   * An agent's notification: { id }, or the sentence that tells it why not. With `always` the choice about agents and
+   * the cap do not hold it back (the factory's, of what the user must learn of); with `evenSeen` it pops up with its
+   * session in front too.
+   */
+  send(sessionId: string, { kind, title, body, setup }: SentNotification, options: { always?: boolean; evenSeen?: boolean } = {}): { id: number } | { error: string } {
     const { store, settings, about, isSeen } = this.#deps;
     if (options.always !== true) {
       if (!settings().notifyAgents) return { error: TURNED_OFF };
@@ -283,9 +289,9 @@ class NotificationCenter implements NotificationCenterLike {
     const at = this.#now();
     const { session: name, project } = about(sessionId);
     const session = name || 'A session';
-    const id = store.add({ sessionId, kind, title, body, session, project, at });
+    const id = store.add({ sessionId, kind, title, body, session, project, at, ...(setup ? { setup } : {}) });
     this.#tell();
-    if (!isSeen(sessionId)) this.#popUp(id, { sessionId, title, body: body || session, at });
+    if (options.evenSeen === true || !isSeen(sessionId)) this.#popUp(id, { sessionId, title, body: body || session, at });
     return { id };
   }
 
@@ -314,6 +320,10 @@ class NotificationCenter implements NotificationCenterLike {
       return { opened: true };
     }
     if (item.box === 'unread') this.move([id], 'read');
+    if (item.setup) {
+      this.#deps.openSetup?.(item.setup);
+      return { opened: true };
+    }
     return { opened: this.#deps.openSession(item.sessionId) };
   }
 

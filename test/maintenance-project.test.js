@@ -15,6 +15,8 @@ const SETUP = `
   const { askBeforeDelete } = require(${file('src/main/project-hooks')});
   const { createMaintenance } = require(${file('src/main/app/maintenance-wiring')});
   const { SessionIndexer } = require(${file('session-indexer')});
+  const { createSetupStore } = require(${file('src/main/agent-setup/store')});
+  const setups = createSetupStore(database);
   const store = new ActivityStore(database);
   const factory = new FactoryStore(database);
   const files = createJobFiles(path.join(db.DATA_DIR, 'factory', 'jobs'));
@@ -45,6 +47,7 @@ const SETUP = `
     factory.saveSettings(id, factory.settings(id));
     factory.setMark(id, 'todo:1', true);
     job(id, 1, 'merged');
+    setups.save(id, '/work/' + id, new Map());
   }
   did('in-folder', '/work/p1/api', 12001);
   did('filed', '/elsewhere', 3);
@@ -73,7 +76,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
   await Promise.all([
     t.test('nothing of it is left, and the others keep all they have', () => underElectron(`
       wire();
-      assert.ok(tables.includes('factory_jobs') && tables.includes('activity_reviews') && tables.includes('plan_entries'), tables.join());
+      assert.ok(tables.includes('factory_jobs') && tables.includes('activity_reviews') && tables.includes('plan_entries') && tables.includes('agent_setup'), tables.join());
       assert.equal(remove('p1'), null);
       for (const table of tables) assert.equal(count(table, "projectId = 'p1'"), 0, table);
       assert.deepEqual(database.prepare('SELECT sessionId FROM activity_gone ORDER BY 1').all().map(row => row.sessionId), ['filed', 'in-folder', 'quiet']);

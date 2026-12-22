@@ -54,6 +54,7 @@ const PANEL_IDS = {
   commandSuggestions: 'sv-command-suggestions',
   questionCards: 'sv-question-cards',
   overlappingPulls: 'sv-overlapping-pulls',
+  warnAgentSetup: 'sv-warn-agent-setup',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children',
   agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',

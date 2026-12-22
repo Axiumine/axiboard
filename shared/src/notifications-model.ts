@@ -33,6 +33,8 @@ type UserNotification = {
   project: string | null;
   /** A change that waited for a review. */
   diffId?: string;
+  /** The project whose agent setup changed, on the warning about it. */
+  setup?: string;
   /** What came with a 'sent' one. */
   files?: SentFile[];
   /** How many times it was raised while unread. */

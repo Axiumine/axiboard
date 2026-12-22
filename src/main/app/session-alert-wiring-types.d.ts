@@ -2,16 +2,20 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The types of session-alert-wiring.ts, for main.ts, which requires it.
 import type { App, BrowserWindow, Notification, PowerMonitor } from 'electron';
+import type { SetupProject } from '../agent-setup/service';
 import type { NotificationCenterDeps, NotificationCenterLike, NotificationSettings } from '../notification-center-types';
 import type { createSessionAlerts } from '../session-alerts';
 import type { TranscriptRow } from '../transcript-ops';
 import type { TranscriptReads } from '../transcript-reads';
+import type { AgentSetupDb } from './agent-setup-wiring';
 
 /** The settings of the Notifications tab (settings-model.ts). */
 export interface AlertSettings extends NotificationSettings {
   desktopNotifications: boolean;
   notifyAttention: boolean;
   notifyFinished: boolean;
+  /** Features tab: the warning about a project's agent setup; on unless false. */
+  warnAgentSetup?: boolean;
 }
 
 export interface AlertWiringDeps {
@@ -21,6 +25,8 @@ export interface AlertWiringDeps {
   emit: (channel: string, ...args: unknown[]) => void;
   addSink: (sink: (channel: string, args: unknown[]) => void) => unknown;
   log: { warn(message: string): void };
+  /** The app's database, for the warning about a project's agent setup; without it there is none. */
+  store?: AgentSetupDb;
   /** Makes the notification center (notification-center.ts) over the app's database. */
   createCenter: (deps: Omit<NotificationCenterDeps, 'store'>) => NotificationCenterLike;
   settings: () => AlertSettings;
@@ -49,8 +55,8 @@ export interface AlertWiringDeps {
     meta: (sessionId: string) => { name?: string | null; projectId?: string | null } | null | undefined;
   };
   projects: {
-    byId: (projectId: string) => { name: string } | null | undefined;
-    ofFolder: (folder: string | null | undefined) => { name: string } | null | undefined;
+    byId: (projectId: string) => SetupProject | null | undefined;
+    ofFolder: (folder: string | null | undefined) => SetupProject | null | undefined;
   };
 }
 

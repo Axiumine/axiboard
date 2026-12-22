@@ -247,9 +247,9 @@ test('the manifests of the other ecosystems the factory detects escalate as depe
 });
 
 test('mandatoryEscalations: a file that may hold secrets, at either side of a rename; a template is not one', () => {
-  const secret = 'A file that may hold secrets changed (.env, keys, certificates, credentials).';
-  for (const path of ['.env', 'app/.env.local', 'certs/server.pem', 'keys/id_ed25519', '.ENV', 'certs/server.key', 'android/app.keystore']) assert.deepEqual(reasons([path]), [secret], path);
-  assert.deepEqual(E.mandatoryEscalations([{ status: 'R', path: 'config.txt', from: 'prod.env' }], PKG), [secret]);
+  const reason = 'A file that may hold secrets changed (.env, keys, certificates, credentials).';
+  for (const path of ['.env', 'app/.env.local', 'certs/server.pem', 'keys/id_ed25519', '.ENV', 'certs/server.key', 'android/app.keystore']) assert.deepEqual(reasons([path]), [reason], path);
+  assert.deepEqual(E.mandatoryEscalations([{ status: 'R', path: 'config.txt', from: 'prod.env' }], PKG), [reason]);
   assert.deepEqual(reasons(['.env.example', 'docs/pem.md']), []);
 });
 

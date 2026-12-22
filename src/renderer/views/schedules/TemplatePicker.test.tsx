@@ -87,12 +87,18 @@ test('"Morning triage" fills weekdays at 9 with no condition, and needs no look 
   expect(page.testScheduleCheck).not.toHaveBeenCalled();
 });
 
-test('a template that waits for news fills every hour and its condition, once the folder can be checked', async () => {
+/** Choose the review template and hold the check of its folder: what it gives back answers it. */
+async function pickHeld(): Promise<(value: unknown) => void> {
   await open();
   await vi.waitFor(() => el('sd-template'));
   let answer: (value: unknown) => void = () => {};
   page.testScheduleCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
   pick('review');
+  return answer;
+}
+
+test('a template that waits for news fills every hour and its condition, once the folder can be checked', async () => {
+  const answer = await pickHeld();
   expect(create().disabled).toBe(true);
   expect(note()).toBe(`${ASKS} Checking what can be watched here…`);
   fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
@@ -191,11 +197,7 @@ test('a folder that cannot be checked gets no condition and once a day, also whe
 });
 
 test('a late answer about a template no longer chosen changes nothing', async () => {
-  await open();
-  await vi.waitFor(() => el('sd-template'));
-  let answer: (value: unknown) => void = () => {};
-  page.testScheduleCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
-  pick('review');
+  const answer = await pickHeld();
   pick('triage');
   answer(UNREADABLE);
   await settled();
@@ -248,11 +250,7 @@ test('with Templates off, on a task being edited and on one that starts from a d
 });
 
 test('closing the dialog while the folder is checked leaves nothing behind', async () => {
-  await open();
-  await vi.waitFor(() => el('sd-template'));
-  let answer: (value: unknown) => void = () => {};
-  page.testScheduleCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
-  pick('review');
+  const answer = await pickHeld();
   fireEvent.keyDown(document, { key: 'Escape' });
   answer(UNREADABLE);
   await Promise.resolve();

@@ -187,7 +187,7 @@ test('requests made during a reconnection are sent once, in order, after the ter
   const b = await w.open();
   await w.drop();
   a.relabel({ sid: 'real' });
-  b.kill();
+  void b.kill();
   const listed = follow(w.engine.list(), 'the list');
   const launched = w.engine.spawn('/bin/sh', ['-c', 'claude'], { cwd: '/', labels: { sid: 'new' } });
   await w.fireTimer();

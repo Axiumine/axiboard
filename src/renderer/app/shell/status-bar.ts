@@ -269,5 +269,5 @@ export function startStatusBar(): void {
   // --- Initialize file panel (MCP bridge UI) ---
   initFilePanel();
   // The Commands button goes before the project files button initFilePanel adds.
-  commandsMain()?.initCommandCatalog().then(() => { improverMain()?.initPromptImprover(); });
+  void commandsMain()?.initCommandCatalog().then(() => { void improverMain()?.initPromptImprover(); });
 }

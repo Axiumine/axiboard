@@ -213,7 +213,7 @@ export function startSidebarControls(): void {
   el('globalSettingsBtn').addEventListener('click', () => {
     const settings = settingsMain();
     if (!settings) throw new TypeError('openSettingsViewer is not a function');
-    settings.openSettingsViewer('global');
+    void settings.openSettingsViewer('global');
   });
 
   // --- Task Manager and Global settings: tabs of the strip that open a page in
@@ -239,7 +239,7 @@ export function startSidebarControls(): void {
   // (searchDebounceTimer: this module's; searchTitlesOnly: state.ts.)
 
   // Load persisted preference
-  (async () => {
+  void (async () => {
     const saved = await window.api.getSetting('searchTitlesOnly');
     if (saved) {
       app.searchTitlesOnly = true;

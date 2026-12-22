@@ -21,7 +21,7 @@ const NAMED_VALUE = /(?:pass|pwd|secret|token|key|cred|auth|cookie|signature)[\w
 // eslint-disable-next-line security/detect-non-literal-regexp -- made of the literal above
 const NAMED_EMPTY = new RegExp(`(?:${NAMED_VALUE.source})$`, 'i');
 const EVAL_ATTACHED = /^--(?:eval|print)=/;
-const VARIABLE = /^["']?\$\{?\w+\}?["']?$/;
+const VARIABLE = /^["']?\$\{?\w+}?["']?$/;
 
 interface Leaf {
   path: string[];
@@ -83,6 +83,7 @@ function maskArgument(argument: string): string {
 
 /** One argument as it may be shown, and whether it is code. */
 function argumentOf(item: string, words: readonly unknown[]): { shown: string; code: boolean } {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
   const kind = EVAL_ATTACHED.test(item) ? 'code' : kindOfNext(words);
   if (kind === 'code') return { shown: maskText(item), code: true };
   const before = words.at(-1);

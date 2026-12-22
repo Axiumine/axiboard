@@ -104,7 +104,7 @@ test('a server without a timeout of its own gets the default one', async () => {
 test('a process that stops is not the one a new open finds: it gets a session of its own', async () => {
   const { manager, children } = makeManager();
   const first = await manager.open({ ownerId: 1, filePath: '/code/a.go' });
-  manager.close(1, first.sessionId);
+  void manager.close(1, first.sessionId);
   const second = await manager.open({ ownerId: 1, filePath: '/code/a.go' });
   assert.notEqual(second.sessionId, first.sessionId);
   assert.equal(children.length, 2);

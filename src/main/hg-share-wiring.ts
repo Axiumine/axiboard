@@ -19,8 +19,7 @@ type Twin = (...args: never[]) => unknown;
 function route(git: Twin, hg: Twin) {
   return (id: unknown, ...rest: unknown[]): unknown => {
     const { vcs, projectId } = splitVcsId(id);
-    const answer: unknown = vcs === 'hg' ? Reflect.apply(hg, undefined, [projectId, ...rest]) : Reflect.apply(git, undefined, [id, ...rest]);
-    return answer;
+    return vcs === 'hg' ? Reflect.apply(hg, undefined, [projectId, ...rest]) : Reflect.apply(git, undefined, [id, ...rest]);
   };
 }
 

@@ -49,7 +49,9 @@ function isSubstituted(literal: string, at: number): boolean {
 /** Inside quotes `;`, `&` and `|` are taken for operators only in a command, beside a quote or between blanks: a password holds them too. */
 function partsCommands(literal: string, at: number, operator: string): boolean {
   if (!/^[;&|]/.test(operator) || isSubstituted(literal, at)) return true;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
   const before = literal.charAt(at - 1);
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
   const after = literal.charAt(at + operator.length);
   return /["']/.test(before) || /["']/.test(after) || (/\s/.test(before) && /\s/.test(after));
 }
@@ -57,6 +59,7 @@ function partsCommands(literal: string, at: number, operator: string): boolean {
 /** The operators of a quoted text or a comment. */
 function quotedOperators(piece: string, from: number): Operator[] {
   if (piece.startsWith('\\')) return [];
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
   const pattern = piece.startsWith('"') && /\$\(|`/.test(piece) ? SUBSTITUTED_OPERATOR : QUOTED_OPERATOR;
   return [...piece.matchAll(pattern)]
     .filter(({ index, 0: operator }) => partsCommands(piece, index, operator))
@@ -75,7 +78,7 @@ class Finder {
   /** Where the command being read begins. */
   private start = 0;
   /** The words that close the here-documents announced on this line. */
-  private pending: string[] = [];
+  private readonly pending: string[] = [];
 
   private readonly text: string;
   private readonly quotes: readonly RegExp[];

@@ -227,6 +227,9 @@ jobs:
           fi
           image=$(sed -n 's/^image: *//p' qodana.yaml)
           docker pull --quiet "$image" > /dev/null || true
+          # The scan starts from an empty folder. A runner that keeps its temp folder between jobs hands the CLI an old
+          # cache: it takes the unpacked JBR that is there as it is, and stops when files are missing from it.
+          rm -rf "${RUNNER_TEMP:?}/qodana"
           probe=$(mktemp -d "$RUNNER_TEMP/qodana-probe-XXXXXX")
           status=0
           docker run --rm --user "$(id -u):$(id -g)" -v "$probe:/out" --entrypoint sh "$image" -c 'touch /out/probe' || status=$?

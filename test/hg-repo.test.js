@@ -7,8 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const fx = require('../testing/hg-fixtures');
 
-const repoModule = require(srcPaths.file('hg-repo'));
-const { rootOf, repoPath, repoPaths, withPatterns, parentCopy, pathsOf, workingDir } = repoModule;
+const { rootOf, repoPath, repoPaths, withPatterns, parentCopy, pathsOf, workingDir } = require(srcPaths.file('hg-repo'));
 
 test('a path of the page stays inside the repository and out of .hg', (t) => {
   const root = fx.tempDir(t);

@@ -27,7 +27,7 @@ test('a server that dies under a write: the broken pipe it reports later is logg
   assert.doesNotThrow(() => children[0].stdin.emit('error', new Error('write EPIPE')));
   assert.equal(logs.at(-1), '[lsp go] write failed: write EPIPE');
   // Stopping writes shutdown and exit to the same pipe, which can be broken just as well.
-  manager.close(1, info.sessionId);
+  void manager.close(1, info.sessionId);
   assert.doesNotThrow(() => children[0].stdin.emit('error', new Error('write EPIPE')));
 });
 

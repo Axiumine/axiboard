@@ -22,7 +22,7 @@ function world(t, { on = true } = {}) {
     logged: [],
     answer: { tokens: 10, window: null },
     // What a read waits for before it answers.
-    hold: null,
+    hold: /** @type {Promise<void> | null} */ (null),
   };
   h.open = (id, more = {}) => {
     const session = { ...more };

@@ -2,12 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // hg-actions-repo.ts — how a Mercurial action (hg-actions.ts) calls hg and reads the repository it acts on.
 
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
 import { runHg, revsetName } from './hg-exec';
 import type { HgOptions } from './hg-exec';
 import { hgChosen, hgChoose, parseStatus } from './hg-status';
+import { withPatterns } from './hg-repo';
 import { hashArg, remoteArg } from './hg-actions-args';
 import type { Params } from './hg-actions-args';
 
@@ -152,19 +150,7 @@ export async function statusOf(ctx: HgCtx, flags: readonly string[]): Promise<{ 
   return parseStatus(await hg(ctx, ['status', '--print0', ...flags], { raw: true }));
 }
 
-/** Give `use` a pattern naming exactly these files, through a list file: no command line grows too long. */
-export async function withFileList<T>(files: readonly string[], use: (pattern: string) => Promise<T>): Promise<T> {
-  const folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'axiboard-hg-'));
-  try {
-    const list = path.join(folder, 'files');
-    await fs.promises.writeFile(list, files.map((file) => `path:${file}\0`).join(''));
-    return await use(`listfile0:${list}`);
-  } finally {
-    await fs.promises.rm(folder, { recursive: true, force: true });
-  }
-}
-
 /** Run a command on these files; with none, nothing runs (hg would take the whole repository). */
 export async function onFiles(ctx: HgCtx, args: readonly string[], files: readonly string[]): Promise<void> {
-  if (files.length) await withFileList(files, (list) => hg(ctx, [...args, '--', list]));
+  if (files.length) await withPatterns(files, (list) => hg(ctx, [...args, '--', list]));
 }

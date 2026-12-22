@@ -422,7 +422,7 @@ export function prdEnsure(ctx: DetailCtx, what: LoadKind): void {
 export function prdAfterChange(ctx: DetailCtx, { tabs = ['conversation'], list = true, notice = '' }: { tabs?: LoadKind[]; list?: boolean; notice?: string } = {}): void {
   if (notice) prSetNotice(ctx.project, ctx.state, { kind: 'ok', text: notice });
   for (const what of tabs) if (slots(ctx.d)[what]) void prdLoad(ctx, what, { quiet: true });
-  if (list) prLoad(ctx.project, ctx.state, ctx.repoPath, { quiet: true });
+  if (list) void prLoad(ctx.project, ctx.state, ctx.repoPath, { quiet: true });
 }
 
 /** One change through pull-request-edits.js: { ok, message } or { error }. */
@@ -698,7 +698,7 @@ export function prChangeBaseDialog(project: Project, state: TabState, repoPath: 
         // New files and commits: what was read for the old base is dropped.
         for (const key of [...data.files.keys()]) if (key.startsWith(`${pr.number}@`)) data.files.delete(key);
         data.detail?.delete(pr.number);
-        prLoad(project, state, repoPath, { quiet: true });
+        void prLoad(project, state, repoPath, { quiet: true });
       }}
     >
       <PrChangeBaseBody

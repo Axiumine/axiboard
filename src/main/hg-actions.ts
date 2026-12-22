@@ -15,6 +15,7 @@ import { NETWORK_ACTIONS } from './hg-actions-network';
 import { RESET_ACTIONS } from './hg-actions-reset';
 import { SHELVE_ACTIONS } from './hg-actions-shelve';
 import { TAG_ACTIONS } from './hg-actions-tags';
+import { cancelRunning } from './cancel-running';
 
 const ACTIONS: Readonly<Record<string, HgAction>> = {
   ...BRANCH_ACTIONS, ...COMBINE_ACTIONS, ...CONFIG_ACTIONS, ...FILE_ACTIONS, ...NETWORK_ACTIONS, ...RESET_ACTIONS,
@@ -70,10 +71,6 @@ export async function runHgAction(dir: string, actionId: string, params?: Params
   }
 }
 
-export function cancelHgAction(dir: string, actionId?: string): { ok: true; cancelled: boolean } {
-  const running = inFlight.get(dir);
-  if (!running || (actionId && running.actionId !== actionId)) return { ok: true, cancelled: false };
-  running.cancelled = true;
-  running.controller.abort();
-  return { ok: true, cancelled: true };
+export function cancelHgAction(dir: string, actionId?: string) {
+  return cancelRunning(inFlight, dir, actionId);
 }

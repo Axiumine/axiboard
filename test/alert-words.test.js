@@ -18,12 +18,14 @@ test('secrets are masked before the text is cut to 200 characters', () => {
   const text = `${'a'.repeat(190)} ghp_${'x'.repeat(40)} end`;
   assert.equal(cleanAlertText(text), `${'a'.repeat(190)} *** end`.slice(0, 200));
   assert.doesNotMatch(cleanAlertText(text), /ghp_/);
-  assert.equal(cleanAlertText('run with API_KEY=abc123 now'), 'run with API_KEY=*** now');
+  const cleaned = cleanAlertText('run with API_KEY=abc123 now');
+  assert.equal(cleaned, 'run with API_KEY=*** now');
 });
 
 test('the marks of markdown do not hide a secret', () => {
   assert.equal(cleanAlertText('The password: `hunter2`'), 'The password: ***');
-  assert.equal(cleanAlertText('Set API_KEY=`abc123def` in .env'), 'Set API_KEY=*** in .env');
+  const quoted = cleanAlertText('Set API_KEY=`abc123def` in .env');
+  assert.equal(quoted, 'Set API_KEY=*** in .env');
   assert.equal(cleanAlertText('Use **password**: hunter2'), 'Use password: ***');
   assert.equal(cleanAlertText('Read `$HOME` with token=`$TOKEN`'), 'Read $HOME with token=$TOKEN');
 });

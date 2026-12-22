@@ -11,6 +11,7 @@ const { spawnSync } = require('child_process');
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-hg-test-'));
 process.env.HGRCPATH = path.join(scratch, 'hgrc');
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- the author of the commits the tests make, not a credential
 process.env.HGUSER = 'Test <test@example.com>';
 fs.writeFileSync(process.env.HGRCPATH, '');
 process.on('exit', () => fs.rmSync(scratch, { recursive: true, force: true }));

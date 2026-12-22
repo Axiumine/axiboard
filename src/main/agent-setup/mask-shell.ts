@@ -11,7 +11,7 @@ import type { ShellCommand } from './shell-commands';
 const DECLARES = new Set(['export', 'declare', 'readonly', 'local', 'typeset']);
 const KEPT = new Set([...DECLARES, 'if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{', '}', 'env', 'command', 'exec', 'nohup', 'time', 'sudo']);
 const NAME = /^[A-Za-z_]\w*/;
-const SUBSCRIPT = /^\[[^\]]*\]/;
+const SUBSCRIPT = /^\[[^\]]*]/;
 const ASSIGNS = /^\+?=/;
 const PROGRAM = /^[\w.~/+:-]{1,40}$/;
 /** A file that is read, written as a plain word. */

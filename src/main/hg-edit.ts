@@ -6,15 +6,13 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { assertEditable, readText, writeUnchanged } from './edited-file';
 import { hgStatus } from './hg-status';
 import { parentCopy, repoPath, rootOf } from './hg-repo';
 import type { readEditableFile as gitReadEditableFile, saveEditedFile as gitSaveEditedFile } from './git';
-import { codeOf } from '../common/unknown-values';
 
-const MAX_EDIT_BYTES = 2_000_000;
 /** 40 hex digits, as git.ts's: remote-api.ts takes no other shape from a phone. */
 const fileVersion = (buffer: Uint8Array): string => crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 40);
-const codedError = (message: string, code: string): Error => Object.assign(new Error(message), { code });
 
 /** A folder of the path that is a link may lead out of the repository, or into .hg. */
 async function assertPlainFolders(root: string, abs: string): Promise<void> {
@@ -27,13 +25,7 @@ async function editablePath(dir: string, filePath: string): Promise<{ root: stri
   const root = rootOf(dir);
   const relative = repoPath(root, filePath);
   const abs = path.join(root, relative);
-  let stat: fs.Stats;
-  try { stat = await fs.promises.lstat(abs); } catch (err) {
-    if (codeOf(err) === 'ENOENT') throw codedError('The file is not on disk', 'MISSING');
-    throw err;
-  }
-  if (stat.isSymbolicLink()) throw codedError('A link cannot be edited here', 'LINK');
-  if (!stat.isFile()) throw codedError('Only a file can be edited', 'NOT_FILE');
+  await assertEditable(abs);
   await assertPlainFolders(root, abs);
   return { root, relative, abs };
 }
@@ -45,10 +37,7 @@ async function editablePath(dir: string, filePath: string): Promise<{ root: stri
  */
 async function readEditableFile(dir: string, filePath: string): ReturnType<typeof gitReadEditableFile> {
   const { root, relative, abs } = await editablePath(dir, filePath);
-  const buffer = await fs.promises.readFile(abs);
-  if (buffer.length > MAX_EDIT_BYTES) throw codedError('The file is too big to edit here', 'TOO_BIG');
-  if (buffer.subarray(0, 8000).includes(0)) throw codedError('A binary file cannot be edited', 'BINARY');
-  const content = buffer.toString('utf8');
+  const { buffer, content } = await readText(abs);
   const change = (await hgStatus(root)).find((item) => item.path === relative);
   const base = change?.status === 'conflicted' ? content : await parentCopy(root, change?.oldPath ?? relative);
   return { content, version: fileVersion(buffer), base };
@@ -61,13 +50,7 @@ async function readEditableFile(dir: string, filePath: string): ReturnType<typeo
 async function saveEditedFile(dir: string, filePath: string, content: unknown, expectedVersion?: string): ReturnType<typeof gitSaveEditedFile> {
   if (typeof content !== 'string') throw new Error('No text to save');
   const { abs } = await editablePath(dir, filePath);
-  if (expectedVersion) {
-    const current = fileVersion(await fs.promises.readFile(abs));
-    if (current !== expectedVersion) return { ok: false, code: 'CHANGED', error: 'The file changed on disk after it was opened', version: current };
-  }
-  const buffer = Buffer.from(content, 'utf8');
-  await fs.promises.writeFile(abs, buffer);
-  return { ok: true, version: fileVersion(buffer) };
+  return writeUnchanged(abs, content, expectedVersion, fileVersion);
 }
 
 export { readEditableFile, saveEditedFile };

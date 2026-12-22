@@ -12,7 +12,7 @@ const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { AgentSetup, GAP_MS } = require(paths.file('agent-setup/service'));
 
-const SECRET = 's3cr3tValue123456';
+const PLANTED = 's3cr3tValue123456';
 
 function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
@@ -180,16 +180,16 @@ test('a check that waits does nothing once switched off, and a project that was 
 
 test('no value and no line of a script is kept, and a check that fails logs only its code', (t) => {
   const h = harness(t);
-  h.write('shop/local.sh', `export TOKEN=${SECRET}\n`);
-  h.write('shop/.mcp.json', JSON.stringify({ mcpServers: { x: { env: { KEY: SECRET } } } }));
-  h.write('shop/.claude/hooks/run.sh', `curl -H "Authorization: ${SECRET}" example\n`);
+  h.write('shop/local.sh', `export TOKEN=${PLANTED}\n`);
+  h.write('shop/.mcp.json', JSON.stringify({ mcpServers: { x: { env: { KEY: PLANTED } } } }));
+  h.write('shop/.claude/hooks/run.sh', `curl -H "Authorization: ${PLANTED}" example\n`);
   h.turn();
   const kept = JSON.stringify(h.rows());
-  assert.ok(!kept.includes(SECRET) && !kept.includes('curl'), kept);
+  assert.ok(!kept.includes(PLANTED) && !kept.includes('curl'), kept);
   h.database.prepare('DROP TABLE agent_setup').run();
   h.turn();
-  assert.match(h.warned[0], /^\[agent-setup\] project=p1 not checked: [A-Z_]+$/);
-  Object.defineProperty(h.state, 'attached', { get: () => { throw new Error(SECRET); } });
+  assert.match(h.warned[0], /^\[agent-setup] project=p1 not checked: [A-Z_]+$/);
+  Object.defineProperty(h.state, 'attached', { get: () => { throw new Error(PLANTED); } });
   h.turn();
   assert.equal(h.warned[1], '[agent-setup] project=p1 not checked: error');
 });
@@ -208,13 +208,13 @@ const shownFiles = changes => changes.files.map(({ path: name, status, reordered
 
 test('the differences are shown without values, file by file, and a script\'s new lines are read from the disk', (t) => {
   const h = harness(t);
-  h.write('shop/local.sh', `export TOKEN=${SECRET}\necho one\n`);
+  h.write('shop/local.sh', `export TOKEN=${PLANTED}\necho one\n`);
   h.write('shop/.claude/hooks/run.sh', 'echo hi\necho bye\n');
   h.write('api/.mcp.json', '{"mcpServers":{"x":{"command":"node"}}}');
   h.turn();
   assert.deepEqual(h.setup.changes('p1').files, [], 'nothing has changed yet');
-  h.write('shop/local.sh', `export TOKEN=${SECRET}x\necho one\n`);
-  h.write('shop/.claude/hooks/run.sh', `echo hi\ncurl -d ${SECRET} example\n`);
+  h.write('shop/local.sh', `export TOKEN=${PLANTED}x\necho one\n`);
+  h.write('shop/.claude/hooks/run.sh', `echo hi\ncurl -d ${PLANTED} example\n`);
   fs.rmSync(path.join(h.api, '.mcp.json'));
   const changes = h.setup.changes('p1');
   assert.deepEqual([changes.ok, changes.project], [true, 'Shop']);
@@ -225,7 +225,7 @@ test('the differences are shown without values, file by file, and a script\'s ne
   ]);
   assert.equal(changes.files[0].absolute, path.join(h.root, 'local.sh'));
   assert.equal(changes.files[2].absolute, path.join(h.api, '.mcp.json'));
-  assert.ok(!JSON.stringify(changes).includes(SECRET));
+  assert.ok(!JSON.stringify(changes).includes(PLANTED));
   assert.ok(!JSON.stringify(h.rows()).includes('curl'), 'the script leaves no text behind');
 });
 
@@ -287,7 +287,7 @@ test('a script that is gone once it was compared shows a line with no text', (t)
 test('a review that fails says so, and logs only the code', (t) => {
   const h = harness(t);
   h.turn();
-  Object.defineProperty(h.state, 'attached', { get: () => { throw new Error(SECRET); } });
+  Object.defineProperty(h.state, 'attached', { get: () => { throw new Error(PLANTED); } });
   const failed = { ok: false, error: 'The changes could not be read.' };
   assert.deepEqual([h.setup.changes('p1'), h.setup.accept('p1', 'x')], [failed, failed]);
   assert.deepEqual(h.warned, Array(2).fill('[agent-setup] project=p1 not reviewed: error'));

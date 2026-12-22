@@ -39,7 +39,7 @@ function pasteText(paths: string[]): string {
 function terminalSend(text: string, paths: string[]): { writes: string[]; enterAfterMs: number } {
   if (!paths.length) return { writes: text ? [text] : [], enterAfterMs: 80 };
   const writes: string[] = [];
-  if (text) writes.push(/\s$/.test(text) ? text : `${text} `);
+  if (text) writes.push(text.trimEnd() === text ? `${text} ` : text);
   writes.push(pasteText(paths));
   return { writes, enterAfterMs: 300 };
 }

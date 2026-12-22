@@ -16,6 +16,7 @@
 // suppressions): they are tolerated, a new one fails, and a fixed one must be pruned
 // (npx eslint --prune-suppressions), so the list only shrinks.
 import js from '@eslint/js';
+import { defineConfig } from 'eslint/config';
 import noUnsanitized from 'eslint-plugin-no-unsanitized';
 import reactHooks from 'eslint-plugin-react-hooks';
 import security from 'eslint-plugin-security';
@@ -36,7 +37,7 @@ const CAPS = {
   'max-depth': ['error', 4],
 };
 
-export default tseslint.config(
+export default defineConfig(
   {
     ignores: [
       'node_modules/**',

@@ -159,7 +159,7 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
  */
 export function startInit(): void {
   // --- Init: restore settings ---
-  (async () => {
+  void (async () => {
     const global = await savedSettings();
     // The saved app theme, accent colour and fonts win over the copies the page was painted with.
     w().AccentColor?.sync(global || {});

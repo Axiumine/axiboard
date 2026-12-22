@@ -35,7 +35,7 @@ test('remotes are added, edited and deleted in .hg/hgrc', { skip }, async () => 
   w.write(dir, '.hg/hgrc', '# keep me\n[ui]\nssh = ssh -C\n');
   await w.ok(dir, 'addRemote', { name: 'origin', url: 'https://example.com/r' });
   assert.equal(config(dir, 'paths.origin'), 'https://example.com/r');
-  assert.match(hgrc(dir), /^# keep me\n\[ui\]\nssh = ssh -C\n/);
+  assert.match(hgrc(dir), /^# keep me\n\[ui]\nssh = ssh -C\n/);
   await w.fails(dir, 'addRemote', { name: 'origin', url: 'https://example.com/r' }, /^remote origin already exists\.$/);
   await w.fails(dir, 'addRemote', { name: 'x', url: 'https://e/\n[hooks]' }, /is not a recognized remote URL/);
   await w.fails(dir, 'addRemote', { name: 'x', url: 'nonsense' }, /is not a recognized remote URL/);

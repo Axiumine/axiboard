@@ -16,6 +16,7 @@ const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hg-graph-
 const hgrc = path.join(scratch, 'hgrc');
 fs.writeFileSync(hgrc, '');
 process.env.HGRCPATH = hgrc;
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- the author of the commits the tests make, not a credential
 process.env.HGUSER = AUTHOR;
 
 const skip = HG ? false : 'hg not installed';

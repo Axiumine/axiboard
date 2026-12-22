@@ -12,7 +12,7 @@ interface Scan {
   ends: Map<string, number>;
 }
 
-const SECTION_RE = /^\[([^[]+)\]/;
+const SECTION_RE = /^\[([^[]+)]/;
 const ITEM_RE = /^([^=\s][^=]*)=(.*)/;
 const CONTINUATION_RE = /^\s+\S/;
 const COMMENT_RE = /^[;#]/;
@@ -31,7 +31,9 @@ function scan(lines: readonly string[]): Scan {
   let section = '';
   let open: Item | null = null;
   lines.forEach((line, at) => {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
     if (open && COMMENT_RE.test(line)) return;
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
     if (open && CONTINUATION_RE.test(line)) {
       open.value += `\n${line.trim()}`;
       open.end = at + 1;
@@ -39,6 +41,7 @@ function scan(lines: readonly string[]): Scan {
       return;
     }
     open = null;
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
     if (COMMENT_RE.test(line) || !line.trim()) return;
     section = SECTION_RE.exec(line)?.[1] ?? section;
     ends.set(section, at + 1);

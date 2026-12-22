@@ -73,7 +73,7 @@ function resultFields(stdout: string): Record<string, unknown> {
       const parsed = fieldsOf(JSON.parse(line));
       if (parsed.type === 'result') return parsed;
     } catch {
-      continue;
+      // Not a JSON line: look further back.
     }
   }
   return {};

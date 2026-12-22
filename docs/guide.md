@@ -570,6 +570,7 @@ Settings › Agents › **Sessions started by sessions**:
 | Most sessions one session can start | 6 (1–1000) | Counts every session it has started, including those that have ended. |
 | Most levels of sessions started by sessions | 2 (1–1000) | With 2, the sessions your session starts can start sessions too, and those cannot. With 1, a session started by another session cannot start more. |
 | Most sessions started by sessions running at once | 10 (1–1000) | Across all projects. Sessions you start yourself do not count. |
+| Usage at which sessions start no more sessions (%) | 0, off (0–100) | From this percent of the 5-hour or weekly limit of the account the new session would use (Claude Code's account of the project, or Codex's ChatGPT login), `start_session` is refused and says why. A usage that cannot be read (an API key, OpenCode) holds nothing back. Sessions you start yourself are never held. |
 | What sessions can read of other sessions | Their squad | How far a session may read what was said in others: **Their squad**, **Their project** or **Every project**. The same for all folders. See [below](#what-a-session-can-read). |
 | Hold dangerous commands in Claude sessions started by sessions | off | The command guard: see [below](#the-command-guard-claude-only). |
 | Commands to hold (one regular expression per line; empty for the built-in list) | empty | The guard's rules. Start an exception with `!`, a comment with `#`. |

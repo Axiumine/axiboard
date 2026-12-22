@@ -1576,7 +1576,7 @@ let keptSessionIds: string[] | null = null;
 
 const sessionTools = new (require('./app/session-control-wiring') as typeof import('./app/session-control-wiring')).SessionControlWiring({
   make: { createSessionControl, createControlTokens, createMcpHttpServer, createRpcHandler, createOpencodeTools, createSquadStore, createSquadDelivery },
-  app, log, db: dbModule, projects, activeSessions, sessionStates, launcher: sessionLauncher, emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache,
+  app, log, claudeAccounts, db: dbModule, projects, activeSessions, sessionStates, launcher: sessionLauncher, emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache,
   settingsFor: effectiveSettings, isCliEnabled: cli => !disabledHarnessIds().has(cli), mcpDir: sessionMcpDir,
   sessionsReady: () => sessionsReady, keptSessionIds: () => keptSessionIds, isQuitting: () => appIsQuitting,
   ask: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args), activity: () => activity, taskManager, places, mainWindow: () => mainWindow, notices: () => sessionNotices.snapshot(), alerts: () => sessionAlerts.snapshot(), ipcMain, isLooking, inOwnWindow: id => !!sessionWindows.windowFor(id), hasPendingDiff: id => listPendingDiffs().some(diff => diff.sessionId === id),

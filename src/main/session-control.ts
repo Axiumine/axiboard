@@ -103,6 +103,7 @@ export type CallerCheck = { ok: true; callerId: string } | { ok: false; error: s
 
 /** The dependencies of createSessionControl, as far as they are read here. */
 interface SessionControlDeps {
+  usage?: import('./launch-quota').ReadUsage;
   launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink; setup?: WorktreeSetup }): Promise<{ error?: string; sessionId: string }> };
   db: {
     getMeta(id: string): SessionMeta | null | undefined;
@@ -284,10 +285,10 @@ const sameFolder = (a: string | null | undefined, b: string | null | undefined):
  */
 export function createSessionControl({
   launcher, db, projects, liveState, liveStates, readTail, stopSession, agentState, stopEnded = () => null, settingsFor, isCliEnabled, newId, log,
-  setTimer, clearTimer, squads, wake, hasTools, notify, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore, plans, app,
+  setTimer, clearTimer, squads, wake, hasTools, notify, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore, plans, app, usage,
 }: SessionControlDeps) {
   const live = createLiveSessions({ liveState, agentState, setTimer, clearTimer });
-  const limits = new LaunchLimits({ db, liveStates });
+  const limits = new LaunchLimits({ db, liveStates, usage });
 
   // --- Who may call ---
 
@@ -418,10 +419,7 @@ export function createSessionControl({
 
   // --- start_session ---
 
-  function checkLimits(callerId: string, settings: FolderSettings): void {
-    const room = limits.roomFor(callerId, settings);
-    if ('refusal' in room) refuse(room.refusal);
-  }
+  const refuseIf = (why: string | null | undefined): void => { if (why) refuse(why); };
 
   /** The new session's name in its squad. `squadId` is null before there is one. */
   function chooseName(wanted: string | undefined, cli: string, squadId: string | null): string {
@@ -449,7 +447,7 @@ export function createSessionControl({
     if (!session) refuse(NOT_OPEN);
     const callerSettings = settingsFor(session.projectPath);
     if (!callerSettings.agentSessions) refuse(TURNED_OFF);
-    checkLimits(caller.id, callerSettings);
+    refuseIf(limits.refusalFor(caller.id, callerSettings));
 
     const { project, trackId, folder } = destination(caller.id, session.projectPath, args);
     const settings = settingsFor(folder);
@@ -457,11 +455,12 @@ export function createSessionControl({
     const cli = args.cli ?? session.runtime ?? DEFAULT_CLI;
     if (!isCliEnabled(cli)) refuse(`${CLI_NAMES[cli]} is turned off in Axiboard's settings.`);
     const options = launchOptions(cli, settings, args);
+    const projectId = project?.id ?? null;
+    refuseIf(await limits.quotaRefusal(cli, projectId, callerSettings));
 
     const callerSquadId = db.getMeta(caller.id)?.squadId || null;
     const name = chooseName(args.name, cli, callerSquadId);
     const link = { launchedBy: caller.id, squadId: callerSquadId || newId(), squadName: name };
-    const projectId = project?.id ?? null;
     const made = args.worktree === undefined ? null : await newWorktree(createWorktree, project, { folder, branch: args.worktree, cli }, refuse);
     // A new folder has no settings of its own, so the global ones would apply: the options stay those of the start folder.
     // Claude's own Worktree option would make a second worktree inside this one.

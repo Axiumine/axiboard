@@ -28,6 +28,9 @@ import { createSessionTextIndex } from '../manage/session-text-index';
 import { restoreStarPlace } from '../manage/star-place';
 import { newMessageId } from '../opencode-sessions';
 import type { createOpencodeTools } from '../opencode-tools';
+import { fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
+import { createLaunchQuota } from '../launch-quota';
+import { claudeUsage } from '../usage-cache';
 import { lastMessages, type createSessionControl, type SessionControl } from '../session-control';
 import type { createMcpHttpServer, createRpcHandler } from '../session-control-mcp';
 import type { ControlTokens, createControlTokens } from '../session-control-tokens';
@@ -72,6 +75,7 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
     createSquadDelivery: typeof createSquadDelivery;
   };
   app: Pick<App, 'getVersion'>;
+  claudeAccounts: import('../launch-quota').LaunchQuotaDeps['accounts'];
   log: { info(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void };
   db: DbModule;
   projects: typeof import('../projects') & ScheduleReaders;
@@ -188,6 +192,7 @@ export class SessionControlWiring {
       agentState: id => this.opencode.state(id),
       stopEnded: (id, folder) => this.opencode.stopEnded(id, folder),
       settingsFor: this.folderSettings.settingsFor, isCliEnabled, log, notify,
+      usage: this.launchQuota(),
       newId: () => randomUUID(),
       squads: this.squads,
       wake: (id, line) => { this.delivery.enqueue(id, line); },
@@ -198,6 +203,14 @@ export class SessionControlWiring {
       plans: projects.planTools(),
       app: this.sources(),
     };
+  }
+
+  private launchQuota(): ReturnType<typeof createLaunchQuota> {
+    const { claudeAccounts, projects } = this.deps;
+    return createLaunchQuota({
+      claudeUsage: claudeUsage.raw, codexUsage: fetchCodexUsage, codexAuthMode: getAuthMode, accounts: claudeAccounts,
+      claudeAccountOf: id => projects.claudeAccountOf(id), now: () => Date.now(),
+    });
   }
 
   /** What the tools that look at Axiboard itself read of it (manage/). */

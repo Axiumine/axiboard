@@ -150,6 +150,8 @@ const FIELDS: readonly SettingField[] = [...FEATURE_FIELDS, // the Features tab 
     help: 'With 1, a session started by another session cannot start more.', default: 2, folder: false, min: 1, max: 1000 },
   { key: 'agentSessionsMaxRunning', tab: 'agents', section: 'Sessions started by sessions', kind: 'int', label: 'Most sessions started by sessions running at once',
     help: 'Across all projects. Sessions you start yourself do not count.', default: 10, folder: false, min: 1, max: 1000 },
+  { key: 'agentSessionsQuotaPercent', tab: 'agents', section: 'Sessions started by sessions', kind: 'int', label: 'Usage at which sessions start no more sessions (%)',
+    help: 'Percent of the 5-hour or weekly limit of the account the new session would use. 0 turns this off. Sessions you start yourself are never held.', default: 0, folder: false, min: 0, max: 100 },
   { key: 'agentSessionsRead', tab: 'agents', section: 'Sessions started by sessions', kind: 'choice', label: 'What sessions can read of other sessions',
     help: 'What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.', default: 'squad', folder: false, choices: SESSION_READ_CHOICES },
   // The command guard (agent-guard.js), off unless turned on: Claude only.

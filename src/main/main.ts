@@ -663,11 +663,11 @@ require('./ipc/project-files').register(ipcMain, { guarded }, () => ({ projects,
 
 // --- IPC: Worktrees tab ---
 // worktrees.js checks every path against the project's repositories itself.
-const worktrees = require('./worktrees') as typeof import('./worktrees');
+const worktrees = (require('./hg-share-wiring') as typeof import('./hg-share-wiring')).worktreesByVcs;
 worktrees.init({ db: dbModule, log, projects });
 // The tab's new worktree, and the one an agent's start_session asks for
 // (session-control.js): attached, it is trusted as any folder the user attaches.
-const createProjectWorktree = trustingNewFolders((id: string, spec?: Parameters<typeof worktrees.createWorktree>[1] | null) => worktrees.createWorktree(id, spec || {}));
+const createProjectWorktree = worktrees.creating(trustingNewFolders);
 require('./ipc/worktrees').register(ipcMain, { guarded, trustingNewFolders, createProjectWorktree }, () => ({ worktrees }));
 
 // --- IPC: Node Knowledge tab (codebase-memory-mcp) ---

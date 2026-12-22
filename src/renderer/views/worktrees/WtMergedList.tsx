@@ -10,14 +10,16 @@ import { wtRowPath } from './worktrees-list';
 import type { LiveSession, Worktree, WorktreeRepo } from './worktrees-list';
 import type { WtMergedResult } from './worktrees-changes';
 
-export function WtMergedList({ result, repo, live = new Map(), homeDir = '' }: {
+export function WtMergedList({ result, repo, live = new Map(), homeDir = '', word = 'branch' }: {
   result: WtMergedResult;
   repo: WorktreeRepo;
   live?: ReadonlyMap<string, readonly LiveSession[]>;
   homeDir?: string;
+  /** What the version control calls what a worktree is on. */
+  word?: string;
 }): ReactElement {
   if (!result.worktrees.length) {
-    return <div className="add-project-hint">No worktree has a branch merged into <span className="mono">{result.base}</span>.</div>;
+    return <div className="add-project-hint">No worktree has a {word} merged into <span className="mono">{result.base}</span>.</div>;
   }
   return (
     <div className="wt-merged-list">

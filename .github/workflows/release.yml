@@ -12,7 +12,9 @@ name: Release
 #   sessions running when the app quits, but the one for Windows on Arm,
 #   which herdr-core has no build for; and every app, Windows too, the GitHub
 #   CLI (scripts/after-pack-gh.js) for the Pull Requests view and the GitLab
-#   CLI (scripts/after-pack-glab.js) for GitLab's views.
+#   CLI (scripts/after-pack-glab.js) for GitLab's views. The macOS and Linux apps
+#   also carry git-mq (scripts/after-pack-git-mq.js) for the merge queue,
+#   compiled here with Rust from a pinned commit.
 # - Windows: an installer for x64 and for arm64, unsigned.
 # - Linux: an AppImage, a deb and a pacman package, x64.
 # - With each of them the feed installed apps update from (latest*.yml, and the
@@ -375,6 +377,10 @@ jobs:
   desktop:
     name: ${{ matrix.name }}
     needs: [tag, mutation]
+    env:
+      # The Rust that compiles git-mq (scripts/after-pack-git-mq.js): a version, so that a release does not change with
+      # the runner's image.
+      RUST_VERSION: "1.99.1"
     strategy:
       fail-fast: true
       matrix:
@@ -452,6 +458,29 @@ jobs:
             echo "CXX=clang++-18 --gcc-install-dir=$gcc"
             echo "CFLAGS=-include $GITHUB_WORKSPACE/scripts/linux-glibc.h"
           } >> "$GITHUB_ENV"
+
+      # git-mq is compiled for each arch of the Mac, and for Linux as a static musl program that runs whatever the
+      # distribution's glibc. rustup is on the hosted runners already. Windows carries none.
+      - name: Rust for git-mq
+        if: runner.os != 'Windows'
+        run: |
+          case "$RUNNER_OS" in
+            macOS) targets=(--target aarch64-apple-darwin --target x86_64-apple-darwin) ;;
+            *) targets=(--target x86_64-unknown-linux-musl) ;;
+          esac
+          rustup toolchain install "$RUST_VERSION" --profile minimal "${targets[@]}"
+          {
+            echo "RUSTUP_TOOLCHAIN=$RUST_VERSION"
+            echo "GIT_MQ_CACHE=$RUNNER_TEMP/git-mq"
+          } >> "$GITHUB_ENV"
+
+      # The compiled git-mq, by commit, lock file and target; a tag reads the caches of main.
+      - name: The compiled git-mq
+        if: runner.os != 'Windows'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/git-mq
+          key: git-mq-${{ runner.os }}-rust${{ env.RUST_VERSION }}-${{ hashFiles('scripts/after-pack-git-mq.js', 'scripts/git-mq/Cargo.lock', 'src/main/merge-queue/git-mq-program.ts') }}
 
       # postinstall rebuilds the native modules (better-sqlite3, node-pty)
       # for Electron; electron-builder rebuilds them again for each arch.
@@ -586,6 +615,32 @@ jobs:
               exit 1
             fi
             echo "$glab"
+          done
+
+      # scripts/after-pack-git-mq.js puts git-mq in the Mac and Linux apps, or
+      # stops the build; the Linux one must not need the distribution's C
+      # library.
+      - name: git-mq is in the app
+        if: runner.os != 'Windows'
+        run: |
+          shopt -s nullglob
+          apps=(dist/mac*/*.app/Contents/Resources dist/linux*-unpacked/resources)
+          [ ${#apps[@]} -gt 0 ] || { echo "::error::No packed app found in dist."; exit 1; }
+          for resources in "${apps[@]}"; do
+            program="$resources/bin/git-mq"
+            if [ ! -x "$program" ] || [ ! -f "$resources/bin/git-mq.LICENSE" ]; then
+              echo "::error::$program or its licence is missing."
+              exit 1
+            fi
+            case "$resources" in
+              dist/linux*)
+                if ! file -b "$program" | grep -Eq 'statically linked|static-pie linked'; then
+                  echo "::error::$program is not statically linked."
+                  exit 1
+                fi
+                ;;
+            esac
+            echo "$program: $(file -b "$program")"
           done
 
       # scripts/after-pack-licenses.js puts the licences in every app, or stops

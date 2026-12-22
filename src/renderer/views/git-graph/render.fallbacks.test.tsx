@@ -69,3 +69,8 @@ test('an author with no readable name has a question mark for an avatar', () => 
   expect(gitGraphAvatarHtml(null, undefined)).toContain('>?</span>');
   expect(gitGraphAvatarHtml('ada@example.com', null)).toContain('>A</span>');
 });
+
+test('a Mercurial shelve\'s row keeps the name it is called by', () => {
+  const stashes = [{ hash: 's', baseCommitHash: 'base', index: 0, ref: 'default-1', date: '2025-01-02T00:00:00Z' }];
+  expect(gitGraphBuildLayoutInput([row('base')], stashes, null, null)[0]).toMatchObject({ kind: 'stash', stashRef: 'default-1' });
+});

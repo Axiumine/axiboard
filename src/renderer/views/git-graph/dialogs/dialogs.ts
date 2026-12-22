@@ -31,6 +31,7 @@ import { confirmDestructive, openFormDialog } from '../../../ui/form-dialog';
 import type { FormDialogHandle, FormDialogOptions } from '../../../ui/form-dialog';
 import { escapeAttr, escapeHtml } from '../../../ui/utils';
 import { present } from '../../../../common/present';
+import { hgDialog } from '../../git-workspace/vcs-words';
 import type { GitGraphActionAnswer } from '../../../../common/ipc/types';
 
 // --- Types ---
@@ -206,11 +207,10 @@ export function gitGraphFieldRemoteList(idPrefix: string, remotes?: RemoteRef[],
  * under the name the pages call.
  */
 export function gitGraphOpenDialog(options: FormDialogOptions): FormDialogHandle {
-  return openFormDialog(options);
+  return openFormDialog(hgDialog(options));
 }
 
 // --- Small DOM helpers ---
-
 /** The form control `selector` of a dialog, which its markup holds: a missing one fails. */
 const control = (root: ParentNode, selector: string): HTMLInputElement => present(root.querySelector<HTMLInputElement>(selector), selector);
 const checkedValues = (root: ParentNode, selector: string): string[] => Array.from(root.querySelectorAll<HTMLInputElement>(selector)).map(el => el.value);

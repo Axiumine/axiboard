@@ -10,7 +10,7 @@ import * as DiffModel from '../../../../shared/src/git-diff-model';
 import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import {
-  GIT_SIDES, gitDiffKey, gitDiffSide, gitEditKey, gitSelectedItem, gitSelectionKey, gitSideItems, gitSideLists,
+  GIT_SIDES, gitDiffKey, gitDiffSide, gitEditKey, gitSelectedItem, gitSelectionKey, gitSideItems, gitSideLists, gitVcsOf,
 } from './changes-model';
 import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item } from './changes-model';
 import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-mode';
@@ -310,7 +310,7 @@ async function runRowAction(store: GitTabStore, call: () => Promise<ActionResult
 
 /** Discard the "Changes" side of a file or folder row (target null: all of it), after asking. */
 export async function gitDiscard(store: GitTabStore, repo: GitRepo, target: ChangeTarget | null): Promise<void> {
-  const plan = ChangeActions.discardPlan(repo.changes, target, repo.untrackedFolded, gitTrashName());
+  const plan = ChangeActions.discardPlan(repo.changes, target, repo.untrackedFolded, { trash: gitTrashName(), vcs: gitVcsOf(store.project.id) });
   if (!plan || tabState(store.project.id).busy) return;
   if (!(await confirmLegacy(plan.question))) return;
   const { paths, left } = plan;
@@ -321,7 +321,7 @@ export async function gitDiscard(store: GitTabStore, repo: GitRepo, target: Chan
 export async function gitIgnore(store: GitTabStore, repo: GitRepo, target: ChangeTarget, untrack: boolean): Promise<void> {
   const state = tabState(store.project.id);
   if (state.busy) return;
-  if (untrack && !(await confirmLegacy(ChangeActions.untrackQuestion(target.path.split('/').pop() || target.path, target.dir)))) return;
+  if (untrack && !(await confirmLegacy(ChangeActions.untrackQuestion(target.path.split('/').pop() || target.path, target.dir, gitVcsOf(store.project.id))))) return;
   const ignore = (...folders: string[][]): Promise<ActionResult | null | undefined> => window.api.ignoreProjectGitPaths(store.project.id, repo.path, [target.path], untrack, ...folders);
   await runRowAction(store, () => ignoreAsking(ignore, confirmLegacy), 'Git could not add this to .gitignore.');
 }

@@ -116,7 +116,7 @@ export function gitGraphBuildLayoutInput(
       isHead: false,
       refs: { heads: [], remotes: [], tags: [] },
       kind: 'stash',
-      stashIndex: stash.index,
+      stashIndex: stash.index, ...(typeof stash.ref === 'string' && { stashRef: stash.ref }),
     });
   }
   // A stash goes where its date falls, but never below the commit it was taken

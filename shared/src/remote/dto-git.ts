@@ -89,8 +89,15 @@ export type GraphCommit = {
   authorName: string; authorEmail: string; authorDate: string; commitDate: string;
   subject: string; refs?: Refs; isHead?: boolean;
 };
-export type Stash = { hash: string; index: number | null; branch?: string | null; message: string; date: string; baseCommitHash: string | null };
+export type Stash = {
+  hash: string; index: number | null; branch?: string | null; message: string; date: string; baseCommitHash: string | null;
+  /** What a stash is asked by when it is not stash@{index}: a Mercurial shelve's name. */
+  ref?: string;
+};
 export type Uncommitted = { changeCount: number };
+
+/** What get-project-vcs answers: which of the Git and Mercurial screens a project has. */
+export type ProjectVcs = { ok?: boolean; git?: boolean; hg?: boolean; error?: string };
 
 /** What get-project-git-graph answers for a folder. */
 export type GraphData = {

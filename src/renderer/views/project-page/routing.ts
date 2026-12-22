@@ -10,6 +10,7 @@ import { call, maybe, state } from './shell-page';
 import { own } from './shell-calls';
 import { asSession, mainEl, projectViewerEl, ui } from './shell-state';
 import { present } from '../../../common/present';
+import { projectForTab } from '../git-workspace/vcs-scope';
 import { redrawTrackCard } from './TrackCard';
 import type { ShellProject, ShellSession } from './shell-state';
 import { activeElementInPage, queryAllInPage } from '../sidebar/owner-document';
@@ -182,7 +183,9 @@ export function applySessionStatus(project: ShellProject): void {
   }
 
   // The Worktrees tab counts the sessions running in each worktree.
-  if (call.projectTab(project) === 'git' && maybe.projectGitView?.(project) === 'worktrees') maybe.applyWorktreeSessionCounts?.(project);
+  const tab = call.projectTab(project);
+  const shown = projectForTab(project, tab);
+  if ((tab === 'git' || tab === 'hg') && maybe.projectGitView?.(shown) === 'worktrees') maybe.applyWorktreeSessionCounts?.(shown);
   // Only the Overview tab shows sessions; the others do not care.
   if (call.projectTab(project) !== 'overview') return;
   for (const card of viewer.querySelectorAll<HTMLElement>('.tcard[data-track-key]')) {

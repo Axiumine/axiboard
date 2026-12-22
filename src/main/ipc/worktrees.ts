@@ -9,10 +9,9 @@
 // through `get` when a page asks.
 
 import type { IpcMainLike, Method, Wrappers } from './handler-types';
+import { trustingScoped } from '../vcs-trust';
+import type { TrustingNewFolders } from '../vcs-trust';
 import { isList } from '../../common/unknown-values';
-
-/** main.js's trustingNewFolders(): the folders a project gained are trusted for Claude Code. */
-type TrustingNewFolders = <A extends unknown[]>(fn: (id: string, ...args: A) => unknown) => (id: string, ...args: A) => Promise<unknown>;
 
 export interface WorktreesWrappers extends Pick<Wrappers, 'guarded'> {
   trustingNewFolders: TrustingNewFolders;
@@ -31,6 +30,8 @@ export interface WorktreesDeps {
 
 export function register(ipcMain: IpcMainLike, { guarded, trustingNewFolders, createProjectWorktree }: WorktreesWrappers, get: () => WorktreesDeps): void {
   const wtPath = (value: unknown) => String(value || '');
+  // main.ts's trustingNewFolders(), under the project's own id: what a call attaches is trusted for Claude Code.
+  const trusting = trustingScoped(trustingNewFolders);
   ipcMain.handle('get-project-worktrees', guarded((id: unknown) => get().worktrees.listProjectWorktrees(id)));
   ipcMain.handle('get-worktree-settings', guarded((id: unknown) => get().worktrees.getSettings(id)));
   ipcMain.handle('set-worktree-settings', guarded((id: unknown, patch: unknown) => get().worktrees.setSettings(id, patch || {})));
@@ -43,11 +44,11 @@ export function register(ipcMain: IpcMainLike, { guarded, trustingNewFolders, cr
   ipcMain.handle('worktree-merged', guarded((id: unknown, repoPath: unknown, base: unknown) => get().worktrees.mergedWorktrees(id, wtPath(repoPath), String(base || ''))));
   ipcMain.handle('worktree-lock', guarded((id: unknown, worktreePath: unknown, reason: unknown) => get().worktrees.lockWorktree(id, wtPath(worktreePath), String(reason || ''))));
   ipcMain.handle('worktree-unlock', guarded((id: unknown, worktreePath: unknown) => get().worktrees.unlockWorktree(id, wtPath(worktreePath))));
-  ipcMain.handle('worktree-move', guarded(trustingNewFolders((id: unknown, worktreePath: unknown, newPath: unknown) => get().worktrees.moveWorktree(id, wtPath(worktreePath), wtPath(newPath)))));
+  ipcMain.handle('worktree-move', guarded(trusting((id: unknown, worktreePath: unknown, newPath: unknown) => get().worktrees.moveWorktree(id, wtPath(worktreePath), wtPath(newPath)))));
   ipcMain.handle('worktree-repair', guarded((id: unknown, repoPath: unknown, paths: unknown) => get().worktrees.repairWorktrees(id, wtPath(repoPath), isList(paths) ? paths.map(String) : [])));
   ipcMain.handle('worktree-prune-preview', guarded((id: unknown, repoPath: unknown) => get().worktrees.prunePreview(id, wtPath(repoPath))));
   ipcMain.handle('worktree-prune', guarded((id: unknown, repoPath: unknown, opts: unknown) => get().worktrees.pruneWorktrees(id, wtPath(repoPath), opts || {})));
-  ipcMain.handle('worktree-attach', guarded(trustingNewFolders((id: unknown, worktreePath: unknown) => get().worktrees.attachToProject(id, wtPath(worktreePath)))));
+  ipcMain.handle('worktree-attach', guarded(trusting((id: unknown, worktreePath: unknown) => get().worktrees.attachToProject(id, wtPath(worktreePath)))));
   ipcMain.handle('worktree-detach', guarded((id: unknown, worktreePath: unknown) => get().worktrees.detachFromProject(id, wtPath(worktreePath))));
   ipcMain.handle('worktree-changes', guarded((id: unknown, worktreePath: unknown) => get().worktrees.worktreeChanges(id, wtPath(worktreePath))));
   ipcMain.handle('worktree-file-diff', guarded((id: unknown, worktreePath: unknown, filePath: unknown) => get().worktrees.worktreeFileDiff(id, wtPath(worktreePath), String(filePath || ''))));

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Mercurial repositories: a project that has one gets a Mercurial tab that works as the Git tab does (history, changes, commit, bookmarks, shelves, merge, rebase, push and pull), and a project with no Git repository no longer shows the Git tab. It needs `hg` on the computer.
+- Axiboard Mobile and Axiboard Remote: a project with a Mercurial repository has a Mercurial tab that mirrors the Git tab (History and its actions, the changes and their commit, Worktrees), and a project with no Git repository no longer shows the Git tab.
+- Mercurial: the Worktrees view lists a repository's shares (`hg share`) and makes, removes and moves them, each on a bookmark of its own, and a new session starts in one as in a Git worktree. A share with uncommitted or shelved changes is kept unless you discard them. Mercurial has no locks, prune, repair or remote branches, so they are not offered.
 - Alerts carry what the agent said: the start of its last message when a turn ends, and the text of its question or permission request, with recognized secrets masked. Settings › Notifications turns it off for this computer and, separately, for paired phones (both on by default). An alert waits a few seconds for the text of a question, so that you are alerted once.
 - Activity names each Claude Code subagent by its type, with its task (secrets masked) and model in the tooltip, and can show only the actions of the main agent or of one type of subagent. On Axiboard Mobile and Axiboard Remote too, with the types and the filter.
 - Software factory: a job that deletes a test file, or renames it out of the tests, goes to a person (folder setting "Ask me when tests are removed", on by default).

@@ -132,7 +132,7 @@ function makeFakeDocument() {
   const bodyNode = wrapEl({ tag: 'body', attrs: {}, children: [], parent: null });
   return {
     createElement(tag) { return wrapEl({ tag: tag.toLowerCase(), attrs: {}, children: [], parent: null }); },
-    body: bodyNode,
+    body: bodyNode, documentElement: { dataset: {} },
     addEventListener(type, handler) { (listeners[type] = listeners[type] || []).push(handler); },
     removeEventListener(type, handler) { listeners[type] = (listeners[type] || []).filter(h => h !== handler); },
     _dispatchKeydown(evt) {

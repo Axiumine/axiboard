@@ -63,7 +63,7 @@ export function wtOptionsHtml(items: readonly WtOption[], selected: string): str
 
 /** What main's listWorktreeBranches answers. */
 export interface WtBranches {
-  ok?: boolean;
+  ok?: boolean; hg?: boolean;
   error?: string;
   mainBranch?: string | null;
   local: { name: string }[];
@@ -182,7 +182,7 @@ export function createBranchLists(result: WtBranches): CreateBranchLists {
   return {
     start: { items: starts, selected: '' },
     detach: { items: starts.map(([v, l]): WtOption => [v, v ? l : l.replace('HEAD of', 'The HEAD of')]), selected: '' },
-    existing: local.length ? { items: local, selected: free ? free[0] : '' } : { items: [['', 'No local branches', true]], selected: '' },
+    existing: local.length ? { items: local, selected: free ? free[0] : '' } : { items: [['', result.hg ? 'No bookmarks' : 'No local branches', true]], selected: '' },
     remote: remote.length ? { items: remote, selected: remote[0][0] } : { items: [['', 'No remote branches (fetch first)', true]], selected: '' },
   };
 }

@@ -171,7 +171,7 @@ export function gitGraphPopulateTargetField(ctx: GgMenuCtx, state: GgState, targ
     ctx.tag = { name: target.refName, hash: gitGraphPlainHash(target.hash), annotated: !!(known && known.annotated) };
   } else if (target.kind === 'stash') {
     const stash = (view.stashes || []).find(s => s.hash === gitGraphPlainHash(target.hash));
-    ctx.stash = stash ? { hash: stash.hash, index: stash.index, branch: stash.branch, message: stash.message } : { hash: gitGraphPlainHash(target.hash) };
+    ctx.stash = stash ? { hash: stash.hash, index: stash.index, branch: stash.branch, message: stash.message, ...(typeof stash.ref === 'string' && { ref: stash.ref }) } : { hash: gitGraphPlainHash(target.hash) };
   } else if (target.kind === 'file') {
     ctx.file = gitGraphBuildFileCtx(state, target.filePath);
   } else if (target.kind === 'column-header') {

@@ -16,7 +16,7 @@ const OTHERS = 100;
 
 const FILES = 'files(first: 100) { pageInfo { hasNextPage } nodes { path } }';
 
-export const OVERLAP_QUERY = `query($owner: String!, $repo: String!, $number: Int!) {
+const OVERLAP_QUERY = `query($owner: String!, $repo: String!, $number: Int!) {
   repository(owner: $owner, name: $repo) {
     own: pullRequest(number: $number) { ${FILES} }
     open: pullRequests(states: OPEN, first: ${OTHERS}, orderBy: { field: UPDATED_AT, direction: DESC }) {

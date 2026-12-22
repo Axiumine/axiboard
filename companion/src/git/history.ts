@@ -8,7 +8,8 @@ import type { DiffLine } from './model';
 import type { Refs, GraphCommit, Stash, Uncommitted } from '@axiboard/shared/remote/dto-git';
 export type { Refs, GraphCommit, Stash, Uncommitted };
 
-export type HistoryRow = GraphCommit & { kind: 'commit' | 'stash' | 'uncommitted'; stashIndex?: number | null; changeCount?: number };
+/** `stashRef`: what a stash is asked by when it is not stash@{index}, a Mercurial shelve's name. */
+export type HistoryRow = GraphCommit & { kind: 'commit' | 'stash' | 'uncommitted'; stashIndex?: number | null; stashRef?: string; changeCount?: number };
 
 const time = (row: { commitDate?: string; authorDate?: string }) => new Date(row.commitDate || row.authorDate || 0).getTime();
 
@@ -22,7 +23,7 @@ export function buildLayoutInput(commits: GraphCommit[], stashes: Stash[], uncom
   const stashRows: HistoryRow[] = stashes.map((stash) => ({
     hash: stash.hash, shortHash: stash.hash.slice(0, 8), parents: stash.baseCommitHash ? [stash.baseCommitHash] : [],
     authorName: '', authorEmail: '', authorDate: stash.date, commitDate: stash.date, subject: stash.message || '',
-    kind: 'stash', stashIndex: stash.index,
+    kind: 'stash', stashIndex: stash.index, ...(stash.ref ? { stashRef: stash.ref } : {}),
   }));
   stashRows.sort((a, b) => time(a) - time(b));
   for (const stash of stashRows) {

@@ -73,6 +73,11 @@ describe('pageDeps', () => {
 
   test('the project page calls go through the project helpers and the routing', () => {
     expect(pageDeps.launchTargetFor(project)).toEqual({ id: 'target' });
+    // The Mercurial tab's project reaches the rest of the app under its own id.
+    pageDeps.launchTargetFor({ id: 'hg:p1' });
+    expect(m.fns.launchTargetFor).toHaveBeenLastCalledWith(project);
+    pageDeps.attachFolderAsk({ id: 'hg:p1' });
+    expect(m.fns.attachFolderAsk).toHaveBeenLastCalledWith(project);
     expect(pageDeps.setProjectTab(project, 'git')).toBe('tab-set');
     expect(m.fns.setProjectTab).toHaveBeenCalledWith(project, 'git');
     expect(pageDeps.selectedProject()).toEqual({ id: 'p1' });

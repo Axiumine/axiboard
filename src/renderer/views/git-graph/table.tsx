@@ -435,7 +435,7 @@ export function GitGraphRow({ row, state, showCols, index, checked: checkedProp,
   const subject = <span className="gg-subject" dangerouslySetInnerHTML={{ __html: gitGraphLinkifySubject(row.subject || '', issueLinking) }} />;
   const stashBadge = kind === 'stash'
     ? <span className="gg-stash-badge" data-gg-kind="stash" data-gg-hash={row.hash} title={hover && hover.hovered('stash') ? tooltip : 'Stash'}
-      onMouseEnter={hover ? () => hover.enter('stash') : undefined}>{`stash@{${row.stashIndex}}`}</span>
+      onMouseEnter={hover ? () => hover.enter('stash') : undefined}>{row.stashRef ?? `stash@{${row.stashIndex}}`}</span>
     : null;
   const description = <div className="gg-cell gg-cell-description">{pills}{stashBadge}{subject}</div>;
   let author: ReactElement | null = null;

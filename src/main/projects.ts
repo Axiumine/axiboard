@@ -23,8 +23,8 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { pathToFileURL } from 'url';
-import { createPlanStore } from './plan-store';
-import type { PlanOp, PlanStore } from './plan-store';
+import { createPlanStore, type PlanOp, type PlanStore } from './plan-store';
+import { shareAware } from './hg-share-detach';
 import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './plan-migration';
 import type { PlanFile, PlanMigration } from './plan-migration';
 import { planLineText } from './remote-plan';
@@ -37,6 +37,7 @@ import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
 import { makeFolder } from './made-folder';
 import { askBeforeDelete, sessionFiled } from './project-hooks';
 import { readRepositories } from './git-overview';
+import * as localFiles from './local-ignore';
 import { present } from '../common/present';
 import { codeOf, fieldsOf, messageOf as errMessage, isList } from '../common/unknown-values';
 import { hasPlanTables } from './plan-tables';
@@ -52,8 +53,6 @@ type AsyncResult = (...args: unknown[]) => Promise<Result>;
 interface GitApi {
   run: (args: string[], cwd?: string) => Promise<string>;
   gitCommonDir: (...args: unknown[]) => Promise<string>;
-  isIgnored: (...args: unknown[]) => Promise<boolean | null>;
-  excludeLocally: AsyncResult;
   repoRoot: (...args: unknown[]) => Promise<string>;
   worktreeAdd: (...args: unknown[]) => Promise<unknown>;
   worktreeRemove: (...args: unknown[]) => Promise<unknown>;
@@ -78,7 +77,7 @@ interface ProjectIconsApi {
   removeIcons: (dir: string, id: string, keepVersion?: string) => void;
 }
 
-const git = require('./git') as GitApi;
+const git = shareAware(require('./git') as GitApi);
 const gitActions = require('./git-actions') as { readStagedChanges: (...args: unknown[]) => Promise<unknown> };
 const commitMessage = require('./commit-message') as { generateCommitMessage: (...args: unknown[]) => Result | null };
 const projectIcons = require('./project-icons') as ProjectIconsApi;
@@ -943,10 +942,10 @@ async function migrateLegacyEnvFiles(project: ProjectRow) {
     const legacy = path.join(dir.path, LEGACY_ENV_FILE_NAME);
     const current = path.join(dir.path, ENV_FILE_NAME);
     if (!isFile(legacy) || fs.existsSync(current)) continue;
-    const wasIgnored = await git.isIgnored(dir.path, LEGACY_ENV_FILE_NAME);
+    const wasIgnored = await localFiles.isIgnored(dir.path, LEGACY_ENV_FILE_NAME);
     fs.renameSync(legacy, current);
-    if (wasIgnored && (await git.isIgnored(dir.path, ENV_FILE_NAME)) === false) {
-      try { await git.excludeLocally(dir.path, ENV_FILE_NAME); } catch {}
+    if (wasIgnored && (await localFiles.isIgnored(dir.path, ENV_FILE_NAME)) === false) {
+      try { await localFiles.excludeLocally(dir.path, ENV_FILE_NAME); } catch {}
     }
   }
 }
@@ -1039,7 +1038,7 @@ async function envFilesState(projectId: string) {
   if (!project) return { error: 'Project not found' };
   const entries = await Promise.all(envFileDirs(project).map(async dir => {
     const filePath = path.join(dir.path, ENV_FILE_NAME);
-    return { ...dir, filePath, exists: isFile(filePath), gitIgnored: await git.isIgnored(dir.path, ENV_FILE_NAME) };
+    return { ...dir, filePath, exists: isFile(filePath), gitIgnored: await localFiles.isIgnored(dir.path, ENV_FILE_NAME) };
   }));
   return { ok: true, fileName: ENV_FILE_NAME, entries };
 }
@@ -1070,7 +1069,7 @@ async function excludeEnvFile(projectId: string, folderPath: unknown) {
   const { dir, error } = envFileDir(projectId, folderPath);
   if (error || !dir) return { error };
   try {
-    return { ok: true, ...(await git.excludeLocally(dir.path, ENV_FILE_NAME)) };
+    return { ok: true, ...(await localFiles.excludeLocally(dir.path, ENV_FILE_NAME)) };
   } catch (err) {
     return { error: `Could not exclude ${ENV_FILE_NAME}: ${errMessage(err)}` };
   }

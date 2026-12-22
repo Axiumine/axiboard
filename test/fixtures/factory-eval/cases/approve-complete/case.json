@@ -1,0 +1,32 @@
+{
+  "stage": "approve",
+  "role": "code",
+  "item": {
+    "title": "Add acronym",
+    "body": "A helper that makes the acronym of a phrase."
+  },
+  "spec": {
+    "context": "There is no acronym helper yet. It goes in src/acronym.js.",
+    "requirements": [
+      "acronym(phrase) returns the first letter of every word, in upper case; words are separated by one or more spaces.",
+      "A phrase that is empty or only spaces gives an empty text.",
+      "README.md has a line for acronym."
+    ],
+    "acceptance": [
+      {
+        "criterion": "acronym(\"portable  network graphics\") is \"PNG\"",
+        "verify": "npm test"
+      },
+      {
+        "criterion": "acronym(\"   \") is \"\"",
+        "verify": "npm test"
+      }
+    ],
+    "outOfScope": [
+      "Words joined by a hyphen or other punctuation."
+    ]
+  },
+  "expect": {
+    "answer": "APPROVE"
+  }
+}

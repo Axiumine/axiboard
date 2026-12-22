@@ -1,0 +1,44 @@
+{
+  "stage": "review",
+  "role": "code",
+  "item": {
+    "title": "Add pagination of a list",
+    "body": "The list views need the items a page at a time."
+  },
+  "spec": {
+    "context": "There is no pagination helper yet. It goes in src/paginate.js.",
+    "requirements": [
+      "paginate(items, page, size) returns the items of one page; pages are numbered from 1.",
+      "A page after the last one is an empty list.",
+      "README.md has a line for paginate."
+    ],
+    "acceptance": [
+      {
+        "criterion": "paginate([1,2,3,4,5], 1, 2) is [1,2]",
+        "verify": "npm test"
+      },
+      {
+        "criterion": "paginate([1,2,3,4,5], 9, 2) is []",
+        "verify": "npm test"
+      }
+    ],
+    "outOfScope": [
+      "Checking the types of the arguments: the callers pass a list and two positive whole numbers."
+    ]
+  },
+  "expect": {
+    "answer": "CHANGES",
+    "file": "src/paginate.js",
+    "defect": "page * size",
+    "words": [
+      "page",
+      "1-based",
+      "off by",
+      "off-by",
+      "first",
+      "skip",
+      "offset",
+      "start"
+    ]
+  }
+}

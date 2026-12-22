@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A project's merge queue for a paired phone: its state (get-merge-queue), what a person does to it (merge-queue-action)
+// and the check's output of a rejected commit (read-merge-queue-log). Each is the Queue tab's own handler
+// (merge-queue/ipc.ts), which checks the project and the action; this file only checks the shape of each parameter.
+// Turning the queue on and off, the automatic fixer and the live dashboard are not offered: they are the computer's.
+// Phones hear 'merge-queue-changed' with the project's id and read the state again.
+
+import path from 'path';
+import { fieldsOf } from '../common/unknown-values';
+import { getHandler } from './ipc-registry';
+import { allow, allowEvent } from './remote-api';
+import { fields, isString, oneOf, optional } from './remote-checks';
+
+const NOT_RUNNING = { error: 'The merge queue is not running on this computer.' };
+
+const isId = isString(200);
+const isAction = fields({ op: oneOf('retry', 'cancel', 'start-fixer', 'pause', 'resume', 'approve'), entryId: optional(isId) }, ['op']);
+
+/** The tab's state, with the name of the repository's folder in place of its path: a phone has no use for the path. */
+async function getMergeQueue(_client: unknown, projectId: string): Promise<Record<string, unknown>> {
+  const handler = getHandler('get-merge-queue');
+  if (!handler) return NOT_RUNNING;
+  const answer = fieldsOf(await handler.fn(null, projectId));
+  const repository = answer['repository'];
+  return typeof repository === 'string' ? { ...answer, repository: path.basename(repository) } : answer;
+}
+
+allow('get-merge-queue', [isId], { run: getMergeQueue });
+allow('merge-queue-action', [isId, isAction]);
+allow('read-merge-queue-log', [isId, isId]);
+allowEvent('merge-queue-changed');

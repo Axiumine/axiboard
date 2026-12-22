@@ -419,6 +419,10 @@
   "params": 0,
   "kind": "local"
  },
+ "get-merge-queue": {
+  "params": 1,
+  "kind": "run"
+ },
  "get-notifications": {
   "params": 3,
   "kind": "local"
@@ -711,6 +715,10 @@
   "params": 3,
   "kind": "local"
  },
+ "merge-queue-action": {
+  "params": 2,
+  "kind": "channel"
+ },
  "move-all-notifications": {
   "params": 4,
   "kind": "local"
@@ -738,6 +746,10 @@
  "read-listed-file": {
   "params": 1,
   "kind": "local"
+ },
+ "read-merge-queue-log": {
+  "params": 2,
+  "kind": "channel"
  },
  "read-project-file": {
   "params": 2,

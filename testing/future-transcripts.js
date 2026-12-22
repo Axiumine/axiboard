@@ -11,10 +11,16 @@ const DATA = new Set(['input', 'arguments', 'changes']);
 /** The keys that hold a list of content blocks. */
 const BLOCKS = new Set(['content', 'output', 'summary']);
 
-/** @param {unknown} value @returns {value is Record<string, unknown>} */
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
 const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** @param {unknown} value @returns {value is unknown[]} */
+/**
+ * @param {unknown} value
+ * @returns {value is unknown[]}
+ */
 const isList = value => Array.isArray(value);
 
 /** @param {Record<string, unknown>} value */
@@ -25,7 +31,11 @@ const withFields = value => ({
   x_future_nested: { type: 'tool_use', text: 'not the text', list: [null, false] },
 });
 
-/** The same value with unknown fields in every object of it. @param {unknown} value @returns {unknown} */
+/**
+ * The same value with unknown fields in every object of it.
+ * @param {unknown} value
+ * @returns {unknown}
+ */
 function addFields(value) {
   if (isList(value)) return value.map(addFields);
   return isObject(value) ? withFields(value) : value;
@@ -41,7 +51,10 @@ const block = () => ({
 /** @param {unknown[]} list */
 const between = list => [...list.flatMap(part => [block(), part]), block()];
 
-/** Codex says who wrote each part of a message: a part of a later version comes with its kind. @param {Record<string, unknown>} object */
+/**
+ * Codex says who wrote each part of a message: a part of a later version comes with its kind.
+ * @param {Record<string, unknown>} object
+ */
 function withKinds(object) {
   const passed = object.internal_chat_message_metadata_passthrough;
   if (!isObject(passed) || !isList(passed.content_item_kinds)) return object;
@@ -49,7 +62,11 @@ function withKinds(object) {
   return { ...object, internal_chat_message_metadata_passthrough: { ...passed, content_item_kinds } };
 }
 
-/** The same value with unknown blocks around every block of every content. @param {unknown} value @returns {unknown} */
+/**
+ * The same value with unknown blocks around every block of every content.
+ * @param {unknown} value
+ * @returns {unknown}
+ */
 function addBlocks(value) {
   if (isList(value)) return value.map(addBlocks);
   if (!isObject(value)) return value;
@@ -61,9 +78,16 @@ function addBlocks(value) {
   return withKinds(object);
 }
 
-/** The record a new one is written next to: it takes its time from it. @typedef {Record<string, unknown>} Near */
+/**
+ * The record a new one is written next to: it takes its time from it.
+ * @typedef {Record<string, unknown>} Near
+ */
 
-/** `records` with one of `unknown` before each and after the last, each kind in turn. @param {Near[]} records @param {((near: Near) => object)[]} unknown */
+/**
+ * `records` with one of `unknown` before each and after the last, each kind in turn.
+ * @param {Near[]} records
+ * @param {((near: Near) => object)[]} unknown
+ */
 function addRecords(records, unknown) {
   const between = records.flatMap((record, place) => [...unknown.filter((_one, i) => i === place % unknown.length).map(one => one(record)), record]);
   return [...between, ...records.slice(-1).flatMap(last => unknown.map(one => one(last)))];
@@ -76,15 +100,29 @@ const at = seconds => new Date(START + seconds * 1000).toISOString();
 // --- Claude Code ---
 
 const usage = { input_tokens: 100, output_tokens: 20, cache_read_input_tokens: 300, cache_creation_input_tokens: 40 };
-/** @param {number} n @param {string} id @param {object} content @param {object} [more] */
+/**
+ * @param {number} n
+ * @param {string} id
+ * @param {object} content
+ * @param {object} [more]
+ */
 const answered = (n, id, content, more) => ({
   type: 'assistant', uuid: `a${n}`, timestamp: at(n), message: { id, role: 'assistant', model: 'claude-opus-4-5', usage, content: [content], ...more },
 });
-/** @param {number} n @param {string} id @param {unknown} content @param {object} [more] */
+/**
+ * @param {number} n
+ * @param {string} id
+ * @param {unknown} content
+ * @param {object} [more]
+ */
 const returned = (n, id, content, more) => ({
   type: 'user', uuid: `r${n}`, timestamp: at(n), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, ...more }] },
 });
-/** @param {string} id @param {string} name @param {object} input */
+/**
+ * @param {string} id
+ * @param {string} name
+ * @param {object} input
+ */
 const used = (id, name, input) => ({ type: 'tool_use', id, name, input });
 
 const claude = [
@@ -114,15 +152,35 @@ const claudeUnknown = [
 
 // --- Codex ---
 
-/** @param {number} n @param {object} payload */
+/**
+ * @param {number} n
+ * @param {object} payload
+ */
 const item = (n, payload) => ({ timestamp: at(n), type: 'response_item', payload });
-/** @param {number} n @param {object} payload */
+/**
+ * @param {number} n
+ * @param {object} payload
+ */
 const event = (n, payload) => ({ timestamp: at(n), type: 'event_msg', payload });
-/** @param {number} n @param {string} role @param {string} text @param {object} [more] */
+/**
+ * @param {number} n
+ * @param {string} role
+ * @param {string} text
+ * @param {object} [more]
+ */
 const message = (n, role, text, more) => item(n, { type: 'message', role, content: [{ type: role === 'user' ? 'input_text' : 'output_text', text }], ...more });
-/** @param {number} n @param {string} id @param {string} name @param {object} args */
+/**
+ * @param {number} n
+ * @param {string} id
+ * @param {string} name
+ * @param {object} args
+ */
 const asked = (n, id, name, args) => item(n, { type: 'function_call', call_id: id, name, arguments: JSON.stringify(args) });
-/** @param {number} n @param {string} id @param {unknown} output */
+/**
+ * @param {number} n
+ * @param {string} id
+ * @param {unknown} output
+ */
 const output = (n, id, output) => item(n, { type: 'function_call_output', call_id: id, output });
 
 const codex = [
@@ -157,9 +215,17 @@ const codexUnknown = [
 
 // --- OpenCode ---
 
-/** @param {number} n @param {string} type @param {object} data */
+/**
+ * @param {number} n
+ * @param {string} type
+ * @param {object} data
+ */
 const row = (n, type, data) => ({ id: `row${n}`, type, seq: n, time_created: START + n * 1000, data });
-/** @param {string} id @param {string} name @param {object} state */
+/**
+ * @param {string} id
+ * @param {string} name
+ * @param {object} state
+ */
 const tool = (id, name, state) => ({ type: 'tool', id, name, state, time: { created: START + 2000, completed: START + 3000 } });
 
 const opencode = [

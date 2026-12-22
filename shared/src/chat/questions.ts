@@ -52,8 +52,8 @@ function rawAnswer(result: string, question: string): string {
   const start = result.indexOf(marker);
   if (start < 0) return '';
   const rest = result.slice(start + marker.length);
-  const end = ANSWER_END.exec(rest)?.index;
-  const answer = end === undefined ? '' : rest.slice(0, end);
+  const end = rest.search(ANSWER_END);
+  const answer = end < 0 ? '' : rest.slice(0, end);
   // How OpenCode and Claude Code say that a question got none.
   return answer === 'Unanswered' || answer === '[No preference]' ? '' : answer;
 }

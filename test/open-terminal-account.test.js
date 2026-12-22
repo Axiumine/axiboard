@@ -12,6 +12,7 @@ const os = require('os');
 const path = require('path');
 const { createClaudeAccounts } = require(srcPaths.file('claude-accounts'));
 const { register } = require(srcPaths.file('app/open-terminal'));
+const { withSetup } = require(srcPaths.file('worktree-setup'));
 const shells = require(srcPaths.file('shell-profiles'));
 const shellEnv = require(srcPaths.file('shell-env'));
 const { encodeProjectPath } = require(srcPaths.file('encode-project-path'));
@@ -72,6 +73,13 @@ test('the account: the command, then the session, then the project, then local.s
   assert.equal(await launch('e', true, { claudeConfigDir: work, preLaunchCmd: 'CLAUDE_CONFIG_DIR=/mine' }), '/mine', 'the command itself');
   assert.equal(sessions.get('c').launchAccount, work);
   assert.equal(sessions.get('c').projectFolder, accounts.folderKey(work, encodeProjectPath(folder)));
+});
+
+test("a worktree's post-create command runs after local.sh and before the CLI, which gets the account all the same", posix, async () => {
+  fs.writeFileSync(localSh, 'FROM_LOCAL=yes\n');
+  project = work;
+  const setup = { command: 'echo "setup $FROM_LOCAL ${CLAUDE_CONFIG_DIR-unset}"', mainPath: folder, worktreePath: folder, branch: 'x' };
+  assert.equal(await withSetup('w', setup, () => launch('w', true)), `setup yes unset\n${work}`);
 });
 
 test('a folder that is not known starts nothing', posix, async () => {

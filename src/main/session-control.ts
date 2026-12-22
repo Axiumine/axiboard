@@ -16,10 +16,12 @@
 // Agents choose the CLI, the model and the effort of a session they start, and
 // whether it runs in a new worktree, never its permissions: every other option
 // comes from its folder's settings, and its prompt is always sent as text (see
-// startingPrompt).
+// startingPrompt, in session-control-worktree.ts).
 
 import path from 'path';
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
+import { carryAnswers, newWorktree, startingPrompt, type CreateWorktree } from './session-control-worktree';
+import type { WorktreeSetup } from './worktree-setup';
 import { LaunchLimits, type LimitSettings } from './launch-limits';
 import { ABSENT_APP, squadNameOf } from './session-control-guards';
 import { createManageControl } from './manage/manage-control';
@@ -101,7 +103,7 @@ export type CallerCheck = { ok: true; callerId: string } | { ok: false; error: s
 
 /** The dependencies of createSessionControl, as far as they are read here. */
 interface SessionControlDeps {
-  launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink }): Promise<{ error?: string; sessionId: string }> };
+  launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink; setup?: WorktreeSetup }): Promise<{ error?: string; sessionId: string }> };
   db: {
     getMeta(id: string): SessionMeta | null | undefined;
     readonly getCachedSessionInfo: (id: string) => CachedSession | null | undefined;
@@ -134,7 +136,7 @@ interface SessionControlDeps {
   wake: (id: string, line: string) => void;
   hasTools: (id: string) => boolean;
   notify: (sessionId: string, sent: SentNotification) => { id: number } | { error: string };
-  createWorktree: (projectId: string, spec: Record<string, unknown>) => Promise<{ error?: string; worktree: { path: string } }>;
+  createWorktree: CreateWorktree;
   carryClaudeAnswers?: (from: string, to: string) => Promise<unknown>;
   /** Where show_ui keeps what it shows (genui-store.ts, the default). */
   genUi?: { save(input: { sessionId: string; projectId: string | null; title: string; source: string }): GenUiRecord };
@@ -159,7 +161,6 @@ const NOT_IN_SQUAD = 'That session is not in your squad.';
 const NO_TOOLS = "That session does not have Axiboard's tools, so it cannot read messages.";
 const NOT_YOURS_TO_STOP = 'You can only stop sessions you started, or that they started.';
 export const STOP_NOT_CONFIRMED = 'Axiboard could not confirm that this session stopped.';
-const NO_REPOSITORY = 'A worktree needs a project folder that is a git repository.';
 const CANCELLED = 'The call was cancelled.';
 const FAILED = 'Axiboard could not complete this call.';
 
@@ -191,17 +192,6 @@ function refuse(message: string): never {
 function checkedPrompt(prompt: string): string {
   if (!prompt.trim() || prompt.includes('\0')) refuse('"prompt" must not be blank or contain NUL characters.');
   return prompt;
-}
-
-/**
- * The prompt as the launcher gets it: a fixed line, then the agent's text
- * untouched. The real CLIs run some first words, options and slash commands
- * (Claude runs "/plan" even after a space or a new line) instead of sending
- * them as text, and a list of those would go out of date. With this line the
- * first thing a CLI reads is the same for every prompt.
- */
-function startingPrompt(prompt: string): string {
-  return `Task:\n${prompt}`;
 }
 
 /** The new session's options: its folder's settings, then the model and the effort the agent chose. */
@@ -447,22 +437,6 @@ export function createSessionControl({
   }
 
   /**
-   * A new worktree of the repository in `folder`, on a new branch, attached to
-   * the project as the Worktrees tab attaches one (design 11): its path.
-   */
-  async function newWorktree(project: Project | null | undefined, folder: string | null, branch: string): Promise<string> {
-    if (!project) refuse(NO_REPOSITORY);
-    let made: Awaited<ReturnType<typeof createWorktree>>;
-    try {
-      made = await createWorktree(project.id, { repoPath: folder, mode: 'new', branch, attach: true });
-    } catch {
-      refuse(NO_REPOSITORY); // worktrees.js: not a repository of the project
-    }
-    if (made.error) refuse(made.error);
-    return made.worktree.path;
-  }
-
-  /**
    * Everything is checked before the launch without waiting for anything, so
    * what was checked is still true. Only a worktree is made, and Claude Code's
    * answers are carried to the new folder, in between, once nothing else can
@@ -488,24 +462,18 @@ export function createSessionControl({
     const name = chooseName(args.name, cli, callerSquadId);
     const link = { launchedBy: caller.id, squadId: callerSquadId || newId(), squadName: name };
     const projectId = project?.id ?? null;
-    const worktreePath = args.worktree === undefined ? null : await newWorktree(project, folder, args.worktree);
+    const made = args.worktree === undefined ? null : await newWorktree(createWorktree, project, { folder, branch: args.worktree, cli }, refuse);
     // A new folder has no settings of its own, so the global ones would apply: the options stay those of the start folder.
     // Claude's own Worktree option would make a second worktree inside this one.
-    if (worktreePath && cli === 'claude') options.worktree = false;
-    const runsIn = worktreePath ?? folder;
+    if (made && cli === 'claude') options.worktree = false;
+    const runsIn = made?.path ?? folder;
     // Claude Code asks some questions once for a folder and keeps the answer there
     // (claude-trust.js): the new session gets its caller's, and does not ask again.
-    if (cli === 'claude') {
-      try {
-        await carryClaudeAnswers(session.projectPath, runsIn);
-      } catch (err) {
-        log.error("[session-control] could not give a new session its caller's answers", err);
-      }
-    }
+    if (cli === 'claude') await carryAnswers(carryClaudeAnswers, session.projectPath, runsIn, log);
     const launched = await launcher.launch({
       mode: 'new', projectPath: runsIn, projectId, trackId, runtime: cli,
-      initialPrompt: startingPrompt(prompt), options,
-    }, { launch: link });
+      initialPrompt: startingPrompt(prompt, made?.setup), options,
+    }, { launch: link, ...(made?.setup && { setup: made.setup }) });
     if (launched.error) refuse(launched.error);
 
     // Either id may have changed during the launch.
@@ -518,7 +486,7 @@ export function createSessionControl({
       db.setSessionLaunch(callerId, { launchedBy, squadId: link.squadId, squadName: LEAD });
     }
     const started = { sessionId, name, projectId, projectName: project?.name ?? null, folder: runsIn, cli };
-    return worktreePath ? { ...started, worktreePath } : started;
+    return made ? { ...started, worktreePath: made.path, ...(made.note && { postCreate: made.note }) } : started;
   }
 
   let lastStart: Promise<unknown> = Promise.resolve();

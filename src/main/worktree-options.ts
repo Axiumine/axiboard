@@ -64,3 +64,8 @@ export function normalizeSettings(raw?: unknown): WorktreeSettings {
     collapsedGroups: isList(source.collapsedGroups) ? source.collapsedGroups.filter((id): id is string => typeof id === 'string' && id.length < 1000).slice(0, 100) : [],
   };
 }
+
+/** What createWorktree says of the post-create command: what it is, and whether it runs for an agent's worktree too. */
+export function postCreateOf({ postCreateCmd, postCreateForAgents }: WorktreeSettings): Pick<WorktreeSettings, 'postCreateCmd' | 'postCreateForAgents'> {
+  return { postCreateCmd, postCreateForAgents };
+}

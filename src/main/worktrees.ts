@@ -26,12 +26,11 @@ import path from 'path';
 import type { Readable } from 'stream';
 import { buildPtyEnv } from './pty-env';
 import { codeOf, fieldsOf, isList } from '../common/unknown-values';
-import { normalizeSettings } from './worktree-options';
+import { normalizeSettings, postCreateOf } from './worktree-options';
 import type { WorktreeSettings } from './worktree-options';
 
-// Its callers know them as this module's.
+/** @public Known as this module's: the tests read them from here, by a path knip does not follow. */
 export { DEFAULT_PATH_TEMPLATE, normalizeSettings } from './worktree-options';
-export type { WorktreeSettings } from './worktree-options';
 
 // --- Shapes of what this module is handed or reads ---
 
@@ -739,7 +738,7 @@ export async function createWorktree(projectId: string, spec: CreateWorktreeSpec
     attached,
     copied,
     warnings,
-    postCreateCmd: settings.postCreateCmd,
+    ...postCreateOf(settings),
   };
 }
 

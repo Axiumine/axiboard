@@ -140,6 +140,10 @@ test('the post-create command for agents is off until it is saved as true, and a
   // As an installed phone saves: the fields it knows, one by one.
   assert.equal(worktrees.setSettings(env.projectId, { postCreateCmd: 'npm ci' }).settings.postCreateForAgents, true);
   assert.equal(worktrees.setSettings(env.projectId, { postCreateForAgents: false }).settings.postCreateForAgents, false);
+  // What start_session reads of them, from the worktree it has made.
+  worktrees.setSettings(env.projectId, { postCreateForAgents: true });
+  const made = await worktrees.createWorktree(env.projectId, { repoPath: env.app, mode: 'new', branch: 'setup' });
+  assert.deepEqual([made.postCreateCmd, made.postCreateForAgents], ['npm ci', true]);
 });
 
 test('a folder name, a template and a path of a repository that is only ".git" are made from what is there, with a name for a ref that has none', (t) => {

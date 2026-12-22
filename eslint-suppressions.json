@@ -3425,9 +3425,6 @@
     }
   },
   "src/main/remote-launch.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -3731,7 +3728,7 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "no-useless-escape": {
       "count": 1

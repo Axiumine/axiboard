@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 
 const sessionConfig = require(srcPaths.file('public/session-config'));
 const { createSessionLauncher } = require(srcPaths.file('remote-launch'));
+const { postCreatePrefix } = require(srcPaths.file('worktree-setup'));
 
 /** A launcher over a recorded openTerminal and a small session cache. */
 function setup({ active = new Map(), openResult = { ok: true } } = {}) {
@@ -209,4 +210,25 @@ test('a launch that another one was faster than says which session is open, unde
     [['older', { launchedAs: 'one', realSessionId: 'older' }]]), answer('two'));
   // It has ended since: there is only the id that was asked for.
   assert.deepEqual(await launchWhile([['two', { launchedAs: 'one', exited: true }]]), answer('one'));
+});
+
+test('the command of a worktree is held for this launch only, never among the options, which are saved and may come from a client', async () => {
+  const prefixes = [];
+  const opened = [];
+  const launcher = createSessionLauncher({
+    openTerminal: async (sessionId, _path, _isNew, options) => {
+      opened.push(options);
+      prefixes.push(postCreatePrefix(sessionId, '/bin/sh', undefined, 'linux'));
+      return { ok: true };
+    },
+    effectiveSettings: () => ({}), sessionConfig, getCachedSession: () => ({ projectPath: '/p/tree', runtime: 'claude' }), activeSessions: new Map(),
+  });
+  const setup = { command: 'npm ci', mainPath: '/p/app', worktreePath: '/p/tree', branch: 'x' };
+  const { sessionId } = await launcher.launch({ mode: 'new', projectPath: '/p/tree' }, { setup });
+  assert.match(prefixes[0], /'npm ci'/);
+  assert.equal(JSON.stringify(opened[0]).includes('npm ci'), false);
+  // The session died during the command and is started again, then a client writes a setup of its own.
+  await launcher.launch({ mode: 'resume', sessionId });
+  await launcher.launch({ mode: 'new', projectPath: '/p/tree', options: { setup } });
+  assert.deepEqual(prefixes.slice(1), ['', '']);
 });

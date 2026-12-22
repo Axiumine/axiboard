@@ -17,7 +17,7 @@ import type { HcPty } from '../hc-engine'; import type { PlanChoice } from '../o
 import type * as SessionLaunchModule from '../session-launch';
 import type * as ShellProfilesModule from '../shell-profiles';
 import type { TerminalActivity } from '../terminal-activity';
-import { launchEngineOf, sessionLaunches } from './session-launches'; import { fieldOf, messageIn, saidBy, present } from '../../common/unknown-values';
+import { launchEngineOf, sessionLaunches } from './session-launches'; import { fieldOf, messageIn, saidBy, present } from '../../common/unknown-values'; import { postCreatePrefix } from '../worktree-setup';
 
 /** What a session's PTY is started with: node-pty's options, of which herdr-core takes the size, the folder and the environment. */
 export interface SessionPtyOptions {
@@ -602,7 +602,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
         const proxyPrefix = given ? loopbackProxyPrefix(shell, given.proxyBypass) : '';
         const accountPrefix = (account ? claudeAccountPrefix(shell, accounts.configDir(account)) : '')
           + (conversation ? claudeConversationPrefix(shell, accounts.configDir(conversation.account), conversation.transcript) : '');
-        claudeCmd = envPrefix + accountPrefix + proxyPrefix + claudeCmd;
+        claudeCmd = envPrefix + postCreatePrefix(sessionId, shell, given?.env) + accountPrefix + proxyPrefix + claudeCmd;
         if (envPrefix) log.info(`[env] ${sessionId} sources ${envFiles.join(', ')}`);
 
         if (mcpServer) claudeCmd += ' --ide';

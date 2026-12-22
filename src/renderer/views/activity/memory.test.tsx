@@ -108,6 +108,9 @@ describe('Restore memory.md', () => {
     await show();
     await press('Restore memory.md');
     expect(restoreMemory).toHaveBeenCalledWith('p1', COPY.name, 'abc');
+    // A restore that worked is not told in the colour of a warning.
+    expect(screen.getByRole('status')).toHaveClass('ac-muted');
+    expect(screen.getByRole('status')).not.toHaveClass('ac-reason');
     expect(screen.getByRole('status').textContent).toBe('memory.md was restored. What it held is in .axiboard-backup/memory-before-restore-1.md.');
     restoreMemory.mockResolvedValueOnce({ saved: null });
     await press('Restore memory.md');

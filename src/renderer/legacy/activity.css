@@ -92,7 +92,7 @@ ul.ac-card { padding: 4px 0; }
 .ac-row-bar { flex: 0 0 70px; height: 4px; border-radius: 2px; background: var(--axc-plain-ffffff0f); overflow: hidden; }
 .ac-row-bar > span { display: block; height: 100%; background: rgb(from var(--accent) r g b / 0.6); }
 .ac-row-num { flex: 0 0 auto; min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: var(--axc-plain-9090a8); white-space: nowrap; }
-.ac-row-output { min-width: 66px; }
+.ac-row-output { min-width: 76px; }
 .ac-row-num.is-error, .is-error { color: var(--axc-plain-e36a78); }
 
 /* --- Sessions and their timelines --- */

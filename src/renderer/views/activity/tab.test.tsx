@@ -86,6 +86,17 @@ describe('ActivityTab', () => {
     expect(screen.getByRole('button', { name: /Fix the export/, expanded: true })).toBeInTheDocument();
   });
 
+  test('a large output shows where it happened, and one of a session the list does not hold opens its conversation', async () => {
+    const largest = [{ ...makeAction({ id: 9, sessionId: 'old', callId: 'c9', outputChars: 30_000 }), title: 'Old session' }];
+    getActivity.mockResolvedValue(makeOverview({ largest }));
+    await open();
+    const section = must(screen.getByRole('heading', { name: 'Largest outputs' }).closest<HTMLElement>('section'));
+    fireEvent.click(within(section).getByRole('button', { name: 'Old session' }));
+    expect(opened.conversation.mock.lastCall).toEqual(['old', 'Old session']);
+    fireEvent.click(within(section).getByRole('button', { name: 'Show' }));
+    expect(opened.conversation.mock.lastCall).toEqual(['old', 'Old session', { id: 'c9', at: must(largest[0]).at }]);
+  });
+
   test('a project that keeps no sizes, or with none yet, has no section of them', async () => {
     getActivity.mockResolvedValue(makeOverview({ largest: [] }));
     await open();

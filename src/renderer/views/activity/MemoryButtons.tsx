@@ -83,7 +83,7 @@ export function MemoryButtons({ projectId }: Readonly<{ projectId: string }>): R
       </button>
       {copies > 0 ? <button type="button" className="ws-ghost ac-memory-restore" disabled={busy !== null} onClick={() => { void run('restore'); }}>Restore memory.md</button> : null}
       {said !== null && 'error' in said ? <span className="ac-error ac-review-error" role="alert">{said.error}</span> : null}
-      {said !== null && 'done' in said ? <span className="ac-reason ac-memory-done" role="status">{said.done}</span> : null}
+      {said !== null && 'done' in said ? <span className="ac-muted ac-memory-done" role="status">{said.done}</span> : null}
     </>
   );
 }

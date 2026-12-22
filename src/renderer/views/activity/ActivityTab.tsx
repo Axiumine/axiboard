@@ -52,7 +52,7 @@ function Sections({ project, overview, period, round }: Readonly<{ project: PPro
       {settings.review ? <ReviewsSection reviews={reviews} /> : null}
       {settings.cost && usage.length > 0 ? <CostSection usage={usage} weeks={weeks} /> : null}
       <ToolsSection tools={tools} showOutput={largest !== undefined} commands={commands} onTool={tool => search({ ...NO_FILTER, tool })} onCommand={text => search({ ...NO_FILTER, text })} />
-      {largest === undefined || largest.length === 0 ? null : <LargestOutputs actions={largest} onOpenSession={openSession} />}
+      {largest === undefined || largest.length === 0 ? null : <LargestOutputs actions={largest} sessions={sessions} onOpenSession={openSession} />}
       <SessionsSection projectId={project.id} sessions={sessions} showCost={settings.cost} open={open} round={round} onToggle={id => setOpen(before => (before.includes(id) ? before.filter(one => one !== id) : [...before, id]))} />
       <SearchSection projectId={project.id} tools={tools} sessions={sessions} filter={filter} onFilter={setFilter} since={since} onOpenSession={openSession} round={round} />
     </>

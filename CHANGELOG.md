@@ -52,6 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Software factory: the approver takes each acceptance criterion as not met until it finds the evidence.
 - Worktrees, "Remove merged" also lists the branches merged with a squash or a rebase, and those whose pull request GitHub merged, and says how each is known. It checks each again right before removing it, and keeps one that got new commits meanwhile.
 
+### Removed
+
+- Intel Macs are no longer supported: Axiboard and Axiboard Remote for macOS are for Apple silicon only. An Axiboard already installed on an Intel Mac keeps working, but cannot install this version or a later one.
+
 ### Fixed
 
 - Axiboard no longer closes on its own (out of memory) when a phone or Axiboard Remote opens or follows a very long session. The device was sent all it had missed in one answer, hundreds of megabytes at times, and asked again after each failure. An answer to a device now holds 4 MB of a conversation at most, so that a slow link (a tunnel) keeps up with it, and one to the Chat on the computer 8 MB: past that comes the latest part, with the rest under the earlier messages. An answer that cannot be sent is an error of that request and no longer ends the connection.

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Builds Axiboard Remote's installers into dist/desktop, with electron-builder:
 //
-//   npm run desktop:build:mac      a dmg and a zip, for Apple silicon and Intel (on a Mac)
+//   npm run desktop:build:mac      a dmg and a zip, for Apple silicon (on a Mac)
 //   npm run desktop:build:win      an installer, for x64 and arm64
 //   npm run desktop:build:linux    an AppImage, a deb and a pacman package, x64 (the pacman one needs bsdtar)
 //

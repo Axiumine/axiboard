@@ -29,7 +29,7 @@ const { gitMqTarget, checkoutSource, GIT_MQ_REV, LOCK } = require(path.join(__di
 /** @typedef {import('./after-pack-git-mq').Run} Run */
 
 const LIST = path.join(__dirname, 'git-mq', 'crates.json');
-const TARGETS = ['darwin', 'linux'].flatMap(platform => ['arm64', 'x64'].map(arch => String(gitMqTarget(platform, arch))));
+const TARGETS = [['darwin', 'arm64'], ['linux', 'arm64'], ['linux', 'x64']].map(([platform = '', arch = '']) => String(gitMqTarget(platform, arch)));
 
 /**
  * A crate of cargo metadata, as far as this file reads it.

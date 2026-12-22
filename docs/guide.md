@@ -965,16 +965,15 @@ Every build command runs `npm run bundle` first (the main process, the pages and
 
 ```bash
 npm run build           # current platform
-npm run build:mac       # DMG + zip (arm64 + x64)
+npm run build:mac       # DMG + zip (Apple silicon; Intel Macs are not supported)
 npm run build:win       # NSIS installer (x64 + arm64)
 npm run build:linux     # AppImage + deb + pacman (x64 + arm64)
 ```
 
-**Rust, for macOS and Linux builds.** Each compiles git-mq, the program of the merge queue (`scripts/after-pack-git-mq.js`), and stops when it cannot. Install Rust with [rustup](https://rustup.rs) and add, once, the target of each arch you build (`build:linux` wants a static musl program, on a Linux of the same arch too):
+**Rust, for macOS and Linux builds.** Each compiles git-mq, the program of the merge queue (`scripts/after-pack-git-mq.js`), and stops when it cannot. Install Rust with [rustup](https://rustup.rs) and, for `build:linux`, add once the target of each arch you build (it wants a static musl program, on a Linux of the same arch too):
 
 ```bash
-rustup target add x86_64-apple-darwin aarch64-apple-darwin               # build:mac
-rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl   # build:linux
+rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 ```
 
 For the Linux arch that is not the computer's, cargo needs a linker for it as well. `AXIBOARD_SKIP_GIT_MQ=1` builds without git-mq; the app then uses one installed on the computer. A Windows build needs none of this.

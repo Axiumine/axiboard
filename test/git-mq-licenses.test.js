@@ -123,7 +123,7 @@ test('writing the list asks cargo about every target, with a new lock file when 
   const read = (args, cwd) => { asked.push(args.at(-1)); locks.push(fs.readFileSync(path.join(cwd, 'Cargo.lock'), 'utf8')); return answer; };
   assert.equal(writeList({ run, read, env: {}, lock, out }).crates.length, 1);
   assert.deepEqual(asked, TARGETS);
-  assert.equal(TARGETS.length, 4);
+  assert.deepEqual(TARGETS, ['aarch64-apple-darwin', 'aarch64-unknown-linux-musl', 'x86_64-unknown-linux-musl']);
   assert.equal(locks[0], 'old\n');
   writeList({ update: true, run, read, env: {}, lock, out });
   assert.equal(fs.readFileSync(lock, 'utf8'), 'new\n');

@@ -10,6 +10,7 @@ import type Database from 'better-sqlite3';
 import fs from 'node:fs';
 import type { OldData } from '../../../shared/src/maintenance-types';
 import { present } from '../../common/present';
+import { SessionPullRequests } from '../session-pull-requests';
 import { OPENCODE } from './sources';
 import { dayOf } from './store';
 
@@ -26,6 +27,7 @@ export function giveUpProject(db: Database.Database, projectId: string, sessionI
     giveUp.run(id);
     unlink.run(id, id);
   }
+  new SessionPullRequests(db).forget(sessionIds);
   for (const table of ['activity_off', 'activity_reviews', 'activity_since', 'session_handoffs']) db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`).run(projectId);
 }
 

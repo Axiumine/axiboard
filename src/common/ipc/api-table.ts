@@ -467,6 +467,11 @@ export const API_TABLE = {
   planHandoff: { kind: 'invoke', channel: 'plan-handoff', args: ['sessionId'] },
   writeHandoff: { kind: 'invoke', channel: 'write-handoff', args: ['sessionId'] },
   onHandoffsChanged: { kind: 'on', channel: 'handoffs-changed', args: [] },
+  // The pull requests of the sessions (src/main/app/session-pull-requests-wiring.ts, src/common/ipc/session-pull-requests-api.d.ts).
+  getSessionPullRequests: { kind: 'invoke', channel: 'get-session-pull-requests', args: [] },
+  linkPullRequest: { kind: 'invoke', channel: 'link-pull-request', args: ['sessionId', 'address'] },
+  unlinkPullRequest: { kind: 'invoke', channel: 'unlink-pull-request', args: ['sessionId', 'url'] },
+  onSessionPullRequestsChanged: { kind: 'on', channel: 'session-pull-requests-changed', args: [] },
   // The room the database takes (src/main/maintenance/ipc.ts, src/common/ipc/maintenance-api.d.ts).
   getDatabaseSpace: { kind: 'invoke', channel: 'get-database-space', args: [] },
   compactDatabase: { kind: 'invoke', channel: 'compact-database', args: [] },

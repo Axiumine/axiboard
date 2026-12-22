@@ -9,9 +9,10 @@ import { forgetBefore, forgetGone } from '../activity/forget';
 import type { CompactResult } from '../../../shared/src/maintenance-types';
 import { messageOf } from '../../common/unknown-values';
 import { compact, mergeSearch } from './compact';
+import { findPullRequests } from './find-pull-requests';
 
 /** What the worker is asked for. */
-export type MaintenanceJob = { kind: 'compact' } | { kind: 'merge-search' } | { kind: 'forget-gone' } | { kind: 'forget-before'; sessionIds: string[]; before: string };
+export type MaintenanceJob = { kind: 'compact' } | { kind: 'merge-search' } | { kind: 'forget-gone' } | { kind: 'forget-before'; sessionIds: string[]; before: string } | { kind: 'find-pull-requests' };
 
 /** What came of it: `error` says why it was not done, in words for the user. */
 export type MaintenanceResult = { error: string } | { compacted: CompactResult & { ms: number } } | { done: true };
@@ -28,6 +29,7 @@ async function run(db: Database.Database, job: MaintenanceJob): Promise<Maintena
   }
   if (job.kind === 'merge-search') await mergeSearch(db, rest);
   else if (job.kind === 'forget-gone') await forgetGone(db, rest);
+  else if (job.kind === 'find-pull-requests') await findPullRequests(db, rest);
   else await forgetBefore(db, job, rest);
   return { done: true };
 }

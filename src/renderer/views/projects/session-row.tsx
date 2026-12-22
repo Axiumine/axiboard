@@ -8,6 +8,7 @@
 import { useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement, ReactNode } from 'react';
 import { ContextMeter } from '../../ui/ContextMeter';
+import { PullRequestMark } from '../../ui/PullRequestMark';
 import { QuietMark } from '../../ui/QuietMark';
 import { cliCanFork, escapeHtml, formatDate } from '../../ui/utils';
 import type { HelpersEnv } from './env';
@@ -172,7 +173,7 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
     return (
       <>
         <span className="pane-title">{model.title}</span>
-        <span className="pane-meta">{htmlNodes(model.metaHtml)}<ContextMeter sessionId={model.id} /><QuietMark sessionId={model.id} /></span>
+        <span className="pane-meta">{htmlNodes(model.metaHtml)}<ContextMeter sessionId={model.id} /><QuietMark sessionId={model.id} /><PullRequestMark sessionId={model.id} /></span>
         {model.archive && !noArchive ? (
           <button type="button" className="pane-row-archive" title={model.archiveTitle} onClick={handlers.onArchive}>
             {htmlNodes(model.dismissible ? env.PICONS.x(12) : env.PICONS.archive(12))}

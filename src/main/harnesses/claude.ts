@@ -38,6 +38,7 @@ interface TranscriptEntry {
   slug?: string;
   customTitle?: string;
   aiTitle?: string;
+  prUrl?: string;
   forkedFrom?: { sessionId?: string } | null;
   message?: string | { content?: string | (ContentBlock | null)[] } | null;
 }
@@ -63,6 +64,8 @@ interface ParseState {
   aiTitle: string | null;
   firstTimestamp: string | null;
   lastTimestamp: string | null;
+  /** What this reading found: those of before are kept (session-pull-requests.ts). */
+  pullRequests: Set<string>;
 }
 
 const id = 'claude';
@@ -294,20 +297,18 @@ function hashHead(fd: number, stat: Stats): string {
 /** Accumulator. Every field is either a first-occurrence or a running total,
  *  which is what makes resuming mid-file valid. */
 function emptyState(): ParseState {
-  return { summary: '', messageCount: 0, textParts: [], windows: emptyMessageWindows(), slug: null, customTitle: null, aiTitle: null, firstTimestamp: null, lastTimestamp: null };
+  return { summary: '', messageCount: 0, textParts: [], windows: emptyMessageWindows(), slug: null, customTitle: null, aiTitle: null, firstTimestamp: null, lastTimestamp: null, pullRequests: new Set() };
 }
 
 function stateFrom(prev: SessionRow): ParseState {
   return {
+    ...emptyState(),
     summary: prev.summary || '',
     messageCount: prev.messageCount || 0,
     textParts: prev.textContent ? [prev.textContent] : [],
     windows: parseMessageWindows(prev),
-    slug: prev.slug || null,
-    customTitle: prev.customTitle || null,
-    aiTitle: prev.aiTitle || null,
-    firstTimestamp: prev.firstTimestamp || null,
-    lastTimestamp: prev.lastTimestamp || null,
+    slug: prev.slug || null, customTitle: prev.customTitle || null, aiTitle: prev.aiTitle || null,
+    firstTimestamp: prev.firstTimestamp || null, lastTimestamp: prev.lastTimestamp || null,
   };
 }
 
@@ -323,12 +324,11 @@ function applyLine(line: string, st: ParseState): void {
   if (entry.slug && !st.slug) st.slug = entry.slug;
   if (entry.type === 'custom-title' && entry.customTitle) st.customTitle = entry.customTitle;
   if (entry.type === 'ai-title' && entry.aiTitle) st.aiTitle = entry.aiTitle;
+  if (entry.type === 'pr-link' && entry.prUrl) st.pullRequests.add(entry.prUrl);
 
   const isConversationMessage = entry.type === 'user' || entry.type === 'assistant' ||
     (entry.type === 'message' && (entry.role === 'user' || entry.role === 'assistant'));
-  if (isConversationMessage) {
-    st.messageCount++;
-  }
+  if (isConversationMessage) st.messageCount++;
 
   const msg = entry.message;
   const text = typeof msg === 'string' ? msg :
@@ -396,7 +396,7 @@ function readSessionFile(filePath: string, folder: string, projectPath: string |
       fileMtime, // an ISO string, see canResume
       messageCount: st.messageCount, textContent: st.textParts.join('\n'),
       ...messageWindowColumns(st.windows),
-      slug: st.slug, customTitle: st.customTitle, aiTitle: st.aiTitle,
+      slug: st.slug, customTitle: st.customTitle, aiTitle: st.aiTitle, pullRequests: [...st.pullRequests],
       firstTimestamp: st.firstTimestamp, lastTimestamp: st.lastTimestamp,
       headHash,
       // A complete JSON value without a newline is displayed but cannot be

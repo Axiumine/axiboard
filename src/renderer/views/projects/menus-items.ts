@@ -19,6 +19,7 @@ import { terminalFolders } from './terminal-folders';
 import { vcsMenuItems } from './vcs-menu';
 import type { LaunchTarget, PProject, PSession, PTrack } from './types';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
+import { pullRequestMenuItems } from '../sidebar/pull-request-menu';
 
 /**
  * Every folder a terminal can open in from a project launch menu. Keep the
@@ -297,6 +298,7 @@ export function sessionMenuItems(session: PSession): MenuItem[] {
   const launchItems = E.launchMenuItems ? E.launchMenuItems(session, E.currentLaunchIndex(), E.selectSession) : [];
   const all: MenuEntry[] = [
     ...sessionActions,
+    ...pullRequestMenuItems(session),
     sessionActions.length && launchItems.length ? { sep: true } : null,
     ...launchItems,
     (sessionActions.length || launchItems.length) && moveItems.length ? { sep: true } : null,

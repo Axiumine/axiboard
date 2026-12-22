@@ -105,6 +105,10 @@
                   "click": "fn"
                 },
                 {
+                  "label": "Link pull request…",
+                  "click": "fn"
+                },
+                {
                   "sep": true
                 },
                 {

@@ -11164,6 +11164,24 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
   color: var(--axc-plain-f0a050);
 }
 
+/* ---- The pull request of a session (ui/PullRequestMark.tsx) ---- */
+.pr-mark {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  color: var(--axc-plain-7a7a90);
+}
+.pr-mark:hover { text-decoration: underline; }
+.pr-mark.is-open { color: var(--axc-plain-74cf86); }
+.pr-mark.is-trouble { color: var(--axc-plain-e36a78); }
+.pr-mark.is-merged { color: var(--axc-plain-b48cf0); }
+
 /* ---- A session's context (ui/ContextMeter.tsx) ---- */
 .context-meter {
   display: inline-flex;
@@ -11191,10 +11209,10 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 /* A project's session row is too narrow for the bar: the share and its colour say as much. */
 .pane-meta > .context-meter > .context-meter-track { display: none; }
 /* A session row with a meter: the tags, the date and the count end in an ellipsis to leave it whole. */
-.pane-meta:has(> :is(.context-meter, .quiet-mark)) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter):not(.quiet-mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pane-meta:has(> :is(.context-meter, .quiet-mark)) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }
+.pane-meta:has(> :is(.context-meter, .quiet-mark, .pr-mark)) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter):not(.quiet-mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pane-meta:has(> :is(.context-meter, .quiet-mark, .pr-mark)) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }
 /* A card's footer: between the status and the time. */
-.grid-card-footer > :is(.context-meter, .quiet-mark) { order: 1; }
+.grid-card-footer > :is(.context-meter, .quiet-mark, .pr-mark) { order: 1; }
 .grid-card-footer > span:nth-child(2) { order: 2; }
 /* The chat's header: one quiet line over the conversation. */
 .quiet-mark.chat-context { padding: 4px 18px 0; text-align: right; }

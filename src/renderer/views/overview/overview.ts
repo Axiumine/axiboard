@@ -80,9 +80,7 @@
 // wraps (showSessionNow). The calls between this module's own functions go through
 // `own` at call time, so one that a test replaced is the one that runs.
 import { createElement } from 'react';
-import type {
-  OverviewCard, OverviewContext, OverviewGroup, OverviewLifecycle, OverviewPrefs,
-} from './session-overview-model';
+import type { OverviewCard, OverviewContext, OverviewGroup, OverviewLifecycle, OverviewPrefs } from './session-overview-model';
 import type { ViewSession } from '../../../../shared/src/session-view-model';
 import type { PSession } from '../projects/types';
 import type { MenuItem } from '../../ui/menu-model';
@@ -99,8 +97,8 @@ import {
 } from '../../app/shell/state';
 import { terminalRegistry } from '../../terminal/registry';
 import { sessionStep } from '../../app/shortcuts/bindings';
-import { fitAndScroll, platformIsMac, showSession, wrapShowSession } from '../../terminal/terminal-manager';
-import type { ShowSessionFn } from '../../terminal/terminal-manager';
+import { fitAndScroll, platformIsMac, showSession, wrapShowSession, type ShowSessionFn } from '../../terminal/terminal-manager';
+import { pullRequestsOf } from '../../state/session-pull-requests';
 import { openContextMenu, showContextMenu } from '../../ui/context-menu';
 import { ICONS, PICONS } from '../../ui/icons';
 import { formatDate } from '../../ui/utils';
@@ -771,6 +769,7 @@ export function overviewContext({ resort, docked = [] }: { resort: boolean; dock
     folderOf: own.overviewFolderOf,
     projectOf: own.overviewProjectOf,
     launchGroupOf: session => launchGroupOf(session, currentLaunchIndex()),
+    pullRequestsOf,
     // A project's Cards: no project to filter, group or sort by (SessionViewModel.scopeView).
     inProject: !!overviewScope,
     searchIds: getOverviewSearch()?.ids ?? null,

@@ -36,6 +36,10 @@
             "click": "fn"
           },
           {
+            "label": "Link pull request…",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -150,6 +154,10 @@
           {
             "label": "Continue in…",
             "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
             "click": "fn"
           },
           {
@@ -279,6 +287,10 @@
             "click": "fn"
           },
           {
+            "label": "Link pull request…",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -402,6 +414,10 @@
           {
             "label": "Continue in…",
             "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
             "click": "fn"
           },
           {
@@ -531,6 +547,10 @@
             "click": "fn"
           },
           {
+            "label": "Link pull request…",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -651,6 +671,10 @@
           {
             "label": "Continue in…",
             "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
             "click": "fn"
           },
           {
@@ -856,6 +880,10 @@
             "click": "fn"
           },
           {
+            "label": "Link pull request…",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -970,6 +998,10 @@
           {
             "label": "Continue in…",
             "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
             "click": "fn"
           },
           {
@@ -1094,6 +1126,10 @@
           {
             "label": "Continue in…",
             "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
             "click": "fn"
           },
           {

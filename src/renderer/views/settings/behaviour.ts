@@ -33,7 +33,7 @@ export const CONTROL_IDS: Record<string, string> = {
   agentTextComputer: 'sv-agent-text-computer', agentTextPhone: 'sv-agent-text-phone',
   notificationsNumber: 'sv-notifications-number', notificationsArchiveDays: 'sv-notifications-archive-days', notificationsDeleteDays: 'sv-notifications-delete-days',
   showContextUsage: 'sv-show-context-usage',
-  quietSessions: 'sv-quiet-sessions',
+  quietSessions: 'sv-quiet-sessions', sessionPullRequests: 'sv-session-pull-requests',
   skillUsage: 'sv-skill-usage',
   scheduleConditions: 'sv-schedule-conditions',
   scheduleTemplates: 'sv-schedule-templates',

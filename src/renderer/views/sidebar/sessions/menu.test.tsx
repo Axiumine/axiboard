@@ -39,7 +39,7 @@ test('a stopped session menu: resume first, then rename, copy, messages, move, a
   const rename = vi.fn();
   const s = session();
   const items = sessionMoreMenuItems(s, { anchor, rename });
-  expect(labels(items)).toEqual(['Resume with config…', 'Rename session', 'Copy session ID', 'View messages', 'Continue in…', 'Move to project…', 'Launched by x']);
+  expect(labels(items)).toEqual(['Resume with config…', 'Rename session', 'Copy session ID', 'View messages', 'Continue in…', 'Move to project…', 'Link pull request…', 'Launched by x']);
   expect(env.launchMenuItems).toHaveBeenCalledWith(s, 'index', env.selectSession);
   items[0]?.onClick?.();
   items[1]?.onClick?.();
@@ -58,7 +58,7 @@ test('a stopped session menu: resume first, then rename, copy, messages, move, a
 test('a running session has no resume item', () => {
   running.ids.add('s1');
   const items = sessionMoreMenuItems(session(), { anchor: document.body, rename: vi.fn() });
-  expect(labels(items)).toEqual(['Rename session', 'Copy session ID', 'View messages', 'Continue in…', 'Move to project…', 'Launched by x']);
+  expect(labels(items)).toEqual(['Rename session', 'Copy session ID', 'View messages', 'Continue in…', 'Move to project…', 'Link pull request…', 'Launched by x']);
 });
 
 test('a terminal session has no messages, move or resume', () => {

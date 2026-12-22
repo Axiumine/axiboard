@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stop on a Claude, Codex or terminal session now ends what the session started too, also a child that ignores the hangup, as the Task Manager's Stop does.
 - Claude accounts on macOS: a folder written once with a final slash and once without no longer shows its usage as n/a.
 - Projects Folder now refuses a path that is not a full one on this computer, such as a Windows path on macOS or Linux, instead of creating projects in an unexpected place.
+- OpenCode and Codex sessions show up and are followed live also when the CLI's database or sessions folder is made while the app is open, as on its first run.
 
 ## [1.24.6] - 2026-12-22
 

@@ -131,7 +131,7 @@ const { scanOpencodeLocal }: { scanOpencodeLocal: CatalogScanner<typeof import('
 const sessionVersion = require('./session-version') as typeof import('./session-version'); const versionsFor: VersionsFor = sessionVersion.versionsFor;
 const { PREVIEW_SCHEME, PREVIEW_SCHEMES, handlePreviewAssetRequest } = require('./preview-assets') as typeof import('./preview-assets');
 protocol.registerSchemesAsPrivileged(PREVIEW_SCHEMES);
-const { createTaskManager } = require('./task-manager') as typeof import('./task-manager'); import { commandEnvFiles } from './command-env-files'; import { createMessageSearch } from './message-search';
+const { createTaskManager } = require('./task-manager') as typeof import('./task-manager'); import { commandEnvFiles } from './command-env-files'; import { createMessageSearch } from './message-search'; import { watchLateHarnesses } from './app/late-harness-watch';
 const { createProcessMonitor } = require('./process-monitor') as typeof import('./process-monitor');
 
 // --- The app's own updates, from one release to the next (app-updates.ts) ---
@@ -1972,10 +1972,10 @@ const { resolvePendingLaunches, sweepPendingLaunches, pendingLaunchTags, hasPend
 // <YYYY>/<MM>/<DD>/<file>. Both end up calling refreshFolder with a folder key.
 // The watchers (app/harness-watchers.ts) read main.js's state when they start,
 // on each event and when a pass runs.
-const { stopHarnessWatchers, startHarnessWatchers } = require('./app/harness-watchers').createHarnessWatchers(() => ({
+const { stopHarnessWatchers, startHarnessWatchers } = watchLateHarnesses(require('./app/harness-watchers').createHarnessWatchers, () => ({
   fs, path, availableHarnesses, harnessEnabled, getHarnessForFolder, hasPendingLaunches, resolvePendingLaunches,
   pendingLaunchTags, sessionCache, refreshFolder, refreshHarnessTitles, notifyRendererProjectsChanged, opencodeTools, log,
-  setTimeout, clearTimeout,
+  setTimeout, clearTimeout, allHarnesses, emit,
 }));
 
 // --- IPC: the licences of the app and of what it ships, by the id of a document ---

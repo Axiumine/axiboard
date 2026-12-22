@@ -20,7 +20,7 @@ interface Watcher extends Closable {
 }
 
 /** A CLI's sessions as the watchers read them (harnesses/). */
-interface WatchedHarness {
+export interface WatchedHarness {
   id: string;
   folderPrefix: string | null;
   sessionsRoot(): string;

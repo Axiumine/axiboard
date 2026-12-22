@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OpenCode: a first prompt that starts with a dash now reaches the session instead of being read as an option.
 - "Continue in…" tells the new session that the last turn may have stopped halfway, so it checks before running a command again.
 - Windows: uninstalling no longer leaves an empty registry key for Axiboard under Applications.
+- Actions: the Workflow file tab of a finished run shows the file as soon as it is read, instead of staying on “Reading the workflow file…” until something else redraws the page.
 
 ## [1.24.6] - 2026-12-22
 

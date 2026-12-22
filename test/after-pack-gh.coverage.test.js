@@ -166,6 +166,7 @@ test('the cache is where the platform keeps caches unless GH_CACHE says otherwis
     delete process.env.GH_CACHE;
     delete process.env.XDG_CACHE_HOME;
     delete process.env.LOCALAPPDATA;
+    setPlatform('linux');
     seed(path.join(dir, '.cache', 'axiboard', 'gh'));
     assert.equal((await gh.fetchGh(LINUX)).bin, path.join(dir, '.cache', 'axiboard', 'gh', gh.GH_VERSION, 'linux_amd64', 'gh'));
     process.env.XDG_CACHE_HOME = path.join(dir, 'xdg');

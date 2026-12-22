@@ -219,6 +219,27 @@ test('a session that continues another reads that one and no other, at the narro
   assert.match(await app.refused('search_actions', { sessionId: 'neighbour' }, 'child'), /not in your squad/);
 });
 
+test('a session that changed id before it was continued is read as the one that was chosen, at every level', async () => {
+  for (const agentSessionsRead of ['squad', 'project']) {
+    const { app, world, service } = await setup({ agentSessionsRead });
+    world.messages.neighbour = [{ role: 'user', text: 'chosen' }];
+    world.messages.branch = [{ role: 'user', text: 'branched' }];
+    // As the app does at a /branch: the live state and the rows first, then the event.
+    world.live.set('branch', { ...world.live.get('neighbour'), sessionId: 'branch' });
+    world.live.delete('neighbour');
+    world.cached.set('branch', { ...world.cached.get('neighbour'), sessionId: 'branch' });
+    world.rows.set('branch', { ...world.rows.get('neighbour'), sessionId: 'branch' });
+    app.control.onLiveEvent('session-forked', ['neighbour', 'branch']);
+    service.store.addHandoff({ sessionId: 'lead', fromSessionId: 'neighbour', projectId: 'app', title: 'Before', at: at(1) });
+    const read = async sessionId => (await app.control.call('lead', 'read_session', { sessionId })).value;
+    assert.deepEqual(await read('neighbour'), world.messages.neighbour, agentSessionsRead);
+    assert.equal((await app.use('search_actions', { sessionId: 'neighbour' })).actions.length, 2, agentSessionsRead);
+    // A change after the link is followed, as the link follows it (activity/store.ts, changeHandoffId).
+    service.store.changeHandoffId('neighbour', 'branch');
+    assert.deepEqual(await read('neighbour'), world.messages.branch, agentSessionsRead);
+  }
+});
+
 test('the three tools are described for the agents that read them', () => {
   const tools = Object.fromEntries(MANAGE_TOOLS.map(tool => [tool.name, tool]));
   assert.deepEqual(Object.keys(tools.search_actions.inputSchema.properties).sort(), ['after', 'failed', 'limit', 'project', 'sessionId', 'since', 'text', 'tool', 'until']);

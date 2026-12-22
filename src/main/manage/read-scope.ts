@@ -58,6 +58,17 @@ export class ReadScope {
     return level === 'project' && this.sameProject(callerId, id);
   }
 
+  /**
+   * The id to read of a session the caller named `givenId`, which is `id` now; null when it may read neither. One
+   * that was given it under `givenId` and not under `id` had it given after the change: it reads what it was given,
+   * which for a branch or an accepted plan is another conversation than the one under `id`.
+   */
+  idToRead(callerId: string, givenId: string, id: string): string | null {
+    const { isGiven } = this.deps;
+    if (isGiven?.(callerId, givenId) && !isGiven(callerId, id)) return givenId;
+    return this.mayRead(callerId, id) ? id : null;
+  }
+
   /** Whether it may read every session of a project, also one that is in no list any more: Claude Code has deleted its transcript. */
   mayReadProject(callerId: string, projectId: string | null): boolean {
     return this.level(callerId) !== 'squad' && this.mayLookInto(callerId, projectId);

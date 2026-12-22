@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import type { QueryClient } from '@tanstack/react-query';
 
+import { atMostEvery } from '@axiboard/shared/at-most-every';
 import { queryClient } from '@/remote/query';
 
 /**
@@ -15,3 +16,22 @@ export function refreshSessionLists(client: QueryClient = queryClient): Promise<
     client.invalidateQueries({ queryKey: ['project-tree'] }),
   ]);
 }
+
+/** How long the lists rest once read, while sessions write. */
+export const LISTS_REST_MS = 10_000;
+
+/**
+ * The lists of sessions, projects and worktrees, read again after a change on the computer. A session that works
+ * reports one every second, and each list comes whole: they are read at once, then once per rest. The open chat and
+ * the marks of the sessions do not wait for them.
+ */
+export const listRefresh = atMostEvery({
+  run: () => {
+    void refreshSessionLists();
+    // Worktree changes reach phones only through projects-changed (remote-worktrees.js).
+    void queryClient.invalidateQueries({ queryKey: ['worktrees'] });
+  },
+  restMs: LISTS_REST_MS,
+  timers: { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>) },
+  onError: (err) => console.error('Could not read the lists again:', err),
+});

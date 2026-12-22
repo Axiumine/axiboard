@@ -103,6 +103,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - Tasks that `schedule-*.md` files bring arrive turned off, with a notification: a file that anything can write no longer starts a session by itself.
+- Mobile app access: a connected phone or Axiboard Remote no longer keeps the computer busy while sessions work. Each device asked for the lists of sessions after every change, up to once a second, and for each of them the computer checked the folders of every session again, which could report one more change. The computer now checks them once every 30 seconds at most (what a session writes is still seen at once), and the phone app and Axiboard Remote read the lists every 10 seconds at most while sessions work. The open chat, the marks of the sessions and a session that just started do not wait.
 
 ## [1.24.6] - 2026-12-22
 

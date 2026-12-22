@@ -15275,6 +15275,7 @@
     "DIRECTION_TO_DESKTOP",
     "DIRECTION_TO_PHONE",
     "KEY_BYTES",
+    "MAX_MESSAGE_LENGTH",
     "PROTOCOL_VERSION",
     "createRemoteProtocol",
     "decodeUtf8",
@@ -15287,6 +15288,7 @@
     "DIRECTION_TO_DESKTOP": 2,
     "DIRECTION_TO_PHONE": 1,
     "KEY_BYTES": 32,
+    "MAX_MESSAGE_LENGTH": 67108864,
     "PROTOCOL_VERSION": 1,
     "createRemoteProtocol": {
      "$": "fn",

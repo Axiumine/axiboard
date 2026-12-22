@@ -218,7 +218,7 @@
     "src/main/squad-store.ts::params::createSquadStore.claim": 5,
     "src/main/stats-refresh.ts::function::runStatsCommand": 62,
     "src/main/stats-refresh.ts::function::runStatsCommand.Promise()": 60,
-    "src/main/task-config.ts::function::normalizeTask": 87,
+    "src/main/task-config.ts::function::normalizeTask": 76,
     "src/main/task-manager.ts::file::-": 534,
     "src/main/task-manager.ts::function::createTaskManager": 423,
     "src/main/terminal-activity.ts::function::createTerminalActivity": 100,

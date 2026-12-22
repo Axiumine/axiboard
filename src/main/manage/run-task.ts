@@ -35,11 +35,15 @@ const STOP_MS = 10_000;
 const POLL_MS = 100;
 const CHANGED = 'The task changed after the user was asked, so it was not run. Call again to show the user what it is now.';
 const STILL_RUNNING = 'The task did not stop, so it was not started again.';
+const RUNS_ALREADY = 'It runs already.';
 const VERBS: Record<'start' | 'restart', string> = { start: 'Start', restart: 'Restart' };
 
-/** The task and, under it, what it depends on: each once. */
+/**
+ * What starting a task runs: itself, or, for one that only runs others, each of
+ * those and itself. The task manager runs no dependency of a task with a command.
+ */
 function tasksOf({ task, dependencies }: TaskGraphNode): NormalizedTask[] {
-  return [...new Set([...dependencies.flatMap(tasksOf), task])];
+  return task.type === 'compound' ? [...new Set([...dependencies.flatMap(tasksOf), task])] : [task];
 }
 
 /** All that decides what runs. */
@@ -49,18 +53,28 @@ const runsAs = (tasks: NormalizedTask[]): string => JSON.stringify(tasks.map(
   ),
 ));
 
-function detailsOf({ label, executable, args = [], cwd, env, dependsOn, dependsOrder }: NormalizedTask): ConfirmationDetail[] {
+/** The variables a task sets, in full; of those read from an env file, the names only: they are secrets. */
+function variablesOf({ label, env, envFile }: NormalizedTask): ConfirmationDetail[] {
+  const name = quoted(label);
+  const secret = new Set(envFile?.names);
+  const set = Object.entries(env).filter(([key]) => !secret.has(key)).map(([key, value]) => (value === null ? `${key} is removed` : `${key}=${value}`));
+  return [
+    ...(set.length ? [{ label: `${name} sets the variables`, value: visible(set.join('\n')) }] : []),
+    ...(envFile ? [{ label: `${name} sets from its env file, values not shown`, value: visible(`${envFile.names.join(', ')}\n${envFile.path}`) }] : []),
+  ];
+}
+
+function detailsOf(task: NormalizedTask): ConfirmationDetail[] {
+  const { label, executable, args = [], cwd, dependsOn, dependsOrder } = task;
   const name = quoted(label);
   const how = dependsOrder === 'sequence' ? 'one after the other' : 'together';
   const order = dependsOn.length > 1 ? ` (${how})` : '';
   const after = dependsOn.length ? [{ label: `${name} runs first${order}`, value: dependsOn.map(quoted).join(', ') }] : [];
   if (executable === undefined) return after;
-  const set = Object.entries(env).map(([key, value]) => (value === null ? `${key} is removed` : `${key}=${value}`));
   return [
-    ...after,
     { label: `${name} runs the command`, value: [visible(executable), ...args.map(argument)].join(' ') },
     { label: `${name} runs in`, value: visible(cwd) },
-    ...(set.length ? [{ label: `${name} sets the variables`, value: visible(set.join('\n')) }] : []),
+    ...variablesOf(task),
   ];
 }
 
@@ -129,6 +143,8 @@ class RunTask {
     const details = [{ label: 'Project', value: quoted(project.name) }, { label: 'Folder', value: visible(folder) }, ...tasks.flatMap(detailsOf)];
     await askUser(caller, { tool: 'run_task', title: `${VERBS[op]} the task ${quoted(label)}`, details }, signal);
     if (await stateOf(app, folder, label) === 'running') {
+      // Started by someone else while the user was asked: a yes to a start stops nothing.
+      if (op === 'start') return { folder, label, state: 'running', note: RUNS_ALREADY };
       unchanged();
       await this.stopForRestart(folder, label);
     }
@@ -143,7 +159,7 @@ class RunTask {
     const { op, label } = args;
     const found = await this.deps.taskFolders.folderOf(caller, args, label);
     if (op === 'stop') return this.stop(caller, found, label);
-    if (op === 'start' && await stateOf(this.deps.app, found.folder, label) === 'running') return { folder: found.folder, label, state: 'running', note: 'It runs already.' };
+    if (op === 'start' && await stateOf(this.deps.app, found.folder, label) === 'running') return { folder: found.folder, label, state: 'running', note: RUNS_ALREADY };
     return this.run(caller, found, { op, label }, signal);
   }
 }

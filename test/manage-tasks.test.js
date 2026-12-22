@@ -116,8 +116,9 @@ test('a wait ends with the text, with the task, or with the call', async () => {
 test('start shows the very command, runs it after a yes, and is logged as confirmed', async () => {
   const { use, world, sent } = appWith();
   world.taskFiles[APP] = [
-    task('dev', { dependsOn: ['db', 'web'], dependsOrder: 'sequence', args: ['run', 'dev', 'a b'], env: { PORT: '1', OLD: null } }),
-    task('db'), task('web', { dependsOn: ['db'] }),
+    task('dev', { type: 'compound', executable: undefined, dependsOn: ['db', 'web'], dependsOrder: 'sequence' }),
+    task('db'), task('web', { type: 'compound', executable: undefined, dependsOn: ['api'] }),
+    task('api', { args: ['run', 'api', 'a b'], env: { PORT: '1', OLD: null } }),
   ];
   world.reply = () => true;
   const done = await use('run_task', { label: 'dev' });
@@ -125,25 +126,53 @@ test('start shows the very command, runs it after a yes, and is logged as confir
   assert.deepEqual(sent('start-task'), [['start-task', APP, 'dev']]);
   const [question] = world.questions;
   assert.equal(question.title, 'Start the task "dev"');
-  assert.equal(question.from, 'Title of lead');
+  assert.equal(question.from, '"Title of lead"');
   assert.deepEqual(question.details.map(row => [row.label, row.value]), [
     ['Project', '"App"'], ['Folder', APP],
     ['"db" runs the command', 'npm run db'], ['"db" runs in', APP],
-    ['"web" runs first', '"db"'], ['"web" runs the command', 'npm run web'], ['"web" runs in', APP],
-    ['"dev" runs first (one after the other)', '"db", "web"'], ['"dev" runs the command', 'npm run dev "a b"'], ['"dev" runs in', APP],
-    ['"dev" sets the variables', 'PORT=1\nOLD is removed'],
+    ['"api" runs the command', 'npm run api "a b"'], ['"api" runs in', APP], ['"api" sets the variables', 'PORT=1\nOLD is removed'],
+    ['"web" runs first', '"api"'],
+    ['"dev" runs first (one after the other)', '"db", "web"'],
   ]);
   const row = world.changes.get(done.changeId);
   assert.deepEqual([row.tool, row.op, row.targetType, row.targetId, row.confirmed], ['run_task', 'start_task', 'task', 'dev', true]);
   assert.deepEqual(await use('run_task', { label: 'dev' }), { folder: APP, label: 'dev', state: 'running', note: 'It runs already.' });
 });
 
+test('the question names the variables of an env file and never their values, and a change of them is seen', async () => {
+  const { use, refused, world } = appWith();
+  const secret = value => [task('dev', { env: { TOKEN: value, PORT: '1' }, envFile: { path: `${APP}/.env`, names: ['TOKEN'] } })];
+  world.taskFiles[APP] = secret('s3cret');
+  world.reply = () => true;
+  await use('run_task', { label: 'dev' });
+  const rows = world.questions[0].details.map(row => [row.label, row.value]).slice(-2);
+  assert.deepEqual(rows, [['"dev" sets the variables', 'PORT=1'], ['"dev" sets from its env file, values not shown', `TOKEN\n${APP}/.env`]]);
+  assert.ok(!JSON.stringify(world.questions).includes('s3cret'));
+  world.reply = () => { world.taskFiles[APP] = secret('another'); return true; };
+  assert.match(await refused('run_task', { label: 'dev', op: 'restart' }), /^The task changed after the user was asked/);
+});
+
 test('a task that only runs others shows them, together', async () => {
   const { use, world } = appWith();
-  world.taskFiles[APP] = [task('all', { executable: undefined, dependsOn: ['a', 'b'] }), task('a', { args: undefined }), task('b')];
+  world.taskFiles[APP] = [task('all', { type: 'compound', executable: undefined, dependsOn: ['a', 'b'] }), task('a', { args: undefined }), task('b')];
   world.reply = () => true;
   await use('run_task', { label: 'all' });
   assert.ok(world.questions[0].details.some(row => row.label === '"all" runs first (together)'));
+});
+
+test('a task with a command does not run what it depends on, so the question does not say it does', async () => {
+  const { use, world } = appWith();
+  world.taskFiles[APP] = [task('dev', { dependsOn: ['db'] }), task('db')];
+  world.reply = () => true;
+  await use('run_task', { label: 'dev' });
+  assert.deepEqual(world.questions[0].details.map(row => row.label), ['Project', 'Folder', '"dev" runs the command', '"dev" runs in']);
+});
+
+test('a task started while the user was asked to start it is left as it is', async () => {
+  const { use, world, runs, key, sent } = appWith();
+  world.reply = () => { runs.set(key(APP, 'dev'), { state: 'running' }); return true; };
+  assert.deepEqual(await use('run_task', { label: 'dev' }), { folder: APP, label: 'dev', state: 'running', note: 'It runs already.' });
+  assert.deepEqual([sent('stop-task').length, sent('start-task').length], [0, 0]);
 });
 
 test('without a yes nothing runs', async () => {

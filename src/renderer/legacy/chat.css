@@ -135,6 +135,25 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
 .chat-plan-body { border-top: 1px solid var(--axc-border-ffffff14); padding-top: 8px; }
 .chat-plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chat-plan-actions .chat-copy { opacity: 1; align-self: center; }
+.chat-question { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--axc-border-8088ff) 35%, transparent); background: color-mix(in srgb, var(--axc-plain-8088ff) 7%, transparent); }
+.chat-question-head { display: flex; align-items: center; gap: 8px; }
+.chat-question-label { color: var(--axc-plain-8088ff); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.chat-question-status { margin-left: auto; padding: 2px 8px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+.chat-question-waiting { color: var(--axc-plain-f0a050); background: var(--axc-plain-f0a0501f); }
+.chat-question-answered { color: var(--axc-plain-5ec46a); background: var(--axc-plain-3ecf5a1f); }
+.chat-question-closed { color: var(--axc-plain-a0a0b4); background: var(--axc-plain-ffffff0f); }
+.chat-question-item { display: flex; flex-direction: column; gap: 6px; }
+.chat-question-title { font-size: 15px; font-weight: 700; line-height: 1.4; }
+.chat-question-text { line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-question-hint, .chat-question-description { color: var(--axc-plain-7a7a90); font-size: 12px; }
+.chat-question-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.chat-question-option { display: flex; align-items: baseline; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--axc-border-ffffff14); overflow-wrap: anywhere; }
+.chat-question-chosen { border-color: var(--axc-plain-5ec46a); background: var(--axc-plain-3ecf5a1f); }
+.chat-question-number { color: var(--axc-plain-7a7a90); }
+.chat-question-choice { display: flex; flex: 1; flex-direction: column; }
+.chat-question-mark { color: var(--axc-plain-5ec46a); font-size: 12px; font-weight: 600; }
+.chat-question-written { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--axc-plain-5ec46a); background: var(--axc-plain-3ecf5a1f); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-question-actions { display: flex; }
 
 /* Generative UI */
 .chat-genui { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--axc-border-ffffff24); background: var(--axc-plain-18181f); }

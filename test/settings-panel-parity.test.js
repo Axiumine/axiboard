@@ -50,6 +50,7 @@ const PANEL_IDS = {
   notificationsArchiveDays: 'sv-notifications-archive-days',
   notificationsDeleteDays: 'sv-notifications-delete-days',
   showContextUsage: 'sv-show-context-usage',
+  questionCards: 'sv-question-cards',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children',
   agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',

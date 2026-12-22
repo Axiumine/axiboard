@@ -50,6 +50,8 @@ interface FeatureField { key: string; tab: 'features'; section: string; kind: 'b
 const FEATURE_FIELDS: readonly FeatureField[] = [
   { key: 'showContextUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show context usage',
     help: 'Tokens in the context of each open session.', default: true, folder: false },
+  { key: 'questionCards', tab: 'features', section: 'Chat', kind: 'bool', label: 'Show agent questions as cards',
+    help: 'A question of the agent shows in the Chat with its options and its answer.', default: true, folder: false },
 ];
 
 export type { FieldChoice, AccentPreset, FeatureField };

@@ -7,6 +7,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createSessionControl } = require(srcPaths.file('session-control'));
+const { newWorktree } = require(srcPaths.file('session-control-worktree'));
+
+// Where the command runs, whatever computer the test is on.
+Object.defineProperty(process, 'platform', { value: 'linux' });
 
 const APP = '/Users/demo/app';
 const TREE = '/Users/demo/app.worktrees/feat';
@@ -79,4 +83,11 @@ test('a session that asks for no worktree runs no command, whatever the settings
   assert.equal('setup' in trusted, false);
   assert.equal(spec.initialPrompt, 'Task:\nDo the work');
   assert.equal(value.folder, APP);
+});
+
+test('on Windows it does not run, and the answer says so', async () => {
+  const made = { worktree: { path: TREE, branch: 'feat', mainPath: APP }, ...ON };
+  const asked = { folder: APP, branch: 'feat', cli: 'claude', platform: 'win32' };
+  const answer = await newWorktree(async () => made, { id: 'p1' }, asked, assert.fail);
+  assert.deepEqual(answer, { path: TREE, note: 'not run on Windows' });
 });

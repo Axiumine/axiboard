@@ -28,6 +28,7 @@ export interface WorktreeAsked {
   folder: string | null;
   branch: string;
   cli: string;
+  platform?: string;
 }
 
 /**
@@ -49,6 +50,7 @@ export async function newWorktree(
   const { path, branch, mainPath } = made.worktree;
   const command = made.postCreateForAgents ? made.postCreateCmd : '';
   if (!command) return { path };
+  if ((asked.platform ?? process.platform) === 'win32') return { path, note: 'not run on Windows' };
   // OpenCode's launch script is waited for a limited time (opencode-launch.ts), and a command may take longer.
   if (asked.cli === 'opencode') return { path, note: 'not run for OpenCode sessions' };
   return { path, setup: { command, mainPath, worktreePath: path, branch } };

@@ -18,7 +18,7 @@ export function WtHookFields({ settings }: Readonly<{ settings: WtHookSettings }
       <WtCheck
         id="wt-s-post-agents" checked={settings.postCreateForAgents === true}
         label="Also run it in worktrees that agents create"
-        help="It runs in the new session's terminal before Claude or Codex starts, outside their sandbox. Not for OpenCode, or on Windows."
+        help="It runs in the new session's terminal before Claude or Codex starts, outside their sandbox. Not for OpenCode, on Windows, or in shells other than bash, zsh and sh."
       />
       <label className="new-project-label">Before removing, run</label>
       <input type="text" className="ws-input wt-field mono" id="wt-s-pre" defaultValue={settings.preRemoveCmd || ''} placeholder="npm run teardown" spellCheck={false} autoComplete="off" />

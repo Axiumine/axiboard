@@ -132,7 +132,7 @@ Settings › Installers:
 
 The entries the app brings are in [`src/common/installers/default-installers.json`](../src/common/installers/default-installers.json). To propose one, add it there (`url`, `description`, `category`, in English) and open a pull request: an entry you exported has the same format, and the tests check it.
 
-One of them is [git-mq](https://github.com/stefanpenner/git-mq), a local merge queue: each agent commits in its own worktree and submits, the queue runs your checks on the commits in batches and lands those that pass. Its installer takes exactly the commit that Axiboard's own merge queue, still to come, is written for (`src/main/merge-queue`); it needs Rust and Git 2.38 or later, and it is not tried on Windows.
+One of them is [git-mq](https://github.com/stefanpenner/git-mq), a local merge queue: each agent commits in its own worktree and submits, the queue runs your checks on the commits in batches and lands those that pass. Its installer takes exactly the commit that Axiboard's own merge queue, still to come, is written for (`src/main/merge-queue`); it needs Rust and Git 2.38 or later, and it is not tried on Windows. The app for macOS and Linux already carries that program for its merge queue (Settings › About & licenses shows its licence), so the installer is for using it yourself.
 
 ### Scheduled tasks
 

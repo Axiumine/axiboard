@@ -42,11 +42,13 @@ export async function installGuards(deps: GuardDeps, { root, commonDir }: Reposi
   if (found.length === files.length) return { hooks: {}, warning: null };
   const { code } = await deps.run(['hook', 'install', '--json'], { cwd: root, timeoutMs: 30_000 });
   if (code !== 0) return { hooks: {}, warning: `The hooks could not be installed. ${WITHOUT}` };
-  const program = deps.program() ?? 'git-mq';
+  const program = deps.program();
   const hooks: Record<string, string> = {};
   for (const name of NAMES) {
     const file = path.join(commonDir, 'hooks', name);
-    const shim = withPath(read(file) ?? '', program);
+    const written = read(file) ?? '';
+    // Without a folder to add, the hook stays as written: never the current folder on its PATH.
+    const shim = program ? withPath(written, program) : written;
     fs.writeFileSync(file, shim);
     hooks[name] = shim;
   }

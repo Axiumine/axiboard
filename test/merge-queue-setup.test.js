@@ -247,7 +247,7 @@ test('hooks git-mq installed before stay the user\'s; a failed install is said; 
   const failed = await installGuards({ ...given, run: async () => ({ code: 1, stdout: '', stderr: '' }) }, found);
   assert.match(failed.warning, /could not be installed/);
   const { hooks } = await installGuards(given, found);
-  assert.match(hooks['pre-push'], /PATH="\$PATH":'\.'/);
+  assert.doesNotMatch(hooks['pre-push'], /PATH=/);
   fs.appendFileSync(hook(repo, 'pre-push'), 'echo more\n');
   removeGuards(found, { ...hooks, other: 'x' });
   assert.equal(read(hook(repo, 'pre-commit')), null);

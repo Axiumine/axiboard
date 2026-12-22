@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A content block of a type that Axiboard does not know yet, from a newer Claude Code or Codex, is no longer read as text: it does not change whether a call failed or was stopped, or a Codex conversation, and the alert at the end of a turn still shows the answer.
 - Software factory: a reviewer gives the line of a problem as the file has it. At times it gave the line of the patch it had read.
 - HTML-like tags inside code in the Chat showed as `&lt;tag&gt;` instead of the characters written.
+- The Chat, on the computer and on the phone, left out what looks like a tag inside code: `load<T>()` showed as `load()`, and an HTML or JSX example lost its elements.
 
 ### Security
 

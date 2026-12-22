@@ -4124,9 +4124,6 @@
   "src/main/transcript-reader.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
-    },
-    "security/detect-unsafe-regex": {
-      "count": 1
     }
   },
   "src/main/web-page.ts": {

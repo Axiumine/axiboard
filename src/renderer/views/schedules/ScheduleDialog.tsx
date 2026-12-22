@@ -20,6 +20,7 @@ import { harnessLabel, shortProjectPath } from '../../ui/utils';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { mountSessionConfigForm } from '../session-config-form/SessionConfigForm';
 import { ScheduleConditionField, useScheduleCondition } from './ScheduleCondition';
+import { TemplateHead, useTemplates } from './TemplatePicker';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { describeNextRun, describeTiming, nextDueAt, presets, weekdays } from './schedule-time-globals';
 import type { ScheduleTiming } from './schedule-time-globals';
@@ -106,6 +107,28 @@ function ToggleRow({ label, help, id, inputRef, checked }: ToggleProps): ReactEl
     <div className="settings-field">
       <div className="settings-field-info"><span className="settings-label">{label}</span><div className="settings-description">{help}</div></div>
       <div className="settings-field-control"><label className="settings-toggle"><input ref={inputRef} type="checkbox" id={id} defaultChecked={checked} /><span className="settings-toggle-slider"></span></label></div>
+    </div>
+  );
+}
+
+interface TrackFieldProps {
+  readonly trackRef: RefObject<HTMLSelectElement | null>;
+  readonly tracks: NonNullable<ScheduleProject['tracks']>;
+  readonly selected: string;
+  readonly onChange: () => void;
+}
+
+/** Which track of the project the task belongs to. */
+function TrackField({ trackRef, tracks, selected, onChange }: TrackFieldProps): ReactElement {
+  return (
+    <div className="settings-field">
+      <div className="settings-field-info"><span className="settings-label">Track</span><div className="settings-description">Sessions it starts land here and run where the track's sessions start</div></div>
+      <div className="settings-field-control">
+        <select ref={trackRef} className="settings-select" id="sd-track" defaultValue={selected || undefined} onChange={onChange}>
+          <option value="">General</option>
+          {tracks.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
+      </div>
     </div>
   );
 }
@@ -261,6 +284,8 @@ function ScheduleDialog(props: DialogProps): ReactElement {
     updateWhen(next);
   };
 
+  const templates = useTemplates(!editing && !draft, { name: nameRef, prompt: promptRef, time: timeRef, minute: minuteRef, every: everyValue, setEvery }, condition, checkPlace);
+
   const close = (): void => {
     if (closed.current) return;
     closed.current = true;
@@ -271,7 +296,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
 
   async function save(): Promise<void> {
     await configRequest.current;
-    if (closed.current || !configReady.current) return;
+    if (closed.current || !configReady.current || templates.checking) return;
     try { keepConfiguration(); } catch (err) { showError(messageOf(err)); return; }
     const timing = currentTiming();
     const wanted = condition.forSave(everyValue.current);
@@ -330,22 +355,12 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   return (
     <div className="new-session-overlay">
       <div className="new-session-dialog schedule-dialog" role="dialog" aria-modal="true">
-        <h3>{editing ? 'Edit scheduled task' : 'New scheduled task'} — {where}</h3>
+        <TemplateHead templates={templates} title={`${editing ? 'Edit scheduled task' : 'New scheduled task'} — ${where}`} />
         <div className="settings-field settings-field-wide">
           <div className="settings-field-info"><span className="settings-label">Name</span></div>
           <div className="settings-field-control"><input ref={nameRef} type="text" className="settings-input" id="sd-name" placeholder="e.g. Morning digest" defaultValue={(schedule ?? draft)?.name || ''} /></div>
         </div>
-        {isProject && (
-          <div className="settings-field">
-            <div className="settings-field-info"><span className="settings-label">Track</span><div className="settings-description">Sessions it starts land here and run where the track's sessions start</div></div>
-            <div className="settings-field-control">
-              <select ref={trackRef} className="settings-select" id="sd-track" defaultValue={trackSelected || undefined} onChange={() => reloadConfiguration()}>
-                <option value="">General</option>
-                {tracks.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            </div>
-          </div>
-        )}
+        {isProject && <TrackField trackRef={trackRef} tracks={tracks} selected={trackSelected} onChange={() => { reloadConfiguration(); templates.again(); }} />}
         <div className="settings-field settings-field-wide">
           <div className="settings-field-info"><span className="settings-label">When</span><div className="settings-description" id="sd-when-desc">{when.desc}</div></div>
           <div className="settings-field-control sd-when">
@@ -370,7 +385,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
         <ScheduleConditionField run={condition} every={every} place={checkPlace} />
         <div className="settings-field settings-field-wide">
           <div className="settings-field-info"><span className="settings-label">Prompt</span><div className="settings-description">{fromFile ? 'Imported from a schedule file. The file stays the source of truth; this prompt only points at it.' : 'Sent as the first message of each session it starts. It runs without any history, so say everything.'}</div></div>
-          <div className="settings-field-control"><textarea ref={promptRef} className="settings-input sd-prompt" id="sd-prompt" rows={6} placeholder="What should the session do?" defaultValue={(schedule ?? draft)?.prompt || ''} /></div>
+          <div className="settings-field-control"><textarea ref={promptRef} className="settings-input sd-prompt" id="sd-prompt" rows={6} placeholder="What should the session do?" defaultValue={(schedule ?? draft)?.prompt || ''} onChange={templates.typed} /></div>
         </div>
         <div className="settings-field">
           <div className="settings-field-info"><span className="settings-label">CLI</span></div>
@@ -404,7 +419,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
           {editing && <button type="button" className="sd-delete-btn" onClick={() => { close(); void deleteScheduleFlow(schedule); }}>Delete</button>}
           <span className="ws-flex"></span>
           <button type="button" className="new-session-cancel-btn" onClick={close}>Cancel</button>
-          <button type="button" className="new-session-start-btn" disabled={saveDisabled} onClick={() => { void save(); }}>{editing ? 'Save' : 'Create'}</button>
+          <button type="button" className="new-session-start-btn" disabled={saveDisabled || templates.checking} onClick={() => { void save(); }}>{editing ? 'Save' : 'Create'}</button>
         </div>
       </div>
     </div>

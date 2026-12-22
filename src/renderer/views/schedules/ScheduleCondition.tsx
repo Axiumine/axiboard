@@ -15,25 +15,29 @@ const SIGNALS = [
 ] as const;
 
 /** What "Only when something changed" starts with. */
-const FIRST: ScheduleCondition = { commits: true, checks: false, pulls: false, command: null };
+export const FIRST: ScheduleCondition = { commits: true, checks: false, pulls: false, command: null };
 const NOTHING_TICKED = 'Tick what to wait for, or choose Every time.';
 
 const isEmpty = (condition: ScheduleCondition): boolean =>
   !condition.commits && !condition.checks && !condition.pulls && !condition.command?.trim();
 
-/** Whether Settings › Features › Conditions is off; null until it is known. */
-function useConditionsOff(): boolean | null {
-  const [off, setOff] = useState<boolean | null>(null);
+/** The switches of Settings › Features that the dialog follows: `off` (Conditions) is null and `templates` false until they are read. */
+function useSwitches(): { off: boolean | null; templates: boolean } {
+  const [switches, setSwitches] = useState<{ off: boolean | null; templates: boolean }>({ off: null, templates: false });
   const asked = useRef(false);
   useEffect(() => {
     if (asked.current) return;
     asked.current = true;
-    // On when the setting cannot be read, as main takes it.
+    // Both on when the setting cannot be read, as main takes it.
+    const read = (global: unknown): void => {
+      const { scheduleConditions, scheduleTemplates } = fieldsOf(global);
+      setSwitches({ off: scheduleConditions === false, templates: scheduleTemplates !== false });
+    };
     Promise.resolve()
       .then(() => window.api.getSetting('global'))
-      .then(global => { setOff(fieldsOf(global).scheduleConditions === false); }, () => { setOff(false); });
+      .then(read, () => { read(null); });
   }, []);
-  return off;
+  return switches;
 }
 
 const said = (answer: ScheduleCheckAnswer): string => answer.error ?? (answer.lines ?? []).join('\n');
@@ -58,16 +62,18 @@ function useTest() {
 
 /** What the dialog holds of the condition. */
 export function useScheduleCondition(schedule: Schedule | null) {
-  const off = useConditionsOff();
+  const { off, templates } = useSwitches();
   const test = useTest();
   const [changed, setChanged] = useState(!!schedule?.condition);
   const [condition, setCondition] = useState<ScheduleCondition>(schedule?.condition ?? FIRST);
   return {
-    off, changed, condition, test,
+    off, templates, changed, condition, test,
     has: !!schedule?.condition,
     forget: test.forget,
     choose(next: boolean): void { test.forget(); setChanged(next); },
     set(patch: Partial<ScheduleCondition>): void { test.forget(); setCondition(before => ({ ...before, ...patch })); },
+    /** Both at once, as a template fills them. */
+    put(next: boolean, wanted: ScheduleCondition): void { test.forget(); setChanged(next); setCondition(wanted); },
     /** What saving sends: nothing when it is not offered, else the condition, or null for every time. */
     forSave(every: string): { error: string; patch?: undefined } | { error?: undefined; patch: { condition?: ScheduleCondition | null } } {
       if (every === 'once' || off !== false) return { patch: {} };
@@ -77,7 +83,7 @@ export function useScheduleCondition(schedule: Schedule | null) {
   };
 }
 
-type Run = ReturnType<typeof useScheduleCondition>;
+export type Run = ReturnType<typeof useScheduleCondition>;
 
 function Choice({ run, changed, label }: Readonly<{ run: Run; changed: boolean; label: string }>): ReactElement {
   const selected = run.changed === changed;

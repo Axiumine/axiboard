@@ -411,6 +411,8 @@ export interface GlobalSettingsValues {
   /** Absent from a computer without it. */
   skillUsage?: boolean;
   scheduleConditions?: boolean;
+  /** Absent from a computer without it. */
+  scheduleTemplates?: boolean;
   offerOtherCli?: boolean;
   /** Absent from a computer without it. */
   chatAttachments?: boolean;

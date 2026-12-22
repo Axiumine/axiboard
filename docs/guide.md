@@ -147,6 +147,22 @@ Legacy schedule imports keep permission mode, allowed tools, additional director
 
 For Project View schedules, defaults come from the track's starting folder, then the project's default starting folder, then the Axiboard project folder. The schedule dialog shows the resolved folder. Attached project folders are supplied automatically; additional directories in the form are optional extras.
 
+#### Start from a template
+
+A new task can start from a ready-made one: pick it under **Start from**, at the top of the dialog. It fills the name, the prompt, how often and what to wait for; change what you like, nothing is saved before **Create**.
+
+| Template | When | What the session does |
+|---|---|---|
+| **Morning triage** | weekdays at 9:00 | Looks at what changed (commits, open pull or merge requests, failed checks, issues, todos) and answers with a short list, the most important first. |
+| **Review pull requests** | every hour, when one is opened or updated | Reads the differences of those of the last 3 days (at most 10) and reports problems with file and line. |
+| **Look into failed checks** | every hour, when a check fails | Finds the cause in the log and proposes the smallest fix. |
+
+Each prompt asks the agent to change, comment on, publish and merge nothing, and to report in its reply. This is an instruction, not a block: the task's session settings decide what the agent may do.
+
+Choosing another template, or **Blank**, replaces only the fields that are empty or still as the one before filled them. Where conditions are off, or the folder cannot be checked on GitHub or GitLab (**Create** waits for that look), a template sets no condition and starts once a day.
+
+**Settings › Features › Schedules › Templates** (on) takes **Start from** away.
+
 #### Only when something changed
 
 A repeating task can wait for news. Under **Run** in its dialog, choose **Only when something changed** and tick what to wait for; any one of them starts it:

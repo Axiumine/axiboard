@@ -34,7 +34,7 @@ const isFolder: Check = v => typeof v === 'string' && isString(4096)(v) && !v.st
 // A ref or a hash, never something git could read as an option.
 const isRev: Check = v => typeof v === 'string' && isString(300)(v) && !v.startsWith('-');
 
-// Same as COMMAND_LENGTH_MAX in worktrees.js.
+// Same as COMMAND_LENGTH_MAX in worktree-options.js.
 const COMMAND_LENGTH_MAX = 2000;
 
 const SETTINGS_PATCH = fields({
@@ -44,7 +44,7 @@ const SETTINGS_PATCH = fields({
   postCreateCmd: isText(COMMAND_LENGTH_MAX),
   preRemoveCmd: isText(COMMAND_LENGTH_MAX),
   startAfterCreate: oneOf('none', 'claude', 'codex', 'opencode', 'terminal'),
-  // The same as SORT_ORDERS in worktrees.js.
+  // The same as SORT_ORDERS in worktree-options.js.
   sortOrder: oneOf('default', 'modifiedDesc', 'modifiedAsc', 'createdDesc', 'createdAsc', 'nameAsc', 'nameDesc', 'changesFirst'),
   collapsedGroups: arrayOf(isText(1000), 100),
 });

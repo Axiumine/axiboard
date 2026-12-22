@@ -13,7 +13,8 @@ import { hgRootOf, hgStatus } from './hg-status';
 import { findNestedRepos } from './repo-nested';
 import { isHgRoot } from './vcs-detect';
 import { createdAt, lastModifiedAt, mapLimit, normalizeSettings, suggestPathFor, worktreeKind } from './worktrees';
-import type { WorktreeInitContext, WorktreeSettings } from './worktrees';
+import type { WorktreeInitContext } from './worktrees';
+import type { WorktreeSettings } from './worktree-options';
 import { messageOf } from '../common/unknown-values';
 
 const PROJECT_REPO_NAME = 'project';

@@ -27,6 +27,7 @@ import type { createMcpHttpServer, createRpcHandler } from '../session-control-m
 import type { ControlTokens, createControlTokens } from '../session-control-tokens';
 import type { ProjectSessionRow } from '../session-control-types';
 import type { SessionAlert } from '../session-alerts';
+import { awaitsPostCreate } from '../worktree-setup';
 import type { createSquadDelivery } from '../squad-delivery';
 import type { createSquadStore, SquadStore } from '../squad-store';
 import { WorktreeSettings } from '../worktree-settings';
@@ -265,8 +266,10 @@ export class SessionControlWiring {
   private deliveryState(id: string) {
     const state = this.runningStateOf(id);
     if (!state) return { live: false };
+    const isAtWork = state.busy || state.subagents;
     return {
-      live: true, busy: state.busy || state.subagents, attention: state.attention, exited: false,
+      // Not ready either while its CLI waits for a post-create command (worktree-setup.ts).
+      live: true, busy: awaitsPostCreate(id, isAtWork) || isAtWork, attention: state.attention, exited: false,
       channel: state.runtime === 'opencode' ? 'api' : 'terminal',
     };
   }

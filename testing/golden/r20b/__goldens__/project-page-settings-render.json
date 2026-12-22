@@ -298,6 +298,12 @@
       ],
       "calls": [
         {
+          "method": "getProjectVcs",
+          "args": [
+            "p1"
+          ]
+        },
+        {
           "method": "getActivitySettings",
           "args": [
             "p1"
@@ -684,6 +690,12 @@
       ],
       "calls": [
         {
+          "method": "getProjectVcs",
+          "args": [
+            "p2"
+          ]
+        },
+        {
           "method": "getActivitySettings",
           "args": [
             "p2"
@@ -1000,6 +1012,12 @@
         "</div>"
       ],
       "calls": [
+        {
+          "method": "getProjectVcs",
+          "args": [
+            "p3"
+          ]
+        },
         {
           "method": "getActivitySettings",
           "args": [

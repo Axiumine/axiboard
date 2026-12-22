@@ -198,6 +198,7 @@ contextBridge.exposeInMainWorld('api', {
   getSideAnswers: () => ipcRenderer.invoke('get-side-answers'),
   setSideAnswers: (on) => ipcRenderer.invoke('set-side-answers', on),
   getProjectGitStatus: (id, opts) => ipcRenderer.invoke('get-project-git-status', id, opts),
+  getProjectVcs: (id) => ipcRenderer.invoke('get-project-vcs', id),
   getProjectForges: (id, opts) => ipcRenderer.invoke('get-project-forges', id, opts),
   getProjectGitInfo: (id) => ipcRenderer.invoke('get-project-git-info', id),
   initProjectFolderGit: (id) => ipcRenderer.invoke('init-project-folder-git', id),

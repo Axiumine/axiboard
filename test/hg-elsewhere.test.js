@@ -69,7 +69,7 @@ test('outside any repository there is no Timeline', async (t) => {
   const dir = tempDir(t);
   write(dir, { 'a.txt': 'x' });
   assert.deepEqual(await timeline.getFileTimeline(dir, 'a.txt'), { ok: true, repoRoot: null, entries: [] });
-  await assert.rejects(timeline.getFileTimelineDiff(dir, 'a.txt', null), /not in a repository/);
+  await assert.rejects(timeline.getFileTimelineDiff(dir, 'a.txt', null), /not in a Git repository/);
 });
 
 test('a Mercurial repository\'s web page is its default path\'s', { skip }, async (t) => {

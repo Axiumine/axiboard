@@ -115,7 +115,7 @@ const show = (root: string, rev: string, file: string): Promise<string> =>
 
 function committed(projectPath: string, relativePath: string): Location {
   const where = locate(projectPath, relativePath);
-  if (!where) throw new Error('This file is not in a repository');
+  if (!where) throw new Error('This file is not in a Git repository'); // Nor in Mercurial's: the message of the Git path, as before
   return where;
 }
 

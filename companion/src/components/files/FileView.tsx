@@ -102,17 +102,26 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     ]);
   };
 
-  const save = async () => {
+  // Another app changed the original of a file of this phone: written over only when told to.
+  const offerOverwrite = (why: string) => {
+    Alert.alert('The file changed', why, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Overwrite', style: 'destructive', onPress: () => save(true) },
+    ]);
+  };
+
+  const save = async (overwrite = false) => {
     if (!editing || !editor.current) return;
     setSaving(true);
     try {
       const text = await editor.current.getText();
-      await saveSource(source, text, data?.version);
+      await saveSource(source, text, overwrite ? undefined : data?.version);
       // The saved file read back goes into the editor, which starts its history again.
       await file.refetch();
       setEditing(false);
     } catch (err: any) {
       if (source.kind === 'local' && err?.code === 'READ_ONLY') offerCopy(err.message);
+      else if (source.kind === 'local' && err?.code === 'CHANGED') offerOverwrite(err.message);
       else Alert.alert('Could not save', err.message);
     } finally {
       setSaving(false);
@@ -135,7 +144,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
           <FontSizeButtons />
           <HeaderButton icon="arrow-undo-outline" accessibilityLabel="Undo" onPress={() => editor.current?.undo()} disabled={!edit.canUndo || saving} />
           <HeaderButton icon="arrow-redo-outline" accessibilityLabel="Redo" onPress={() => editor.current?.redo()} disabled={!edit.canRedo || saving} />
-          <Pressable onPress={save} disabled={!canSave} hitSlop={10} accessibilityRole="button" accessibilityState={{ disabled: !canSave }}>
+          <Pressable onPress={() => save()} disabled={!canSave} hitSlop={10} accessibilityRole="button" accessibilityState={{ disabled: !canSave }}>
             <Text style={[styles.headerButton, !canSave && !saving && styles.off]}>{saving ? 'Saving…' : 'Save'}</Text>
           </Pressable>
         </View>

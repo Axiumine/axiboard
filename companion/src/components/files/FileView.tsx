@@ -49,6 +49,8 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     queryFn: () => readSource(source),
     // A file of this phone opens without the computer.
     enabled: source.kind === 'local' || (online && !!root && !!path),
+    // Another app may have changed it since it was last open, and no event says so.
+    refetchOnMount: source.kind === 'local' ? 'always' : true,
   });
   // Formatted or raw as last chosen (markdown-mode.ts); a search result's line opens raw.
   const [raw, setRaw] = useState(() => initialRaw(line));
@@ -106,6 +108,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   const offerOverwrite = (why: string) => {
     Alert.alert('The file changed', why, [
       { text: 'Cancel', style: 'cancel' },
+      { text: 'Reload', onPress: () => { cancel(); file.refetch(); } },
       { text: 'Overwrite', style: 'destructive', onPress: () => save(true) },
     ]);
   };
@@ -169,7 +172,8 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   };
 
   let body;
-  if (file.isLoading) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
+  // A file of this phone is not shown as last read while it is read again: an edit would start from the old text.
+  if (file.isLoading || (source.kind === 'local' && !file.isFetchedAfterMount)) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
   else if (!data?.ok) body = <Text style={styles.error}>{data?.error || 'Could not open the file.'}</Text>;
   else if (data.previewType === 'image' && data.base64) {
     body = <ScrollView maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={styles.imageBox}><Image source={{ uri: `data:${data.mimeType};base64,${data.base64}` }} style={styles.image} resizeMode="contain" /></ScrollView>;

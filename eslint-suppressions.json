@@ -3020,17 +3020,6 @@
       "count": 1
     }
   },
-  "src/main/project-schedules.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 6
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    }
-  },
   "src/main/project-search.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 1

@@ -9,6 +9,8 @@ import * as scheduleTiming from '../common/schedule-timing';
 import { present } from '../common/present';
 import { messageOf as errMessage } from '../common/unknown-values';
 import { normalizeScheduleTiming } from './schedule-input';
+import { importScheduleFiles } from './schedules/legacy-import';
+import type { ScannedSchedule } from './schedules/legacy-import';
 
 export interface ScheduleRow {
   id: string;
@@ -30,14 +32,14 @@ export interface ScheduleRow {
   lastRunAt: string | null;
   lastSessionId: string | null;
   created: string;
-  sessionConfig: Record<string, unknown>;
+  sessionConfig: Record<string, unknown> | null;
 }
 
 /** What a caller may leave out of a row, or pass as null: every column but the key. */
 type Loose<T> = { [K in keyof T]?: T[K] | null };
 
 type ScheduleKey = 'id' | 'name' | 'prompt' | 'every' | 'created';
-type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>>
+export type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>>
   & { enabled?: boolean | null; catchUp?: boolean | null; sessionConfig?: unknown };
 
 type Patch = Record<string, unknown>;
@@ -78,18 +80,20 @@ export function initSchedules(ctx: SchedulesContext) {
   ({ db, log, isDirectory, isHarnessId, normalizeCli, notify: notifyRendererProjectsChanged } = ctx);
 }
 
+const orNull = <T>(value: T): T | null => value || null;
+
 /** A schedule row as the renderer sees it: booleans, nulls, and nothing it cannot use. */
 export function scheduleNode(row: ScheduleRow) {
   return {
     id: row.id, name: row.name,
-    projectId: row.projectId || null, trackId: row.trackId || null, cwd: row.cwd || null,
+    projectId: orNull(row.projectId), trackId: orNull(row.trackId), cwd: orNull(row.cwd),
     prompt: row.prompt,
     every: row.every, atHour: row.atHour ?? null, atMinute: row.atMinute ?? null,
-    weekday: row.weekday ?? null, cron: row.cron || null, runAt: row.runAt || null,
-    cli: row.cli || null, enabled: !!row.enabled, catchUp: !!row.catchUp,
+    weekday: row.weekday ?? null, cron: orNull(row.cron), runAt: orNull(row.runAt),
+    cli: orNull(row.cli), enabled: !!row.enabled, catchUp: !!row.catchUp,
     sessionConfig: row.sessionConfig || {},
-    sourceFile: row.sourceFile || null,
-    lastRunAt: row.lastRunAt || null, lastSessionId: row.lastSessionId || null,
+    sourceFile: orNull(row.sourceFile),
+    lastRunAt: orNull(row.lastRunAt), lastSessionId: orNull(row.lastSessionId),
     created: row.created,
   };
 }
@@ -132,19 +136,24 @@ type PlaceResult =
   | { error?: undefined; projectId: string | null; trackId: string | null; cwd: string | null };
 
 const asText: (value: unknown) => string = String; // an id as it was sent
+
+/** A track of this project, or no track at all. */
+function ownsTrack(projectId: string, trackId: string | null): boolean {
+  return !trackId || db.getTrack(trackId)?.projectId === projectId;
+}
+
+function projectPlace(projectId: string, spec: ScheduleSpec): PlaceResult {
+  if (!db.getProject(projectId)) return { error: 'Project not found' };
+  const trackId = spec.trackId ? asText(spec.trackId) : null;
+  if (!ownsTrack(projectId, trackId)) return { error: 'Track not found in that project' };
+  return { projectId, trackId, cwd: null };
+}
+
+const trimmed = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+
 function normalizeSchedulePlace(spec: ScheduleSpec): PlaceResult {
-  const projectId = spec.projectId ? asText(spec.projectId) : null;
-  if (projectId) {
-    const project = db.getProject(projectId);
-    if (!project) return { error: 'Project not found' };
-    const trackId = spec.trackId ? asText(spec.trackId) : null;
-    if (trackId) {
-      const track = db.getTrack(trackId);
-      if (!track || track.projectId !== projectId) return { error: 'Track not found in that project' };
-    }
-    return { projectId, trackId, cwd: null };
-  }
-  const cwd = typeof spec.cwd === 'string' ? spec.cwd.trim() : '';
+  if (spec.projectId) return projectPlace(asText(spec.projectId), spec);
+  const cwd = trimmed(spec.cwd);
   if (!cwd || !path.isAbsolute(cwd)) return { error: 'A folder schedule needs a folder' };
   if (!isDirectory(cwd)) return { error: `Not a directory: ${cwd}` };
   return { projectId: null, trackId: null, cwd: path.resolve(cwd) };
@@ -164,10 +173,9 @@ function normalizeScheduleConfig(value: unknown): { error: string; config?: unde
   } catch (err) { return { error: errMessage(err) }; }
 }
 
-export function createSchedule(spec?: ScheduleSpec | null) {
-  const name = typeof spec?.name === 'string' ? spec.name.trim() : '';
-  if (!spec || !name) return { error: 'Give the task a name' };
-  const prompt = typeof spec.prompt === 'string' ? spec.prompt.trim() : '';
+/** The row a new task starts as, or why it cannot be one. */
+function newScheduleRow(spec: ScheduleSpec, name: string): { error: string; row?: undefined } | { row: ScheduleInput; error?: undefined } {
+  const prompt = trimmed(spec.prompt);
   if (!prompt) return { error: 'The task needs a prompt' };
   const place = normalizeSchedulePlace(spec);
   if (place.error !== undefined) return { error: place.error };
@@ -176,62 +184,93 @@ export function createSchedule(spec?: ScheduleSpec | null) {
   const cli = normalizeCli(spec.cli);
   if (cli.error !== undefined) return { error: cli.error };
   const config = normalizeScheduleConfig(spec.sessionConfig === undefined ? {} : spec.sessionConfig);
-  if (config.error !== undefined) return config;
-  const row: ScheduleInput = {
+  if (config.error !== undefined) return { error: config.error };
+  return { row: {
     id: crypto.randomUUID(), name, ...place, prompt, ...timing.timing, cli: cli.cli,
     sessionConfig: config.config,
     enabled: spec.enabled !== false, catchUp: !!spec.catchUp,
     sourceFile: typeof spec.sourceFile === 'string' ? spec.sourceFile : null,
     created: new Date().toISOString(),
-  };
+  } };
+}
+
+export function createSchedule(spec?: ScheduleSpec | null) {
+  const name = trimmed(spec?.name);
+  if (!spec || !name) return { error: 'Give the task a name' };
+  const { row, error } = newScheduleRow(spec, name);
+  if (error !== undefined) return { error };
   db.insertSchedule(row);
   if (row.projectId) db.updateProject(row.projectId, { modified: row.created });
   notifyRendererProjectsChanged();
   return { ok: true, schedule: scheduleNode(present(db.getSchedule(row.id), 'new schedule')) };
 }
 
+/** Puts one part of a patch into `clean`, or answers why it cannot be saved. */
+type PatchStep = (clean: Patch, patch: ScheduleSpec, row: ScheduleRow) => string | undefined;
+
+const configStep: PatchStep = (clean, patch) => {
+  if (patch.sessionConfig === undefined) return undefined;
+  const config = normalizeScheduleConfig(patch.sessionConfig);
+  clean.sessionConfig = config.config;
+  return config.error;
+};
+
+/** A text a task cannot be without: left alone when the patch has none. */
+const textStep = (key: 'name' | 'prompt', missing: string): PatchStep => (clean, patch) => {
+  if (typeof patch[key] !== 'string') return undefined;
+  clean[key] = trimmed(patch[key]);
+  return clean[key] ? undefined : missing;
+};
+
+// A schedule can move between tracks of its project, but never between a
+// project and a folder: that is a different row in a different place.
+const trackStep: PatchStep = (clean, patch, row) => {
+  if (patch.trackId === undefined) return undefined;
+  if (!row.projectId) return 'A folder schedule has no track';
+  const trackId = patch.trackId ? asText(patch.trackId) : null;
+  clean.trackId = trackId;
+  return ownsTrack(row.projectId, trackId) ? undefined : 'Track not found in that project';
+};
+
+const timingStep: PatchStep = (clean, patch, row) => {
+  if (SCHEDULE_TIMING_KEYS.every(k => patch[k] === undefined)) return undefined;
+  const timing = normalizeScheduleTiming(patch, row);
+  Object.assign(clean, timing.timing);
+  return timing.error;
+};
+
+const cliStep: PatchStep = (clean, patch) => {
+  if (patch.cli === undefined) return undefined;
+  const cli = normalizeCli(patch.cli);
+  clean.cli = cli.cli;
+  return cli.error;
+};
+
+const flagStep: PatchStep = (clean, patch) => {
+  if (patch.enabled !== undefined) clean.enabled = !!patch.enabled;
+  if (patch.catchUp !== undefined) clean.catchUp = !!patch.catchUp;
+  return undefined;
+};
+
+const PATCH_STEPS: PatchStep[] = [
+  configStep, textStep('name', 'Give the task a name'), textStep('prompt', 'The task needs a prompt'), trackStep, timingStep, cliStep, flagStep,
+];
+
+/** The columns a patch changes, or the first reason one of them cannot be saved. */
+function cleanSchedulePatch(row: ScheduleRow, patch: ScheduleSpec): { error: string; clean?: undefined } | { clean: Patch; error?: undefined } {
+  const clean: Patch = {};
+  for (const step of PATCH_STEPS) {
+    const error = step(clean, patch, row);
+    if (error !== undefined) return { error };
+  }
+  return { clean };
+}
+
 export function updateSchedule(id: string, patch?: ScheduleSpec | null) {
   const row = db.getSchedule(id);
   if (!row) return { error: 'Schedule not found' };
-  const clean: Patch = {};
-  if (patch?.sessionConfig !== undefined) {
-    const config = normalizeScheduleConfig(patch.sessionConfig);
-    if (config.error) return config;
-    clean.sessionConfig = config.config;
-  }
-  if (typeof patch?.name === 'string') {
-    const name = patch.name.trim();
-    if (!name) return { error: 'Give the task a name' };
-    clean.name = name;
-  }
-  if (typeof patch?.prompt === 'string') {
-    const prompt = patch.prompt.trim();
-    if (!prompt) return { error: 'The task needs a prompt' };
-    clean.prompt = prompt;
-  }
-  // A schedule can move between tracks of its project, but never between a
-  // project and a folder: that is a different row in a different place.
-  if (patch?.trackId !== undefined) {
-    if (!row.projectId) return { error: 'A folder schedule has no track' };
-    const trackId = patch.trackId ? asText(patch.trackId) : null;
-    if (trackId) {
-      const track = db.getTrack(trackId);
-      if (!track || track.projectId !== row.projectId) return { error: 'Track not found in that project' };
-    }
-    clean.trackId = trackId;
-  }
-  if (patch && SCHEDULE_TIMING_KEYS.some(k => patch[k] !== undefined)) {
-    const timing = normalizeScheduleTiming(patch, row);
-    if (timing.error) return { error: timing.error };
-    Object.assign(clean, timing.timing);
-  }
-  if (patch?.cli !== undefined) {
-    const cli = normalizeCli(patch.cli);
-    if (cli.error) return { error: cli.error };
-    clean.cli = cli.cli;
-  }
-  if (patch?.enabled !== undefined) clean.enabled = !!patch.enabled;
-  if (patch?.catchUp !== undefined) clean.catchUp = !!patch.catchUp;
+  const { clean, error } = cleanSchedulePatch(row, patch || {});
+  if (error !== undefined) return { error };
   if (!Object.keys(clean).length) return { ok: true, schedule: scheduleNode(row) };
   db.updateSchedule(id, clean);
   if (row.projectId) db.updateProject(row.projectId, { modified: new Date().toISOString() });
@@ -290,26 +329,24 @@ interface ScheduleTarget {
   projectName: string | null;
 }
 
-export function resolveScheduleContext(row: ScheduleRow): { error: string; target?: undefined; runtime?: undefined } | { error?: undefined; target: ScheduleTarget; runtime: string } {
-  let target: ScheduleTarget;
-  let runtime: string | null = row.cli || null;
-  if (row.projectId) {
-    const project = db.getProject(row.projectId);
-    if (!project) return { error: 'Project not found' };
-    const track = row.trackId ? db.getTrack(row.trackId) : null;
-    if (row.trackId && (!track || track.projectId !== project.id)) return { error: 'Track not found in that project' };
-    target = {
-      projectPath: track?.cwd || project.defaultCwd || project.root,
-      projectId: project.id,
-      trackId: track ? track.id : null,
-      projectName: project.name,
-    };
-    if (!runtime && track?.cli) runtime = track.cli;
-  } else {
-    if (typeof row.cwd !== 'string' || !path.isAbsolute(row.cwd)) return { error: 'A folder schedule needs a folder' };
-    target = { projectPath: row.cwd, projectId: null, trackId: null, projectName: null };
-  }
-  return { target, runtime: runtime || 'claude' };
+type ContextResult =
+  | { error: string; target?: undefined; runtime?: undefined }
+  | { error?: undefined; target: ScheduleTarget; runtime: string };
+
+function projectContext(row: ScheduleRow, projectId: string): ContextResult {
+  const project = db.getProject(projectId);
+  if (!project) return { error: 'Project not found' };
+  if (!ownsTrack(project.id, row.trackId)) return { error: 'Track not found in that project' };
+  const track = row.trackId ? db.getTrack(row.trackId) : null;
+  const { cwd, cli, id: trackId } = track || { cwd: null, cli: null, id: null };
+  const target = { projectPath: cwd || project.defaultCwd || project.root, projectId: project.id, trackId, projectName: project.name };
+  return { target, runtime: row.cli || cli || 'claude' };
+}
+
+export function resolveScheduleContext(row: ScheduleRow): ContextResult {
+  if (row.projectId) return projectContext(row, row.projectId);
+  if (typeof row.cwd !== 'string' || !path.isAbsolute(row.cwd)) return { error: 'A folder schedule needs a folder' };
+  return { target: { projectPath: row.cwd, projectId: null, trackId: null, projectName: null }, runtime: row.cli || 'claude' };
 }
 
 /**
@@ -353,72 +390,9 @@ export function recordScheduleRun(scheduleId: string | null | undefined, session
   return true;
 }
 
-/** Preserve the old runner's options without inheriting new folder defaults. */
-function legacyScheduleConfig(cli: Record<string, unknown> = {}) {
-  return normalizeByCli({ claude: {
-    permissionMode: cli['permission-mode'] === 'default' ? null : cli['permission-mode'] || 'acceptEdits',
-    allowedTools: cli['allowed-tools'] || 'Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch',
-    appendSystemPrompt: cli['append-system-prompt'] || '',
-    addDirs: cli['add-dirs'] || '',
-    dangerouslySkipPermissions: false,
-    worktree: false, worktreeName: '', chrome: false, mcpEmulation: false,
-    preLaunchCmd: '', customArgs: '',
-    // The old runner passed --model. Effort did not exist, so it is pinned
-    // unset rather than picking up a folder default the old run never had.
-    model: cli.model || '',
-    effort: '',
-    // Budget is deliberately omitted from legacy migration.
-  } });
-}
-
-/**
- * Import each old file-based schedule once. Each schedule-*.md becomes
- * a folder schedule on the folder it sits in. The file stays the source of
- * truth: the prompt tells the CLI to read it. Returns how many were imported.
- */
-interface ScannedSchedule {
-  filePath?: string;
-  projectPath?: string;
-  cli?: Record<string, unknown>;
-  cron?: unknown;
-  name?: string;
-  enabled?: boolean;
-}
-
+/** Import each old schedule-*.md once (schedules/legacy-import.ts); returns how many. */
 export function importLegacySchedules(scanned: ScannedSchedule[] | null | undefined) {
-  // The old global completion flag could represent an empty or partial scan.
-  // Only individual files committed to the import ledger count as finished.
-  // Ledger entries outlive deleted schedules so retries cannot resurrect them.
-  const existing = new Set(db.getImportedScheduleFiles());
-  let count = 0;
-  for (const s of scanned || []) {
-    if (!s.filePath || existing.has(s.filePath)) continue;
-    if (!s.projectPath || !isDirectory(s.projectPath)) continue;
-    let config: Record<string, unknown>;
-    try {
-      config = legacyScheduleConfig(s.cli);
-    } catch (err) {
-      // An invalid file must not prevent other imports or mark itself complete.
-      log.error?.(`[schedule] Failed to import ${s.filePath}: ${errMessage(err)}`);
-      continue;
-    }
-    const preset = scheduleTiming.presetFromCron(s.cron);
-    const timing = preset
-      ? { every: preset.every, atHour: preset.atHour ?? null, atMinute: preset.atMinute ?? null, weekday: preset.weekday ?? null, cron: null }
-      : { every: 'cron', atHour: null, atMinute: null, weekday: null, cron: String(s.cron).trim() };
-    const imported = db.importLegacySchedule({
-      id: crypto.randomUUID(),
-      name: s.name || path.basename(s.filePath, '.md').replace(/^schedule-/, ''),
-      projectId: null, trackId: null, cwd: s.projectPath,
-      prompt: `Run the scheduled task defined in ${s.filePath}. Read that file and follow its instructions.`,
-      ...timing,
-      cli: 'claude', sessionConfig: config, enabled: s.enabled !== false, catchUp: false,
-      sourceFile: s.filePath,
-      created: new Date().toISOString(),
-    });
-    existing.add(s.filePath);
-    if (imported) count++;
-  }
+  const count = importScheduleFiles({ db, log, isDirectory }, scanned);
   if (count) notifyRendererProjectsChanged();
   return count;
 }

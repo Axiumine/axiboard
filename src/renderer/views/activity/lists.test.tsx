@@ -13,7 +13,7 @@ import { UNTYPED_AGENT } from '../../../../shared/src/activity-text';
 import { ActionList } from './ActionList';
 import { AgentFilter } from './AgentFilter';
 import { ActionRow } from './ActionRow';
-import { NO_FILTER, isFiltering } from './filter';
+import { NO_FILTER, isFiltering, searchOf } from './filter';
 import { SEARCH_DEBOUNCE_MS, SearchSection } from './SearchSection';
 import { SessionsSection } from './SessionsSection';
 import { Timeline } from './Timeline';
@@ -319,4 +319,8 @@ test('any part of a filter alone is a filter on', () => {
   const parts = [{ text: 'npm' }, { tool: 'Bash' }, { onlyErrors: true }, { agent: 'Explore' }, { signal: { kind: 'retried' as const, subject: 'npm' } }];
   expect(isFiltering(NO_FILTER)).toBe(false);
   expect(parts.map(part => isFiltering({ ...NO_FILTER, ...part }))).toEqual(parts.map(() => true));
+});
+
+test('the question for the engine names the agent that was chosen', () => {
+  expect(searchOf({ ...NO_FILTER, agent: 'Explore' })).toEqual({ agentType: 'Explore' });
 });

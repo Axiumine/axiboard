@@ -23,6 +23,7 @@ import {
   wtCanShowChanges, wtLabel, wtOpenIcon, wtOpenLabel, wtRunningSessionItems, wtShortPath, wtShownGroups,
 } from './worktrees-list';
 import type { LiveSession, Worktree, WorktreeRepo, WorktreesState } from './worktrees-list';
+import { wtIsHg, wtToolName } from './worktrees-vcs';
 
 /** One item of a context menu, as showContextMenu() reads it. */
 export interface WtMenuItem {
@@ -120,17 +121,17 @@ export function wtRowMenuItems(project: WtMenuProject, repo: WorktreeRepo, wt: W
   items.push({ label: 'Copy path', icon: WT_ICONS.copy(13), onClick: () => wtActions().copyPath(project, wt.path) });
   const folder = wtFolderFor(project, wt);
   items.push({
-    label: 'Show in the Git tab', icon: PICONS.branch(13), disabled: !folder,
+    label: `Show in the ${wtToolName(project.id)} tab`, icon: PICONS.branch(13), disabled: !folder,
     hint: folder ? '' : 'attach it first', onClick: () => wtActions().openInGitTab(project, folder),
   });
   if (pageHas.gitGraph) {
     items.push({
-      label: 'Show in the Git Graph', icon: WT_ICONS.merge(13), disabled: !folder,
+      label: wtIsHg(project.id) ? 'Show in the Graph' : 'Show in the Git Graph', icon: WT_ICONS.merge(13), disabled: !folder,
       hint: folder ? '' : 'attach it first', onClick: () => wtActions().openInGitGraph(project, folder),
     });
   }
   // What this worktree's branch changes against its base, in the code graph (project-knowledge-links.js).
-  if (pageHas.impact && !wt.isMain) {
+  if (pageHas.impact && !wt.isMain && !wtIsHg(project.id)) {
     items.push({
       label: 'Impact in Node Knowledge', icon: MENU_PICONS.search(13), disabled: !folder,
       hint: folder ? 'the branch against its base' : 'attach it first',
@@ -143,15 +144,28 @@ export function wtRowMenuItems(project: WtMenuProject, repo: WorktreeRepo, wt: W
     ? { label: 'Detach from project', icon: WT_ICONS.unlink(13), hint: 'keeps the folder', onClick: () => wtActions().detach(project, repo, wt) }
     : { label: 'Attach to project', icon: WT_ICONS.link(13), disabled: !wt.exists, onClick: () => wtActions().attach(project, wt) });
   if (wt.isMain || wt.projectFolder) return items;
-  items.push({ sep: true });
-  items.push(wt.locked
+  return [...items, ...wtManageItems(project, repo, wt)];
+}
+
+/** Lock, move, repair and remove a worktree; a Mercurial share is only moved and removed. */
+function wtManageItems(project: WtMenuProject, repo: WorktreeRepo, wt: Worktree): WtMenuItem[] {
+  const hg = wtIsHg(project.id);
+  const lock: WtMenuItem = wt.locked
     ? { label: 'Unlock', icon: WT_ICONS.unlock(13), onClick: () => wtActions().unlock(project, wt) }
-    : { label: 'Lock…', icon: WT_ICONS.lock(13), onClick: () => wtLockDialog(project, wt) });
-  items.push({ label: 'Move…', icon: WT_ICONS.move(13), disabled: !!wt.locked || !wt.exists, hint: wt.locked ? 'locked' : '', onClick: () => wtMoveDialog(project, wt) });
-  items.push({ label: 'Repair', icon: WT_ICONS.wrench(13), onClick: () => wtActions().repair(project, repo, [wt.path]) });
-  items.push({ sep: true });
-  items.push({ label: wt.exists ? 'Remove…' : 'Remove record…', icon: MENU_PICONS.trash(13), danger: true, onClick: () => wtRemoveDialog(project, repo, wt) });
-  return items;
+    : { label: 'Lock…', icon: WT_ICONS.lock(13), onClick: () => wtLockDialog(project, wt) };
+  const move: WtMenuItem = { label: 'Move…', icon: WT_ICONS.move(13), disabled: !!wt.locked || !wt.exists, hint: wt.locked ? 'locked' : '', onClick: () => wtMoveDialog(project, wt) };
+  const repair: WtMenuItem = { label: 'Repair', icon: WT_ICONS.wrench(13), onClick: () => wtActions().repair(project, repo, [wt.path]) };
+  const remove: WtMenuItem = { label: wt.exists ? 'Remove…' : 'Remove record…', icon: MENU_PICONS.trash(13), danger: true, onClick: () => wtRemoveDialog(project, repo, wt) };
+  return [{ sep: true }, ...(hg ? [move] : [lock, move, repair]), { sep: true }, remove];
+}
+
+/** What keeps git's records of a repository's worktrees in order. */
+function wtUpkeepItems(project: WtMenuProject, repo: WorktreeRepo): WtMenuItem[] {
+  return [
+    { label: 'Prune…', icon: WT_ICONS.prune(13), onClick: () => wtActionDialogs().prune(project, repo) },
+    { label: 'Repair all', icon: WT_ICONS.wrench(13), onClick: () => wtActions().repair(project, repo, []) },
+    { label: 'Repair a moved folder…', icon: WT_ICONS.wrench(13), onClick: () => wtActions().repairMoved(project, repo) },
+  ];
 }
 
 /** The menu of a repository's header. */
@@ -161,9 +175,7 @@ export function wtRepoMenuItems(project: WtMenuProject, repo: WorktreeRepo): WtM
     items.push(
       { label: 'New worktree…', icon: PICONS.plus(13), onClick: () => wtCreateDialog(project, repo, defaultCreateHost, wtHomeDir()) },
       { label: 'Remove merged…', icon: WT_ICONS.merge(13), onClick: () => wtActionDialogs().merged(project, repo) },
-      { label: 'Prune…', icon: WT_ICONS.prune(13), onClick: () => wtActionDialogs().prune(project, repo) },
-      { label: 'Repair all', icon: WT_ICONS.wrench(13), onClick: () => wtActions().repair(project, repo, []) },
-      { label: 'Repair a moved folder…', icon: WT_ICONS.wrench(13), onClick: () => wtActions().repairMoved(project, repo) },
+      ...(wtIsHg(project.id) ? [] : wtUpkeepItems(project, repo)),
       { sep: true },
     );
   }

@@ -6,7 +6,7 @@
 // the new untitled file's itself, asks here where the user is.
 import { registerKeys } from '../keymap/keymap';
 import { currentFolder, placeInFront } from '../nav/current-place';
-import { commandOf, startShortcuts } from './bindings';
+import { commandOf, DIALOGS, startShortcuts } from './bindings';
 import { RUN } from './run';
 import type { CommandId } from '../../../common/shortcuts/commands';
 import { openCommandPalette } from '../../views/project-files/quick-open';
@@ -14,9 +14,6 @@ import { startPaletteButton } from '../shell/palette-button';
 
 /** What the keys of a command run here, besides run.ts's: the command palette. */
 const HERE: Partial<Record<CommandId, () => unknown>> = { 'command-palette': openCommandPalette };
-
-/** The dialogs of the app: a shortcut opens nothing under one. */
-const DIALOGS = '.quick-open-overlay, .add-project-overlay, .new-session-overlay, .genui-overlay, .gg-cmp-overlay, .web-page-overlay';
 
 /**
  * Once the page is parsed, after the shell's start (app/shell/install.ts): the keys'

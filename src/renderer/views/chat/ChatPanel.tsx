@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { ContextMeter } from '../../ui/ContextMeter';
 import { ChatComposer } from './ChatComposer';
+import { CodeColours } from './ChatMarkdown';
 import { ChatView } from './ChatView';
 import { QuestionCardsContext, useQuestionCards } from './QuestionCard';
 import { elapsedLabel } from './StateStrip';
@@ -46,18 +47,20 @@ export function ChatPanel(props: { sessionId: string | null; onOpenTerminal: () 
     <div className="chat-panel" data-session-id={sessionId}>
       <ContextMeter sessionId={sessionId} className="chat-context" sentence />
       <QuestionCardsContext.Provider value={questionCards}>
-        <ChatView
-          key={sessionId}
-          items={transcript.items}
-          error={transcript.error}
-          busy={busy}
-          active={busy || session.activity === 'attention'}
-          loading={transcript.loading}
-          sessionId={sessionId}
-          earlier={transcript.earlier}
-          loadingEarlier={transcript.loadingEarlier}
-          onLoadEarlier={transcript.loadEarlier}
-        />
+        <CodeColours>
+          <ChatView
+            key={sessionId}
+            items={transcript.items}
+            error={transcript.error}
+            busy={busy}
+            active={busy || session.activity === 'attention'}
+            loading={transcript.loading}
+            sessionId={sessionId}
+            earlier={transcript.earlier}
+            loadingEarlier={transcript.loadingEarlier}
+            onLoadEarlier={transcript.loadEarlier}
+          />
+        </CodeColours>
       </QuestionCardsContext.Provider>
       <ChatComposer
         sessionId={sessionId}

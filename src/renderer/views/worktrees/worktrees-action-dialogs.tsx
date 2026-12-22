@@ -20,6 +20,7 @@ import { WtMergedList } from './WtMergedList';
 import { WtOptions } from './WtCreateParts';
 import type { WtOption } from './WtCreateParts';
 import { WtCheck, WtDialogList } from './WtDialogParts';
+import { wtBranchWord, wtIsHg, wtToolName } from './worktrees-vcs';
 
 /** What a dialog gives its callbacks (legacy wtFormDialog's `ui`). */
 export interface WtDialogUi {
@@ -150,7 +151,7 @@ export function createWorktreeActionDialogs(
     const refreshList = (ui: WtDialogUi) => {
       const list = ui.dialog.querySelector('#wt-x-list');
       // A new list each time: its boxes start from the answer, as the legacy markup did.
-      if (list) mountIsland(list, <WtMergedList key={++listed} result={result} repo={repo} live={live} homeDir={wtHomeDir()} />, { sync: true });
+      if (list) mountIsland(list, <WtMergedList key={++listed} result={result} repo={repo} live={live} homeDir={wtHomeDir()} word={wtBranchWord(project.id)} />, { sync: true });
       ui.setConfirm(null, anyChecked(ui));
       ui.dialog.querySelectorAll<HTMLInputElement>('input[data-merged]').forEach((input) => {
         input.onchange = () => ui.setConfirm(null, anyChecked(ui));
@@ -163,7 +164,7 @@ export function createWorktreeActionDialogs(
           <label className="new-project-label">Merged into</label>
           <select className="ws-select wt-field" id="wt-x-base"><WtOptions items={bases} selected={result.base} /></select>
           <div id="wt-x-list" />
-          <WtCheck id="wt-x-branches" checked label="Also delete their branches" help="Git deletes only a branch it sees as merged; any other stays and is listed." />
+          <WtCheck id="wt-x-branches" checked label={wtIsHg(project.id) ? 'Also delete their bookmarks' : 'Also delete their branches'} help={wtIsHg(project.id) ? 'Their commits stay in the repository.' : 'Git deletes only a branch it sees as merged; any other stays and is listed.'} />
         </>
       ),
       confirm: 'Remove selected',
@@ -229,7 +230,7 @@ export function createWorktreeActionDialogs(
         </div>
         <label className="new-project-label">Copy into new worktrees</label>
         <textarea className="ws-input wt-field wt-textarea mono" id="wt-s-copy" rows={3} spellCheck={false} placeholder={'.env*\nconfig/local.json'} defaultValue={env.patternsText(settings.copyPatterns)} />
-        <div className="add-project-hint wt-hint">One pattern per line, relative to the repository (<span className="mono">*</span>, <span className="mono">**</span>, <span className="mono">?</span>). Files git does not check out, like .env or local config. A matching folder is copied whole.</div>
+        <div className="add-project-hint wt-hint">One pattern per line, relative to the repository (<span className="mono">*</span>, <span className="mono">**</span>, <span className="mono">?</span>). Files {wtToolName(project.id).toLowerCase()} does not check out, like .env or local config. A matching folder is copied whole.</div>
         <label className="new-project-label">But not</label>
         <textarea className="ws-input wt-field wt-textarea mono" id="wt-s-ignore" rows={2} spellCheck={false} placeholder=".env.example" defaultValue={env.patternsText(settings.copyIgnores)} />
         <label className="new-project-label">After creating, run</label>

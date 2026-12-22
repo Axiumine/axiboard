@@ -23,6 +23,7 @@ import {
 import { paint } from '@/app-theme/active';
 import { repoLabel, type RepoRef } from '@/git/repo-choice';
 import { PULL_ACTION_ID, pullBranch, refreshRepo, useCanPull } from '@/git/stage-requests';
+import { vcsOf } from '@/git/vcs';
 import { badgeTexts, BADGE_GAP, BADGE_PADDING, BADGE_SIZE, estimateTextWidth, META_SIZE, SUBJECT_SIZE } from '@/git/row-width';
 import { relativeTime, shortProjectPath } from '@/sessions/model';
 import { onDesktopEvent, request, useConnection } from '@/store/connection';
@@ -64,6 +65,8 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
 }) {
   const online = useConnection((s) => s.status.state === 'online');
   const canPull = useCanPull();
+  // Mercurial has no upstream branches: a pull and a push go to its path `default`.
+  const hg = vcsOf(projectId) === 'hg';
   const multi = folders.length > 1;
   const primary = primaryFolder && folders.includes(primaryFolder) ? primaryFolder : folders[0];
   const initial = initialLimit(folders.length);
@@ -279,7 +282,7 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
     else confirmThen(action, (item) => run(item, folder));
   };
 
-  const pushCurrent = primaryInfo.currentBranch ? pushAction(primaryInfo.currentBranch, primaryInfo.upstreams[primaryInfo.currentBranch], remoteNames) : null;
+  const pushCurrent = primaryInfo.currentBranch ? pushAction(primaryInfo.currentBranch, primaryInfo.upstreams[primaryInfo.currentBranch], remoteNames, hg) : null;
   const toolbarOptions: SheetOption[] = [
     ...selectionOptions,
     ...(remoteNames.length ? [{ label: multi ? `Fetch ${repoLabel(primary, repos)} from all remotes` : 'Fetch from all remotes', onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: {} }, primary) }] : []),
@@ -295,7 +298,7 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
         ? [{ label: `Compare with ${compareLabel(baseRow)}`, onPress: () => { setExpanded(null); compare([baseRow.hash, row.hash]); } }]
         : []),
       { label: ticked.has(row.hash) ? 'Unselect for Compare' : 'Select for Compare', onPress: () => toggleCheck(row.hash) },
-      ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams })
+      ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams, hg })
         .map((action) => ({ label: action.label, destructive: action.destructive, onPress: () => choose(action, row.folder) })),
     ];
   };
@@ -306,7 +309,7 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const branches = folders.map((folder) => {
     const info = infos[folder];
     const text = info?.currentBranch ? `On ${info.currentBranch}` : info?.headHash ? `Detached at ${info.headHash.slice(0, 7)}` : null;
-    const upstream = info?.currentBranch ? info.upstreams[info.currentBranch] : null;
+    const upstream = info?.currentBranch ? info.upstreams[info.currentBranch] ?? (hg ? 'default' : null) : null;
     return text ? { folder, text, color: repoColors?.[folder], pull: canPull && info?.currentBranch && upstream ? { branch: info.currentBranch, upstream } : null } : null;
   }).filter((item): item is NonNullable<typeof item> => !!item);
   const hasBranch = branches.length > 0;

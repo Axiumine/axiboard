@@ -12,20 +12,19 @@ import { planOf } from '../../../../shared/src/chat/file-refs';
 import { genUiOf } from '../../../../shared/src/chat/genui';
 import { questionsOf } from '../../../../shared/src/chat/questions';
 import type { ChatImage, ChatItem } from '../../../../shared/src/chat/transcript';
-import { useKeyBinding } from '../../app/keymap/react';
-import { createFindController } from '../../ui/find/find-controller';
 import { FindWidget } from '../../ui/find/FindWidget';
-import { createChatFindEngine, foldSegments } from './chat-find';
+import { foldSegments } from './chat-find';
 import { ChatFindContext } from './fold';
 import { GenUiCard } from './GenUiCard';
 import { ImageViewer, ImageViewerContext } from './ImageTiles';
 import { LoadEarlier } from './LoadEarlier';
 import { AssistantMessage, CommandChip, CompactSummary, NoticeLine, TimeSeparator, UserBubble } from './MessageRows';
 import { PlanCard } from './PlanCard';
+import { PromptNav } from './PromptNav';
 import { QuestionCard, QuestionCardsContext } from './QuestionCard';
 import { ThinkingRow, ToolGroup, ToolRow } from './ToolRows';
+import { useChatFind } from './useChatFind';
 import { useChatScroll } from './useChatScroll';
-import { nodeOf } from '../../ui/event-target';
 
 type RowProps = {
   row: ChatRow;
@@ -71,8 +70,6 @@ const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
   }
 }, sameRow);
 
-const isMacPlatform = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-
 /** The current minute, so the times between messages stay right. */
 function useMinute(): number {
   const [now, setNow] = useState(() => Date.now());
@@ -110,56 +107,10 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
 
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const { away, onScroll, hold, jump } = useChatScroll({ scroller, content, rows, loading, loadingEarlier });
+  const scroll = useChatScroll({ scroller, content, rows, loading, loadingEarlier });
+  const { away, onScroll, hold, jump } = scroll;
   const [viewer, setViewer] = useState<{ images: ChatImage[]; index: number } | null>(null);
-
-  // Find: the blocks it opened, the text of the folded ones, the bar's state.
-  const view = useRef<HTMLDivElement>(null);
-  const [opened, setOpened] = useState<ReadonlyMap<string, number>>(() => new Map());
-  const foldsRef = useRef(folds);
-  foldsRef.current = folds;
-  const focusBack = useRef<HTMLElement | null>(null);
-  const [find] = useState(() => {
-    const engine = createChatFindEngine({
-      column: () => content.current,
-      scroller: () => scroller.current,
-      folds: () => foldsRef.current,
-      open: (ids) => setOpened((prev) => {
-        const next = new Map(prev);
-        for (const id of ids) next.set(id, (next.get(id) || 0) + 1);
-        return next;
-      }),
-      focus: () => {
-        const back = focusBack.current;
-        if (back && back.isConnected) back.focus({ preventScroll: true });
-      },
-    });
-    return { engine, controller: createFindController(engine, { delay: 100 }) };
-  });
-  // Leaving the conversation takes its marks away (the highlight registry is the page's).
-  useEffect(() => () => find.controller.close({ focus: false }), [find]);
-  // The rows' element is new once the conversation has loaded: search it.
-  useEffect(() => { find.engine.contentChanged(); }, [find, loading]);
-  useKeyBinding({
-    id: 'chat-find',
-    target: 'document',
-    phase: 'capture',
-    windows: 'this',
-    handler: (event) => {
-      const mod = isMacPlatform() ? event.metaKey : event.ctrlKey;
-      if (!mod || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f') return false;
-      const root = view.current;
-      if (!root || !root.getClientRects().length) return false;
-      const panel = root.closest('.chat-panel') || root;
-      const target = nodeOf(event.target);
-      if (target && target !== document.body && target !== document.documentElement && !panel.contains(target)) return false;
-      event.preventDefault();
-      const focused = document.activeElement;
-      if (focused instanceof HTMLElement && panel.contains(focused) && !focused.closest('.chat-find-bar')) focusBack.current = focused;
-      find.controller.open();
-      return true;
-    },
-  });
+  const { view, opened, controller } = useChatFind({ content, scroller, folds, loading, moves: scroll.moves });
 
   const loadEarlier = useCallback((count: number) => {
     hold();
@@ -172,8 +123,12 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
     <ImageViewerContext.Provider value={openImages}>
       <ChatFindContext.Provider value={opened}>
         <div className="chat-view" ref={view}>
-          <FindWidget controller={find.controller} className="chat-find-bar" label="Find in conversation" />
+          <FindWidget controller={controller} className="chat-find-bar" label="Find in conversation" />
           {error ? <div className="chat-error-line" role="alert">{error}</div> : null}
+          {loading ? null : (
+            <PromptNav items={items} scroller={scroller} scroll={scroll} earlier={earlier} loadingEarlier={loadingEarlier}
+              onLoadEarlier={onLoadEarlier && loadEarlier} />
+          )}
           {loading && !rows.length ? (
             <div className="chat-loading" aria-live="polite">
               <span className="chat-spinner" aria-hidden />

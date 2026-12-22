@@ -12,13 +12,14 @@ import { ProjectActions } from '@/components/project/ProjectActions';
 import { ProjectTabBar } from '@/components/project/ProjectTabBar';
 import { SwipeTabs } from '@/components/project/SwipeTabs';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
-import { GitTab } from '@/components/project/tabs/GitTab';
+import { GitTab, HgTab } from '@/components/project/tabs/GitTab';
 import { ActivityTab } from '@/components/project/tabs/ActivityTab';
 import { FactoryTab } from '@/components/project/tabs/FactoryTab';
 import { KnowledgeTab } from '@/components/project/tabs/KnowledgeTab';
 import { EnvTab } from '@/components/project/tabs/EnvTab';
 import { folderChips } from '@/files/model';
 import { useGitInfo } from '@/git/info-query';
+import { useProjectVcs } from '@/git/vcs';
 import { waitingMeta } from '@/factory/jobs-model';
 import { activityShown } from '@/activity/model';
 import { useActivitySettings, useActivitySupported } from '@/activity/queries';
@@ -38,7 +39,7 @@ import { RenamePrompt } from '@/components/project/RenamePrompt';
 import { Sheet } from '@/components/Sheet';
 import { openNote } from '@/notes/panel';
 import { projectSessions } from '@/projects/model';
-import { PROJECT_TABS, planTabMeta, shownTab, type ProjectTab } from '@/projects/tabs';
+import { PROJECT_TABS, planTabMeta, shownTab, vcsTabShown, type ProjectTab } from '@/projects/tabs';
 import { ProjectSessionContext } from '@/projects/open-session';
 import { act, useMinute, useProject, useProjectPlan } from '@/projects/queries';
 import { rowState } from '@/sessions/model';
@@ -53,7 +54,7 @@ import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
 /**
  * One project, on the desktop's tabs: Overview, Sessions, Plan, Todos, Files, Git
- * (Changes, History, Worktrees) and Settings. A session opened in the project
+ * (Changes, History, Worktrees), Mercurial and Settings, Git and Mercurial each when the project has one. A session opened in the project
  * shows on the Sessions tab, under the project's header and tabs; the same tab
  * has the cards of all its sessions. A sideways
  * swipe goes to the tab next to the open one (SwipeTabs).
@@ -81,9 +82,11 @@ export default function ProjectScreen() {
   const activitySupported = useActivitySupported();
   const activitySettings = useActivitySettings(id).data;
   const activity = activitySupported && activityShown(activitySettings);
+  // Git and Mercurial each when the project has a repository of theirs.
+  const { git, hg } = useProjectVcs(id);
   const tabs = useMemo(
-    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'activity' || activity) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env)),
-    [hasSessions, factory, activity, knowledge, env],
+    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'activity' || activity) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env) && vcsTabShown(key, { git, hg })),
+    [hasSessions, factory, activity, knowledge, env, git, hg],
   );
   // The tab the bar has: one the computer no longer offers (it went away) shows Overview until it is back.
   const tab = shownTab(tabs, nav.tab);
@@ -121,6 +124,7 @@ export default function ProjectScreen() {
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,
     git: <GitTab project={project} active={tab === 'git'} />,
+    hg: <HgTab project={project} active={tab === 'hg'} />,
     factory: <FactoryTab project={project} active={tab === 'factory'} />,
     activity: <ActivityTab project={project} active={tab === 'activity'} />,
     knowledge: <KnowledgeTab project={project} active={tab === 'knowledge'} />,

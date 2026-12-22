@@ -13,6 +13,7 @@ import { TextPrompt } from '@/components/TextPrompt';
 import { repoColors } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
 import { useOpenSession } from '@/projects/open-session';
+import { plainProjectId, vcsOf } from '@/git/vcs';
 import { useProjectUi } from '@/projects/ui-store';
 import { relativeTime, type Session } from '@/sessions/model';
 import { request, useCapability, useConnection } from '@/store/connection';
@@ -55,10 +56,15 @@ const BADGE_COLORS: Record<Badge['tone'], { color: string; background: string }>
  * repositories, grouped by repository, as
  * on the desktop: create, start a session in, attach, lock, move, repair,
  * prune and remove them. Tapping a worktree offers its actions; the + on its
- * row starts a session there.
+ * row starts a session there. On the Mercurial tab (a project id scoped to
+ * Mercurial) the same, of its repositories' shares.
  */
 export function WorktreesTab({ project, active = true }: { project: Project; active?: boolean }) {
   const pid = project.id;
+  // On the Mercurial tab the id is scoped to Mercurial: its worktrees are shares.
+  const hg = vcsOf(pid) === 'hg';
+  const tool = hg ? 'Mercurial' : 'Git';
+  const history = hg ? 'History' : 'the Git Graph';
   const openInTab = useOpenSession();
   const scroll = useTabScroll(pid, 'worktrees');
   const supported = useCapability('get-project-worktrees');
@@ -120,7 +126,7 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
 
   const openSession = (session: Session) => openInTab(session.sessionId);
 
-  const configure = (wt: Worktree, runtime: string) => router.push({ pathname: '/new', params: { worktree: wt.path, projectId: pid, runtime } });
+  const configure = (wt: Worktree, runtime: string) => router.push({ pathname: '/new', params: { worktree: wt.path, projectId: plainProjectId(pid), runtime } });
 
   const attach = (wt: Worktree) => runAction(pid, `Attaching ${worktreeLabel(wt)}…`, () => ask('worktree-attach', [pid, wt.path]), `Attached ${worktreeLabel(wt)} to the project`);
 
@@ -212,11 +218,11 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
     options.push({ label: 'Copy path', hint: shortPath(wt.path, homeDir), onPress: () => copyPath(wt.path) });
     const folder = folderFor(project.folders, wt);
     options.push(folder
-      ? { label: 'Show in Git', onPress: () => router.push({ pathname: '/git', params: { projectId: pid, title: project.name, folder: folder.path } }) }
-      : { label: 'Show in Git', hint: 'attach it first', onPress: notAttached('Git') });
+      ? { label: `Show in ${tool}`, onPress: () => router.push({ pathname: '/git', params: { projectId: pid, title: project.name, folder: folder.path } }) }
+      : { label: `Show in ${tool}`, hint: 'attach it first', onPress: notAttached(tool) });
     options.push(folder
-      ? { label: 'Show in the Git Graph', onPress: () => router.push({ pathname: '/graph', params: { projectId: pid, folder: folder.path } }) }
-      : { label: 'Show in the Git Graph', hint: 'attach it first', onPress: notAttached('The Git Graph') });
+      ? { label: `Show in ${history}`, onPress: () => router.push({ pathname: '/graph', params: { projectId: pid, folder: folder.path } }) }
+      : { label: `Show in ${history}`, hint: 'attach it first', onPress: notAttached(hg ? 'History' : 'The Git Graph') });
     if (wt.attached) options.push({ label: 'Detach from project', hint: 'keeps the folder', onPress: () => detach(repo, wt) });
     else if (wt.exists) options.push({ label: 'Attach to project', hint: 'listed with its folders, added to its new sessions', onPress: () => attach(wt) });
     if (wt.isMain) return options;
@@ -225,7 +231,7 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
       : { label: 'Lock…', hint: 'not pruned, moved or removed until unlocked', onPress: () => setLocking(wt) });
     if (wt.exists) {
       options.push(wt.locked
-        ? { label: 'Move…', hint: 'unlock it first', onPress: () => Alert.alert('Unlock it first', 'Git does not move a locked worktree.') }
+        ? { label: 'Move…', hint: 'unlock it first', onPress: () => Alert.alert('Unlock it first', hg ? 'A locked worktree is not moved.' : 'Git does not move a locked worktree.') }
         : { label: 'Move…', onPress: () => router.push({ pathname: '/worktrees/folder', params: { projectId: pid, action: 'move', path: wt.path } }) });
     }
     options.push({ label: 'Repair', hint: 'reconnect it with its repository', onPress: () => repair(repo, [wt.path]) });
@@ -339,8 +345,8 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
     body = (
       <View style={styles.emptyBox}>
         <Text style={styles.emptyTitle}>No repositories in this project</Text>
-        <Text style={styles.emptyText}>Attach a folder that is a git repository, or holds some, to manage its worktrees here.</Text>
-        <Pressable onPress={() => router.push({ pathname: '/folders', params: { projectId: pid } })} accessibilityRole="button">
+        <Text style={styles.emptyText}>Attach a folder that is a {hg ? 'Mercurial' : 'git'} repository, or holds some, to manage its worktrees here.</Text>
+        <Pressable onPress={() => router.push({ pathname: '/folders', params: { projectId: plainProjectId(pid) } })} accessibilityRole="button">
           <Text style={styles.link}>Attach a folder…</Text>
         </Pressable>
       </View>

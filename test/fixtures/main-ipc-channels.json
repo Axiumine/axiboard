@@ -162,6 +162,7 @@
   "handle get-project-icon",
   "handle get-project-plan",
   "handle get-project-tree",
+  "handle get-project-vcs",
   "handle get-project-worktrees",
   "handle get-projects",
   "handle get-projects-root",

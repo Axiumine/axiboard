@@ -92,6 +92,8 @@ export interface GgRow {
   commitDate?: string;
   refs?: GgCommitRefs;
   stashIndex?: number;
+  /** What a stash is asked by when it is not stash@{index}: a Mercurial shelve's name. */
+  stashRef?: string;
   repoPath?: string;
   [key: string]: unknown;
 }

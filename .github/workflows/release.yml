@@ -178,6 +178,8 @@ jobs:
           check-latest: true
           cache: npm
           cache-dependency-path: package-lock.json
+      - if: steps.token.outputs.present == 'true'
+        uses: ./.github/actions/mercurial
       - name: The tests, measured, merged into coverage/lcov.info
         if: steps.token.outputs.present == 'true'
         run: |

@@ -267,3 +267,9 @@ test('the mark of the messages changes when one is added or written again, part 
   db.exec('DROP TABLE session_part');
   assert.equal(opencode.messagesStamp({ sessionId: 'ses_a' }), `1:${T0 + 1}`);
 });
+
+test('a message being written with no list of parts asks nothing', () => {
+  addSession();
+  addMessage('ses_a', 'assistant', 1, { time: { created: T0 } });
+  assert.deepEqual(opencode.readEntriesSince({ sessionId: 'ses_a' }, 0).entries, []);
+});

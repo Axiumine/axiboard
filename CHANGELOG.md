@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Mercurial repositories: a project that has one gets a Mercurial tab that works as the Git tab does (history, changes, commit, bookmarks, shelves, merge, rebase, push and pull), and a project with no Git repository no longer shows the Git tab. It needs `hg` on the computer.
+- Axiboard Mobile and Axiboard Remote: a project with a Mercurial repository has a Mercurial tab that mirrors the Git tab (History and its actions, the changes and their commit, Worktrees), and a project with no Git repository no longer shows the Git tab.
+- Mercurial: the Worktrees view lists a repository's shares (`hg share`) and makes, removes and moves them, each on a bookmark of its own, and a new session starts in one as in a Git worktree. A share with uncommitted or shelved changes is kept unless you discard them. Mercurial has no locks, prune, repair or remote branches, so they are not offered.
 - Alerts carry what the agent said: the start of its last message when a turn ends, and the text of its question or permission request, with recognized secrets masked. Settings › Notifications turns it off for this computer and, separately, for paired phones (both on by default). An alert waits a few seconds for the text of a question, so that you are alerted once.
 - Activity names each Claude Code subagent by its type, with its task (secrets masked) and model in the tooltip, and can show only the actions of the main agent or of one type of subagent. On Axiboard Mobile and Axiboard Remote too, with the types and the filter.
 - Software factory: a job that deletes a test file, or renames it out of the tests, goes to a person (folder setting "Ask me when tests are removed", on by default).
@@ -24,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a Claude or Codex limit is reached, the status bar offers to continue the session in another CLI (Settings › Features, "Offer another CLI").
 - A scheduled task can start only when something changed since the last time: new commits, failed checks, updated pull or merge requests, or the output of a command. The check runs on the computer and uses no quota (Settings › Features › Schedules, "Conditions").
 - The notification center lists the questions your agents still wait on, from every project, with Answer and Dismiss (Settings › Features › Notifications, "Open questions").
+- Code blocks in the Chat on the computer show their language, have a Copy button and are coloured as in the editors (Settings › Features › Chat, "Syntax highlighting").
 
 ### Changed
 
@@ -42,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The desktop Chat stays on the newest message when an image loads or a bar shows above its box: it stopped following, or covered the last lines.
 - A content block of a type that Axiboard does not know yet, from a newer Claude Code or Codex, is no longer read as text: it does not change whether a call failed or was stopped, or a Codex conversation, and the alert at the end of a turn still shows the answer.
 - Software factory: a reviewer gives the line of a problem as the file has it. At times it gave the line of the patch it had read.
+- HTML-like tags inside code in the Chat showed as `&lt;tag&gt;` instead of the characters written.
+- The Chat, on the computer and on the phone, left out what looks like a tag inside code: `load<T>()` showed as `load()`, and an HTML or JSX example lost its elements.
 
 ### Security
 

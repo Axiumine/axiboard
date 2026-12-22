@@ -104,6 +104,11 @@ describe('the services of the repositories', () => {
     expect(gitBarModel('p', 'history').reading).toBe(false);
   });
 
+  test('a Mercurial tab has none to read', () => {
+    refreshForges('hg:p');
+    expect(getProjectForges).not.toHaveBeenCalled();
+  });
+
   test('they are read one at a time, and drawing the tab again reads them only after a while', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: 1_000_000 });
     refreshForges('p');

@@ -14,9 +14,9 @@ export type ChangeMenuEntry = { action: ChangeMenuAction; label: string; destruc
 
 /**
  * What the computer can do: staging, discarding, editing .gitignore. `folded`: its list is the short one, where a
- * Discard leaves a new folder shown as one row as it is.
+ * Discard leaves a new folder shown as one row as it is. `hg`: a Mercurial repository, whose ignore file is .hgignore.
  */
-export type ChangeMenuCan = { stage: boolean; discard: boolean; ignore: boolean; folded?: boolean };
+export type ChangeMenuCan = { stage: boolean; discard: boolean; ignore: boolean; folded?: boolean; hg?: boolean };
 
 /** The changes of `section` a row stands for: the file itself, or what a folder holds. */
 export function sectionChangesIn(section: Section, target: ChangeTarget): Change[] {
@@ -33,10 +33,12 @@ export function changeMenu(section: Section, target: ChangeTarget, all: Change[]
   if (section.key === 'changes' && can.discard && discardTargets(all, target, can.folded).length) {
     entries.push({ action: 'discard', label: 'Discard Changes…', destructive: true });
   }
-  if (can.ignore && section.key !== 'merge') {
+  // The ignore file is not offered to itself (ignoreOptions leaves .gitignore out).
+  if (can.ignore && section.key !== 'merge' && !(can.hg && target.path === '.hgignore')) {
     const options = ignoreOptions(all, target);
-    if (options.ignore) entries.push({ action: 'ignore', label: isFolderEntry(target.path) ? 'Add Folder to .gitignore' : 'Add to .gitignore' });
-    if (options.untrack) entries.push({ action: 'untrack', label: 'Add to .gitignore and Remove from Git…', destructive: true });
+    const [file, tool] = can.hg ? ['.hgignore', 'Mercurial'] : ['.gitignore', 'Git'];
+    if (options.ignore) entries.push({ action: 'ignore', label: isFolderEntry(target.path) ? `Add Folder to ${file}` : `Add to ${file}` });
+    if (options.untrack) entries.push({ action: 'untrack', label: `Add to ${file} and Remove from ${tool}…`, destructive: true });
   }
   return entries;
 }

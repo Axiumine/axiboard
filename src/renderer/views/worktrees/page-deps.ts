@@ -22,6 +22,7 @@ import { showProjectTab } from '../project-page/routing';
 import { gitDiffLines, gitTabState, projectGitView, setProjectGitView } from '../git-workspace/workspace';
 import { gitGraphSaveUiPrefs, gitGraphState } from '../git-graph/state';
 import { knOpenImpact } from '../knowledge/links';
+import { plainProject, projectOnScreen, tabOfView, viewsTab } from '../git-workspace/vcs-scope';
 import type { MenuEntry, MenuPosition } from '../../ui/menu-model';
 import type { LaunchOptions } from '../dialogs/session-launch';
 import type { GgState } from '../git-graph/types';
@@ -93,18 +94,18 @@ export const pageHas: WtPageHas = {
 export const pageDeps: WtPageDeps = {
   launchNewSession: (target, options) => launchNewSession(target, options),
   showContextMenu: (items, position) => showContextMenu(items, position),
-  attachFolderAsk: (project: PProject) => attachFolderAsk(project),
+  attachFolderAsk: (project: PProject) => attachFolderAsk(plainProject(project)),
   showNewSessionDialog: (target, runtime) => showNewSessionDialog(target, runtime),
   // The page's global was the opener wrapper (a session to type in takes the keyboard), as withReveal publishes it.
   launchTerminalSession: (target) => withReveal('launchTerminalSession', launchTerminalSession)(target),
   resolveDefaultSessionOptions: (target) => resolveDefaultSessionOptions(target),
-  launchTargetFor: (project: PProject) => projectHelpers().launchTargetFor(project),
-  setProjectTab: (project: PProject, tab) => projectHelpers().setProjectTab(project, tab),
-  selectedProject: () => projectHelpers().selectedProject(),
-  projectTab: (project) => projectHelpers().projectTab(project),
+  launchTargetFor: (project: PProject) => projectHelpers().launchTargetFor(plainProject(project)),
+  setProjectTab: (project: PProject, tab) => projectHelpers().setProjectTab(plainProject(project), tabOfView(project, tab)),
+  selectedProject: () => projectOnScreen<PProject>(projectHelpers().selectedProject(), project => projectHelpers().projectTab(project)),
+  projectTab: (project: PProject) => viewsTab<PProject>(project, plain => projectHelpers().projectTab(plain)),
   projectGitView: (project) => projectGitView(project),
   setProjectGitView: (project, view) => setProjectGitView(project, view),
-  showProjectTab: (project: PProject, tab) => showProjectTab(project, tab),
+  showProjectTab: (project: PProject, tab) => showProjectTab(plainProject(project), tabOfView(project, tab)),
   renderOverview: () => renderOverview(),
   gitTabState: (projectId) => gitTabState(projectId),
   gitGraphState: (projectId) => gitGraphState(projectId),

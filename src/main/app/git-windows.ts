@@ -10,6 +10,7 @@ import type { BrowserWindow } from 'electron';
 import { logLoad } from './page-load';
 import type { PageWindowSpec } from './page-windows';
 import { isList } from '../../common/unknown-values';
+import { splitVcsId } from '../../../shared/src/vcs-id';
 
 interface GitFile {
   kind?: unknown;
@@ -39,6 +40,12 @@ export const GIT_CHANGES_WINDOW_EVENTS = new Set(['git-graph-repo-changed', 'git
 // A repository's watch stops after 15 idle minutes: an open window keeps it.
 const GIT_CHANGES_WATCH_MS = 4 * 60 * 1000;
 
+/** The project a window shows, on its Git or its Mercurial tab. */
+function windowOf(id: string): { projectWindow: string; tab: string } {
+  const { vcs, projectId } = splitVcsId(id);
+  return { projectWindow: projectId, tab: vcs };
+}
+
 /** The i-th entry of what a page sent as a list, or '' for none. */
 const textAt = (list: unknown, i: number): unknown => (isList(list) && list[i]) || '';
 
@@ -64,7 +71,7 @@ export function createGitWindows(ipcMain: { handle(channel: string, listener: (.
     const win = createPageWindow('git-compare', GIT_COMPARE_WINDOW_SPEC, { offset: 24 * compareWindows.size });
     compareWindows.add(win);
     logLoad(win.loadFile(appPaths.page('index.html'), {
-      query: { projectWindow: projectId, tab: 'git', compare: JSON.stringify({ repo: repoPath, hashes, labels: names, subjects: titles }) },
+      query: { ...windowOf(projectId), compare: JSON.stringify({ repo: repoPath, hashes, labels: names, subjects: titles }) },
     }), 'the compare window');
     win.on('closed', () => compareWindows.delete(win));
     return true;
@@ -113,7 +120,7 @@ export function createGitWindows(ipcMain: { handle(channel: string, listener: (.
     const win = createPageWindow('git-file', GIT_FILE_WINDOW_SPEC, { offset: 24 * fileWindows.size });
     fileWindows.add(win);
     logLoad(win.loadFile(appPaths.page('index.html'), {
-      query: { projectWindow: projectId, tab: 'git', file: JSON.stringify({ repo: repoPath, ...spec }) },
+      query: { ...windowOf(projectId), file: JSON.stringify({ repo: repoPath, ...spec }) },
     }), 'the git file window');
     win.on('closed', () => fileWindows.delete(win));
     return true;
@@ -151,7 +158,7 @@ export function createGitWindows(ipcMain: { handle(channel: string, listener: (.
     const win = createPageWindow('git-changes', GIT_CHANGES_WINDOW_SPEC, { offset: 24 * changesWindows.size });
     changesWindows.set(key, win);
     logLoad(win.loadFile(appPaths.page('index.html'), {
-      query: { projectWindow: projectId, tab: 'git', changes: JSON.stringify({ repo: repoPath }) },
+      query: { ...windowOf(projectId), changes: JSON.stringify({ repo: repoPath }) },
     }), 'the changes window');
     const watch = (): void => { try { Promise.resolve(watchRepo?.(repoPath)).catch(() => {}); } catch { /* no watch: Refresh still reads */ } };
     watch();

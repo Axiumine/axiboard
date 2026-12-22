@@ -40,6 +40,8 @@ export const COMMANDS = list([
   { id: 'session-overview', group: 'Session', label: 'Session Overview', ...both('KeyG') },
   { id: 'previous-session', group: 'Session', label: 'Previous session', ...both('BracketLeft') },
   { id: 'next-session', group: 'Session', label: 'Next session', ...both('BracketRight') },
+  { id: 'previous-prompt', group: 'Session', label: 'Previous prompt', help: 'In the Chat: to your request before what is in view.', ...both('Comma') },
+  { id: 'next-prompt', group: 'Session', label: 'Next prompt', help: 'In the Chat: to your request after what is in view.', ...both('Period') },
   { id: 'commands', group: 'Session', label: 'Commands', ...both('KeyK') },
   { id: 'improve-prompt', group: 'Session', label: 'Improve prompt', ...both('KeyB') },
   { id: 'split-right', group: 'Session', label: 'Split right', ...none },
@@ -95,10 +97,12 @@ export function firstKeys(id: CommandId, mac: boolean): string | null {
   return (mac ? command?.mac : command?.other) ?? null;
 }
 
-/** The keys a command has now. */
+/** The keys a command has now: the user's choice, else its first ones unless the user gave those to another command. */
 export function keysFor(id: CommandId, changes: ShortcutChanges, mac: boolean): string | null {
   const changed = changes[id];
-  return changed === undefined ? firstKeys(id, mac) : changed;
+  if (changed !== undefined) return changed;
+  const first = firstKeys(id, mac);
+  return first && Object.values(changes).includes(first) ? null : first;
 }
 
 /** Every combination in use, with its command. */

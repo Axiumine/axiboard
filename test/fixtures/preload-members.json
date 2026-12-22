@@ -171,6 +171,7 @@
   "getProjectGitStatus": "function",
   "getProjectPlan": "function",
   "getProjectTree": "function",
+  "getProjectVcs": "function",
   "getProjectWorktrees": "function",
   "getProjects": "function",
   "getProjectsRoot": "function",

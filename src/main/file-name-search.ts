@@ -18,6 +18,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { GIT_READ_TIMEOUT_MS, didNotAnswer, execGit } from './git-exec';
+import { readHg } from './hg-exec';
+import { hgRootOf } from './hg-status';
 import { outsideToolFolders } from './search-ignored';
 import { isList } from '../common/unknown-values';
 
@@ -53,6 +55,23 @@ function gitFiles(folder: string, which: string[]): Promise<string[] | null> {
   });
 }
 
+/** What Mercurial lists of a folder of one of its repositories; null outside one and when hg cannot list. */
+async function hgFiles(folder: string, which: string[]): Promise<string[] | null> {
+  if (hgRootOf(folder) === null) return null;
+  try {
+    const listed = await readHg(['status', ...which, '--no-status', '--print0', '.'], folder, { timeoutMs: GIT_READ_TIMEOUT_MS });
+    return listed.split('\0').filter(Boolean).map(file => file.split(path.sep).join('/'));
+  } catch {
+    return null;
+  }
+}
+
+/** Git's list, else Mercurial's; `ignored` asks for what they leave out. */
+async function listedFiles(folder: string, ignored: boolean): Promise<string[] | null> {
+  const git = await gitFiles(folder, ignored ? ['--others', '--ignored'] : ['--cached', '--others']);
+  return git ?? hgFiles(folder, ignored ? ['--ignored'] : ['--modified', '--added', '--clean', '--unknown']);
+}
+
 async function walkFiles(folder: string): Promise<string[]> {
   const out: string[] = [];
   const queue = [''];
@@ -74,7 +93,7 @@ async function walkFiles(folder: string): Promise<string[]> {
 
 /** The folder's files, relative with '/' separators, read now; with `ignored`, the ones Git ignores too, but not what tools download or build. */
 export async function readFolderFiles(folder: string, { ignored = false }: { ignored?: boolean } = {}): Promise<string[]> {
-  const [known, more] = await Promise.all([gitFiles(folder, ['--cached', '--others']), ignored ? gitFiles(folder, ['--others', '--ignored']) : null]);
+  const [known, more] = await Promise.all([listedFiles(folder, false), ignored ? listedFiles(folder, true) : null]);
   const files = known ? known.concat(outsideToolFolders(more)) : await walkFiles(folder);
   // A path that ends with a slash is a repository inside this one.
   return files.filter(rel => !rel.endsWith('/') && !rel.split('/').some(part => SKIPPED_NAMES.has(part))).slice(0, MAX_FILES);

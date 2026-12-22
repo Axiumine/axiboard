@@ -171,6 +171,7 @@
   "getProjectGitStatus": "invoke get-project-git-status",
   "getProjectPlan": "invoke get-project-plan",
   "getProjectTree": "invoke get-project-tree",
+  "getProjectVcs": "invoke get-project-vcs",
   "getProjectWorktrees": "invoke get-project-worktrees",
   "getProjects": "invoke get-projects",
   "getProjectsRoot": "invoke get-projects-root",

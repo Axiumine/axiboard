@@ -2208,6 +2208,10 @@
    "kind": "border",
    "text": "#8088ff"
   },
+  "--axc-border-5ec46a": {
+   "kind": "border",
+   "text": "#5ec46a"
+  },
   "--axc-plain-000000-2": {
    "kind": "plain",
    "text": "#000"

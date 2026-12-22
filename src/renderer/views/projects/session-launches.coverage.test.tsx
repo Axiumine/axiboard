@@ -7,7 +7,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn() }));
 
 import { alertOnTarget } from '../../ui/overlay-target';
-import { createSessionLaunches } from './session-launches';
+import { handoffs } from '../../state/handoffs';
+import { buildLaunchIndex, createSessionLaunches, launchChip } from './session-launches';
 import type { PSession } from './types';
 import { partly } from '../../../../testing/stand-in';
 
@@ -17,7 +18,10 @@ const sessions: PSession[] = [
   { sessionId: 'b', summary: 'Plain child', launchedBy: 'lead' },
 ];
 
-afterEach(() => { vi.clearAllMocks(); });
+afterEach(() => {
+  vi.clearAllMocks();
+  handoffs.set({});
+});
 
 function make() {
   const env = { sessionMap: new Map(sessions.map(s => [s.sessionId, s])), openFileInWindow: vi.fn() };
@@ -57,5 +61,40 @@ describe('the launch menu rows', () => {
     expect(launches.currentLaunchIndex()).toBe(first);
     await Promise.resolve();
     expect(launches.currentLaunchIndex()).not.toBe(first);
+  });
+});
+
+describe('a session that continues another one', () => {
+  const next: PSession = { sessionId: 'next', summary: 'Carry on' };
+
+  test('its chip names the old one, cut to fit, after who launched it and before whom it launched', () => {
+    handoffs.set({
+      next: { from: ['lead'], title: 'A title that is much too long to fit in the chip of a row' },
+      a: { from: ['b'], title: 'Plain child' },
+      lead: { from: ['b'], title: 'Plain child' },
+    });
+    const index = buildLaunchIndex([...sessions, next]);
+    expect(launchChip(next, index)).toEqual({
+      text: 'Continued',
+      title: 'Continued from A title that is much too long to fit in the chip of a row',
+    });
+    expect(launchChip(sessions[1] ?? next, index)?.title).toBe('Launched by Fix parser');
+    expect(launchChip(sessions[0] ?? next, index)?.title).toBe('Continued from Plain child');
+  });
+
+  test('its menu opens the previous one: the latest link that is still listed', () => {
+    handoffs.set({ next: { from: ['a', 'b', 'gone'], title: 'Plain child' } });
+    const { launches } = make();
+    const open = vi.fn();
+    const items = launches.launchMenuItems(next, launches.buildLaunchIndex([...sessions, next]), open);
+    expect(items.map(item => [item.label, item.hint])).toEqual([['Open previous session', 'Plain child']]);
+    items[0]?.onClick?.();
+    expect(open).toHaveBeenCalledWith(sessions[2]);
+  });
+
+  test('its menu has no such row when the old one is listed no more', () => {
+    handoffs.set({ next: { from: ['gone'], title: 'Gone' } });
+    const { launches } = make();
+    expect(launches.launchMenuItems(next, launches.buildLaunchIndex([next]), vi.fn())).toEqual([]);
   });
 });

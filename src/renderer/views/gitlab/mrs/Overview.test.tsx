@@ -99,3 +99,11 @@ describe('the box to comment in', () => {
     expect(screen.getAllByRole('alert').some(alert => alert.textContent === 'GitLab did not take the change.')).toBe(true);
   });
 });
+
+test.each([['opened', 1], ['merged', 0]] as const)('a merge request that is %s asks for the others changing its files %i time(s)', async (state, times) => {
+  world.api.getOverlappingPulls.mockResolvedValue({ ok: true, incomplete: false, items: [{ number: 7, title: 'Other', url: 'https://gitlab.com/m/7', files: ['a.go'] }] });
+  const { container } = draw({ head: { state } });
+  await flush();
+  expect(world.api.getOverlappingPulls).toHaveBeenCalledTimes(times);
+  expect(container.querySelectorAll('.pr-overlap')).toHaveLength(times);
+});

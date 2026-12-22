@@ -266,7 +266,8 @@ function stateNotice(entry: Pick<CommandDoc, 'kind' | 'flags'>, state: CatalogSe
  */
 function applyToDraft(draft: string, text: string): string {
   const pick = cleanText(text);
-  const rest = String(draft || '').replace(/^\s*[/$]\S*\s*/, '');
+  // A command's name only: a path (/etc/hosts) or $HOME/x at the start is part of the message.
+  const rest = String(draft || '').replace(/^\s*[/$][\w:.-]*(?!\S)\s*/, '');
   return rest ? `${pick.trimEnd()} ${rest}` : pick;
 }
 

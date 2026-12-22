@@ -18,7 +18,7 @@ import { basename, join, resolve } from 'node:path';
 import { scanLines } from '../jsonl-scan';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
 import { SERVER_NAME } from '../session-mcp-config';
-import type { Harness, LaunchOptions, PendingLaunch, SessionRow } from './types'; import { fieldsIn, isList, isObject } from '../../common/unknown-values';
+import type { Harness, LaunchOptions, PendingLaunch, SessionRow } from './types'; import { fieldsIn, isList, isObject } from '../../common/unknown-values'; import { partText } from '../activity/events';
 
 // --- Shapes of what codex writes and what this file returns (local, not exported) ---
 
@@ -482,11 +482,11 @@ function readSessionFile(filePath: string, folder: string) {
   }
 }
 
-/** Text out of codex's {type, text} content arrays, which vary by record. */
+/** Text out of codex's {type, text} content arrays, which vary by record. A part of a type nobody knows yet is left out. */
 function partsText(parts: unknown): string {
   if (typeof parts === 'string') return parts;
   if (!isList(parts)) return '';
-  return parts.map(p => (isObject(p) && typeof p.text === 'string' ? p.text : '')).join('');
+  return parts.map(partText).join('');
 }
 
 /** Is this answer the summary of a compaction? Codex writes it as one, and then at the end of the compaction's message. */

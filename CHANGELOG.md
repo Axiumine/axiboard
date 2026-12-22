@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Software factory: a job that deletes a test file, or renames it out of the tests, goes to a person (folder setting "Ask me when tests are removed", on by default).
 - Each open session shows how many tokens its context holds: on its row in the sidebar, on its Session Overview card and above its chat, and on Axiboard Mobile and Axiboard Remote. Where the CLI says how big the window is (Codex), a bar shows how full it is and warns near the end.
 - Settings has a Features tab, on the phone too, with a switch for each new feature. The first is "Show context usage" (on by default).
+- The Chat shows a question that the agent asks you (Claude Code, OpenCode) as a card with its options and, then, your answer. While it waits, "Answer in terminal" opens the session's terminal. Axiboard Mobile and Axiboard Remote show it too. Settings › Features turns it off ("Show agent questions as cards").
+- An open pull request or merge request says which other open ones change the same files, with the shared files and a link to each. Settings › Features turns it off ("Show overlapping pull requests").
+- Files and images can go with a message of the desktop Chat: choose them with +, paste them or drop them on the box. Settings › Features turns it off ("Attachments").
+- Typing / at the start of the desktop Chat box lists the commands of the session's CLI, as on the phone: the arrows and Tab or Enter, or a click, put one in the box. Settings › Features turns it off ("Command suggestions").
+- Activity shows how much each tool gave back, in characters: an Output column in Tools most used, the Largest outputs, and a signal for the review of the harness. Only the size is kept, never the text. A project's Settings can turn it off ("Tool output size"). The transcripts that are still there are read again once.
+- Project memory updates: a switch in a project's settings, under Activity (off by default), adds to its Activity tab a button that starts a session to update and tidy `memory.md`, and one to restore the copy made before.
+- "Continue in…" on a session: carry on its work in a new session of the same CLI or another, which starts with a short prompt and may read the conversation of the old one.
+- When a Claude or Codex limit is reached, the status bar offers to continue the session in another CLI (Settings › Features, "Offer another CLI").
 
 ### Changed
 
@@ -26,10 +34,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On Windows the command guard's hook is a PowerShell command, so that it does not depend on Git Bash being installed, and its settings are given to Claude Code as a file, so that cmd.exe and Windows PowerShell cannot change them on the way.
 - Software factory: the reviewers are told when the diff they read was cut, and which files changed.
+- For a session shown as a Chat, Insert in Commands writes into the Chat box, not into the terminal hidden behind it.
+- The desktop Chat does not send while the CLI shows a question in place of its prompt, such as Codex's "Update now": Enter accepted it.
+- Inserting a command into a message that starts with a path keeps the path, on the computer and on the phone.
+- The desktop Chat stays on the newest message when an image loads or a bar shows above its box: it stopped following, or covered the last lines.
+- A content block of a type that Axiboard does not know yet, from a newer Claude Code or Codex, is no longer read as text: it does not change whether a call failed or was stopped, or a Codex conversation, and the alert at the end of a turn still shows the answer.
+- Software factory: a reviewer gives the line of a problem as the file has it. At times it gave the line of the patch it had read.
 
 ### Security
 
 - Software factory: a change to a file whose name says that it may hold a secret (`.env`, `.envrc`, keys, keystores, certificates, credentials) always goes to a person, and its content is not put in the reviewers' diff.
+- In PowerShell, a typographic apostrophe in a session's first prompt or options could end the quoted text and run the rest as a command.
 
 ## [1.24.2] - 2026-12-22
 

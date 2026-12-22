@@ -23,6 +23,9 @@ import { ChatComposer } from './ChatComposer';
 
 afterEach(cleanup);
 
+// The composer reads the Attachments switch.
+Object.assign(window, { api: { getSetting: () => Promise.resolve(null), onGlobalSettingsChanged: () => {} } });
+
 test('with no field to measure the height is left alone', () => {
   render(<ChatComposer sessionId="s1" cli="Claude" running activity="idle" onOpenTerminal={() => {}} />);
   const field = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message Claude' });

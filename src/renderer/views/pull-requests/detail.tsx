@@ -45,6 +45,7 @@ import { prEscape, prLinkClick, prQuoteText, prSafeHtml } from './markdown';
 import type { PrEditorPreviewResult, PrEditorProps } from './pr-editor';
 import { PrChangeBaseBody, PrDeleteBody, PrReviewBody, openPrOverlay } from './detail-dialogs';
 import type { BranchesResult, PrOverlayHandle, ReviewForm } from './detail-dialogs';
+import { PullOverlap } from './overlap';
 import { PaintStamp } from './paint-stamp';
 import { prMarkInHtml } from './search';
 import { closeOpenSidePicker, openPrSidePicker } from './side-picker';
@@ -57,7 +58,6 @@ import {
 } from './tab';
 
 // --- What the view keeps and is given ---
-
 
 /** A pull request as the list has it. */
 export type DetailPr = Pr;
@@ -897,7 +897,7 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps
   if (d.tab === 'files') content = <FilesTab ctx={ctx} repaint={repaint} />;
   else if (d.tab === 'commits') content = <CommitsTab ctx={ctx} />;
   else if (d.tab === 'checks') content = <ChecksTab ctx={ctx} />;
-  else content = <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} />;
+  else content = <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} overlap={<PullOverlap projectId={project.id} folder={repoPath} ask={{ forge: 'github', remote: data.remote, number: pr.number }} />} />;
 
   return (
     <PaintStamp stamp={stamp}>

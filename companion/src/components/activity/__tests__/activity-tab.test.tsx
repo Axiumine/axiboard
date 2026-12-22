@@ -78,7 +78,7 @@ describe('the Activity tab', () => {
   });
 
   it('leaves the signals and the reviews out when the review is off, and the tokens when the cost is off', async () => {
-    mockQuery = { ...mockQuery, data: overview({ settings: { index: true, cost: false, view: true, review: false } }) };
+    mockQuery = { ...mockQuery, data: overview({ settings: { index: true, cost: false, output: true, view: true, review: false } }) };
     const all = texts(await show());
     expect(all).not.toContain('Signals');
     expect(all).not.toContain('Tokens and cost');
@@ -86,7 +86,7 @@ describe('the Activity tab', () => {
   });
 
   it('says that it is turned off when the project turned the tab off, instead of showing numbers', async () => {
-    mockQuery = { ...mockQuery, data: overview({ settings: { index: true, cost: true, view: false, review: true } }) };
+    mockQuery = { ...mockQuery, data: overview({ settings: { index: true, cost: true, output: true, view: false, review: true } }) };
     const all = texts(await show());
     expect(all.join(' ')).toMatch(/Activity tab is turned off/);
     expect(all).not.toContain('Totals');

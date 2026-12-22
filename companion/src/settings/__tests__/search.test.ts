@@ -65,8 +65,8 @@ const global: GlobalSettingsInfo = {
     notificationsNumber: true,
     notificationsArchiveDays: 0,
     notificationsDeleteDays: 0,
-    showContextUsage: true,
-    scheduleConditions: true,
+    // Every switch of the Features tab, as the catalog has it.
+    ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'features').map((field) => [field.key, true])),
     ...{ ideBasePort: 49746 },
   },
   options: {

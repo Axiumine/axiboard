@@ -8,6 +8,7 @@
 // where the legacy view drew, with the same focus rule: a draw that does not
 // focus the search drops the focus, as the legacy innerHTML did.
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
+import type { ChatInsertKind } from '../chat/chat-insert';
 import type { CommandCatalog, CommandDoc, CatalogSessionState } from '../../../../shared/src/command-catalog-model';
 import { followKeys, isShortcut } from '../../app/shortcuts/bindings';
 import { nodeOf } from '../../ui/event-target';
@@ -34,6 +35,8 @@ export interface PaletteHost {
   sessionMap(): Map<string, Session>;
   attention(): Set<string>;
   busy(): Map<string, boolean>;
+  /** Puts the text in the session's Chat; false when the session is not in Chat mode. */
+  chatInsert?(sessionId: string, text: string, kind: ChatInsertKind): boolean | Promise<boolean>;
 }
 
 interface CatalogApi {
@@ -86,6 +89,13 @@ function setCommandPalettePinned(pinned: boolean): void {
     if (pinned) localStorage.setItem(COMMAND_PALETTE_PIN_KEY, '1');
     else localStorage.removeItem(COMMAND_PALETTE_PIN_KEY);
   } catch { /* as the legacy view */ }
+}
+
+/** The text of a command on the clipboard. The commands window (commands.html) has no file viewer, so no flash there. */
+async function copyInsertion(text: string, el: HTMLElement | null, inWindow: boolean): Promise<void> {
+  await api().writeClipboard(text.trimEnd());
+  const btn = el?.querySelector<HTMLElement>('[data-act="copy"]');
+  if (btn && !inWindow) flashButtonText(btn, 'Copied');
 }
 
 /** Under the button, its right edge on the button's, inside the window. */
@@ -413,28 +423,27 @@ export class CommandPaletteController {
     }
     const confirmed = !!(p.confirm && p.confirm.done && p.confirm.id === entry.id);
     if (action === 'copy') {
-      if (!insertion) return;
-      await api().writeClipboard(insertion.text.trimEnd());
-      const btn = this.el?.querySelector<HTMLElement>('[data-act="copy"]');
-      // The commands window (commands.html) has no file viewer, so no flash there, as before.
-      if (btn && !this.host.inWindow) flashButtonText(btn, 'Copied');
+      if (insertion) await copyInsertion(insertion.text, this.el, this.host.inWindow);
       return;
     }
     if (!insertion || insertion.mode !== 'insert') return;
+    const target = this.target();
+    const sessionId = target ? target.sessionId : p.sessionId;
+    // In Chat mode Insert goes to the box on screen, so no question about the terminal.
+    let inChat = action === 'insert' && (this.host.chatInsert?.(sessionId, insertion.text, 'command') ?? false);
+    if (typeof inChat !== 'boolean') inChat = await inChat;
     if (action === 'run') {
       const run = M.canRun(entry, { target: p.catalog.target, state });
       if (!run.ok) return;
       const question = M.needsConfirm(entry);
       if (question && !confirmed) { p.confirm = { id: entry.id, action: 'run', question }; this.render(true); return; }
-    } else if (action === 'insert' && state === 'attention' && !confirmed) {
+    } else if (!inChat && action === 'insert' && state === 'attention' && !confirmed) {
       p.confirm = { id: entry.id, action: 'insert', question: M.stateNotice(entry, state) };
       this.render(true);
       return;
     }
-    const target = this.target();
-    const sessionId = target ? target.sessionId : p.sessionId;
-    const stays = p.pinned || p.window;
-    if (stays) { p.confirm = null; this.render(); } else this.close();
+    if (p.pinned || p.window) { p.confirm = null; this.render(); } else this.close();
+    if (inChat) return;
     this.send(sessionId, insertion.text, { run: action === 'run' });
     this.focusTerminal(sessionId);
   }

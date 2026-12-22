@@ -14,6 +14,7 @@
 import type { ChatRow } from '../../../../shared/src/chat/chat-groups';
 import { planOf } from '../../../../shared/src/chat/file-refs';
 import { genUiOf } from '../../../../shared/src/chat/genui';
+import { questionsOf } from '../../../../shared/src/chat/questions';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import * as TextSearchLib from '../../../../shared/src/text-search';
 import { NO_MATCHES } from '../../ui/find/find-engine';
@@ -60,7 +61,7 @@ function innerSegments(item: ChatItem, outer: string[]): FoldSegment[] {
 }
 
 /** The text of every block that can be folded, by the block's id. */
-export function foldSegments(rows: ChatRow[]): Map<string, FoldSegment[]> {
+export function foldSegments(rows: ChatRow[], questionCards = false): Map<string, FoldSegment[]> {
   const folds = new Map<string, FoldSegment[]>();
   const own = (id: string, text: string | undefined) => {
     if (text) folds.set(id, [{ text, open: [id], target: contentOf(id) }]);
@@ -77,7 +78,8 @@ export function foldSegments(rows: ChatRow[]): Map<string, FoldSegment[]> {
     if (row.kind !== 'item') continue;
     const item = row.item;
     if (item.kind === 'tool') {
-      if (genUiOf(item)) continue;
+      // Cards with nothing folded: their text is in the page.
+      if (genUiOf(item) || (questionCards && questionsOf(item))) continue;
       const plan = planOf(item);
       own(item.id, plan ? plan.text : toolDetailsText(item));
     } else if (item.kind === 'thinking') {

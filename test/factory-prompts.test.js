@@ -145,6 +145,10 @@ test('each reviewer has the lens of its role and reads the round files', () => {
   }
 });
 
+test('a reviewer takes the line of a finding from the file, not from the patch it reads', () => {
+  includesAll(prompts.reviewPrompt(CONTEXT), ['open that file in the worktree and take the number from there']);
+});
+
 test('a reviewer with no role is the code reviewer, and in round 1 has no earlier review', () => {
   const text = prompts.reviewPrompt(CONTEXT);
   includesAll(text, ['code reviewer', 'there is no earlier review']);

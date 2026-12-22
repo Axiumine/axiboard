@@ -39,9 +39,10 @@ const NOT_A_TIME = 'must be a time such as 2026-01-31T09:00:00Z.';
 const TARGET_SHOWN = 300;
 const TOOLS_SHOWN = 15;
 const COMMANDS_SHOWN = 10;
+const LARGEST_SHOWN = 10;
 
-const listed = ({ id, sessionId, at, tool, target, state, durationMs, agent }: ActivityAction) => ({
-  id, sessionId, at, tool, state, durationMs, target: target.length > TARGET_SHOWN ? `${target.slice(0, TARGET_SHOWN)}…` : target, ...(agent && { subagent: agent }),
+const listed = ({ id, sessionId, at, tool, target, state, durationMs, agent, outputChars }: ActivityAction) => ({
+  id, sessionId, at, tool, state, durationMs, ...(outputChars !== undefined && { outputChars }), target: target.length > TARGET_SHOWN ? `${target.slice(0, TARGET_SHOWN)}…` : target, ...(agent && { subagent: agent }),
 });
 
 export class ActivityTools {
@@ -96,10 +97,12 @@ export class ActivityTools {
     const settings = projectId ? service.settings(projectId) : null;
     const range = rangeOf(ids, this.span(times));
     const totals: ActivityTotals = service.queries.totals(range);
+    const largest = service.queries.largest(range, LARGEST_SHOWN);
     return {
       totals,
       tools: service.queries.tools(range).slice(0, TOOLS_SHOWN),
       repeatedCommands: service.queries.commands(range, COMMANDS_SHOWN),
+      ...(largest.length > 0 && { largestOutputs: largest.map(listed) }),
       ...(settings?.cost !== false && { usage: service.queries.usage(range) }),
       ...(settings?.review !== false && { signals: service.signals(range).map(signal => ({ ...signalText(signal), actions: signal.actions })) }),
     };

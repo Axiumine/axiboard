@@ -443,6 +443,8 @@ export interface UsageAnswer {
   limits?: { kind?: string; label?: string; percent: number; reset?: string; runtime?: string; short?: string; model?: string }[];
   session?: number;
   sessionReset?: string;
+  /** Codex says its account has no quota left. */
+  limitReached?: boolean;
   _error?: boolean;
   _rateLimited?: boolean;
   message?: string;

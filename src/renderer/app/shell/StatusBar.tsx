@@ -13,6 +13,7 @@ import { ObservableValue } from '../../state/observable';
 import { useValue } from '../../state/useStore';
 import { svgElements } from '../../ui/Icon';
 import { ICONS } from '../../ui/icons';
+import { LimitOffer } from './limit-offer';
 
 /** One limit window of the usage API (the fields the gauge reads). */
 export interface QuotaRow {
@@ -152,6 +153,8 @@ export function StatusBar({ onOpenResources, onOpenQuota }: StatusBarProps) {
             </>
           )}
       </span>
+      {/* Outside the gauge, whose click opens Stats. */}
+      <LimitOffer />
       <span id="status-bar-activity" className={view.activity.className}>{view.activity.text}</span>
       <span id="status-bar-updater">{view.updater}</span>
     </>

@@ -39,6 +39,8 @@ interface ContinueDialogProps {
   /** The folder's effective settings. */
   defaults: Values;
   launch: LaunchContinuation;
+  /** The CLI picked when the window opens; the old session's when undefined. */
+  cli: string | undefined;
   onClose: () => void;
 }
 
@@ -109,7 +111,8 @@ function useStart({ sessionId, launch, plan, onClose }: ContinueDialogProps) {
 
 function ContinueDialog(props: Readonly<ContinueDialogProps>): ReactElement {
   const { plan, clis, defaults } = props;
-  const [form, setForm] = useState(() => formFor(present(clis.find(cli => cli.id === plan.cli) ?? clis[0], 'CLI').id, defaults));
+  const first = props.cli ?? plan.cli;
+  const [form, setForm] = useState(() => formFor(present(clis.find(cli => cli.id === first) ?? clis[0], 'CLI').id, defaults));
   const [instructions, setInstructions] = useState(DEFAULT_INSTRUCTIONS);
   const { error, start, cancel } = useStart(props);
   const submit = (): void => { void start(form.model, instructions); };
@@ -160,13 +163,13 @@ async function clisFor(old: string): Promise<Cli[]> {
   return enabled.length ? enabled : [{ id: old, label: harnessLabel(old) }];
 }
 
-/** Asks what to continue `sessionId` with, then starts it through `launch`. */
-export async function openContinueDialog(sessionId: string, launch: LaunchContinuation): Promise<void> {
+/** Asks what to continue `sessionId` with (`cli` picked first), then starts it through `launch`. */
+export async function openContinueDialog(sessionId: string, launch: LaunchContinuation, cli?: string): Promise<void> {
   const plan = await window.api.planHandoff(sessionId);
   if ('error' in plan) {
     alertOnTarget(plan.error);
     return;
   }
   const [defaults, clis] = await Promise.all([window.api.getEffectiveSettings(plan.projectPath), clisFor(plan.cli)]);
-  openInBody(close => <ContinueDialog sessionId={sessionId} plan={plan} clis={clis} defaults={defaults} launch={launch} onClose={close} />);
+  openInBody(close => <ContinueDialog sessionId={sessionId} plan={plan} clis={clis} defaults={defaults} launch={launch} cli={cli} onClose={close} />);
 }

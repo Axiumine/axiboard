@@ -147,6 +147,21 @@ body { display: flex; flex-direction: column; }
   margin-left: auto;
   transition: opacity 0.15s;
 }
+/* A limit reached: continue the session in front in another CLI (limit-offer.tsx). */
+.limit-offer-btn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
 /* One bar per limit window; count varies with what the usage API reports. */
 .quota-item {
   display: flex;

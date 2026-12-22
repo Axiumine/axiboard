@@ -50,6 +50,8 @@ interface FeatureField { key: string; tab: 'features'; section: string; kind: 'b
 const FEATURE_FIELDS: readonly FeatureField[] = [
   { key: 'showContextUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show context usage',
     help: 'Tokens in the context of each open session.', default: true, folder: false },
+  { key: 'offerOtherCli', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Offer another CLI when a limit is reached',
+    help: 'A button in the status bar continues the session in front in another CLI.', default: true, folder: false },
 ];
 
 export type { FieldChoice, AccentPreset, FeatureField };

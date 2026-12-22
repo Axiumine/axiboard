@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   mountIsland: vi.fn<(host: HTMLElement, node: unknown, options: unknown) => void>(),
   followHandoffs: vi.fn<(redraw: () => void) => void>(),
   refreshSidebar: vi.fn(),
+  offerContinuationWith: vi.fn<(open: unknown) => void>(),
+  showContinueDialog: vi.fn(),
 }));
 const part = (name: string) => () => {
   mocks.order.push(name);
@@ -23,6 +25,8 @@ vi.mock('./activity', () => ({ startActivity: part('activity') }));
 vi.mock('./ipc', () => ({ startIpc: part('ipc') }));
 vi.mock('./sidebar-controls', () => ({ startSidebarControls: part('sidebar-controls'), refreshSidebar: mocks.refreshSidebar }));
 vi.mock('../../state/handoffs', () => ({ followHandoffs: mocks.followHandoffs }));
+vi.mock('./limit-offer', () => ({ offerContinuationWith: mocks.offerContinuationWith }));
+vi.mock('../../views/dialogs/dialogs', () => ({ showContinueDialog: mocks.showContinueDialog }));
 vi.mock('./running', () => ({ startRunning: part('running') }));
 vi.mock('./projects', () => ({ startProjects: part('projects') }));
 vi.mock('./open-session', () => ({ startOpenSession: part('open-session') }));
@@ -52,6 +56,7 @@ describe('the boot of the shell', () => {
     expect(window.__ax?.state.values.size).toBe(Object.keys(state.app).length);
     bootAppShell();
     expect(mocks.order).toHaveLength(10);
+    expect(mocks.offerContinuationWith).toHaveBeenLastCalledWith(mocks.showContinueDialog);
   });
 
   test('a part that throws is reported by its name, and the parts after it start all the same', async () => {

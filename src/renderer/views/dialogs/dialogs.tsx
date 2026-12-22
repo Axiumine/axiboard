@@ -134,7 +134,7 @@ export async function showResumeSessionDialog(
 // ---- Continue in another session ----
 
 /** "Continue in…" (continue-dialog.tsx), which starts the session as this window starts one. */
-export const showContinueDialog = (sessionId: string): Promise<void> => openContinueDialog(sessionId, launchNewSession);
+export const showContinueDialog = (sessionId: string, cli?: string): Promise<void> => openContinueDialog(sessionId, launchNewSession, cli);
 
 // ---- Add folder ----
 

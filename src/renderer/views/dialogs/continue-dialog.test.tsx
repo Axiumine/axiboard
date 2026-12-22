@@ -101,6 +101,12 @@ describe('what the window shows', () => {
     expect(notes()).not.toContain('still running');
   });
 
+  test('the CLI asked for is picked when the window opens', async () => {
+    await act(() => showContinueDialog('old', 'codex'));
+    expect(agent().value).toBe('codex');
+    expect(notes()).toContain('What it reads is sent to OpenAI.');
+  });
+
   test('another CLI says who gets what it reads, has its own settings, and keeps the instructions', async () => {
     await open();
     await set(instructions(), 'Only the tests.');

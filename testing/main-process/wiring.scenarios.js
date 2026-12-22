@@ -161,3 +161,12 @@ test('the activity hears of what the indexer read, the tools of the sessions rea
   assert.equal(wired.args[1].appVersion, ctx.electron.app.getVersion());
   assert.equal(h.need(ctx.first('createSessionControl').args[0].app).activity(), wired.result);
 });
+
+test('the windows are told when the scheduled tasks changed by themselves', async () => {
+  const ctx = await boot();
+  const wired = ctx.first('createSchedules', 'app/schedule-wiring');
+  const told = () => ctx.windows.flatMap((w) => w.webContents.sent).filter(([channel]) => channel === 'projects-changed').length;
+  const before = told();
+  wired.args[0].notify();
+  assert.equal(told(), before + 1);
+});

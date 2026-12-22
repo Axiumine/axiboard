@@ -7,7 +7,7 @@ const { activityDb, at, by, call, commit, plain, result } = require('../testing/
 const paths = require('../testing/paths');
 
 const { createSignals } = require(paths.file('src/main/activity/signals'));
-const { SIGNAL_KINDS } = require(paths.file('src/main/activity/signal-kinds'));
+const { LARGE_OUTPUT, SIGNAL_KINDS } = require(paths.file('src/main/activity/signal-kinds'));
 
 let n = 0;
 /** `count` calls of one tool, each ending as `states` say (the last one repeats). */
@@ -115,6 +115,12 @@ test('a file read ten times is a signal', () => {
   const signals = setup({ s1: calls(6, 'Read', '/Users/demo/CLAUDE.md'), s2: calls(4, 'Read', '/Users/demo/CLAUDE.md'), s3: [...calls(9, 'Read', '/Users/demo/other.ts'), ...calls(12, 'Read', '')] })({ sessionIds: all });
   assert.deepEqual(kinds(signals), ['reread-file:/Users/demo/CLAUDE.md']);
   assert.equal(signals[0].sessions, 2);
+});
+
+test('a tool that gave back a large answer three times is a signal, from the size on', () => {
+  const answering = chars => calls(3, 'Bash', 'make log').map(event => (event.kind === 'result' ? { ...event, outputChars: chars } : event));
+  assert.deepEqual(kinds(setup({ s1: answering(LARGE_OUTPUT) })({ sessionIds: all })), ['large-output:make log']);
+  assert.deepEqual(setup({ s1: answering(LARGE_OUTPUT - 1) })({ sessionIds: all }), []);
 });
 
 test('each signal says which actions it was seen in, the newest first and at most five', () => {

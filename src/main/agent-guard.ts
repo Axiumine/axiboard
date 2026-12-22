@@ -17,14 +17,23 @@ function deny(reason: string): void {
   } }));
 }
 
+/** The command of a shell tool's call, with the tool that runs it, or null for any other event. */
+function shellCommand(event: HookEvent | null): { tool: string; command: string } | null {
+  const tool = event?.tool_name;
+  const command = event?.tool_input?.command;
+  return (tool === 'Bash' || tool === 'PowerShell') && typeof command === 'string' ? { tool, command } : null;
+}
+
 function main(): void {
   let event: HookEvent | null;
   try {
-    event = JSON.parse(readFileSync(0, 'utf8')) as HookEvent | null;
+    // Windows PowerShell may put a byte order mark before what it pipes on.
+    event = JSON.parse(readFileSync(0, 'utf8').replace(/^\uFEFF/, '')) as HookEvent | null;
   } catch {
     return;
   }
-  if (event?.tool_name !== 'Bash' || typeof event.tool_input?.command !== 'string') return;
+  const call = shellCommand(event);
+  if (!call) return;
   let parsed: ParsedRules;
   try {
     const text = process.argv[2] ? readFileSync(process.argv[2], 'utf8') : DEFAULT_RULES;
@@ -33,7 +42,7 @@ function main(): void {
     deny('Axiboard could not load the command rules for this session.');
     return;
   }
-  const rule = forbiddenBy(event.tool_input.command, parsed);
+  const rule = forbiddenBy(call.command, parsed, call.tool);
   if (rule) deny('Axiboard holds this command in sessions started by sessions: ' + rule);
 }
 

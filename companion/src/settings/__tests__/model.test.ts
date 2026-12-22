@@ -118,7 +118,7 @@ describe('sessions started by sessions', () => {
       ['agentSessionsGuard', 'bool', 'Hold dangerous commands in Claude sessions started by sessions', undefined, undefined],
       ['agentSessionsForbid', 'text', 'Commands to hold (one regular expression per line; empty for the built-in list)', undefined, undefined],
     ]);
-    expect(field('agentSessionsGuard').help).toBe('Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
+    expect(field('agentSessionsGuard').help).toBe('Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
     expect([field('agentSessionsForbid').multiline, field('agentSessionsForbid').maxLength]).toEqual([true, 8000]);
   });
 

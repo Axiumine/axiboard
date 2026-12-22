@@ -78,6 +78,10 @@ function guards(over = {}) {
     launchedClaudeSettings: (hooks) => { calls.settings.push(hooks); return { settings: hooks ?? 'plain' }; },
     writeGuardRules: (file, forbid) => { calls.written.push([file, forbid]); if (over.writeThrows) throw new Error('disk full'); },
     guardHooks: (file) => ({ hooksFor: file }),
+    settingsArgument: (file, settings) => {
+      if (over.settingsThrows) throw new Error('read only');
+      return over.asFile ? `file beside ${file}` : settings;
+    },
     followGuardRules: (file, forbid) => { calls.followed.push([file, forbid]); if (over.followThrows) throw new Error('cannot follow'); },
     log: { error: (...args) => calls.errors.push(args.map(String).join(' ')) },
   }));
@@ -102,6 +106,15 @@ test('with the guard off the session gets the app\'s hooks only, and a rules fil
   const failing = guards({ guard: true, writeThrows: true });
   assert.deepEqual(failing.rules.launchedSessionSettings('claude', { launch: {} }, null), { settings: { hooksFor: path.join('/run/mcp', 'forbid.txt') } }, 'the session starts anyway');
   assert.match(failing.calls.errors[0], /could not write the command rules.*disk full/);
+});
+
+test('the settings are given as settingsArgument says, or as they are when their file cannot be written', () => {
+  const asFile = guards({ guard: true, asFile: true });
+  assert.equal(asFile.rules.launchedSessionSettings('claude', { launch: {} }, null), `file beside ${path.join('/run/mcp', 'forbid.txt')}`);
+
+  const failing = guards({ guard: true, settingsThrows: true });
+  assert.deepEqual(failing.rules.launchedSessionSettings('claude', { launch: {} }, null), { settings: { hooksFor: path.join('/run/mcp', 'forbid.txt') } });
+  assert.match(failing.calls.errors[0], /could not write the settings file.*read only/);
 });
 
 test('a change of the rules is handed to the sessions the guard checks, and a failure is logged', () => {

@@ -13,6 +13,7 @@ import { ThemeNotice } from '@/app-theme/ThemeNotice';
 import { ThemeSync } from '@/app-theme/ThemeSync';
 import { useThemeChange } from '@/app-theme/restart';
 import { AttentionToast } from '@/components/AttentionToast';
+import { ConfirmationBar, useAsking } from '@/components/confirmations/ConfirmationBar';
 import { DownloadBar } from '@/components/files/DownloadBar';
 import { NoteFloating } from '@/components/notes/NoteFloating';
 import { NotificationDialogs } from '@/components/notifications/NotificationDialogs';
@@ -76,6 +77,7 @@ export default function RootLayout() {
             <Stack.Screen name="pair" options={{ title: 'Pair with a computer' }} />
             <Stack.Screen name="task-log" options={{ title: 'Task' }} />
             <Stack.Screen name="new" options={{ title: 'New session' }} />
+            <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
             <Stack.Screen name="project/[id]/index" options={{ title: 'Project' }} />
             <Stack.Screen name="folders" options={{ title: 'Choose a folder' }} />
@@ -150,7 +152,7 @@ export default function RootLayout() {
 }
 
 /**
- * The screens, and under them the download bar while a file comes down from
+ * The screens, and under them the questions of sessions, the download bar while a file comes down from
  * the computer or goes up to it, whatever screen is open, and the notice of a
  * new theme that waits for a restart. Not while typing: the keyboard covers
  * that part of the window, and the composer must sit right on it.
@@ -161,9 +163,12 @@ function WithDownloadBar({ children }: { children: ReactNode }) {
   const typing = useKeyboardState((s) => s.isVisible);
   const shown = downloading && !typing;
   const notice = waiting && !typing;
+  const count = useAsking();
+  const asking = count > 0 && !typing;
   return (
     <View style={styles.screens}>
-      <BottomInsetTaken taken={shown || notice}><View style={styles.screens}>{children}</View></BottomInsetTaken>
+      <BottomInsetTaken taken={shown || notice || asking}><View style={styles.screens}>{children}</View></BottomInsetTaken>
+      {asking ? <ConfirmationBar count={count} atBottom={!shown && !notice} /> : null}
       {notice ? <ThemeNotice atBottom={!shown} /> : null}
       {shown ? <DownloadBar /> : null}
       {ON_COMPUTER ? <ComputerStatusBar /> : null}

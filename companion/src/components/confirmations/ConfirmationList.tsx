@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Every question that waits, with what the computer says of it: who asks, what
+// would happen, each command and path in full, and until when. The words are
+// the computer's.
+import { useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { Confirmation } from '@axiboard/shared/remote/dto';
+import { useConfirmations } from '@/confirmations/queries';
+import { request } from '@/store/connection';
+import { colors, spacing } from '@/theme';
+
+const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
+
+type CardProps = { question: Confirmation; busy: boolean; onAnswer: (yes: boolean) => void };
+
+function Card({ question, busy, onAnswer }: CardProps) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.from}>{question.from} asks</Text>
+      <Text style={styles.title}>{question.title}</Text>
+      {question.details.map((detail, index) => (
+        // The details of a question never change, and their labels may repeat.
+        <View key={index}>
+          <Text style={styles.label}>{detail.label}</Text>
+          <Text style={styles.value} selectable>{detail.value}</Text>
+        </View>
+      ))}
+      <Text style={styles.label}>No answer by {new Date(question.expiresAt).toLocaleTimeString()} counts as a no.</Text>
+      <View style={styles.actions}>
+        <Pressable onPress={() => onAnswer(false)} disabled={busy} style={[styles.button, styles.no]} accessibilityRole="button">
+          <Text style={styles.buttonText}>{"Don't allow"}</Text>
+        </Pressable>
+        <Pressable onPress={() => onAnswer(true)} disabled={busy} style={[styles.button, styles.yes]} accessibilityRole="button">
+          <Text style={[styles.buttonText, styles.yesText]}>Allow</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+export function ConfirmationList() {
+  const questions = useConfirmations();
+  const insets = useSafeAreaInsets();
+  const [busy, setBusy] = useState(false);
+
+  const answer = async (id: string, yes: boolean) => {
+    setBusy(true);
+    try {
+      const result = await request('answer-confirmation', [id, yes]);
+      if (!result.ok) Alert.alert('No longer open', 'This question was answered or closed already.');
+    } catch (err) {
+      Alert.alert('Could not answer', (err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}>
+      {questions.length ? questions.map((question) => (
+        <Card key={question.id} question={question} busy={busy} onAnswer={(yes) => answer(question.id, yes)} />
+      )) : <Text style={styles.empty}>No question waits for your answer.</Text>}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md, gap: spacing.md },
+  empty: { color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl },
+  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
+  from: { color: colors.textDim, fontSize: 12 },
+  title: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  label: { color: colors.textDim, fontSize: 12 },
+  value: { color: colors.text, fontFamily: mono, fontSize: 13, lineHeight: 18, backgroundColor: colors.raised, borderRadius: 6, padding: spacing.sm, marginTop: 2 },
+  actions: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xs },
+  button: { flex: 1, borderRadius: 10, paddingVertical: spacing.md, alignItems: 'center' },
+  no: { backgroundColor: colors.raised },
+  yes: { backgroundColor: colors.running },
+  buttonText: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  yesText: { color: colors.onRunning },
+});

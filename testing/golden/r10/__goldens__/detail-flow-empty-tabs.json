@@ -250,6 +250,30 @@
           ]
         },
         {
+          "method": "getOverlappingPulls",
+          "args": [
+            "p1",
+            "/home/user/demo-shop",
+            {
+              "forge": "github",
+              "remote": "origin",
+              "number": 7
+            }
+          ]
+        },
+        {
+          "method": "getOverlappingPulls",
+          "args": [
+            "p1",
+            "/home/user/demo-shop",
+            {
+              "forge": "github",
+              "remote": "origin",
+              "number": 7
+            }
+          ]
+        },
+        {
           "method": "getPullRequestCommits",
           "args": [
             "p1",

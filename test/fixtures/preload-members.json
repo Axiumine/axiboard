@@ -182,6 +182,7 @@
   "getPullRequestFiles": "function",
   "getPullRequestJobLog": "function",
   "getPullRequestTexts": "function",
+  "getOverlappingPulls": "function",
   "getPullRequestViewed": "function",
   "getPullRequests": "function",
   "getPullRequestsPage": "function",

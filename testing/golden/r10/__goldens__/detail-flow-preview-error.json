@@ -424,6 +424,30 @@
           ]
         },
         {
+          "method": "getOverlappingPulls",
+          "args": [
+            "p1",
+            "/home/user/demo-shop",
+            {
+              "forge": "github",
+              "remote": "origin",
+              "number": 7
+            }
+          ]
+        },
+        {
+          "method": "getOverlappingPulls",
+          "args": [
+            "p1",
+            "/home/user/demo-shop",
+            {
+              "forge": "github",
+              "remote": "origin",
+              "number": 7
+            }
+          ]
+        },
+        {
           "method": "renderPullRequestMarkdown",
           "args": [
             "p1",

@@ -206,7 +206,7 @@
     "src/main/session-control-live.ts::function::createLiveSessions.waitFor": 93,
     "src/main/session-control-mcp.ts::function::createMcpHttpServer": 139,
     "src/main/session-control.ts::file::-": 901,
-    "src/main/session-control.ts::function::createSessionControl": 467,
+    "src/main/session-control.ts::function::createSessionControl": 465,
     "src/main/session-notices.ts::function::createSessionNotices": 66,
     "src/main/session-transitions.ts::function::detectSessionTransitions": 152,
     "src/main/session-transitions.ts::nesting::detectSessionTransitions": 6,

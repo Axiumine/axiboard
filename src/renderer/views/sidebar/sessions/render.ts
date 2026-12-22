@@ -8,8 +8,10 @@ import { createElement } from 'react';
 import { mountIsland } from '../../../app/mount';
 import type { OrderEntry, SidebarFolder, SidebarSession } from '../types';
 import { env } from './env';
+import { withLater } from './later';
+import type { ShownModel } from './later';
 import { flatModel, projectsModel, rowsOf } from './model';
-import type { ItemData, SessionRowData, SessionsModel } from './model';
+import type { ItemData, SessionRowData } from './model';
 import { SessionsTree } from './SessionsTree';
 import { SidebarUi } from './ui-state';
 import { htmlElement } from '../../../ui/html-element';
@@ -31,33 +33,33 @@ export const getSidebarSearchShown = (): SidebarSession[] => searchShown;
 export const setSidebarSearchShown = (value: SidebarSession[]): void => { searchShown = value; };
 
 /** Every item of the lists on screen, in order. */
-function itemsOf(model: SessionsModel): ItemData[] {
+function itemsOf(model: ShownModel): ItemData[] {
   const out: ItemData[] = [];
   for (const folder of model.folders || []) {
     out.push(...folder.list.visible, ...folder.list.older);
     for (const wt of folder.worktrees) out.push(...wt.list.visible, ...wt.list.older);
   }
-  if (model.flat) out.push(...model.flat.visible, ...model.flat.older);
+  for (const list of [model.flat, model.later]) if (list) out.push(...list.visible, ...list.older);
   return out;
 }
 
 /** Every session row on screen, in order. */
-function rowsOfModel(model: SessionsModel): SessionRowData[] {
+function rowsOfModel(model: ShownModel): SessionRowData[] {
   return itemsOf(model).flatMap(rowsOf);
 }
 
 export function renderProjects(projects: SidebarFolder[], resort?: boolean): void {
   if (!env.sessionListPrefs.groupByFolders) return renderFlatSessions(projects, resort);
-  commitSidebar(projectsModel(projects, resort));
+  commitSidebar(withLater(projects, resort, projectsModel));
 }
 
 /** "Group by folders" off: one list of every folder's sessions, worktrees included, each row naming its folder. */
 export function renderFlatSessions(projects: SidebarFolder[], resort?: boolean): void {
-  commitSidebar(flatModel(projects, resort));
+  commitSidebar(withLater(projects, resort, flatModel));
 }
 
 /** Put a model on screen, and remember what it showed: the order for the next render, and the sessions a search found. */
-function commitSidebar(model: SessionsModel): void {
+function commitSidebar(model: ShownModel): void {
   const rows = rowsOfModel(model);
   // Re-apply active state
   const activeId = env.activeSessionId;

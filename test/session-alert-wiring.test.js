@@ -117,6 +117,15 @@ test('a session that finishes while nobody looks is shown, sent and kept', async
   assert.ok(h.heard.some(([channel]) => channel === 'notifications-changed'));
 });
 
+test('a session set aside until later is told of at its date, with its name and project', (t) => {
+  const h = harness(t);
+  assert.deepEqual(h.ask('set-session-later', 'a', { until: new Date(60_000).toISOString(), note: 'after the release' }), { ok: true });
+  h.tick(60_000);
+  assert.deepEqual(h.unread().map(item => [item.title, item.project, item.kind, item.body]), [['Session a', 'Shop', 'attention', 'Back from Later: after the release']]);
+  h.popups[0].click();
+  assert.deepEqual(h.did, ['show the main window', ...(process.platform === 'darwin' ? ['focus the app'] : [])]);
+});
+
 test('a session at work that has been quiet for long is shown and told of, unless Settings say no', (t) => {
   const h = harness(t);
   h.state.live.a = { _cliBusy: true };

@@ -1104,6 +1104,16 @@
           "args": []
         },
         {
+          "method": "onSessionsLaterChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionsLater",
+          "args": []
+        },
+        {
           "method": "onOpenedFilesChanged",
           "args": [
             "[fn]"

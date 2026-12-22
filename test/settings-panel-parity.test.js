@@ -53,6 +53,7 @@ const PANEL_IDS = {
   showContextUsage: 'sv-show-context-usage',
   quietSessions: 'sv-quiet-sessions',
   sessionPullRequests: 'sv-session-pull-requests',
+  sessionLater: 'sv-session-later',
   scheduleConditions: 'sv-schedule-conditions',
   scheduleTemplates: 'sv-schedule-templates',
   offerOtherCli: 'sv-offer-other-cli',

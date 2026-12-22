@@ -5,7 +5,8 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { SidebarSession } from '../types';
-import type { SessionRowData, SessionsModel } from './model';
+import type { ShownModel } from './later';
+import type { SessionRowData } from './model';
 import { fakeEnv, folderData, folderModel, listData, rowData, sessionData, slugData, worktreeData } from './sessions-fixtures.scenarios';
 
 vi.mock('./env', async () => ({ env: (await import('./sessions-fixtures.scenarios')).fakeEnv }));
@@ -27,11 +28,11 @@ import { unchecked } from '../../../../../testing/stand-in';
 
 let ui: SidebarUi;
 
-function model(parts: Partial<SessionsModel>): SessionsModel {
+function model(parts: Partial<ShownModel>): ShownModel {
   return { folders: null, flat: null, sortedOrder: [], shown: [], ids: new Set(), keys: new Set(), ...parts };
 }
 
-function draw(parts: Partial<SessionsModel>, bound = new Map<string, SidebarSession | undefined>()) {
+function draw(parts: Partial<ShownModel>, bound = new Map<string, SidebarSession | undefined>()) {
   return render(<SessionsTree model={model(parts)} ui={ui} bound={bound} generation={3} />);
 }
 
@@ -92,6 +93,18 @@ describe('the lists', () => {
     toggle.append(inner);
     fireEvent.click(inner);
     expect(ui.isOlderOpen('older-flat')).toBe(false);
+  });
+
+  test('those set aside are last, under a heading that folds', () => {
+    const { container } = draw({ flat: listData('flat', 'flat', [rowData('a')]), later: listData('later', 'flat', [rowData('b')]) });
+    expect(ids(container, '.session-item')).toEqual(['si-a', 'si-b']);
+    expect(ids(find(container, '.later-group'), '.session-item')).toEqual(['si-b']);
+    const heading = find(container, '#ph-later');
+    expect(heading.querySelector('.project-name')?.textContent).toBe('Later');
+    fireEvent.click(heading);
+    expect([heading.className, ui.isCollapsed('ph-later')]).toEqual(['project-header later-header collapsed', true]);
+    fireEvent.click(heading);
+    expect(ui.isCollapsed('ph-later')).toBe(false);
   });
 
   test('a list with no older rows has no toggle', () => {

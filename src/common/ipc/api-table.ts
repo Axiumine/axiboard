@@ -472,6 +472,10 @@ export const API_TABLE = {
   linkPullRequest: { kind: 'invoke', channel: 'link-pull-request', args: ['sessionId', 'address'] },
   unlinkPullRequest: { kind: 'invoke', channel: 'unlink-pull-request', args: ['sessionId', 'url'] },
   onSessionPullRequestsChanged: { kind: 'on', channel: 'session-pull-requests-changed', args: [] },
+  // The sessions set aside until later (src/main/app/session-later-wiring.ts, src/common/ipc/session-later-api.d.ts).
+  getSessionsLater: { kind: 'invoke', channel: 'get-sessions-later', args: [] },
+  setSessionLater: { kind: 'invoke', channel: 'set-session-later', args: ['sessionId', 'later'] },
+  onSessionsLaterChanged: { kind: 'on', channel: 'sessions-later-changed', args: [] },
   // The room the database takes (src/main/maintenance/ipc.ts, src/common/ipc/maintenance-api.d.ts).
   getDatabaseSpace: { kind: 'invoke', channel: 'get-database-space', args: [] },
   compactDatabase: { kind: 'invoke', channel: 'compact-database', args: [] },

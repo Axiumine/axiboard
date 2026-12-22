@@ -10,7 +10,7 @@ import { present } from '../../../common/present';
 import type { MouseEvent as ReactMouseEvent, ReactElement, ReactNode } from 'react';
 import { PICONS } from '../../ui/icons';
 import { shortProjectPath } from '../../ui/utils';
-import { NO_PROJECT, PANE_GROUP_LIMIT, groupSessions, otherFolderOpen, paneGroupMode, sessionsWithoutProject } from './drawers-model';
+import { LATER_FOLDER, NO_PROJECT, PANE_GROUP_LIMIT, groupSessions, otherFolderOpen, paneGroupMode, sessionsWithoutProject } from './drawers-model';
 import { refreshProjectDrawer, refreshProjectDrawers, selectProject, toggleOtherSessions, toggleProjectDrawer } from './drawers-render';
 import { HtmlElement, htmlNodes } from './html-nodes';
 import { E, standIn } from './list-env';
@@ -240,17 +240,18 @@ export function OtherSessionsList(_props: { rev: number }): ReactElement {
         const { folder, sessions } = group;
         const open = otherFolderOpen(folder, sessions);
         const key = `other:${folder.projectPath}`;
+        const isLater = folder === LATER_FOLDER;
         const out: ReactNode[] = [
           <div
-            key={`head:${folder.projectPath}`} className={'pane-sec pane-sec--folder' + (open ? ' open' : '')} title={folder.projectPath}
+            key={`head:${folder.projectPath}`} className={'pane-sec pane-sec--folder' + (open ? ' open' : '')} title={isLater ? 'Set aside until later' : folder.projectPath}
             onClick={() => { E.projectsUi.otherFolders[folder.projectPath] = !open; standIn('refreshProjectDrawers', refreshProjectDrawers)(); }}
           >
-            {htmlNodes(PICONS.chevronRight(9))}<span className="pane-sec-title">{shortProjectPath(folder.projectPath)}</span><span className="pane-sec-count">{sessions.length}</span>
+            {htmlNodes(PICONS.chevronRight(9))}<span className="pane-sec-title">{isLater ? 'Later' : shortProjectPath(folder.projectPath)}</span><span className="pane-sec-count">{sessions.length}</span>
             <span className="ws-flex"></span>
-            <button
+            {isLater ? null : <button
               type="button" className="pane-icon-btn pane-sec-plus" title="New session in this folder" aria-label="New session in this folder"
               onClick={stop((e) => E.showNewSessionPopover(folder, e.currentTarget))}
-            >{htmlNodes(PICONS.plus(11))}</button>
+            >{htmlNodes(PICONS.plus(11))}</button>}
           </div>,
         ];
         if (!open) return out;

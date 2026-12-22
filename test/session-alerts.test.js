@@ -323,6 +323,24 @@ test('a session at work that is quiet is told of, and that goes when it moves ag
   assert.equal(h.events.length, 2);
 });
 
+const BACK = { body: 'Back from Later: after the release', plain: 'Back from Later' };
+
+test('a session that is back from Later is told of, over a turn that ended meanwhile and not over a question', () => {
+  const h = harness({ off: new Set(['attention']) });
+  h.alerts.returned('closed', BACK);
+  assert.deepEqual(h.said(), [{ sessionId: 'closed', kind: 'attention', body: BACK.body, quiet: BACK.plain, title: 'Session closed', at: 0 }]);
+  h.send('cli-busy-state', 'a', true);
+  h.send('cli-busy-state', 'a', false);
+  h.advance(FINISHED_DELAY_MS);
+  h.alerts.returned('a', BACK);
+  assert.deepEqual(h.said().map(alert => alert.kind), ['attention', 'finished', 'attention']);
+  const asking = harness();
+  asking.send('terminal-notification', 'a', 'Allow Bash?', 'attention');
+  asking.advance(ATTENTION_DELAY_MS);
+  asking.alerts.returned('a', BACK);
+  assert.equal(asking.shown.get('a').body, 'Allow Bash?');
+});
+
 test('a turn that ends while it was quiet is still told of', () => {
   const h = harness();
   h.send('cli-busy-state', 'a', true);

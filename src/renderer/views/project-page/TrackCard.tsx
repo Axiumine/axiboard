@@ -13,6 +13,7 @@ import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { harnessIcon, harnessLabel } from '../../ui/utils';
 import { mountIsland } from '../../app/mount';
+import { isSetAside } from '../../state/session-later';
 import { call, state } from './shell-page';
 import { isPathInside, pathBasename } from '../projects/helpers';
 import { sessionRowViews } from '../projects/list-env';
@@ -141,10 +142,10 @@ export function cardSessionKey(sessions: ShellSession[]): string {
   return sessions.map(s => s.sessionId + ':' + call.sessionState(s)).join('|');
 }
 
-/** A track's live sessions, the most recent first ('general' is the project's sessions outside every track). */
+/** A track's live sessions, the most recent first and those set aside until later after the others ('general' is the project's sessions outside every track). */
 export function sessionsOfTrack(project: ShellProject, trackKey: string): ShellSession[] {
   const list = trackKey === 'general' || !trackKey ? project.sessions : (present(project.tracks, 'tracks').find(t => t.id === trackKey)?.sessions || []);
-  return list.filter(s => !s.archived).sort((a, b) => call.sessionEventTime(b) - call.sessionEventTime(a));
+  return list.filter(s => !s.archived).sort((a, b) => Number(isSetAside(a)) - Number(isSetAside(b)) || call.sessionEventTime(b) - call.sessionEventTime(a));
 }
 
 export function buildCardSessionRow(project: ShellProject, session: ShellSession): HTMLElement {

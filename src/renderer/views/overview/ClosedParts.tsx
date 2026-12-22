@@ -16,6 +16,7 @@
 // of them changes. The session's pull request draws itself.
 import type { MouseEvent } from 'react';
 import { Icon } from '../../ui/Icon';
+import { LaterMark } from '../../ui/LaterMark';
 import { PullRequestMark } from '../../ui/PullRequestMark';
 
 /** What a click on a button gives its handler: the button itself (menus hang from it), the click stopped there. */
@@ -86,7 +87,7 @@ export function ClosedCard(props: ClosedCardProps) {
         <div className="ov-preview-meta">
           <span className="ov-preview-count">{props.count}</span>
           <span className="ov-preview-time">{props.time}</span>
-          <PullRequestMark sessionId={props.sessionId} />
+          <PullRequestMark sessionId={props.sessionId} /><LaterMark sessionId={props.sessionId} />
           <button
             type="button"
             className="ov-earlier-btn"

@@ -14,6 +14,9 @@ const SHEETS = ['style.css', 'factory.css']
   .join('\n')
   .replace(/\/\*[\s\S]*?\*\//g, '');
 
+/** The commas inside `:is(…)` do not divide a selector list. @param {string} text */
+const keepingLists = (text) => text.replace(/\([^()]*\)/g, (list) => list.replaceAll(',', '|'));
+
 /** @param {string} selector @returns {Record<string, string>} */
 function rule(selector) {
   /** @type {Record<string, string>} */
@@ -23,7 +26,7 @@ function rule(selector) {
     const open = block.lastIndexOf('{');
     if (open === -1) continue;
     const selectors = block.slice(block.lastIndexOf(';', open) + 1, open);
-    if (!selectors.split(',').map((one) => one.trim()).includes(selector)) continue;
+    if (!keepingLists(selectors).split(',').map((one) => one.trim()).includes(keepingLists(selector))) continue;
     for (const declaration of block.slice(open + 1).split(';')) {
       const at = declaration.indexOf(':');
       if (at > 0) found[declaration.slice(0, at).trim()] = declaration.slice(at + 1).trim();

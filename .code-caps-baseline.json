@@ -395,7 +395,7 @@
     "src/renderer/views/new-project/new-project-controller.ts::function::NewProjectController.create": 51,
     "src/renderer/views/overview/OverviewPanel.tsx::function::OverviewPanel": 86,
     "src/renderer/views/overview/OverviewParts.tsx::function::OverviewCardHeader": 78,
-    "src/renderer/views/overview/overview.ts::file::-": 1583,
+    "src/renderer/views/overview/overview.ts::file::-": 1582,
     "src/renderer/views/overview/overview.ts::function::buildOverviewCard": 74,
     "src/renderer/views/overview/overview.ts::function::drawOverviewCards": 75,
     "src/renderer/views/overview/overview.ts::function::mountSessionOverview": 74,

@@ -13,9 +13,10 @@ const bags = await vi.hoisted(async () => {
 vi.mock('./list-env', () => ({ E: bags.env }));
 
 import {
-  groupSessions, otherFolderOpen, otherSessionsOpen, paneGroupMode, projectDrawerOpen, projectDrawerStats, projectSearchMatches,
+  LATER_FOLDER, groupSessions, otherFolderOpen, otherSessionsOpen, paneGroupMode, projectDrawerOpen, projectDrawerStats, projectSearchMatches,
   sessionsWithoutProject, startOfDay, timeBucket, trackCwdLabel,
 } from './drawers-model';
+import { sessionsLater } from '../../state/session-later';
 import { sessionPullRequests } from '../../state/session-pull-requests';
 import type { SessionFolder } from './list-env';
 import type { PProject, PSession, PTrack } from './types';
@@ -44,6 +45,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  sessionsLater.set({ isOn: false, bySession: {} });
   vi.useRealTimers();
 });
 
@@ -103,6 +105,14 @@ describe('sessionsWithoutProject', () => {
     expect(ids(must(groups[1]).sessions)).toEqual(['a2', 'a1']);
   });
 
+  test('those set aside leave their folders for a last list, the first to come back first; a search finds them where they are', () => {
+    Object.assign(env, { cachedProjects: [folder('/a', [session('a1', 1), session('a2', 2)]), folder('/b', [session('b1', 9)])] });
+    sessionsLater.set({ isOn: true, bySession: { a2: { until: '2027-01-06T09:00:00.000Z', note: '' }, b1: { until: '2027-01-05T09:00:00.000Z', note: '' } } });
+    expect(sessionsWithoutProject().map(g => [g.folder.projectPath, ids(g.sessions)])).toEqual([['/a', ['a1']], [LATER_FOLDER.projectPath, ['b1', 'a2']]]);
+    Object.assign(env, { searchMatchIds: new Set(['a1', 'a2']), cachedAllProjects: env.cachedProjects });
+    expect(sessionsWithoutProject().map(g => [g.folder.projectPath, ids(g.sessions)])).toEqual([['/a', ['a2', 'a1']]]);
+  });
+
   test('reads the folders with the archived ones when they show, and has none when there are no folders', () => {
     Object.assign(env, { cachedProjects: [folder('/a', [session('a1')])] });
     Object.assign(env, { cachedAllProjects: [folder('/z', [session('z1')])] });
@@ -138,6 +148,7 @@ describe('the "No project" drawer', () => {
     expect(otherFolderOpen(folder, [session('a', NOW - DAY)])).toBe(true);
     expect(otherFolderOpen(folder, [session('a', NOW - 4 * DAY)])).toBe(false);
     expect(otherFolderOpen(folder, [session('a', 0)])).toBe(true);
+    expect(otherFolderOpen(LATER_FOLDER, [session('a', NOW - 90 * DAY)])).toBe(true);
     (unchecked<{ otherFolders: Record<string, boolean> }>(env.projectsUi)).otherFolders['/a'] = false;
     expect(otherFolderOpen(folder, [session('a', NOW)])).toBe(false);
     Object.assign(env, { searchMatchIds: new Set() });
@@ -192,6 +203,16 @@ describe('groupSessions', () => {
     expect(ids(must(groups[0]).sessions)).toEqual(['pinA', 'pinB']);
     expect(must(groups[0])).toMatchObject({ unlimited: true, ordered: true });
     expect(must(groups[1]).unlimited).toBe(true);
+  });
+
+  test('those set aside, pinned or not, are in the last group whatever the grouping, and leave the page they are split in', () => {
+    const sessions = [session('a', today, { trackId: 't1' }), session('pin', today, { starred: true }), session('b', today), session('arch', today, { archived: true }), session('c', today - DAY)];
+    env.projectSessionsAll.mockReturnValue(sessions);
+    sessionsLater.set({ isOn: true, bySession: Object.fromEntries(['a', 'pin', 'arch'].map((id, i) => [id, { until: `2027-01-0${9 - i}T09:00:00.000Z`, note: '' }])) });
+    const listed = (mode: string, p = project()) => groupSessions(p, mode).map(g => [g.key, ids(g.sessions)]);
+    expect(listed('time')).toEqual([['today', ['b']], ['yesterday', ['c']], ['later', ['pin', 'a']]]);
+    expect(listed('state')).toEqual([['idle', ['b', 'c']], ['later', ['pin', 'a']]]);
+    expect(listed('track', project({ sessions: sessions.slice(1), tracks: [{ id: 't1', name: 'One', sessions: sessions.slice(0, 1) }] }))).toEqual([['t1', []], ['general', ['b', 'c']], ['later', ['pin', 'a']]]);
   });
 
   test('by state: the groups that have sessions, in the order of need', () => {

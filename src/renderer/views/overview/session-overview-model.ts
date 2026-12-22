@@ -28,6 +28,7 @@ import {
 } from '../sidebar/session-list';
 import { addTo, truncateCards } from './card-lists';
 import type { Cut } from './card-lists';
+import { groupWithLater, laterGroupLast } from './later-group';
 import { present } from '../../../common/present';
 import { fieldsIn, isList, keysOf } from '../../../common/unknown-values';
 
@@ -66,6 +67,7 @@ export type OverviewGroup<S extends ViewSession = ViewSession> = SessionGroup<Ov
 
 /** What the page knows (the shared ListContext) and what it has set aside, kept in place or cut. */
 export type OverviewContext<S extends ViewSession = ViewSession> = ListContext<S> & {
+  isSetAside?(session: S): boolean;
   leftOut?: Set<string>;
   excludeIds?: Set<string>;
   resort?: boolean;
@@ -359,7 +361,7 @@ export function buildOverview<S extends ViewSession & { slug?: string | null }>(
   }
 
   // Groups, in the order of their first card (by the sort) unless the kind has a fixed order.
-  let groups: OverviewGroup<S>[] = SessionViewModel.groupCards(SessionViewModel.sortCards(shown, view.sort), view.group.by, ctx)
+  let groups: OverviewGroup<S>[] = groupWithLater(SessionViewModel.sortCards(shown, view.sort), view.group.by, ctx)
     .map(group => ({ ...group, older: [] }));
   // Groups ordered by their first card keep the places of the last render
   // until a re-sort, as cards do: known ones in their old order, new ones on
@@ -369,7 +371,7 @@ export function buildOverview<S extends ViewSession & { slug?: string | null }>(
     const newest = (group: OverviewGroup<S>): number => group.cards[0].sortTime;
     groups.sort((a, b) => placeOrder(position.get(a.key), position.get(b.key)) ?? newest(b) - newest(a));
     // "No project", and "Not started by a session" of Launched by, stay last.
-    groups = SessionViewModel.lastGroupsLast(groups);
+    groups = laterGroupLast(groups);
   }
 
   // Per group: the order of its cards, then the closed ones cut down to the limits.

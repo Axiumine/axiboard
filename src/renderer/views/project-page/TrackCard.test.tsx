@@ -29,6 +29,7 @@ vi.mock('../projects/list-env', () => ({
 import {
   TrackCard, TrackCards, buildCardSessionRow, buildTrackCard, cardSessionKey, redrawTrackCard, sessionsOfTrack,
 } from './TrackCard';
+import { sessionsLater } from '../../state/session-later';
 import type { ShellProject, ShellSession, ShellTrack } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
 
@@ -60,13 +61,16 @@ describe('what a card shows', () => {
     expect(cardSessionKey([])).toBe('');
   });
 
-  test('sessionsOfTrack is the live sessions of the track, the most recent first, or of the project for General', () => {
+  test('sessionsOfTrack is the live sessions of the track, the most recent first and those set aside last, or of the project for General', () => {
     project.sessions = [session('g1', { time: 1 }), session('g2', { time: 9 }), session('g3', { archived: true, time: 5 })];
     project.tracks = [track('t1', { sessions: [session('a', { time: 1 }), session('b', { time: 2 })] })];
     expect(sessionsOfTrack(project, 'general').map(s => s.sessionId)).toEqual(['g2', 'g1']);
     expect(sessionsOfTrack(project, '').map(s => s.sessionId)).toEqual(['g2', 'g1']);
     expect(sessionsOfTrack(project, 't1').map(s => s.sessionId)).toEqual(['b', 'a']);
     expect(sessionsOfTrack(project, 'gone')).toEqual([]);
+    sessionsLater.set({ isOn: true, bySession: { g2: { until: '2027-01-05T09:00:00.000Z', note: '' } } });
+    expect(sessionsOfTrack(project, 'general').map(s => s.sessionId)).toEqual(['g1', 'g2']);
+    sessionsLater.set({ isOn: false, bySession: {} });
   });
 
   test('buildCardSessionRow asks for a row without the track, with the hover preview', () => {

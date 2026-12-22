@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Show a track's sessions, or a session, in the sidebar's drawers (legacy projects-view.js: the end
 // of the track cards, showTrackInDrawer ... trackGroupIndex).
-import { PANE_GROUP_LIMIT } from '../projects/drawers-model';
+import { isSetAside } from '../../state/session-later';
+import { LATER_FOLDER, PANE_GROUP_LIMIT } from '../projects/drawers-model';
 import { foldSplit } from '../projects/split-folds';
 import { listShows } from '../projects/split-groups';
 import type { SplitGroup } from '../projects/split-groups';
@@ -60,7 +61,8 @@ export function revealSessionInProjects(sessionId: string): boolean {
     if (group) uncover(group, sessionId, group.unlimited ? Infinity : limit, `${project.id}:${mode}:${group.key}`);
   } else {
     ui().otherOpen = true;
-    const projectPath = typeof session.projectPath === 'string' ? session.projectPath : undefined;
+    const ownPath = typeof session.projectPath === 'string' ? session.projectPath : undefined;
+    const projectPath = isSetAside({ sessionId }) ? LATER_FOLDER.projectPath : ownPath;
     if (projectPath) ui().otherFolders[projectPath] = true;
     const folder = call.sessionsWithoutProject().find(g => g.folder.projectPath === projectPath);
     if (folder?.sessions.some(s => s.sessionId === sessionId)) uncover(folder, sessionId, state.visibleSessionCount(), `other:${projectPath}`);

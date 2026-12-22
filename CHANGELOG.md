@@ -61,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Editor: a view with the minimap inside a scrolling box no longer gets a horizontal scrollbar one pixel wide.
 - In a narrow window, such as the detached sidebar, a submenu with no room on either side opens under its row (or over it) instead of covering the menu it comes from.
 - Chat: an interface that shows its own title no longer has that title repeated in the head of its card.
+- Settings › Node Knowledge: after a save, a field shows the value codebase-memory-mcp kept (a number too large for it is lowered), and a field that was skipped while you were in it shows the saved value when you leave it.
 
 ## [1.24.6] - 2026-12-22
 

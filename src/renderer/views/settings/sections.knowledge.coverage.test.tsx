@@ -238,6 +238,44 @@ test('the Lens port defaults to 9749 and saves with the others', async () => {
   expect(api.setKnowledgeConfig).toHaveBeenCalledWith('ui_port', '9000');
 });
 
+test('a saved field shows the value CBM kept, unless more was typed in it meanwhile', async () => {
+  const store = new KnowledgeStore();
+  const { container } = render(<KnowledgeSection store={store} />);
+  await drawn(store);
+  const limit = must(container.querySelector<HTMLInputElement>('#sv-kn-auto_index_limit'));
+  const type = async (value: string, then?: () => void): Promise<void> => {
+    limit.focus();
+    limit.value = value;
+    limit.dispatchEvent(new Event('change', { bubbles: true }));
+    then?.();
+    await act(async () => { await flushAll(); });
+  };
+  api.setKnowledgeConfig?.mockResolvedValue({ values: { auto_index_limit: '2147483647' } });
+  await type('99999999999');
+  expect(limit.value).toBe('2147483647');
+  await type('99999999999', () => { limit.value = '12'; });
+  expect(limit.value).toBe('12');
+});
+
+test('a field skipped while typed in shows the saved value when it is left, unless it was changed', () => {
+  const root = document.createElement('div');
+  root.innerHTML = '<input type="text" data-kn-key="b">';
+  const b = must(root.querySelector('input'));
+  document.body.appendChild(root);
+  b.focus();
+  b.value = 'old';
+  knShowConfigValues(root, { b: 'saved' }, b);
+  expect(b.value).toBe('old');
+  b.blur();
+  expect(b.value).toBe('saved');
+  b.focus();
+  knShowConfigValues(root, { b: 'stale' }, b);
+  knShowConfigValues(root, { b: 'newer' }, null);
+  b.value = 'typed';
+  b.blur();
+  expect(b.value).toBe('typed');
+});
+
 test('CBM\'s settings are put into the controls, all but the field being typed in', () => {
   const root = document.createElement('div');
   root.innerHTML = '<input type="checkbox" data-kn-key="a"><input type="text" data-kn-key="ui_port"><input type="text" data-kn-key="b"><select data-kn-key="c"><option value="x">x</option></select>';

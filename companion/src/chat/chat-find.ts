@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The chat's find (ChatView's find bar): the texts each row of the chat
 // shows, the folded ones too (a tool's details, a group's calls, the
-// thinking, a notice's report, a compaction summary, a plan), and the
+// thinking, a notice's report, a compaction summary, a plan, a question), and the
 // matches of a query in them, in reading order (oldest first). A match
 // says which folds to open to show it, outermost first, and which text it is
 // in (`key`), so the row can mark it.
@@ -12,6 +12,7 @@
 
 import { toolKind, type ChatRow, type ToolItem } from '@axiboard/shared/chat/chat-groups';
 import { planOf } from '@axiboard/shared/chat/file-refs';
+import { questionsOf, replyOf, type Question } from '@axiboard/shared/chat/questions';
 import { commandOf, diffLines } from '@axiboard/shared/chat/tool-details';
 import * as TextSearch from '@axiboard/shared/text-search';
 
@@ -67,8 +68,19 @@ function toolHead(tool: ToolItem, folds: string[]): ChatText[] {
   ];
 }
 
-/** The texts of one row, in the order it shows them. */
-export function rowTexts(row: ChatRow): ChatText[] {
+/** A question card's texts (QuestionCard), none folded. */
+function questionTexts(tool: ToolItem, questions: Question[]): ChatText[] {
+  const reply = replyOf(tool, questions);
+  return questions.flatMap((question, i) => [
+    ['header', question.header],
+    ['text', question.text],
+    ...question.options.flatMap((option, j) => [[`option${j}`, option.label], [`description${j}`, option.description]]),
+    ['written', reply?.answers[i]?.written ?? ''],
+  ].map(([what, text]) => ({ key: `${tool.id}:q${i}:${what}`, text, folds: [] })));
+}
+
+/** The texts of one row, in the order it shows them. `questionCards`: a question shows as a card. */
+export function rowTexts(row: ChatRow, questionCards = true): ChatText[] {
   if (row.kind === 'time') return [{ key: `${row.id}:label`, text: row.label, folds: [] }];
   if (row.kind === 'tools') {
     const out: ChatText[] = [{ key: `${row.id}:summary`, text: row.summary, folds: [] }];
@@ -96,6 +108,8 @@ export function rowTexts(row: ChatRow): ChatText[] {
     case 'tool': {
       const plan = planOf(item);
       if (plan) return [{ key: `${id}:title`, text: plan.title, folds: [] }, { key: `${id}:plan`, text: plan.text, folds: [id] }];
+      const questions = questionCards ? questionsOf(item) : null;
+      if (questions) return questionTexts(item, questions);
       return [...toolHead(item, []), ...toolDetailTexts(item, [id])];
     }
   }
@@ -107,10 +121,10 @@ export function chatRegExp(query: string, options: ChatFindOptions): RegExp {
 }
 
 /** The matches of `regex` in the rows (reading order), at most `limit`; `limited` when there were more. */
-export function findInRows(rows: readonly ChatRow[], regex: RegExp, limit = MATCH_LIMIT): { matches: ChatMatch[]; limited: boolean } {
+export function findInRows(rows: readonly ChatRow[], regex: RegExp, limit = MATCH_LIMIT, questionCards = true): { matches: ChatMatch[]; limited: boolean } {
   const matches: ChatMatch[] = [];
   for (const row of rows) {
-    for (const text of rowTexts(row)) {
+    for (const text of rowTexts(row, questionCards)) {
       if (!text.text) continue;
       for (const m of TextSearch.findAllMatches(text.text, regex, null, limit - matches.length + 1)) {
         if (matches.length >= limit) return { matches, limited: true };

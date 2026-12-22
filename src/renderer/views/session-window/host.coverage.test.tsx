@@ -245,3 +245,13 @@ test('a terminal never fitted counts as laid out after its first resize', () => 
   resized();
   expect(bareDisposable.unfitted).toBe(false);
 });
+
+test('a terminal a layout here already sized is not marked, though never marked before', () => {
+  for (const size of [{ cols: 120 }, { rows: 40 }]) {
+    const onResize = vi.fn();
+    const sized = entry('z', { terminal: terminal({ ...size, onResize }) });
+    host.markUnfitted(sized);
+    expect(sized.unfitted).toBeUndefined();
+    expect(onResize).not.toHaveBeenCalled();
+  }
+});

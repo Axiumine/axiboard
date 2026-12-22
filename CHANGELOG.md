@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A CLI turned off in Settings › CLI Agents is no longer offered by the New session, split, track, plan item and Add File to New Chat menus.
 - Session Overview: a session started or resumed from the page while Settings or the Task Manager covered it before it was up no longer switches to the Projects tab; it is there, in focus, when the page comes back.
 - Session Overview: during a search, only the sessions started from the page join the results, not those a schedule, the phone or another window starts meanwhile.
+- Session windows: bringing back a split that was started while the Session Overview was open sizes its terminal at once, even when it is hidden.
 
 ## [1.24.6] - 2026-12-22
 

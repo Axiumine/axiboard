@@ -55,6 +55,7 @@ import { loadProjects } from '../../app/shell/projects';
 import { app, openSessions, projectWindow, sessionMap, sessionWindow } from '../../app/shell/state';
 import { pageGpu } from '../../terminal/terminal-gpu';
 import { createTerminalEntry, safeFit, terminalWriteBuffers } from '../../terminal/terminal-manager';
+import { terminalInitialRows } from '../../terminal/terminal-zoom';
 import { ICONS } from '../../ui/icons';
 import { setSessionMcpActive } from '../files/file-panel';
 import { overviewDock, saveOverviewDock } from '../overview/dock';
@@ -243,14 +244,19 @@ export function terminalHere(id: string): HostEntry | null | undefined {
   return made;
 }
 
+/** The columns xterm makes a terminal with (its rows: terminalInitialRows). */
+const XTERM_COLS = 80;
+
 /**
- * A terminal made here and never shown has xterm's starting size, which no
- * layout here gave it: reattachHere does not size the PTY from it. Its first
- * fit changes that size, which sizes the PTY (terminal-manager onResize), and
- * from then on it counts as laid out.
+ * A terminal made here and never shown has its starting size, which no layout
+ * here gave it: reattachHere does not size the PTY from it. Its first fit
+ * changes that size, which sizes the PTY (terminal-manager onResize), and from
+ * then on it counts as laid out. One already at another size was fitted before
+ * it was marked (the Overview's card of a split the window asked for).
  */
 export function markUnfitted(entry: HostEntry | null | undefined): void {
   if (!entry || entry.unfitted !== undefined) return;
+  if (entry.terminal.cols !== XTERM_COLS || entry.terminal.rows !== terminalInitialRows()) return;
   entry.unfitted = true;
   const listener = entry.terminal.onResize?.(() => {
     entry.unfitted = false;

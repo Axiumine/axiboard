@@ -5,6 +5,7 @@
 
 import { stripVTControlCharacters } from 'node:util';
 import { redact } from './activity/redact';
+import { textInTitled, TITLED_NOTICE } from './harnesses/claude-signals';
 
 export const FINISHED_BODY = 'Finished and is waiting for you';
 export const ATTENTION_BODY = 'Needs your input';
@@ -16,13 +17,19 @@ const READ_CHARS = 2000;
 
 /** What is no text besides the terminal's colours and links; a new line stays, for redact's rules. */
 const CONTROLS = /[^\P{Cc}\n]/gu;
-/** What Claude Code puts before the text of its notices. */
-const NOTICE_PREFIX = /^\s*Claude Code · [^\n]*?: /;
+/** The marks of markdown an agent writes: in an alert they say nothing, and they keep redact from seeing a secret. */
+const MARKDOWN = /`|\*\*/g;
+
+/** Without what Claude Code puts before the text of its notices; `title` is its own for the session, which may hold a colon. */
+function unprefixed(text: string, title: unknown): string {
+  const notice = text.trimStart();
+  return notice.startsWith(TITLED_NOTICE) ? textInTitled(notice, title) : text;
+}
 
 /** The agent's text on one short line, without the notice's prefix, its secrets masked before the cut. */
-export function cleanAlertText(text: string): string {
-  const plain = stripVTControlCharacters(text.slice(0, READ_CHARS)).replace(CONTROLS, ' ').replace(NOTICE_PREFIX, '');
-  const line = redact(plain).replace(/\s+/g, ' ').trim();
+export function cleanAlertText(text: string, title?: string | null): string {
+  const plain = stripVTControlCharacters(text.slice(0, READ_CHARS)).replace(CONTROLS, ' ');
+  const line = redact(unprefixed(plain, title).replace(MARKDOWN, '')).replace(/\s+/g, ' ').trim();
   return Array.from(line).slice(0, MAX_CHARS).join('');
 }
 

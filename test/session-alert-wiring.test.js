@@ -9,7 +9,7 @@ const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { createAlertCentre, SWEEP_MS } = require(paths.file('app/session-alert-wiring'));
 const { NotificationCenter, NotificationStore } = require(paths.file('notification-center'));
-const { FINISHED_DELAY_MS, ATTENTION_DELAY_MS } = require(paths.file('session-alerts'));
+const { FINISHED_DELAY_MS, ATTENTION_DELAY_MS, WORDS_DELAY_MS } = require(paths.file('session-alerts'));
 const { RETRY_AFTER_MS } = require(paths.file('turn-text'));
 
 /** Lets what waits on a promise run; setImmediate is not one of the mocked timers. */
@@ -238,26 +238,38 @@ test('each place says the fixed sentence when the agent\'s words are off there',
   assert.equal(h.unread()[0].body, 'Finished and is waiting for you');
   assert.equal(h.heard.find(([channel]) => channel === 'session-alert')[1].body, 'All tests pass.');
 
+  // The phone keeps the words in its list as in its alerts.
+  assert.equal(h.notifications.page('unread', null, 'phone-1').items[0].body, 'All tests pass.');
+
   h.state.settings = { ...h.state.settings, agentTextComputer: true, agentTextPhone: false };
   h.state.answers['Session b'] = 'All tests pass.';
   await h.finish('b');
   assert.equal(h.popups[1].body, 'All tests pass.');
   assert.equal(h.sessionAlerts.snapshot().find(alert => alert.sessionId === 'b').body, 'Finished and is waiting for you');
-  // What a phone lists: the fixed sentence too; the computer's own list keeps the words.
+  // What a phone lists: the fixed sentence too; the computer's own list has the words.
   assert.deepEqual(h.notifications.page('unread', null, 'phone-1').items.map(item => item.body), Array(2).fill('Finished and is waiting for you'));
-  assert.equal(h.unread()[0].body, 'All tests pass.');
+  assert.deepEqual(h.unread().map(item => item.body), Array(2).fill('All tests pass.'));
 });
 
-test('the words of a question that came after it take its place, silently and in the same line', (t) => {
+test('the words of a question that came late take their place in the list, and nothing is said again', (t) => {
   const h = harness(t);
   h.emit('terminal-notification', 'a', '', 'attention');
-  h.tick(ATTENTION_DELAY_MS);
+  h.tick(WORDS_DELAY_MS);
   h.emit('terminal-notification', 'a', 'Claude Code · Colors: Red or blue?', null);
-  assert.deepEqual(h.popups.map(popup => [popup.body, popup.silent]), [['Needs your input', undefined], ['Red or blue?', true]]);
+  assert.deepEqual(h.popups.map(popup => popup.body), ['Needs your input']);
+  assert.equal(h.heard.filter(([channel]) => channel === 'session-alert').length, 1);
   assert.deepEqual(h.unread().map(item => [item.body, item.count]), [['Red or blue?', 1]]);
   // Read in the list, it is not raised again by more words.
   h.notifications.move([h.unread()[0].id], 'read');
   h.emit('terminal-notification', 'a', 'Green?', null);
-  assert.equal(h.popups.length, 2);
+  assert.equal(h.popups.length, 1);
   assert.equal(h.unread().length, 0);
+});
+
+test('a notice loses the whole title the CLI gave its session, also one with a colon', (t) => {
+  const h = harness(t);
+  h.state.live.a = { _cliTitle: 'Fix: login page' };
+  h.emit('terminal-notification', 'a', 'Claude Code · Fix: login page: Which size?', 'attention');
+  h.tick(ATTENTION_DELAY_MS);
+  assert.equal(h.popups[0].body, 'Which size?');
 });

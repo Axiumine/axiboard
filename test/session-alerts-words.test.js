@@ -5,12 +5,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 
-const { createSessionAlerts, FINISHED_DELAY_MS, ATTENTION_DELAY_MS } = require(paths.file('session-alerts'));
+const { createSessionAlerts, FINISHED_DELAY_MS, ATTENTION_DELAY_MS, WORDS_DELAY_MS } = require(paths.file('session-alerts'));
 
 const FIXED = 'Finished and is waiting for you';
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-function harness({ off = new Set(), looking = new Set() } = {}) {
+function harness({ off = new Set(), looking = new Set(), cliTitles = {} } = {}) {
   const events = [];
   const shown = [];
   const recorded = [];
@@ -28,6 +28,7 @@ function harness({ off = new Set(), looking = new Set() } = {}) {
     close: () => {},
     record: alert => recorded.push(alert),
     reword: alert => reworded.push(alert),
+    cliTitleOf: id => cliTitles[id],
     quotes: where => !off.has(where),
     lastSaid: (id, since) => new Promise((resolve, reject) => reads.push({ id, since, resolve, reject })),
     now: () => clock,
@@ -117,7 +118,8 @@ test('the words off in one place: the fixed sentence there only', async () => {
     await settle();
     const phone = where === 'phone' ? FIXED : 'Done';
     const computer = where === 'computer' ? FIXED : 'Done';
-    assert.deepEqual([h.bodies()[0], h.alerts.snapshot()[0].body, h.shown[0].body, h.recorded[0].body], [phone, phone, computer, computer], where);
+    // The centre keeps the words: it takes them out for whoever lists them.
+    assert.deepEqual([h.bodies()[0], h.alerts.snapshot()[0].body, h.shown[0].body, h.recorded[0].body], [phone, phone, computer, 'Done'], where);
   }
 });
 
@@ -132,52 +134,77 @@ test('questions and permissions are cleaned, masked, and fixed where the words a
 test('a question of control characters only is the generic sentence', () => {
   const h = harness();
   h.send('terminal-notification', 'a', '\x07 \x00', 'attention');
-  h.advance(ATTENTION_DELAY_MS);
+  h.advance(WORDS_DELAY_MS);
   assert.deepEqual(h.bodies(), ['Needs your input']);
 });
 
-test('the words of a question raised without them update it, said or not yet', () => {
+test('a question raised without its words waits for them, and is said once with them', () => {
   const h = harness();
   h.send('terminal-notification', 'a', '', 'attention');
+  h.advance(6000);
+  assert.deepEqual(h.bodies(), []);
   h.send('terminal-notification', 'a', 'Which color?', null);
   h.advance(ATTENTION_DELAY_MS);
-  assert.deepEqual([h.bodies(), h.reworded], [['Which color?'], []]);
+  assert.deepEqual([h.bodies(), h.shown.length, h.reworded], [['Which color?'], 1, []]);
+  h.advance(WORDS_DELAY_MS);
+  assert.equal(h.bodies().length, 1);
+});
 
+test('words that never come leave the generic sentence, said after the wait', () => {
+  const h = harness();
+  h.send('terminal-notification', 'a', '', 'attention');
+  h.advance(WORDS_DELAY_MS - 1);
+  assert.deepEqual(h.bodies(), []);
+  h.advance(1);
+  assert.deepEqual(h.bodies(), ['Needs your input']);
+});
+
+test('words that come after a question was said are kept, and it is not said again', () => {
+  const h = harness();
   h.send('terminal-notification', 'b', 'Needs your input', 'attention');
-  h.advance(ATTENTION_DELAY_MS);
+  h.advance(WORDS_DELAY_MS);
   h.send('terminal-notification', 'b', 'Which size?', 'attention');
   h.advance(ATTENTION_DELAY_MS);
+  assert.deepEqual([h.bodies(), h.shown.length], [['Needs your input'], 1]);
   assert.deepEqual(h.reworded.map(alert => alert.body), ['Which size?']);
-  assert.deepEqual(h.bodies(), ['Which color?', 'Needs your input', 'Which size?']);
-  // One alert: shown once by the computer, the words go to it through reword.
-  assert.equal(h.shown.filter(alert => alert.sessionId === 'b').length, 1);
+  // A phone that connects now gets the words.
+  assert.equal(h.alerts.snapshot()[0].body, 'Which size?');
   // What is said in words stays.
   h.send('terminal-notification', 'b', 'Something else', null);
   assert.equal(h.reworded.length, 1);
+});
+
+test('the notice of a session whose title holds a colon loses all of it', () => {
+  const h = harness({ cliTitles: { a: 'Fix: login page' } });
+  h.send('terminal-notification', 'a', '', 'attention');
+  h.send('terminal-notification', 'a', 'Claude Code · Fix: login page: Which size?', null);
+  h.send('terminal-notification', 'b', 'Claude Code · Deploy: Which one?', 'attention');
+  h.advance(ATTENTION_DELAY_MS);
+  assert.deepEqual(h.bodies(), ['Which size?', 'Which one?']);
 });
 
 test('words that come for no standing question, or are none, change nothing', () => {
   const h = harness();
   h.send('terminal-notification', 'nobody', 'Hello?', null);
   h.send('terminal-notification', 'a', '', 'attention');
-  h.advance(ATTENTION_DELAY_MS);
+  h.advance(WORDS_DELAY_MS);
   h.send('terminal-notification', 'a', '', null);
   // The generic sentence again is no news.
   h.send('terminal-notification', 'a', '', 'attention');
   h.send('mcp-open-diff', 'd', 'diff-1', { oldFilePath: 'a.ts' });
   h.send('terminal-notification', 'd', 'Words', null);
-  h.advance(ATTENTION_DELAY_MS);
+  h.advance(WORDS_DELAY_MS);
   // Read: more words do not bring it back.
   h.alerts.read('a');
   h.send('terminal-notification', 'a', 'Late words', null);
-  h.advance(ATTENTION_DELAY_MS);
+  h.advance(WORDS_DELAY_MS);
   assert.deepEqual([h.reworded, h.bodies()], [[], ['Needs your input', 'Wants to change a.ts']]);
 });
 
 test('a question not said, because someone looks, is not said by its words either', () => {
   const h = harness({ looking: new Set(['a']) });
   h.send('terminal-notification', 'a', '', 'attention');
-  h.advance(ATTENTION_DELAY_MS);
+  h.advance(WORDS_DELAY_MS);
   h.send('terminal-notification', 'a', 'Which color?', null);
   assert.deepEqual([h.bodies(), h.reworded], [[], []]);
 });
@@ -186,17 +213,24 @@ test('the generic sentence does not replace a question that waits with its words
   const h = harness();
   h.send('terminal-notification', 'a', 'Which color?', 'attention');
   h.send('terminal-notification', 'a', '', 'attention');
-  h.advance(ATTENTION_DELAY_MS);
+  h.advance(WORDS_DELAY_MS);
   assert.deepEqual(h.bodies(), ['Which color?']);
 });
 
-test('words that change with the computer or the phone off reach the other only', () => {
+test('late words are not said again with the computer or the phone off either', () => {
+  // The centre takes them; what it lists is worded for who asks.
   for (const where of ['computer', 'phone']) {
     const h = harness({ off: new Set([where]) });
     h.send('terminal-notification', 'a', '', 'attention');
-    h.advance(ATTENTION_DELAY_MS);
+    h.advance(WORDS_DELAY_MS);
     h.send('terminal-notification', 'a', 'Which color?', null);
-    assert.equal(h.reworded.length, where === 'computer' ? 0 : 1, where);
-    assert.equal(h.bodies().length, where === 'phone' ? 1 : 2, where);
+    assert.deepEqual([h.bodies().length, h.shown.length, h.reworded.length], [1, 1, 1], where);
   }
+});
+
+test('with the words off everywhere a question does not wait for them', () => {
+  const h = harness({ off: new Set(['computer', 'phone']) });
+  h.send('terminal-notification', 'a', '', 'attention');
+  h.advance(ATTENTION_DELAY_MS);
+  assert.deepEqual(h.bodies(), ['Needs your input']);
 });

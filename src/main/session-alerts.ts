@@ -22,6 +22,9 @@ export const FINISHED_DELAY_MS = 1500;
 // A question can be said twice at once (the title, then a notification): the
 // words of the last one count.
 export const ATTENTION_DELAY_MS = 500;
+// A question raised without its words waits for them, to be said once: Claude
+// Code's notice, which has them, comes about six seconds later.
+export const WORDS_DELAY_MS = 8000;
 
 const baseName = (filePath: unknown): string | undefined => String(filePath || '').split(/[\\/]/).pop();
 
@@ -54,8 +57,10 @@ export interface SessionAlertsDeps {
   quotes?: (where: 'computer' | 'phone') => boolean;
   /** What the agent said at the end of the turn that began at `since`; '' when it cannot be read. */
   lastSaid?: (sessionId: string, since: number) => Promise<string>;
-  /** The words of an alert already said changed: the computer and the centre follow, without a second alert. */
+  /** The words of an alert already said came late: the centre takes them, without a second alert. */
   reword?: (alert: SaidAlert) => void;
+  /** The CLI's own title for the session, which its notices start with. */
+  cliTitleOf?: (sessionId: string) => string | null | undefined;
   now?: () => number;
   setTimer?: (callback: () => void, ms: number) => Timer;
   clearTimer?: (timer: Timer) => void;
@@ -168,7 +173,8 @@ function createVoice({
     if (!audible(alert)) return;
     const said = { ...alert, title: titleOf(alert.sessionId) || 'A session', at: now() };
     publish(state, said);
-    record(wordedAs(said, quotes('computer')));
+    // As it is: the centre words it for each who lists it.
+    record(said);
   }
 
   function takeBack(id: string): void {
@@ -182,11 +188,14 @@ function createVoice({
 type Voice = ReturnType<typeof createVoice>;
 
 /** The agent's own words in an alert: at the end of a turn, and for a question raised without them. */
-function createQuoting({ emit, quotes = () => true, lastSaid, reword = () => {} }: SessionAlertsDeps, voice: Voice) {
+function createQuoting({ quotes = () => true, lastSaid, reword = () => {}, cliTitleOf = () => null }: SessionAlertsDeps, voice: Voice, wait: (state: AlertState, alert: SessionAlert, delay: number) => void) {
+  const quoted = (): boolean => quotes('computer') || quotes('phone');
+  const clean = (sessionId: string, text: string): string => cleanAlertText(text, cliTitleOf(sessionId));
+
   /** The end of a turn waits, still pending, for what the agent said; the transcript is read only for an alert that is to be said. */
   function say(state: AlertState, alert: SessionAlert): void {
     const { since } = state;
-    const reads = alert.kind === 'finished' && voice.audible(alert) && (quotes('computer') || quotes('phone'));
+    const reads = alert.kind === 'finished' && voice.audible(alert) && quoted();
     if (!reads || !lastSaid || since === undefined) {
       state.pending = null;
       voice.announce(state, alert);
@@ -201,21 +210,30 @@ function createQuoting({ emit, quotes = () => true, lastSaid, reword = () => {} 
     });
   }
 
-  /** The words of a question that was raised without them: the same alert, not a second one. */
+  /** A question is said after a moment, later when its words are still to come. */
+  const ask = (state: AlertState, alert: SessionAlert): void => { wait(state, alert, lacksWords(alert) && quoted() ? WORDS_DELAY_MS : ATTENTION_DELAY_MS); };
+
+  /**
+   * The words of a question that was raised without them: the same alert, not a
+   * second one. One already said is not sent again (an installed phone would
+   * ring again, and bring back what was swiped away): the centre takes the words.
+   */
   function words(state: AlertState, text: string): void {
-    const body = cleanAlertText(text);
-    if (!body || body === ATTENTION_BODY || !lacksWords(latest(state))) return;
+    const waiting = latest(state);
+    if (!lacksWords(waiting)) return;
+    const body = clean(present(waiting, 'the question').sessionId, text);
+    if (!body || body === ATTENTION_BODY) return;
     if (state.pending) {
-      state.pending.alert.body = body;
+      // Its words came: it is said as soon as any other.
+      wait(state, { ...state.pending.alert, body }, ATTENTION_DELAY_MS);
       return;
     }
     // What lacks words and does not wait has been said.
     state.alert = { ...present(state.alert, 'the alert that stands'), body };
-    if (quotes('phone')) emit('session-alert', state.alert);
-    if (quotes('computer')) reword(state.alert);
+    reword(state.alert);
   }
 
-  return { say, words };
+  return { say, words, clean, ask };
 }
 
 /**
@@ -232,12 +250,13 @@ function createQuoting({ emit, quotes = () => true, lastSaid, reword = () => {} 
  *   unreadSessions()        the sessions the centre has something unread of
  *   quotes(where)           the agent's words go there (Settings)
  *   lastSaid(id, since)     what the agent said last in the turn (turn-text.ts)
- *   reword(alert)           the computer and the centre take an alert's new words
+ *   reword(alert)           the centre takes an alert's late words
+ *   cliTitleOf(sessionId)   the CLI's own title for it (claude-signals.ts)
  */
 export function createSessionAlerts(deps: SessionAlertsDeps) {
   const { isLooking, seen = () => {}, unreadSessions = () => [], now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout } = deps;
   const voice = createVoice(deps);
-  const quoting = createQuoting(deps, voice);
+  const quoting = createQuoting(deps, voice, schedule);
   // session id → { busy, over, said, since, pending: { alert, timer } | null, alert | null }
   // `said`: this turn's end or question is spoken for, until the CLI works again.
   const sessions = new Map<string, AlertState>();
@@ -285,13 +304,13 @@ export function createSessionAlerts(deps: SessionAlertsDeps) {
 
   function attention(id: string, body: string, diffId?: string): void {
     const state = stateOf(id);
-    const asked = diffId ? body : cleanAlertText(body) || ATTENTION_BODY;
+    const asked = diffId ? body : quoting.clean(id, body) || ATTENTION_BODY;
     if (addsNothing(state, asked, diffId)) {
       if (!diffId) quoting.words(state, body);
       return;
     }
     state.said = true;
-    schedule(state, { sessionId: id, kind: 'attention', body: asked, ...(diffId ? { diffId } : {}) }, ATTENTION_DELAY_MS);
+    quoting.ask(state, { sessionId: id, kind: 'attention', body: asked, ...(diffId ? { diffId } : {}) });
   }
 
   function finished(id: string): void {

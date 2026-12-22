@@ -21,6 +21,19 @@ test('secrets are masked before the text is cut to 200 characters', () => {
   assert.equal(cleanAlertText('run with API_KEY=abc123 now'), 'run with API_KEY=*** now');
 });
 
+test('the marks of markdown do not hide a secret', () => {
+  assert.equal(cleanAlertText('The password: `hunter2`'), 'The password: ***');
+  assert.equal(cleanAlertText('Set API_KEY=`abc123def` in .env'), 'Set API_KEY=*** in .env');
+  assert.equal(cleanAlertText('Use **password**: hunter2'), 'Use password: ***');
+  assert.equal(cleanAlertText('Read `$HOME` with token=`$TOKEN`'), 'Read $HOME with token=$TOKEN');
+});
+
+test('the notice\'s prefix goes whole when the session\'s title holds a colon', () => {
+  const notice = 'Claude Code · Fix: login page: Claude needs your permission: Bash';
+  assert.equal(cleanAlertText(notice, 'Fix: login page'), 'Claude needs your permission: Bash');
+  assert.equal(cleanAlertText(' \x07Claude Code · A `b`: c', 'A `b`'), 'c');
+});
+
 test('the cut counts characters, not their halves', () => {
   assert.equal(cleanAlertText('🙂'.repeat(300)), '🙂'.repeat(200));
 });

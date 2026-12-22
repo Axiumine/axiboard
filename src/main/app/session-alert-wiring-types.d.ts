@@ -12,7 +12,6 @@ export interface AlertSettings extends NotificationSettings {
   desktopNotifications: boolean;
   notifyAttention: boolean;
   notifyFinished: boolean;
-  agentTextComputer: boolean;
 }
 
 export interface AlertWiringDeps {

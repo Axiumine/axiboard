@@ -78,7 +78,8 @@ export interface NotificationSettings {
   notifyAgents: boolean;
   notificationsArchiveDays: number;
   notificationsDeleteDays: number;
-  /** The agent's words go to the phones (Settings); false puts the fixed sentence in what they list. */
+  /** The agent's words go to the computer and to the phones (Settings); false puts the fixed sentence in what that one lists. */
+  agentTextComputer: boolean;
   agentTextPhone: boolean;
 }
 

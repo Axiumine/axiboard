@@ -63,10 +63,8 @@ function createAlertCentre(deps: AlertWiringDeps) {
     wanted: kind => (kind === 'finished' ? settings().notifyFinished : settings().notifyAttention),
     quotes: where => (where === 'computer' ? settings().agentTextComputer : settings().agentTextPhone),
     lastSaid: createTurnText({ row: sessions.row, transcripts: deps.transcripts }),
-    reword: (alert) => {
-      desktop.show({ ...alert, silent: true });
-      notifications.reword(alert);
-    },
+    cliTitleOf: sessionId => sessions.live(sessionId)?._cliTitle,
+    reword: alert => notifications.reword(alert),
     record: alert => notifications.record(alert),
     seen: sessionId => notifications.seen(sessionId),
     unreadSessions: () => notifications.unreadSessions(),

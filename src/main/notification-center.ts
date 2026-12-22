@@ -322,8 +322,9 @@ class NotificationCenter implements NotificationCenterLike {
   page(box: NotificationBox, before?: PageStart | null, device: string | null = DESKTOP): NotificationPage {
     const { store, settings } = this.#deps;
     const found = store.seenBy(device).page(box, before);
-    // A phone lists no more of the agent's words than its alerts carry.
-    if (device === DESKTOP || settings().agentTextPhone) return found;
+    // The computer and the phones list no more of the agent's words than their own alerts carry.
+    const { agentTextComputer, agentTextPhone } = settings();
+    if (device === DESKTOP ? agentTextComputer : agentTextPhone) return found;
     return { ...found, items: found.items.map(item => (item.kind === 'attention' || item.kind === 'finished' ? wordedAs(item, false) : item)) };
   }
 

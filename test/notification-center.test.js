@@ -12,7 +12,7 @@ const { NotificationCenter, NotificationStore, MAX_UNREAD_SENT } = require(paths
 const DAY = 24 * 60 * 60 * 1000;
 
 function harness({ settings = {}, looking = new Set(), gone = new Set() } = {}) {
-  const state = { clock: 1000, settings: { notifyAgents: true, agentTextPhone: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings } };
+  const state = { clock: 1000, settings: { notifyAgents: true, agentTextComputer: true, agentTextPhone: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings } };
   const events = [];
   const shown = new Map();
   const standing = new Set();
@@ -268,4 +268,11 @@ test('with the agent\'s words off for the phones, they list the fixed sentences'
   assert.deepEqual(bodies(undefined), [['a', 'All done'], ['b', 'Red or blue?'], ['c', 'Wants to change a.ts'], ['d', 'All green']]);
   h.state.settings.agentTextPhone = true;
   assert.deepEqual(bodies('phone-1'), bodies(undefined));
+});
+
+test('with the agent\'s words off for the computer, it lists the fixed sentences and the phones keep them', () => {
+  const h = harness({ settings: { agentTextComputer: false } });
+  h.raise('a', { body: 'All done' });
+  const body = device => h.centre.page('unread', null, device).items[0].body;
+  assert.deepEqual([body(undefined), body('phone-1')], ['Finished and is waiting for you', 'All done']);
 });

@@ -5,6 +5,7 @@
 // that only looks like a secret is better hidden than saved.
 import { redact } from '../activity/redact';
 import type { SetupEntry } from './compare';
+import { operatorsOf } from './operators';
 
 /** A keyed fingerprint of an original text: the only trace of it that may be kept. */
 export type Hash = (original: string) => string;
@@ -17,26 +18,24 @@ const CUT = '… (the rest is not shown: open the file)';
 const BEGIN = /-----BEGIN[A-Z0-9 ]{0,40}-----/g;
 const END = /-----END[A-Z0-9 ]{0,40}-----/;
 /** What reads as the body of a key after its marker: its long lines, a short last one, its headers. A command does not. */
-const KEY_BODY = [/\s|\\[rn]/y, /[A-Za-z0-9+/=]{16,}/y, /[A-Za-z0-9+/=]+(?![ \t]*[^\s"'\\-])/y, /[A-Z][A-Za-z-]*: [\w,-]+/y, /-----END[A-Z0-9 ]{0,40}-----/y];
+const KEY_BODY = [/\s|\\[rn]/y, /[A-Za-z0-9+/=]{16,}/y, /[A-Za-z0-9+/]+=+/y, /[A-Za-z0-9+/]+(?=(?:\s|\\[rn]|["'+,;)]){0,20}-----END)/y, /(?=[a-z0-9+/]*[A-Z])[A-Za-z0-9+/]+(?![ \t]*[^\s"'\\-])/y, /[A-Z][A-Za-z-]*: [\w,-]+/y, /-----END[A-Z0-9 ]{0,40}-----/y];
 /** What may follow the marker on a line that opens a block: more of the key, and what closes a text. */
 const AFTER_MARKER = /^[A-Za-z0-9+/=\\"'`,;)]*$/;
 const KEY_WORD = /^[A-Za-z0-9+/=]*$/;
+/** What a short line of a key has and the name of a command seldom does. */
+const KEY_DATA = /^$|[A-Z=+]|.{16}/;
+/** A secret quoted as \"...\" inside a quoted text, where redact() would take the backslash for the value. */
+const ESCAPED_SECRET = /((?:password|passwd|pwd|token|secret)["']?[ \t]?[=: ][ \t]?)\\"(?:(?!\\")[^\n])*\\"/gi;
+/** A program written as a path: its name may be long. */
+const PROGRAM_PATH = /^[ \t]*(?:\.{0,2}|~|\$\w+)\/[\w./-]*/;
 const KEY_HEADER = /^[A-Z][A-Za-z-]*: [\w,-]+$/;
 const PUNCTUATION = /^[+,;)\\]+$/;
 const ADDRESS = /\b[a-z][a-z0-9+.-]{0,30}:\/\/\S+/gi;
 /** A command glued to an address: a `;` before name=value is part of it. */
-const GLUED = /\||&&|;(?![\w.-]*=)/;
+const GLUED = /\||&&|;(?![\w.-]*=)|`|\$\(/;
 /** What closes around an address and is not part of it. */
 const CLOSING = new Set(['"', "'", '`', ')', ']', '}', ';', ',']);
 const ASSIGNED_NAME = /(?<!\w)[A-Z_][A-Z0-9_]*=/g;
-/** What a shell reads as one piece, so that a quote that closes is never taken for one that opens. */
-const QUOTES = [/\\[\s\S]/y, /'[^']*'/y, /"(?:\\.|[^"\\])*"/y];
-/** Backticks around one plain word may be a text of a script; around more they run a command. */
-const PLAIN_BACKTICKS = /`[^`\s;&|/]*`/y;
-const OPERATOR = /\$\(|[;&|)`\n]+|\(/y;
-const QUOTED_OPERATOR = /[;&|]+|\n/g;
-/** Double quotes that run a command inside themselves. */
-const SUBSTITUTED_OPERATOR = /[;&|]+|\$\(|[`)\n]/g;
 /** The pieces a shell writes a value in: quotes, $( ) and backticks are part of it, closed or not. */
 const VALUE_PIECES = [/"(?:\\.|[^"\\])*"?/y, /'[^']*'?/y, /\$\([^)]*\)?/y, /`[^`]*`?/y, /\\./y, /[^\s"'`\\;&|<>()$]+/y, /\$/y];
 /** A password by its name, in any case, as a connection string writes it too (Pwd=); then what it is given. */
@@ -135,52 +134,23 @@ const maskQuoted = (quoted: string, quote: string): string => (VARIABLE.test(quo
 
 const maskRandom = (run: string): string => (isRandom(run) ? HIDDEN : run);
 
+/** maskRun over a whole text, but the program a command starts with keeps its name, unless it looks generated. */
+function maskRuns(text: string, command: boolean): string {
+  const program = command ? (PROGRAM_PATH.exec(text)?.[0] ?? '') : '';
+  const kept = isRandom(program) ? 0 : program.length;
+  return text.replace(RUN, (run: string, at: number) => (at < kept ? run : maskRun(run)));
+}
+
 /** A text that is a value as it stands, not code: what is found in it may take all that follows. */
-export function maskLiteral(text: string): string {
+export function maskLiteral(text: string, command = false): string {
   // redact() has a mark of its own: one is enough here.
-  const placed = redact(maskKeys(text).replace(ADDRESS, maskAddress)).replaceAll('***', HIDDEN);
-  return maskAssignments(maskPasswords(placed))
+  const plain = maskKeys(text).replace(ADDRESS, maskAddress).replace(ESCAPED_SECRET, `$1${HIDDEN}`);
+  const placed = redact(plain).replaceAll('***', HIDDEN);
+  const known = maskAssignments(maskPasswords(placed))
     .replace(UUID, HIDDEN)
     .replace(SLASHED_KEY, maskRandom)
-    .replace(DASHED_RUN, maskRandom)
-    .replace(RUN, maskRun)
-    .replace(QUOTED, maskQuoted);
-}
-
-const matchAt = (pattern: RegExp, text: string, at: number): string | undefined => {
-  pattern.lastIndex = at;
-  return pattern.exec(text)?.[0];
-};
-
-/** Inside quotes `;`, `&` and `|` are taken for operators only beside a quote or between blanks: a password holds them too. */
-function partsCommands(literal: string, at: number, operator: string): boolean {
-  if (!/^[;&|]/.test(operator)) return true;
-  const before = literal.charAt(at - 1);
-  const after = literal.charAt(at + operator.length);
-  return /["']/.test(before) || /["']/.test(after) || (/\s/.test(before) && /\s/.test(after));
-}
-
-/** The operators of the code a quoted piece may hold. */
-function quotedOperators(piece: string, from: number): Array<[number, string]> {
-  if (piece.startsWith('\\')) return [];
-  const pattern = piece.startsWith('"') && /\$\(|`/.test(piece) ? SUBSTITUTED_OPERATOR : QUOTED_OPERATOR;
-  return [...piece.matchAll(pattern)]
-    .filter(({ index, 0: operator }) => partsCommands(piece, index, operator))
-    .map(({ index, 0: operator }) => [from + index, operator]);
-}
-
-/** Where each operator of a command is, those of the code it quotes too. */
-function operatorsOf(text: string): Array<[number, string]> {
-  const found: Array<[number, string]> = [];
-  for (let at = 0; at < text.length;) {
-    const quoted = QUOTES.map(pattern => matchAt(pattern, text, at)).find(piece => piece !== undefined);
-    const plain = quoted ?? matchAt(PLAIN_BACKTICKS, text, at);
-    const operator = plain === undefined ? matchAt(OPERATOR, text, at) : undefined;
-    if (quoted !== undefined) found.push(...quotedOperators(quoted, at));
-    if (operator !== undefined) found.push([at, operator]);
-    at += (plain ?? operator)?.length ?? 1;
-  }
-  return found;
+    .replace(DASHED_RUN, maskRandom);
+  return maskRuns(known, command).replace(QUOTED, maskQuoted);
 }
 
 /** Each key from its marker to where its body stops. */
@@ -205,10 +175,10 @@ export function maskText(text: string, also: (masked: string) => string = masked
   // A key is several lines: it goes before the lines are parted.
   const code = maskKeys(text);
   for (const [at, operator] of operatorsOf(code)) {
-    out += also(maskLiteral(code.slice(done, at))) + operator;
+    out += also(maskLiteral(code.slice(done, at), true)) + operator;
     done = at + operator.length;
   }
-  return out + also(maskLiteral(code.slice(done)));
+  return out + also(maskLiteral(code.slice(done), true));
 }
 
 /** A name (a key, a variable) as it may be shown: whole, or not at all when it could be a secret itself. */
@@ -234,11 +204,12 @@ export const cut = (text: string): string => (text.length > MAX_TEXT ? `${text.s
 
 const wordsOf = (line: string): string[] => line.replace(/\\[rn]|["'`]/g, ' ').split(/\s+/).filter(Boolean);
 
-/** A line of a key's body, its end marker or not beside it. */
-function isKeyBody(line: string): boolean {
+/** A line of a key's body, its end marker or not beside it; `closed` when the next line has the marker. */
+function isKeyBody(line: string, closed: boolean): boolean {
   if (KEY_HEADER.test(line.trim())) return true;
   const [first = '', ...rest] = wordsOf(line.replace(END, ' '));
-  return KEY_WORD.test(first) && rest.every(word => PUNCTUATION.test(word));
+  const data = closed || END.test(line) || KEY_DATA.test(first);
+  return data && KEY_WORD.test(first) && rest.every(word => PUNCTUATION.test(word));
 }
 
 /** A marker with nothing but punctuation around it. */
@@ -255,8 +226,8 @@ function opensKey(line: string): boolean {
 /** The lines that are the body of a key, or a marker alone; a line with code on it is left to maskText. */
 export function pemLines(lines: readonly string[]): boolean[] {
   let inside = false;
-  return lines.map(line => {
-    const body = inside && isKeyBody(line);
+  return lines.map((line, i) => {
+    const body = inside && isKeyBody(line, END.test(lines[i + 1] ?? ''));
     const hidden = body || isMarker(line);
     inside = opensKey(line) || (body && !END.test(line));
     return hidden;

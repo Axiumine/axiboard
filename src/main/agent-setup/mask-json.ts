@@ -5,6 +5,7 @@
 // and the value only where it is one of the few that are safe to show.
 import * as jsonc from 'jsonc-parser';
 import { fieldOf } from '../../common/unknown-values';
+import { kindOfNext } from './code';
 import type { SetupEntry } from './compare';
 import { cut, hostOf, lineCounter, maskLiteral, maskName, maskText, HIDDEN } from './mask';
 import type { Hash } from './mask';
@@ -14,28 +15,12 @@ const NOT_SHOWN = '(hidden)';
 const SECRET_PARTS = new Set(['env', 'environment', 'headers', 'http_headers', 'env_http_headers', 'oauth']);
 const COMMANDS = new Set(['command', 'args']);
 const TEXTS = new Set(['apiKeyHelper', 'type', 'matcher']);
-/** An option after which comes its secret, as far as the name of the option says. */
-const SECRET_OPTION = /^(?:-[Hpu]|--?[\w-]*(?:token|secret|pass|pwd|key|auth|cred|header|cookie|user)[\w-]*)$/i;
-
 /** A name in an argument that says what follows it is a secret, up to where that begins. */
 const NAMED_VALUE = /(?:pass|pwd|secret|token|key|cred|auth|cookie|signature)[\w.-]{0,40}["']?[ \t]{0,3}(?:=|:(?=[\s"']))[ \t]{0,3}/i;
-/** A shell, and the option after which it reads its argument as a script. */
-const SHELL = /(?:^|[\\/])(?:(?:ba|z|da|k)?sh|cmd|pwsh|powershell)(?:\.exe)?$/i;
-const SCRIPT_OPTION = /^(?:-[a-z]{0,3}c|\/c|-command)$/i;
-/** A program that runs what it is given, and the option that comes before the code. */
-const INTERPRETERS: ReadonlyArray<[RegExp, RegExp]> = [
-  [SHELL, SCRIPT_OPTION],
-  [/(?:^|[\\/])(?:node|bun|deno)(?:\.exe)?$/i, /^(?:-e|-p|-pe|--eval|--print|eval)$/],
-  [/(?:^|[\\/])python[\d.]*(?:\.exe)?$/i, /^-[A-Za-z]{0,3}c$/],
-  [/(?:^|[\\/])(?:ruby|perl)(?:\.exe)?$/i, /^-[a-z]{0,3}[eE]$/],
-  [/(?:^|[\\/])php(?:\.exe)?$/i, /^-r$/],
-  [/(?:^|[\\/])osascript$/i, /^-e$/],
-];
-/** What a remote shell runs is every argument of its own. */
-const REMOTE = /(?:^|[\\/])ssh(?:\.exe)?$/i;
+/** Such a name with nothing after it: the next argument is its value. */
+// eslint-disable-next-line security/detect-non-literal-regexp -- made of the literal above
+const NAMED_EMPTY = new RegExp(`(?:${NAMED_VALUE.source})$`, 'i');
 const EVAL_ATTACHED = /^--(?:eval|print)=/;
-/** A file that is run: the options after it are its own. */
-const SCRIPT_FILE = /^[^-\s][^\s;=(]*\.\w+$/;
 const VARIABLE = /^["']?\$\{?\w+\}?["']?$/;
 
 interface Leaf {
@@ -96,26 +81,13 @@ function maskArgument(argument: string): string {
   return value && !VARIABLE.test(value) ? argument.slice(0, from) + HIDDEN : argument;
 }
 
-const matches = (pattern: RegExp, word: unknown): boolean => typeof word === 'string' && pattern.test(word);
-
-/** Whether the word after `words` is code: an interpreter, then the option that takes code. */
-function isCode(words: readonly unknown[]): boolean {
-  const option = words.at(-1);
-  for (const word of words.slice(0, -1).reverse()) {
-    const found = INTERPRETERS.find(([program]) => matches(program, word));
-    if (found) return matches(found[1], option);
-    if (matches(SCRIPT_FILE, word)) return false;
-  }
-  return false;
-}
-
 /** One argument as it may be shown, and whether it is code. */
 function argumentOf(item: string, words: readonly unknown[]): { shown: string; code: boolean } {
-  if (isCode(words) || matches(EVAL_ATTACHED, item)) return { shown: maskText(item), code: true };
+  const kind = EVAL_ATTACHED.test(item) ? 'code' : kindOfNext(words);
+  if (kind === 'code') return { shown: maskText(item), code: true };
   const before = words.at(-1);
-  if (typeof before === 'string' && SECRET_OPTION.test(before)) return { shown: HIDDEN, code: false };
-  const code = words.some(word => matches(REMOTE, word));
-  return { shown: code ? maskText(item) : maskLiteral(maskArgument(item)), code };
+  if (kind === 'secret' || (typeof before === 'string' && NAMED_EMPTY.test(before))) return { shown: HIDDEN, code: false };
+  return { shown: maskLiteral(maskArgument(item)), code: false };
 }
 
 const quoted = (word: string): string => (/\s/.test(word) ? `"${word}"` : word);

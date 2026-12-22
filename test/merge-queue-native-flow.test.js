@@ -347,6 +347,88 @@ test('the checks run in their order, and one that a signal ends has no exit code
   assert.deepEqual([card.gate, card.exitCode, card.summary], ['second', null, "check 'second' failed with exit code none"]);
 });
 
+const refs = root => git(root, 'for-each-ref', '--format=%(refname)', 'refs/axiboard-queue').trim();
+
+test('a commit cannot wait for an entry the queue does not know', async () => {
+  const { root, work } = contractRepo();
+  const parent = await engine.submit(work('parent'), by('s1'));
+  await engine.cancel(root, parent.id);
+  const child = work('child');
+  for (const id of [parent.id, 'nope-12345678']) {
+    await assert.rejects(engine.submit(child, { ...by('s2'), after: [id] }), (err) => err.code === 'not-found' && err.message.includes(id));
+  }
+  assert.deepEqual(await stateNames(root), []);
+  assert.equal(refs(root), '');
+});
+
+test('an entry cancelled while its child is being sent refuses the child, and keeps no ref of it', async () => {
+  const { root, work } = contractRepo();
+  const parent = await engine.submit(work('parent'), by('s1'));
+  const late = engineWith((args) => {
+    // Just before the child is written down, the parent goes.
+    if (args[0] === 'update-ref' && args[1] !== '-d') edit(root, (state) => { state.entries = []; });
+    return null;
+  });
+  await assert.rejects(late.submit(work('child'), { ...by('s2'), after: [parent.id] }), { code: 'not-found' });
+  assert.equal(refs(root), `refs/axiboard-queue/entries/${parent.id}`);
+});
+
+/** A cherry-pick queue whose target moved, and a session's worktree that has seen it. */
+function moved(files = { c: 'c\n' }, strategy = 'cherry-pick') {
+  const repo = contractRepo({ strategy });
+  const folder = repo.work('one');
+  commit(repo.root, files, 'moved');
+  git(repo.root, 'push', '--quiet', 'origin', 'main');
+  return { ...repo, folder };
+}
+
+const refusal = { code: 'refused', message: /merge commit/ };
+
+test('cherry-pick: a merge commit that adds to what git merges is refused, as it would be left out', async () => {
+  const { root, folder } = moved();
+  git(folder, 'merge', '--quiet', '--no-ff', '--no-commit', 'main');
+  commit(folder, { adapt: 'adapt\n' }, 'merge and adapt');
+  await assert.rejects(engine.submit(folder, by('s1')), refusal);
+  assert.deepEqual(await stateNames(root), []);
+});
+
+test('cherry-pick: a conflict solved in a merge commit is refused when it is sent', async () => {
+  const { folder } = moved({ one: 'theirs\n' });
+  assert.throws(() => git(folder, 'merge', 'main'));
+  commit(folder, { one: 'both\n' }, 'solved');
+  await assert.rejects(engine.submit(folder, by('s1')), refusal);
+});
+
+test('cherry-pick: a merge of more than two commits is refused', async () => {
+  const { folder, work } = moved();
+  work('two');
+  work('three');
+  git(folder, 'merge', '--quiet', '--no-edit', 'two', 'three');
+  await assert.rejects(engine.submit(folder, by('s1')), refusal);
+});
+
+test('cherry-pick: a merge commit git would make itself is taken', async () => {
+  const { root, folder, landed } = moved();
+  git(folder, 'merge', '--quiet', '--no-edit', 'main');
+  const { id } = await engine.submit(folder, by('s1'));
+  assert.deepEqual((await engine.drain(root)).landed, [id]);
+  assert.ok(landed('one'));
+});
+
+test('merge: a merge commit that adds to what git merges lands whole', async () => {
+  const { root, folder, landed } = moved({ c: 'c\n' }, 'merge');
+  git(folder, 'merge', '--quiet', '--no-ff', '--no-commit', 'main');
+  commit(folder, { adapt: 'adapt\n' }, 'merge and adapt');
+  await engine.submit(folder, by('s1'));
+  await engine.drain(root);
+  assert.ok(landed('adapt'));
+});
+
+test('cherry-pick: a conflict with the target asks for commits without a merge', async () => {
+  const { folder } = moved({ one: 'theirs\n' });
+  await assert.rejects(engine.submit(folder, by('s1')), { code: 'preflight-conflict', files: ['one'], message: /without a merge commit/ });
+});
+
 test('a state that was cut is set aside, and the queue starts again', async () => {
   const { root, work } = contractRepo();
   await engine.submit(work('one'), by('s1'));

@@ -156,6 +156,12 @@ test('old entries that are over are forgotten, a cancelled one only when nothing
   const ids = readState(dir).entries.map(one => one.id);
   assert.equal(ids.length, 202);
   assert.deepEqual([ids.includes('l0'), ids.includes('l5'), ids.includes('gone'), ids.includes('waited')], [false, true, false, true]);
+
+  // An abandoned one that something still waits for is not forgotten either: it would count as landed.
+  await updateState(dir, (state) => {
+    state.entries.push(entry('old', { state: 'rejected', reason: 'abandoned', finishedAt: -1 }), entry('next', { state: 'queued', after: ['old'] }));
+  });
+  assert.ok(readState(dir).entries.some(one => one.id === 'old'));
 });
 
 test('the check and the settings are read from the .mq.toml, or why they cannot be', () => {

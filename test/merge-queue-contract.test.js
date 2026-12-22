@@ -119,6 +119,19 @@ function scenarios(name) {
     assert.ok(landed('child') && landed('fixed'));
   });
 
+  test('a commit that waits for a cancelled or unknown entry does not land', async () => {
+    const { root, work, landed } = open();
+    const parent = await engine.submit(work('parent'), by('s1'));
+    await engine.cancel(root, parent.id);
+    const folders = [[work('child'), parent.id], [work('other'), 'nope-12345678']];
+    // git-mq keeps such a commit in the queue; the app's engine does not take it.
+    for (const [folder, id] of folders) {
+      await engine.submit(folder, { ...by('s2'), after: [id] }).catch(err => assert.equal(err.code, 'not-found'));
+    }
+    assert.deepEqual((await engine.drain(root)).landed, []);
+    assert.ok(!landed('child') && !landed('other'));
+  });
+
   for (const strategy of ['merge', 'cherry-pick']) {
     test(`${strategy}: a conflict git has a recorded solution for rejects that entry alone`, async () => {
       const { root, work, landed } = open({ strategy });

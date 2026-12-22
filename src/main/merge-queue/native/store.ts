@@ -155,14 +155,14 @@ export async function setAsideCut(dir: string): Promise<void> {
 const isOver = ({ state, reason }: StoredEntry): boolean => state === 'landed' || (state === 'rejected' && reason === 'abandoned');
 
 /**
- * A cancelled or replaced entry is forgotten, as the other engine does, unless one in flight still waits for it; of
- * the landed and abandoned ones the newest are kept.
+ * A cancelled or replaced entry is forgotten, as the other engine does, and of the landed and abandoned ones the newest
+ * are kept; one that an entry in flight still waits for stays, as an unknown one counts as landed.
  */
 function prune(state: State): void {
   const waited = new Set(state.entries.filter(entry => entry.state === 'queued' || entry.state === 'verifying').flatMap(entry => entry.after));
-  const cancelled = state.entries.filter(entry => entry.reason === 'cancelled' && !waited.has(entry.id));
+  const cancelled = state.entries.filter(entry => entry.reason === 'cancelled');
   const over = state.entries.filter(isOver).sort((a, b) => Number(a.finishedAt) - Number(b.finishedAt));
-  const gone = new Set([...cancelled, ...over.slice(0, -MAX_OVER)]);
+  const gone = new Set([...cancelled, ...over.slice(0, -MAX_OVER)].filter(entry => !waited.has(entry.id)));
   if (gone.size) state.entries = state.entries.filter(entry => !gone.has(entry));
 }
 

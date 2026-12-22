@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { withSetup, postCreatePrefix } = require(srcPaths.file('worktree-setup'));
+const { withSetup, postCreatePrefix, awaitsPostCreate } = require(srcPaths.file('worktree-setup'));
 
 const posix = { skip: process.platform === 'win32' && 'needs a POSIX shell' };
 const SETUP = { command: 'true', mainPath: '/repo', worktreePath: '/repo.worktrees/x', branch: 'x' };
@@ -83,4 +83,44 @@ test('a Ctrl+C stops the command and not the shell, which goes on to the CLI', p
   });
   await new Promise((resolve) => { child.on('close', resolve); });
   assert.equal(out, 'ready\ncli 130\n');
+});
+
+test('a session with a command in front of its CLI awaits it until it is seen at work, or is launched again without one', async () => {
+  const launch = setup => withSetup('w', setup, async () => postCreatePrefix('w', '/bin/sh', undefined, 'linux'));
+  assert.equal(awaitsPostCreate('w', false), false);
+  await launch(SETUP);
+  assert.equal(awaitsPostCreate('w', false), true);
+  assert.equal(awaitsPostCreate('w', true), false);
+  assert.equal(awaitsPostCreate('w', false), false);
+  await launch(SETUP);
+  await launch(undefined);
+  assert.equal(awaitsPostCreate('w', false), false);
+});
+
+/** What a terminal shows of an interactive shell that runs the prefix, after `key` is typed while the command runs. */
+async function typedWhileRunning(shell, key) {
+  const pty = require('node-pty');
+  const command = 'echo ready; sleep 1; echo done';
+  const prefix = await prefixOf({ ...SETUP, command }, shell);
+  const after = 'echo "cli $AXIBOARD_POST_CREATE_EXIT"; stty -a | tr ";" "\\n" | grep " susp"';
+  const terminal = pty.spawn(shell, ['-i', '-c', prefix + after], { env: { PATH: ENV.PATH, HOME: os.tmpdir(), ZDOTDIR: '/nowhere' }, cwd: os.tmpdir() });
+  let out = '';
+  let isTyped = false;
+  terminal.onData((data) => {
+    out += data;
+    if (isTyped || !out.includes('ready')) return;
+    isTyped = true;
+    terminal.write(key);
+  });
+  const limit = setTimeout(() => terminal.kill(), 10_000);
+  await new Promise((resolve) => { terminal.onExit(resolve); });
+  clearTimeout(limit);
+  return out;
+}
+
+test('a Ctrl+Z does nothing while the command runs, and the suspend key is back for the CLI', posix, async () => {
+  for (const shell of ['/bin/sh', '/bin/bash', '/bin/zsh'].filter(file => fs.existsSync(file))) {
+    const out = await typedWhileRunning(shell, '\x1a');
+    for (const shown of [/done\r\n/, /cli 0\r\n/, /susp = \^Z/]) assert.match(out, shown, `${shell}: ${JSON.stringify(out)}`);
+  }
 });

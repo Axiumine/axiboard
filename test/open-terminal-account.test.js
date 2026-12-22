@@ -18,7 +18,7 @@ const shellEnv = require(srcPaths.file('shell-env'));
 const { encodeProjectPath } = require(srcPaths.file('encode-project-path'));
 
 const posix = { skip: process.platform === 'win32' && 'needs a POSIX shell' };
-let home, work, other, folder, accounts, rows, project, localSh, launch, sessions;
+let home, work, other, folder, accounts, rows, project, localSh, launch, sessions, given;
 
 beforeEach(() => {
   home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "launch account's ")));
@@ -33,6 +33,7 @@ beforeEach(() => {
   localSh = path.join(home, 'local.sh');
   rows = {};
   project = null;
+  given = null;
   sessions = new Map();
   let handler;
   let spawned;
@@ -48,8 +49,9 @@ beforeEach(() => {
     resolveShell: () => ({ id: 'bash', path: '/bin/bash', args: [] }), isWslShell: () => false,
     PROJECTS_DIR: path.join(home, '.claude', 'projects'), readHead: () => '', endTools: nothing, closeMcpServer: nothing,
     cleanPtyEnv: { HOME: home, PATH: `${path.join(home, 'bin')}:/usr/bin:/bin` },
-    shellEnv, shellEnvWrapperDir: () => path.join(home, 'wrappers'), CLIS_WITH_TOOLS: new Set(), launchedSessionError: () => null,
-    giveTools: () => null, launchedSessionSettings: () => null, isTokenVar: () => false, withoutToken: t => t,
+    shellEnv, shellEnvWrapperDir: () => path.join(home, 'wrappers'), CLIS_WITH_TOOLS: new Set(['claude']), launchedSessionError: () => null,
+    giveTools: () => given, launchedSessionSettings: () => null, isTokenVar: () => false, withoutToken: t => t,
+    loopbackProxyPrefix: () => '', bypassLoopbackProxy: nothing,
     createTerminalActivity: () => null, claimKnownClaudeId: nothing, sessionWindows: { takeOwnership: nothing }, wireSessionPty: nothing, recordLaunchLink: nothing,
     knowledge: { sessionLaunch: () => ({}) }, log: { info: nothing, warn: nothing, error: (...a) => { throw new Error(a.join(' ')); } },
     spawnSessionPty: (file, args, options) => { spawned = { file, args, env: options.env }; return { pid: 1 }; },
@@ -80,6 +82,13 @@ test("a worktree's post-create command runs after local.sh and before the CLI, w
   project = work;
   const setup = { command: 'echo "setup $FROM_LOCAL ${CLAUDE_CONFIG_DIR-unset}"', mainPath: folder, worktreePath: folder, branch: 'x' };
   assert.equal(await withSetup('w', setup, () => launch('w', true)), `setup yes unset\n${work}`);
+});
+
+test("the post-create command does not get the session's token, which the CLI gets", posix, async () => {
+  given = { tools: {}, options: {}, token: 'secret', env: { AXIBOARD_MCP_TOKEN_abc: 'secret' } };
+  fs.writeFileSync(path.join(home, 'bin', 'claude'), '#!/bin/sh\necho "cli ${AXIBOARD_MCP_TOKEN_abc-none}"\n', { mode: 0o755 });
+  const setup = { command: 'echo "setup ${AXIBOARD_MCP_TOKEN_abc-none}"', mainPath: folder, worktreePath: folder, branch: 'x' };
+  assert.equal(await withSetup('t', setup, () => launch('t', true)), 'setup none\ncli secret');
 });
 
 test('a folder that is not known starts nothing', posix, async () => {

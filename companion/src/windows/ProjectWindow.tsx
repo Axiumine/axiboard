@@ -12,6 +12,7 @@ import { FactoryTab } from '@/components/project/tabs/FactoryTab';
 import { KnowledgeTab } from '@/components/project/tabs/KnowledgeTab';
 import { OverviewTab } from '@/components/project/tabs/OverviewTab';
 import { PlanTab } from '@/components/project/tabs/PlanTab';
+import { QueueTab } from '@/components/project/tabs/QueueTab';
 import { SettingsTab } from '@/components/project/tabs/SettingsTab';
 import { TextPrompt } from '@/components/TextPrompt';
 import { act, useMinute, useProject, useProjectPlan } from '@/projects/queries';
@@ -54,6 +55,7 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
     activity: <ActivityTab project={project} active={tab === 'activity'} />,
     knowledge: <KnowledgeTab project={project} active={tab === 'knowledge'} />,
     env: <EnvTab project={project} active={tab === 'env'} />,
+    queue: <QueueTab project={project} active={tab === 'queue'} />,
     // Another tab chosen from here shows in this window; Session stays in the main one.
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={(next) => { if (next !== 'session') onTab(next); }} />,
   };

@@ -3,6 +3,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useProjectVcs } from '@/git/vcs';
+import { useMergeQueueSupported } from '@/merge-queue/queries';
 import { PROJECT_TABS, vcsTabShown } from '@/projects/tabs';
 import { chrome, colors } from '@/theme';
 import { WINDOW_TABS, type WindowTab } from './window-spec';
@@ -11,13 +12,15 @@ import { WINDOW_TABS, type WindowTab } from './window-spec';
  * The other tabs of a project, in the header of its window: choosing one
  * shows it in this window (the window's native title keeps the tab it was
  * opened with). Not Session: its terminal stays in the main window. Git and
- * Mercurial each when the project has a repository of theirs.
+ * Mercurial each when the project has a repository of theirs, Queue when the
+ * computer offers the merge queue to phones.
  */
 export function WindowTabs({ projectId, active, onChange }: { projectId: string; active: WindowTab; onChange: (tab: WindowTab) => void }) {
   const vcs = useProjectVcs(projectId);
+  const queue = useMergeQueueSupported();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row} accessibilityRole="tablist">
-      {WINDOW_TABS.filter((key) => vcsTabShown(key, vcs)).map((key) => {
+      {WINDOW_TABS.filter((key) => (key !== 'queue' || queue) && vcsTabShown(key, vcs)).map((key) => {
         const selected = key === active;
         const label = PROJECT_TABS.find((t) => t.key === key)?.label ?? key;
         return (

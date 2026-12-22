@@ -122,6 +122,11 @@ export function factoryChangedKey(payload: unknown): string[] {
   return typeof payload === 'string' && payload ? ['factory', payload] : ['factory'];
 }
 
+/** The query a merge-queue-changed event reads again (remote-merge-queue.ts): the project's, or every project's without an id. */
+export function mergeQueueChangedKey(payload: unknown): string[] {
+  return typeof payload === 'string' && payload ? ['merge-queue', payload] : ['merge-queue'];
+}
+
 /** The queries an activity-changed event reads again (remote-activity.ts): the project's, or every project's when the event names none (or a project the phone has no use for). */
 export function activityChangedKey(payload: unknown): string[] {
   return typeof payload === 'string' && payload ? ['activity', payload] : ['activity'];
@@ -278,6 +283,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         if (event === 'factory-changed') {
           // A job moved, a question came, or the factory was paused, on the computer or from another phone.
           queryClient.invalidateQueries({ queryKey: factoryChangedKey(args[0]) });
+          return;
+        }
+        if (event === 'merge-queue-changed') {
+          // A commit was sent, checked or landed, or the queue was paused, on the computer or from another phone.
+          queryClient.invalidateQueries({ queryKey: mergeQueueChangedKey(args[0]) });
           return;
         }
         if (event === 'activity-changed') {

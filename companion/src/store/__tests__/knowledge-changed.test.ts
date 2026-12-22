@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { activityChangedKey, factoryChangedKey, knowledgeChangedKeys } from '../connection';
+import { activityChangedKey, factoryChangedKey, knowledgeChangedKeys, mergeQueueChangedKey } from '../connection';
 
 describe('knowledgeChangedKeys', () => {
   it('a project\'s change reads that project\'s Node Knowledge again', () => {
@@ -33,5 +33,14 @@ describe('activityChangedKey', () => {
     expect(activityChangedKey(null)).toEqual(['activity']);
     expect(activityChangedKey('')).toEqual(['activity']);
     expect(activityChangedKey({ projectId: 'p1' })).toEqual(['activity']);
+  });
+});
+
+describe('mergeQueueChangedKey', () => {
+  it('reads one project\'s queue again for its id, and every project\'s without one', () => {
+    expect(mergeQueueChangedKey('p1')).toEqual(['merge-queue', 'p1']);
+    expect(mergeQueueChangedKey(undefined)).toEqual(['merge-queue']);
+    expect(mergeQueueChangedKey('')).toEqual(['merge-queue']);
+    expect(mergeQueueChangedKey({ projectId: 'p1' })).toEqual(['merge-queue']);
   });
 });

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The merge queue (merge-queue/), put together from what main.ts has. main.ts starts it with the app and stops it
 // at the quit; a deleted project takes its queue with it. Its tools for sessions join Axiboard's own, each session
-// is told how what it sent ended, and the Queue tab asks of it what it shows.
+// is told how what it sent ended, and the Queue tab asks of it what it shows; so does a paired phone (remote-merge-queue.ts).
 
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -27,6 +27,7 @@ import { createQueueSessions, type QueueSessions } from '../merge-queue/session-
 import type { SessionHost } from '../merge-queue/session-place';
 import type * as Projects from '../projects';
 import { quotaCheck, type QuotaAccounts, type QuotaReaders } from './merge-queue-quota';
+import '../remote-merge-queue';
 
 export interface MergeQueueWiringDeps {
   ipcMain: Pick<IpcMainLike, 'handle' | 'on'>;

@@ -26,8 +26,11 @@ import { useActivitySettings, useActivitySupported } from '@/activity/queries';
 import { useFactoryState, useFactorySupported } from '@/factory/queries';
 import { useKnowledgeSupported } from '@/knowledge/queries';
 import { useEnvSupported } from '@/env/queries';
+import { queueMeta } from '@/merge-queue/model';
+import { useMergeQueue, useMergeQueueSupported } from '@/merge-queue/queries';
 import { OverviewTab } from '@/components/project/tabs/OverviewTab';
 import { PlanTab } from '@/components/project/tabs/PlanTab';
+import { QueueTab } from '@/components/project/tabs/QueueTab';
 import { SessionTab } from '@/components/project/tabs/SessionTab';
 import { SettingsTab } from '@/components/project/tabs/SettingsTab';
 import { STATE_COLORS } from '@/components/SessionRow';
@@ -78,6 +81,9 @@ export default function ProjectScreen() {
   const factory = useFactorySupported();
   // The Factory tab's count: the jobs that wait for the user, from the state the tab reads (nothing asked twice).
   const factoryCount = waitingMeta(useFactoryState(id).data);
+  // The merge queue when the computer offers it to phones; its tab's count is what waits for the user.
+  const queue = useMergeQueueSupported();
+  const queueCount = queueMeta(useMergeQueue(id).data);
   // The Activity tab too, unless the project turned off its index or the tab (Settings): not known to be off while the settings are read.
   const activitySupported = useActivitySupported();
   const activitySettings = useActivitySettings(id).data;
@@ -85,8 +91,8 @@ export default function ProjectScreen() {
   // Git and Mercurial each when the project has a repository of theirs.
   const { git, hg } = useProjectVcs(id);
   const tabs = useMemo(
-    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'activity' || activity) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env) && vcsTabShown(key, { git, hg })),
-    [hasSessions, factory, activity, knowledge, env, git, hg],
+    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'activity' || activity) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env) && (key !== 'queue' || queue) && vcsTabShown(key, { git, hg })),
+    [hasSessions, factory, activity, knowledge, env, queue, git, hg],
   );
   // The tab the bar has: one the computer no longer offers (it went away) shows Overview until it is back.
   const tab = shownTab(tabs, nav.tab);
@@ -114,7 +120,7 @@ export default function ProjectScreen() {
     return <View style={styles.center}>{isLoading ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.empty}>This project is gone.</Text>}</View>;
   }
 
-  const meta = factoryCount ? { ...planTabMeta(plan.data), factory: factoryCount } : planTabMeta(plan.data);
+  const meta = { ...planTabMeta(plan.data), ...(factoryCount ? { factory: factoryCount } : {}), ...(queueCount ? { queue: queueCount } : {}) };
 
   const attachFolder = () => router.push({ pathname: '/folders', params: { projectId: project.id } });
 
@@ -129,6 +135,7 @@ export default function ProjectScreen() {
     activity: <ActivityTab project={project} active={tab === 'activity'} />,
     knowledge: <KnowledgeTab project={project} active={tab === 'knowledge'} />,
     env: <EnvTab project={project} active={tab === 'env'} />,
+    queue: <QueueTab project={project} active={tab === 'queue'} />,
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={selectTab} />,
     session: cards || !sessionId ? (
       cardsPage

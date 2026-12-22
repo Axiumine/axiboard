@@ -12,17 +12,11 @@ import { pathBasename } from '../worktrees/worktrees-list';
 import { Dashboard } from './Dashboard';
 import { FailureCard } from './FailureCard';
 import { QueueRows } from './QueueRows';
-import { checkText, headline } from './queue-text';
 import { useQueueRequest } from './use-merge-queue';
+import { WITHDRAW_QUESTION, approvalText, checkText, headline, isUnreadable, landingText, mainFolderText, pendingOf, waitText } from '../../../../shared/src/merge-queue-text';
 
 const TURN_OFF = 'Turn off the merge queue of this project?';
 const TAKEN_BACK = 'Its hooks and its .mq.toml are taken back, and sessions push again as before.';
-const LANDINGS = {
-  direct: (target: string) => `Commits that pass the check land on ${target} by themselves.`,
-  approve: (target: string) => `Commits that pass the check wait for your yes before they land on ${target}.`,
-  integration: (target: string) => `Commits that pass the check land on ${target}, which one pull request takes to the default branch.`,
-};
-const WITHDRAW = 'Take this commit out of the queue? It stays in the worktree of its session.';
 const AUTO_FIXER = 'Start a fixer by itself when nobody deals with a rejected commit (one at a time, two at most for a commit)';
 
 interface ViewProps {
@@ -37,7 +31,6 @@ interface Acting {
 }
 
 const inState = (items: readonly QueueItem[], wanted: QueueItemState): QueueItem[] => items.filter(item => item.state === wanted);
-const pendingOf = (items: readonly QueueItem[]): QueueItem[] => items.filter(item => item.state === 'queued' || item.state === 'verifying');
 
 /** What turning it off means here: another project may keep the queue on, and commits may still wait. */
 function turnOffQuestion({ sharedWith, items }: MergeQueueState): string {
@@ -55,7 +48,7 @@ function Approval({ state, busy, act }: Readonly<{ state: MergeQueueState } & Ac
   const pending = pendingOf(state.items);
   return (
     <div>
-      <p className="fx-note">Waiting for your yes: {pending.map(item => item.title).join(', ')}.</p>
+      <p className="fx-note">{approvalText(pending)}</p>
       <button type="button" id="mq-approve" className="fx-btn fx-btn-primary" disabled={busy} onClick={() => act({ op: 'approve', entryIds: pending.map(item => item.id) })}>Approve and land on {state.target}</button>
     </div>
   );
@@ -77,7 +70,7 @@ function Notes({ state, busy, act }: Readonly<{ state: MergeQueueState } & Actin
       {state.drain === 'awaiting-approval' ? <Approval state={state} busy={busy} act={act} /> : null}
       {state.problem ? <div className="fx-note fx-error" role="alert">{state.problem}</div> : null}
       {state.drain === 'stopped' ? <div><button type="button" id="mq-try-again" className="fx-btn" disabled={busy} onClick={() => act({ op: 'resume' })}>Try again</button></div> : null}
-      {state.mainFolder ? <div className="fx-note" role="note">{state.mainFolder} It is brought up by itself once that is solved.</div> : null}
+      {state.mainFolder ? <div className="fx-note" role="note">{mainFolderText(state.mainFolder)}</div> : null}
     </>
   );
 }
@@ -99,9 +92,8 @@ function Entries({ project, state, busy, act }: Readonly<{ project: PProject; st
   const verifying = inState(items, 'verifying');
   const queued = inState(items, 'queued');
   const landed = inState(items, 'landed').reverse();
-  const titleOf = (id: string): string => items.find(item => item.id === id)?.title ?? id;
-  const waits = ({ blockedBy }: QueueItem): string | null => (blockedBy ? `Waits behind a rejected commit: ${titleOf(blockedBy)}.` : null);
-  const withdraw = (entryId: string): void => { if (confirmOnTarget(WITHDRAW)) act({ op: 'cancel', entryId }); };
+  const waits = (item: QueueItem): string | null => waitText(item, items);
+  const withdraw = (entryId: string): void => { if (confirmOnTarget(WITHDRAW_QUESTION)) act({ op: 'cancel', entryId }); };
   return (
     <>
       {rejected.length ? (
@@ -123,12 +115,6 @@ function Entries({ project, state, busy, act }: Readonly<{ project: PProject; st
   );
 }
 
-/** How commits land, and which other projects the queue is for. */
-function LandingNote({ state: { target, landing, sharedWith } }: Readonly<{ state: MergeQueueState }>): ReactElement | null {
-  if (target === null) return null;
-  return <p className="fx-note">{LANDINGS[landing](target)}{sharedWith.length ? ` The queue is shared with ${sharedWith.join(', ')}.` : ''}</p>;
-}
-
 export function QueueView({ project, state, onChanged }: Readonly<ViewProps>): ReactElement {
   const [dashboard, setDashboard] = useTabState(project.id, 'mq-dashboard', false);
   const { error, busy, run } = useQueueRequest(project.id);
@@ -137,19 +123,19 @@ export function QueueView({ project, state, onChanged }: Readonly<ViewProps>): R
   const take = (request: () => Promise<object>): void => { void run(request).then(() => onChanged()); };
   const act = (action: MergeQueueAction): void => take(() => window.api.mergeQueueAction(project.id, action));
   const turnOff = (): void => { if (confirmOnTarget(turnOffQuestion(state))) take(() => window.api.deactivateMergeQueue(project.id)); };
-  const unreadable = state.target === null && state.problem !== null;
+  const landing = landingText(state);
   return (
     <div className="fx-main">
       <div className="fx-toolbar">
         <h3 className="fx-title">Merge queue of {pathBasename(state.repository ?? '')}</h3>
         <div className="fx-run-buttons">
-          {unreadable ? null : <button type="button" id="mq-pause" className="fx-btn" disabled={busy} onClick={() => act({ op: state.paused ? 'resume' : 'pause' })}>{state.paused ? 'Resume' : 'Pause'}</button>}
+          {isUnreadable(state) ? null : <button type="button" id="mq-pause" className="fx-btn" disabled={busy} onClick={() => act({ op: state.paused ? 'resume' : 'pause' })}>{state.paused ? 'Resume' : 'Pause'}</button>}
           {state.ownEngine ? null : <button type="button" id="mq-live" className="fx-btn" aria-pressed={dashboard} onClick={() => setDashboard(!dashboard)}>Live dashboard</button>}
           <button type="button" id="mq-turn-off" className="fx-btn fx-btn-danger" disabled={busy} onClick={turnOff}>Turn off</button>
         </div>
       </div>
       <p className="fx-note" role="status">{headline(state)}</p>
-      <LandingNote state={state} />
+      {landing === null ? null : <p className="fx-note">{landing}</p>}
       <label className="fx-check-field">
         <input type="checkbox" id="mq-auto-fixer" checked={state.autoFixer} disabled={busy} onChange={event => act({ op: 'auto-fixer', on: event.target.checked })} />
         {AUTO_FIXER}

@@ -6,7 +6,7 @@ import type { MergeQueueAction, QueueFailure, QueueItem } from '../../../common/
 import { useTabState } from '../factory/tab-state';
 import { errorMessage } from '../factory/use-request';
 import { openStartedSession } from '../activity/openers';
-import { adviceText, rejectionText } from './queue-text';
+import { adviceText, fixText, rejectionText } from '../../../../shared/src/merge-queue-text';
 import { SentBy } from './QueueRows';
 import type { RowsProps } from './QueueRows';
 
@@ -72,7 +72,7 @@ export function FailureCard({ item, projectId, project, busy, act }: Readonly<Fa
       <div className="ws-card-h"><span className="ws-card-title">{title}</span><SentBy item={item} project={project} /></div>
       <Why failure={failure} />
       <div className="ws-card-text muted">{adviceText(item)}</div>
-      {fix ? <div className="ws-card-text" role="note">{fix.sessionId ? 'A fixer session is working on it.' : 'Nobody is dealing with it.'}</div> : null}
+      {fix ? <div className="ws-card-text" role="note">{fixText(fix)}</div> : null}
       {failure.hasLog ? <div className="ws-card-text"><Log projectId={projectId} entryId={id} title={title} /></div> : null}
       <div className="ws-card-row">
         <Fixer item={item} busy={busy} act={act} />

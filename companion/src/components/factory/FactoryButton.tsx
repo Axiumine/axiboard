@@ -6,9 +6,13 @@ import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 
 /** The button of the Factory tab: a label on a raised pill, dimmed while the tab waits for the computer. */
-export function FactoryButton({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
+export function FactoryButton({ label, onPress, disabled, danger, accessibilityLabel }: {
+  label: string; onPress: () => void; disabled?: boolean; danger?: boolean;
+  /** Says which button it is when several on a screen have the same label. */
+  accessibilityLabel?: string;
+}) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.button, disabled && styles.off, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }}>
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.button, disabled && styles.off, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !!disabled }}>
       <Text style={[styles.text, danger && { color: colors.danger }]}>{label}</Text>
     </Pressable>
   );

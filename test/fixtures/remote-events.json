@@ -15,6 +15,7 @@
  "mcp-close-tab",
  "mcp-diff-resolved",
  "mcp-open-diff",
+ "merge-queue-changed",
  "notification-sent",
  "notifications-changed",
  "process-exited",

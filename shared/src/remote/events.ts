@@ -29,6 +29,8 @@ type RemoteEvents = {
   'mcp-close-tab': unknown[];
   'mcp-diff-resolved': unknown[];
   'mcp-open-diff': unknown[];
+  /** A project's merge queue changed: its id. Read its state again. */
+  'merge-queue-changed': [projectId: string];
   /** Only the device it was sent to hears it. */
   'notification-sent': [notification: UserNotification];
   /** How many every device shows, and what each has of its own (countsFor). */
@@ -84,6 +86,7 @@ const REMOTE_EVENTS = [
   'mcp-close-tab',
   'mcp-diff-resolved',
   'mcp-open-diff',
+  'merge-queue-changed',
   'notification-sent',
   'notifications-changed',
   'process-exited',

@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The merge queue of a project as the desktop's Queue tab and a paired phone read it (src/main/merge-queue/tab-state.ts,
+// src/main/remote-merge-queue.ts), and what either may ask of it. Times are milliseconds since 1970.
+
+type QueueLanding = 'direct' | 'integration' | 'approve';
+
+type QueueItemState = 'queued' | 'verifying' | 'landed' | 'rejected';
+
+type QueueRejection = 'check-failed' | 'conflict' | 'dependency' | 'timeout' | 'abandoned' | 'unknown';
+
+type QueueDrainState = 'idle' | 'running' | 'retrying' | 'awaiting-approval' | 'stopped';
+
+/** Why a commit was rejected, as far as the queue kept it. */
+interface QueueFailure {
+  reason: QueueRejection;
+  summary: string;
+  gate: string | null;
+  failedTest: string | null;
+  /** The files in conflict. */
+  files: string[];
+  hasLog: boolean;
+  /** The queue can run it again as it is: not once the time to take it up has passed. */
+  retry: boolean;
+}
+
+/** Who deals with a rejected commit when its session does not: the fixer at work on it, or the offer to start one. */
+interface QueueFix {
+  /** The fixer's session, while it runs. */
+  sessionId: string | null;
+  offered: boolean;
+}
+
+/** One commit a session sent. */
+interface QueueItem {
+  id: string;
+  title: string;
+  state: QueueItemState;
+  /** The name of the session in its squad. */
+  sender: string | null;
+  sessionId: string | null;
+  /** Since when it has been in its state. */
+  since: number | null;
+  /** The entry it waits behind. */
+  blockedBy: string | null;
+  failure: QueueFailure | null;
+  /** Set when a fixer works on it or is offered. */
+  fix?: QueueFix;
+}
+
+/** A batch split in parts to find the commit that fails: the entries by where they are in the search. */
+interface QueueSearch {
+  testing: string[];
+  passed: string[];
+  failed: string[];
+  waiting: string[];
+}
+
+/** The batch being verified now. */
+interface QueueCheck {
+  step: string | null;
+  startedAt: number | null;
+  entries: string[];
+  search: QueueSearch | null;
+}
+
+interface MergeQueueStateDto {
+  enabled: boolean;
+  /** Why this computer cannot run a queue, or null. */
+  unsupported: string | null;
+  /** The repository the queue is on for: a phone gets the name of its folder, the desktop's own pages its path. */
+  repository: string | null;
+  landing: QueueLanding;
+  /** The branch it lands on, once the queue has been read. */
+  target: string | null;
+  paused: boolean;
+  drain: QueueDrainState;
+  problem: string | null;
+  /** Whether a fixer starts by itself for a rejected commit nobody deals with. */
+  autoFixer: boolean;
+  /** Why the main folder is not up to date, or null. */
+  mainFolder: string | null;
+  check: QueueCheck | null;
+  items: QueueItem[];
+  /** The other projects that have the queue on for the same repository. */
+  sharedWith: string[];
+}
+
+/** What a phone may ask of the queue; turning it on or off, and the automatic fixer, are the computer's. */
+type MergeQueueRemoteAction =
+  | { op: 'retry' | 'cancel' | 'start-fixer'; entryId: string }
+  /** The yes is for these commits, the ones that were shown: with more waiting, nothing is pushed. */
+  | { op: 'approve'; entryIds: string[] }
+  | { op: 'pause' | 'resume' };
+
+type MergeQueueAnswer = { ok: true } | { error: string };
+
+export type {
+  MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueStateDto, QueueCheck, QueueDrainState, QueueFailure, QueueFix,
+  QueueItem, QueueItemState, QueueLanding, QueueRejection, QueueSearch,
+};

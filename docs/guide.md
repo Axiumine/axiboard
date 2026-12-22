@@ -145,6 +145,10 @@ Axiboard watches every session in the background, whichever CLI runs it, and sho
 - **Activity indicators** — See which sessions are running, idle, or finished.
 - **System notifications** — When nobody is looking at a session that needs you or has finished (its window is not focused, shows another session, or you have been away for two minutes), the computer shows a notification, and so does each paired phone. A click opens the session; opening it, answering it or marking it as read takes the notification back. Turn the computer's off in Settings › Notifications › Desktop Notifications.
 
+### Context usage
+
+Axiboard reads how many tokens the context of each open session holds, from the end of its transcript (for OpenCode, from its database): when the transcript changes and when a turn ends, never on a timer. The count of a Claude Code session is the one of its status line; the size of the window is known only for Codex, whose transcript says it. It works with a project's Activity turned off. **Settings › Features › Show context usage** (on) turns it off, and then nothing is read.
+
 ### Notification center
 
 The bell before the gear, on top of the sidebar, opens every notification you got, in a bubble over the sidebar; a click elsewhere closes it. From its button, or from the bell's tooltip, it opens in a window of its own, which stays, remembers its place and can be pinned above the others. It has three boxes:

@@ -264,6 +264,7 @@
   "onClaudeAccountsChanged": "on claude-accounts-changed",
   "onCliBusyState": "on cli-busy-state",
   "onCliSubagentState": "on cli-subagent-state",
+  "onSessionContext": "on session-context",
   "onCommandCatalogUpdated": "on command-catalog-updated",
   "onDatabaseChanged": "on database-changed",
   "onDraftChanged": "on draft-changed",

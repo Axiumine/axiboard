@@ -38,6 +38,13 @@ export type Session = {
 export type Folder = { folder: string; projectPath: string; sessions: Session[] };
 
 /**
+ * The tokens in a session's context now, in get-session-states (`context`) and
+ * the session-context event. `window` is its size, only when the transcript
+ * says it (Codex), else null.
+ */
+export type ContextUsage = { tokens: number; window: number | null };
+
+/**
  * A live PTY, from get-session-states and the events that follow.
  * `busySince` is when this phone saw it start working (ms); unknown when it
  * was already working when the phone connected. `subagents` is set while a

@@ -89,7 +89,7 @@
     "src/main/harnesses/codex.ts::function::toViewerEntries": 67,
     "src/main/harnesses/commands/claude.ts::function::parseCliReference": 59,
     "src/main/harnesses/commands/codex.ts::function::parseCompletion": 58,
-    "src/main/harnesses/opencode.ts::file::-": 711,
+    "src/main/harnesses/opencode.ts::file::-": 705,
     "src/main/harnesses/opencode.ts::function::toViewerEntries": 52,
     "src/main/hc-engine.ts::file::-": 791,
     "src/main/hc-engine.ts::function::createHcEngine": 170,

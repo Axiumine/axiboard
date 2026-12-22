@@ -307,6 +307,7 @@ const EVENTS = new Set([
   'harnesses-changed',
   'cli-busy-state',
   'cli-subagent-state',
+  'session-context',
   'terminal-notification',
   'process-exited',
   'session-detected',

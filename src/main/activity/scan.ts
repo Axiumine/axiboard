@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Harness } from '../harnesses/types';
+import { agentMetaOf } from './agent-meta';
 import { scanLines } from '../jsonl-scan';
 import type { ActivityEvent, LineReader, Sink, TranscriptOf } from './events';
 import { claudeReader } from './extract-claude';
@@ -169,7 +170,8 @@ export class ActivityScan {
     if (!this.#isWanted(source)) return false;
     // What the user deleted of the project's past does not come back, whenever its transcripts are read again.
     const since = this.#deps.store.keptSince(present(this.#ownerOf(source.facts.sessionId, source.facts.projectPath), 'project of the session'));
-    this.#deps.store.commit(cursor, source.facts, events.filter(({ at }) => at >= since));
+    const subagent = source.agent === null ? null : agentMetaOf(source.path);
+    this.#deps.store.commit(cursor, source.facts, events.filter(({ at }) => at >= since), subagent);
     return true;
   }
 

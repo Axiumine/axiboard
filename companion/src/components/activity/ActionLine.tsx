@@ -19,7 +19,7 @@ export function ActionLine({ action, withDay, where, onPress }: { action: Activi
       <View style={styles.body}>
         <View style={styles.head}>
           <Text style={styles.tool} numberOfLines={1}>{row.tool}</Text>
-          {row.agent ? <Text style={styles.agent} numberOfLines={1}>subagent {row.agent}</Text> : null}
+          {row.agent ? <Text style={styles.agent} numberOfLines={1}>{row.agent}</Text> : null}
         </View>
         {row.target ? <Text style={styles.target} numberOfLines={2}>{row.target}</Text> : null}
         <Text style={styles.when}>{[withDay ? row.day : '', row.hour, row.duration].filter(Boolean).join(' · ')}{where ? ` · ${where}` : ''}</Text>

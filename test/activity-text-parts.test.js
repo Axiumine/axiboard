@@ -267,3 +267,14 @@ test('a signal is named by what it is about', () => {
   for (const kind of ['retried', 'failing-tool']) assert.equal(text.signalName({ kind, subject: 'Bash' }), text.toolLabel('Bash'), kind);
   for (const kind of ['repeated-command', 'reread-file']) assert.equal(text.signalName({ kind, subject: 'src/a.ts' }), 'src/a.ts', kind);
 });
+
+test('the agents to choose from are named with their actions and failures, and there are none without a subagent', () => {
+  const agents = [{ type: 'Explore', count: 40, errors: 2 }, { type: null, count: 3, errors: 0 }];
+  assert.deepEqual(text.agentChoices(agents, ''), [
+    { id: '', label: 'All' }, { id: text.MAIN_AGENT, label: 'Main agent' },
+    { id: 'Explore', label: 'Explore (40, 2 errors)' }, { id: text.UNTYPED_AGENT, label: `${text.UNTYPED_NAME} (3)` },
+  ]);
+  assert.deepEqual(text.agentChoices([], ''), []);
+  assert.deepEqual(text.agentChoices([], 'Plan').at(-1), { id: 'Plan', label: 'Plan (0)' });
+  assert.deepEqual(text.agentChoices([], text.UNTYPED_AGENT).at(-1), { id: text.UNTYPED_AGENT, label: 'subagent (0)' });
+});

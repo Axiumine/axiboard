@@ -41,7 +41,7 @@ export type ListedSession = Pick<SessionRow, 'sessionId' | 'folder' | 'projectPa
 
 export const OPENCODE = 'opencode:';
 /** How the transcripts are read. A change to what is taken from them raises it, and every one there is gets read again. */
-export const READ_AS = 'v3';
+export const READ_AS = 'v4';
 
 /** What a file is now, or null when it is not there. */
 export function stampOf(file: string): Pick<Source, 'stamp' | 'changedAt'> | null {

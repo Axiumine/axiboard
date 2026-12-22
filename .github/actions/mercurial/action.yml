@@ -9,7 +9,8 @@ runs:
       run: |
         if command -v hg >/dev/null; then echo 'hg=true' >> "$GITHUB_OUTPUT"; fi
     # Else it goes into a venv of its own, with no rights needed on the runner, made by a Python of the tool cache: the
-    # one of a runner may have no wheel of Mercurial, and may not be able to build it.
+    # one of a runner may have no wheel of Mercurial, and may not be able to build it. --clear: a runner that keeps its temp
+    # folder can hand over the venv of an earlier job with files missing from it, and pip would not be put back.
     - id: python
       if: steps.found.outputs.hg != 'true'
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -20,6 +21,6 @@ runs:
       env:
         PYTHON: ${{ steps.python.outputs.python-path }}
       run: |
-        "$PYTHON" -m venv "$RUNNER_TEMP/hg"
+        "$PYTHON" -m venv --clear "$RUNNER_TEMP/hg"
         "$RUNNER_TEMP/hg/bin/pip" install --quiet --only-binary=:all: mercurial==7.0.1
         echo "$RUNNER_TEMP/hg/bin" >> "$GITHUB_PATH"

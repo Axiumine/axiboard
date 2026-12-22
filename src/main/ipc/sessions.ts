@@ -199,9 +199,9 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     return { text, truncated };
   }));
 
-  // The entries written since `cursor` (from the previous call: a byte offset, or
-  // a database CLI's own position), so a client following a live session does
-  // not re-read the whole transcript.
+  // The entries written since `cursor` (from the previous call: a byte offset, or a database CLI's own position), so a
+  // client following a live session does not re-read the whole transcript. When they are more than an answer may hold, the
+  // tail below comes in their place, with `reset`: the client starts over from it.
   ipcMain.handle('read-session-entries', (_event: unknown, sessionId: string, cursor: number | null | undefined) => readOf(ctx, sessionId, async (row) => {
     const read = await ctx.transcripts.since(row, cursor || 0);
     return { ...read, entries: [...read.entries, ...ctx.sideQuestions(sessionId)] };

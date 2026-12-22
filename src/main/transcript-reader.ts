@@ -125,6 +125,22 @@ export async function readViewerEntriesSince(harness: TranscriptHarness, row: un
 // titles, modes…), hundreds in a row at times. Parts are cut from the
 // conversation alone, so one is never made only of entries no view shows.
 
+/**
+ * The most the entries of one answer hold, in bytes of their JSON. A device decrypts an answer and lays it out in one
+ * go, and gets it whole or not at all: a transcript of hundreds of megabytes, sent as one, ended the app for lack of memory.
+ */
+export const MAX_ANSWER_BYTES = 8 * 1024 * 1024;
+
+/** Where the entries up to `end` start, from `start` on, to hold `maxBytes` at most. The last one is in, whatever its size. */
+export function startWithin(entries: readonly unknown[], start: number, end: number, maxBytes: number = MAX_ANSWER_BYTES): number {
+  let from = end;
+  for (let bytes = 0; from > start; from--) {
+    bytes += Buffer.byteLength(JSON.stringify(entries[from - 1]));
+    if (bytes > maxBytes && from < end) break;
+  }
+  return from;
+}
+
 /** Whether a viewer entry belongs to the conversation: its messages, tool calls and their results. */
 function isConversationEntry(entry: TranscriptEntry | null | undefined): boolean {
   return !!entry && (entry.type === 'user' || entry.type === 'assistant') && !entry.isMeta;
@@ -160,14 +176,15 @@ function conversationPart(conversation: TranscriptEntry[], start: number, end: n
   };
 }
 
-/** The last `count` entries of the conversation. */
-export function conversationTail(entries: TranscriptEntry[], count: number): ConversationPart {
+/** The last `count` entries of the conversation, or fewer when they are more than `maxBytes`. */
+export function conversationTail(entries: TranscriptEntry[], count: number, maxBytes?: number): ConversationPart {
   const conversation = entries.filter(isConversationEntry);
-  return conversationPart(conversation, Math.max(0, conversation.length - count), conversation.length);
+  const end = conversation.length;
+  return conversationPart(conversation, startWithin(conversation, Math.max(0, end - count), end, maxBytes), end);
 }
 
-/** The last `count` messages before the place `before`, with the tool calls between them. */
-export function conversationBefore(entries: TranscriptEntry[], before: number, count: number): ConversationPart {
+/** The last `count` messages before the place `before`, with the tool calls between them, or fewer when they are more than `maxBytes`. */
+export function conversationBefore(entries: TranscriptEntry[], before: number, count: number, maxBytes?: number): ConversationPart {
   const conversation = entries.filter(isConversationEntry);
   const end = Math.min(before, conversation.length);
   let start = end;
@@ -175,5 +192,5 @@ export function conversationBefore(entries: TranscriptEntry[], before: number, c
     start--;
     if (isMessageEntry(conversation[start])) found++;
   }
-  return conversationPart(conversation, start, end);
+  return conversationPart(conversation, startWithin(conversation, start, end, maxBytes), end);
 }

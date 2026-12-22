@@ -165,6 +165,16 @@ function send(client: Client, message: unknown): void {
   client.ws.send(client.channel.seal(message));
 }
 
+/** The answer to a call. One that cannot be sent (too large) is an error of that call: the phone, closed out, would connect and ask again without end. */
+function sendAnswer(log: Logger, client: Client, { id, method }: { id?: unknown; method?: unknown }, reply: object): void {
+  try {
+    send(client, { id, ...reply });
+  } catch (err) {
+    log.warn(`[remote] "${client.device.name}": no answer to ${String(method)}: ${messageOf(err)}`);
+    send(client, { id, error: messageOf(err) });
+  }
+}
+
 function closeClient(client: Client, code: number, reason: string): void {
   clearTimeout(client.projectsTimer);
   try { client.ws.close(code, reason); } catch {}
@@ -336,7 +346,7 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
         const request = client.channel.open(data);
         if (!request || typeof request.method !== 'string') return fail(CLOSE.PROTOCOL, 'Malformed request');
         const reply = await api.call(request.method, request.params, client.handle);
-        send(client, { id: request.id, ...reply });
+        sendAnswer(log, client, request, reply);
       } catch (err) {
         fail(CLOSE.PROTOCOL, messageOf(fieldsOf(err).message || 'Protocol error'));
       }

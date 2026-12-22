@@ -27,6 +27,11 @@ import type { Readable } from 'stream';
 import { buildPtyEnv } from './pty-env';
 import { findNestedRepos, hasGitEntry } from './repo-nested';
 import { codeOf, fieldsOf, isList } from '../common/unknown-values';
+import { normalizeSettings, postCreateOf } from './worktree-options';
+import type { WorktreeSettings } from './worktree-options';
+
+/** @public Known as this module's: the tests read them from here, by a path knip does not follow. */
+export { DEFAULT_PATH_TEMPLATE, normalizeSettings } from './worktree-options';
 
 // --- Shapes of what this module is handed or reads ---
 
@@ -162,15 +167,9 @@ interface GitApi {
 const git = require('./git') as GitApi;
 
 const SETTINGS_PREFIX = 'worktrees:';
-export const DEFAULT_PATH_TEMPLATE = '$BASE_PATH.worktrees/$REF_NAME';
-const START_OPTIONS = new Set(['none', 'claude', 'codex', 'opencode', 'terminal']);
-const SORT_ORDERS = new Set(['default', 'modifiedDesc', 'modifiedAsc', 'createdDesc', 'createdAsc', 'nameAsc', 'nameDesc', 'changesFirst']);
 // Changed files looked at for a worktree's last modification; past these, the rest are left out.
 const MODIFIED_STAT_LIMIT = 500;
 const CREATE_MODES = new Set(['new', 'existing', 'remote', 'detached']);
-const PATTERN_MAX = 50;
-const PATTERN_LENGTH_MAX = 200;
-const COMMAND_LENGTH_MAX = 2000;
 const LOCK_REASON_MAX = 200;
 
 /** What the project folder's own repository is called, as in the other Git views. */
@@ -229,53 +228,6 @@ export function resolveUserPath(value: unknown, base: string): string {
 }
 
 // --- Settings ---
-
-function cleanPatterns(value: unknown): string[] {
-  const list: unknown[] = Array.isArray(value) ? value : String(value || '').split('\n');
-  const out: string[] = [];
-  for (const item of list) {
-    const pattern = typeof item === 'string' ? item.trim().replace(/\\/g, '/') : '';
-    if (!pattern || pattern.length > PATTERN_LENGTH_MAX) continue;
-    // Patterns are relative to the repository and stay inside it.
-    if (path.posix.isAbsolute(pattern) || /^[A-Za-z]:/.test(pattern) || pattern.split('/').includes('..')) continue;
-    if (!out.includes(pattern)) out.push(pattern);
-    if (out.length >= PATTERN_MAX) break;
-  }
-  return out;
-}
-
-function cleanCommand(value: unknown): string {
-  return typeof value === 'string' ? value.trim().slice(0, COMMAND_LENGTH_MAX) : '';
-}
-
-/** A project's Worktrees settings, cleaned. */
-export interface WorktreeSettings {
-  pathTemplate: string;
-  copyPatterns: string[];
-  copyIgnores: string[];
-  postCreateCmd: string;
-  preRemoveCmd: string;
-  startAfterCreate: string;
-  sortOrder: string;
-  collapsedGroups: string[];
-}
-
-export function normalizeSettings(raw?: unknown): WorktreeSettings {
-  const source = fieldsOf(raw);
-  const template = typeof source.pathTemplate === 'string' && source.pathTemplate.trim()
-    ? source.pathTemplate.trim().slice(0, 500)
-    : DEFAULT_PATH_TEMPLATE;
-  return {
-    pathTemplate: template,
-    copyPatterns: cleanPatterns(source.copyPatterns),
-    copyIgnores: cleanPatterns(source.copyIgnores),
-    postCreateCmd: cleanCommand(source.postCreateCmd),
-    preRemoveCmd: cleanCommand(source.preRemoveCmd),
-    startAfterCreate: typeof source.startAfterCreate === 'string' && START_OPTIONS.has(source.startAfterCreate) ? source.startAfterCreate : 'none',
-    sortOrder: typeof source.sortOrder === 'string' && SORT_ORDERS.has(source.sortOrder) ? source.sortOrder : 'default',
-    collapsedGroups: isList(source.collapsedGroups) ? source.collapsedGroups.filter((id): id is string => typeof id === 'string' && id.length < 1000).slice(0, 100) : [],
-  };
-}
 
 function requireProject(projectId: string): ProjectRow {
   const project = db.getProject(projectId);
@@ -748,7 +700,7 @@ export async function createWorktree(projectId: string, spec: CreateWorktreeSpec
     attached,
     copied,
     warnings,
-    postCreateCmd: settings.postCreateCmd,
+    ...postCreateOf(settings),
   };
 }
 

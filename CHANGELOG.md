@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Code blocks in the Chat on the computer show their language, have a Copy button and are coloured as in the editors (Settings › Features › Chat, "Syntax highlighting").
 - Commands says how often each of your own skills and commands was used in Claude Code, can list only those not used, and opens their files (Settings › Features › Sessions, "Show skill usage").
 - A new scheduled task can start from a ready-made template, under Start from: Morning triage, Review pull requests or Look into failed checks (Settings › Features › Schedules, "Templates").
+- Worktree settings can run the post-create command in worktrees that agents create with `start_session` (Claude and Codex, macOS and Linux). Off by default.
 - A warning when a project's `local.sh`, `.mcp.json`, agent hooks or OpenCode plugins change, with the differences and without secret values (Settings › Features › Projects).
 
 ### Changed

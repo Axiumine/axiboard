@@ -22,7 +22,7 @@ test('a new share gets its own bookmark, shared with the repository, and is list
   const made = await p.shares.createWorktree(p.projectId, { repoPath: p.app, mode: 'new', branch: 'feat/login' });
   const target = path.join(p.workspace, 'app.worktrees', 'feat-login');
   assert.deepEqual(made, {
-    ok: true, worktree: { path: target, branch: 'feat/login', mainPath: p.app }, copied: [], attached: false, warnings: [], postCreateCmd: '',
+    ok: true, worktree: { path: target, branch: 'feat/login', mainPath: p.app }, copied: [], attached: false, warnings: [], postCreateCmd: '', postCreateForAgents: false,
   });
   assert.deepEqual(bookmarksIn(p.app), ['feat/login'], 'the bookmark is the repository\'s');
   fx.commit(target, 'in the share', { 'new.txt': 'n\n' });
@@ -123,9 +123,9 @@ test('hg share failing is the answer', { skip: fx.skipPosix }, async (t) => {
 test('the Worktrees settings bring files into the share, run the command and attach it', skip, async (t) => {
   const p = await setup(t);
   fx.write(p.app, { '.env': 'A=1\n', 'config/local.json': '{}' });
-  p.settings({ copyPatterns: ['config/*.json', '**/*'], copyIgnores: ['README.md'], postCreateCmd: 'echo "$AXIBOARD_BRANCH at $AXIBOARD_MAIN_WORKTREE" > hook.txt' });
+  p.settings({ copyPatterns: ['config/*.json', '**/*'], copyIgnores: ['README.md'], postCreateCmd: 'echo "$AXIBOARD_BRANCH at $AXIBOARD_MAIN_WORKTREE" > hook.txt', postCreateForAgents: true });
   const made = await p.shares.createWorktree(p.projectId, { repoPath: p.app, mode: 'new', branch: 'env', copyEnv: ['.env'], attach: true });
-  assert.equal(made.attached, true);
+  assert.deepEqual([made.attached, made.postCreateForAgents], [true, true]);
   assert.deepEqual(made.copied, ['.env', 'config']);
   const target = made.worktree.path;
   assert.equal(fs.readFileSync(path.join(target, '.hg', 'sharedpath'), 'utf8'), path.join(p.app, '.hg'), 'no .hg file was copied over');

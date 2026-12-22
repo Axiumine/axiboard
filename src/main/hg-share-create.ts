@@ -12,7 +12,9 @@ import type { Bookmark } from './hg-share-state';
 import { ctx, holdersOf, requireProjectRepository, requireProjectShare, settingsFor } from './hg-share-list';
 import type { CheckoutContext } from './hg-share-list';
 import { copyMatchingFiles, hookFailure, resolveUserPath, runUserCommand, suggestPathFor } from './worktrees';
-import type { CreateWorktreeSpec, WorktreeSettings } from './worktrees';
+import type { CreateWorktreeSpec } from './worktrees';
+import { postCreateOf } from './worktree-options';
+import type { WorktreeSettings } from './worktree-options';
 import { messageOf } from '../common/unknown-values';
 
 interface Plan {
@@ -127,7 +129,7 @@ async function createWorktree(projectId: string, spec: CreateWorktreeSpec = {}) 
   ctx().log?.info?.(`[hg-shares] created ${target} (${plan.branch || 'no bookmark'}) from ${source}`);
   const copied = bringAlong(source, target, settings, Array.isArray(spec.copyEnv) ? spec.copyEnv : []);
   const joined = await attach(projectId, { path: target, sourcePath: source, branch: plan.branch }, !!spec.attach);
-  return { ok: true, worktree: { path: target, branch: plan.branch, mainPath: source }, copied, ...joined, postCreateCmd: settings.postCreateCmd };
+  return { ok: true, worktree: { path: target, branch: plan.branch, mainPath: source }, copied, ...joined, ...postCreateOf(settings) };
 }
 
 async function suggestWorktreePath(projectId: string, repoPath: unknown, ref: unknown) {

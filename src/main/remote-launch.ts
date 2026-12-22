@@ -7,6 +7,7 @@
 
 import crypto from 'crypto';
 import { findOpenSession } from './session-launch';
+import { withSetup, type WorktreeSetup } from './worktree-setup';
 
 /** The options of a session, as open-terminal reads them. */
 type SessionOptions = Record<string, unknown>;
@@ -41,6 +42,8 @@ export interface LaunchSpec {
 /** What only code in the main process may say about a launch. */
 export interface TrustedLaunch {
   launch?: { launchedBy?: string; squadId?: string; squadName?: string };
+  /** The post-create command to run in front of the CLI, in the worktree an agent asked for. Never in the options, which are saved. */
+  setup?: WorktreeSetup;
 }
 
 export interface LaunchResult {
@@ -118,7 +121,7 @@ export function createSessionLauncher({ openTerminal, effectiveSettings, session
    * this one. The spec's own `options.launch` is dropped, so a phone cannot
    * make a session look like another's child.
    */
-  async function launch(spec: LaunchSpec, trusted: TrustedLaunch = {}): Promise<LaunchResult> {
+  async function launch(spec: LaunchSpec, trusted: TrustedLaunch | null = {}): Promise<LaunchResult> {
     const mode = spec.mode;
     let sessionId: string;
     let projectPath: string;
@@ -175,7 +178,7 @@ export function createSessionLauncher({ openTerminal, effectiveSettings, session
     }
 
     const openBefore = new Set(activeSessions.values());
-    const result = await openTerminal(sessionId, projectPath, isNew, options);
+    const result = await withSetup(sessionId, trusted?.setup, () => openTerminal(sessionId, projectPath, isNew, options));
     if (!result?.ok) return { error: result?.error || 'Could not start the session' };
     // Another launch was faster. Its session may have another id by now.
     const [openId] = (result.reattached && (findOpenSession(activeSessions, sessionId, openBefore) as [string, OpenSession] | null)) || [sessionId];

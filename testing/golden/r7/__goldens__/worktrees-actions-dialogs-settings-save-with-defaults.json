@@ -13,6 +13,7 @@
           "copyPatterns": "",
           "copyIgnores": "",
           "postCreateCmd": "",
+          "postCreateForAgents": false,
           "preRemoveCmd": "",
           "startAfterCreate": "none"
         }

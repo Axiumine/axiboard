@@ -3420,9 +3420,6 @@
     }
   },
   "src/main/remote-launch.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
@@ -3726,7 +3723,7 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "no-useless-escape": {
       "count": 1
@@ -4161,7 +4158,7 @@
   },
   "src/main/worktrees.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-require-imports": {
       "count": 1
@@ -4173,7 +4170,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "max-depth": {
       "count": 1

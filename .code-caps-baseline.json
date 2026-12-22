@@ -293,7 +293,7 @@
     "src/renderer/views/actions/tab/scenarios.ts::function::drive": 115,
     "src/renderer/views/actions/wired-scenarios.ts::function::drive": 68,
     "src/renderer/views/chat/ChatPanel.test.tsx::file::-": 555,
-    "src/renderer/views/chat/ChatView.tsx::function::ChatView": 159,
+    "src/renderer/views/chat/ChatView.tsx::function::ChatView": 113,
     "src/renderer/views/chat/chat-find.ts::function::createChatFindEngine": 244,
     "src/renderer/views/chat/useChatTranscript.ts::function::useChatTranscript": 118,
     "src/renderer/views/commands/CommandPalette.tsx::function::CommandsWindow": 54,

@@ -5861,9 +5861,6 @@
     }
   },
   "src/renderer/views/chat/ChatView.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "complexity": {
       "count": 4
     },

@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a session shown as a Chat, Insert in Commands writes into the Chat box, not into the terminal hidden behind it.
 - The desktop Chat does not send while the CLI shows a question in place of its prompt, such as Codex's "Update now": Enter accepted it.
 - Inserting a command into a message that starts with a path keeps the path, on the computer and on the phone.
+- The desktop Chat stays on the newest message when an image loads or a bar shows above its box: it stopped following, or covered the last lines.
 
 ### Security
 

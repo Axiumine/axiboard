@@ -55,19 +55,8 @@ export function guardHooks(rulesFile: string, execPath: string = process.execPat
   return { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [hook] }] };
 }
 
-/** The rules the guard holds commands by: the setting's, or the built-in list when it is empty. */
-const guardRules = (forbid: unknown): string => (typeof forbid === 'string' && forbid.trim() ? forbid : DEFAULT_RULES);
-
-const readOrNull = (file: string): string | null => {
-  try { return fs.readFileSync(file, 'utf8'); } catch { return null; }
-};
-
-/**
- * Write the rules file. It gets its name once it is complete, so that a hook
- * never reads half of it; nothing is written when it already holds the rules.
- */
-export function writeGuardRules(file: string, forbid: unknown): void {
-  const text = guardRules(forbid);
+/** Write `text` for this user only. It gets its name once it is complete; nothing is written when the file already holds it. */
+function writeWhole(file: string, text: string): void {
   if (readOrNull(file) === text) return;
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const temporary = `${file}.${crypto.randomUUID()}`;
@@ -78,6 +67,31 @@ export function writeGuardRules(file: string, forbid: unknown): void {
     try { fs.rmSync(temporary, { force: true }); } catch {}
     throw err;
   }
+}
+
+/**
+ * What --settings is given. On Windows it is a file beside the rules: on a
+ * command line, cmd reads the `|` and `&` of the JSON again in an npm .cmd shim,
+ * and Windows PowerShell drops its double quotes. The `+` in its name keeps it
+ * out of the clean-up of the sessions' own files (session-mcp-config.ts).
+ */
+export function settingsArgument(rulesFile: string, settings: unknown, platform: NodeJS.Platform = process.platform): unknown {
+  if (platform !== 'win32') return settings;
+  const file = path.join(path.dirname(rulesFile), 'guard+settings.json');
+  writeWhole(file, JSON.stringify(settings));
+  return file;
+}
+
+/** The rules the guard holds commands by: the setting's, or the built-in list when it is empty. */
+const guardRules = (forbid: unknown): string => (typeof forbid === 'string' && forbid.trim() ? forbid : DEFAULT_RULES);
+
+const readOrNull = (file: string): string | null => {
+  try { return fs.readFileSync(file, 'utf8'); } catch { return null; }
+};
+
+/** Write the rules file, whole: a hook never reads half of it. */
+export function writeGuardRules(file: string, forbid: unknown): void {
+  writeWhole(file, guardRules(forbid));
 }
 
 /** The rules changed: the file follows them once a guarded session has made it, and is not made here. */

@@ -113,3 +113,27 @@ test('a change of the rules reaches a rules file already there, and makes none',
   followGuardRules(file, '');
   assert.equal(fs.readFileSync(file, 'utf8'), DEFAULT_RULES);
 });
+
+// --- What --settings is given ---
+
+const { settingsArgument } = require(srcPaths.file('launched-settings'));
+const { removeSessionMcpFiles } = require(srcPaths.file('session-mcp-config'));
+
+test('off Windows --settings is given the object itself, and no file is made', (t) => {
+  const dir = tempDir(t);
+  const settings = { hooks: guardHooks(path.join(dir, 'forbid.txt'), 'demo', 'linux') };
+  for (const platform of ['darwin', 'linux']) assert.equal(settingsArgument(path.join(dir, 'forbid.txt'), settings, platform), settings);
+  assert.deepEqual(fs.readdirSync(dir), []);
+});
+
+test('on Windows --settings is given a file beside the rules, which the clean-up of the sessions leaves', (t) => {
+  const dir = path.join(tempDir(t), 'session-mcp');
+  const rules = path.join(dir, 'forbid.txt');
+  const settings = { hooks: guardHooks(rules, 'C:\\Demo\\Demo.exe', 'win32') };
+  const file = settingsArgument(rules, settings, 'win32');
+  assert.equal(path.dirname(file), dir);
+  assert.doesNotMatch(file, /[|&<>^%"]/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), settings);
+  removeSessionMcpFiles(dir, []);
+  assert.equal(fs.existsSync(file), true, 'a running session still has it');
+});

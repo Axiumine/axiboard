@@ -74,7 +74,7 @@ rm +(.* )?(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)( |$)
 (^|[;&|({=]) *([\w.]+[\\/])?(remove-item|rm|ri|del|erase|rd|rmdir)(\.exe)?( +("[^"]*"|'[^']*'|[^;&|"' ])+)*? +-(r(e(c(u(r(se?)?)?)?)?)?|[dfiv]*r[dfirv]*|-recursive)(?![\w-])(?! *: *\$false)
 (^|[;&|({=]) *(get-childitem|gci|ls|dir)( +("[^"]*"|'[^']*'|[^;&|"' ])+)*? +-r(e(c(u(r(se?)?)?)?)?)?(?![\w-])[^;]*[|{] *(remove-item|rm|ri|del|erase|rd|rmdir)(?![\w-])
 Directory\]::Delete\([^;]*, *\$true
-(^|[;&|({=]) *cmd(\.exe)? +/[ck] .*(rd|rmdir|del|erase) +(.* )?/s( |/|"|'|$)
+(^|[;&|({=]) *cmd(\.exe)?( +/[a-z](:\w+)?)* +/[ck] +["']?(.*[&|( ])?(rd|rmdir|del|erase)( *| +.* )/s( |/|"|'|$)
 # Processes, and more rights.
 (^|[;&|({=]) *(stop-process|spps|taskkill)(\.exe)?(?![\w-])
 \.Kill\(
@@ -117,19 +117,21 @@ type Section = 'shared' | 'bash' | 'powershell';
 const SECTIONS = new Map<string, Section>([['# [Bash]', 'bash'], ['# [PowerShell]', 'powershell']]);
 
 /**
- * A list with a "# [PowerShell]" line, as the built-in one, says which lines are
- * for which shell. Any other list holds both, and PowerShell reads all of it in
+ * A list with a "# [Bash]" or a "# [PowerShell]" line, as the built-in one, says
+ * which lines are for which shell. Any other list holds both, and PowerShell reads all of it in
  * any case of letters, as it reads its commands.
  */
 export function parseRules(text: string): ParsedRules {
   const lines = text.split(/\r?\n/);
-  const sectioned = lines.some((line) => line.trim() === '# [PowerShell]');
+  const sectioned = lines.some((line) => SECTIONS.has(line.trim()));
   const bash = emptyList();
   const powershell = { shared: emptyList(), own: emptyList() };
   let section: Section = 'shared';
   for (const line of lines) {
-    section = SECTIONS.get(line.trim()) ?? section;
-    if (!line.trim() || line.startsWith('#')) continue;
+    const header = SECTIONS.get(line.trim());
+    section = header ?? section;
+    // A header is never a rule, even with spaces around it.
+    if (header || !line.trim() || line.startsWith('#')) continue;
     if (section !== 'powershell') add(bash, line, '');
     if (!sectioned || section === 'powershell') add(powershell.own, line, 'i');
     else if (section === 'shared') add(powershell.shared, line, '');
@@ -152,16 +154,34 @@ function firstMatch(command: string, { rules, exceptions }: RuleList): string | 
   return match ? match.source : null;
 }
 
-// PowerShell's own writing, brought to what the shared rules know: GIT.EXE runs
-// git, and .\ is ./ (the flags of a program keep their case).
-const programName = /(^ *|[;&|({] *)([a-z][\w-]*)(\.exe)?(?![\w.-])/gi;
+// PowerShell's own writing, brought to what the shared rules know: GIT.EXE and
+// C:\tools\git.exe run git, and .\ is ./ (the flags of a program keep their case).
+// A command's first word starts a line, follows a separator or is what a
+// variable is set to.
+const firstWord = /((?:\$[\w:.]+ *=|^|[;&|({]) *)([^ ;&|({=$]+)/g;
+const programName = /^([a-z][\w-]*)(?:\.exe)?$/i;
+const asProgram = (word: string): string => {
+  const name = programName.exec(word.slice(Math.max(word.lastIndexOf('\\'), word.lastIndexOf('/')) + 1))?.[1];
+  return name ? name.toLowerCase() : word;
+};
 const asShared = (command: string): string =>
-  command.replace(programName, (_match, before: string, name: string) => before + name.toLowerCase()).replaceAll('\\', '/');
+  command.replace(firstWord, (_match, before: string, word: string) => before + asProgram(word)).replaceAll('\\', '/');
+
+// A PowerShell command as one line. A backtick at the end of a line continues
+// it, and so does a pipe, an opening bracket or a comma, or a pipe that starts
+// the next line; any other new line ends the command.
+function asOneLine(command: string): string {
+  const lines = command.replaceAll('\t', ' ').replace(/`\r?\n/g, ' ').split('\n').map((line) => line.trim()).filter(Boolean);
+  return lines.reduce((joined, line) => {
+    if (!joined) return line;
+    const goesOn = line.startsWith('|') || ['|', '{', '(', ','].some((end) => joined.endsWith(end));
+    return `${joined}${goesOn ? ' ' : ' ; '}${line}`;
+  }, '');
+}
 
 /** The first rule that holds `command`, run by the tool `tool` (Bash or PowerShell), or null. */
 export function forbiddenBy(command: string, parsed: ParsedRules, tool = 'Bash'): string | null {
   if (tool !== 'PowerShell') return firstMatch(command, parsed);
-  // A backtick at the end of a line continues it; any other new line ends the command.
-  const line = command.replace(/`\r?\n/g, ' ').replace(/\r?\n/g, ' ; ');
+  const line = asOneLine(command);
   return firstMatch(asShared(line), parsed.powershell.shared) ?? firstMatch(line, parsed.powershell.own);
 }

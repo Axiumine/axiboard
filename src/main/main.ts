@@ -57,7 +57,7 @@ const { createOpencodeTools } = require('./opencode-tools') as typeof import('./
 const { createSquadStore } = require('./squad-store') as typeof import('./squad-store'); const { createSquadDelivery } = require('./squad-delivery') as typeof import('./squad-delivery');
 const { startSquad } = require('./squad-launch') as typeof import('./squad-launch');
 const { isTokenVar, withoutToken } = require('./session-mcp-config') as typeof import('./session-mcp-config');
-const { launchedClaudeSettings, guardHooks, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
+const { launchedClaudeSettings, guardHooks, settingsArgument, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
 const { createSessionNotices }: NoticesModule = require('./session-notices');
 const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule;
 const { createNotifications } = require('./app/notifications-wiring') as typeof import('./app/notifications-wiring');
@@ -1822,7 +1822,7 @@ function launchedSessionError(sessionOptions: LaunchErrorOptions) {
 
 // The command guard's rules, for the Claude sessions another one asked for (app/open-terminal-launch.ts).
 const { launchedSessionSettings, guardRulesChanged } = require('./app/open-terminal-launch').createGuardRules(() => ({
-  path, sessionMcpDir, effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, followGuardRules, log,
+  path, sessionMcpDir, effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, followGuardRules, log,
 }));
 
 // A session's launch, from a window, a phone, a schedule or another session

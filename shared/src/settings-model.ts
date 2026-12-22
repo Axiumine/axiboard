@@ -13,10 +13,10 @@
 // (@axiboard/shared): no DOM, no Node.
 import * as SessionConfig from './session-config';
 import * as AppThemes from './app-themes';
-import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, SESSION_READ_CHOICES, UI_FONT_CHOICES } from './settings-choices';
+import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, FEATURE_FIELDS, SESSION_READ_CHOICES, UI_FONT_CHOICES } from './settings-choices';
 import type { AccentPreset, FieldChoice } from './settings-choices';
 
-type TabKey = 'computer' | 'application' | 'notifications' | 'agents' | 'editor' | 'knowledge' | 'improver';
+type TabKey = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'editor' | 'knowledge' | 'improver';
 interface Tab { key: TabKey; label: string }
 
 type FieldKind = 'bool' | 'int' | 'text' | 'path' | 'choice' | 'color' | 'harnesses' | 'editorPrefs';
@@ -71,7 +71,7 @@ interface SearchFound<T> { titles: T[]; descriptions: T[] }
 // the settings of the app on the phone itself.
 const DESKTOP_TABS: readonly Tab[] = [
   { key: 'application', label: 'Application' },
-  { key: 'notifications', label: 'Notifications' },
+  { key: 'notifications', label: 'Notifications' }, { key: 'features', label: 'Features' },
   { key: 'agents', label: 'Agents' },
   { key: 'editor', label: 'Editor' },
   { key: 'knowledge', label: 'Node Knowledge' },
@@ -120,7 +120,7 @@ const KNOWLEDGE_CONFIG_FIELDS: readonly KnowledgeConfigField[] = [
 const KNOWLEDGE_SOURCE_LABELS: Readonly<Record<string, string>> = { override: 'from AXIBOARD_CBM', settings: 'chosen here', agents: 'the one your agents use', installed: 'installed on this computer' };
 
 // folder: a folder's own settings can override the field (null = use the global one).
-const FIELDS: readonly SettingField[] = [
+const FIELDS: readonly SettingField[] = [...FEATURE_FIELDS, // the Features tab (settings-choices.ts)
   { key: 'disabledHarnesses', tab: 'agents', section: 'CLI Agents', kind: 'harnesses', label: 'CLI Agents',
     help: 'Scan for the sessions of an agent, show them, and offer it when starting one', default: [], folder: false },
   { key: 'permissionMode', tab: 'agents', section: 'Claude CLI Options', kind: 'choice', label: 'Permission Mode',

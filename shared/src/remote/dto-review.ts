@@ -404,6 +404,8 @@ export interface GlobalSettingsValues {
   notificationsNumber?: boolean;
   notificationsArchiveDays?: number;
   notificationsDeleteDays?: number;
+  /** Absent from a computer without it. */
+  showContextUsage?: boolean;
 }
 
 /** A CLI the computer can start a session with. */

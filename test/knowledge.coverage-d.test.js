@@ -215,7 +215,8 @@ test('the section says how to search, and what an answer of the tools does not p
   db.setSetting('knowledge:p1', { enabled: true, names: { [app]: 'app' }, indexed: { [app]: true } });
   const section = knowledge.briefSection('p1');
   assert.match(section, /For a known name, pass `name_pattern` \(`"\^parseConfig\$"`\) and no `query`/);
-  assert.match(section, /for a topic, pass `query` with the `file_pattern` of one folder and a low `limit`/);
+  // A full path or the folder's name matches nothing: the tool compares it with paths inside the graph.
+  assert.match(section, /for a topic, pass `query` with a `file_pattern` for one subfolder, relative to the graph's root \(`"src\/api\/\*"`\), and a low `limit`/);
   assert.match(section, /No callers is not proof: confirm with `search_code`, as a function can be called through an object passed in/);
   assert.match(section, /`check_index_coverage` on the files the answer relies on, a few per call/);
   assert.match(section, /`detect_changes` what a change reaches, before a commit and after you change a signature/);

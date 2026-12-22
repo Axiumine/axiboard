@@ -10,6 +10,7 @@ import type { SessionRead } from '../../../shared/src/remote/dto-files';
 import type { Stats, Usage } from '../../renderer/views/stats/types';
 import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/model';
 import type { ActivityApi } from './activity-api';
+import type { AgentSetupApi } from './agent-setup-api';
 import type { CommandsApi } from './commands-api';
 import type { FactoryApi } from './factory-api';
 import type { ForgeApi } from './forge-api';
@@ -124,7 +125,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeApi, MaintenanceApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, FactoryApi, ForgeApi, MaintenanceApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;

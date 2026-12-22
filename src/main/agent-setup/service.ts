@@ -4,15 +4,19 @@
 // and plugins of its folders. Nothing polls and nothing watches the disk: the
 // project of a session is checked at its first output, when a turn ends and when
 // the process exits, at most once in a while. What the user saves from the app is
-// accepted as it is written (own-writes.ts). With the switch off (Settings ›
+// accepted as it is written (own-writes.ts); the rest stays to be reviewed until
+// the user says so (review.ts). With the switch off (Settings ›
 // Features) nothing is read and nothing is kept.
 import path from 'path';
 import type { Database } from 'better-sqlite3';
+import type { AgentSetupAccepted, AgentSetupChanges } from '../../common/ipc/agent-setup-api';
 import { codeOf, fieldOf, isList } from '../../common/unknown-values';
 import { isInside, realOrResolved } from '../real-path';
 import { acceptWrite, baselineOf, lookAt } from './folder-state';
 import { createSetupReader, setupFolders, SETUP_FILES } from './read';
 import type { SetupReader } from './read';
+import { accept, fileOf, pendingIn, reviewHash } from './review';
+import type { Pending } from './review';
 import { createSetupStore, setupHash } from './store';
 import type { SetupFile, SetupStore } from './store';
 
@@ -80,6 +84,33 @@ export class AgentSetup {
     else if (channel === 'global-settings-changed') this.#switched(fieldOf(first, 'changed'));
   }
 
+  /** What differs from what was last reviewed; the files are read now. */
+  changes(projectId: string): AgentSetupChanges {
+    try {
+      const { name, pending } = this.#pending(projectId);
+      return { ok: true, project: name, hash: reviewHash(pending), files: pending.map(fileOf) };
+    } catch (err) {
+      return this.#refused(projectId, err);
+    }
+  }
+
+  /** Takes what was shown as reviewed, unless the files say something else by now. */
+  accept(projectId: string, seen: string): AgentSetupAccepted {
+    try {
+      const { rows, pending } = this.#pending(projectId);
+      if (reviewHash(pending) !== seen) return { ok: false, error: 'CHANGED' };
+      for (const [folder, row] of rows) {
+        const reviewed = pending.filter(one => one.folder === folder);
+        if (!reviewed.length) continue;
+        for (const one of reviewed) accept(row, one);
+        this.#store.save(projectId, folder, row);
+      }
+      return { ok: true };
+    } catch (err) {
+      return this.#refused(projectId, err);
+    }
+  }
+
   /** Around a write of the app (own-writes.ts): reads the folders it touches, and gives back what takes the write in. */
   watch(files: readonly string[]): () => void {
     if (!this.#deps.isOn()) return () => undefined;
@@ -95,6 +126,35 @@ export class AgentSetup {
         if (before && after && row && acceptWrite(row, before, after)) this.#store.save(projectId, folder, row);
       }
     };
+  }
+
+  #refused(projectId: string, err: unknown): { ok: false; error: string } {
+    this.#failed(projectId, 'not reviewed', err);
+    return { ok: false, error: 'The changes could not be read.' };
+  }
+
+  // The code alone: a message could quote what a file says.
+  #failed(projectId: string, what: string, err: unknown): void {
+    this.#deps.log.warn(`[agent-setup] project=${projectId} ${what}: ${codeOf(err) ?? 'error'}`);
+  }
+
+  /** What differs in the folders that are there and were looked at before; nothing with the switch off. */
+  #pending(projectId: string): { name: string; rows: Map<string, Map<string, SetupFile>>; pending: Pending[] } {
+    const project = this.#deps.isOn() ? this.#deps.projects.byId(projectId) : null;
+    if (!project) return { name: '', rows: new Map(), pending: [] };
+    const rows = this.#store.read(projectId);
+    const pending = this.#foldersOf(project).flatMap(({ folder, prefix }) => {
+      const row = rows.get(folder);
+      const setup = row && this.#open().read(folder);
+      return row && setup ? pendingIn(folder, prefix, row, setup) : [];
+    });
+    return { name: project.name, rows, pending };
+  }
+
+  /** The project's own folder, then each attached one, told apart by its name. */
+  #foldersOf(project: SetupProject): { folder: string; prefix: string }[] {
+    return setupFolders(project.root, this.#deps.projects.folders(project.id))
+      .map((folder, i) => ({ folder, prefix: i === 0 ? '' : `${path.basename(folder)}/` }));
   }
 
   /** Every chunk of every terminal comes here: cheap once the session is known. */
@@ -150,22 +210,17 @@ export class AgentSetup {
     try {
       if (this.#deps.isOn()) this.#look(projectId, paced.sessionId);
     } catch (err) {
-      // The code alone: a message could quote what a file says.
-      this.#deps.log.warn(`[agent-setup] project=${projectId} not checked: ${codeOf(err) ?? 'error'}`);
+      this.#failed(projectId, 'not checked', err);
     }
   }
 
   #look(projectId: string, sessionId: string): void {
     const project = this.#deps.projects.byId(projectId);
     if (!project) return;
-    const folders = setupFolders(project.root, this.#deps.projects.folders(projectId));
+    const folders = this.#foldersOf(project);
     const rows = this.#store.read(projectId);
-    const news = folders.flatMap((folder, i) => {
-      const names = this.#lookIn(projectId, folder, rows.get(folder));
-      // The first is the project's own folder; an attached one is told apart by its name.
-      return i === 0 ? names : names.map(name => `${path.basename(folder)}/${name}`);
-    });
-    for (const folder of rows.keys()) if (!folders.includes(folder)) this.#store.remove(projectId, folder);
+    const news = folders.flatMap(({ folder, prefix }) => this.#lookIn(projectId, folder, rows.get(folder)).map(name => prefix + name));
+    for (const folder of rows.keys()) if (!folders.some(one => one.folder === folder)) this.#store.remove(projectId, folder);
     if (news.length) this.#deps.tell(sessionId, project, news);
   }
 

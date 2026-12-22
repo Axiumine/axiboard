@@ -3,6 +3,7 @@
 // The types of session-alert-wiring.ts, for main.ts, which requires it.
 import type { App, BrowserWindow, Notification, PowerMonitor } from 'electron';
 import type { SetupProject } from '../agent-setup/service';
+import type { IpcMainLike } from '../ipc/handler-types';
 import type { NotificationCenterDeps, NotificationCenterLike, NotificationSettings } from '../notification-center-types';
 import type { createSessionAlerts } from '../session-alerts';
 import type { TranscriptRow } from '../transcript-ops';
@@ -27,6 +28,8 @@ export interface AlertWiringDeps {
   log: { warn(message: string): void };
   /** The app's database, for the warning about a project's agent setup; without it there is none. */
   store?: AgentSetupDb;
+  /** Where the dialog of that warning's differences asks. */
+  ipcMain?: IpcMainLike;
   /** Makes the notification center (notification-center.ts) over the app's database. */
   createCenter: (deps: Omit<NotificationCenterDeps, 'store'>) => NotificationCenterLike;
   settings: () => AlertSettings;

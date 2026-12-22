@@ -668,6 +668,22 @@
    "kind": "plain",
    "text": "rgba(0,0,0,0.5)"
   },
+  "--axc-plain-8989a0": {
+   "kind": "plain",
+   "text": "#8989a0"
+  },
+  "--axc-plain-69c47c": {
+   "kind": "plain",
+   "text": "#69c47c"
+  },
+  "--axc-plain-df7180": {
+   "kind": "plain",
+   "text": "#df7180"
+  },
+  "--axc-plain-e0aa63": {
+   "kind": "plain",
+   "text": "#e0aa63"
+  },
   "--axc-plain-ff6b6b": {
    "kind": "plain",
    "text": "#ff6b6b"
@@ -767,10 +783,6 @@
   "--axc-plain-9a9ab0": {
    "kind": "plain",
    "text": "#9a9ab0"
-  },
-  "--axc-plain-df7180": {
-   "kind": "plain",
-   "text": "#df7180"
   },
   "--axc-plain-ffbe3c1a": {
    "kind": "plain",
@@ -1124,10 +1136,6 @@
    "kind": "plain",
    "text": "rgba(74,190,96,0.1)"
   },
-  "--axc-plain-e0aa63": {
-   "kind": "plain",
-   "text": "#e0aa63"
-  },
   "--axc-plain-e0aa631a": {
    "kind": "plain",
    "text": "rgba(224,170,99,0.1)"
@@ -1143,10 +1151,6 @@
   "--axc-plain-747489": {
    "kind": "plain",
    "text": "#747489"
-  },
-  "--axc-plain-8989a0": {
-   "kind": "plain",
-   "text": "#8989a0"
   },
   "--axc-plain-66667b": {
    "kind": "plain",
@@ -1171,10 +1175,6 @@
   "--axc-plain-d6a45e": {
    "kind": "plain",
    "text": "#d6a45e"
-  },
-  "--axc-plain-69c47c": {
-   "kind": "plain",
-   "text": "#69c47c"
   },
   "--axc-plain-8fa7e8": {
    "kind": "plain",

@@ -1,4 +1,5 @@
 {
+  "acceptAgentSetup": "function",
   "acknowledgeUntitledClose": "function",
   "addClaudeFolder": "function",
   "addOpenedFiles": "function",
@@ -93,6 +94,7 @@
   "getActiveTerminals": "function",
   "getActivity": "function",
   "getActivitySettings": "function",
+  "getAgentSetupChanges": "function",
   "getAppVersion": "function",
   "getClaudeAccounts": "function",
   "getCodexModels": "function",
@@ -270,6 +272,7 @@
   "onClaudeAccountsChanged": "function",
   "onCliBusyState": "function",
   "onCliSubagentState": "function",
+  "onOpenAgentSetup": "function",
   "onSessionContext": "function",
   "onCommandCatalogUpdated": "function",
   "onDatabaseChanged": "function",

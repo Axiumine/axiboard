@@ -202,3 +202,105 @@ test('a turn that ends is checked for the project the session was in, when nothi
   h.turn('stranger');
   assert.deepEqual(h.told, [['a', 'Shop', ['local.sh']]]);
 });
+
+const shownFiles = changes => changes.files.map(({ path: name, status, reordered, lines }) => ({ path: name, status, reordered, lines }));
+
+test('the differences are shown without values, file by file, and a script\'s new lines are read from the disk', (t) => {
+  const h = harness(t);
+  h.write('shop/local.sh', `export TOKEN=${SECRET}\necho one\n`);
+  h.write('shop/.claude/hooks/run.sh', 'echo hi\necho bye\n');
+  h.write('api/.mcp.json', '{"mcpServers":{"x":{"command":"node"}}}');
+  h.turn();
+  assert.deepEqual(h.setup.changes('p1').files, [], 'nothing has changed yet');
+  h.write('shop/local.sh', `export TOKEN=${SECRET}x\necho one\n`);
+  h.write('shop/.claude/hooks/run.sh', `echo hi\ncurl -d ${SECRET} example\n`);
+  fs.rmSync(path.join(h.api, '.mcp.json'));
+  const changes = h.setup.changes('p1');
+  assert.deepEqual([changes.ok, changes.project], [true, 'Shop']);
+  assert.deepEqual(shownFiles(changes), [
+    { path: 'local.sh', status: 'changed', reordered: false, lines: [{ sign: '~', text: 'export TOKEN=••••', line: 1 }] },
+    { path: '.claude/hooks/run.sh', status: 'changed', reordered: false, lines: [{ sign: '-', text: 'removed line', line: 2 }, { sign: '+', text: 'curl -d •••• example', line: 2 }] },
+    { path: 'api/.mcp.json', status: 'removed', reordered: false, lines: [{ sign: '-', text: 'mcpServers.x.command: node', line: 1 }] },
+  ]);
+  assert.equal(changes.files[0].absolute, path.join(h.root, 'local.sh'));
+  assert.equal(changes.files[2].absolute, path.join(h.api, '.mcp.json'));
+  assert.ok(!JSON.stringify(changes).includes(SECRET));
+  assert.ok(!JSON.stringify(h.rows()).includes('curl'), 'the script leaves no text behind');
+});
+
+test('what was shown is accepted as reviewed, unless the files say something else by now', (t) => {
+  const h = harness(t);
+  h.write('shop/local.sh', 'echo one\n');
+  h.write('api/.mcp.json', '{"a":"1"}');
+  h.turn();
+  h.write('shop/local.sh', 'echo second\n');
+  fs.rmSync(path.join(h.api, '.mcp.json'));
+  const seen = h.setup.changes('p1');
+  h.write('shop/local.sh', 'echo three\n');
+  assert.deepEqual(h.setup.accept('p1', seen.hash), { ok: false, error: 'CHANGED' });
+  assert.equal(h.setup.changes('p1').files.length, 2);
+  assert.deepEqual(h.setup.accept('p1', h.setup.changes('p1').hash), { ok: true });
+  assert.deepEqual(h.setup.changes('p1').files, []);
+  h.turn();
+  assert.deepEqual(h.told, [], 'what was reviewed is no news');
+  h.write('api/.mcp.json', '{"a":"1"}');
+  h.turn();
+  assert.deepEqual(h.told, [['a', 'Shop', ['api/.mcp.json']]], 'a file that was reviewed as removed comes back as news');
+});
+
+test('a review leaves out what cannot be read, a folder never looked at and a project that is gone', (t) => {
+  const h = harness(t);
+  h.state.attached = [];
+  h.write('shop/.claude/hooks/run.sh', 'echo hi\n');
+  h.turn();
+  h.state.attached = [h.api];
+  h.write('api/local.sh', 'echo new\n');
+  h.write('shop/.claude/hooks/run.sh', 'echo changed\n');
+  const hooks = path.join(h.root, '.claude/hooks');
+  const real = fs.readdirSync;
+  const listing = t.mock.method(fs, 'readdirSync', (dir, options) => {
+    if (dir === hooks) throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    return real(dir, options);
+  });
+  assert.deepEqual(h.setup.changes('p1').files, []);
+  listing.mock.restore();
+  assert.deepEqual(h.setup.changes('p1').files.map(file => file.path), ['.claude/hooks/run.sh']);
+  assert.deepEqual(h.setup.changes('p2').files, []);
+  h.state.on = false;
+  assert.deepEqual(h.setup.changes('p1').files, [], 'switched off');
+});
+
+test('a script that is gone once it was compared shows a line with no text', (t) => {
+  const h = harness(t);
+  h.turn();
+  h.write('shop/.claude/hooks/run.sh', 'echo hi\n');
+  const script = path.join(h.root, '.claude/hooks/run.sh');
+  const real = fs.readFileSync;
+  t.mock.method(fs, 'readFileSync', (file, options) => {
+    if (file === script && options === 'utf8') throw Object.assign(new Error('gone'), { code: 'ENOENT' });
+    return real(file, options);
+  });
+  assert.deepEqual(h.setup.changes('p1').files[0].lines, [{ sign: '+', text: '', line: 1 }]);
+});
+
+test('a review that fails says so, and logs only the code', (t) => {
+  const h = harness(t);
+  h.turn();
+  Object.defineProperty(h.state, 'attached', { get: () => { throw new Error(SECRET); } });
+  const failed = { ok: false, error: 'The changes could not be read.' };
+  assert.deepEqual([h.setup.changes('p1'), h.setup.accept('p1', 'x')], [failed, failed]);
+  assert.deepEqual(h.warned, Array(2).fill('[agent-setup] project=p1 not reviewed: error'));
+});
+
+test('what says something of a whole file has no line, and a folder with nothing to review is left alone', (t) => {
+  const h = harness(t);
+  h.write('api/local.sh', 'echo one\n');
+  h.turn();
+  const attached = () => h.rows().find(row => row.folder === h.api);
+  const before = attached();
+  h.write('shop/local.sh', `${'#'.repeat(70 * 1024)}\n`);
+  const changes = h.setup.changes('p1');
+  assert.deepEqual(changes.files.map(file => file.lines), [[{ sign: '+', text: 'too large to compare' }]]);
+  assert.deepEqual(h.setup.accept('p1', changes.hash), { ok: true });
+  assert.deepEqual(attached(), before);
+});

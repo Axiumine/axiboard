@@ -460,6 +460,11 @@ contextBridge.exposeInMainWorld('api', {
   onOpenSessionAlert: (callback) => {
     ipcRenderer.on('open-session-alert', (_event, sessionId) => callback(sessionId));
   },
+  getAgentSetupChanges: (projectId) => ipcRenderer.invoke('get-agent-setup-changes', projectId),
+  acceptAgentSetup: (projectId, hash) => ipcRenderer.invoke('accept-agent-setup', projectId, hash),
+  onOpenAgentSetup: (callback) => {
+    ipcRenderer.on('open-agent-setup', (_event, projectId) => callback(projectId));
+  },
   onStatusUpdate: (callback) => {
     ipcRenderer.on('status-update', (_event, text, type) => callback(text, type));
   },

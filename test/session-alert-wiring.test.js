@@ -24,7 +24,7 @@ const aWindow = () => {
   return { sent, destroyed: false, isDestroyed() { return this.destroyed; }, webContents: { send: (...args) => sent.push(args) } };
 };
 
-function harness(t, { settings = {}, db } = {}) {
+function harness(t, { settings = {}, db, ipcMain } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   const state = {
     settings: { desktopNotifications: true, notifyAttention: true, notifyFinished: true, notifyAgents: true, agentTextComputer: true, agentTextPhone: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings },
@@ -45,6 +45,7 @@ function harness(t, { settings = {}, db } = {}) {
   const centre = createAlertCentre({
     app: { on: (name, fn) => { listeners[name] = fn; }, focus: () => did.push('focus the app') },
     ...(db ? { store: db } : {}),
+    ...(ipcMain ? { ipcMain } : {}),
     Notification, powerMonitor: { getSystemIdleState: () => 'active' }, emit, addSink: sink => sinks.push(sink), log: { warn() {} }, createCenter: deps => new NotificationCenter({ ...deps, store }),
     settings: () => state.settings,
     // A transcript with the answer of a session, written when the test sets it.
@@ -285,7 +286,9 @@ test('a notice loses the whole title the CLI gave its session, also one with a c
 test('a change of a project\'s agent setup is warned of, and a click on the warning asks for the differences', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-setup-wiring-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const h = harness(t, { db: { root, database: memoryDatabase(), DATA_DIR: root, listProjectFolders: () => [] } });
+  const handlers = {};
+  const ipcMain = { handle: (channel, listener) => { handlers[channel] = listener; }, on() {} };
+  const h = harness(t, { ipcMain, db: { root, database: memoryDatabase(), DATA_DIR: root, listProjectFolders: () => [] } });
   // The session is in front: the warning pops up all the same.
   h.state.meta.a = { projectId: 'p1' };
   h.state.focused = h.state.main;
@@ -309,6 +312,12 @@ test('a change of a project\'s agent setup is warned of, and a click on the warn
   h.tick(GAP_MS);
   h.emit('cli-busy-state', 'a', false);
   assert.equal(h.unread()[0].body, 'Changed: local.sh. See the differences on the computer.');
+  // The dialog asks what differs, and reviews it.
+  const changes = handlers['get-agent-setup-changes']({}, 'p1');
+  assert.equal(changes.files.length, 5);
+  assert.deepEqual(handlers['accept-agent-setup']({}, 'p1', 'stale'), { ok: false, error: 'CHANGED' });
+  assert.deepEqual(handlers['accept-agent-setup']({}, 'p1', changes.hash), { ok: true });
+  assert.deepEqual(handlers['get-agent-setup-changes']({}, 'p1').files, []);
   const main = h.state.main;
   h.state.main = null;
   h.centre.open(item.id);

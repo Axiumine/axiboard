@@ -1413,7 +1413,7 @@ const { createCenter, phoneMethods: phoneNotificationMethods } = createNotificat
   dialog, BrowserWindow, downloads: () => app.getPath('downloads'),
 });
 const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
-  app, Notification, powerMonitor, emit, addSink, log, createCenter, transcripts, store: dbModule,
+  app, Notification, powerMonitor, emit, addSink, log, createCenter, transcripts, store: dbModule, ipcMain,
   settings: () => SettingsModel.effectiveGlobalValues(getSetting('global'), SETTING_DEFAULTS),
   windows: {
     // The sidebar's own window is part of the main one.

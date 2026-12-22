@@ -1,4 +1,5 @@
 [
+  "handle accept-agent-setup",
   "handle add-claude-folder",
   "handle add-opened-files",
   "handle add-project",
@@ -83,6 +84,7 @@
   "handle get-active-terminals",
   "handle get-activity",
   "handle get-activity-settings",
+  "handle get-agent-setup-changes",
   "handle get-app-version",
   "handle get-claude-accounts",
   "handle get-codex-models",

@@ -7,6 +7,8 @@ import type { Database } from 'better-sqlite3';
 import { setOwnWriteWatch } from '../agent-setup/own-writes';
 import { AgentSetup } from '../agent-setup/service';
 import type { AgentSetupDeps, SetupProject } from '../agent-setup/service';
+import { registerAgentSetup } from '../ipc/agent-setup';
+import type { IpcMainLike } from '../ipc/handler-types';
 import type { NotificationCenterLike } from '../notification-center-types';
 
 /** How many files the warning names. */
@@ -24,6 +26,8 @@ export interface AgentSetupWiringDeps extends Pick<AgentSetupDeps, 'isOn' | 'pro
   byId: AgentSetupDeps['projects']['byId'];
   addSink: (sink: (channel: string, args: unknown[]) => void) => unknown;
   notifications: Pick<NotificationCenterLike, 'send'>;
+  /** Where the dialog of the differences asks. */
+  ipcMain: IpcMainLike | undefined;
 }
 
 /** The names of the files alone: what is in them stays on the computer. */
@@ -32,7 +36,7 @@ function bodyOf(files: readonly string[]): string {
   return `Changed: ${files.slice(0, NAMED).join(', ')}${more}. See the differences on the computer.`;
 }
 
-export function wireAgentSetup({ db, byId, addSink, notifications, ...deps }: AgentSetupWiringDeps): void {
+export function wireAgentSetup({ db, byId, addSink, notifications, ipcMain, ...deps }: AgentSetupWiringDeps): void {
   const tell = (sessionId: string, project: SetupProject, files: string[]): void => {
     const warning = { kind: 'agent', title: `Agent setup changed: ${project.name}`, body: bodyOf(files), setup: project.id } as const;
     // Whatever was chosen for agents, and with the session in front too: at its first output it usually is.
@@ -44,4 +48,5 @@ export function wireAgentSetup({ db, byId, addSink, notifications, ...deps }: Ag
   });
   addSink((channel, args) => { agentSetup.hear(channel, args); });
   setOwnWriteWatch(files => agentSetup.watch(files));
+  if (ipcMain) registerAgentSetup(ipcMain, agentSetup);
 }

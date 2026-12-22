@@ -54,10 +54,10 @@ function sessionOpener(deps: OpenerDeps) {
 
 /** The warning about a project's agent setup, where there is a database to keep it in. */
 function watchAgentSetup(deps: AlertWiringDeps, notifications: NotificationCenterLike): void {
-  const { store: db, addSink, log, settings, projects } = deps;
+  const { store: db, ipcMain, addSink, log, settings, projects } = deps;
   if (!db) return;
   wireAgentSetup({
-    db, addSink, log, notifications, byId: projects.byId,
+    db, ipcMain, addSink, log, notifications, byId: projects.byId,
     isOn: () => settings().warnAgentSetup !== false,
     projectOf: sessionId => projectIn(deps, sessionId)?.id ?? null,
   });

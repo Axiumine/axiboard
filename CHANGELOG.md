@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each open session shows how many tokens its context holds: on its row in the sidebar, on its Session Overview card and above its chat, and on Axiboard Mobile and Axiboard Remote. Where the CLI says how big the window is (Codex), a bar shows how full it is and warns near the end.
 - Settings has a Features tab, on the phone too, with a switch for each new feature. The first is "Show context usage" (on by default).
 - The Chat shows a question that the agent asks you (Claude Code, OpenCode) as a card with its options and, then, your answer. While it waits, "Answer in terminal" opens the session's terminal. Axiboard Mobile and Axiboard Remote show it too. Settings › Features turns it off ("Show agent questions as cards").
+- An open pull request or merge request says which other open ones change the same files, with the shared files and a link to each. Settings › Features turns it off ("Show overlapping pull requests").
 
 ### Changed
 

@@ -3,6 +3,7 @@
 // The overview of a merge request's page: its description, what stands between it and its merge, the timeline, the box to
 // comment in (with closing or reopening at the same time), and the sidebar.
 import type { ReactElement } from 'react';
+import { PullOverlap } from '../../pull-requests/overlap';
 import { PrEditor } from '../../pull-requests/pr-editor';
 import type { EditorButton } from '../../pull-requests/pr-editor';
 import { previewer, webOf } from './markdown';
@@ -48,6 +49,9 @@ export function Overview({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
     <div className="pr-conv">
       <div className="pr-conv-main">
         <NoteCard ctx={ctx} card={cardOfDescription(ctx.head, detail.me)} />
+        {ctx.head.state === 'opened'
+          ? <PullOverlap projectId={ctx.ctl.project.id} folder={ctx.ctl.path} ask={{ forge: 'gitlab', remote: ctx.ctl.remote, number: ctx.iid }} />
+          : null}
         <MergeBox ctx={ctx} />
         <Timeline ctx={ctx} />
         {detail.timelineError ? <div className="pr-muted is-error">{`The discussions could not be read: ${detail.timelineError}`}</div> : null}

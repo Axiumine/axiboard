@@ -409,6 +409,8 @@ export interface GlobalSettingsValues {
   /** Each absent from a computer without it. */
   showContextUsage?: boolean;
   questionCards?: boolean;
+  /** Absent from a computer without it. */
+  overlappingPulls?: boolean;
 }
 
 /** A CLI the computer can start a session with. */

@@ -657,7 +657,7 @@ require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({
 }));
 // --- IPC: Pull Requests tab (pull-requests.js, through the GitHub CLI) ---
 require('./ipc/github').register(ipcMain, { guarded, guardedEvent }, () => ({
-  projects, dialog, BrowserWindow, mainWindow, shell,
+  projects, dialog, BrowserWindow, mainWindow, shell, getSetting, log,
 }));
 // A project's files, its Preload tab and its plan (ipc/project-files.ts).
 require('./ipc/project-files').register(ipcMain, { guarded }, () => ({ projects, emit, openPath: (dir: string) => shell.openPath(dir) }));

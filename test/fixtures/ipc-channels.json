@@ -182,6 +182,7 @@
   "getPullRequestFiles": "invoke get-pull-request-files",
   "getPullRequestJobLog": "invoke get-pull-request-job-log",
   "getPullRequestTexts": "invoke get-pull-request-texts",
+  "getOverlappingPulls": "invoke get-overlapping-pulls",
   "getPullRequestViewed": "invoke get-pull-request-viewed",
   "getPullRequests": "invoke get-pull-requests",
   "getPullRequestsPage": "invoke get-pull-requests-page",

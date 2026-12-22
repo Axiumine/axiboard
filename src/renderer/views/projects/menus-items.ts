@@ -16,6 +16,7 @@ import { toggleProjectStar } from './list-rows';
 import { selectProject } from './drawers-render';
 import { STOP_ICON } from './session-row';
 import { terminalFolders } from './terminal-folders';
+import { vcsMenuItems } from './vcs-menu';
 import type { LaunchTarget, PProject, PSession, PTrack } from './types';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 
@@ -154,7 +155,7 @@ export function projectMenuItems(project: PProject, { fromPage = false }: { from
     LAUNCH_CLIS.includes('claude') && { label: 'Claude account…', icon: harnessIcon('claude', 14, cliIconClass('claude')), hint: project.claudeConfigDir ? accountLabel(project.claudeConfigDir) : '', onClick: () => { void openProjectAccountPicker(project); } },
     { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => E.showScheduleDialog({ projectId: project.id, trackId: null, project }) },
     standIn('projectTabMenuItem', projectTabMenuItem)(project, 'files', PICONS.file(14)),
-    standIn('projectTabMenuItem', projectTabMenuItem)(project, 'git', PICONS.branch(14)),
+    ...vcsMenuItems(project, standIn('projectTabMenuItem', projectTabMenuItem)),
     standIn('projectTabMenuItem', projectTabMenuItem)(project, 'settings', ICONS.gear(14)),
     { label: 'Open project folder', icon: ICONS.folderOpen(14), onClick: () => window.api.openPath(project.root) },
     { sep: true },

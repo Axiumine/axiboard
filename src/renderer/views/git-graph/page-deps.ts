@@ -15,6 +15,8 @@ import { openCommitDialog } from '../git-changes/commit-dialog';
 import { buildGitChangeTree, gitTreeRows, projectGitView, setProjectGitView } from '../git-workspace/workspace';
 import type { GitTreeNode, GitTreeRow } from '../git-workspace/workspace';
 import { knGitMenuItems } from '../knowledge/links';
+import { splitVcsId } from '../../../../shared/src/vcs-id';
+import { plainProject, projectOnScreen, tabOfView, viewsTab } from '../git-workspace/vcs-scope';
 import { projectHelpers } from '../projects/helpers-island';
 import { pathBasename } from '../projects/helpers';
 import { renderOverview } from '../project-page/overview-page';
@@ -60,13 +62,13 @@ export const pageDeps = {
   /** The open context menu, or null. */
   openContextMenu: late(() => openContextMenu),
   launchTerminalSession: (options: { projectPath: string; projectId: string }): unknown =>
-    withReveal('launchTerminalSession', launchTerminalSession)(options),
+    withReveal('launchTerminalSession', launchTerminalSession)({ ...options, projectId: splitVcsId(options.projectId).projectId }),
   openCommitDialog: late(() => openCommitDialog),
   knGitMenuItems: late(() => knGitMenuItems),
   // The project page
-  selectedProject: (): GgProject | null | undefined => projectHelpers().selectedProject(),
-  projectTab: (project: GgProject): string => projectHelpers().projectTab(project),
-  setProjectTab: (project: GgProject, tab: string): void => projectHelpers().setProjectTab(project, tab),
+  selectedProject: (): GgProject | null | undefined => projectOnScreen<GgProject>(projectHelpers().selectedProject(), project => projectHelpers().projectTab(project)),
+  projectTab: (project: GgProject): string => viewsTab(project, plain => projectHelpers().projectTab(plain)),
+  setProjectTab: (project: GgProject, tab: string): void => projectHelpers().setProjectTab(plainProject(project), tabOfView(project, tab)),
   projectGitView: late(() => projectGitView),
   setProjectGitView: late(() => setProjectGitView),
   renderOverview: late(() => renderOverview),

@@ -15,6 +15,7 @@ import { gitGraphRefreshAfterCommit } from '../git-graph/data';
 import { gitChangesConfirm, projectGitView } from '../git-workspace/workspace';
 import { knImpactButtonHtml, knIsAttached, knOpenImpact } from '../knowledge/links';
 import type { KnProject } from '../knowledge/state';
+import { projectOnScreen, viewsTab } from '../git-workspace/vcs-scope';
 import { projectHelpers } from '../projects/helpers-island';
 import { shareViewerDraft } from '../viewer/viewer-panel';
 import { gitChangesRefreshAfterCommit } from './changes-store';
@@ -22,8 +23,8 @@ import { gitCommitToast, openCommitDialog } from './commit-dialog';
 import type { Project } from './changes-store';
 
 export const pageDeps = {
-  selectedProject: (): Project | null | undefined => projectHelpers().selectedProject(),
-  projectTab: (project: Project): string => projectHelpers().projectTab(project),
+  selectedProject: (): Project | null | undefined => projectOnScreen<Project>(projectHelpers().selectedProject(), project => projectHelpers().projectTab(project)),
+  projectTab: (project: Project): string => viewsTab(project, plain => projectHelpers().projectTab(plain)),
   projectGitView: (project: Project): string => projectGitView(project),
   fileIconHtml: (name: string, opts?: { dir: boolean; open: boolean }): string => fileIconHtml(name, opts),
   showContextMenu: (items: readonly MenuEntry[], position?: MenuPosition | null): unknown => showContextMenu(items, position),

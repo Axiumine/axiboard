@@ -22,6 +22,7 @@ import { showProjectTab } from '../project-page/routing';
 import { gitDiffLines, gitTabState, projectGitView, setProjectGitView } from '../git-workspace/workspace';
 import { gitGraphSaveUiPrefs, gitGraphState } from '../git-graph/state';
 import { knOpenImpact } from '../knowledge/links';
+import { plainProject, projectOnScreen, tabOfView, viewsTab } from '../git-workspace/vcs-scope';
 import type { MenuEntry, MenuPosition } from '../../ui/menu-model';
 import type { LaunchOptions } from '../dialogs/session-launch';
 import type { GgState } from '../git-graph/types';
@@ -99,12 +100,12 @@ export const pageDeps: WtPageDeps = {
   launchTerminalSession: (target) => withReveal('launchTerminalSession', launchTerminalSession)(target),
   resolveDefaultSessionOptions: (target) => resolveDefaultSessionOptions(target),
   launchTargetFor: (project: PProject) => projectHelpers().launchTargetFor(project),
-  setProjectTab: (project: PProject, tab) => projectHelpers().setProjectTab(project, tab),
-  selectedProject: () => projectHelpers().selectedProject(),
-  projectTab: (project) => projectHelpers().projectTab(project),
+  setProjectTab: (project: PProject, tab) => projectHelpers().setProjectTab(plainProject(project), tabOfView(project, tab)),
+  selectedProject: () => projectOnScreen<PProject>(projectHelpers().selectedProject(), project => projectHelpers().projectTab(project)),
+  projectTab: (project) => viewsTab<PProject>(project as PProject, plain => projectHelpers().projectTab(plain)),
   projectGitView: (project) => projectGitView(project),
   setProjectGitView: (project, view) => setProjectGitView(project, view),
-  showProjectTab: (project: PProject, tab) => showProjectTab(project, tab),
+  showProjectTab: (project: PProject, tab) => showProjectTab(plainProject(project), tabOfView(project, tab)),
   renderOverview: () => renderOverview(),
   gitTabState: (projectId) => gitTabState(projectId),
   gitGraphState: (projectId) => gitGraphState(projectId),

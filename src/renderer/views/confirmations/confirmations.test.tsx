@@ -38,6 +38,8 @@ const settle = (does: () => unknown = () => {}) => act(async () => {
 const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map(node => node.textContent);
 const button = (name: string): HTMLButtonElement => must([...document.querySelectorAll('button')].find(one => one.textContent === name));
 const tell = (open: Confirmation[]) => settle(() => { must(listener)(open); });
+/** Past the moment in which Allow does not answer, after the cards moved. */
+const rest = () => settle(() => { vi.advanceTimersByTime(1000); });
 const install = async () => {
   const page = await import('./install');
   await settle(() => { page.installConfirmations(); });
@@ -52,8 +54,13 @@ beforeEach(() => {
   first = [question('one', 's1'), question('two', 's2')];
   listener = null;
   Object.assign(window, { api });
+  vi.useFakeTimers();
 });
-afterEach(() => { document.body.innerHTML = ''; });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  document.body.innerHTML = '';
+});
 
 test('the question of the session in front says all of it; another one says who asks and leads there', async () => {
   await install();
@@ -78,12 +85,49 @@ test('the session in front changes, and its question opens', async () => {
 
 test('Allow is a yes and Don\'t allow a no; the second press of a double click answers nothing', async () => {
   await install();
+  await rest();
   await settle(() => { button('Allow').click(); });
   expect(api.answerConfirmation).toHaveBeenLastCalledWith('one', true);
   await settle(() => { button("Don't allow").click(); });
   expect(api.answerConfirmation).toHaveBeenLastCalledWith('one', false);
   await settle(() => { button('Allow').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 })); });
   expect(api.answerConfirmation).toHaveBeenCalledTimes(2);
+});
+
+test('Allow waits a moment after a question appears or the cards move; Don\'t allow does not', async () => {
+  first = [question('one', 's2')];
+  await install();
+  await rest();
+  await tell([question('one', 's2'), question('two', 's1')]);
+  expect(button('Allow').disabled).toBe(true);
+  await settle(() => { button('Allow').click(); });
+  expect(api.answerConfirmation).not.toHaveBeenCalled();
+  await settle(() => { button("Don't allow").click(); });
+  expect(api.answerConfirmation).toHaveBeenLastCalledWith('two', false);
+  await rest();
+  expect(button('Allow').disabled).toBe(false);
+  await tell([question('two', 's1')]);
+  expect(button('Allow').disabled).toBe(true);
+});
+
+test('Allow waits for the end of a question that does not fit to have been in sight', async () => {
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+  first = [question('one', 's1')];
+  await install();
+  await rest();
+  expect(button('Allow').disabled).toBe(true);
+  expect(texts('.confirm-note')).toEqual(['There is more below: scroll to the end to allow.']);
+  const box = must(document.querySelector<HTMLElement>('.confirm-details'));
+  const scroll = (to: number) => settle(() => { box.scrollTop = to; box.dispatchEvent(new Event('scroll')); });
+  await scroll(200);
+  expect(button('Allow').disabled).toBe(true);
+  await scroll(600);
+  expect(button('Allow').disabled).toBe(false);
+  await scroll(0);
+  await settle(() => { window.dispatchEvent(new Event('resize')); });
+  expect(button('Allow').disabled).toBe(false);
+  expect(texts('.confirm-note')[0]).toMatch(/counts as a no/);
 });
 
 test('a question answered elsewhere or out of time goes, and a late first read does not bring it back', async () => {

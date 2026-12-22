@@ -3,7 +3,8 @@
 // The questions of sessions that wait for the user's yes or no, in a corner of
 // the window, over whatever is in sight. The one of the session in front says
 // all it is about; another one says who asks, and Show leads there. Nothing
-// here takes the focus, so that no key pressed for something else is a yes.
+// here takes the focus, so that no key pressed for something else is a yes, and
+// Allow waits a moment after the cards move, and for the end of a long one.
 // The words are the main process's.
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
@@ -14,6 +15,7 @@ import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { useValue } from '../../state/useStore';
+import { useSettled, useUnread } from './answer-guards';
 
 /** The open questions, as main says them; its first answer is old once a change was heard. */
 function useConfirmations(): Confirmation[] {
@@ -29,7 +31,7 @@ function useConfirmations(): Confirmation[] {
   return open;
 }
 
-function Answers({ id }: Readonly<{ id: string }>): ReactElement {
+function Answers({ id, held }: Readonly<{ id: string; held: boolean }>): ReactElement {
   const answer = (yes: boolean) => (event: MouseEvent): void => {
     // The second press of a double click may land on the question that slid under it.
     if (event.detail < 2) void window.api.answerConfirmation(id, yes);
@@ -37,19 +39,23 @@ function Answers({ id }: Readonly<{ id: string }>): ReactElement {
   return (
     <>
       <button key="no" type="button" className="ws-btn ws-btn--sm" onClick={answer(false)}>Don&apos;t allow</button>
-      <button key="yes" type="button" className="ws-btn ws-btn--sm ws-btn--primary" onClick={answer(true)}>Allow</button>
+      <button key="yes" type="button" className="ws-btn ws-btn--sm ws-btn--primary" disabled={held} onClick={answer(true)}>Allow</button>
     </>
   );
 }
 
-function Card({ question, full, onShow }: Readonly<{ question: Confirmation; full: boolean; onShow: () => void }>): ReactElement {
+type CardProps = Readonly<{ question: Confirmation; full: boolean; settled: boolean; onShow: () => void }>;
+
+function Card({ question, full, settled, onShow }: CardProps): ReactElement {
+  const box = useRef<HTMLDListElement>(null);
+  const { unread, look } = useUnread(box, full);
   return (
     <section className="confirm-card" aria-label={`Question from ${question.from}`}>
       <div className="confirm-from">{question.from} asks</div>
       <h3 className="confirm-title">{question.title}</h3>
       {full ? (
         <>
-          <dl className="confirm-details">
+          <dl className="confirm-details" ref={box} onScroll={look}>
             {question.details.map((detail, index) => (
               // The details of a question never change, and their labels may repeat.
               <div key={index}>
@@ -58,11 +64,15 @@ function Card({ question, full, onShow }: Readonly<{ question: Confirmation; ful
               </div>
             ))}
           </dl>
-          <div className="confirm-note">No answer by {new Date(question.expiresAt).toLocaleTimeString()} counts as a no.</div>
+          <div className="confirm-note">
+            {unread ? 'There is more below: scroll to the end to allow.' : `No answer by ${new Date(question.expiresAt).toLocaleTimeString()} counts as a no.`}
+          </div>
         </>
       ) : null}
       <div className="confirm-actions">
-        {full ? <Answers id={question.id} /> : <button key="show" type="button" className="ws-btn ws-btn--sm" onClick={onShow}>Show</button>}
+        {full
+          ? <Answers id={question.id} held={!settled || unread} />
+          : <button key="show" type="button" className="ws-btn ws-btn--sm" onClick={onShow}>Show</button>}
       </div>
     </section>
   );
@@ -74,6 +84,8 @@ export function ConfirmationCards(): ReactElement | null {
   const front = useValue(appValue('activeSessionId'));
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
   const own = projectWindow() || sessionWindow() ? open.filter(question => openSessions.has(question.sessionId)) : open;
+  const isFull = ({ id, sessionId }: Confirmation): boolean => sessionId === front || shown.has(id);
+  const settled = useSettled(own.map(question => `${question.id}:${String(isFull(question))}`).join());
   if (!own.length) return null;
   const show = ({ id, sessionId }: Confirmation): void => {
     setShown(new Set([...shown, id]));
@@ -82,7 +94,7 @@ export function ConfirmationCards(): ReactElement | null {
   return (
     <div className="confirm-stack" aria-live="polite">
       {own.map(question => (
-        <Card key={question.id} question={question} full={question.sessionId === front || shown.has(question.id)} onShow={() => { show(question); }} />
+        <Card key={question.id} question={question} full={isFull(question)} settled={settled} onShow={() => { show(question); }} />
       ))}
     </div>
   );

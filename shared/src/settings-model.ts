@@ -13,10 +13,10 @@
 // (@axiboard/shared): no DOM, no Node.
 import * as SessionConfig from './session-config';
 import * as AppThemes from './app-themes';
-import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, SESSION_READ_CHOICES, UI_FONT_CHOICES } from './settings-choices';
+import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, FEATURE_FIELDS, SESSION_READ_CHOICES, UI_FONT_CHOICES } from './settings-choices';
 import type { AccentPreset, FieldChoice } from './settings-choices';
 
-type TabKey = 'computer' | 'application' | 'notifications' | 'agents' | 'editor' | 'knowledge' | 'improver';
+type TabKey = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'editor' | 'knowledge' | 'improver';
 interface Tab { key: TabKey; label: string }
 
 type FieldKind = 'bool' | 'int' | 'text' | 'path' | 'choice' | 'color' | 'harnesses' | 'editorPrefs';
@@ -71,7 +71,7 @@ interface SearchFound<T> { titles: T[]; descriptions: T[] }
 // the settings of the app on the phone itself.
 const DESKTOP_TABS: readonly Tab[] = [
   { key: 'application', label: 'Application' },
-  { key: 'notifications', label: 'Notifications' },
+  { key: 'notifications', label: 'Notifications' }, { key: 'features', label: 'Features' },
   { key: 'agents', label: 'Agents' },
   { key: 'editor', label: 'Editor' },
   { key: 'knowledge', label: 'Node Knowledge' },
@@ -120,7 +120,7 @@ const KNOWLEDGE_CONFIG_FIELDS: readonly KnowledgeConfigField[] = [
 const KNOWLEDGE_SOURCE_LABELS: Readonly<Record<string, string>> = { override: 'from AXIBOARD_CBM', settings: 'chosen here', agents: 'the one your agents use', installed: 'installed on this computer' };
 
 // folder: a folder's own settings can override the field (null = use the global one).
-const FIELDS: readonly SettingField[] = [
+const FIELDS: readonly SettingField[] = [...FEATURE_FIELDS, // the Features tab (settings-choices.ts)
   { key: 'disabledHarnesses', tab: 'agents', section: 'CLI Agents', kind: 'harnesses', label: 'CLI Agents',
     help: 'Scan for the sessions of an agent, show them, and offer it when starting one', default: [], folder: false },
   { key: 'permissionMode', tab: 'agents', section: 'Claude CLI Options', kind: 'choice', label: 'Permission Mode',
@@ -154,7 +154,7 @@ const FIELDS: readonly SettingField[] = [
     help: 'What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.', default: 'squad', folder: false, choices: SESSION_READ_CHOICES },
   // The command guard (agent-guard.js), off unless turned on: Claude only.
   { key: 'agentSessionsGuard', tab: 'agents', section: 'Sessions started by sessions', kind: 'bool', label: 'Hold dangerous commands in Claude sessions started by sessions',
-    help: 'Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.', default: false, folder: false },
+    help: 'Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.', default: false, folder: false },
   { key: 'agentSessionsForbid', tab: 'agents', section: 'Sessions started by sessions', kind: 'text', multiline: true, expressions: true, label: 'Commands to hold (one regular expression per line; empty for the built-in list)',
     help: 'Start an exception with !, a comment with #.', default: '', folder: false, maxLength: 8000 },
   { key: 'appTheme', tab: 'application', section: 'Application', kind: 'choice', label: 'Theme',
@@ -193,6 +193,10 @@ const FIELDS: readonly SettingField[] = [
     help: 'A session ends its turn while you are not looking at it.', default: true, folder: false },
   { key: 'notifyAgents', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When an Agent Notifies You',
     help: 'An agent you asked to tell you something does it (its notify_user tool), or sends you a message, and goes on working.', default: true, folder: false },
+  { key: 'agentTextComputer', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'Agent\'s Words in This Computer\'s Alerts', default: true, folder: false,
+    help: 'Alerts and the notification center show the start of the agent\'s last message, question or permission request, with secrets masked. Off: a fixed sentence.' },
+  { key: 'agentTextPhone', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'Agent\'s Words in the Phones\' Alerts', default: true, folder: false,
+    help: 'The same on paired phones: their notifications and the list they show. Off: they get a fixed sentence, never the agent\'s text.' },
   { key: 'notificationsNumber', tab: 'notifications', section: 'Notification Center', kind: 'bool', label: 'Number of Unread Notifications',
     help: 'Show it in the icon that opens the list.', default: true, folder: false },
   { key: 'notificationsArchiveDays', tab: 'notifications', section: 'Notification Center', kind: 'int', label: 'Archive Read Notifications After (days)',
@@ -474,17 +478,13 @@ export type {
 };
 
 export {
-  DESKTOP_TABS,
-  PHONE_TABS,
-  FIELDS,
-  EDITOR_PREFS,
+  DESKTOP_TABS, PHONE_TABS,
+  FIELDS, EDITOR_PREFS,
   APP_THEME_CHOICES,
   UI_FONT_CHOICES, SESSION_READ_CHOICES,
   CODE_FONT_CHOICES,
-  ACCENT_DEFAULT,
-  ACCENT_PRESETS,
-  KNOWLEDGE_CONFIG_FIELDS,
-  KNOWLEDGE_SOURCE_LABELS,
+  ACCENT_DEFAULT, ACCENT_PRESETS,
+  KNOWLEDGE_CONFIG_FIELDS, KNOWLEDGE_SOURCE_LABELS,
   validateGlobalPatch,
   validateFolderPatch,
   effectiveGlobalValues,

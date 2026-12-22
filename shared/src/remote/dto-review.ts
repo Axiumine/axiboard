@@ -401,9 +401,24 @@ export interface GlobalSettingsValues {
   notifyAttention?: boolean;
   notifyFinished?: boolean;
   notifyAgents?: boolean;
+  agentTextComputer?: boolean;
+  agentTextPhone?: boolean;
   notificationsNumber?: boolean;
   notificationsArchiveDays?: number;
   notificationsDeleteDays?: number;
+  /** Each absent from a computer without it. */
+  showContextUsage?: boolean;
+  /** Absent from a computer without it. */
+  scheduleConditions?: boolean;
+  offerOtherCli?: boolean;
+  /** Absent from a computer without it. */
+  chatAttachments?: boolean;
+  commandSuggestions?: boolean;
+  promptNavigation?: boolean;
+  questionCards?: boolean;
+  chatSyntaxHighlighting?: boolean;
+  /** Absent from a computer without it. */
+  overlappingPulls?: boolean;
 }
 
 /** A CLI the computer can start a session with. */

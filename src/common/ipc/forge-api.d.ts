@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The part of window.api for a project's repositories and their forge: Git, the Git graph, GitHub and GitLab
 // (types.d.ts has the rest, and re-exports what is declared here).
+import type { Overlaps } from '../pr-overlap';
 import type { Unsubscribe } from './types';
 import type { GitlabAnswer } from './gitlab-answers';
 import type { GitActionAnswer, GitCommitMessageAnswer, GitDiffAnswer, GitEditFileAnswer, GitInfoAnswer } from './git-changes-answers';
@@ -38,6 +39,8 @@ export interface ForgeApi {
   saveGitlabJobLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<GitlabAnswer | null | undefined>;
   saveGitlabJobArtifacts(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<GitlabAnswer | null | undefined>;
   getProjectGitStatus(id?: unknown, opts?: unknown): Promise<{ ok?: boolean; byPath?: Record<string, { git?: boolean; branch?: string; dirty?: boolean }> } | null>;
+  /** Which version controls the project has: { ok, git, hg }. */
+  getProjectVcs(id?: unknown): Promise<{ ok?: boolean; git?: boolean; hg?: boolean } | null | undefined>;
   getProjectForges(id?: unknown, opts?: unknown): Promise<unknown>;
   getProjectGitInfo(id?: unknown): Promise<GitInfoAnswer | null | undefined>;
   /** git init in the project folder, with its .gitignore block: { ok, path } or { ok: false, error }. */
@@ -95,6 +98,7 @@ export interface ForgeApi {
   getPullRequestCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   renderPullRequestMarkdown(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getPullRequestTexts(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
+  getOverlappingPulls(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<Overlaps | { error: string } | null | undefined>;
   editPullRequest(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
   getActionsWorkflows(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getActionsRuns(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;

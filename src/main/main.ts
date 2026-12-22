@@ -10,9 +10,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createRemoteAccessRun } from './remote-access-run';
-import { appSecrets } from './app/app-secrets';
+import { appSecrets } from './app/app-secrets'; import { watchContextUsage } from './context-usage';
 import { isList, isObject, messageIn, reasonOf, saidBy, present } from '../common/unknown-values';
 import { createOpenedIndex } from './opened-files-index';
+import { wireVcs } from './vcs-wiring';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
@@ -24,7 +25,7 @@ import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/mai
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
 import { watchPages } from './app/page-crash';
-import { createScheduleClock } from './app/schedule-clock';
+import { createSchedules } from './app/schedule-wiring';
 import { attempt, runStartup, runSteps } from './app/steps';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
 import type { AlertValues, CatalogScanner, CbmClientModule, CbmLocatorModule, LauncherModule, NoticesModule, RegistryModule, ScheduleReaders, StatesModule, TunnelsModule, VersionsFor, WebPagesSetup, DbModule, ElectronMain, HarnessesModule, KnowledgeModule, LaunchErrorOptions, MainSession, ProcessOwner, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule } from './main-types';
@@ -42,7 +43,7 @@ const { createRemoteServer, reachableAddresses, pairingLink } = require('./remot
 const webPage: WebPagesSetup & typeof import('./web-page') = require('./web-page');
 const { createRemoteTunnels }: TunnelsModule = require('./remote-tunnels'); const { sessionStates }: StatesModule = require('./session-states');
 const { subagentsDirFor, subagentsRunning } = require('./subagent-activity') as typeof import('./subagent-activity');
-const transcripts = (require('./transcript-reads') as typeof import('./transcript-reads')).createTranscriptReads();
+const transcripts = (require('./transcript-reads') as typeof import('./transcript-reads')).createTranscriptReads(); watchContextUsage(addSink, () => ({ activeSessions, getCachedSession, getSetting, transcripts, emit, log }));
 const { sideQuestionReader } = require('./side-questions') as typeof import('./side-questions'); import { ANSWERS_FILE_NAME } from './side-answers';
 const { createPromptImprover } = require('./prompt-improver') as typeof import('./prompt-improver'); import { runThroughShell } from './shell-run';
 const { createPromptImproverWindows } = require('./prompt-improver-windows') as typeof import('./prompt-improver-windows');
@@ -57,7 +58,7 @@ const { createOpencodeTools } = require('./opencode-tools') as typeof import('./
 const { createSquadStore } = require('./squad-store') as typeof import('./squad-store'); const { createSquadDelivery } = require('./squad-delivery') as typeof import('./squad-delivery');
 const { startSquad } = require('./squad-launch') as typeof import('./squad-launch');
 const { isTokenVar, withoutToken } = require('./session-mcp-config') as typeof import('./session-mcp-config');
-const { launchedClaudeSettings, guardHooks, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
+const { launchedClaudeSettings, guardHooks, settingsArgument, writeGuardRules, followGuardRules } = require('./launched-settings') as typeof import('./launched-settings');
 const { createSessionNotices }: NoticesModule = require('./session-notices');
 const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule;
 const { createNotifications } = require('./app/notifications-wiring') as typeof import('./app/notifications-wiring');
@@ -66,7 +67,7 @@ const { createSessionWindows } = require('./session-windows') as typeof import('
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
 const { createListedFiles } = require('./remote-listed-files') as typeof import('./remote-listed-files');
 const { withPlanFiles } = require('./remote-plan') as typeof import('./remote-plan'); const { createRemoteTasks } = require('./remote-tasks') as typeof import('./remote-tasks');
-const { createAttachments } = require('./remote-attachments') as typeof import('./remote-attachments');
+const { register: registerAttachments } = require('./ipc/attachments') as typeof import('./ipc/attachments');
 const { LAST_ADDED_FOLDER_KEY, pickerStartFolder } = require('./folder-picker') as typeof import('./folder-picker');
 const { keepWindowOnClose, showWindow, createPowerSaveGuard } = require('./window-lifecycle') as typeof import('./window-lifecycle');
 const { createLicenseDocuments, ABOUT } = require('./license-documents') as typeof import('./license-documents');
@@ -650,25 +651,23 @@ function guardedEvent<E, A extends unknown[]>(fn: (event: E, ...args: A) => unkn
 // A phone sends the picked file itself: the icon is made here, then kept like the window's.
 const renderProjectIcon = require('./project-icon-render').createIconRenderer({ BrowserWindow });
 // Scheduled tasks (ipc/schedules.ts). The clock that fires them is app/schedule-clock.ts, started with the app.
-require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects: activity.scheduling }));
-// The Git tab and the Git Graph tab (ipc/git.ts).
-require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({
-  projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path,
-}));
+require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects: activity.scheduling, testCheck: scheduleClock.testCheck }));
+const vcs = wireVcs(ipcMain, { guarded }, { db: dbModule, git: projects, gitWatch: (dir: string) => gitGraphService.ensureRepoWatch(dir), send: emit, graph: gitGraphService });
+require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({ projects: vcs.projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path })); // The Git tab and the Git Graph tab, Mercurial's too.
 // --- IPC: Pull Requests tab (pull-requests.js, through the GitHub CLI) ---
 require('./ipc/github').register(ipcMain, { guarded, guardedEvent }, () => ({
-  projects, dialog, BrowserWindow, mainWindow, shell,
+  projects, dialog, BrowserWindow, mainWindow, shell, getSetting, log,
 }));
 // A project's files, its Preload tab and its plan (ipc/project-files.ts).
 require('./ipc/project-files').register(ipcMain, { guarded }, () => ({ projects, emit, openPath: (dir: string) => shell.openPath(dir) }));
 
 // --- IPC: Worktrees tab ---
 // worktrees.js checks every path against the project's repositories itself.
-const worktrees = require('./worktrees') as typeof import('./worktrees');
+const worktrees = (require('./hg-share-wiring') as typeof import('./hg-share-wiring')).worktreesByVcs;
 worktrees.init({ db: dbModule, log, projects });
 // The tab's new worktree, and the one an agent's start_session asks for
 // (session-control.js): attached, it is trusted as any folder the user attaches.
-const createProjectWorktree = trustingNewFolders((id: string, spec?: Parameters<typeof worktrees.createWorktree>[1] | null) => worktrees.createWorktree(id, spec || {}));
+const createProjectWorktree = worktrees.creating(trustingNewFolders);
 require('./ipc/worktrees').register(ipcMain, { guarded, trustingNewFolders, createProjectWorktree }, () => ({ worktrees }));
 
 // --- IPC: Node Knowledge tab (codebase-memory-mcp) ---
@@ -689,7 +688,7 @@ const cbmClient = createCbmClient({
 });
 knowledge.init({
   db: dbModule, log, projects, client: cbmClient, emit,
-  watchRepo: (dir) => gitGraphService.ensureRepoWatch(dir),
+  watchRepo: vcs.watchRepo,
   syncBrief: (id) => projects.syncProjectBrief(id),
   cbmDir: () => path.join(app.getPath('userData'), 'cbm'),
   // What the app added to OpenCode's service for those folders goes (opencode-tools.js).
@@ -1278,7 +1277,7 @@ const { projectWindows, openProjectWindow } = projectWindowsModule.createProject
 // From the History's toolbar, the Compare popup and a file's row. Their
 // handlers are registered here; main.js's state is read when a page asks.
 const { compareWindows, fileWindows, changesWindows } = require('./app/git-windows').createGitWindows(ipcMain, () => ({
-  createPageWindow, appPaths, bringForward, watchRepo: (dir: string) => gitGraphService.ensureRepoWatch(dir),
+  createPageWindow, appPaths, bringForward, watchRepo: vcs.watchRepo,
 }), addSink);
 
 // --- Any file in a window of its own (app/file-window.ts) ---
@@ -1331,7 +1330,7 @@ const { webWindows } = require('./app/web-window').createWebWindow(ipcMain, () =
 
 // --- The terminal's Commands palette in a window of its own (app/commands-window.ts) ---
 // Its sink and handler are added here; main.js's state is read when a page asks.
-const { commandsWindows } = require('./app/commands-window').createCommandsWindow(ipcMain, addSink, () => ({ bringForward, createPageWindow, appPaths }));
+const { commandsWindows } = require('./app/commands-window').createCommandsWindow(ipcMain, addSink, () => ({ bringForward, createPageWindow, appPaths, mainWindow }));
 
 // The Improve prompt window in a window of its own (app/prompt-improver-window.ts),
 // for the session it was opened for (prompt-improver-windows.js). Its handlers
@@ -1413,7 +1412,7 @@ const { createCenter, phoneMethods: phoneNotificationMethods } = createNotificat
   dialog, BrowserWindow, downloads: () => app.getPath('downloads'),
 });
 const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
-  app, Notification, powerMonitor, emit, addSink, log, createCenter,
+  app, Notification, powerMonitor, emit, addSink, log, createCenter, transcripts,
   settings: () => SettingsModel.effectiveGlobalValues(getSetting('global'), SETTING_DEFAULTS),
   windows: {
     // The sidebar's own window is part of the main one.
@@ -1460,7 +1459,7 @@ const listedFiles = createListedFiles({
   },
 });
 const phoneTasks = createRemoteTasks({ roots: phoneRoots, taskManager });
-const phoneAttachments = createAttachments({ dir: path.join(dbModule.DATA_DIR, 'attachments') });
+const phoneAttachments = registerAttachments(ipcMain, path.join(dbModule.DATA_DIR, 'attachments'));
 
 // A phone's files, with the plan's three files answered from the database.
 const phonePlanFiles = withPlanFiles({
@@ -1822,7 +1821,7 @@ function launchedSessionError(sessionOptions: LaunchErrorOptions) {
 
 // The command guard's rules, for the Claude sessions another one asked for (app/open-terminal-launch.ts).
 const { launchedSessionSettings, guardRulesChanged } = require('./app/open-terminal-launch').createGuardRules(() => ({
-  path, sessionMcpDir, effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, followGuardRules, log,
+  path, sessionMcpDir, effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, followGuardRules, log,
 }));
 
 // A session's launch, from a window, a phone, a schedule or another session
@@ -2037,13 +2036,10 @@ function sweepCodeGraphsLater() {
   }, 30_000).unref?.();
 }
 
-// The scheduled task ticker (app/schedule-clock.ts).
-function isSessionBusy(sessionId: string) {
-  const session = activeSessions.get(sessionId);
-  return !!session && !session.exited && !!session._cliBusy;
-}
-const scheduleClock = createScheduleClock({
-  projects: activity.scheduling, isBusy: isSessionBusy, emit, log, windowReady: () => !!mainWindow && !mainWindow.isDestroyed(),
+// The scheduled tasks: their clock and the checks of their conditions (app/schedule-wiring.ts).
+const scheduleClock = createSchedules({
+  activeSessions, addSink, db: dbModule, projects: activity.scheduling, emit, log, env: cleanPtyEnv,
+  windowReady: () => !!mainWindow && !mainWindow.isDestroyed(), notify: () => notifyRendererProjectsChanged(),
 });
 
 // The software factory (app/factory-wiring.ts): started with the app, stopped when it quits.
@@ -2107,7 +2103,7 @@ app.on('before-quit', (event) => {
     ['phone server', () => remoteServer.stop()],
     ['session control', () => sessionTools.server.stop()],
     ['installers', () => installerRunner.stopAll()],
-    ['factory', factory.stop],
+    ['factory', factory.stop], ['scheduled checks', scheduleClock.stop],
     ['code graph watch', () => knowledge.stopWatching()],
     ['code graph', () => cbmClient.stop()],
     ['language servers', () => lspManager.stopAll()],
@@ -2125,6 +2121,7 @@ app.on('will-quit', () => {
   runSteps(log, 'quit', [
     // A language server still there after its shutdown and exit messages goes now.
     ['language servers', () => lspManager.killAll()],
+    ['Mercurial watches', vcs.stopWatches],
     ['database', () => { maintenance.beforeClosing(); closeDb(); }],
   ]);
 });

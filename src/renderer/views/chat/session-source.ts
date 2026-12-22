@@ -39,6 +39,11 @@ function sessionOf(sessionId: string): SessionLike | null {
   return (entry && entry.session) || sessionMap().get(sessionId) || null;
 }
 
+/** The CLI's id, as the command catalog takes it. */
+export function sessionRuntime(sessionId: string): string {
+  return sessionOf(sessionId)?.runtime || 'claude';
+}
+
 export function readSessionInfo(sessionId: string): ChatSessionInfo {
   const session = sessionOf(sessionId);
   const entry = openSessions.get(sessionId);

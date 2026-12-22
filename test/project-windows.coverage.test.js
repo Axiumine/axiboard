@@ -100,6 +100,14 @@ test('the events of a project page reach the project windows that are still ther
   assert.deepEqual(s.created[1].sent, []);
 });
 
+test('a session row of a project window gets its context as it changes, goes and moves to a new id', () => {
+  const s = setup();
+  s.openProjectWindow('p1', 'overview');
+  const events = [['session-context', 's1', { tokens: 9, window: null }], ['session-forked', 's1', 's2'], ['session-detected', 't', 's3'], ['session-context', 's2', null]];
+  for (const [channel, ...args] of events) s.sink(channel, args);
+  assert.deepEqual(s.created[0].sent, events);
+});
+
 test('a page that does not load is logged with the name of the window, not left as an unhandled rejection', async () => {
   const failure = new Error('ERR_FILE_NOT_FOUND');
   const s = setup({ loadFails: failure });

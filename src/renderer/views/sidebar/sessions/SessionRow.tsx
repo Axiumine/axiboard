@@ -5,6 +5,7 @@
 // (`SessionRowData`); a row whose rename is open stays as it was until the next render.
 import { useCallback } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement } from 'react';
+import { ContextMeter } from '../../../ui/ContextMeter';
 import { ICONS } from '../../../ui/icons';
 import { htmlNodes } from '../../projects/html-nodes';
 import type { SidebarSession } from '../types';
@@ -131,7 +132,7 @@ export function SessionRow({ row: current, bound, ui, generation }: RowProps): R
               <span className="session-mark-icon">{htmlNodes(row.markIconHtml)}</span>
               <span className={'session-status-dot' + (row.dotRunning ? ' running' : '')} />
             </span>
-            <span className="session-time" title={row.timeTitle}>{row.timeText}</span>
+            <span className="session-time" title={row.timeTitle}>{row.timeText}</span><ContextMeter sessionId={id} />
             {row.scheduleChipHtml ? <span className="session-schedule-chip">{htmlNodes(row.scheduleChipHtml)}</span> : null}
             {row.launchChipHtml ? <span className="session-launch-chip">{htmlNodes(row.launchChipHtml)}</span> : null}
           </div>

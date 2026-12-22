@@ -14,8 +14,6 @@ jest.mock('@/projects/queries', () => ({ act: jest.fn() }));
 jest.mock('@/remote/query', () => ({ queryClient: {} }));
 jest.mock('@/store/connection', () => ({ useCapability: jest.fn(), useConnection: jest.fn() }));
 
-const tabs = settingsTabs({ global: true, knowledge: true, improver: true });
-
 const computer: ComputerInfo = {
   desktop: { addresses: ['192.0.2.10'], port: 8787, pairedAt: 0 },
   computers: ['Studio', 'Laptop'],
@@ -62,9 +60,13 @@ const global: GlobalSettingsInfo = {
     notifyAttention: true,
     notifyFinished: true,
     notifyAgents: true,
+    agentTextComputer: true,
+    agentTextPhone: true,
     notificationsNumber: true,
     notificationsArchiveDays: 0,
     notificationsDeleteDays: 0,
+    // Every switch of the Features tab, as the catalog has it.
+    ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'features').map((field) => [field.key, true])),
     ...{ ideBasePort: 49746 },
   },
   options: {
@@ -93,18 +95,20 @@ const improver: PromptImproverInfo = {
   clis: ['claude'],
 };
 
+const tabs = settingsTabs({ global: true, knowledge: true, improver: true }, global);
 const all: SettingsSources = { computer, global, binary, config, improver };
 const ids = (sources: SettingsSources, tab: string) => settingsEntries(tabs, sources).filter((e) => e.tab === tab).map((e) => e.id);
 
 describe('settingsEntries', () => {
   it('lists the rows tab by tab, in the tabs\' order', () => {
     const order = [...new Set(settingsEntries(tabs, all).map((e) => e.tab))];
-    expect(order).toEqual(['computer', 'application', 'notifications', 'agents', 'editor', 'knowledge', 'improver']);
+    expect(order).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'editor', 'knowledge', 'improver']);
   });
 
   it('has a row for every field of the shared catalog', () => {
     const found = new Set(settingsEntries(tabs, all).map((e) => e.id));
     // The CLIs have a row each, the Editor's preferences one per preference.
+    // The phone has no Features tab yet: its switches are the computer's alone.
     const missing = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs' && !found.has(f.key));
     expect(missing).toEqual([]);
     expect(found).toContain('harness:claude');
@@ -147,7 +151,7 @@ describe('settingsEntries', () => {
       ['agentSessionsGuard', 'Hold dangerous commands in Claude sessions started by sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsForbid', 'Commands to hold (one regular expression per line; empty for the built-in list)', 'Agents › Sessions started by sessions'],
     ]);
-    expect(rows.find((e) => e.id === 'agentSessionsGuard')?.description).toBe('Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
+    expect(rows.find((e) => e.id === 'agentSessionsGuard')?.description).toBe('Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
     expect(rows.find((e) => e.id === 'agentSessions')?.description).toBe('Sessions get Axiboard\'s tools to start sessions in your projects, read them and message them.');
     expect(rows.find((e) => e.id === 'agentSessionsMaxChildren')?.description).toBe('Counts every session it has started, including those that have ended.');
     expect(rows.find((e) => e.id === 'agentSessionsMaxDepth')?.description).toBe('With 1, a session started by another session cannot start more.');

@@ -11,7 +11,7 @@ import { settingsMain } from '../settings/SettingsPanel';
 import type { PaletteCommand } from './palette-commands';
 
 const PAGES: [string, string][] = [
-  ['application', 'Application'], ['claude', 'Claude Code'], ['notifications', 'Notifications'], ['agents', 'Agents'], ['editor', 'Editor'],
+  ['application', 'Application'], ['claude', 'Claude Code'], ['notifications', 'Notifications'], ['features', 'Features'], ['agents', 'Agents'], ['editor', 'Editor'],
   ['knowledge', 'Node Knowledge'], ['improver', 'Prompt improver'], ['installers', 'Installers'], ['shortcuts', 'Shortcuts'],
 ];
 

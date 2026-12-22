@@ -3,8 +3,14 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { settingsTabs } from '../tabs';
+import type { GlobalSettingsInfo, GlobalSettingsValues } from '../types';
 
-const keys = (caps: { global: boolean; knowledge: boolean; improver: boolean }) => settingsTabs(caps).map((t) => t.key);
+const keys = (caps: { global: boolean; knowledge: boolean; improver: boolean }, info?: GlobalSettingsInfo) => settingsTabs(caps, info).map((t) => t.key);
+
+const all = { global: true, knowledge: false, improver: false };
+// Only what the rule reads: which settings the computer gave.
+const read = (values: Partial<GlobalSettingsValues>) => ({ values: { editorPrefs: {}, ...values } }) as GlobalSettingsInfo;
+const older = { appTheme: 'axiboard', worktree: false, desktopNotifications: true, agentSessions: true, languageServers: true };
 
 describe('settingsTabs', () => {
   it('an old computer: only Computer', () => {
@@ -22,6 +28,26 @@ describe('settingsTabs', () => {
 
   it('without the knowledge config: no Node Knowledge', () => {
     expect(keys({ global: true, knowledge: false, improver: true })).toEqual(['computer', 'application', 'notifications', 'agents', 'editor', 'improver']);
+  });
+
+  it('a computer with the Features switches: the Features tab after Notifications', () => {
+    expect(keys(all, read({ ...older, showContextUsage: false }))).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'editor']);
+  });
+
+  it('a computer that does not know them: no Features tab, and the others stay', () => {
+    expect(keys(all, read(older))).toEqual(['computer', 'application', 'notifications', 'agents', 'editor']);
+  });
+
+  it('while the settings are not read: no tab an older computer may not fill', () => {
+    expect(keys(all)).not.toContain('features');
+  });
+
+  it('a tab the computer has no setting of is left out, whichever it is', () => {
+    expect(keys(all, read({ showContextUsage: true }))).toEqual(['computer', 'features']);
+  });
+
+  it('what was read of another connection says nothing offline', () => {
+    expect(keys({ ...all, global: false }, read({ showContextUsage: true }))).toEqual(['computer']);
   });
 
   it('labels come from the shared model', () => {

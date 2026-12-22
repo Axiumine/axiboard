@@ -34,6 +34,7 @@ import fs from 'node:fs';
 import type { Dirent, Stats } from 'node:fs';
 import path from 'node:path';
 import childProcess from 'node:child_process';
+import { hgTracks, keepOutOfHg } from './local-ignore';
 import { fieldsIn, isList, isObject, isWhole, messageIn, present } from '../common/unknown-values';
 import type { GraphLaunch } from './main-types';
 import type { IngestOpts, ParsedTraces, TraceInput, TraceItem, TracesInput } from './knowledge-trace-types';
@@ -1613,13 +1614,13 @@ async function reconcileFolder(folderPath: string, known?: Map<string, FolderEnt
   const next = block ? `${rest.trimEnd() ? `${rest.trimEnd()}\n\n` : ''}${block}\n` : rest;
   if (next === text) { exclusionIssues.delete(folderPath); return { changed: false }; }
   const isRepo = fs.existsSync(path.join(folderPath, '.git'));
-  if (stat && isRepo && (await runGit(folderPath, ['ls-files', '--error-unmatch', '--', IGNORE_FILE])) != null) {
+  if (stat && ((isRepo && (await runGit(folderPath, ['ls-files', '--error-unmatch', '--', IGNORE_FILE])) != null) || (await hgTracks(folderPath, IGNORE_FILE)))) {
     if (inside.length) exclusionIssues.set(folderPath, { reason: 'tracked', inside }); else exclusionIssues.delete(folderPath);
     return { changed: false };
   }
   if (!next.trim()) fs.rmSync(file, { force: true });
   else fs.writeFileSync(file, next, 'utf8');
-  if (!stat && isRepo) await keepOutOfGit(folderPath).catch(() => {});
+  if (!stat) await Promise.all([isRepo ? keepOutOfGit(folderPath) : null, keepOutOfHg(folderPath, IGNORE_FILE)]).catch(() => {});
   exclusionIssues.delete(folderPath);
   return { changed: true };
 }
@@ -1636,7 +1637,6 @@ async function keepOutOfGit(repo: string) {
   fs.mkdirSync(path.dirname(exclude), { recursive: true });
   fs.writeFileSync(exclude, `${text}${text && !text.endsWith('\n') ? '\n' : ''}# codebase-memory-mcp rules, kept by Axiboard\n/${IGNORE_FILE}\n`, 'utf8');
 }
-
 /** Two folders of the tab where one holds the other, and the graph around could not leave the inner one out. */
 function overlapping(a: string, b: string): boolean {
   const ra = realOrResolved(a);
@@ -2080,12 +2080,12 @@ function briefSection(projectId: string) {
   }
   lines.push('', '| Folder | CBM project |', '|---|---|', ...table, '');
   lines.push('To reach the code a task needs without reading files at random:');
-  lines.push('1. `search_graph` (or `search_code` for literal text) in the graph of the folder you work in; for a symbol whose folder you do not know, in each code folder\'s graph of the table, one call each, before anything else;');
-  lines.push('2. `trace_path` for who calls it and what it calls, within its graph (`query_graph`, read-only Cypher, for questions over many hops). A call from one folder into another\'s code (an import across folders, into a folder inside it too) is not an edge of either graph: find its callers with `search_code` for the name in the other folders\' graphs;');
+  lines.push('1. `search_graph` (or `search_code` for literal text) in the graph of the folder you work in; for a symbol whose folder you do not know, in each code folder\'s graph of the table, one call each, before anything else. For a known name, pass `name_pattern` (`"^parseConfig$"`) and no `query`; for a topic, pass `query` with a `file_pattern` for one subfolder, relative to the graph\'s root (`"src/api/*"`), and a low `limit`: a free query over a whole repository returns mostly tests and namesakes;');
+  lines.push('2. `trace_path` for who calls it and what it calls, within its graph (`query_graph`, read-only Cypher, for questions over many hops). A call from one folder into another\'s code (an import across folders, into a folder inside it too) is not an edge of either graph: find its callers with `search_code` for the name in the other folders\' graphs. No callers is not proof: confirm with `search_code`, as a function can be called through an object passed in;');
   lines.push('3. `get_code_snippet` to read just that symbol;');
-  lines.push('4. `check_index_coverage` on the files the answer relies on: read only the line ranges it flags (code CBM\'s parser could not read) and the files it says are not indexed.');
+  lines.push('4. `check_index_coverage` on the files the answer relies on, a few per call (the answer can be very long): read only the line ranges it flags (code CBM\'s parser could not read) and the files it says are not indexed.');
   lines.push('', 'Grep, glob or read whole files only for what the graphs cannot answer: the rows of this table that say "not indexed", the flagged lines, and text that is not code.');
-  lines.push('', '`get_architecture` gives a graph\'s layout, `detect_changes` what a change reaches before a commit, and `manage_adr` each folder\'s architecture decisions. A symbol another folder defines is in that folder\'s graph, not missing from yours; paths in the project folder\'s plans and notes belong to the folders of this table.');
+  lines.push('', '`get_architecture` gives a graph\'s layout, `detect_changes` what a change reaches, before a commit and after you change a signature, and `manage_adr` each folder\'s architecture decisions. A symbol another folder defines is in that folder\'s graph, not missing from yours; paths in the project folder\'s plans and notes belong to the folders of this table.');
   if (rows.some(f => f.mode === 'worktree')) {
     lines.push('', 'A worktree has a graph of its own, of its branch: when you work in a worktree, pass its name, not the main checkout\'s. Axiboard deletes that graph when the worktree leaves the project.');
   }

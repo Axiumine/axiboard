@@ -14,6 +14,7 @@ import { pendingJobs } from '../actions-pending';
 // over its line cap, so it is loaded here, as the GitLab one is in gitlab.ts).
 import '../remote-issues';
 import { githubStar } from '../github-star';
+import { overlapping } from '../pull-request-overlap';
 import { register as registerGitlab } from './gitlab';
 import { folderChecker } from './gitlab-common';
 import * as issueDetail from '../issue-detail';
@@ -55,6 +56,9 @@ export interface GithubDeps {
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
   mainWindow: BrowserWindow | null;
   shell: Pick<Shell, 'showItemInFolder'>;
+  /** The switch of the overlapping pull requests, and where its failures are written. */
+  getSetting: (key: 'global') => { overlappingPulls?: boolean } | null | undefined;
+  log: { warn: (...args: unknown[]) => void };
 }
 
 interface ArtifactOptions {
@@ -96,6 +100,7 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('render-pull-request-markdown', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.renderProjectPullRequestMarkdown(id, String(folderPath || ''), opts || {})));
   // What the list's search looks through (pull-request-search.js).
   ipcMain.handle('get-pull-request-texts', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestTexts(id, String(folderPath || ''), opts || {})));
+  registerOverlap(ipcMain, guarded, get);
   // Every other change to a pull request (pull-request-edits.js).
   ipcMain.handle('edit-pull-request', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectPullRequest(id, String(folderPath || ''), params || {})));
   registerIssues(ipcMain, guarded, get);
@@ -119,6 +124,12 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   registerDownloads(ipcMain, guardedEvent, get);
   // GitLab's channels (gitlab.ts) go with these: the same folder check, the same wrappers.
   registerGitlab(ipcMain, { guarded, guardedEvent }, get);
+}
+
+/** The other open pull requests (or merge requests) that change the same files (pull-request-overlap.ts). */
+function registerOverlap(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => GithubDeps): void {
+  const folderOf = folderChecker(get);
+  ipcMain.handle('get-overlapping-pulls', guarded((id: unknown, folderPath: unknown, opts: unknown) => overlapping(folderOf(id, folderPath), opts, get())));
 }
 
 /** The Issues view (issues.ts, issue-detail.ts, issue-edits.ts), after the same attached-folder check. */

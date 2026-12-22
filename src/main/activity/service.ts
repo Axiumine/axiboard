@@ -10,6 +10,7 @@ import type {
   ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings, ActivitySignal, ActivityUse,
 } from '../../../shared/src/activity-types';
 import { createOwnership, type OwnershipDb } from './ownership';
+import { present } from '../../common/present';
 import { ActivityQueries, type KnownSession, type Range } from './queries';
 import { SIGNAL_KINDS } from './signal-kinds';
 import { createSignals, type FindSignals } from './signals';
@@ -31,6 +32,7 @@ export interface ActivityServiceDeps {
 }
 
 const COMMANDS = 20;
+const LARGEST = 10;
 const SESSIONS = 100;
 
 /** What marks the todos a review proposed: it is asked to end each one with it. */
@@ -91,6 +93,7 @@ export class ActivityService {
   /** Turning the index off deletes what it holds of the project. */
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): ActivitySettings {
     this.store.saveSetting(projectId, use, value);
+    if (use === 'output' && value === 'off') this.store.dropSizes(this.sessionsOf(projectId).map(({ sessionId }) => sessionId));
     if (use === 'index' && value === 'off') {
       this.store.forget(this.sessionsOf(projectId).map(({ sessionId }) => sessionId));
       this.store.forgetReviews(projectId);
@@ -112,19 +115,31 @@ export class ActivityService {
     const sessions = this.sessionRows(known, range, { limit: SESSIONS, hasCost: settings.cost });
     await nextTurn();
     const signals = settings.review ? await this.#signalsInTurns(range) : [];
+    const usage = settings.cost ? this.queries.usage(range) : [];
+    const weeks = settings.cost ? this.queries.weeks(range) : [];
+    const outputs = settings.output ? await this.#outputsOf(known, range, settings.review) : {};
     return {
-      settings, progress: this.#deps.progress(), totals, tools, commands, sessions,
-      usage: settings.cost ? this.queries.usage(range) : [],
-      weeks: settings.cost ? this.queries.weeks(range) : [],
-      signals,
+      settings, progress: this.#deps.progress(), totals, tools, commands, sessions, usage, weeks, signals,
       reviews: settings.review ? this.reviews(projectId) : [],
+      ...outputs,
     };
+  }
+
+  /** The largest answers, and their signal: apart from the others, as an app of before cannot word a kind it does not know. */
+  async #outputsOf(known: readonly KnownSession[], range: Range, hasReview: boolean): Promise<Pick<ActivityOverview, 'largest' | 'outputSignals'>> {
+    await nextTurn();
+    const byId = new Map(known.map(session => [session.sessionId, session]));
+    const largest = this.queries.largest(range, LARGEST).map(action => (
+      { ...action, title: this.titleOf(present(byId.get(action.sessionId), 'session of the action')) }));
+    if (!hasReview) return { largest, outputSignals: [] };
+    await nextTurn();
+    return { largest, outputSignals: this.signals(range, ['large-output']) };
   }
 
   /** The signals, a kind at a time: they are the longest to count. */
   async #signalsInTurns(range: Range): Promise<ActivitySignal[]> {
     const found: ActivitySignal[] = [];
-    for (const kind of SIGNAL_KINDS) {
+    for (const kind of SIGNAL_KINDS.filter(one => one !== 'large-output')) {
       found.push(...this.signals(range, [kind]));
       await nextTurn();
     }
@@ -143,9 +158,13 @@ export class ActivityService {
 
   search(projectId: string, search: ActivitySearch): ActivityPage {
     const known = this.sessionsOf(projectId);
-    const page = this.queries.search(known.map(({ sessionId }) => sessionId), search);
+    const ids = known.map(({ sessionId }) => sessionId);
+    const page = this.queries.search(ids, search);
+    // With a first page only: the next ones are of the same sessions and times.
+    const { after, sessionId } = search;
+    const agents = after === undefined ? { agents: this.queries.agents(rangeOf(sessionId === undefined ? ids : ids.filter(id => id === sessionId), search)) } : {};
     const found = new Set(page.actions.map(({ sessionId }) => sessionId));
-    return { ...page, titles: Object.fromEntries(known.filter(({ sessionId }) => found.has(sessionId)).map(session => [session.sessionId, this.titleOf(session)])) };
+    return { ...page, ...agents, titles: Object.fromEntries(known.filter(({ sessionId }) => found.has(sessionId)).map(session => [session.sessionId, this.titleOf(session)])) };
   }
 
   // --- The reviews of the harness ---

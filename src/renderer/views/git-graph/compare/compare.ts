@@ -45,6 +45,7 @@ export interface CompareHistoryRow {
   shortHash?: string;
   kind?: string;
   stashIndex?: number | null;
+  stashRef?: string;
   subject?: string;
 }
 
@@ -171,7 +172,7 @@ export function gitGraphCompareLabel(rows: readonly CompareHistoryRow[] | null |
   const plain = gitGraphCmpPlain(hash);
   if (plain === GG_UNCOMMITTED_HASH) return 'Uncommitted';
   const row = (rows || []).find(r => r.hash === hash);
-  if (row && row.kind === 'stash' && row.stashIndex != null) return `stash@{${row.stashIndex}}`;
+  if (row && row.kind === 'stash' && row.stashIndex != null) return row.stashRef ?? `stash@{${row.stashIndex}}`;
   return (row && row.shortHash) || String(plain).slice(0, 8);
 }
 

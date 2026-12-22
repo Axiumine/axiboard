@@ -164,6 +164,14 @@
     "storage": {},
     "calls": [
       {
+        "method": "insertInChat",
+        "args": [
+          "t1",
+          "codex exec ",
+          "command"
+        ]
+      },
+      {
         "method": "sendInput",
         "args": [
           "t1",
@@ -237,6 +245,14 @@
     "focus": null,
     "storage": {},
     "calls": [
+      {
+        "method": "insertInChat",
+        "args": [
+          "t1",
+          "--json ",
+          "command"
+        ]
+      },
       {
         "method": "sendInput",
         "args": [

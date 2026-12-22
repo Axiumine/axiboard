@@ -17,7 +17,7 @@ export type GraphAction = {
   prompt?: { title: string; key: string; initial?: string };
 };
 
-type Target = { hash: string; parents: string[]; kind: 'commit' | 'stash' | 'uncommitted'; stashIndex?: number | null; refs?: Refs; shortHash: string; subject: string };
+type Target = { hash: string; parents: string[]; kind: 'commit' | 'stash' | 'uncommitted'; stashIndex?: number | null; stashRef?: string; refs?: Refs; shortHash: string; subject: string };
 
 /** The remote a new branch or a tag goes to: origin when there is one. */
 export function defaultRemote(remotes: string[]): string | null {
@@ -27,16 +27,17 @@ export function defaultRemote(remotes: string[]): string | null {
 /**
  * Pushing a branch: to the remote it tracks, as git chooses it (remotes left
  * empty), or, for a branch that tracks nothing, to the default remote, which
- * it then tracks. The label names the remote.
+ * it then tracks. The label names the remote. Mercurial (`hg`) has no upstream
+ * to set: its push goes to the path named `default`.
  */
-export function pushAction(branch: string, upstream: string | null | undefined, remotes: string[]): GraphAction | null {
+export function pushAction(branch: string, upstream: string | null | undefined, remotes: string[], hg = false): GraphAction | null {
   if (upstream) return { label: `Push ${branch} to ${upstream.split('/')[0]}`, actionId: 'pushBranch', params: { branch, remotes: [], setUpstream: false, force: 'none' } };
-  const remote = defaultRemote(remotes);
-  return remote ? { label: `Push ${branch} to ${remote} (and track it)`, actionId: 'pushBranch', params: { branch, remotes: [remote], setUpstream: true, force: 'none' } } : null;
+  const remote = hg && remotes.includes('default') ? 'default' : defaultRemote(remotes);
+  return remote ? { label: `Push ${branch} to ${remote}${hg ? '' : ' (and track it)'}`, actionId: 'pushBranch', params: { branch, remotes: [remote], setUpstream: !hg, force: 'none' } } : null;
 }
 
 /** What a row of the graph offers, given the branch checked out, the remotes and what each branch tracks. */
-export function rowActions(row: Target, { currentBranch, remotes, upstreams = {} }: { currentBranch: string | null; remotes: string[]; upstreams?: Record<string, string | null> }): GraphAction[] {
+export function rowActions(row: Target, { currentBranch, remotes, upstreams = {}, hg = false }: { currentBranch: string | null; remotes: string[]; upstreams?: Record<string, string | null>; hg?: boolean }): GraphAction[] {
   if (row.kind === 'uncommitted') {
     return [
       { label: 'Stash the changes', actionId: 'stashPush', params: { includeUntracked: true } },
@@ -47,7 +48,7 @@ export function rowActions(row: Target, { currentBranch, remotes, upstreams = {}
   if (row.kind === 'stash') {
     if (row.stashIndex === null || row.stashIndex === undefined) return [];
     // The hash lets the computer check it is still this stash at that index.
-    const stash = { stashRef: `stash@{${row.stashIndex}}`, stashHash: row.hash };
+    const stash = { stashRef: row.stashRef ?? `stash@{${row.stashIndex}}`, stashHash: row.hash };
     return [
       { label: 'Apply stash', actionId: 'stashApply', params: stash },
       { label: 'Pop stash', actionId: 'stashPop', params: stash },
@@ -68,7 +69,7 @@ export function rowActions(row: Target, { currentBranch, remotes, upstreams = {}
         actions.push({ label: `Rebase ${currentBranch} onto ${name}`, actionId: 'rebase', params: { upstream: name, refType: 'branch' } });
       }
     }
-    const push = pushAction(name, upstreams[name], remotes);
+    const push = pushAction(name, upstreams[name], remotes, hg);
     if (push) actions.push(push);
     actions.push({ label: `Rename ${name}…`, actionId: 'renameBranch', params: { oldName: name }, prompt: { title: 'New name', key: 'newName', initial: name } });
     if (name !== currentBranch) actions.push({ label: `Delete ${name}`, actionId: 'deleteBranch', params: { name }, confirm: `Delete branch ${name}?`, destructive: true });

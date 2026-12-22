@@ -9,13 +9,17 @@
 
 import { planOf } from './file-refs';
 import { isShowUiName } from './genui';
+import { questionsOf } from './questions';
 import type { ChatItem } from './transcript';
 
 export type ToolItem = Extract<ChatItem, { kind: 'tool' }>;
 
 export type ChatRow =
-  /** A message, a command, a thinking line, or a tool call on its own (`running` while it has no result). */
-  | { kind: 'item'; id: string; item: ChatItem; running?: boolean }
+  /**
+   * A message, a command, a thinking line, or a tool call on its own (`running` while it has no result).
+   * `open`: a question shown as a card, with no result and nothing said after it.
+   */
+  | { kind: 'item'; id: string; item: ChatItem; running?: boolean; open?: boolean }
   /**
    * Two or more tool calls in a row, and the thinking between them. `running`
    * for the last group while its last tool has no result.
@@ -67,15 +71,29 @@ function toolsSummary(tools: ToolItem[]): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-// A plan up for approval and a generative UI are cards of their own, never folded away.
-const foldable = (item: ChatItem) => (item.kind === 'tool' && !planOf(item) && !isShowUiName(item.name)) || item.kind === 'thinking';
+// A plan up for approval, a generative UI and a question shown as a card are never folded away.
+const foldable = (item: ChatItem, cards: boolean) =>
+  (item.kind === 'tool' && !planOf(item) && !isShowUiName(item.name) && !(cards && questionsOf(item))) || item.kind === 'thinking';
+
+// The conversation going on: a question before one of these is no longer waiting.
+const MOVED_ON = new Set<ChatItem['kind']>(['user', 'assistant', 'command', 'compact']);
+
+// Not only the last call: the CLI may make others in the same answer as its question.
+function markOpenQuestions(rows: ChatRow[]): void {
+  for (const row of [...rows].reverse()) {
+    if (row.kind !== 'item') continue;
+    if (MOVED_ON.has(row.item.kind)) return;
+    if (row.item.kind === 'tool' && row.item.result === undefined && questionsOf(row.item)) row.open = true;
+  }
+}
 
 /**
  * The chat's rows, oldest first. Two or more tool calls in a row (with the
  * thinking between them) become one group; a single call stays a row of
  * its own, and anything else (a message, a command) ends a group.
+ * `questionCards`: false where a question is a tool row like any other.
  */
-function groupTools(items: ChatItem[]): ChatRow[] {
+function groupTools(items: ChatItem[], questionCards = true): ChatRow[] {
   const rows: ChatRow[] = [];
   const plain = (item: ChatItem) => rows.push({ kind: 'item', id: item.id, item });
   let run: ChatItem[] = [];
@@ -94,7 +112,7 @@ function groupTools(items: ChatItem[]): ChatRow[] {
     run = [];
   };
   for (const item of items) {
-    if (foldable(item)) run.push(item);
+    if (foldable(item, questionCards)) run.push(item);
     else { flush(); plain(item); }
   }
   flush();
@@ -104,6 +122,7 @@ function groupTools(items: ChatItem[]): ChatRow[] {
     if (row.kind === 'tools') { row.running = row.tools[row.tools.length - 1].result === undefined; break; }
     if (row.kind === 'item' && row.item.kind === 'tool') { row.running = row.item.result === undefined; break; }
   }
+  if (questionCards) markOpenQuestions(rows);
   return rows;
 }
 

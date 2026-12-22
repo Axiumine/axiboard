@@ -152,7 +152,7 @@ const OWNER = 'owner';
 const PARENT = 'parent';
 const RESERVED_NAMES = [LEAD, ALL, OWNER, PARENT];
 const DEFAULT_CLI = 'claude';
-const CLI_NAMES = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
+export const CLI_NAMES = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
 
 const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
 const NOT_IN_SQUAD = 'That session is not in your squad.';

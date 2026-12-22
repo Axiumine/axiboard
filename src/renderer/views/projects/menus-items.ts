@@ -16,6 +16,7 @@ import { toggleProjectStar } from './list-rows';
 import { selectProject } from './drawers-render';
 import { STOP_ICON } from './session-row';
 import { terminalFolders } from './terminal-folders';
+import { vcsMenuItems } from './vcs-menu';
 import type { LaunchTarget, PProject, PSession, PTrack } from './types';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 
@@ -154,7 +155,7 @@ export function projectMenuItems(project: PProject, { fromPage = false }: { from
     LAUNCH_CLIS.includes('claude') && { label: 'Claude account…', icon: harnessIcon('claude', 14, cliIconClass('claude')), hint: project.claudeConfigDir ? accountLabel(project.claudeConfigDir) : '', onClick: () => { void openProjectAccountPicker(project); } },
     { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => E.showScheduleDialog({ projectId: project.id, trackId: null, project }) },
     standIn('projectTabMenuItem', projectTabMenuItem)(project, 'files', PICONS.file(14)),
-    standIn('projectTabMenuItem', projectTabMenuItem)(project, 'git', PICONS.branch(14)),
+    ...vcsMenuItems(project, standIn('projectTabMenuItem', projectTabMenuItem)),
     standIn('projectTabMenuItem', projectTabMenuItem)(project, 'settings', ICONS.gear(14)),
     { label: 'Open project folder', icon: ICONS.folderOpen(14), onClick: () => window.api.openPath(project.root) },
     { sep: true },
@@ -282,6 +283,7 @@ export function sessionMenuItems(session: PSession): MenuItem[] {
     session.type !== 'terminal' && cliCanFork(session.runtime) ? { label: 'Fork', icon: PICONS.fork(14), onClick: () => standIn('forkSessionInPlace', forkSessionInPlace)(session) } : null,
     session.type !== 'terminal' ? { label: unread ? 'Mark as read' : 'Mark as unread', icon: unread ? ICONS.markRead(14) : ICONS.markUnread(14), onClick: () => { if (unread) E.clearUnread(session.sessionId); else E.markUnread(session.sessionId); E.refreshSidebar(); } } : null,
     session.type !== 'terminal' ? { label: 'View messages', icon: PICONS.messages(14), onClick: () => E.showJsonlViewer(session) } : null,
+    session.type !== 'terminal' ? { label: 'Continue in…', icon: PICONS.rebase(14), onClick: () => E.showContinueDialog(session.sessionId) } : null,
   ].filter(Boolean);
   const stateActions: MenuEntry[] = [
     ...(E.splitMenuItems ? E.splitMenuItems(session) : []),

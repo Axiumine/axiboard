@@ -31,6 +31,14 @@ test('a setting that has a value stays in view, and a resume form hides what onl
   expect(new FormModel({ runtime: 'claude' }).fields.map(f => f.key)).toContain('worktree');
 });
 
+test('the settings the caller does not offer are left out, tucked or not', () => {
+  const model = new FormModel({ runtime: 'claude', without: ['worktree', 'worktreeName'] });
+  const keys = [...model.visible, ...model.tucked].map(f => f.key);
+  expect(keys).not.toContain('worktree');
+  expect(keys).not.toContain('worktreeName');
+  expect(keys).toContain('model');
+});
+
 test('overrides the runtime does not know are refused', () => {
   expect(() => new FormModel({ runtime: 'claude', overrides: { nonsense: 1 } })).toThrow('Unsupported claude setting: nonsense');
 });

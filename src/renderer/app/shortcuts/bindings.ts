@@ -15,6 +15,9 @@ import { platformIsMac } from '../../terminal/platform';
 export const shortcutChanges = new ObservableValue<ShortcutChanges>({});
 let recording = false;
 
+/** The dialogs of the app: a shortcut does nothing under one. */
+export const DIALOGS = '.quick-open-overlay, .add-project-overlay, .new-session-overlay, .genui-overlay, .gg-cmp-overlay, .web-page-overlay';
+
 /** The keys a command has now, or null. */
 export const keysNow = (id: CommandId): string | null => keysFor(id, shortcutChanges.get(), platformIsMac());
 

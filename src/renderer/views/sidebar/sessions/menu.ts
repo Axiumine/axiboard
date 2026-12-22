@@ -23,6 +23,7 @@ export function sessionMoreMenuItems(session: SidebarSession, { anchor, rename }
   if (session.type !== 'terminal') {
     menuItems.push(
       { label: 'View messages', onClick: () => env.showJsonlViewer(session) },
+      { label: 'Continue in…', onClick: () => env.showContinueDialog(session) },
       { label: 'Move to project…', onClick: () => env.showMovePopover(session, anchor) },
     );
     if (!isSessionRunning(session.sessionId)) {

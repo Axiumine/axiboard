@@ -48,16 +48,18 @@ function metrics(el: HTMLElement, values: { scrollHeight: number; clientHeight: 
 }
 const scroller = () => must(document.querySelector<HTMLElement>('.chat-scroll'));
 
-type Observer = { callback: () => void; disconnect: ReturnType<typeof vi.fn<() => void>> };
+type Observer = { callback: () => void; observed: Element[]; disconnect: ReturnType<typeof vi.fn<() => void>> };
 let observers: Observer[];
 
 beforeEach(() => {
   shownEarlier.props = null;
   observers = [];
+  // The view reads the switch of its Previous and Next prompt: off here (PromptNav.test.tsx has them).
+  window.api = partly<typeof window.api>({ getSetting: () => Promise.resolve({ promptNavigation: false }), onGlobalSettingsChanged: () => () => {} });
   class FakeResizeObserver {
     private readonly entry: Observer;
-    constructor(callback: () => void) { this.entry = { callback, disconnect: vi.fn<() => void>() }; observers.push(this.entry); }
-    observe() {}
+    constructor(callback: () => void) { this.entry = { callback, observed: [], disconnect: vi.fn<() => void>() }; observers.push(this.entry); }
+    observe(el: Element) { this.entry.observed.push(el); }
     disconnect() { this.entry.disconnect(); }
   }
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
@@ -67,6 +69,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('following the conversation', () => {
@@ -97,6 +100,23 @@ describe('following the conversation', () => {
     state.scrollHeight = 2000;
     must(observers[0]).callback();
     expect(state.scrollTop).toBe(0);
+  });
+
+  test('an image that loads before the scroll event of the view itself does not stop it following', () => {
+    render(view());
+    const state = metrics(scroller(), { scrollHeight: 900, clientHeight: 300, scrollTop: 600 });
+    must(observers[0]).callback();
+    // The view is at the bottom it asked for, and the image has made the column taller since.
+    state.scrollHeight = 2000;
+    fireEvent.scroll(scroller());
+    expect(screen.queryByRole('button', { name: /Jump to latest/ })).toBeNull();
+    must(observers[0]).callback();
+    expect(state.scrollTop).toBe(2000);
+  });
+
+  test('a bar above the box makes the view shorter: the newest message stays in sight', () => {
+    render(view());
+    expect(must(observers[0]).observed).toEqual([document.querySelector('.chat-column'), scroller()]);
   });
 
   test('a view that leaves stops observing', () => {

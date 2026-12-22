@@ -174,9 +174,9 @@ test('mandatoryEscalations: camelCase and PascalCase names are split into words,
 
 test('mandatoryEscalations: the package manager and submodule configuration, at the root or below', () => {
   const reason = 'The package manager or submodule configuration changed (.npmrc, .yarnrc, .gitmodules).';
-  for (const path of ['.npmrc', 'companion/.npmrc', '.gitmodules', '.yarnrc.yml', 'web/.yarnrc', '.pnpmfile.cjs']) {
-    assert.deepEqual(reasons([path]), [reason], path);
-  }
+  for (const path of ['.gitmodules', '.yarnrc.yml', 'web/.yarnrc', '.pnpmfile.cjs']) assert.deepEqual(reasons([path]), [reason], path);
+  // An .npmrc can hold a token too.
+  for (const path of ['.npmrc', 'companion/.npmrc']) assert.deepEqual(reasons([path]), [reason, 'A file that may hold secrets changed (.env, keys, certificates, credentials).'], path);
   assert.deepEqual(reasons(['docs/npmrc.md']), []);
 });
 
@@ -244,4 +244,34 @@ test('the manifests of the other ecosystems the factory detects escalate as depe
     assert.deepEqual(reasons([file]), ['Dependencies changed.'], file);
   }
   for (const file of ['src/main.rs', 'main.go', 'app.py', 'docs/requirements.md']) assert.deepEqual(reasons([file]), [], file);
+});
+
+test('mandatoryEscalations: a file that may hold secrets, at either side of a rename; a template is not one', () => {
+  const secret = 'A file that may hold secrets changed (.env, keys, certificates, credentials).';
+  for (const path of ['.env', 'app/.env.local', 'certs/server.pem', 'keys/id_ed25519', '.ENV', 'certs/server.key', 'android/app.keystore']) assert.deepEqual(reasons([path]), [secret], path);
+  assert.deepEqual(E.mandatoryEscalations([{ status: 'R', path: 'config.txt', from: 'prod.env' }], PKG), [secret]);
+  assert.deepEqual(reasons(['.env.example', 'docs/pem.md']), []);
+});
+
+test('mandatoryEscalations: a deleted test file, or one renamed out of the tests, unless the folder says no', () => {
+  const removed = (changes, folder) => E.mandatoryEscalations(changes, PKG, folder);
+  for (const path of ['test/foo.test.js', 'tests/a.py', 'src/__tests__/a.tsx', 'src/a.spec.ts', 'pkg/a_test.go', 'test_a.py',
+    'app/tests.py', 'tests.py', 'test.py', 'test.js', 'src/foo-test.js', 'src/foo-spec.js']) {
+    assert.deepEqual(removed([{ status: 'D', path }]), [`Test files were removed (${path}).`], path);
+  }
+  assert.deepEqual(removed([{ status: 'R', path: 'old/foo.js.bak', from: 'test/foo.test.js' }], {}), ['Test files were removed (test/foo.test.js).']);
+  const kept = [
+    { status: 'M', path: 'test/a.test.js' }, { status: 'A', path: 'test/b.test.js' }, { status: 'D', path: 'src/a.js' }, { status: 'D', path: 'test/fixtures/a.json' },
+    { status: 'R', path: 'test/c.test.js', from: 'src/c.test.js' }, { status: 'R', path: 'src/e.js', from: 'src/d.js' }, { status: 'C', path: 'src/f.js', from: 'test/f.js' },
+  ];
+  assert.deepEqual(removed(kept, { askOnTestRemoval: true }), []);
+  for (const path of ['latest.py', 'src/contest.js', 'src/attest-build.js', 'docs/test.md']) assert.deepEqual(removed([{ status: 'D', path }]), [], path);
+  assert.deepEqual(removed([{ status: 'D', path: 'test/a.test.js' }], { askOnTestRemoval: false }), []);
+});
+
+test('mandatoryEscalations: the reason names five removed tests and counts the rest, after the other reasons', () => {
+  const changes = [{ status: 'M', path: 'LICENSE' }, ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ status: 'D', path: `test/${n}.js` }))];
+  assert.deepEqual(E.mandatoryEscalations(changes, PKG), [
+    'The licence changed.', 'Test files were removed (test/1.js, test/2.js, test/3.js, test/4.js, test/5.js and 2 more).',
+  ]);
 });

@@ -5,7 +5,7 @@
 import type { Plan } from '../../../shared/src/plans-list-model';
 import type { GenUiRecord } from '../genui-types';
 import type { GithubStar } from '../repository';
-import type { ClaudeAccountsAnswer } from '../../../shared/src/remote/dto';
+import type { ClaudeAccountsAnswer, ContextUsage } from '../../../shared/src/remote/dto';
 import type { SessionRead } from '../../../shared/src/remote/dto-files';
 import type { Stats, Usage } from '../../renderer/views/stats/types';
 import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/model';
@@ -13,12 +13,13 @@ import type { ActivityApi } from './activity-api';
 import type { CommandsApi } from './commands-api';
 import type { FactoryApi } from './factory-api';
 import type { ForgeApi } from './forge-api';
+import type { HandoffApi } from './handoff-answers';
 import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
 import type { MaintenanceApi } from './maintenance-api';
 import type { NotificationsApi } from './notifications-api';
 import type {
   EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer,
-  ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
+  ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
 } from './p3-answers';
 import type { PlanData } from './plan-api';
 import type { SentApi } from './sent-api';
@@ -107,7 +108,7 @@ export interface DefinitionAnswer { error?: string; message?: string; locations:
 
 /** A session main runs, as get-session-states describes it. */
 export interface SessionStateAnswer {
-  sessionId: string; exited?: boolean; type?: string; projectPath?: string; projectId?: string | null; trackId?: string | null; runtime?: string; subagents?: unknown;
+  sessionId: string; exited?: boolean; type?: string; projectPath?: string; projectId?: string | null; trackId?: string | null; runtime?: string; subagents?: unknown; context?: ContextUsage;
 }
 
 /** What a session window asks the main window to run: the folder or the session it starts, then the options of the start. */
@@ -124,7 +125,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeApi, MaintenanceApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeApi, HandoffApi, MaintenanceApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;
@@ -325,6 +326,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeAp
   deleteSchedule(id?: unknown): Promise<{ error?: string } | null | undefined>;
   resolveScheduleLaunch(id?: unknown): Promise<ScheduleLaunch | null | undefined>;
   getScheduleContext(spec?: unknown): Promise<ScheduleContext>;
+  testScheduleCheck(spec?: unknown): Promise<ScheduleCheckAnswer>;
   onScheduleDue(callback: (launch: ScheduleLaunch) => void): Unsubscribe;
   createTrack(projectId?: unknown, spec?: unknown): Promise<{ error?: string; track: { id: string } }>;
   updateTrack(id?: unknown, patch?: unknown): Promise<{ error?: string } | undefined>;
@@ -336,6 +338,9 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeAp
   writeClipboard(text?: unknown): Promise<unknown>;
   openWebWindow(url?: unknown, title?: unknown): Promise<unknown>;
   openCommandsWindow(info?: unknown): Promise<unknown>;
+  insertInChat(sessionId?: unknown, text?: unknown, kind?: unknown): Promise<boolean>;
+  answerChatInsert(id?: unknown, taken?: unknown): Promise<unknown>;
+  onChatInsertRequest(callback: (request: { id: number; sessionId: string; text: string; kind: 'command' | 'text' }) => void): Unsubscribe;
   sendInput(id?: unknown, data?: unknown): void;
   resizeTerminal(id?: unknown, cols?: unknown, rows?: unknown): void;
   closeTerminal(id?: unknown): void;
@@ -347,6 +352,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeAp
   onTerminalNotification(callback: (sessionId: string, message: string, kind: unknown) => void): Unsubscribe;
   onCliBusyState(callback: (sessionId: string, busy: boolean) => void): Unsubscribe;
   onCliSubagentState(callback: (sessionId: string, running: boolean) => void): Unsubscribe;
+  onSessionContext(callback: (sessionId: string, context: ContextUsage | null) => void): Unsubscribe;
   onSessionForked(callback: (oldId: string, newId: string) => void): Unsubscribe;
   onRemoteAccessStatus(callback: (status: RemoteStatus) => void): Unsubscribe;
   onWindowVisibility(callback: (visible: boolean) => void): Unsubscribe;
@@ -432,6 +438,8 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeAp
   onProjectsChanged(callback: (reason: unknown) => void): Unsubscribe;
   /** The path of a file dropped or picked in the page (webUtils.getPathForFile). */
   getPathForFile(file: unknown): string;
+  /** Saves a file that has no path of its own (a pasted image) for a session; answers where it is. */
+  savePastedAttachment(sessionId: string, name: string, bytes: Uint8Array): Promise<{ ok: true; path: string } | { ok: false; error: string }>;
   readonly platform: string;
   readonly licenseDocuments: LicenseDocumentsApi;
 }
@@ -441,6 +449,8 @@ export interface UsageAnswer {
   limits?: { kind?: string; label?: string; percent: number; reset?: string; runtime?: string; short?: string; model?: string }[];
   session?: number;
   sessionReset?: string;
+  /** Codex says its account has no quota left. */
+  limitReached?: boolean;
   _error?: boolean;
   _rateLimited?: boolean;
   message?: string;

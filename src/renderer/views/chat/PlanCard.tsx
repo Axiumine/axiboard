@@ -8,7 +8,7 @@ import { homeShort } from '../../../../shared/src/chat/file-refs';
 import type { PlanRef } from '../../../../shared/src/chat/file-refs';
 import { ChatMarkdown } from './ChatMarkdown';
 import { foldAttributes, useFold } from './fold';
-import { CopyButton } from './MessageRows';
+import { CopyButton } from './CopyButton';
 import { openFileRef } from './open-file';
 
 type Status = { label: string; tone: 'waiting' | 'approved' | 'rejected' };

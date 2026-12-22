@@ -6,6 +6,7 @@
 // hundreds of megabytes: they are read in pieces and parsed a line at a time.
 
 import fs from 'fs';
+import { cleanText } from '../../shared/src/chat/transcript';
 import { parseLines } from './transcript-lines';
 
 /** A block of a message's content, as far as the reader looks at it. */
@@ -83,12 +84,12 @@ const FIRST_WINDOW_BYTES = 256 * 1024;
 
 /**
  * Asks `enough` about the entries at the end of a transcript: the last window's
- * worth, then four times more, until it has an answer, or the window is the
- * whole file and `whole` answers. With `unterminated` the text after the last
+ * worth, then four times more, until it has an answer (`bytes` is the size of
+ * the window asked about), or the window is the whole file and `whole` answers. With `unterminated` the text after the last
  * newline counts as a line, as when a transcript is read whole to its end;
  * without it, as when it is read from a cursor, it waits for its newline.
  */
-export async function readFromEnd<T>(filePath: string, enough: (entries: unknown[]) => T | undefined, whole: (entries: unknown[]) => T, unterminated: boolean): Promise<T> {
+export async function readFromEnd<T>(filePath: string, enough: (entries: unknown[], bytes: number) => T | undefined, whole: (entries: unknown[]) => T, unterminated: boolean): Promise<T> {
   const handle = await fs.promises.open(filePath, 'r');
   try {
     const { size } = await handle.stat();
@@ -98,7 +99,7 @@ export async function readFromEnd<T>(filePath: string, enough: (entries: unknown
       // what is left is whole lines.
       const { entries } = await parseLines(handle, Math.max(0, from - 1), size, { skipFirst: from > 0, unterminated, label: filePath });
       if (from === 0) return whole(entries);
-      return enough(entries) ?? await window(bytes * 4);
+      return enough(entries, bytes) ?? await window(bytes * 4);
     };
     return await window(FIRST_WINDOW_BYTES);
   } finally {
@@ -130,8 +131,8 @@ function isConversationEntry(entry: TranscriptEntry | null | undefined): boolean
 
 /**
  * Whether an entry is a message, the user's or the agent's: something to read,
- * as the phone's chat shows it (cleanText in its sessions/transcript.ts). Tool
- * calls, their results, thinking and a command's output are not.
+ * as the chat shows it. Tool calls, their results, thinking and a command's
+ * output are not.
  */
 export function isMessageEntry(entry: TranscriptEntry): boolean {
   const content = entry.message?.content;
@@ -141,10 +142,7 @@ export function isMessageEntry(entry: TranscriptEntry): boolean {
     if (block?.type === 'image') return true;
     if (block?.type !== 'text' || typeof block.text !== 'string') return false;
     if (entry.type === 'user' && /<local-command-stdout>/.test(block.text)) return false;
-    return !!block.text
-      .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
-      .replace(/<\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*)?\/?>/g, '')
-      .trim();
+    return !!cleanText(block.text);
   });
 }
 

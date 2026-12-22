@@ -4,22 +4,52 @@
 // call and how it ended), the tokens and what they would cost on the API, the
 // signals that say what could be done better, and the reviews of the harness.
 // Only what describes an action is kept (the tool, what it was aimed at, how it
-// ended, how long it took), never what a tool answered.
+// ended, how long it took, how large its answer was), never what a tool answered.
 //
 // Shared with the phone app (@axiboard/shared): types only.
 
-/** What a project can turn off. Everything is on until it is; without the index nothing else has data. */
-type ActivityUse = 'index' | 'cost' | 'view' | 'review';
-type ActivitySettings = Record<ActivityUse, boolean>;
+/** What a project can switch. Everything is on until it is turned off, but `memory`; without the index nothing else has data. */
+type ActivityUse = 'index' | 'cost' | 'output' | 'view' | 'review' | 'memory';
+/** `output` and `memory` are not sent by an older computer. */
+type ActivitySettings = Record<Exclude<ActivityUse, 'output' | 'memory'>, boolean> & { output?: boolean; memory?: boolean };
+
+/** What the computer says of a project's memory.md and of the copies made before its updates (memory-update.ts). */
+interface ActivityMemory {
+  /** null while there is no memory.md. */
+  lines: number | null;
+  /** Of the file as it is, or '' without one: a restore is refused when it changed since. */
+  hash: string;
+  copies: number;
+  /** The newest copy that is not the file as it is: what a restore brings back. `at` is ISO. */
+  copy: { name: string; at: string; lines: number } | null;
+}
 
 /** `open`: no result yet. `stopped`: the user refused it or stopped it. */
 type ActionState = 'open' | 'ok' | 'error' | 'stopped';
+
+/** What Claude Code says of a subagent; each part may be unknown. */
+interface ActivityAgent {
+  type: string | null;
+  /** What it was asked to do, with its secrets masked, cut short. */
+  task: string | null;
+  model: string | null;
+}
+
+/** The actions of the subagents of one type. */
+interface ActivityAgentCount {
+  /** null for those whose type is not known. */
+  type: string | null;
+  count: number;
+  errors: number;
+}
 
 interface ActivityAction {
   id: number;
   sessionId: string;
   /** The subagent that did it, or null for the session itself. */
   agent: string | null;
+  /** What is known of that subagent. */
+  subagent?: ActivityAgent;
   /** The call's id in the transcript. */
   callId: string;
   /** ISO time of the call. */
@@ -31,7 +61,12 @@ interface ActivityAction {
   state: ActionState;
   /** From the call to its result, the wait for a permission included; null while open. */
   durationMs: number | null;
+  /** The characters of what the tool gave back; absent when not known, or not kept. */
+  outputChars?: number;
 }
+
+/** One of the largest answers, with the name of its session. */
+type ActivityLargeOutput = ActivityAction & { title: string };
 
 interface ActivityTokens {
   input: number;
@@ -51,6 +86,8 @@ interface ActivityTool {
   tool: string;
   count: number;
   errors: number;
+  /** The characters given back by the calls whose size is known; absent when none is. */
+  outputChars?: number;
 }
 
 interface ActivityCommand {
@@ -90,7 +127,7 @@ interface ActivitySession {
   usage: ActivityUsage[];
 }
 
-type SignalKind = 'repeated-command' | 'failing-tool' | 'retried' | 'throwaway-script' | 'reread-file';
+type SignalKind = 'repeated-command' | 'failing-tool' | 'retried' | 'throwaway-script' | 'reread-file' | 'large-output';
 
 /** Something the actions say by themselves, with no model: an observation, not a verdict. */
 interface ActivitySignal {
@@ -137,6 +174,10 @@ interface ActivityOverview {
   /** Empty, as `reviews`, when the review is off. */
   signals: ActivitySignal[];
   reviews: ActivityReview[];
+  /** Absent, as `outputSignals`, when the project does not keep the size of the answers, and from a computer that cannot. */
+  largest?: ActivityLargeOutput[];
+  /** The signals of large answers, apart from `signals`; empty when the review is off. */
+  outputSignals?: ActivitySignal[];
 }
 
 interface ActivitySearch {
@@ -144,6 +185,8 @@ interface ActivitySearch {
   tool?: string;
   state?: ActionState;
   sessionId?: string;
+  /** The subagents of one type; or MAIN_AGENT, or UNTYPED_AGENT (activity-text.ts). */
+  agentType?: string;
   /** The actions a signal was counted from. */
   signal?: Pick<ActivitySignal, 'kind' | 'subject'>;
   /** ISO times: from the first, up to the second (not included). */
@@ -158,6 +201,11 @@ interface ActivityPage {
   /** A session's from its first; everything else the newest first. */
   actions: ActivityAction[];
   more: boolean;
+  /**
+   * With a first page: the subagents' actions in its sessions and times, by type, whatever else was asked. Empty when no subagent did
+   * anything; absent from a computer that cannot search by `agentType`.
+   */
+  agents?: ActivityAgentCount[];
   /** The titles of their sessions, by id: a search finds sessions the overview does not list. */
   titles?: Record<string, string>;
 }
@@ -172,6 +220,6 @@ interface HistoryRequest {
 }
 
 export type {
-  ActionState, ActivityAction, ActivityCommand, ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings,
+  ActionState, ActivityAction, ActivityAgent, ActivityAgentCount, ActivityCommand, ActivityLargeOutput, ActivityMemory, ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings,
   ActivitySignal, ActivityTokens, ActivityTool, ActivityTotals, ActivityUsage, ActivityUse, ActivityWeek, HistoryRequest, HistorySection, SignalKind,
 };

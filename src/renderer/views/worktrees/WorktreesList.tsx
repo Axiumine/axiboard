@@ -16,6 +16,7 @@ import type {
   LiveSession, Worktree, WorktreeRepo, WorktreesProject, WorktreesState, WtEnv, WtListGroup, WtListRow, WtNotice,
 } from './worktrees-list';
 import { usePainter } from '../../theme/react';
+import { wtIsHg } from './worktrees-vcs';
 
 /** The buttons of the list, by their data-act. */
 export type WtAction = 'running' | 'session' | 'changes' | 'open' | 'more' | 'toggle' | 'repo-new' | 'repo-more' | 'attach-folder' | 'show-all' | 'dismiss';
@@ -216,7 +217,7 @@ export function WorktreesList({ project, state, env = {}, onAction, onContextMen
     return (
       <div className="git-empty-state">
         <div className="git-empty-title">No repositories in this project</div>
-        <div>Attach a folder that is a git repository, or holds some, to manage its worktrees here.</div>
+        <div>{`Attach a folder that is a ${wtIsHg(project?.id) ? 'Mercurial' : 'git'} repository, or holds some, to manage its worktrees here.`}</div>
         <button type="button" className="ws-btn ws-btn--sm" data-act="attach-folder" onClick={event => onAction?.('attach-folder', {}, event)}>
           <SvgIcon html={PICONS.plus(11)} /><span>Attach folder</span>
         </button>

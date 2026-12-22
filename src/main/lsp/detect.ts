@@ -29,7 +29,7 @@ const MAX_WALK_MS = 3000;
 // Folders read between two turns of the event loop.
 const DIRS_PER_SLICE = 50;
 export const SKIP_DIRS = new Set([
-  '.git', 'node_modules', 'vendor', 'dist', 'build', 'out', 'target', '.venv', 'venv', '__pycache__',
+  '.git', '.hg', 'node_modules', 'vendor', 'dist', 'build', 'out', 'target', '.venv', 'venv', '__pycache__',
   'Pods', '.next', '.nuxt', '.gradle', '.idea', '.vscode', 'bin', 'obj', '.dart_tool', '_build', 'deps', '.terraform',
 ]);
 

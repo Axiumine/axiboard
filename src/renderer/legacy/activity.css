@@ -42,6 +42,7 @@ ul.ac-card, .ac-card { list-style: none; margin: 0; padding: 4px 0; }
   background: var(--axc-plain-18181f); border: 1px solid var(--axc-border-ffffff0f); border-radius: 10px; min-width: 0;
 }
 ul.ac-card { padding: 4px 0; }
+.ac-card > .ac-action-list, .ac-card > .ac-note { padding-inline: 14px; }
 
 /* --- Signals and reviews --- */
 .ac-signal-list > li + li, .ac-review-list > li + li { border-top: 1px solid var(--axc-border-ffffff0d); }
@@ -92,6 +93,7 @@ ul.ac-card { padding: 4px 0; }
 .ac-row-bar { flex: 0 0 70px; height: 4px; border-radius: 2px; background: var(--axc-plain-ffffff0f); overflow: hidden; }
 .ac-row-bar > span { display: block; height: 100%; background: rgb(from var(--accent) r g b / 0.6); }
 .ac-row-num { flex: 0 0 auto; min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: var(--axc-plain-9090a8); white-space: nowrap; }
+.ac-row-output { min-width: 76px; }
 .ac-row-num.is-error, .is-error { color: var(--axc-plain-e36a78); }
 
 /* --- Sessions and their timelines --- */
@@ -114,6 +116,9 @@ ul.ac-card { padding: 4px 0; }
 .ac-timeline { padding: 4px 14px 10px 34px; display: flex; flex-direction: column; gap: 4px; background: var(--axc-plain-ffffff05); }
 .ac-timeline-bar, .ac-search-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ac-timeline-bar { padding-top: 4px; }
+.ac-agents { display: flex; flex-wrap: wrap; gap: 4px; }
+.ac-agent { padding: 2px 9px; border: 0; border-radius: 10px; font: inherit; font-size: 11.5px; color: var(--axc-plain-a8a8bc); background: var(--axc-plain-ffffff0f); cursor: pointer; }
+.ac-agent[aria-pressed="true"] { background: rgb(from var(--accent) r g b / 0.16); color: var(--axc-plain-e0e0f0); }
 
 /* --- Actions --- */
 .ac-actions { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -123,8 +128,11 @@ ul.ac-card { padding: 4px 0; }
 .ac-action + .ac-action { border-top: 1px solid var(--axc-border-ffffff0d); }
 .ac-action-time { flex: 0 0 auto; min-width: 58px; font-variant-numeric: tabular-nums; color: var(--axc-plain-7a7a90); white-space: nowrap; }
 .ac-action-duration { min-width: 56px; text-align: right; }
-.ac-action-tool { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-d0d0e0); font-weight: 600; }
-.ac-sub { padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--axc-plain-a8a8bc); background: var(--axc-plain-ffffff0f); }
+.ac-action-size { min-width: 76px; text-align: right; }
+.ac-action-tool { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; width: 130px; overflow: hidden; white-space: nowrap; color: var(--axc-plain-d0d0e0); font-weight: 600; }
+.ac-card > .ac-action-list .ac-action-tool { width: 200px; }
+.ac-action-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ac-sub { padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--axc-plain-a8a8bc); background: var(--axc-plain-ffffff0f); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ac-action-target { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 11.5px; }
 .ac-copy { opacity: 0; transition: opacity 0.12s; }
 .ac-action:hover .ac-copy, .ac-copy:focus-visible { opacity: 1; }

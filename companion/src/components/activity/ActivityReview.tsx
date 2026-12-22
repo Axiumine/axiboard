@@ -7,7 +7,7 @@ import { REVIEW_CONFIRM, conversationOpens, reviewRow, type PickedSignal } from 
 import { reviewActivity } from '@/activity/queries';
 import type { Project } from '@/projects/model';
 import { useOpenSession } from '@/projects/open-session';
-import { signalText } from '@axiboard/shared/activity-text';
+import { allSignals, signalText } from '@axiboard/shared/activity-text';
 import type { ActivityOverview } from '@axiboard/shared/activity-types';
 import { Section } from '../project/Section';
 import { ActivityButton, Empty, Line, Note, activityStyles } from './ActivityParts';
@@ -16,7 +16,8 @@ import { ActivityButton, Empty, Line, Note, activityStyles } from './ActivityPar
 export function ActivityReview({ project, overview, onSignal }: { project: Project; overview: ActivityOverview; onSignal: (signal: PickedSignal) => void }) {
   const openSession = useOpenSession();
   const [busy, setBusy] = useState(false);
-  const { signals, reviews } = overview;
+  const { reviews } = overview;
+  const signals = allSignals(overview);
 
   const start = async () => {
     setBusy(true);

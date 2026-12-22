@@ -33,9 +33,9 @@ test('a call is kept when its answer comes, with how it ended', () => {
   ], { agent: 'sub' });
   assert.deepEqual(found, [
     { kind: 'call', id: 'c1', at: T(1), agent: 'sub', tool: 'Bash', targets: ['ls -la'] },
-    { kind: 'result', id: 'c1', at: T(3), state: 'ok' },
+    { kind: 'result', id: 'c1', at: T(3), state: 'ok', outputChars: 18 },
     { kind: 'call', id: 'c2', at: T(4), agent: 'sub', tool: 'Bash', targets: ['make'] },
-    { kind: 'result', id: 'c2', at: T(5), state: 'error' },
+    { kind: 'result', id: 'c2', at: T(5), state: 'error', outputChars: 30 },
   ]);
 });
 
@@ -103,7 +103,7 @@ test('what an item completed is told, and replaces the call that waits for the s
     { kind: 'call', id: 'i1', at: T(4), agent: null, tool: 'Bash', targets: ['ls'] },
     { kind: 'result', id: 'i1', at: T(5), state: 'ok', durationMs: 1500 },
     { kind: 'call', id: 'm1', at: T(3), agent: null, tool: 'Grep', targets: ['x'] },
-    { kind: 'result', id: 'm1', at: T(6), state: 'ok' },
+    { kind: 'result', id: 'm1', at: T(6), state: 'ok', outputChars: 2 },
   ]);
   assert.deepEqual(state.waiting, []);
 });

@@ -10,6 +10,7 @@ import type { IpcMainInvokeEvent } from 'electron';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import { isRecord } from './events';
 import { historyText, type HistoryDeps, type HistoryProject } from './history';
+import { registerMemory } from './memory-ipc';
 import { startReview, type ReviewDeps } from './review';
 import type { ActivityService } from './service';
 import { isSignalKind } from './signal-kinds';
@@ -66,7 +67,7 @@ function given<T extends object>(fields: { [K in keyof T]: T[K] | undefined }): 
 export function searchOf(raw: unknown): ActivitySearch {
   const asked = isRecord(raw) ? raw : {};
   return given<ActivitySearch>({
-    text: textIn(asked.text), tool: textIn(asked.tool), sessionId: textIn(asked.sessionId),
+    text: textIn(asked.text), tool: textIn(asked.tool), sessionId: textIn(asked.sessionId), agentType: textIn(asked.agentType),
     state: isState(asked.state) ? asked.state : undefined, signal: signalIn(asked.signal),
     since: timeOf(asked.since), until: timeOf(asked.until), after: countIn(asked.after), limit: countIn(asked.limit),
   });
@@ -121,6 +122,7 @@ export function registerActivity(ipcMain: IpcMainLike, { guarded, guardedEvent }
     if (!('error' in started)) deps.changed(id);
     return started;
   })));
+  registerMemory(ipcMain, { guarded }, deps);
   ipcMain.handle('download-history', guardedEvent((event: IpcMainInvokeEvent, projectId: unknown, raw: unknown) => forProject(projectId, (project) => {
     const request = historyOf(raw);
     return request.sections.length ? downloadHistory(deps, event, { project, request }) : NOTHING_CHOSEN;

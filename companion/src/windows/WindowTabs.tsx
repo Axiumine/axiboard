@@ -2,19 +2,22 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { PROJECT_TABS } from '@/projects/tabs';
+import { useProjectVcs } from '@/git/vcs';
+import { PROJECT_TABS, vcsTabShown } from '@/projects/tabs';
 import { chrome, colors } from '@/theme';
 import { WINDOW_TABS, type WindowTab } from './window-spec';
 
 /**
  * The other tabs of a project, in the header of its window: choosing one
  * shows it in this window (the window's native title keeps the tab it was
- * opened with). Not Session: its terminal stays in the main window.
+ * opened with). Not Session: its terminal stays in the main window. Git and
+ * Mercurial each when the project has a repository of theirs.
  */
-export function WindowTabs({ active, onChange }: { active: WindowTab; onChange: (tab: WindowTab) => void }) {
+export function WindowTabs({ projectId, active, onChange }: { projectId: string; active: WindowTab; onChange: (tab: WindowTab) => void }) {
+  const vcs = useProjectVcs(projectId);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row} accessibilityRole="tablist">
-      {WINDOW_TABS.map((key) => {
+      {WINDOW_TABS.filter((key) => vcsTabShown(key, vcs)).map((key) => {
         const selected = key === active;
         const label = PROJECT_TABS.find((t) => t.key === key)?.label ?? key;
         return (

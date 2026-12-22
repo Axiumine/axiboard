@@ -13,7 +13,7 @@ const at = (hour: number, minute = 0, second = 0): string => new Date(2026, 2, 2
 
 const action = (over: Partial<ActivityAction> = {}): ActivityAction => ({ id: 1, sessionId: 's1', agent: null, callId: 'c1', at: at(14, 3, 9), tool: 'Bash', target: 'npm test', state: 'ok', durationMs: 1500, ...over });
 const usage = (over: Partial<ActivityUsage> = {}): ActivityUsage => ({ model: 'model-a', input: 1200, output: 800, cacheRead: 50_000, cacheWrite: 2000, responses: 12, costUsd: 1.5, ...over });
-const settings = (over: Partial<ActivitySettings> = {}): ActivitySettings => ({ index: true, cost: true, view: true, review: true, ...over });
+const settings = (over: Partial<ActivitySettings> = {}): ActivitySettings => ({ index: true, cost: true, output: true, view: true, review: true, ...over });
 
 describe('the periods', () => {
   it('reads a period, and opens on 30 days for anything else', () => {
@@ -146,8 +146,16 @@ describe('an action', () => {
 
   it('names the tool of an MCP server as the desktop does, leaves out a target that is not there and says which subagent did it', () => {
     const row = actionRow(action({ tool: 'mcp__demo__read_it', target: '', agent: 'reviewer', state: 'error', durationMs: 20 }));
-    expect(row).toEqual(expect.objectContaining({ tool: 'demo: read_it', target: '', agent: 'reviewer' }));
+    expect(row).toEqual(expect.objectContaining({ tool: 'demo: read_it', target: '', agent: 'subagent reviewer' }));
     expect(row.label).toBe('14:03:09 demo: read_it, failed, 20 ms, by subagent reviewer');
+  });
+
+  it('marks a subagent by its type, and by its id while the type is not known', () => {
+    const typed = actionRow(action({ agent: 'a1', subagent: { type: 'Explore', task: 'Find the parser', model: null } }));
+    expect(typed.agent).toBe('Explore');
+    expect(typed.label).toMatch(/, by subagent Explore$/);
+    expect(actionRow(action({ agent: 'a1', subagent: { type: null, task: 'x', model: null } })).agent).toBe('subagent a1');
+    expect(actionRow(action()).agent).toBeNull();
   });
 
   it('has no hour or day for a time that is not one', () => {
@@ -175,6 +183,13 @@ describe('the pages of actions', () => {
   it('ask for a session from its first action, only the errors when wanted, and the next page after an action', () => {
     expect(timelineSearch('s1', false)).toEqual({ sessionId: 's1', limit: 50 });
     expect(timelineSearch('s1', true, 9)).toEqual({ sessionId: 's1', limit: 50, state: 'error', after: 9 });
+  });
+
+  it('ask for one agent only when one is picked, so a computer that cannot search by agent is never sent the field', () => {
+    expect(timelineSearch('s1', false, undefined, 'Explore')).toEqual({ sessionId: 's1', limit: 50, agentType: 'Explore' });
+    expect(timelineSearch('s1', false, undefined, '')).toEqual({ sessionId: 's1', limit: 50 });
+    expect(actionSearch({ text: '', errorsOnly: false, agent: ':main' })).toEqual({ limit: 50, agentType: ':main' });
+    expect(actionSearch({ text: '', errorsOnly: false, agent: '' })).toEqual({ limit: 50 });
   });
 
   it('ask for a search with its words trimmed and cut, its errors and its period, and leave out what is not given', () => {
@@ -225,12 +240,21 @@ describe('a review', () => {
 });
 
 describe('the settings', () => {
-  it('list the four switches of the desktop, in its order', () => {
-    expect(settingRows(settings()).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([['index', true, false], ['cost', true, false], ['view', true, false], ['review', true, false]]);
+  it('list the switches of the desktop, in its order', () => {
+    expect(settingRows(settings()).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([['index', true, false], ['cost', true, false], ['output', true, false], ['view', true, false], ['review', true, false]]);
   });
 
-  it('shut the other three while the index is off', () => {
-    expect(settingRows(settings({ index: false, review: false })).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([['index', false, false], ['cost', true, true], ['view', true, true], ['review', false, true]]);
+  it('shut the other four while the index is off', () => {
+    expect(settingRows(settings({ index: false, review: false })).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([['index', false, false], ['cost', true, true], ['output', true, true], ['view', true, true], ['review', false, true]]);
+  });
+
+  it('leave out the switch an older computer does not have', () => {
+    const older = { index: true, cost: true, view: true, review: true };
+    expect(settingRows(older).map(({ use }) => use)).toEqual(['index', 'cost', 'view', 'review']);
+  });
+
+  it('leave out the memory updates, which only the computer has buttons for', () => {
+    expect(settingRows(settings({ memory: true })).map(({ use }) => use)).toEqual(['index', 'cost', 'output', 'view', 'review']);
   });
 
   it('ask only before the index is turned off, which deletes what is kept', () => {

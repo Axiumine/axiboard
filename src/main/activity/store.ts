@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The activity of the agents in the database: which transcripts were read and up
-// to where, the actions and the tokens found in them, what a project turned off,
-// and the reviews of the harness. The tables are its own, made when the store is
+// to where, the actions and the tokens found in them, what a project switched,
+// the reviews of the harness, and which session continues which. The tables are its own, made when the store is
 // built. The indexing worker writes what it reads (scan.ts); the main process
 // reads it (queries.ts). A transcript that Claude Code has deleted since keeps
 // its actions here.
 import type Database from 'better-sqlite3';
-import type { ActivitySettings, ActivityUse } from '../../../shared/src/activity-types';
-import type { ActivityEvent, CallEvent, ResultEvent, UsageEvent } from './events';
+import type { ActivityAgent, ActivitySettings, ActivityUse } from '../../../shared/src/activity-types';
+import type { ActivityEvent, CallEvent, OutputEvent, ResultEvent, UsageEvent } from './events';
 import { costOf, costOfMore } from './pricing';
 import { COMMANDS, gistOf } from './targets';
 import { present } from '../../common/present';
@@ -49,7 +49,16 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS activity_actions_session ON activity_actions (sessionId, at);
   CREATE INDEX IF NOT EXISTS activity_actions_call ON activity_actions (fileId, callId);
-  CREATE INDEX IF NOT EXISTS activity_actions_sum ON activity_actions (sessionId, tool, at, state, agent, gist);
+  -- The subagents are counted with every first page of a search, in the main process: from this index alone.
+  CREATE INDEX IF NOT EXISTS activity_actions_agents ON activity_actions (sessionId, at, agent, state) WHERE agent IS NOT NULL;
+  CREATE TABLE IF NOT EXISTS activity_agents (
+    sessionId TEXT NOT NULL,
+    agent TEXT NOT NULL,
+    type TEXT,
+    task TEXT,
+    model TEXT,
+    PRIMARY KEY (sessionId, agent)
+  );
   CREATE TABLE IF NOT EXISTS activity_usage (
     fileId INTEGER NOT NULL,
     sessionId TEXT NOT NULL,
@@ -64,6 +73,7 @@ const SCHEMA = `
     PRIMARY KEY (fileId, model, day)
   );
   CREATE INDEX IF NOT EXISTS activity_usage_session ON activity_usage (sessionId, day);
+  -- A row turns a use off; for 'memory', which is off until the user wants it, a row turns it on.
   CREATE TABLE IF NOT EXISTS activity_off (
     projectId TEXT NOT NULL,
     use TEXT NOT NULL,
@@ -77,9 +87,29 @@ const SCHEMA = `
     scope TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS activity_reviews_project ON activity_reviews (projectId, at);
+  -- A session that continues another one may read it (manage/read-scope.ts).
+  CREATE TABLE IF NOT EXISTS session_handoffs (
+    sessionId TEXT NOT NULL,
+    fromSessionId TEXT NOT NULL,
+    projectId TEXT,
+    title TEXT NOT NULL,
+    at TEXT NOT NULL,
+    PRIMARY KEY (sessionId, fromSessionId)
+  );
   CREATE TABLE IF NOT EXISTS activity_gone (sessionId TEXT PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS activity_since (projectId TEXT PRIMARY KEY, since TEXT NOT NULL);
 `;
+
+/**
+ * The size of each answer, added to the databases of before. The index the totals are read from holds it, and takes the
+ * place of the one without it.
+ */
+function addOutputSizes(db: Database.Database): void {
+  const columns = db.prepare<[], { name: string }>('PRAGMA table_info(activity_actions)').all();
+  if (!columns.some(({ name }) => name === 'outputChars')) db.exec('ALTER TABLE activity_actions ADD COLUMN outputChars INTEGER');
+  db.exec(`CREATE INDEX IF NOT EXISTS activity_actions_sizes ON activity_actions (sessionId, tool, at, state, agent, gist, outputChars);
+    DROP INDEX IF EXISTS activity_actions_sum`);
+}
 
 /** A transcript, or a session of OpenCode's database, as far as it was read. */
 export interface FileCursor {
@@ -112,13 +142,61 @@ export interface SavedReview {
   scope: { sessionIds: string[]; until: string };
 }
 
-const USES: readonly ActivityUse[] = ['index', 'cost', 'view', 'review'];
+/** A session that continues another: it may read that one. */
+export interface Handoff {
+  sessionId: string;
+  fromSessionId: string;
+  /** The project of the one it continues, which it is deleted with; null outside any. */
+  projectId: string | null;
+  /** The title of the one it continues, masked. */
+  title: string;
+  at: string;
+}
+
+const USES: readonly ActivityUse[] = ['index', 'cost', 'output', 'view', 'review', 'memory'];
 export const isActivityUse = (value: unknown): value is ActivityUse => USES.some(use => use === value);
 
 /** The day of an ISO time where the user is, YYYY-MM-DD. */
 export function dayOf(at: string): string {
   const date = new Date(at);
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+}
+
+function prepareAgents(db: Database.Database) {
+  return {
+    // Only with actions: what the user deleted of the past does not come back with its subagents.
+    agent: db.prepare<[Record<string, unknown>]>(`
+      INSERT INTO activity_agents (sessionId, agent, type, task, model)
+      SELECT @sessionId, @agent, @type, @task, @model WHERE EXISTS (SELECT 1 FROM activity_actions WHERE sessionId = @sessionId AND agent = @agent)
+      ON CONFLICT(sessionId, agent) DO UPDATE SET type = COALESCE(@type, type), task = COALESCE(@task, task), model = COALESCE(@model, model)`),
+    dropAgents: db.prepare<[string]>('DELETE FROM activity_agents WHERE sessionId = ?'),
+  };
+}
+
+function prepareSizes(db: Database.Database) {
+  return {
+    // On one action of the call: a patch of three files gave one answer.
+    size: db.prepare<[Record<string, unknown>]>(`
+      UPDATE activity_actions SET outputChars = @outputChars
+      WHERE id = (SELECT MIN(id) FROM activity_actions WHERE fileId = @fileId AND callId = @callId)`),
+    dropSizes: db.prepare<[string]>('UPDATE activity_actions SET outputChars = NULL WHERE sessionId = ? AND outputChars IS NOT NULL'),
+  };
+}
+
+function prepareHandoffs(db: Database.Database) {
+  return {
+    addHandoff: db.prepare<[Record<string, unknown>]>(`
+      INSERT OR REPLACE INTO session_handoffs (sessionId, fromSessionId, projectId, title, at)
+      VALUES (@sessionId, @fromSessionId, @projectId, @title, @at)`),
+    continuedFrom: db.prepare<[string], { fromSessionId: string }>('SELECT fromSessionId FROM session_handoffs WHERE sessionId = ? ORDER BY rowid'),
+    handoffs: db.prepare<[], Handoff>('SELECT sessionId, fromSessionId, projectId, title, at FROM session_handoffs ORDER BY rowid'),
+    copyHandoffs: db.prepare<[string, string]>(`
+      INSERT OR IGNORE INTO session_handoffs (sessionId, fromSessionId, projectId, title, at)
+      SELECT ?, fromSessionId, projectId, title, at FROM session_handoffs WHERE sessionId = ? ORDER BY rowid`),
+    copyHandoffsOf: db.prepare<[string, string]>(`
+      INSERT OR IGNORE INTO session_handoffs (sessionId, fromSessionId, projectId, title, at)
+      SELECT sessionId, ?, projectId, title, at FROM session_handoffs WHERE fromSessionId = ? ORDER BY rowid`),
+  };
 }
 
 function prepareAll(db: Database.Database) {
@@ -136,6 +214,9 @@ function prepareAll(db: Database.Database) {
     dropUsage: db.prepare<[number]>('DELETE FROM activity_usage WHERE fileId = ?'),
     filesOf: db.prepare<[string], { id: number }>('SELECT id FROM activity_files WHERE sessionId = ?'),
     dropSession: db.prepare<[string]>('DELETE FROM activity_sessions WHERE sessionId = ?'),
+    ...prepareAgents(db),
+    ...prepareHandoffs(db),
+    ...prepareSizes(db),
     session: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_sessions (sessionId, cli, projectPath, title, startedAt, endedAt)
       VALUES (@sessionId, @cli, @projectPath, @title, @from, @to)
@@ -173,13 +254,17 @@ type Statements = ReturnType<typeof prepareAll>;
 
 export class ActivityStore {
   readonly #stmts: Statements;
-  readonly #commit: (file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]) => void;
+  readonly #commit: (file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[], subagent: ActivityAgent | null) => void;
   readonly #forget: (sessionIds: readonly string[]) => void;
 
   constructor(db: Database.Database) {
     db.exec(SCHEMA);
+    addOutputSizes(db);
     this.#stmts = prepareAll(db);
-    this.#commit = db.transaction((file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]) => { this.#write(file, facts, events); });
+    this.#commit = db.transaction((file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[], subagent: ActivityAgent | null) => {
+      this.#write(file, facts, events);
+      if (subagent) this.#stmts.agent.run({ sessionId: file.sessionId, agent: file.agent, ...subagent });
+    });
     this.#forget = db.transaction((sessionIds: readonly string[]) => { for (const id of sessionIds) this.#forgetSession(id); });
   }
 
@@ -201,8 +286,8 @@ export class ActivityStore {
   }
 
   /** What was found in a part of a transcript, and where the next part starts: all of it or none. */
-  commit(file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]): void {
-    this.#commit(file, facts, events);
+  commit(file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[], subagent: ActivityAgent | null = null): void {
+    this.#commit(file, facts, events, subagent);
   }
 
   /** The session a subagent's transcript was filed under, when it was read. */
@@ -220,6 +305,11 @@ export class ActivityStore {
     this.#forget(sessionIds);
   }
 
+  /** Deletes the sizes of the answers of some sessions; the actions stay. */
+  dropSizes(sessionIds: readonly string[]): void {
+    for (const id of sessionIds) this.#stmts.dropSizes.run(id);
+  }
+
   #dropFile(id: number): void {
     this.#stmts.dropActions.run(id);
     this.#stmts.dropUsage.run(id);
@@ -228,6 +318,7 @@ export class ActivityStore {
 
   #forgetSession(sessionId: string): void {
     for (const { id } of this.#stmts.filesOf.all(sessionId)) this.#dropFile(id);
+    this.#stmts.dropAgents.run(sessionId);
     this.#stmts.dropSession.run(sessionId);
   }
 
@@ -236,6 +327,7 @@ export class ActivityStore {
     const { calls, answers } = this.#copiesIn(where, events);
     for (const event of events) {
       if (event.kind === 'result') this.#writeResult(file.id, event);
+      else if (event.kind === 'output') this.#writeSize(file.id, event);
       else if (event.kind === 'usage') { if (!answers.has(event.answer)) this.#writeUsage(where, event); }
       else if (!calls.has(event)) this.#writeCall(where, event);
     }
@@ -259,8 +351,14 @@ export class ActivityStore {
     for (const target of targets) this.#stmts.call.run({ ...where, agent, callId: id, at, tool, target, gist: COMMANDS.has(tool) ? gistOf(target) : null });
   }
 
-  #writeResult(fileId: number, { id, at, state, durationMs }: ResultEvent): void {
+  #writeResult(fileId: number, event: ResultEvent): void {
+    const { id, at, state, durationMs } = event;
     this.#stmts.result.run({ fileId, callId: id, at, state, durationMs: durationMs ?? null });
+    this.#writeSize(fileId, event);
+  }
+
+  #writeSize(fileId: number, { id, outputChars }: ResultEvent | OutputEvent): void {
+    if (typeof outputChars === 'number') this.#stmts.size.run({ fileId, callId: id, outputChars });
   }
 
   #writeUsage(where: { fileId: number; sessionId: string }, { at, model, tokens, responses, costUsd, fast, before }: UsageEvent): void {
@@ -284,11 +382,12 @@ export class ActivityStore {
   /** What a project shows: nothing works without the index. */
   settings(projectId: string): ActivitySettings {
     const off = this.turnedOff().get(projectId) ?? new Set<string>();
-    return { index: !off.has('index'), cost: !off.has('cost'), view: !off.has('view'), review: !off.has('review') };
+    return { index: !off.has('index'), cost: !off.has('cost'), output: !off.has('output'), view: !off.has('view'), review: !off.has('review'), memory: off.has('memory') };
   }
 
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): void {
-    if (value === 'on') this.#stmts.turnOn.run(projectId, use);
+    // A row says the use is not as it starts: on for every one but `memory`.
+    if ((value === 'on') === (use !== 'memory')) this.#stmts.turnOn.run(projectId, use);
     else this.#stmts.turnOff.run(projectId, use);
   }
 
@@ -316,6 +415,36 @@ export class ActivityStore {
   /** Codex and OpenCode give a session its id after it has started. */
   rekeyReview(oldId: string, newId: string): void {
     this.#stmts.rekeyReview.run(newId, oldId);
+  }
+
+  // --- The sessions that continue another ---
+
+  addHandoff(handoff: Handoff): void {
+    this.#stmts.addHandoff.run({ ...handoff });
+  }
+
+  /** The sessions a session continues, which it may read; none for most. */
+  continuedFrom(sessionId: string): string[] {
+    return this.#stmts.continuedFrom.all(sessionId).map(({ fromSessionId }) => fromSessionId);
+  }
+
+  /** Every link, the oldest first. */
+  handoffs(): Handoff[] {
+    return this.#stmts.handoffs.all();
+  }
+
+  /** A fork carries what its source continues. Whether there was any. */
+  copyHandoffs(fromId: string, toId: string): boolean {
+    return this.#stmts.copyHandoffs.run(toId, fromId).changes > 0;
+  }
+
+  /**
+   * A session took another id, either side of a link. The links under the old id stay: its transcript is still
+   * there, and what names it by that id must go on reading it. Whether there was a link.
+   */
+  changeHandoffId(oldId: string, newId: string): boolean {
+    const continuing = this.copyHandoffs(oldId, newId);
+    return this.#stmts.copyHandoffsOf.run(newId, oldId).changes > 0 || continuing;
   }
 
   /** The reviews of a project, the newest first. */

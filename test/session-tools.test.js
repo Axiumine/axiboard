@@ -418,7 +418,7 @@ printf '%s\\0' "$@"
       protocol: { handle: quiet }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: quiet,
       webPage: { setupWebPages: quiet }, electronSession: {}, shell: {}, clipboard: {}, Menu: {},
       buildMenu: quiet, openLaunchFiles: quiet, initializeHiddenProjectTimestamps: quiet, startHarnessWatchers: quiet, ...require(P.file('src/main/app/steps.ts')),
-      watchPages: quiet, scheduleClock: { start: quiet }, importLegacySchedules: quiet, sweepCodeGraphsLater: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, appUpdates: { start: quiet }, factory: { start: quiet, stop: quiet }, stopsWithTheApp: session => !session.exited && !session.pty?.detach,
+      watchPages: quiet, scheduleClock: { start: quiet, stop: quiet }, importLegacySchedules: quiet, sweepCodeGraphsLater: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, appUpdates: { start: quiet }, factory: { start: quiet, stop: quiet }, stopsWithTheApp: session => !session.exited && !session.pty?.detach,
       unsavedClose: { mayQuit: () => true, hold: quiet }, appIsQuitting: false,
       remoteTunnels: { stop: quiet }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
       taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(),
@@ -2415,10 +2415,9 @@ inApp("with the command guard on, a Claude session that another one starts gets 
   const rules = path.join(mcpDir, 'forbid.txt');
   assert.equal(fs.readFileSync(rules, 'utf8'), 'example +command', 'the rules of the setting');
   const settings = JSON.parse(claude.cli[claude.cli.indexOf('--settings') + 1]);
-  assert.deepEqual(settings, { hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{
-    type: 'command',
-    command: `ELECTRON_RUN_AS_NODE=1 "${process.execPath}" "${path.join(process.cwd(), 'agent-guard.js')}" "${rules}"`,
-  }] }] } });
+  const [{ matcher, hooks: [hook] }] = settings.hooks.PreToolUse;
+  assert.equal(matcher, 'Bash|PowerShell');
+  assert.equal(hook.command, `ELECTRON_RUN_AS_NODE=1 "${process.execPath}" "${path.join(process.cwd(), 'agent-guard.js')}" "${rules}"`);
   assert.deepEqual(claude.input.settings, settings);
   // Apart from it, the same start as with the guard off.
   const { settings: _hook, ...input } = claude.input;

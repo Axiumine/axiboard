@@ -52,7 +52,7 @@ function busy() {
 }
 
 test('the sections the project shows: the index off leaves only the PRD and the legend, a use off leaves its own out', () => {
-  const settings = (extra = {}) => ({ index: true, cost: true, view: true, review: true, ...extra });
+  const settings = (extra = {}) => ({ index: true, cost: true, output: true, view: true, review: true, ...extra });
   assert.deepEqual([...allowedSections(ALL, settings())], ALL);
   assert.deepEqual([...allowedSections(ALL, settings({ index: false }))], ['prd', 'legend']);
   assert.deepEqual([...allowedSections(ALL, settings({ review: false }))], ALL.filter(id => id !== 'signals' && id !== 'reviews'));

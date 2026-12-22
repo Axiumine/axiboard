@@ -755,6 +755,12 @@
           ]
         },
         {
+          "method": "onChatInsertRequest",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onPromptImproverSettingsChanged",
           "args": [
             "[fn]"
@@ -796,6 +802,12 @@
         },
         {
           "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"
           ]
@@ -904,6 +916,12 @@
         },
         {
           "method": "onCliSubagentState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionContext",
           "args": [
             "[fn]"
           ]
@@ -1056,6 +1074,16 @@
         },
         {
           "method": "getCommandCatalogClis",
+          "args": []
+        },
+        {
+          "method": "onHandoffsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getHandoffs",
           "args": []
         },
         {

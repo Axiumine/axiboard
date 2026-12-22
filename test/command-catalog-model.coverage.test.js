@@ -131,6 +131,9 @@ test('the state of the session may add a line to a pick', () => {
 test('a pick goes in front of a draft, or at the end of a shell line', () => {
   assert.equal(M.applyToDraft('/old some words', '/new '), '/new some words');
   assert.equal(M.applyToDraft('$old', '$new '), '$new ');
+  assert.equal(M.applyToDraft('/', '/new '), '/new ');
+  assert.equal(M.applyToDraft('/etc/hosts is wrong', '/new '), '/new /etc/hosts is wrong');
+  assert.equal(M.applyToDraft('$HOME/x is gone', '/new '), '/new $HOME/x is gone');
   assert.equal(M.applyToDraft('plain text', '/x '), '/x plain text');
   assert.equal(M.applyToDraft(undefined, '/x '), '/x ');
   assert.equal(M.appendToLine('', '--model '), '--model ');

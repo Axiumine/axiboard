@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The "Activity" group of the project's Settings tab: what the project keeps of its agents' work, as four switches that save at
-// once, and the download of its history. Without the index there is nothing to show, so the other three are off and say why; the
+// The "Activity" group of the project's Settings tab: what the project keeps of its agents' work, as switches that save at
+// once (all on until turned off, but the memory updates), and the download of its history. Without the index there is nothing to
+// show, so the others are off and say why; the
 // index is not turned off before the user has said they are sure, since that deletes what is kept.
 import { useState } from 'react';
 import type { ReactElement } from 'react';

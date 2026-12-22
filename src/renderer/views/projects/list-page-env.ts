@@ -14,7 +14,7 @@ import { app, el, responseReadySessions, searchExcluded, sessionMap } from '../.
 import { persistTerminalSession } from '../../terminal/terminal-manager';
 import { showContextMenu } from '../../ui/context-menu';
 import { showPromptDialog } from '../../ui/prompt-dialog';
-import { showNewSessionDialog, showResumeSessionDialog } from '../dialogs/dialogs';
+import { showContinueDialog, showNewSessionDialog, showResumeSessionDialog } from '../dialogs/dialogs';
 import { showNewSessionPopover } from '../dialogs/new-session-popover';
 import { forkSession, launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
 import { openProjectNote } from '../files/note-panel';
@@ -139,6 +139,7 @@ export const pageListEnv: ListEnv = {
   launchTerminalSession: call(() => withReveal('launchTerminalSession', launchTerminalSession)),
   forkSession: call(() => withReveal('forkSession', forkSession)),
   showJsonlViewer: call(() => withReveal('showJsonlViewer', showJsonlViewer)),
+  showContinueDialog: call(() => withReveal('showContinueDialog', showContinueDialog)),
   resolveDefaultSessionOptions: call(() => resolveDefaultSessionOptions),
   // The owners' chains, which the project and session windows wrap (wrapLaunchNewSession, wrapOpenSession).
   launchNewSession: call(() => launchNewSessionChain),

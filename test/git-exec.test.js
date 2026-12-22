@@ -70,6 +70,14 @@ test('a command that only reads and does not answer in time is killed, and the e
   assert.ok(await waitUntil(() => !alive(pid), { timeout: 5000, interval: 10 }), 'the process of the stalled git is gone');
 });
 
+test('what is given as input reaches git, also one that ends before reading it', skipWindows, async () => {
+  fakeGit('cat');
+  assert.equal((await execute(['rev-list', '--stdin'], { input: 'a\nb' })).stdout, 'a\nb');
+  fakeGit('exit 3');
+  const early = await execute(['rev-list', '--stdin'], { input: 'x'.repeat(1 << 20) });
+  assert.equal(early.err.code, 3);
+});
+
 test('a command that runs hooks, talks to a remote or copies a tree is not killed by the limit', skipWindows, async () => {
   fakeGit('sleep 0.3\necho done');
   for (const args of [['commit', '-m', 'x'], ['worktree', 'add', 'p'], ['push'], ['fetch'], ['merge', 'x'], ['clone', 'a', 'b']]) {

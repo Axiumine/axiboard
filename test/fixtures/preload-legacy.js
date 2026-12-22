@@ -198,6 +198,7 @@ contextBridge.exposeInMainWorld('api', {
   getSideAnswers: () => ipcRenderer.invoke('get-side-answers'),
   setSideAnswers: (on) => ipcRenderer.invoke('set-side-answers', on),
   getProjectGitStatus: (id, opts) => ipcRenderer.invoke('get-project-git-status', id, opts),
+  getProjectVcs: (id) => ipcRenderer.invoke('get-project-vcs', id),
   getProjectForges: (id, opts) => ipcRenderer.invoke('get-project-forges', id, opts),
   getProjectGitInfo: (id) => ipcRenderer.invoke('get-project-git-info', id),
   initProjectFolderGit: (id) => ipcRenderer.invoke('init-project-folder-git', id),
@@ -261,6 +262,7 @@ contextBridge.exposeInMainWorld('api', {
   getPullRequestCandidates: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-request-candidates', id, folderPath, opts),
   renderPullRequestMarkdown: (id, folderPath, opts) => ipcRenderer.invoke('render-pull-request-markdown', id, folderPath, opts),
   getPullRequestTexts: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-request-texts', id, folderPath, opts),
+  getOverlappingPulls: (id, folderPath, opts) => ipcRenderer.invoke('get-overlapping-pulls', id, folderPath, opts),
   editPullRequest: (id, folderPath, params) => ipcRenderer.invoke('edit-pull-request', id, folderPath, params),
   // Actions tab (actions.js)
   getActionsWorkflows: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-workflows', id, folderPath, opts),
@@ -364,6 +366,7 @@ contextBridge.exposeInMainWorld('api', {
   deleteSchedule: (id) => ipcRenderer.invoke('delete-schedule', id),
   resolveScheduleLaunch: (id) => ipcRenderer.invoke('resolve-schedule-launch', id),
   getScheduleContext: (spec) => ipcRenderer.invoke('get-schedule-context', spec),
+  testScheduleCheck: (spec) => ipcRenderer.invoke('test-schedule-check', spec),
   onScheduleDue: (callback) => {
     ipcRenderer.on('schedule-due', (_event, launch) => callback(launch));
   },
@@ -379,9 +382,15 @@ contextBridge.exposeInMainWorld('api', {
   openWebWindow: (url, title) => ipcRenderer.invoke('open-web-window', url, title),
   // The terminal's Commands palette for one session, in a window of its own (main.js openCommandsWindow).
   openCommandsWindow: (info) => ipcRenderer.invoke('open-commands-window', info),
+  insertInChat: (sessionId, text, kind) => ipcRenderer.invoke('insert-in-chat', sessionId, text, kind),
+  answerChatInsert: (id, taken) => ipcRenderer.invoke('chat-insert-done', id, taken),
+  onChatInsertRequest: (callback) => {
+    ipcRenderer.on('chat-insert-request', (_event, request) => callback(request));
+  },
 
   // Send (fire-and-forget)
   sendInput: (id, data) => ipcRenderer.send('terminal-input', id, data),
+  savePastedAttachment: (sessionId, name, bytes) => ipcRenderer.invoke('save-pasted-attachment', sessionId, name, bytes),
   resizeTerminal: (id, cols, rows) => ipcRenderer.send('terminal-resize', id, cols, rows),
   closeTerminal: (id) => ipcRenderer.send('close-terminal', id),
   sendTaskInput: (projectPath, label, data) => ipcRenderer.send('task-input', projectPath, label, data),
@@ -408,6 +417,9 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('cli-busy-state', (_event, sessionId, busy) => callback(sessionId, busy));
   },  onCliSubagentState: (callback) => {
     ipcRenderer.on('cli-subagent-state', (_event, sessionId, running) => callback(sessionId, running));
+  },
+  onSessionContext: (callback) => {
+    ipcRenderer.on('session-context', (_event, sessionId, context) => callback(sessionId, context));
   },
 
   onSessionForked: (callback) => {
@@ -658,8 +670,17 @@ contextBridge.exposeInMainWorld('api', {
   saveActivitySetting: (projectId, use, on) => ipcRenderer.invoke('save-activity-setting', projectId, use, on),
   reviewActivity: (projectId) => ipcRenderer.invoke('review-activity', projectId),
   downloadHistory: (projectId, request) => ipcRenderer.invoke('download-history', projectId, request),
+  getActivityMemory: (projectId) => ipcRenderer.invoke('get-activity-memory', projectId),
+  startMemoryUpdate: (projectId) => ipcRenderer.invoke('start-memory-update', projectId),
+  restoreMemory: (projectId, name, hash) => ipcRenderer.invoke('restore-memory', projectId, name, hash),
   onActivityChanged: (callback) => {
     ipcRenderer.on('activity-changed', (_event, projectId) => callback(projectId));
+  },
+  getHandoffs: () => ipcRenderer.invoke('get-handoffs'),
+  planHandoff: (sessionId) => ipcRenderer.invoke('plan-handoff', sessionId),
+  writeHandoff: (sessionId) => ipcRenderer.invoke('write-handoff', sessionId),
+  onHandoffsChanged: (callback) => {
+    ipcRenderer.on('handoffs-changed', () => callback());
   },
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { ACTIVITY_USES, cliLabel, costText, formatCost, formatDuration, formatTokens, shortTarget, times, tokenTotal, toolLabel, weekCost } from '@axiboard/shared/activity-text';
+import { ACTIVITY_USES, UNTYPED_NAME, cliLabel, costText, formatCost, formatDuration, formatTokens, shortTarget, times, tokenTotal, toolLabel, weekCost } from '@axiboard/shared/activity-text';
 import type {
   ActionState, ActivityAction, ActivityOverview, ActivityProgress, ActivitySearch, ActivitySession, ActivitySettings, ActivityUsage, ActivityUse, ActivityWeek,
 } from '@axiboard/shared/activity-types';
@@ -131,11 +131,15 @@ export function whenOf(iso: string): string {
 
 export type ActionRow = { key: string; hour: string; day: string; glyph: string; state: ActionState; tool: string; target: string; duration: string; agent: string | null; label: string };
 
-/** An action as a row: when, what, aimed at what, how it ended and how long it took; the subagent that did it, marked. */
+/**
+ * An action as a row: when, what, aimed at what, how it ended and how long it took; the subagent that did it, marked by its type,
+ * or by its id when the type is not known (as from a computer that does not send types).
+ */
 export function actionRow(action: ActivityAction): ActionRow {
   const tool = toolLabel(action.tool);
   const duration = action.durationMs === null ? '' : formatDuration(action.durationMs);
-  const by = action.agent ? `, by subagent ${action.agent}` : '';
+  const type = action.subagent?.type;
+  const by = action.agent ? `, by ${UNTYPED_NAME} ${type ?? action.agent}` : '';
   return {
     key: String(action.id),
     hour: hourOf(action.at),
@@ -145,7 +149,7 @@ export function actionRow(action: ActivityAction): ActionRow {
     tool,
     target: shortTarget(action.target),
     duration,
-    agent: action.agent,
+    agent: action.agent ? type ?? `${UNTYPED_NAME} ${action.agent}` : null,
     label: `${hourOf(action.at)} ${tool}${action.target ? ` ${action.target}` : ''}, ${STATE_WORDS[action.state]}${duration ? `, ${duration}` : ''}${by}`,
   };
 }
@@ -163,20 +167,24 @@ export function nextAfter(page: { actions: ActivityAction[]; more: boolean }): n
 
 export const PAGE_SIZE = 50;
 
-/** A session's timeline from its first action; only the ones that failed when asked. */
-export function timelineSearch(sessionId: string, errorsOnly: boolean, after?: number): ActivitySearch {
-  return { sessionId, limit: PAGE_SIZE, ...(errorsOnly ? { state: 'error' as const } : {}), ...(after === undefined ? {} : { after }) };
+/** Nothing for everyone: a computer that cannot search by agent refuses the field, and offers no filter to pick one from. */
+const agentAsked = (agent: string | undefined): Pick<ActivitySearch, 'agentType'> => (agent ? { agentType: agent } : {});
+
+/** A session's timeline from its first action; only the ones that failed, or those of one agent, when asked. */
+export function timelineSearch(sessionId: string, errorsOnly: boolean, after?: number, agent?: string): ActivitySearch {
+  return { sessionId, limit: PAGE_SIZE, ...(errorsOnly ? { state: 'error' as const } : {}), ...agentAsked(agent), ...(after === undefined ? {} : { after }) };
 }
 
 export type PickedSignal = NonNullable<ActivitySearch['signal']>;
 
-/** A search in the actions, the newest first: the words (blank ones are none), only the errors, those of a signal, in the period. */
-export function actionSearch({ text, errorsOnly, signal, since, after }: { text: string; errorsOnly: boolean; signal?: PickedSignal | null; since?: string | undefined; after?: number | undefined }): ActivitySearch {
+/** A search in the actions, the newest first: the words (blank ones are none), only the errors, those of an agent or of a signal, in the period. */
+export function actionSearch({ text, errorsOnly, agent, signal, since, after }: { text: string; errorsOnly: boolean; agent?: string; signal?: PickedSignal | null; since?: string | undefined; after?: number | undefined }): ActivitySearch {
   const words = text.trim();
   return {
     limit: PAGE_SIZE,
     ...(words ? { text: words.slice(0, 200) } : {}),
     ...(errorsOnly ? { state: 'error' as const } : {}),
+    ...agentAsked(agent),
     ...(signal ? { signal } : {}),
     ...(since ? { since } : {}),
     ...(after === undefined ? {} : { after }),
@@ -196,9 +204,9 @@ export function conversationOpens(project: Project, sessionId: string): boolean 
   return projectSessions(project).some((session) => session.sessionId === sessionId);
 }
 
-/** The four switches, as the desktop lists them; all but the index are off the page while the index is off. */
+/** The switches the computer has, as the desktop lists them, without the one for the memory updates, whose buttons are only on the computer. All but the index are off while the index is off. */
 export function settingRows(settings: ActivitySettings): { use: ActivityUse; label: string; hint: string; on: boolean; disabled: boolean }[] {
-  return ACTIVITY_USES.map(({ use, label, hint }) => ({ use, label, hint, on: settings[use], disabled: use !== 'index' && !settings.index }));
+  return ACTIVITY_USES.filter(({ use }) => use !== 'memory' && use in settings).map(({ use, label, hint }) => ({ use, label, hint, on: settings[use] === true, disabled: use !== 'index' && !settings.index }));
 }
 
 /** Turning the index off deletes what is kept: it asks first. */

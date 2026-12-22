@@ -159,7 +159,7 @@ function AgentSessionsSection() {
               {SettingsModel.SESSION_READ_CHOICES.map(c => <option key={String(c.value)} value={String(c.value)}>{c.label}</option>)}
             </select>
           </Field>
-          <Field slot="agentSessionsGuard" label="Hold dangerous commands in Claude sessions started by sessions" description="Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.">
+          <Field slot="agentSessionsGuard" label="Hold dangerous commands in Claude sessions started by sessions" description="Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.">
             <Toggle id="sv-agent-sessions-guard" on={!!fieldValue('agentSessionsGuard')} />
           </Field>
           <Field slot="agentSessionsForbid" label="Commands to hold (one regular expression per line; empty for the built-in list)" wide description="Start an exception with !, a comment with #.">
@@ -361,10 +361,10 @@ function AboutSections({ repositoryUrl }: Readonly<{ repositoryUrl: string }>) {
 /** The control of a setting drawn from the catalog: sv-notify-agents for notifyAgents. */
 const controlId = (key: string): string => 'sv-' + key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
 
-/** The Notifications tab: switches and numbers of days, as the shared catalog lists them. */
-function NotificationsSections() {
+/** A tab of switches and numbers (Notifications, Features), as the shared catalog lists them. */
+function CatalogSections({ tab }: Readonly<{ tab: 'notifications' | 'features' }>) {
   const { fieldValue } = useCtx();
-  const fields = SettingsModel.FIELDS.filter(field => field.tab === 'notifications');
+  const fields = SettingsModel.FIELDS.filter(field => field.tab === tab);
   return (
     <>
       {[...new Set(fields.map(field => field.section))].map(section => (
@@ -416,7 +416,8 @@ export function SettingsForm({ data, repositoryUrl, stores, fields }: { data: Fo
           <>
             <div className="settings-pane" data-tab="application" id="sv-pane-application" role="tabpanel" aria-labelledby="sv-tab-application"><ApplicationSections repositoryUrl={repositoryUrl} /></div>
             <div className="settings-pane" data-tab="claude" id="sv-pane-claude" role="tabpanel" aria-labelledby="sv-tab-claude" hidden><ClaudeSection /></div>
-            <div className="settings-pane" data-tab="notifications" id="sv-pane-notifications" role="tabpanel" aria-labelledby="sv-tab-notifications" hidden><NotificationsSections /></div>
+            <div className="settings-pane" data-tab="notifications" id="sv-pane-notifications" role="tabpanel" aria-labelledby="sv-tab-notifications" hidden><CatalogSections tab="notifications" /></div>
+            <div className="settings-pane" data-tab="features" id="sv-pane-features" role="tabpanel" aria-labelledby="sv-tab-features" hidden><CatalogSections tab="features" /></div>
             <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden><AgentsSections /></div>
             <div className="settings-pane" data-tab="editor" id="sv-pane-editor" role="tabpanel" aria-labelledby="sv-tab-editor" hidden>
               <EditorSection />

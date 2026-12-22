@@ -25,7 +25,7 @@ interface Options {
 }
 
 /** One signal to the whole tree of `child`: its process group on macOS and Linux (it was started detached), taskkill /T on Windows. */
-function signalTree(child: Child, signal: NodeJS.Signals, { platform, spawn }: Pick<Options, 'platform' | 'spawn'>): void {
+export function signalTree(child: Child, signal: NodeJS.Signals, { platform, spawn }: Pick<Options, 'platform' | 'spawn'>): void {
   try {
     if (platform === 'win32' && child.pid) {
       const taskkill = spawn('taskkill', ['/pid', String(child.pid), '/T', ...(signal === 'SIGKILL' ? ['/F'] : [])], { stdio: 'ignore', windowsHide: true });

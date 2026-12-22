@@ -10,8 +10,9 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Harness } from '../harnesses/types';
+import { agentMetaOf } from './agent-meta';
 import { scanLines } from '../jsonl-scan';
-import type { ActivityEvent, LineReader, Sink, TranscriptOf } from './events';
+import { withoutSizes, type ActivityEvent, type LineReader, type Sink, type TranscriptOf } from './events';
 import { claudeReader } from './extract-claude';
 import { codexReader } from './extract-codex';
 import { readOpencodeMessages } from './extract-opencode';
@@ -167,9 +168,12 @@ export class ActivityScan {
 
   #save(source: Source, cursor: FileCursor, events: ActivityEvent[]): boolean {
     if (!this.#isWanted(source)) return false;
+    const owner = present(this.#ownerOf(source.facts.sessionId, source.facts.projectPath), 'project of the session');
     // What the user deleted of the project's past does not come back, whenever its transcripts are read again.
-    const since = this.#deps.store.keptSince(present(this.#ownerOf(source.facts.sessionId, source.facts.projectPath), 'project of the session'));
-    this.#deps.store.commit(cursor, source.facts, events.filter(({ at }) => at >= since));
+    const since = this.#deps.store.keptSince(owner);
+    const kept = this.#deps.store.turnedOff().get(owner)?.has('output') ? withoutSizes(events) : events;
+    const subagent = source.agent === null ? null : agentMetaOf(source.path);
+    this.#deps.store.commit(cursor, source.facts, kept.filter(({ at }) => at >= since), subagent);
     return true;
   }
 

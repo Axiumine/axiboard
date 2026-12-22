@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a branch changed that a person must look at: files under the folder's
 // protected paths, and the rules every job escalates on whatever the approver says.
+import { isSecretName } from './secret-files';
+import { isTestFile } from './test-files';
+import type { FolderSettings } from './types';
 
 /**
  * A line of `git diff --name-status`: the status letter(s) and the path (the new one for a rename or a copy, which
@@ -103,6 +106,25 @@ const byGlobs =
   (path: string): boolean =>
     globs.some((glob) => matchesGlob(path, glob));
 
+/** The lock files of the ecosystems the factory knows: a change to one is a change of the dependencies. */
+const LOCK_FILES: readonly string[] = [
+  'package-lock.json',
+  'npm-shrinkwrap.json',
+  'yarn.lock',
+  'pnpm-lock.yaml',
+  'bun.lock',
+  'bun.lockb',
+  'Cargo.lock',
+  'go.sum',
+  'poetry.lock',
+  'Gemfile.lock',
+  'composer.lock',
+];
+
+const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
+const isLockFile = (path: string): boolean => LOCK_FILES.includes(nameOf(path));
+const isSecretPath = (path: string): boolean => isSecretName(nameOf(path));
+
 const SENSITIVE_WORDS: ReadonlySet<string> = new Set([
   'auth',
   'login',
@@ -144,17 +166,7 @@ const RULES: readonly Rule[] = [
     reason: 'Dependencies changed.',
     flag: 'dependencies',
     matches: byGlobs(
-      '**/package-lock.json',
-      '**/npm-shrinkwrap.json',
-      '**/yarn.lock',
-      '**/pnpm-lock.yaml',
-      '**/bun.lock',
-      '**/bun.lockb',
-      '**/Cargo.lock',
-      '**/go.sum',
-      '**/poetry.lock',
-      '**/Gemfile.lock',
-      '**/composer.lock',
+      ...LOCK_FILES.map((name) => `**/${name}`),
       // The manifests of the other ecosystems: a library does not commit its lock file, and Maven and Gradle have none.
       '**/requirements*.txt',
       '**/Pipfile',
@@ -227,16 +239,38 @@ const RULES: readonly Rule[] = [
       'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).',
     matches: isSensitive,
   },
+  // The reviewers do not get the content of these (change-list.ts), so a person looks.
+  { reason: 'A file that may hold secrets changed (.env, keys, certificates, credentials).', matches: isSecretPath },
 ];
 
+/** The most removed test files a reason names. */
+const NAMED_TESTS = 5;
+
+/** The test files a branch deleted, or renamed to a path that is no test: nothing runs what they checked any more. */
+function removedTests(changes: readonly Change[]): string[] {
+  return changes.flatMap(({ status, path, from }) => {
+    if (status === 'D' && isTestFile(path)) return [path];
+    return status === 'R' && from !== undefined && isTestFile(from) && !isTestFile(path) ? [from] : [];
+  });
+}
+
+/** The reason that names the removed tests, none when the folder does not ask or none was removed. */
+function testReasons(changes: readonly Change[], folder: Pick<FolderSettings, 'askOnTestRemoval'>): string[] {
+  const removed = folder.askOnTestRemoval === false ? [] : removedTests(changes);
+  if (removed.length === 0) return [];
+  const more = removed.length > NAMED_TESTS ? ` and ${removed.length - NAMED_TESTS} more` : '';
+  return [`Test files were removed (${removed.slice(0, NAMED_TESTS).join(', ')}${more}).`];
+}
+
 /** The reasons a job must go to a person whatever the approver says, each once, in a fixed order. */
-function mandatoryEscalations(changes: readonly Change[], pkg: Facts): string[] {
-  return RULES.filter(
+function mandatoryEscalations(changes: readonly Change[], pkg: Facts, folder: Pick<FolderSettings, 'askOnTestRemoval'> = {}): string[] {
+  const reasons = RULES.filter(
     (rule) =>
       (rule.flag !== undefined && pkg[rule.flag] === true) ||
       rule.together?.(changes) === true ||
       changes.some((change) => pathsOf(change).some(rule.matches)),
   ).map((rule) => rule.reason);
+  return [...reasons, ...testReasons(changes, folder)];
 }
 
-export { matchesGlob, protectedChanges, mandatoryEscalations };
+export { matchesGlob, protectedChanges, mandatoryEscalations, pathsOf, isLockFile, isSecretPath };

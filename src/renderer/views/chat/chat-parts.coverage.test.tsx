@@ -28,11 +28,12 @@ import { ChatMarkdown, chatHtml, onMarkdownClick } from './ChatMarkdown';
 import { GenUiCard } from './GenUiCard';
 import { ImageTiles, ImageViewer, ImageViewerContext, ResultImage } from './ImageTiles';
 import { LoadEarlier } from './LoadEarlier';
-import { AssistantMessage, CommandChip, CompactSummary, CopyButton, NoticeLine, TimeSeparator, UserBubble, summaryBody } from './MessageRows';
+import { AssistantMessage, CommandChip, CompactSummary, NoticeLine, TimeSeparator, UserBubble, summaryBody } from './MessageRows';
+import { CopyButton } from './CopyButton';
 import { PlanCard } from './PlanCard';
 import { partly, unchecked } from '../../../../testing/stand-in';
 
-type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput', ReturnType<typeof vi.fn>>;
+type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged', ReturnType<typeof vi.fn>>;
 let api: Api;
 
 beforeEach(() => {
@@ -40,6 +41,9 @@ beforeEach(() => {
     openExternal: vi.fn(() => Promise.resolve()),
     writeClipboard: vi.fn(() => Promise.resolve()),
     sendInput: vi.fn(),
+    // The composer reads the Attachments switch.
+    getSetting: vi.fn(() => Promise.resolve(null)),
+    onGlobalSettingsChanged: vi.fn(),
   };
   Object.assign(window, { api: api });
   openGenUiDialog.mockClear();
@@ -56,7 +60,7 @@ describe('ChatMarkdown', () => {
     const html = chatHtml('<p><code>src/app.ts</code> <code>hello</code></p><pre><code>src/in-block.ts</code></pre><p>See axiboard-ui://aB3dE6gH9j</p><p><a href="axiboard-ui://aB3dE6gH9j">axiboard-ui://aB3dE6gH9j</a></p>');
     expect(html).toContain('<code class="chat-path" data-path="src/app.ts">src/app.ts</code>');
     expect(html).toContain('<code>hello</code>');
-    expect(html).toContain('<pre><code>src/in-block.ts</code></pre>');
+    expect(html).toContain('<pre><code>src/in-block.ts</code></pre></div>');
     expect(html).toContain('<p>See <a href="axiboard-ui://aB3dE6gH9j">axiboard-ui://aB3dE6gH9j</a></p>');
     // The link that was already one is not wrapped twice.
     expect(html).toContain('<p><a href="axiboard-ui://aB3dE6gH9j">axiboard-ui://aB3dE6gH9j</a></p>');

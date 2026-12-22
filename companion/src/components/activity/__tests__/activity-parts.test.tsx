@@ -7,6 +7,7 @@ import { createRoot } from 'test-renderer';
 
 import { action, overview, project, session, settings } from '@/activity/testing/fixtures';
 import { pressText, textsOf as texts } from '@/activity/testing/press';
+import { ActivityOverviewView } from '../ActivityOverview';
 import { ActivityReview } from '../ActivityReview';
 import { ActivitySearchView } from '../ActivitySearch';
 import { ActivitySessionsView } from '../ActivitySessions';
@@ -73,6 +74,18 @@ describe('Review the sessions', () => {
     expect(all.join('\n')).toMatch(/20 sessions read · 1 todo proposed\n○ Add a test script/);
   });
 
+  it('adds the signals of large outputs, from a computer that sends them', async () => {
+    const outputSignals = [{ kind: 'large-output' as const, subject: 'Read', count: 3, sessions: 1, errors: 0, actions: [] }];
+    const all = texts(await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview({ outputSignals })} />));
+    expect(all).toEqual(expect.arrayContaining(['npm test', 'Read', 'gave back a very long output 3 times in 1 session: ask for less, or cut it']));
+  });
+
+  it('says under a tool what failed and how much it gave back', async () => {
+    const tools = [{ tool: 'Bash', count: 4, errors: 1, outputChars: 1500 }, { tool: 'Read', count: 2, errors: 0 }];
+    const all = texts(await show(<ActivityOverviewView onSignal={mockOnSignal} project={project()} overview={overview({ tools, commands: [] })} />));
+    expect(all).toContain('1 error (25%) · 1.5 k chars of output');
+  });
+
   it('hands over the signal that is tapped', async () => {
     await pressText(await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview()} />), 'npm test');
     expect(mockOnSignal).toHaveBeenCalledWith({ kind: 'repeated-command', subject: 'npm test' });
@@ -124,9 +137,9 @@ describe('the switches of a project\'s activity', () => {
     expect(texts(await show(<ActivitySettings project={project()} />))).toEqual([]);
   });
 
-  it('are the four of the desktop, with their hints', async () => {
+  it('are those of the desktop, with their hints', async () => {
     const all = texts(await show(<ActivitySettings project={project()} />));
-    expect(all).toEqual(expect.arrayContaining(['Activity', 'Index of the actions', 'Tokens and cost', 'Activity tab', 'Review of the harness']));
+    expect(all).toEqual(expect.arrayContaining(['Activity', 'Index of the actions', 'Tokens and cost', 'Tool output size', 'Activity tab', 'Review of the harness']));
   });
 
   it('save a switch at once', async () => {
@@ -185,7 +198,7 @@ describe('the sessions and their timeline', () => {
     mockPages = [{ actions: [action({ id: 1 }), action({ id: 2, tool: 'Edit', target: 'src/a.ts', state: 'error', agent: 'reviewer', durationMs: 30 })], more: false }];
     const all = texts(await show(<ActivitySessionsView project={project()} overview={sessions()} openId="s1" onOpen={() => {}} />));
     expect(all).toEqual(expect.arrayContaining(['Fix the importer', 'Timeline', 'Bash', 'npm test', 'Edit', 'src/a.ts', '✓', '✗', 'subagent reviewer']));
-    expect(mockTimelineCalls.at(-1)).toEqual(['p1', 's1', false]);
+    expect(mockTimelineCalls.at(-1)).toEqual(['p1', 's1', false, '']);
   });
 
   it('ask for only the errors when the switch is on, and say so when there are none', async () => {
@@ -193,7 +206,7 @@ describe('the sessions and their timeline', () => {
     const renderer = await show(<ActivitySessionsView project={project()} overview={sessions()} openId="s1" onOpen={() => {}} />);
     expect(texts(renderer)).toContain('No action was read for this session.');
     await pressText(renderer, 'Only the errors');
-    expect(mockTimelineCalls.at(-1)).toEqual(['p1', 's1', true]);
+    expect(mockTimelineCalls.at(-1)).toEqual(['p1', 's1', true, '']);
     expect(texts(renderer)).toContain('No action of this session failed.');
   });
 
@@ -231,7 +244,7 @@ describe('the search in the actions', () => {
     const opened: string[] = [];
     const renderer = await show(<ActivitySearchView signal={null} onSignal={mockOnSignal} project={project()} period="30" overview={overview()} onOpen={(id) => opened.push(id)} />);
     expect(texts(renderer).join('\n')).toMatch(/Fix the importer/);
-    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: false, signal: null, period: '30', enabled: true }]);
+    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: false, agent: '', signal: null, period: '30', enabled: true }]);
     await pressText(renderer, 'git push');
     expect(opened).toEqual(['s1']);
     await pressText(renderer, 'Show more');
@@ -243,7 +256,7 @@ describe('the search in the actions', () => {
     const renderer = await show(<ActivitySearchView signal={null} onSignal={mockOnSignal} project={project()} period="7" overview={undefined} onOpen={() => {}} />);
     expect(texts(renderer)).toContain('No action was read in this period.');
     await pressText(renderer, 'Only the errors');
-    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: true, signal: null, period: '7', enabled: true }]);
+    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: true, agent: '', signal: null, period: '7', enabled: true }]);
     expect(texts(renderer)).toContain('No action matches.');
   });
 

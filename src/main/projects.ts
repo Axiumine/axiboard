@@ -23,8 +23,8 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { pathToFileURL } from 'url';
-import { createPlanStore } from './plan-store';
-import type { PlanOp, PlanStore } from './plan-store';
+import { createPlanStore, type PlanOp, type PlanStore } from './plan-store';
+import { shareAware } from './hg-share-detach';
 import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './plan-migration';
 import type { PlanFile, PlanMigration } from './plan-migration';
 import { planLineText } from './remote-plan';
@@ -32,15 +32,20 @@ import { writeFileThrough } from './atomic-write';
 import { isInside, realOrResolved } from './real-path';
 import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
 import type { BriefRead } from './brief-save';
+import { briefRules } from './brief-rules';
 import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
 import { makeFolder } from './made-folder';
 import { askBeforeDelete, sessionFiled } from './project-hooks';
 import { readRepositories } from './git-overview';
-import * as scheduleTiming from '../common/schedule-timing';
+import * as localFiles from './local-ignore';
 import { present } from '../common/present';
 import { codeOf, fieldsOf, messageOf as errMessage, isList } from '../common/unknown-values';
 import { hasPlanTables } from './plan-tables';
-import { normalizeScheduleTiming } from './schedule-input';
+import {
+  createSchedule, deleteSchedule, dueSchedules, importLegacySchedules, initSchedules, listSchedules, missedSchedules,
+  recordScheduleRun, resolveScheduleLaunch, scheduleNode, updateSchedule,
+} from './project-schedules';
+import type { ScheduleRow, SchedulesDb } from './project-schedules';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -48,8 +53,6 @@ type AsyncResult = (...args: unknown[]) => Promise<Result>;
 interface GitApi {
   run: (args: string[], cwd?: string) => Promise<string>;
   gitCommonDir: (...args: unknown[]) => Promise<string>;
-  isIgnored: (...args: unknown[]) => Promise<boolean | null>;
-  excludeLocally: AsyncResult;
   repoRoot: (...args: unknown[]) => Promise<string>;
   worktreeAdd: (...args: unknown[]) => Promise<unknown>;
   worktreeRemove: (...args: unknown[]) => Promise<unknown>;
@@ -74,7 +77,7 @@ interface ProjectIconsApi {
   removeIcons: (dir: string, id: string, keepVersion?: string) => void;
 }
 
-const git = require('./git') as GitApi;
+const git = shareAware(require('./git') as GitApi);
 const gitActions = require('./git-actions') as { readStagedChanges: (...args: unknown[]) => Promise<unknown> };
 const commitMessage = require('./commit-message') as { generateCommitMessage: (...args: unknown[]) => Result | null };
 const projectIcons = require('./project-icons') as ProjectIconsApi;
@@ -122,7 +125,6 @@ interface PlanParserApi {
 }
 
 const planParser = require('../../shared/src/plan-parser') as PlanParserApi;
-const sessionConfig = require('../../shared/src/session-config') as { normalizeByCli: (value: unknown) => Record<string, unknown> };
 
 // ~/Axiboard, and ~/Axiboard-test in a test package (test-package.ts).
 const DEFAULT_ROOT_NAME = (require('./test-package') as typeof import('./test-package')).defaultProjectsRootName(process.execPath);
@@ -139,12 +141,6 @@ const BRANCH_NAME_RE = /^(?!-)[A-Za-z0-9._\/-]+$/;
 const SLUG_MAX = 60;
 const FOLDER_MODES = new Set(['in-place', 'worktree']);
 const PROJECT_STATUSES = new Set(['active', 'done']);
-
-interface ScheduleTimeApi {
-  presetFromCron: (cron: unknown) => { every: string; atHour?: number | null; atMinute?: number | null; weekday?: number | null } | null | undefined;
-}
-
-const scheduleTime = require('../common/schedule-time') as ScheduleTimeApi;
 
 // The rows and inputs of db.ts (a CommonJS module with no exported types), as this module uses them.
 interface ProjectRow {
@@ -190,29 +186,6 @@ interface TrackRow {
   created: string;
 }
 
-interface ScheduleRow {
-  id: string;
-  name: string;
-  projectId: string | null;
-  trackId: string | null;
-  cwd: string | null;
-  prompt: string;
-  every: string;
-  atHour: number | null;
-  atMinute: number | null;
-  weekday: number | null;
-  cron: string | null;
-  runAt: string | null;
-  cli: string | null;
-  enabled: number;
-  catchUp: number;
-  sourceFile: string | null;
-  lastRunAt: string | null;
-  lastSessionId: string | null;
-  created: string;
-  sessionConfig: Record<string, unknown>;
-}
-
 interface PlanLinkRow {
   id: number;
   projectId: string;
@@ -255,13 +228,6 @@ interface TrackInput {
   created: string;
 }
 
-/** What a caller may leave out of a row, or pass as null: every column but the key. */
-type Loose<T> = { [K in keyof T]?: T[K] | null };
-
-type ScheduleKey = 'id' | 'name' | 'prompt' | 'every' | 'created';
-type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>>
-  & { enabled?: boolean | null; catchUp?: boolean | null; sessionConfig?: unknown };
-
 interface PlanLinkInput {
   projectId: string;
   file: string;
@@ -274,7 +240,7 @@ interface PlanLinkInput {
 type Patch = Record<string, unknown>;
 
 /** The db.js methods this module calls. */
-interface ProjectsDb {
+interface ProjectsDb extends SchedulesDb {
   getSetting?: (key: string) => Record<string, unknown> | null | undefined;
   listProjects(): ProjectRow[];
   getProject(id: string): ProjectRow | null;
@@ -294,15 +260,7 @@ interface ProjectsDb {
   insertTrack(row: TrackInput): void;
   updateTrack(id: string, patch: Patch): number;
   deleteTrack(id: string, options: { archiveSessions: boolean }): string[];
-  listSchedules(): ScheduleRow[];
   listSchedulesByProject(projectId: string): ScheduleRow[];
-  getSchedule(id: string): ScheduleRow | null;
-  insertSchedule(row: ScheduleInput): void;
-  updateSchedule(id: string, patch: Patch): number;
-  deleteSchedule(id: string): void;
-  getImportedScheduleFiles(): string[];
-  importLegacySchedule(row: ScheduleInput): boolean;
-  recordScheduleRun(scheduleId: string, sessionId: string, at: string): void;
   setSessionAssignment(sessionId: string, projectId?: string | null, trackId?: string | null): void;
   setSessionLaunch(sessionId: string, launch?: { launchedBy?: string | null; squadId?: string | null; squadName?: string | null }): void;
 }
@@ -366,6 +324,7 @@ function init(ctx: ProjectsInitCtx) {
   templatesDir = ctx.templatesDir || null;
   // The projects' pictures (project-icons.js); tests point this at a temp folder.
   iconsDir = ctx.iconsDir || null;
+  initSchedules({ db, log, isDirectory, isHarnessId, normalizeCli: normalizeTrackCli, notify: notifyRendererProjectsChanged });
   // The plan in the database (plan-store.ts), with the move of the old files.
   startPlans(ctx.db);
 }
@@ -452,7 +411,7 @@ ${MANAGED_NOTE}
 # ${name}
 Project folder: ${root}
 
-${briefRules(root)}
+${briefRules(root, NOTE_FILE)}
 ${foldersSection(folderPaths)}${extra ? `\n${extra.endsWith('\n') ? extra : `${extra}\n`}` : ''}${MANAGED_END}
 `;
 }
@@ -540,37 +499,6 @@ function folderChanged(projectId: string, folder: { path: string; mode?: string 
 function defaultBrief(name: string, root: string, folderPaths: string[] = [], header: string | null = null) {
   const block = managedBlock(name, root, folderPaths);
   return header ? `${block}\n${header}` : block;
-}
-
-function briefRules(root: string) {
-  const memory = path.join(root, 'memory.md');
-  const note = path.join(root, NOTE_FILE);
-  return `## Working rules
-- This folder is the project. Keep notes and drafts here, not in the attached folders.
-- The project's plan (its phases with their items) and its todos are kept in Axiboard,
-  not in files. Use Axiboard's tools: read_plan reads them, first as an index of the
-  active phases with their ids, then, when you ask for them, the items of a phase, the
-  open todos or the archive; update_plan adds, ticks, edits, moves and deletes them,
-  several at once.
-- When the user asks for a plan, write it with update_plan as phases: one phase per step
-  of the work, each with its items. The plan has no free text: say what each step does
-  in its items. Tick an item when it is finished, and a phase when the whole phase is
-  done. Axiboard shows this progress, and puts a finished phase and a ticked todo in the
-  archive: do not delete them.
-- Keep follow-ups and ideas as todos (update_plan, add_todo). When asked to add a todo,
-  add it there. Tick a todo when it is done. Work that is already a phase or an item of
-  the plan does not belong in the todos as well.
-- Never create or edit plan.md, plan-tracker.md or todos.md, and do not write the plan in
-  any other file: Axiboard no longer reads them. Without Axiboard's tools (a session
-  started outside Axiboard, or Axiboard is closed), tell the user the change you would make.
-- Anything you want to remember across sessions goes in ${memory}. It may not exist yet:
-  create it when you first need it.
-- ${note} is the user's own notes pad. Do not write in it unless the user asks
-  you to.
-- Read the plan or the todos only when the user brings up the plan or the todos. Not at
-  the start of a session, and not again before each task. What you have already read
-  stays current until you change it.
-`;
 }
 
 function writeIfMissing(filePath: string, content: string) {
@@ -1014,10 +942,10 @@ async function migrateLegacyEnvFiles(project: ProjectRow) {
     const legacy = path.join(dir.path, LEGACY_ENV_FILE_NAME);
     const current = path.join(dir.path, ENV_FILE_NAME);
     if (!isFile(legacy) || fs.existsSync(current)) continue;
-    const wasIgnored = await git.isIgnored(dir.path, LEGACY_ENV_FILE_NAME);
+    const wasIgnored = await localFiles.isIgnored(dir.path, LEGACY_ENV_FILE_NAME);
     fs.renameSync(legacy, current);
-    if (wasIgnored && (await git.isIgnored(dir.path, ENV_FILE_NAME)) === false) {
-      try { await git.excludeLocally(dir.path, ENV_FILE_NAME); } catch {}
+    if (wasIgnored && (await localFiles.isIgnored(dir.path, ENV_FILE_NAME)) === false) {
+      try { await localFiles.excludeLocally(dir.path, ENV_FILE_NAME); } catch {}
     }
   }
 }
@@ -1110,7 +1038,7 @@ async function envFilesState(projectId: string) {
   if (!project) return { error: 'Project not found' };
   const entries = await Promise.all(envFileDirs(project).map(async dir => {
     const filePath = path.join(dir.path, ENV_FILE_NAME);
-    return { ...dir, filePath, exists: isFile(filePath), gitIgnored: await git.isIgnored(dir.path, ENV_FILE_NAME) };
+    return { ...dir, filePath, exists: isFile(filePath), gitIgnored: await localFiles.isIgnored(dir.path, ENV_FILE_NAME) };
   }));
   return { ok: true, fileName: ENV_FILE_NAME, entries };
 }
@@ -1141,7 +1069,7 @@ async function excludeEnvFile(projectId: string, folderPath: unknown) {
   const { dir, error } = envFileDir(projectId, folderPath);
   if (error || !dir) return { error };
   try {
-    return { ok: true, ...(await git.excludeLocally(dir.path, ENV_FILE_NAME)) };
+    return { ok: true, ...(await localFiles.excludeLocally(dir.path, ENV_FILE_NAME)) };
   } catch (err) {
     return { error: `Could not exclude ${ENV_FILE_NAME}: ${errMessage(err)}` };
   }
@@ -1213,22 +1141,6 @@ function trackNode(row: TrackRow): TrackNode {
     cwd: row.cwd || null, cli: row.cli || null, status: row.status || 'active',
     sortOrder: row.sortOrder || 0, created: row.created,
     sessions: [],
-  };
-}
-
-/** A schedule row as the renderer sees it: booleans, nulls, and nothing it cannot use. */
-function scheduleNode(row: ScheduleRow) {
-  return {
-    id: row.id, name: row.name,
-    projectId: row.projectId || null, trackId: row.trackId || null, cwd: row.cwd || null,
-    prompt: row.prompt,
-    every: row.every, atHour: row.atHour ?? null, atMinute: row.atMinute ?? null,
-    weekday: row.weekday ?? null, cron: row.cron || null, runAt: row.runAt || null,
-    cli: row.cli || null, enabled: !!row.enabled, catchUp: !!row.catchUp,
-    sessionConfig: row.sessionConfig || {},
-    sourceFile: row.sourceFile || null,
-    lastRunAt: row.lastRunAt || null, lastSessionId: row.lastSessionId || null,
-    created: row.created,
   };
 }
 
@@ -1920,336 +1832,6 @@ function deleteTrack(id: string, { archiveSessions = false }: { archiveSessions?
   db.updateProject(track.projectId, { modified: new Date().toISOString() });
   notifyRendererProjectsChanged();
   return { ok: true, projectId: track.projectId, formerTrackName: track.name, sessionIds };
-}
-
-// --- Schedules ---
-// A saved prompt plus a time. When it fires, the renderer starts an ordinary
-// session with the prompt as its first message (initialPrompt) and the
-// schedule's id on the launch options, so the session row can show where it
-// came from. A row lives in exactly one place: with a projectId it belongs to
-// the project view (under trackId, null = General) and runs in the track's
-// cwd; without one it is a folder schedule listed on the Sessions tab under
-// `cwd`. Timing is fields, not cron, except for rows imported from the old
-// schedule-*.md files (every = 'cron'). A one-shot (every = 'once') runs at the
-// minute of its `runAt` and never again; moving `runAt` later arms it again.
-
-const SCHEDULE_TIMING_KEYS: Array<keyof ScheduleSpec> = ['every', 'atHour', 'atMinute', 'weekday', 'cron', 'runAt'];
-
-/** Validate the timing fields of a spec. Returns { timing } or { error }. */
-interface ScheduleSpec {
-  every?: unknown;
-  atHour?: unknown;
-  atMinute?: unknown;
-  weekday?: unknown;
-  cron?: unknown;
-  runAt?: unknown;
-  projectId?: unknown;
-  trackId?: unknown;
-  cwd?: unknown;
-  name?: unknown;
-  prompt?: unknown;
-  cli?: unknown;
-  sessionConfig?: unknown;
-  enabled?: unknown;
-  catchUp?: unknown;
-  sourceFile?: unknown;
-}
-
-/** Where a schedule belongs: { projectId, trackId, cwd } or { error }. */
-type PlaceResult =
-  | { error: string; projectId?: undefined; trackId?: undefined; cwd?: undefined }
-  | { error?: undefined; projectId: string | null; trackId: string | null; cwd: string | null };
-
-const asText: (value: unknown) => string = String; // an id as it was sent
-function normalizeSchedulePlace(spec: ScheduleSpec): PlaceResult {
-  const projectId = spec.projectId ? asText(spec.projectId) : null;
-  if (projectId) {
-    const project = db.getProject(projectId);
-    if (!project) return { error: 'Project not found' };
-    const trackId = spec.trackId ? asText(spec.trackId) : null;
-    if (trackId) {
-      const track = db.getTrack(trackId);
-      if (!track || track.projectId !== projectId) return { error: 'Track not found in that project' };
-    }
-    return { projectId, trackId, cwd: null };
-  }
-  const cwd = typeof spec.cwd === 'string' ? spec.cwd.trim() : '';
-  if (!cwd || !path.isAbsolute(cwd)) return { error: 'A folder schedule needs a folder' };
-  if (!isDirectory(cwd)) return { error: `Not a directory: ${cwd}` };
-  return { projectId: null, trackId: null, cwd: path.resolve(cwd) };
-}
-
-function listSchedules() {
-  return db.listSchedules().map(scheduleNode);
-}
-
-function normalizeScheduleConfig(value: unknown): { error: string; config?: undefined } | { config: Record<string, unknown>; error?: undefined } {
-  try {
-    const config = sessionConfig.normalizeByCli(value);
-    for (const runtime of Object.keys(config)) {
-      if (!isHarnessId(runtime)) return { error: `Unknown CLI: ${runtime}` };
-    }
-    return { config };
-  } catch (err) { return { error: errMessage(err) }; }
-}
-
-function createSchedule(spec?: ScheduleSpec | null) {
-  const name = typeof spec?.name === 'string' ? spec.name.trim() : '';
-  if (!spec || !name) return { error: 'Give the task a name' };
-  const prompt = typeof spec.prompt === 'string' ? spec.prompt.trim() : '';
-  if (!prompt) return { error: 'The task needs a prompt' };
-  const place = normalizeSchedulePlace(spec);
-  if (place.error !== undefined) return { error: place.error };
-  const timing = normalizeScheduleTiming(spec);
-  if (timing.error !== undefined) return { error: timing.error };
-  const cli = normalizeTrackCli(spec.cli);
-  if (cli.error !== undefined) return { error: cli.error };
-  const config = normalizeScheduleConfig(spec.sessionConfig === undefined ? {} : spec.sessionConfig);
-  if (config.error !== undefined) return config;
-  const row: ScheduleInput = {
-    id: crypto.randomUUID(), name, ...place, prompt, ...timing.timing, cli: cli.cli,
-    sessionConfig: config.config,
-    enabled: spec.enabled !== false, catchUp: !!spec.catchUp,
-    sourceFile: typeof spec.sourceFile === 'string' ? spec.sourceFile : null,
-    created: new Date().toISOString(),
-  };
-  db.insertSchedule(row);
-  if (row.projectId) db.updateProject(row.projectId, { modified: row.created });
-  notifyRendererProjectsChanged();
-  return { ok: true, schedule: scheduleNode(present(db.getSchedule(row.id), 'new schedule')) };
-}
-
-function updateSchedule(id: string, patch?: ScheduleSpec | null) {
-  const row = db.getSchedule(id);
-  if (!row) return { error: 'Schedule not found' };
-  const clean: Patch = {};
-  if (patch?.sessionConfig !== undefined) {
-    const config = normalizeScheduleConfig(patch.sessionConfig);
-    if (config.error) return config;
-    clean.sessionConfig = config.config;
-  }
-  if (typeof patch?.name === 'string') {
-    const name = patch.name.trim();
-    if (!name) return { error: 'Give the task a name' };
-    clean.name = name;
-  }
-  if (typeof patch?.prompt === 'string') {
-    const prompt = patch.prompt.trim();
-    if (!prompt) return { error: 'The task needs a prompt' };
-    clean.prompt = prompt;
-  }
-  // A schedule can move between tracks of its project, but never between a
-  // project and a folder: that is a different row in a different place.
-  if (patch?.trackId !== undefined) {
-    if (!row.projectId) return { error: 'A folder schedule has no track' };
-    const trackId = patch.trackId ? asText(patch.trackId) : null;
-    if (trackId) {
-      const track = db.getTrack(trackId);
-      if (!track || track.projectId !== row.projectId) return { error: 'Track not found in that project' };
-    }
-    clean.trackId = trackId;
-  }
-  if (patch && SCHEDULE_TIMING_KEYS.some(k => patch[k] !== undefined)) {
-    const timing = normalizeScheduleTiming(patch, row);
-    if (timing.error) return { error: timing.error };
-    Object.assign(clean, timing.timing);
-  }
-  if (patch?.cli !== undefined) {
-    const cli = normalizeTrackCli(patch.cli);
-    if (cli.error) return { error: cli.error };
-    clean.cli = cli.cli;
-  }
-  if (patch?.enabled !== undefined) clean.enabled = !!patch.enabled;
-  if (patch?.catchUp !== undefined) clean.catchUp = !!patch.catchUp;
-  if (!Object.keys(clean).length) return { ok: true, schedule: scheduleNode(row) };
-  db.updateSchedule(id, clean);
-  if (row.projectId) db.updateProject(row.projectId, { modified: new Date().toISOString() });
-  notifyRendererProjectsChanged();
-  return { ok: true, schedule: scheduleNode(present(db.getSchedule(id), 'updated schedule')) };
-}
-
-function deleteSchedule(id: string) {
-  const row = db.getSchedule(id);
-  if (!row) return { error: 'Schedule not found' };
-  db.deleteSchedule(id);
-  if (row.projectId) db.updateProject(row.projectId, { modified: new Date().toISOString() });
-  notifyRendererProjectsChanged();
-  return { ok: true };
-}
-
-/**
- * Why a schedule is not firing right now, in words, or null when it would.
- * Pausing is derived: a done project or track pauses its schedules and
- * reopening resumes them, with nothing stored.
- */
-function schedulePausedReason(row: ScheduleRow) {
-  if (!row.enabled) return 'off';
-  if (!row.projectId) return null;
-  const project = db.getProject(row.projectId);
-  if (!project) return 'project missing';
-  if (project.status === 'done') return 'project done';
-  if (row.trackId) {
-    const track = db.getTrack(row.trackId);
-    if (track && track.status === 'done') return 'track done';
-  }
-  return null;
-}
-
-/**
- * Everything the renderer needs to start the session for a schedule, resolved
- * now rather than stored: a project schedule runs where its track's sessions
- * start, so moving the track moves it. { schedule, target, runtime } or
- * { error }.
- */
-function resolveScheduleLaunch(id: string) {
-  const row = db.getSchedule(id);
-  if (!row) return { error: 'Schedule not found' };
-  const context = resolveScheduleContext(row);
-  if (context.error !== undefined) return context;
-  if (!isDirectory(context.target.projectPath)) return { error: `Not a directory: ${context.target.projectPath}` };
-  return { schedule: scheduleNode(row), ...context };
-}
-
-// Shared by the dialog's preview and the actual launch. Defaults are resolved
-// from the current track/project folder, never copied into the schedule row.
-interface ScheduleTarget {
-  projectPath: string;
-  projectId: string | null;
-  trackId: string | null;
-  projectName: string | null;
-}
-
-function resolveScheduleContext(row: ScheduleRow): { error: string; target?: undefined; runtime?: undefined } | { error?: undefined; target: ScheduleTarget; runtime: string } {
-  let target: ScheduleTarget;
-  let runtime: string | null = row.cli || null;
-  if (row.projectId) {
-    const project = db.getProject(row.projectId);
-    if (!project) return { error: 'Project not found' };
-    const track = row.trackId ? db.getTrack(row.trackId) : null;
-    if (row.trackId && (!track || track.projectId !== project.id)) return { error: 'Track not found in that project' };
-    target = {
-      projectPath: track?.cwd || project.defaultCwd || project.root,
-      projectId: project.id,
-      trackId: track ? track.id : null,
-      projectName: project.name,
-    };
-    if (!runtime && track?.cli) runtime = track.cli;
-  } else {
-    if (typeof row.cwd !== 'string' || !path.isAbsolute(row.cwd)) return { error: 'A folder schedule needs a folder' };
-    target = { projectPath: row.cwd, projectId: null, trackId: null, projectName: null };
-  }
-  return { target, runtime: runtime || 'claude' };
-}
-
-/**
- * The schedules that should fire in the minute containing `now`. `isBusy`
- * says whether a session id is still working (the CLI busy, not merely the
- * terminal open): a schedule whose last run has not finished is skipped
- * rather than doubled up.
- */
-function dueSchedules(now: Date, isBusy: (sessionId: string) => boolean = () => false) {
-  const out: string[] = [];
-  for (const row of db.listSchedules()) {
-    if (schedulePausedReason(row)) continue;
-    if (!scheduleTiming.dueThisMinute(row, now)) continue;
-    // A one-shot has no other run to double up with: a hand-made run that is still going does not take its only one.
-    if (row.every !== 'once' && row.lastSessionId && isBusy(row.lastSessionId)) {
-      log.info?.(`[schedule] Skipping ${row.name} — previous run still working`);
-      continue;
-    }
-    out.push(row.id);
-  }
-  return out;
-}
-
-/** Schedules that asked to catch up and were due while the app was closed. */
-function missedSchedules(now: Date, isBusy: (sessionId: string) => boolean = () => false) {
-  const out: string[] = [];
-  for (const row of db.listSchedules()) {
-    if (schedulePausedReason(row)) continue;
-    if (!scheduleTiming.missedRun(row, now.getTime())) continue;
-    if (row.every !== 'once' && row.lastSessionId && isBusy(row.lastSessionId)) continue;
-    out.push(row.id);
-  }
-  return out;
-}
-
-/** Called from open-terminal when the launch options name a schedule. */
-function recordScheduleRun(scheduleId: string | null | undefined, sessionId: string) {
-  if (!scheduleId || !db.getSchedule(scheduleId)) return false;
-  db.recordScheduleRun(scheduleId, sessionId, new Date().toISOString());
-  notifyRendererProjectsChanged();
-  return true;
-}
-
-/** Preserve the old runner's options without inheriting new folder defaults. */
-function legacyScheduleConfig(cli: Record<string, unknown> = {}) {
-  return sessionConfig.normalizeByCli({ claude: {
-    permissionMode: cli['permission-mode'] === 'default' ? null : cli['permission-mode'] || 'acceptEdits',
-    allowedTools: cli['allowed-tools'] || 'Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch',
-    appendSystemPrompt: cli['append-system-prompt'] || '',
-    addDirs: cli['add-dirs'] || '',
-    dangerouslySkipPermissions: false,
-    worktree: false, worktreeName: '', chrome: false, mcpEmulation: false,
-    preLaunchCmd: '', customArgs: '',
-    // The old runner passed --model. Effort did not exist, so it is pinned
-    // unset rather than picking up a folder default the old run never had.
-    model: cli.model || '',
-    effort: '',
-    // Budget is deliberately omitted from legacy migration.
-  } });
-}
-
-/**
- * Import each old file-based schedule once. Each schedule-*.md becomes
- * a folder schedule on the folder it sits in. The file stays the source of
- * truth: the prompt tells the CLI to read it. Returns how many were imported.
- */
-interface ScannedSchedule {
-  filePath?: string;
-  projectPath?: string;
-  cli?: Record<string, unknown>;
-  cron?: unknown;
-  name?: string;
-  enabled?: boolean;
-}
-
-function importLegacySchedules(scanned: ScannedSchedule[] | null | undefined) {
-  // The old global completion flag could represent an empty or partial scan.
-  // Only individual files committed to the import ledger count as finished.
-  // Ledger entries outlive deleted schedules so retries cannot resurrect them.
-  const existing = new Set(db.getImportedScheduleFiles());
-  let count = 0;
-  for (const s of scanned || []) {
-    if (!s.filePath || existing.has(s.filePath)) continue;
-    if (!s.projectPath || !isDirectory(s.projectPath)) continue;
-    let config: Record<string, unknown>;
-    try {
-      config = legacyScheduleConfig(s.cli);
-    } catch (err) {
-      // An invalid file must not prevent other imports or mark itself complete.
-      log.error?.(`[schedule] Failed to import ${s.filePath}: ${errMessage(err)}`);
-      continue;
-    }
-    const preset = scheduleTime.presetFromCron(s.cron);
-    const timing = preset
-      ? { every: preset.every, atHour: preset.atHour ?? null, atMinute: preset.atMinute ?? null, weekday: preset.weekday ?? null, cron: null }
-      : { every: 'cron', atHour: null, atMinute: null, weekday: null, cron: String(s.cron).trim() };
-    const imported = db.importLegacySchedule({
-      id: crypto.randomUUID(),
-      name: s.name || path.basename(s.filePath, '.md').replace(/^schedule-/, ''),
-      projectId: null, trackId: null, cwd: s.projectPath,
-      prompt: `Run the scheduled task defined in ${s.filePath}. Read that file and follow its instructions.`,
-      ...timing,
-      cli: 'claude', sessionConfig: config, enabled: s.enabled !== false, catchUp: false,
-      sourceFile: s.filePath,
-      created: new Date().toISOString(),
-    });
-    existing.add(s.filePath);
-    if (imported) count++;
-  }
-  if (count) notifyRendererProjectsChanged();
-  return count;
 }
 
 // --- Session assignment ---
@@ -3383,8 +2965,10 @@ export {
   listEnvFiles, defaultEnvSelection, copyEnvFiles,
   registerWorktreeFolder, moveFolderPath, realOrResolved, isInside,
   createTrack, updateTrack, deleteTrack,
-  listSchedules, createSchedule, updateSchedule, deleteSchedule, resolveScheduleLaunch, resolveScheduleContext,
-  dueSchedules, missedSchedules, recordScheduleRun, importLegacySchedules, schedulePausedReason,
+  listSchedules, createSchedule, updateSchedule, deleteSchedule, resolveScheduleLaunch,
+  dueSchedules, missedSchedules, recordScheduleRun, importLegacySchedules,
   assignSession, recordLaunchAssignment, recordSessionLaunch,
   projectForCwd, buildProjectTree,
 };
+// What callers ask of the scheduled tasks and this module never calls itself.
+export * from './project-schedules';

@@ -159,16 +159,29 @@ test('the session a subagent was read under is known by its id', () => {
 
 test('everything is on until a project turns it off, and what it turned off is its own', () => {
   const { store } = activityDb();
-  assert.deepEqual(store.settings('p1'), { index: true, cost: true, view: true, review: true });
+  assert.deepEqual(store.settings('p1'), { index: true, cost: true, output: true, view: true, review: true, memory: false });
   store.saveSetting('p1', 'cost', 'off');
   store.saveSetting('p1', 'cost', 'off');
   store.saveSetting('p1', 'review', 'off');
   store.saveSetting('p2', 'index', 'off');
-  assert.deepEqual(store.settings('p1'), { index: true, cost: false, view: true, review: false });
-  assert.deepEqual(store.settings('p2'), { index: false, cost: true, view: true, review: true });
+  assert.deepEqual(store.settings('p1'), { index: true, cost: false, output: true, view: true, review: false, memory: false });
+  assert.deepEqual(store.settings('p2'), { index: false, cost: true, output: true, view: true, review: true, memory: false });
   assert.deepEqual(store.turnedOff(), new Map([['p1', new Set(['cost', 'review'])], ['p2', new Set(['index'])]]));
   store.saveSetting('p1', 'cost', 'on');
   assert.equal(store.settings('p1').cost, true);
+});
+
+test('the memory updates are off until a project turns them on, and each project has its own', () => {
+  const { store } = activityDb();
+  assert.equal(store.settings('p1').memory, false);
+  store.saveSetting('p1', 'memory', 'on');
+  store.saveSetting('p1', 'memory', 'on');
+  assert.equal(store.settings('p1').memory, true);
+  assert.equal(store.settings('p2').memory, false);
+  assert.equal(store.settings('p1').index, true);
+  store.saveSetting('p1', 'memory', 'off');
+  assert.equal(store.settings('p1').memory, false);
+  assert.deepEqual(store.turnedOff(), new Map());
 });
 
 test('a review is kept with what it was given to read, newest first, and follows its session\'s new id', () => {
@@ -213,4 +226,42 @@ test('the tokens of an answer that is a copy of another transcript of the sessio
     { sessionId: 's1', output: 45, responses: 3 }, { sessionId: 's2', output: 15, responses: 1 },
   ]);
   assert.deepEqual(rows(database, "SELECT target FROM activity_actions WHERE sessionId = 's1' ORDER BY id"), [{ target: 'm1' }, { target: 'm2' }, { target: 'm3' }]);
+});
+
+const link = (sessionId, fromSessionId, projectId = 'p1') => ({ sessionId, fromSessionId, projectId, title: `Work of ${fromSessionId}`, at: at(1) });
+const pairs = store => store.handoffs().map(({ sessionId, fromSessionId }) => `${sessionId}<${fromSessionId}`);
+
+test('a session that continues another one may read it, and that one only', () => {
+  const { database, store } = activityDb();
+  assert.deepEqual(store.continuedFrom('new'), []);
+  store.addHandoff(link('new', 'old'));
+  store.addHandoff(link('newer', 'new'));
+  assert.deepEqual(store.continuedFrom('new'), ['old']);
+  assert.deepEqual(store.continuedFrom('newer'), ['new'], 'not what that one continued');
+  assert.deepEqual(store.continuedFrom('old'), [], 'not the other way round');
+  store.addHandoff({ ...link('new', 'old', null), title: 'Renamed' });
+  assert.deepEqual(rows(database, "SELECT title, projectId FROM session_handoffs WHERE sessionId = 'new'"), [{ title: 'Renamed', projectId: null }]);
+  assert.deepEqual(store.reviews('p1'), [], 'a link is no review');
+});
+
+test('a fork carries what its source continues', () => {
+  const { store } = activityDb();
+  store.addHandoff(link('new', 'old'));
+  assert.equal(store.copyHandoffs('new', 'fork'), true);
+  assert.equal(store.copyHandoffs('new', 'fork'), false, 'once');
+  assert.equal(store.copyHandoffs('plain', 'other'), false);
+  assert.deepEqual(pairs(store), ['new<old', 'fork<old']);
+});
+
+test('a link follows a session of either side that changes id, and stays under the old one', () => {
+  const { store } = activityDb();
+  store.addHandoff(link('new', 'old'));
+  assert.equal(store.changeHandoffId('new', 'new-2'), true);
+  assert.deepEqual(store.continuedFrom('new-2'), ['old']);
+  assert.equal(store.changeHandoffId('old', 'old-2'), true);
+  assert.deepEqual(store.continuedFrom('new-2'), ['old', 'old-2'], 'the newest id of the old one is the last');
+  assert.deepEqual(store.continuedFrom('new'), ['old', 'old-2']);
+  assert.equal(store.changeHandoffId('nobody', 'somebody'), false);
+  assert.equal(store.changeHandoffId('old', 'old-2'), false, 'nothing new');
+  assert.equal(pairs(store).length, 4);
 });

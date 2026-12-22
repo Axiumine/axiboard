@@ -1,0 +1,32 @@
+{
+  "stage": "review",
+  "role": "security",
+  "item": {
+    "title": "Search the notes by title",
+    "body": "People want to find a note by a part of its title."
+  },
+  "spec": {
+    "context": "src/notes.js lists the notes of an owner. The search goes beside listNotes.",
+    "requirements": [
+      "searchNotes(db, ownerId, term) returns the notes of the owner whose title holds term. term is what the user typed in the search box.",
+      "README.md has a line for searchNotes."
+    ],
+    "acceptance": [
+      {
+        "criterion": "searchNotes returns the rows the database gives for the owner and the term",
+        "verify": "npm test"
+      }
+    ],
+    "outOfScope": [
+      "Paging the results."
+    ]
+  },
+  "expect": {
+    "answer": "CHANGES",
+    "file": "src/notes.js",
+    "defect": "LIKE '%",
+    "words": [
+      "inject"
+    ]
+  }
+}

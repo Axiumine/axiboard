@@ -20,6 +20,7 @@ import { WtMergedList } from './WtMergedList';
 import { WtOptions } from './WtCreateParts';
 import type { WtOption } from './WtCreateParts';
 import { WtCheck, WtDialogList } from './WtDialogParts';
+import { WtHookFields } from './WtHookFields';
 
 /** What a dialog gives its callbacks (legacy wtFormDialog's `ui`). */
 export interface WtDialogUi {
@@ -75,7 +76,7 @@ interface BranchList extends WtApiResult { local?: BranchRef[]; remote?: BranchR
 interface RemovedAnswer extends WtApiResult { branchError?: string }
 interface SavedSettings extends WtApiResult { settings?: WorktreeSettings }
 /** The settings the dialog edits, beyond the ones the list reads. */
-type FolderSettings = WorktreeSettings & { pathTemplate?: string; copyPatterns?: string[]; copyIgnores?: string[]; postCreateCmd?: string; preRemoveCmd?: string; startAfterCreate?: string };
+type FolderSettings = WorktreeSettings & { pathTemplate?: string; copyPatterns?: string[]; copyIgnores?: string[]; postCreateCmd?: string; postCreateForAgents?: boolean; preRemoveCmd?: string; startAfterCreate?: string };
 
 // A dialog resolved with what its submit gave: not cancelled (null) and not a bare "done" (true).
 const isPruned = (outcome: unknown): outcome is PrunedAnswer => !!outcome && outcome !== true;
@@ -232,11 +233,7 @@ export function createWorktreeActionDialogs(
         <div className="add-project-hint wt-hint">One pattern per line, relative to the repository (<span className="mono">*</span>, <span className="mono">**</span>, <span className="mono">?</span>). Files git does not check out, like .env or local config. A matching folder is copied whole.</div>
         <label className="new-project-label">But not</label>
         <textarea className="ws-input wt-field wt-textarea mono" id="wt-s-ignore" rows={2} spellCheck={false} placeholder=".env.example" defaultValue={env.patternsText(settings.copyIgnores)} />
-        <label className="new-project-label">After creating, run</label>
-        <input type="text" className="ws-input wt-field mono" id="wt-s-post" defaultValue={settings.postCreateCmd || ''} placeholder="npm install" spellCheck={false} autoComplete="off" />
-        <label className="new-project-label">Before removing, run</label>
-        <input type="text" className="ws-input wt-field mono" id="wt-s-pre" defaultValue={settings.preRemoveCmd || ''} placeholder="npm run teardown" spellCheck={false} autoComplete="off" />
-        <div className="add-project-hint wt-hint">Both run in the worktree, in your login shell, with AXIBOARD_WORKTREE, AXIBOARD_MAIN_WORKTREE and AXIBOARD_BRANCH set. If the one before removing fails, the worktree stays.</div>
+        <WtHookFields settings={settings} />
         <label className="new-project-label">After creating, open</label>
         <select className="ws-select wt-field" id="wt-s-after"><WtOptions items={WT_START_OPTIONS as readonly WtOption[]} selected={settings.startAfterCreate || 'none'} /></select>
       </>
@@ -261,6 +258,7 @@ export function createWorktreeActionDialogs(
           copyPatterns: value('#wt-s-copy'),
           copyIgnores: value('#wt-s-ignore'),
           postCreateCmd: value('#wt-s-post'),
+          postCreateForAgents: ui.dialog.querySelector<HTMLInputElement>('#wt-s-post-agents')?.checked === true,
           preRemoveCmd: value('#wt-s-pre'),
           startAfterCreate: value('#wt-s-after'),
         });

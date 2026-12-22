@@ -132,6 +132,16 @@ test('the settings drop what is not a pattern, stop at 50 patterns, and take no 
   assert.deepEqual(worktrees.setSettings(env.projectId, 'junk').settings, worktrees.getSettings(env.projectId).defaults);
 });
 
+test('the post-create command for agents is off until it is saved as true, and a patch without the field keeps it', { skip }, async (t) => {
+  const env = await setup(t);
+  assert.equal(worktrees.getSettings(env.projectId).settings.postCreateForAgents, false);
+  assert.equal(worktrees.normalizeSettings({ postCreateForAgents: 'yes' }).postCreateForAgents, false);
+  assert.equal(worktrees.setSettings(env.projectId, { postCreateForAgents: true }).settings.postCreateForAgents, true);
+  // As an installed phone saves: the fields it knows, one by one.
+  assert.equal(worktrees.setSettings(env.projectId, { postCreateCmd: 'npm ci' }).settings.postCreateForAgents, true);
+  assert.equal(worktrees.setSettings(env.projectId, { postCreateForAgents: false }).settings.postCreateForAgents, false);
+});
+
 test('a folder name, a template and a path of a repository that is only ".git" are made from what is there, with a name for a ref that has none', (t) => {
   assert.equal(worktrees.refFolderName(null), '');
   assert.equal(worktrees.renderPathTemplate('a-$INDEX-$REF_NAME', { REF_NAME: 'x' }), 'a--x');

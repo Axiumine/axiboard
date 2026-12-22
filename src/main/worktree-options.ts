@@ -39,6 +39,8 @@ export interface WorktreeSettings {
   copyPatterns: string[];
   copyIgnores: string[];
   postCreateCmd: string;
+  /** Whether it runs too in the worktrees start_session makes: off until turned on at this computer. */
+  postCreateForAgents: boolean;
   preRemoveCmd: string;
   startAfterCreate: string;
   sortOrder: string;
@@ -55,6 +57,7 @@ export function normalizeSettings(raw?: unknown): WorktreeSettings {
     copyPatterns: cleanPatterns(source.copyPatterns),
     copyIgnores: cleanPatterns(source.copyIgnores),
     postCreateCmd: cleanCommand(source.postCreateCmd),
+    postCreateForAgents: source.postCreateForAgents === true,
     preRemoveCmd: cleanCommand(source.preRemoveCmd),
     startAfterCreate: typeof source.startAfterCreate === 'string' && START_OPTIONS.has(source.startAfterCreate) ? source.startAfterCreate : 'none',
     sortOrder: typeof source.sortOrder === 'string' && SORT_ORDERS.has(source.sortOrder) ? source.sortOrder : 'default',

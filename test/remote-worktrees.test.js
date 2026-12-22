@@ -65,6 +65,8 @@ test('wrong parameters are refused before the handler runs', async () => {
     ['worktree-create', create({ surprise: 1 })],
     ['worktree-create', ['p1', { mode: 'new' }]],
     ['set-worktree-settings', ['p1', { postCreateCmd: 'x', surprise: true }]],
+    // Running the post-create command for agents is turned on at the computer only.
+    ['set-worktree-settings', ['p1', { postCreateForAgents: true }]],
     ['set-worktree-settings', ['p1', { sortOrder: 'random' }]],
     ['set-worktree-settings', ['p1', { startAfterCreate: 'shell' }]],
     ['worktree-merged', ['p1', REPO, '--all']],

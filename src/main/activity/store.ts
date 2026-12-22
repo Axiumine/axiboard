@@ -7,7 +7,7 @@
 // reads it (queries.ts). A transcript that Claude Code has deleted since keeps
 // its actions here.
 import type Database from 'better-sqlite3';
-import type { ActivitySettings, ActivityUse } from '../../../shared/src/activity-types';
+import type { ActivityAgent, ActivitySettings, ActivityUse } from '../../../shared/src/activity-types';
 import type { ActivityEvent, CallEvent, ResultEvent, UsageEvent } from './events';
 import { costOf, costOfMore } from './pricing';
 import { COMMANDS, gistOf } from './targets';
@@ -50,6 +50,14 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS activity_actions_session ON activity_actions (sessionId, at);
   CREATE INDEX IF NOT EXISTS activity_actions_call ON activity_actions (fileId, callId);
   CREATE INDEX IF NOT EXISTS activity_actions_sum ON activity_actions (sessionId, tool, at, state, agent, gist);
+  CREATE TABLE IF NOT EXISTS activity_agents (
+    sessionId TEXT NOT NULL,
+    agent TEXT NOT NULL,
+    type TEXT,
+    task TEXT,
+    model TEXT,
+    PRIMARY KEY (sessionId, agent)
+  );
   CREATE TABLE IF NOT EXISTS activity_usage (
     fileId INTEGER NOT NULL,
     sessionId TEXT NOT NULL,
@@ -121,6 +129,17 @@ export function dayOf(at: string): string {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
 }
 
+function prepareAgents(db: Database.Database) {
+  return {
+    // Only with actions: what the user deleted of the past does not come back with its subagents.
+    agent: db.prepare<[Record<string, unknown>]>(`
+      INSERT INTO activity_agents (sessionId, agent, type, task, model)
+      SELECT @sessionId, @agent, @type, @task, @model WHERE EXISTS (SELECT 1 FROM activity_actions WHERE sessionId = @sessionId AND agent = @agent)
+      ON CONFLICT(sessionId, agent) DO UPDATE SET type = COALESCE(@type, type), task = COALESCE(@task, task), model = COALESCE(@model, model)`),
+    dropAgents: db.prepare<[string]>('DELETE FROM activity_agents WHERE sessionId = ?'),
+  };
+}
+
 function prepareAll(db: Database.Database) {
   return {
     file: db.prepare<[string], FileCursor>('SELECT * FROM activity_files WHERE path = ?'),
@@ -136,6 +155,7 @@ function prepareAll(db: Database.Database) {
     dropUsage: db.prepare<[number]>('DELETE FROM activity_usage WHERE fileId = ?'),
     filesOf: db.prepare<[string], { id: number }>('SELECT id FROM activity_files WHERE sessionId = ?'),
     dropSession: db.prepare<[string]>('DELETE FROM activity_sessions WHERE sessionId = ?'),
+    ...prepareAgents(db),
     session: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_sessions (sessionId, cli, projectPath, title, startedAt, endedAt)
       VALUES (@sessionId, @cli, @projectPath, @title, @from, @to)
@@ -173,13 +193,16 @@ type Statements = ReturnType<typeof prepareAll>;
 
 export class ActivityStore {
   readonly #stmts: Statements;
-  readonly #commit: (file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]) => void;
+  readonly #commit: (file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[], subagent: ActivityAgent | null) => void;
   readonly #forget: (sessionIds: readonly string[]) => void;
 
   constructor(db: Database.Database) {
     db.exec(SCHEMA);
     this.#stmts = prepareAll(db);
-    this.#commit = db.transaction((file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]) => { this.#write(file, facts, events); });
+    this.#commit = db.transaction((file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[], subagent: ActivityAgent | null) => {
+      this.#write(file, facts, events);
+      if (subagent) this.#stmts.agent.run({ sessionId: file.sessionId, agent: file.agent, ...subagent });
+    });
     this.#forget = db.transaction((sessionIds: readonly string[]) => { for (const id of sessionIds) this.#forgetSession(id); });
   }
 
@@ -201,8 +224,8 @@ export class ActivityStore {
   }
 
   /** What was found in a part of a transcript, and where the next part starts: all of it or none. */
-  commit(file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[]): void {
-    this.#commit(file, facts, events);
+  commit(file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[], subagent: ActivityAgent | null = null): void {
+    this.#commit(file, facts, events, subagent);
   }
 
   /** The session a subagent's transcript was filed under, when it was read. */
@@ -228,6 +251,7 @@ export class ActivityStore {
 
   #forgetSession(sessionId: string): void {
     for (const { id } of this.#stmts.filesOf.all(sessionId)) this.#dropFile(id);
+    this.#stmts.dropAgents.run(sessionId);
     this.#stmts.dropSession.run(sessionId);
   }
 

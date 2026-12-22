@@ -5,8 +5,9 @@
 // which knows what may be shown (the project's page, what a session may read).
 import type Database from 'better-sqlite3';
 import type {
-  ActivityAction, ActivityCommand, ActivityPage, ActivitySearch, ActivitySession, ActivityTool, ActivityTotals, ActivityUsage, ActivityWeek,
+  ActivityAction, ActivityAgent, ActivityAgentCount, ActivityCommand, ActivityPage, ActivitySearch, ActivitySession, ActivityTool, ActivityTotals, ActivityUsage, ActivityWeek,
 } from '../../../shared/src/activity-types';
+import { MAIN_AGENT, UNTYPED_AGENT } from '../../../shared/src/activity-text';
 import { ofSignal } from './signal-kinds';
 import { dayOf, type SessionFacts } from './store';
 import { present } from '../../common/present';
@@ -45,10 +46,20 @@ const daysOf = ({ sessionIds, since, until }: Range) => ({
 /** Any text, as LIKE takes it with `\` before what is not a wildcard. */
 const containing = (text: string): string => ['%', text.replace(/[\\%_]/g, char => `\\${char}`), '%'].join('');
 
+/** The type of the subagent that did the action `a`; null when it is not known. */
+const TYPE = '(SELECT type FROM activity_agents g WHERE g.sessionId = a.sessionId AND g.agent = a.agent)';
+
+/** Which actions a type asks for: the session's own, or a subagent's. */
+function byAgent(type: unknown): string {
+  if (type === MAIN_AGENT) return 'agent IS NULL';
+  return type === UNTYPED_AGENT ? `agent IS NOT NULL AND ${TYPE} IS NULL` : `${TYPE} = @agentType`;
+}
+
 /** What each part of a search asks of an action; `<` and `>` say which way a page goes on. */
-const FILTERS: Partial<Record<string, (way: '<' | '>') => string>> = {
+const FILTERS: Partial<Record<string, (way: '<' | '>', value: unknown) => string>> = {
   tool: () => 'tool = @tool',
   state: () => 'state = @state',
+  agentType: (_way, type) => byAgent(type),
   text: () => String.raw`(target LIKE @text ESCAPE '\' OR tool LIKE @text ESCAPE '\')`,
   after: way => `(at, id) ${way} (SELECT at, id FROM activity_actions WHERE id = @after)`,
 };
@@ -69,6 +80,10 @@ function prepareAll(db: Database.Database) {
     usage: db.prepare<[Record<string, unknown>], ActivityUsage>(`
       SELECT model, ${TOKENS}, SUM(responses) AS responses, CASE WHEN COUNT(*) = COUNT(costUsd) THEN SUM(costUsd) END AS costUsd
       FROM activity_usage WHERE ${IN_DAYS} GROUP BY model ORDER BY costUsd DESC, output DESC`),
+    agents: db.prepare<[Record<string, unknown>], ActivityAgentCount>(`
+      SELECT ${TYPE} AS type, COUNT(*) AS count, SUM(state = 'error') AS errors
+      FROM activity_actions a WHERE ${IN_RANGE} AND agent IS NOT NULL GROUP BY 1 ORDER BY count DESC, type`),
+    agent: db.prepare<[string, string], ActivityAgent>('SELECT type, task, model FROM activity_agents WHERE sessionId = ? AND agent = ?'),
     usageBySession: db.prepare<[Record<string, unknown>], ActivityUsage & { sessionId: string }>(`
       SELECT sessionId, model, ${TOKENS}, SUM(responses) AS responses, CASE WHEN COUNT(*) = COUNT(costUsd) THEN SUM(costUsd) END AS costUsd
       FROM activity_usage WHERE ${IN_DAYS} GROUP BY sessionId, model ORDER BY costUsd DESC, output DESC`),
@@ -113,6 +128,11 @@ export class ActivityQueries {
     return this.#stmts.commands.all({ ...paramsOf(range), limit });
   }
 
+  /** What the subagents did, by their type, the busiest first. */
+  agents(range: Range): ActivityAgentCount[] {
+    return this.#stmts.agents.all(paramsOf(range));
+  }
+
   usage(range: Range): ActivityUsage[] {
     return this.#stmts.usage.all(daysOf(range));
   }
@@ -143,7 +163,7 @@ export class ActivityQueries {
     const size = Math.min(limit, PAGE_MAX);
     const [way, order] = sessionId === undefined ? ['<' as const, 'at DESC, id DESC'] : ['>' as const, 'at, id'];
     const given = Object.entries(asked).flatMap(([name, value]) => {
-      const filter = FILTERS[name]?.(way);
+      const filter = FILTERS[name]?.(way, value);
       return filter ? [{ filter, value: [name, name === 'text' ? containing(String(value)) : value] as const }] : [];
     });
     const where = [IN_RANGE, ...given.map(({ filter }) => filter), ...(signal ? [ofSignal(signal.kind)] : [])].join(' AND ');
@@ -151,6 +171,12 @@ export class ActivityQueries {
     const rows = this.#db.prepare<[Record<string, unknown>], ActivityAction>(`SELECT ${ACTION} FROM activity_actions a WHERE ${where} ORDER BY ${order} LIMIT @size`).all({
       ...paramsOf(range), size: size + 1, ...(signal && { subject: signal.subject }), ...Object.fromEntries(given.map(({ value }) => value)),
     });
-    return { actions: rows.slice(0, size), more: rows.length > size };
+    return { actions: rows.slice(0, size).map(row => this.#named(row)), more: rows.length > size };
+  }
+
+  /** An action with what is known of the subagent that did it. */
+  #named(action: ActivityAction): ActivityAction {
+    const subagent = action.agent === null ? undefined : this.#stmts.agent.get(action.sessionId, action.agent);
+    return subagent ? { ...action, subagent } : action;
   }
 }

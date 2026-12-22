@@ -106,6 +106,10 @@ function signalName({ kind, subject }: Pick<ActivitySignal, 'kind' | 'subject'>)
   return kind === 'retried' || kind === 'failing-tool' ? toolLabel(subject) : subject;
 }
 
+/** A search's `agentType` for what the session did itself, and for the subagents whose type is not known. No type starts with `:`. */
+const MAIN_AGENT = ':main';
+const UNTYPED_AGENT = ':other';
+
 /** A signal in a line: what it is about, and what was seen. */
 function signalText(signal: ActivitySignal): { subject: string; detail: string } {
   const { kind, count, sessions, errors } = signal;
@@ -121,5 +125,5 @@ function signalText(signal: ActivitySignal): { subject: string; detail: string }
 }
 
 export {
-  ACTIVITY_USES, HISTORY_SECTIONS, REVIEW_PROMPT, cliLabel, costText, costTotal, formatCost, formatDuration, formatTokens, percent, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
+  ACTIVITY_USES, HISTORY_SECTIONS, MAIN_AGENT, REVIEW_PROMPT, UNTYPED_AGENT, cliLabel, costText, costTotal, formatCost, formatDuration, formatTokens, percent, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
 };

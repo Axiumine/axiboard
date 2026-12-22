@@ -5,6 +5,7 @@
 import type { ReactElement } from 'react';
 import { formatDuration, shortTarget, toolLabel } from '../../../../shared/src/activity-text';
 import type { ActivityAction } from '../../../../shared/src/activity-types';
+import { UNTYPED } from './AgentFilter';
 import { STATE_MARKS, formatClock, formatWhen } from './format';
 
 export interface ActionRowProps {
@@ -15,13 +16,20 @@ export interface ActionRowProps {
   onShow?: () => void;
 }
 
+/** The mark of a subagent's action: its type, with its task and model in the tooltip. */
+function SubagentMark({ agent, subagent }: Readonly<{ agent: string; subagent: ActivityAction['subagent'] }>): ReactElement {
+  const { type, task, model } = subagent ?? {};
+  const told = [`Done by the subagent ${agent}`, ...(task ? [`Task: ${task}`] : []), ...(model ? [`Model: ${model}`] : [])].join('\n');
+  return <span className="ac-sub" title={told}>{type ?? UNTYPED}</span>;
+}
+
 export function ActionRow({ action, session, onShow }: Readonly<ActionRowProps>): ReactElement {
   const { mark, label } = STATE_MARKS[action.state];
   const copy = (): void => { void window.api.writeClipboard(action.target); };
   return (
     <li className={`ac-action ac-action--${action.state}`} data-action={action.id}>
       <span className="ac-action-time">{session === undefined ? formatClock(action.at) : formatWhen(action.at)}</span>
-      <span className="ac-action-tool" title={action.tool}>{toolLabel(action.tool)}{action.agent === null ? null : <span className="ac-sub" title={`Done by the subagent ${action.agent}`}>subagent</span>}</span>
+      <span className="ac-action-tool" title={action.tool}>{toolLabel(action.tool)}{action.agent === null ? null : <SubagentMark agent={action.agent} subagent={action.subagent} />}</span>
       <span className="ac-action-target" title={action.target}>{shortTarget(action.target)}</span>
       {action.target === '' ? null : <button type="button" className="ws-ghost ws-ghost--sm ac-copy" aria-label="Copy the target" onClick={copy}>Copy</button>}
       {onShow === undefined || action.agent !== null ? null : <button type="button" className="ws-ghost ws-ghost--sm ac-copy" title="Show it in the conversation" onClick={onShow}>Show</button>}

@@ -247,7 +247,7 @@ test('a phone has the activity of a project, and its fields are checked', async 
   assert.equal(api.forwardsEvent('activity-changed'), true);
   assert.deepEqual(await api.call('get-activity', ['p1']), { result: { channel: 'get-activity' } });
   assert.deepEqual(await api.call('get-activity', ['p1', { since: '2026-12-01T00:00:00Z' }]), { result: { channel: 'get-activity' } });
-  assert.deepEqual(await api.call('search-activity', ['p1', { text: 'npm', tool: 'Bash', state: 'error', sessionId: 's1', since: '2026-12-01', until: '2026-12-02', after: 4, limit: 100 }]), { result: { channel: 'search-activity' } });
+  assert.deepEqual(await api.call('search-activity', ['p1', { text: 'npm', tool: 'Bash', state: 'error', sessionId: 's1', agentType: 'Explore', since: '2026-12-01', until: '2026-12-02', after: 4, limit: 100 }]), { result: { channel: 'search-activity' } });
   assert.deepEqual(await api.call('get-activity-settings', ['p1']), { result: { channel: 'get-activity-settings' } });
   assert.deepEqual(await api.call('save-activity-setting', ['p1', 'cost', false]), { result: { channel: 'save-activity-setting' } });
   assert.deepEqual(await api.call('review-activity', ['p1']), { result: { channel: 'review-activity' } });

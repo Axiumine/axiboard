@@ -7,20 +7,22 @@ export interface ActionFilter {
   text: string;
   tool: string;
   onlyErrors: boolean;
+  /** A search's `agentType`; empty for everyone. */
+  agent: string;
   /** Only the actions a signal was counted from. */
   signal: ActivitySearch['signal'] | null;
 }
 
-export const NO_FILTER: ActionFilter = { text: '', tool: '', onlyErrors: false, signal: null };
+export const NO_FILTER: ActionFilter = { text: '', tool: '', onlyErrors: false, agent: '', signal: null };
 
 /** The question for the engine: the filter, within a period and a session when they are given. */
-export function searchOf({ text, tool, onlyErrors, signal }: ActionFilter, scope: { since?: string; sessionId?: string } = {}): ActivitySearch {
+export function searchOf({ text, tool, onlyErrors, agent, signal }: ActionFilter, scope: { since?: string; sessionId?: string } = {}): ActivitySearch {
   const asked = text.trim();
-  return { ...(asked ? { text: asked } : {}), ...(tool ? { tool } : {}), ...(onlyErrors ? { state: 'error' as const } : {}), ...(signal ? { signal } : {}), ...scope };
+  return { ...(asked ? { text: asked } : {}), ...(tool ? { tool } : {}), ...(onlyErrors ? { state: 'error' as const } : {}), ...(agent ? { agentType: agent } : {}), ...(signal ? { signal } : {}), ...scope };
 }
 
 /** Whether the filter asks for anything. */
-export const isFiltering = ({ text, tool, onlyErrors, signal }: ActionFilter): boolean => text.trim() !== '' || tool !== '' || onlyErrors || !!signal;
+export const isFiltering = ({ text, tool, onlyErrors, agent, signal }: ActionFilter): boolean => text.trim() !== '' || tool !== '' || onlyErrors || agent !== '' || !!signal;
 
 /** The actions a signal was counted from, and no other that has its words. */
 export const filterOfSignal = ({ kind, subject }: ActivitySignal): ActionFilter => ({ ...NO_FILTER, signal: { kind, subject } });

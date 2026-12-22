@@ -57,7 +57,7 @@ function parseStatus(output: string): Entry[] {
   return entries;
 }
 
-/** The files `hg resolve --list -0` still marks unresolved. */
+/** The files `hg resolve --list` still marks unresolved ("U path"). */
 function parseUnresolved(output: string): Set<string> {
   return new Set(output.split('\0').filter((record) => record.startsWith('U ')).map((record) => record.slice(2)));
 }
@@ -101,7 +101,7 @@ function toChanges(entries: Entry[], unresolved: ReadonlySet<string>, on: Readon
 async function hgStatus(dir: string): Promise<PorcelainChange[]> {
   const [status, resolved] = await Promise.all([
     readHg(['status', '--copies', '--print0'], dir, { raw: true }),
-    readHg(['resolve', '--list', '--print0'], dir, { raw: true }),
+    readHg(['resolve', '--list', '--template={mergestatus} {path}\0'], dir, { raw: true }),
   ]);
   const changes = toChanges(parseStatus(status), parseUnresolved(resolved), hgChosen(dir));
   const present = new Set(changes.map((change) => change.path));

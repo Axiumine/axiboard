@@ -23,10 +23,13 @@ const WITHOUT = 'Direct pushes and commits on the target branch are not stopped 
 
 const read = (file: string): string | null => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
 
-/** The hook's own command only finds the program on the PATH: a git client of the desktop may not have its folder. */
-function withPath(shim: string, program: string): string {
-  const folder = `'${path.dirname(program).replaceAll("'", "'\\''")}'`;
-  return shim.replace('\nexec ', () => `\nPATH="$PATH":${folder}\nexec `);
+/**
+ * The hook's own command takes the first git-mq on the PATH: another version than the app's, or none at all in a git
+ * client of the desktop. So the app's program is run by its whole path, and the PATH is for when that one is gone.
+ */
+function naming(shim: string, program: string): string {
+  const named = `'${path.resolve(program).replaceAll("'", "'\\''")}'`;
+  return shim.replace(/^exec git-mq (.*)$/m, (line, rest: string) => `if [ -x ${named} ]; then exec ${named} ${rest}; fi\n${line}`);
 }
 
 /** `hooks` are the ones written now, by name, to take back later. */
@@ -51,8 +54,8 @@ export async function installGuards(deps: GuardDeps, { root, commonDir }: Reposi
   const hooks: Record<string, string> = {};
   for (const { name, file } of missing) {
     const written = read(file) ?? '';
-    // Without a folder to add, the hook stays as written: never the current folder on its PATH.
-    const shim = program ? withPath(written, program) : written;
+    // Without a program to name, the hook stays as written.
+    const shim = program ? naming(written, program) : written;
     fs.writeFileSync(file, shim);
     hooks[name] = shim;
   }

@@ -320,6 +320,29 @@ test('the breaker\'s pause ends after an hour with one job at a time, two that e
   h.cleanup();
 });
 
+test('stages that were still running when the breaker paused, and end well, do not take the end of the pause away', async () => {
+  const h = rig({ concurrency: 5 });
+  opinions(h, 'person');
+  const { review } = h.deps.stages.impl;
+  const wait = h.gate();
+  h.deps.stages.impl.review = async (job, opts) => { await wait.promise; return review(job, opts); };
+  for (const seq of [7, 8]) h.job({ ...TREE, seq, stage: 'approve', worktree: `/wt/${seq}`, branch: `job/00${seq}-job` });
+  const { approve } = h.deps.stages.impl;
+  h.deps.stages.impl.approve = async (job, opts) => { await wait.promise; return approve(job, opts); };
+  await h.engine.tick();
+  h.deps.stages.impl.review = review;
+  const now = h.store.settings(h.P);
+  h.store.saveSettings(h.P, { ...now, paused: true, pausedWhy: 'Paused after 3 failed jobs in a row.', breaker: { waitMinutes: 60, until: new Date(h.clock.t + 60 * MINUTE).toISOString() } });
+  wait.release();
+  await h.settle();
+  assert.deepEqual([h.stage('007-job'), h.stage('008-job')], ['pr-ready', 'pr-ready']);
+  assert.equal(h.store.settings(h.P).paused, true);
+  h.clock.t += 60 * MINUTE;
+  await h.settle();
+  assert.deepEqual([h.store.settings(h.P).paused, h.store.settings(h.P).breaker], [undefined, { waitMinutes: 60 }]);
+  h.cleanup();
+});
+
 test('a pause a person makes, or ends, is not the breaker\'s any more', async () => {
   const h = rig();
   opinions(h, 'person');

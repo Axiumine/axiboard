@@ -125,9 +125,9 @@ type Known = string | null | undefined;
 /** Whether two commits are one, when either may not be known. */
 const sameCommit = (a: Known, b: Known): boolean => a === b;
 
-/** Whether the base branch is elsewhere than when the job started to wait for it, or its checks are another command now. */
+/** Whether the base branch is elsewhere than when the job started to wait for it, its checks are another command now, or nobody asks for them any more. */
 async function baseMoved(ctx: EngineCtx, job: FactoryJob): Promise<boolean> {
-  if (knownBase(ctx, job) === null) return true;
+  if (!rulesOf(ctx.deps.store.settings(job.projectId)).checkBase || knownBase(ctx, job) === null) return true;
   const { gitOps, repoOf } = ctx.deps;
   const head = (await repoOf(job.folder)) === null ? await gitOps.resolveRef(job.folder, `refs/heads/${job.baseBranch}`) : await gitOps.remoteHead(job.folder, job.baseBranch);
   return !sameCommit(head, job.recovery?.redBase);

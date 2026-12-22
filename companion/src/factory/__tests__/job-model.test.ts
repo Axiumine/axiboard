@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { detailOf, detailRequest, fileView, namesView, runRows } from '../job-model';
+import { detailOf, detailRequest, fileView, namesView, runRows, takesMessages } from '../job-model';
 import { makeJob } from '../testing/jobs';
 
 const claude = { stage: 'spec', provider: 'claude' as const, model: 'opus', costUsd: 0.5, at: '2026-12-18T10:00:00Z' };
@@ -70,5 +70,16 @@ describe('the files of a job', () => {
     expect(fileView('spec.md', { names: [], text: null }, 'The spec is not there.')).toMatchObject({ text: 'The spec is not there.' });
     expect(fileView('spec.md', { names: [], text: '# Spec' })).toEqual({ kind: 'text', text: '# Spec', markdown: true, cut: null });
     expect(fileView('diff.patch', { names: [], text: '+a', truncated: true })).toEqual({ kind: 'text', text: '+a', markdown: false, cut: '…(cut: the end of the file is on the computer)' });
+  });
+});
+
+describe('a message to a builder at work', () => {
+  const building = makeJob({ stage: 'build', hasWorktree: true });
+  const actions = (messages: boolean) => detailOf(building, messages).buttons.map(({ action }) => action);
+
+  it('is offered only for a computer that takes it, which one with rules in its settings does', () => {
+    expect(actions(true)).toEqual(['stop', 'feedback', 'reject']);
+    expect(actions(false)).toEqual(['stop', 'reject']);
+    expect(takesMessages({})).toBe(false);
   });
 });

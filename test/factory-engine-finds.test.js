@@ -41,6 +41,13 @@ test('failing checks of the base branch become one todo that is built, although 
   checks = red('lint');
   await look();
   assert.equal(added().length, 1, 'the todo is still open');
+  for (const state of ['none', 'pass']) {
+    checks = { state, commit: HEAD, failed: [] };
+    await look();
+    checks = red('lint');
+    await look();
+    assert.equal(added().length, 1, `the todo is still open, after ${state}`);
+  }
   h.items.delete(job.item.key);
   checks = { state: 'fail', commit: HEAD, failed: red('unit tests', 'app').failed };
   await look();

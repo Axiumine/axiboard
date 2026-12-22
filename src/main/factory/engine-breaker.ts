@@ -39,6 +39,8 @@ function endedWell(deps: Deps, projectId: string, settings: FactorySettings): vo
     if ((settings.failedInARow ?? 0) > 0) deps.store.saveSettings(projectId, { ...settings, failedInARow: 0 });
     return;
   }
+  // A stage that was still running when the pause began ends now: it is no trial, and the pause keeps its end.
+  if (settings.paused === true) return;
   const passed = (breaker.passed ?? 0) + 1;
   deps.store.saveSettings(projectId, passed < TRIAL_JOBS ? { ...settings, failedInARow: 0, breaker: { ...breaker, passed } } : { ...withoutBreaker(settings), failedInARow: 0 });
 }

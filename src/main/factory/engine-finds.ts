@@ -27,19 +27,24 @@ async function isOpen(ctx: EngineCtx, projectId: string, key: string | undefined
 
 const short = (name: string): string => name.replace(/\s+/g, ' ').trim().slice(0, NAME_CHARS);
 
-/** The checks that fail on the head of the base branch: a todo to repair them. When they pass again, the next failure is a new one. */
+/** No check at all says nothing, as one that still runs: they have not started yet, or this commit runs none. */
+const UNKNOWN: ReadonlySet<string> = new Set(['pending', 'none']);
+
+/** The checks pass again: what they were is forgotten once the todo to repair them is done. */
+async function forgetDone(ctx: EngineCtx, projectId: string, key: string | undefined): Promise<void> {
+  if (key !== undefined && !(await isOpen(ctx, projectId, key))) forgetChecks(ctx, projectId);
+}
+
+/** The checks that fail on the head of the base branch: a todo to repair them. When they pass again and the todo is done, the next failure is a new one. */
 async function findRedCi(ctx: EngineCtx, { projectId, folder, repo }: Place): Promise<void> {
   const { gitOps, github, store } = ctx.deps;
   const base = await baseBranchFor(ctx, store.settings(projectId), folder);
   const head = await gitOps.remoteHead(folder, base);
   if (head === null) return;
   const checks = await github.commitChecks(repo, head);
-  if (checks.state === 'pending') return;
+  if (UNKNOWN.has(checks.state)) return;
   const { ci } = foundOf(ctx, projectId);
-  if (checks.state !== 'fail') {
-    if (ci !== undefined) forgetChecks(ctx, projectId);
-    return;
-  }
+  if (checks.state === 'pass') return forgetDone(ctx, projectId, ci?.key);
   const failed = checks.failed.slice(0, NAMES_SHOWN).map(({ name, url }) => ({ name: short(name), url }));
   const names = failed.map(({ name }) => name).join(', ');
   if (ci?.names === names || (await isOpen(ctx, projectId, ci?.key))) return;

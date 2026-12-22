@@ -33,6 +33,11 @@ describe('the buttons of a job\'s panel', () => {
     [job({ stage: 'merged', bare: true }), []],
     [job({ stage: 'rejected', worktree: '/w' }), []],
   ])('%j offers %j', (one, expected) => expect(drawerActions(one)).toEqual(expected));
+
+  test('a computer that takes no message for a builder at work is not offered one', () => {
+    expect(drawerActions(job({ stage: 'build' }), { messages: false })).toEqual(['stop', 'reject']);
+    expect(drawerActions(job({ stage: 'pr-ready' }), { messages: false })).toContain('feedback');
+  });
 });
 
 describe('what a job waiting for the user says', () => {

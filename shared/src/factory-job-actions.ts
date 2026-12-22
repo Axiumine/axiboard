@@ -57,13 +57,16 @@ const heldByBase = (job: Pick<JobAsk, 'stage' | 'waitsFor'>): boolean => job.sta
 /** Whether a builder is at work on the job: what a person sends it is read at once, in the same round. */
 const canMessage = (job: Pick<JobAsk, 'stage' | 'worktree' | 'hasWorktree'>): boolean => job.stage === 'build' && (job.worktree !== undefined || job.hasWorktree === true);
 
-/** The buttons of a job's panel: stop what is open, retry a failure or a stop (or start what a failing base branch holds), feedback where there is a worktree, reject what is open or stopped. */
-function drawerActions(job: JobAsk): DrawerAction[] {
+/** Whether a person may write to the builder of the job: for another round, or while it works where the computer takes that. */
+const takesWords = (job: JobAsk, messages: boolean): boolean => canFeedback(job) || (messages && canMessage(job));
+
+/** The buttons of a job's panel: stop what is open, retry a failure or a stop (or start what a failing base branch holds), feedback where there is a worktree, reject what is open or stopped. `messages`: the computer takes a message for a builder at work (an older one, which a phone may talk to, refuses it). */
+function drawerActions(job: JobAsk, computer: { messages: boolean } = { messages: true }): DrawerAction[] {
   const open = !FINAL_STAGES.includes(job.stage);
   const actions: DrawerAction[] = [];
   if (open) actions.push('stop');
   if ((job.stage === 'needs-human' && job.humanReason === 'error') || job.stage === 'stopped' || heldByBase(job)) actions.push('retry');
-  if (canFeedback(job) || canMessage(job)) actions.push('feedback');
+  if (takesWords(job, computer.messages)) actions.push('feedback');
   if (open || job.stage === 'stopped') actions.push('reject');
   return actions;
 }

@@ -184,8 +184,8 @@ export interface WorkProvenance {
 export interface JobRecovery {
   /** Rounds given to a conflict with another branch, or to checks that failed once the base branch came in. */
   mergeRounds?: number;
-  /** The commit whose checks on GitHub the merge waits for, the head of the base branch it holds, and since when. */
-  awaiting?: { commit: string; base: string | null; since: string };
+  /** The commit whose checks on GitHub the merge waits for and since when it does, the head of the base branch it holds, and since when any commit is waited for. */
+  awaiting?: { commit: string; from: string; base: string | null; since: string };
   /** The commit of the base branch whose own checks fail: the job waits in the queue until the branch moves. */
   redBase?: string;
   /** A person started the job although the checks of the base branch fail. */

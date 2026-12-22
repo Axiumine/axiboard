@@ -207,11 +207,17 @@ async function runBuilder(run: Run, session: BuilderSession): Promise<{ res: Bui
   }
 }
 
-/** The builder pushed outside the job branch (whatever its answer was): the job waits for a person. */
+/**
+ * The builder pushed outside the job branch (whatever its answer was): the job waits for a person. Also when a person wrote to it
+ * meanwhile, which starts the next build by itself: that one would take what was pushed for the state of the remote, and nobody would hear of it.
+ */
 async function reportPush(run: Run, job: FactoryJob, built: { res: Built } | { failure: unknown }): Promise<void> {
   const cost = 'res' in built ? built.res.costUsd : costOf(built.failure);
   run.ctx.deps.log(`factory: ${job.id}: the remote received a commit of the job branch outside its branch`);
-  await commit(run, job, { kind: 'build', t: needsHuman(job, 'safety', SAFETY_QUESTION), cost, data: { status: 'PUSHED' } });
+  const now = currentJob(run.ctx, job);
+  const change = { kind: 'build', t: needsHuman(now, 'safety', SAFETY_QUESTION), cost, data: { status: 'PUSHED' } };
+  if (!outdated(run)) await commit(run, job, change);
+  else if (now.stage === 'build') apply(run.ctx, now, change);
 }
 
 /** A stacked job whose parent ended, or whose parent's branch conflicts, waits for a person instead of building. */

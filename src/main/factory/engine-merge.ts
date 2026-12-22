@@ -147,7 +147,8 @@ async function waitForChecks(run: Run, job: FactoryJob, synced: Synced): Promise
   if (waitedFor(ctx, job) >= minutes * 60_000) return { error: `The checks of the pull request did not end within ${minutes} minutes.` };
   const before = currentJob(ctx, job).recovery?.awaiting;
   if (before?.commit !== synced.head || before.base !== synced.base) {
-    const patch = { waitsFor: 'checks' as const, ...recovered(ctx, job, { awaiting: { commit: synced.head, base: synced.base, since } }) };
+    const from = ctx.deps.now().toISOString();
+    const patch = { waitsFor: 'checks' as const, ...recovered(ctx, job, { awaiting: { commit: synced.head, from, base: synced.base, since } }) };
     await commit(run, job, { kind: 'waits-for-checks', patch, data: { commit: synced.head }, silent: true });
   }
   ctx.reconciled.set(`checks\0${run.key}`, ctx.deps.now().getTime());
@@ -156,13 +157,19 @@ async function waitForChecks(run: Run, job: FactoryJob, synced: Synced): Promise
   return { waits: true };
 }
 
+/** Whether this very commit had its minute for a check to start: one that was pushed just now has none yet, however long the job waits. */
+function hadGrace(ctx: EngineCtx, job: FactoryJob, head: string): boolean {
+  const awaiting = currentJob(ctx, job).recovery?.awaiting;
+  return awaiting?.commit === head && ctx.deps.now().getTime() - Date.parse(awaiting.from) >= GRACE_MS;
+}
+
 /** What the checks of the pull request say of the commit: null when it may be merged, else a wait or a problem. */
 async function checksHold(run: Run, job: FactoryJob, target: Target, synced: Synced): Promise<MergeResult | null> {
   const { ctx } = run;
   const checks = await ctx.deps.github.prChecks(target.repo, target.number);
   if (checks.commit !== synced.head || checks.state === 'pending') return waitForChecks(run, job, synced);
   if (checks.state === 'fail') return failedChecks(ctx, job, target.repo, checks.failed);
-  return checks.state === 'none' && waitedFor(ctx, job) < GRACE_MS ? waitForChecks(run, job, synced) : null;
+  return checks.state === 'none' && !hadGrace(ctx, job, synced.head) ? waitForChecks(run, job, synced) : null;
 }
 
 /** Why the job may no longer merge alone: its level and the consent it stands on are as they were, and GitHub still allows it (read again); null when it may. */

@@ -327,6 +327,24 @@ test('a builder that fails or is killed after pushing to the base branch also st
   quiet.cleanup();
 });
 
+test('a builder that pushed to the base branch stops the job for a person also when a message reached it meanwhile', async () => {
+  for (const [action, expected] of [[{ op: 'feedback', text: 'x' }, 'needs-human'], [{ op: 'stop' }, 'stopped'], [{ op: 'reject', reason: 'no' }, 'rejected']]) {
+    const h = createRig();
+    h.enable();
+    const heads = ['r1', 'r2'];
+    h.deps.gitOps.remoteRefs = async () => ({ 'refs/heads/main': heads.shift() ?? 'r2' });
+    h.deps.gitOps.isAncestor = async () => true;
+    let builds = 0;
+    h.deps.stages.impl.build = async (job) => { builds += 1; await h.engine.act(h.P, job.id, action); throw new Error('killed'); };
+    h.job(READY_JOB);
+    await h.settle();
+    const job = h.get('001-job');
+    assert.deepEqual([job.stage, builds], [expected, 1], action.op);
+    if (expected === 'needs-human') assert.equal(job.humanReason, 'safety');
+    h.cleanup();
+  }
+});
+
 test('a build that was stopped is not reported by its end', async () => {
   const h = createRig();
   h.enable();

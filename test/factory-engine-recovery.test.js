@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the engine puts right by itself instead of stopping (engine-merge.ts, engine-base.ts, engine-rounds.ts): a conflict and failed
-// checks go back to the builder, a merge waits for the checks on GitHub, a red base branch holds the jobs that would build on it,
-// a criterion that is not met is a round.
+// What the engine puts right by itself instead of stopping (engine-merge.ts, engine-rounds.ts): a conflict and failed
+// checks go back to the builder, a merge waits for the checks on GitHub, a criterion that is not met is a round.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createRig, HEAD } = require('../testing/factory-engine-rig');
@@ -98,6 +97,30 @@ test('a commit with no check gets a minute for one to start, a head GitHub shows
   h.cleanup();
 });
 
+test('a commit pushed after the base branch moved has a minute of its own for a check to start, however long the job waits', async () => {
+  const h = mergeRig();
+  let head = HEAD;
+  let answer = checks('pending');
+  h.deps.github.prChecks = async () => ({ ...answer, commit: head });
+  h.deps.gitOps.head = async () => head;
+  const resolve = h.deps.gitOps.resolveRef;
+  h.deps.gitOps.resolveRef = async (dir, ref) => (ref.startsWith('refs/heads/job/') ? head : resolve(dir, ref));
+  const view = h.deps.github.prView;
+  h.deps.github.prView = async (...args) => ({ ...(await view(...args)), headRefOid: head });
+  h.job(MERGING);
+  await h.settle();
+  await pass(h, 3);
+  const { since } = h.get('001-job').recovery.awaiting;
+  head = 'd'.repeat(40);
+  answer = checks('none');
+  await pass(h, 1);
+  const { awaiting } = h.get('001-job').recovery;
+  assert.deepEqual([h.stage('001-job'), h.names('mergePr').length, awaiting.commit, awaiting.since], ['merging', 0, head, since], 'no check has started yet');
+  await pass(h, 1);
+  assert.equal(h.stage('001-job'), 'merged');
+  h.cleanup();
+});
+
 test('a pull request with no check waits a minute for one, and a wait found at a restart is looked at once', async () => {
   const h = mergeRig();
   h.deps.github.prChecks = async () => checks('none');
@@ -110,7 +133,7 @@ test('a pull request with no check waits a minute for one, and a wait found at a
 
   const again = mergeRig();
   again.deps.github.prChecks = async () => checks('pass');
-  again.job({ ...MERGING, waitsFor: 'checks', recovery: { awaiting: { commit: HEAD, base: 'r1', since: new Date(again.clock.t).toISOString() } } });
+  again.job({ ...MERGING, waitsFor: 'checks', recovery: { awaiting: { commit: HEAD, from: new Date(again.clock.t).toISOString(), base: 'r1', since: new Date(again.clock.t).toISOString() } } });
   await again.settle();
   assert.equal(again.stage('001-job'), 'merged');
   again.cleanup();
@@ -309,153 +332,6 @@ test('an approval with a criterion that is not met goes back to the builder, and
   await h.settle();
   const job = h.get('002-job');
   assert.deepEqual([job.stage, job.humanReason, job.question], ['needs-human', 'rounds', 'Acceptance criteria are not met after the last round: The list is sorted.']);
-  h.cleanup();
-});
-
-/** A rig whose worktrees start with no commit of their own, over a base branch whose checks answer `state.pass`. */
-function baseRig(over = {}) {
-  const h = createRig();
-  h.enable(over);
-  const base = { pass: false, runs: 0, head: 'r1' };
-  const good = h.state.gate;
-  h.state.gate = ({ purpose }) => {
-    if (purpose !== 'base') return good();
-    base.runs += 1;
-    return { report: { ...good().report, pass: base.pass }, log: 'base log\n' };
-  };
-  const built = new Set();
-  const { build } = h.deps.stages.impl;
-  h.deps.stages.impl.build = async (job, input) => { built.add(job.worktree); return build(job, input); };
-  h.deps.gitOps.commitMessages = async (dir) => (built.has(dir) ? ['feat(x): do it'] : []);
-  h.deps.gitOps.remoteHead = async () => base.head;
-  h.deps.gitOps.head = async () => (base.head === 'r1' ? 'r1' : HEAD);
-  h.deps.gitOps.resolveRef = async (dir, ref) => (ref.startsWith('refs/heads/job/') ? h.deps.gitOps.head(dir) : base.head);
-  return { h, base };
-}
-
-test('jobs wait for a base branch whose own checks fail, with one notice, and go on when it moves', async () => {
-  const { h, base } = baseRig({ concurrency: 1 });
-  h.job({ seq: 1 });
-  h.job({ seq: 2 });
-  await h.settle();
-  for (const id of ['001-job', '002-job']) {
-    const job = h.get(id);
-    assert.deepEqual([job.stage, job.resumeStage, job.waitsFor, job.recovery.redBase], ['queued', 'build', 'base', 'r1'], id);
-    assert.match(job.question, /The checks fail on main itself \(r1\)/);
-  }
-  assert.equal(base.runs, 2, 'twice for the first job, and known for the second');
-  assert.equal(h.names('notifyProject').length, 1);
-  assert.equal(h.names('stage:build').length, 0);
-  await pass(h, 2);
-  assert.equal(h.stage('001-job'), 'queued', 'the branch did not move');
-  base.head = 'r2';
-  base.pass = true;
-  await pass(h, 2);
-  assert.deepEqual([h.stage('001-job'), h.stage('002-job')], ['pr-ready', 'pr-ready']);
-  assert.ok(h.names('merge').length >= 2, 'the worktrees follow the branch');
-  h.cleanup();
-});
-
-test('a job that waits for its base branch goes on when the check command is another one', async () => {
-  const { h, base } = baseRig();
-  h.job();
-  await h.settle();
-  assert.equal(h.get('001-job').waitsFor, 'base');
-  base.pass = true;
-  const settings = h.store.settings(h.P);
-  h.store.saveSettings(h.P, { ...settings, folders: { [h.FOLDER]: { ...settings.folders[h.FOLDER], checkCommand: 'make ci' } } });
-  await pass(h, 1);
-  assert.equal(h.stage('001-job'), 'pr-ready');
-  h.cleanup();
-});
-
-test('a person starts a job although the base branch fails its checks, and it does not wait again', async () => {
-  const { h, base } = baseRig();
-  h.job();
-  await h.settle();
-  assert.equal(h.get('001-job').waitsFor, 'base');
-  assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'retry' }), { ok: true });
-  await h.settle();
-  assert.deepEqual([h.stage('001-job'), h.get('001-job').recovery.anyway], ['pr-ready', true]);
-  assert.equal(base.runs, 2);
-  h.cleanup();
-});
-
-test('the base branch is not checked for a spec only, a job with commits or changes of its own, a stacked job, a folder with no command, or when the rules say no', async () => {
-  const cases = [
-    ['a spec only', {}, { level: 'spec' }],
-    ['no command', { folders: {} }, {}],
-    ['the rule is off', { rules: { checkBase: false } }, {}],
-  ];
-  for (const [name, settings, extra] of cases) {
-    const { h, base } = baseRig(settings);
-    h.job(extra);
-    await h.settle();
-    assert.equal(base.runs, 0, name);
-    h.cleanup();
-  }
-  const dirty = baseRig();
-  dirty.h.deps.gitOps.isClean = async () => false;
-  dirty.h.job({ ...TREE, stage: 'build', roundLimit: 1 });
-  await dirty.h.settle();
-  assert.equal(dirty.base.runs, 0, 'a builder left changes');
-  dirty.h.cleanup();
-});
-
-test('a base branch of a folder without GitHub is read where it is, and a stopped job leaves no answer for the others', async () => {
-  const { h, base } = baseRig();
-  h.state.repo = null;
-  h.job();
-  await h.settle();
-  assert.equal(h.get('001-job').waitsFor, 'base');
-  base.head = 'r2';
-  base.pass = true;
-  await pass(h, 2);
-  assert.equal(h.stage('001-job'), 'pr-ready');
-  assert.equal(h.names('fetch').length, 0);
-  h.cleanup();
-});
-
-test('two jobs that start together run the checks of the base branch once; when the first is stopped the second runs its own', async () => {
-  for (const stopFirst of [false, true]) {
-    const { h, base } = baseRig();
-    base.pass = true;
-    const wait = h.gate();
-    const gate = h.deps.runGate;
-    let first = true;
-    h.deps.runGate = async (job, purpose, opts) => {
-      if (purpose === 'base' && first) { first = false; await wait.promise; }
-      return gate(job, purpose, opts);
-    };
-    h.job({ seq: 1 });
-    h.job({ seq: 2 });
-    for (let i = 0; i < 6; i += 1) { await h.engine.tick(); await new Promise((resolve) => { setImmediate(resolve); }); }
-    if (stopFirst) await h.engine.act(h.P, '001-job', { op: 'stop' });
-    wait.release();
-    await h.settle();
-    assert.equal(h.stage('002-job'), 'pr-ready');
-    assert.equal(base.runs, stopFirst ? 2 : 1);
-    h.cleanup();
-  }
-});
-
-test('a job stopped while it waits for the run of another one runs nothing of its own', async () => {
-  const { h, base } = baseRig();
-  base.pass = true;
-  const wait = h.gate();
-  const gate = h.deps.runGate;
-  h.deps.runGate = async (job, purpose, opts) => {
-    if (purpose === 'base') await wait.promise;
-    return gate(job, purpose, opts);
-  };
-  h.job({ seq: 1 });
-  h.job({ seq: 2 });
-  for (let i = 0; i < 6; i += 1) { await h.engine.tick(); await new Promise((resolve) => { setImmediate(resolve); }); }
-  await h.engine.act(h.P, '001-job', { op: 'stop' });
-  await h.engine.act(h.P, '002-job', { op: 'stop' });
-  wait.release();
-  await h.settle();
-  assert.deepEqual([h.stage('001-job'), h.stage('002-job'), base.runs], ['stopped', 'stopped', 1]);
   h.cleanup();
 });
 

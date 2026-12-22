@@ -16,7 +16,7 @@ import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import { GICONS, PICONS, htmlNodes } from './changes-html';
 import {
   GIT_SIDES, buildGitChangeTree, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSideLabel, gitEditKey,
-  gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitStagesLines, gitSyncText, gitTreeRows, gitWarnings,
+  gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitStagesLines, gitSyncText, gitTreeRows, gitVcsOf, gitWarnings,
 } from './changes-model';
 import type { DiffEntry, EditSession, GitChange, GitEditSession, GitRepo, GitTabState, Item, Side } from './changes-model';
 import {
@@ -396,7 +396,7 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
   );
   const editing = state.editors.get(gitEditKey(repo, change.path)) ?? null;
   if (editing) {
-    const note = ChangeActions.editNote(change);
+    const note = ChangeActions.editNote(change, gitVcsOf(store.project.id));
     return pane(
       <>
         <DiffHead store={store} repo={repo} item={item} cached={null} pickable={false} picked={new Set()} edit={editing} />

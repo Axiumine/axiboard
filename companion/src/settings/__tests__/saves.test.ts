@@ -88,3 +88,17 @@ describe('saveGlobalSettings when the settings are not read again', () => {
     expect(queryClient.getQueryData(['global-settings'])).toBeUndefined();
   });
 });
+
+describe('saveKnowledgeConfig while a tab shows the settings', () => {
+  it('reads them again after keeping the answer, which may be older than another save', async () => {
+    const keys = { auto_index_limit: 'count' } as const;
+    queryClient.setQueryData(['knowledge-config'], { values: { auto_index_limit: '1' }, keys });
+    const read = jest.fn(() => Promise.resolve({ values: { auto_index_limit: '3' }, keys }));
+    const stop = new QueryObserver(queryClient, { queryKey: ['knowledge-config'], queryFn: read, staleTime: 60_000 }).subscribe(() => {});
+    mockRequest.mockResolvedValue({ ok: true, values: { auto_index_limit: '2' }, keys });
+    await expect(saveKnowledgeConfig('auto_index_limit', '2')).resolves.toEqual({ auto_index_limit: '2' });
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(queryClient.getQueryData(['knowledge-config'])).toEqual({ values: { auto_index_limit: '3' }, keys });
+    stop();
+  });
+});

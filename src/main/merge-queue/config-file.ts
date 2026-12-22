@@ -49,11 +49,12 @@ export function gateCommand(root: string, command: string): string {
   return `${run}{ ${install}; } && { ${command}${workerFlag(root, command)}; }`;
 }
 
-export function renderConfig({ landing, strategy, gate }: { landing: Landing; strategy: Strategy; gate: string }): string {
+export function renderConfig({ landing, strategy, target, gate }: { landing: Landing; strategy: Strategy; target: string; gate: string }): string {
   return [
     '# Written by Axiboard for the merge queue of this repository.',
     '[queue]',
-    `target_branch = "${landing === 'integration' ? INTEGRATION_BRANCH : 'auto'}"`,
+    // By name: "auto" can end at whatever branch the main folder has checked out.
+    `target_branch = ${JSON.stringify(target)}`,
     `strategy = "${strategy}"`,
     `push_policy = "${landing === 'approve' ? 'approve' : 'auto'}"`,
     'auto_drain = false',

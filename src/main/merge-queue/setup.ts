@@ -11,8 +11,11 @@ import { QueueError } from './engine';
 import { gateCommand, INTEGRATION_BRANCH, renderConfig } from './config-file';
 import { installGuards, removeGuards } from './guards';
 import type { GuardDeps } from './guards';
+import { queueConfigOf } from './own-config';
+import type { QueueConfig } from './own-config';
 import type { Repository } from './repositories';
 import type { Landing, Strategy, Written } from './settings';
+import { autoTarget, defaultBranch } from './target';
 import type { RunGit } from './worktree-git';
 
 export interface SetupChoice {
@@ -20,6 +23,8 @@ export interface SetupChoice {
   strategy: Strategy;
   /** The check set for this repository; '' to find it in its files. */
   checkCommand: string;
+  /** The .mq.toml files Axiboard wrote for the projects that share the repository: written anew, not taken as its own. */
+  ours: string[];
 }
 
 const CONFIG = '.mq.toml';
@@ -32,30 +37,38 @@ async function must(git: RunGit, root: string, args: string[]): Promise<void> {
   if (code !== 0) throw new QueueError('failed', `git ${args[0]} failed: ${stderr.trim().slice(0, 500)}`);
 }
 
-/** The default branch of origin, as its HEAD says it. */
-async function defaultBranch(git: RunGit, root: string): Promise<string> {
-  const { code, stdout } = await git(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], root);
-  return code === 0 ? stdout.trim().replace(/^origin\//, '') : 'main';
-}
+const ref = (branch: string): string => `refs/remotes/origin/${branch}`;
 
 /** The branch the integration mode lands on, made on origin from the default branch when it is not there. */
-async function ensureIntegrationBranch(git: RunGit, root: string): Promise<void> {
-  await must(git, root, ['fetch', '--quiet', 'origin']);
-  const ref = `refs/heads/${INTEGRATION_BRANCH}`;
-  const there = await git(['ls-remote', '--exit-code', 'origin', ref], root);
-  if (there.code !== 0) await must(git, root, ['push', '--quiet', 'origin', `refs/remotes/origin/${await defaultBranch(git, root)}:${ref}`]);
-  await must(git, root, ['fetch', '--quiet', 'origin', `+${ref}:refs/remotes/origin/${INTEGRATION_BRANCH}`]);
+async function ensureIntegrationBranch(git: RunGit, root: string, from: string): Promise<void> {
+  const head = `refs/heads/${INTEGRATION_BRANCH}`;
+  const there = await git(['ls-remote', '--exit-code', 'origin', head], root);
+  if (there.code !== 0) await must(git, root, ['push', '--quiet', 'origin', `${ref(from)}:${head}`]);
+  await must(git, root, ['fetch', '--quiet', 'origin', `+${head}:${ref(INTEGRATION_BRANCH)}`]);
 }
 
 const NO_CHECK = 'No command that checks this repository was found. Set one first: the queue is only as good as its check.';
+const NO_DEFAULT = 'The default branch of origin is not known. Run "git remote set-head origin --auto" in the main folder first.';
 const CHERRY_PICK = 'With cherry-pick, a commit that solves a conflict with a merge cannot land: it is refused as a conflict again.';
+const OWN = 'This repository has its own .mq.toml';
 
-/** The .mq.toml the repository has already: in the main checkout, or committed on the target branch. */
-async function existingConfig(git: RunGit, root: string, target: string): Promise<string | null> {
+/**
+ * The .mq.toml the repository has already: committed on the branch, which is the one the program trusts, or else in the
+ * main checkout. One that Axiboard wrote there for another project is not the repository's.
+ */
+async function existingConfig(git: RunGit, root: string, branch: string, ours: string[]): Promise<string | null> {
+  const { code, stdout } = await git(['cat-file', 'blob', `${ref(branch)}:${CONFIG}`], root);
+  if (code === 0) return stdout;
   const local = read(path.join(root, CONFIG));
-  if (local !== null) return local;
-  const { code, stdout } = await git(['cat-file', 'blob', `refs/remotes/origin/${target}:${CONFIG}`], root);
-  return code === 0 ? stdout : null;
+  return local !== null && ours.includes(local) ? null : local;
+}
+
+/** The same, with what the integration branch has when it is on origin already. */
+async function findConfig(git: RunGit, root: string, { landing, ours }: SetupChoice, from: string): Promise<string | null> {
+  if (landing !== 'integration') return existingConfig(git, root, from, ours);
+  await must(git, root, ['fetch', '--quiet', 'origin']);
+  const made = (await git(['rev-parse', '--verify', '--quiet', ref(INTEGRATION_BRANCH)], root)).code === 0;
+  return existingConfig(git, root, made ? INTEGRATION_BRANCH : from, ours);
 }
 
 /** Adds the line to info/exclude unless git ignores the file already; says whether it did. */
@@ -68,38 +81,75 @@ async function exclude(git: RunGit, { root, commonDir }: Repository): Promise<bo
   return true;
 }
 
+/** A file that is not Axiboard's is used as it is: what it says of landing has to be what was asked for. */
+async function requireSameLanding(git: RunGit, root: string, found: QueueConfig, asked: { landing: Landing; target: string }): Promise<void> {
+  const { pushPolicy } = found;
+  const { landing, target } = asked;
+  if (pushPolicy !== (landing === 'approve' ? 'approve' : 'auto')) {
+    const does = landing === 'approve' ? 'does not wait for approval' : 'does not push without approval';
+    throw new QueueError('refused', `${OWN}, with push_policy "${pushPolicy}", which ${does}. Change the file, or choose what it says.`);
+  }
+  const lands = found.target === 'auto' ? await autoTarget(git, root) : found.target;
+  if (lands !== target) {
+    throw new QueueError('refused', `${OWN}, with target_branch "${found.target}", which does not surely land on ${target}. Change the file, or choose what it says.`);
+  }
+}
+
 function ownConfigWarnings(found: string, wanted: string): string[] {
   if (found === wanted) return [];
   const drains = found.split('\n').some(line => line.replaceAll(' ', '').startsWith('auto_drain=true')) ? ['It has auto_drain on: a commit that is sent may start checks beside the ones Axiboard runs.'] : [];
-  return ['This repository has its own .mq.toml, which is used as it is: the landing mode and the strategy chosen here do not apply.', ...drains];
+  return [`${OWN}, which is used as it is: its strategy applies, and not the one chosen here.`, ...drains];
 }
 
-async function writeConfig(git: RunGit, repository: Repository, choice: SetupChoice): Promise<{ config: string | null; exclude: boolean; warnings: string[] }> {
-  const { root } = repository;
+interface Plan {
+  /** The branch the queue lands on. */
+  target: string;
+  /** The default branch of origin. */
+  from: string;
+  /** The .mq.toml to write; null when the repository has one. */
+  wanted: string | null;
+  /** The strategy in force: the one of the repository's file when it has one. */
+  strategy: Strategy;
+  warnings: string[];
+}
+
+/** What turning the queue on would do, or why it cannot: nothing is written and nothing goes to origin. */
+async function plan(git: RunGit, root: string, choice: SetupChoice): Promise<Plan> {
+  const from = await defaultBranch(git, root);
+  if (from === null) throw new QueueError('not-configured', NO_DEFAULT);
+  const target = choice.landing === 'integration' ? INTEGRATION_BRANCH : from;
   const { command } = effectiveCheck(choice.checkCommand, root);
-  const wanted = renderConfig({ ...choice, gate: gateCommand(root, command) });
-  const target = choice.landing === 'integration' ? INTEGRATION_BRANCH : await defaultBranch(git, root);
-  const found = await existingConfig(git, root, target);
-  if (found !== null) return { config: null, exclude: false, warnings: ownConfigWarnings(found, wanted) };
-  if (!command) throw new QueueError('not-configured', NO_CHECK);
-  fs.writeFileSync(path.join(root, CONFIG), wanted);
-  return { config: wanted, exclude: await exclude(git, repository), warnings: [] };
+  const wanted = renderConfig({ ...choice, target, gate: gateCommand(root, command) });
+  const found = await findConfig(git, root, choice, from);
+  if (found === null) {
+    if (!command) throw new QueueError('not-configured', NO_CHECK);
+    return { target, from, wanted, strategy: choice.strategy, warnings: [] };
+  }
+  const own = queueConfigOf(found);
+  await requireSameLanding(git, root, own, { landing: choice.landing, target });
+  const strategy = own.strategy === 'merge' ? 'merge' : 'cherry-pick';
+  return { target, from, wanted: null, strategy, warnings: ownConfigWarnings(found, wanted) };
 }
 
-/** Sets the repository up; `written` is what to take back when the queue is turned off. */
-export async function setUp(deps: GuardDeps, repository: Repository, choice: SetupChoice): Promise<{ written: Written; warnings: string[] }> {
+export interface Setup {
+  /** What to take back when the queue is turned off. */
+  written: Written;
+  warnings: string[];
+  target: string;
+  strategy: Strategy;
+}
+
+/** Sets the repository up. */
+export async function setUp(deps: GuardDeps, repository: Repository, choice: SetupChoice): Promise<Setup> {
   const { git } = deps;
-  if (choice.landing === 'integration') {
-    // Nothing goes to origin for a repository the queue cannot be set up for.
-    const { root } = repository;
-    const checked = effectiveCheck(choice.checkCommand, root).command || await existingConfig(git, root, await defaultBranch(git, root)) !== null;
-    if (!checked) throw new QueueError('not-configured', NO_CHECK);
-    await ensureIntegrationBranch(git, root);
-  }
-  const { config, exclude: excluded, warnings } = await writeConfig(git, repository, choice);
+  const { root } = repository;
+  const { target, from, wanted, strategy, warnings } = await plan(git, root, choice);
+  if (choice.landing === 'integration') await ensureIntegrationBranch(git, root, from);
+  if (wanted !== null) fs.writeFileSync(path.join(root, CONFIG), wanted);
+  const excluded = wanted !== null && await exclude(git, repository);
   const { hooks, warning } = await installGuards(deps, repository);
-  const extra = [warning, choice.strategy === 'cherry-pick' ? CHERRY_PICK : null].filter(text => text !== null);
-  return { written: { config, exclude: excluded, hooks }, warnings: [...warnings, ...extra] };
+  const extra = [warning, strategy === 'cherry-pick' ? CHERRY_PICK : null].filter(text => text !== null);
+  return { written: { config: wanted, exclude: excluded, hooks }, warnings: [...warnings, ...extra], target, strategy };
 }
 
 /** The file goes only when it is as it was written and not committed; its line in info/exclude goes with it. */

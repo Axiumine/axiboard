@@ -7,8 +7,9 @@ import { messageOf } from '../../common/unknown-values';
 import { queueUnsupportedReason } from './engine';
 import type { GuardDeps } from './guards';
 import { repositoriesOf, repositoryOf } from './repositories';
+import type { Repository } from './repositories';
 import { forgetCursor, readSettings, saveSettings } from './settings';
-import type { Landing, SettingsStore, Strategy, Written } from './settings';
+import type { Landing, QueueSettings, SettingsStore, Strategy, Written } from './settings';
 import { setUp, tearDown } from './setup';
 
 export interface ProjectFolders {
@@ -43,16 +44,21 @@ export async function choices(deps: SwitchingDeps, projectId: string): Promise<s
   return (await repositoriesOf(deps.git, project?.folders ?? [])).map(repository => repository.root);
 }
 
+/** The other projects that have the queue on for the same repository. */
+function sharers(deps: SwitchingDeps, projectId: string, repository: string): string[] {
+  return deps.projects().map(project => project.id).filter((id) => {
+    const settings = readSettings(deps.store, id);
+    return id !== projectId && settings.enabled && settings.repository === repository;
+  });
+}
+
 /** Another project with the queue on for the same repository takes over what was written; true when there is one. */
 function handOver(deps: SwitchingDeps, projectId: string, repository: string, written: Written): boolean {
-  const other = deps.projects().find((project) => {
-    const settings = readSettings(deps.store, project.id);
-    return project.id !== projectId && settings.enabled && settings.repository === repository;
-  });
-  if (!other) return false;
-  const settings = readSettings(deps.store, other.id);
+  const other = sharers(deps, projectId, repository).at(0);
+  if (other === undefined) return false;
+  const settings = readSettings(deps.store, other);
   const own = settings.written;
-  saveSettings(deps.store, other.id, {
+  saveSettings(deps.store, other, {
     ...settings,
     written: {
       config: own?.config ?? written.config,
@@ -61,6 +67,16 @@ function handOver(deps: SwitchingDeps, projectId: string, repository: string, wr
     },
   });
   return true;
+}
+
+/** The queue is the repository's: the projects that share it have one choice, and know the file written last. */
+function share(deps: SwitchingDeps, others: string[], choice: Pick<QueueSettings, 'landing' | 'strategy' | 'target'>, { config, exclude }: Written): void {
+  for (const id of others) {
+    const settings = readSettings(deps.store, id);
+    const own = settings.written;
+    const written = config === null ? own : { config, exclude: own?.exclude === true || exclude, hooks: { ...own?.hooks } };
+    saveSettings(deps.store, id, { ...settings, ...choice, written });
+  }
 }
 
 export async function deactivate(deps: SwitchingDeps, projectId: string): Promise<void> {
@@ -84,6 +100,22 @@ function pick(repositories: string[], wanted: string | undefined): { root: strin
   return more.length ? { refusal: refused('Choose the repository of the queue.', repositories) } : { root: only };
 }
 
+/** A choice that is left out is the one of the projects that share the repository. */
+async function turnOn(deps: SwitchingDeps, projectId: string, repository: Repository, request: ActivationRequest): Promise<Activation> {
+  const { root } = repository;
+  const others = sharers(deps, projectId, root);
+  const shared = others.map(id => readSettings(deps.store, id));
+  const first = shared.at(0);
+  const landing = request.landing ?? first?.landing ?? 'direct';
+  const asked = request.strategy ?? first?.strategy ?? 'merge';
+  const ours = shared.map(settings => settings.written?.config).filter(config => typeof config === 'string');
+  const checkCommand = deps.checkCommand(projectId, root);
+  const { written, warnings, target, strategy } = await setUp(deps, repository, { landing, strategy: asked, checkCommand, ours });
+  saveSettings(deps.store, projectId, { enabled: true, repository: root, landing, strategy, target, written });
+  share(deps, others, { landing, strategy, target }, written);
+  return { ok: true, repository: root, warnings };
+}
+
 export async function activate(deps: SwitchingDeps, projectId: string, request: ActivationRequest = {}): Promise<Activation> {
   const unsupported = queueUnsupportedReason(deps.platform);
   if (unsupported) return refused(unsupported);
@@ -93,14 +125,10 @@ export async function activate(deps: SwitchingDeps, projectId: string, request: 
   const { root } = picked;
   // A queue that is on is turned off first, so that what was written for the old choice goes.
   if (readSettings(deps.store, projectId).enabled) await deactivate(deps, projectId);
-  const landing = request.landing ?? 'direct';
-  const strategy = request.strategy ?? 'merge';
   try {
     const found = await repositoryOf(deps.git, root);
     if (!found) return refused('This repository is not there any more.');
-    const { written, warnings } = await setUp(deps, found, { landing, strategy, checkCommand: deps.checkCommand(projectId, root) });
-    saveSettings(deps.store, projectId, { enabled: true, repository: root, landing, strategy, written });
-    return { ok: true, repository: root, warnings };
+    return await turnOn(deps, projectId, found, request);
   } catch (err) {
     return refused(messageOf(err));
   }

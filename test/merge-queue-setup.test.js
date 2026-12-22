@@ -36,7 +36,7 @@ test('turning it on writes the check and the hooks, and the main folder stays cl
   const on = deps([{ id: 'p', folders: [repo.root] }]);
   assert.deepEqual(await activate(on, 'p'), { ok: true, repository: repo.root, warnings: [] });
   const written = read(config(repo));
-  assert.match(written, /target_branch = "auto"\nstrategy = "merge"\npush_policy = "auto"\nauto_drain = false/);
+  assert.match(written, /target_branch = "main"\nstrategy = "merge"\npush_policy = "auto"\nauto_drain = false/);
   assert.match(written, /pool_size = 0/);
   assert.match(written, /npm test/);
   assert.equal(status(repo), '');
@@ -49,7 +49,7 @@ test('turning it on writes the check and the hooks, and the main folder stays cl
   assert.equal(excluded(repo), exclude);
   assert.equal(read(hook(repo, 'pre-commit')), null);
   assert.equal(read(hook(repo, 'pre-push')), null);
-  assert.deepEqual(readSettings(on.store, 'p'), { enabled: false, repository: repo.root, landing: 'direct', strategy: 'merge', written: null });
+  assert.deepEqual(readSettings(on.store, 'p'), { enabled: false, repository: repo.root, landing: 'direct', strategy: 'merge', target: 'main', written: null });
   await deactivate(on, 'p');
 });
 
@@ -106,7 +106,7 @@ test('a .mq.toml of the repository is used as it is, and stays', async () => {
   fs.writeFileSync(config(repo), own);
   const on = deps([{ id: 'p', folders: [repo.root] }]);
   const answer = await activate(on, 'p');
-  assert.equal(answer.warnings.length, 2);
+  assert.equal(answer.warnings.length, 3);
   await deactivate(on, 'p');
   assert.equal(read(config(repo)), own);
 
@@ -114,7 +114,7 @@ test('a .mq.toml of the repository is used as it is, and stays', async () => {
   git(committed.root, 'rm', '--quiet', '--cached', '.mq.toml');
   fs.unlinkSync(config(committed));
   const other = deps([{ id: 'p', folders: [committed.root] }]);
-  assert.equal((await activate(other, 'p')).warnings.length, 1);
+  assert.equal((await activate(other, 'p')).warnings.length, 2);
   assert.equal(read(config(committed)), null);
 });
 
@@ -246,6 +246,7 @@ test('hooks git-mq installed before stay the user\'s; a failed install is said; 
   fs.unlinkSync(hook(repo, 'pre-commit'));
   const failed = await installGuards({ ...given, run: async () => ({ code: 1, stdout: '', stderr: '' }) }, found);
   assert.match(failed.warning, /could not be installed/);
+  fs.unlinkSync(hook(repo, 'pre-push'));
   const { hooks } = await installGuards(given, found);
   assert.doesNotMatch(hooks['pre-push'], /PATH=/);
   fs.appendFileSync(hook(repo, 'pre-push'), 'echo more\n');
@@ -275,14 +276,14 @@ test('the check keeps to four cores, and a Node project installs its packages wh
     assert.ok(command.includes(`cmp -s ${lock} node_modules/.merge-queue-lock || { ${install}`), command);
     assert.ok(command.endsWith(`{ ${name} test -- --maxWorkers=4; }`), command);
   }
-  assert.match(renderConfig({ landing: 'direct', strategy: 'merge', gate: 'a "b"\n' }), /run = "a \\"b\\"\\n"/);
+  assert.match(renderConfig({ landing: 'direct', strategy: 'merge', target: 'main', gate: 'a "b"\n' }), /run = "a \\"b\\"\\n"/);
 });
 
 test('settings are off unless turned on, and odd rows read as the defaults', () => {
   const store = memoryStore();
-  assert.deepEqual(readSettings(store, 'p'), { enabled: false, repository: null, landing: 'direct', strategy: 'merge', written: null });
+  assert.deepEqual(readSettings(store, 'p'), { enabled: false, repository: null, landing: 'direct', strategy: 'merge', target: null, written: null });
   store.setSetting('mergeQueue:p', { enabled: true, landing: 'x', written: { hooks: { a: 1, b: 'c' } } });
-  assert.deepEqual(readSettings(store, 'p'), { enabled: false, repository: null, landing: 'direct', strategy: 'merge', written: { config: null, exclude: false, hooks: { b: 'c' } } });
+  assert.deepEqual(readSettings(store, 'p'), { enabled: false, repository: null, landing: 'direct', strategy: 'merge', target: null, written: { config: null, exclude: false, hooks: { b: 'c' } } });
   store.setSetting('mergeQueueRead:p', { at: 'x' });
   assert.equal(readCursor(store, 'p'), null);
   saveCursor(store, 'p', { at: 1, seen: ['a', 2] });

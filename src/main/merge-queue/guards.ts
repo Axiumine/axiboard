@@ -34,18 +34,22 @@ export async function installGuards(deps: GuardDeps, { root, commonDir }: Reposi
   if ((await deps.git(['config', '--get', 'core.hooksPath'], root)).code === 0) {
     return { hooks: {}, warning: `This repository keeps its hooks elsewhere (core.hooksPath). ${WITHOUT}` };
   }
-  const files = NAMES.map(name => path.join(commonDir, 'hooks', name));
-  const found = files.map(read).filter(content => content !== null);
-  if (found.some(content => !content.includes(MARKER))) {
+  const files = NAMES.map((name) => {
+    const file = path.join(commonDir, 'hooks', name);
+    return { name, file, before: read(file) };
+  });
+  if (files.some(({ before }) => before !== null && !before.includes(MARKER))) {
     return { hooks: {}, warning: `This repository has hooks of its own, which are left as they are. ${WITHOUT}` };
   }
-  if (found.length === files.length) return { hooks: {}, warning: null };
+  const missing = files.filter(({ before }) => before === null);
+  if (!missing.length) return { hooks: {}, warning: null };
   const { code } = await deps.run(['hook', 'install', '--json'], { cwd: root, timeoutMs: 30_000 });
+  // The program writes both anew: one that was there, edited or not, gets its lines back.
+  for (const { file, before } of files) if (before !== null) fs.writeFileSync(file, before);
   if (code !== 0) return { hooks: {}, warning: `The hooks could not be installed. ${WITHOUT}` };
   const program = deps.program();
   const hooks: Record<string, string> = {};
-  for (const name of NAMES) {
-    const file = path.join(commonDir, 'hooks', name);
+  for (const { name, file } of missing) {
     const written = read(file) ?? '';
     // Without a folder to add, the hook stays as written: never the current folder on its PATH.
     const shim = program ? withPath(written, program) : written;

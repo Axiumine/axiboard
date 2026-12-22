@@ -21,6 +21,8 @@ export interface QueueSettings {
   repository: string | null;
   landing: Landing;
   strategy: Strategy;
+  /** The branch the queue was set up to land on: it is not drained when it would land elsewhere. */
+  target: string | null;
   written: Written | null;
 }
 
@@ -57,6 +59,7 @@ export function readSettings(store: SettingsStore, projectId: string): QueueSett
     repository,
     landing: LANDINGS.find(landing => landing === saved.landing) ?? 'direct',
     strategy: saved.strategy === 'cherry-pick' ? 'cherry-pick' : 'merge',
+    target: typeof saved.target === 'string' ? saved.target : null,
     written: writtenOf(saved.written),
   };
 }

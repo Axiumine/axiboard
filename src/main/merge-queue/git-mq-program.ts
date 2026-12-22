@@ -12,6 +12,7 @@ import { endTree } from '../kill-tree';
 import { locateCli } from '../locate-cli';
 import { buildPtyEnv } from '../pty-env';
 import { QueueError } from './engine';
+import { bundledGitMq } from './git-mq-bundled';
 
 /** The commit of git-mq the app is written for: its JSON is not a promise, the contract test is run against this one. */
 export const GIT_MQ_REV = 'f77195b3d0d77eb9443562eae8894c0a2ec45974';
@@ -38,10 +39,15 @@ export type RunProgram = (args: string[], request: ProgramRequest) => Promise<Pr
 
 const cargoBin = (): string => path.join(os.homedir(), '.cargo', 'bin');
 
-/** AXIBOARD_GIT_MQ when it names a file, then PATH (and Homebrew's folders), then ~/.cargo/bin; null when none. */
+/**
+ * AXIBOARD_GIT_MQ when it names a file, then the one in the app, then PATH (and Homebrew's folders), then ~/.cargo/bin;
+ * null when none. The app's comes before an installed one: the JSON read is that of GIT_MQ_REV, which the app's is built
+ * from, and `git-mq --version` says the same for every commit, so an installed one cannot be checked.
+ */
 export function locateGitMq(env: NodeJS.ProcessEnv = process.env): string | null {
   const finder = (name: string): string | null => findBinary(name, { pathEnv: [env.PATH || '', cargoBin()].join(path.delimiter) });
-  const found = locateCli('git-mq', { override: env.AXIBOARD_GIT_MQ, finder, resourcesPath: undefined, exists: fs.existsSync, platform: process.platform });
+  const override = env.AXIBOARD_GIT_MQ && fs.existsSync(env.AXIBOARD_GIT_MQ) ? env.AXIBOARD_GIT_MQ : bundledGitMq(env) ?? undefined;
+  const found = locateCli('git-mq', { override, finder, resourcesPath: undefined, exists: fs.existsSync, platform: process.platform });
   return found ? found.path : null;
 }
 

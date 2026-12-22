@@ -38,6 +38,8 @@ jobs:
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }}
+          # The pictures do not need git-mq, which would take a Rust toolchain to compile.
+          AXIBOARD_SKIP_GIT_MQ: "1"
         run: npx electron-builder --linux dir --x64 --publish never
 
       - name: Pictures

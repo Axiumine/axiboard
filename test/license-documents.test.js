@@ -38,8 +38,8 @@ const LICENSES = ['LICENSE.txt', 'THIRD-PARTY-NOTICES.txt'].map(f => `resources/
 const HERDR = ['LICENSE', 'THIRD-PARTY-NOTICES'].map(f => `resources/licenses/herdr-core/${f}`);
 const BESIDE = ['exec/LICENSE.electron.txt', 'exec/LICENSES.chromium.html'];
 const PACKED = {
-  darwin: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', 'resources/licenses/electron/LICENSE', 'resources/licenses/electron/LICENSES.chromium.html'],
-  linux: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', ...BESIDE],
+  darwin: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', 'resources/bin/git-mq.LICENSE', 'resources/licenses/electron/LICENSE', 'resources/licenses/electron/LICENSES.chromium.html'],
+  linux: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', 'resources/bin/git-mq.LICENSE', ...BESIDE],
   win32: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', ...BESIDE],
 };
 

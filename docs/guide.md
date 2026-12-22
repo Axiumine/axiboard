@@ -132,7 +132,7 @@ Settings › Installers:
 
 The entries the app brings are in [`src/common/installers/default-installers.json`](../src/common/installers/default-installers.json). To propose one, add it there (`url`, `description`, `category`, in English) and open a pull request: an entry you exported has the same format, and the tests check it.
 
-One of them is [git-mq](https://github.com/stefanpenner/git-mq), a local merge queue: each agent commits in its own worktree and submits, the queue runs your checks on the commits in batches and lands those that pass. Its installer takes exactly the commit that Axiboard's own merge queue, still to come, is written for (`src/main/merge-queue`); it needs Rust and Git 2.38 or later, and it is not tried on Windows.
+One of them is [git-mq](https://github.com/stefanpenner/git-mq), a local merge queue: each agent commits in its own worktree and submits, the queue runs your checks on the commits in batches and lands those that pass. Its installer takes exactly the commit that Axiboard's own merge queue, still to come, is written for (`src/main/merge-queue`); it needs Rust and Git 2.38 or later, and it is not tried on Windows. The app for macOS and Linux already carries that program for its merge queue (Settings › About & licenses shows its licence), so the installer is for using it yourself.
 
 ### Scheduled tasks
 
@@ -946,6 +946,15 @@ npm run build:mac       # DMG + zip (arm64 + x64)
 npm run build:win       # NSIS installer (x64 + arm64)
 npm run build:linux     # AppImage + deb + pacman (x64 + arm64)
 ```
+
+**Rust, for macOS and Linux builds.** Each compiles git-mq, the program of the merge queue (`scripts/after-pack-git-mq.js`), and stops when it cannot. Install Rust with [rustup](https://rustup.rs) and add, once, the target of each arch you build (`build:linux` wants a static musl program, on a Linux of the same arch too):
+
+```bash
+rustup target add x86_64-apple-darwin aarch64-apple-darwin               # build:mac
+rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl   # build:linux
+```
+
+For the Linux arch that is not the computer's, cargo needs a linker for it as well. `AXIBOARD_SKIP_GIT_MQ=1` builds without git-mq; the app then uses one installed on the computer. A Windows build needs none of this.
 
 **Arch / Manjaro:** the `deb` and `pacman` targets use the `fpm` binary bundled with electron-builder, which links against `libcrypt.so.1`. Arch ships `libxcrypt` without that legacy ABI, so install the compat shim once. `AppImage` builds without it.
 

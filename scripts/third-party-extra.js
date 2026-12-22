@@ -64,8 +64,9 @@ module.exports = {
     'remark-math@6.0.0': mit('Copyright (c) Junyoung Choi <fluke8259@gmail.com>'),
   },
 
-  // Work copied into the code.
+  // Work copied into the code, and what is compiled into git-mq.
   copied: [
+    ...require('./git-mq-licenses').components(),
     {
       name: 'crew',
       license: 'MIT',

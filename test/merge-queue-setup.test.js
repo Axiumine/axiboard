@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const { ownGitConfig, git, makeRepo, commit, worktree, memoryStore, fakeProgram } = require('../testing/merge-queue-repo');
 ownGitConfig();
@@ -41,7 +42,9 @@ test('turning it on writes the check and the hooks, and the main folder stays cl
   assert.match(written, /npm test/);
   assert.equal(status(repo), '');
   assert.equal(status({ root: worktree(repo, 's1') }), '');
-  assert.match(read(hook(repo, 'pre-commit')), /\nPATH="\$PATH":'\/opt\/it'\\''s'\nexec git-mq hook pre-commit/);
+  // The hook names the program itself, so an installed one never takes its place; the PATH is the way back.
+  const named = `'${path.resolve("/opt/it's/git-mq").replaceAll("'", "'\\''")}'`;
+  assert.ok(read(hook(repo, 'pre-commit')).includes(`\nif [ -x ${named} ]; then exec ${named} hook pre-commit "$@"; fi\nexec git-mq hook pre-commit "$@"\n`), read(hook(repo, 'pre-commit')));
   assert.equal(readSettings(on.store, 'p').enabled, true);
 
   await deactivate(on, 'p');
@@ -248,7 +251,7 @@ test('hooks git-mq installed before stay the user\'s; a failed install is said; 
   assert.match(failed.warning, /could not be installed/);
   fs.unlinkSync(hook(repo, 'pre-push'));
   const { hooks } = await installGuards(given, found);
-  assert.doesNotMatch(hooks['pre-push'], /PATH=/);
+  assert.doesNotMatch(hooks['pre-push'], /-x /);
   fs.appendFileSync(hook(repo, 'pre-push'), 'echo more\n');
   removeGuards(found, { ...hooks, other: 'x' });
   assert.equal(read(hook(repo, 'pre-commit')), null);
@@ -258,6 +261,26 @@ test('hooks git-mq installed before stay the user\'s; a failed install is said; 
   fs.mkdirSync(path.join(repo.root, '.git', 'hooks'));
   const silent = await installGuards({ ...given, run: async () => ({ code: 0, stdout: '', stderr: '' }) }, found);
   assert.equal(silent.hooks['pre-commit'], '');
+});
+
+test('the hook runs the app\'s program before one on the PATH, and that one only when the app\'s is gone', { skip: process.platform === 'win32' && 'the hook is run with sh' }, async () => {
+  const repo = makeRepo(PACKAGE);
+  const found = await repositoryOf(runGit, repo.root);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mq-shim-'));
+  const script = (name) => {
+    const program = path.join(dir, name, 'git-mq');
+    fs.mkdirSync(path.dirname(program));
+    fs.writeFileSync(program, `#!/bin/sh\necho ${name} "$@"\n`, { mode: 0o755 });
+    return program;
+  };
+  const ours = script('ours');
+  const other = script('other');
+  await installGuards({ git: runGit, run: fakeProgram(), program: () => ours }, found);
+  const run = () => execFileSync('/bin/sh', [hook(repo, 'pre-push'), 'origin'], { env: { PATH: path.dirname(other) }, encoding: 'utf8' });
+  assert.equal(run(), 'ours hook pre-push origin\n');
+  fs.rmSync(ours);
+  assert.equal(run(), 'other hook pre-push origin\n');
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('the check keeps to four cores, and a Node project installs its packages when the lockfile changes', () => {

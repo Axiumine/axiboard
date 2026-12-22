@@ -11797,7 +11797,7 @@
      {
       "key": "scheduleConditions",
       "tab": "features",
-      "section": "Scheduled tasks",
+      "section": "Schedules",
       "kind": "bool",
       "label": "Conditions",
       "help": "Tasks set to run only when something changed. Off: they do not start.",
@@ -11914,7 +11914,7 @@
      {
       "key": "scheduleConditions",
       "tab": "features",
-      "section": "Scheduled tasks",
+      "section": "Schedules",
       "kind": "bool",
       "label": "Conditions",
       "help": "Tasks set to run only when something changed. Off: they do not start.",

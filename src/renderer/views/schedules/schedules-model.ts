@@ -211,7 +211,7 @@ export function scheduleMenuItems(schedules: Schedule[], place: SchedulePlace, p
         hint: paused || scheduleNextRunLabel(s, project),
         submenu: [
           { head: describeTiming(s) },
-          ...(s.lastCheck ? [{ head: lastCheckLabel(s.lastCheck) }] : []),
+          ...(s.lastCheck && !s.conditionsOff ? [{ head: lastCheckLabel(s.lastCheck) }] : []),
           { label: 'Edit…', icon: PICONS.pencil(13), onClick: () => showScheduleDialog({ schedule: s, project }) },
           { label: 'Run now', icon: PICONS.play(13), onClick: () => runScheduleNow(s) },
           { label: s.enabled ? 'Turn off' : 'Turn on', icon: PICONS.check(13), onClick: () => toggleScheduleEnabled(s) },

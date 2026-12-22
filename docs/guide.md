@@ -156,7 +156,7 @@ What follows from this:
 - A session that waits for your permission or your answer holds its task until you answer or close it.
 - Two tasks on one repository, or a squad whose members commit after the lead has finished, can start one another; the daily limit stops them.
 
-**Settings › Features › Scheduled tasks › Conditions** (on) turns this off: tasks with a condition then do not start by themselves (their menu says “paused: conditions are off”) and nothing is checked; **Run now** still works. A paired phone and Axiboard Remote cannot set or change a condition: editing a task there keeps it.
+**Settings › Features › Schedules › Conditions** (on) turns this off: tasks with a condition then do not start by themselves (their menu says “paused: conditions are off”) and nothing is checked; **Run now** still works. A paired phone and Axiboard Remote cannot set or change a condition: editing a task there keeps it.
 
 ### Status notifications
 

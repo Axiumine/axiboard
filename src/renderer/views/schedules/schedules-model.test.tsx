@@ -360,12 +360,15 @@ test('a one-shot with no next run is done when it ran and missed when it did not
   expect(model.scheduleNextRunLabel({ id: 'o', name: 'O', enabled: true, every: 'once', runAt: later })).toMatch(/\S/);
 });
 
-test('a task whose condition is switched off says it is paused, and the menu shows the last check', () => {
+test('the menu shows the last check, but not while its condition is switched off: then it only says it is paused', () => {
   const at = new Date();
-  const items = model.scheduleMenuItems([{ ...A, conditionsOff: true, lastCheck: { at: at.toISOString(), text: 'nothing new' } }], { projectId: 'p' }, { id: 'p' });
-  expect(items[1]).toMatchObject({ muted: true, hint: 'paused: conditions are off' });
+  const lastCheck = { at: at.toISOString(), text: 'nothing new' };
+  const rowOf = (conditionsOff: boolean) => model.scheduleMenuItems([{ ...A, conditionsOff, lastCheck }], { projectId: 'p' }, { id: 'p' })[1];
   const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  expect(items[1]?.submenu?.[1]).toEqual({ head: `Last check ${time}: nothing new` });
+  const head = { head: `Last check ${time}: nothing new` };
+  expect(must(rowOf(false)).submenu?.[1]).toEqual(head);
+  expect(rowOf(true)).toMatchObject({ muted: true, hint: 'paused: conditions are off' });
+  expect(must(rowOf(true)).submenu).not.toContainEqual(head);
 });
 
 test('a check of another day says which', () => {

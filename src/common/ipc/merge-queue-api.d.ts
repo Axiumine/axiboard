@@ -22,6 +22,13 @@ export interface QueueFailure {
   hasLog: boolean;
 }
 
+/** Who deals with a rejected commit when its session does not: the fixer at work on it, or the offer to start one. */
+export interface QueueFix {
+  /** The fixer's session, while it runs. */
+  sessionId: string | null;
+  offered: boolean;
+}
+
 /** One commit a session sent. */
 export interface QueueItem {
   id: string;
@@ -35,6 +42,8 @@ export interface QueueItem {
   /** The entry it waits behind. */
   blockedBy: string | null;
   failure: QueueFailure | null;
+  /** Set when a fixer works on it or is offered. */
+  fix?: QueueFix;
 }
 
 /** A batch split in parts to find the commit that fails: the entries by where they are in the search. */
@@ -65,6 +74,8 @@ export interface MergeQueueState {
   paused: boolean;
   drain: QueueDrainState;
   problem: string | null;
+  /** Whether a fixer starts by itself for a rejected commit nobody deals with. */
+  autoFixer: boolean;
   /** Why the main folder is not up to date, or null. */
   mainFolder: string | null;
   check: QueueCheck | null;
@@ -100,7 +111,8 @@ export interface MergeQueueRequest {
 export type MergeQueueActivation = { ok: true; repository: string; warnings: string[] } | { ok: false; error: string };
 
 export type MergeQueueAction =
-  | { op: 'retry' | 'cancel'; entryId: string }
+  | { op: 'retry' | 'cancel' | 'start-fixer'; entryId: string }
+  | { op: 'auto-fixer'; on: boolean }
   | { op: 'pause' | 'resume' | 'approve' };
 
 export type MergeQueueAnswer = { ok: true } | { error: string };

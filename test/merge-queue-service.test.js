@@ -378,3 +378,15 @@ test('updating from the target says the one next step, and never in the main fol
   const { service } = serviceOf([]);
   assert.equal((await service.update(tree)).state, 'up-to-date');
 });
+
+test('each look at the queues is said, and none after the app quits', async () => {
+  const repo = makeRepo(PACKAGE);
+  let looked = 0;
+  const { service } = serviceOf([{ id: 'a', folders: [repo.root] }], { looked: () => { looked += 1; } });
+  await service.tick();
+  assert.equal(looked, 1);
+  const last = service.tick();
+  service.stop();
+  await last;
+  assert.equal(looked, 1);
+});

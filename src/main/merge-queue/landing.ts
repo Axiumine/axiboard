@@ -18,6 +18,11 @@ export interface LandingDeps {
   git: RunGit;
   host: SessionHost;
   outcomes: Outcomes;
+  /** The rejected entry a session was started to fix, and where its tries go when a commit takes an entry's place. */
+  fixes: {
+    assigned(projectId: string, owner: string): string | null;
+    replaced(projectId: string, from: string, to: string): void;
+  };
   /** Why the queue of a project does not move, and whether it waits for the user (service.ts view). */
   view: (projectId: string) => { problem?: string | null; drain?: string };
   update: (folder: string) => Promise<Update>;
@@ -82,6 +87,14 @@ function rejectedOf(status: QueueStatus, lander: Lander): QueueEntry | null {
   return last.owner === null || last.owner === lander.owner ? last : null;
 }
 
+/** Its own rejected entry, or else the one it was started to fix. */
+function toFix({ fixes }: LandingDeps, status: QueueStatus, lander: Lander): QueueEntry | null {
+  const own = rejectedOf(status, lander);
+  if (own) return own;
+  const id = fixes.assigned(lander.projectId, lander.owner);
+  return status.entries.find(entry => entry.id === id && entry.state === 'rejected' && entry.reason !== 'cancelled') ?? null;
+}
+
 const isWaiting = (entry: QueueEntry): boolean => entry.state === 'queued' || entry.state === 'verifying';
 
 /** The place in the queue, from 1; null for an entry that does not wait. */
@@ -122,14 +135,17 @@ export async function land(deps: LandingDeps, lander: Lander) {
   const head = await commitOf(git, folder, 'HEAD');
   const sent = mine(before, lander).find(entry => entry.commit === head);
   if (sent && isWaiting(sent)) return { ...told(before, sent), note: `This commit is in the queue already. ${OUTCOME_COMES}` };
-  const rejected = rejectedOf(before, lander);
+  const rejected = toFix(deps, before, lander);
   if (rejected && rejected.commit === head) {
     throw new QueueError('refused', `This commit was rejected: ${reasonText(rejected.reason)}. ${nextStepOf(rejected.reason)}`);
   }
   const replaces = rejected ? { replaces: rejected.id } : {};
   const made: Submission = await engine.submit(folder, { session: link, owner, ...replaces });
   outcomes.expect(projectId, made.id, owner);
-  if (rejected) outcomes.forget(projectId, rejected.id);
+  if (rejected) {
+    outcomes.forget(projectId, rejected.id);
+    deps.fixes.replaced(projectId, rejected.id, made.id);
+  }
   const status = await engine.status(folder);
   // A drain may have ended before the entry was noted.
   void outcomes.look(repository.root);
@@ -195,14 +211,19 @@ async function ended(deps: LandingDeps, lander: Lander, { id, status: first, end
   }
 }
 
-/** The session's own failure only: taking another's would put its next commit in that one's place. */
+/** The session's own failure, or the one it was started to fix: taking another's would put its next commit in that one's place. */
 export async function takeFailure(deps: LandingDeps, lander: Lander): Promise<string> {
   const { engine } = deps;
-  const { folder, owner, link } = lander;
-  const rejected = rejectedOf(await engine.status(folder), lander);
-  const claim = rejected ? await engine.claim(folder, { entryId: rejected.id, owner, session: link }) : null;
-  if (!rejected || !claim) return 'You have no rejected commit to deal with.';
-  return `${cardText(rejected.id, rejected.reason, claim.card)}\nNext: ${nextStepOf(rejected.reason)}`;
+  const { folder, owner, link, projectId } = lander;
+  const rejected = toFix(deps, await engine.status(folder), lander);
+  if (!rejected) return 'You have no rejected commit to deal with.';
+  const assigned = deps.fixes.assigned(projectId, owner) === rejected.id;
+  const claimed = engine.claim(folder, { entryId: rejected.id, owner, session: link });
+  // The queue may refuse a fixer its claim: the card is read without one.
+  const claim = await (assigned ? claimed.catch(() => null) : claimed);
+  const card = claim?.card ?? (assigned ? (await engine.failures(folder, { entryId: rejected.id })).at(0) : null);
+  if (!claim && !card) return 'You have no rejected commit to deal with.';
+  return `${cardText(rejected.id, rejected.reason, card ?? null)}\nNext: ${nextStepOf(rejected.reason)}`;
 }
 
 export async function withdraw(deps: LandingDeps, lander: Lander) {

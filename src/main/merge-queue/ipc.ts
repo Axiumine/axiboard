@@ -7,11 +7,13 @@ import type { MergeQueueAction, MergeQueueRequest, QueueLanding } from '../../co
 import { fieldsOf, messageOf } from '../../common/unknown-values';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { Dashboards } from './dashboard';
+import type { Fixers } from './fixers';
 import type { MergeQueueService } from './service';
 import { queueLog, queueSetup, queueState } from './tab-state';
 import type { SetupDeps, TabStateDeps } from './tab-state';
 
-export type QueueIpcDeps = Omit<TabStateDeps, 'service'> & Omit<SetupDeps, 'service'> & {
+export type QueueIpcDeps = Omit<TabStateDeps, 'service' | 'fixers'> & Omit<SetupDeps, 'service'> & {
+  fixers: Pick<Fixers, 'fixOf' | 'auto' | 'setAuto' | 'start' | 'forget'>;
   projectIds: () => string[];
   service: Pick<MergeQueueService, 'view' | 'repositories' | 'activate' | 'deactivate' | 'pause' | 'resume' | 'retry' | 'cancel' | 'approve'>;
   dashboards: Pick<Dashboards, 'open' | 'input' | 'resize' | 'close'>;
@@ -39,17 +41,29 @@ function requestOf(value: unknown): MergeQueueRequest | null {
   return typeof repository === 'string' && repository && known ? { repository, landing: known } : null;
 }
 
-function actionOf(value: unknown): MergeQueueAction | null {
-  const { op, entryId } = fieldsOf(value);
-  if (op === 'pause' || op === 'resume' || op === 'approve') return { op };
-  return (op === 'retry' || op === 'cancel') && typeof entryId === 'string' && entryId ? { op, entryId } : null;
+function entryActionOf(op: unknown, entryId: unknown): MergeQueueAction | null {
+  if (typeof entryId !== 'string' || !entryId) return null;
+  return op === 'retry' || op === 'cancel' || op === 'start-fixer' ? { op, entryId } : null;
 }
 
-async function act({ service }: QueueIpcDeps, projectId: string, value: unknown): Promise<unknown> {
+function actionOf(value: unknown): MergeQueueAction | null {
+  const { op, entryId, on } = fieldsOf(value);
+  if (op === 'pause' || op === 'resume' || op === 'approve') return { op };
+  if (op === 'auto-fixer') return typeof on === 'boolean' ? { op, on } : null;
+  return entryActionOf(op, entryId);
+}
+
+async function run({ service, fixers }: QueueIpcDeps, projectId: string, action: MergeQueueAction): Promise<void> {
+  if (action.op === 'auto-fixer') fixers.setAuto(projectId, action.on);
+  else if (action.op === 'start-fixer') await fixers.start(projectId, action.entryId);
+  else if (action.op === 'retry' || action.op === 'cancel') await service[action.op](projectId, action.entryId);
+  else await service[action.op](projectId);
+}
+
+async function act(deps: QueueIpcDeps, projectId: string, value: unknown): Promise<unknown> {
   const action = actionOf(value);
   if (!action) return { error: 'This is not an action of the merge queue.' };
-  if ('entryId' in action) await service[action.op](projectId, action.entryId);
-  else await service[action.op](projectId);
+  await run(deps, projectId, action);
   return { ok: true };
 }
 
@@ -77,6 +91,7 @@ export function registerMergeQueue(ipcMain: Ipc, deps: QueueIpcDeps): void {
   ipcMain.handle('activate-merge-queue', forProject(deps, (projectId, request) => activate(deps, projectId, request)));
   ipcMain.handle('deactivate-merge-queue', forProject(deps, async (projectId) => {
     await deps.service.deactivate(projectId);
+    deps.fixers.forget(projectId);
     return { ok: true };
   }));
   ipcMain.handle('merge-queue-action', forProject(deps, (projectId, action) => act(deps, projectId, action)));

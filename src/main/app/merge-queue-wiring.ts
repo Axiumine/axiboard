@@ -4,6 +4,7 @@
 // at the quit; a deleted project takes its queue with it. Its tools for sessions join Axiboard's own, each session
 // is told how what it sent ended, and the Queue tab asks of it what it shows.
 
+import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { messageOf } from '../../common/unknown-values';
 import { FactoryStore } from '../factory/store';
@@ -13,6 +14,7 @@ import type { IpcMainLike } from '../ipc/handler-types';
 import { briefSection } from '../merge-queue/brief';
 import { createDashboards } from '../merge-queue/dashboard';
 import type { QueueEngine } from '../merge-queue/engine';
+import { Fixers, type FixerHost } from '../merge-queue/fixers';
 import { createGitMqEngine } from '../merge-queue/git-mq-engine';
 import { registerMergeQueue } from '../merge-queue/ipc';
 import { createRunner, endPrograms, locateGitMq } from '../merge-queue/git-mq-program';
@@ -21,15 +23,19 @@ import { MergeQueueService } from '../merge-queue/service';
 import { createQueueSessions, type QueueSessions } from '../merge-queue/session-bridge';
 import type { SessionHost } from '../merge-queue/session-place';
 import type * as Projects from '../projects';
+import { quotaCheck, type QuotaAccounts, type QuotaReaders } from './merge-queue-quota';
 
 export interface MergeQueueWiringDeps {
   ipcMain: Pick<IpcMainLike, 'handle' | 'on'>;
   db: Pick<DbModule, 'database' | 'getSetting' | 'setSetting' | 'deleteSetting' | 'listProjects' | 'listProjectFolders'>;
-  projects: Pick<typeof Projects, 'onProjectDeleted' | 'addBriefSection' | 'syncProjectBrief'>;
+  projects: Pick<typeof Projects, 'onProjectDeleted' | 'addBriefSection' | 'syncProjectBrief' | 'claudeAccountOf'>;
+  claudeAccounts: QuotaAccounts;
+  /** The usage endpoints; the app's own when left out. */
+  usage?: QuotaReaders;
   emit: (channel: string, ...args: unknown[]) => void;
   log: { warn: (...args: unknown[]) => void };
   /** The sessions' side of the app (session-control-wiring.ts). */
-  sessions: { readonly queueHost: SessionHost; serveQueue: (sessions: QueueSessions) => void };
+  sessions: { readonly queueHost: SessionHost; readonly fixerHost: FixerHost; serveQueue: (sessions: QueueSessions) => void };
 }
 
 type Warn = (message: string) => void;
@@ -48,9 +54,10 @@ function briefFollower({ db, projects }: Pick<MergeQueueWiringDeps, 'db' | 'proj
 
 type CheckCommand = (projectId: string, repository: string) => string;
 
-/** What the service tells the rest of the app: a repository it follows from now on, and the quit. */
+/** What the service tells the rest of the app: a repository it follows from now on, each look, and the quit. */
 interface ServiceHooks {
   followed: (repository: string) => void;
+  looked: () => void;
   quit: () => void;
   checkCommand: CheckCommand;
 }
@@ -61,7 +68,7 @@ function checkCommands({ db }: Pick<MergeQueueWiringDeps, 'db'>): CheckCommand {
   return (projectId, repository) => new Map(Object.entries(factory.settings(projectId).folders)).get(repository)?.checkCommand ?? '';
 }
 
-function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: QueueEngine, { followed, quit, checkCommand }: ServiceHooks, warn: Warn): MergeQueueService {
+function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: QueueEngine, { followed, looked, quit, checkCommand }: ServiceHooks, warn: Warn): MergeQueueService {
   const brief = briefFollower({ db, projects: deps.projects }, warn);
   return new MergeQueueService({
     engine,
@@ -78,6 +85,25 @@ function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: Queu
     warn,
     endPrograms: quit,
     followed,
+    looked,
+  });
+}
+
+/** The fixers of rejected commits, over the service that reads the queues. */
+function createFixers(deps: MergeQueueWiringDeps, engine: QueueEngine, service: () => MergeQueueService, warn: Warn): Fixers {
+  const { db, sessions, emit } = deps;
+  return new Fixers({
+    engine, warn,
+    git: runGit,
+    store: db,
+    host: sessions.queueHost,
+    sessions: sessions.fixerHost,
+    projects: () => db.listProjects(),
+    view: projectId => service().view(projectId),
+    quotaFull: quotaCheck(deps),
+    emit: (projectId) => { emit('merge-queue-changed', projectId); },
+    now: () => Date.now(),
+    newId: () => randomUUID(),
   });
 }
 
@@ -91,8 +117,10 @@ export function createMergeQueue(deps: MergeQueueWiringDeps): MergeQueueService 
   const program = (): string | null => locateGitMq();
   const dashboards = createDashboards({ program, emit: deps.emit });
   const checkCommand = checkCommands(deps);
-  const service = createService(deps, engine, {
+  const fixers: Fixers = createFixers(deps, engine, () => service, warn);
+  const service: MergeQueueService = createService(deps, engine, {
     checkCommand,
+    looked: () => { void fixers.look(); },
     followed: (repository) => { void outcomes.look(repository); },
     quit: () => {
       dashboards.closeAll();
@@ -100,13 +128,14 @@ export function createMergeQueue(deps: MergeQueueWiringDeps): MergeQueueService 
     },
   }, warn);
   registerMergeQueue(deps.ipcMain, {
-    service, engine, host, dashboards, program, checkCommand, git: runGit,
+    service, engine, host, dashboards, fixers, program, checkCommand, git: runGit,
     projectIds: () => db.listProjects().map(project => project.id),
   });
   service.onEvent((projectIds, repository, event) => outcomes.onEvent(projectIds, repository, event));
   sessions.serveQueue(createQueueSessions({
     ...shared,
     outcomes,
+    fixes: fixers,
     view: projectId => service.view(projectId),
     update: folder => service.update(folder),
     pause: (ms, signal) => sleep(ms, undefined, signal ? { signal } : {}).catch(() => {}),

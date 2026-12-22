@@ -29,10 +29,18 @@ test('the queue follows the projects of the database, serves the sessions, and a
     let sessions;
     const channels = [];
     const ipc = new Map();
+    const fixerHost = {
+      ready: async () => {}, running: () => [], settingsFor: () => ({ agentSessions: true }), isCliEnabled: () => true, runtimeOf: () => null,
+      createWorktree: async () => ({ worktree: { path: path.join(repo.base, 'fix'), branch: 'fix/e1', mainPath: repo.root } }),
+      carryAnswers: async () => {}, launcher: { launch: async () => ({ sessionId: 'f1' }) }, notify: () => ({ id: 1 }),
+    };
     const queue = createMergeQueue({
       db,
+      claudeAccounts: { has: () => false, configDir: () => null },
+      usage: { claude: async () => ({ five_hour: { utilization: 1 } }), codex: async () => null, codexAuthMode: () => null },
       ipcMain: { handle: (channel, fn) => ipc.set(channel, fn), on: (channel) => channels.push(channel) },
       projects: {
+        claudeAccountOf: () => null,
         onProjectDeleted: hear => { deleted = hear; },
         addBriefSection: add => { section = add; },
         syncProjectBrief: async (id) => {
@@ -41,7 +49,7 @@ test('the queue follows the projects of the database, serves the sessions, and a
         },
       },
       emit: (...args) => emitted.push(args), log: { warn: (...args) => warned.push(args) },
-      sessions: { queueHost: host, serveQueue: made => { sessions = made; } },
+      sessions: { queueHost: host, fixerHost, serveQueue: made => { sessions = made; } },
     });
     assert.deepEqual(await queue.repositories('p'), [repo.root]);
     // What the Queue tab asks is served, over the same queue.
@@ -73,6 +81,24 @@ test('the queue follows the projects of the database, serves the sessions, and a
     const waited = await sessions.call('s1', 'wait_for_landing', {});
     assert.equal(waited.ok, false);
     assert.ok(warned.length === 0 || warned.every(([tag]) => tag === '[merge-queue]'));
+
+    // A rejected commit nobody sent from a session: the tab offers a fixer, and starting one works.
+    const head = git(repo.root, 'rev-parse', 'HEAD').trim();
+    const state = { target_branch: 'main', items: [{ id: 'e1', slug: 'e1', sha: head, state: { state: 'quarantined', reason: 'gate_failed' } }] };
+    fs.writeFileSync(program, [
+      '#!/bin/sh', 'case "$1" in',
+      "  status) echo '" + JSON.stringify(state) + "' ;;",
+      "  doctor) echo '" + JSON.stringify({ common_dir: path.join(repo.root, '.git') }) + "' ;;",
+      "  failures) echo '[]' ;;",
+      '  *) exit 1 ;;', 'esac', '',
+    ].join('\\n'), { mode: 0o700 });
+    fs.mkdirSync(path.join(repo.root, '.git', 'mq'), { recursive: true });
+    fs.writeFileSync(path.join(repo.root, '.git', 'mq', 'state.json'), '{}');
+    await queue.tick();
+    const action = ipc.get('merge-queue-action');
+    assert.deepEqual(await action({}, 'p', { op: 'auto-fixer', on: false }), { ok: true });
+    assert.deepEqual((await ipc.get('get-merge-queue')({}, 'p')).items[0].fix, { sessionId: null, offered: true });
+    assert.deepEqual(await action({}, 'p', { op: 'start-fixer', entryId: 'e1' }), { ok: true });
 
     failSync = true;
     warned.length = 0;

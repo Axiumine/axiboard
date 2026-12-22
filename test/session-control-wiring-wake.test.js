@@ -93,3 +93,40 @@ test('what the merge queue asks about sessions comes from the app, and its tools
   assert.equal((await wiring.control.toolsFor({ callerId: 'a' })).length, 6);
   assert.deepEqual(await wiring.control.call('a', 'land', {}), { ok: true, value: 'queued' });
 });
+
+test('what a fixer needs comes from the app: the running agents, the folder settings, the CLI of a session', async () => {
+  const sessions = new Map([
+    ['a', { runtime: 'claude', exited: false, projectPath: '/repo.worktrees/x', type: 'cli', pty: {} }],
+    ['gone', { runtime: 'claude', exited: true, projectPath: '/repo', type: 'cli', pty: {} }],
+    ['shell', { exited: false, projectPath: '/repo', type: 'terminal', isPlainTerminal: true, pty: {} }],
+  ]);
+  const nothing = () => {};
+  const made = [];
+  const launcher = { launch: async () => ({}) };
+  const notify = () => ({ id: 1 });
+  const wiring = new SessionControlWiring({
+    make: {
+      createSquadStore: () => ({}), createSquadDelivery, createSessionControl: () => ({ onLiveEvent: nothing }),
+      createControlTokens: () => ({}), createMcpHttpServer: () => ({}), createRpcHandler: () => nothing, createOpencodeTools: () => ({}),
+    },
+    db: { DATA_DIR: '/data', getSetting: () => null, getCachedSessionInfo: id => (id === 'a' ? { runtime: 'codex' } : null) },
+    log: { info: nothing, warn: nothing }, app: { getVersion: () => '1.0.0' }, getSetting: () => null, setSetting: nothing, ipcMain: { handle: nothing },
+    projects: { planTools: () => ({}) }, launcher, addSink: nothing, activeSessions: sessions, sessionStates,
+    settingsFor: folder => ({ folder }), isCliEnabled: cli => cli === 'codex', notify, sessionsReady: async () => 'ready',
+    createWorktree: async (projectId, spec) => {
+      made.push([projectId, spec.repoPath]);
+      return { error: 'no' };
+    },
+    claudeConfigFiles: () => ['/config.json'], copyIncludesDecision: async () => ({ keys: [] }),
+  });
+  const host = wiring.fixerHost;
+  assert.equal(await host.ready(), 'ready');
+  assert.deepEqual(host.running(), [{ sessionId: 'a', folder: '/repo.worktrees/x' }]);
+  assert.equal(host.settingsFor('/repo').folder, '/repo');
+  assert.deepEqual([host.isCliEnabled('codex'), host.runtimeOf('a'), host.runtimeOf('b')], [true, 'codex', null]);
+  assert.equal(host.launcher, launcher);
+  assert.equal(host.notify, notify);
+  assert.deepEqual(await host.createWorktree('p', { repoPath: '/repo' }), { error: 'no' });
+  assert.deepEqual(made, [['p', '/repo']]);
+  assert.equal(await host.carryAnswers('/repo', '/repo.worktrees/x'), undefined);
+});

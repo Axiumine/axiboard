@@ -26,6 +26,8 @@ export interface ServiceDeps extends SwitchingDeps, Omit<RepoQueueDeps, 'event' 
   intervalMs?: number;
   /** A repository is followed from now on: what happened to it while it was not is looked at. */
   followed?: (repository: string) => void;
+  /** Every queue was looked at: time passes and sessions close without a change in them. */
+  looked?: () => void;
 }
 
 export type QueueListener = (projectIds: string[], repository: string, event: QueueEvent) => void;
@@ -89,6 +91,7 @@ export class MergeQueueService {
       queue.projectIds = projectIds;
       await queue.tick();
     }));
+    if (!this.#stopped) this.#deps.looked?.();
   }
 
   onEvent(listener: QueueListener): void {

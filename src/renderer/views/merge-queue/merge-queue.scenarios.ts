@@ -8,7 +8,7 @@ import type { PProject } from '../projects/types';
 
 export const stateOf = (over: Partial<MergeQueueState> = {}): MergeQueueState => ({
   enabled: true, unsupported: null, repository: '/work/shop', landing: 'direct', target: 'main', paused: false, drain: 'idle',
-  problem: null, mainFolder: null, check: null, items: [], ...over,
+  problem: null, mainFolder: null, check: null, items: [], autoFixer: false, ...over,
 });
 
 export const offState = (over: Partial<MergeQueueState> = {}): MergeQueueState => stateOf({ enabled: false, repository: null, target: null, ...over });

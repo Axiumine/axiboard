@@ -31,6 +31,7 @@ function world(view, cards = {}) {
   const asked = [];
   const deps = {
     host,
+    fixers: { fixOf: (_root, one) => cards.fixes?.[one.id] ?? null, auto: () => cards.auto === true },
     service: {
       view: () => ({ enabled: true, repository: '/repo', landing: 'direct', strategy: 'merge', unsupported: null, ...view }),
       repositories: async () => [],
@@ -50,7 +51,7 @@ test('a queue that is off says so, and nothing else is asked', async () => {
   const { deps, asked } = world({ enabled: false, repository: null });
   assert.deepEqual(await queueState(deps, 'p'), {
     enabled: false, unsupported: null, repository: null, landing: 'direct', target: null, paused: false, drain: 'idle',
-    problem: null, mainFolder: null, check: null, items: [],
+    problem: null, mainFolder: null, check: null, items: [], autoFixer: false,
   });
   assert.deepEqual(asked, []);
 });
@@ -162,4 +163,12 @@ test('before it is turned on: the program, and what each repository would meet',
   assert.match(setup.repositories[1].noHooks, /core\.hooksPath/);
   const without = await queueSetup({ ...deps, program: () => null, service: { repositories: async () => [] } }, 'p');
   assert.deepEqual([without.installed, without.repositories], [false, []]);
+});
+
+test('a rejected entry carries what is known of its fixer, and the choice of the project is said', async () => {
+  const entries = [entry('a', 'rejected', { reason: 'check-failed' }), entry('b', 'queued')];
+  const { deps } = world({ status: status({ entries }) }, { fixes: { a: { sessionId: null, offered: true } }, auto: true });
+  const state = await queueState(deps, 'p');
+  assert.equal(state.autoFixer, true);
+  assert.deepEqual(state.items.map(item => item.fix), [{ sessionId: null, offered: true }, undefined]);
 });

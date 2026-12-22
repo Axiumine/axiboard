@@ -118,6 +118,7 @@ function world(extra = {}) {
     view: () => clock.view, update: folder => updateFromTarget(engine, runGit, folder),
     pause: async (ms, signal) => { clock.pauses.push(ms); clock.now += ms; clock.onPause(signal); },
     now: () => clock.now,
+    fixes: { assigned: () => null, replaced: () => {} },
     ...extra,
   });
   const one = worktree(repo, 'one');

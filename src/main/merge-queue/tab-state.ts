@@ -8,6 +8,7 @@ import path from 'path';
 import type { MergeQueueSetup, MergeQueueState, QueueCheck, QueueFailure, QueueItem, QueueRejection, QueueSearch } from '../../common/ipc/merge-queue-api';
 import { effectiveCheck } from '../factory/folder-detect';
 import { INTEGRATION_BRANCH } from './config-file';
+import type { Fixers } from './fixers';
 import type { ActiveBatch, BisectionNode, FailureCard, QueueEngine, QueueEntry, QueueStatus } from './engine';
 import { cleanLog, readTail } from './git-mq-card';
 import { INSTALL_COMMAND } from './git-mq-program';
@@ -23,6 +24,7 @@ export interface TabStateDeps {
   service: { view(projectId: string): ProjectQueue };
   engine: Pick<QueueEngine, 'failures'>;
   host: Pick<SessionHost, 'squadMembers'>;
+  fixers: Pick<Fixers, 'fixOf' | 'auto'>;
 }
 
 export interface SetupDeps {
@@ -73,7 +75,9 @@ function senderOf(host: TabStateDeps['host'], { submittedBy, session }: QueueEnt
 async function itemOf(deps: TabStateDeps, root: string, status: QueueStatus, entry: QueueEntry): Promise<QueueItem> {
   const isOver = entry.state === 'landed' || entry.state === 'rejected';
   const failure = entry.state === 'rejected' ? failureOf(entry, await cardOf(deps, root, entry.id)) : null;
+  const fix = deps.fixers.fixOf(root, entry);
   return {
+    ...(fix ? { fix } : {}),
     id: entry.id, title: entry.title ?? entry.name, state: entry.state as QueueItem['state'], ...senderOf(deps.host, entry), failure,
     since: (isOver ? entry.finishedAt : null) ?? entry.submittedAt,
     blockedBy: status.blocked.find(row => row.id === entry.id)?.blockedBy ?? null,
@@ -112,7 +116,7 @@ export async function queueState(deps: TabStateDeps, projectId: string): Promise
   const root = String(repository);
   const items = status ? await Promise.all(listed(status).map(entry => itemOf(deps, root, status, entry))) : [];
   return {
-    enabled, unsupported, repository, landing, items, ...statusPart(status),
+    enabled, unsupported, repository, landing, items, ...statusPart(status), autoFixer: deps.fixers.auto(projectId),
     drain: view.drain ?? 'idle',
     problem: view.problem ?? null,
     mainFolder: mainFolder && mainFolder.state !== 'synced' ? mainFolder.message : null,

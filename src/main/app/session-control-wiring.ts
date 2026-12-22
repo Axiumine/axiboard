@@ -31,6 +31,7 @@ import type { createOpencodeTools } from '../opencode-tools';
 import { lastMessages, type createSessionControl } from '../session-control';
 import { withQueueTools, type QueueSessions } from '../merge-queue/session-bridge';
 import type { SessionHost } from '../merge-queue/session-place';
+import type { FixerHost } from '../merge-queue/fixers';
 import type { createMcpHttpServer, createRpcHandler } from '../session-control-mcp';
 import type { ControlTokens, createControlTokens } from '../session-control-tokens';
 import type { ProjectSessionRow } from '../session-control-types';
@@ -167,6 +168,20 @@ export class SessionControlWiring {
       post: message => this.squads.post(message),
       wake: (id, line) => { this.delivery.enqueue(id, line); },
       hasTools: id => this.sessionHasTools(id),
+    };
+  }
+
+  /** What starting a fixer asks of the app. */
+  get fixerHost(): FixerHost {
+    const { db, isCliEnabled, launcher, notify, sessionsReady, sessionStates, activeSessions } = this.deps;
+    return {
+      ready: sessionsReady, isCliEnabled, launcher, notify,
+      running: () => sessionStates(activeSessions).filter(state => !state.exited && state.type === 'cli')
+        .map(state => ({ sessionId: state.sessionId, folder: state.projectPath })),
+      settingsFor: this.folderSettings.settingsFor,
+      runtimeOf: id => db.getCachedSessionInfo(id)?.runtime ?? null,
+      createWorktree: (projectId, spec) => this.createWorktree(projectId, spec),
+      carryAnswers: (from, to) => this.carryClaudeAnswers(from, to),
     };
   }
 

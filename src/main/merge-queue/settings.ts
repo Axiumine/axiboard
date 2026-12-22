@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the settings table holds of a project's merge queue: `mergeQueue:<projectId>` (off unless it is turned on) and
-// `mergeQueueRead:<projectId>`, how far the events of the queue have been read, and `mergeQueueSent:<projectId>`, the
-// entries of its sessions whose outcome is not told yet. All go with the project.
+// `mergeQueueRead:<projectId>`, how far the events of the queue have been read, `mergeQueueSent:<projectId>`, the
+// entries of its sessions whose outcome is not told yet, and `mergeQueueAutoFixer:<projectId>`, whether a fixer starts by
+// itself (off unless it is turned on). All go with the project.
 
 import { fieldsOf } from '../../common/unknown-values';
 
@@ -42,6 +43,7 @@ export interface SettingsStore {
 const KEY = 'mergeQueue:';
 const CURSOR_KEY = 'mergeQueueRead:';
 const SENT_KEY = 'mergeQueueSent:';
+const AUTO_KEY = 'mergeQueueAutoFixer:';
 const LANDINGS: readonly Landing[] = ['direct', 'integration', 'approve'];
 
 const textsOf = (value: unknown): Record<string, string> =>
@@ -99,8 +101,19 @@ export function forgetSent(store: SettingsStore, projectId: string, entryId: str
   saveSent(store, projectId, Object.fromEntries(Object.entries(sent).filter(([id]) => id !== entryId)));
 }
 
+export const readAutoFixer = (store: SettingsStore, projectId: string): boolean => store.getSetting(AUTO_KEY + projectId) === true;
+
+export function saveAutoFixer(store: SettingsStore, projectId: string, on: boolean): void {
+  store.setSetting(AUTO_KEY + projectId, on);
+}
+
+export function forgetAutoFixer(store: SettingsStore, projectId: string): void {
+  store.deleteSetting(AUTO_KEY + projectId);
+}
+
 export function forgetSettings(store: SettingsStore, projectId: string): void {
   store.deleteSetting(KEY + projectId);
   forgetCursor(store, projectId);
+  forgetAutoFixer(store, projectId);
   store.deleteSetting(SENT_KEY + projectId);
 }

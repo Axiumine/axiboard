@@ -60,14 +60,14 @@ function pairPhone(/** @type {{ auth: ReturnType<typeof createRemoteAuth>, port:
         /** @type {Parameters<Protocol['phoneAnswer']>[0]} */
         const challenge = JSON.parse(data.toString());
         const answer = protocol.phoneAnswer(challenge, pending, device, auth.identity().publicKey, code);
-        phone.channel = answer.channel;
+        Object.assign(phone, { channel: answer.channel });
         ws.send(JSON.stringify(answer.message));
         return;
       }
       /** @type {Received} */
       const message = channelOf(phone).open(data);
       if (message.event === 'remote-access-hello') {
-        phone.hello = message.args?.[0];
+        Object.assign(phone, { hello: message.args?.[0] });
         resolve(phone);
       } else if (!message.event) {
         phone.replies.get(message.id)?.(message);

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Axiboard Mobile",
     "slug": "axiboard-mobile",
-    "version": "1.24.5",
+    "version": "1.24.6",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "axiboard",

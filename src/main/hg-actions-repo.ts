@@ -92,7 +92,7 @@ export const workingBranch = (ctx: HgCtx): Promise<string> => hg(ctx, ['branch']
 
 /** What the History calls the checked-out branch: the active bookmark, else the named branch. */
 export async function currentName(ctx: HgCtx): Promise<string> {
-  return (await activeBookmark(ctx))?.name ?? workingBranch(ctx);
+  return (await activeBookmark(ctx))?.name ?? await workingBranch(ctx);
 }
 
 export async function isNamedBranch(ctx: HgCtx, name: string): Promise<boolean> {

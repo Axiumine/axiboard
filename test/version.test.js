@@ -44,7 +44,8 @@ test('setting the version writes it in the seven files, and nowhere else in them
   const lock = JSON.parse(read(root, 'companion/package-lock.json'));
   assert.deepEqual([lock.version, lock.packages[''].version, lock.packages['node_modules/a'].version], ['1.3.0', '1.3.0', '1.2.3']);
   assert.equal(JSON.parse(read(root, 'package.json')).dependencies.a, '1.2.3');
-  assert.equal(JSON.parse(read(root, 'companion/app.json')).expo.version, '1.3.0');
+  const app = /** @type {{ expo: { version: string } }} */ (JSON.parse(read(root, 'companion/app.json')));
+  assert.equal(app.expo.version, '1.3.0');
 });
 
 test('setting the version this repository has leaves its files as they are, byte for byte', async (t) => {

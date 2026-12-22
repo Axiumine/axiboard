@@ -267,6 +267,7 @@
   "onClaudeAccountsChanged": "function",
   "onCliBusyState": "function",
   "onCliSubagentState": "function",
+  "onSessionContext": "function",
   "onCommandCatalogUpdated": "function",
   "onDatabaseChanged": "function",
   "onDraftChanged": "function",

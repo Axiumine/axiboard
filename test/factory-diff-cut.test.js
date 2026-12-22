@@ -19,6 +19,6 @@ test('a diff that ends with the line git-ops writes when it cuts is a cut one; n
 test('the line git-ops writes is the one it looks for', async () => {
   const big = 'x'.repeat(100);
   const ops = createGitOps(async () => ({ code: 0, stdout: big, stderr: '' }));
-  assert.equal(diffWasCut(await ops.diff('/r', 'main', 10)), true);
-  assert.equal(diffWasCut(await ops.diff('/r', 'main', 1000)), false);
+  assert.equal(diffWasCut(await ops.diff('/r', 'main', { maxBytes: 10 })), true);
+  assert.equal(diffWasCut(await ops.diff('/r', 'main', { maxBytes: 1000 })), false);
 });

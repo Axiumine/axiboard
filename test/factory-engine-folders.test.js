@@ -71,8 +71,8 @@ test('the state shows the default folder in use and the folders with what was fo
   assert.equal(h.names('emit').length, emitted + 1, 'the state is sent again when the folders are read');
   const { folders } = h.engine.state(h.P);
   assert.deepEqual(folders, [
-    { path: '/repo', baseBranch: 'master', baseAuto: true, checkCommand: 'npm test', checkAuto: false, submodules: false, builtInPaths: BUILT_IN },
-    { path: dir, baseBranch: 'main', baseAuto: true, checkCommand: 'cargo test', checkAuto: true, submodules: true, builtInPaths: BUILT_IN },
+    { path: '/repo', baseBranch: 'master', baseAuto: true, checkCommand: 'npm test', checkAuto: false, submodules: false, builtInPaths: BUILT_IN, reviewSwitches: true },
+    { path: dir, baseBranch: 'main', baseAuto: true, checkCommand: 'cargo test', checkAuto: true, submodules: true, builtInPaths: BUILT_IN, reviewSwitches: true },
   ]);
   // kept for a minute, whatever the number of state calls
   for (let i = 0; i < 5; i += 1) h.engine.state(h.P);
@@ -100,7 +100,7 @@ test('a change of the folder settings or of the folders is read at once, and a r
   h.engine.state(h.P);
   await tick();
   assert.deepEqual(h.engine.state(h.P).folders, [
-    { path: '/repo', baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: false, builtInPaths: BUILT_IN },
+    { path: '/repo', baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: false, builtInPaths: BUILT_IN, reviewSwitches: true },
   ]);
   h.deps.projectFolders = () => ['/repo', '/second'];
   h.engine.state(h.P);

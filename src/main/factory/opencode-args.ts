@@ -27,7 +27,7 @@ const VARIANT = /^[\w.-]+$/;
 
 /** Where secrets live in a project: a judge may not read them (a deny of `read` is matched on the path relative to the folder). */
 const SECRET_READS = [
-  '*.env', '*.env.*', '*.pem', '*.p12', '*.pfx', '*id_rsa', '*id_dsa', '*id_ecdsa', '*id_ed25519',
+  '*.env', '*.env.*', '*.pem', '*.p12', '*.pfx', '*.key', '*.keystore', '*.jks', '*.envrc', '*id_rsa', '*id_dsa', '*id_ecdsa', '*id_ed25519',
   '*.npmrc', '*.netrc', '*.pypirc', '*.git-credentials', '*credentials.json',
 ];
 

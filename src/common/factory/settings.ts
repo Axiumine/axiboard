@@ -83,6 +83,8 @@ function normalizeFolder(raw: unknown): FolderSettings {
     protectedPaths: ownProtectedPaths(texts(given.protectedPaths, base.protectedPaths)),
     commitStyle: pick(given.commitStyle, COMMIT_STYLES, base.commitStyle),
     worktreeGraph: given.worktreeGraph === true,
+    leaveLockFilesOut: given.leaveLockFilesOut !== false,
+    askOnTestRemoval: given.askOnTestRemoval !== false,
   };
 }
 

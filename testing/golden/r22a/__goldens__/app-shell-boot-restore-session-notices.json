@@ -565,6 +565,12 @@
           ]
         },
         {
+          "method": "onSessionContext",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getSessionStates",
           "args": []
         },

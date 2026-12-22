@@ -26,10 +26,11 @@ function fakeIo(tree, links = {}, unreadable = []) {
 }
 
 test('secret-like names: env files, keys and token files, but not a template', () => {
-  for (const name of ['.env', '.env.local', 'prod.env', 'server.pem', 'a.p12', 'b.pfx', 'id_rsa', 'id_ed25519', 'id_rsa.pub', '.npmrc', '.netrc', '.pypirc', '.git-credentials', 'credentials.json']) {
+  for (const name of ['.env', '.env.local', 'prod.env', 'server.pem', 'a.p12', 'b.pfx', 'id_rsa', 'id_ed25519', 'id_rsa.pub', '.npmrc', '.netrc', '.pypirc', '.git-credentials', 'credentials.json',
+    '.ENV', 'Prod.Env', 'server.PEM', 'Credentials.json', 'server.key', 'app.keystore', 'release.JKS', '.envrc']) {
     assert.equal(isSecretName(name), true, name);
   }
-  for (const name of ['.env.example', '.env.sample', 'x.env.template', 'main.ts', 'environment.md', 'envelope']) assert.equal(isSecretName(name), false, name);
+  for (const name of ['.env.example', '.env.sample', 'x.env.template', '.ENV.EXAMPLE', 'keys.ts', 'key', 'main.ts', 'environment.md', 'envelope']) assert.equal(isSecretName(name), false, name);
 });
 
 test('links that leave the folder are found, in any depth; links that stay, or go to a folder the judge was given, are not', () => {

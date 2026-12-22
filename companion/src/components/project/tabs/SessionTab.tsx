@@ -6,6 +6,7 @@ import { useNavigationState, useRoute } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { SessionBody } from '@/components/session/SessionBody';
 import { LaunchedBy, SegmentedControl } from '@/components/session/SessionHeader';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
@@ -63,6 +64,7 @@ function EmbeddedSession({ sessionId, view: askedView, active, actionsOpen, onCl
   useEffect(() => { viewRef.current = view; }, [view]);
   const follow = useCallback((next: string) => onSessionChange(next, viewRef.current), [onSessionChange]);
   const data = useSessionData(sessionId, follow);
+  const context = useContextUsage(data.sessionId);
   const { session, state, track, working, isTerminal, running } = data;
   const canFind = (isTerminal ? 'terminal' : view) === 'chat' || running;
   // Asked again for a view (a resumed session opens on its terminal).
@@ -113,6 +115,7 @@ function EmbeddedSession({ sessionId, view: askedView, active, actionsOpen, onCl
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
         </View>
+        <ContextMeter usage={context} />
         {canFind ? (
           <Pressable
             onPress={() => setFinding(!finding)}

@@ -5,7 +5,7 @@
 import type { Plan } from '../../../shared/src/plans-list-model';
 import type { GenUiRecord } from '../genui-types';
 import type { GithubStar } from '../repository';
-import type { ClaudeAccountsAnswer } from '../../../shared/src/remote/dto';
+import type { ClaudeAccountsAnswer, ContextUsage } from '../../../shared/src/remote/dto';
 import type { SessionRead } from '../../../shared/src/remote/dto-files';
 import type { Stats, Usage } from '../../renderer/views/stats/types';
 import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/model';
@@ -107,7 +107,7 @@ export interface DefinitionAnswer { error?: string; message?: string; locations:
 
 /** A session main runs, as get-session-states describes it. */
 export interface SessionStateAnswer {
-  sessionId: string; exited?: boolean; type?: string; projectPath?: string; projectId?: string | null; trackId?: string | null; runtime?: string; subagents?: unknown;
+  sessionId: string; exited?: boolean; type?: string; projectPath?: string; projectId?: string | null; trackId?: string | null; runtime?: string; subagents?: unknown; context?: ContextUsage;
 }
 
 /** What a session window asks the main window to run: the folder or the session it starts, then the options of the start. */
@@ -347,6 +347,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeAp
   onTerminalNotification(callback: (sessionId: string, message: string, kind: unknown) => void): Unsubscribe;
   onCliBusyState(callback: (sessionId: string, busy: boolean) => void): Unsubscribe;
   onCliSubagentState(callback: (sessionId: string, running: boolean) => void): Unsubscribe;
+  onSessionContext(callback: (sessionId: string, context: ContextUsage | null) => void): Unsubscribe;
   onSessionForked(callback: (oldId: string, newId: string) => void): Unsubscribe;
   onRemoteAccessStatus(callback: (status: RemoteStatus) => void): Unsubscribe;
   onWindowVisibility(callback: (visible: boolean) => void): Unsubscribe;

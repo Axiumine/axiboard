@@ -3,13 +3,14 @@
 // The Session Overview's React pieces: the page header, a group's header and a card's header and footer, the
 // closed cards, the group buttons, the hand tool's icon and the panel's markup. Each button hands its click to the
 // handler it was given, with the button itself where a menu hangs from it.
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { ClosedCard, OlderCard } from './ClosedParts';
 import type { ClosedCardProps } from './ClosedParts';
 import { GroupActions } from './GroupParts';
 import { OverviewPanel } from './OverviewPanel';
 import type { OverviewPanelProps } from './OverviewPanel';
+import { rekeySessionContext, setSessionContext } from '../../state/session-context';
 import { OverviewCardFooter, OverviewCardHeader, OverviewGroupHeader, OverviewHeaderBar } from './OverviewParts';
 import type { OverviewCardHeaderProps, OverviewHeaderProps } from './OverviewParts';
 import { PanIcon } from './PanParts';
@@ -75,8 +76,18 @@ describe('a group header and a card footer', () => {
   });
 
   test('the footer is two empty spans', () => {
-    const { container } = render(<OverviewCardFooter />);
+    const { container } = render(<OverviewCardFooter sessionId={() => 's1'} />);
     expect([...container.children].map(child => child.localName)).toEqual(['span', 'span']);
+  });
+
+  test('the context of its session comes after them, and stays when the session takes a new id', () => {
+    let id = 'S9';
+    const { container } = render(<OverviewCardFooter sessionId={() => id} />);
+    act(() => setSessionContext('S9', { tokens: 2000, window: null }));
+    act(() => { rekeySessionContext('S9', 'S10'); id = 'S10'; });
+    expect(container.lastElementChild?.textContent).toBe('2k ctx');
+    act(() => setSessionContext('S10', null));
+    expect(container.children).toHaveLength(2);
   });
 });
 

@@ -14,8 +14,6 @@ jest.mock('@/projects/queries', () => ({ act: jest.fn() }));
 jest.mock('@/remote/query', () => ({ queryClient: {} }));
 jest.mock('@/store/connection', () => ({ useCapability: jest.fn(), useConnection: jest.fn() }));
 
-const tabs = settingsTabs({ global: true, knowledge: true, improver: true });
-
 const computer: ComputerInfo = {
   desktop: { addresses: ['192.0.2.10'], port: 8787, pairedAt: 0 },
   computers: ['Studio', 'Laptop'],
@@ -67,6 +65,7 @@ const global: GlobalSettingsInfo = {
     notificationsNumber: true,
     notificationsArchiveDays: 0,
     notificationsDeleteDays: 0,
+    showContextUsage: true,
     ...{ ideBasePort: 49746 },
   },
   options: {
@@ -95,18 +94,20 @@ const improver: PromptImproverInfo = {
   clis: ['claude'],
 };
 
+const tabs = settingsTabs({ global: true, knowledge: true, improver: true }, global);
 const all: SettingsSources = { computer, global, binary, config, improver };
 const ids = (sources: SettingsSources, tab: string) => settingsEntries(tabs, sources).filter((e) => e.tab === tab).map((e) => e.id);
 
 describe('settingsEntries', () => {
   it('lists the rows tab by tab, in the tabs\' order', () => {
     const order = [...new Set(settingsEntries(tabs, all).map((e) => e.tab))];
-    expect(order).toEqual(['computer', 'application', 'notifications', 'agents', 'editor', 'knowledge', 'improver']);
+    expect(order).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'editor', 'knowledge', 'improver']);
   });
 
   it('has a row for every field of the shared catalog', () => {
     const found = new Set(settingsEntries(tabs, all).map((e) => e.id));
     // The CLIs have a row each, the Editor's preferences one per preference.
+    // The phone has no Features tab yet: its switches are the computer's alone.
     const missing = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs' && !found.has(f.key));
     expect(missing).toEqual([]);
     expect(found).toContain('harness:claude');

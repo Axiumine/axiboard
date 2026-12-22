@@ -28,7 +28,7 @@ test('a page of Settings opens on its tab, in the main window only', async () =>
   const clicked = vi.fn();
   document.getElementById('sv-tab-editor')?.addEventListener('click', clicked);
   expect(settingsCommands().filter(each => each.label.startsWith('Settings:')).map(each => each.label)).toEqual([
-    'Settings: Application', 'Settings: Claude Code', 'Settings: Notifications', 'Settings: Agents', 'Settings: Editor',
+    'Settings: Application', 'Settings: Claude Code', 'Settings: Notifications', 'Settings: Features', 'Settings: Agents', 'Settings: Editor',
     'Settings: Node Knowledge', 'Settings: Prompt improver', 'Settings: Installers', 'Settings: Shortcuts',
   ]);
   await command('Settings: Editor').run();

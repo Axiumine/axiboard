@@ -589,6 +589,12 @@
           ]
         },
         {
+          "method": "onSessionQuiet",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getSessionStates",
           "args": []
         },

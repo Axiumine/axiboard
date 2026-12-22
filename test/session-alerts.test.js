@@ -308,3 +308,48 @@ test('what is in front reads its notifications, also those whose alert is long o
   h.alerts.refresh();
   assert.deepEqual(h.seen, ['a']);
 });
+
+const QUIET = { body: 'Still running after 30m: npm test', plain: 'A command is still running after 30m' };
+
+test('a session at work that is quiet is told of, and that goes when it moves again', () => {
+  const h = harness({ off: new Set(['attention']) });
+  h.send('cli-busy-state', 'a', true);
+  h.alerts.quiet('a', QUIET);
+  assert.deepEqual(h.said(), [{ sessionId: 'a', kind: 'attention', body: QUIET.body, quiet: QUIET.plain, title: 'Session a', at: 0 }]);
+  h.alerts.stirred('a');
+  assert.deepEqual(h.events.at(-1), ['session-alert-cleared', 'a']);
+  h.alerts.stirred('a');
+  h.alerts.stirred('nobody');
+  assert.equal(h.events.length, 2);
+});
+
+test('a turn that ends while it was quiet is still told of', () => {
+  const h = harness();
+  h.send('cli-busy-state', 'a', true);
+  h.alerts.quiet('a', QUIET);
+  h.send('cli-busy-state', 'a', false);
+  h.alerts.stirred('a'); // the same event, heard by the watch right after
+  assert.equal(h.shown.size, 0);
+  h.advance(FINISHED_DELAY_MS);
+  assert.deepEqual(h.said().map(alert => alert.kind), ['attention', 'finished']);
+});
+
+test('that a session is quiet hides neither its question nor the end of its turn', () => {
+  const h = harness();
+  h.send('cli-busy-state', 'a', true);
+  h.alerts.quiet('a', QUIET);
+  h.send('terminal-notification', 'a', 'Allow Bash?', 'attention');
+  h.advance(ATTENTION_DELAY_MS);
+  assert.deepEqual(h.said().map(alert => alert.body), [QUIET.body, 'Allow Bash?']);
+  // A question that stands says more.
+  h.alerts.quiet('a', QUIET);
+  h.alerts.stirred('a');
+  assert.equal(h.shown.get('a').body, 'Allow Bash?');
+  h.send('cli-busy-state', 'b', true);
+  h.alerts.quiet('b', QUIET);
+  h.send('terminal-notification', 'b', '', 'answered');
+  assert.equal(h.shown.get('b').body, QUIET.body, 'an answer is to a question');
+  h.send('cli-busy-state', 'b', false);
+  h.advance(FINISHED_DELAY_MS);
+  assert.equal(h.said().at(-1).kind, 'finished');
+});

@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The types of session-alert-wiring.ts, for main.ts, which requires it.
 import type { App, BrowserWindow, Notification, PowerMonitor } from 'electron';
+import type { ListedSession } from '../activity/sources';
 import type { SetupProject } from '../agent-setup/service';
+import type { Harness } from '../harnesses/types';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { NotificationCenterDeps, NotificationCenterLike, NotificationSettings } from '../notification-center-types';
 import type { createSessionAlerts } from '../session-alerts';
+import type { QuietSession } from '../session-quiet';
 import type { LiveSession } from '../session-states';
 import type { TranscriptRow } from '../transcript-ops';
 import type { TranscriptReads } from '../transcript-reads';
@@ -16,6 +19,10 @@ export interface AlertSettings extends NotificationSettings {
   desktopNotifications: boolean;
   notifyAttention: boolean;
   notifyFinished: boolean;
+  /** Minutes after which a session at work that is quiet is told of; 0 for never. */
+  notifyQuietMinutes: number;
+  /** Features tab: how long a session at work has been quiet; on unless false. */
+  quietSessions?: boolean;
   /** Features tab: the warning about a project's agent setup; on unless false. */
   warnAgentSetup?: boolean;
   /** Settings › Features: the notification center lists the questions that wait. */
@@ -34,6 +41,8 @@ export interface AlertWiringDeps {
   settings: () => AlertSettings;
   /** Reads what the agent said, for the alert of a turn's end, and the question it waits on. */
   transcripts: Pick<TranscriptReads, 'recent' | 'openQuestion'>;
+  /** Where a CLI keeps the transcripts of a session. */
+  getHarness: (id: string | null | undefined) => Harness;
   ipcMain: IpcMainLike;
   /** The app's database: the dismissed questions are kept in its settings, and what was reviewed of a project's agent setup. */
   store: AgentSetupDb & { getSetting: (key: string) => unknown; setSetting: (key: string, value: unknown) => void };
@@ -55,10 +64,10 @@ export interface AlertWiringDeps {
     front: () => string | null;
     onPhone: (sessionId: string) => boolean;
     /** Every one that has a terminal. */
-    all: () => Iterable<[string, LiveSession], unknown, unknown>;
+    all: () => Iterable<[string, LiveSession & QuietSession], unknown, unknown>;
     /** What is known of it: while it runs, from its transcript, and from what the user set. */
     live: (sessionId: string) => { _cliTitle?: string | null; projectPath?: string | null } | null | undefined;
-    row: (sessionId: string) => (TranscriptRow & { aiTitle?: string | null; summary?: string | null; projectPath?: string | null }) | null | undefined;
+    row: (sessionId: string) => (TranscriptRow & ListedSession) | null | undefined;
     meta: (sessionId: string) => { name?: string | null; projectId?: string | null; archived?: number | null } | null | undefined;
   };
   projects: {

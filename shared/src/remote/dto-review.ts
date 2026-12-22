@@ -400,6 +400,8 @@ export interface GlobalSettingsValues {
   /** The notification center's, absent from a computer without one. */
   notifyAttention?: boolean;
   notifyFinished?: boolean;
+  /** Absent from a computer without it. */
+  notifyQuietMinutes?: number;
   notifyAgents?: boolean;
   agentTextComputer?: boolean;
   agentTextPhone?: boolean;
@@ -408,6 +410,8 @@ export interface GlobalSettingsValues {
   notificationsDeleteDays?: number;
   /** Each absent from a computer without it. */
   showContextUsage?: boolean;
+  /** Absent from a computer without it. */
+  quietSessions?: boolean;
   /** Absent from a computer without it. */
   skillUsage?: boolean;
   scheduleConditions?: boolean;

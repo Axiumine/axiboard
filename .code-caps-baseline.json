@@ -231,7 +231,7 @@
     "src/renderer/app/nav/nav-history.ts::function::createNavHistory": 73,
     "src/renderer/app/shell/Containers.tsx::function::AppContainers": 349,
     "src/renderer/app/shell/init.ts::function::startInit": 72,
-    "src/renderer/app/shell/ipc.ts::function::startIpc": 190,
+    "src/renderer/app/shell/ipc.ts::function::startIpc": 189,
     "src/renderer/app/shell/ipc.ts::function::startIpc.window.api.onProcessExited()": 65,
     "src/renderer/app/shell/open-session.ts::function::launchNewSessionNow": 67,
     "src/renderer/app/shell/projects.ts::function::loadProjects": 85,

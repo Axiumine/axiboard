@@ -34,7 +34,8 @@ export function cleanAlertText(text: string, title?: string | null): string {
 }
 
 /** What is said of an alert: its own words, or the fixed sentence where the user keeps them off. A change to review names its file only. */
-export function wordedAs<T extends { kind: string; body: string; diffId?: string | null }>(alert: T, quoted: boolean): T {
+export function wordedAs<T extends { kind: string; body: string; diffId?: string | null; quiet?: string }>(alert: T, quoted: boolean): T {
   if (quoted || alert.diffId) return alert;
+  if (alert.quiet) return { ...alert, body: alert.quiet };
   return { ...alert, body: alert.kind === 'finished' ? FINISHED_BODY : ATTENTION_BODY };
 }

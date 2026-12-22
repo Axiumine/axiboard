@@ -421,6 +421,9 @@ contextBridge.exposeInMainWorld('api', {
   onSessionContext: (callback) => {
     ipcRenderer.on('session-context', (_event, sessionId, context) => callback(sessionId, context));
   },
+  onSessionQuiet: (callback) => {
+    ipcRenderer.on('session-quiet', (_event, sessionId, quiet) => callback(sessionId, quiet));
+  },
 
   onSessionForked: (callback) => {
     ipcRenderer.on('session-forked', (_event, oldId, newId) => callback(oldId, newId));

@@ -16,6 +16,7 @@
 // and footer are drawn once.
 import type { MouseEvent } from 'react';
 import { ContextMeter } from '../../ui/ContextMeter';
+import { QuietMark } from '../../ui/QuietMark';
 
 /** What a click on a button gives its handler: the button itself (menus hang from it), the click stopped there. */
 type ButtonAction = (button: HTMLButtonElement) => void;
@@ -235,7 +236,7 @@ export function OverviewCardHeader(props: OverviewCardHeaderProps) {
 
 /**
  * The children of a card's `.grid-card-footer`: the status span (the shell fills it), the time span (the page does) and
- * the session's context. The footer is drawn once: `sessionId` says the id the card's session has now.
+ * the session's context and silence. The footer is drawn once: `sessionId` says the id the card's session has now.
  */
 export function OverviewCardFooter({ sessionId }: Readonly<{ sessionId: () => string }>) {
   return (
@@ -243,6 +244,7 @@ export function OverviewCardFooter({ sessionId }: Readonly<{ sessionId: () => st
       <span />
       <span />
       <ContextMeter sessionId={sessionId} />
+      <QuietMark sessionId={sessionId} />
     </>
   );
 }

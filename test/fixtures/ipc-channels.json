@@ -277,6 +277,7 @@
   "onOpenAgentSetup": "on open-agent-setup",
   "onHandoffsChanged": "on handoffs-changed",
   "onSessionContext": "on session-context",
+  "onSessionQuiet": "on session-quiet",
   "onCommandCatalogUpdated": "on command-catalog-updated",
   "onDatabaseChanged": "on database-changed",
   "onDraftChanged": "on draft-changed",

@@ -11155,6 +11155,15 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .schedule-calendar .sc-note { margin-top: 10px; }
 .schedule-calendar .new-session-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 
+/* ---- A session at work that has gone quiet (ui/QuietMark.tsx) ---- */
+.quiet-mark {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--axc-plain-f0a050);
+}
+
 /* ---- A session's context (ui/ContextMeter.tsx) ---- */
 .context-meter {
   display: inline-flex;
@@ -11182,12 +11191,13 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 /* A project's session row is too narrow for the bar: the share and its colour say as much. */
 .pane-meta > .context-meter > .context-meter-track { display: none; }
 /* A session row with a meter: the tags, the date and the count end in an ellipsis to leave it whole. */
-.pane-meta:has(> .context-meter) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pane-meta:has(> .context-meter) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }
+.pane-meta:has(> :is(.context-meter, .quiet-mark)) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter):not(.quiet-mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pane-meta:has(> :is(.context-meter, .quiet-mark)) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }
 /* A card's footer: between the status and the time. */
-.grid-card-footer > .context-meter { order: 1; }
+.grid-card-footer > :is(.context-meter, .quiet-mark) { order: 1; }
 .grid-card-footer > span:nth-child(2) { order: 2; }
 /* The chat's header: one quiet line over the conversation. */
+.quiet-mark.chat-context { padding: 4px 18px 0; text-align: right; }
 .context-meter.chat-context { justify-content: flex-end; padding: 4px 18px 0; color: var(--axc-plain-7a7a90); }
 .context-meter.chat-context .context-meter-track { width: 80px; }
 .context-meter.chat-context.is-warn { color: var(--axc-plain-f0a050); }

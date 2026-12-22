@@ -10,7 +10,9 @@ import { createDesktopNotifications, createLookingCheck } from '../desktop-notif
 import type { NotificationCenterLike } from '../notification-center-types';
 import { createOpenQuestions, registerOpenQuestions } from '../open-questions';
 import { createSessionAlerts } from '../session-alerts';
+import { watchSessionQuiet } from '../session-quiet';
 import { createTurnText } from '../turn-text';
+import { createWorkSigns } from '../work-signs';
 import { wireAgentSetup } from './agent-setup-wiring';
 import type { AlertWiringDeps } from './session-alert-wiring-types';
 
@@ -80,6 +82,14 @@ function wireOpenQuestions({ ipcMain, sessions, transcripts, settings, store }: 
   });
 }
 
+/** The sessions at work that have gone quiet: shown, and told of after a while. */
+function watchQuiet({ sessions, settings, store, getHarness, emit, addSink, log }: AlertWiringDeps, { quiet, stirred }: ReturnType<typeof createSessionAlerts>): void {
+  watchSessionQuiet(addSink, {
+    sessions: sessions.all, row: sessions.row, signsOf: createWorkSigns(store.database, getHarness), emit, log, alert: quiet, takeBack: stirred,
+    settings: () => ({ isOn: settings().quietSessions !== false, alertAfter: settings().notifyQuietMinutes }),
+  });
+}
+
 function createAlertCentre(deps: AlertWiringDeps) {
   const { app, emit, addSink, log, settings, windows, sessions } = deps;
   const bringSession = sessionOpener(deps);
@@ -120,6 +130,7 @@ function createAlertCentre(deps: AlertWiringDeps) {
   addSink(sessionAlerts.eventSink);
   addSink(centreSink(notifications, windows));
   watchAgentSetup(deps, notifications);
+  watchQuiet(deps, sessionAlerts);
   wireOpenQuestions(deps, about, bringSession);
   app.on('browser-window-focus', () => sessionAlerts.refresh());
   notifications.sweep();

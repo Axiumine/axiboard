@@ -37,6 +37,7 @@ The normal flow:
 | `gate` | `build` | The gate failed and a round is left; else `needs-human` (`gate`). |
 | `review` | `approve` | Every reviewer said PASS. |
 | `review` | `build` | A reviewer said CHANGES and a round is left; else `needs-human` (`rounds`). |
+| `review` | `needs-human` (`rounds`) | A finding of the review before this one comes back: the same file and most of the same words (`engine-repeats.ts`), whatever rounds are left. |
 | `approve` | `merging` / `pr-ready` | APPROVE, at level `merge` or `pr`. |
 | `approve` | `needs-human` (`escalation`) | ESCALATE, or a mandatory rule fired. |
 | `merging` | `merged` | The merge went through. |

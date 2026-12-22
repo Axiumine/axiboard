@@ -389,7 +389,7 @@ export type StageOutcome =
   | { stage: 'spec' }
   | { stage: 'build'; status: 'READY' | 'BLOCKED'; blocked?: string }
   | { stage: 'gate'; pass: boolean; why?: string }
-  | { stage: 'review'; changes: ReviewerRole[] }
+  | { stage: 'review'; changes: ReviewerRole[]; repeated?: string }
   /** `unmet`: the acceptance criteria an approver who approves says are not met: the change goes back to the builder. */
   | { stage: 'approve'; decision: 'APPROVE' | 'ESCALATE'; question?: string; unmet?: string[] }
   /** `again`: the builder can put right what stopped the merge, and still has a round for it. */

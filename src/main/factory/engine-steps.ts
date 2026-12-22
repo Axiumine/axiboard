@@ -34,6 +34,7 @@ import { stageOpts } from './engine-fallback';
 import { alive } from './engine-guard';
 import type { StageRunner } from './engine-types';
 import { askedUntil } from './engine-questions';
+import { withRepeats } from './engine-repeats';
 import { writeFindings } from './engine-rounds';
 import { addParts } from './engine-split';
 import { hasSubmodules } from './folder-detect';
@@ -255,7 +256,7 @@ async function reviewStep(run: Run, job: FactoryJob): Promise<void> {
   const reviews = Object.fromEntries(Object.entries(outputs).map(([role, review]) => [role, review.verdict]));
   await commit(run, job, {
     kind: 'review',
-    t: outcomeMove(run.ctx, job, outcome),
+    t: outcomeMove(run.ctx, job, withRepeats(run.ctx, job, outcome, outputs)),
     patch: { reviews },
     cost: costUsd,
     data: { reviews },

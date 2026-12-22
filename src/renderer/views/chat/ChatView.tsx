@@ -5,11 +5,12 @@
 // message while it is in view; scrolled up, a chip leads back. `earlier`
 // messages come before the oldest one here: a button at the top loads some.
 // Cmd/Ctrl+F finds in it, folded blocks included (chat-find.ts).
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { groupTools, withSeparators } from '../../../../shared/src/chat/chat-groups';
 import type { ChatRow } from '../../../../shared/src/chat/chat-groups';
 import { planOf } from '../../../../shared/src/chat/file-refs';
 import { genUiOf } from '../../../../shared/src/chat/genui';
+import { questionsOf } from '../../../../shared/src/chat/questions';
 import type { ChatImage, ChatItem } from '../../../../shared/src/chat/transcript';
 import { useKeyBinding } from '../../app/keymap/react';
 import { createFindController } from '../../ui/find/find-controller';
@@ -21,6 +22,7 @@ import { ImageViewer, ImageViewerContext } from './ImageTiles';
 import { LoadEarlier } from './LoadEarlier';
 import { AssistantMessage, CommandChip, CompactSummary, NoticeLine, TimeSeparator, UserBubble } from './MessageRows';
 import { PlanCard } from './PlanCard';
+import { QuestionCard, QuestionCardsContext } from './QuestionCard';
 import { ThinkingRow, ToolGroup, ToolRow } from './ToolRows';
 import { nodeOf } from '../../ui/event-target';
 
@@ -41,12 +43,13 @@ function sameRow(a: RowProps, b: RowProps) {
   const x = a.row;
   const y = b.row;
   if (x.kind === 'time') return y.kind === 'time' && x.label === y.label;
-  if (x.kind === 'item') return y.kind === 'item' && x.item === y.item && x.running === y.running;
+  if (x.kind === 'item') return y.kind === 'item' && x.item === y.item && x.running === y.running && x.open === y.open;
   return y.kind === 'tools' && x.running === y.running && x.summary === y.summary
     && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
 }
 
 const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
+  const cards = useContext(QuestionCardsContext);
   if (row.kind === 'time') return <TimeSeparator label={row.label} />;
   if (row.kind === 'tools') {
     return <ToolGroup id={row.id} items={row.items} summary={row.summary} running={row.running} active={active} busy={busy} sessionId={sessionId} />;
@@ -64,6 +67,8 @@ const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
       if (ui) return <GenUiCard ui={ui} sessionId={sessionId} />;
       const plan = planOf(item);
       if (plan) return <PlanCard tool={item} plan={plan} waiting={!!row.running && active} sessionId={sessionId} />;
+      const questions = cards && questionsOf(item);
+      if (cards && questions) return <QuestionCard tool={item} questions={questions} waiting={!!row.open && cards.running} onOpenTerminal={cards.openTerminal} />;
       return <ToolRow tool={item} running={row.running && busy} sessionId={sessionId} />;
     }
   }
@@ -81,6 +86,15 @@ function useMinute(): number {
   return now;
 }
 
+/** The rows of the conversation and the text of their folded blocks, which the search reads. */
+function useRows(items: ChatItem[]) {
+  const now = useMinute();
+  const cards = useContext(QuestionCardsContext) !== null;
+  const rows = useMemo(() => withSeparators(groupTools(items, cards), now), [items, now, cards]);
+  const folds = useMemo(() => foldSegments(rows, cards), [rows, cards]);
+  return { rows, folds };
+}
+
 export function ChatView({ items, error, busy, active, loading = false, sessionId, earlier = 0, loadingEarlier = false, onLoadEarlier }: {
   items: ChatItem[];
   error: string;
@@ -95,8 +109,7 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
   loadingEarlier?: boolean;
   onLoadEarlier?: (count: number) => void;
 }) {
-  const now = useMinute();
-  const rows = useMemo(() => withSeparators(groupTools(items), now), [items, now]);
+  const { rows, folds } = useRows(items);
 
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -110,7 +123,6 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
   // Find: the blocks it opened, the text of the folded ones, the bar's state.
   const view = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<ReadonlyMap<string, number>>(() => new Map());
-  const folds = useMemo(() => foldSegments(rows), [rows]);
   const foldsRef = useRef(folds);
   foldsRef.current = folds;
   const focusBack = useRef<HTMLElement | null>(null);

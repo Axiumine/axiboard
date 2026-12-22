@@ -406,8 +406,9 @@ export interface GlobalSettingsValues {
   notificationsNumber?: boolean;
   notificationsArchiveDays?: number;
   notificationsDeleteDays?: number;
-  /** Absent from a computer without it. */
+  /** Each absent from a computer without it. */
   showContextUsage?: boolean;
+  questionCards?: boolean;
   /** Absent from a computer without it. */
   overlappingPulls?: boolean;
 }

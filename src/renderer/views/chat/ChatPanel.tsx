@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { ContextMeter } from '../../ui/ContextMeter';
 import { ChatComposer } from './ChatComposer';
 import { ChatView } from './ChatView';
+import { QuestionCardsContext, useQuestionCards } from './QuestionCard';
 import { elapsedLabel } from './StateStrip';
 import { useChatSession } from './session-source';
 import { lastUserTime, useChatTranscript } from './useChatTranscript';
@@ -27,6 +28,7 @@ export function ChatPanel(props: { sessionId: string | null; onOpenTerminal: () 
   const transcript = useChatTranscript(sessionId && !session.isShell ? sessionId : null);
   const busy = session.activity === 'busy';
   const working = useWorking(lastUserTime(transcript.items), busy);
+  const questionCards = useQuestionCards(session.running, onOpenTerminal);
 
   if (!sessionId) {
     return <div className="chat-panel" data-session-id=""><div className="chat-empty">No session selected</div></div>;
@@ -43,18 +45,20 @@ export function ChatPanel(props: { sessionId: string | null; onOpenTerminal: () 
   return (
     <div className="chat-panel" data-session-id={sessionId}>
       <ContextMeter sessionId={sessionId} className="chat-context" sentence />
-      <ChatView
-        key={sessionId}
-        items={transcript.items}
-        error={transcript.error}
-        busy={busy}
-        active={busy || session.activity === 'attention'}
-        loading={transcript.loading}
-        sessionId={sessionId}
-        earlier={transcript.earlier}
-        loadingEarlier={transcript.loadingEarlier}
-        onLoadEarlier={transcript.loadEarlier}
-      />
+      <QuestionCardsContext.Provider value={questionCards}>
+        <ChatView
+          key={sessionId}
+          items={transcript.items}
+          error={transcript.error}
+          busy={busy}
+          active={busy || session.activity === 'attention'}
+          loading={transcript.loading}
+          sessionId={sessionId}
+          earlier={transcript.earlier}
+          loadingEarlier={transcript.loadingEarlier}
+          onLoadEarlier={transcript.loadEarlier}
+        />
+      </QuestionCardsContext.Provider>
       <ChatComposer
         sessionId={sessionId}
         cli={session.cli}

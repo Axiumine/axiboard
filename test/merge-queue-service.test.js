@@ -390,3 +390,24 @@ test('each look at the queues is said, and none after the app quits', async () =
   await last;
   assert.equal(looked, 1);
 });
+
+test('the software factory is told of a queue only for a folder of a repository the project has it on for', async () => {
+  const repo = makeRepo(PACKAGE);
+  const other = makeRepo(PACKAGE);
+  const { service, state } = serviceOf([{ id: 'p', folders: [repo.root] }]);
+  const queue = service.factoryQueue();
+  assert.equal(await queue.of('p', repo.root), null, 'off');
+  await service.activate('p');
+  assert.deepEqual(await queue.of('p', repo.root), { target: 'main', strategy: 'merge', gaveUp: null });
+  assert.equal(await queue.of('p', other.root), null);
+  assert.equal(await queue.of('p', os.tmpdir()), null);
+  state.entries = [entry('a')];
+  service.start();
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await until(() => state.drains.length === attempt + 1);
+    state.drains[attempt].reject(new QueueError('failed', 'push refused'));
+  }
+  await until(() => service.view('p').drain === 'stopped');
+  assert.equal((await queue.of('p', repo.root)).gaveUp, 'push refused');
+  service.stop();
+});

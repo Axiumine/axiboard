@@ -197,6 +197,25 @@ export class QueueError extends Error {
   }
 }
 
+/** Who a commit of the software factory is sent by. No session has this name: theirs are `name@squad`. */
+export const FACTORY_SENDER = 'factory';
+
+/** What the software factory is told of the queue a job lands through. */
+export interface FactoryQueueState {
+  /** The branch the queue was set up to land on. */
+  target: string | null;
+  strategy: 'merge' | 'cherry-pick';
+  /** Why the queue stopped trying, or null while it goes on. */
+  gaveUp: string | null;
+}
+
+/** The merge queue as the software factory uses it (factory/engine-queue.ts). */
+export interface FactoryQueue {
+  engine: Pick<QueueEngine, 'status' | 'submit' | 'cancel' | 'events' | 'failures'>;
+  /** The queue of a project for the repository `folder` is in; null when the project has none on for it. */
+  of: (projectId: string, folder: string) => Promise<FactoryQueueState | null>;
+}
+
 /** The systems one of the engines is tried on. */
 const SYSTEMS = new Set(['darwin', 'linux', 'win32']);
 

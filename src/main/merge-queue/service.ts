@@ -5,7 +5,7 @@
 
 import { messageOf } from '../../common/unknown-values';
 import { QueueError, queueUnsupportedReason } from './engine';
-import type { QueueEvent } from './engine';
+import type { FactoryQueue, QueueEvent } from './engine';
 import { RepoQueue } from './repo-queue';
 import type { RepoQueueDeps, RepoView } from './repo-queue';
 import { repositoryOf } from './repositories';
@@ -104,6 +104,21 @@ export class MergeQueueService {
     const gone = enabled && repository && this.#gone.has(repository) ? { problem: GONE } : {};
     const own = engine ? { engine } : {};
     return { enabled, repository, landing, strategy, ...own, unsupported: queueUnsupportedReason(this.#deps.platform), ...gone, ...queue };
+  }
+
+  /** What the software factory asks of the queues: the engine, and the queue of a project for a folder. */
+  factoryQueue(): FactoryQueue {
+    const { engine, git, store } = this.#deps;
+    return {
+      engine,
+      of: async (projectId, folder) => {
+        const { enabled, repository, target, strategy } = readSettings(store, projectId);
+        const root = (await repositoryOf(git, folder))?.root ?? null;
+        if (!enabled || root !== repository) return null;
+        const { drain, problem } = this.view(projectId);
+        return { target, strategy, gaveUp: drain === 'stopped' ? String(problem) : null };
+      },
+    };
   }
 
   repositories(projectId: string): Promise<string[]> {

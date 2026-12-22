@@ -365,3 +365,16 @@ test('the main checkout is never the worktree of a fixer', async () => {
   await w.fixers.start('p', id);
   assert.equal(w.sessions.made.length, 1);
 });
+
+test('a rejected commit of the software factory gets no fixer and no notification: its builder deals with it', async () => {
+  const w = fixerWorld();
+  const id = await w.rejected();
+  w.close('s1');
+  Object.assign(w.engine.find(id), { submittedBy: 'factory', session: 'axiboard://factory/p/001-job' });
+  assert.equal(w.fixers.fixOf(w.repo.root, w.engine.find(id)), null);
+  w.fixers.setAuto('p', true);
+  await w.look();
+  await assert.rejects(w.fixers.start('p', id), /software factory sent it/);
+  assert.deepEqual(w.sessions.launched, []);
+  assert.deepEqual(w.sessions.notices, []);
+});

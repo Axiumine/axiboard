@@ -8,7 +8,7 @@ import { messageOf } from '../../common/unknown-values';
 import type { SentNotification } from '../notification-center-types';
 import { TURNED_OFF } from '../session-control-messages';
 import type { CreateWorktree } from '../session-control-worktree';
-import { QueueError } from './engine';
+import { FACTORY_SENDER, QueueError } from './engine';
 import type { QueueEngine, QueueEntry, QueueStatus } from './engine';
 import { launchFixer } from './fix-launch';
 import type { FixerApp } from './fix-launch';
@@ -111,9 +111,9 @@ export class Fixers {
     saveFixes(this.#deps.store, repository, fixes.set(to, { ...record, owner: null, told: null, failedAt: null }));
   }
 
-  /** What the Queue tab shows beside a rejected entry; null when there is nothing to show. */
+  /** What the Queue tab shows beside a rejected entry; null when there is nothing to show, as for one of the software factory. */
   fixOf(repository: string, entry: QueueEntry): QueueFix | null {
-    if (!isRejected(entry) || this.#starting.has(entry.id)) return null;
+    if (!isRejected(entry) || entry.submittedBy === FACTORY_SENDER || this.#starting.has(entry.id)) return null;
     const sessions = this.#sessions();
     const record = readFixes(this.#deps.store, repository).get(entry.id);
     const sessionId = fixerOf(sessions, record);
@@ -128,6 +128,7 @@ export class Fixers {
     if (!enabled || !repository) return refuse('The merge queue of this project is not on.');
     const entry = this.#deps.view(projectId).status?.entries.find(one => one.id === entryId);
     if (!entry || !isRejected(entry)) return refuse('There is no rejected commit of that name.');
+    if (entry.submittedBy === FACTORY_SENDER) return refuse('The software factory sent it: its own builder deals with it.');
     return this.#inTurn(projectId, repository, entry);
   }
 

@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the settings table holds of a project's merge queue: `mergeQueue:<projectId>` (off unless it is turned on) and
+// `mergeQueueRead:<projectId>`, how far the events of the queue have been read. Both go with the project.
+
+import { fieldsOf } from '../../common/unknown-values';
+
+export type Landing = 'direct' | 'integration' | 'approve';
+export type Strategy = 'merge' | 'cherry-pick';
+
+/** What Axiboard wrote in the repository when the queue was turned on: turning it off takes back this and nothing else. */
+export interface Written {
+  config: string | null;
+  exclude: boolean;
+  /** The hooks by name, as written. */
+  hooks: Record<string, string>;
+}
+
+export interface QueueSettings {
+  enabled: boolean;
+  repository: string | null;
+  landing: Landing;
+  strategy: Strategy;
+  written: Written | null;
+}
+
+/** The newest event delivered: its time, and the events of that time that were. */
+export interface Cursor {
+  at: number;
+  seen: string[];
+}
+
+export interface SettingsStore {
+  getSetting(key: string): unknown;
+  setSetting(key: string, value: unknown): void;
+  deleteSetting(key: string): void;
+}
+
+const KEY = 'mergeQueue:';
+const CURSOR_KEY = 'mergeQueueRead:';
+const LANDINGS: readonly Landing[] = ['direct', 'integration', 'approve'];
+
+const textsOf = (value: unknown): Record<string, string> =>
+  Object.fromEntries(Object.entries(fieldsOf(value)).filter((row): row is [string, string] => typeof row[1] === 'string'));
+
+function writtenOf(value: unknown): Written | null {
+  if (!value) return null;
+  const { config, exclude, hooks } = fieldsOf(value);
+  return { config: typeof config === 'string' ? config : null, exclude: exclude === true, hooks: textsOf(hooks) };
+}
+
+export function readSettings(store: SettingsStore, projectId: string): QueueSettings {
+  const saved = fieldsOf(store.getSetting(KEY + projectId));
+  const repository = typeof saved.repository === 'string' && saved.repository ? saved.repository : null;
+  return {
+    enabled: saved.enabled === true && repository !== null,
+    repository,
+    landing: LANDINGS.find(landing => landing === saved.landing) ?? 'direct',
+    strategy: saved.strategy === 'cherry-pick' ? 'cherry-pick' : 'merge',
+    written: writtenOf(saved.written),
+  };
+}
+
+export function saveSettings(store: SettingsStore, projectId: string, settings: QueueSettings): void {
+  store.setSetting(KEY + projectId, settings);
+}
+
+export function readCursor(store: SettingsStore, projectId: string): Cursor | null {
+  const { at, seen } = fieldsOf(store.getSetting(CURSOR_KEY + projectId));
+  if (typeof at !== 'number' || !Array.isArray(seen)) return null;
+  return { at, seen: seen.filter((key): key is string => typeof key === 'string') };
+}
+
+export function saveCursor(store: SettingsStore, projectId: string, cursor: Cursor): void {
+  store.setSetting(CURSOR_KEY + projectId, cursor);
+}
+
+export function forgetCursor(store: SettingsStore, projectId: string): void {
+  store.deleteSetting(CURSOR_KEY + projectId);
+}
+
+export function forgetSettings(store: SettingsStore, projectId: string): void {
+  store.deleteSetting(KEY + projectId);
+  forgetCursor(store, projectId);
+}

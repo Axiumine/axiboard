@@ -1,0 +1,1 @@
+{"target_branch":"main","target_sha":"b3700c1c8872d48efc6719ae0c96a3076e593777","batch_number":1,"landed":["work-one-d4632ef3","work-one-7d555a0a"],"quarantined":[],"verify_calls":1,"paused":false,"pending_approval":false,"next_action":"Queue is empty and healthy. Run `git mq submit --name <slug>` to enqueue work."}

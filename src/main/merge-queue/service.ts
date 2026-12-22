@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The merge queue of the projects: which have it on, what each sees of it (merge-queue-changed when that changes),
+// and what can be done with it.
+
+import { messageOf } from '../../common/unknown-values';
+import { QueueError, queueUnsupportedReason } from './engine';
+import type { QueueEvent } from './engine';
+import { RepoQueue } from './repo-queue';
+import type { RepoQueueDeps, RepoView } from './repo-queue';
+import { repositoryOf } from './repositories';
+import { forgetSettings, readSettings } from './settings';
+import type { QueueSettings } from './settings';
+import { activate, choices, deactivate } from './switching';
+import type { Activation, ActivationRequest, SwitchingDeps } from './switching';
+import { updateFromTarget } from './update';
+import type { Update } from './update';
+
+export interface ServiceDeps extends SwitchingDeps, Omit<RepoQueueDeps, 'event' | 'store' | 'git' | 'delays' | 'resyncMs'> {
+  /** The drain's waits after a failure; its own when left out. */
+  delays?: readonly number[];
+  resyncMs?: number;
+  warn: (message: string) => void;
+  /** Ends at once the programs still running: the app is quitting. */
+  endPrograms: () => void;
+  intervalMs?: number;
+}
+
+export type QueueListener = (projectIds: string[], repository: string, event: QueueEvent) => void;
+
+export type ProjectQueue = Omit<QueueSettings, 'written' | 'target'> & Partial<RepoView> & { unsupported: string | null };
+
+const INTERVAL_MS = 2000;
+const GONE = 'This repository is not there any more.';
+
+export class MergeQueueService {
+  readonly #deps: ServiceDeps;
+  /** By main checkout. */
+  readonly #queues = new Map<string, RepoQueue>();
+  /** The repositories with the queue on that are not found. */
+  readonly #gone = new Set<string>();
+  readonly #listeners: QueueListener[] = [];
+  #timer: ReturnType<typeof setInterval> | null = null;
+  /** The look in progress: two at once would follow a repository twice, and drain it twice. */
+  #looking: Promise<void> | null = null;
+  #stopped = false;
+
+  constructor(deps: ServiceDeps) {
+    this.#deps = deps;
+  }
+
+  start(): void {
+    if (this.#timer || queueUnsupportedReason(this.#deps.platform)) return;
+    this.#stopped = false;
+    const look = (): void => { this.tick().catch((err: unknown) => this.#deps.warn(messageOf(err))); };
+    this.#timer = setInterval(look, this.#deps.intervalMs ?? INTERVAL_MS);
+    this.#timer.unref();
+    look();
+  }
+
+  stop(): void {
+    this.#stopped = true;
+    if (this.#timer) clearInterval(this.#timer);
+    this.#timer = null;
+    for (const queue of this.#queues.values()) queue.stop();
+    this.#queues.clear();
+    this.#gone.clear();
+    this.#deps.endPrograms();
+  }
+
+  /** Follows the repositories of the projects that have the queue on, and looks at each. */
+  tick(): Promise<void> {
+    this.#looking ??= this.#look().finally(() => { this.#looking = null; });
+    return this.#looking;
+  }
+
+  async #look(): Promise<void> {
+    const wanted = this.#wanted();
+    this.#unfollow(wanted);
+    await Promise.all([...wanted].map(async ([root, projectIds]) => {
+      const queue = this.#queues.get(root) ?? await this.#follow(root);
+      if (!queue) {
+        this.#lose(root, projectIds);
+        return;
+      }
+      this.#gone.delete(root);
+      queue.projectIds = projectIds;
+      await queue.tick();
+    }));
+  }
+
+  onEvent(listener: QueueListener): void {
+    this.#listeners.push(listener);
+  }
+
+  view(projectId: string): ProjectQueue {
+    const { enabled, repository, landing, strategy } = readSettings(this.#deps.store, projectId);
+    const queue = enabled && repository ? this.#queues.get(repository)?.view() : undefined;
+    const gone = enabled && repository && this.#gone.has(repository) ? { problem: GONE } : {};
+    return { enabled, repository, landing, strategy, unsupported: queueUnsupportedReason(this.#deps.platform), ...gone, ...queue };
+  }
+
+  repositories(projectId: string): Promise<string[]> {
+    return choices(this.#deps, projectId);
+  }
+
+  /** A queue that was followed with the old settings goes, with its drain, before and after they are written. */
+  async activate(projectId: string, request?: ActivationRequest): Promise<Activation> {
+    this.#drop(readSettings(this.#deps.store, projectId).repository);
+    this.#drop(request?.repository);
+    const result = await activate(this.#deps, projectId, request);
+    if (!result.ok) {
+      this.#changed(projectId);
+      return result;
+    }
+    this.#drop(result.repository);
+    // The projects that share the repository have the new choice too.
+    this.#wanted().forEach((ids, root) => {
+      if (root === result.repository) for (const id of ids) this.#changed(id);
+    });
+    return result;
+  }
+
+  async deactivate(projectId: string): Promise<void> {
+    await deactivate(this.#deps, projectId);
+    this.#unfollow(this.#wanted());
+    this.#changed(projectId);
+  }
+
+  /** A deleted project takes back what it wrote, and its settings go. */
+  async projectDeleted(projectId: string): Promise<void> {
+    await deactivate(this.#deps, projectId);
+    forgetSettings(this.#deps.store, projectId);
+    this.#unfollow(this.#wanted());
+  }
+
+  async pause(projectId: string): Promise<void> {
+    await this.#act(projectId, root => this.#deps.engine.pause(root));
+  }
+
+  async resume(projectId: string): Promise<void> {
+    await this.#act(projectId, root => this.#deps.engine.resume(root));
+  }
+
+  async cancel(projectId: string, entryId: string): Promise<void> {
+    await this.#act(projectId, root => this.#deps.engine.cancel(root, entryId));
+  }
+
+  async retry(projectId: string, entryId: string): Promise<void> {
+    await this.#act(projectId, root => this.#deps.engine.retry(root, entryId));
+  }
+
+  /** Pushes what was verified and waits for approval. */
+  async approve(projectId: string): Promise<void> {
+    await this.#queueOf(projectId).approve();
+  }
+
+  /** Merges the target branch into a session's worktree. */
+  update(folder: string): Promise<Update> {
+    return updateFromTarget(this.#deps.engine, this.#deps.git, folder);
+  }
+
+  /** Stops the queues no project wants any more. */
+  #unfollow(wanted: Map<string, string[]>): void {
+    for (const root of this.#queues.keys()) if (!wanted.has(root)) this.#drop(root);
+    for (const root of this.#gone) if (!wanted.has(root)) this.#gone.delete(root);
+  }
+
+  #drop(root: string | null | undefined): void {
+    if (!root) return;
+    this.#queues.get(root)?.stop();
+    this.#queues.delete(root);
+  }
+
+  /** Says once that a repository is not found; it is looked for again at every look. */
+  #lose(root: string, projectIds: string[]): void {
+    if (this.#stopped || this.#gone.has(root)) return;
+    this.#gone.add(root);
+    for (const id of projectIds) this.#changed(id);
+  }
+
+  #queueOf(projectId: string): RepoQueue {
+    const { enabled, repository } = readSettings(this.#deps.store, projectId);
+    const queue = enabled && repository ? this.#queues.get(repository) : undefined;
+    if (!queue) throw new QueueError('not-configured', 'The merge queue of this project is not on.');
+    return queue;
+  }
+
+  async #act(projectId: string, action: (root: string) => Promise<unknown>): Promise<void> {
+    const queue = this.#queueOf(projectId);
+    await action(queue.repository.root);
+    queue.drain.reset();
+    queue.forget();
+    await queue.tick();
+  }
+
+  #changed(projectId: string): void {
+    this.#deps.emit(projectId);
+  }
+
+  /** The projects with the queue on, by repository. */
+  #wanted(): Map<string, string[]> {
+    const wanted = new Map<string, string[]>();
+    for (const { id } of this.#deps.projects()) {
+      const { enabled, repository } = readSettings(this.#deps.store, id);
+      if (!enabled || !repository) continue;
+      wanted.set(repository, [...(wanted.get(repository) ?? []), id]);
+    }
+    return wanted;
+  }
+
+  async #follow(root: string): Promise<RepoQueue | null> {
+    const repository = await repositoryOf(this.#deps.git, root);
+    // The app may have begun to quit meanwhile.
+    if (!repository || this.#stopped) return null;
+    const { engine, git, store, emit, delays, resyncMs } = this.#deps;
+    const event: RepoQueueDeps['event'] = (projectIds, folder, happened) => {
+      for (const listener of this.#listeners) {
+        try { listener(projectIds, folder, happened); } catch (err) { this.#deps.warn(messageOf(err)); }
+      }
+    };
+    const queue = new RepoQueue({ engine, git, store, emit, event, delays, resyncMs }, repository);
+    this.#queues.set(root, queue);
+    return queue;
+  }
+}

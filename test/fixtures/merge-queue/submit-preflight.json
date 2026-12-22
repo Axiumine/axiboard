@@ -1,0 +1,1 @@
+{"conflicted_files":["a.txt"],"next_action":"Run git mq sync to rebase onto main and resolve conflicts","status":"preflight_conflict","target_branch":"main","target_sha":"34f2c3a4377775dac75444b264b15e1c66c5aa34"}

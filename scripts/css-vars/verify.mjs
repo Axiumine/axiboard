@@ -20,7 +20,7 @@ import { AppThemes, DESKTOP, LEGACY, MANIFEST, PALETTE_CSS, SHEETS, read, readPa
  */
 export function verify({ base = null } = {}) {
   const palette = readPalette(read(PALETTE_CSS));
-  /** @type {{ variables: Record<string, import('./lib.mjs').Slot> }} */
+  /** @type {{ variables: Record<string, import('./lib.mjs').SheetSlot> }} */
   const { variables } = JSON.parse(read(MANIFEST));
   const themes = [null, ...AppThemes.listAppThemes().map((t) => AppThemes.getAppTheme(t.id))];
   /** @type {string[]} */

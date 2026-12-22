@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.24.3] - 2026-12-22
+
 ### Added
 
 - Alerts carry what the agent said: the start of its last message when a turn ends, and the text of its question or permission request, with recognized secrets masked. Settings › Notifications turns it off for this computer and, separately, for paired phones (both on by default). An alert waits a few seconds for the text of a question, so that you are alerted once.
@@ -30,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Type and quality-gate fixes. 1.24.2 was not published: the last published release before this one is 1.19.0, so it also brings what 1.20.0 to 1.24.2 list below.
 - On Windows the command guard's hook is a PowerShell command, so that it does not depend on Git Bash being installed, and its settings are given to Claude Code as a file, so that cmd.exe and Windows PowerShell cannot change them on the way.
 - Software factory: the reviewers are told when the diff they read was cut, and which files changed.
 - For a session shown as a Chat, Insert in Commands writes into the Chat box, not into the terminal hidden behind it.

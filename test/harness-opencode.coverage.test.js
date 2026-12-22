@@ -232,3 +232,11 @@ test('a message that asks a question is sent as far as the question while it wai
   const over = opencode.readEntriesSince(row, 50.002);
   assert.deepEqual([over.reset, blocks(over).slice(0, 2)], [true, ['go', 'first']]);
 });
+
+test('a message being written that has no list of parts yet asks nothing', () => {
+  addSession();
+  addMessage('ses_a', 'user', 1, { text: 'go' });
+  addMessage('ses_a', 'assistant', 2, { time: { created: T0 } });
+  const read = opencode.readEntriesSince({ sessionId: 'ses_a' }, 0);
+  assert.deepEqual(read.entries.map(e => e.message.content[0].text), ['go']);
+});

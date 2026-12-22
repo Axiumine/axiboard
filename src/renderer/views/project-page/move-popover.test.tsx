@@ -6,11 +6,11 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { own: spyBag('closeProjectPopover'), more: spyBag('sessionMoveItems') };
+  const call = { showContextMenu: vi.fn<(items: MenuItem[], at: { anchor: Element }) => void>() };
+  return { own: spyBag('closeProjectPopover'), more: spyBag('sessionMoveItems'), call };
 });
-const call = vi.hoisted(() => ({ showContextMenu: vi.fn<(items: MenuItem[], at: { anchor: Element }) => void>() }));
 
-vi.mock('./shell-page', () => ({ call }));
+vi.mock('./shell-page', () => ({ call: bags.call }));
 vi.mock('./tabs-calls', () => ({ own: bags.own }));
 vi.mock('./tabs-page', () => ({ more: bags.more }));
 
@@ -19,7 +19,7 @@ import { closeProjectPopover, dismissProjectPopover, projectPopoverState, showMo
 import type { PSession } from './tabs-page';
 import { partly } from '../../../../testing/stand-in';
 
-const { own, more } = bags;
+const { own, more, call } = bags;
 let popover: HTMLElement;
 let anchor: HTMLElement;
 

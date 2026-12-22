@@ -125,9 +125,7 @@ test('the phone tunnels are given the secret box, the network, the port and a pl
   const asked = [];
   Object.assign(globalThis, { fetch: async (/** @type {unknown[]} */ ...args) => { asked.push(args); return { status: 200 }; } });
   try {
-    /** @type {{ fetch?(url: string, init: { method: string }): Promise<unknown> }} */
-    const fetcher = options;
-    assert.deepEqual(await h.having(fetcher, 'fetch').fetch('https://example.test/api', { method: 'GET' }), { status: 200 });
+    assert.deepEqual(await h.having(/** @type {{ fetch?(url: string, init: { method: string }): Promise<unknown> }} */ (options), 'fetch').fetch('https://example.test/api', { method: 'GET' }), { status: 200 });
   } finally {
     globalThis.fetch = realFetch;
   }

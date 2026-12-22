@@ -45,6 +45,7 @@ test('the tabs, specs and events a project window lives on', () => {
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('projects-changed'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('factory-changed'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('activity-changed'), true);
+  assert.equal(W.PROJECT_WINDOW_EVENTS.has('session-changes-changed'), true);
   assert.deepEqual(['openConversation', 'openStartedSession'].map(name => W.PROJECT_WINDOW_RUN.has(name)), [true, true]);
 });
 

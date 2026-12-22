@@ -11,7 +11,7 @@ import fs from 'fs';
 import path from 'path';
 import type { Database } from 'better-sqlite3';
 import type { AgentSetupAccepted, AgentSetupChanges } from '../../common/ipc/agent-setup-api';
-import { codeOf, fieldOf, isList } from '../../common/unknown-values';
+import { codeOf, fieldsOf, isList } from '../../common/unknown-values';
 import { isInside, realOrResolved } from '../real-path';
 import { acceptWrite, baselineOf, lookAt } from './folder-state';
 import { createSetupReader, setupFolders, SETUP_FILES } from './read';
@@ -101,7 +101,7 @@ export class AgentSetup {
     else if (channel === 'cli-busy-state' && second === false) this.#turnEnded(String(first));
     else if (channel === 'process-exited') this.#ended(String(first));
     else if (channel === 'session-detected' || channel === 'session-forked') this.#renamed(String(first), String(second));
-    else if (channel === 'global-settings-changed') this.#switched(fieldOf(first, 'changed'));
+    else if (channel === 'global-settings-changed') this.#switched(fieldsOf(first).changed);
   }
 
   /** What differs from what was last reviewed; the files are read now. */

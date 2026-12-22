@@ -151,6 +151,7 @@ test('switched off nothing is read or kept, at once, and on again it starts anew
   h.write('shop/local.sh', 'echo second\n');
   h.setup.hear('cli-busy-state', ['a', false]);
   h.state.on = false;
+  h.setup.hear('global-settings-changed', []);
   h.setup.hear('global-settings-changed', [{ changed: ['appTheme'] }]);
   assert.equal(h.rows().length, 2);
   h.setup.hear('global-settings-changed', [{ changed: ['warnAgentSetup'] }]);

@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What runs the tools of change-tools.ts. Every change that was made goes in
+// the log, under the session that asked for it.
+
+import type { Caller } from '../session-control-read';
+import type { Project } from '../session-control-types';
+import type { NewChange } from './change-log';
+import type { ProjectOp } from './change-tools';
+import type { ManageSources } from './manage-types';
+import { ProjectChanges, type ProjectChangesDeps, type Target } from './project-changes';
+import { SessionChanges, type SessionChange, type SessionChangesDeps } from './session-changes';
+import { UndoChange } from './undo-change';
+
+interface ProjectArgs { op: ProjectOp; project?: string; track?: string; name?: string; status?: string }
+
+export interface ChangeControlDeps extends Omit<SessionChangesDeps, 'app' | 'reads' | 'projects'>, Omit<ProjectChangesDeps, 'app' | 'reads' | 'projects' | 'db'> {
+  projects: SessionChangesDeps['projects'] & ProjectChangesDeps['projects'];
+  reads: SessionChangesDeps['reads'] & ProjectChangesDeps['reads'];
+  app: SessionChangesDeps['app'] & ProjectChangesDeps['app'] & Pick<ManageSources, 'changes'>;
+  /** The id a session has now, whatever it had before. */
+  currentId: (id: string) => string;
+  refuse: (message: string) => never;
+}
+
+const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › Agents.';
+const NO_PROJECT = 'This session is not in a project: name one with "project".';
+
+const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+type MadeChange = Omit<NewChange, 'sessionId' | 'projectId'>;
+
+/** Null counts as left out, as it does for a tool's own arguments. */
+const given = (change: SessionChange): SessionChange => Object.fromEntries(Object.entries(change).filter(([, value]) => value !== null)) as unknown as SessionChange;
+
+class ChangeControl {
+  private readonly deps: ChangeControlDeps;
+  private readonly sessions: SessionChanges;
+  private readonly projects: ProjectChanges;
+  readonly undo: UndoChange;
+
+  constructor(deps: ChangeControlDeps) {
+    this.deps = deps;
+    this.sessions = new SessionChanges(deps);
+    this.projects = new ProjectChanges(deps);
+    this.undo = new UndoChange({ log: () => deps.app.changes(), sessions: this.sessions, projects: this.projects, refuse: deps.refuse });
+  }
+
+  private record(callerId: string, change: MadeChange): number {
+    const { app, reads } = this.deps;
+    return app.changes().record({ sessionId: callerId, projectId: reads.projectOfSession(callerId)?.id ?? null, ...change });
+  }
+
+  async changeSession(callerId: string, asked: SessionChange) {
+    const change = given(asked);
+    const { op } = change;
+    const id = this.deps.currentId(change.sessionId);
+    const answer = { sessionId: id, op };
+    const refusal = this.sessions.outOfReach(callerId, id);
+    if (refusal) return { ...answer, error: refusal };
+    const wanted = this.sessions.wanted(change, id);
+    if ('error' in wanted) return { ...answer, ...wanted };
+    const result = await this.sessions.set(callerId, id, op, wanted.values);
+    if (!('after' in result)) return { ...answer, ...result };
+    const changeId = this.record(callerId, { tool: 'update_sessions', op, targetType: 'session', targetId: id, ...result });
+    return { ...answer, changeId, ...this.sessions.noteOf(op) };
+  }
+
+  /** The project an agent named, by its id or name, or its own; one it may change. */
+  private chooseProject(callerId: string, wanted: string | undefined): Project {
+    const { projects, reads, refuse, scope } = this.deps;
+    if (wanted === undefined) return reads.projectOfSession(callerId) ?? refuse(NO_PROJECT);
+    const rows = projects.listProjects();
+    const project = rows.find(row => row.id === wanted) ?? rows.find(row => sameName(row.name, wanted)) ?? refuse(`No project named "${wanted}".`);
+    return scope.mayLookInto(callerId, project.id) ? project : refuse(NOT_YOURS);
+  }
+
+  private chooseTrack(project: Project, wanted: string): string {
+    const tracks = this.deps.projects.listTracks(project.id);
+    const found = tracks.find(row => row.id === wanted) ?? tracks.find(row => sameName(row.name, wanted));
+    return found?.id ?? this.deps.refuse(`No track named "${wanted}" in ${project.name}.`);
+  }
+
+  private async addTrack(callerId: string, project: Project, name: string) {
+    const added = await this.projects.addTrack(project.id, name);
+    if ('error' in added) return this.deps.refuse(added.error);
+    const changeId = this.record(callerId, {
+      tool: 'update_project', op: 'add_track', targetType: 'track', targetId: added.trackId, targetProjectId: project.id, before: {}, after: { name },
+    });
+    return { project: { id: project.id, name: project.name }, track: { id: added.trackId, name }, changeId };
+  }
+
+  /** What "set" and "set_track" change, from what the agent gave. */
+  private wantedOf({ op, track, name, status }: ProjectArgs): Record<string, unknown> {
+    const { refuse } = this.deps;
+    const wanted = { ...(name === undefined ? {} : { name: name.trim() }), ...(status === undefined ? {} : { status }) };
+    if (!Object.keys(wanted).length || (op === 'set_track' && track === undefined)) {
+      refuse(op === 'set' ? '"set" needs "name" or "status".' : '"set_track" needs "track", and "name" or "status".');
+    }
+    return wanted.name === '' ? refuse('"name" must not be blank.') : wanted;
+  }
+
+  /** The project and, for a track, the track, under the names they have now. */
+  private named(project: Project, target: Target) {
+    const name = String(this.projects.valuesOf(target)?.name);
+    if (!target.trackId) return { project: { id: project.id, name } };
+    return { project: { id: project.id, name: project.name }, track: { id: target.trackId, name } };
+  }
+
+  async updateProject(callerId: string, args: ProjectArgs) {
+    const { refuse } = this.deps;
+    const project = this.chooseProject(callerId, args.project);
+    if (args.op === 'add_track') return this.addTrack(callerId, project, args.name?.trim() || refuse('"add_track" needs "name".'));
+    const wanted = this.wantedOf(args);
+    const target: Target = { projectId: project.id, trackId: args.op === 'set_track' ? this.chooseTrack(project, String(args.track)) : null };
+    const result = await this.projects.set(target, wanted);
+    if ('error' in result) return refuse(result.error);
+    if ('unchanged' in result) return { ...this.named(project, target), unchanged: true };
+    const { before, after, targetProjectId, pausedSchedules } = result;
+    const changeId = this.record(callerId, {
+      tool: 'update_project', op: args.op, targetType: target.trackId ? 'track' : 'project', targetId: target.trackId ?? project.id, targetProjectId, before, after,
+    });
+    return { ...this.named(project, target), changeId, ...(pausedSchedules === undefined ? {} : { pausedSchedules }) };
+  }
+}
+
+export function createChangeControl(deps: ChangeControlDeps) {
+  const control = new ChangeControl(deps);
+  return {
+    update_sessions: async (caller: Caller, { changes }: { changes: SessionChange[] }) => {
+      const results = [];
+      for (const change of changes) results.push(await control.changeSession(caller.id, change));
+      return { results };
+    },
+    update_project: (caller: Caller, args: ProjectArgs) => control.updateProject(caller.id, args),
+    undo_change: (caller: Caller, { id }: { id?: number }) => control.undo.undo(caller.id, id),
+  };
+}

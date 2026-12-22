@@ -1,20 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What runs the tools of manage-tools.ts: read_axiboard, one part or more at a
-// time, and search_sessions; schedule_task, which session-control-tools.ts
+// time, search_sessions and the changes of change-control.ts; schedule_task, which session-control-tools.ts
 // describes; and the three that look into what the agents did.
 
 import type { Caller } from '../session-control-read';
 import { ActivityTools } from './activity-tools';
+import { createChangeControl, type ChangeControlDeps } from './change-control';
 import { AppParts, type AppPartsDeps } from './app-parts';
-import type { ScheduleStore } from './manage-types';
+import type { ManageSources, ScheduleStore } from './manage-types';
 import { PARTS, type Part } from './manage-tools';
 import { createScheduleTask, type ScheduleTaskDeps } from './schedule-task';
 import { SessionParts, type SessionPartsDeps } from './session-parts';
 import { SessionSearch } from './session-search';
 
-interface ManageControlDeps extends SessionPartsDeps, Omit<AppPartsDeps, 'named' | 'projects'>, Omit<ScheduleTaskDeps, 'projects'> {
-  projects: SessionPartsDeps['projects'] & AppPartsDeps['projects'] & ScheduleStore;
+interface ManageControlDeps extends SessionPartsDeps, Omit<AppPartsDeps, 'named' | 'projects'>, Omit<ScheduleTaskDeps, 'projects'>,
+  Omit<ChangeControlDeps, 'projects' | 'app' | 'reads' | 'db'> {
+  db: SessionPartsDeps['db'] & ChangeControlDeps['db'];
+  projects: SessionPartsDeps['projects'] & AppPartsDeps['projects'] & ScheduleStore & ChangeControlDeps['projects'];
+  reads: SessionPartsDeps['reads'] & ChangeControlDeps['reads'];
+  app: ManageSources;
   squadOf: (callerId: string) => string[];
   refuse: (message: string) => never;
   log: { error: (...args: unknown[]) => void };
@@ -57,6 +62,7 @@ export function createManageControl(deps: ManageControlDeps) {
     ),
     search_sessions: (caller: Caller, args: Parameters<SessionSearch['search']>[1]) => search.search(caller, args),
     schedule_task: createScheduleTask(deps),
+    ...createChangeControl(deps),
     search_actions: (caller: Caller, args: Parameters<ActivityTools['search']>[1]) => activity.search(caller, args),
     read_activity: (caller: Caller, args: Parameters<ActivityTools['read']>[1]) => activity.read(caller, args),
     read_action: (caller: Caller, args: Parameters<ActivityTools['action']>[1]) => activity.action(caller, args),

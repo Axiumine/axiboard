@@ -16,6 +16,8 @@ const { createSessionControl } = require(srcPaths.file('session-control'));
 const { createSquadStore } = require(srcPaths.file('squad-store'));
 /** @type {typeof import('../src/main/activity/service')} */
 const { ActivityService } = require(srcPaths.file('src/main/activity/service'));
+/** @type {typeof import('../src/main/manage/change-log')} */
+const { ChangeLog } = require(srcPaths.file('src/main/manage/change-log'));
 const { memoryDatabase } = require('./memory-sqlite');
 
 const APP = '/Users/demo/app';
@@ -105,6 +107,13 @@ function activityOf(/** @type {World} */ world) {
   return { service, readText: async action => world.actionTexts?.[action.callId] ?? { input: null, output: null } };
 }
 
+/** A log of changes of its own, made when it is first asked for. */
+function lazyChanges() {
+  /** @type {import('../src/main/manage/change-log').ChangeLog | undefined} */
+  let log;
+  return () => (log ??= new ChangeLog(memoryDatabase()));
+}
+
 /** What the wiring gives the core of the app (app/session-control-wiring.ts). */
 /** @returns {import('./manage-world').ManageSources} */
 function sourcesOf(/** @type {World} */ world) {
@@ -120,7 +129,51 @@ function sourcesOf(/** @type {World} */ world) {
     activity: () => (world.activity ??= activityOf(world)),
     schedules: () => world.schedules, notifications: () => world.notifications, findText: query => world.found(query),
     now: () => Date.UTC(2026, 0, 5, 10, 0), // a Monday
+    changes: () => (world.changes ??= lazyChanges()()),
   };
+}
+
+/** A project or a track of the world by its id. */
+const byId = (/** @type {{ id: string }[]} */ rows, /** @type {unknown} */ id) => present(rows.find(row => row.id === id));
+
+/** The handlers that change sessions, as the app's own do, over the world's rows. */
+function sessionChannels(/** @type {World} */ world) {
+  const set = (/** @type {unknown} */ id, /** @type {object} */ patch) => {
+    const sessionId = String(id);
+    world.rows.set(sessionId, { sessionId, ...world.rows.get(sessionId), ...patch });
+    return { ok: true };
+  };
+  return {
+    'rename-session': (/** @type {unknown} */ id, /** @type {string | null} */ name) => set(id, { name }),
+    'archive-session': (/** @type {unknown} */ id, /** @type {boolean} */ archived) => set(id, { archived: archived ? 1 : 0 }),
+    'toggle-star': (/** @type {unknown} */ id) => set(id, { starred: world.rows.get(String(id))?.starred ? 0 : 1 }),
+    'set-session-assignment': (/** @type {unknown} */ id, /** @type {string | null} */ projectId, /** @type {string | null} */ trackId) => set(id, { projectId, trackId }),
+  };
+}
+
+/** The handlers that change projects and tracks. */
+function projectChannels(/** @type {World} */ world) {
+  const tracksOf = (/** @type {unknown} */ projectId) => (world.tracks[String(projectId)] ??= []);
+  const allTracks = () => Object.values(world.tracks).flat();
+  return {
+    'update-project': (/** @type {unknown} */ id, /** @type {object} */ patch) => { Object.assign(byId(world.projects, id), patch); return { ok: true }; },
+    'create-track': (/** @type {unknown} */ projectId, /** @type {{ name: string }} */ { name }) => {
+      const track = { id: `track-${allTracks().length + 1}`, name, status: 'active' };
+      tracksOf(projectId).push(track);
+      return { ok: true, track };
+    },
+    'update-track': (/** @type {unknown} */ id, /** @type {object} */ patch) => { Object.assign(byId(allTracks(), id), patch); return { ok: true }; },
+    'delete-track': (/** @type {unknown} */ id) => {
+      for (const [projectId, tracks] of Object.entries(world.tracks)) world.tracks[projectId] = tracks.filter(track => track.id !== id);
+      return { ok: true };
+    },
+  };
+}
+
+/** Gives the world the handlers that change it, and returns it. */
+function withChannels(/** @type {World} */ world = createWorld()) {
+  Object.assign(world.handlers, sessionChannels(world), projectChannels(world));
+  return world;
 }
 
 /** The core over `world`. `use` answers a call's value, and `refused` its error. */
@@ -157,4 +210,4 @@ function createManageApp(/** @type {World} */ world = createWorld()) {
   };
 }
 
-module.exports = { APP, SHOP, addSession, createManageApp, createWorld };
+module.exports = { APP, SHOP, addSession, createManageApp, createWorld, lazyChanges, withChannels };

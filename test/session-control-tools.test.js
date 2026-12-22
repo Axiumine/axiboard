@@ -62,6 +62,10 @@ test('tool annotations tell the truth', () => {
     search_actions: reads,
     read_activity: reads,
     read_action: reads,
+    // Each change of theirs is logged and can be undone.
+    update_sessions: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    update_project: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    undo_change: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   });
 });
 
@@ -148,6 +152,14 @@ test('the schemas have the arguments and the limits of the design', () => {
   });
   assert.deepEqual(shape('read_activity'), where);
   assert.deepEqual(shape('read_action'), { id: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } });
+  const sessionChanges = shape('update_sessions').changes;
+  assert.deepEqual([sessionChanges.minItems, sessionChanges.maxItems, sessionChanges.items.required], [1, 50, ['sessionId', 'op']]);
+  assert.deepEqual(sessionChanges.items.properties.op.enum, ['rename', 'archive', 'unarchive', 'star', 'unstar', 'move']);
+  assert.deepEqual(shape('update_project'), {
+    op: { type: 'string', enum: ['set', 'add_track', 'set_track'] }, project: { type: 'string', maxLength: 200 }, track: { type: 'string', maxLength: 200 },
+    name: { type: 'string', minLength: 1, maxLength: 100 }, status: { type: 'string', enum: ['active', 'done'] },
+  });
+  assert.deepEqual(shape('undo_change'), { id: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } });
   const changes = shape('update_plan').changes;
   assert.deepEqual({ ...changes, items: undefined }, { type: 'array', items: undefined, minItems: 1, maxItems: 200 });
   assert.deepEqual(changes.items.required, ['op']);
@@ -163,6 +175,7 @@ test('the schemas have the arguments and the limits of the design', () => {
     ['ui_reference', []], ['show_ui', ['title', 'ui']],
     ['read_plan', []], ['update_plan', ['changes']], ['read_axiboard', []], ['search_sessions', ['query']],
     ['search_actions', []], ['read_activity', []], ['read_action', ['id']],
+    ['update_sessions', ['changes']], ['update_project', ['op']], ['undo_change', []],
   ]);
 });
 
@@ -289,4 +302,10 @@ test("update_plan's changes are objects with only their own fields", () => {
   }
   assert.equal(read('update_plan', { changes: Array(200).fill({ op: 'add_todo', text: 't' }) }).error, undefined);
   assert.match(read('update_plan', {}).error, /"changes"/);
+});
+
+test('an argument that two tools have is refused in the words of the tool called', () => {
+  assert.match(read('update_sessions', { changes: [] }).error, /"sessionId"/);
+  assert.match(read('update_plan', { changes: [] }).error, /add_phase|id, phase, text/);
+  assert.equal(read('update_project', { op: 'set', name: '' }).error, '"name" must be text of 1 to 100 characters.');
 });

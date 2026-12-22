@@ -237,7 +237,7 @@ export const TOOLS: Tool[] = [
   ...MANAGE_TOOLS,
 ];
 
-// Said instead of the sentence made from the schema.
+// Said instead of the sentence made from the schema; a tool's own, as "tool.argument", comes first.
 const OWN_ERRORS: Record<string, string> = {
   name: 'Names are lowercase letters, digits and dashes, up to 24 characters.',
   worktree: '"worktree" must be a branch name of 1 to 100 characters: letters, digits and . _ / -.',
@@ -246,6 +246,8 @@ const OWN_ERRORS: Record<string, string> = {
   phases: `"phases" must be a list of 1 to ${PLAN_PHASES_MAX} ids of phases.`,
   at: '"at" must be a date and time such as 2026-12-24T09:00 (the time on the user\'s computer), or with a zone: 2026-12-24T09:00:00Z.',
   changes: '"changes" must be a list of 1 to 200 changes, each an object with "op" and only the fields of update_plan\'s description: id, phase, text (one line of 1 to 2000 characters), done, after, ref.',
+  'update_sessions.changes': '"changes" must be a list of 1 to 50 changes, each an object with "sessionId", "op" (rename, archive, unarchive, star, unstar, move) and, as the op needs, "name", "project" and "track".',
+  'update_project.name': '"name" must be text of 1 to 100 characters.',
 };
 
 const isNumber = (value: unknown): value is number => typeof value === 'number';
@@ -283,6 +285,9 @@ function accepted({ type, enum: choices, minLength, maxLength, minimum, maximum,
   return maxLength ? `text of ${minLength} to ${maxLength} characters` : 'text';
 }
 
+const errorOf = (tool: string, key: string, property: ToolProperty): string =>
+  OWN_ERRORS[`${tool}.${key}`] || OWN_ERRORS[key] || `"${key}" must be ${accepted(property)}.`;
+
 /**
  * A call's arguments checked against its tool's schema: { values } with the
  * defaults filled in, or { error }. Null counts as left out (some clients send
@@ -296,7 +301,7 @@ export function readArguments(tool: Tool, args: unknown): { values: Record<strin
   for (const [key, property] of Object.entries(properties)) {
     const value = given[key] ?? property.default;
     if (value === undefined && !required.includes(key)) continue;
-    if (!fits(value, property)) return { error: OWN_ERRORS[key] || `"${key}" must be ${accepted(property)}.` };
+    if (!fits(value, property)) return { error: errorOf(tool.name, key, property) };
     values[key] = value;
   }
   return { values };

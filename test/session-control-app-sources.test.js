@@ -10,16 +10,17 @@ const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { SessionControlWiring } = require(paths.file('src/main/app/session-control-wiring'));
 
-/** The sources, over an app that has what `world` says. `asked` is what the app's handlers were asked. */
+/** The sources, over an app that has what `world` says. `asked` is what the app's handlers were asked, `hear` what it says to all. */
 function sourcesOver(world) {
   const asked = [];
+  const sinks = [];
   const nothing = () => {};
   const wiring = new SessionControlWiring({
     make: {
       createSessionControl: deps => ({ deps, onLiveEvent: nothing }), createControlTokens: nothing, createSquadStore: nothing,
-      createSquadDelivery: () => ({}), createMcpHttpServer: nothing, createRpcHandler: nothing, createOpencodeTools: () => ({}),
+      createSquadDelivery: () => ({ rekey: nothing, onStateChange: nothing }), createMcpHttpServer: nothing, createRpcHandler: nothing, createOpencodeTools: () => ({ rekey: nothing }),
     },
-    app: { getVersion: () => '1.2.3' }, log: {}, db: { DATA_DIR: '/data', database: world.database }, addSink: nothing, getSetting: () => null, setSetting: nothing,
+    app: { getVersion: () => '1.2.3' }, log: {}, db: { DATA_DIR: '/data', database: world.database }, addSink: sink => sinks.push(sink), getSetting: () => null, setSetting: nothing,
     projects: {
       planTools: () => ({}), listSchedules: () => world.schedules,
       schedulePausedReason: ({ enabled }) => (enabled ? null : 'off'),
@@ -29,7 +30,8 @@ function sourcesOver(world) {
     places: { inFront: async win => world.inFront.get(win) }, mainWindow: () => world.mainWindow,
     notices: () => ({ ready: world.ready, read: [] }), alerts: () => world.alerts,
   });
-  return { app: wiring.control.deps.app, stopSession: wiring.control.deps.stopSession, asked };
+  const hear = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
+  return { app: wiring.control.deps.app, stopSession: wiring.control.deps.stopSession, asked, hear };
 }
 
 test('the marks, the alerts, the tasks and the schedules are those of the app at that moment', async () => {
@@ -65,4 +67,17 @@ test("words are looked for in the app's own index", () => {
   const { app } = sourcesOver({ database });
   assert.deepEqual(app.findText({ query: 'parser', limit: 5 }).map(({ id }) => id), ['s1']);
   assert.deepEqual(app.findText({ query: 'lexer', limit: 5 }), []);
+});
+
+test('the log of changes is made when first asked for, and follows a session that changes its id', () => {
+  const { app, hear } = sourcesOver({ database: memoryDatabase() });
+  hear('session-detected', 'none', 'none'); // nothing to move, and nothing made for it
+  hear('cli-busy-state', 'temporary', true);
+  const change = { sessionId: 'temporary', projectId: null, tool: 't', op: 'o', targetType: 'session', targetId: 'temporary', targetProjectId: null, before: {}, after: {} };
+  const id = app.changes().record(change);
+  assert.equal(app.changes(), app.changes());
+  hear('session-forked', 'temporary', 'real');
+  assert.deepEqual([app.changes().get(id).sessionId, app.changes().get(id).targetId], ['real', 'real']);
+  hear('session-detected', 'real', null);
+  assert.equal(app.changes().get(id).sessionId, 'real');
 });

@@ -19,6 +19,7 @@ import type { NotificationPage } from '../../../shared/src/notifications-model';
 import type { ControlDeps, DbModule, HarnessesModule, ScheduleReaders, StatesModule } from '../main-types';
 import { narrowed } from '../../common/narrow';
 import type { ManageSources } from '../manage/manage-types';
+import { ChangeLog } from '../manage/change-log';
 import { createSessionTextIndex } from '../manage/session-text-index';
 import { newMessageId } from '../opencode-sessions';
 import type { createOpencodeTools } from '../opencode-tools';
@@ -109,6 +110,7 @@ export class SessionControlWiring {
   private readonly deps: SessionControlWiringDeps;
   /** The settings that apply in a folder, also in a worktree a session was started in. */
   private readonly folderSettings: WorktreeSettings<ReturnType<ControlDeps['settingsFor']>>;
+  private changeLog: ChangeLog | null = null;
 
   constructor(deps: SessionControlWiringDeps) {
     const { make, db, log, addSink, app } = deps;
@@ -121,6 +123,7 @@ export class SessionControlWiring {
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
     addSink((channel, args) => { this.wakeOn(channel, args); });
+    addSink((channel, args) => { this.followIds(channel, args); });
     this.tokens = make.createControlTokens({ db });
     const server = make.createMcpHttpServer({ control: this.control, tokens: this.tokens, log, appVersion });
     this.opencode = make.createOpencodeTools(this.opencodeOptions(make.createRpcHandler({ control: this.control, log, appVersion })));
@@ -192,6 +195,7 @@ export class SessionControlWiring {
       unread: () => notices().ready,
       place: () => places.inFront(mainWindow()),
       now: () => Date.now(),
+      changes: () => this.changes(),
       runningTasks: () => taskManager.listProcesses(),
       schedules: () => projects.listSchedules().map(schedule => ({ ...schedule, paused: projects.schedulePausedReason(schedule) })),
       notifications: () => narrowed(ask('get-notifications', 'unread'), isNotificationPage, 'a page of notifications').items,
@@ -200,6 +204,18 @@ export class SessionControlWiring {
         return find(query);
       },
     };
+  }
+
+  /** The log of what sessions changed, made with its table when it is first asked for. */
+  private changes(): ChangeLog {
+    this.changeLog ??= new ChangeLog(this.deps.db.database);
+    return this.changeLog;
+  }
+
+  /** A session that changes its id keeps its changes in that log. */
+  private followIds(channel: string, [from, to]: unknown[]): void {
+    if (channel !== 'session-detected' && channel !== 'session-forked') return;
+    if (typeof from === 'string' && typeof to === 'string' && to && from !== to) this.changes().rekey(from, to);
   }
 
   private opencodeOptions(handleRpc: unknown): OpencodeToolsOptions {

@@ -3,6 +3,7 @@
 // The world of testing/manage-app.js, what a test fills in: declarations only.
 import type { UserNotification } from '../shared/src/notifications-model';
 import type { ActionText } from '../src/main/activity/read-action';
+import type { ChangeLog } from '../src/main/manage/change-log';
 import type { ActivitySource } from '../src/main/manage/activity-tools';
 import type { ManageSources, PlaceInFront, ScheduleInfo } from '../src/main/manage/manage-types';
 import type { TextHit, TextQuery } from '../src/main/manage/session-text-index';
@@ -53,6 +54,7 @@ export interface World {
   notifications: UserNotification[];
   found: (query: TextQuery) => TextHit[];
   activity?: ActivitySource;
+  changes?: ChangeLog;
   /** By call id. */
   actionTexts?: Record<string, ActionText>;
 }

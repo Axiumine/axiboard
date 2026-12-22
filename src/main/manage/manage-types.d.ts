@@ -5,6 +5,7 @@
 import type { UserNotification } from '../../../shared/src/notifications-model';
 import type { SessionAlert } from '../session-alerts';
 import type { ActivitySource } from './activity-tools';
+import type { ChangeLog } from './change-log';
 import type { TextHit, TextQuery } from './session-text-index';
 
 /** What the main window has in front (src/renderer/app/nav/current-place.ts). */
@@ -25,6 +26,7 @@ export interface ScheduleInfo {
   cron: string | null;
   runAt: string | null;
   cli: string | null;
+  enabled: boolean;
   sessionConfig: Record<string, unknown>;
   sourceFile: string | null;
   lastRunAt: string | null;
@@ -53,6 +55,8 @@ export interface ManageSources {
   /** What the agents did, and a review's sessions. */
   activity: () => ActivitySource;
   now: () => number;
+  /** Where the changes of sessions are kept. */
+  changes: () => ChangeLog;
 }
 
 /** get-process-usage's answer (main.ts measureProcessUsage). */

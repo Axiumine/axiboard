@@ -36,7 +36,7 @@ async function review(gitOps, folder = {}) {
   const prompts = [];
   const stages = createStageRunner({
     files,
-    gitOps,
+    gitOps: { head: async () => 'a'.repeat(40), ...gitOps },
     runAgent: async (spec) => { prompts.push(spec.prompt); return ANSWER; },
     settings: () => ({ ...defaultFactorySettings(), folders: { [JOB.folder]: { ...defaultFolderSettings(), ...folder } } }),
     launchFor: async () => ({ launch: { shell: '/bin/sh' }, env: {} }),

@@ -5,10 +5,12 @@
 // improver), then what runs through it: the check command of the gate, the setup command of a worktree and the `claude`
 // of a stage. Everything main.ts has is read through the deps; nothing here imports Electron.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { protectedChanges } from '../../common/factory/escalation';
 import { defaultFolderSettings, effectiveProtectedPaths } from '../../common/factory/settings';
 import type { FactoryJob, FactorySettings, FolderSettings } from '../../common/factory/types';
+import { sandboxSettings } from '../factory/claude-sandbox';
 import type { GitLayout } from '../factory/codex-args';
 import { baseRefFor } from '../factory/engine-core';
 import type { EngineDeps } from '../factory/engine-types';
@@ -133,6 +135,45 @@ export function createSetup(deps: RunDeps): EngineDeps['setupWorktree'] {
     const how = result.timedOut ? 'did not end in time' : `failed (exit code ${result.code})`;
     const printed = tailOf(result.started ? result.stdout + result.stderr : 'the shell did not run the command');
     return { error: `The setup command ${how}: ${printed}` };
+  };
+}
+
+/** The pictures a screenshot command may leave: this many, each of this size at most. */
+const SHOT = /^[\w.-]+\.(?:png|jpe?g|webp)$/i;
+const MAX_SHOTS = 12;
+const MAX_SHOT_BYTES = 8 * 1024 * 1024;
+const SHOTS_TIMEOUT_MS = 10 * 60 * 1000;
+
+/** The pictures of a folder, by name; a link is not followed: the code of the branch wrote them. */
+function picturesIn(dir: string): string[] {
+  const names = fs.readdirSync(dir).filter((name) => SHOT.test(name)).sort((a, b) => a.localeCompare(b, 'en'));
+  const real = names.map((name) => path.join(dir, name)).filter((file) => { const stat = fs.lstatSync(file); return stat.isFile() && stat.size <= MAX_SHOT_BYTES; });
+  return real.slice(0, MAX_SHOTS);
+}
+
+/** The folder's screenshot command, run in the worktree with a new folder of the round for its pictures. A command that fails only leaves the reviewers without them. */
+export function createShots(deps: RunDeps & { dirOf: (projectId: string, jobId: string) => string }): EngineDeps['takeShots'] {
+  return async (job, opts) => {
+    const command = (folderOf(deps.store.settings(job.projectId), job.folder).screenshotCommand ?? '').trim();
+    if (command === '') return null;
+    const worktree = worktreeOf(job);
+    const dir = path.join(deps.dirOf(job.projectId, job.id), `round-${job.round}`, 'shots');
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    const { launch, env } = await deps.launchFor(job.projectId, worktree);
+    const result = await runOwnOutput(deps.io.runShell, { cwd: worktree, env: { ...env, AXIBOARD_SHOTS_DIR: dir }, timeoutMs: SHOTS_TIMEOUT_MS, launch, ...opts }, command);
+    if (result.code === 0 && result.started) return { files: picturesIn(dir) };
+    const how = result.timedOut ? 'did not end in time' : `failed with exit code ${result.code}`;
+    return { files: [], error: `the screenshot command ${how}: ${tailOf(result.stdout + result.stderr)}` };
+  };
+}
+
+/** The settings of the sandbox a builder runs in. */
+export function createSandboxOf(io: Pick<FactoryIo, 'git' | 'home' | 'env'>, platform: NodeJS.Platform = process.platform): (worktree: string) => Promise<string> {
+  const layoutOf = createGitLayoutOf(io);
+  return async (worktree) => {
+    if (platform === 'win32') throw new Error('Claude Code has no sandbox on Windows. Turn off "Sandbox the builder" in the factory settings, then retry.');
+    return sandboxSettings({ layout: await layoutOf(worktree), home: io.home, tmp: realpath(os.tmpdir()), agentSocket: io.env.SSH_AUTH_SOCK });
   };
 }
 

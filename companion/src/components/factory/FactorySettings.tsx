@@ -13,7 +13,7 @@ import type { Draft, FolderDraft, Form } from '@axiboard/shared/factory-settings
 import { FactoryProviders } from './FactoryProviders';
 import { FactorySettingsConsents } from './FactorySettingsConsents';
 import { FactorySettingsFolder } from './FactorySettingsFolder';
-import { FactorySettingsBudgets, FactorySettingsHours, FactorySettingsLimits, FactorySettingsView } from './FactorySettingsLimits';
+import { FactorySettingsBudgets, FactorySettingsHours, FactorySettingsLimits, FactorySettingsRules, FactorySettingsView } from './FactorySettingsLimits';
 import { FactorySettingsModels } from './FactorySettingsModels';
 import { FactorySettingsWhere } from './FactorySettingsWhere';
 
@@ -64,6 +64,8 @@ export function FactorySettings({ project, state, form: held, onForm }: { projec
         />
       ))}
       <FactorySettingsLimits draft={form.draft} onChange={change} />
+      {/* An older desktop has no rules, and would refuse them in a save. */}
+      {settings.rules === undefined ? null : <FactorySettingsRules draft={form.draft} onChange={change} />}
       <FactorySettingsHours draft={form.draft} onChange={change} />
       <FactorySettingsView draft={form.draft} onChange={change} />
       <FactoryProviders project={project} settings={settings} providers={state.providers} quota={state.providerQuota} />

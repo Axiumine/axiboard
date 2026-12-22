@@ -64,6 +64,11 @@ export function FactorySettingsFolder({ projectId, folder, draft, view, onChange
       <FieldBlock label={FIELD_TEXT.setupCommand.label} hint={FIELD_TEXT.setupCommand.hint}>
         <Field mono value={draft.setupCommand} onChangeText={(setupCommand) => onChange({ setupCommand })} accessibilityLabel="Setup command" />
       </FieldBlock>
+      {view?.screenshots ? (
+        <FieldBlock label={FIELD_TEXT.screenshotCommand.label} hint={FIELD_TEXT.screenshotCommand.hint}>
+          <Field mono value={draft.screenshotCommand ?? ''} onChangeText={(screenshotCommand) => onChange({ screenshotCommand })} accessibilityLabel="Screenshot command" />
+        </FieldBlock>
+      ) : null}
       <FieldBlock label={FIELD_TEXT.baseBranch.label} hint={fields.baseHint}>
         <Field mono value={draft.baseBranch} placeholder={fields.basePlaceholder} onChangeText={(baseBranch) => onChange({ baseBranch })} accessibilityLabel="Base branch" />
       </FieldBlock>

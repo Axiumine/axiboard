@@ -34,6 +34,7 @@ const FIELD_TEXT = {
   },
   checkCommand: { label: 'Check command' },
   setupCommand: { label: 'Setup command', hint: 'Run once in a new worktree, before anything else (npm ci).' },
+  screenshotCommand: { label: 'Screenshot command', hint: 'Run in the worktree before the UX and UI review: it starts the app and saves PNG, JPEG or WebP files in the folder AXIBOARD_SHOTS_DIR names. Blank: the reviewers read the code alone.' },
   baseBranch: { label: 'Base branch' },
   commitStyle: { label: 'Commit style' },
   protectedPaths: { label: 'Protected paths' },

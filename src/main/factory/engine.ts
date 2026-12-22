@@ -7,11 +7,13 @@ import { RUNNING_STAGES } from '../../common/factory/transitions';
 import type { FactoryJobView, FactorySource, FactoryState } from '../../common/factory/types';
 import { ask } from './ask';
 import { act, enqueue, haltAll, openSession, setPaused, stopAll } from './engine-actions';
+import { dayLeft, spentToday } from './engine-budget';
 import type { EngineCtx } from './engine-core';
 import { createCtx, freshPreflight, jobKey, startOfDay } from './engine-core';
 import { folderViews } from './engine-folders';
 import { providerFields } from './engine-provider';
 import { buildReport, mergedCount } from './engine-report';
+import { secondOpinion } from './engine-opinion';
 import { recordRuns } from './engine-runs';
 import { setAutonomy } from './engine-autonomy';
 import { consent, offerOpencode, providerConsent, revoke, saveSettings, seen, trustBot } from './engine-settings';
@@ -19,6 +21,14 @@ import { createTicker, tickAll } from './engine-tick';
 import type { EngineDeps, FactoryEngine } from './engine-types';
 
 const TICK_MS = 30_000;
+
+/** Why no new stage starts, apart from a pause and the quotas: the day's dollars are spent, or the machine is busy; and what was spent of the day's cap. */
+function waitingFor(ctx: EngineCtx, projectId: string): Pick<FactoryState, 'waitingFor' | 'spentToday'> {
+  const capped = dayLeft(ctx.deps, projectId) !== Infinity;
+  const spent = capped ? { spentToday: spentToday(ctx.deps, projectId) } : {};
+  if (dayLeft(ctx.deps, projectId) <= 0) return { ...spent, waitingFor: 'budget' };
+  return ctx.rooms.get(projectId)?.waiting === true ? { ...spent, waitingFor: 'resources' } : spent;
+}
 
 function stateOf(ctx: EngineCtx, projectId: string): FactoryState {
   const { store, now } = ctx.deps;
@@ -38,7 +48,7 @@ function stateOf(ctx: EngineCtx, projectId: string): FactoryState {
     startedToday: store.startedSince(projectId, startOfDay(now())),
     mergedCount: mergedCount(jobs),
     ...providerFields(ctx, projectId),
-    ...(room?.waiting === true ? { waitingFor: 'resources' as const } : {}),
+    ...waitingFor(ctx, projectId),
     ...(room?.resources === undefined ? {} : { resources: room.resources }),
     defaultFolder: ctx.deps.defaultFolder(projectId),
     folders: folderViews(ctx, projectId),
@@ -62,6 +72,7 @@ function createFactoryEngine(deps: EngineDeps): FactoryEngine {
   recordRuns(ctx);
   const tick = createTicker(() => tickAll(ctx));
   ctx.wake = () => void tick();
+  ctx.settle = secondOpinion;
 
   return {
     start() {

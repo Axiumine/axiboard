@@ -10,7 +10,7 @@ const path = require('node:path');
 const paths = require('../testing/paths');
 const { markerOf, shellAnswer } = require('../testing/factory-shell');
 
-const { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSetup, readFile, realpath, writeFile } = require(paths.file('src/main/app/factory-launch'));
+const { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSandboxOf, createSetup, createShots, readFile, realpath, writeFile } = require(paths.file('src/main/app/factory-launch'));
 const { defaultFactorySettings, defaultFolderSettings } = require(paths.file('src/common/factory/settings'));
 
 const warned = [];
@@ -328,10 +328,79 @@ test('the nvm folders are read from the disk by default, and none there is no pr
 });
 
 /** A git that answers `rev-parse` and `config` as scripted. */
+/** The screenshot command of a folder over a scripted run, which writes `pictures` (name to bytes) where it is told. */
+function shotsRig(pictures, { command = 'npm run shots', answer = {} } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-shots-'));
+  const { deps, ran } = runDeps({ screenshotCommand: command }, answer);
+  const runShell = deps.io.runShell;
+  deps.io.runShell = async (spec) => {
+    for (const [name, bytes] of Object.entries(pictures)) fs.writeFileSync(path.join(spec.env.AXIBOARD_SHOTS_DIR, name), Buffer.alloc(bytes));
+    if (pictures['a.png']) fs.symlinkSync('/etc/hosts', path.join(spec.env.AXIBOARD_SHOTS_DIR, 'link.png'));
+    return runShell(spec);
+  };
+  const dir = path.join(root, 'p1', JOB.id, 'round-2', 'shots');
+  return { take: createShots({ ...deps, dirOf: (projectId, jobId) => path.join(root, projectId, jobId) }), ran, dir, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
+}
+
+test('the screenshot command runs in the worktree, and only plain pictures of a fair size are kept', async () => {
+  const many = Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`z${String(i).padStart(2, '0')}.webp`, 1]));
+  const rig = shotsRig({ 'b.jpg': 5, 'a.png': 5, 'notes.txt': 5, 'big.png': 9 * 1024 * 1024, 'a b.png': 5, ...many });
+  try {
+    fs.mkdirSync(rig.dir, { recursive: true });
+    fs.writeFileSync(path.join(rig.dir, 'aa-old.png'), 'x');
+    const stops = [];
+    const { files, error } = await rig.take({ ...JOB, round: 2 }, { onKill: (kill) => stops.push(kill) });
+    assert.equal(error, undefined);
+    assert.deepEqual(files.slice(0, 3), ['a.png', 'b.jpg', 'z00.webp'].map((name) => path.join(rig.dir, name)), 'a link, a big one, another kind and those of an earlier try are left out');
+    assert.equal(files.length, 12);
+    assert.equal(rig.ran[0].cwd, '/trees/001');
+    assert.equal(rig.ran[0].env.CWD, '/trees/001');
+    assert.equal(rig.ran[0].timeoutMs, 10 * 60 * 1000);
+    assert.equal(typeof rig.ran[0].onKill, 'function');
+  } finally { rig.cleanup(); }
+});
+
+test('a folder with no screenshot command takes none; one that fails or never ends says why', async () => {
+  const none = shotsRig({}, { command: '  ' });
+  const failed = shotsRig({ 'b.png': 1 }, { answer: { code: 3, stderr: 'no display\n' } });
+  const slow = shotsRig({}, { answer: { code: -1, timedOut: true } });
+  try {
+    assert.equal(await none.take({ ...JOB, round: 2 }), null);
+    assert.deepEqual(none.ran, []);
+    assert.equal(await none.take({ ...JOB, folder: '/elsewhere', round: 2 }), null);
+    const { files, error } = await failed.take({ ...JOB, round: 2 });
+    assert.deepEqual(files, []);
+    assert.match(error, /^the screenshot command failed with exit code 3: all good\nno display$/);
+    assert.match((await slow.take({ ...JOB, round: 2 })).error, /^the screenshot command did not end in time/);
+  } finally { for (const rig of [none, failed, slow]) rig.cleanup(); }
+});
+
+test('the sandbox of a builder opens the git data of its worktree, but not the hooks, the configuration and the credentials', async () => {
+  const io = { git: layoutGit().git, home: '/home/me', env: { SSH_AUTH_SOCK: '/run/agent' } };
+  const { sandbox } = JSON.parse(await createSandboxOf(io, 'darwin')('/trees/001'));
+  assert.deepEqual([sandbox.enabled, sandbox.failIfUnavailable, sandbox.allowUnsandboxedCommands], [true, true, false]);
+  const { allowWrite, denyWrite, denyRead, allowRead } = sandbox.filesystem;
+  assert.deepEqual(allowWrite.slice(0, 3), ['/repo/.git', realpath(os.tmpdir()), path.join('/home/me', '.npm')]);
+  assert.deepEqual(denyWrite, [path.join('/repo/.git', 'hooks'), path.join('/repo/.git', 'config')]);
+  assert.ok(denyRead.includes(path.join('/home/me', '.config/gh')));
+  assert.deepEqual(allowRead, ['/home/me/.ssh/signing', '/home/me/.ssh/signing.pub']);
+  assert.deepEqual(sandbox.network, { allowedDomains: ['*'], allowLocalBinding: true, allowUnixSockets: ['/run/agent'] });
+});
+
+test('a sandbox with no git worktree, no signing key and no agent opens nothing for them; on Windows there is none', async () => {
+  const bare = JSON.parse(await createSandboxOf({ git: layoutGit({ revParse: { code: 128, stdout: '', stderr: '' } }).git, home: '/home/me', env: {} }, 'linux')('/t'));
+  assert.deepEqual(bare.sandbox.filesystem.denyWrite, []);
+  assert.deepEqual(bare.sandbox.filesystem.allowRead, []);
+  assert.ok(!('allowUnixSockets' in bare.sandbox.network));
+  const keyless = JSON.parse(await createSandboxOf({ git: layoutGit({ key: { code: 1, stdout: '', stderr: '' } }).git, home: '/home/me', env: {} }, 'linux')('/t'));
+  assert.deepEqual(keyless.sandbox.filesystem.allowRead, []);
+  await assert.rejects(createSandboxOf({ git: layoutGit().git, home: '/home/me', env: {} }, 'win32')('/t'), /no sandbox on Windows/);
+});
+
 function layoutGit({ revParse = { code: 0, stdout: '/repo/.git\n/repo/.git/worktrees/001\n', stderr: '' }, key = { code: 0, stdout: '/home/me/.ssh/signing\n', stderr: '' } } = {}) {
   const calls = [];
   const git = async (args, cwd) => { calls.push([args, cwd]); return args[0] === 'rev-parse' ? revParse : key; };
-  return { calls, layout: createGitLayoutOf({ git, home: '/home/me' }) };
+  return { calls, git, layout: createGitLayoutOf({ git, home: '/home/me' }) };
 }
 
 test('the git folders of a worktree: the repository\'s, the worktree\'s own, and the file of the signing key', async () => {

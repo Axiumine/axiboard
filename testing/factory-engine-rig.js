@@ -33,7 +33,7 @@ function stageDefaults(/** @type {number} */ spent, /** @type {MemoryFiles} */ f
   return {
     intake: async () => ({
       outcome: { stage: 'intake', decision: 'ACCEPT' },
-      output: { decision: 'ACCEPT', risk: 'medium', surfaces: [], rescoped: false, summary, scope: 's', why: 'w', questions: [], dependsOn: [] },
+      output: { decision: 'ACCEPT', risk: 'medium', surfaces: [], rescoped: false, summary, scope: 's', why: 'w', questions: [], assumed: [], rest: [], dependsOn: [] },
       costUsd: spent,
     }),
     spec: async (/** @type {FactoryJob} */ job) => {
@@ -53,7 +53,15 @@ function stageDefaults(/** @type {number} */ spent, /** @type {MemoryFiles} */ f
       output: { decision: 'APPROVE', summary, why: '', acceptance: [], forHuman: '', kind: 'none' },
       costUsd: spent,
     }),
+    opinion: async () => ({ output: { move: 'person', why: 'A person must look.', guidance: '' }, costUsd: spent }),
   };
+}
+
+/** The answer of a stage with the lists the schema asks for (acceptance criteria, assumptions): a test that says nothing of them has none. */
+async function withAcceptance(/** @type {unknown} */ answer) {
+  /** @type {any} */
+  const result = await answer;
+  return result?.output ? { ...result, output: { acceptance: [], questions: [], assumed: [], rest: [], ...result.output } } : result;
 }
 
 /** @returns {MemoryFiles} */
@@ -66,6 +74,13 @@ function memoryFiles(/** @type {Map<string, string>} */ store) {
     read: (p, j, n) => store.get(key(p, j, n)) ?? null,
     list: (p, j) => [...store.keys()].filter(k => k.startsWith(`${p}/${j}/`)).map(k => k.slice(`${p}/${j}/`.length)).sort(),
   };
+}
+
+/** Puts a new todo among the items, as the plan does. @returns {string} its id */
+function addedTodo(/** @type {Map<string, unknown>} */ items, /** @type {string} */ title) {
+  const id = `n${items.size + 1}`;
+  items.set(`todo:${id}`, { key: `todo:${id}`, source: 'todo', id, title, body: title, provenance: { trusted: true } });
+  return id;
 }
 
 /** Everything the engine is given, with calls recorded in `calls` as `[name, ...args]`. */
@@ -101,6 +116,8 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     remoteRefs: asyncRec('remoteRefs', { 'refs/heads/main': 'r1' }),
     isAncestor: asyncRec('isAncestor', false),
     merge: asyncRec('merge', { ok: true }),
+    openMerge: asyncRec('openMerge', null),
+    abortMerge: asyncRec('abortMerge', undefined),
     // A job's branch, asked in a repository, exists once a worktree was added for it; any other ref (a base, a tip in a worktree) is at HEAD.
     resolveRef: asyncRec('resolveRef', (/** @type {string} */ dir, /** @type {string} */ ref) => {
       if (ref.startsWith('refs/remotes/')) return 'r1'; // where the fake remote's branches are (remoteHead's answer)
@@ -129,16 +146,24 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     editBase: asyncRec('editBase', undefined),
     mergePr: asyncRec('mergePr', undefined),
     baseProtection: asyncRec('baseProtection', true),
+    prChecks: asyncRec('prChecks', { state: 'pass', commit: HEAD, failed: [] }),
+    commitChecks: asyncRec('commitChecks', { state: 'pass', commit: HEAD, failed: [] }),
+    failingChecks: asyncRec('failingChecks', []),
+    checkLog: asyncRec('checkLog', null),
+    checksBefore: asyncRec('checksBefore', { state: 'pass', commit: HEAD, failed: [] }),
+    prFeedback: asyncRec('prFeedback', []),
+    securityAlerts: asyncRec('securityAlerts', []),
+    revertPr: asyncRec('revertPr', { number: 8, url: 'https://example.test/pull/8' }),
     repoMeta: asyncRec('repoMeta', {}),
   };
   const files = memoryFiles(new Map());
   const impl = stageDefaults(0.5, files);
   const passed = (/** @type {import('./factory-rig').StageName} */ name) => (/** @type {FactoryJob} */ job, /** @type {unknown[]} */ ...rest) => {
     calls.push([`stage:${name}`, job.id]);
-    return stages.impl[name](job, ...rest);
+    return withAcceptance(stages.impl[name](job, ...rest));
   };
   /** @type {import('./factory-rig').EngineDeps['stages']} */
-  const stages = { impl, intake: passed('intake'), spec: passed('spec'), build: passed('build'), review: passed('review'), approve: passed('approve') };
+  const stages = { impl, opinion: passed('opinion'), intake: passed('intake'), spec: passed('spec'), build: passed('build'), review: passed('review'), approve: passed('approve') };
   /** @type {import('./factory-rig').EngineDeps} */
   const deps = {
     store,
@@ -162,12 +187,17 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     projectName: () => 'Proj',
     defaultFolder: () => FOLDER,
     projectFolders: () => [FOLDER],
-    planOps: rec('planOps', { ok: true }),
+    planOps: (/** @type {string} */ p, /** @type {{ op: string, text?: string }[]} */ ops) => {
+      calls.push(['planOps', p, ops]);
+      const created = ops.filter(({ op }) => op === 'add_todo').map(({ text }) => addedTodo(items, String(text)));
+      return { ok: true, created };
+    },
     notify: rec('notify', undefined),
     notifyProject: rec('notifyProject', undefined),
     emit: rec('emit', undefined),
     openSession: asyncRec('openSession', { ok: true }),
     setupWorktree: asyncRec('setupWorktree', { ok: true }),
+    takeShots: asyncRec('takeShots', null),
     worktreesRoot: path.join(root, 'worktrees'),
     now: () => new Date(clock.t),
     newId: () => `session-${++state.ids}`,
@@ -196,6 +226,8 @@ function createRig(/** @type {Record<string, unknown>} */ over = {}) {
       enabledAt: '2026-12-01T00:00:00.000Z',
       folders: { [FOLDER]: { ...defaultFolderSettings(), checkCommand: 'npm test' } },
       ...patch,
+      // The engine stops where the transitions say, unless a test turns its recoveries on.
+      rules: { ...defaultFactorySettings().rules, recover: false, ...patch.rules },
     };
     built.store.saveSettings(P, settings);
     return settings;

@@ -5,10 +5,11 @@
 import type { ReviewOutput } from '../../common/factory/outputs';
 import { reviewFile } from '../../common/factory/stage-files';
 import type { FactoryJob, ModelAlias, ReviewerRole, StageOutcome } from '../../common/factory/types';
-import { stageProvider } from './agent-run';
+import { runnerOf } from './agent-run';
 import { listChanges } from './change-list';
 import { diffWasCut } from './diff-cut';
-import type { StageRunInfo } from './engine-types';
+import type { Shots, StageRunInfo } from './engine-types';
+import { killGroup } from './kill-group';
 import { reviewPrompt } from './prompts';
 import { REVIEW_SCHEMA } from './schemas';
 import { latestFeedback } from './stage-build';
@@ -28,6 +29,8 @@ interface ReviewResult {
 }
 
 const ROLES: readonly ReviewerRole[] = ['code', 'security', 'ux', 'ui'];
+/** The reviewers who are given the screenshots. */
+const SEES: ReadonlySet<ReviewerRole> = new Set<ReviewerRole>(['ux', 'ui']);
 
 /** The routed reviewers of the job, with their models. */
 function routed(job: FactoryJob): [ReviewerRole, ModelAlias][] {
@@ -41,25 +44,57 @@ interface Reviewed {
   role: ReviewerRole;
   output: ReviewOutput;
   costUsd: number;
-  run: StageRunInfo;
+  /** Null for a review kept from an earlier try, whose run was paid for and lost with that try. */
+  run: StageRunInfo | null;
 }
 
 /** What every reviewer of the round shares: the kill hook and, for a cut diff, the files that changed. */
 interface Shared {
   hook: RunHook;
   cutFiles?: string[];
+  /** For the reviewers who look at screens. */
+  shots?: Shots;
+}
+
+/** The reviews of a commit that came back, by reviewer: a review stage that failed for one of them asks only that one again. */
+interface KeptReviews {
+  key: string;
+  reviews: Map<ReviewerRole, Reviewed>;
+}
+
+/** The reviews kept of each job (one round of it at a time), until its review stage ends well. */
+type Keeper = Map<string, KeptReviews>;
+
+/** The reviews of this round and this commit that an earlier try of the stage left. */
+function keptFor(keeper: Keeper, job: FactoryJob, commit: string): Map<ReviewerRole, Reviewed> {
+  const id = `${job.projectId}\0${job.id}`;
+  const key = `${job.round}\0${commit}`;
+  const kept = keeper.get(id);
+  if (kept?.key === key) return kept.reviews;
+  const fresh = new Map<ReviewerRole, Reviewed>();
+  keeper.set(id, { key, reviews: fresh });
+  return fresh;
+}
+
+/** A review that is there already, at no cost now, or a new one, kept once it comes back. */
+async function reviewOrKept(kept: Map<ReviewerRole, Reviewed>, role: ReviewerRole, run: () => Promise<Reviewed>): Promise<Reviewed> {
+  const before = kept.get(role);
+  if (before !== undefined) return { ...before, costUsd: 0, run: null };
+  const review = await run();
+  kept.set(role, review);
+  return review;
 }
 
 /** One reviewer: runs it and writes its review file. */
-async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [ReviewerRole, ModelAlias], { hook, ...extras }: Shared): Promise<Reviewed> {
+async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [ReviewerRole, ModelAlias], { hook, shots, ...extras }: Shared): Promise<Reviewed> {
   const feedback = latestFeedback(deps.files.list(job.projectId, job.id));
   const run = await runStage<ReviewOutput>(deps, job, {
     name: `review-${role}`,
     log: `round-${job.round}/review-${role}.log`,
     mode: 'judge',
     cwd: worktreeOf(job),
-    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review'), ...extras })),
-    ...stageProvider(deps.settings(job.projectId), 'review', model),
+    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review', hook), ...extras, ...(shots === undefined || !SEES.has(role) ? {} : { shots }) })),
+    ...runnerOf(deps.settings(job.projectId), 'review', model, hook.instead),
     effort: 'medium',
     schema: REVIEW_SCHEMA,
     budgetUsd: deps.settings(job.projectId).budgets.judgeUsd,
@@ -82,17 +117,7 @@ function collect(settled: (PromiseFulfilledResult<Reviewed> | Rejected)[]): Revi
     outcome: { stage: 'review', changes: reviews.filter((review) => review.output.verdict === 'CHANGES').map((review) => review.role) },
     outputs: Object.fromEntries(reviews.map((review) => [review.role, review.output])),
     costUsd,
-    runs: reviews.map((review) => review.run),
-  };
-}
-
-/** The kill functions of the reviewers, which register as they start: one that registers after the group was killed is killed at once. */
-function killGroup(): { add: (kill: () => void) => void; killAll: () => void } {
-  const kills: (() => void)[] = [];
-  let killed = false;
-  return {
-    add: (kill) => { if (killed) kill(); else kills.push(kill); },
-    killAll: () => { killed = true; for (const kill of kills) kill(); },
+    runs: reviews.flatMap((review) => (review.run === null ? [] : [review.run])),
   };
 }
 
@@ -110,13 +135,18 @@ async function writePatch(deps: StageDeps, job: FactoryJob): Promise<{ cutFiles?
   return diffWasCut(diff) ? { cutFiles: lines } : {};
 }
 
-/** The review of the round: the diff of the branch against its base, then the reviewers side by side. */
-async function runReview(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<ReviewResult> {
+/** The review of the round: the diff of the branch against its base, then the reviewers side by side; a review an earlier try left is not asked again. */
+async function runReview(deps: StageDeps, job: FactoryJob, { shots, ...hook }: RunHook & { shots?: Shots }, keeper: Keeper): Promise<ReviewResult> {
   const cut = await writePatch(deps, job);
+  const kept = keptFor(keeper, job, await deps.gitOps.head(worktreeOf(job)));
   const group = killGroup();
   hook.onKill?.(group.killAll);
-  const settled = await Promise.allSettled(routed(job).map((reviewer) => reviewOne(deps, job, reviewer, { ...cut, hook: { onKill: group.add } })));
-  return collect(settled);
+  const settled = await Promise.allSettled(routed(job).map((reviewer) => (
+    reviewOrKept(kept, reviewer[0], () => reviewOne(deps, job, reviewer, { ...cut, ...(shots === undefined ? {} : { shots }), hook: { ...hook, onKill: group.add } })))));
+  const result = collect(settled);
+  keeper.delete(`${job.projectId}\0${job.id}`);
+  return result;
 }
 
 export { runReview, writePatch };
+export type { Keeper };

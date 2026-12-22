@@ -24,7 +24,7 @@ const { FactoryStore } = require(paths.file('src/main/factory/store'));
 
 const SUMMARY = ['one'];
 const OUTPUTS = {
-  intake: { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 'Do it.', why: 'Clear.', questions: [], dependsOn: [] },
+  intake: { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 'Do it.', why: 'Clear.', questions: [], assumed: [], rest: [], dependsOn: [] },
   spec: { title: 'Do it', summary: SUMMARY, context: 'src/a.ts', requirements: ['It works'], acceptance: [{ criterion: 'Works', verify: 'npm test' }], outOfScope: [], assumptions: [], touches: ['src/a.ts'] },
   build: { status: 'READY', summary: SUMMARY, changes: ['src/a.ts'], acceptance: [{ criterion: 'Works', met: true, evidence: 'npm test passed' }], validation: ['npm test: passed'], log: 'Done.', blocked: '' },
   review: { verdict: 'PASS', summary: SUMMARY, findings: [], notes: [] },
@@ -53,7 +53,7 @@ function rig(/** @type {import('node:test').TestContext} */ t, /** @type {import
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const db = memoryDatabase();
   /** @type {import('./factory-wiring-fakes').Seen} */
-  const seen = { emitted: [], warned: [], sent: [], launched: [], applied: [], shell: [], git: [], gh: [], usage: 0, codexUsage: 0, sinks: [], fetched: [], cbm: [], keptSettings: new Map() };
+  const seen = { emitted: [], warned: [], sent: [], launched: [], applied: [], shell: [], git: [], gh: [], usage: 0, codexUsage: 0, sinks: [], fetched: [], cbm: [], awake: [], keptSettings: new Map() };
   const projects = [{ id: 'p1', name: 'Alpha' }, { id: 'p2', name: 'Beta' }];
   /** @type {unknown[]} A run is a result, or 'fail' (the inferred type is the one of OUTPUTS' values). */
   const runs = [...(over.runs ?? Object.values(OUTPUTS))];
@@ -100,6 +100,8 @@ function rig(/** @type {import('node:test').TestContext} */ t, /** @type {import
       if (command === 'log') return { code: 0, stdout: 'feat(thing): add the thing\0', stderr: '' };
       // The branch of a job does not exist in the repository until its worktree is added.
       if (command === 'rev-parse' && cwd === '/repo' && String(args[3]).startsWith('refs/heads/job/')) return { code: 1, stdout: '', stderr: '' };
+      // No merge is ever left open in a worktree here.
+      if (args.includes('MERGE_HEAD')) return { code: 1, stdout: '', stderr: '' };
       if (command === 'rev-parse') return { code: 0, stdout: `${SHA}\n`, stderr: '' };
       if (command === 'show') return { code: 128, stdout: '', stderr: 'fatal: no package.json' };
       return { code: 0, stdout: command === 'diff' ? 'DIFF' : '', stderr: '' };
@@ -153,6 +155,7 @@ function rig(/** @type {import('node:test').TestContext} */ t, /** @type {import
     exists: (/** @type {string} */ file) => (over.exists ? over.exists(file) : file.endsWith('/.git') || fs.existsSync(file)),
     realpath: (/** @type {string} */ file) => fs.realpathSync(file),
     sleep: async () => undefined,
+    powerSaveBlocker: () => ({ start: (/** @type {string} */ type) => { seen.awake.push(type); return 7; }, stop: (/** @type {number} */ id) => { seen.awake.push(id); } }),
     machine: over.machine ?? (() => ({ load: 0.5, cpus: 4, freeMb: 8000 })),
   };
   const ipc = fakeIpc();

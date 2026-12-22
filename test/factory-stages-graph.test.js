@@ -21,7 +21,7 @@ const roots = [];
 after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
 
 const SUMMARY = ['one'];
-const INTAKE = { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 's', why: 'w', questions: [], dependsOn: [] };
+const INTAKE = { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 's', why: 'w', questions: [], assumed: [], rest: [], dependsOn: [] };
 const REVIEW = { verdict: 'PASS', summary: SUMMARY, findings: [], notes: [] };
 const ok = (structured) => ({ ok: true, structured, costUsd: 0.1, sessionId: 's', denials: [], durationMs: 1, error: null, timedOut: false, cancelled: false, provider: 'claude' });
 const JOB = {
@@ -65,7 +65,7 @@ function setup(graph, settings = defaultFactorySettings(), server = fakeServer()
   const deps = {
     files,
     runAgent: async (spec) => { specs.push(spec); return answer(spec); },
-    gitOps: { diff: async () => 'DIFF', changes: async () => [] },
+    gitOps: { diff: async () => 'DIFF', changes: async () => [], head: async () => 'a'.repeat(40) },
     settings: () => settings,
     launchFor: async () => ({ launch: null, env: {} }),
     baseRef: async (job) => `origin/${job.baseBranch}`,

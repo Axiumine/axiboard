@@ -47,6 +47,25 @@ test('a builder resumes an earlier conversation, never both flags, and takes an 
   assert.ok(!args.includes('--session-id'));
 });
 
+test('a builder in the sandbox writes only in its worktree, reads no credentials of the home folder and none of the user\'s settings', () => {
+  const args = claudeArgs({ ...BASE, mode: 'builder', cwd: '/trees/001', sandbox: '{"sandbox":{}}', sessionId: 'id-1' });
+  const between = (from, to) => args.slice(args.indexOf(from) + 1, args.indexOf(to));
+  assert.deepEqual(between('--permission-mode', '--allowedTools'), ['dontAsk']);
+  const allowed = between('--allowedTools', '--disallowedTools');
+  assert.ok(allowed.includes('Bash') && allowed.includes('Edit(//trees/001/**)'));
+  assert.ok(!allowed.includes('Edit') && !allowed.includes('Write'));
+  const denied = between('--disallowedTools', '--setting-sources');
+  assert.ok(denied.includes('Bash(git push:*)') && denied.includes('Read(~/.ssh/**)'));
+  assert.ok(!denied.includes('Read(**/.env)'), 'a builder may need the environment file of its project');
+  assert.deepEqual(between('--setting-sources', '--json-schema'), ['project,local', '--settings', '{"sandbox":{}}']);
+  assert.ok(!args.includes('bypassPermissions'));
+  assert.deepEqual(args.slice(-2), ['--session-id', 'id-1']);
+  const graph = claudeArgs({ ...BASE, mode: 'builder', sandbox: '{}', graph: { url: 'http://127.0.0.1:1/mcp' } });
+  assert.ok(graph.includes('mcp__codebase-memory-mcp__search_graph') && graph.includes('mcp__codebase-memory-mcp__delete_project'));
+  assert.ok(graph.indexOf('mcp__codebase-memory-mcp__search_graph') < graph.indexOf('--disallowedTools'));
+  assert.ok(graph.indexOf('mcp__codebase-memory-mcp__delete_project') > graph.indexOf('--disallowedTools'));
+});
+
 test('a builder with neither a session id nor a resume leaves the conversation to the CLI', () => {
   const args = claudeArgs({ ...BASE, mode: 'builder' });
   assert.ok(!args.includes('--session-id') && !args.includes('--resume'));

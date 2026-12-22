@@ -43,7 +43,7 @@ test('the phone\'s job has the fields the desktop makes, and no other', () => {
 
 test('what a phone may not read stays out of its job', () => {
   const left = Object.entries(JOB_FIELDS).filter(([, made]) => made.length === 0).map(([key]) => key).sort();
-  assert.deepEqual(left, ['dependsOn', 'projectId', 'startedAt', 'surfaces', 'touches']);
+  assert.deepEqual(left, ['dependsOn', 'projectId', 'recovery', 'startedAt', 'surfaces', 'touches']);
 });
 
 test('the report and the quota are the same on both sides', () => {
@@ -58,7 +58,7 @@ test('the report and the quota are the same on both sides', () => {
 test('the state a phone reads has the keys of FactoryStateDto, and a job made from every field has them all', () => {
   const full = {
     id: 'j', projectId: 'p', seq: 1, item: { key: 'issue:1', source: 'issue', id: '1', title: 'T', body: 'B', url: 'https://x/1', provenance: { trusted: true } },
-    folder: '/f', stage: 'build', resumeStage: 'gate', level: 'pr', round: 1, roundLimit: 3, risk: 'low', surfaces: [], reviewers: { code: 'opus' }, reviews: { code: 'PASS' }, gate: 'PASS',
+    folder: '/f', stage: 'build', resumeStage: 'gate', waitsFor: 'checks', level: 'pr', round: 1, roundLimit: 3, risk: 'low', surfaces: [], reviewers: { code: 'opus' }, reviews: { code: 'PASS' }, gate: 'PASS',
     stages: [{ stage: 'build', startedAt: 'b' }], builderProvider: 'codex',
     baseBranch: 'main', branch: 'job/j', worktree: '/w', parentJobId: 'q', dependsOn: [], pr: { number: 4, url: 'https://x/pull/4' }, builderSessionId: 's',
     question: 'Q?', humanReason: 'error', error: 'failed in /w and /f', costUsd: 1, createdAt: 'a', startedAt: 'b', updatedAt: 'c', endedAt: 'd', active: true,
@@ -67,7 +67,7 @@ test('the state a phone reads has the keys of FactoryStateDto, and a job made fr
   assert.deepEqual(Object.keys(toJobDto(full)).sort(), keysOf(phone, 'FactoryJobDto'));
   const state = toStateDto({
     projectId: 'p', settings: { enabled: true, level: 'pr', autonomy: 'pr', autopilot: true, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [full], marks: [],
-    quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null }, running: 1, startedToday: 1, mergedCount: 2, waitingFor: 'resources',
+    quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null }, running: 1, startedToday: 1, mergedCount: 2, waitingFor: 'resources', spentToday: 3,
     providerPause: { codex: { reason: 'Quota used up', until: 'later' } },
     report: { since: 's', merged: [], prReady: [], needsYou: [], stopped: [], decided: [] },
     defaultFolder: '/f', folders: [{ path: '/f', baseBranch: 'main', baseAuto: true, checkCommand: '', checkAuto: true, submodules: false }],
@@ -131,9 +131,10 @@ test('33: the reason of a provider pause and the why of a stopped job in the rep
   const state = {
     projectId: 'p', settings: { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [], marks: [], quota: null, running: 0, startedToday: 0,
     providerPause: { codex: { reason: 'Sign in again: cannot read /Users/me/.codex/auth.json', until: 'later' } },
-    report: { since: 's', merged: [{ jobId: 'a', title: 'A' }], prReady: [], needsYou: [], decided: [], stopped: [{ jobId: 'b', title: 'B', why: 'It failed in /home/me/repo/src.' }] },
+    report: { since: 's', merged: [{ jobId: 'a', title: 'A' }], prReady: [], needsYou: [], decided: [], stopped: [{ jobId: 'b', title: 'B', why: 'It failed in /home/me/repo/src.' }], recovered: [{ jobId: 'c', title: 'C', why: 'Ran again: no /home/me/repo/x.' }] },
   };
   const dto = toStateDto(state);
+  assert.equal(dto.report.recovered[0].why, 'Ran again: no [path].');
   assert.equal(dto.providerPause.codex.reason, 'Sign in again: cannot read [path]');
   assert.equal(dto.providerPause.codex.until, 'later');
   assert.equal(dto.report.stopped[0].why, 'It failed in [path].');

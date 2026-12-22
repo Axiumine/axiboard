@@ -27,6 +27,7 @@ describe('the run bar', () => {
       { key: 'paused', label: 'Paused', title: 'Paused by Stop all.', why: 'Paused by Stop all.' }, { key: 'quota', label: 'Paused: quota' },
     ]);
     expect(runChips(facts({ quota: { ...quota, pausedBy: 'unreadable' } }))).toEqual([{ key: 'quota', label: 'Paused: quota unreadable' }]);
+    expect(runChips(facts({ waitingFor: 'budget' })).map(({ key, label }) => [key, label])).toEqual([['budget', 'Day cap reached']]);
     expect(runChips(facts({ waitingFor: 'resources' }))).toEqual([{ key: 'machine', label: 'Waiting for CPU or memory', title: machineText(undefined) }]);
   });
 });

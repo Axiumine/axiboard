@@ -315,6 +315,20 @@ interface ReportRow {
 interface ReportGroup {
   label: string;
   rows: ReportRow[];
+  /** The rows are not jobs: their number says nothing. */
+  uncounted?: true;
+}
+
+/** What the jobs of the last 30 days took, a row for each measure; `jobId` is the name of the row. */
+function measureRows(measures: { jobs: number; rounds: number; interventions: number; costUsd?: number } | undefined): ReportRow[] {
+  if (measures === undefined) return [];
+  const { jobs, rounds, interventions, costUsd } = measures;
+  return [
+    { jobId: 'jobs', title: 'Jobs that ended', note: String(jobs) },
+    { jobId: 'rounds', title: 'Rounds for each', note: rounds.toFixed(1) },
+    { jobId: 'interventions', title: 'Times you stepped in, for each', note: interventions.toFixed(1) },
+    ...(costUsd === undefined ? [] : [{ jobId: 'cost', title: 'Cost of each', note: formatCost(costUsd) }]),
+  ];
 }
 
 /** The groups of the report, each with its rows; the ready ones are named by the jobs now, and the ones that wait only while they do. */
@@ -325,6 +339,8 @@ function reportGroups(
     needsYou: readonly ReportRow[];
     stopped: readonly { jobId: string; title: string; why: string }[];
     decided: readonly { jobId: string; title: string; decision: string }[];
+    recovered?: readonly { jobId: string; title: string; why: string }[];
+    measures?: { jobs: number; rounds: number; interventions: number; costUsd?: number };
   },
   jobs: readonly (DatedJob & { id: string })[],
 ): ReportGroup[] {
@@ -335,6 +351,8 @@ function reportGroups(
     { label: 'Needs you', rows: stillWaiting(report.needsYou, jobs) },
     { label: 'Stopped', rows: report.stopped.map(({ jobId, title, why }) => ({ jobId, title, note: why })) },
     { label: 'Decided alone', rows: report.decided.map(({ jobId, title, decision }) => ({ jobId, title, note: decision })) },
+    { label: 'Went on by itself', rows: (report.recovered ?? []).map(({ jobId, title, why }) => ({ jobId, title, note: why })) },
+    { label: 'Last 30 days', rows: measureRows(report.measures), uncounted: true },
   ];
   return groups.filter(group => group.rows.length > 0);
 }
@@ -345,13 +363,15 @@ const NO_JOBS = 'No jobs yet. Choose work with Run the queue.';
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /**
- * Why a new job is still in the queue when nothing else says so: the day's limit of jobs is used, or every slot is taken. A paused
+ * Why a job does not go on: what it waits for outside the factory, or why a new one is still in the queue when nothing else says so: the day's limit of jobs is used, or every slot is taken. A paused
  * project has its chip, and a job that waits for other jobs (it has a stage to resume) is held by them, not by the limits.
  */
 function queuedNote(
-  job: { stage: FactoryStage; resumeStage?: FactoryStage },
+  job: { stage: FactoryStage; resumeStage?: FactoryStage; waitsFor?: 'base' | 'checks'; baseBranch?: string },
   state: { startedToday: number; running: number; paused: boolean; settings: Pick<FactorySettings, 'dailyJobs' | 'concurrency'> },
 ): string | null {
+  if (job.waitsFor === 'checks') return 'Waiting for the checks of the pull request';
+  if (job.waitsFor === 'base') return `Waiting: the checks fail on ${job.baseBranch ?? 'the base branch'} itself`;
   if (job.stage !== 'queued' || job.resumeStage !== undefined || state.paused) return null;
   const { dailyJobs, concurrency } = state.settings;
   if (state.startedToday >= dailyJobs) return `Waiting: the daily limit of ${plural(dailyJobs, 'job')} is reached`;

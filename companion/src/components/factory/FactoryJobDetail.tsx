@@ -19,8 +19,8 @@ import { useJobWords } from './FactoryJobWords';
  * One job on a screen of its own, as the desktop's panel of a job: where it is, what ran each stage, what the user can do to it,
  * its live log while a stage runs, and its files. "‹ Jobs" goes back to the list. `watching` is false while the tab is behind another.
  */
-export function FactoryJobDetail({ projectId, job, watching, onBack }: { projectId: string; job: FactoryJobDto; watching: boolean; onBack: () => void }) {
-  const detail = detailOf(job);
+export function FactoryJobDetail({ projectId, job, messages, watching, onBack }: { projectId: string; job: FactoryJobDto; messages: boolean; watching: boolean; onBack: () => void }) {
+  const detail = detailOf(job, messages);
   const openSession = useOpenSession();
   // A computer older than the files of a job has neither its live log nor its files to show.
   const files = useCapability('read-factory-job-file');

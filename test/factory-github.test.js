@@ -17,7 +17,7 @@ function setup(...answers) {
     const [code = 0, stdout = '', stderr = ''] = answers[calls.length - 1] ?? [];
     return { code, stdout, stderr };
   };
-  return { gh: createGithub(run), calls };
+  return { gh: createGithub(run, async () => {}), calls };
 }
 
 const json = (value) => [0, JSON.stringify(value)];
@@ -241,9 +241,10 @@ test('baseProtection is false when neither exists and an error otherwise', async
   await assert.rejects(forbidden.gh.baseProtection(REPO, 'main'), /gh api repos.*failed: gh: Resource not accessible by personal access token \(HTTP 403\)/);
   const rulesForbidden = setup([1, '', 'HTTP 404'], [1, '', 'gh: Must have admin rights to Repository. (HTTP 403)']);
   await assert.rejects(rulesForbidden.gh.baseProtection(REPO, 'main'), /HTTP 403/);
-  const upgrade404 = setup([1, '', 'gh: Upgrade to GitHub Pro (HTTP 500)']);
+  const down = [1, '', 'gh: Server Error (HTTP 500)'];
+  const upgrade404 = setup(down, down, down);
   await assert.rejects(upgrade404.gh.baseProtection(REPO, 'main'), /HTTP 500/);
-  const rulesFail = setup([1, '', 'HTTP 404'], [1, '', 'gh: Server Error (HTTP 500)']);
+  const rulesFail = setup([1, '', 'HTTP 404'], down, down, down);
   await assert.rejects(rulesFail.gh.baseProtection(REPO, 'main'), /HTTP 500/);
   for (const bad of ['', '-x', 'a b', 'a\u0001b']) await assert.rejects(none.gh.baseProtection(REPO, bad), /Not a branch name/);
 });

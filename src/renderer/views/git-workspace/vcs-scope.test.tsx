@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from 'vitest';
 import { plainProject, projectForTab, projectOnScreen, tabOfView, viewsTab } from './vcs-scope';
+import { gitStagesLines } from '../git-changes/changes-model';
 
 const project = { id: 'p1', name: 'one' };
 const scoped = { id: 'hg:p1', name: 'one' };
@@ -30,4 +31,13 @@ describe('the project as each tab takes it', () => {
     expect(tabOfView(project, 'git')).toBe('git');
     expect(tabOfView(scoped, 'plan')).toBe('plan');
   });
+});
+
+it('the page says which of the two is on screen', () => {
+  projectOnScreen(project, () => 'hg');
+  expect(document.documentElement.dataset['vcs']).toBe('hg');
+  expect(gitStagesLines('hg:p1')).toBe(false);
+  projectOnScreen(project, () => 'git');
+  expect(document.documentElement.dataset['vcs']).toBe('git');
+  expect(gitStagesLines('p1')).toBe(true);
 });

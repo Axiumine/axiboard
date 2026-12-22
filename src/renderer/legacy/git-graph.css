@@ -930,3 +930,7 @@ body.project-window .ws-body:has(> .git-changes-window) { padding: 0; display: f
 .gg-project-git-btn:disabled { opacity: 0.6; cursor: default; }
 .gg-project-git-error { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-df7180); font-size: 11.5px; }
 .gg-empty-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px; }
+
+/* The Mercurial tab (views/git-workspace/vcs-scope.ts): the options Mercurial has no answer to are left out. */
+:root[data-vcs="hg"] .gg-field:has(#gg-rebase-interactive, #gg-rebase-ignoredate, #gg-merge-squash, #gg-pull-squash, #gg-pushbranch-upstream, #gg-applystash-index, #gg-popstash-index, #gg-fetchremote-prune, #gg-fetchremote-prunetags),
+:root[data-vcs="hg"] #gg-pushbranch-force option[value="lease"] { display: none; }

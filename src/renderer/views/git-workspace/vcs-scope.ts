@@ -23,7 +23,11 @@ export function projectForTab<P extends Scoped>(project: P, tab: string): P {
 
 /** The project on screen, as its views take it. */
 export function projectOnScreen<P extends Scoped>(project: P | null | undefined, tabOf: (project: P) => string): P | null | undefined {
-  return project ? projectForTab(project, tabOf(project)) : project;
+  if (!project) return project;
+  const shown = projectForTab(project, tabOf(project));
+  // What the stylesheet reads to leave out what Mercurial has no answer to (legacy/git-graph.css).
+  document.documentElement.dataset['vcs'] = splitVcsId(shown.id).vcs;
+  return shown;
 }
 
 /** The tab a view sees: 'git' while its own of the two is on screen. */

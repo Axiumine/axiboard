@@ -16,7 +16,7 @@ import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import { GICONS, PICONS, htmlNodes } from './changes-html';
 import {
   GIT_SIDES, buildGitChangeTree, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSideLabel, gitEditKey,
-  gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings,
+  gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitStagesLines, gitSyncText, gitTreeRows, gitWarnings,
 } from './changes-model';
 import type { DiffEntry, EditSession, GitChange, GitEditSession, GitRepo, GitTabState, Item, Side } from './changes-model';
 import {
@@ -419,7 +419,7 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
   if (!cached) return pane(isFolderEntry(change.path) ? <FolderPane head={<DiffHead store={store} repo={repo} item={item} cached={null} pickable={false} picked={new Set()} edit={null} />} /> : <>{stale}<div className="git-diff-empty">Loading diff…</div></>);
   if (cached.error) return pane(<>{stale}<div className="git-diff-empty">{cached.error}</div></>);
   const parsed = present(cached.parsed, 'parsed diff');
-  const pickable = DiffModel.canPickLines(parsed) && !cached.truncated;
+  const pickable = gitStagesLines(store.project.id) && DiffModel.canPickLines(parsed) && !cached.truncated;
   // Picked lines belong to one exact diff; a new one starts with none.
   let entry = state.picked.get(key);
   if (!entry || entry.diffId !== cached.diffId) {

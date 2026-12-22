@@ -37,9 +37,9 @@ export interface MessageWindowOptions {
 
 /** The part of db.js that searchMessageWindows reads. */
 export interface MessageWindowDb {
-  matchSessionBodyIds(lookup: string): string[] | null;
-  getMessageWindows(ids?: string[]): MessageWindowRow[];
-  getUnindexedSessionIds(): string[];
+  matchSessionBodyIds: (query: unknown) => string[] | null;
+  getMessageWindows: (ids?: string[]) => MessageWindowRow[];
+  getUnindexedSessionIds: () => string[];
 }
 
 

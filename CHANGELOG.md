@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mobile app access: a phone or Axiboard Remote on a slow link (a tunnel) no longer reconnects every few seconds, with the computer busy answering it each time. The computer ends a connection that is far behind only when the device has read nothing for 30 seconds (or past 64 MiB waiting), and Axiboard Mobile and Axiboard Remote wait longer before each try when a connection keeps dropping soon after it opens.
 - Claude sessions: after a first `/branch` or accepted plan, the app follows the later ones of the same session too, instead of staying on an earlier conversation.
 - Tasks from `tasks.json` and a worktree's post-create and pre-remove commands now load the project's `local.sh` files, as sessions do.
+- Axiboard Mobile and Axiboard Remote: a setting saved while the settings cannot be read again shows what the computer stored, not the value from before beside "Saved".
+- Axiboard Mobile and Axiboard Remote: quick changes to the same Node Knowledge setting are saved one after the other, and the settings are read again after each save.
+- Search in messages (First, Last) runs beside the app instead of holding up its windows and terminals while it reads.
+- Axiboard Mobile: saving a file another app opened it with asks before writing over a change that app made since you opened it.
 
 ## [1.24.6] - 2026-12-22
 

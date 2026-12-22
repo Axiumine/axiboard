@@ -32,8 +32,8 @@ function sessionsRig(over = {}) {
     getCachedSession: (id) => rows.get(id),
     log: { error: (...args) => log.push(['error', ...args]) },
     mainWindow: null,
+    messageSearch: { search: async (query, options) => ({ windows: [query, options] }) },
     messageWindows: {
-      searchMessageWindows: (query, options) => ({ windows: [query, options] }),
       lastMessageText: (windows, max) => `${windows.parsed}:${max}`,
       parseMessageWindows: (row) => ({ parsed: row.raw }),
     },
@@ -95,13 +95,13 @@ test('search passes the type and the query, 50 results, and the title-only flag 
   assert.deepEqual(rec.invoke('search', 'plan', 'q', undefined), { search: ['plan', 'q', 50, false] });
 });
 
-test('search-sessions searches the bodies of every session, or the message windows', () => {
+test('search-sessions searches the bodies of every session, or the message windows', async () => {
   const { rec } = sessionsRig();
   assert.deepEqual(rec.invoke('search-sessions', 5), []);
   assert.deepEqual(rec.invoke('search-sessions', 'q', { which: 'all' }), { body: 'q' });
-  assert.deepEqual(rec.invoke('search-sessions', 'q', { which: 'last', limit: 3 }), { windows: ['q', { which: 'last', limit: 3 }] });
-  assert.deepEqual(rec.invoke('search-sessions', 'q'), { windows: ['q', {}] });
-  assert.deepEqual(rec.invoke('search-sessions', 'q', null), { windows: ['q', {}] });
+  assert.deepEqual(await rec.invoke('search-sessions', 'q', { which: 'last', limit: 3 }), { windows: ['q', { which: 'last', limit: 3 }] });
+  assert.deepEqual(await rec.invoke('search-sessions', 'q'), { windows: ['q', {}] });
+  assert.deepEqual(await rec.invoke('search-sessions', 'q', null), { windows: ['q', {}] });
 });
 
 test('get-session-previews gives the last message of each session, cut at 300 characters', () => {

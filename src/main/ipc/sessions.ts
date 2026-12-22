@@ -14,6 +14,7 @@ interface IpcMainLike {
 }
 
 import type { BrowserWindow, IpcMainEvent } from 'electron';
+import type { MessageSearch } from '../message-search';
 import type { MessageWindowDb, MessageWindowOptions, MessageWindowRow, MessageWindows } from '../message-windows';
 import type { SideQuestionEntry } from '../side-questions';
 import type { TranscriptReads } from '../transcript-reads';
@@ -54,8 +55,9 @@ export interface SessionsDeps {
   getCachedSession(sessionId: string): CachedSession | null | undefined;
   log: { error(...args: unknown[]): void };
   mainWindow: BrowserWindow | null;
+  /** First and Last, on the search worker (message-search.ts). */
+  messageSearch: MessageSearch;
   messageWindows: {
-    searchMessageWindows(query: unknown, options: MessageWindowOptions, db: MessageWindowDb): Array<string | undefined>;
     lastMessageText(windows: MessageWindows, max?: number): string;
     parseMessageWindows(row: MessageWindowRow | null | undefined): MessageWindows;
   };
@@ -102,10 +104,9 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   ipcMain.handle('search', (_event: unknown, type: unknown, query: unknown, titleOnly: unknown) => ctx.searchByType(type, query, 50, !!titleOnly));
 
   ipcMain.handle('search-sessions', (_event: unknown, query: unknown, options: (MessageWindowOptions & { which?: unknown }) | null | undefined) => {
-    const { dbModule, messageWindows } = ctx;
     if (typeof query !== 'string') return [];
-    if (options?.which === 'all') return dbModule.searchSessionBodyIds(query);
-    return messageWindows.searchMessageWindows(query, options || {}, dbModule);
+    if (options?.which === 'all') return ctx.dbModule.searchSessionBodyIds(query);
+    return ctx.messageSearch.search(query, options || {});
   });
 
   // The last message of each session asked for, cut at 300 characters: { [id]: text }.

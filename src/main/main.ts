@@ -131,7 +131,7 @@ const { scanOpencodeLocal }: { scanOpencodeLocal: CatalogScanner<typeof import('
 const sessionVersion = require('./session-version') as typeof import('./session-version'); const versionsFor: VersionsFor = sessionVersion.versionsFor;
 const { PREVIEW_SCHEME, PREVIEW_SCHEMES, handlePreviewAssetRequest } = require('./preview-assets') as typeof import('./preview-assets');
 protocol.registerSchemesAsPrivileged(PREVIEW_SCHEMES);
-const { createTaskManager } = require('./task-manager') as typeof import('./task-manager'); import { commandEnvFiles } from './command-env-files';
+const { createTaskManager } = require('./task-manager') as typeof import('./task-manager'); import { commandEnvFiles } from './command-env-files'; import { createMessageSearch } from './message-search';
 const { createProcessMonitor } = require('./process-monitor') as typeof import('./process-monitor');
 
 // --- The app's own updates, from one release to the next (app-updates.ts) ---
@@ -889,7 +889,7 @@ require('./ipc/sessions').register(ipcMain, {
   get activeSessions() { return activeSessions; }, get dbModule() { return dbModule; },
   get frontSessionId() { return frontSessionId; }, set frontSessionId(value) { frontSessionId = value; },
   get getCachedSession() { return getCachedSession; }, get log() { return log; }, get mainWindow() { return mainWindow; },
-  get messageWindows() { return messageWindows; }, get notifyRendererProjectsChanged() { return notifyRendererProjectsChanged; },
+  get messageWindows() { return messageWindows; }, get messageSearch() { return messageSearch; }, get notifyRendererProjectsChanged() { return notifyRendererProjectsChanged; },
   get opencodeTools() { return opencodeTools; }, get searchByType() { return searchByType; },
   get sessionAlerts() { return sessionAlerts; }, get sessionLauncher() { return sessionLauncher; },
   get sessionNotices() { return sessionNotices; }, get sessionsReady() { return sessionsReady; },
@@ -902,7 +902,7 @@ require('./ipc/sessions').register(ipcMain, {
 // The overview's search in messages: the ids of the sessions whose first or
 // last `n` messages hold the query (message-windows.js, which reads only the
 // sessions the full-text index finds), or any of them (`all`).
-const messageWindows = require('./message-windows') as typeof import('./message-windows');
+const messageWindows = require('./message-windows') as typeof import('./message-windows'); const messageSearch = createMessageSearch(() => dbModule.database.name);
 
 // --- IPC: settings (ipc/settings.ts) ---
 // A setting read, patched, set or deleted, the global settings as a phone shows

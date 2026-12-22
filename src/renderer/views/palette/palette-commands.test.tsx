@@ -38,6 +38,7 @@ import { dropApi, setApi } from '../../../../testing/apptest-window';
 import { partly } from '../../../../testing/stand-in';
 import type { PProject, PSession } from '../projects/types';
 import { appCommands, matchCommands, paletteCommands, rememberCommand } from './palette-commands';
+import { promptSteps } from '../chat/prompt-steps';
 
 // The project beside the session is for the stand-in of projectOf, which reads it off the place.
 const SESSION: Place & { project: { id: string } } = { kind: 'session', session: partly<PSession>({ sessionId: 's1' }), project: { id: 'p1' } };
@@ -140,6 +141,20 @@ describe('what is typed', () => {
 });
 
 describe('what each one runs', () => {
+  test('Previous and Next prompt show in a session whose chat is drawn, and step it', () => {
+    expect(ids(SESSION)).not.toContain('previous-prompt');
+    const steps: number[] = [];
+    promptSteps.run = (direction) => { steps.push(direction); };
+    expect(ids(PROJECT)).not.toContain('next-prompt');
+    for (const id of ['previous-prompt', 'next-prompt']) paletteCommands(SESSION).find(command => command.id === id)?.run();
+    expect(steps).toEqual([-1, 1]);
+    // A chat taken down between the list and the choice: nothing happens.
+    const listed = paletteCommands(SESSION).filter(command => command.id.endsWith('-prompt') && command.id !== 'improve-prompt');
+    promptSteps.run = null;
+    for (const command of listed) command.run();
+    expect(steps).toEqual([-1, 1]);
+  });
+
   test('the commands of Settings › Shortcuts run what their keys run; the ones other modules hear, the same call', () => {
     const run = (id: string, place: Place | null = SESSION) => paletteCommands(place).find(command => command.id === id)?.run();
     for (const id of ['fork', 'session-overview', 'previous-session', 'next-session', 'commands', 'improve-prompt']) run(id);

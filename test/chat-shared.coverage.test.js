@@ -4,7 +4,7 @@
 // the helpers and odd inputs the chat-model tests do not reach.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stripAnsi, isCompactSummary, Transcript } = require('../shared/src/chat/transcript.ts');
+const { cleanText, stripAnsi, isCompactSummary, Transcript } = require('../shared/src/chat/transcript.ts');
 const { inputObject, diffLines, commandOf } = require('../shared/src/chat/tool-details.ts');
 const { looksLikePath, localLinkPath, planOf } = require('../shared/src/chat/file-refs.ts');
 const { withSeparators } = require('../shared/src/chat/chat-groups.ts');
@@ -12,6 +12,14 @@ const { withSeparators } = require('../shared/src/chat/chat-groups.ts');
 test('stripAnsi drops colour codes and keeps the text', () => {
   assert.equal(stripAnsi('\u001b[31mred\u001b[0m and plain'), 'red and plain');
   assert.equal(stripAnsi('plain'), 'plain');
+});
+
+test('the tags in the code of a message are its own: generics, JSX, HTML', () => {
+  const code = 'Use `Map<K, V>`:\n\n```ts\nload<T>(url): Promise<T | null>\n```\n';
+  assert.equal(cleanText(`<command-args>${code}</command-args> <b>now</b>`), `${code} now`);
+  assert.equal(cleanText('````md\n```html\n<b>a</b>\n```\n````'), '````md\n```html\n<b>a</b>\n```\n````');
+  assert.equal(cleanText('<b>x</b> ```\n<i>not closed'), 'x ```\n<i>not closed');
+  assert.equal(cleanText('a lone ` and <b>bold</b>'), 'a lone ` and bold');
 });
 
 test('a compaction summary is a user entry marked so, or one that starts with the known sentence', () => {

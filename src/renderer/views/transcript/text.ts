@@ -6,17 +6,31 @@ import { escapeHtml } from '../../ui/utils';
 import { sanitizeMarkdownHtml } from '../../ui/markdown-html';
 import { pageMarked } from '../../app/page-vendors';
 
-/** A message's text as HTML: marked when the page has it (XML-like tags shown as text, sanitized), a small fallback when not. */
-export function renderJsonlText(text: string): string {
+// What stands for the angle brackets of a tag while marked reads the text (noncharacters: no message has them).
+const OPEN = '\uFDD0';
+const CLOSE = '\uFDD1';
+const marks = (text: string, open: string, close: string) => text.replaceAll(OPEN, open).replaceAll(CLOSE, close);
+/** The page's HTML with the marks as entities, those marked put in a link's address as the brackets' own codes. */
+const marksOut = (html: string) => marks(html.replaceAll(encodeURI(OPEN), '%3C').replaceAll(encodeURI(CLOSE), '%3E'), '&lt;', '&gt;');
+
+/** A code token keeps its tags as written: marked escapes code by itself. */
+function tagsBackInCode(token: { type: string; text?: string }): void {
+  if ((token.type === 'code' || token.type === 'codespan') && token.text) token.text = marks(token.text, '<', '>');
+}
+
+/**
+ * A message's text as HTML: marked when the page has it (XML-like tags shown as text, sanitized), a small fallback when not.
+ * `codeAsWritten`: tags inside code stay the characters they are (the Chat, whose Copy takes the code's text).
+ */
+export function renderJsonlText(text: string, codeAsWritten = false): string {
   const marked = pageMarked();
   if (marked) {
-    // Escape XML/HTML-like tags so they render as visible text,
-    // but preserve markdown code blocks (which may contain HTML examples).
-    const escaped = text.replace(/<(\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*)?\/?)>/g, '&lt;$1&gt;');
+    // Escape XML/HTML-like tags so they render as visible text.
+    const escaped = text.replace(/<(\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*)?\/?)>/g, codeAsWritten ? `${OPEN}$1${CLOSE}` : '&lt;$1&gt;');
     // The escape misses some HTML (<img/src=…>, a line opening an HTML comment) and every
     // script URL ([x](javascript:…)): the result is sanitized as the Markdown preview is.
-    const html: unknown = marked.parse(escaped);
-    return sanitizeMarkdownHtml(String(html));
+    const html: unknown = marked.parse(escaped, codeAsWritten ? { walkTokens: tagsBackInCode } : undefined);
+    return sanitizeMarkdownHtml(marksOut(String(html)));
   }
   // Fallback if marked isn't loaded
   let html = escapeHtml(text);

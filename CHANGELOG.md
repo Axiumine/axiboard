@@ -47,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote: quick changes to the same Node Knowledge setting are saved one after the other, and the settings are read again after each save.
 - Search in messages (First, Last) runs beside the app instead of holding up its windows and terminals while it reads.
 - Axiboard Mobile: saving a file another app opened it with asks before writing over a change that app made since you opened it.
+- Axiboard Mobile: on Android, choosing a photo or a file to attach no longer detaches the terminal and turns off "Fit to phone" (for two minutes at most).
+- A file opened with Axiboard or dropped on the sidebar is listed under its real path: opening it through a symbolic link, as `/var` for `/private/var` on macOS or in another letter case on Windows no longer gives two entries and two windows.
 
 ## [1.24.6] - 2026-12-22
 

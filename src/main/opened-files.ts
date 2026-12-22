@@ -22,6 +22,7 @@ interface StatLike { isFile(): boolean; isDirectory(): boolean; mtime: Date }
 type StatSync = (filePath: string) => StatLike;
 /** A stat off the main thread, which rejects for a path that is missing or does not answer. */
 type StatFile = (filePath: string) => Promise<StatLike>;
+type RealPath = (filePath: string) => Promise<string>;
 /** `again`: told once a file refused untried can be looked up, so the lists are read again. */
 interface DescribeOptions { home?: string; stat?: StatFile; again?: () => void }
 /** `unreachable`: it does not answer, which is not to say it is gone (`exists` is false for both). */
@@ -220,12 +221,19 @@ function existingFilePath(filePath: unknown, { statSync = fs.statSync }: { statS
   try { return statSync(filePath).isFile() ? filePath : null; } catch { return null; }
 }
 
-/** What a dropped path is: a file to open, or why it is not one. */
-async function droppedPath(filePath: unknown, stat: StatFile): Promise<{ filePath: string; reason?: string }> {
+/** Where a path really is, off the main thread and with the same patience as the stat of a file the user opens. */
+const realPathAsked = (filePath: string): Promise<string> =>
+  fileLookup.run(filePath, () => fs.promises.realpath(filePath), { timeoutMs: 30000, spare: 1 });
+
+/**
+ * What a dropped path is: a file to open, under its real path (a link to it, /var on macOS or another case on Windows would
+ * else list it twice), or why it is not one.
+ */
+async function droppedPath(filePath: unknown, stat: StatFile, realpath: RealPath): Promise<{ filePath: string; reason?: string }> {
   if (!isFilePath(filePath)) return { filePath: String(filePath || ''), reason: 'Not an absolute path' };
   try {
     const found = await stat(filePath);
-    if (found.isFile()) return { filePath };
+    if (found.isFile()) return { filePath: await realpath(filePath).catch(() => filePath) };
     return { filePath, reason: found.isDirectory() ? 'Folders cannot be opened' : 'Not a file' };
   } catch (err) {
     // Refused untried or not: the user is told, and drops it again.
@@ -243,8 +251,8 @@ const dropInTurn = inTurns();
  * looked up at once, so one before it that does not answer costs it no more
  * than that one's own time.
  */
-function checkDroppedPaths(paths: unknown, { stat = fileLookup.statAsked }: { stat?: StatFile } = {}): Promise<DroppedPaths> {
-  const looking = Promise.all(((Array.isArray(paths) ? paths : []) as unknown[]).map(filePath => droppedPath(filePath, stat)));
+function checkDroppedPaths(paths: unknown, { stat = fileLookup.statAsked, realpath = realPathAsked }: { stat?: StatFile; realpath?: RealPath } = {}): Promise<DroppedPaths> {
+  const looking = Promise.all(((Array.isArray(paths) ? paths : []) as unknown[]).map(filePath => droppedPath(filePath, stat, realpath)));
   return dropInTurn(async () => {
     const looked = await looking;
     const files: string[] = [];

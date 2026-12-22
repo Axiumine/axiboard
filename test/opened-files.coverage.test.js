@@ -59,3 +59,24 @@ test('dropped paths: a list is needed, an empty entry is named empty, and what i
     { filePath: B, reason: 'Folders cannot be opened' },
   ]);
 });
+
+test('a dropped file comes under its real path, so that a link to it or another spelling is the same file', async () => {
+  const stat = async () => ({ isFile: () => true });
+  const realpath = async () => B;
+  assert.deepEqual(await checkDroppedPaths([A, B], { stat, realpath }), { files: [B], rejected: [] });
+  // One whose real path cannot be had stays as it was given.
+  const broken = async () => { throw new Error('gone'); };
+  assert.deepEqual(await checkDroppedPaths([A], { stat, realpath: broken }), { files: [A], rejected: [] });
+});
+
+test('a file opened through a symbolic link and by its own path is one file', { skip: process.platform === 'win32' && 'symbolic links' }, async (t) => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-real-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(fs.realpathSync(dir), 'note.md');
+  fs.writeFileSync(file, 'hi');
+  const link = path.join(dir, 'link.md');
+  fs.symlinkSync(file, link);
+  assert.deepEqual(await checkDroppedPaths([link, file]), { files: [file], rejected: [] });
+});

@@ -60,6 +60,7 @@ test('the reviewers of a cut diff are told of the cut and of every changed file,
   });
   assert.deepEqual(asked, [['/trees/007', 'origin/main']]);
   assert.match(prompt, /## The diff was cut/);
+  assert.ok(prompt.includes('that you do not see in full in the diff, except those marked “no content”: do not open these.'));
   assert.ok(prompt.includes('Every changed file:\n- M package-lock.json (no content: lock file)\n- R src/a.ts -> src/b.ts\n- A "src/odd\\nname.ts"\n'));
   assert.ok(!prompt.includes('A cut diff never merges'));
 });

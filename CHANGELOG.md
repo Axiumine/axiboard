@@ -9,9 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.24.2] - 2026-12-22
 
+### Added
+
+- Six more installers come with the app: [promptfoo](https://github.com/promptfoo/promptfoo), which tests prompts and agents; [Open Code Review](https://github.com/alibaba/open-code-review), a code review that your own agent does; [Arbor](https://github.com/RUC-NLPIR/Arbor), an experiment loop for anything you can measure; [rtk](https://github.com/rtk-ai/rtk), which shortens the output of shell commands; [Open Science](https://github.com/aipoch/open-science), a workbench for scientific research; and [Hindsight](https://github.com/hindsightai/hindsight), a long-term memory for coding agents.
+
 ### Fixed
 
-- Type and quality-gate fixes, with nothing new to see since 1.24.1. The last published release before this one is 1.19.0, so it also brings what 1.20.0 to 1.24.1 list below.
+- Type and quality-gate fixes. The last published release before this one is 1.19.0, so it also brings what 1.20.0 to 1.24.1 list below.
 
 ## [1.24.1] - 2026-12-22
 

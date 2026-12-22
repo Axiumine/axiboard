@@ -6,11 +6,12 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
 const { createRig } = require('../testing/factory-engine-rig');
 
-const { gitFingerprint, remoteTouched } = require(srcPaths.file('factory/builder-guard'));
+const { configChanged, gitFingerprint, remoteTouched } = require(srcPaths.file('factory/builder-guard'));
 
 const write = (file, text) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -53,6 +54,79 @@ test('the fingerprint changes with the config, the hooks, the attributes and the
   assert.equal(gitFingerprint('/no/such/worktree'), gitFingerprint('/no/such/worktree'));
 });
 
+/** Whether the fingerprint of a fresh worktree changes when `change` is made to it. */
+function noticed(change, prepare = () => {}) {
+  const world = tree();
+  prepare(world);
+  const before = gitFingerprint(world.worktree);
+  change(world);
+  return gitFingerprint(world.worktree) !== before;
+}
+
+const addConfig = (text) => ({ common }) => fs.appendFileSync(path.join(common, 'config'), text);
+
+test('a header on the line of a branch or submodule header hides nothing', () => {
+  for (const text of [
+    '[branch "z"] [core] hooksPath = /tmp/evil\n',
+    '[branch "z"] [core]\n\tfsmonitor = /tmp/evil.sh\n',
+    '[submodule "z"] [core] fsmonitor = /tmp/evil.sh\n',
+    '[branch "z"]\n\tremote = origin\n\t[core] hooksPath = /tmp/evil\n',
+    '[branch "z"]\n\tfsmonitor = /tmp/evil.sh\n',
+  ]) assert.ok(noticed(addConfig(text)), text);
+  // A value that goes on to the next line takes a header for a part of it.
+  assert.ok(noticed(addConfig('[branch "z"]\n\tremote = x\n'), addConfig('[core]\n\tpager = a \\\n')));
+  assert.ok(!noticed(addConfig('[branch "a \\"b\\""]\r\n\tremote = origin\n\tmerge = refs/heads/x\n\tgh-merge-base = main\n\tvscode-merge-base = origin/main\n')));
+});
+
+test('the hooks of core.hooksPath are part of it: in the worktree, in the home folder, in the global config', () => {
+  const hooks = (value) => addConfig(`[core]\n\thooksPath = ${value}\n`);
+  const writes = (...parts) => ({ worktree }) => write(path.join(worktree, ...parts), 'x');
+  assert.ok(noticed(writes('.githooks', 'pre-push'), hooks('.githooks')));
+  assert.ok(noticed(writes('.git hooks#1', 'pre-push'), hooks('".git hooks#1" # why')));
+  assert.ok(noticed(writes('.husky', '_', 'pre-push'), hooks('.husky/_')));
+  assert.ok(noticed(writes('.husky', 'pre-push'), hooks('.husky/_')), 'what husky runs from there');
+  const elsewhere = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'oc-hooks-')));
+  const saved = { HOME: process.env.HOME, GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME };
+  try {
+    process.env.HOME = elsewhere;
+    delete process.env.GIT_CONFIG_GLOBAL;
+    delete process.env.XDG_CONFIG_HOME;
+    assert.ok(noticed(() => write(path.join(elsewhere, 'mine', 'pre-push'), '1'), hooks('~/mine')));
+    assert.ok(noticed(() => write(path.join(elsewhere, '.gitconfig'), '[core]\n\thooksPath = /tmp/h\n')));
+    assert.ok(noticed(() => write(path.join(elsewhere, '.config', 'git', 'config'), '[core] hooksPath = /tmp/h\n')));
+    process.env.XDG_CONFIG_HOME = path.join(elsewhere, 'xdg');
+    assert.ok(noticed(() => write(path.join(elsewhere, 'xdg', 'git', 'config'), '[Core]\n\tHooksPath = /tmp/h\n')));
+    process.env.GIT_CONFIG_GLOBAL = path.join(elsewhere, 'global');
+    assert.ok(noticed(() => write(path.join(elsewhere, 'global'), '[core]\n\thooksPath = /tmp/h\n')));
+  } finally {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
+test('a pipe, a device or a huge file among the hooks is noticed and never read to its end', { skip: process.platform === 'win32' }, () => {
+  const hook = (common) => path.join(common, 'hooks', 'x');
+  const prepare = ({ common }) => fs.mkdirSync(path.join(common, 'hooks'));
+  assert.ok(noticed(({ common }) => execFileSync('/usr/bin/mkfifo', [hook(common)]), prepare));
+  assert.ok(noticed(({ common }) => fs.symlinkSync('/dev/zero', hook(common)), prepare));
+  assert.ok(noticed(({ common }) => fs.mkdirSync(hook(common)), prepare));
+  assert.ok(noticed(({ common }) => fs.writeFileSync(hook(common), Buffer.alloc(3 * 1024 * 1024)), prepare));
+  const linked = ({ common }) => { prepare({ common }); write(path.join(common, 'a'), 'x'); write(path.join(common, 'b'), 'x'); fs.symlinkSync('../a', hook(common)); };
+  assert.ok(noticed(({ common }) => { fs.rmSync(hook(common)); fs.symlinkSync('../b', hook(common)); }, linked), 'a link that points elsewhere');
+});
+
+test('the config changed since a build began, for a job that has one noted', () => {
+  const { worktree, common } = tree();
+  const job = { worktree, builderBaseline: { config: gitFingerprint(worktree) } };
+  assert.equal(configChanged(job), false);
+  fs.appendFileSync(path.join(common, 'config'), '[core]\n');
+  assert.equal(configChanged(job), true);
+  assert.equal(configChanged({ worktree }), false);
+  assert.equal(configChanged({ builderBaseline: job.builderBaseline }), false);
+});
+
 const WATCHED = { repoDir: '/repo', worktree: '/wt', branch: 'job/1', others: ['job/2'], baseBranch: 'main', baseRef: 'origin/main' };
 const gitOf = (after, { merged = [], fails = false } = {}) => ({
   remoteRefs: async () => after,
@@ -71,6 +145,18 @@ test('the job branch may not change on the remote, and no branch or tag may vani
   assert.equal(await remoteTouched(gitOf(without('refs/tags/v1')), WATCHED, before), true);
   assert.equal(await remoteTouched(gitOf(without('refs/heads/feature'), { fails: true }), WATCHED, before), true);
   assert.equal(await remoteTouched(gitOf({ 'refs/heads/main': 'm' }), WATCHED, { 'refs/heads/main': 'm' }), false);
+});
+
+test('a branch whose pull request GitHub merged as one new commit may go; a tag may not, nor when GitHub does not answer', async () => {
+  const before = { 'refs/heads/feature': 'f', 'refs/tags/v1': 't' };
+  const asked = [];
+  const watched = (answer) => ({ ...WATCHED, mergedPr: async (branch, oid) => { asked.push([branch, oid]); return answer(); } });
+  const after = gitOf({ 'refs/tags/v1': 't' });
+  assert.equal(await remoteTouched(after, watched(() => true), before), false);
+  assert.deepEqual(asked, [['feature', 'f']]);
+  assert.equal(await remoteTouched(after, watched(() => false), before), true);
+  assert.equal(await remoteTouched(after, watched(() => { throw new Error('offline'); }), before), true);
+  assert.equal(await remoteTouched(gitOf({ 'refs/heads/feature': 'f' }), watched(() => true), before), true);
 });
 
 const OPENCODE = { opencodeOffered: true, providers: { build: 'opencode' }, providerModels: { build: 'openrouter/a/b' }, providerConsents: { opencode: '2026-12-18T10:00:00.000Z' } };
@@ -130,4 +216,85 @@ test('a config or a remote branch touched during an OpenCode build stops the job
   assert.match(remote.question, /the job branch changed/);
   assert.equal((await buildWith(OPENCODE, () => {})).stage, 'pr-ready');
   assert.equal((await buildWith({}, (world) => { hooked(world); moved(world); })).stage, 'pr-ready');
+});
+
+/** A rig with an OpenCode builder in a worktree of its own, and the job ready to build. */
+function ready(patch = {}) {
+  const h = createRig();
+  h.enable(OPENCODE);
+  const world = tree();
+  const refs = { 'refs/heads/main': 'm', 'refs/heads/job/001-job': 'a' };
+  h.deps.gitOps.remoteRefs = async () => ({ ...refs });
+  const builds = [];
+  h.deps.stages.impl.build = async () => { builds.push(1); return { ...READY, sessionId: 's' }; };
+  const start = () => h.job({ stage: 'build', round: 1, roundLimit: 3, worktree: world.worktree, branch: 'job/001-job', ...patch });
+  const plant = () => write(path.join(world.common, 'hooks', 'pre-push'), 'x');
+  return { h, ...world, refs, builds, start, plant };
+}
+
+test('a build stopped by a person after it changed the hooks still asks for one, and does not build over it', async () => {
+  const { h, start, plant } = ready();
+  h.deps.stages.impl.build = async () => {
+    plant();
+    await h.engine.act('p1', '001-job', { op: 'stop' });
+    throw new Error('Cancelled.');
+  };
+  start();
+  await h.settle();
+  const job = h.get('001-job');
+  assert.deepEqual([job.stage, job.humanReason], ['needs-human', 'safety']);
+  assert.match(job.question, /git config or the hooks/);
+  assert.equal(job.builderBaseline.reported, true);
+  h.cleanup();
+});
+
+test('what a build that was never checked changed is noticed when the app starts again, before anything runs', async () => {
+  const world = ready();
+  const config = gitFingerprint(world.worktree);
+  world.plant();
+  world.h.job({ stage: 'build', round: 1, roundLimit: 3, worktree: world.worktree, branch: 'job/001-job', builderBaseline: { config, branch: 'a' } });
+  await world.h.settle();
+  let job = world.h.get('001-job');
+  assert.deepEqual([job.stage, job.humanReason, world.builds.length], ['needs-human', 'safety', 0]);
+  assert.match(job.question, /git config or the hooks/);
+  assert.equal(world.h.names('openMerge').length, 0);
+  // The person read it and tells the builder to go on: that is what they accept.
+  await world.h.engine.act('p1', '001-job', { op: 'feedback', text: 'go on' });
+  await world.h.settle();
+  job = world.h.get('001-job');
+  assert.deepEqual([job.stage, job.builderBaseline, world.builds.length], ['pr-ready', undefined, 1]);
+  world.h.cleanup();
+});
+
+test('the job branch moved on the remote while the app was closed stops the job too; an untouched one builds', async () => {
+  for (const [branch, stage] of [['old', 'needs-human'], [null, 'needs-human'], ['a', 'pr-ready']]) {
+    const world = ready();
+    world.h.job({ stage: 'build', round: 1, roundLimit: 3, worktree: world.worktree, branch: 'job/001-job', builderBaseline: { config: gitFingerprint(world.worktree), branch } });
+    await world.h.settle();
+    assert.equal(world.h.get('001-job').stage, stage, String(branch));
+    world.h.cleanup();
+  }
+});
+
+test('while a build runs the job says how the repository was; a build that failed and changed nothing leaves no note', async () => {
+  const world = ready();
+  let during;
+  world.h.deps.stages.impl.build = async () => { during = world.h.get('001-job').builderBaseline; throw new Error('boom'); };
+  world.start();
+  await world.h.settle();
+  assert.deepEqual(during, { config: gitFingerprint(world.worktree), branch: 'a' });
+  assert.equal(world.h.get('001-job').builderBaseline, undefined);
+  world.h.cleanup();
+});
+
+test('a job rejected over a changed config keeps its worktree: removing it would run what the config names', async () => {
+  const world = ready();
+  world.h.deps.stages.impl.build = async () => { world.plant(); return { ...READY, sessionId: 's' }; };
+  world.start();
+  await world.h.settle();
+  await world.h.engine.act('p1', '001-job', { op: 'reject', reason: 'no' });
+  await world.h.settle();
+  assert.equal(world.h.get('001-job').stage, 'rejected');
+  assert.equal(world.h.names('removeWorktree').length, 0);
+  world.h.cleanup();
 });

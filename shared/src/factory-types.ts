@@ -244,6 +244,11 @@ export interface FactoryJob {
   builderSessionId?: string;
   /** Who runs the builder's session (claude when not set): a session is never resumed on another provider. */
   builderProvider?: StageProvider;
+  /**
+   * How the repository was before an OpenCode build, until the build has been checked: a hash of its git config and hooks, and
+   * the job branch on the remote (null: not there; left out: no remote). `reported`: the job stopped for a person over it.
+   */
+  builderBaseline?: { config: string; branch?: string | null; reported?: boolean };
   /** Who ran each stage of the job, with which model and at what cost, in the order they ran. */
   runs?: StageRunRecord[];
   /** What the user must answer or decide (needs-info, needs-human). */

@@ -170,6 +170,15 @@ async function findOpenPr(run: RunGh, repo: string, head: string): Promise<{ num
   return found ? { number: num(found.number), url: str(found.url) } : null;
 }
 
+/** Whether a merged pull request of the repository itself had `head` as its branch and `oid` as its last commit. */
+async function mergedPr(run: RunGh, repo: string, head: string, oid: string): Promise<boolean> {
+  const t = target(repo);
+  const owner = t.owner.toLowerCase();
+  const args = ['pr', 'list', '-R', t.repo, '--head', branchName(head), '--state', 'merged', '--json', 'headRefOid,headRepositoryOwner', '--limit', '100'];
+  const rows = list(parse(await ok(run, args), 'the pull request list')).map(fields);
+  return rows.some((row) => row.headRefOid === oid && login(row.headRepositoryOwner).toLowerCase() === owner);
+}
+
 /** The commit GitHub made of a merged pull request (`{ oid }`), or null while there is none or when it is not a commit id. */
 function mergeCommitOf(value: unknown): string | null {
   const oid = fieldsOf(value).oid;
@@ -259,6 +268,7 @@ export function createGithub(run: RunGh, sleep?: Sleep) {
     commentIssue: (repo: string, n: number, body: string) => commentIssue(run, repo, n, body),
     createDraftPr: (repo: string, params: DraftPrParams) => createDraftPr(run, repo, params),
     findOpenPr: (repo: string, head: string) => findOpenPr(read, repo, head),
+    mergedPr: (repo: string, head: string, oid: string) => mergedPr(read, repo, head, oid),
     closePr: (repo: string, n: number) => closePr(run, repo, n),
     prView: (repo: string, n: number) => prView(read, repo, n),
     prChecks: (repo: string, n: number) => prChecks(read, repo, n),

@@ -18,6 +18,7 @@ import type {
   StageProvider,
   StageSpan,
 } from '../../common/factory/types';
+import { configChanged } from './builder-guard';
 import { trackBreaker } from './engine-breaker';
 import { addSpend } from './engine-budget';
 import { NOTICES } from './engine-notices';
@@ -30,7 +31,7 @@ const PREFLIGHT_MS = 10 * 60 * 1000;
 const CLEARED = ['question', 'humanReason', 'resumeStage', 'error', 'endedAt', 'waitsFor'] as const;
 
 type Moved = Exclude<ReturnType<typeof afterHuman>, { refused: string }>;
-type Droppable = 'worktree' | 'branch' | 'parentJobId' | 'builderSessionId' | 'waitsFor' | 'question';
+type Droppable = 'worktree' | 'branch' | 'parentJobId' | 'builderSessionId' | 'builderBaseline' | 'waitsFor' | 'question';
 
 /** The views of a project's folders, and what they were read from (engine-folders.ts). */
 interface FolderViews {
@@ -374,6 +375,11 @@ async function removeTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
     return Promise.resolve();
   });
   if (worktree === undefined || branch === undefined) return;
+  // Removing a worktree runs git, and git runs what the config names: one a builder changed is left for a person.
+  if (configChanged(job)) {
+    ctx.deps.log(`factory: ${job.id}: the git config or the hooks changed during a build, so ${worktree} is left in place: check them, then remove it by hand`);
+    return;
+  }
   await guard(ctx, `remove ${worktree}`, async () => {
     const { branchError } = await ctx.deps.gitOps.removeWorktree(job.folder, worktree, { deleteBranch: branch });
     if (branchError !== null) ctx.deps.log(`factory: branch ${branch}: ${branchError}`);

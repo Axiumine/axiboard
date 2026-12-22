@@ -31,18 +31,18 @@ export interface SessionPtyOptions {
 export interface SpawnSessionPtyDeps {
   hcEngine: { spawn(file: string, args: string[], options: object): HcPty } | null; // takes what hc-engine.ts's spawn reads
   pty: { spawn(file: string, args: string[] | string, options: NodePty.IPtyForkOptions): NodePty.IPty };
+  began: (pid: number, labels: Record<string, unknown>) => void; // low-priority.ts; herdr-core's engine tells of its own programs
 }
 
 export function createSpawnSessionPty(get: () => SpawnSessionPtyDeps) {
   /** A session's PTY: in herdr-core when it runs, else node-pty. `labels` let a later start find it. */
   function spawnSessionPty(file: string, args: string[], options: SessionPtyOptions, labels: Record<string, unknown>, privateToken?: string): HcPty | NodePty.IPty {
-    const { hcEngine, pty } = get();
-    if (hcEngine) {
-      return hcEngine.spawn(file, args, { cwd: options.cwd, env: options.env, cols: options.cols, rows: options.rows, labels, privateToken });
-    }
-    return pty.spawn(file, args, options);
+    const { hcEngine, pty, began } = get();
+    if (hcEngine) return hcEngine.spawn(file, args, { cwd: options.cwd, env: options.env, cols: options.cols, rows: options.rows, labels, privateToken });
+    const own = pty.spawn(file, args, options);
+    began(own.pid, labels);
+    return own;
   }
-
   return { spawnSessionPty };
 }
 

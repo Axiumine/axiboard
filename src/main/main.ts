@@ -99,7 +99,7 @@ const cleanPtyEnv = buildPtyEnv(process.env);
 
 // Sessions can run in herdr-core (hc-engine.js), which keeps them alive when
 // Axiboard quits; with no hc, or with it turned off, they run here in node-pty.
-const { createHcEngine, locateHc, hcSessionName } = require('./hc-engine') as typeof import('./hc-engine');
+const { createHcEngine, locateHc, hcSessionName } = require('./hc-engine') as typeof import('./hc-engine'); import { sessionBegan } from './low-priority';
 let hcEngine: HcEngine | null = null;
 let terminalEngineStatus: { engine: string; reason?: string; version?: string; source?: string; path?: string; session?: string } = { engine: 'inside', reason: 'starting' };
 // Handlers that list or start sessions wait until the ones hc kept are found again.
@@ -1743,7 +1743,7 @@ function wireSessionPty(sessionId: string, session: MainSession, harness: Harnes
 
 // A session's PTY, in herdr-core or node-pty (app/open-terminal.ts). main.js's
 // state is read when a session starts.
-const sessionPtySpawner = require('./app/open-terminal').createSpawnSessionPty(() => ({ hcEngine, pty }));
+const sessionPtySpawner = require('./app/open-terminal').createSpawnSessionPty(() => ({ hcEngine, pty, began: sessionBegan }));
 /** A session's PTY: in herdr-core when it runs, else node-pty. `labels` let a later start find it. */
 function spawnSessionPty(file: SpawnPtyArgs[0], args: SpawnPtyArgs[1], options: SpawnPtyArgs[2], labels: SpawnPtyArgs[3], privateToken?: SpawnPtyArgs[4]) {
   return sessionPtySpawner.spawnSessionPty(file, args, options, labels, privateToken);
@@ -1766,7 +1766,7 @@ async function startTerminalEngine() {
   }
   const hcSession = hcSessionName(process.env.AXIBOARD_DATA_DIR);
   try {
-    hcEngine = await createHcEngine({ binary: found.path, env: { ...cleanPtyEnv, HC_SESSION: hcSession }, log });
+    hcEngine = await createHcEngine({ binary: found.path, env: { ...cleanPtyEnv, HC_SESSION: hcSession }, log, began: sessionBegan });
     terminalEngineStatus = { engine: 'hc', version: found.version, source: found.source, path: found.path, session: hcSession };
     log.info(`[hc] sessions run in herdr-core ${found.version} (${found.source}, session ${hcSession})`);
   } catch (err) {

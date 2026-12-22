@@ -33,9 +33,8 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | release tag; by hand (`integration`); a pull request from outside (`fast`) | everything `npm run check` runs, plus the workflows | `.github/actions/checks`, actionlint | as above |
 | the same | `companion/`: typecheck, lint, tests, known vulnerabilities, registry signatures | `.github/actions/companion-checks` | all pass; high and above; every signature valid |
 | the same | one version in the seven files that carry it | `scripts/version.mjs --check` | all the same |
-| the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | new file 100%, no file with more uncovered lines, branches or functions than before, `.coverage-baseline.json` (when it lists no file, every file at 100%) |
-| release tag | coverage per file, strict | `scripts/check-coverage.ts --strict` (`npm run coverage:strict`) | every file at 100% lines, branches and functions, whatever `.coverage-baseline.json` still lists |
-| the same | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` (each project in a process with a 4 GB heap: the renderer's takes more than the 2 GB default of a computer with 8 GB) | no project below its floor, `.type-coverage-baseline.json` |
+| the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | every file at 100% lines, branches and functions |
+| the same | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` (each project in a process with a 4 GB heap: the renderer's takes more than the 2 GB default of a computer with 8 GB) | every project at 100% |
 | release tag; a pull request from outside | CodeQL (also weekly on `main`), dependency review (a release: since the previous one) | `codeql.yml`, `dependency-review.yml` | the analysis runs; no new dependency of high severity or with a denied licence |
 | release tag | known vulnerabilities, registry signatures | `npm audit --omit=dev`, `npm audit signatures` | high and above; every signature valid |
 | release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding new since the previous release tag |
@@ -73,8 +72,8 @@ Qodana is the first of the gates because it is the strictest one (the two quick 
 
 The code was not written against these gates, so most of them start from a baseline of what was there the day they came, and only ever tighten:
 
-- **New code meets the target.** A new file must be at 100% coverage, have no cap violation, no strict-option error, no Knip finding, no lint finding.
-- **Old code may not get worse.** A file in a baseline may not grow its count or drop below its floor.
+- **New code meets the target.** A new file has no cap violation, no strict-option error, no Knip finding, no lint finding.
+- **Old code may not get worse.** A file in a baseline may not grow its count.
 - **Improvements are locked in.** When a number gets better, the gate says so; run the update and commit the smaller baseline with the change:
 
 | Baseline | Update |
@@ -84,12 +83,16 @@ The code was not written against these gates, so most of them start from a basel
 | `.knip-baseline.json` | `npm run knip -- --update-baseline` |
 | `eslint-suppressions.json` | `npm run lint:prune` (ESLint fails until a fixed finding is pruned) |
 | `.dependency-cruiser-known-violations.json` | `npm run deps:baseline`, only after fixing a cycle: it also records new ones |
-| `.coverage-baseline.json` | `npm run coverage:check -- --update-baseline`, after two runs of the coverage with an empty home (below) that agree, on Linux |
-| `.type-coverage-baseline.json` | `npm run type-coverage -- --update-baseline` |
 
 No update ever adds a finding: the count gates refuse to update while something is new or grown. A baseline is never raised by hand to make a change pass.
 
-The target is 100% of every file, and the baseline is the debt that is left: `.coverage-baseline.json` lists each file below 100% with what it leaves uncovered, may only shrink, and when it lists no file the hook and the pull request CI are strict by themselves. The release is strict now: its check job runs `npm run coverage:strict`, which reads no baseline, so a tag fails while any file is below 100%. Two things are not counted against a file, because they are not its code: the line esbuild adds to every module tsx loads (`0&&(module.exports={...})`, blanked by `testing/blank-export-annotation.cjs` before the module is compiled) and esbuild's helpers at the top of such a module (their branches at line 1, taken off a file that ran by `scripts/check-coverage.ts`). A test that runs esbuild's output of a TypeScript file in a `vm` context gives the script a name of its own (`test/shared-golden.test.js` adds `#shared-golden`): under the file's name, V8's coverage of code with no source map is laid over the lines of the TypeScript, which counted lines as covered that no test ran and made the numbers depend on the order of the processes.
+`scripts/check-strict-types.ts` counts an error once, by file, line, column and code, however many projects compile its file: a type import that brings a file into one project more adds no error to the code.
+
+When `.strict-types-baseline.json` is empty, its two options move into `tsconfig.base.json` and `scripts/check-strict-types.ts` goes.
+
+## Coverage and type coverage
+
+Neither has a baseline: every file is at 100% of its lines, branches and functions, and every tsconfig at 100% type coverage, in the pre-push hook, in CI and at the release. Two things are not counted against a file, because they are not its code: the line esbuild adds to every module tsx loads (`0&&(module.exports={...})`, blanked by `testing/blank-export-annotation.cjs` before the module is compiled) and esbuild's helpers at the top of such a module (their branches at line 1, taken off a file that ran by `scripts/check-coverage.ts`). A test that runs esbuild's output of a TypeScript file in a `vm` context gives the script a name of its own (`test/shared-golden.test.js` adds `#shared-golden`): under the file's name, V8's coverage of code with no source map is laid over the lines of the TypeScript, which counted lines as covered that no test ran and made the numbers depend on the order of the processes.
 
 The node suite is measured in three steps (`npm run test:coverage`), and each keeps what the runner's memory can hold: the suite is about 2,500 processes, and V8 writes the coverage of each one as a raw file, 3.1 GB together (measured on Linux arm64, Node 24, on 2026-12-19).
 
@@ -103,11 +106,7 @@ Coverage counts what is uncovered (lines, branches, functions of each file), not
 
 The gate runs in CI, on a runner whose home folder is empty, so a test must reach the same code on every computer: it never relies on what is in the real home folder (`~/.claude`, `~/.codex`, `~/.local/share/opencode`) or on two writes landing in the same clock tick. It sets `HOME`, `CODEX_HOME` or `XDG_DATA_HOME` to a folder of its own, or replaces what the clock or `fs.statSync` reports. To see what CI sees, run the coverage with an empty home: `env -i PATH="$PATH" HOME="$(mktemp -d)" CI=true npm run test:coverage`, then `npm run coverage:check`. When the gate fails in CI, the run keeps the summaries and the uncovered lines of each file (`coverage-final.json`) as the `coverage-reports` artifact.
 
-A failure on a file the change did not touch is a test that reaches some code only by timing or because of the computer it runs on. Find the line in `coverage-final.json`, make the test that should reach it do so every time, and lower the baseline when the coverage agrees. Never raise the count of that file.
-
-`scripts/check-strict-types.ts` counts an error once, by file, line, column and code, however many projects compile its file: a type import that brings a file into one project more adds no error to the code.
-
-When `.strict-types-baseline.json` is empty, its two options move into `tsconfig.base.json` and `scripts/check-strict-types.ts` goes.
+A failure on a file the change did not touch is a test that reaches some code only by timing or because of the computer it runs on. Find the line in `coverage-final.json`, make the test that should reach it do so every time.
 
 ## What was considered and left out
 
@@ -121,8 +120,8 @@ When `.strict-types-baseline.json` is empty, its two options move into `tsconfig
 | eslint-plugin-security's `detect-object-injection`, `detect-non-literal-fs-filename` | A desktop app reads the paths and keys its user picks: these flag nearly every such line. The rest of the plugin is on. |
 | trivy | Its three scanners repeat what is there: vulnerabilities (Dependabot, dependency review, `npm audit`), secrets (secretlint, GitHub secret scanning), misconfiguration (no Dockerfile or infrastructure code here). |
 | memlab as a dependency | Every memlab package pulls the whole of puppeteer, which downloads a Chrome at each `npm ci`. The leak gate counts DOM nodes, listeners and heap through the DevTools protocol instead (`e2e/leaks.spec.ts`), and saves the heap snapshots memlab reads when it fails: `npx memlab find-leaks` runs it when needed. `vitest --logHeapUsage`, `--heap-prof` and `--cpu-prof` are for investigating, not gates. |
-| `c8 report --merge-async` | It reads the raw coverage one file at a time, but merges the ranges of each step into the sum so far and finds 52 branches more than the merge of all at once (59,459 against 59,407 on the same raw files): `.coverage-baseline.json` and the strict gate count branches. Pruning the raw files (above) brings the plain merge to 1.9 GB. |
-| Vitest `coverage.thresholds: { 100: true }` | It holds every file at 100% today, and the code is at about 65%. `scripts/check-coverage.ts` holds new files at 100% and the rest at their uncovered counts. |
+| `c8 report --merge-async` | It reads the raw coverage one file at a time, but merges the ranges of each step into the sum so far and finds 52 branches more than the merge of all at once (59,459 against 59,407 on the same raw files): the coverage gate counts branches. Pruning the raw files (above) brings the plain merge to 1.9 GB. |
+| Vitest `coverage.thresholds: { 100: true }` | It holds each file to what the vitest suite alone covers, and a file is covered by the better of the node:test and vitest suites: `scripts/check-coverage.ts` checks the two together. |
 | A Stryker run of the node:test suite | Stryker has no node:test runner: its command runner would run the whole suite for every mutant. Mutation testing covers the vitest part. |
 
 Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlineSnapshot` and the golden harness (`testing/golden/`) are there.

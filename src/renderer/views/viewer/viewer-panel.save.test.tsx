@@ -15,11 +15,14 @@ import { callsOf } from '../../../../testing/must';
 let world: PanelWorld;
 
 beforeEach(() => {
+  // A save that works flashes the toolbar's button on a timer, which renders: it must not outlive the test.
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   localStorage.clear();
   world = installPanelWorld();
 });
 
 afterEach(() => {
+  vi.clearAllTimers();
   vi.useRealTimers();
   removePanelWorld();
   document.body.replaceChildren();

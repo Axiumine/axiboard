@@ -5,19 +5,19 @@
 // protection of the base branch are read once more right before the merge. What the builder can put right (a conflict, checks that
 // fail with the base branch in, checks that fail on GitHub) goes back to it, twice at most for a job; the rest is a person's.
 import { rulesOf } from '../../../shared/src/factory-rules';
-import type { ReviewFinding } from '../../common/factory/outputs';
 import type { FactoryJob } from '../../common/factory/types';
 import { branchOf, offBranch } from './engine-build';
+import { failedChecks } from './engine-checks';
+import type { Problem } from './engine-checks';
 import { LEVEL_LOWERED, mergeNote } from './engine-cap';
 import type { EngineCtx, Run } from './engine-core';
-import { Abandoned, baseRefFor, commit, currentJob, guard, jobKey, killOpts, messageOf, moveTo, outcomeMove, stackedParent, tellRunning, treeOf } from './engine-core';
+import { Abandoned, baseRefFor, commit, currentJob, jobKey, killOpts, messageOf, moveTo, outcomeMove, stackedParent, tellRunning, treeOf } from './engine-core';
 import { finishMerged } from './engine-finish';
 import { alive, pause } from './engine-guard';
 import { testsAmong } from './engine-notices';
 import { conflictFindings, conflictQuestion, hasMergeRound, mergeRoundTaken, recovered, writeFindings } from './engine-rounds';
 import { publicText } from './engine-text';
 import { dependencyGone } from './engine-wait';
-import type { FailedCheck } from './github-checks';
 
 /** Before a merge GitHub is asked up to this many times, this far apart, whether it shows the pushed commit. */
 const POLL_TRIES = 5;
@@ -28,8 +28,6 @@ const CHECKS_MS = 60_000;
 const GRACE_MS = 60_000;
 /** GitHub refusing a merge although every check it shows ended well: a check that did not start yet, for this long; then it is something else. */
 const POLICY_MS = 10 * 60_000;
-/** How many failed checks the builder gets the log of. */
-const MAX_LOGS = 3;
 const STACKED_NOTE =
   'This job is stacked on another job that is not merged yet, so the engine does not merge it. Merge it after its parent.';
 /** What GitHub answers to a merge while a check it asks for has not ended (or not even started). */
@@ -40,12 +38,6 @@ interface Target {
   repo: string;
   number: number;
   draft: boolean;
-}
-
-/** What stopped a merge: `mend` is what the builder is asked to put right, when it can. */
-interface Problem {
-  error: string;
-  mend?: { summary: string; findings: ReviewFinding[] };
 }
 
 /** What a merge attempt came to: the merge commit, a wait for the checks, a problem, or a reason to leave the merge to a person. */
@@ -162,30 +154,6 @@ async function waitForChecks(run: Run, job: FactoryJob, synced: Synced): Promise
   ctx.awaiting.add(run.key);
   tellRunning(ctx);
   return { waits: true };
-}
-
-/** The end of the log of the checks that failed, in a file of the job; a log GitHub does not give is left out. */
-async function writeCheckLogs(ctx: EngineCtx, job: FactoryJob, repo: string, failed: FailedCheck[]): Promise<string> {
-  const file = `round-${job.round}/pr-checks.log`;
-  const parts: string[] = [];
-  for (const check of failed.slice(0, MAX_LOGS)) {
-    await guard(ctx, `log of the check ${check.name}`, async () => {
-      const log = await ctx.deps.github.checkLog(repo, check.url);
-      if (log !== null) parts.push(`## ${check.name}\n${log}`);
-    });
-  }
-  ctx.deps.files.write(job.projectId, job.id, file, `${parts.join('\n\n') || 'GitHub gave no log.'}\n`);
-  return file;
-}
-
-/** Checks that fail on the pull request and not on the base branch too: the builder gets their names and their logs. */
-async function failedChecks(ctx: EngineCtx, job: FactoryJob, repo: string, failed: FailedCheck[]): Promise<Problem | null> {
-  const onBase = new Set(await ctx.deps.github.failingChecks(repo, job.baseBranch));
-  const own = failed.filter((check) => !onBase.has(check.name));
-  if (own.length === 0) return null;
-  const file = await writeCheckLogs(ctx, job, repo, own);
-  const error = `Checks fail on the pull request: ${own.map((check) => check.name).join(', ')}.`;
-  return { error, mend: { summary: error, findings: own.map((check) => ({ where: check.name, problem: 'This check fails on GitHub and passes on the base branch.', fix: `Read ${file} in the job folder and put right what it shows.` })) } };
 }
 
 /** What the checks of the pull request say of the commit: null when it may be merged, else a wait or a problem. */

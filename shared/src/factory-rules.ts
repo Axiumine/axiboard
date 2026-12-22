@@ -39,6 +39,7 @@ const RULE_NUMBERS: readonly NumberRow[] = [
 const RULE_SWITCHES: readonly SwitchRow[] = [
   { key: 'checkBase', label: 'Check the base branch before a build', hint: 'Runs the check command once for each new commit of the base branch. While it fails, new jobs wait instead of spending their rounds on it.', base: true },
   { key: 'recover', label: 'Recover by itself', hint: 'Before a job stops for you: failed checks run once more, the last round gets a stronger model, a used-up provider is replaced by another you agreed to, and a second opinion picks a way on. A pause after 3 failed jobs ends by itself. Never for safety, escalations or a spec to read.', base: true },
+  { key: 'followPrs', label: 'Follow pull requests', hint: 'While a pull request waits for you, its failed checks and the changes asked for by reviewers who can write to the repository go back to the builder, three times at most. After a merge of its own, the factory watches the base branch and prepares a draft that undoes it if checks break.', base: true },
 ];
 
 /** The rules of a project that never set one. */

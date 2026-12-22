@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Software factory: caps in dollars for a job and for a day, with a notice at 80%, and a cap on the pull requests the autopilot leaves waiting for you. All three are off until you set them.
 - Software factory: a question can have a deadline (Wait for an answer, off until you set it). It then says what the factory would go on with, and when the time is up the job goes on with that, only if the choice can be undone. The pull request says what was assumed, such a job is never merged alone, and an answer that comes late on the issue becomes feedback.
 - Software factory: the intake reads what you answered and why you rejected earlier jobs of the project, so it does not ask the same thing twice. They are precedents, never permissions; the intake of an issue reads only what was already said on issues.
+- Software factory: a pull request that waits for you is followed. Its failed checks, and the changes asked for by reviewers who can write to the repository, go back to the builder, three times at most. Follow pull requests, in the settings, turns it off.
+- Software factory: after a merge of its own, the factory watches the checks of the base branch; when the merge broke them it prepares a draft pull request that undoes it, tells you, and merges nothing.
 - Software factory: a stage that says nothing for 30 minutes with no command running, or makes the same failing call six times in a row, is stopped and started again.
 
 ### Changed

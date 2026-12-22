@@ -93,5 +93,5 @@ function reader(run: RunGh, sleep?: Sleep): RunGh {
   return (args, opts) => askAgain(() => run(args, opts), (out) => (out.code === 0 ? null : out.stderr), sleep);
 }
 
-export { WRITE_MS, exec, failure, fields, list, login, notFound, number, ok, parse, reader, target };
+export { READ_MS, WRITE_MS, exec, failure, fields, list, login, notFound, number, ok, parse, reader, target };
 export type { GhOutput, RunGh, Target };

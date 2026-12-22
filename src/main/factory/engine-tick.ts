@@ -35,6 +35,7 @@ import type { QuotaViews } from './engine-provider';
 import { approveStep, intakeStep, reviewStep, specStep } from './engine-steps';
 import type { MachineReading } from './engine-types';
 import { waitVerdict } from './engine-wait';
+import { watchBases } from './engine-watch';
 import { costOf } from './stage-run';
 
 type Step = (run: Run, job: FactoryJob) => Promise<void>;
@@ -254,6 +255,7 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
     return;
   }
   await reconcile(ctx, projectId);
+  await watchBases(ctx, projectId);
   const asked = repliesDue(ctx, projectId);
   if (asked.length > 0) await readReplies(ctx, asked);
   await sweepStacked(ctx, projectId);

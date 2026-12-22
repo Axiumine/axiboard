@@ -6,10 +6,12 @@ import { extraRound, FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob, FactoryStage } from '../../common/factory/types';
 import type { EngineCtx, Run } from './engine-core';
 import { apply, guard, jobKey, moveTo, needsHuman, rejectClosed, removeTree } from './engine-core';
+import { followPr } from './engine-follow';
 import { alive } from './engine-guard';
 import type { MergedAlone } from './engine-notices';
 import { mergedAloneText } from './engine-notices';
 import { conflictFindings, conflictQuestion, hasMergeRound, mergeRoundTaken, writeFindings } from './engine-rounds';
+import { watchMerge } from './engine-watch';
 
 const RECONCILE_MS = 5 * 60 * 1000;
 
@@ -83,7 +85,10 @@ async function finishMerged(ctx: EngineCtx, job: FactoryJob, alone?: MergedAlone
     drop: ['worktree'],
     ...(alone === undefined ? {} : { silent: true, data: { alone: true, ...(alone.commit === null ? {} : { commit: alone.commit }) } }),
   });
-  if (alone !== undefined) ctx.deps.notify(job.projectId, merged, 'merged-alone', mergedAloneText(job, alone));
+  if (alone !== undefined) {
+    ctx.deps.notify(job.projectId, merged, 'merged-alone', mergedAloneText(job, alone));
+    watchMerge(ctx, job, alone.commit);
+  }
   await removeTree(ctx, job);
   tickPlan(ctx, job);
   await sweepStacked(ctx, job.projectId);
@@ -95,6 +100,7 @@ async function reconcileJob(ctx: EngineCtx, job: FactoryJob, pr: { number: numbe
   const { state } = await ctx.deps.github.prView(repo, pr.number);
   if (state === 'MERGED') await finishMerged(ctx, job);
   else if (state === 'CLOSED') await rejectClosed(ctx, job);
+  else await followPr(ctx, job, repo, pr.number);
 }
 
 /** A job of a folder with no GitHub remote ends when the person merged its branch into the base branch. */

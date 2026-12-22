@@ -143,6 +143,9 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     commitChecks: asyncRec('commitChecks', { state: 'pass', commit: HEAD, failed: [] }),
     failingChecks: asyncRec('failingChecks', []),
     checkLog: asyncRec('checkLog', null),
+    checksBefore: asyncRec('checksBefore', { state: 'pass', commit: HEAD, failed: [] }),
+    prFeedback: asyncRec('prFeedback', []),
+    revertPr: asyncRec('revertPr', { number: 8, url: 'https://example.test/pull/8' }),
     repoMeta: asyncRec('repoMeta', {}),
   };
   const files = memoryFiles(new Map());

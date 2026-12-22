@@ -194,6 +194,8 @@ export interface JobRecovery {
   opinions?: { signature: string; move: RecoveryMove; at: string }[];
   /** What the job had cost when a person let it go on past its cap: the cap counts from there. */
   capFrom?: number;
+  /** The rounds given to what happened on the ready pull request, until when it was read, and the checks the last one was for. */
+  follow?: { rounds: number; at: string; checks: string };
   /** What the factory goes on with when nobody answers its question by then. */
   assume?: { text: string; until: string };
   /** What it went on with, and since when a late answer counts as feedback. */
@@ -292,6 +294,8 @@ export interface FactoryRules {
   questionHours: number;
   checkBase: boolean;
   recover: boolean;
+  /** Follow a ready pull request (its checks, what reviewers ask for), and the base branch after a merge of the factory's own. */
+  followPrs: boolean;
 }
 
 export interface FactorySettings {

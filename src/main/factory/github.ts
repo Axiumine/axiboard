@@ -40,6 +40,7 @@ import { bool, num, str } from '../gql-read';
 import { WRITE_MS, exec, failure, fields, list, login, notFound, number, ok, parse, reader, target } from './gh-call';
 import type { GhOutput, RunGh, Target } from './gh-call';
 import { checkLog, commitChecks, prChecks } from './github-checks';
+import { checksBefore, prFeedback, revertPr } from './github-feedback';
 import type { Sleep } from './net-retry';
 
 interface DraftPrParams {
@@ -262,6 +263,9 @@ export function createGithub(run: RunGh, sleep?: Sleep) {
     prChecks: (repo: string, n: number) => prChecks(read, repo, n),
     commitChecks: (repo: string, ref: string) => commitChecks(read, repo, ref),
     checkLog: (repo: string, url: string) => checkLog(read, repo, url),
+    checksBefore: (repo: string, commit: string) => checksBefore(read, repo, commit),
+    prFeedback: (repo: string, n: number) => prFeedback(read, repo, n),
+    revertPr: (repo: string, n: number, text: { title: string; body: string }) => revertPr(run, repo, n, text),
     markReady: (repo: string, n: number) => markReady(run, repo, n),
     editBase: (repo: string, n: number, base: string) => editBase(run, repo, n, base),
     mergePr: (repo: string, n: number, headOid: string) => mergePr(run, repo, n, headOid),

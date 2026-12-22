@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor';
 import { CursorBar } from '@/components/files/CursorBar';
 import { FindBar } from '@/components/files/FindBar';
@@ -206,6 +207,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
       {body}
       {/* Over the keyboard while editing: VS Code's multiple cursors. */}
       {editing && isText ? <CursorBar cursors={edit.cursors} onAction={(action) => editor.current?.cursors(action)} /> : null}
+      <ScreenKeyboardSpacer />
     </KeyboardAvoidingView>
   );
 }

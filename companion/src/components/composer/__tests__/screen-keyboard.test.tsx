@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { act, type ReactElement } from 'react';
+import { Platform } from 'react-native';
+import { describe, expect, it, jest } from '@jest/globals';
+import { createRoot } from 'test-renderer';
+
+import ScheduleScreen from '@/app/schedule';
+import { FileView } from '@/components/files/FileView';
+
+jest.mock('@/components/composer/KeyboardSpacer', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { KeyboardSpacer: () => <View testID="keyboard-spacer" /> };
+});
+jest.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined, isLoading: true }) }));
+jest.mock('expo-router', () => ({ router: {}, Stack: { Screen: () => null }, useLocalSearchParams: () => ({ projectId: 'p' }) }));
+jest.mock('@/store/connection', () => ({ request: jest.fn(), useConnection: () => true }));
+jest.mock('@/projects/queries', () => ({ act: jest.fn(), useProject: () => ({ project: undefined }), useMinute: () => 0 }));
+
+// What the file view shows, none of which moves for the keyboard.
+jest.mock('expo-sharing', () => ({}));
+jest.mock('@/components/files/CodeEditor', () => ({ CodeEditor: () => null }));
+jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));
+jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
+jest.mock('@/components/files/FontSizeButtons', () => ({ FontSizeButtons: () => null }));
+jest.mock('@/components/files/MarkdownPreview', () => ({ MarkdownPreview: () => null }));
+jest.mock('@/components/files/ShareButton', () => ({ ShareButton: () => null }));
+jest.mock('@/components/HeaderButton', () => ({ HeaderButton: () => null }));
+jest.mock('@/files/download', () => ({ downloadSupported: () => false }));
+jest.mock('@/files/markdown-mode', () => ({ initialRaw: () => false, rememberRaw: () => {} }));
+jest.mock('@/files/file-source', () => ({ sourceKey: () => [], sourceName: () => 'a.txt', sourcePlace: () => ({ root: '/r', path: 'a.txt' }) }));
+
+const SCREENS: [string, () => ReactElement][] = [
+  ['the schedule form', () => <ScheduleScreen />],
+  ['a file', () => <FileView source={{ kind: 'project', root: '/r', path: 'a.txt' }} />],
+];
+
+async function spacers(os: typeof Platform.OS, screen: () => ReactElement) {
+  Platform.OS = os;
+  const renderer = createRoot();
+  await act(async () => { renderer.render(screen()); });
+  const found = renderer.container.queryAll((node) => node.props.testID === 'keyboard-spacer').length;
+  await act(async () => { renderer.unmount(); });
+  return found;
+}
+
+describe.each(SCREENS)('%s and the keyboard', (_name, screen) => {
+  it('keeps above it on Android, with the spacer of a session', async () => {
+    expect(await spacers('android', screen)).toBe(1);
+  });
+
+  it('adds nothing on iOS, which moves the content itself', async () => {
+    expect(await spacers('ios', screen)).toBe(0);
+  });
+});

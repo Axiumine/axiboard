@@ -42,6 +42,16 @@ const SESSION_READ_CHOICES: FieldChoice[] = [
   { value: 'all', label: 'Every project' },
 ];
 
-export type { FieldChoice, AccentPreset };
+/** A switch of the Features tab. */
+interface FeatureField { key: string; tab: 'features'; section: string; kind: 'bool'; choices?: undefined; label: string; help: string; default: boolean; folder: false }
 
-export { UI_FONT_CHOICES, CODE_FONT_CHOICES, ACCENT_DEFAULT, ACCENT_PRESETS, SESSION_READ_CHOICES };
+// Features: what the app does beyond its sessions, each with a switch. A new one
+// is an entry here and its control's id in the desktop's CONTROL_IDS.
+const FEATURE_FIELDS: readonly FeatureField[] = [
+  { key: 'showContextUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show context usage',
+    help: 'Tokens in the context of each open session.', default: true, folder: false },
+];
+
+export type { FieldChoice, AccentPreset, FeatureField };
+
+export { UI_FONT_CHOICES, CODE_FONT_CHOICES, ACCENT_DEFAULT, ACCENT_PRESETS, SESSION_READ_CHOICES, FEATURE_FIELDS };

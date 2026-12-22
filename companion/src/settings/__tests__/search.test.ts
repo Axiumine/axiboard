@@ -107,7 +107,8 @@ describe('settingsEntries', () => {
   it('has a row for every field of the shared catalog', () => {
     const found = new Set(settingsEntries(tabs, all).map((e) => e.id));
     // The CLIs have a row each, the Editor's preferences one per preference.
-    const missing = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs' && !found.has(f.key));
+    // The phone has no Features tab yet: its switches are the computer's alone.
+    const missing = FIELDS.filter((f) => f.tab !== 'features' && f.kind !== 'harnesses' && f.kind !== 'editorPrefs' && !found.has(f.key));
     expect(missing).toEqual([]);
     expect(found).toContain('harness:claude');
     expect(found).toContain('editorPrefs.minimap');

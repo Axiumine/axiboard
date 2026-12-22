@@ -49,6 +49,7 @@ const PANEL_IDS = {
   notificationsNumber: 'sv-notifications-number',
   notificationsArchiveDays: 'sv-notifications-archive-days',
   notificationsDeleteDays: 'sv-notifications-delete-days',
+  showContextUsage: 'sv-show-context-usage',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children',
   agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',
@@ -67,8 +68,8 @@ test('every setting of the catalog has its control in the panel, with its label'
     const id = PANEL_IDS[field.key];
     assert.ok(id, `${field.key}: no control of the panel is known for it`);
     assert.ok(panel.includes(id), `${field.key}: ${id} is not in the panel`);
-    // The Notifications tab takes its labels from the catalog itself.
-    assert.ok(field.tab === 'notifications' || panel.includes(field.label), `${field.key}: the label "${field.label}" is not in the panel`);
+    // The Notifications and Features tabs take their labels from the catalog itself.
+    assert.ok(['notifications', 'features'].includes(field.tab) || panel.includes(field.label), `${field.key}: the label "${field.label}" is not in the panel`);
   }
 });
 

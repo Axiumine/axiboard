@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.
 
-## [1.24.4] - 2026-12-22
+## [1.24.6] - 2026-12-22
 
 ### Added
 

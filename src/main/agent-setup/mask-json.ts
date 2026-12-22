@@ -19,7 +19,7 @@ const TEXTS = new Set(['apiKeyHelper', 'type', 'matcher']);
 const NAMED_VALUE = /(?:pass|pwd|secret|token|key|cred|auth|cookie|signature)[\w.-]{0,40}["']?[ \t]{0,3}(?:=|:(?=[\s"']))[ \t]{0,3}/i;
 /** Such a name with nothing after it: the next argument is its value. */
 // eslint-disable-next-line security/detect-non-literal-regexp -- made of the literal above
-const NAMED_EMPTY = new RegExp(`(?:${NAMED_VALUE.source})$`, 'i');
+const NAMED_EMPTY = new RegExp(`${NAMED_VALUE.source}$`, 'i');
 const EVAL_ATTACHED = /^--(?:eval|print)=/;
 const VARIABLE = /^["']?\$\{?\w+}?["']?$/;
 

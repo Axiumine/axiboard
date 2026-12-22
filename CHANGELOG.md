@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Projects Folder now refuses a path that is not a full one on this computer, such as a Windows path on macOS or Linux, instead of creating projects in an unexpected place.
 - OpenCode and Codex sessions show up and are followed live also when the CLI's database or sessions folder is made while the app is open, as on its first run.
 - OpenCode: a first prompt that starts with a dash now reaches the session instead of being read as an option.
+- "Continue in…" tells the new session that the last turn may have stopped halfway, so it checks before running a command again.
 
 ## [1.24.6] - 2026-12-22
 

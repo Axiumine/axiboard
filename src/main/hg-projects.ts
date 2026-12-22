@@ -87,8 +87,8 @@ function changesCalls(db: HgDb): Record<string, Method> {
       return result ? { ok: true, empty: false, ...result } : { ok: true, empty: true };
     }),
     stageProjectGitLines: onFolder(db, async (dir) => {
-      try { await hg.stageLines(dir, '', 'unstaged', '', []); } catch (err) { return { ok: false, error: messageOf(err) }; }
-      return { ok: true };
+      // Mercurial always refuses, and says why.
+      return hg.stageLines(dir, '', 'unstaged', '', []).catch((err: unknown) => ({ ok: false, error: messageOf(err) }));
     }),
     discardProjectGitFiles: onFolder(db, async (dir, paths, how) => ({ ok: true, ...(await hg.discardFiles(dir, paths as string[] | null, how as Parameters<typeof hg.discardFiles>[2])) })),
     ignoreProjectGitPaths: onFolder(db, async (dir, paths, how) => ({ ok: true, ...(await hg.ignorePaths(dir, paths as string[], how as Parameters<typeof hg.ignorePaths>[2])) })),

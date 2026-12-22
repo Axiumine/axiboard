@@ -122,3 +122,18 @@ test('a .cbmignore stays out of Mercurial\'s changes, and a tracked one is left 
   assert.equal(await hgTracks(repo, 'kept'), false);
 });
 
+test('a removed file\'s Timeline ends at its removal, and an unreadable repository is an error', { skip }, async (t) => {
+  const repo = makeRepo(t, { 'a.txt': 'one\n', 'keep.txt': '1' });
+  fs.mkdirSync(path.join(repo, 'gone'));
+  hg(repo, ['rm', 'a.txt']);
+  commit(repo, 'remove');
+  write(repo, { 'a.txt': 'again\n' });
+  const removed = await timeline.getFileTimeline(repo, 'a.txt');
+  assert.equal(removed.entries[0].status, 'D');
+  const first = removed.entries.at(-1).hash;
+  assert.equal((await timeline.getFileAtCommit(repo, 'a.txt', first)).content, 'one\n');
+  write(repo, { 'new.txt': 'n' });
+  assert.equal((await timeline.getFileTimelineDiff(repo, 'new.txt', null)).oldContent, '');
+  fs.writeFileSync(path.join(repo, '.hg', 'requires'), 'something-unknown\n');
+  await assert.rejects(timeline.getFileTimeline(repo, 'keep.txt'));
+});

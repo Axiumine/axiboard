@@ -44,4 +44,4 @@ function wireVcs(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guarded'>, {
   return { projects: routeByVcs(git, createHgProjects({ db, send, graph })), watchRepo: watcherOf(gitWatch), stopWatches: hgGraph.stopAllRepoWatches };
 }
 
-export { wireVcs, projectVcs };
+export { wireVcs };

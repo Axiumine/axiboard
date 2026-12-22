@@ -43,6 +43,7 @@ const h = vi.hoisted(() => {
       taskPseudoProject: () => ({ projectPaths: [] }),
       scheduleButtonHtml: () => '',
       sessionTabState: () => '',
+      projectTab: () => 'overview',
     },
   };
 });

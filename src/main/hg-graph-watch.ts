@@ -10,6 +10,7 @@ import path from 'path';
 import { hgRootOf, hgStatus } from './hg-status';
 import { messageOf } from '../common/unknown-values';
 import type { GraphLogger, GraphServiceInitContext } from './git-graph-service';
+import { present } from '../common/present';
 
 type WatchContext = Pick<GraphServiceInitContext, 'send' | 'log' | 'repoWatchPollMs' | 'repoWatchDebounceMs'
   | 'repoWatchIdleSweepMs' | 'repoWatchStatusDebounceMs' | 'repoWatchIdleMaxMs'>;
@@ -159,8 +160,8 @@ function watchWorkingTree(dir: string, state: WatchState): void {
 }
 
 function stopRepoWatch(dir: string): void {
-  const state = watches.get(dir);
-  if (!state) return;
+  // Only ever called for a folder that is watched: by the sweep and by stopAllRepoWatches.
+  const state = present(watches.get(dir), dir);
   clearInterval(state.timer);
   clearTimeout(state.debounceTimer);
   clearTimeout(state.statusTimer);

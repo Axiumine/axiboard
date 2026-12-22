@@ -79,6 +79,9 @@ test('status, overview, changes and commit of a repository through the scoped id
   const status = await projects.folderGitStatus('hg:p1');
   assert.equal(status.byPath[repo].dirty, true);
   assert.equal((await projects.folderGitStatus('hg:p1', { force: true })).byPath[repo].dirty, true);
+  // Read a moment ago: answered from what was read.
+  assert.equal((await projects.folderGitStatus('hg:p1')).byPath[repo].dirty, true);
+  assert.equal((await projects.projectGitCommitMessage('hg:p1', at('project'))).empty, true);
   assert.deepEqual(await projects.folderGitInfo(at('plain')), { git: false });
 
   assert.match((await projects.projectGitDiff('hg:p1', repo, 'a.txt')).diff, /\+two/);
@@ -152,4 +155,11 @@ test('each folder is watched by the watcher of its kind', { skip }, async (t) =>
   fs.mkdirSync(path.join(at('attached'), '.git'));
   await vcs.watchRepo(at('attached'));
   assert.deepEqual(vcs.gitWatched, [at('plain'), at('attached')]);
+});
+
+test('a repository hg cannot read gets no badge', { skip }, async (t) => {
+  const { at, db } = world(t);
+  const { projects } = wired(db);
+  fs.writeFileSync(path.join(at('attached'), '.hg', 'requires'), 'something-unknown\n');
+  assert.deepEqual(await projects.folderGitInfo(at('attached')), { git: false });
 });

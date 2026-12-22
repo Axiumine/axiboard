@@ -6,7 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { QueueError } from '../engine';
-import type { RejectReason } from '../engine';
+import type { ActiveBatch, RejectReason } from '../engine';
 import { applyCommit } from './apply';
 import { runCheck } from './check-run';
 import type { CheckPrograms, CheckResult } from './check-run';
@@ -66,8 +66,9 @@ function writeLog({ repo, batch, gateRuns }: Run, log: string): string {
 }
 
 async function showGate(run: Run, gate: Gate, status: string, elapsedSeconds: number): Promise<void> {
-  await updateState(run.repo.dir, ({ batch }) => {
-    if (!batch) return;
+  await updateState(run.repo.dir, (state) => {
+    // There is one while a drain verifies.
+    const batch = state.batch as ActiveBatch;
     batch.currentGate = status === 'running' ? gate.name : null;
     batch.gates = batch.gates.map(one => (one.name === gate.name ? { name: one.name, status, elapsedSeconds } : one));
   });

@@ -55,7 +55,7 @@ export function descendants(entries: StoredEntry[], id: string): StoredEntry[] {
 }
 
 /** An entry that waits for itself, through others. */
-export const inCycle = (entry: StoredEntry, all: ById): boolean => ancestors(entry, all).includes(entry);
+const inCycle = (entry: StoredEntry, all: ById): boolean => ancestors(entry, all).includes(entry);
 
 /** Every entry this one waits for is landed, unknown, or in `ready`. */
 export function depsReady(entry: StoredEntry, all: ById, ready: ReadonlySet<string>): boolean {

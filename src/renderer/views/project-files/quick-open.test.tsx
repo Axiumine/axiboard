@@ -205,6 +205,14 @@ describe('closing', () => {
     fireEvent.mouseDown(must(dialog()));
     expect(dialog()).toBeNull();
   });
+
+  test('it closes when nothing had the focus as it opened', async () => {
+    const none = vi.spyOn(document, 'activeElement', 'get').mockReturnValueOnce(null);
+    await open();
+    none.mockRestore();
+    fireEvent.keyDown(input(), { key: 'Escape' });
+    expect(dialog()).toBeNull();
+  });
 });
 
 describe('the command palette', () => {

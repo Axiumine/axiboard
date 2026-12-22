@@ -6,7 +6,8 @@
 // screen keeps its state, what is new takes the model's, what left is forgotten (so it starts
 // again when it returns).
 import { flushSync } from 'react-dom';
-import type { SessionRowData, SessionsModel } from './model';
+import type { ShownModel } from './later';
+import type { SessionRowData, SessionsListData } from './model';
 import type { SidebarSession } from '../types';
 
 /** A rename in progress: the input of a row. */
@@ -25,18 +26,19 @@ export interface Initials {
 }
 
 /** The initial collapsed state of every header and slug group of a model. */
-export function initialsOf(model: SessionsModel): Initials {
+export function initialsOf(model: ShownModel): Initials {
   const collapsed = new Map<string, boolean>();
   for (const folder of model.folders || []) {
     collapsed.set('ph-' + folder.id, folder.collapsed);
     for (const wt of folder.worktrees) collapsed.set('ph-' + wt.id, wt.collapsed);
   }
-  const addList = (items: SessionsModel['flat']): void => {
+  const addList = (items: SessionsListData | null | undefined): void => {
     for (const item of [...(items?.visible || []), ...(items?.older || [])]) {
       if (item.kind === 'slug') collapsed.set(item.id, !item.expanded);
     }
   };
   addList(model.flat);
+  addList(model.later);
   for (const folder of model.folders || []) {
     addList(folder.list);
     for (const wt of folder.worktrees) addList(wt.list);
@@ -72,7 +74,7 @@ export class SidebarUi {
   }
 
   /** A render is about to draw `model`: forget what left the screen, start what is new. */
-  sync(model: SessionsModel): void {
+  sync(model: ShownModel): void {
     const initials = initialsOf(model);
     for (const key of [...this.collapsed.keys()]) if (!model.keys.has(key)) this.collapsed.delete(key);
     for (const [key, value] of initials.collapsed) if (!this.collapsed.has(key)) this.collapsed.set(key, value);

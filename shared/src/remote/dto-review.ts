@@ -421,6 +421,7 @@ export interface GlobalSettingsValues {
   quietSessions?: boolean;
   /** Absent from a computer without it. */
   sessionPullRequests?: boolean;
+  sessionLater?: boolean;
   /** Absent from a computer without it. */
   skillUsage?: boolean;
   scheduleConditions?: boolean;

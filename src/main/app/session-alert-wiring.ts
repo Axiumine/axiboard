@@ -15,6 +15,7 @@ import { createTurnText } from '../turn-text';
 import { createWorkSigns } from '../work-signs';
 import { wireAgentSetup } from './agent-setup-wiring';
 import type { AlertWiringDeps } from './session-alert-wiring-types';
+import { wireSessionsLater } from './session-later-wiring';
 
 /** How often what is too old leaves the notification centre. */
 const SWEEP_MS = 24 * 60 * 60 * 1000;
@@ -131,6 +132,7 @@ function createAlertCentre(deps: AlertWiringDeps) {
   addSink(centreSink(notifications, windows));
   watchAgentSetup(deps, notifications);
   watchQuiet(deps, sessionAlerts);
+  wireSessionsLater(deps, sessionAlerts);
   wireOpenQuestions(deps, about, bringSession);
   app.on('browser-window-focus', () => sessionAlerts.refresh());
   notifications.sweep();

@@ -233,6 +233,20 @@ Their state comes from GitHub through `gh`, one request for each repository: onc
 
 Failed checks and requested changes stay a sign on the row: they do not move the session. **Settings › Features › Show the pull requests of a session** (on) turns the marks off, and then GitHub is not asked. A paired phone does not show them yet.
 
+### Set a session aside until later
+
+A session you cannot go on with now can leave the lists until a date: its menu › **Later…**. Pick in 1 hour, in 3 hours, this evening, tomorrow, next week or a time of your own, and write why, if it helps you. When the session is running, **Stop the session too** stops it as well; it is off, and then the session goes on with what it is doing.
+
+Until then the session is in the last group of each list, **Later**: in the sidebar's Sessions and Projects, in *No project*, in a project's page and in the Session Overview, whatever they are grouped by. Its row says when it comes back, and the tooltip why. A search finds it where it always was.
+
+It comes back:
+
+- **at its date**, with a notification that repeats your reason. When Axiboard was closed at that time, it comes back at the next start;
+- **sooner**, when it asks you something new or has a change for you to review. What it was already asking when you set it aside does not count, and neither does the end of its turn;
+- **when you say so**: its menu › **Bring back now**. **Change when it comes back…** gives it another date.
+
+Opening the session does not bring it back. Nothing is started again: a session you stopped waits for you to resume it. **Settings › Features › Set a session aside until later** (on) turns it off: every session is then in its place, and a date that passes meanwhile is forgotten. A paired phone shows the sessions as always.
+
 ### Notification center
 
 The bell before the gear, on top of the sidebar, opens every notification you got, in a bubble over the sidebar; a click elsewhere closes it. From its button, or from the bell's tooltip, it opens in a window of its own, which stays, remembers its place and can be pinned above the others. It has three boxes:

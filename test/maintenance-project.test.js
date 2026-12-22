@@ -18,6 +18,7 @@ const SETUP = `
   const { SessionIndexer } = require(${file('session-indexer')});
   const { createSetupStore } = require(${file('src/main/agent-setup/store')});
   const { SessionPullRequests } = require(${file('src/main/session-pull-requests')});
+  const { SessionLater } = require(${file('src/main/session-later')});
   const setups = createSetupStore(database);
   const { ChangeLog } = require(${file('src/main/manage/change-log')});
   const changes = new ChangeLog(database);
@@ -82,6 +83,8 @@ const SETUP = `
   const address = number => 'https://github.com/o/shop/pull/' + number;
   for (const [sessionId, number] of [['filed', 1], ['filed', 2], ['other', 1]]) pullRequests.link(sessionId, address(number));
   for (const number of [1, 2]) pullRequests.save(address(number), { state: 'OPEN', title: 'T', isDraft: false, review: null, checks: null }, 1);
+  const later = new SessionLater(database);
+  for (const id of ['filed', 'other']) later.put(id, { until: at(9), note: '' }, false);
   const copies = createHandoffFiles(db.DATA_DIR);
   for (const id of ['filed', 'other', 'loose']) copies.write(id, id);
   const copied = () => fs.readdirSync(path.join(db.DATA_DIR, 'handoffs')).sort();
@@ -111,6 +114,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       assert.equal(count('session_cache'), 1, 'its sessions stay in the lists');
       assert.deepEqual(store.handoffs().map(link => link.sessionId), ['next-2']);
       assert.deepEqual(Object.keys(pullRequests.all()), ['other']);
+      assert.deepEqual(Object.keys(later.all(at(0))), ['other']);
       assert.deepEqual(database.prepare('SELECT url FROM session_pull_request_states').all().map(row => row.url), [address(1)]);
       await indexer.close();
     `)),

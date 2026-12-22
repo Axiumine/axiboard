@@ -711,6 +711,11 @@ contextBridge.exposeInMainWorld('api', {
   onSessionPullRequestsChanged: (callback) => {
     ipcRenderer.on('session-pull-requests-changed', () => callback());
   },
+  getSessionsLater: () => ipcRenderer.invoke('get-sessions-later'),
+  setSessionLater: (sessionId, later) => ipcRenderer.invoke('set-session-later', sessionId, later),
+  onSessionsLaterChanged: (callback) => {
+    ipcRenderer.on('sessions-later-changed', () => callback());
+  },
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),
   getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),

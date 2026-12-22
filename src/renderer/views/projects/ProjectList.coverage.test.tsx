@@ -9,12 +9,12 @@ import { first, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { env: spyBag('ArchivedSection', 'SessionRow', 'archivedSessionsOf', 'chooseProjectIcon', 'findTreeProject', 'launchFromTrack', 'leaveOutOfSearch', 'projectSessionsAll', 'projectsUi', 'searchMatchIds', 'selectSession', 'showContextMenu', 'showNewSessionMenu', 'visibleSessionCount'), model: spyBag('groupSessions', 'otherFolderOpen', 'paneGroupMode', 'sessionsWithoutProject'), render: spyBag('refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'selectProject', 'toggleOtherSessions', 'toggleProjectDrawer'), menus: spyBag('projectMenuItems', 'sessionMenuItems', 'showNewSessionMenu', 'trackMenuItems'), rows: spyBag('map', 'toggleProjectStar') };
+  return { later: { projectPath: 'later', sessions: [] }, env: spyBag('ArchivedSection', 'SessionRow', 'archivedSessionsOf', 'chooseProjectIcon', 'findTreeProject', 'launchFromTrack', 'leaveOutOfSearch', 'projectSessionsAll', 'projectsUi', 'searchMatchIds', 'selectSession', 'showContextMenu', 'showNewSessionMenu', 'visibleSessionCount'), model: spyBag('groupSessions', 'otherFolderOpen', 'paneGroupMode', 'sessionsWithoutProject'), render: spyBag('refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'selectProject', 'toggleOtherSessions', 'toggleProjectDrawer'), menus: spyBag('projectMenuItems', 'sessionMenuItems', 'showNewSessionMenu', 'trackMenuItems'), rows: spyBag('map', 'toggleProjectStar') };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env, standIn: (_name: string, fn: unknown) => fn }));
 vi.mock('./drawers-model', () => ({
-  NO_PROJECT: { id: '' }, PANE_GROUP_LIMIT: 2, groupSessions: bags.model.groupSessions, otherFolderOpen: bags.model.otherFolderOpen,
+  LATER_FOLDER: bags.later, NO_PROJECT: { id: '' }, PANE_GROUP_LIMIT: 2, groupSessions: bags.model.groupSessions, otherFolderOpen: bags.model.otherFolderOpen,
   paneGroupMode: bags.model.paneGroupMode, sessionsWithoutProject: bags.model.sessionsWithoutProject,
 }));
 vi.mock('./drawers-render', () => ({
@@ -179,6 +179,16 @@ describe('OtherSessionsList', () => {
     expect(first(container, '.pane-more').textContent).toBe('+ 1 older');
     expect(env.projectsUi).toMatchObject({ expandedLists: { 'other:/demo/loose': true } });
     expect(bags.render.refreshProjectDrawers).toHaveBeenCalledTimes(1);
+  });
+
+  test('those set aside have a heading that is no folder: no path, and no session to start', () => {
+    model.sessionsWithoutProject.mockReturnValue([{ folder: { projectPath: '/demo/loose' }, sessions: [session('a')] }, { folder: bags.later, sessions: [session('z')] }]);
+    model.otherFolderOpen.mockReturnValue(true);
+    const { container } = render(<OtherSessionsList rev={1} />);
+    const heads = [...container.querySelectorAll<HTMLElement>('.pane-sec--folder')];
+    expect(heads.map(head => [head.querySelector('.pane-sec-title')?.textContent, head.title, head.querySelector('.pane-sec-plus') !== null])).toEqual([
+      ['demo/loose', '/demo/loose', true], ['Later', 'Set aside until later', false],
+    ]);
   });
 });
 

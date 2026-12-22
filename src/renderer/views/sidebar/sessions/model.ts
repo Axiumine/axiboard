@@ -355,7 +355,7 @@ export function sessionStarColor(session: SidebarSession | null | undefined): st
 // ---- lists ----
 
 /** The sessions list of a folder, a worktree or the flat list: buildSessionsList as data. */
-function sessionsList(folderKey: string, kind: SessionsListData['kind'], visible: Item[], older: Item[]): SessionsListData {
+export function sessionsList(folderKey: string, kind: SessionsListData['kind'], visible: Item[], older: Item[]): SessionsListData {
   const olderItems = older.map(item => hydrate(item.element));
   const olderRows = olderItems.flatMap(rowsOf);
   return {
@@ -395,7 +395,7 @@ function staleList(filtered: SidebarSession[]): boolean {
 
 // ---- the model ----
 
-function collectKeys(model: { folders: FolderData[] | null; flat: SessionsListData | null }): { ids: Set<string>; keys: Set<string> } {
+export function collectKeys(model: { folders: FolderData[] | null; flat: SessionsListData | null }): { ids: Set<string>; keys: Set<string> } {
   const ids = new Set<string>();
   const keys = new Set<string>();
   const addList = (list: SessionsListData): void => {

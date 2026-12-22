@@ -16,6 +16,7 @@
 // and footer are drawn once.
 import type { MouseEvent } from 'react';
 import { ContextMeter } from '../../ui/ContextMeter';
+import { LaterMark } from '../../ui/LaterMark';
 import { PullRequestMark } from '../../ui/PullRequestMark';
 import { QuietMark } from '../../ui/QuietMark';
 
@@ -247,6 +248,7 @@ export function OverviewCardFooter({ sessionId }: Readonly<{ sessionId: () => st
       <ContextMeter sessionId={sessionId} />
       <QuietMark sessionId={sessionId} />
       <PullRequestMark sessionId={sessionId} />
+      <LaterMark sessionId={sessionId} />
     </>
   );
 }

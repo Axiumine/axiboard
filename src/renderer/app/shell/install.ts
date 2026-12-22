@@ -41,6 +41,7 @@ import * as tabs from './tabs';
 import * as init from './init';
 import * as statusBar from './status-bar';
 import { followHandoffs } from '../../state/handoffs';
+import { followSessionsLater } from '../../state/session-later';
 import { followSessionPullRequests } from '../../state/session-pull-requests';
 import { followMenuClis } from '../../ui/utils';
 import { offerContinuationWith } from './limit-offer';
@@ -75,6 +76,7 @@ export function bootAppShell(): void {
   const redraw = (): void => { if (app.cachedAllProjects.length) sidebarControls.refreshSidebar(); };
   step('handoffs', () => followHandoffs(redraw));
   step('session-pull-requests', () => followSessionPullRequests(redraw));
+  step('sessions-later', () => followSessionsLater(redraw));
 }
 
 export function installAppShell(): void {

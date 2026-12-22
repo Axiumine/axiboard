@@ -23,6 +23,8 @@ export interface AlertSettings extends NotificationSettings {
   notifyQuietMinutes: number;
   /** Features tab: how long a session at work has been quiet; on unless false. */
   quietSessions?: boolean;
+  /** Features tab: a session can be set aside until later; on unless false. */
+  sessionLater?: boolean;
   /** Features tab: the warning about a project's agent setup; on unless false. */
   warnAgentSetup?: boolean;
   /** Settings › Features: the notification center lists the questions that wait. */
@@ -66,7 +68,7 @@ export interface AlertWiringDeps {
     /** Every one that has a terminal. */
     all: () => Iterable<[string, LiveSession & QuietSession], unknown, unknown>;
     /** What is known of it: while it runs, from its transcript, and from what the user set. */
-    live: (sessionId: string) => { _cliTitle?: string | null; projectPath?: string | null } | null | undefined;
+    live: (sessionId: string) => (Pick<QuietSession, '_titleAttention' | '_needsAttention'> & { _cliTitle?: string | null; projectPath?: string | null }) | null | undefined;
     row: (sessionId: string) => (TranscriptRow & ListedSession) | null | undefined;
     meta: (sessionId: string) => { name?: string | null; projectId?: string | null; archived?: number | null } | null | undefined;
   };

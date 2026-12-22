@@ -21,6 +21,7 @@ import { terminalFolders } from './terminal-folders';
 import { vcsMenuItems } from './vcs-menu';
 import type { LaunchTarget, PProject, PSession, PTrack } from './types';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
+import { laterMenuItems } from '../sidebar/later-menu';
 import { pullRequestMenuItems } from '../sidebar/pull-request-menu';
 
 /**
@@ -302,6 +303,7 @@ export function sessionMenuItems(session: PSession): MenuItem[] {
   const all: MenuEntry[] = [
     ...sessionActions,
     ...pullRequestMenuItems(session),
+    ...laterMenuItems(session, running),
     sessionActions.length && launchItems.length ? { sep: true } : null,
     ...launchItems,
     (sessionActions.length || launchItems.length) && moveItems.length ? { sep: true } : null,

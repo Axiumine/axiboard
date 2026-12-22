@@ -803,6 +803,16 @@
           "args": []
         },
         {
+          "method": "onSessionsLaterChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionsLater",
+          "args": []
+        },
+        {
           "method": "onNotificationsChanged",
           "args": [
             "[fn]"

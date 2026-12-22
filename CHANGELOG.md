@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Changes it made**, in the menu of a session that changed something with those tools, shows each change with the values before and after, and undoes it.
 - Sessions can show you a file at a line beside their terminal, a tab of a project or another session (`open_in_axiboard`), only while you are looking at the session that asks.
 - The pull requests of a session, on its row and its card, with their state on GitHub: Claude Code's are found by themselves, others are linked from the session's menu. “Next step”, a new grouping of the Session Overview and of the projects' sessions, tells what needs you, what works, what is in review and what is done (Settings › Features › Show the pull requests of a session).
+- A session can be set aside until later, from its menu: it leaves the lists for a group at their end, and comes back at the date you pick with a notification, or sooner when it asks you something. Stopping it too is up to you. Settings › Features turns it off.
 - Cmd/Ctrl+F finds in the diffs shown as text, in the Git tab and in a pull request.
 
 ### Changed

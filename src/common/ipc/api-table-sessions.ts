@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The members of window.api about what sessions do besides their terminals: what they changed, what they continue and their pull
-// requests. Part of API_TABLE (api-table.ts), in a file of its own.
+// The members of window.api about what sessions do besides their terminals: what they changed, what they continue, their pull
+// requests and until when they are set aside. Part of API_TABLE (api-table.ts), in a file of its own.
 
 export const SESSIONS_TABLE = {
   // What sessions change and show with their tools (src/main/ipc/session-changes.ts, src/common/ipc/session-changes-api.d.ts).
@@ -20,4 +20,8 @@ export const SESSIONS_TABLE = {
   linkPullRequest: { kind: 'invoke', channel: 'link-pull-request', args: ['sessionId', 'address'] },
   unlinkPullRequest: { kind: 'invoke', channel: 'unlink-pull-request', args: ['sessionId', 'url'] },
   onSessionPullRequestsChanged: { kind: 'on', channel: 'session-pull-requests-changed', args: [] },
+  // The sessions set aside until later (src/main/app/session-later-wiring.ts, src/common/ipc/session-later-api.d.ts).
+  getSessionsLater: { kind: 'invoke', channel: 'get-sessions-later', args: [] },
+  setSessionLater: { kind: 'invoke', channel: 'set-session-later', args: ['sessionId', 'later'] },
+  onSessionsLaterChanged: { kind: 'on', channel: 'sessions-later-changed', args: [] },
 } as const;

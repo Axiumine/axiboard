@@ -42,7 +42,7 @@ async function deleteActions(db: Database.Database, { sessionId, before = EVER }
 /** Deletes all there is of the sessions that were given up. */
 export async function forgetGone(db: Database.Database, rest: Rest): Promise<void> {
   const next = db.prepare<[], { sessionId: string }>('SELECT sessionId FROM activity_gone LIMIT 1');
-  const others = ['activity_usage', 'activity_files', 'activity_sessions', 'activity_gone'].map(table => db.prepare<[string]>(`DELETE FROM ${table} WHERE sessionId = ?`));
+  const others = ['activity_agents', 'activity_usage', 'activity_files', 'activity_sessions', 'activity_gone'].map(table => db.prepare<[string]>(`DELETE FROM ${table} WHERE sessionId = ?`));
   // The cursors go with the last actions: a transcript with none is read again from its start, if a project takes its session back.
   const finish = db.transaction((sessionId: string) => { for (const table of others) table.run(sessionId); });
   for (let gone = next.get(); gone; gone = next.get()) {
@@ -77,8 +77,12 @@ export async function forgetBefore(db: Database.Database, { sessionIds, before }
   const files = db.prepare<[string], { id: number; path: string }>('SELECT id, path FROM activity_files WHERE sessionId = ?');
   const dropFile = db.prepare<[number]>('DELETE FROM activity_files WHERE id = ?');
   const day = dayOf(before);
+  // A subagent goes with its last action.
+  const agents = db.prepare<[string]>(`DELETE FROM activity_agents WHERE sessionId = ? AND NOT EXISTS (
+    SELECT 1 FROM activity_actions a WHERE a.sessionId = activity_agents.sessionId AND a.agent = activity_agents.agent)`);
   const finish = db.transaction((sessionId: string) => {
     usage.run(sessionId, day);
+    agents.run(sessionId);
     if (session.run(sessionId, before).changes === 0) {
       later.run(before, sessionId, before);
       return;

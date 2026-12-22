@@ -62,6 +62,8 @@ const global: GlobalSettingsInfo = {
     notifyAttention: true,
     notifyFinished: true,
     notifyAgents: true,
+    agentTextComputer: true,
+    agentTextPhone: true,
     notificationsNumber: true,
     notificationsArchiveDays: 0,
     notificationsDeleteDays: 0,
@@ -147,7 +149,7 @@ describe('settingsEntries', () => {
       ['agentSessionsGuard', 'Hold dangerous commands in Claude sessions started by sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsForbid', 'Commands to hold (one regular expression per line; empty for the built-in list)', 'Agents › Sessions started by sessions'],
     ]);
-    expect(rows.find((e) => e.id === 'agentSessionsGuard')?.description).toBe('Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
+    expect(rows.find((e) => e.id === 'agentSessionsGuard')?.description).toBe('Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
     expect(rows.find((e) => e.id === 'agentSessions')?.description).toBe('Sessions get Axiboard\'s tools to start sessions in your projects, read them and message them.');
     expect(rows.find((e) => e.id === 'agentSessionsMaxChildren')?.description).toBe('Counts every session it has started, including those that have ended.');
     expect(rows.find((e) => e.id === 'agentSessionsMaxDepth')?.description).toBe('With 1, a session started by another session cannot start more.');

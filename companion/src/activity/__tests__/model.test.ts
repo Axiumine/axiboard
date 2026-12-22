@@ -146,8 +146,16 @@ describe('an action', () => {
 
   it('names the tool of an MCP server as the desktop does, leaves out a target that is not there and says which subagent did it', () => {
     const row = actionRow(action({ tool: 'mcp__demo__read_it', target: '', agent: 'reviewer', state: 'error', durationMs: 20 }));
-    expect(row).toEqual(expect.objectContaining({ tool: 'demo: read_it', target: '', agent: 'reviewer' }));
+    expect(row).toEqual(expect.objectContaining({ tool: 'demo: read_it', target: '', agent: 'subagent reviewer' }));
     expect(row.label).toBe('14:03:09 demo: read_it, failed, 20 ms, by subagent reviewer');
+  });
+
+  it('marks a subagent by its type, and by its id while the type is not known', () => {
+    const typed = actionRow(action({ agent: 'a1', subagent: { type: 'Explore', task: 'Find the parser', model: null } }));
+    expect(typed.agent).toBe('Explore');
+    expect(typed.label).toMatch(/, by subagent Explore$/);
+    expect(actionRow(action({ agent: 'a1', subagent: { type: null, task: 'x', model: null } })).agent).toBe('subagent a1');
+    expect(actionRow(action()).agent).toBeNull();
   });
 
   it('has no hour or day for a time that is not one', () => {
@@ -175,6 +183,13 @@ describe('the pages of actions', () => {
   it('ask for a session from its first action, only the errors when wanted, and the next page after an action', () => {
     expect(timelineSearch('s1', false)).toEqual({ sessionId: 's1', limit: 50 });
     expect(timelineSearch('s1', true, 9)).toEqual({ sessionId: 's1', limit: 50, state: 'error', after: 9 });
+  });
+
+  it('ask for one agent only when one is picked, so a computer that cannot search by agent is never sent the field', () => {
+    expect(timelineSearch('s1', false, undefined, 'Explore')).toEqual({ sessionId: 's1', limit: 50, agentType: 'Explore' });
+    expect(timelineSearch('s1', false, undefined, '')).toEqual({ sessionId: 's1', limit: 50 });
+    expect(actionSearch({ text: '', errorsOnly: false, agent: ':main' })).toEqual({ limit: 50, agentType: ':main' });
+    expect(actionSearch({ text: '', errorsOnly: false, agent: '' })).toEqual({ limit: 50 });
   });
 
   it('ask for a search with its words trimmed and cut, its errors and its period, and leave out what is not given', () => {

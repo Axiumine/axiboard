@@ -54,7 +54,7 @@ export interface LaunchArgsInput {
   sessionId: string;
   isNew: boolean;
   options?: LaunchOptions | null;
-  /** Claude only: the --settings object of a session another one started (launched-settings.js). */
+  /** Claude only: the --settings of a session another one started, an object or the path of its file (launched-settings.js). */
   settings?: unknown;
 }
 

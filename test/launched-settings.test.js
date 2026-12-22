@@ -44,9 +44,19 @@ function ask(command, input) {
 }
 const bash = command => JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
 
-test("the guard's hook: Bash commands go to agent-guard.js, with this program as Node and the rules file", () => {
-  const hooks = guardHooks('/Users/demo/data/session-mcp/forbid.txt', '/Applications/Demo.app/Contents/MacOS/Demo');
-  assert.deepEqual(hooks, { PreToolUse: [{ matcher: 'Bash', hooks: [{
+test("the guard's hook on Windows is PowerShell's, with the paths in single quotes and the event piped in", () => {
+  const hooks = guardHooks("C:\\data\\O'Brien\u2019s\\forbid.txt", 'C:\\Program Files\\Demo $1\\Demo.exe', 'win32');
+  assert.deepEqual(hooks, { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{
+    type: 'command',
+    shell: 'powershell',
+    command: `$env:ELECTRON_RUN_AS_NODE='1'; $input | & 'C:\\Program Files\\Demo $1\\Demo.exe' '${GUARD.replaceAll("'", "''")}' `
+      + "'C:\\data\\O''Brien\u2019\u2019s\\forbid.txt' | Write-Output; exit $LASTEXITCODE",
+  }] }] });
+});
+
+test("the guard's hook: Bash and PowerShell commands go to agent-guard.js, with this program as Node and the rules file", () => {
+  const hooks = guardHooks('/Users/demo/data/session-mcp/forbid.txt', '/Applications/Demo.app/Contents/MacOS/Demo', 'darwin');
+  assert.deepEqual(hooks, { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{
     type: 'command',
     command: `ELECTRON_RUN_AS_NODE=1 "/Applications/Demo.app/Contents/MacOS/Demo" "${GUARD}" "/Users/demo/data/session-mcp/forbid.txt"`,
   }] }] });
@@ -58,7 +68,7 @@ test('the hook runs in the shell with any folder name, and holds what the rules 
   const file = path.join(dir, 'forbid.txt');
   writeGuardRules(file, 'example +command');
   // This test's own Node in place of the app; the variable makes no difference to it.
-  const { command } = guardHooks(file, process.execPath).PreToolUse[0].hooks[0];
+  const { command } = guardHooks(file, process.execPath, 'linux').PreToolUse[0].hooks[0];
   const held = JSON.parse(ask(command, bash('example command')));
   assert.equal(held.hookSpecificOutput.permissionDecision, 'deny');
   assert.equal(held.hookSpecificOutput.permissionDecisionReason, 'Axiboard holds this command in sessions started by sessions: example +command');
@@ -102,4 +112,28 @@ test('a change of the rules reaches a rules file already there, and makes none',
   assert.equal(fs.readFileSync(file, 'utf8'), 'git +clean');
   followGuardRules(file, '');
   assert.equal(fs.readFileSync(file, 'utf8'), DEFAULT_RULES);
+});
+
+// --- What --settings is given ---
+
+const { settingsArgument } = require(srcPaths.file('launched-settings'));
+const { removeSessionMcpFiles } = require(srcPaths.file('session-mcp-config'));
+
+test('off Windows --settings is given the object itself, and no file is made', (t) => {
+  const dir = tempDir(t);
+  const settings = { hooks: guardHooks(path.join(dir, 'forbid.txt'), 'demo', 'linux') };
+  for (const platform of ['darwin', 'linux']) assert.equal(settingsArgument(path.join(dir, 'forbid.txt'), settings, platform), settings);
+  assert.deepEqual(fs.readdirSync(dir), []);
+});
+
+test('on Windows --settings is given a file beside the rules, which the clean-up of the sessions leaves', (t) => {
+  const dir = path.join(tempDir(t), 'session-mcp');
+  const rules = path.join(dir, 'forbid.txt');
+  const settings = { hooks: guardHooks(rules, 'C:\\Demo\\Demo.exe', 'win32') };
+  const file = settingsArgument(rules, settings, 'win32');
+  assert.equal(path.dirname(file), dir);
+  assert.doesNotMatch(file, /[|&<>^%"]/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), settings);
+  removeSessionMcpFiles(dir, []);
+  assert.equal(fs.existsSync(file), true, 'a running session still has it');
 });

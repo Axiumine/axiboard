@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Search in the actions: by text, by tool, only the errors; the newest first, a hundred at a time. What is typed waits a moment
+// Search in the actions: by text, by tool, by agent, only the errors; the newest first, a hundred at a time. What is typed waits a moment
 // before it is asked, so typing is never held up. A signal that was pressed is a filter as the others are, named over the list until it
 // is taken away. A result is a way into the timeline of its session, and into the conversation where it happened.
 import { useEffect, useRef, useState } from 'react';
@@ -8,6 +8,7 @@ import type { ReactElement } from 'react';
 import { signalName, toolLabel } from '../../../../shared/src/activity-text';
 import type { ActivityAction, ActivitySession, ActivityTool } from '../../../../shared/src/activity-types';
 import { ActionList } from './ActionList';
+import { AgentFilter } from './AgentFilter';
 import { NO_FILTER, isFiltering, searchOf } from './filter';
 import type { ActionFilter } from './filter';
 import { openConversation } from './openers';
@@ -77,6 +78,7 @@ export function SearchSection({ projectId, tools, sessions, filter, onFilter, si
             <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => onFilter({ ...filter, signal: null })}>Show every action</button>
           </div>
         ) : null}
+        <AgentFilter agents={pages.agents} value={filter.agent} onChange={agent => onFilter({ ...filter, agent })} />
         <ActionList pages={pages} sessionOf={sessionOf} onShow={({ sessionId, callId, at }) => openConversation(sessionId, titleOf(sessionId), { id: callId, at })} empty={isFiltering(filter) ? 'No action matches.' : 'No action in this period.'} />
       </div>
     </section>

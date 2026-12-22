@@ -143,9 +143,13 @@ export class ActivityService {
 
   search(projectId: string, search: ActivitySearch): ActivityPage {
     const known = this.sessionsOf(projectId);
-    const page = this.queries.search(known.map(({ sessionId }) => sessionId), search);
+    const ids = known.map(({ sessionId }) => sessionId);
+    const page = this.queries.search(ids, search);
+    // With a first page only: the next ones are of the same sessions and times.
+    const { after, sessionId } = search;
+    const agents = after === undefined ? { agents: this.queries.agents(rangeOf(sessionId === undefined ? ids : ids.filter(id => id === sessionId), search)) } : {};
     const found = new Set(page.actions.map(({ sessionId }) => sessionId));
-    return { ...page, titles: Object.fromEntries(known.filter(({ sessionId }) => found.has(sessionId)).map(session => [session.sessionId, this.titleOf(session)])) };
+    return { ...page, ...agents, titles: Object.fromEntries(known.filter(({ sessionId }) => found.has(sessionId)).map(session => [session.sessionId, this.titleOf(session)])) };
   }
 
   // --- The reviews of the harness ---

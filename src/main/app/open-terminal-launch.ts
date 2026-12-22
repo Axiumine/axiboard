@@ -144,6 +144,7 @@ export interface GuardRulesDeps {
   launchedClaudeSettings(hooks?: unknown): unknown;
   writeGuardRules(file: string, forbid: unknown): void;
   guardHooks(rulesFile: string): unknown;
+  settingsArgument: (rulesFile: string, settings: unknown) => unknown;
   followGuardRules(file: string, forbid: unknown): void;
   log: Log;
 }
@@ -162,7 +163,7 @@ export function createGuardRules(get: () => GuardRulesDeps) {
    * with its rules written first. null for any other, or with the guard off.
    */
   function launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string | null): unknown {
-    const { effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, log } = get();
+    const { effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, log } = get();
     if (!sessionOptions?.launch || harnessId !== 'claude') return null;
     const { agentSessionsGuard, agentSessionsForbid } = effectiveSettings(projectPath);
     if (!agentSessionsGuard) return launchedClaudeSettings();
@@ -173,7 +174,13 @@ export function createGuardRules(get: () => GuardRulesDeps) {
       // The hook then reads the rules written before, or holds every command without any.
       log.error('[session-control] could not write the command rules', err);
     }
-    return launchedClaudeSettings(guardHooks(file));
+    const settings = launchedClaudeSettings(guardHooks(file));
+    try {
+      return settingsArgument(file, settings);
+    } catch (err) {
+      log.error('[session-control] could not write the settings file', err);
+      return settings;
+    }
   }
 
   /** A change of the rules reaches the sessions the guard already checks. */

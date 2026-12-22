@@ -183,6 +183,14 @@ function sendEvent(log: Logger, client: Client, event: string, args: unknown[]):
   }
 }
 
+/**
+ * An event as phones may have it: without the words of a CLI's raw notice, whose secrets nobody masked. Phones say what the
+ * session's alert holds (session-alerts.ts), which is masked and which the user can turn off.
+ */
+function forPhones(event: string, args: unknown[]): unknown[] {
+  return event === 'terminal-notification' ? [args[0], '', ...args.slice(2)] : args;
+}
+
 /** The path and the access key an upgrade request asks for, or null when its address is not an address ("//", "///"). */
 function upgradeTarget(address: string | undefined): { pathname: string; key: string | null } | null {
   try {
@@ -423,11 +431,11 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
     sendEvent(log, client, 'projects-changed', [reason]);
   }
 
-  /** A broadcast.js destination: forward the events a phone receives. */
+  /** A broadcast.js destination: forward the events a phone receives, each as phones may have it. */
   function eventSink(channel: string, args: unknown[]): void {
     if (!api.forwardsEvent(channel)) return;
     for (const client of clients) {
-      if (channel !== 'projects-changed') { sendEvent(log, client, channel, args); continue; }
+      if (channel !== 'projects-changed') { sendEvent(log, client, channel, forPhones(channel, args)); continue; }
       // A 'project' change outranks a 'sessions' one.
       client.pendingProjectsReason = client.pendingProjectsReason === 'project' || args[0] === 'project' ? 'project' : 'sessions';
       if (client.projectsTimer) continue;

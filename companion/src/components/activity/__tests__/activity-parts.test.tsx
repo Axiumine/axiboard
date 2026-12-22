@@ -185,7 +185,7 @@ describe('the sessions and their timeline', () => {
     mockPages = [{ actions: [action({ id: 1 }), action({ id: 2, tool: 'Edit', target: 'src/a.ts', state: 'error', agent: 'reviewer', durationMs: 30 })], more: false }];
     const all = texts(await show(<ActivitySessionsView project={project()} overview={sessions()} openId="s1" onOpen={() => {}} />));
     expect(all).toEqual(expect.arrayContaining(['Fix the importer', 'Timeline', 'Bash', 'npm test', 'Edit', 'src/a.ts', '✓', '✗', 'subagent reviewer']));
-    expect(mockTimelineCalls.at(-1)).toEqual(['p1', 's1', false]);
+    expect(mockTimelineCalls.at(-1)).toEqual(['p1', 's1', false, '']);
   });
 
   it('ask for only the errors when the switch is on, and say so when there are none', async () => {
@@ -193,7 +193,7 @@ describe('the sessions and their timeline', () => {
     const renderer = await show(<ActivitySessionsView project={project()} overview={sessions()} openId="s1" onOpen={() => {}} />);
     expect(texts(renderer)).toContain('No action was read for this session.');
     await pressText(renderer, 'Only the errors');
-    expect(mockTimelineCalls.at(-1)).toEqual(['p1', 's1', true]);
+    expect(mockTimelineCalls.at(-1)).toEqual(['p1', 's1', true, '']);
     expect(texts(renderer)).toContain('No action of this session failed.');
   });
 
@@ -231,7 +231,7 @@ describe('the search in the actions', () => {
     const opened: string[] = [];
     const renderer = await show(<ActivitySearchView signal={null} onSignal={mockOnSignal} project={project()} period="30" overview={overview()} onOpen={(id) => opened.push(id)} />);
     expect(texts(renderer).join('\n')).toMatch(/Fix the importer/);
-    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: false, signal: null, period: '30', enabled: true }]);
+    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: false, agent: '', signal: null, period: '30', enabled: true }]);
     await pressText(renderer, 'git push');
     expect(opened).toEqual(['s1']);
     await pressText(renderer, 'Show more');
@@ -243,7 +243,7 @@ describe('the search in the actions', () => {
     const renderer = await show(<ActivitySearchView signal={null} onSignal={mockOnSignal} project={project()} period="7" overview={undefined} onOpen={() => {}} />);
     expect(texts(renderer)).toContain('No action was read in this period.');
     await pressText(renderer, 'Only the errors');
-    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: true, signal: null, period: '7', enabled: true }]);
+    expect(mockSearchCalls.at(-1)).toEqual(['p1', { text: '', errorsOnly: true, agent: '', signal: null, period: '7', enabled: true }]);
     expect(texts(renderer)).toContain('No action matches.');
   });
 

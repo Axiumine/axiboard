@@ -11,12 +11,14 @@ const os = require('node:os');
 const path = require('node:path');
 const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
+const hgFixtures = require('../testing/hg-fixtures');
 
 const { AgentSetup, GAP_MS } = require(paths.file('agent-setup/service'));
 const { listedFiles, ownWrite, ownWriteAsync, setOwnWriteWatch } = require(paths.file('agent-setup/own-writes'));
 const { savePanelFile } = require(paths.file('panel-save'));
 const { saveProjectFile } = require(paths.file('remote-files'));
 const git = require(paths.file('git'));
+const hgEdit = require(paths.file('hg-edit'));
 const projectSearch = require(paths.file('project-search'));
 const { writeFileEdits } = require(paths.file('lsp/apply-edits'));
 const { UntitledWindows } = require(paths.file('src/main/app/untitled-window.ts'));
@@ -83,6 +85,13 @@ test('a save of the Git tab\'s editor is not warned of', async (t) => {
   const h = harness(t);
   await git.run(['init', '-q'], h.root);
   assert.equal((await git.saveEditedFile(h.root, 'local.sh', 'echo of the editor\n')).ok, true);
+  quietThenWarned(h);
+});
+
+test('a save of the Mercurial tab\'s editor is not warned of', { skip: hgFixtures.skip }, async (t) => {
+  const h = harness(t);
+  hgFixtures.hg(h.root, ['init']);
+  assert.equal((await hgEdit.saveEditedFile(h.root, 'local.sh', 'echo of the editor\n')).ok, true);
   quietThenWarned(h);
 });
 

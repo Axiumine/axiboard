@@ -27,6 +27,7 @@ import { messageWindowsOf, messageWindowColumns } from '../message-windows';
 import { entriesWithQuestion } from './opencode-question';
 import { toolCall } from './opencode-tool-names';
 import { decodeField, statusFields } from './status-record';
+import { newSessionId } from './opencode-session-id';
 import type { Harness, LaunchArgsInput, PendingLaunch, TitleState, EntriesSince, SessionRow } from './types'; import { fieldOf, fieldsIn, isList } from '../../common/unknown-values';
 
 // --- Local types ---
@@ -528,6 +529,16 @@ function readMessagesSince(sessionId: string | undefined, cursor: number): { mes
   return { messages: ready, cursor: next, reset };
 }
 
+/** How many of the last answers are looked at for one that counted tokens: the newest may be only begun. */
+const CONTEXT_ROWS = 8;
+
+/** The last answers and compactions of a session, the newest first (context-usage-read.ts). */
+function readContextMessages(sessionId: string | undefined): { type: string; data: unknown }[] {
+  return all<{ type: string; data: unknown }>(`SELECT type, data FROM session_message
+    WHERE session_id = ? AND type IN ('assistant', 'compaction') ORDER BY seq DESC LIMIT ?`, sessionId, CONTEXT_ROWS)
+    .map(r => ({ type: r.type, data: parseData(r.data) }));
+}
+
 // --- Activity signalling ---
 //
 // OpenCode's terminal title says nothing about activity: it is "OpenCode", or
@@ -614,23 +625,6 @@ function statusId(sessionId: unknown): string | null {
 // is re-keyed when the row appears, through the same path as a Codex launch,
 // with the chosen id as the tag to match.
 
-const ID_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-let lastIdMs = 0;
-let idCounter = 0;
-
-/**
- * A session id the way OpenCode makes them (packages/schema/src/identifier.ts):
- * 'ses_', twelve hex digits of time that count down, so newer ids sort first,
- * and fourteen random base62 characters.
- */
-function newSessionId(now = Date.now()): string {
-  if (now !== lastIdMs) { lastIdMs = now; idCounter = 0; }
-  idCounter++;
-  const time = (~(BigInt(now) * 0x1000n + BigInt(idCounter))) & 0xffffffffffffn;
-  const bytes = (require('crypto') as typeof import('crypto')).randomBytes(14);
-  return 'ses_' + time.toString(16).padStart(12, '0') + Array.from(bytes, b => ID_CHARS[b % 62]).join('');
-}
-
 /** Only a new session has to wait for its row; a resume already has its id. */
 function needsIdDetection({ isNew }: PendingLaunch): boolean {
   return !!isNew;
@@ -703,7 +697,7 @@ const harness = {
   listFolders, folderPath, folderForProject, deriveProjectPath,
   listTranscripts, sessionIdFromPath, transcriptPath,
   folderExists, folderStamp, listSessionStamps, sessionStamp,
-  readSessionFile, toViewerEntries, readEntriesSince, readMessagesSince, childSessionIds,
+  readSessionFile, toViewerEntries, readEntriesSince, readMessagesSince, readContextMessages, childSessionIds,
 };
 
 // Checked against the interface without the excess-property check: each

@@ -54,7 +54,7 @@ type Change = (field: SettingsField, raw: FieldInput, options?: { id?: string; s
 type ControlProps = { field: SettingsField; info: GlobalSettingsInfo; pending: Record<string, FieldInput>; notes: Record<string, Note>; change: Change };
 
 /**
- * Settings' Application, Notifications, Agents and Editor tabs: the paired computer's global
+ * Settings' Application, Notifications, Features, Agents and Editor tabs: the paired computer's global
  * settings, in the desktop panel's sections and order, each saved as it
  * changes (a switch or a choice when tapped, a text when its editing ends).
  * A refused value says why under its field, which shows the saved value

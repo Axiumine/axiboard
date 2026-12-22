@@ -409,6 +409,9 @@ contextBridge.exposeInMainWorld('api', {
   },  onCliSubagentState: (callback) => {
     ipcRenderer.on('cli-subagent-state', (_event, sessionId, running) => callback(sessionId, running));
   },
+  onSessionContext: (callback) => {
+    ipcRenderer.on('session-context', (_event, sessionId, context) => callback(sessionId, context));
+  },
 
   onSessionForked: (callback) => {
     ipcRenderer.on('session-forked', (_event, oldId, newId) => callback(oldId, newId));

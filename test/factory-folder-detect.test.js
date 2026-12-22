@@ -83,12 +83,12 @@ test('a folder is resolved from what is set and, where nothing is, from the repo
   const asked = [];
   const baseOf = async (asking) => { asked.push(asking); return 'master'; };
   assert.deepEqual(await resolveFolder(dir, undefined, baseOf), {
-    path: dir, baseBranch: 'master', baseAuto: true, checkCommand: 'go test ./...', checkAuto: true, submodules: true, builtInPaths: builtInProtectedPaths(),
+    path: dir, baseBranch: 'master', baseAuto: true, checkCommand: 'go test ./...', checkAuto: true, submodules: true, builtInPaths: builtInProtectedPaths(), reviewSwitches: true,
   });
   assert.deepEqual(asked, [dir]);
   const set = { ...defaultFolderSettings(), baseBranch: 'develop', checkCommand: 'make ci' };
   assert.deepEqual(await resolveFolder(dir, set, baseOf), {
-    path: dir, baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: true, builtInPaths: builtInProtectedPaths(),
+    path: dir, baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: true, builtInPaths: builtInProtectedPaths(), reviewSwitches: true,
   });
   assert.deepEqual(asked, [dir], 'a base branch that is set is not looked for');
   const partial = await resolveFolder(folder(), { checkCommand: 'npm test' }, baseOf);

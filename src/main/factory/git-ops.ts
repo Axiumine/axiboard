@@ -30,6 +30,12 @@ export interface PackageChanges {
   sharedRef: boolean;
 }
 
+interface DiffOptions {
+  maxBytes: number;
+  /** Paths left out of the diff, from the root of the repository. */
+  without?: string[];
+}
+
 type MergeResult = { ok: true } | { ok: false; conflict: string };
 
 /** What a package.json pulls in: the four maps, and the fields that force a version of anything below them. */
@@ -193,9 +199,10 @@ async function initSubmodules(git: Git, dir: string): Promise<void> {
   await must(git, ['submodule', 'update', '--init', '--recursive'], dir);
 }
 
-/** The diff of the branch against its base, cut at `maxBytes` with a last line that says so. */
-async function diff(git: Git, dir: string, baseRef: string, maxBytes: number): Promise<string> {
-  const full = Buffer.from(await must(git, ['diff', SHOW_SUBMODULES, `${baseRef}...HEAD`], dir));
+/** The diff of the branch against its base, without the paths of `without`, cut at `maxBytes` with a last line that says so. */
+async function diff(git: Git, dir: string, baseRef: string, { maxBytes, without = [] }: DiffOptions): Promise<string> {
+  const left = without.length === 0 ? [] : ['--', ...without.map((file) => `:(top,exclude,literal)${file}`)];
+  const full = Buffer.from(await must(git, ['diff', SHOW_SUBMODULES, `${baseRef}...HEAD`, ...left], dir));
   if (full.length <= maxBytes) return full.toString();
   return `${full.subarray(0, maxBytes).toString()}\n[diff cut at ${maxBytes} bytes]\n`;
 }
@@ -223,7 +230,7 @@ function createGitOps(git: Git) {
     removeWorktree: (repoDir: string, path: string, { deleteBranch }: { deleteBranch?: string } = {}) => removeWorktree(git, repoDir, path, deleteBranch),
     head: async (dir: string): Promise<string> => (await must(git, ['rev-parse', 'HEAD'], dir)).trim(),
     changes: async (dir: string, baseRef: string): Promise<FileChange[]> => parseNameStatus(await must(git, ['diff', '--name-status', '-z', SHOW_SUBMODULES, `${baseRef}...HEAD`], dir)),
-    diff: (dir: string, baseRef: string, maxBytes: number) => diff(git, dir, baseRef, maxBytes),
+    diff: (dir: string, baseRef: string, options: DiffOptions) => diff(git, dir, baseRef, options),
     commitMessages: (dir: string, baseRef: string) => commitMessages(git, dir, baseRef),
     isClean: async (dir: string): Promise<boolean> => (await must(git, ['status', '--porcelain'], dir)).trim() === '',
     push: async (dir: string, branch: string): Promise<void> => { await must(git, ['push', '-u', 'origin', branch], dir); },

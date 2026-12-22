@@ -9,6 +9,7 @@ import type { HelpersEnv } from './env';
 import type { HoverPreview } from './hover-preview';
 import type { SessionLaunches } from './session-launches';
 import { bumpSessionRowStatus, createSessionRowViews, isReactOwned, paneStarColors } from './session-row';
+import { setSessionContext } from '../../state/session-context';
 import type { RowHelpers } from './session-row';
 import type { PProject, PSession } from './types';
 import { first } from '../../../../testing/must';
@@ -66,6 +67,16 @@ function setup(envExtra: Record<string, unknown> = {}) {
 beforeEach(() => { document.body.innerHTML = ''; });
 
 describe('what a row shows', () => {
+  test('the context of the session ends the meta line, and only while it is known', () => {
+    const s = setup();
+    const { container } = render(<s.views.SessionRow project={project()} session={session()} />);
+    expect(container.querySelector('.context-meter')).toBeNull();
+    act(() => setSessionContext(session().sessionId, { tokens: 3000, window: null }));
+    expect(container.querySelector('.pane-meta')?.lastElementChild?.textContent).toBe('3k ctx');
+    act(() => setSessionContext(session().sessionId, null));
+    expect(container.querySelector('.context-meter')).toBeNull();
+  });
+
   test('a plain row: title, state dot, track tag, launch chip, CLI mark, date, no message count', () => {
     const s = setup();
     const { container } = render(<s.views.SessionRow project={project()} session={session()} />);

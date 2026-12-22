@@ -10,7 +10,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createRemoteAccessRun } from './remote-access-run';
-import { appSecrets } from './app/app-secrets';
+import { appSecrets } from './app/app-secrets'; import { watchContextUsage } from './context-usage';
 import { isList, isObject, messageIn, reasonOf, saidBy, present } from '../common/unknown-values';
 import { createOpenedIndex } from './opened-files-index';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
@@ -42,7 +42,7 @@ const { createRemoteServer, reachableAddresses, pairingLink } = require('./remot
 const webPage: WebPagesSetup & typeof import('./web-page') = require('./web-page');
 const { createRemoteTunnels }: TunnelsModule = require('./remote-tunnels'); const { sessionStates }: StatesModule = require('./session-states');
 const { subagentsDirFor, subagentsRunning } = require('./subagent-activity') as typeof import('./subagent-activity');
-const transcripts = (require('./transcript-reads') as typeof import('./transcript-reads')).createTranscriptReads();
+const transcripts = (require('./transcript-reads') as typeof import('./transcript-reads')).createTranscriptReads(); watchContextUsage(addSink, () => ({ activeSessions, getCachedSession, getSetting, transcripts, emit, log }));
 const { sideQuestionReader } = require('./side-questions') as typeof import('./side-questions'); import { ANSWERS_FILE_NAME } from './side-answers';
 const { createPromptImprover } = require('./prompt-improver') as typeof import('./prompt-improver'); import { runThroughShell } from './shell-run';
 const { createPromptImproverWindows } = require('./prompt-improver-windows') as typeof import('./prompt-improver-windows');

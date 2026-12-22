@@ -83,12 +83,12 @@ const FIRST_WINDOW_BYTES = 256 * 1024;
 
 /**
  * Asks `enough` about the entries at the end of a transcript: the last window's
- * worth, then four times more, until it has an answer, or the window is the
- * whole file and `whole` answers. With `unterminated` the text after the last
+ * worth, then four times more, until it has an answer (`bytes` is the size of
+ * the window asked about), or the window is the whole file and `whole` answers. With `unterminated` the text after the last
  * newline counts as a line, as when a transcript is read whole to its end;
  * without it, as when it is read from a cursor, it waits for its newline.
  */
-export async function readFromEnd<T>(filePath: string, enough: (entries: unknown[]) => T | undefined, whole: (entries: unknown[]) => T, unterminated: boolean): Promise<T> {
+export async function readFromEnd<T>(filePath: string, enough: (entries: unknown[], bytes: number) => T | undefined, whole: (entries: unknown[]) => T, unterminated: boolean): Promise<T> {
   const handle = await fs.promises.open(filePath, 'r');
   try {
     const { size } = await handle.stat();
@@ -98,7 +98,7 @@ export async function readFromEnd<T>(filePath: string, enough: (entries: unknown
       // what is left is whole lines.
       const { entries } = await parseLines(handle, Math.max(0, from - 1), size, { skipFirst: from > 0, unterminated, label: filePath });
       if (from === 0) return whole(entries);
-      return enough(entries) ?? await window(bytes * 4);
+      return enough(entries, bytes) ?? await window(bytes * 4);
     };
     return await window(FIRST_WINDOW_BYTES);
   } finally {

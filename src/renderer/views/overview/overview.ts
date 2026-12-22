@@ -1219,7 +1219,7 @@ export function buildOverviewCard(entry: TerminalEntry): HTMLElement {
       showContextMenu(own.overviewCardMenuItems(sessionOf()), { anchor: button });
     },
   }), { sync: true });
-  mountIsland(footer, createElement(OverviewCardFooter), { sync: true });
+  mountIsland(footer, createElement(OverviewCardFooter, { sessionId: idOf }), { sync: true });
   card.append(header, footer);
 
   // A click on the header or footer focuses the session; keep the terminal's focus over the click's.

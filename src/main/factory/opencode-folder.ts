@@ -11,6 +11,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { isSecretName } from '../../common/factory/secret-files';
 
 interface FolderScan {
   /** Links in the folder that point outside it and outside the folders the judge was given, as paths relative to the folder (with `/`). */
@@ -36,8 +37,6 @@ interface ScanIo {
 
 const SKIPPED = new Set(['.git', 'node_modules']);
 const MAX_ENTRIES = 200_000;
-const SECRET_NAMES = [/\.(pem|p12|pfx)$/, /^id_(rsa|dsa|ecdsa|ed25519)(\.|$)/, /^\.(npmrc|netrc|pypirc|git-credentials)$/, /^credentials\.json$/];
-const NOT_SECRET = /\.(example|sample|template|dist)$/;
 
 const REAL_IO: ScanIo = {
   readdir: (dir) => fs.readdirSync(dir, { withFileTypes: true }),
@@ -49,10 +48,6 @@ const REAL_IO: ScanIo = {
     }
   },
 };
-
-/** True for the name of a file that is likely to hold a secret (a template such as `.env.example` is not one). */
-const isEnvName = (name: string): boolean => name === '.env' || name.startsWith('.env.') || name.endsWith('.env');
-const isSecretName = (name: string): boolean => (isEnvName(name) || SECRET_NAMES.some((pattern) => pattern.test(name))) && !NOT_SECRET.test(name);
 
 const inside = (file: string, folder: string): boolean => file === folder || file.startsWith(folder + path.sep);
 

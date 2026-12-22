@@ -35,3 +35,9 @@ test('a session whose subagent works says so, and an exited one never does', () 
   assert.equal(a.subagents, true);
   assert.equal(b.subagents, false);
 });
+
+test('the tokens in a session\'s context go with it while they are known', () => {
+  const [known, unknown] = sessionStates(new Map([['a', { _context: { tokens: 5, window: null } }], ['b', { _context: undefined }]]));
+  assert.deepEqual(known.context, { tokens: 5, window: null });
+  assert.equal('context' in unknown, false);
+});

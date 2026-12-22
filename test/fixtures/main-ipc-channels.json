@@ -189,6 +189,7 @@
   "handle get-shortcuts",
   "handle get-side-answers",
   "handle get-sidebar-counts",
+  "handle get-skill-usage",
   "handle get-squad-story",
   "handle get-stats",
   "handle get-task-run",

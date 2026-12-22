@@ -52,6 +52,7 @@ const PANEL_IDS = {
   showContextUsage: 'sv-show-context-usage',
   chatAttachments: 'sv-chat-attachments',
   commandSuggestions: 'sv-command-suggestions',
+  skillUsage: 'sv-skill-usage',
   questionCards: 'sv-question-cards',
   overlappingPulls: 'sv-overlapping-pulls',
   showOpenQuestions: 'sv-show-open-questions',

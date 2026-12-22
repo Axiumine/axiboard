@@ -18,6 +18,8 @@ import { cleanDisplayName } from '../../ui/utils';
 import { flashButtonText } from '../viewer/viewer-toolbar';
 import { INSTALLERS_TAB, InstallersController } from './installers-controller';
 import { paletteKey } from './palette-keys';
+import { openSkillFile, readSkillUsage, unusedOnly } from './skill-usage';
+import type { SkillUsageMap } from '../../../common/ipc/commands-api';
 
 const ENTER_AFTER_MS = 80;
 const COMMAND_PALETTE_PIN_KEY = 'commandPalette.pinned';
@@ -42,6 +44,7 @@ export interface PaletteHost {
 interface CatalogApi {
   getCommandCatalogClis(): Promise<string[] | null>;
   getCommandCatalog(sessionId: string, options: { cli?: string; runtime: string }): Promise<CommandCatalog | null>;
+  openFileWindow(filePath: string): Promise<unknown>;
   sendInput(sessionId: string, text: string): void;
   writeClipboard(text: string): Promise<unknown>;
   openExternal(url: string): void;
@@ -69,6 +72,10 @@ export type Palette = {
   anchor: HTMLElement | null;
   window: boolean;
   pinned: boolean;
+  /** By entry id, the use and the file of the user's own skills; null when not read. */
+  usage: SkillUsageMap | null;
+  /** "Not used" is on: the skills tab lists only those. */
+  unused: boolean;
 };
 
 export type Snapshot = {
@@ -108,6 +115,18 @@ function placeUnder(el: HTMLElement, button: HTMLElement | null): void {
   el.style.left = `${Math.max(8, Math.min(right - width, window.innerWidth - width - 8))}px`;
   const below = anchor ? anchor.bottom + 6 : 48;
   el.style.top = `${Math.max(8, Math.min(below, window.innerHeight - height - 8))}px`;
+}
+
+/** What a palette opens with: the session's catalog (null when it cannot be read) and the use of its skills, read together. */
+async function readPalette(sessionId: string, cli: string | undefined, runtime: string): Promise<[CommandCatalog | null, SkillUsageMap | null]> {
+  const usage = readSkillUsage(sessionId, runtime);
+  let catalog: CommandCatalog | null = null;
+  try {
+    catalog = await api().getCommandCatalog(sessionId, cli ? { cli, runtime } : { runtime });
+  } catch {
+    catalog = null;
+  }
+  return [catalog, await usage];
 }
 
 export class CommandPaletteController {
@@ -226,7 +245,7 @@ export class CommandPaletteController {
     const inWindow = this.host.inWindow;
     const palette: Palette = {
       sessionId: target.sessionId, catalog: null, empty: 'loading', tab: null, query: '', selected: 0, cli, confirm: null,
-      anchor: options.anchor || null, window: inWindow, pinned: !inWindow && commandPalettePinned(),
+      anchor: options.anchor || null, window: inWindow, pinned: !inWindow && commandPalettePinned(), usage: null, unused: false,
     };
     this.palette = palette;
     this.emit(null);
@@ -236,18 +255,14 @@ export class CommandPaletteController {
       listenOnBothWindows('document', 'mousedown', this.onOutside, { capture: true }),
       listenOnBothWindows('window', 'resize', this.onResize),
     ];
-    let catalog: CommandCatalog | null = null;
-    try {
-      catalog = await api().getCommandCatalog(target.sessionId, cli ? { cli, runtime } : { runtime });
-    } catch {
-      catalog = null;
-    }
+    const [catalog, usage] = await readPalette(target.sessionId, cli, runtime);
     if (this.palette !== palette) return;
     if (!catalog) {
       palette.empty = 'none';
       this.emit(null);
       return;
     }
+    palette.usage = usage;
     palette.catalog = catalog;
     palette.empty = null;
     palette.cli = catalog.cli;
@@ -302,10 +317,10 @@ export class CommandPaletteController {
     const p = this.palette;
     if (!p || !p.catalog || this.onInstallers()) return [];
     const M = model();
-    return M.searchCommands(p.catalog.entries, p.query, {
+    return unusedOnly(p, M.searchCommands(p.catalog.entries, p.query, {
       tab: p.query ? null : p.tab,
       tabs: M.tabsFor(p.catalog).map((t) => t.id),
-    });
+    }));
   }
 
   /** Where the legacy view drew the palette. */
@@ -413,6 +428,7 @@ export class CommandPaletteController {
     const insertion = M.insertionFor(entry, { target: p.catalog.target });
     let action: string | null = requested;
     if (action === 'cancel') { p.confirm = null; this.render(true); return; }
+    if (action === 'open-file') { await openSkillFile(p.usage?.[entry.id]?.file); return; }
     if (action === 'docs') { if (entry.docUrl) api().openExternal(entry.docUrl); return; }
     if (action === 'primary') action = insertion ? insertion.mode : null;
     if (!action) return;

@@ -99,6 +99,7 @@
   "getCodexUsage": "function",
   "getCommandCatalog": "function",
   "getCommandCatalogClis": "function",
+  "getSkillUsage": "function",
   "getDatabaseSpace": "function",
   "getDiskFolderChildren": "function",
   "getDraft": "function",

@@ -409,6 +409,8 @@ export interface GlobalSettingsValues {
   /** Each absent from a computer without it. */
   showContextUsage?: boolean;
   /** Absent from a computer without it. */
+  skillUsage?: boolean;
+  /** Absent from a computer without it. */
   chatAttachments?: boolean;
   commandSuggestions?: boolean;
   questionCards?: boolean;

@@ -1029,7 +1029,7 @@ function commandCatalogContext(sessionId: string, hint: string | null = null) {
 }
 
 // The commands catalog (ipc/commands.ts).
-require('./ipc/commands').register(ipcMain, () => ({ commandCatalog, harnessEnabled, commandCatalogContext, commandDocs }));
+require('./ipc/commands').register(ipcMain, () => ({ commandCatalog, harnessEnabled, commandCatalogContext, commandDocs, getSetting }));
 
 // --- IPC: prompt improver --- (rewrites the prompt being written to a
 // session's CLI with that CLI, or the one chosen in Settings, run once out of

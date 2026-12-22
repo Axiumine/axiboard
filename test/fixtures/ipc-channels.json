@@ -99,6 +99,7 @@
   "getCodexUsage": "invoke get-codex-usage",
   "getCommandCatalog": "invoke get-command-catalog",
   "getCommandCatalogClis": "invoke get-command-catalog-clis",
+  "getSkillUsage": "invoke get-skill-usage",
   "getDatabaseSpace": "invoke get-database-space",
   "getDiskFolderChildren": "invoke get-disk-folder-children",
   "getDraft": "sendSync draft-get",

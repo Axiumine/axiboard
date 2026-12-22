@@ -562,6 +562,7 @@ contextBridge.exposeInMainWorld('api', {
   resolveDocumentLink: (reference, fromFile) => ipcRenderer.invoke('resolve-document-link', reference, fromFile),
   // The command catalog of a session (command-catalog.js): which CLIs have one, and a session's.
   getCommandCatalogClis: () => ipcRenderer.invoke('get-command-catalog-clis'),
+  getSkillUsage: (sessionId, runtime) => ipcRenderer.invoke('get-skill-usage', sessionId, runtime),
   getCommandCatalog: (sessionId, options) => ipcRenderer.invoke('get-command-catalog', sessionId, options),
   onCommandCatalogUpdated: (callback) => {
     ipcRenderer.on('command-catalog-updated', (_event, info) => callback(info));

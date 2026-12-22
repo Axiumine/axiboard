@@ -401,6 +401,7 @@ export const API_TABLE = {
   resolveDocumentLink: { kind: 'invoke', channel: 'resolve-document-link', args: ['reference', 'fromFile'] },
   getCommandCatalogClis: { kind: 'invoke', channel: 'get-command-catalog-clis', args: [] },
   getCommandCatalog: { kind: 'invoke', channel: 'get-command-catalog', args: ['sessionId', 'options'] },
+  getSkillUsage: { kind: 'invoke', channel: 'get-skill-usage', args: ['sessionId', 'runtime'] },
   onCommandCatalogUpdated: { kind: 'on', channel: 'command-catalog-updated', args: ['info'] },
   getInstallers: { kind: 'invoke', channel: 'get-installers', args: [] },
   saveInstaller: { kind: 'invoke', channel: 'save-installer', args: ['id', 'fields'] },

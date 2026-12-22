@@ -50,6 +50,8 @@ interface FeatureField { key: string; tab: 'features'; section: string; kind: 'b
 const FEATURE_FIELDS: readonly FeatureField[] = [
   { key: 'showContextUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show context usage',
     help: 'Tokens in the context of each open session.', default: true, folder: false },
+  { key: 'skillUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show skill usage',
+    help: 'In Commands, how often each skill was used, and a button that opens its file.', default: true, folder: false },
   { key: 'chatAttachments', tab: 'features', section: 'Chat', kind: 'bool', label: 'Attachments',
     help: 'Attach, paste or drop files and images in the Chat.', default: true, folder: false },
   { key: 'commandSuggestions', tab: 'features', section: 'Chat', kind: 'bool', label: 'Command suggestions',

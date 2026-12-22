@@ -43,7 +43,7 @@ export interface SessionContext {
   runtime?: string;
   isPlainTerminal?: boolean;
   transcript?: unknown;
-  projectPath?: string;
+  projectPath?: string | null;
   addDirs?: string[];
   /** Claude only: the CLAUDE_CONFIG_DIR of its account, null when unset; left out when there is none to tell. */
   configDir?: string | null;
@@ -61,6 +61,13 @@ export interface CommandCatalogOptions {
 }
 
 interface LocalEntries { entries: CatalogEntry[]; note?: string }
+
+/** An entry without the file it was read from: the catalog goes to phones too, which have no use for a path of this computer. */
+function withoutFile(entry: CatalogEntry): CatalogEntry {
+  const sent = { ...entry };
+  delete sent.file;
+  return sent;
+}
 
 const LOCAL_TTL_MS = 10 * 1000;
 
@@ -83,34 +90,10 @@ export function mergeEntries(builtIn: CatalogEntry[], local: CatalogEntry[]): Ca
   return [...builtins.filter((e) => e.kind === 'slash'), ...locals, ...builtins.filter((e) => e.kind !== 'slash')];
 }
 
-/**
- * `loadSnapshot()` gives the packed snapshot (read once), `refreshed(cli)` a
- * newer part for a CLI or null, `versionsFor(ctx)` the CLI versions of a
- * session (session-version.js), `localScanners[cli](ctx)` the user's own
- * entries for a session's folder.
- */
-export function createCommandCatalog({
-  loadSnapshot = () => require('./harnesses/commands/command-catalog.generated.json') as Snapshot,
-  refreshed = () => null,
-  versionsFor = () => ({ source: 'unknown' }),
-  localScanners = {},
-  now = Date.now,
-}: CommandCatalogOptions = {}) {
-  let snapshot: Snapshot | null = null;
+/** The user's own entries of a CLI for a session's folder, as its scanner reads them, kept a few seconds. */
+function localReader(localScanners: Record<string, LocalScanner | undefined>, now: () => number): (cli: string, ctx: SessionContext) => LocalEntries {
   const localCache = new Map<string, { at: number; value: LocalEntries }>();
-  const packed = (cli: string): CatalogPart | null => {
-    if (!snapshot) {
-      try { snapshot = loadSnapshot(); } catch { snapshot = { clis: {} }; }
-    }
-    return (snapshot.clis || {})[cli] || null;
-  };
-
-  /** The CLIs that have a catalog. */
-  function clis(): string[] {
-    return catalogClis();
-  }
-
-  function localEntries(cli: string, ctx: SessionContext): LocalEntries {
+  return (cli, ctx) => {
     const scan = localScanners[cli];
     if (!scan || !ctx.projectPath) return { entries: [] };
     const key = JSON.stringify([cli, ctx.projectPath, ctx.addDirs || [], ctx.configDir === undefined, ctx.configDir]);
@@ -126,6 +109,34 @@ export function createCommandCatalog({
     // Keep the cache small: one entry per folder seen lately.
     if (localCache.size > 50) for (const oldest of [...localCache.keys()].slice(0, 1)) localCache.delete(oldest);
     return value;
+  };
+}
+
+/**
+ * `loadSnapshot()` gives the packed snapshot (read once), `refreshed(cli)` a
+ * newer part for a CLI or null, `versionsFor(ctx)` the CLI versions of a
+ * session (session-version.js), `localScanners[cli](ctx)` the user's own
+ * entries for a session's folder.
+ */
+export function createCommandCatalog({
+  loadSnapshot = () => require('./harnesses/commands/command-catalog.generated.json') as Snapshot,
+  refreshed = () => null,
+  versionsFor = () => ({ source: 'unknown' }),
+  localScanners = {},
+  now = Date.now,
+}: CommandCatalogOptions = {}) {
+  let snapshot: Snapshot | null = null;
+  const localEntries = localReader(localScanners, now);
+  const packed = (cli: string): CatalogPart | null => {
+    if (!snapshot) {
+      try { snapshot = loadSnapshot(); } catch { snapshot = { clis: {} }; }
+    }
+    return (snapshot.clis || {})[cli] || null;
+  };
+
+  /** The CLIs that have a catalog. */
+  function clis(): string[] {
+    return catalogClis();
   }
 
   function build(cli: string, target: string, version: unknown, ctx: SessionContext) {
@@ -145,7 +156,7 @@ export function createCommandCatalog({
         refreshedAt: newer ? newer.refreshedAt : undefined,
         origin: newer ? 'refreshed' : 'bundled',
       },
-      entries: mergeEntries(part ? part.entries : [], local.entries),
+      entries: mergeEntries(part ? part.entries : [], local.entries.map(withoutFile)),
       notes: notes.length ? notes : undefined,
     };
   }
@@ -165,5 +176,11 @@ export function createCommandCatalog({
     return build(runtime, 'agent', versionsFor({ cli: runtime, transcript: ctx.transcript }), ctx);
   }
 
-  return { clis, forSession, packed };
+  /** The skills and commands of the user's own in a session's catalog, each with its file where it has one. */
+  function ownEntries(ctx: SessionContext): CatalogEntry[] {
+    if (ctx.isPlainTerminal) return [];
+    return localEntries(ctx.runtime || 'claude', ctx).entries.filter((e) => e.kind === 'skill' || e.kind === 'custom');
+  }
+
+  return { clis, forSession, ownEntries, packed };
 }

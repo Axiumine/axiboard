@@ -263,10 +263,10 @@ test('pre-push runs the static checks and no test, with git\'s refs on the stand
       'pre-push: all checks passed in Ns\n',
     ].join('\n'),
   );
-  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent test:coverage', 'run --silent typecheck']);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent lint', 'run --silent test:coverage', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), refs);
   assert.deepEqual(callsOf(root, 'secretlint'), ['--maskSecrets tracked.txt']);
-  assert.deepEqual(callsOf(root, 'eslint'), ['. --max-warnings 0 --concurrency auto --cache --cache-location node_modules/.cache/eslint/']);
+  assert.deepEqual(callsOf(root, 'eslint'), [], 'npm run lint starts it, with its two workers');
 });
 
 test('pre-push with AXIBOARD_SKIP_SLOW_CHECKS=1 says it leaves ESLint and the tests out, and runs the other checks', async (t) => {
@@ -309,7 +309,7 @@ test('check runs the static checks, then the tests with coverage and the coverag
   const { status, text } = await hook('check', { root, refs: () => assert.fail('nothing is pushed') });
   assert.equal(status, 0, text);
   assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   tests with coverage (Ns)\nok   check-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
-  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent test:coverage', 'run --silent typecheck']);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent lint', 'run --silent test:coverage', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), '--all');
 });
 

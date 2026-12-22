@@ -13,6 +13,7 @@ import { LoadEarlier } from '@/components/chat/LoadEarlier';
 import { AssistantMessage, CommandChip, CompactSummary, NoticeLine, TimeSeparator, UserBubble } from '@/components/chat/MessageRows';
 import { OpenFileProvider } from '@/components/chat/OpenFile';
 import { PlanCard } from '@/components/chat/PlanCard';
+import { OpenTerminalContext, QuestionCard, useQuestionCards } from '@/components/chat/QuestionCard';
 import { ThinkingRow, ToolGroup, ToolRow } from '@/components/chat/ToolRows';
 import { FindBar } from '@/components/files/FindBar';
 import { Sheet } from '@/components/Sheet';
@@ -20,6 +21,7 @@ import { useAreaWidth } from '@/layout/size';
 import { useMinute } from '@/projects/queries';
 import { groupTools, withSeparators, type ChatRow } from '@axiboard/shared/chat/chat-groups';
 import { planOf } from '@axiboard/shared/chat/file-refs';
+import { questionsOf } from '@axiboard/shared/chat/questions';
 import type { FindOptions, FindResult } from '@/editor/bridge';
 import type { FindTarget } from '@/files/find';
 import type { SessionState } from '@/sessions/model';
@@ -42,10 +44,10 @@ type ChatQuery = { text: string; options: ChatFindOptions };
 type ChatSearch = { matches: ChatMatch[]; limited: boolean; error: string };
 
 /** The matches of the find's query in the rows (reading order), or what is wrong with its pattern. */
-function searchRows(rows: readonly ChatRow[], query: ChatQuery | null): ChatSearch | null {
+function searchRows(rows: readonly ChatRow[], query: ChatQuery | null, cards: boolean): ChatSearch | null {
   if (!query) return null;
   try {
-    return { ...findInRows(rows, chatRegExp(query.text, query.options)), error: '' };
+    return { ...findInRows(rows, chatRegExp(query.text, query.options), undefined, cards), error: '' };
   } catch (err) {
     return { matches: [], limited: false, error: (err as Error).message };
   }
@@ -58,11 +60,13 @@ type RowProps = {
   /** The session works / works or waits (only passed to the running row, so the others stay put). */
   busy: boolean;
   active: boolean;
+  /** A question of the agent shows as a card. */
+  cards: boolean;
   onLongPress: (text: string) => void;
 };
 
 function sameRow(a: RowProps, b: RowProps) {
-  if (a.width !== b.width || a.bubble !== b.bubble || a.busy !== b.busy || a.active !== b.active || a.onLongPress !== b.onLongPress) return false;
+  if (a.width !== b.width || a.bubble !== b.bubble || a.busy !== b.busy || a.active !== b.active || a.cards !== b.cards || a.onLongPress !== b.onLongPress) return false;
   const x = a.row;
   const y = b.row;
   if (x.kind === 'time') return y.kind === 'time' && x.label === y.label;
@@ -71,7 +75,7 @@ function sameRow(a: RowProps, b: RowProps) {
     && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
 }
 
-const Row = memo(function Row({ row, width, bubble, busy, active, onLongPress }: RowProps) {
+const Row = memo(function Row({ row, width, bubble, busy, active, cards, onLongPress }: RowProps) {
   if (row.kind === 'time') return <View style={styles.timeRow}><TimeSeparator label={row.label} /></View>;
   if (row.kind === 'tools') {
     return <View style={styles.groupRow}><ToolGroup id={row.id} items={row.items} summary={row.summary} running={row.running} active={active} busy={busy} width={width} /></View>;
@@ -87,6 +91,8 @@ const Row = memo(function Row({ row, width, bubble, busy, active, onLongPress }:
     case 'tool': {
       const plan = planOf(item);
       if (plan) return <View style={styles.messageRow}><PlanCard tool={item} plan={plan} waiting={!!row.running && active} width={width} onLongPress={onLongPress} /></View>;
+      const questions = cards ? questionsOf(item) : null;
+      if (questions) return <View style={styles.messageRow}><QuestionCard tool={item} questions={questions} waiting={!!row.running && active} /></View>;
       return <ToolRow tool={item} running={row.running && busy} width={width} />;
     }
   }
@@ -101,23 +107,26 @@ const Row = memo(function Row({ row, width, bubble, busy, active, onLongPress }:
  * view, a button loads some (`onLoadEarlier`). The button is at the bottom,
  * where there is room to slide up from it.
  * Files it mentions open, relative paths from the session's folder `cwd`.
+ * `onOpenTerminal` leads from a question of the agent to where it is answered.
  *
  * `findOpen` shows the find bar over it (`onFindOpen(false)` closes it): the
  * query with Match Case, Whole Word and Regex, in all the rows' text, the
  * folded too (chat-find). Going to a match opens the folds around it, which
  * stay open, scrolls to its row and marks it.
  */
-export function ChatView({ items, error, state, loading = false, cwd, earlier = 0, loadingEarlier = false, onLoadEarlier, findOpen = false, onFindOpen }: {
+export function ChatView({ items, error, state, loading = false, cwd, earlier = 0, loadingEarlier = false, onLoadEarlier, findOpen = false, onFindOpen, onOpenTerminal }: {
   items: ChatItem[]; error: string; state: SessionState; loading?: boolean; cwd?: string;
   earlier?: number; loadingEarlier?: boolean; onLoadEarlier?: (count: number) => void;
   findOpen?: boolean; onFindOpen?: (open: boolean) => void;
+  onOpenTerminal?: () => void;
 }) {
   const areaWidth = useAreaWidth();
   const width = Math.min(areaWidth, CHAT_COLUMN) - PADDING * 2;
   const bubble = Math.min(Math.round(width * 0.88), 560);
   const now = useMinute();
+  const cards = useQuestionCards();
   // Reading order (the find's), and the list's: inverted, the newest row first.
-  const forward = useMemo(() => withSeparators(groupTools(items), now), [items, now]);
+  const forward = useMemo(() => withSeparators(groupTools(items, cards), now), [items, now, cards]);
   const rows = useMemo(() => [...forward].reverse(), [forward]);
   const busy = state === 'busy';
   const active = busy || state === 'attention';
@@ -151,10 +160,10 @@ export function ChatView({ items, error, state, loading = false, cwd, earlier = 
   const [current, setCurrent] = useState<{ match: ChatMatch; index: number } | null>(null);
   const [opened, setOpened] = useState<ReadonlySet<string>>(NO_FOLDS);
   const [reveal, setReveal] = useState<{ row: string; at: number } | null>(null);
-  const search = useMemo(() => searchRows(forward, query), [forward, query]);
+  const search = useMemo(() => searchRows(forward, query, cards), [forward, query, cards]);
   const index = search ? locate(search.matches, current?.match ?? null, current?.index ?? 0) : -1;
-  const latest = useRef({ forward, rows, search, index });
-  useEffect(() => { latest.current = { forward, rows, search, index }; });
+  const latest = useRef({ forward, rows, search, index, cards });
+  useEffect(() => { latest.current = { forward, rows, search, index, cards }; });
 
   const go = useCallback((matches: readonly ChatMatch[], at: number) => {
     const match = matches[at];
@@ -169,7 +178,7 @@ export function ChatView({ items, error, state, loading = false, cwd, earlier = 
         if (!text) { setQuery(null); setCurrent(null); return; }
         const next = { text, options: { matchCase: options.matchCase, wholeWord: options.wholeWord, isRegex: options.isRegex } };
         setQuery(next);
-        const found = searchRows(latest.current.forward, next);
+        const found = searchRows(latest.current.forward, next, latest.current.cards);
         if (found) go(found.matches, startIndex(found.matches, shownRows.current));
       },
       findNext(direction: 1 | -1) {
@@ -202,6 +211,7 @@ export function ChatView({ items, error, state, loading = false, cwd, earlier = 
   return (
     <OpenFileProvider cwd={cwd}>
       <ChatFindContext.Provider value={findContext}>
+      <OpenTerminalContext.Provider value={onOpenTerminal}>
       <View style={styles.container}>
         {findOpen ? <FindBar target={findTarget} result={found} placeholder="Find in chat" onClose={() => onFindOpen?.(false)} /> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -218,7 +228,7 @@ export function ChatView({ items, error, state, loading = false, cwd, earlier = 
           renderItem={({ item: row }) => (
             <View style={[styles.column, { width }]}>
               {hits.has(row.id) ? <View style={[styles.hit, hits.get(row.id) === 'active' && styles.hitActive]} pointerEvents="none" /> : null}
-              <Row row={row} width={width} bubble={bubble} busy={row.kind !== 'time' && row.running ? busy : false} active={row.kind !== 'time' && row.running ? active : false} onLongPress={onLongPress} />
+              <Row row={row} width={width} bubble={bubble} busy={row.kind !== 'time' && row.running ? busy : false} active={row.kind !== 'time' && row.running ? active : false} cards={cards} onLongPress={onLongPress} />
             </View>
           )}
           extraData={hits}
@@ -268,6 +278,7 @@ export function ChatView({ items, error, state, loading = false, cwd, earlier = 
           </ScrollView>
         </Sheet>
       </View>
+      </OpenTerminalContext.Provider>
       </ChatFindContext.Provider>
     </OpenFileProvider>
   );

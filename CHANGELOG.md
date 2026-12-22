@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The project brief asks agents to search `memory.md` before relying on an earlier decision, to date each entry with its source, and to mark a decision that changed as superseded.
+- The code graph section of the project brief says how to search (by exact name, or by topic within one subfolder), that no callers is not proof, to check index coverage a few files at a time, and to run `detect_changes` after changing a signature.
+- "Hold dangerous commands in Claude sessions started by sessions" also checks the commands of Claude Code's PowerShell tool, with built-in rules for PowerShell's own deletions, process and elevation commands. A rule list of your own applies to both shells, in any case of letters in PowerShell.
+
+### Fixed
+
+- On Windows the command guard's hook is a PowerShell command, so that it does not depend on Git Bash being installed, and its settings are given to Claude Code as a file, so that cmd.exe and Windows PowerShell cannot change them on the way.
+
 ## [1.24.2] - 2026-12-22
 
 ### Added

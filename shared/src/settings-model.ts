@@ -154,7 +154,7 @@ const FIELDS: readonly SettingField[] = [
     help: 'What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.', default: 'squad', folder: false, choices: SESSION_READ_CHOICES },
   // The command guard (agent-guard.js), off unless turned on: Claude only.
   { key: 'agentSessionsGuard', tab: 'agents', section: 'Sessions started by sessions', kind: 'bool', label: 'Hold dangerous commands in Claude sessions started by sessions',
-    help: 'Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.', default: false, folder: false },
+    help: 'Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.', default: false, folder: false },
   { key: 'agentSessionsForbid', tab: 'agents', section: 'Sessions started by sessions', kind: 'text', multiline: true, expressions: true, label: 'Commands to hold (one regular expression per line; empty for the built-in list)',
     help: 'Start an exception with !, a comment with #.', default: '', folder: false, maxLength: 8000 },
   { key: 'appTheme', tab: 'application', section: 'Application', kind: 'choice', label: 'Theme',

@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Sessions can put Axiboard in order: `update_sessions` renames, stars, archives and moves sessions, `update_project` renames or closes a project and adds, renames or closes its tracks, and `undo_change` takes such a change back. Each change is logged. A session changes only its own project, unless you let sessions read every project.
+- **Changes it made**, in the menu of a session that changed something with those tools, shows each change with the values before and after, and undoes it.
+- Sessions can show you a file at a line beside their terminal, a tab of a project or another session (`open_in_axiboard`), only while you are looking at the session that asks.
 
 ### Fixed
 

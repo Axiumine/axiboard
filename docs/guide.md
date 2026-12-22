@@ -561,6 +561,7 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `update_sessions` | Up to 50 changes to sessions: `rename` (an empty name gives back the session's own title), `star`, `unstar`, `archive`, `unarchive`, and `move` to a project and a track, or out of every project. See [below](#what-a-session-can-change). |
 | `update_project` | `set` the name or the status (`active`, `done`) of a project, `add_track`, or `set_track` (name, status). See [below](#what-a-session-can-change). |
 | `undo_change` | Takes back the caller's last change of `update_sessions` or `update_project`, or the one with the `changeId` it names. |
+| `open_in_axiboard` | Shows you a tab of a project (`overview`, `plan`, `todos`, `files`, `git`, `settings`), a session, or a file at a line. Only while you are looking at the caller. See [below](#what-a-session-can-show-you). |
 
 The CLIs see the server as `axiboard`, so Claude's tools are named `mcp__axiboard__start_session` and so on. The server's instructions tell the agent how to use them: give a started session a self-contained prompt, call `list_sessions` before trying a `start_session` again whose answer it did not get, and run `read_messages` when a message line arrives.
 
@@ -592,6 +593,15 @@ A session changes the sessions and the project that are its own; with **Every pr
 - Two tracks of one project cannot get the same name. No tool deletes, reorders, or changes a project's account, icon or folders.
 
 Each change that was made is logged in Axiboard's database: when, which session, the tool and the operation, what was changed, and the value before and after; never a prompt, a message or a log. It is kept for 90 days, and goes with a project that is deleted. `undo_change` refuses when the value was changed since, so it never writes over what you did, and it follows the same rules as the change itself: a project closed with scheduled tasks on is not reopened by it. A track it added is removed only while nothing is in it.
+
+You see the same log: the menu of a session that changed something has **Changes it made**, with when, what, the values before and after, and **Undo**. An undone change says so. Undo refuses, and says why, when the value was changed since. Yours is not held back by scheduled tasks: you may reopen a project that has some, and they start again. Paired phones do not show this.
+
+### What a session can show you
+
+`open_in_axiboard` does something only while you are looking at the session that calls it: its window has the focus, it is the session in front, and the computer is in use. Otherwise it answers that it opened nothing.
+
+- A **file** opens at its line in the panel beside the terminal. It has to be in a project's folder or one attached to it, links followed, and within the sizes and types the viewer shows. Nothing opens while a diff waits for your answer there, so that the diff stays.
+- A **project tab** or a **session** opens in the main window. A session that is in a window of its own can open files only.
 
 ### What `read_axiboard` tells
 

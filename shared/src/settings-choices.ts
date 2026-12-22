@@ -50,6 +50,8 @@ interface FeatureField { key: string; tab: 'features'; section: string; kind: 'b
 const FEATURE_FIELDS: readonly FeatureField[] = [
   { key: 'showContextUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show context usage',
     help: 'Tokens in the context of each open session.', default: true, folder: false },
+  { key: 'quietSessions', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show quiet sessions',
+    help: 'How long a session at work has written nothing, or one command has run, after 5 minutes. When to be told is in Notifications.', default: true, folder: false },
   { key: 'skillUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show skill usage',
     help: 'In Commands, how often each skill was used, and a button that opens its file.', default: true, folder: false },
   { key: 'scheduleConditions', tab: 'features', section: 'Schedules', kind: 'bool', label: 'Conditions',
@@ -78,4 +80,18 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
 
 export type { FieldChoice, AccentPreset, FeatureField };
 
-export { UI_FONT_CHOICES, CODE_FONT_CHOICES, ACCENT_DEFAULT, ACCENT_PRESETS, SESSION_READ_CHOICES, FEATURE_FIELDS };
+/** A line of Settings › Notifications: a kind of notification to have, or after how long. */
+interface AlertField { key: string; tab: 'notifications'; section: string; kind: 'bool' | 'int'; choices?: undefined; label: string; help: string; default: boolean | number; folder: false; min?: number; max?: number }
+
+const ALERT_FIELDS: readonly AlertField[] = [
+  { key: 'notifyAttention', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When a Session Needs You',
+    help: 'A session asks a question, waits for a permission or wants a change reviewed while you are not looking at it.', default: true, folder: false },
+  { key: 'notifyFinished', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When a Session Finishes',
+    help: 'A session ends its turn while you are not looking at it.', default: true, folder: false },
+  { key: 'notifyQuietMinutes', tab: 'notifications', section: 'Notifications', kind: 'int', label: 'When a Working Session Is Quiet For (minutes)',
+    help: 'It has written nothing, or one command has run, for this long. Once a turn; nothing is stopped. 0 turns it off.', default: 30, folder: false, min: 0, max: 1440 },
+  { key: 'notifyAgents', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When an Agent Notifies You',
+    help: 'An agent you asked to tell you something does it (its notify_user tool), or sends you a message, and goes on working.', default: true, folder: false },
+];
+
+export { UI_FONT_CHOICES, CODE_FONT_CHOICES, ACCENT_DEFAULT, ACCENT_PRESETS, SESSION_READ_CHOICES, FEATURE_FIELDS, ALERT_FIELDS };

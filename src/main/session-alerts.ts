@@ -35,6 +35,8 @@ export interface SessionAlert {
   diffId?: string;
   title?: string;
   at?: number;
+  /** A session that works and went quiet (session-quiet.ts), not one that asks: how it is said without the agent's words. */
+  quiet?: string;
 }
 
 /** An alert as it is said: with the session's name, and when. */
@@ -83,12 +85,15 @@ interface AlertState {
   alert: SaidAlert | null;
 }
 
+/** Whether an alert says that the session waits for the user, and not only that it is quiet. */
+const asks = (alert: SessionAlert | null | undefined): boolean => alert?.kind === 'attention' && alert.quiet === undefined;
+
 const latest = (state: AlertState): SessionAlert | null | undefined => state.pending?.alert || state.alert;
 
 /** Whether what is said of a session is a question of its CLI, and not a change to review. */
 function isQuestion(state: AlertState | undefined): boolean {
   const alert = state && latest(state);
-  return alert?.kind === 'attention' && !alert.diffId;
+  return asks(alert) && !alert?.diffId;
 }
 
 /** A question said, or waiting to be, with the generic sentence only. */
@@ -97,9 +102,9 @@ const lacksWords = (alert: SessionAlert | null | undefined): boolean => alert?.k
 /** Whether a new question, or a change to review, adds nothing to what is being said. */
 function addsNothing(state: AlertState, asked: string, diffId?: string): boolean {
   // One question, one alert; and a change to review says more than the words around it.
-  if (!diffId && (state.alert?.kind === 'attention' || latest(state)?.diffId)) return true;
+  if (!diffId && (asks(state.alert) || latest(state)?.diffId)) return true;
   // What was asked in words is not replaced by the generic sentence.
-  return asked === ATTENTION_BODY && latest(state)?.kind === 'attention';
+  return asked === ATTENTION_BODY && asks(latest(state));
 }
 
 /** What the router below tells: each with the session's id first. */
@@ -161,7 +166,8 @@ function createVoice({
   emit, titleOf, isLooking, onPhone, show, close, wanted = () => true, record = () => {}, quotes = () => true, now = Date.now,
 }: SessionAlertsDeps) {
   const forPhone = (alert: SaidAlert): SaidAlert => wordedAs(alert, quotes('phone'));
-  const audible = (alert: SessionAlert): boolean => wanted(alert.kind) && !onPhone(alert.sessionId) && !isLooking(alert.sessionId);
+  // Whether a quiet session is told of is a setting of its own, read before this.
+  const audible = (alert: SessionAlert): boolean => (alert.quiet !== undefined || wanted(alert.kind)) && !onPhone(alert.sessionId) && !isLooking(alert.sessionId);
 
   function publish(state: AlertState, alert: SaidAlert): void {
     state.alert = alert;
@@ -234,6 +240,24 @@ function createQuoting({ quotes = () => true, lastSaid, reword = () => {}, cliTi
   }
 
   return { say, words, clean, ask };
+}
+
+/** What is said of a session that works but has been quiet for long (session-quiet.ts). */
+function createQuietAlerts(sessions: ReadonlyMap<string, AlertState>, stateOf: (id: string) => AlertState, voice: ReturnType<typeof createVoice>) {
+  return {
+    /** Said once, unless something else is. */
+    quiet: (sessionId: string, { body, plain }: { body: string; plain: string }): void => {
+      const state = stateOf(sessionId);
+      if (!latest(state)) voice.announce(state, { sessionId, kind: 'attention', body, quiet: plain });
+    },
+    /** It moves again: that it was quiet is old. What waits to be said stays, such as the end of the turn. */
+    stirred: (id: string): void => {
+      const state = sessions.get(id);
+      if (state?.alert?.quiet === undefined) return;
+      state.alert = null;
+      voice.takeBack(id);
+    },
+  };
 }
 
 /**
@@ -316,7 +340,7 @@ export function createSessionAlerts(deps: SessionAlertsDeps) {
   function finished(id: string): void {
     const state = stateOf(id);
     state.busy = false;
-    if (state.said || latest(state)?.kind === 'attention') return;
+    if (state.said || asks(latest(state))) return;
     state.said = true;
     schedule(state, { sessionId: id, kind: 'finished', body: FINISHED_BODY }, FINISHED_DELAY_MS);
   }
@@ -388,5 +412,5 @@ export function createSessionAlerts(deps: SessionAlertsDeps) {
     return [...sessions.values()].map(state => state.alert).filter((alert): alert is SaidAlert => Boolean(alert)).map(voice.forPhone);
   }
 
-  return { eventSink, read, opened, noticesChanged, refresh, snapshot };
+  return { eventSink, read, opened, noticesChanged, refresh, snapshot, ...createQuietAlerts(sessions, stateOf, voice) };
 }

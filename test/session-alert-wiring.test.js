@@ -10,6 +10,7 @@ const path = require('node:path');
 const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
+const { ActivityStore } = require(paths.file('activity/store'));
 const { GAP_MS } = require(paths.file('agent-setup/service'));
 const { createAlertCentre, SWEEP_MS } = require(paths.file('app/session-alert-wiring'));
 const { NotificationCenter, NotificationStore } = require(paths.file('notification-center'));
@@ -27,7 +28,7 @@ const aWindow = () => {
 function harness(t, { settings = {}, db } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   const state = {
-    settings: { desktopNotifications: true, notifyAttention: true, notifyFinished: true, notifyAgents: true, agentTextComputer: true, agentTextPhone: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, warnAgentSetup: !!db, ...settings },
+    settings: { desktopNotifications: true, notifyAttention: true, notifyFinished: true, notifyAgents: true, agentTextComputer: true, agentTextPhone: true, notifyQuietMinutes: 30, notificationsArchiveDays: 0, notificationsDeleteDays: 0, warnAgentSetup: !!db, ...settings },
     focused: null, main: aWindow(), own: new Map(), list: undefined, front: null, phone: new Set(),
     live: {}, rows: {}, meta: {}, answers: {},
   };
@@ -43,11 +44,14 @@ function harness(t, { settings = {}, db } = {}) {
   }
   const emit = (channel, ...args) => { heard.push([channel, ...args]); for (const sink of sinks) sink(channel, args); };
   const store = new NotificationStore(memoryDatabase());
+  const database = memoryDatabase();
+  assert.equal(new ActivityStore(database).stamps().size, 0);
   const centre = createAlertCentre({
     app: { on: (name, fn) => { listeners[name] = fn; }, focus: () => did.push('focus the app') },
     Notification, powerMonitor: { getSystemIdleState: () => 'active' }, emit, addSink: sink => sinks.push(sink), log: { warn() {} }, createCenter: deps => new NotificationCenter({ ...deps, store }),
+    getHarness: () => ({ id: 'codex', transcriptPath: () => null }),
     ipcMain: { handle: (channel, fn) => { handlers[channel] = fn; }, on() {} },
-    store: { database: memoryDatabase(), DATA_DIR: os.tmpdir(), listProjectFolders: () => [], getSetting: () => null, setSetting() {}, ...db },
+    store: { database, DATA_DIR: os.tmpdir(), listProjectFolders: () => [], getSetting: () => null, setSetting() {}, ...db },
     settings: () => state.settings,
     // A transcript with the answer of a session, written when the test sets it.
     transcripts: {
@@ -111,6 +115,21 @@ test('a session that finishes while nobody looks is shown, sent and kept', async
   assert.deepEqual(h.unread().map(i => [i.sessionId, i.title, i.project, i.kind]), [['a', 'Session a', 'Shop', 'finished']]);
   assert.ok(h.heard.some(([channel]) => channel === 'session-alert'));
   assert.ok(h.heard.some(([channel]) => channel === 'notifications-changed'));
+});
+
+test('a session at work that has been quiet for long is shown and told of, unless Settings say no', (t) => {
+  const h = harness(t);
+  h.state.live.a = { _cliBusy: true };
+  h.state.rows.a = { sessionId: 'a', summary: 'Session a', projectPath: '/shop' };
+  h.emit('cli-busy-state', 'a', true);
+  // A minute at a time: a longer gap is a computer that slept.
+  for (let minute = 0; minute < 30; minute++) h.tick(60_000);
+  assert.deepEqual(h.heard.filter(([channel]) => channel === 'session-quiet').map(([, id, quiet]) => [id, quiet.since]), [['a', 0]]);
+  assert.deepEqual(h.unread().map(item => [item.title, item.kind, item.body]), [['Session a', 'attention', 'Working, but quiet for 30m']]);
+  h.state.settings = { ...h.state.settings, quietSessions: false };
+  h.tick(60_000);
+  assert.deepEqual(h.heard.filter(([channel]) => channel === 'session-quiet').at(-1), ['session-quiet', 'a', null]);
+  assert.equal(h.popups[0].closed, true);
 });
 
 test('what Settings turns off: the computer\'s own, or a kind altogether', async (t) => {

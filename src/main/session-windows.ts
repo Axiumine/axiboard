@@ -41,7 +41,7 @@ export const ROUTED_CHANNELS = ['terminal-data', 'mcp-open-diff', 'mcp-open-file
 export const SESSION_WINDOW_EVENTS = [
   'projects-changed', 'harnesses-changed', 'global-settings-changed', 'session-detected', 'session-forked',
   'process-exited', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'command-catalog-updated',
-  'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'handoffs-changed',
+  'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed',
 ];
 
 /** What a session window asks the main window to start for it (a split in the window). */

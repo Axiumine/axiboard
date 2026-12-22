@@ -19,6 +19,7 @@ import { bumpSessionEvent, clearAttention, clearNotifications, clearUnread, isSe
 import { setActiveSession } from './core';
 import { pollActiveSessions } from './running';
 import { rekeySessionContext, seedSessionContext, setSessionContext } from '../../state/session-context';
+import { rekeySessionQuiet, seedSessionQuiet, setSessionQuiet } from '../../state/session-quiet';
 import { refreshSidebar } from './sidebar-controls';
 import { destroySession, rekeyTerminalHistory, wasIntentionalExit } from '../../terminal/terminal-manager';
 import { moveTerminalOutput, receiveTerminalOutput } from '../../terminal/terminal-output';
@@ -69,19 +70,28 @@ function onNotice(sessionId: string, message: string, kind: unknown): void {
   }
 }
 
-/** Its subagents and its context went with its process. */
+/** Its subagents, its context and its silence went with its process. */
 function endLiveFigures(sessionId: string): void {
   if (sessionSubagentState.has(sessionId)) setSubagentActivity(sessionId, false);
   setSessionContext(sessionId, null);
+  setSessionQuiet(sessionId, null);
 }
 
-/** The contexts as main says them, and what was already known when this window loaded: subagents at work, contexts read. */
+/** They are shown even for a session this window has no terminal of. */
+function rekeyLiveFigures(oldId: string, newId: string): void {
+  rekeySessionContext(oldId, newId);
+  rekeySessionQuiet(oldId, newId);
+}
+
+/** What main says of the live sessions, and what was already known when this window loaded. */
 function followLiveFigures(): void {
   window.api.onSessionContext(setSessionContext);
+  window.api.onSessionQuiet(setSessionQuiet);
   window.api.getSessionStates?.().then(states => {
     for (const state of states || []) {
       if (state.subagents) setSubagentActivity(state.sessionId, true);
       if (state.context) seedSessionContext(state.sessionId, state.context);
+      if (state.quiet) seedSessionQuiet(state.sessionId, state.quiet);
     }
   }).catch(() => {});
 }
@@ -93,7 +103,7 @@ export function startIpc(): void {
   window.api.onTerminalData((sessionId, data) => receiveTerminalOutput(sessionId, data));
 
   window.api.onSessionDetected((tempId, realId) => {
-    rekeySessionContext(tempId, realId);
+    rekeyLiveFigures(tempId, realId);
     const entry = openSessions.get(tempId);
     if (!entry) return;
 
@@ -138,8 +148,7 @@ export function startIpc(): void {
   });
 
   window.api.onSessionForked((oldId, newId) => {
-    // Its context is shown even for a session this window has no terminal of.
-    rekeySessionContext(oldId, newId);
+    rekeyLiveFigures(oldId, newId);
     const entry = openSessions.get(oldId);
     if (!entry) return;
 

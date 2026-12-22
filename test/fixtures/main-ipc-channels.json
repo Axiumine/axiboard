@@ -364,6 +364,7 @@
   "handle suggest-worktree-path",
   "handle switch-project-window-tab",
   "handle task-manager-open-owner",
+  "handle test-schedule-check",
   "handle toggle-star",
   "handle trash-project-entries",
   "handle trust-git-graph-repo-config",

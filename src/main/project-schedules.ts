@@ -376,7 +376,10 @@ type ContextResult =
   | { error: string; target?: undefined; runtime?: undefined }
   | { error?: undefined; target: ScheduleTarget; runtime: string };
 
-function projectContext(row: ScheduleRow, projectId: string): ContextResult {
+/** What says where a task runs: of a saved one, or of one still in its dialog. */
+export type PlaceRow = Pick<ScheduleRow, 'projectId' | 'trackId' | 'cwd' | 'cli'>;
+
+function projectContext(row: PlaceRow, projectId: string): ContextResult {
   const project = db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
   if (!ownsTrack(project.id, row.trackId)) return { error: 'Track not found in that project' };
@@ -386,7 +389,7 @@ function projectContext(row: ScheduleRow, projectId: string): ContextResult {
   return { target, runtime: row.cli || cli || 'claude' };
 }
 
-export function resolveScheduleContext(row: ScheduleRow): ContextResult {
+export function resolveScheduleContext(row: PlaceRow): ContextResult {
   if (row.projectId) return projectContext(row, row.projectId);
   if (typeof row.cwd !== 'string' || !path.isAbsolute(row.cwd)) return { error: 'A folder schedule needs a folder' };
   return { target: { projectPath: row.cwd, projectId: null, trackId: null, projectName: null }, runtime: row.cli || 'claude' };

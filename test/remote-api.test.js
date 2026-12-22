@@ -203,7 +203,7 @@ test("a phone reads a project's picture and sends a file for it, never the finis
 });
 
 test('schedules from a phone: the window\'s timings only, no cron or source file', async () => {
-  const { api, calls } = setup({ 'create-schedule': () => ({ ok: true }), 'update-schedule': () => ({ ok: true }), 'get-schedule-context': () => ({}) });
+  const { api, calls } = setup({ 'create-schedule': () => ({ ok: true }), 'update-schedule': () => ({ ok: true }), 'get-schedule-context': () => ({}), 'test-schedule-check': () => ({}) });
   const spec = { name: 'Nightly', prompt: 'Check the build', projectId: 'p1', every: 'day', atHour: 2, atMinute: 30, cli: 'claude', enabled: true };
   assert.deepEqual(await api.call('create-schedule', [spec]), { result: { ok: true } });
   // A condition may hold a command this computer runs: only its own window sets one.
@@ -212,6 +212,9 @@ test('schedules from a phone: the window\'s timings only, no cron or source file
   assert.match((await api.call('update-schedule', ['s1', { condition }])).error, /Wrong parameter 2/);
   assert.deepEqual(await api.call('update-schedule', ['s1', { enabled: false }]), { result: { ok: true } });
   assert.deepEqual(await api.call('get-schedule-context', [{ projectId: 'p1' }]), { result: {} });
+  // "Test check" runs the command of a condition: the desktop alone.
+  assert.match((await api.call('test-schedule-check', [{ projectId: 'p1', condition }])).error, /Not available remotely/);
+  assert.deepEqual(calls.filter(([channel]) => channel === 'test-schedule-check'), []);
   assert.deepEqual(await api.call('create-schedule', [{ ...spec, every: 'once', runAt: '2026-12-24T09:30:00.000Z' }]), { result: { ok: true } }, 'a one-shot, with its date');
   for (const bad of [{ ...spec, every: 'cron', cron: '* * * * *' }, { ...spec, sourceFile: '/x.md' }, { ...spec, atHour: 24 }, { ...spec, name: undefined },
     { ...spec, every: 'once', runAt: 20261224 }, { ...spec, every: 'once', runAt: 'x'.repeat(41) }]) {

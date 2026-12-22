@@ -650,7 +650,7 @@ function guardedEvent<E, A extends unknown[]>(fn: (event: E, ...args: A) => unkn
 // A phone sends the picked file itself: the icon is made here, then kept like the window's.
 const renderProjectIcon = require('./project-icon-render').createIconRenderer({ BrowserWindow });
 // Scheduled tasks (ipc/schedules.ts). The clock that fires them is app/schedule-clock.ts, started with the app.
-require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects: activity.scheduling }));
+require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects: activity.scheduling, testCheck: scheduleClock.testCheck }));
 // The Git tab and the Git Graph tab (ipc/git.ts).
 require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({
   projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path,

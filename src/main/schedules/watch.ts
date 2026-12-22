@@ -54,10 +54,18 @@ interface WatchDeps {
 const resting = (session: SessionNow | null): boolean => !!session && !session.exited && !session.busy && !session.asking;
 
 /** Why nothing is new, for the menu of the task. */
-function quietText({ state }: CheckRow, failures: string[]): string {
+function quietText({ state }: Pick<CheckRow, 'state'>, failures: string[]): string {
   if (failures.length) return `could not check: ${failures.join(', ')}`;
   return state ? 'nothing new' : 'first look, nothing to compare yet';
 }
+
+/** What "Test check" answers: whether the task would start now, and why. */
+interface TestAnswer {
+  starts: boolean;
+  lines: string[];
+}
+
+const no = (why: string): TestAnswer => ({ starts: false, lines: [`Would not start: ${why}`] });
 
 /** One job at a time for each task; the same job asked for again before it began is one job. */
 class Queues {
@@ -131,6 +139,21 @@ class Watch {
   /** What a task would start for now, or null when it does not start. */
   check(scheduleId: string): Promise<string | null> {
     return this.#queues.add(scheduleId, 'check', () => this.#look(scheduleId));
+  }
+
+  /**
+   * "Test check" of the task dialog: what a check of `condition` would say now.
+   * Nothing is kept. An unsaved task, or a changed condition, has nothing to compare with yet.
+   */
+  async test(place: Place, condition: Condition, scheduleId: string | null): Promise<TestAnswer> {
+    const same = this.#sameRow(scheduleId, condition);
+    const held = same ? this.#holding(same) : null;
+    if (held) return no(held);
+    const state = same?.state ?? null;
+    const { news, failures } = await this.#compare(state, await this.#deps.read(condition, place));
+    if (!news.length) return no(quietText({ state }, failures));
+    const unread = failures.length ? [`Could not check: ${failures.join(', ')}`] : [];
+    return { starts: true, lines: [`Would start now: ${news.join(', ')}`, ...unread] };
   }
 
   /** A start for `news` went out: it counts for the day. */
@@ -225,12 +248,29 @@ class Watch {
     return false;
   }
 
+  /** Whether the task has had its automatic starts of today. */
+  #spent({ runDay, runCount }: CheckRow): boolean {
+    return runDay === dayOf(this.#deps.now()) && runCount >= MAX_STARTS_PER_DAY;
+  }
+
+  /** The row of a saved task, only while its condition is this one. */
+  #sameRow(scheduleId: string | null, condition: Condition): CheckRow | null {
+    const row = scheduleId ? this.#deps.store.row(scheduleId) : null;
+    return row?.saved === JSON.stringify(condition) ? row : null;
+  }
+
+  /** Why a check of this row would not even read, or null. */
+  #holding(row: CheckRow): string | null {
+    if (this.#spent(row)) return `daily limit of ${MAX_STARTS_PER_DAY} starts reached`;
+    return this.#running(row) ? 'the last run has not finished' : null;
+  }
+
   /** The row of a task that may be read now; says why when it may not. */
   #readable(scheduleId: string): CheckRow | null {
-    const { store, off, now } = this.#deps;
+    const { store, off } = this.#deps;
     const row = off() ? null : store.row(scheduleId);
     if (!row) return null;
-    if (row.runDay === dayOf(now()) && row.runCount >= MAX_STARTS_PER_DAY) {
+    if (this.#spent(row)) {
       this.#say(scheduleId, `daily limit of ${MAX_STARTS_PER_DAY} starts reached`);
     } else if (this.#held(scheduleId, row)) {
       this.#say(scheduleId, 'the last run has not finished');
@@ -298,4 +338,4 @@ function createWatch(deps: WatchDeps): Watch {
 }
 
 export { createWatch, SETTLE_MS };
-export type { Place, Reading, SessionNow, Watch, WatchDeps };
+export type { Place, Reading, SessionNow, TestAnswer, Watch, WatchDeps };

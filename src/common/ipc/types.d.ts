@@ -18,7 +18,7 @@ import type { MaintenanceApi } from './maintenance-api';
 import type { NotificationsApi } from './notifications-api';
 import type {
   EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer,
-  ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
+  ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
 } from './p3-answers';
 import type { PlanData } from './plan-api';
 import type { SentApi } from './sent-api';
@@ -325,6 +325,7 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeAp
   deleteSchedule(id?: unknown): Promise<{ error?: string } | null | undefined>;
   resolveScheduleLaunch(id?: unknown): Promise<ScheduleLaunch | null | undefined>;
   getScheduleContext(spec?: unknown): Promise<ScheduleContext>;
+  testScheduleCheck(spec?: unknown): Promise<ScheduleCheckAnswer>;
   onScheduleDue(callback: (launch: ScheduleLaunch) => void): Unsubscribe;
   createTrack(projectId?: unknown, spec?: unknown): Promise<{ error?: string; track: { id: string } }>;
   updateTrack(id?: unknown, patch?: unknown): Promise<{ error?: string } | undefined>;

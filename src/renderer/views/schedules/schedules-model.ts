@@ -18,6 +18,7 @@
 import type { Schedule, ScheduleLaunch } from '../../../common/ipc/p3-answers';
 import { launchNewSession } from '../../app/shell/open-session';
 import { loadProjects } from '../../app/shell/projects';
+import { optionalApi } from '../../state/optional-api';
 import { showContextMenu } from '../../ui/context-menu';
 import type { MenuEntry } from '../../ui/menu-model';
 import { PICONS } from '../../ui/icons';
@@ -106,6 +107,9 @@ export function schedulesForProject(project: ScheduleProject | null | undefined)
   return cachedSchedules.filter(s => s.projectId === project?.id);
 }
 
+const trackDone = (schedule: Schedule, project: ScheduleProject | null): boolean =>
+  !!schedule.trackId && project?.tracks?.find(t => t.id === schedule.trackId)?.status === 'done';
+
 /**
  * Why a schedule is not firing, in words, or '' when it is. Mirrors
  * projects.js schedulePausedReason so the dropdown and main agree.
@@ -113,11 +117,8 @@ export function schedulesForProject(project: ScheduleProject | null | undefined)
 export function schedulePauseLabel(schedule: Schedule, project: ScheduleProject | null = null): string {
   if (!schedule.enabled) return 'off';
   if (project?.status === 'done') return 'paused: project done';
-  if (schedule.trackId && project) {
-    const track = (project.tracks || []).find(t => t.id === schedule.trackId);
-    if (track?.status === 'done') return 'paused: track done';
-  }
-  return '';
+  if (trackDone(schedule, project)) return 'paused: track done';
+  return schedule.conditionsOff ? 'paused: conditions are off' : '';
 }
 
 export function scheduleNextRunLabel(schedule: Schedule, project: ScheduleProject | null = null): string {
@@ -138,6 +139,14 @@ export function scheduleLastRunLabel(schedule: Schedule): string {
   if (!schedule.lastRunAt) return 'never';
   const at = Date.parse(schedule.lastRunAt);
   return Number.isFinite(at) ? formatDate(new Date(at)) : 'never';
+}
+
+/** "Last check 10:15: nothing new", with the date when it was not today. */
+function lastCheckLabel({ at, text }: { at: string; text: string }): string {
+  const date = new Date(at);
+  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const day = date.toDateString() === new Date().toDateString() ? '' : `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `;
+  return `Last check ${day}${time}: ${text}`;
 }
 
 // --- Launching ---
@@ -202,6 +211,7 @@ export function scheduleMenuItems(schedules: Schedule[], place: SchedulePlace, p
         hint: paused || scheduleNextRunLabel(s, project),
         submenu: [
           { head: describeTiming(s) },
+          ...(s.lastCheck ? [{ head: lastCheckLabel(s.lastCheck) }] : []),
           { label: 'Edit…', icon: PICONS.pencil(13), onClick: () => showScheduleDialog({ schedule: s, project }) },
           { label: 'Run now', icon: PICONS.play(13), onClick: () => runScheduleNow(s) },
           { label: s.enabled ? 'Turn off' : 'Turn on', icon: PICONS.check(13), onClick: () => toggleScheduleEnabled(s) },
@@ -286,6 +296,13 @@ export function scheduleChipHtml(session: ScheduledSession | null | undefined, {
 }
 
 // --- Wiring ---
+
+/** Settings › Features › Conditions pauses tasks: read the list again when it is switched. */
+export function followConditionsSwitch(): void {
+  optionalApi()?.onGlobalSettingsChanged?.(({ changed }) => {
+    if (changed?.includes('scheduleConditions')) void refreshSchedules();
+  });
+}
 
 /** Start the session of every schedule main says is due (call once, when the page installs). */
 export function subscribeScheduleDue(): void {

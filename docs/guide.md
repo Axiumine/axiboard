@@ -65,7 +65,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Activity tab** — What the agents of a project did, from their own transcripts: every command, file and tool with how it ended, tokens and what they would cost on the API, signals of what could go better, a review that proposes improvements as todos, and the project's history (with a PRD) as a Markdown file. Each part can be turned off for each project ([details](#activity)).
 - **Node Knowledge tab** — The project's repositories as code graphs ([codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp)): architecture, search, call traces, the impact of a change, Cypher queries, decision records, coverage, the 3D Lens, and the graph's tools in the project's agent sessions.
 - **Project tasks and server logs** — Run `.vscode/tasks.json` commands and keep their logs beside your sessions.
-- **Scheduled tasks** — Start a session with a prompt on a timer, in a project, a track, or any folder.
+- **Scheduled tasks** — Start a session with a prompt on a timer, in a project, a track, or any folder, every time or [only when something changed](#only-when-something-changed).
 - **Sessions that start sessions** — Sessions get tools to start other sessions in your projects, wait for them, read them and message them as a squad, and **New squad…** starts a lead, developers and a reviewer on a goal ([details, limits and risks](#sessions-that-start-sessions)).
 - **Plans and memory** (Claude only) — Browse and edit plan files and `CLAUDE.md` in one place. Plans can be grouped by project, folder or date, filtered by project, folder, date or session, and sorted by edit date, creation date or title.
 - **Open Markdown files from the system** — Axiboard is among the apps Finder, Explorer and the Linux file managers offer for `.md` and `.markdown` files (Open With), without becoming the default app for them. A file opened that way goes at the top of the sidebar's Files tab, under Opened, and opens in a file window of its own, formatted the first time (afterwards as you last left Preview or Source); the main window stays as it is. The same file opened again brings its window to the front. What cannot be opened (a folder, a file that is not there, or one that does not answer within 30 seconds) is said in a message. macOS: `mac.extendInfo` in `package.json` (an Alternate handler for `net.daringfireball.markdown`); Windows: `build/installer.nsh` (Open With only, removed on uninstall); Linux: `MimeType=text/markdown` in the `.desktop` file of the deb and pacman packages (an AppImage registers nothing by itself). The main process takes the paths from `open-file` (macOS) and from the command line of the first or a second launch (`src/main/app/open-with.ts`).
@@ -133,6 +133,30 @@ Schedules use the same CLI-specific configuration form as **New Session → Conf
 Legacy schedule imports keep permission mode, allowed tools, additional directories, appended system instructions, and the model, with the old runner's defaults saved explicitly. Budget is intentionally omitted, and effort is left unset. Successfully imported schedules are left alone on later scans.
 
 For Project View schedules, defaults come from the track's starting folder, then the project's default starting folder, then the Axiboard project folder. The schedule dialog shows the resolved folder. Attached project folders are supplied automatically; additional directories in the form are optional extras.
+
+#### Only when something changed
+
+A repeating task can wait for news. Under **Run** in its dialog, choose **Only when something changed** and tick what to wait for; any one of them starts it:
+
+| Choice | It is news when |
+|---|---|
+| **New commits** | a branch, on this computer or on the remote, has a commit not seen before. Switching branches, or a new branch on a commit already there, is not news. Nothing is fetched. |
+| **Failed checks** | a check fails that had not: on GitHub, on the default branch or an open pull request; on GitLab, a pipeline. |
+| **Updated pull or merge requests** | an open one is opened or updated. |
+| **Advanced › Command** | what the command prints changes (only a hash of it is kept). It runs on this computer, in the task's folder, without asking. One that fails, takes over a minute or prints over 1 MB counts as not read. |
+
+A project's task looks at the repository it runs in and at those of the project's folders; the command runs where the task runs. GitHub is read through `gh` and GitLab through `glab`, with their own login. A task set to **Once** has no condition. **Run now** starts it whatever the condition says.
+
+A task starts by itself at most 8 times a day; what is new after that waits for the next day. The first look after you save, or after you change the condition, only notes what is there. After a session the task started has finished its work, what there is then is noted too, so a task does not start again for its own commits. **Test check** in the dialog says whether it would start now, without starting or noting anything. The task's menu shows the last check and what it found, for example “Last check 10:15: nothing new”, and “could not check” with the reason when something could not be read (no network, `gh` not signed in); it is tried again at the next time.
+
+What follows from this:
+
+- What others change **while** a session of the task is working is noted with its own work, and does not start it.
+- What that session does after it has finished once (you ask it for more, or something it left running wakes it) is news like any other, and so is a check that fails after its push.
+- A session that waits for your permission or your answer holds its task until you answer or close it.
+- Two tasks on one repository, or a squad whose members commit after the lead has finished, can start one another; the daily limit stops them.
+
+**Settings › Features › Scheduled tasks › Conditions** (on) turns this off: tasks with a condition then do not start by themselves (their menu says “paused: conditions are off”) and nothing is checked; **Run now** still works. A paired phone and Axiboard Remote cannot set or change a condition: editing a task there keeps it.
 
 ### Status notifications
 

@@ -207,4 +207,34 @@ test('a task with no place is not read', async (t) => {
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(w.row(id).state, null);
   assert.deepEqual(w.seen.errors, []);
+
+  // And one deleted before the end of its run is read.
+  const gone = w.make({ cwd: dir });
+  await until(() => w.row(gone).state);
+  w.sessions.set('s2', { _cliBusy: true });
+  projects.recordScheduleRun(gone, 's2');
+  w.event('process-exited', 's2', 0);
+  projects.deleteSchedule(gone);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(w.seen.errors, []);
+});
+
+test('"Test check" looks where the task of the dialog would run, and saves nothing', async (t) => {
+  const w = wired(t);
+  const { dir, commit } = await repo();
+  const first = 'Would not start: first look, nothing to compare yet';
+  assert.deepEqual(await w.clock.testCheck({ cwd: dir, condition: COMMITS }), { starts: false, lines: [first] });
+  assert.equal(w.database.prepare('SELECT COUNT(*) AS n FROM schedule_checks').get().n, 0);
+
+  const id = w.make({ cwd: dir });
+  await until(() => w.row(id).state);
+  await commit('theirs');
+  const spec = { cwd: dir, scheduleId: id, condition: COMMITS, trackId: '', cli: null };
+  assert.deepEqual(await w.clock.testCheck(spec), { starts: true, lines: ['Would start now: new commits'] });
+  assert.equal(w.row(id).checkedText, 'first look, nothing to compare yet');
+
+  assert.deepEqual(await w.clock.testCheck({ cwd: dir }), { error: 'Choose what to wait for' });
+  assert.deepEqual(await w.clock.testCheck(undefined), { error: 'Choose what to wait for' });
+  assert.deepEqual(await w.clock.testCheck({ projectId: 'gone', condition: COMMITS }), { error: 'Project not found' });
+  assert.deepEqual(await w.clock.testCheck({ condition: COMMITS }), { error: 'A folder schedule needs a folder' });
 });

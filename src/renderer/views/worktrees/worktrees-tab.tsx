@@ -26,7 +26,7 @@ import {
 import type { WorktreeRepo, WorktreesProject, WorktreesState, WtEnv } from './worktrees-list';
 import { WorktreesList } from './WorktreesList';
 import type { WtAction, WtTarget } from './WorktreesList';
-import { createWorktreeActions, wtActiveBody, wtApi, wtHomeDir, wtPaintNotice, wtTabState } from './worktrees-actions';
+import { createWorktreeActions, wtActiveBody, wtApi, wtHomeDir, wtJustRead, wtPaintNotice, wtTabState } from './worktrees-actions';
 import type { WtActionProject, WtActions, WtTabState } from './worktrees-actions';
 import { wtPickRepository, wtRepoMenuItems, wtRowMenuItems, wtRunningMenuItems, wtSessionMenuItems } from './worktrees-menus';
 import type { WtMenuItem } from './worktrees-menus';
@@ -287,7 +287,8 @@ export function renderProjectWorktreesTab(project: WtProject, body: HTMLElement)
     mountedTabs.delete(body);
     mountIsland(body, <div className="git-loading"><span className="git-loading-dot" />Reading worktrees…</div>, { sync: true });
   }
-  void wtActions().reload(project);
+  // What an action read a moment ago is not read a second time when its change draws the view again.
+  if (!wtJustRead(state)) void wtActions().reload(project, { passive: true });
 }
 
 /** Session counts change without the project changing: repaint just the list. */

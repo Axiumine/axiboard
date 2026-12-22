@@ -51,6 +51,8 @@ export interface WtTabState extends WorktreesState {
   request: number;
   dialogOpen: boolean;
   picked?: ReadonlySet<string> | null;
+  /** When the last read asked for by an action, the refresh button or the window's focus started. */
+  askedAt?: number;
   rows?: Map<string, unknown>;
   tabsHtml?: string;
 }
@@ -160,11 +162,33 @@ export const defaultEnv: WtActionsEnv = {
   setHomeDir: (dir) => { homeDirValue = dir; },
 };
 
+// --- Reading the list ---
+
+export interface ReloadOptions {
+  /** Say on the notice line that it is reading. */
+  notice?: boolean;
+  /** The view being drawn again, not somebody asking: see wtJustRead. */
+  passive?: boolean;
+}
+
+// An action is followed by projects-changed, which draws the view again about 300 ms later.
+const JUST_READ_MS = 2000;
+
+function startRead(state: WtTabState, passive: boolean): number {
+  if (!passive) state.askedAt = Date.now();
+  return ++state.request;
+}
+
+/** Whether a read somebody asked for is so recent that drawing the view again needs no other. */
+export function wtJustRead(state: WtTabState): boolean {
+  return !!state.repositories && Date.now() - (state.askedAt ?? -JUST_READ_MS) < JUST_READ_MS;
+}
+
 // --- The actions ---
 
 export interface WtActions {
   setNotice(project: WtActionProject, notice: WtNotice | null): void;
-  reload(project: WtActionProject, options?: { notice?: boolean }): Promise<void>;
+  reload(project: WtActionProject, options?: ReloadOptions): Promise<void>;
   launchTarget(project: WtActionProject, wt: Worktree): LaunchTarget;
   startSession(project: WtActionProject, wt: Worktree, runtime: string): Promise<unknown>;
   openFolder(project: WtActionProject, folderPath: string): Promise<void>;
@@ -193,9 +217,9 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
   }
 
   /** Fetch the worktrees again and repaint the list (or the whole tab the first time). */
-  async function reload(project: WtActionProject, { notice = false }: { notice?: boolean } = {}): Promise<void> {
+  async function reload(project: WtActionProject, { notice = false, passive = false }: ReloadOptions = {}): Promise<void> {
     const state = env.tabState(project.id);
-    const request = ++state.request;
+    const request = startRead(state, passive);
     if (notice) setNotice(project, { kind: 'busy', text: 'Reading worktrees…' });
     const result = await wtApi<ProjectWorktreesAnswer>('getProjectWorktrees', project.id);
     if (request !== state.request) return;

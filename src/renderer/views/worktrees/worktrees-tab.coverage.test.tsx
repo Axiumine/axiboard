@@ -98,7 +98,7 @@ describe('the whole tab', () => {
     renderProjectWorktreesTab(project, body);
     expect(body.className).toBe('git-workspace-view git-tab-body wt-tab-body');
     expect(body.textContent).toBe('Reading worktrees…');
-    expect(reload).toHaveBeenCalledWith(project);
+    expect(reload).toHaveBeenCalledWith(project, { passive: true });
     // The loading line is not the tab: a list paint over it paints the tab afresh once it has a list.
     paintWorktreeList(project, state, body);
     expect(body.textContent).toBe('Reading worktrees…');
@@ -113,6 +113,16 @@ describe('the whole tab', () => {
     expect(pick('#wt-filter').classList.contains('is-on')).toBe(true);
     expect(pick('#wt-summary').textContent).toBe('1 repository · 1 worktree');
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  test('drawn again right after a read that was asked for, it reads no second time', () => {
+    state.askedAt = Date.now();
+    renderProjectWorktreesTab(project, body);
+    expect(reload).not.toHaveBeenCalled();
+    state.askedAt = Date.now() - 5000;
+    renderProjectWorktreesTab(project, body);
+    expect(reload).toHaveBeenCalledWith(project, { passive: true });
+    delete state.askedAt;
   });
 
   test('a state with no query, settings or filter starts the toolbar from the defaults', () => {

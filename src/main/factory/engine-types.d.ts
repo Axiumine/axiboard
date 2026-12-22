@@ -31,6 +31,7 @@ import type {
   StageProvider,
   WorkItem,
 } from '../../common/factory/types';
+import type { FactoryQueue } from '../merge-queue/engine';
 import type { AgentStageResult, AgentStageSpec } from './agent-stage';
 import type { FactoryGraph } from './graph';
 import type { createGitOps } from './git-ops';
@@ -140,6 +141,8 @@ interface EngineDeps {
   stages: StageRunner;
   gitOps: GitOps;
   github: Github;
+  /** The merge queue of the projects: a job of a repository whose queue is on lands through it (engine-queue.ts). */
+  queue?: FactoryQueue;
   /** owner/repo of the folder's origin, null without a GitHub remote (local mode). */
   repoOf: (folder: string) => Promise<string | null>;
   /** The check command in the job's worktree; `onKill` hears of the function that stops it. */

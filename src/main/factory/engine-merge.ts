@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The merge the engine makes itself (autonomy level merge): the base branch comes into the job branch, the folder's checks run
 // again on the result, the branch is pushed, the checks on GitHub are waited for on that very commit, and the consent and the
-// protection of the base branch are read once more right before the merge. What the builder can put right (a conflict, checks that
+// protection of the base branch are read once more right before the merge. Where the project's merge queue is on, the commit goes
+// to the queue instead of being merged here (engine-queue.ts, engine-queued.ts). What the builder can put right (a conflict, checks that
 // fail with the base branch in, checks that fail on GitHub) goes back to it, twice at most for a job; the rest is a person's.
 import { rulesOf } from '../../../shared/src/factory-rules';
 import type { FactoryJob } from '../../common/factory/types';
@@ -14,6 +15,7 @@ import type { EngineCtx, Run } from './engine-core';
 import { Abandoned, baseRefFor, commit, currentJob, jobKey, killOpts, messageOf, moveTo, outcomeMove, stackedParent, tellRunning, treeOf } from './engine-core';
 import { finishMerged } from './engine-finish';
 import { alive, pause } from './engine-guard';
+import { queueOf, queueRefusal, sendToQueue, unseenConflict } from './engine-queue';
 import { testsAmong } from './engine-notices';
 import { conflictFindings, conflictQuestion, hasMergeRound, mergeRoundTaken, recovered, writeFindings } from './engine-rounds';
 import { publicText } from './engine-text';
@@ -22,6 +24,8 @@ import { dependencyGone } from './engine-wait';
 /** Before a merge GitHub is asked up to this many times, this far apart, whether it shows the pushed commit. */
 const POLL_TRIES = 5;
 const POLL_MS = 2000;
+/** What GitHub says of a pull request that it would merge now: a check that is not required may fail (UNSTABLE). */
+const MERGEABLE_NOW = new Set(['CLEAN', 'HAS_HOOKS', 'UNSTABLE']);
 /** How often the checks of a pull request are looked at while the merge waits for them. */
 const CHECKS_MS = 60_000;
 /** A commit with no check at all is given this long to get one: GitHub takes a while to start them. */
@@ -189,7 +193,35 @@ async function askForMerge(run: Run, job: FactoryJob, target: Target, synced: Sy
   return mergedOnGithub(run.ctx, target);
 }
 
-/** The commit goes to the remote, the pull request is made ready and, once GitHub shows it, its checks ended well and it is still allowed, merged; the merge commit, a wait, or what went wrong. */
+/**
+ * The commit goes to the merge queue, which pushes to the base branch itself: only when GitHub says it would merge the pull
+ * request now, so that the push passes over nothing GitHub asks for. It gets some minutes to say so, then a person looks.
+ */
+async function handOver(run: Run, job: FactoryJob, target: Target, synced: Synced): Promise<MergeResult> {
+  const { ctx } = run;
+  const state = await ctx.deps.github.mergeState(target.repo, target.number);
+  if (!MERGEABLE_NOW.has(state)) {
+    if (waitedFor(ctx, job) < POLICY_MS) return waitForChecks(run, job, synced);
+    return { held: `GitHub does not say that this pull request may be merged now (${state || 'no answer'}), and the merge queue pushes to ${job.baseBranch} itself, so the engine leaves the merge to you.` };
+  }
+  const tests = await testsTouched(ctx, job);
+  alive(run);
+  const waits = await sendToQueue(run, job, { commit: synced.head, tests });
+  if (waits !== null) return waits;
+  // The base branch moved since the sync: the next step takes it in. Else another try would end the same.
+  return (await ctx.deps.gitOps.remoteHead(job.folder, job.baseBranch)) === synced.base ? { error: unseenConflict(job) } : { waits: true };
+}
+
+/** The last step: the merge of the pull request, or, where the project's merge queue is on, the commit goes to the queue. */
+async function lastStep(run: Run, job: FactoryJob, target: Target, synced: Synced): Promise<MergeResult> {
+  const queue = await queueOf(run.ctx, job);
+  alive(run);
+  if (queue === null) return askForMerge(run, job, target, synced);
+  const refusal = queueRefusal(job, queue);
+  return refusal === null ? handOver(run, job, target, synced) : { held: refusal };
+}
+
+/** The commit goes to the remote, the pull request is made ready and, once GitHub shows it, its checks ended well and it is still allowed, merged or sent to the queue; the merge commit, a wait, or what went wrong. */
 async function mergeOnGithub(run: Run, job: FactoryJob, target: Target, synced: Synced): Promise<MergeResult> {
   const { ctx } = run;
   const { github, gitOps } = ctx.deps;
@@ -207,7 +239,7 @@ async function mergeOnGithub(run: Run, job: FactoryJob, target: Target, synced: 
   const held = await heldBack(ctx, job);
   if (held !== null) return { held };
   alive(run);
-  return askForMerge(run, job, target, synced);
+  return lastStep(run, job, target, synced);
 }
 
 /** The sync and the merge; a failure of git or GitHub is a problem for the person, with the words of the engine and no path of this computer. */
@@ -235,6 +267,14 @@ async function notMerged(run: Run, job: FactoryJob, { error, mend }: Problem): P
   await commit(run, job, { kind: 'merging', t, ...(again ? { patch: mergeRoundTaken(ctx, job) } : {}), data: { error, again } });
 }
 
+/** Why the pull request is left to the person before any check runs, or null: the job is stacked, or the queue it would land through cannot take it. */
+async function leftAside(ctx: EngineCtx, job: FactoryJob): Promise<{ data: Record<string, unknown>; question: string } | null> {
+  if (stackedParent(ctx, job) !== undefined) return { data: { stacked: true }, question: STACKED_NOTE };
+  const queue = await queueOf(ctx, job);
+  const refusal = queue === null ? null : queueRefusal(job, queue);
+  return refusal === null ? null : { data: { queue: false }, question: refusal };
+}
+
 async function mergingStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   if (await dependencyGone(run, job)) return;
@@ -245,7 +285,8 @@ async function mergingStep(run: Run, job: FactoryJob): Promise<void> {
   if (view.state === 'MERGED') return finishMerged(ctx, job);
   const held = await heldBack(ctx, job);
   if (held !== null) return leaveToPerson(run, job, { allowed: false }, held);
-  if (stackedParent(ctx, job) !== undefined) return leaveToPerson(run, job, { stacked: true }, STACKED_NOTE);
+  const aside = await leftAside(ctx, job);
+  if (aside !== null) return leaveToPerson(run, job, aside.data, aside.question);
   const merged = await attemptMerge(run, job, { repo, number, draft: view.isDraft });
   if ('waits' in merged) return;
   if ('held' in merged) return leaveToPerson(run, job, { allowed: false }, merged.held);
@@ -258,4 +299,4 @@ function checksLookedAt(ctx: EngineCtx, job: FactoryJob): boolean {
   return job.waitsFor === 'checks' && ctx.deps.now().getTime() - (ctx.reconciled.get(`checks\0${jobKey(job)}`) ?? 0) < CHECKS_MS;
 }
 
-export { checksLookedAt, mergingStep };
+export { checksLookedAt, leaveToPerson, mergingStep, notMerged, syncUntilStable };

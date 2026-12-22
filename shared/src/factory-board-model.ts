@@ -362,16 +362,23 @@ const NO_JOBS = 'No jobs yet. Choose work with Run the queue.';
 
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
+/** What a job waits for outside the factory, as the board says it. */
+function outsideNote({ waitsFor, baseBranch }: { waitsFor?: 'base' | 'checks' | 'queue'; baseBranch?: string }): string | null {
+  if (waitsFor === 'checks') return 'Waiting for the checks of the pull request';
+  if (waitsFor === 'queue') return 'Waiting in the merge queue';
+  return waitsFor === 'base' ? `Waiting: the checks fail on ${baseBranch ?? 'the base branch'} itself` : null;
+}
+
 /**
  * Why a job does not go on: what it waits for outside the factory, or why a new one is still in the queue when nothing else says so: the day's limit of jobs is used, or every slot is taken. A paused
  * project has its chip, and a job that waits for other jobs (it has a stage to resume) is held by them, not by the limits.
  */
 function queuedNote(
-  job: { stage: FactoryStage; resumeStage?: FactoryStage; waitsFor?: 'base' | 'checks'; baseBranch?: string },
+  job: { stage: FactoryStage; resumeStage?: FactoryStage; waitsFor?: 'base' | 'checks' | 'queue'; baseBranch?: string },
   state: { startedToday: number; running: number; paused: boolean; settings: Pick<FactorySettings, 'dailyJobs' | 'concurrency'> },
 ): string | null {
-  if (job.waitsFor === 'checks') return 'Waiting for the checks of the pull request';
-  if (job.waitsFor === 'base') return `Waiting: the checks fail on ${job.baseBranch ?? 'the base branch'} itself`;
+  const outside = outsideNote(job);
+  if (outside !== null) return outside;
   if (job.stage !== 'queued' || job.resumeStage !== undefined || state.paused) return null;
   const { dailyJobs, concurrency } = state.settings;
   if (state.startedToday >= dailyJobs) return `Waiting: the daily limit of ${plural(dailyJobs, 'job')} is reached`;

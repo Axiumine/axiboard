@@ -52,7 +52,7 @@ export type FactoryJobDto = {
   stage: FactoryStageDto;
   resumeStage?: FactoryStageDto;
   /** What the job waits for from outside the factory; an older desktop does not say. */
-  waitsFor?: 'base' | 'checks';
+  waitsFor?: 'base' | 'checks' | 'queue';
   level: FactoryLevelDto;
   round: number;
   roundLimit: number;

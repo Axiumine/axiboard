@@ -9,9 +9,10 @@ import { ask } from './ask';
 import { act, enqueue, haltAll, openSession, setPaused, stopAll } from './engine-actions';
 import { dayLeft, spentToday } from './engine-budget';
 import type { EngineCtx } from './engine-core';
-import { createCtx, freshPreflight, jobKey, startOfDay } from './engine-core';
+import { createCtx, freshPreflight, guard, jobKey, startOfDay } from './engine-core';
 import { folderViews } from './engine-folders';
 import { providerFields } from './engine-provider';
+import { sweepQueued } from './engine-queue';
 import { buildReport, mergedCount } from './engine-report';
 import { secondOpinion } from './engine-opinion';
 import { recordRuns } from './engine-runs';
@@ -64,6 +65,12 @@ function readFile(ctx: EngineCtx, projectId: string, jobId: string, name: string
   }
 }
 
+/** Stop all, and at once rather than at the next tick: the merge queue may land what a stopped job sent. */
+function stopEverything(ctx: EngineCtx, projectId: string): void {
+  stopAll(ctx, projectId);
+  void guard(ctx, 'withdraw from the merge queue', () => sweepQueued(ctx, projectId));
+}
+
 function createFactoryEngine(deps: EngineDeps): FactoryEngine {
   const timers = deps.timers ?? { setInterval, clearInterval };
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -93,7 +100,7 @@ function createFactoryEngine(deps: EngineDeps): FactoryEngine {
     enqueue: (projectId, keys, opts) => enqueue(ctx, projectId, keys, opts),
     act: (projectId, jobId, action) => act(ctx, projectId, jobId, action),
     pause: (projectId, on) => setPaused(ctx, projectId, on),
-    stopAll: (projectId) => stopAll(ctx, projectId),
+    stopAll: (projectId) => stopEverything(ctx, projectId),
     setMark(projectId, key, on) {
       deps.store.setMark(projectId, key, on);
       deps.emit(projectId);

@@ -628,6 +628,12 @@
           ]
         },
         {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onSessionDetected",
           "args": [
             "[fn]"

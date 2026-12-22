@@ -807,6 +807,12 @@
           ]
         },
         {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onTaskOutput",
           "args": [
             "[fn]"

@@ -3,6 +3,8 @@
 // What the merge queue asks git itself about a session's worktree. It is brought up to date with a merge, never with a
 // rebase: the agents' guard stops a rebase, and a conflict left by a merge is solved and committed as usual.
 
+import fs from 'fs';
+import path from 'path';
 import type { GitOutput } from '../factory/git-run';
 import { QueueError } from './engine';
 import type { SyncResult } from './engine';
@@ -32,9 +34,26 @@ export async function commitOf(git: RunGit, folder: string, ref: string): Promis
   return (await say(git, folder, ['rev-parse', '--verify', ref])).trim();
 }
 
+/** The files `ref` adds that are here already without being committed: the ones git ignores, which a merge overwrites. */
+export async function ignoredInTheWay(git: RunGit, folder: string, ref: string): Promise<string[]> {
+  const added = (await git(['diff', '--name-only', '--no-renames', '--diff-filter=A', '-z', `HEAD...${ref}`], folder)).stdout.split('\0').filter(Boolean);
+  if (!added.length) return [];
+  // The names are from the top of the worktree, which `folder` may be inside.
+  const top = (await git(['rev-parse', '--show-toplevel'], folder)).stdout.trim();
+  const found: string[] = [];
+  for (const file of added) {
+    if (fs.existsSync(path.join(top, file)) && (await git(['cat-file', '-e', `HEAD:${file}`], folder)).code !== 0) found.push(file);
+  }
+  return found;
+}
+
 /** The merge of `ref` into the worktree. A conflict stays in the files, to be solved there. */
 async function merge(git: RunGit, folder: string, ref: string): Promise<void> {
-  const { code, stderr } = await git(['merge', '--no-edit', '--ff', ref], folder);
+  const ignored = await ignoredInTheWay(git, folder, ref);
+  if (ignored.length) {
+    throw new QueueError('dirty', `Move these files away first, the merge would overwrite them: ${ignored.join(', ')}`, ignored);
+  }
+  const { code, stderr } = await git(['merge', '--no-edit', '--ff', '--no-overwrite-ignore', ref], folder);
   if (code === 0) return;
   // Unmerged files make this throw the conflict; without any, the merge failed for another reason.
   await requireClean(git, folder);

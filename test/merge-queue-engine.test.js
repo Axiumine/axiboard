@@ -18,7 +18,7 @@ const exit1 = name => ({ stdout: text(name), stderr: '', code: 1 });
 const stderr = said => ({ stdout: '', stderr: `error: ${said}\n`, code: 1 });
 
 /** What git says in a clean worktree at commit `abc`; a test changes what it needs. */
-const GIT = {
+const GIT = { diff: '',
   status: '', 'rev-parse --verify HEAD': 'abc\n', 'rev-parse --verify refs/remotes/origin/main': 'def\n',
   'rev-parse --verify refs/heads/main': 'def\n', 'rev-list': '0\n', fetch: '', merge: '',
 };
@@ -161,7 +161,8 @@ test('sync merges the target branch of the remote into the worktree', async () =
     'status --porcelain -z --no-renames',
     'fetch --quiet -- origin +refs/heads/main:refs/remotes/origin/main',
     'rev-list --count HEAD..refs/remotes/origin/main',
-    'merge --no-edit --ff refs/remotes/origin/main',
+    'diff --name-only --no-renames --diff-filter=A -z HEAD...refs/remotes/origin/main',
+    'merge --no-edit --ff --no-overwrite-ignore refs/remotes/origin/main',
     'rev-parse --verify refs/remotes/origin/main',
     'rev-parse --verify HEAD',
   ]);
@@ -173,7 +174,7 @@ test('sync merges the target branch of the remote into the worktree', async () =
 test('sync of a repository without a remote merges its own target branch', async () => {
   const { engine, gitAsked } = engineOf({ doctor: json({ target_branch: 'main' }) }, { gitSays: { 'rev-list': '1\n' } });
   await engine.sync('/repo');
-  assert.ok(gitAsked.includes('merge --no-edit --ff refs/heads/main'));
+  assert.ok(gitAsked.includes('merge --no-edit --ff --no-overwrite-ignore refs/heads/main'));
   assert.ok(!gitAsked.some(command => command.startsWith('fetch')));
 });
 

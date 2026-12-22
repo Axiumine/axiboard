@@ -234,6 +234,13 @@
       ],
       "calls": [
         {
+          "method": "getSkillUsage",
+          "args": [
+            "b1",
+            "codex"
+          ]
+        },
+        {
           "method": "getCommandCatalog",
           "args": [
             "b1",
@@ -518,6 +525,13 @@
         "</div>"
       ],
       "calls": [
+        {
+          "method": "getSkillUsage",
+          "args": [
+            "b1",
+            "codex"
+          ]
+        },
         {
           "method": "getCommandCatalog",
           "args": [

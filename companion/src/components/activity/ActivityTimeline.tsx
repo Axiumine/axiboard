@@ -52,11 +52,16 @@ export function ActivityTimeline({ project, session, hasCost, onBack }: { projec
       </Section>
       <Section title="Timeline">
         <AgentFilter agents={query.data?.pages[0]?.agents} value={agent} onChange={setAgent} />
-        {query.isLoading ? <Loading /> : null}
+        {query.isLoading || query.isPlaceholderData ? <Loading /> : null}
         <Failure error={query.error} />
-        {actions.map((action) => <ActionLine key={action.id} action={action} />)}
-        {query.data && !actions.length ? <Empty>{agent ? 'No action matches.' : nothing}</Empty> : null}
-        <MoreButton query={query} />
+        {/* The last filter's answer is not this one's: of it, only the agents to choose from stay. */}
+        {query.isPlaceholderData ? null : (
+          <>
+            {actions.map((action) => <ActionLine key={action.id} action={action} />)}
+            {query.data && !actions.length ? <Empty>{agent ? 'No action matches.' : nothing}</Empty> : null}
+            <MoreButton query={query} />
+          </>
+        )}
         <Note>The tool, what it was aimed at and how it ended: never what it answered. ✓ done, ✗ failed, ⊘ stopped, … no result yet.</Note>
       </Section>
     </View>

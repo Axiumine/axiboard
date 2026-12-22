@@ -15,10 +15,11 @@ export interface ActionRowProps {
   onShow?: () => void;
 }
 
-/** The mark of a subagent's action: its type, with its task and model in the tooltip. */
+/** The mark of a subagent's action: its type, with its task and model in the tooltip, which says the type whole: the column may cut it. */
 function SubagentMark({ agent, subagent }: Readonly<{ agent: string; subagent: ActivityAction['subagent'] }>): ReactElement {
   const { type, task, model } = subagent ?? {};
-  const told = [`Done by the subagent ${agent}`, ...(task ? [`Task: ${task}`] : []), ...(model ? [`Model: ${model}`] : [])].join('\n');
+  const who = type ? `${type} subagent` : 'subagent';
+  const told = [`Done by the ${who} ${agent}`, ...(task ? [`Task: ${task}`] : []), ...(model ? [`Model: ${model}`] : [])].join('\n');
   return <span className="ac-sub" title={told}>{type ?? UNTYPED_NAME}</span>;
 }
 

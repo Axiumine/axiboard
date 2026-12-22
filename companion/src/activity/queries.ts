@@ -63,7 +63,7 @@ export function useTimeline(projectId: string, sessionId: string | null, errorsO
     queryFn: ({ pageParam }) => page(projectId, timelineSearch(sessionId ?? '', errorsOnly, pageParam, agent)),
     getNextPageParam: nextAfter,
     enabled: reading && !!sessionId,
-    // Another filter of the same session shows the last one's actions until its own arrive, and the agents to choose from stay.
+    // Until another filter of the same session answers, the last answer is kept for its agents to choose from: the screen waits.
     placeholderData: (before, last) => (last?.queryKey[1] === projectId && last.queryKey[3] === sessionId ? before : undefined),
   });
 }

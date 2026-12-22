@@ -70,3 +70,44 @@ describe.each([['timeline', timeline], ['search', search]])('the filter by agent
     expect(asked().every((one) => !('agentType' in one))).toBe(true);
   });
 });
+
+type Fiber = { memoizedProps?: { onValueChange?: (on: boolean) => void }; return: Fiber | null };
+
+/** What turns "Only the errors" on: the host view of the switch has another handler, so it is found on the component above it. */
+function errorsSwitch(renderer: ReturnType<typeof createRoot>) {
+  const host = renderer.container.queryAll((node) => String(node.type).includes('Switch'))[0];
+  for (let at = (host?.unstable_fiber ?? null) as Fiber | null; at; at = at.return) {
+    if (at.memoizedProps?.onValueChange) return at.memoizedProps.onValueChange;
+  }
+  return undefined;
+}
+
+describe('the timeline while another filter has not answered yet', () => {
+  const never = () => new Promise<ActivityPage>(() => {});
+  const waiting = (renderer: ReturnType<typeof createRoot>) => renderer.container.queryAll((node) => node.type === 'ActivityIndicator').length;
+
+  it('waits, with the agents to choose from, and shows nothing of the filter before', async () => {
+    mockAct.mockImplementation((_method, [, { agentType, state }]) => (agentType === 'Explore' || state ? never() : Promise.resolve({ actions: agentType ? [] : [found], more: true, agents: AGENTS })));
+    const renderer = await show(timeline());
+    expect(waiting(renderer)).toBe(0);
+
+    expect(await pressText(renderer, 'Main agent')).toBe(true);
+    await settle();
+    expect(texts(renderer)).toContain('No action matches.');
+    expect(await pressText(renderer, 'Explore (2, 1 error)')).toBe(true);
+    await settle();
+    expect(texts(renderer)).toContain('Main agent');
+    expect(texts(renderer)).not.toContain('No action matches.');
+    expect(texts(renderer)).not.toContain('Show more');
+    expect(waiting(renderer)).toBe(1);
+
+    expect(await pressText(renderer, 'All')).toBe(true);
+    await settle();
+    expect(texts(renderer)).toContain('Explore');
+    await act(async () => { errorsSwitch(renderer)?.(true); });
+    await settle();
+    expect(texts(renderer)).not.toContain('Explore');
+    expect(texts(renderer)).not.toContain('Show more');
+    expect(waiting(renderer)).toBe(1);
+  });
+});

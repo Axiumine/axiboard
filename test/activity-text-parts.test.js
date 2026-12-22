@@ -272,7 +272,7 @@ test('the agents to choose from are named with their actions and failures, and t
   const agents = [{ type: 'Explore', count: 40, errors: 2 }, { type: null, count: 3, errors: 0 }];
   assert.deepEqual(text.agentChoices(agents, ''), [
     { id: '', label: 'All' }, { id: text.MAIN_AGENT, label: 'Main agent' },
-    { id: 'Explore', label: 'Explore (40, 2 errors)' }, { id: text.UNTYPED_AGENT, label: 'subagent (3)' },
+    { id: 'Explore', label: 'Explore (40, 2 errors)' }, { id: text.UNTYPED_AGENT, label: `${text.UNTYPED_NAME} (3)` },
   ]);
   assert.deepEqual(text.agentChoices([], ''), []);
   assert.deepEqual(text.agentChoices([], 'Plan').at(-1), { id: 'Plan', label: 'Plan (0)' });

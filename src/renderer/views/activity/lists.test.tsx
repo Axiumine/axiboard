@@ -270,7 +270,7 @@ describe('the subagents', () => {
 
   test('an action says the type of its subagent, with its task and model in the tooltip', () => {
     render(<ul><ActionRow action={makeAction({ agent: 'ab12', subagent: { type: 'Explore', task: 'Find the parser', model: 'model-a' } })} /></ul>);
-    expect(screen.getByText('Explore').getAttribute('title')).toBe('Done by the subagent ab12\nTask: Find the parser\nModel: model-a');
+    expect(screen.getByText('Explore').getAttribute('title')).toBe('Done by the Explore subagent ab12\nTask: Find the parser\nModel: model-a');
   });
 
   test('a subagent with no known type is marked as one', () => {

@@ -56,3 +56,40 @@ test('a session with no command takes a wake as before', (t) => {
   t.mock.timers.tick(IDLE_DELAY_MS);
   assert.deepEqual(typed.slice(0, 1), [LINE]);
 });
+
+test('what the merge queue asks about sessions comes from the app, and its tools join once it serves them', async () => {
+  const typed = [];
+  const session = { runtime: 'claude', exited: false, projectPath: '/repo.worktrees/x', projectId: 'p', _cliBusy: false, pty: { write: data => typed.push(data) } };
+  const rows = new Map();
+  const posted = [];
+  const nothing = () => {};
+  const wiring = new SessionControlWiring({
+    make: {
+      createSquadStore: () => ({ post: (message) => { posted.push(message); return { number: 1 }; } }), createSquadDelivery,
+      createSessionControl: () => ({ onLiveEvent: nothing, tools: () => [], checkCaller: id => ({ ok: true, callerId: id }) }),
+      createControlTokens: () => ({}), createMcpHttpServer: () => ({}), createRpcHandler: () => nothing, createOpencodeTools: () => ({}),
+    },
+    db: {
+      DATA_DIR: '/data', getMeta: id => rows.get(id) ?? null, setSessionLaunch: (id, link) => rows.set(id, link),
+      squadMembers: squadId => [...rows.values()].filter(row => row.squadId === squadId),
+    },
+    log: {}, app: { getVersion: () => '1.0.0' }, getSetting: () => null, ipcMain: { handle: nothing },
+    projects: { planTools: () => ({}) }, launcher: {}, addSink: nothing, activeSessions: new Map([['a', session]]), sessionStates,
+  });
+  const host = wiring.queueHost;
+  assert.deepEqual(host.liveSession('a'), { folder: '/repo.worktrees/x', projectId: 'p' });
+  assert.equal(host.liveSession('b'), null);
+  host.setSessionLaunch('a', { squadId: 'sq', squadName: 'lead' });
+  rows.set('a', { ...rows.get('a'), projectId: 'moved' });
+  assert.equal(host.liveSession('a').projectId, 'moved', 'the row says where a session was moved to');
+  assert.equal(host.getMeta('a').squadId, 'sq');
+  assert.equal(host.squadMembers('sq').length, 1);
+  assert.equal(host.post({ squadId: 'sq' }).number, 1);
+  assert.equal(posted.length, 1);
+  assert.equal(host.hasTools('b'), false);
+  host.wake('a', LINE);
+  assert.deepEqual(await wiring.control.toolsFor({ callerId: 'a' }), []);
+  wiring.serveQueue({ isFor: async () => true, call: async () => ({ ok: true, value: 'queued' }) });
+  assert.equal((await wiring.control.toolsFor({ callerId: 'a' })).length, 6);
+  assert.deepEqual(await wiring.control.call('a', 'land', {}), { ok: true, value: 'queued' });
+});

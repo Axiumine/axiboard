@@ -36,9 +36,14 @@
 //     the phone can ask for again are left out: only 'task-output', which no
 //     screen of the phone builds from the events (the task's log is read again
 //     with get-task-run every two seconds while it is open). Every other event
-//     is a change that the phone would never know it missed, so it is sent
-//     until 16 MiB wait, the most a frame may be: the connection is then ended,
-//     and the phone reconnects and reads everything again. The output of a
+//     is a change that the phone would never know it missed, so it is sent.
+//     Past 16 MiB, the most a frame may be, the connection ends when the
+//     phone has read nothing for 30 seconds (what waits has not gone down),
+//     and the phone reconnects and reads everything again. The answers a
+//     phone asks for when it connects can wait past 16 MiB on a slow link
+//     (a tunnel): cutting it then only made it connect and ask again, every
+//     few seconds, with the computer busy making the answers each time.
+//     Past 64 MiB it ends at once, so memory stays bounded. The output of a
 //     terminal has a limit of its own (terminal-fanout.ts).
 
 import type { Duplex } from 'stream';
@@ -51,6 +56,8 @@ const MAX_BEFORE_HANDSHAKE_PER_ADDRESS = 8;
 const CLOSE_FRAME_WAIT_MS = 1000;
 const REREAD_ONLY_BEHIND_BYTES = 1024 * 1024;
 const END_BEHIND_BYTES = 16 * 1024 * 1024;
+const END_BEHIND_STALLED_MS = 30_000;
+const END_ANYWAY_BYTES = 64 * 1024 * 1024;
 const EVENTS_READ_AGAIN = new Set(['task-output']);
 
 interface Logger {
@@ -117,10 +124,30 @@ export function createPreAuthGate({ log, sharedAddress, maxTotal = MAX_BEFORE_HA
   return { enter, leave };
 }
 
-/** What to do with an event for a phone that has `waiting` bytes still to receive: send it, leave it out, or end the connection. */
-export function backlogVerdict(event: string, waiting: number): 'send' | 'skip' | 'close' {
-  if (waiting > END_BEHIND_BYTES) return 'close';
+/** Whether an event for a phone that has `waiting` bytes still to receive is sent or left out (it can ask for it again). */
+export function backlogVerdict(event: string, waiting: number): 'send' | 'skip' {
   return waiting > REREAD_ONLY_BEHIND_BYTES && EVENTS_READ_AGAIN.has(event) ? 'skip' : 'send';
+}
+
+/**
+ * What to do with the events of one phone, as what waits for it goes: send each, leave it out, or end the
+ * connection. Past 16 MiB it ends when the least that waited has not gone down for 30 seconds, past 64 MiB at once.
+ */
+export function createBacklog(now: () => number): (event: string, waiting: number) => 'send' | 'skip' | 'close' {
+  let least = Infinity;
+  let readAt = 0;
+  return (event, waiting) => {
+    if (waiting <= END_BEHIND_BYTES) {
+      least = Infinity;
+      return backlogVerdict(event, waiting);
+    }
+    if (waiting > END_ANYWAY_BYTES) return 'close';
+    if (waiting < least) {
+      least = waiting;
+      readAt = now();
+    }
+    return now() - readAt >= END_BEHIND_STALLED_MS ? 'close' : backlogVerdict(event, waiting);
+  };
 }
 
 /**

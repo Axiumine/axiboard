@@ -151,6 +151,30 @@ test('a dropped connection comes back on its own, through the address that worke
   client.stop();
 });
 
+test('a connection that keeps dropping soon after it opens waits longer each time; one that held waits as little as ever', async () => {
+  const desktop = new FakeDesktop();
+  const device = await pairedPhone(desktop);
+  const clock = { now: 1_000_000 };
+  const client = new RemoteClient({ link: linkTo(desktop), device, socketFactory: desktop.factory, connectTimeoutMs: CONNECT_TIMEOUT_MS, now: () => clock.now });
+  await client.start();
+  // The computer ends the connection a few seconds after it opens (it was too far behind), again and again.
+  desktop.closeAll(1006);
+  await until(() => client.status.state === 'offline');
+  expect(client.status).toMatchObject({ state: 'offline', retryInMs: 1000 });
+  await until(() => client.status.state === 'online');
+  clock.now += 4_000;
+  desktop.closeAll(1006);
+  await until(() => client.status.state === 'offline');
+  expect(client.status).toMatchObject({ state: 'offline', retryInMs: 2000 });
+  await until(() => client.status.state === 'online');
+  // This time the connection held: a drop now is an outage like any other.
+  clock.now += 30_000;
+  desktop.closeAll(1006);
+  await until(() => client.status.state === 'offline');
+  expect(client.status).toMatchObject({ state: 'offline', retryInMs: 1000 });
+  client.stop();
+});
+
 test('a connection given up on is replaced, and the old one is not heard any more', async () => {
   const desktop = new FakeDesktop();
   const device = await pairedPhone(desktop);

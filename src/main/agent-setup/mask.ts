@@ -10,7 +10,9 @@ import type { SetupEntry } from './compare';
 export type Hash = (original: string) => string;
 
 export const HIDDEN = '••••';
-const MAX_TEXT = 200;
+/** Far above a hook's command: what is added at the end of one must be seen. */
+const MAX_TEXT = 4000;
+const CUT = '… (the rest is not shown: open the file)';
 
 const PEM = /-----BEGIN[\s\S]*?(?:-----END[^\n]*|$)/g;
 const ADDRESS = /\b[a-z][a-z0-9+.-]{0,30}:\/\/\S+/gi;
@@ -19,6 +21,10 @@ const CLOSING = new Set(['"', "'", '`', ')', ']', '}', ';', ',']);
 const ASSIGNED_NAME = /(?<!\w)[A-Z_][A-Z0-9_]*=/g;
 /** The pieces a shell writes a value in: quotes, $( ) and backticks are part of it, closed or not. */
 const VALUE_PIECES = [/"(?:\\.|[^"\\])*"?/y, /'[^']*'?/y, /\$\([^)]*\)?/y, /`[^`]*`?/y, /\\./y, /[^\s"'`\\;&|<>()$]+/y, /\$/y];
+/** A password by its name, in any case, as a connection string writes it too (Pwd=); then what it is given. */
+const PASSWORD = /(?:password|passwd|pwd)["']?[ \t]?(?:=|:(?=[ \t"']))[ \t]?/gi;
+const PASSWORD_VALUES = [/"[^"]*"|'[^']*'/y, /\$\([^()]*\)|[^\s"';]+/y];
+const EXPANDED = /^["']?\$(?:\w+|\{\w+\}|\([^()]*\))["']?$/;
 const UUID = /\b[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\b/gi;
 /** The shape of a cloud secret key, which its slashes cut into harmless-looking pieces. */
 const SLASHED_KEY = /(?<![\w+/=])[A-Za-z0-9+/]{40}(?![\w+/=])/g;
@@ -82,6 +88,23 @@ function maskAssignments(text: string): string {
   return out + text.slice(done);
 }
 
+/** Unlike a shell, a connection string does not end a value at & or |. */
+function maskPasswords(text: string): string {
+  let out = '';
+  let done = 0;
+  for (const { index, 0: name } of text.matchAll(PASSWORD)) {
+    const from = index + name.length;
+    const value = PASSWORD_VALUES.map(piece => {
+      piece.lastIndex = from;
+      return piece.exec(text)?.[0];
+    }).find(found => found !== undefined);
+    if (index < done || value === undefined || EXPANDED.test(value)) continue;
+    out += text.slice(done, from) + HIDDEN;
+    done = from + value.length;
+  }
+  return out + text.slice(done);
+}
+
 const maskRun = (run: string): string => {
   // The name of an assignment already masked stays.
   if (/^[A-Z_][A-Z0-9_]*=$/.test(run)) return run;
@@ -95,7 +118,7 @@ const maskRandom = (run: string): string => (isRandom(run) ? HIDDEN : run);
 export function maskText(text: string): string {
   // redact() has a mark of its own: one is enough here.
   const placed = redact(text.replace(PEM, HIDDEN).replace(ADDRESS, maskAddress)).replaceAll('***', HIDDEN);
-  return maskAssignments(placed)
+  return maskAssignments(maskPasswords(placed))
     .replace(UUID, HIDDEN)
     .replace(SLASHED_KEY, maskRandom)
     .replace(DASHED_RUN, maskRandom)
@@ -122,7 +145,7 @@ export function lineCounter(text: string): (offset: number) => number {
   };
 }
 
-export const cut = (text: string): string => (text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT - 1)}…` : text);
+export const cut = (text: string): string => (text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}${CUT}` : text);
 
 /** Which lines belong to a PEM block, the lines that open and close it too; a block left open goes to the end. */
 export function pemLines(lines: readonly string[]): boolean[] {

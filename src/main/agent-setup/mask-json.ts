@@ -17,11 +17,22 @@ const TEXTS = new Set(['apiKeyHelper', 'type', 'matcher']);
 /** An option after which comes its secret, as far as the name of the option says. */
 const SECRET_OPTION = /^(?:-[Hpu]|--?[\w-]*(?:token|secret|pass|pwd|key|auth|cred|header|cookie|user)[\w-]*)$/i;
 
+/** A name in an argument that says what follows it is a secret, up to where that begins. */
+const NAMED_VALUE = /(?:pass|pwd|secret|token|key|cred|auth|cookie|signature)[\w.-]{0,40}["']?[ \t]{0,3}(?:=|:(?=[\s"']))[ \t]{0,3}/i;
+/** A shell, and the option after which it reads its argument as a script. */
+const SHELL = /(?:^|[\\/])(?:(?:ba|z|da|k)?sh|cmd|pwsh|powershell)(?:\.exe)?$/i;
+const SCRIPT_OPTION = /^(?:-[a-z]{0,3}c|\/c|-command)$/i;
+const VARIABLE = /^["']?\$\{?\w+\}?["']?$/;
+
 interface Leaf {
   path: string[];
   node: jsonc.Node;
   /** It names a plugin. */
   plugin: boolean;
+  /** The matcher of the group it is in: a hook taken out of its group runs for other tools. */
+  group?: unknown;
+  /** The command written beside its arguments. */
+  program?: unknown;
 }
 
 /** What a node of the tree holds, nothing for a plain value. */
@@ -42,37 +53,57 @@ function pluginLeaves(node: jsonc.Node): Leaf[] {
   return childrenOf(node).flatMap((item, i) => (i === 0 && item.type === 'string' ? [{ path, node: item, plugin: true }] : leavesOf(item, path)));
 }
 
-function leavesOf(node: jsonc.Node, path: string[]): Leaf[] {
+/** The value written under a key, if the object has it. */
+function valueOf(properties: ReadonlyArray<[string, jsonc.Node]>, name: string): unknown {
+  const found = properties.find(([key]) => key === name);
+  return found ? jsonc.getNodeValue(found[1]) : undefined;
+}
+
+function leavesOf(node: jsonc.Node, path: string[], around: Pick<Leaf, 'group' | 'program'> = {}): Leaf[] {
   if (node.type === 'object') {
-    return propertiesOf(node).flatMap(([key, value]) => {
+    const properties = propertiesOf(node);
+    const inner = { group: valueOf(properties, 'matcher') ?? around.group, program: valueOf(properties, 'command') };
+    return properties.flatMap(([key, value]) => {
       if (path.length === 0 && key === 'plugin') return value.type === 'array' ? childrenOf(value).flatMap(pluginLeaves) : pluginLeaves(value);
-      return leavesOf(value, [...path, key]);
+      return leavesOf(value, [...path, key], inner);
     });
   }
   // A command and its arguments are one value: their order matters.
-  if (node.type === 'array' && !COMMANDS.has(path.at(-1) ?? '')) return childrenOf(node).flatMap(item => leavesOf(item, path));
-  return [{ path, node, plugin: false }];
+  if (node.type === 'array' && !COMMANDS.has(path.at(-1) ?? '')) return childrenOf(node).flatMap(item => leavesOf(item, path, around));
+  return [{ path, node, plugin: false, ...around }];
 }
 
+/** An argument is a text as it stands, not shell: a secret named in it goes on to its end, whatever it holds. */
+function maskArgument(argument: string): string {
+  const found = NAMED_VALUE.exec(argument);
+  if (!found) return argument;
+  const from = found.index + found[0].length;
+  const value = argument.slice(from);
+  return value && !VARIABLE.test(value) ? argument.slice(0, from) + HIDDEN : argument;
+}
+
+const isShell = (word: unknown): boolean => typeof word === 'string' && SHELL.test(word);
+
 /** The arguments of a command as one line; what follows an option that takes a secret is hidden. */
-function commandText(items: readonly unknown[]): string {
+function commandText(items: readonly unknown[], program: unknown): string {
   const words = items.map((item, i) => {
     if (typeof item !== 'string') return NOT_SHOWN;
     const before = items[i - 1];
     if (typeof before === 'string' && SECRET_OPTION.test(before)) return HIDDEN;
-    const word = maskText(item);
+    const script = typeof before === 'string' && SCRIPT_OPTION.test(before) && [program, ...items.slice(0, i)].some(isShell);
+    const word = maskText(script ? item : maskArgument(item));
     return /\s/.test(word) ? `"${word}"` : word;
   });
   return maskText(words.join(' '));
 }
 
-function shownValue({ path, node, plugin }: Leaf): string {
+function shownValue({ path, node, plugin, program }: Leaf): string {
   const value: unknown = jsonc.getNodeValue(node);
   // Only a text is ever marked as a plugin's name.
   if (plugin) return maskText(String(value));
   if (path[0] === 'plugin' || path.some(part => SECRET_PARTS.has(part.toLowerCase()))) return NOT_SHOWN;
   const name = path.at(-1) ?? '';
-  if (COMMANDS.has(name) && Array.isArray(value)) return commandText(value);
+  if (COMMANDS.has(name) && Array.isArray(value)) return commandText(value, program);
   return typeof value === 'string' ? shownText(name, value) : NOT_SHOWN;
 }
 
@@ -85,7 +116,7 @@ function shownText(name: string, value: string): string {
 function entryOf(leaf: Leaf, lineAt: (offset: number) => number, hash: Hash): SetupEntry {
   const where = leaf.path.map(maskName).join('.') || 'value';
   return {
-    h: hash(JSON.stringify([leaf.path, jsonc.getNodeValue(leaf.node)])),
+    h: hash(JSON.stringify([leaf.path, jsonc.getNodeValue(leaf.node), leaf.group])),
     n: lineAt(leaf.node.offset),
     t: cut(`${where}: ${shownValue(leaf)}`),
   };

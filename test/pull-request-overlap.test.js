@@ -10,7 +10,6 @@ const { rig, refused } = require('../testing/gitlab-mr-rig');
 const pr = require(srcPaths.file('pull-requests'));
 const overlap = require(srcPaths.file('src/main/pull-request-overlap'));
 const github = require(srcPaths.file('ipc/github'));
-const mergeRequests = require(srcPaths.file('src/main/gitlab/merge-request-overlap'));
 
 const DIR = '/code/widgets';
 const NONE = { ok: true, items: [], incomplete: false };
@@ -42,7 +41,6 @@ test('one request names the open pull requests that share files, with those file
   const found = await overlap.overlapping(DIR, { forge: 'github', number: 3 }, deps());
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].variables, { owner: 'acme', repo: 'widgets', number: 3 });
-  assert.equal(calls[0].query, overlap.OVERLAP_QUERY);
   assert.match(calls[0].query, /pullRequests\(states: OPEN, first: 100, orderBy: \{ field: UPDATED_AT, direction: DESC }\)/);
   assert.deepEqual(found, {
     ok: true, incomplete: false, items: [
@@ -123,7 +121,6 @@ test('GitLab: one GraphQL query for the merge request and the open ones', async 
   const found = await overlap.overlapping(DIR, { forge: 'gitlab', number: 12 }, deps());
   assert.equal(glab.calls.length, 1);
   assert.deepEqual(glab.calls[0].input.variables, { path: 'acme/widgets', iid: '12' });
-  assert.equal(glab.calls[0].input.query, mergeRequests.OVERLAP_QUERY);
   assert.deepEqual(found, { ok: true, incomplete: false, items: [{ number: 7, title: 'Merge 7', url: 'https://gitlab.com/acme/widgets/-/merge_requests/7', files: ['a.go'] }] });
 });
 

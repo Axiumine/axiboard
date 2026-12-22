@@ -4418,9 +4418,6 @@
     }
   },
   "src/renderer/app/shell/status-bar.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-misused-promises": {
       "count": 2
     },

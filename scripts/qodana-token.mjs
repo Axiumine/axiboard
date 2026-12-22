@@ -48,9 +48,15 @@ const CLI_SETTINGS = ['INFISICAL_PROJECT_ID', 'INFISICAL_ENVIRONMENT'];
  * What the token is looked up with, replaced in tests.
  * @typedef {{ fetch: typeof fetch, run: import('./run-program.mjs').RunProgram, readFile: ReadText, trust: (settings: Settings) => void }} Deps
  */
-/** An entry of an Infisical folder, as far as this file reads it. @typedef {{ secretKey: string, secretValue: string, secretValueHidden?: unknown }} SecretEntry */
+/**
+ * An entry of an Infisical folder, as far as this file reads it.
+ * @typedef {{ secretKey: string, secretValue: string, secretValueHidden?: unknown }} SecretEntry
+ */
 /** The API of the instance the requests go to. @typedef {{ fetch: typeof fetch, origin: string, settings: Settings }} Api */
-/** What `fetch` rejects with: Node's error, whose cause may carry a code. @typedef {Error & { cause?: { code?: string } }} FetchError */
+/**
+ * What `fetch` rejects with: Node's error, whose cause may carry a code.
+ * @typedef {Error & { cause?: { code?: string } }} FetchError
+ */
 
 /** @type {(value: unknown) => value is unknown[]} */
 const isList = (value) => Array.isArray(value);

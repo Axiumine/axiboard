@@ -410,17 +410,17 @@ export interface OverviewWindow {
   placeInOverviewDock(id: string, side?: string): (opened?: string) => void;
   isOverviewDocked(id?: string): boolean;
   overviewDock(): unknown;
-  toggleOverviewDockZoom(id: string): void;
+  toggleOverviewDockZoom(id: string): unknown;
   overviewDockZoomedId(): string | null;
   overviewDockPaneOf(id: string): PageElement | null;
   overviewDockValue(): unknown;
   overviewDockMenuItems(session: PageSession | null): MenuItem[];
   overviewSplitMenuItems(session: Partial<PageSession> | null | undefined): MenuItem[];
-  saveOverviewDock(dock: unknown): void;
+  saveOverviewDock(dock: unknown): unknown;
   saveOverviewDockRatio(path: string[], ratio: number): void;
-  rekeyOverviewDock(from: string, to: string): void;
-  drawOverviewDock(): void;
-  paintOverviewDock(): void;
+  rekeyOverviewDock(from: string, to: string): unknown;
+  drawOverviewDock(): unknown;
+  paintOverviewDock(): unknown;
   paintOverviewDockPanes(): void;
   unmountOverviewDock(): void;
 }

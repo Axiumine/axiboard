@@ -235,11 +235,11 @@ test('links: web, file, a choice of files, hover', async () => {
   const handler = entry.terminal.options.linkHandler;
   const steps = [];
   const step = async name => { await p.settle(); steps.push([name, p.take(), p.document.querySelector('.terminal-link-tooltip')?.textContent ?? null]); };
-  handler.activate({ clientX: 5, clientY: 6 }, 'https://example.com/x');
+  void handler.activate({ clientX: 5, clientY: 6 }, 'https://example.com/x');
   await step('web');
-  handler.activate({ clientX: 5, clientY: 6 }, 'b.js');
+  void handler.activate({ clientX: 5, clientY: 6 }, 'b.js');
   await step('file');
-  handler.activate({ clientX: 7, clientY: 8 }, 'a.js');
+  void handler.activate({ clientX: 7, clientY: 8 }, 'a.js');
   await step('choice');
   const menu = p.document.querySelector('.ctx-menu');
   steps.push(['menu', menu.outerHTML, menu.className, p.document.activeElement === menu.querySelector('.ctx-item')]);

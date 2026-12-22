@@ -3476,7 +3476,6 @@ button.cm-status-item:disabled { cursor: default; }
 .agent-setup-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px; }
 .agent-setup-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent-setup-status, .agent-setup-note { color: var(--axc-plain-8989a0); font-size: 12px; }
-.add-project-dialog .agent-setup-open { flex: none; padding: 2px 8px; font-size: 12px; }
 .agent-setup-line { display: flex; gap: 8px; font-family: var(--mono-font, 'SF Mono', 'Fira Code', monospace); font-size: 12px; line-height: 1.5; }
 .agent-setup-sign { flex: none; width: 1ch; }
 .agent-setup-number { flex: none; width: 4ch; text-align: right; color: var(--axc-plain-8989a0); }

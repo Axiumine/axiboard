@@ -34,7 +34,7 @@ function File({ file }: Readonly<{ file: AgentSetupFile }>): ReactElement {
         <span className="agent-setup-path" title={file.absolute}>{file.path}</span>
         <span className="agent-setup-status">{file.status}</span>
         {openable
-          ? <button type="button" className="add-project-cancel-btn agent-setup-open" onClick={() => { void window.api.openFileWindow(file.absolute); }}>Open file</button>
+          ? <button type="button" className="ws-btn ws-btn--sm" onClick={() => { void window.api.openFileWindow(file.absolute); }}>Open file</button>
           : null}
       </div>
       {file.reordered ? <div className="agent-setup-note">Lines were reordered</div> : null}

@@ -75,7 +75,7 @@ test('each file is shown with its lines, and one that is there opens in a window
   expect(texts('.agent-setup-number')).toEqual(['3', '4', '1', '']);
   expect(texts('.agent-setup-note')).toEqual([PARTIAL, 'Lines were reordered']);
   expect(texts('.agent-setup-project')).toEqual(['Shop']);
-  expect(document.querySelectorAll('.agent-setup-open')).toHaveLength(2);
+  expect(document.querySelectorAll('.agent-setup-head button')).toHaveLength(2);
   await click('Open file');
   expect(api.openFileWindow).toHaveBeenCalledWith('/shop/local.sh');
   expect(buttons()).toEqual(['Close', 'Mark as reviewed']);

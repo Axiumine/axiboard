@@ -11900,7 +11900,7 @@
       "section": "Projects",
       "kind": "bool",
       "label": "Warn me when a project's agent setup changes",
-      "help": "When a session starts or ends a turn, compares local.sh, .mcp.json, agent hooks and OpenCode plugins with what you last reviewed. Secret values are never shown.",
+      "help": "When a session starts or ends a turn, compares local.sh, .mcp.json, agent hooks and OpenCode plugins with what you last reviewed. Secret values are hidden.",
       "default": true,
       "folder": false
      },
@@ -12127,7 +12127,7 @@
       "section": "Projects",
       "kind": "bool",
       "label": "Warn me when a project's agent setup changes",
-      "help": "When a session starts or ends a turn, compares local.sh, .mcp.json, agent hooks and OpenCode plugins with what you last reviewed. Secret values are never shown.",
+      "help": "When a session starts or ends a turn, compares local.sh, .mcp.json, agent hooks and OpenCode plugins with what you last reviewed. Secret values are hidden.",
       "default": true,
       "folder": false
      },

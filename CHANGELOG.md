@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A scheduled task can start only when something changed since the last time: new commits, failed checks, updated pull or merge requests, or the output of a command. The check runs on the computer and uses no quota (Settings › Features › Schedules, "Conditions").
 - The notification center lists the questions your agents still wait on, from every project, with Answer and Dismiss (Settings › Features › Notifications, "Open questions").
 - Code blocks in the Chat on the computer show their language, have a Copy button and are coloured as in the editors (Settings › Features › Chat, "Syntax highlighting").
+- Commands says how often each of your own skills and commands was used in Claude Code, can list only those not used, and opens their files (Settings › Features › Sessions, "Show skill usage").
 
 ### Changed
 

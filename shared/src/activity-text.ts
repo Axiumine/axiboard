@@ -5,7 +5,7 @@
 // tokens and costs, so that they say the same everywhere.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { ActivitySignal, ActivityTokens, ActivityUsage, ActivityUse, ActivityWeek, HistorySection } from './activity-types';
+import type { ActivityAgentCount, ActivitySignal, ActivityTokens, ActivityUsage, ActivityUse, ActivityWeek, HistorySection } from './activity-types';
 
 /** What a project can turn off, in the order the settings show it. */
 const ACTIVITY_USES: readonly { use: ActivityUse; label: string; hint: string }[] = [
@@ -109,6 +109,28 @@ function signalName({ kind, subject }: Pick<ActivitySignal, 'kind' | 'subject'>)
 /** A search's `agentType` for what the session did itself, and for the subagents whose type is not known. No type starts with `:`. */
 const MAIN_AGENT = ':main';
 const UNTYPED_AGENT = ':other';
+/** What a subagent with no known type is called. */
+const UNTYPED_NAME = 'subagent';
+
+/** The subagents of one type as a choice of the filter: their name, their actions and how many of them failed. */
+function agentLabel({ type, count, errors }: ActivityAgentCount): string {
+  const counted = [count, ...(errors > 0 ? [times(errors, 'error')] : [])].join(', ');
+  return `${type ?? UNTYPED_NAME} (${counted})`;
+}
+
+/**
+ * Whose actions a list can show, as `agentType` asks for them ('' for everyone): there is nothing to choose while no subagent did
+ * anything. The choice that is on stays to be taken off, also when the period has no action of it left.
+ */
+function agentChoices(agents: readonly ActivityAgentCount[], value: string): { id: string; label: string }[] {
+  if (agents.length === 0 && value === '') return [];
+  const choices = [
+    { id: '', label: 'All' }, { id: MAIN_AGENT, label: 'Main agent' },
+    ...agents.map(one => ({ id: one.type ?? UNTYPED_AGENT, label: agentLabel(one) })),
+  ];
+  if (!choices.some(({ id }) => id === value)) choices.push({ id: value, label: `${value === UNTYPED_AGENT ? UNTYPED_NAME : value} (0)` });
+  return choices;
+}
 
 /** A signal in a line: what it is about, and what was seen. */
 function signalText(signal: ActivitySignal): { subject: string; detail: string } {
@@ -125,5 +147,5 @@ function signalText(signal: ActivitySignal): { subject: string; detail: string }
 }
 
 export {
-  ACTIVITY_USES, HISTORY_SECTIONS, MAIN_AGENT, REVIEW_PROMPT, UNTYPED_AGENT, cliLabel, costText, costTotal, formatCost, formatDuration, formatTokens, percent, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
+  ACTIVITY_USES, HISTORY_SECTIONS, MAIN_AGENT, REVIEW_PROMPT, UNTYPED_AGENT, UNTYPED_NAME, agentChoices, cliLabel, costText, costTotal, formatCost, formatDuration, formatTokens, percent, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
 };

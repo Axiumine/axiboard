@@ -3,9 +3,8 @@
 // One action in a list: its hour, the tool, what it was aimed at (one line, the whole text in the tooltip and one press from the
 // clipboard), the way to where it happened in the conversation, how it ended and how long it took.
 import type { ReactElement } from 'react';
-import { formatDuration, shortTarget, toolLabel } from '../../../../shared/src/activity-text';
+import { UNTYPED_NAME, formatDuration, shortTarget, toolLabel } from '../../../../shared/src/activity-text';
 import type { ActivityAction } from '../../../../shared/src/activity-types';
-import { UNTYPED } from './AgentFilter';
 import { STATE_MARKS, formatClock, formatWhen } from './format';
 
 export interface ActionRowProps {
@@ -20,7 +19,7 @@ export interface ActionRowProps {
 function SubagentMark({ agent, subagent }: Readonly<{ agent: string; subagent: ActivityAction['subagent'] }>): ReactElement {
   const { type, task, model } = subagent ?? {};
   const told = [`Done by the subagent ${agent}`, ...(task ? [`Task: ${task}`] : []), ...(model ? [`Model: ${model}`] : [])].join('\n');
-  return <span className="ac-sub" title={told}>{type ?? UNTYPED}</span>;
+  return <span className="ac-sub" title={told}>{type ?? UNTYPED_NAME}</span>;
 }
 
 export function ActionRow({ action, session, onShow }: Readonly<ActionRowProps>): ReactElement {

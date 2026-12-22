@@ -95,6 +95,18 @@ test('a home folder that is not there still keeps what is above it out', async (
   await assert.rejects(add({ id: 'lead' }, { op: 'create_project', name: 'x', folders: [{ path: one }] }), /too wide/);
 });
 
+test('the home folder and what is above it are refused by another path too', async () => {
+  const home = dir(path.join('disk', 'Users', 'me'));
+  const other = dir('volume');
+  // A second way to the same folders, which the real path does not undo: as a firmlink of macOS.
+  fs.symlinkSync(path.dirname(home), path.join(other, 'Users'));
+  const add = createAddProjectFolder({
+    app: { ask: () => ({}) }, projects: { listProjects: () => [] }, askUser: async () => {}, record: () => 1,
+    refuse: message => { throw new Error(message); }, home: () => home,
+  });
+  await assert.rejects(add({ id: 'lead' }, { op: 'create_project', name: 'x', folders: [{ path: other }] }), /too wide/);
+});
+
 test('a caller outside every project attaches a folder, and the log says it has none', async () => {
   const { world, use } = appWith();
   world.rows.get('lead').projectId = null;

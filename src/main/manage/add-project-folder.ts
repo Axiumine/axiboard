@@ -51,6 +51,23 @@ function realFolder(given: string): string | null {
   }
 }
 
+/** One folder, by whatever paths: macOS shows its data volume under /System/Volumes/Data too. */
+function sameFolder(a: string, b: string): boolean {
+  try {
+    const one = fs.statSync(a, { bigint: true });
+    const other = fs.statSync(b, { bigint: true });
+    return one.dev === other.dev && one.ino === other.ino;
+  } catch {
+    return false;
+  }
+}
+
+/** Is `folder` the home folder, or above it, also by a path that is not written like the home's? */
+function holdsHome(folder: string, home: string): boolean {
+  const names = path.relative(path.parse(home).root, home).split(path.sep);
+  return sameFolder(folder, home) || names.some((_, from) => sameFolder(path.join(folder, ...names.slice(from)), home));
+}
+
 function folderDetail({ path: folder, mode, branch }: Folder): ConfirmationDetail {
   const on = branch ? ` on the branch ${quoted(branch)}` : '';
   return { label: mode === 'worktree' ? 'New worktree of' : 'Folder', value: `${visible(folder)}${on}` };
@@ -74,7 +91,7 @@ class AddFolders {
     if (!path.isAbsolute(given)) refuse('A folder "path" must be absolute.');
     const real = realFolder(given) ?? refuse(`There is no folder at ${given}.`);
     const homeFolder = realFolder(home()) ?? home();
-    if (isInside(homeFolder, real) || path.parse(real).root === real) refuse(`${given} is too wide to attach: the whole disk, your home folder and the folders above it are never attached.`);
+    if (isInside(homeFolder, real) || holdsHome(real, homeFolder) || path.parse(real).root === real) refuse(`${given} is too wide to attach: the whole disk, your home folder and the folders above it are never attached.`);
     return real;
   }
 

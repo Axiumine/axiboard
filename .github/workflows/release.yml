@@ -336,7 +336,8 @@ jobs:
     needs: check
     # Our private runners: about two hours of CPU on a cold run.
     runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 240
+    # A limit for a hung run only: on a 10-core runner the whole run, with no earlier results to reuse, takes over 4 hours.
+    timeout-minutes: 720
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

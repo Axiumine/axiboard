@@ -355,7 +355,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   return (
     <div className="new-session-overlay">
       <div className="new-session-dialog schedule-dialog" role="dialog" aria-modal="true">
-        <TemplateHead templates={templates}>{editing ? 'Edit scheduled task' : 'New scheduled task'} — {where}</TemplateHead>
+        <TemplateHead templates={templates} title={`${editing ? 'Edit scheduled task' : 'New scheduled task'} — ${where}`} />
         <div className="settings-field settings-field-wide">
           <div className="settings-field-info"><span className="settings-label">Name</span></div>
           <div className="settings-field-control"><input ref={nameRef} type="text" className="settings-input" id="sd-name" placeholder="e.g. Morning digest" defaultValue={(schedule ?? draft)?.name || ''} /></div>
@@ -385,7 +385,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
         <ScheduleConditionField run={condition} every={every} place={checkPlace} />
         <div className="settings-field settings-field-wide">
           <div className="settings-field-info"><span className="settings-label">Prompt</span><div className="settings-description">{fromFile ? 'Imported from a schedule file. The file stays the source of truth; this prompt only points at it.' : 'Sent as the first message of each session it starts. It runs without any history, so say everything.'}</div></div>
-          <div className="settings-field-control"><textarea ref={promptRef} className="settings-input sd-prompt" id="sd-prompt" rows={6} placeholder="What should the session do?" defaultValue={(schedule ?? draft)?.prompt || ''} /></div>
+          <div className="settings-field-control"><textarea ref={promptRef} className="settings-input sd-prompt" id="sd-prompt" rows={6} placeholder="What should the session do?" defaultValue={(schedule ?? draft)?.prompt || ''} onChange={templates.typed} /></div>
         </div>
         <div className="settings-field">
           <div className="settings-field-info"><span className="settings-label">CLI</span></div>

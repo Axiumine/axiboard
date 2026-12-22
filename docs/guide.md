@@ -153,7 +153,7 @@ A new task can start from a ready-made one: pick it under **Start from**, at the
 | Template | When | What the session does |
 |---|---|---|
 | **Morning triage** | weekdays at 9:00 | Looks at what changed (commits, open pull or merge requests, failed checks, issues, todos) and answers with a short list, the most important first. |
-| **Review pull requests** | every hour, when one is opened or updated | Reads the differences and reports problems with file and line. |
+| **Review pull requests** | every hour, when one is opened or updated | Reads the differences of those of the last 3 days (at most 10) and reports problems with file and line. |
 | **Look into failed checks** | every hour, when a check fails | Finds the cause in the log and proposes the smallest fix. |
 
 Each prompt asks the agent to change, comment on, publish and merge nothing, and to report in its reply. This is an instruction, not a block: the task's session settings decide what the agent may do.

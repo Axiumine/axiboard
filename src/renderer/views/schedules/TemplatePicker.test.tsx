@@ -21,6 +21,7 @@ let page: DialogApi;
 const READABLE = { starts: false, lines: ['Would not start: first look, nothing to compare yet'] };
 const UNREADABLE = { starts: false, lines: ['Would not start: could not check: no GitHub or GitLab remote'] };
 const ASKS = 'It asks the agent to change nothing. This is an instruction, not a block: the session settings below decide what it may do.';
+const OWN = 'The prompt is not the template’s as written: check what it asks the agent to do. The session settings below decide what it may do.';
 
 beforeEach(() => {
   page = {
@@ -138,6 +139,44 @@ test('what the user wrote or set is never replaced; a field left empty is filled
   expect([inp('sd-name').value, area().value, inp('sd-on-commits').checked, inp('sd-on-pulls').checked]).toEqual(['Mine', 'My own words', true, true]);
 });
 
+test('the note says what the template asks only while the prompt is the template\'s', async () => {
+  page.getSetting.mockResolvedValue({ scheduleConditions: false });
+  await open();
+  await vi.waitFor(() => el('sd-template'));
+  type('sd-prompt', 'Fix the failing test, commit and push');
+  fireEvent.click(must(document.querySelector('.sd-preset[data-every="hour"]')));
+  pick('review');
+  expect(note()).toBe(`${OWN} Conditions are off in Settings › Features, so the template adds no condition.`);
+  expect(every()).toBe('hour');
+  type('sd-prompt', '');
+  pick('triage');
+  expect(note()).toBe(ASKS);
+  type('sd-prompt', `${template('triage').prompt} Then push.`);
+  expect(note()).toBe(OWN);
+  type('sd-prompt', template('triage').prompt);
+  expect(note()).toBe(ASKS);
+});
+
+test('the first field stays the first div of the dialog, and a long title can be read whole', async () => {
+  await open({ cwd: '/work/a-folder-with-a-rather-long-name' });
+  await vi.waitFor(() => el('sd-template'));
+  pick('triage');
+  expect(must(document.querySelector('.schedule-dialog .settings-field:first-of-type')).contains(el('sd-name'))).toBe(true);
+  const title = must(document.querySelector<HTMLElement>('.sd-head h3'));
+  expect([title.textContent, title.title]).toEqual(Array<string>(2).fill('New scheduled task — work/a-folder-with-a-rather-long-name'));
+});
+
+test('the prompts hold however often the task runs, and say how to read what is not on this computer', () => {
+  const review = template('review').prompt;
+  expect(review).toContain('in the last 3 days, the most recently updated first, at most 10');
+  expect(review).not.toMatch(/last \d+ hours/);
+  expect(review).toContain('"gh pr diff <number>" or "glab mr diff <number>"');
+  expect(review).toContain('may be of another branch or out of date');
+  expect(template('triage').prompt).toContain('you saw only the commits already on this computer');
+  const checks = template('checks').prompt;
+  for (const command of ['gh run view <run-id> --log-failed', 'glab ci trace <job-id>', 'at most 5 failures']) expect(checks).toContain(command);
+});
+
 test('a folder that cannot be checked gets no condition and once a day, also when the check fails', async () => {
   page.testScheduleCheck.mockResolvedValueOnce(UNREADABLE).mockResolvedValueOnce({ error: 'Project not found' }).mockRejectedValueOnce(new Error('down'));
   await open();
@@ -145,7 +184,7 @@ test('a folder that cannot be checked gets no condition and once a day, also whe
   for (const id of ['review', 'checks', 'review']) {
     pick(id);
     await settled();
-    expect(note()).toBe(`${ASKS} GitHub or GitLab cannot be checked here, so the template sets no condition and starts once a day.`);
+    expect(note()).toBe(`${ASKS} GitHub or GitLab cannot be checked here, so the template adds no condition.`);
     expect(every()).toBe('day');
   }
   expect(await saved()).toMatchObject({ name: 'Review pull requests', every: 'day', atHour: 9, condition: null });
@@ -184,7 +223,7 @@ test('with Conditions off a template sets none, starts once a day and checks not
   await open();
   await vi.waitFor(() => el('sd-template'));
   pick('checks');
-  expect(note()).toBe(`${ASKS} Conditions are off in Settings › Features, so the template sets no condition and starts once a day.`);
+  expect(note()).toBe(`${ASKS} Conditions are off in Settings › Features, so the template adds no condition.`);
   const sent = await saved();
   expect(sent).toMatchObject({ name: 'Look into failed checks', every: 'day' });
   expect(sent).not.toHaveProperty('condition');

@@ -406,9 +406,15 @@ export interface GlobalSettingsValues {
   notificationsNumber?: boolean;
   notificationsArchiveDays?: number;
   notificationsDeleteDays?: number;
-  /** Absent from a computer without it. */
+  /** Each absent from a computer without it. */
   showContextUsage?: boolean;
   offerOtherCli?: boolean;
+  /** Absent from a computer without it. */
+  chatAttachments?: boolean;
+  commandSuggestions?: boolean;
+  questionCards?: boolean;
+  /** Absent from a computer without it. */
+  overlappingPulls?: boolean;
 }
 
 /** A CLI the computer can start a session with. */

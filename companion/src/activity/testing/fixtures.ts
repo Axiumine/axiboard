@@ -5,7 +5,7 @@ import type { ActivityAction, ActivityOverview, ActivitySession, ActivitySetting
 
 // An overview, its sessions and actions, and a project, made up, for the tests of the Activity tab.
 
-export const settings = (over: Partial<ActivitySettings> = {}): ActivitySettings => ({ index: true, cost: true, view: true, review: true, ...over });
+export const settings = (over: Partial<ActivitySettings> = {}): ActivitySettings => ({ index: true, cost: true, output: true, view: true, review: true, ...over });
 
 export const usage = (over: Partial<ActivityUsage> = {}): ActivityUsage => ({ model: 'model-a', input: 1200, output: 800, cacheRead: 50_000, cacheWrite: 2000, responses: 12, costUsd: 1.5, ...over });
 

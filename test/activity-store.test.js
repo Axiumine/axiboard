@@ -159,16 +159,29 @@ test('the session a subagent was read under is known by its id', () => {
 
 test('everything is on until a project turns it off, and what it turned off is its own', () => {
   const { store } = activityDb();
-  assert.deepEqual(store.settings('p1'), { index: true, cost: true, view: true, review: true });
+  assert.deepEqual(store.settings('p1'), { index: true, cost: true, output: true, view: true, review: true, memory: false });
   store.saveSetting('p1', 'cost', 'off');
   store.saveSetting('p1', 'cost', 'off');
   store.saveSetting('p1', 'review', 'off');
   store.saveSetting('p2', 'index', 'off');
-  assert.deepEqual(store.settings('p1'), { index: true, cost: false, view: true, review: false });
-  assert.deepEqual(store.settings('p2'), { index: false, cost: true, view: true, review: true });
+  assert.deepEqual(store.settings('p1'), { index: true, cost: false, output: true, view: true, review: false, memory: false });
+  assert.deepEqual(store.settings('p2'), { index: false, cost: true, output: true, view: true, review: true, memory: false });
   assert.deepEqual(store.turnedOff(), new Map([['p1', new Set(['cost', 'review'])], ['p2', new Set(['index'])]]));
   store.saveSetting('p1', 'cost', 'on');
   assert.equal(store.settings('p1').cost, true);
+});
+
+test('the memory updates are off until a project turns them on, and each project has its own', () => {
+  const { store } = activityDb();
+  assert.equal(store.settings('p1').memory, false);
+  store.saveSetting('p1', 'memory', 'on');
+  store.saveSetting('p1', 'memory', 'on');
+  assert.equal(store.settings('p1').memory, true);
+  assert.equal(store.settings('p2').memory, false);
+  assert.equal(store.settings('p1').index, true);
+  store.saveSetting('p1', 'memory', 'off');
+  assert.equal(store.settings('p1').memory, false);
+  assert.deepEqual(store.turnedOff(), new Map());
 });
 
 test('a review is kept with what it was given to read, newest first, and follows its session\'s new id', () => {

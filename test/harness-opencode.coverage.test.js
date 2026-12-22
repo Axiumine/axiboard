@@ -167,10 +167,10 @@ test('tool calls with no name, input or id, and results that are not text, are s
   ]);
 });
 
-test('a cursor that is negative or not whole starts at the beginning, and a session with no message reads nothing', () => {
+test('a cursor that is negative or not a number starts at the beginning, and a session with no message reads nothing', () => {
   addSession();
   addMessage('ses_a', 'user', 1, { text: 'one' });
-  for (const cursor of [-3, 1.5]) {
+  for (const cursor of [-3, NaN]) {
     const read = opencode.readEntriesSince({ sessionId: 'ses_a' }, cursor);
     assert.deepEqual(texts(read.entries).map((c) => c.text), ['one']);
     assert.equal(read.reset, false);
@@ -190,4 +190,45 @@ test('a status field that is not UTF-8 is dropped, and the message falls back to
   const report = opencode.parseStatusReport('state=blocked:id=ses_a:kind=question:title=/w==:msg=/w==');
   assert.equal(report.title, null);
   assert.equal(report.message, 'Input needs response');
+});
+
+// --- a question waiting for its answer ---
+
+test('a message that asks a question is sent as far as the question while it waits, and nothing of it twice', () => {
+  addSession();
+  addMessage('ses_a', 'user', 1, { text: 'go' });
+  const text = value => ({ type: 'text', text: value });
+  const ask = state => ({ type: 'tool', id: 'q1', name: 'question', state: { input: { questions: [] }, ...state } });
+  const asked = [text('first'), ask({ status: 'running' })];
+  // Without `completed`, the message is still being written.
+  const written = (content, completed) => ({ time: { created: T0, completed }, content });
+  const id = addMessage('ses_a', 'assistant', 2, written(asked));
+  const update = data => db.prepare('UPDATE session_message SET data = ? WHERE id = ?').run(JSON.stringify(data), id);
+  const blocks = read => read.entries.map(e => e.message.content[0]).map(b => b.text ?? `${b.type}:${b.id ?? b.tool_use_id}`);
+  const row = { sessionId: 'ses_a' };
+
+  const first = opencode.readEntriesSince(row, 0);
+  assert.deepEqual(blocks(first), ['go', 'first', 'tool_use:q1']);
+  const same = opencode.readEntriesSince(row, first.cursor);
+  assert.deepEqual([blocks(same), same.cursor], [[], first.cursor]);
+
+  // Answered, the message still being written: its result only.
+  const answered = ask({ status: 'completed', content: 'yes' });
+  update(written([text('first'), answered, text('then')]));
+  const result = opencode.readEntriesSince(row, first.cursor);
+  assert.deepEqual([blocks(result), result.cursor], [['tool_result:q1'], first.cursor]);
+
+  // A second question in the same message: what is between the two goes with it.
+  const second = { ...ask({ status: 'running' }), id: 'q2' };
+  update(written([text('first'), answered, text('then'), second]));
+  const more = opencode.readEntriesSince(row, first.cursor);
+  assert.deepEqual(blocks(more), ['tool_result:q1', 'then', 'tool_use:q2']);
+
+  update(written([text('first'), answered, text('then'), { ...second, state: { ...second.state, status: 'error' } }, text('end')], T0 + 1));
+  const done = opencode.readEntriesSince(row, more.cursor);
+  assert.deepEqual([blocks(done), done.cursor], [['tool_result:q1', 'tool_result:q2', 'end'], 2]);
+  assert.equal(opencode.readEntriesSince(row, 2).entries.length, 0);
+  // A session rewritten shorter starts over, with nothing taken as sent.
+  const over = opencode.readEntriesSince(row, 50.002);
+  assert.deepEqual([over.reset, blocks(over).slice(0, 2)], [true, ['go', 'first']]);
 });

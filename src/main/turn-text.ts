@@ -34,9 +34,15 @@ const isEntry = (value: unknown): value is Entry => !!value && typeof value === 
 /** The last `count` messages of the entries of a transcript that was read, as read_session gives them. */
 export const messagesOf = (entries: unknown[], count: number, cli: string) => lastMessages(entries.filter(isEntry), count, cli);
 
-/** An entry of the conversation itself, not one the CLI adds or a subagent's. */
+/** Words, thought, a call of any tool or its result: a block of a type nobody knows yet says nothing of the turn. */
+const KNOWN_BLOCK = /^(?:text|thinking|redacted_thinking|image)$|tool_use$|tool_result$/;
+const knownBlocks = (content: readonly unknown[]) => content.map(fieldsOf).filter(({ type }) => KNOWN_BLOCK.test(String(type)));
+
+/** An entry of the conversation itself, not one the CLI adds or a subagent's, nor one of unknown blocks alone. */
 function isSaid(entry: Entry): boolean {
-  const { type, isMeta, isSidechain, isCompactSummary } = fieldsOf(entry);
+  const { type, isMeta, isSidechain, isCompactSummary, message } = fieldsOf(entry);
+  const { content } = fieldsOf(message);
+  if (isList(content) && content.length > 0 && knownBlocks(content).length === 0) return false;
   return (type === 'user' || type === 'assistant') && !isMeta && !isSidechain && !isCompactSummary;
 }
 
@@ -45,7 +51,7 @@ function isAnswer(entry: Entry): boolean {
   const { type, message } = fieldsOf(entry);
   const { content } = fieldsOf(message);
   if (type !== 'assistant') return false;
-  return isList(content) ? fieldsOf(content.at(-1)).type === 'text' : typeof content === 'string';
+  return isList(content) ? knownBlocks(content).at(-1)?.type === 'text' : typeof content === 'string';
 }
 
 /** The answer of the turn that began at `since`; '' while it is not written. */

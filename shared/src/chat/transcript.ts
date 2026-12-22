@@ -39,6 +39,9 @@ export type ChatItem = Timed & (
 );
 
 const MAX_RESULT = 2000;
+// The answers to the agent's questions repeat each question and are read back for its card: kept longer.
+const MAX_ANSWERS = 20_000;
+const ANSWERS = /^(?:User has answered your questions|Your questions have been answered):/;
 
 /** Terminal colour and cursor codes, which a CLI leaves in command output. */
 function stripAnsi(text: string): string {
@@ -77,7 +80,8 @@ function resultText(content: unknown): { text: string; lines: number } {
     : blocksOf(content).map(fieldsOf).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
   const clean = stripAnsi(text);
   const lines = clean.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trimEnd().split('\n').length;
-  return { text: clean.length > MAX_RESULT ? `${clean.slice(0, MAX_RESULT)}…` : clean, lines };
+  const max = ANSWERS.test(clean) ? MAX_ANSWERS : MAX_RESULT;
+  return { text: clean.length > max ? `${clean.slice(0, max)}…` : clean, lines };
 }
 
 /** One line saying what a tool call does. */

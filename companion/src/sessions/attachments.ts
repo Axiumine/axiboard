@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { MAX_ATTACHMENT_BYTES, pasteText, shellQuote, terminalSend, TOO_LARGE } from '@axiboard/shared/attachment-paste';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
-import { isWindowsPath } from '@/files/computer-path';
 import { request } from '@/store/connection';
 
 // Photos and files from the phone, for a session: picked here, saved on the
@@ -17,51 +17,14 @@ import { request } from '@/store/connection';
 export type PendingAttachment = { uri: string; name: string; mimeType?: string; size?: number };
 export type AttachmentSource = 'library' | 'camera' | 'file';
 
-/** The computer takes at most this much per file (one message carries it). */
-export const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
+export { MAX_ATTACHMENT_BYTES, pasteText, shellQuote, terminalSend, TOO_LARGE };
 export const MAX_ATTACHMENTS = 6;
-export const TOO_LARGE = 'Too large (max 8 MB)';
 
 const MAX_PHOTO_EDGE = 2048;
 const PHOTO_QUALITY = 0.8;
 const MAX_NAME_LENGTH = 120;
 // An 8 MB upload over a slow network.
 const UPLOAD_TIMEOUT_MS = 120_000;
-
-// --- Pasting paths ---
-
-// A path made only of these needs no quotes in a shell.
-const PLAIN_PATH = /^[A-Za-z0-9_\-.,/:@%+=]+$/;
-
-/**
- * A path as a shell reads it: single-quoted when it has a space or a shell
- * character. A Windows one in double quotes, as Explorer copies it: cmd and
- * PowerShell both read them, and a \\ is nothing special there.
- */
-export function shellQuote(path: string): string {
-  if (isWindowsPath(path)) return /^[A-Za-z0-9_\-.,/\\:@%+=~]+$/.test(path) ? path : `"${path}"`;
-  return PLAIN_PATH.test(path) ? path : `'${path.replace(/'/g, "'\\''")}'`;
-}
-
-/** The paths as one bracketed paste, separated by spaces. */
-export function pasteText(paths: string[]): string {
-  return `\x1b[200~${paths.map(shellQuote).join(' ')}\x1b[201~`;
-}
-
-/**
- * What Send writes to the terminal, in order, and when Enter follows: the
- * typed text, then the paths as a paste, then Enter. Enter waits 300 ms
- * after a paste, for Claude Code to read the pasted images; after text
- * alone a moment is enough (a TUI reads text and Enter written together as
- * a paste, and keeps the Enter as a new line).
- */
-export function terminalSend(text: string, paths: string[]): { writes: string[]; enterAfterMs: number } {
-  if (!paths.length) return { writes: text ? [text] : [], enterAfterMs: 80 };
-  const writes: string[] = [];
-  if (text) writes.push(/\s$/.test(text) ? text : `${text} `);
-  writes.push(pasteText(paths));
-  return { writes, enterAfterMs: 300 };
-}
 
 // --- Names ---
 

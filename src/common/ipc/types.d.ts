@@ -337,6 +337,9 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeAp
   writeClipboard(text?: unknown): Promise<unknown>;
   openWebWindow(url?: unknown, title?: unknown): Promise<unknown>;
   openCommandsWindow(info?: unknown): Promise<unknown>;
+  insertInChat(sessionId?: unknown, text?: unknown, kind?: unknown): Promise<boolean>;
+  answerChatInsert(id?: unknown, taken?: unknown): Promise<unknown>;
+  onChatInsertRequest(callback: (request: { id: number; sessionId: string; text: string; kind: 'command' | 'text' }) => void): Unsubscribe;
   sendInput(id?: unknown, data?: unknown): void;
   resizeTerminal(id?: unknown, cols?: unknown, rows?: unknown): void;
   closeTerminal(id?: unknown): void;
@@ -434,6 +437,8 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeAp
   onProjectsChanged(callback: (reason: unknown) => void): Unsubscribe;
   /** The path of a file dropped or picked in the page (webUtils.getPathForFile). */
   getPathForFile(file: unknown): string;
+  /** Saves a file that has no path of its own (a pasted image) for a session; answers where it is. */
+  savePastedAttachment(sessionId: string, name: string, bytes: Uint8Array): Promise<{ ok: true; path: string } | { ok: false; error: string }>;
   readonly platform: string;
   readonly licenseDocuments: LicenseDocumentsApi;
 }

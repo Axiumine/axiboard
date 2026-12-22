@@ -8,7 +8,7 @@ import type {
 } from '../../../../shared/src/activity-types';
 import type { PProject } from '../projects/types';
 
-export const ALL_ON: ActivitySettings = { index: true, cost: true, view: true, review: true };
+export const ALL_ON: ActivitySettings = { index: true, cost: true, output: true, view: true, review: true };
 
 export function makeAction(patch: Partial<ActivityAction> = {}): ActivityAction {
   return { id: 1, sessionId: 's1', agent: null, callId: 'c1', at: '2026-12-18T10:15:30.000Z', tool: 'Bash', target: 'npm test', state: 'ok', durationMs: 2500, ...patch };

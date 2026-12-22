@@ -24,6 +24,7 @@ import { existsSync, statSync, type Stats } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
+import { entriesWithQuestion } from './opencode-question';
 import { toolCall } from './opencode-tool-names';
 import { decodeField, statusFields } from './status-record';
 import { newSessionId } from './opencode-session-id';
@@ -496,16 +497,15 @@ const CONVERSATION = new Set<string>(['user', 'assistant']);
  * The viewer entries written after `cursor` (the seq of the last message
  * already sent), and the cursor for the next read. An assistant message still
  * being written is held back, like a half-written JSONL line, unless the
- * conversation has moved on past it (a step cut short records no end). A
+ * conversation moved on (a step cut short records no end) or it asks a question. A
  * cursor beyond the session's last message starts over, with `reset` set.
  */
 function readEntriesSince(row: Partial<SessionRow> | null | undefined, cursor = 0): EntriesSince {
-  const { messages, ...where } = readMessagesSince(row?.sessionId, cursor);
-  return { entries: toViewerEntries(messages), ...where };
+  return entriesWithQuestion((seq) => readMessagesSince(row?.sessionId, seq), cursor, toViewerEntries);
 }
 
 /** The same, as the messages themselves: what the activity index reads (activity/extract-opencode.ts). */
-function readMessagesSince(sessionId: string | undefined, cursor: number): { messages: ReturnType<typeof withParts>; cursor: number; reset: boolean } {
+function readMessagesSince(sessionId: string | undefined, cursor: number): { messages: ReturnType<typeof withParts>; held?: ReturnType<typeof withParts>; cursor: number; reset: boolean } {
   let start = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
   let reset = false;
   const max = get<{ last: number | null }>('SELECT MAX(seq) AS last FROM session_message WHERE session_id = ?', sessionId)?.last ?? 0;
@@ -522,7 +522,7 @@ function readMessagesSince(sessionId: string | undefined, cursor: number): { mes
   let next = start;
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
-    if (m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) break;
+    if (m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) return { messages: ready, held: messages.slice(i, i + 1), cursor: next, reset };
     ready.push(m);
     next = m.seq;
   }

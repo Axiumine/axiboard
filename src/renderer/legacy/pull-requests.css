@@ -632,6 +632,9 @@ mark.pr-hit { padding: 0 1px; border-radius: 2px; background: var(--axc-plain-fa
 .pr-status-row { display: flex; align-items: center; gap: 8px; }
 .pr-status-update { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 4px; color: var(--axc-plain-9a9ab0); font-size: 11.5px; }
 .pr-status-update span { flex: 1; min-width: 180px; }
+.pr-overlap summary { cursor: pointer; }
+.pr-overlap-item { padding-top: 4px; }
+.pr-overlap-item ul { margin: 4px 0 0; padding-left: 18px; color: var(--axc-plain-9a9ab0); font-size: 11.5px; overflow-wrap: anywhere; }
 
 .pr-editor {
   display: flex;

@@ -10,7 +10,7 @@ test('the meter is never cut: its neighbours in a session row end in an ellipsis
   const meter = rule('.context-meter');
   assert.equal(meter['flex-shrink'], '0');
   assert.equal(meter.overflow, undefined);
-  const others = rule('.pane-meta:has(> .context-meter) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter)');
+  const others = rule('.pane-meta:has(> :is(.context-meter, .quiet-mark, .pr-mark, .later-mark)) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter):not(.quiet-mark)');
   assert.deepEqual([others['min-width'], others.overflow, others['text-overflow']], ['0', 'hidden', 'ellipsis']);
 });
 

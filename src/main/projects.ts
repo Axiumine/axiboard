@@ -23,8 +23,8 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { pathToFileURL } from 'url';
-import { createPlanStore } from './plan-store';
-import type { PlanOp, PlanStore } from './plan-store';
+import { createPlanStore, type PlanOp, type PlanStore } from './plan-store';
+import { shareAware } from './hg-share-detach';
 import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './plan-migration';
 import type { PlanFile, PlanMigration } from './plan-migration';
 import { planLineText } from './remote-plan';
@@ -75,7 +75,7 @@ interface ProjectIconsApi {
   removeIcons: (dir: string, id: string, keepVersion?: string) => void;
 }
 
-const git = require('./git') as GitApi;
+const git = shareAware(require('./git') as GitApi);
 const gitActions = require('./git-actions') as { readStagedChanges: (...args: unknown[]) => Promise<unknown> };
 const commitMessage = require('./commit-message') as { generateCommitMessage: (...args: unknown[]) => Result | null };
 const projectIcons = require('./project-icons') as ProjectIconsApi;

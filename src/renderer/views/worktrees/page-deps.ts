@@ -94,12 +94,12 @@ export const pageHas: WtPageHas = {
 export const pageDeps: WtPageDeps = {
   launchNewSession: (target, options) => launchNewSession(target, options),
   showContextMenu: (items, position) => showContextMenu(items, position),
-  attachFolderAsk: (project: PProject) => attachFolderAsk(project),
+  attachFolderAsk: (project: PProject) => attachFolderAsk(plainProject(project)),
   showNewSessionDialog: (target, runtime) => showNewSessionDialog(target, runtime),
   // The page's global was the opener wrapper (a session to type in takes the keyboard), as withReveal publishes it.
   launchTerminalSession: (target) => withReveal('launchTerminalSession', launchTerminalSession)(target),
   resolveDefaultSessionOptions: (target) => resolveDefaultSessionOptions(target),
-  launchTargetFor: (project: PProject) => projectHelpers().launchTargetFor(project),
+  launchTargetFor: (project: PProject) => projectHelpers().launchTargetFor(plainProject(project)),
   setProjectTab: (project: PProject, tab) => projectHelpers().setProjectTab(plainProject(project), tabOfView(project, tab)),
   selectedProject: () => projectOnScreen<PProject>(projectHelpers().selectedProject(), project => projectHelpers().projectTab(project)),
   projectTab: (project) => viewsTab<PProject>(project as PProject, plain => projectHelpers().projectTab(plain)),

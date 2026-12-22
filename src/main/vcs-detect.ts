@@ -42,4 +42,4 @@ function detectVcs(root: string | null | undefined, folders: readonly { path: st
   };
 }
 
-export { detectVcs, isHgRoot };
+export { detectVcs, isHgRoot, inGitRepo };

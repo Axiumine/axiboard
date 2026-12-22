@@ -222,7 +222,7 @@ function expandHome(p: string): string {
 }
 
 /** A path the user typed: ~ expanded, relative to base, and absolute. */
-function resolveUserPath(value: unknown, base: string): string {
+export function resolveUserPath(value: unknown, base: string): string {
   const text = typeof value === 'string' ? value.trim() : '';
   if (!text) return '';
   return path.resolve(base, expandHome(text));
@@ -379,7 +379,7 @@ export function worktreeKind(worktree: GitWorktree, mainPath: string, project: P
   return 'other';
 }
 
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length);
   let next = 0;
   async function worker() {
@@ -392,10 +392,10 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: nu
   return results;
 }
 
-/** The folder created first in a worktree: its .git entry. */
-function createdAt(worktreePath: string): number | null {
+/** The folder created first in a worktree: its .git entry (a Mercurial share's .hg). */
+export function createdAt(worktreePath: string, meta = '.git'): number | null {
   try {
-    const stat = fs.lstatSync(path.join(worktreePath, '.git'));
+    const stat = fs.lstatSync(path.join(worktreePath, meta));
     return stat.birthtimeMs || stat.ctimeMs || null;
   } catch {
     return null;
@@ -407,7 +407,7 @@ function createdAt(worktreePath: string): number | null {
  * changed since (from git status), and its creation. A deleted file leaves no
  * time to read and is not counted.
  */
-function lastModifiedAt(worktreePath: string, changed: string[] | undefined, last: GitCommit | null, created: number | null): number | null {
+export function lastModifiedAt(worktreePath: string, changed: string[] | undefined, last: { time: number } | null, created: number | null): number | null {
   let latest = Math.max(last?.time || 0, created || 0);
   for (const relative of (changed || []).slice(0, MODIFIED_STAT_LIMIT)) {
     try {
@@ -828,7 +828,7 @@ export function runUserCommand(command: string, cwd: string, extraEnv: Record<st
   });
 }
 
-function hookFailure(label: string, result: UserCommandResult): string {
+export function hookFailure(label: string, result: UserCommandResult): string {
   const why = result.timedOut ? 'timed out' : (result.code === null ? 'could not start' : `exited with code ${result.code}`);
   return `The ${label} command ${why}`;
 }

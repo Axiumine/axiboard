@@ -43,6 +43,7 @@ import { mountTileTree } from '../tiles/tile-tree';
 import type { TileMount } from '../tiles/tile-tree';
 import { splitKindItems, splitSession } from '../split/session-split';
 import type { SplitKind, SplitMenuItem, SplitSourceSession } from '../split/session-split';
+import { overviewPanel } from './panel';
 import { saveOverviewPrefs } from './session-overview-model';
 import {
   ensureOverviewPrefs, isSessionOverviewOpen, overviewCardMenuItems, overviewFocus, overviewPrefsKey, overviewProjectScope,
@@ -187,9 +188,15 @@ export function undockFromOverview(id: string): boolean {
   return true;
 }
 
+/** A session split off from the page is a result of its search, as one started there (undocked, it keeps its card). */
+function keepSplitResult(newId: unknown): void {
+  overviewPanel().keepInOverviewSearch(String(newId));
+}
+
 /** Where a docked pane's split puts the new session: beside it, in the dock, in focus. */
 export function placeInOverviewDock(targetId: string, direction = 'auto'): (newId: unknown) => void {
   return newId => {
+    keepSplitResult(newId);
     const dock = own.overviewDock();
     // The pane it came from left meanwhile: the new session docks beside the cards.
     if (!tileIds(dock).includes(targetId)) { own.dockInOverview(newId); return; }
@@ -240,7 +247,7 @@ export function overviewSplitMenuItems(session: SplitSourceSession | null | unde
       {
         label: 'New split session',
         icon: ICONS.launchConfig(14),
-        submenu: kinds(kind => runTileAction('New split session', () => splitSession(id, { scope: 'overview', place: newId => own.dockInOverview(newId), kind }))),
+        submenu: kinds(kind => runTileAction('New split session', () => splitSession(id, { scope: 'overview', place: newId => { keepSplitResult(newId); own.dockInOverview(newId); }, kind }))),
       },
     ];
   return [...items, { sep: true }];

@@ -693,9 +693,8 @@ export function unmountSessionOverview(reason?: unknown): void {
  * Terminals made while the page is open (createTerminalEntry adds them to
  * #terminals); true when there are some. One made for a session launched just
  * now (pending, no PTY yet: not a resumed one, nor a terminal from an earlier
- * run) is new: the next render puts it on top of its group (newIds), and while
- * a search is on it is one of the results (keepInOverviewSearch, panel.ts), or
- * it would get no card.
+ * run) is new: the next render puts it on top of its group (newIds). It joins a
+ * search only when the page is asked to show it (takeStartedHere).
  */
 export function noteNewTerminals(records: MutationRecord[]): boolean {
   const added: (Node | HTMLElement)[] = records.flatMap(r => [...r.addedNodes]).filter(n => elementOf(n)?.classList.contains('terminal-container'));
@@ -704,10 +703,7 @@ export function noteNewTerminals(records: MutationRecord[]): boolean {
     ovState.bornHere.add(entry);
     const id = entry.session?.sessionId;
     const pending = id ? pendingStarts().get(id) : null;
-    if (pending && !pending.restored && !app.activePtyIds.has(id)) {
-      ovState.newIds.add(id);
-      panel().keepInOverviewSearch?.(id);
-    }
+    if (pending && !pending.restored && !app.activePtyIds.has(id)) ovState.newIds.add(id);
   }
   return added.length > 0;
 }
@@ -1514,7 +1510,7 @@ export function onOverviewPageReady(): void {
       }
       // Resumed from the page, or started while it is open: it stays on it, also while another page covers it.
       const open = own.isSessionOverviewOpen();
-      if ((open || (ovState.covered && own.overviewOwnsSessionsTab())) && takeStartedHere(ovState, sessionId, open)) {
+      if ((open || (ovState.covered && own.overviewOwnsSessionsTab())) && takeStartedHere(ovState, sessionId, { open, keep: id => panel().keepInOverviewSearch?.(id) })) {
         if (open) return own.overviewFocus(sessionId);
         setActiveSession(sessionId);
         return undefined;

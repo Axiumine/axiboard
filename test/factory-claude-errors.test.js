@@ -121,7 +121,7 @@ test('a text that names the day is that day, of the next year when it is past; "
 });
 
 test('a clock time that cannot be read is no time', () => {
-  for (const text of ['resets 13pm', 'resets 0am', 'resets 3:75pm', 'resets 3pm (Nowhere/Land)', 'resets foo 12, 6pm', 'no time here', '']) assert.equal(clockReset(text, NOW), null, text);
+  for (const text of ['resets 13pm', 'resets 0am', 'resets 3:75pm', 'resets 3pm (Nowhere/Land)', 'resets foo 12, 6pm', 'resets Dec 20, soon', 'no time here', '']) assert.equal(clockReset(text, NOW), null, text);
 });
 
 test('a limit that ended already, or a time too far, is a reset the engine can clamp: the failure still says it', () => {

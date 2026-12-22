@@ -117,18 +117,20 @@ interface Clock {
 function clockOf(text: string): Clock | null {
   const day = DAY.exec(text);
   const month = MONTHS.indexOf((day?.[1] ?? '').toLowerCase());
-  return month < 0 || day === null ? timeOf(text) : timeOf(text.replace(day[0], 'resets '), { month, day: Number(day[2]) });
+  if (month < 0 || day === null) return timeOf(text);
+  const time = timeOf(text.replace(day[0], 'resets '));
+  return time === null ? null : { ...time, date: { month, day: Number(day[2]) } };
 }
 
-/** The time of `clockOf`, on the day the text named, if it did. */
-function timeOf(text: string, date?: Clock['date']): Clock | null {
+/** The time of `clockOf`, without the day. */
+function timeOf(text: string): Omit<Clock, 'date'> | null {
   const found = CLOCK.exec(text);
   if (found === null) return null;
   const hour = Number(found[1]);
   const minute = Number(found[2] || 0);
   if (hour < 1 || hour > 12 || minute > 59) return null;
   const zone = ZONE.exec(text.slice(found.index + found[0].length));
-  return { hour: (hour % 12) + (/pm$/i.test(found[0]) ? 12 : 0), minute, zone: zone === null ? undefined : zone[1], ...(date === undefined ? {} : { date }) };
+  return { hour: (hour % 12) + (/pm$/i.test(found[0]) ? 12 : 0), minute, zone: zone === null ? undefined : zone[1] };
 }
 
 /** The next time it is the hour a text names ("resets 3pm", "resets at 12:30 AM (Europe/Rome)"), in milliseconds; null when it names none. */

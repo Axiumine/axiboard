@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the queue of a repository keeps in its git folder, under axiboard-queue/: state.json, written whole through a
-// rename and only under the state's lock, and events.jsonl, which loses its older half when it grows too big.
+// rename and only under the state's lock, and events.jsonl, which loses its older half when it grows too big. A state
+// that was cut all the same is set aside, so that the queue works again.
 
 import crypto from 'crypto';
 import fs from 'fs';
@@ -97,7 +98,14 @@ function replace(from: string, to: string): void {
 
 function writeAtomic(file: string, content: string): void {
   const temporary = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-  fs.writeFileSync(temporary, content);
+  // On the disk before the rename: after a power cut the file is the old one or the new one, never an empty one.
+  const open = fs.openSync(temporary, 'w');
+  try {
+    fs.writeFileSync(open, content);
+    fs.fsyncSync(open);
+  } finally {
+    fs.closeSync(open);
+  }
   replace(temporary, file);
 }
 
@@ -112,6 +120,36 @@ function appendEvents(dir: string, events: QueueEvent[]): void {
   }
   const kept = before.slice(before.indexOf('\n', before.length - MAX_EVENT_BYTES / 2) + 1);
   writeAtomic(file, kept + added);
+}
+
+/** Not whole JSON. A state of another shape, such as a newer version's, is not this: it stays where it is. */
+function isCut(file: string): boolean {
+  const text = readText(file);
+  if (text === null) return false;
+  try {
+    JSON.parse(text);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** A cut state is renamed and the queue starts again empty, which the events say: no operation could read it. */
+export async function setAsideCut(dir: string): Promise<void> {
+  const file = path.join(dir, 'state.json');
+  if (!isCut(file)) return;
+  const held = await lock(path.join(dir, 'locks', 'state'));
+  try {
+    // Another may have done it while the lock was waited for.
+    if (!isCut(file)) return;
+    const aside = `state.unreadable-${Date.now()}.json`;
+    replace(file, path.join(dir, aside));
+    const detail = `The state of the merge queue could not be read and was set aside as ${FOLDER}/${aside}. ` +
+      'The queue starts again empty: submit the waiting commits again.';
+    appendEvents(dir, [{ at: Date.now(), kind: 'other', entryId: null, batch: null, commit: null, durationSeconds: null, detail }]);
+  } finally {
+    held.release();
+  }
 }
 
 const isOver = ({ state, reason }: StoredEntry): boolean => state === 'landed' || (state === 'rejected' && reason === 'abandoned');

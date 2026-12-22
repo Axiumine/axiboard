@@ -15,7 +15,7 @@ ownGitConfig();
 
 const { runGit } = require('../src/main/factory/git-run');
 const { isLocked, lock, tryLock } = require('../src/main/merge-queue/native/lock');
-const { readEvents, readState, updateState } = require('../src/main/merge-queue/native/store');
+const { readEvents, readState, setAsideCut, updateState } = require('../src/main/merge-queue/native/store');
 const { findConfig, parseConfig } = require('../src/main/merge-queue/native/config');
 const { defaultPrograms, endChecks, runCheck } = require('../src/main/merge-queue/native/check-run');
 const { openRepo, say } = require('../src/main/merge-queue/native/repo');
@@ -105,6 +105,25 @@ test('the state is written whole, only when it changes; a broken one is said', a
   fs.rmSync(file);
   fs.mkdirSync(file);
   assert.throws(() => readState(dir), { code: 'EISDIR' });
+});
+
+test('the state reaches the disk before it takes the place of the old one', async (t) => {
+  const dir = temporary(t);
+  const calls = [];
+  const { fsyncSync, renameSync } = fs;
+  t.mock.method(fs, 'fsyncSync', (file) => { calls.push('sync'); fsyncSync(file); });
+  t.mock.method(fs, 'renameSync', (from, to) => { calls.push('rename'); renameSync(from, to); });
+  await updateState(dir, (state) => { state.paused = true; });
+  assert.deepEqual(calls, ['sync', 'rename']);
+});
+
+test('a cut state that another operation has set aside meanwhile is not set aside again', async (t) => {
+  const dir = temporary(t);
+  await setAsideCut(dir);
+  fs.writeFileSync(path.join(dir, 'state.json'), '{');
+  await Promise.all([setAsideCut(dir), setAsideCut(dir)]);
+  assert.equal(readEvents(dir).length, 1);
+  assert.equal(fs.readdirSync(dir).filter(name => name.startsWith('state.unreadable-')).length, 1);
 });
 
 test('the events lose their older half when they grow too big, and a cut line is left out', async (t) => {

@@ -346,3 +346,30 @@ test('the checks run in their order, and one that a signal ends has no exit code
   const [card] = await engine.failures(root);
   assert.deepEqual([card.gate, card.exitCode, card.summary], ['second', null, "check 'second' failed with exit code none"]);
 });
+
+test('a state that was cut is set aside, and the queue starts again', async () => {
+  const { root, work } = contractRepo();
+  await engine.submit(work('one'), by('s1'));
+  const dir = path.join(root, '.git', 'axiboard-queue');
+  for (const cut of ['', '{"version":1,"entr']) {
+    fs.writeFileSync(path.join(dir, 'state.json'), cut);
+    assert.deepEqual((await engine.status(root)).entries, []);
+    assert.equal(fs.existsSync(path.join(dir, 'state.json')), false);
+    const last = (await engine.events(root)).at(-1);
+    assert.equal(last.kind, 'other');
+    const [, name] = last.detail.match(/(state\.unreadable-\d+\.json)/);
+    assert.equal(fs.readFileSync(path.join(dir, name), 'utf8'), cut);
+    fs.rmSync(path.join(dir, name));
+  }
+  await engine.submit(work('two'), by('s1'));
+  assert.equal((await engine.status(root)).entries.length, 1);
+});
+
+test('a state of another version is left where it is', async () => {
+  const { root, work } = contractRepo();
+  await engine.submit(work('one'), by('s1'));
+  const file = path.join(root, '.git', 'axiboard-queue', 'state.json');
+  fs.writeFileSync(file, '{"version":2,"entries":[]}');
+  await assert.rejects(engine.status(root), { code: 'failed' });
+  assert.equal(fs.readFileSync(file, 'utf8'), '{"version":2,"entries":[]}');
+});

@@ -14,7 +14,7 @@ import { findConfig } from './config';
 import { drain } from './drain';
 import { openRepo } from './repo';
 import type { Repo } from './repo';
-import { readEvents, WATCHED } from './store';
+import { readEvents, setAsideCut, WATCHED } from './store';
 import { submit } from './submit';
 
 export interface NativeEngineOptions {
@@ -23,7 +23,11 @@ export interface NativeEngineOptions {
 }
 
 export function createNativeEngine({ git = runGit, programs = defaultPrograms() }: NativeEngineOptions = {}): QueueEngine {
-  const on = <T>(folder: string, operation: (repo: Repo) => T | Promise<T>): Promise<T> => openRepo(git, folder).then(operation);
+  const on = async <T>(folder: string, operation: (repo: Repo) => T | Promise<T>): Promise<T> => {
+    const repo = await openRepo(git, folder);
+    await setAsideCut(repo.dir);
+    return operation(repo);
+  };
   return {
     watched: WATCHED,
     status: folder => on(folder, repo => status(repo, folder)),

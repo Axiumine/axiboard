@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the signals of a condition hold now, read on this computer: the branch
-// heads of each repository of the task, local and on its remote, and what its
-// command prints. Nothing is fetched or changed. The reasons for what could not
+// What the signals of a condition hold now: the branch heads of each repository
+// of the task, local and on its remote, what GitHub or GitLab say of it
+// (forge-signals.ts), and what its command prints. Nothing is fetched or changed. The reasons for what could not
 // be read are fixed words: git's own may name a remote's address.
 import path from 'path';
 import { present } from '../../common/present';
 import { run } from '../git-exec';
 import { runCommand } from './command';
-import type { Condition, FolderState, State } from './condition';
+import type { Condition, FolderState } from './condition';
+import { forgeSignals } from './forge-signals';
 import type { Place, Reading } from './watch';
 
 /** How long the remote may take to list its branches. */
@@ -64,20 +65,34 @@ async function heads(dir: string): Promise<{ read: FolderState; failures: string
   return { read, failures };
 }
 
+/** Adds what was read of one repository to the reading. */
+function take({ state, failures }: Reading, dir: string, found: { read: FolderState; failures: string[] }): void {
+  state[dir] = { ...state[dir], ...found.read };
+  failures.push(...found.failures);
+}
+
+/** The branch heads of every repository. */
+async function commits(dirs: string[], reading: Reading): Promise<void> {
+  for (const [dir, found] of await Promise.all(dirs.map(async dir => [dir, await heads(dir)] as const))) take(reading, dir, found);
+}
+
+/** Failed checks and pull requests, of the repositories on GitHub or GitLab: one that is on neither says nothing while another is. */
+async function forges(condition: Condition, dirs: string[], reading: Reading): Promise<void> {
+  const found = await Promise.all(dirs.map(async dir => [dir, await forgeSignals(dir, condition)] as const));
+  for (const [dir, forge] of found) {
+    if (forge) take(reading, dir, forge);
+  }
+  if (found.every(([, forge]) => !forge)) reading.failures.push('no GitHub or GitLab remote');
+}
+
 /** The signals that are read from the repositories of the task. */
 async function repositorySignals(condition: Condition, place: Place): Promise<Reading> {
-  const state: State = {};
+  const reading: Reading = { state: {}, failures: [] };
   const dirs = await repositories(place.folders);
-  if (!dirs.length) return { state, failures: ['no Git repository to check'] };
-  // Failed checks and pull requests have no reader yet: they are never news, and say so.
-  const failures = condition.checks || condition.pulls ? ['failed checks and pull requests cannot be read yet'] : [];
-  if (condition.commits) {
-    for (const [dir, found] of await Promise.all(dirs.map(async dir => [dir, await heads(dir)] as const))) {
-      state[dir] = found.read;
-      failures.push(...found.failures);
-    }
-  }
-  return { state, failures };
+  if (!dirs.length) return { state: {}, failures: ['no Git repository to check'] };
+  if (condition.commits) await commits(dirs, reading);
+  if (condition.checks || condition.pulls) await forges(condition, dirs, reading);
+  return reading;
 }
 
 /** Everything the condition names, read now. The command runs in the task's own folder. */

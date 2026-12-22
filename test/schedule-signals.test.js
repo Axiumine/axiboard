@@ -121,12 +121,6 @@ test('each repository is read once, whatever folders and worktrees name it; a fo
   assert.deepEqual(await readSignals(COMMITS, at(plain), ENV), { state: {}, failures: ['no Git repository to check'] });
 });
 
-test('failed checks and pull requests are not read yet, and never news', async () => {
-  const dir = await repo();
-  const { state, failures } = await readSignals({ ...COMMITS, commits: false, checks: true }, at(dir), ENV);
-  assert.deepEqual([state, failures], [{}, ['failed checks and pull requests cannot be read yet']]);
-});
-
 test('the command gives the hash of its standard output alone, with or without a repository', async () => {
   const hash = crypto.createHash('sha256').update('one\n').digest('hex');
   const dir = fs.mkdtempSync(path.join(root, 'cmd-'));

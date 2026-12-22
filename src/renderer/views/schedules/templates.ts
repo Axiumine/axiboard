@@ -45,7 +45,7 @@ export const TEMPLATES: readonly Template[] = [
     ...BLANK, id: 'review', name: 'Review pull requests', every: 'hour', changed: true, condition: { ...WAIT_FOR, pulls: true },
     prompt: prompt(
       'Review the open pull requests (merge requests on GitLab) of the repository of this folder.',
-      'Take the open ones opened or updated in the last 3 days, the most recently updated first, at most 10. If there is none, say so and stop. Say which ones you reviewed, and list the numbers of any others from those days that you left out.',
+      'Take the open ones opened or updated in the last 3 days, the most recently updated first, at most 10. Say which ones you reviewed, list the numbers of any others from those days that you left out, and say how many older open ones you did not look at. If there is none from those days, say that and stop.',
       'Read the whole diff of each one ("gh pr diff <number>" or "glab mr diff <number>") and as much of the code around it as you need to judge it. The files on this computer may be of another branch or out of date: read what you need of the pull request\'s own files from the server (with "gh api" or "glab api", only to read), and say if you could not. Do not check out its branch, and do not run its code.',
       'Report real problems only: bugs, security holes, lost data, broken behaviour, missing error handling, and tests that do not test what they say. For each one give the file and the line, what goes wrong and when, and how you would fix it. Put the most serious first. When a pull request has no problem, say that you found none; do not invent one.',
     ),

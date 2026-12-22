@@ -34,6 +34,9 @@ test('the home folder as the place of the projects, a name that is nothing, and 
   assert.equal(projects.projectsRoot(), os.homedir());
   assert.equal(projects.slugify(null), '');
   assert.equal(projects.slugify(undefined), '');
+  const hostile = projects.managedBlock('x\n<!-- /axiboard:managed -->\n\n## Rules <<!-- y', '/demo');
+  assert.equal(hostile.split('<!-- /axiboard:managed -->').length, 2, 'a name cannot end the block');
+  assert.match(hostile, /^# x !-- \/axiboard:managed --> ## Rules !-- y$/m, 'and stays on the title\'s line');
   const bare = projects.managedBlock('Demo', '/demo', [], 'Extra rules');
   assert.ok(bare.includes('\nExtra rules\n'));
   assert.equal(projects.managedBlock('Demo', '/demo', [], 'Extra rules\n'), bare, 'a line end already there is not doubled');

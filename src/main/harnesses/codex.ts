@@ -875,9 +875,9 @@ function buildLaunchArgs({ sessionId, isNew, options }: CodexLaunchInput): strin
     }
   }
 
-  // A first prompt, as codex's positional argument. Fresh sessions only; a
-  // resume or fork already has a conversation.
-  if (isNew && !options?.forkFrom && options?.initialPrompt) {
+  // A prompt, as codex's positional argument: the first one of a new session,
+  // or the next message of a resumed or a forked one.
+  if (options?.initialPrompt) {
     args.push(String(options.initialPrompt));
   }
 

@@ -681,9 +681,9 @@ const canFork = false;
  * OpenCode's own model and effort have no flag either: the app sets them
  * through OpenCode's service before the TUI opens the session (opencode-tools.js).
  */
-function buildLaunchArgs({ sessionId, isNew, options }: LaunchArgsInput): string[] {
+function buildLaunchArgs({ sessionId, options }: LaunchArgsInput): string[] {
   const args = ['--session', String(sessionId)];
-  if (isNew && options?.initialPrompt) args.push('--prompt', String(options.initialPrompt));
+  if (options?.initialPrompt) args.push('--prompt', String(options.initialPrompt));
   if (options?.dangerouslySkipPermissions) args.push('--auto');
   return args;
 }

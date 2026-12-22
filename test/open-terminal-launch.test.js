@@ -9,7 +9,7 @@ const fs = require('node:fs');
 // app/open-terminal-launch.ts and run as written; the handler is in app/open-terminal.ts.
 const main = fs.readFileSync(srcPaths.file('src/main/app/open-terminal.ts'), 'utf8');
 const handlerStart = main.indexOf("ipcMain.handle('open-terminal'");
-const { createLaunchHelpers } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
+const { createLaunchHelpers, optionsToStart } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
 const { continuations, createContinuations } = require(srcPaths.file('src/main/handoff/continuations.ts'));
 
 function load({ recordFails = false, meta = {} } = {}) {
@@ -63,9 +63,25 @@ test('a window call is not recorded, a launcher call is, in a plain folder witho
   assert.deepEqual(JSON.parse(JSON.stringify(recorded)), [['child', LAUNCH]]);
 });
 
-test('nothing is recorded for a resumed session or a plain terminal', () => {
+test('a session that another one resumes is recorded too', () => {
   const { context, recorded } = load();
   context.recordLaunchLink('resumed', { startFresh: false, isPlainTerminal: false, sessionOptions: { launch: LAUNCH } });
+  assert.deepEqual(recorded, [['resumed', LAUNCH]]);
+});
+
+test("a window's resume never sends a first prompt again; the launcher's does", () => {
+  const options = { model: 'opus', initialPrompt: 'Fix it' };
+  const start = (event, startFresh) => optionsToStart('s', options, { event, isNew: false, startFresh });
+  assert.deepEqual(start({ sender: {} }, false), { model: 'opus' });
+  assert.deepEqual(start(null, false), options);
+  assert.deepEqual(start({ sender: {} }, true), options, 'it never wrote a transcript: it starts again with its prompt');
+  assert.deepEqual(optionsToStart('s', { model: 'opus' }, { event: { sender: {} }, isNew: false, startFresh: false }), { model: 'opus' });
+  assert.equal(optionsToStart('s', undefined, { event: {}, isNew: false, startFresh: false }), undefined);
+  assert.equal(options.initialPrompt, 'Fix it', "the caller's object is left as it was");
+});
+
+test('nothing is recorded for a plain terminal or a session nobody asked for', () => {
+  const { context, recorded } = load();
   context.recordLaunchLink('terminal', { startFresh: true, isPlainTerminal: true, sessionOptions: { type: 'terminal', launch: LAUNCH } });
   context.recordLaunchLink('plain', { startFresh: true, isPlainTerminal: false, sessionOptions: { model: 'opus' } });
   context.recordLaunchLink('none', { startFresh: true, isPlainTerminal: false, sessionOptions: undefined });
@@ -131,7 +147,7 @@ test('open-terminal drops the window\'s launch first and records the link after 
   assert.ok(record > body.indexOf('activeSessions.set(sessionId, session)'), 'after the session is registered');
   assert.equal(body.slice(0, body.indexOf('\n});\n')).includes('projects.recordSessionLaunch'), false, 'only through the helper');
   // The fork's project and track are settled before the launch assignment is recorded under the id the session runs with.
-  const filing = body.indexOf('sessionOptions = withForkProject(startFresh && !isNew ? sessionLaunches.startWith(sessionId, sessionOptions) : sessionOptions, isPlainTerminal);');
+  const filing = body.indexOf('sessionOptions = withForkProject(optionsToStart(sessionId, sessionOptions, { event: _event, isNew, startFresh }), isPlainTerminal);');
   assert.ok(filing > 0 && filing < body.indexOf('projects.recordLaunchAssignment(sessionId, sessionOptions)'));
   assert.ok(filing > body.indexOf('const startFresh = shouldStartFresh('), 'the launch kept is taken by a start that is new in place of a resume, with its fork project settled after');
 });

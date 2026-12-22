@@ -58,6 +58,15 @@ test('resume keeps the id and the CLI that wrote the session', async () => {
   assert.deepEqual([id, path, isNew, options.runtime], ['codex-1', '/p/api', false, 'codex']);
 });
 
+test('a resume and a fork take the prompt to the CLI', async () => {
+  const { launcher, opened } = setup();
+  await launcher.launch({ mode: 'resume', sessionId: 'claude-1', initialPrompt: 'Go on' });
+  await launcher.launch({ mode: 'fork', sessionId: 'codex-1', initialPrompt: 'Try it' });
+  await launcher.launch({ mode: 'resume', sessionId: 'claude-1' });
+  await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal', initialPrompt: 'ls' });
+  assert.deepEqual(opened.map(call => call[3].initialPrompt), ['Go on', 'Try it', undefined, undefined]);
+});
+
 test('resuming a session that is already running only says so', async () => {
   const active = new Map([['temp', { realSessionId: 'claude-1', exited: false }]]);
   const { launcher, opened } = setup({ active });

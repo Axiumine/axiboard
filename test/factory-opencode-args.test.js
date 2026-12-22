@@ -160,6 +160,12 @@ test('a builder may not edit git data, the folders of the checks and agents, the
   for (const file of ['.env', 'a/.env.local', 'id_rsa', 'link', 'link/a']) assert.equal(effectOf(rules, 'read', file), 'deny', file);
 });
 
+test('a builder may not remove a worktree: OpenCode asks for an edit of its folder, the own one or one by its absolute path', () => {
+  const rules = builderRules(['/job'], NOTHING);
+  for (const folder of ['.', '/work/other', 'C:/work/other']) assert.equal(effectOf(rules, 'edit', folder), 'deny', folder);
+  assert.equal(effectOf(rules, 'edit', '.eslintrc.json'), 'allow');
+});
+
 test('the config of a builder has its rules twice and sends OpenRouter to the given address; a judge keeps no such address', () => {
   const config = JSON.parse(builderConfig(['/job'], NOTHING, 'http://127.0.0.1:9/t/v1'));
   const rules = builderRules(['/job'], NOTHING);

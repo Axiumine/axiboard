@@ -107,8 +107,12 @@ const SHELL_DENIES = [
   '*git*push*', '*git*send-pack*', '*git*remote*', '*git*config*', '*ssh *', '*/gh *', `*'gh *`, '*"gh *', '* gh *',
 ];
 
-/** Paths of the worktree a builder may not edit with the file tools: git's data and the folders that configure the checks and the agents. */
-const EDIT_DENIES = ['.git', '.git/*', '.github/*', '.githooks/*', '.claude/*', '.codex/*'];
+/**
+ * Paths a builder may not edit with the file tools: git's data, the folders that configure the checks and the agents, and a whole
+ * worktree, its own (`.`) or one by its absolute path. OpenCode has a tool that removes a worktree with the work in it, and asks
+ * for an edit of its folder first (2.6.7, verified); a file outside is held by `external_directory` already.
+ */
+const EDIT_DENIES = ['.git', '.git/*', '.github/*', '.githooks/*', '.claude/*', '.codex/*', '.', '/*', '*:/*'];
 
 /** The rules of a builder, in the order OpenCode applies them: read, search, edit and run; nothing that pushes, no other tool. */
 function builderRules(addDirs: string[], folder: FolderScan): Rule[] {

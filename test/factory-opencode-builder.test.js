@@ -230,6 +230,8 @@ test('what the startup files and the env files of the shell export never gives t
   assert.equal(got.HARMLESS, 'kept');
   assert.deepEqual([got.GH_TOKEN, got.GITHUB_TOKEN, got.MY_API_KEY], [undefined, undefined, undefined]);
   assert.deepEqual(Object.keys(got).filter((name) => name.startsWith('AXIBOARD_KEPT')), []);
+  await run({ env, launch: { shell: '/bin/bash', accountPrefix: 'export HARMLESS=account; ' } }, printEnv);
+  assert.match(seen, /^HARMLESS=account$/m);
 });
 
 test('a shell that is not a POSIX one is started as it is', async () => {

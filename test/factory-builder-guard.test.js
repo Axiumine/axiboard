@@ -82,6 +82,7 @@ test('the hooks of core.hooksPath are part of it: in the worktree, in the home f
   const hooks = (value) => addConfig(`[core]\n\thooksPath = ${value}\n`);
   const writes = (...parts) => ({ worktree }) => write(path.join(worktree, ...parts), 'x');
   assert.ok(noticed(writes('.githooks', 'pre-push'), hooks('.githooks')));
+  assert.ok(!noticed(writes('pre-push'), hooks('')), 'an empty value names no folder');
   assert.ok(noticed(writes('.git hooks#1', 'pre-push'), hooks('".git hooks#1" # why')));
   assert.ok(noticed(writes('.husky', '_', 'pre-push'), hooks('.husky/_')));
   assert.ok(noticed(writes('.husky', 'pre-push'), hooks('.husky/_')), 'what husky runs from there');
@@ -267,8 +268,9 @@ test('what a build that was never checked changed is noticed when the app starts
 });
 
 test('the job branch moved on the remote while the app was closed stops the job too; an untouched one builds', async () => {
-  for (const [branch, stage] of [['old', 'needs-human'], [null, 'needs-human'], ['a', 'pr-ready']]) {
+  for (const [branch, stage, gone] of [['old', 'needs-human'], [null, 'needs-human'], ['a', 'pr-ready'], [null, 'pr-ready', 'gone']]) {
     const world = ready();
+    if (gone) delete world.refs['refs/heads/job/001-job'];
     world.h.job({ stage: 'build', round: 1, roundLimit: 3, worktree: world.worktree, branch: 'job/001-job', builderBaseline: { config: gitFingerprint(world.worktree), branch } });
     await world.h.settle();
     assert.equal(world.h.get('001-job').stage, stage, String(branch));
@@ -297,4 +299,38 @@ test('a job rejected over a changed config keeps its worktree: removing it would
   assert.equal(world.h.get('001-job').stage, 'rejected');
   assert.equal(world.h.names('removeWorktree').length, 0);
   world.h.cleanup();
+});
+
+test('a note of an OpenCode build that was reported goes when another builder takes the job over', async () => {
+  const world = ready();
+  world.h.enable({ providers: {} });
+  world.h.job({ stage: 'build', round: 1, roundLimit: 3, worktree: world.worktree, branch: 'job/001-job', builderBaseline: { config: 'old', reported: true } });
+  await world.h.settle();
+  assert.deepEqual([world.h.get('001-job').stage, world.h.get('001-job').builderBaseline], ['pr-ready', undefined]);
+  world.h.cleanup();
+});
+
+test('a project with no remote notes the config alone', async () => {
+  const world = ready();
+  world.h.deps.repoOf = async () => null;
+  let during;
+  world.h.deps.stages.impl.build = async () => { during = world.h.get('001-job').builderBaseline; return { ...READY, sessionId: 's' }; };
+  world.start();
+  await world.h.settle();
+  assert.deepEqual(Object.keys(during), ['config']);
+  world.h.cleanup();
+  const again = ready();
+  again.h.deps.repoOf = async () => null;
+  again.h.job({ stage: 'build', round: 1, roundLimit: 3, worktree: again.worktree, branch: 'job/001-job', builderBaseline: { config: gitFingerprint(again.worktree) } });
+  await again.h.settle();
+  assert.equal(again.builds.length, 1);
+  again.h.cleanup();
+});
+
+test('a hooks folder with very many files is read to a limit and by name after it', () => {
+  const hooks = (common) => path.join(common, 'hooks');
+  const fill = ({ common }) => { for (let at = 0; at < 210; at += 1) write(path.join(hooks(common), `h${String(at).padStart(3, '0')}`), 'x'); };
+  assert.ok(noticed(({ common }) => fs.writeFileSync(path.join(hooks(common), 'h000'), 'y'), fill));
+  assert.ok(noticed(({ common }) => write(path.join(hooks(common), 'h999'), 'y'), fill));
+  assert.ok(!noticed(({ common }) => fs.writeFileSync(path.join(hooks(common), 'h209'), 'y'), fill));
 });

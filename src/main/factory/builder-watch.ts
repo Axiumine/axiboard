@@ -20,7 +20,8 @@ const REMOTE_QUESTION =
 
 /** How the repository looked before a build: its branches and tags on the remote, and for an OpenCode builder its git config and hooks. */
 interface Snapshot {
-  refs: Record<string, string> | undefined;
+  /** The repository on GitHub and its branches and tags; none for a folder with no remote. */
+  remote: { repo: string; refs: Record<string, string> } | null;
   config: string | null;
 }
 
@@ -61,15 +62,16 @@ async function leftBroken(run: Run, job: FactoryJob): Promise<boolean> {
 /** How the repository is before this build; an OpenCode one also saves it on the job, and another builder drops an old one. */
 async function watchBuild(run: Run, job: FactoryJob, provider: StageProvider): Promise<Snapshot> {
   const { deps } = run.ctx;
-  const refs = (await deps.repoOf(job.folder)) === null ? undefined : await deps.gitOps.remoteRefs(job.folder);
+  const repo = await deps.repoOf(job.folder);
+  const remote = repo === null ? null : { repo, refs: await deps.gitOps.remoteRefs(job.folder) };
   const config = provider === 'opencode' ? gitFingerprint(treeOf(job)) : null;
   if (config !== null) {
-    const branch = refs === undefined ? {} : { branch: refs[`refs/heads/${branchOf(job)}`] ?? null };
+    const branch = remote === null ? {} : { branch: remote.refs[`refs/heads/${branchOf(job)}`] ?? null };
     await commit(run, job, { kind: 'session', patch: { builderBaseline: { config, ...branch } }, silent: true });
   } else if (job.builderBaseline !== undefined) {
     await commit(run, job, { kind: 'session', drop: ['builderBaseline'], silent: true });
   }
-  return { refs, config };
+  return { remote, config };
 }
 
 /** The branches and tags of the remote that point elsewhere than before (ref and commit), the job branch itself left out. */
@@ -88,13 +90,12 @@ async function pushedOffBranch(ctx: EngineCtx, job: FactoryJob, before: Record<s
   return held.some(Boolean);
 }
 
-async function watchedOf(ctx: EngineCtx, job: FactoryJob): Promise<Watched> {
+async function watchedOf(ctx: EngineCtx, job: FactoryJob, repo: string): Promise<Watched> {
   const { deps } = ctx;
-  const repo = await deps.repoOf(job.folder);
   return {
     repoDir: job.folder, worktree: treeOf(job), branch: branchOf(job), baseBranch: job.baseBranch, baseRef: await baseRefFor(deps, job),
     others: deps.store.listJobs(job.projectId).filter((other) => other.id !== job.id).map(branchOf),
-    ...(repo === null ? {} : { mergedPr: (branch: string, oid: string) => deps.github.mergedPr(repo, branch, oid) }),
+    mergedPr: (branch: string, oid: string) => deps.github.mergedPr(repo, branch, oid),
   };
 }
 
@@ -102,10 +103,11 @@ async function watchedOf(ctx: EngineCtx, job: FactoryJob): Promise<Watched> {
 async function brokenBy(ctx: EngineCtx, job: FactoryJob, before: Snapshot): Promise<string | null> {
   // First, and by reading files alone: a changed config or hook must not meet a git command.
   if (before.config !== null && gitFingerprint(treeOf(job)) !== before.config) return CONFIG_QUESTION;
-  if (before.refs === undefined) return null;
-  if (await pushedOffBranch(ctx, job, before.refs)) return SAFETY_QUESTION;
+  if (before.remote === null) return null;
+  const { repo, refs } = before.remote;
+  if (await pushedOffBranch(ctx, job, refs)) return SAFETY_QUESTION;
   if (before.config === null) return null;
-  return (await remoteTouched(ctx.deps.gitOps, await watchedOf(ctx, job), before.refs)) ? REMOTE_QUESTION : null;
+  return (await remoteTouched(ctx.deps.gitOps, await watchedOf(ctx, job, repo), refs)) ? REMOTE_QUESTION : null;
 }
 
 /** The build was checked and broke nothing: what it started from is no longer needed. */
@@ -117,14 +119,15 @@ function checkedBuild(run: Run, job: FactoryJob): void {
 /**
  * The builder did what it may not (whatever its answer was): the job waits for a person. Also when a person wrote to it
  * meanwhile, which starts the next build by itself (that one would take what was pushed for the state of the remote, and nobody
- * would hear of it), and when a person stopped it, which a retry would go on from.
+ * would hear of it), and, for an OpenCode builder, when a person stopped it, which a retry would go on from.
  */
 async function reportBroken(run: Run, job: FactoryJob, question: string, cost: number): Promise<void> {
   run.ctx.deps.log(`factory: ${job.id}: ${question === SAFETY_QUESTION ? 'the remote received a commit of the job branch outside its branch' : question}`);
   const now = currentJob(run.ctx, job);
   const change = stopFor(now, question, cost);
   if (!outdated(run)) await commit(run, job, change);
-  else if (now.stage === 'build' || now.stage === 'stopped') apply(run.ctx, now, change);
+  // A stop is overruled for the OpenCode builder only, the one with a baseline on the job.
+  else if (now.stage === 'build' || (now.stage === 'stopped' && now.builderBaseline !== undefined)) apply(run.ctx, now, change);
 }
 
 export { branchOf, brokenBy, checkedBuild, leftBroken, reportBroken, watchBuild };

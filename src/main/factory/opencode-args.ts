@@ -211,7 +211,7 @@ const UNSET_SECRETS = `for v in $(command awk 'BEGIN { for (n in ENVIRON) if (n 
  */
 function keptFromShell(env: NodeJS.ProcessEnv, launch: Launch | null): { env: NodeJS.ProcessEnv; launch: Launch | null } {
   if (!isPosixShell(launch?.shell)) return { env, launch };
-  const copies = RESTORED.map((name, at) => ({ name, copy: `AXIBOARD_KEPT_${at}`, value: env[name] ?? '' }));
+  const copies = RESTORED.map((name, at) => ({ name, copy: `AXIBOARD_KEPT_${at}`, value: env[name] }));
   const restore = copies.map(({ name, copy }) => `export ${name}="$${copy}"; `).join('');
   const prefix = `${launch?.accountPrefix ?? ''}${UNSET_SECRETS}${restore}unset ${copies.map(({ copy }) => copy).join(' ')}; `;
   return {

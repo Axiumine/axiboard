@@ -52,7 +52,7 @@ describe.each(rows)('the context on %s', (_name, element) => {
   it('is the count, with the words of the desktop', async () => {
     mockState.live = { s1: { context: { tokens: 142_000, window: null } } };
     const renderer = await show(element);
-    expect(textsOf(renderer)).toContain('142k');
+    expect(textsOf(renderer)).toContain('142k ctx');
     expect(labels(renderer).join('\n')).toContain('Context: 142k tokens');
   });
 

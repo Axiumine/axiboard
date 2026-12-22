@@ -18,6 +18,7 @@ test('the context of the session stands above the conversation, only while it is
   act(() => setSessionContext('s1', { tokens: 142_000, window: 258_000 }));
   const meter = screen.getByRole('img', { name: 'Context: 142k of 258k tokens (55%)' });
   expect(container.querySelector('.chat-panel')?.firstElementChild).toBe(meter);
+  expect(meter.textContent).toBe('Context: 142k of 258k tokens (55%)');
   act(() => setSessionContext('s1', null));
   expect(container.querySelector('.context-meter')).toBeNull();
 });

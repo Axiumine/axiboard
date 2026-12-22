@@ -18,3 +18,7 @@ test('the bar has a width of its own, a longer one above the chat', () => {
   assert.deepEqual([rule('.context-meter-track').flex, rule('.context-meter-track').width], ['none', '24px']);
   assert.equal(rule('.context-meter.chat-context .context-meter-track').width, '80px');
 });
+
+test('a project\'s session row, the narrowest, has no bar: it would leave no room for the date and the messages', () => {
+  assert.equal(rule('.pane-meta > .context-meter > .context-meter-track').display, 'none');
+});

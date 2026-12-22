@@ -72,7 +72,7 @@ describe('what a row shows', () => {
     const { container } = render(<s.views.SessionRow project={project()} session={session()} />);
     expect(container.querySelector('.context-meter')).toBeNull();
     act(() => setSessionContext(session().sessionId, { tokens: 3000, window: null }));
-    expect(container.querySelector('.pane-meta')?.lastElementChild?.textContent).toBe('3k');
+    expect(container.querySelector('.pane-meta')?.lastElementChild?.textContent).toBe('3k ctx');
     act(() => setSessionContext(session().sessionId, null));
     expect(container.querySelector('.context-meter')).toBeNull();
   });

@@ -11111,6 +11111,8 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .context-meter.is-warn .context-meter-fill { background: var(--axc-plain-f0a050); }
 .context-meter.is-full { color: var(--axc-plain-e36a78); }
 .context-meter.is-full .context-meter-fill { background: var(--axc-plain-e36a78); }
+/* A project's session row is too narrow for the bar: the share and its colour say as much. */
+.pane-meta > .context-meter > .context-meter-track { display: none; }
 /* A session row with a meter: the tags, the date and the count end in an ellipsis to leave it whole. */
 .pane-meta:has(> .context-meter) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pane-meta:has(> .context-meter) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }

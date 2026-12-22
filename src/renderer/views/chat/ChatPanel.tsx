@@ -42,7 +42,7 @@ export function ChatPanel(props: { sessionId: string | null; onOpenTerminal: () 
   }
   return (
     <div className="chat-panel" data-session-id={sessionId}>
-      <ContextMeter sessionId={sessionId} className="chat-context" />
+      <ContextMeter sessionId={sessionId} className="chat-context" sentence />
       <ChatView
         key={sessionId}
         items={transcript.items}

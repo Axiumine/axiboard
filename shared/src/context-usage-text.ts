@@ -27,6 +27,12 @@ function contextLevel(share: number): ContextLevel {
   return share >= 75 ? 'warn' : 'ok';
 }
 
+/** '55% ctx', or '142k ctx' while the window is not known, where there is no room for the sentence: a bare number says nothing beside a date and a count of messages. */
+function contextShort(usage: ContextUsage): string {
+  const share = contextShare(usage);
+  return share === null ? `${contextTokens(usage.tokens)} ctx` : `${share}% ctx`;
+}
+
 /** 'Context: 142k tokens', or 'Context: 142k of 258k tokens (55%)' when the window is known. */
 function contextText(usage: ContextUsage): string {
   const share = contextShare(usage);
@@ -36,5 +42,5 @@ function contextText(usage: ContextUsage): string {
     : `Context: ${used} of ${contextTokens(usage.window)} tokens (${share}%)`;
 }
 
-export { contextLevel, contextShare, contextText, contextTokens };
+export { contextLevel, contextShare, contextShort, contextText, contextTokens };
 export type { ContextLevel };

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useConnection } from '@/store/connection';
 import { colors } from '@/theme';
-import { contextLevel, contextShare, contextText, contextTokens, type ContextLevel } from '@axiboard/shared/context-usage-text';
+import { contextLevel, contextShare, contextShort, contextText, type ContextLevel } from '@axiboard/shared/context-usage-text';
 import type { ContextUsage } from '@axiboard/shared/remote/dto';
 
 const LEVEL_COLORS: Record<ContextLevel, string> = { ok: colors.textFaint, warn: colors.attention, full: colors.danger };
@@ -30,7 +30,7 @@ export function ContextMeter({ usage }: { usage: ContextUsage | undefined }) {
           <View style={{ width: `${share}%`, height: '100%', backgroundColor: color }} />
         </View>
       )}
-      <Text style={[styles.text, { color }]}>{contextTokens(usage.tokens)}</Text>
+      <Text style={[styles.text, { color }]}>{contextShort(usage)}</Text>
     </View>
   );
 }

@@ -85,7 +85,7 @@ describe('a group header and a card footer', () => {
     const { container } = render(<OverviewCardFooter sessionId={() => id} />);
     act(() => setSessionContext('S9', { tokens: 2000, window: null }));
     act(() => { rekeySessionContext('S9', 'S10'); id = 'S10'; });
-    expect(container.lastElementChild?.textContent).toBe('2k');
+    expect(container.lastElementChild?.textContent).toBe('2k ctx');
     act(() => setSessionContext('S10', null));
     expect(container.children).toHaveLength(2);
   });

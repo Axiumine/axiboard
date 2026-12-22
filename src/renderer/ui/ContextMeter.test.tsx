@@ -32,7 +32,7 @@ describe('the context bar of a session', () => {
     say('a', unknownWindow(142_000));
     expect(container.firstElementChild?.className).toBe('context-meter');
     expect(container.querySelector('.context-meter-track')).toBeNull();
-    expect(container.textContent).toBe('142k');
+    expect(container.textContent).toBe('142k ctx');
   });
 
   test('with the size of the window fills the bar in proportion and warns near the end', () => {
@@ -63,10 +63,10 @@ describe('the context bar of a session', () => {
   test('a snapshot does not replace what an event already said', () => {
     const { container } = render(<ContextMeter sessionId="a" />);
     act(() => seedSessionContext('a', unknownWindow(1000)));
-    expect(container.textContent).toBe('1k');
+    expect(container.textContent).toBe('1k ctx');
     say('a', unknownWindow(2000));
     act(() => seedSessionContext('a', unknownWindow(1000)));
-    expect(container.textContent).toBe('2k');
+    expect(container.textContent).toBe('2k ctx');
   });
 
   test('a re-keyed session takes its value with it; a bar drawn once reads the id its session has then', () => {
@@ -75,18 +75,18 @@ describe('the context bar of a session', () => {
     const card = render(<ContextMeter sessionId={() => id} />).container;
     say('a', unknownWindow(1000));
     act(() => { rekeySessionContext('a', 'b'); id = 'b'; });
-    expect([row.textContent, card.textContent]).toEqual(['', '1k']);
+    expect([row.textContent, card.textContent]).toEqual(['', '1k ctx']);
     say('b', unknownWindow(2000));
-    expect(card.textContent).toBe('2k');
+    expect(card.textContent).toBe('2k ctx');
     // The id a fork left, resumed: a session of its own again, and the fork's bar keeps to the fork.
     say('a', unknownWindow(5000));
-    expect([row.textContent, card.textContent]).toEqual(['5k', '2k']);
+    expect([row.textContent, card.textContent]).toEqual(['5k ctx', '2k ctx']);
   });
 
   test('a re-key of a session without a value leaves the new id as it was', () => {
     const { container } = render(<ContextMeter sessionId="d" />);
     say('d', unknownWindow(4000));
     rekey('c', 'd');
-    expect(container.textContent).toBe('4k');
+    expect(container.textContent).toBe('4k ctx');
   });
 });

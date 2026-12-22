@@ -91,7 +91,7 @@ test('a notification is shown unless the setting is off, and a click brings the 
   assert.equal(own.state.visible, true);
   assert.deepEqual(opened, ['own']);
   win.state.visible = false;
-  options.open('main-one');
+  await ctx.platformAs('linux', () => options.open('main-one'));
   assert.equal(win.state.visible, true);
   assert.deepEqual(win.webContents.sent.at(-1), ['open-session-alert', 'main-one']);
   assert.equal(ctx.app.focused, 0);

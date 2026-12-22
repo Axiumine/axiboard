@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { skip, hg, write, tempDir, commit, makeRepo } = require('../testing/hg-fixtures');
+const { skip, skipPosix, hg, write, tempDir, commit, makeRepo, fakeHg } = require('../testing/hg-fixtures');
 
 const timeline = require(srcPaths.file('src/main/file-timeline'));
 const webUrl = require(srcPaths.file('src/main/repo-web-url'));
@@ -137,3 +137,13 @@ test('a removed file\'s Timeline ends at its removal, and an unreadable reposito
   fs.writeFileSync(path.join(repo, '.hg', 'requires'), 'something-unknown\n');
   await assert.rejects(timeline.getFileTimeline(repo, 'keep.txt'));
 });
+
+test('a file Mercurial will not follow has no past, unless it is one it tracks', { skip: skipPosix }, async (t) => {
+  const repo = makeRepo(t, { 'a.txt': '1' });
+  write(repo, { 'new.txt': 'n' });
+  // Some versions of hg abort where others only warn.
+  fakeHg(t, 'case "$*" in *--follow*) exit 255;; esac\n"$REAL_HG" "$@"');
+  assert.deepEqual((await timeline.getFileTimeline(repo, 'new.txt')).entries, []);
+  await assert.rejects(timeline.getFileTimeline(repo, 'a.txt'));
+});
+

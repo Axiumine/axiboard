@@ -96,6 +96,8 @@ test('the Worktrees view of the Mercurial screen reads the env files of a reposi
   require(srcPaths.file('remote-worktrees'));
   const early = await createRemoteApi({ getHandler: () => null }).call('list-env-files', [HG, '/code/app']);
   assert.match(early.error, /Not a repository of this project/);
+  // A plain id is still looked up among Git's repositories, which this test has not set up.
+  assert.ok((await createRemoteApi({ getHandler: () => null }).call('list-env-files', ['p1', '/code/app'])).error);
   const ipc = { handle: () => {}, on: () => {} };
   require(srcPaths.file('ipc-registry')).install(ipc);
   const listed = [];

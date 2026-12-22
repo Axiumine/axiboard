@@ -444,6 +444,8 @@ test("the app's --settings for a session that another one started come before th
     assert.deepEqual(args.filter((_arg, i) => i !== args.indexOf('--settings') && i !== args.indexOf('--settings') + 1), argv(undefined, more));
   }
   assert.deepEqual(argv(SETTINGS, {}, false).slice(6, 10), ['--settings', SETTINGS_JSON, '--resume', 'a']);
+  // Settings given as a file (the command guard's on Windows) go as its path.
+  assert.deepEqual(argv('/data/guard.json', {}, false).slice(6, 8), ['--settings', '/data/guard.json']);
   // Without it, or from the options, nothing.
   for (const settings of [undefined, null]) assert.deepEqual(argv(settings), without);
   assert.deepEqual(claude.buildLaunchArgs({ sessionId: 'a', isNew: true, options: { ...options, settings: SETTINGS } }), without);

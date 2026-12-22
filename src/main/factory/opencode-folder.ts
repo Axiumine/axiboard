@@ -87,5 +87,28 @@ function scanFolder(cwd: string, allowed: string[], io: ScanIo = REAL_IO): Folde
   return scan;
 }
 
-export { isSecretName, scanFolder };
+/** Makes the folder of a kept conversation and says whether its database was there already. */
+function openState(dir: string): { dbFile: string; existed: boolean } {
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const dbFile = path.join(dir, 'oc.db');
+  return { dbFile, existed: fs.existsSync(dbFile) };
+}
+
+/**
+ * A run has a config folder of its own (XDG_CONFIG_HOME), where git looks for the user's `git/config`, `git/ignore` and
+ * `git/attributes`: the user's `git` folder is linked there, so a commit of the builder has the user's name and signature and
+ * ignores what the user ignores. `~/.gitconfig` is found as always.
+ */
+function linkGitConfig(env: NodeJS.ProcessEnv, runDir: string): void {
+  const home = env.HOME ?? env.USERPROFILE;
+  const config = env.XDG_CONFIG_HOME ?? (home === undefined ? undefined : path.join(home, '.config'));
+  if (config === undefined) return;
+  const own = path.join(config, 'git');
+  if (!fs.existsSync(own)) return;
+  fs.mkdirSync(path.join(runDir, 'config'), { recursive: true });
+  // A junction on Windows needs no rights; elsewhere the type is not read.
+  fs.symlinkSync(own, path.join(runDir, 'config', 'git'), 'junction');
+}
+
+export { isSecretName, linkGitConfig, openState, scanFolder };
 export type { FolderScan, ScanIo };

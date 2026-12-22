@@ -1,21 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// opencode-runner.ts: runs one judge stage on OpenCode (OpenRouter's models) through the user's shell and gives back what the
-// Claude runner gives, in the same shape (agent-stage.d.ts). OpenCode has no output schema and no spending cap of its own, so:
+// opencode-runner.ts: runs one stage, a judge's or the builder's, on OpenCode (OpenRouter's models) through the user's shell and
+// gives back what the Claude runner gives, in the same shape (agent-stage.d.ts). OpenCode has no output schema and no spending
+// cap of its own, so:
 //   - the answer is the JSON in the last text of the model, checked against the stage's schema (schemaProblem); one that is
 //     not valid gets one repair round in the same OpenCode session (`--session` remembers the first round, verified), and a
 //     second failure fails the stage. A delivery tool (a local MCP server with one `submit_result` tool) was not chosen: it needs
 //     a script shipped in the build and a program to run it, and the repair round gives the same guarantee with nothing to ship.
 //   - the cost of each step is added up as the stream comes, and the run is stopped when it passes the stage's budget;
 //   - the exit code means nothing: an error event does (opencode-events.ts).
-// The key of OpenRouter is read when a run starts and goes only into the environment of that run: it is not in the arguments, the
-// config, the log or an error text (everything printed is scrubbed of it).
+// The key of OpenRouter is read when a run starts. A judge gets it in the environment of that run only; a builder, which has a
+// shell, never gets it (opencode-builder.ts). It is not in the arguments, the config, the log or an error text (everything printed
+// is scrubbed of it).
 
 import type { ShellResult, ShellRun } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
-import { capabilitiesOf } from '../../../shared/src/factory-capabilities';
 import { opencodeArgs, opencodeConfig, opencodeEnv, modelProblem } from './opencode-args';
 import type { OpenCodeRun } from './opencode-args';
+import { prepareBuilder } from './opencode-builder';
+import type { BuilderDeps, Prepared } from './opencode-builder';
 import { classifyError, createOpenCodeReader } from './opencode-events';
 import type { OpenCodeReading } from './opencode-events';
 import type { FolderScan } from './opencode-folder';
@@ -23,11 +26,10 @@ import { createLogFilter } from './stage-stream';
 import { schemaProblem } from './stage-validate';
 import { messageOf } from '../../common/unknown-values';
 
-interface OpenCodeRunnerDeps {
+interface OpenCodeRunnerDeps extends BuilderDeps {
   run: (spec: ShellRun) => Promise<ShellResult>;
   /** The path or the name of the opencode program. */
   binary: () => string;
-  appendLog?: (file: string, text: string) => void;
   /** The saved key of OpenRouter, or null. */
   apiKey: () => Promise<string | null>;
   /** A key is saved but this computer could not decrypt it: the refusal says to save it again. */
@@ -36,8 +38,6 @@ interface OpenCodeRunnerDeps {
   inspect: (cwd: string, allowed: string[]) => FolderScan;
   /** A folder made for this run alone, and its removal. */
   scratch: { make: () => string; remove: (dir: string) => void };
-  /** A new id for a session: `ses_` and letters or digits. */
-  newId: () => string;
   now: () => number;
   /** The provider said it takes no requests for a while (quota, rate, the free limit): the factory can pause OpenCode until then. */
   onLimit?: (info: { kind: 'quota' | 'rate'; retryAfterMs: number | null }) => void;
@@ -57,9 +57,12 @@ interface Context {
   deps: OpenCodeRunnerDeps;
   run: OpenCodeRun;
   env: NodeJS.ProcessEnv;
+  launch: AgentStageSpec['launch'];
   key: string;
   startedAt: number;
   schema: Dict;
+  /** The builder's conversation, kept for the next round; a judge keeps none. */
+  sessionId: string | null;
 }
 
 const STDERR_CHARS = 500;
@@ -109,7 +112,7 @@ const scrubbed = (text: string, key: string): string => (key === '' ? text : tex
 
 /** One run of the CLI: the prompt to stdin, the stream read and logged live, the run stopped when it passes the budget. */
 async function runRound(context: Context, prompt: string, spent: number): Promise<Round> {
-  const { spec, deps, run, env, key } = context;
+  const { spec, deps, run, env, launch, key } = context;
   const reader = createOpenCodeReader();
   let stop: (() => void) | null = null;
   let overBudget = false;
@@ -117,7 +120,7 @@ async function runRound(context: Context, prompt: string, spent: number): Promis
   const log = createLogFilter((text) => { if (spec.logFile !== undefined) deps.appendLog?.(spec.logFile, scrubbed(text, key)); });
   const remaining = Math.max(MIN_ROUND_MS, spec.timeoutMs - (deps.now() - context.startedAt));
   const shell = await deps.run({
-    cli: 'opencode', binary: deps.binary(), args: opencodeArgs(run), stdin: prompt, cwd: spec.cwd, env, launch: spec.launch,
+    cli: 'opencode', binary: deps.binary(), args: opencodeArgs(run), stdin: prompt, cwd: spec.cwd, env, launch,
     timeoutMs: remaining,
     onKill: (kill) => {
       stop = kill;
@@ -161,14 +164,14 @@ function addRound(spent: Spent, round: Round): Spent {
 }
 
 /** What a failed result needs to know of the run. */
-type Clock = Pick<Context, 'deps' | 'key' | 'startedAt'>;
+type Clock = Pick<Context, 'deps' | 'key' | 'startedAt'> & { sessionId?: string | null };
 
 const NOTHING_SPENT: Spent = { costUsd: 0, usage: NO_USAGE, denials: [] };
 
 /** A result that did not work out. */
 function failed(clock: Clock, spent: Spent, flags: Partial<AgentStageResult>, error: string): AgentStageResult {
   return {
-    ok: false, structured: null, costUsd: spent.costUsd, sessionId: null, denials: [...spent.denials],
+    ok: false, structured: null, costUsd: spent.costUsd, sessionId: clock.sessionId ?? null, denials: [...spent.denials],
     durationMs: clock.deps.now() - clock.startedAt, error: scrubbed(error, clock.key), timedOut: false, cancelled: false,
     provider: 'opencode', usage: spent.usage, errorKind: 'other', costEstimated: true, ...flags,
   };
@@ -215,7 +218,7 @@ async function judge(context: Context): Promise<AgentStageResult> {
     if ('end' in verdict) return verdict.end;
     if ('answer' in verdict) {
       return {
-        ok: true, structured: verdict.answer, costUsd: spent.costUsd, sessionId: null, denials: spent.denials,
+        ok: true, structured: verdict.answer, costUsd: spent.costUsd, sessionId: context.sessionId, denials: spent.denials,
         durationMs: context.deps.now() - context.startedAt, error: null, timedOut: false, cancelled: false,
         provider: 'opencode', usage: spent.usage, costEstimated: true,
       };
@@ -228,9 +231,8 @@ async function judge(context: Context): Promise<AgentStageResult> {
 
 const UNREADABLE = 'The saved OpenRouter key cannot be read on this computer (it may come from another keychain or an older version): save it again in the factory settings.';
 
-/** What stops a stage before any run: a builder, a model or a key that cannot be used. */
+/** What stops a stage before any run: a model or a key that cannot be used. */
 function refusal(spec: AgentStageSpec, key: string | null, unreadable: boolean): { error: string; kind: AgentErrorKind } | null {
-  if (spec.mode !== 'judge' && !capabilitiesOf('opencode').canCommit) return { error: 'OpenCode runs the judges only; a builder stays on Claude Code.', kind: 'other' };
   const problem = modelProblem(spec.model);
   if (problem !== null) return { error: problem, kind: 'other' };
   if (key !== null) return null;
@@ -239,12 +241,27 @@ function refusal(spec: AgentStageSpec, key: string | null, unreadable: boolean):
 
 const TOO_BIG = 'The folder is too big to check for links that leave it, so OpenCode cannot judge it.';
 
-/** The context of a run in a folder that was scanned. */
-function contextOf(spec: AgentStageSpec, deps: OpenCodeRunnerDeps, found: { key: string; folder: FolderScan; dir: string }): Context {
+/** The run of a judge: a session and a database of its own, and the key in its environment. */
+function prepareJudge(spec: AgentStageSpec, deps: OpenCodeRunnerDeps, found: { key: string; folder: FolderScan; dir: string }): Prepared {
   const { key, folder, dir } = found;
   const run: OpenCodeRun = { model: spec.model, sessionId: `ses_${deps.newId()}`, dbFile: `${dir}/opencode.db`, dir };
-  const env = opencodeEnv(spec.env, run, opencodeConfig(spec.addDirs, folder), key);
-  return { spec, deps, run, env, key, startedAt: deps.now(), schema: JSON.parse(spec.jsonSchema) as Dict };
+  return { run, env: opencodeEnv(spec.env, run, opencodeConfig(spec.addDirs, folder), key), launch: spec.launch, close: () => {} };
+}
+
+/** Sets the run up, a judge's or the builder's, runs its rounds and ends what was opened for it. */
+async function runPrepared(spec: AgentStageSpec, deps: OpenCodeRunnerDeps, found: { key: string; folder: FolderScan; dir: string }): Promise<AgentStageResult> {
+  const builder = spec.mode === 'builder';
+  const startedAt = deps.now();
+  const prepared = builder ? await prepareBuilder(spec, deps, found) : prepareJudge(spec, deps, found);
+  const { run, env, launch } = prepared;
+  try {
+    const sessionId = builder ? run.sessionId : null;
+    // Said before the work, so a restart can go on with it.
+    if (sessionId !== null) spec.onSession?.(sessionId);
+    return await judge({ spec, deps, run, env, launch, key: found.key, startedAt, schema: JSON.parse(spec.jsonSchema) as Dict, sessionId });
+  } finally {
+    prepared.close();
+  }
 }
 
 /** Removes the run's folder; one that stays is the system's to clean, and is no reason to lose the answer. */
@@ -256,7 +273,7 @@ function removeQuietly(deps: OpenCodeRunnerDeps, dir: string): void {
   }
 }
 
-/** Runs one judge stage on OpenCode and gives back the same result as the other providers. */
+/** Runs one stage on OpenCode and gives back the same result as the other providers. */
 async function runOpenCodeStage(spec: AgentStageSpec, deps: OpenCodeRunnerDeps): Promise<AgentStageResult> {
   const key = await deps.apiKey();
   const clock: Clock = { deps, key: key ?? '', startedAt: deps.now() };
@@ -266,8 +283,9 @@ async function runOpenCodeStage(spec: AgentStageSpec, deps: OpenCodeRunnerDeps):
   try {
     dir = deps.scratch.make();
     const folder = deps.inspect(spec.cwd, spec.addDirs);
-    if (folder.tooBig) return failed(clock, NOTHING_SPENT, {}, TOO_BIG);
-    return await judge(contextOf(spec, deps, { key: clock.key, folder, dir }));
+    // A builder has a shell: rules for the links are no barrier it would miss, so a big worktree does not stop it.
+    if (folder.tooBig && spec.mode === 'judge') return failed(clock, NOTHING_SPENT, {}, TOO_BIG);
+    return await runPrepared(spec, deps, { key: clock.key, folder, dir });
   } catch (error) {
     return failed(clock, NOTHING_SPENT, {}, `OpenCode could not run: ${messageOf(error)}`);
   } finally {

@@ -26,6 +26,8 @@ export type StageRow = {
   /** A provider the stage cannot be set to says why; the one it is already set to stays selectable. */
   choices: (Choice & { reason?: string })[];
   control: StageControl;
+  /** What to know about the provider the stage is set to. */
+  note?: string;
 };
 
 function controlOf(stage: ProviderStage, provider: StageProvider, draft: Draft): StageControl {
@@ -42,11 +44,14 @@ function controlOf(stage: ProviderStage, provider: StageProvider, draft: Draft):
 export function stageRows(draft: Draft, settings: FactorySettings, providers: ProviderStatus | undefined): StageRow[] {
   return PROVIDER_STAGES.map((stage) => {
     const provider = draft.providers[stage] ?? 'claude';
+    const choices = providerChoices(stage, settings, providers);
+    const note = choices.find((choice) => choice.provider === provider)?.note;
     return {
       stage,
       help: STAGE_HELP[stage],
       provider,
-      choices: providerChoices(stage, settings, providers).map(({ provider: one, reason }) => ({
+      ...(note === undefined ? {} : { note }),
+      choices: choices.map(({ provider: one, reason }) => ({
         key: one,
         label: PROVIDER_LABELS[one],
         ...(reason !== undefined && one !== provider ? { disabled: true } : {}),

@@ -5,9 +5,10 @@
 import path from 'path';
 import { safeRelativePath, toGitPath } from './git';
 import { hgChoose, hgStatus } from './hg-status';
+import { withPatterns } from './hg-repo';
 import { textOf } from './hg-actions-args';
 import {
-  clearChoice, currentName, hg, mergeParent, nodeById, onFiles, statusOf, wdirNode, withFileList,
+  clearChoice, currentName, hg, mergeParent, nodeById, onFiles, statusOf, wdirNode,
 } from './hg-actions-repo';
 import type { HgAction, HgCtx } from './hg-actions-repo';
 import { targetNode } from './hg-actions-target';
@@ -61,7 +62,7 @@ async function commit(ctx: HgCtx, message: string, files: readonly string[] | nu
   const args = ['commit', '--logfile=-', ...(amend ? ['--amend'] : [])];
   const run = (rest: string[]): Promise<string> => hg(ctx, [...args, ...rest], { input: message });
   if (files === null) await run([]);
-  else if (files.length) await withFileList(files, (list) => run(['--', list]));
+  else if (files.length) await withPatterns(files, (list) => run(['--', list]));
   else await run(['--exclude=glob:**']);
 }
 

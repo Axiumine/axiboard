@@ -12,7 +12,7 @@ interface Scan {
   ends: Map<string, number>;
 }
 
-const SECTION_RE = /^\[([^[]+)\]/;
+const SECTION_RE = /^\[([^[]+)]/;
 const ITEM_RE = /^([^=\s][^=]*)=(.*)/;
 const CONTINUATION_RE = /^\s+\S/;
 const COMMENT_RE = /^[;#]/;

@@ -6,6 +6,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { writeUnchanged } from './edited-file';
 import { hgStatus } from './hg-status';
 import { parentCopy, repoPath, rootOf } from './hg-repo';
 import type { readEditableFile as gitReadEditableFile, saveEditedFile as gitSaveEditedFile } from './git';
@@ -61,13 +62,7 @@ async function readEditableFile(dir: string, filePath: string): ReturnType<typeo
 async function saveEditedFile(dir: string, filePath: string, content: unknown, expectedVersion?: string): ReturnType<typeof gitSaveEditedFile> {
   if (typeof content !== 'string') throw new Error('No text to save');
   const { abs } = await editablePath(dir, filePath);
-  if (expectedVersion) {
-    const current = fileVersion(await fs.promises.readFile(abs));
-    if (current !== expectedVersion) return { ok: false, code: 'CHANGED', error: 'The file changed on disk after it was opened', version: current };
-  }
-  const buffer = Buffer.from(content, 'utf8');
-  await fs.promises.writeFile(abs, buffer);
-  return { ok: true, version: fileVersion(buffer) };
+  return writeUnchanged(abs, content, expectedVersion, fileVersion);
 }
 
 export { readEditableFile, saveEditedFile };

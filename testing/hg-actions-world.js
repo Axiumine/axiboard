@@ -42,17 +42,28 @@ function write(dir, file, content) {
   fs.writeFileSync(path.join(dir, file), content);
 }
 
-/** @param {string} dir @param {string} file */
+/**
+ * @param {string} dir
+ * @param {string} file
+ */
 const read = (dir, file) => fs.readFileSync(path.join(dir, file), 'utf8');
-/** @param {string} dir @param {string} file */
+/**
+ * @param {string} dir
+ * @param {string} file
+ */
 const exists = (dir, file) => fs.existsSync(path.join(dir, file));
-/** @param {string} dir */
+/**
+ * @param {string} dir
+ * @param {string} [rev]
+ */
 const node = (dir, rev = '.') => hg(dir, 'log', `--rev=${rev}`, '--template={node}');
 
 /**
  * Write a file, add it and commit; gives the new node.
  * @param {string} dir
  * @param {string} file
+ * @param {string} [content]
+ * @param {string} [message]
  */
 function commit(dir, file, content = file, message = file) {
   write(dir, file, content);

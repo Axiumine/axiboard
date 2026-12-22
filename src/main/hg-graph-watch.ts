@@ -11,6 +11,7 @@ import { hgRootOf, hgStatus } from './hg-status';
 import { messageOf } from '../common/unknown-values';
 import type { GraphLogger, GraphServiceInitContext } from './git-graph-service';
 import { present } from '../common/present';
+import { statusOnce } from './status-once';
 
 type WatchContext = Pick<GraphServiceInitContext, 'send' | 'log' | 'repoWatchPollMs' | 'repoWatchDebounceMs'
   | 'repoWatchIdleSweepMs' | 'repoWatchStatusDebounceMs' | 'repoWatchIdleMaxMs'>;
@@ -104,20 +105,7 @@ async function readWorkingTree(folderPath: string, state: WatchState): Promise<v
   if (!first) emit(folderPath, { workingTree: true });
 }
 
-/** One status at a time per repository: what comes while it runs asks for one more after it. */
-async function checkWorkingTree(folderPath: string): Promise<void> {
-  const state = watches.get(folderPath);
-  if (!state) return;
-  if (state.statusRunning) { state.statusAsked += 1; return; }
-  state.statusRunning = true;
-  try {
-    let asked: number;
-    do {
-      asked = state.statusAsked;
-      await readWorkingTree(folderPath, state);
-    } while (state.statusAsked !== asked && watches.get(folderPath) === state);
-  } finally { state.statusRunning = false; }
-}
+const checkWorkingTree = (folderPath: string): Promise<void> => statusOnce(watches, folderPath, readWorkingTree);
 
 function scheduleStatus(folderPath: string, state: WatchState): void {
   clearTimeout(state.statusTimer);

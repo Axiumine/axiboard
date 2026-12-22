@@ -18,7 +18,7 @@ export function closeCommandPalette(): void {
 }
 
 export function openCommandPalette(options: { anchor: HTMLElement }): void {
-  commandsMain()?.openCommandPalette?.(options);
+  void commandsMain()?.openCommandPalette?.(options);
 }
 
 export function openPromptImprover(options: { anchor: HTMLElement }): void {

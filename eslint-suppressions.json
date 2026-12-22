@@ -2569,7 +2569,7 @@
       "count": 2
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 3
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
@@ -4300,9 +4300,6 @@
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 4
     },
@@ -4396,9 +4393,6 @@
     }
   },
   "src/renderer/app/shell/sidebar-controls.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
     "@typescript-eslint/no-misused-promises": {
       "count": 3
     },
@@ -4425,7 +4419,7 @@
   },
   "src/renderer/app/shell/status-bar.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-misused-promises": {
       "count": 2
@@ -4451,7 +4445,7 @@
   },
   "src/renderer/app/shell/tabs.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 5
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 4
@@ -4697,7 +4691,7 @@
       "count": 4
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 7
@@ -6043,9 +6037,6 @@
     }
   },
   "src/renderer/views/commands/page-calls.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 3
     },
@@ -8019,7 +8010,7 @@
       "count": 15
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 3
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 11
@@ -9033,7 +9024,7 @@
       "count": 2
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 5
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 49

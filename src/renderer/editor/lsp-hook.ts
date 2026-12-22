@@ -230,7 +230,7 @@ function goToDefinition(view: EditorView): boolean {
   const context = view.state.facet(editorContext);
   const { file: here } = context;
   if (!here) return false;
-  (async () => {
+  void (async () => {
     const connection = linkOf(view)?.connection;
     let places: Place[] | null = connection ? await connection.definitionAt(view) : null;
     if (places && places.length) {

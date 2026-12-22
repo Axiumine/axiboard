@@ -230,7 +230,7 @@ export function createLspManager({
     // A server whose start is in progress is not idle: a window is about to use it.
     const idle = running.filter(s => s.openDocs.size === 0 && !opening.has(s.key)).sort((a, b) => a.lastUsed - b.lastUsed);
     if (!idle.length) return false;
-    stopSession(idle[0], 'Closed to make room for another language server');
+    void stopSession(idle[0], 'Closed to make room for another language server');
     return true;
   }
 
@@ -382,7 +382,7 @@ export function createLspManager({
   function scheduleIdle(s: Session): void {
     cancelIdle(s);
     s.idleTimer = setTimer(() => {
-      if (!s.openDocs.size) stopSession(s, 'Stopped: no file open for a while');
+      if (!s.openDocs.size) void stopSession(s, 'Stopped: no file open for a while');
     }, IDLE_MS);
   }
 

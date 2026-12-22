@@ -67,7 +67,7 @@ test('a project folder under Mercurial leaves out its local files and the reposi
   };
   keepProjectHgignore(db, 'p1');
   const written = read(root, '.hgignore');
-  assert.match(written, /^# axiboard:managed start.*\nrootglob:local\.sh\nrootglob:local\.env\.sh\nrootglob:repos\nrootglob:clone \\\[1\\\]\n# axiboard:managed end\n\nsyntax: glob\n\*\.log\n$/);
+  assert.match(written, /^# axiboard:managed start.*\nrootglob:local\.sh\nrootglob:local\.env\.sh\nrootglob:repos\nrootglob:clone \\\[1\\]\n# axiboard:managed end\n\nsyntax: glob\n\*\.log\n$/);
   write(root, { 'local.sh': '1', 'repos/x/f': '1', 'clone [1]/f': '1', 'a.log': '1', 'kept.txt': '1' });
   assert.deepEqual(untracked(root), ['.hgignore', 'kept.txt']);
   keepProjectHgignore(db, 'p1');

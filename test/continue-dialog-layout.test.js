@@ -9,5 +9,5 @@ const paths = require('../testing/paths');
 
 test('the instructions field of the window can only be made taller', () => {
   const style = fs.readFileSync(paths.file('src/renderer/legacy/style.css'), 'utf8');
-  assert.match(style, /^\.continue-dialog textarea \{ resize: vertical; \}$/m);
+  assert.match(style, /^\.continue-dialog textarea \{ resize: vertical; }$/m);
 });

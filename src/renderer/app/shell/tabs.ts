@@ -156,7 +156,7 @@ export function startTabs(): void {
         el<HTMLInputElement>('searchInput').placeholder = 'Search plans...';
         if (el('plansFilters')) el('plansFilters').style.display = '';
         el('plansContent').style.display = '';
-        loadPlans();
+        void loadPlans();
       } else if (tabName === 'stats') {
         el('statsContent').style.display = '';
         // Immediately show stats viewer in main area
@@ -167,7 +167,7 @@ export function startTabs(): void {
         el<HTMLInputElement>('searchInput').placeholder = 'Search files...';
         if (el('filesFilters')) el('filesFilters').style.display = '';
         el('memoryContent').style.display = '';
-        loadFiles();
+        void loadFiles();
         restoreFilesEditor();
       }
     });

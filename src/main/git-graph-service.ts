@@ -25,6 +25,7 @@ import type { GraphChangedFile, GraphUncommitted, UncommittedGit } from './git-g
 import { readWorkingFile } from './git-graph-working-file';
 import { untrackedLineCounts } from './git-untracked-stats';
 import { fieldsOf, messageOf, isList } from '../common/unknown-values';
+import { statusOnce } from './status-once';
 
 // --- Types ---
 
@@ -1248,21 +1249,7 @@ async function readWorkingTree(folderPath: string, state: WatchState): Promise<v
   try { send('git-graph-repo-changed', folderPath, { workingTree: true }); } catch {}
 }
 
-// One status at a time per repository: on a slow one the events that come
-// while it runs ask for one more after it, not for one each.
-async function checkWorkingTree(folderPath: string): Promise<void> {
-  const state = watches.get(folderPath);
-  if (!state) return;
-  if (state.statusRunning) { state.statusAsked += 1; return; }
-  state.statusRunning = true;
-  try {
-    let asked: number;
-    do {
-      asked = state.statusAsked;
-      await readWorkingTree(folderPath, state);
-    } while (state.statusAsked !== asked && watches.get(folderPath) === state);
-  } finally { state.statusRunning = false; }
-}
+const checkWorkingTree = (folderPath: string): Promise<void> => statusOnce(watches, folderPath, readWorkingTree);
 
 function pollOnce(folderPath: string): void {
   const state = watches.get(folderPath);

@@ -925,7 +925,7 @@ export async function renderFileTree(project: Project, list: HTMLElement, state:
           setFilePicked(list, state, entry.relativePath, target.checked);
           return;
         }
-        activate();
+        void activate();
       },
       contextMenu: (event) => {
         event.preventDefault();
@@ -1639,7 +1639,7 @@ export async function renderFilesTab(project: Project, body: HTMLElement): Promi
       onRoot={path => {
         if (path === currentFilesRoot(project)) return;
         filesUi(project).root = path;
-        renderFilesTab(project, body);
+        void renderFilesTab(project, body);
       }}
       view={view} root={root} isProject={isProject}
       head={{

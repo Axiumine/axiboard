@@ -19,6 +19,7 @@ import { parsePorcelain, parseShortStat } from './git-parse';
 import type { PorcelainChange, ShortStat } from './git-parse';
 import { untrackedLineCounts } from './git-untracked-stats';
 import { codeOf, fieldsOf } from '../common/unknown-values';
+import { writeUnchanged } from './edited-file';
 
 type DiffSide = 'unstaged' | 'staged';
 
@@ -781,13 +782,7 @@ async function stagedVersion(filePath: string): Promise<string | null> {
 async function saveEditedFile(dir: string, filePath: string, content: string, expectedVersion?: string): Promise<{ ok: true; version: string } | { ok: false; code: 'CHANGED'; error: string; version: string }> {
   if (typeof content !== 'string') throw new Error('No text to save');
   const { abs } = await editablePath(dir, filePath);
-  if (expectedVersion) {
-    const current = fileVersion(await fs.promises.readFile(abs));
-    if (current !== expectedVersion) return { ok: false, code: 'CHANGED', error: 'The file changed on disk after it was opened', version: current };
-  }
-  const buffer = Buffer.from(content, 'utf8');
-  await fs.promises.writeFile(abs, buffer);
-  return { ok: true, version: fileVersion(buffer) };
+  return writeUnchanged(abs, content, expectedVersion, fileVersion);
 }
 
 /**

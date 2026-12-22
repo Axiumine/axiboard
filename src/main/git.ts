@@ -19,7 +19,7 @@ import { parsePorcelain, parseShortStat } from './git-parse';
 import type { PorcelainChange, ShortStat } from './git-parse';
 import { untrackedLineCounts } from './git-untracked-stats';
 import { codeOf, fieldsOf } from '../common/unknown-values';
-import { writeUnchanged } from './edited-file';
+import { assertEditable, readText, writeUnchanged } from './edited-file';
 
 type DiffSide = 'unstaged' | 'staged';
 
@@ -715,21 +715,13 @@ async function discardFiles(dir: string, paths: string[] | null, { trash }: { tr
 
 // ── Editing a changed file from the diff ─────────────────────────────
 
-const MAX_EDIT_BYTES = 2_000_000;
 const fileVersion = (buffer: Uint8Array): string => crypto.createHash('sha1').update(buffer).digest('hex');
-const codedError = (message: string, code: string): GitError => Object.assign(new Error(message), { code });
 
 /** A file of the checkout that may be written: on disk, a plain file, not a link out of it. */
 async function editablePath(dir: string, filePath: string): Promise<{ top: string; relative: string; abs: string }> {
   const { top, relative } = await stagingTarget(dir, filePath);
   const abs = path.join(top, ...relative.split('/'));
-  let stat: fs.Stats;
-  try { stat = await fs.promises.lstat(abs); } catch (err) {
-    if (codeOf(err) === 'ENOENT') throw codedError('The file is not on disk', 'MISSING');
-    throw err;
-  }
-  if (stat.isSymbolicLink()) throw codedError('A link cannot be edited here', 'LINK');
-  if (!stat.isFile()) throw codedError('Only a file can be edited', 'NOT_FILE');
+  await assertEditable(abs);
   return { top, relative, abs };
 }
 
@@ -742,10 +734,7 @@ async function editablePath(dir: string, filePath: string): Promise<{ top: strin
  */
 async function readEditableFile(dir: string, filePath: string): Promise<{ content: string; version: string; base: string }> {
   const { top, relative, abs } = await editablePath(dir, filePath);
-  const buffer = await fs.promises.readFile(abs);
-  if (buffer.length > MAX_EDIT_BYTES) throw codedError('The file is too big to edit here', 'TOO_BIG');
-  if (buffer.subarray(0, 8000).includes(0)) throw codedError('A binary file cannot be edited', 'BINARY');
-  const content = buffer.toString('utf8');
+  const { buffer, content } = await readText(abs);
   const change = (await workingChanges(top)).find(item => item.path === relative);
   let base: string;
   if (change?.status === 'untracked') base = '';

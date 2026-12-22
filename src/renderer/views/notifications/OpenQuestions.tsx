@@ -9,7 +9,7 @@ import type { ReactElement } from 'react';
 import type { OpenQuestion } from '../../../common/ipc/notifications-api';
 import { optionalApi } from '../../state/optional-api';
 import { useFeatureSwitch } from '../../state/useFeatureSwitch';
-import { formatDate } from '../../ui/utils';
+import { NotifLine } from './NotificationRow';
 
 const POLL_MS = 5000;
 const GONE = 'Its session is not in Axiboard any more.';
@@ -45,14 +45,10 @@ interface RowProps {
 }
 
 function Row({ question, onAnswer, onDismiss }: Readonly<RowProps>): ReactElement {
-  const asked = new Date(question.at);
   return (
     <li className="notif-question">
       <span className="notif-words">
-        <span className="notif-line">
-          <span className="notif-title">{question.session}</span>
-          <time className="notif-time" dateTime={asked.toISOString()} title={asked.toLocaleString()}>{formatDate(asked)}</time>
-        </span>
+        <NotifLine title={question.session} at={new Date(question.at)} />
         {question.project ? <span className="notif-about">{question.project}</span> : null}
         <span className="notif-body">{question.text}</span>
         {question.more ? <span className="notif-about">+ {question.more} more</span> : null}

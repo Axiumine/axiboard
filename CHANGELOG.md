@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.24.4] - 2026-12-22
+
 ### Added
 
 - Mercurial repositories: a project that has one gets a Mercurial tab that works as the Git tab does (history, changes, commit, bookmarks, shelves, merge, rebase, push and pull), and a project with no Git repository no longer shows the Git tab. It needs `hg` on the computer.
@@ -40,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Type and quality-gate fixes. 1.24.2 and 1.24.3 were not published: the last published release before this one is 1.19.0, so it also brings what 1.20.0 to 1.24.2 list below.
 - On Windows the command guard's hook is a PowerShell command, so that it does not depend on Git Bash being installed, and its settings are given to Claude Code as a file, so that cmd.exe and Windows PowerShell cannot change them on the way.
 - Software factory: the reviewers are told when the diff they read was cut, and which files changed.
 - For a session shown as a Chat, Insert in Commands writes into the Chat box, not into the terminal hidden behind it.
@@ -55,12 +58,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Software factory: a change to a file whose name says that it may hold a secret (`.env`, `.envrc`, keys, keystores, certificates, credentials) always goes to a person, and its content is not put in the reviewers' diff.
 - In PowerShell, a typographic apostrophe in a session's first prompt or options could end the quoted text and run the rest as a command.
-
-## [1.24.3] - 2026-12-22
-
-### Fixed
-
-- Type and quality-gate fixes. 1.24.2 was not published: the last published release before this one is 1.19.0, so it also brings what 1.20.0 to 1.24.2 list below.
 
 ## [1.24.2] - 2026-12-22
 

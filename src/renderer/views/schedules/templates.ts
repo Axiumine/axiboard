@@ -31,6 +31,10 @@ const prompt = (...parts: string[]): string => [...parts, FORGE, HANDS_OFF].join
 
 const WAIT_FOR: ScheduleCondition = { commits: false, checks: false, pulls: false, command: null };
 
+/** A template that looks every hour, and runs only when there is news of what it waits for. */
+const watched = ({ id, name, on }: { id: string; name: string; on: Partial<ScheduleCondition> }, ...parts: string[]): Template =>
+  ({ ...BLANK, id, name, every: 'hour', changed: true, condition: { ...WAIT_FOR, ...on }, prompt: prompt(...parts) });
+
 export const TEMPLATES: readonly Template[] = [
   {
     ...BLANK, id: 'triage', name: 'Morning triage', every: 'weekdays',
@@ -41,24 +45,20 @@ export const TEMPLATES: readonly Template[] = [
       'Answer with a short list, at most ten lines, in order of importance. For each line say what to look at, why today, and give the link or the file. Leave out what needs nothing from me. If nothing needs me, say so in one line. Say which of these you could not read.',
     ),
   },
-  {
-    ...BLANK, id: 'review', name: 'Review pull requests', every: 'hour', changed: true, condition: { ...WAIT_FOR, pulls: true },
-    prompt: prompt(
-      'Review the open pull requests (merge requests on GitLab) of the repository of this folder.',
-      'Take the open ones opened or updated in the last 3 days, the most recently updated first, at most 10. Say which ones you reviewed, list the numbers of any others from those days that you left out, and say how many older open ones you did not look at. If there is none from those days, say that and stop.',
-      'Read the whole diff of each one ("gh pr diff <number>" or "glab mr diff <number>") and as much of the code around it as you need to judge it. The files on this computer may be of another branch or out of date: read what you need of the pull request\'s own files from the server (with "gh api" or "glab api", only to read), and say if you could not. Do not check out its branch, and do not run its code.',
-      'Report real problems only: bugs, security holes, lost data, broken behaviour, missing error handling, and tests that do not test what they say. For each one give the file and the line, what goes wrong and when, and how you would fix it. Put the most serious first. When a pull request has no problem, say that you found none; do not invent one.',
-    ),
-  },
-  {
-    ...BLANK, id: 'checks', name: 'Look into failed checks', every: 'hour', changed: true, condition: { ...WAIT_FOR, checks: true },
-    prompt: prompt(
-      'Find out why checks are failing in the repository of this folder.',
-      'Look at the latest checks of the default branch and of the open pull requests (merge requests on GitLab). If none fails, say so and stop. Take at most 5 failures, the newest first, and name any others without looking into them.',
-      'For each one read the log of the failing job, then the code and the recent commits it points to. On GitHub find the run with "gh run list" and read it with "gh run view <run-id> --log-failed". On GitLab find the pipeline with "glab ci list --status=failed", its failed jobs with "glab ci get --pipeline-id <pipeline-id> --status=failed --with-job-details", and read one with "glab ci trace <job-id>". Always give the id: without it these commands may wait for a choice.',
-      'For each failure say which check it is and where it ran, quote the few lines of the log that show the error, explain the cause, and propose the smallest change that would fix it, with the file and the line. Show that change in your reply; do not apply it and do not start the checks again. If you cannot tell the cause, or the log cannot be read, say so and what would be needed.',
-    ),
-  },
+  watched(
+    { id: 'review', name: 'Review pull requests', on: { pulls: true } },
+    'Review the open pull requests (merge requests on GitLab) of the repository of this folder.',
+    'Take the open ones opened or updated in the last 3 days, the most recently updated first, at most 10. Say which ones you reviewed, list the numbers of any others from those days that you left out, and say how many older open ones you did not look at. If there is none from those days, say that and stop.',
+    'Read the whole diff of each one ("gh pr diff <number>" or "glab mr diff <number>") and as much of the code around it as you need to judge it. The files on this computer may be of another branch or out of date: read what you need of the pull request\'s own files from the server (with "gh api" or "glab api", only to read), and say if you could not. Do not check out its branch, and do not run its code.',
+    'Report real problems only: bugs, security holes, lost data, broken behaviour, missing error handling, and tests that do not test what they say. For each one give the file and the line, what goes wrong and when, and how you would fix it. Put the most serious first. When a pull request has no problem, say that you found none; do not invent one.',
+  ),
+  watched(
+    { id: 'checks', name: 'Look into failed checks', on: { checks: true } },
+    'Find out why checks are failing in the repository of this folder.',
+    'Look at the latest checks of the default branch and of the open pull requests (merge requests on GitLab). If none fails, say so and stop. Take at most 5 failures, the newest first, and name any others without looking into them.',
+    'For each one read the log of the failing job, then the code and the recent commits it points to. On GitHub find the run with "gh run list" and read it with "gh run view <run-id> --log-failed". On GitLab find the pipeline with "glab ci list --status=failed", its failed jobs with "glab ci get --pipeline-id <pipeline-id> --status=failed --with-job-details", and read one with "glab ci trace <job-id>". Always give the id: without it these commands may wait for a choice.',
+    'For each failure say which check it is and where it ran, quote the few lines of the log that show the error, explain the cause, and propose the smallest change that would fix it, with the file and the line. Show that change in your reply; do not apply it and do not start the checks again. If you cannot tell the cause, or the log cannot be read, say so and what would be needed.',
+  ),
 ];
 
 /** A template that waits for news, where no condition can be waited for: once a day, not every hour. */

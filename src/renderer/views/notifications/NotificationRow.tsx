@@ -37,6 +37,16 @@ export interface NotificationRowProps {
   onAction: (action: NotificationAction, id: number) => void;
 }
 
+/** The first line of a row: what it is about and when it came. */
+export function NotifLine({ title, at }: Readonly<{ title: string; at: Date }>): ReactElement {
+  return (
+    <span className="notif-line">
+      <span className="notif-title">{title}</span>
+      <time className="notif-time" dateTime={at.toISOString()} title={at.toLocaleString()}>{formatDate(at)}</time>
+    </span>
+  );
+}
+
 export function NotificationRow({ item, onOpen, onAction }: Readonly<NotificationRowProps>): ReactElement {
   const about = aboutText(item) || filesText(item.files ?? []);
   const raised = new Date(item.lastAt);
@@ -45,10 +55,7 @@ export function NotificationRow({ item, onOpen, onAction }: Readonly<Notificatio
       <button type="button" className="notif-open" title={item.kind === 'sent' ? 'Open it' : 'Open its session'} onClick={() => { onOpen(item); }}>
         <KindIcon kind={item.kind} count={item.count} />
         <span className="notif-words">
-          <span className="notif-line">
-            <span className="notif-title">{item.title}</span>
-            <time className="notif-time" dateTime={raised.toISOString()} title={raised.toLocaleString()}>{formatDate(raised)}</time>
-          </span>
+          <NotifLine title={item.title} at={raised} />
           {item.body ? <span className="notif-body">{item.body}</span> : null}
           {about ? <span className="notif-about">{about}</span> : null}
         </span>

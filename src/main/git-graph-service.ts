@@ -26,6 +26,7 @@ import { readWorkingFile } from './git-graph-working-file';
 import { untrackedLineCounts } from './git-untracked-stats';
 import { fieldsOf, messageOf, isList } from '../common/unknown-values';
 import { statusOnce } from './status-once';
+import { cancelRunning } from './cancel-running';
 
 // --- Types ---
 
@@ -1154,11 +1155,7 @@ export async function runGitGraphAction(dir: string, actionId: string, params?: 
 }
 
 export function cancelGitGraphAction(dir: string, actionId?: string) {
-  const record = inFlight.get(dir);
-  if (!record || (actionId && record.actionId !== actionId)) return { ok: true, cancelled: false };
-  record.cancelled = true;
-  record.controller.abort();
-  return { ok: true, cancelled: true };
+  return cancelRunning(inFlight, dir, actionId);
 }
 
 // --- Repo-change watcher — polling fingerprint of HEAD/packed-refs/refs/*,

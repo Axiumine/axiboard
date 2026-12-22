@@ -182,18 +182,13 @@ test('the hint of the code graph says that only the stages on Claude Code use it
   expect(screen.getByText(/Stages on another provider do not use it/)).toBeInTheDocument();
 });
 
-test('the review diff leaves lock files out unless the folder says no, and the box changes it', () => {
+test.each([
+  ['the review diff leaves lock files out', 'Leave lock files out of the review diff', 'leaveLockFilesOut'],
+  ['a job that removes tests asks', 'Ask me when tests are removed', 'askOnTestRemoval'],
+])('%s unless the folder says no, and the box changes it', (_what, label, key) => {
   const { onChange } = setup({}, found());
-  const box = screen.getByLabelText<HTMLInputElement>('Leave lock files out of the review diff');
+  const box = screen.getByLabelText<HTMLInputElement>(label);
   expect(box.checked).toBe(true);
   fireEvent.click(box);
-  expect(onChange).toHaveBeenCalledWith({ leaveLockFilesOut: false });
-});
-
-test('a job that removes tests asks unless the folder says no, and the box changes it', () => {
-  const { onChange } = setup({}, found());
-  const box = screen.getByLabelText<HTMLInputElement>('Ask me when tests are removed');
-  expect(box.checked).toBe(true);
-  fireEvent.click(box);
-  expect(onChange).toHaveBeenCalledWith({ askOnTestRemoval: false });
+  expect(onChange).toHaveBeenCalledWith({ [key]: false });
 });

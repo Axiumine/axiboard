@@ -401,6 +401,8 @@ export interface GlobalSettingsValues {
   notifyAttention?: boolean;
   notifyFinished?: boolean;
   notifyAgents?: boolean;
+  agentTextComputer?: boolean;
+  agentTextPhone?: boolean;
   notificationsNumber?: boolean;
   notificationsArchiveDays?: number;
   notificationsDeleteDays?: number;

@@ -44,6 +44,8 @@ const PANEL_IDS = {
   notifyAttention: 'sv-notify-attention',
   notifyFinished: 'sv-notify-finished',
   notifyAgents: 'sv-notify-agents',
+  agentTextComputer: 'sv-agent-text-computer',
+  agentTextPhone: 'sv-agent-text-phone',
   notificationsNumber: 'sv-notifications-number',
   notificationsArchiveDays: 'sv-notifications-archive-days',
   notificationsDeleteDays: 'sv-notifications-delete-days',

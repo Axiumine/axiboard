@@ -12,7 +12,7 @@ const { NotificationCenter, NotificationStore, MAX_UNREAD_SENT } = require(paths
 const DAY = 24 * 60 * 60 * 1000;
 
 function harness({ settings = {}, looking = new Set(), gone = new Set() } = {}) {
-  const state = { clock: 1000, settings: { notifyAgents: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings } };
+  const state = { clock: 1000, settings: { notifyAgents: true, agentTextComputer: true, agentTextPhone: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings } };
   const events = [];
   const shown = new Map();
   const standing = new Set();
@@ -242,4 +242,37 @@ test('a phone that is removed leaves nothing it was sent', () => {
   h.centre.hear('remote-device-removed', ['phone']);
   assert.deepEqual(Object.keys(h.store.ownCounts()), ['tablet']);
   assert.equal(h.shown.size, 0, 'the computer shows only its own');
+});
+
+test('new words for an alert go to its unread line, which is not raised again', () => {
+  const h = harness();
+  h.raise('a', { kind: 'attention' });
+  h.centre.reword({ sessionId: 'a', body: 'Red or blue?' });
+  assert.deepEqual(h.unread().map(i => [i.body, i.count]), [['Red or blue?', 1]]);
+  h.centre.seen('a');
+  h.centre.reword({ sessionId: 'a', body: 'Green?' });
+  assert.equal(h.unread().length, 0);
+  assert.equal(h.centre.page('read').items[0].body, 'Red or blue?');
+});
+
+test('with the agent\'s words off for the phones, they list the fixed sentences', () => {
+  const h = harness({ settings: { agentTextPhone: false } });
+  h.raise('a', { body: 'All done' });
+  h.raise('b', { kind: 'attention', body: 'Red or blue?' });
+  h.raise('c', { kind: 'attention', body: 'Wants to change a.ts', diffId: 'd1' });
+  h.centre.send('d', { kind: 'agent', title: 'Tests pass', body: 'All green' });
+  const bodies = device => h.centre.page('unread', null, device).items.map(i => [i.sessionId, i.body]).sort();
+  const fixed = [['a', 'Finished and is waiting for you'], ['b', 'Needs your input'], ['c', 'Wants to change a.ts'], ['d', 'All green']];
+  // A phone from before Send asks under no name; the computer keeps the words.
+  assert.deepEqual([bodies('phone-1'), bodies(null)], [fixed, fixed]);
+  assert.deepEqual(bodies(undefined), [['a', 'All done'], ['b', 'Red or blue?'], ['c', 'Wants to change a.ts'], ['d', 'All green']]);
+  h.state.settings.agentTextPhone = true;
+  assert.deepEqual(bodies('phone-1'), bodies(undefined));
+});
+
+test('with the agent\'s words off for the computer, it lists the fixed sentences and the phones keep them', () => {
+  const h = harness({ settings: { agentTextComputer: false } });
+  h.raise('a', { body: 'All done' });
+  const body = device => h.centre.page('unread', null, device).items[0].body;
+  assert.deepEqual([body(undefined), body('phone-1')], ['Finished and is waiting for you', 'All done']);
 });

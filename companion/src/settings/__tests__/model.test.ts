@@ -75,7 +75,7 @@ describe('fieldsFor', () => {
 
   it('Notifications: which there are, then how long the list keeps them', () => {
     expect(fieldsFor('notifications').map((s) => [s.section, s.fields.map((f) => f.label)])).toEqual([
-      ['Notifications', ['Desktop Notifications', 'When a Session Needs You', 'When a Session Finishes', 'When an Agent Notifies You']],
+      ['Notifications', ['Desktop Notifications', 'When a Session Needs You', 'When a Session Finishes', 'When an Agent Notifies You', 'Agent\'s Words in This Computer\'s Alerts', 'Agent\'s Words in the Phones\' Alerts']],
       ['Notification Center', ['Number of Unread Notifications', 'Archive Read Notifications After (days)', 'Delete Archived Notifications After (days)']],
     ]);
   });
@@ -84,6 +84,7 @@ describe('fieldsFor', () => {
     const older = { values: { desktopNotifications: false } } as unknown as GlobalSettingsInfo;
     expect(computerHas(field('desktopNotifications'), older)).toBe(true);
     expect(computerHas(field('notifyAgents'), older)).toBe(false);
+    expect(computerHas(field('agentTextPhone'), older)).toBe(false);
   });
 
   it('Application: Project Templates between Projects Folder and IDE Emulation, as on the desktop', () => {
@@ -117,7 +118,7 @@ describe('sessions started by sessions', () => {
       ['agentSessionsGuard', 'bool', 'Hold dangerous commands in Claude sessions started by sessions', undefined, undefined],
       ['agentSessionsForbid', 'text', 'Commands to hold (one regular expression per line; empty for the built-in list)', undefined, undefined],
     ]);
-    expect(field('agentSessionsGuard').help).toBe('Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
+    expect(field('agentSessionsGuard').help).toBe('Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
     expect([field('agentSessionsForbid').multiline, field('agentSessionsForbid').maxLength]).toEqual([true, 8000]);
   });
 

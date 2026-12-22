@@ -30,6 +30,7 @@ export const CONTROL_IDS: Record<string, string> = {
   shellProfile: 'sv-shell-profile', visibleSessionCount: 'sv-visible-count', sessionMaxAgeDays: 'sv-max-age', navBackDepth: 'sv-nav-back-depth',
   terminalEngine: 'sv-terminal-engine', projectsRoot: 'sv-projects-root', mcpEmulation: 'sv-mcp-emulation', ideBasePort: 'sv-ide-base-port',
   desktopNotifications: 'sv-desktop-notifications', notifyAttention: 'sv-notify-attention', notifyFinished: 'sv-notify-finished', notifyAgents: 'sv-notify-agents',
+  agentTextComputer: 'sv-agent-text-computer', agentTextPhone: 'sv-agent-text-phone',
   notificationsNumber: 'sv-notifications-number', notificationsArchiveDays: 'sv-notifications-archive-days', notificationsDeleteDays: 'sv-notifications-delete-days',
   showContextUsage: 'sv-show-context-usage',
   agentSessions: 'sv-agent-sessions',

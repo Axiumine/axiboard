@@ -27,6 +27,9 @@ const SETUP = `
       ...Array.from({ length: actions }, (_, i) => ({ kind: 'call', id: 'c' + i, at: at(i % 60), tool: 'Bash', targets: ['ls'], agent: null })),
       { kind: 'usage', at: at(1), model: 'm', responses: 1, tokens: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cacheWriteLong: 0 } },
     ]);
+    const sub = store.open('/t/' + sessionId + '-sub.jsonl', { sessionId, agent: 'ag', head: 'h', size: 10 });
+    store.commit({ ...sub, offset: 10, stamp: 's' }, { sessionId, cli: 'claude', projectPath, title: sessionId },
+      [{ kind: 'call', id: 'sub', at: at(1), tool: 'Bash', targets: ['ls'], agent: 'ag' }], { type: 'Explore', task: 'Look', model: 'm' });
   };
   const job = (projectId, seq, stage) => {
     const id = seq + '-job';
@@ -77,10 +80,10 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       listeners[0]({ projectId: 'p1' });
       assert.deepEqual(fs.readdirSync(path.join(db.DATA_DIR, 'factory', 'jobs')), ['p2']);
       await indexer.maintain({ kind: 'forget-gone' });
-      for (const table of ['activity_actions', 'activity_usage', 'activity_files', 'activity_sessions']) {
+      for (const table of ['activity_agents', 'activity_actions', 'activity_usage', 'activity_files', 'activity_sessions']) {
         assert.deepEqual(database.prepare('SELECT DISTINCT sessionId FROM ' + table).all().map(row => row.sessionId), ['other'], table);
       }
-      assert.equal(count('activity_actions'), 4);
+      assert.equal(count('activity_actions'), 5);
       assert.equal(hasGone(database), false);
       for (const table of ['activity_off', 'activity_reviews', 'factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'tracks']) assert.equal(count(table, "projectId = 'p2'"), 1, table);
       assert.equal(count('session_cache'), 1, 'its sessions stay in the lists');
@@ -103,13 +106,13 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       assert.throws(() => db.deleteProject('p1', () => { before.clean(); throw new Error('no'); }), /no/);
       assert.deepEqual([db.getProject('p1').name, count('activity_gone'), count('factory_jobs')], ['P1', 0, 2]);
       assert.equal(remove('p1'), null);
-      assert.equal(count('activity_actions', "sessionId = 'in-folder'"), 12001);
+      assert.equal(count('activity_actions', "sessionId = 'in-folder'"), 12002);
       wire().start(); // the next start
       for (let waited = 0; hasGone(database); waited += 20) {
         assert.ok(waited < 20000, 'not in time');
         await new Promise(resolve => setTimeout(resolve, 20));
       }
-      assert.equal(count('activity_actions'), 4);
+      assert.equal(count('activity_actions'), 5);
       await indexer.close();
     `)),
   ]);

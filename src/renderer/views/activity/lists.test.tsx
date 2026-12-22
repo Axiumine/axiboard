@@ -9,9 +9,11 @@ import { installApi, makeAction, makePage, makeSession } from './activity.scenar
 const opened = vi.hoisted(() => ({ conversation: vi.fn(), started: vi.fn() }));
 vi.mock('./openers', () => ({ openConversation: opened.conversation, openStartedSession: opened.started }));
 
+import { UNTYPED_AGENT } from '../../../../shared/src/activity-text';
 import { ActionList } from './ActionList';
+import { AgentFilter } from './AgentFilter';
 import { ActionRow } from './ActionRow';
-import { NO_FILTER } from './filter';
+import { NO_FILTER, isFiltering, searchOf } from './filter';
 import { SEARCH_DEBOUNCE_MS, SearchSection } from './SearchSection';
 import { SessionsSection } from './SessionsSection';
 import { Timeline } from './Timeline';
@@ -31,7 +33,7 @@ afterEach(() => { restore(); vi.useRealTimers(); });
 
 /** Where makeAction() happened. */
 const CALL = { id: 'c1', at: makeAction().at };
-const pages = (patch: Partial<ActionPages> = {}): ActionPages => ({ actions: [], titles: {}, more: false, loading: false, loadingMore: false, error: null, showMore: vi.fn(), retry: vi.fn(), ...patch });
+const pages = (patch: Partial<ActionPages> = {}): ActionPages => ({ actions: [], titles: {}, more: false, agents: [], loading: false, loadingMore: false, error: null, showMore: vi.fn(), retry: vi.fn(), ...patch });
 
 describe('ActionRow', () => {
   test('the hour, the tool, the target, how it ended and how long it took', () => {
@@ -259,4 +261,66 @@ describe('SearchSection', () => {
     expect(p.onFilter).toHaveBeenCalledTimes(1);
     await act(async () => { await Promise.resolve(); });
   });
+});
+
+describe('the subagents', () => {
+  const agents = [{ type: 'code-reviewer', count: 12, errors: 0 }, { type: 'Explore', count: 40, errors: 2 }, { type: null, count: 1, errors: 1 }];
+  const withAgents = () => ({ ...makePage([makeAction({ id: 1 })]), agents });
+  const chips = (): (string | null)[] => within(screen.getByRole('group', { name: 'Agent' })).getAllByRole('button').map(button => button.textContent);
+
+  test('an action says the type of its subagent, with its task and model in the tooltip', () => {
+    render(<ul><ActionRow action={makeAction({ agent: 'ab12', subagent: { type: 'Explore', task: 'Find the parser', model: 'model-a' } })} /></ul>);
+    expect(screen.getByText('Explore').getAttribute('title')).toBe('Done by the Explore subagent ab12\nTask: Find the parser\nModel: model-a');
+  });
+
+  test('a subagent with no known type is marked as one', () => {
+    render(<ul><ActionRow action={makeAction({ agent: 'ab12', subagent: { type: null, task: null, model: 'model-a' } })} /></ul>);
+    expect(screen.getByText('subagent').getAttribute('title')).toBe('Done by the subagent ab12\nModel: model-a');
+  });
+
+  test('a timeline filters by agent, with the counts the computer gives', async () => {
+    searchActivity.mockResolvedValue(withAgents());
+    render(<Timeline projectId="p1" session={makeSession()} round={0} />);
+    await waitFor(() => expect(chips()).toEqual(['All', 'Main agent', 'code-reviewer (12)', 'Explore (40, 2 errors)', 'subagent (1, 1 error)']));
+    for (const [name, agentType] of [['Explore (40, 2 errors)', 'Explore'], ['Main agent', ':main'], ['subagent (1, 1 error)', ':other']] as const) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      await waitFor(() => expect(searchActivity).toHaveBeenLastCalledWith('p1', { sessionId: 's1', agentType, limit: 100 }));
+      expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
+    }
+    searchActivity.mockResolvedValue({ ...makePage([]), agents });
+    fireEvent.click(screen.getByRole('button', { name: 'code-reviewer (12)' }));
+    await waitFor(() => expect(screen.getByText('No action matches.')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    await waitFor(() => expect(searchActivity).toHaveBeenLastCalledWith('p1', { sessionId: 's1', limit: 100 }));
+  });
+
+  test('a filter left on stays to be taken off when its subagents are gone', () => {
+    const onChange = vi.fn();
+    const { rerender, container } = render(<AgentFilter agents={[]} value="" onChange={onChange} />);
+    expect(container.textContent).toBe('');
+    rerender(<AgentFilter agents={[]} value="Explore" onChange={onChange} />);
+    expect(chips()).toEqual(['All', 'Main agent', 'Explore (0)']);
+    rerender(<AgentFilter agents={[]} value={UNTYPED_AGENT} onChange={onChange} />);
+    expect(chips()).toEqual(['All', 'Main agent', 'subagent (0)']);
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(onChange).toHaveBeenCalledWith('');
+  });
+
+  test('the search filters by agent too, and its other parts stay', async () => {
+    searchActivity.mockResolvedValue(withAgents());
+    const onFilter = vi.fn();
+    render(<SearchSection projectId="p1" tools={[]} sessions={[]} filter={{ ...NO_FILTER, text: 'npm' }} onFilter={onFilter} since={undefined} onOpenSession={vi.fn()} round={0} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Explore (40, 2 errors)' }));
+    expect(onFilter).toHaveBeenCalledWith({ ...NO_FILTER, text: 'npm', agent: 'Explore' });
+  });
+});
+
+test('any part of a filter alone is a filter on', () => {
+  const parts = [{ text: 'npm' }, { tool: 'Bash' }, { onlyErrors: true }, { agent: 'Explore' }, { signal: { kind: 'retried' as const, subject: 'npm' } }];
+  expect(isFiltering(NO_FILTER)).toBe(false);
+  expect(parts.map(part => isFiltering({ ...NO_FILTER, ...part }))).toEqual(parts.map(() => true));
+});
+
+test('the question for the engine names the agent that was chosen', () => {
+  expect(searchOf({ ...NO_FILTER, agent: 'Explore' })).toEqual({ agentType: 'Explore' });
 });

@@ -18,6 +18,7 @@ test('the Notifications tab: what is notified, and how long the list keeps it', 
   const fields = M.FIELDS.filter(f => f.tab === 'notifications');
   assert.deepEqual(fields.map(f => [f.key, f.default]), [
     ['desktopNotifications', true], ['notifyAttention', true], ['notifyFinished', true], ['notifyAgents', true],
+    ['agentTextComputer', true], ['agentTextPhone', true],
     ['notificationsNumber', true], ['notificationsArchiveDays', 0], ['notificationsDeleteDays', 0],
   ]);
   assert.ok(fields.every(f => !f.folder), 'for the whole app');
@@ -25,6 +26,10 @@ test('the Notifications tab: what is notified, and how long the list keeps it', 
   for (const ok of [0, 30, 365]) assert.equal(M.validateGlobalPatch({ notificationsDeleteDays: ok }, ctx).ok, true, String(ok));
   for (const bad of [-1, 366, 1.5, '30']) assert.equal(M.validateGlobalPatch({ notificationsArchiveDays: bad }, ctx).ok, false, String(bad));
   assert.equal(M.validateFolderPatch({ notifyAgents: false }).ok, false);
+  for (const key of ['agentTextComputer', 'agentTextPhone']) {
+    assert.equal(M.validateGlobalPatch({ [key]: false }, ctx).ok, true, key);
+    assert.equal(M.validateFolderPatch({ [key]: false }).ok, false, key);
+  }
 });
 
 test('global patch: bounds, choices, unknown keys', () => {

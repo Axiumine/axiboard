@@ -11,6 +11,7 @@ import { signalName } from '@axiboard/shared/activity-text';
 import type { ActivityOverview } from '@axiboard/shared/activity-types';
 import { Section } from '../project/Section';
 import { ActionLine } from './ActionLine';
+import { AgentFilter } from './AgentFilter';
 import { ActivityButton, Empty, Failure, Line, Loading, activityStyles } from './ActivityParts';
 import { MoreButton } from './ActivityTimeline';
 
@@ -18,7 +19,7 @@ const PAUSE_MS = 400;
 
 /**
  * The Search view: the actions of the period whose tool or target holds the words (without words, the latest ones), the newest first,
- * only the errors if asked, only those of the signal that was tapped until it is taken away, a page at a time. A tap opens the timeline of the session the action is in.
+ * only the errors or one agent's if asked, only those of the signal that was tapped until it is taken away, a page at a time. A tap opens the timeline of the session the action is in.
  */
 export function ActivitySearchView({ project, period, overview, onOpen, signal, onSignal }: {
   project: Project; period: ActivityPeriod; overview: ActivityOverview | undefined; onOpen: (sessionId: string) => void;
@@ -26,9 +27,10 @@ export function ActivitySearchView({ project, period, overview, onOpen, signal, 
 }) {
   const [text, setText] = useState('');
   const [errorsOnly, setErrorsOnly] = useState(false);
+  const [agent, setAgent] = useState('');
   // The words are asked for when the typing pauses: a request for each key would be a request for each key.
   const asked = useAfterPause(text.trim());
-  const query = useActionSearch(project.id, { text: asked, errorsOnly, signal, period, enabled: true });
+  const query = useActionSearch(project.id, { text: asked, errorsOnly, agent, signal, period, enabled: true });
   const actions = actionsOf(query.data?.pages);
   // The overview lists a hundred sessions: the pages have the titles of the others.
   const titles = new Map([...(query.data?.pages ?? []).flatMap((page) => Object.entries(page.titles ?? {})), ...(overview?.sessions ?? []).map(({ sessionId, title }) => [sessionId, title || 'Session'] as const)]);
@@ -50,13 +52,14 @@ export function ActivitySearchView({ project, period, overview, onOpen, signal, 
           <View style={activityStyles.actions}><ActivityButton label="Show every action" onPress={() => onSignal(null)} /></View>
         </View>
       ) : null}
+      <AgentFilter agents={query.data?.pages[0]?.agents} value={agent} onChange={setAgent} />
       <View>
         {query.isLoading ? <Loading /> : null}
         <Failure error={query.error} />
         {actions.map((action) => (
           <ActionLine key={action.id} action={action} withDay where={titles.get(action.sessionId)} onPress={() => onOpen(action.sessionId)} />
         ))}
-        {query.data && !actions.length ? <Empty>{asked || errorsOnly || signal ? 'No action matches.' : 'No action was read in this period.'}</Empty> : null}
+        {query.data && !actions.length ? <Empty>{asked || errorsOnly || agent || signal ? 'No action matches.' : 'No action was read in this period.'}</Empty> : null}
         <MoreButton query={query} />
       </View>
     </Section>

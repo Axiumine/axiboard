@@ -125,6 +125,8 @@ export interface FolderView {
   submodules: boolean;
   /** What is protected in the folder whatever the user lists: the built-in paths, and the repository's own files that the folder has. A job may not change them. */
   builtInPaths?: string[];
+  /** The computer knows the settings of the folder's review: an older one refuses a save that names them. */
+  reviewSwitches?: boolean;
 }
 
 export type FactoryRisk = 'low' | 'medium' | 'high';
@@ -242,6 +244,10 @@ export interface FolderSettings {
   commitStyle: 'conventional' | 'free';
   /** Index each job's worktree as a code graph (CBM) after its setup and delete it with the worktree. Off: the judges read the main folder's graph. */
   worktreeGraph: boolean;
+  /** The reviewers' diff lists lock files without their content. Left out (an older computer) is on. */
+  leaveLockFilesOut?: boolean;
+  /** A job that removes test files goes to a person. Left out (an older computer) is on. */
+  askOnTestRemoval?: boolean;
 }
 
 export interface FactorySettings {

@@ -451,7 +451,7 @@ function buildLaunchArgs({ sessionId, isNew, options, settings }: LaunchArgsInpu
   }
   // The app's own hooks for a session that another one started (main.js,
   // launched-settings.js), along with the user's settings.
-  if (settings) args.push('--settings', JSON.stringify(settings));
+  if (settings) args.push('--settings', typeof settings === 'string' ? settings : JSON.stringify(settings));
   // --worktree only applies when STARTING a session — it creates a fresh
   // isolated git worktree. Resuming (isNew === false) must reuse the
   // session's existing directory, so ignore the worktree option on resume

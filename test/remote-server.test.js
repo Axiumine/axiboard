@@ -164,6 +164,22 @@ test('phones receive their events, with projects-changed at most once a second',
   }
 });
 
+test("a CLI's raw notice reaches the phones without its words", async () => {
+  const { server, auth, port } = await setup();
+  try {
+    const device = nacl.box.keyPair();
+    auth.completePairing(auth.startPairing().code, device.publicKey, 'Phone');
+    const phone = await connectPhone(port, { device, desktopPublicKey: auth.identity().publicKey });
+    server.eventSink('terminal-notification', ['s1', 'Use the token sk-secret?', 'attention']);
+    server.eventSink('session-alert', [{ sessionId: 's1', body: 'Use the token ***?' }]);
+    await wait(100);
+    assert.deepEqual(phone.events, [['terminal-notification', 's1', '', 'attention'], ['session-alert', { sessionId: 's1', body: 'Use the token ***?' }]]);
+    phone.ws.close();
+  } finally {
+    await server.stop();
+  }
+});
+
 test('revoking a device or turning the server off disconnects at once', async () => {
   const { server, auth, port, statuses } = await setup();
   const desktopPublicKey = auth.identity().publicKey;

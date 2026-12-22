@@ -36,7 +36,7 @@ const GUARD_KEYS = ['agentSessionsGuard', 'agentSessionsForbid'];
 const GUARD_WORDS = {
   agentSessionsGuard: {
     label: 'Hold dangerous commands in Claude sessions started by sessions',
-    help: 'Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.',
+    help: 'Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.',
   },
   agentSessionsForbid: {
     label: 'Commands to hold (one regular expression per line; empty for the built-in list)',

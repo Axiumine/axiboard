@@ -6,11 +6,13 @@ import type { ReviewOutput } from '../../common/factory/outputs';
 import { reviewFile } from '../../common/factory/stage-files';
 import type { FactoryJob, ModelAlias, ReviewerRole, StageOutcome } from '../../common/factory/types';
 import { stageProvider } from './agent-run';
+import { listChanges } from './change-list';
+import { diffWasCut } from './diff-cut';
 import type { StageRunInfo } from './engine-types';
 import { reviewPrompt } from './prompts';
 import { REVIEW_SCHEMA } from './schemas';
 import { latestFeedback } from './stage-build';
-import { JUDGE_TIMEOUT_MS, costOf, promptContext, providerOf, runStage, worktreeOf } from './stage-run';
+import { JUDGE_TIMEOUT_MS, costOf, folderSettings, promptContext, providerOf, runStage, worktreeOf } from './stage-run';
 import type { RunHook, StageDeps } from './stage-run';
 
 /** The diff the reviewers read is cut here. */
@@ -42,15 +44,21 @@ interface Reviewed {
   run: StageRunInfo;
 }
 
+/** What every reviewer of the round shares: the kill hook and, for a cut diff, the files that changed. */
+interface Shared {
+  hook: RunHook;
+  cutFiles?: string[];
+}
+
 /** One reviewer: runs it and writes its review file. */
-async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [ReviewerRole, ModelAlias], hook: RunHook): Promise<Reviewed> {
+async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [ReviewerRole, ModelAlias], { hook, ...extras }: Shared): Promise<Reviewed> {
   const feedback = latestFeedback(deps.files.list(job.projectId, job.id));
   const run = await runStage<ReviewOutput>(deps, job, {
     name: `review-${role}`,
     log: `round-${job.round}/review-${role}.log`,
     mode: 'judge',
     cwd: worktreeOf(job),
-    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review') })),
+    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review'), ...extras })),
     ...stageProvider(deps.settings(job.projectId), 'review', model),
     effort: 'medium',
     schema: REVIEW_SCHEMA,
@@ -88,14 +96,26 @@ function killGroup(): { add: (kill: () => void) => void; killAll: () => void } {
   };
 }
 
+/**
+ * Writes diff.patch of the round: every changed file, then the diff, without the content of secrets and (unless the folder
+ * says otherwise) of lock files. Says, for a diff that was cut, what the reviewers are told: the same list.
+ */
+async function writePatch(deps: StageDeps, job: FactoryJob): Promise<{ cutFiles?: string[] }> {
+  const worktree = worktreeOf(job);
+  const base = await deps.baseRef(job);
+  const lockFiles = folderSettings(deps.settings(job.projectId), job).leaveLockFilesOut !== false;
+  const { lines, without, head } = listChanges(await deps.gitOps.changes(worktree, base), lockFiles);
+  const diff = await deps.gitOps.diff(worktree, base, { maxBytes: DIFF_CAP_BYTES, without });
+  deps.files.write(job.projectId, job.id, `round-${job.round}/diff.patch`, `${head}${diff}`);
+  return diffWasCut(diff) ? { cutFiles: lines } : {};
+}
+
 /** The review of the round: the diff of the branch against its base, then the reviewers side by side. */
 async function runReview(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<ReviewResult> {
-  const worktree = worktreeOf(job);
-  const diff = await deps.gitOps.diff(worktree, await deps.baseRef(job), DIFF_CAP_BYTES);
-  deps.files.write(job.projectId, job.id, `round-${job.round}/diff.patch`, diff);
+  const cut = await writePatch(deps, job);
   const group = killGroup();
   hook.onKill?.(group.killAll);
-  const settled = await Promise.allSettled(routed(job).map((reviewer) => reviewOne(deps, job, reviewer, { onKill: group.add })));
+  const settled = await Promise.allSettled(routed(job).map((reviewer) => reviewOne(deps, job, reviewer, { ...cut, hook: { onKill: group.add } })));
   return collect(settled);
 }
 

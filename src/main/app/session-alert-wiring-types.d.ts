@@ -4,6 +4,8 @@
 import type { App, BrowserWindow, Notification, PowerMonitor } from 'electron';
 import type { NotificationCenterDeps, NotificationCenterLike, NotificationSettings } from '../notification-center-types';
 import type { createSessionAlerts } from '../session-alerts';
+import type { TranscriptRow } from '../transcript-ops';
+import type { TranscriptReads } from '../transcript-reads';
 
 /** The settings of the Notifications tab (settings-model.ts). */
 export interface AlertSettings extends NotificationSettings {
@@ -22,6 +24,8 @@ export interface AlertWiringDeps {
   /** Makes the notification center (notification-center.ts) over the app's database. */
   createCenter: (deps: Omit<NotificationCenterDeps, 'store'>) => NotificationCenterLike;
   settings: () => AlertSettings;
+  /** Reads what the agent said, for the alert of a turn's end. */
+  transcripts: Pick<TranscriptReads, 'recent'>;
   windows: {
     /** The window in use; the sidebar's own counts as the main one. */
     focused: () => BrowserWindow | null;
@@ -41,7 +45,7 @@ export interface AlertWiringDeps {
     onPhone: (sessionId: string) => boolean;
     /** What is known of it: while it runs, from its transcript, and from what the user set. */
     live: (sessionId: string) => { _cliTitle?: string | null; projectPath?: string | null } | null | undefined;
-    row: (sessionId: string) => { aiTitle?: string | null; summary?: string | null; projectPath?: string | null } | null | undefined;
+    row: (sessionId: string) => (TranscriptRow & { aiTitle?: string | null; summary?: string | null; projectPath?: string | null }) | null | undefined;
     meta: (sessionId: string) => { name?: string | null; projectId?: string | null } | null | undefined;
   };
   projects: {

@@ -186,3 +186,32 @@ test('the words: a size in characters, the signal, and the signals of a computer
   assert.deepEqual(text.signalText(signal), { subject: 'docs: search', detail: 'gave back a very long output 4 times in 2 sessions: ask for less, or cut it' });
   assert.deepEqual(text.allSignals({ signals: [signal] }), [signal]);
 });
+
+test('the largest outputs and their signal are each asked in a turn of their own', async () => {
+  const service = project();
+  for (const review of ['on', 'off']) {
+    service.saveSetting('p', 'review', review);
+    const order = [];
+    const spied = (name, ask) => (...args) => {
+      order.push(name);
+      setImmediate(() => order.push(`after ${name}`));
+      return ask(...args);
+    };
+    const { queries, signals } = service;
+    const { weeks, largest } = queries;
+    queries.weeks = spied('weeks', weeks.bind(queries));
+    queries.largest = spied('largest', largest.bind(queries));
+    service.signals = (range, kinds) => (kinds.includes('large-output') ? spied('large-output', signals)(range, kinds) : signals(range, kinds));
+    await service.overview('p');
+    Object.assign(queries, { weeks, largest });
+    service.signals = signals;
+    assert.deepEqual(order.slice(0, 3), ['weeks', 'after weeks', 'largest']);
+    if (review === 'on') assert.deepEqual(order.slice(3, 5), ['after largest', 'large-output']);
+  }
+});
+
+test('the column of the outputs is as wide as the sizes written in it, so the rows stay aligned', () => {
+  const css = fs.readFileSync(paths.file('src/renderer/legacy/activity.css'), 'utf8');
+  // "12.3 k chars" is some 71px at the size of the rows.
+  assert.ok(Number(/\.ac-row-output \{ min-width: (\d+)px/.exec(css)?.[1]) >= 76);
+});

@@ -115,22 +115,25 @@ export class ActivityService {
     const sessions = this.sessionRows(known, range, { limit: SESSIONS, hasCost: settings.cost });
     await nextTurn();
     const signals = settings.review ? await this.#signalsInTurns(range) : [];
+    const usage = settings.cost ? this.queries.usage(range) : [];
+    const weeks = settings.cost ? this.queries.weeks(range) : [];
+    const outputs = settings.output ? await this.#outputsOf(known, range, settings.review) : {};
     return {
-      settings, progress: this.#deps.progress(), totals, tools, commands, sessions,
-      usage: settings.cost ? this.queries.usage(range) : [],
-      weeks: settings.cost ? this.queries.weeks(range) : [],
-      signals,
+      settings, progress: this.#deps.progress(), totals, tools, commands, sessions, usage, weeks, signals,
       reviews: settings.review ? this.reviews(projectId) : [],
-      ...(settings.output && this.#outputsOf(known, range, settings.review)),
+      ...outputs,
     };
   }
 
   /** The largest answers, and their signal: apart from the others, as an app of before cannot word a kind it does not know. */
-  #outputsOf(known: readonly KnownSession[], range: Range, hasReview: boolean): Pick<ActivityOverview, 'largest' | 'outputSignals'> {
+  async #outputsOf(known: readonly KnownSession[], range: Range, hasReview: boolean): Promise<Pick<ActivityOverview, 'largest' | 'outputSignals'>> {
+    await nextTurn();
     const byId = new Map(known.map(session => [session.sessionId, session]));
     const largest = this.queries.largest(range, LARGEST).map(action => (
       { ...action, title: this.titleOf(present(byId.get(action.sessionId), 'session of the action')) }));
-    return { largest, outputSignals: hasReview ? this.signals(range, ['large-output']) : [] };
+    if (!hasReview) return { largest, outputSignals: [] };
+    await nextTurn();
+    return { largest, outputSignals: this.signals(range, ['large-output']) };
   }
 
   /** The signals, a kind at a time: they are the longest to count. */

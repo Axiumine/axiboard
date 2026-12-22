@@ -52,7 +52,7 @@ export interface Message {
   body: string;
 }
 
-export function landedMessage(entry: QueueEntry, target: string): Message {
+export function landedMessage(entry: Pick<QueueEntry, 'id' | 'name' | 'title' | 'landedCommit'>, target: string): Message {
   const commit = entry.landedCommit ? ` as ${entry.landedCommit.slice(0, 12)}` : '';
   return {
     subject: `Landed: ${titleOf(entry)}`,
@@ -62,6 +62,13 @@ export function landedMessage(entry: QueueEntry, target: string): Message {
 
 export function rejectedMessage(entry: QueueEntry, card: FailureCard | null): Message {
   return { subject: `Rejected: ${titleOf(entry)}`, body: `${cardText(entry.id, entry.reason, card)}\nNext: ${nextStepOf(entry.reason)}` };
+}
+
+export function turnedOffMessage(entryId: string): Message {
+  return {
+    subject: `Not landing: ${entryId}`,
+    body: `The merge queue was turned off, so entry ${entryId} will not land through it. The commit is still in your worktree.\nNext: ask the user how it should reach the target branch.`,
+  };
 }
 
 export function withdrawnMessage(entryId: string): Message {

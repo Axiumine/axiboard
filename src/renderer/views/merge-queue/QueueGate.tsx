@@ -47,9 +47,21 @@ function Missing({ command, again }: Readonly<{ command: string; again: () => vo
 }
 
 function Check({ repository }: Readonly<{ repository: MergeQueueRepository }>): ReactElement {
-  if (repository.ownConfig) return <p className="fx-intro-text">This repository has its own .mq.toml: its checks and strategy are used as they are.</p>;
+  if (repository.ownConfig !== null) {
+    return (
+      <>
+        <p className="fx-intro-text">This repository has its own .mq.toml: its checks, hooks and strategy are used as they are, and run on this computer.</p>
+        <pre className="mq-log" tabIndex={0} aria-label="The repository's .mq.toml">{repository.ownConfig}</pre>
+      </>
+    );
+  }
   if (!repository.check) return <p className="fx-intro-text fx-error">No command that checks this repository was found. Set the check command of this folder in the software factory's settings first: the queue is only as good as its check.</p>;
-  return <p className="fx-intro-text">Each batch is checked with <code>{repository.check}</code>, on this computer.</p>;
+  return (
+    <>
+      <p className="fx-intro-text">Each batch is checked on this computer with this command:</p>
+      <code className="mq-command">{repository.gate}</code>
+    </>
+  );
 }
 
 function modes(branch: string, integration: string): [QueueLanding, string][] {
@@ -60,16 +72,37 @@ function modes(branch: string, integration: string): [QueueLanding, string][] {
   ];
 }
 
+/** What turning it on writes; null when it writes nothing. */
+function writtenText({ ownConfig, noHooks }: MergeQueueRepository): string | null {
+  const config = ownConfig === null ? 'Writes .mq.toml in the main folder, kept out of git' : null;
+  if (noHooks !== null) return config ? `${config}.` : null;
+  return config ? `${config}, and two git hooks in the repository.` : 'Installs two git hooks in the repository.';
+}
+
+/** The queue is the repository's: another project may have it on already, and its choice of how commits land is shared. */
+function Shared({ repository, landing }: Readonly<{ repository: MergeQueueRepository; landing: QueueLanding }>): ReactElement | null {
+  const { shared } = repository;
+  if (!shared) return null;
+  const names = shared.projects.join(', ');
+  return (
+    <div className="fx-note" role="note">
+      The queue of this repository is on for {names}: its hooks stop direct pushes from this project too, and only a project that turns it on gets the tools for its sessions.
+      {landing === shared.landing ? null : <strong> The way commits land that you chose changes it for {names} too.</strong>}
+    </div>
+  );
+}
+
 function Effects({ repository, landing, integration }: Readonly<{ repository: MergeQueueRepository; landing: QueueLanding; integration: string }>): ReactElement {
   const target = landing === 'integration' ? integration : repository.branch ?? 'the target branch';
   const hooks = repository.noHooks ?? `The hooks stop a direct push to ${target}, yours too, and an agent's commit on it in the main folder. A repository with hooks of its own, or with core.hooksPath set, gets none.`;
+  const written = writtenText(repository);
   return (
     <ul className="fx-points">
-      <li>{repository.ownConfig ? 'Installs two git hooks in the repository.' : 'Writes .mq.toml in the main folder, kept out of git, and two git hooks in the repository.'}</li>
+      {written ? <li>{written}</li> : null}
       <li>{hooks}</li>
       {landing === 'integration' ? <li>Creates the branch {integration} on origin, if it is not there.</li> : null}
       <li>Sessions of this project get tools to send their commits, and are told how to use them.</li>
-      <li>Turning the queue off takes back what was written.</li>
+      <li>Turning the queue off takes back what was written{repository.shared ? ', once no project of this repository has it on' : ''}.</li>
     </ul>
   );
 }
@@ -92,6 +125,15 @@ function RepositoryChoice({ repositories, chosen, onChoose }: Readonly<ChoicePro
   );
 }
 
+/** How commits will land: what was chosen, else what a project that has the queue on already chose, else by itself. */
+function useLanding(projectId: string, repository: MergeQueueRepository | undefined): [QueueLanding, (landing: QueueLanding) => void] {
+  const [picked, setLanding] = useTabState<QueueLanding | null>(projectId, 'mq-landing', null);
+  return [picked ?? repository?.shared?.landing ?? 'direct', setLanding];
+}
+
+/** It needs the branch it starts from, and a check: the one found, or its own file's. */
+const canTurnOn = ({ branch, check, ownConfig }: MergeQueueRepository): boolean => branch !== null && (check !== '' || ownConfig !== null);
+
 interface FormProps {
   project: PProject;
   setup: MergeQueueSetup;
@@ -100,10 +142,10 @@ interface FormProps {
 
 function Form({ project, setup, onChanged }: Readonly<FormProps>): ReactElement {
   const [root, setRoot] = useTabState(project.id, 'mq-repository', '');
-  const [landing, setLanding] = useTabState<QueueLanding>(project.id, 'mq-landing', 'direct');
   const [, setWarnings] = useTabState<readonly string[] | null>(project.id, 'mq-warnings', null);
   const { error, busy, run } = useFactoryRequest();
   const repository = setup.repositories.find(one => one.root === root) ?? setup.repositories.at(0);
+  const [landing, setLanding] = useLanding(project.id, repository);
   if (!repository) return <p className="fx-intro-text">No folder of this project is in a git repository with a remote named origin, where the queue lands.</p>;
   const { branch } = repository;
   const turnOn = (): Promise<boolean> => run(async () => {
@@ -117,6 +159,7 @@ function Form({ project, setup, onChanged }: Readonly<FormProps>): ReactElement 
     <>
       <RepositoryChoice repositories={setup.repositories} chosen={repository.root} onChoose={setRoot} />
       <Check repository={repository} />
+      <Shared repository={repository} landing={landing} />
       {branch === null ? <p className="fx-intro-text fx-error">The default branch of origin is not known. Run "git remote set-head origin --auto" in the main folder first.</p> : null}
       <fieldset className="mq-modes">
         <legend className="fx-intro-text">How commits land</legend>
@@ -131,7 +174,7 @@ function Form({ project, setup, onChanged }: Readonly<FormProps>): ReactElement 
       <Effects repository={repository} landing={landing} integration={setup.integrationBranch} />
       {error ? <div className="fx-error" role="alert">{error}</div> : null}
       <div>
-        <button type="button" className="fx-btn fx-btn-primary" disabled={busy || branch === null || !(repository.check || repository.ownConfig)} onClick={() => { void turnOn(); }}>
+        <button type="button" className="fx-btn fx-btn-primary" disabled={busy || !canTurnOn(repository)} onClick={() => { void turnOn(); }}>
           {busy ? 'Turning it on...' : 'Turn on the merge queue'}
         </button>
       </div>

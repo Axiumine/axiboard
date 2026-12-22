@@ -8,8 +8,10 @@ import path from 'path';
 import { fieldsOf, isList } from '../../common/unknown-values';
 import { runGit } from '../factory/git-run';
 import { QueueError, queueUnsupportedReason } from './engine';
-import type { Claim, ClaimRequest, QueueEngine, SubmitRequest } from './engine';
+import type { Claim, ClaimRequest, QueueEngine, QueueEntry, QueueStatus, Submission, SubmitRequest } from './engine';
 import { readCard, readTail } from './git-mq-card';
+import { droppedEntries } from './git-mq-dropped';
+import type { Dropped } from './git-mq-dropped';
 import { refusal } from './git-mq-errors';
 import { textOf, textsOf, timeOf } from './git-mq-fields';
 import { createRunner } from './git-mq-program';
@@ -121,25 +123,60 @@ async function claim(ask: Ask, folder: string, { entryId, owner, session, ttlSec
 
 type Methods<K extends keyof QueueEngine> = Pick<QueueEngine, K>;
 
+type StatusOf = (folder: string) => Promise<QueueStatus>;
+
+/** The queue as the program lists it, without what Axiboard dropped from it. */
+const statusOf = (ask: Ask, dropped: Dropped): StatusOf => async (folder) => {
+  const status = readStatus(await ask(folder, ['status']));
+  return { ...status, entries: await dropped.read(folder, status.entries) };
+};
+
+interface Entries {
+  ask: Ask;
+  git: RunGit;
+  dropped: Dropped;
+  status: StatusOf;
+}
+
+async function submit({ ask, git, dropped, status }: Entries, folder: string, request: SubmitRequest): Promise<Submission> {
+  await requireConfig(ask, folder);
+  await requireClean(git, folder);
+  const head = await commitOf(git, folder, 'HEAD');
+  // The program would queue a landed commit again, and run the checks for nothing.
+  if ((await status(folder)).entries.some(entry => entry.commit === head && entry.state === 'landed')) {
+    throw new QueueError('refused', 'This commit has landed already.');
+  }
+  const made = read(readSubmission(refuseConflict(await ask(folder, submitArgs(request)))));
+  await dropped.restore(folder, made.id);
+  const { replaces } = request;
+  // An entry that was abandoned before stays listed when another takes its place.
+  if (replaces && replaces !== made.id) await dropped.drop(folder, (await status(folder)).entries, replaces);
+  return made;
+}
+
+async function cancel({ ask, dropped, status }: Entries, folder: string, entryId: string): Promise<{ entry: QueueEntry; cancelledToo: string[] }> {
+  let answer: unknown;
+  try {
+    answer = await ask(folder, ['cancel', operand(entryId)]);
+  } catch (err) {
+    // The program says it has no abandoned entry to cancel, and keeps listing it.
+    const { entries } = await status(folder);
+    const found = entries.find(entry => entry.id === entryId);
+    if (!found || !await dropped.drop(folder, entries, entryId)) throw err;
+    return { entry: { ...found, reason: 'cancelled' }, cancelledToo: [] };
+  }
+  return { entry: read(readEntry(answer)), cancelledToo: textsOf(fieldsOf(answer).cascaded) };
+}
+
 function entryMethods(ask: Ask, git: RunGit): Methods<'status' | 'submit' | 'claim' | 'cancel' | 'retry' | 'failures'> {
-  const status = async (folder: string) => readStatus(await ask(folder, ['status']));
+  const dropped = droppedEntries(git);
+  const status = statusOf(ask, dropped);
+  const entries = { ask, git, dropped, status };
   return {
     status,
-    async submit(folder, request) {
-      await requireConfig(ask, folder);
-      await requireClean(git, folder);
-      const head = await commitOf(git, folder, 'HEAD');
-      // The program would queue a landed commit again, and run the checks for nothing.
-      if ((await status(folder)).entries.some(entry => entry.commit === head && entry.state === 'landed')) {
-        throw new QueueError('refused', 'This commit has landed already.');
-      }
-      return read(readSubmission(refuseConflict(await ask(folder, submitArgs(request)))));
-    },
+    submit: (folder, request) => submit(entries, folder, request),
     claim: (folder, request) => claim(ask, folder, request),
-    async cancel(folder, entryId) {
-      const answer = await ask(folder, ['cancel', operand(entryId)]);
-      return { entry: read(readEntry(answer)), cancelledToo: textsOf(fieldsOf(answer).cascaded) };
-    },
+    cancel: (folder, entryId) => cancel(entries, folder, entryId),
     async retry(folder, entryId) {
       await requireConfig(ask, folder);
       // The program would queue a landed entry again.
@@ -186,9 +223,10 @@ function guarded(engine: QueueEngine, platform: string): QueueEngine {
   const reason = queueUnsupportedReason(platform);
   if (!reason) return engine;
   const refuse = () => Promise.reject(new QueueError('unsupported', reason));
-  const operations = Object.entries<unknown>({ ...engine }).map(([name, value]) => [name, typeof value === 'function' ? refuse : value]);
-  const refused: unknown = Object.fromEntries(operations);
-  return refused as QueueEngine;
+  return {
+    ...engine, status: refuse, submit: refuse, claim: refuse, cancel: refuse, retry: refuse, sync: refuse, pause: refuse, resume: refuse,
+    drain: refuse, failures: refuse, events: refuse,
+  };
 }
 
 export function createGitMqEngine(

@@ -15,7 +15,9 @@ const h = vi.hoisted(() => {
     data: (data: string) => void = () => undefined;
     resized: (size: { cols: number; rows: number }) => void = () => undefined;
     constructor() { terminals.push(this); }
+    keys: (event: { key: string; shiftKey: boolean }) => boolean = () => true;
     loadAddon(): void {}
+    attachCustomKeyEventHandler(handler: (event: { key: string; shiftKey: boolean }) => boolean): void { this.keys = handler; }
     open(element: HTMLElement): void { this.opened = element; }
     write(text: string): void { this.written.push(text); }
     onData(listener: (data: string) => void): void { this.data = listener; }
@@ -155,5 +157,13 @@ describe('the live dashboard', () => {
     expect(onClose).toHaveBeenCalled();
     window.dispatchEvent(new Event('pagehide'));
     expect(api.closeMergeQueueDashboard).toHaveBeenCalledWith('d1');
+  });
+
+  test('Shift+Tab is left to the page, so that the keyboard can leave the terminal', async () => {
+    installQueueApi();
+    render(<Dashboard projectId="p1" onClose={() => undefined} />);
+    await settle();
+    expect(terminal().keys({ key: 'Tab', shiftKey: true })).toBe(false);
+    expect(terminal().keys({ key: 'Tab', shiftKey: false })).toBe(true);
   });
 });

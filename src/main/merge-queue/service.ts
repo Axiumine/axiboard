@@ -11,8 +11,8 @@ import type { RepoQueueDeps, RepoView } from './repo-queue';
 import { repositoryOf } from './repositories';
 import { forgetSettings, readSettings } from './settings';
 import type { QueueSettings } from './settings';
-import { activate, choices, deactivate } from './switching';
-import type { Activation, ActivationRequest, SwitchingDeps } from './switching';
+import { activate, choices, deactivate, sharing } from './switching';
+import type { Activation, ActivationRequest, Sharer, SwitchingDeps } from './switching';
 import { updateFromTarget } from './update';
 import type { Update } from './update';
 
@@ -28,6 +28,8 @@ export interface ServiceDeps extends SwitchingDeps, Omit<RepoQueueDeps, 'event' 
   followed?: (repository: string) => void;
   /** Every queue was looked at: time passes and sessions close without a change in them. */
   looked?: () => void;
+  /** No project has the queue of a repository on any more: these commits, which waited, will not land. */
+  turnedOff?: (projectId: string, entryIds: string[]) => void;
 }
 
 export type QueueListener = (projectIds: string[], repository: string, event: QueueEvent) => void;
@@ -127,17 +129,20 @@ export class MergeQueueService {
     return result;
   }
 
+  /** The other projects that have the queue on for that repository. */
+  sharing(projectId: string, repository: string): Sharer[] {
+    return sharing(this.#deps, projectId, repository);
+  }
+
   async deactivate(projectId: string): Promise<void> {
-    await deactivate(this.#deps, projectId);
-    this.#unfollow(this.#wanted());
+    await this.#turnOff(projectId);
     this.#changed(projectId);
   }
 
   /** A deleted project takes back what it wrote, and its settings go. */
   async projectDeleted(projectId: string): Promise<void> {
-    await deactivate(this.#deps, projectId);
+    await this.#turnOff(projectId);
     forgetSettings(this.#deps.store, projectId);
-    this.#unfollow(this.#wanted());
   }
 
   async pause(projectId: string): Promise<void> {
@@ -156,14 +161,23 @@ export class MergeQueueService {
     await this.#act(projectId, root => this.#deps.engine.retry(root, entryId));
   }
 
-  /** Pushes what was verified and waits for approval. */
-  async approve(projectId: string): Promise<void> {
-    await this.#queueOf(projectId).approve();
+  /** Starts the push of what was verified and waits for approval: `shown` are the entries the user said yes to. */
+  async approve(projectId: string, shown: readonly string[]): Promise<void> {
+    await this.#queueOf(projectId).approve(shown);
   }
 
   /** Merges the target branch into a session's worktree. */
   update(folder: string): Promise<Update> {
     return updateFromTarget(this.#deps.engine, this.#deps.git, folder);
+  }
+
+  async #turnOff(projectId: string): Promise<void> {
+    const { enabled, repository, status } = this.view(projectId);
+    const waiting = status?.entries.filter(entry => entry.state === 'queued' || entry.state === 'verifying').map(entry => entry.id) ?? [];
+    await deactivate(this.#deps, projectId);
+    const wanted = this.#wanted();
+    this.#unfollow(wanted);
+    if (enabled && repository && waiting.length && !wanted.has(repository)) this.#deps.turnedOff?.(projectId, waiting);
   }
 
   /** Stops the queues no project wants any more. */

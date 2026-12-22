@@ -29,15 +29,22 @@ describe('the line of what the queue does', () => {
     expect(headline(stateOf(over))).toBe(line);
   });
 
-  test('a queue that cannot be read is not "reading"', () => {
-    expect(headline(stateOf({ target: null, problem: 'gone' }))).toMatch(/^Nothing is waiting/);
+  test('a queue that cannot be read says that what waits is not known', () => {
+    expect(headline(stateOf({ target: null, problem: 'gone' }))).toBe('The queue cannot be read, so what waits in it is not known.');
   });
 });
 
 test('each rejection says why and what can be done', () => {
   expect(rejectionText('check-failed')).toBe('The check failed with this commit.');
-  expect(adviceText('check-failed')).toContain('fix it and send a new commit');
-  expect(adviceText('conflict')).toContain('solve the conflict in its worktree');
+  const rejected = (over = {}, reason: 'check-failed' | 'conflict' = 'check-failed', retry = true) => itemOf('a', {
+    state: 'rejected', sessionId: 's1', failure: { reason, summary: '', gate: null, failedTest: null, files: [], hasLog: false, retry }, ...over,
+  });
+  expect(adviceText(rejected())).toContain('fix it and send a new commit');
+  expect(adviceText(rejected({}, 'conflict'))).toContain('solve the conflict in its worktree');
+  expect(adviceText(rejected({ sessionId: null }))).toMatch(/^No session is known to have sent it/);
+  expect(adviceText(rejected({ fix: { sessionId: null, offered: true } }))).toMatch(/^Start a fixer/);
+  expect(adviceText(rejected({ fix: { sessionId: 'f', offered: false } }))).toMatch(/^Its fixer/);
+  expect(adviceText(rejected({}, 'check-failed', false))).toContain('cannot be retried any more');
 });
 
 test('the check says its step, and in plain words how a failing commit is looked for', () => {

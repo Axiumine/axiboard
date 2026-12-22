@@ -6,8 +6,8 @@
 
 import { messageOf } from '../../common/unknown-values';
 import { wakeLine } from '../squad-delivery';
-import type { QueueEngine, QueueEntry, QueueEvent, QueueStatus } from './engine';
-import { landedMessage, rejectedMessage, withdrawnMessage } from './outcome-text';
+import type { QueueEngine, QueueEvent, QueueStatus } from './engine';
+import { landedMessage, rejectedMessage, turnedOffMessage, withdrawnMessage } from './outcome-text';
 import type { Message } from './outcome-text';
 import { addressOf } from './session-place';
 import type { PlaceDeps } from './session-place';
@@ -39,6 +39,14 @@ export class Outcomes {
   /** The session knows already: nothing more is told. */
   forget(projectId: string, entryId: string): void {
     forgetSent(this.#deps.store, projectId, entryId);
+  }
+
+  /** Tells the senders of these entries that the queue was turned off under them. */
+  turnedOff(projectId: string, entryIds: readonly string[]): Promise<void> {
+    return this.#then(() => {
+      for (const id of entryIds) this.#tell(projectId, id, turnedOffMessage(id));
+      return Promise.resolve();
+    });
   }
 
   /** Keeps back the message of an entry until the function it returns is called. */
@@ -102,8 +110,7 @@ export class Outcomes {
     const last = events.filter(event => event.entryId === entryId && (event.kind === 'landed' || event.kind === 'cancelled')).at(-1);
     if (last?.kind === 'cancelled') return withdrawnMessage(entryId);
     if (!last) return null;
-    const entry = { id: entryId, name: entryId, title: null, landedCommit: last.commit } as QueueEntry;
-    return landedMessage(entry, status.targetBranch);
+    return landedMessage({ id: entryId, name: entryId, title: null, landedCommit: last.commit }, status.targetBranch);
   }
 
   /** Posted and struck off with nothing in between. */

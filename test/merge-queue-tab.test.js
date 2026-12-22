@@ -35,6 +35,7 @@ function world(view, cards = {}) {
     service: {
       view: () => ({ enabled: true, repository: '/repo', landing: 'direct', strategy: 'merge', unsupported: null, ...view }),
       repositories: async () => [],
+      sharing: () => cards.sharing ?? [],
     },
     engine: {
       failures: async (root, { entryId }) => {
@@ -51,7 +52,7 @@ test('a queue that is off says so, and nothing else is asked', async () => {
   const { deps, asked } = world({ enabled: false, repository: null });
   assert.deepEqual(await queueState(deps, 'p'), {
     enabled: false, unsupported: null, repository: null, landing: 'direct', target: null, paused: false, drain: 'idle',
-    problem: null, mainFolder: null, check: null, items: [], autoFixer: false,
+    problem: null, mainFolder: null, check: null, items: [], autoFixer: false, sharedWith: [],
   });
   assert.deepEqual(asked, []);
 });
@@ -153,7 +154,7 @@ test('before it is turned on: the program, and what each repository would meet',
   git(other.root, 'remote', 'set-url', 'origin', path.join(other.base, 'nowhere'));
   const deps = {
     git: runGit, store: memoryStore(), program: () => '/usr/bin/git-mq', platform: 'darwin',
-    service: { repositories: async () => [repo.root, other.root, path.join(repo.base, 'gone')] },
+    service: { repositories: async () => [repo.root, other.root, path.join(repo.base, 'gone')], sharing: () => [] },
     checkCommand: (projectId, root) => (root === other.root ? 'sh check.sh' : ''),
   };
   const setup = await queueSetup(deps, 'p');
@@ -161,14 +162,14 @@ test('before it is turned on: the program, and what each repository would meet',
   assert.match(setup.installCommand, /^cargo install --git .* --rev [0-9a-f]{40} --locked$/);
   assert.equal(setup.integrationBranch, 'merge-queue');
   assert.deepEqual(setup.repositories.map(({ root, branch, check, ownConfig }) => ({ root, branch, check, ownConfig })), [
-    { root: repo.root, branch: 'main', check: 'npm test', ownConfig: false },
-    { root: other.root, branch: null, check: 'sh check.sh', ownConfig: true },
+    { root: repo.root, branch: 'main', check: 'npm test', ownConfig: null },
+    { root: other.root, branch: null, check: 'sh check.sh', ownConfig: '' },
   ]);
   assert.equal(setup.repositories[0].noHooks, null);
   assert.match(setup.repositories[1].noHooks, /core\.hooksPath/);
-  const without = await queueSetup({ ...deps, program: () => null, service: { repositories: async () => [] } }, 'p');
+  const without = await queueSetup({ ...deps, program: () => null, service: { repositories: async () => [], sharing: () => [] } }, 'p');
   assert.deepEqual([without.installed, without.repositories], [false, []]);
-  const windows = await queueSetup({ ...deps, program: () => null, platform: 'win32', service: { repositories: async () => [repo.root] } }, 'p');
+  const windows = await queueSetup({ ...deps, program: () => null, platform: 'win32', service: { repositories: async () => [repo.root], sharing: () => [] } }, 'p');
   assert.deepEqual([windows.installed, windows.repositories[0].noHooks], [true, null]);
 });
 

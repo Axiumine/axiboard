@@ -4,7 +4,7 @@
 // and is checked here; a wrong one, or a failure, is answered with `{ error }`.
 
 import type { MergeQueueAction, MergeQueueRequest, QueueLanding } from '../../common/ipc/merge-queue-api';
-import { fieldsOf, messageOf } from '../../common/unknown-values';
+import { fieldsOf, isList, messageOf } from '../../common/unknown-values';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { Dashboards } from './dashboard';
 import type { Fixers } from './fixers';
@@ -15,7 +15,7 @@ import type { SetupDeps, TabStateDeps } from './tab-state';
 export type QueueIpcDeps = Omit<TabStateDeps, 'service' | 'fixers'> & Omit<SetupDeps, 'service'> & {
   fixers: Pick<Fixers, 'fixOf' | 'auto' | 'setAuto' | 'start' | 'forget'>;
   projectIds: () => string[];
-  service: Pick<MergeQueueService, 'view' | 'repositories' | 'activate' | 'deactivate' | 'pause' | 'resume' | 'retry' | 'cancel' | 'approve'>;
+  service: Pick<MergeQueueService, 'view' | 'repositories' | 'sharing' | 'activate' | 'deactivate' | 'pause' | 'resume' | 'retry' | 'cancel' | 'approve'>;
   dashboards: Pick<Dashboards, 'open' | 'input' | 'resize' | 'close'>;
 };
 
@@ -46,9 +46,14 @@ function entryActionOf(op: unknown, entryId: unknown): MergeQueueAction | null {
   return op === 'retry' || op === 'cancel' || op === 'start-fixer' ? { op, entryId } : null;
 }
 
+function approvalOf(entryIds: unknown): MergeQueueAction | null {
+  return isList(entryIds) && entryIds.every(id => typeof id === 'string') ? { op: 'approve', entryIds } : null;
+}
+
 function actionOf(value: unknown): MergeQueueAction | null {
-  const { op, entryId, on } = fieldsOf(value);
-  if (op === 'pause' || op === 'resume' || op === 'approve') return { op };
+  const { op, entryId, entryIds, on } = fieldsOf(value);
+  if (op === 'pause' || op === 'resume') return { op };
+  if (op === 'approve') return approvalOf(entryIds);
   if (op === 'auto-fixer') return typeof on === 'boolean' ? { op, on } : null;
   return entryActionOf(op, entryId);
 }
@@ -57,6 +62,7 @@ async function run({ service, fixers }: QueueIpcDeps, projectId: string, action:
   if (action.op === 'auto-fixer') fixers.setAuto(projectId, action.on);
   else if (action.op === 'start-fixer') await fixers.start(projectId, action.entryId);
   else if (action.op === 'retry' || action.op === 'cancel') await service[action.op](projectId, action.entryId);
+  else if (action.op === 'approve') await service.approve(projectId, action.entryIds);
   else await service[action.op](projectId);
 }
 

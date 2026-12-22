@@ -88,7 +88,7 @@ test('one with nothing waiting stays; a fix sent after the window is a fresh one
     state.entries[0].owner = null;
   });
   const again = await engine.submit(work('fixed'), { ...by('s1'), replaces: parent.id });
-  assert.deepEqual(await stateNames(root), [['parent', 'rejected', 'abandoned'], ['fixed', 'queued', null]]);
+  assert.deepEqual(await stateNames(root), [['fixed', 'queued', null]]);
   assert.deepEqual((await engine.drain(root)).landed, [again.id]);
 
   const alone = contractRepo();
@@ -313,7 +313,7 @@ test('batches keep their size when the file asks, and equal commits go by name',
   assert.ok(two.id);
 });
 
-test('an abandoned entry cannot be cancelled, and one nobody owned is named so', async () => {
+test('an abandoned entry can be taken out, and one nobody owned is named so', async () => {
   const { root, parent } = await held();
   edit(root, (state) => {
     state.entries[0].ownerExpiresAt = past;
@@ -321,6 +321,8 @@ test('an abandoned entry cannot be cancelled, and one nobody owned is named so',
   });
   await engine.drain(root);
   assert.match((await engine.status(root)).entries[0].summary, /owner unknown/);
+  assert.deepEqual((await engine.cancel(root, parent.id)).cancelledToo, []);
+  assert.deepEqual(await stateNames(root), []);
   await assert.rejects(engine.cancel(root, parent.id), { code: 'not-found' });
 });
 

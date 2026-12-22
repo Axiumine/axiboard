@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Where a fixer works: in the worktree of the rejected commit while it is there and nobody else is in it, otherwise in
-// a new one that starts from that commit.
+// Where a fixer works: in the worktree of the rejected commit while it is there, holds nothing more than that commit and
+// nobody is in it, otherwise in a new one that starts from that commit.
 
 import fs from 'fs';
 import { isInside } from '../real-path';
@@ -37,8 +37,10 @@ async function worktreeOf(git: RunGit, repository: string, branch: string): Prom
 async function freeWorktree({ git }: FixPlaceDeps, { repository, entry, running }: PlaceAsked): Promise<string | null> {
   const folder = entry.branch ? await worktreeOf(git, repository, entry.branch) : null;
   if (!folder || !fs.existsSync(folder) || running.some(one => isInside(one.folder, folder))) return null;
-  // A branch that was moved away from the commit is somebody's other work.
-  return (await git(['merge-base', '--is-ancestor', entry.commit, 'HEAD'], folder)).code === 0 ? folder : null;
+  // A later commit or a file that is not committed is somebody's other work: the fixer's land would send it too.
+  const head = await git(['rev-parse', 'HEAD'], folder);
+  const changed = await git(['status', '--porcelain'], folder);
+  return head.stdout.trim() === entry.commit && changed.code === 0 && !changed.stdout.trim() ? folder : null;
 }
 
 /** `fix/<name>`, with a number when a branch has it. */

@@ -20,6 +20,8 @@ export interface QueueFailure {
   /** The files in conflict. */
   files: string[];
   hasLog: boolean;
+  /** The queue can run it again as it is: not once the time to take it up has passed. */
+  retry: boolean;
 }
 
 /** Who deals with a rejected commit when its session does not: the fixer at work on it, or the offer to start one. */
@@ -82,6 +84,8 @@ export interface MergeQueueState {
   mainFolder: string | null;
   check: QueueCheck | null;
   items: QueueItem[];
+  /** The other projects that have the queue on for the same repository. */
+  sharedWith: string[];
 }
 
 /** A repository the queue can be turned on for, and what turning it on would meet there. */
@@ -91,10 +95,14 @@ export interface MergeQueueRepository {
   branch: string | null;
   /** The command that will check each batch; '' when none was found. */
   check: string;
-  /** It has a .mq.toml, which is used as it is. */
-  ownConfig: boolean;
+  /** The whole command of the check that will be written; '' when none was found. */
+  gate: string;
+  /** The text of the .mq.toml of its own, which is used as it is; null when it has none. */
+  ownConfig: string | null;
   /** Why no hooks would be installed, or null when they will be. */
   noHooks: string | null;
+  /** The projects that have its queue on already, and how its commits land for them. */
+  shared: { projects: string[]; landing: QueueLanding } | null;
 }
 
 export interface MergeQueueSetup {
@@ -115,7 +123,9 @@ export type MergeQueueActivation = { ok: true; repository: string; warnings: str
 export type MergeQueueAction =
   | { op: 'retry' | 'cancel' | 'start-fixer'; entryId: string }
   | { op: 'auto-fixer'; on: boolean }
-  | { op: 'pause' | 'resume' | 'approve' };
+  /** The yes is for these commits, the ones the tab showed: with more waiting, nothing is pushed. */
+  | { op: 'approve'; entryIds: string[] }
+  | { op: 'pause' | 'resume' };
 
 export type MergeQueueAnswer = { ok: true } | { error: string };
 

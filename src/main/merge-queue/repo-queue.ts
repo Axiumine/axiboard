@@ -7,6 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import { messageOf } from '../../common/unknown-values';
+import { configChange } from './config-guard';
 import { Drain } from './drain';
 import type { DrainState } from './drain';
 import { QueueError } from './engine';
@@ -62,6 +63,8 @@ export class RepoQueue {
   readonly drain: Drain;
   readonly #deps: RepoQueueDeps;
   #status: QueueStatus | null = null;
+  /** Why a waiting commit keeps anything from being verified. */
+  #held: string | null = null;
   #problem: string | null = null;
   #mainFolder: RootState | null = null;
   #syncedAt = 0;
@@ -83,15 +86,24 @@ export class RepoQueue {
   }
 
   view(): RepoView {
-    const problem = this.#elsewhere(this.#status) ?? this.#problem ?? this.drain.error;
+    const problem = this.#blocked(this.#status) ?? this.#problem ?? this.drain.error;
     return { status: this.#status, drain: this.drain.state, problem, mainFolder: this.#mainFolder };
   }
 
-  /** Pushes the batch that waits for approval. */
-  async approve(): Promise<void> {
-    const elsewhere = this.#elsewhere(this.#status);
-    if (elsewhere) throw new QueueError('refused', elsewhere);
-    await this.drain.approve();
+  /**
+   * Pushes the batch that waits for approval, when nothing waits beyond the entries the user was shown. It returns as
+   * the drain starts: the checks run again, and the view follows them.
+   */
+  async approve(shown: readonly string[]): Promise<void> {
+    const blocked = this.#blocked(this.#status);
+    if (blocked) throw new QueueError('refused', blocked);
+    const { entries } = await this.#deps.engine.status(this.repository.root);
+    if (entries.some(entry => (entry.state === 'queued' || entry.state === 'verifying') && !shown.includes(entry.id))) {
+      this.forget();
+      throw new QueueError('refused', 'More commits are waiting than you were shown. Look at them, then approve again.');
+    }
+    // It never rejects: a failure is the drain's to say.
+    void this.drain.approve();
   }
 
   /** One look: cheap when nothing changed. */
@@ -104,7 +116,7 @@ export class RepoQueue {
       else await this.#retrySync();
       // A status read before the last drain ended would start one for nothing.
       // A drain that is stopped starts nothing.
-      if (this.#status && this.#seen !== null && !this.#elsewhere(this.#status)) this.drain.consider(this.#status);
+      if (this.#status && this.#seen !== null && !this.#blocked(this.#status)) this.drain.consider(this.#status);
       this.#publish();
     } finally {
       this.#looking = false;
@@ -133,6 +145,7 @@ export class RepoQueue {
         if (landed || this.#leftBehind()) await this.#syncMain(status.targetBranch);
         else if (!this.#mainFolder) await this.#syncMain(status.targetBranch, catchUpRoot);
       }
+      this.#held = await configChange(this.#deps.git, root, status);
       this.#status = status;
       this.#problem = null;
     } catch (err) {
@@ -140,6 +153,11 @@ export class RepoQueue {
     }
     // A failure too waits for the files to change.
     if (this.#changes === before) this.#seen = now;
+  }
+
+  /** Why nothing is verified. */
+  #blocked(status: QueueStatus | null): string | null {
+    return this.#elsewhere(status) ?? this.#held;
   }
 
   /** Why nothing is done: the queue would land on another branch than the one it was set up for. */

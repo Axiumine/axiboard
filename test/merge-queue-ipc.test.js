@@ -12,7 +12,7 @@ function world(view = { enabled: true, repository: '/repo' }) {
   const note = name => async (...args) => { asked.push([name, ...args]); };
   const service = {
     view: () => ({ landing: 'direct', strategy: 'merge', unsupported: null, ...view }),
-    repositories: async () => [],
+    repositories: async () => [], sharing: () => [],
     activate: async (...args) => { asked.push(['activate', ...args]); return { ok: true, repository: '/repo', warnings: [] }; },
     deactivate: note('deactivate'), pause: note('pause'), resume: note('resume'), retry: note('retry'), cancel: note('cancel'), approve: note('approve'),
   };
@@ -59,11 +59,11 @@ test('turning it on and off', async () => {
 
 test('the actions of the tab, and nothing else; a failure is answered', async () => {
   const { call, asked, service } = world();
-  for (const action of [{ op: 'pause' }, { op: 'resume' }, { op: 'approve' }, { op: 'retry', entryId: 'a' }, { op: 'cancel', entryId: 'b' }]) {
+  for (const action of [{ op: 'pause' }, { op: 'resume' }, { op: 'approve', entryIds: ['a'] }, { op: 'retry', entryId: 'a' }, { op: 'cancel', entryId: 'b' }]) {
     assert.deepEqual(await call('merge-queue-action', 'p', action), { ok: true });
   }
-  assert.deepEqual(asked, [['pause', 'p'], ['resume', 'p'], ['approve', 'p'], ['retry', 'p', 'a'], ['cancel', 'p', 'b']]);
-  for (const action of [null, { op: 'drop' }, { op: 'retry' }, { op: 'constructor' }]) {
+  assert.deepEqual(asked, [['pause', 'p'], ['resume', 'p'], ['approve', 'p', ['a']], ['retry', 'p', 'a'], ['cancel', 'p', 'b']]);
+  for (const action of [null, { op: 'drop' }, { op: 'retry' }, { op: 'constructor' }, { op: 'approve' }, { op: 'approve', entryIds: [1] }]) {
     assert.deepEqual(await call('merge-queue-action', 'p', action), { error: 'This is not an action of the merge queue.' });
   }
   service.pause = async () => { throw new Error('busy'); };

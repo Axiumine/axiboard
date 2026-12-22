@@ -41,10 +41,13 @@ export function fixerOf(sessions: Sessions, record: FixRecord | undefined): stri
   return isRunning(sessions, id) ? id : null;
 }
 
+/** The time to take a rejected entry up has passed: the queue neither retries it nor lets it be claimed back. */
+export const isLapsed = ({ reason, ownerExpiresAt }: QueueEntry, now: number): boolean =>
+  reason === 'abandoned' || (ownerExpiresAt !== null && now > ownerExpiresAt);
+
 /** Nobody is on a rejected entry: its fixer ended, or its sender is closed or did not take it in the time it had. */
 export function isLeft(sessions: Sessions, entry: QueueEntry, record: FixRecord | undefined, now: number): boolean {
   if (!isRejected(entry) || fixerOf(sessions, record)) return false;
   if (record?.owner) return true;
-  const late = entry.reason === 'abandoned' || (entry.ownerExpiresAt !== null && now > entry.ownerExpiresAt);
-  return late || !isRunning(sessions, senderOf(sessions, entry));
+  return isLapsed(entry, now) || !isRunning(sessions, senderOf(sessions, entry));
 }

@@ -63,6 +63,7 @@ interface ServiceHooks {
   looked: () => void;
   quit: () => void;
   checkCommand: CheckCommand;
+  turnedOff: (projectId: string, entryIds: string[]) => void;
 }
 
 /** The check set for a repository in the software factory's settings. */
@@ -77,7 +78,7 @@ function createEngine({ db }: Pick<MergeQueueWiringDeps, 'db'>): QueueEngine {
   return createRoutedEngine({ engines, git: runGit, store: db, projects: () => db.listProjects().map(({ id }) => ({ id })) });
 }
 
-function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: QueueEngine, { followed, looked, quit, checkCommand }: ServiceHooks, warn: Warn): MergeQueueService {
+function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: QueueEngine, { followed, looked, quit, checkCommand, turnedOff }: ServiceHooks, warn: Warn): MergeQueueService {
   const brief = briefFollower({ db, projects: deps.projects }, warn);
   return new MergeQueueService({
     engine,
@@ -85,7 +86,7 @@ function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: Queu
     run: createRunner(),
     program: () => locateGitMq(),
     store: db,
-    projects: () => db.listProjects().map(({ id, root }) => ({ id, folders: [root, ...db.listProjectFolders(id).map(folder => folder.path)] })),
+    projects: () => db.listProjects().map(({ id, name, root }) => ({ id, name, folders: [root, ...db.listProjectFolders(id).map(folder => folder.path)] })),
     checkCommand,
     emit: (projectId) => {
       emit('merge-queue-changed', projectId);
@@ -95,6 +96,7 @@ function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: Queu
     endPrograms: quit,
     followed,
     looked,
+    turnedOff,
   });
 }
 
@@ -131,6 +133,7 @@ export function createMergeQueue(deps: MergeQueueWiringDeps): MergeQueueService 
     checkCommand,
     looked: () => { void fixers.look(); },
     followed: (repository) => { void outcomes.look(repository); },
+    turnedOff: (projectId, entryIds) => { void outcomes.turnedOff(projectId, entryIds); },
     quit: () => {
       dashboards.closeAll();
       endPrograms();

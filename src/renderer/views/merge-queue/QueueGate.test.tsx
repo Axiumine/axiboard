@@ -4,8 +4,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { installQueueApi, offState, project, removeQueueApi, repositoryOf, settle, setupOf } from './merge-queue.scenarios';
 import { QueueGate } from './QueueGate';
+import { resetTabState } from '../factory/tab-state';
 
-afterEach(removeQueueApi);
+afterEach(() => {
+  removeQueueApi();
+  resetTabState();
+});
 
 const onChanged = vi.fn();
 
@@ -25,7 +29,7 @@ describe('the screen of a queue that is off', () => {
     const text = (): string => view.container.textContent;
     expect(text()).toContain('each sends its finished commit to the merge queue');
     expect(text()).toContain('Repository: /work/shop');
-    expect(text()).toContain('Each batch is checked with npm test');
+    expect(text()).toContain('npm ci && npm test');
     expect(text()).toContain('Writes .mq.toml in the main folder, kept out of git, and two git hooks');
     expect(text()).toContain('stop a direct push to main, yours too');
     expect(text()).toContain('core.hooksPath');
@@ -55,11 +59,12 @@ describe('the screen of a queue that is off', () => {
   });
 
   test('one of several repositories is chosen; its own file and its hooks are said', async () => {
-    const api = repositoryOf({ root: '/work/api', ownConfig: true, check: '', noHooks: 'This repository has hooks of its own.' });
+    const api = repositoryOf({ root: '/work/api', ownConfig: '[[gates]]\nrun = "make all"', check: '', gate: '', noHooks: 'This repository has hooks of its own.' });
     const { api: calls, view } = await show(answering(setupOf({ repositories: [repositoryOf(), api] })));
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '/work/api' } });
     expect(view.container.textContent).toContain('has its own .mq.toml');
-    expect(view.container.textContent).toContain('Installs two git hooks');
+    expect(view.container.textContent).toContain('run = "make all"');
+    expect(view.container.textContent).not.toContain('two git hooks');
     expect(view.container.textContent).toContain('This repository has hooks of its own.');
     fireEvent.click(button('Turn on the merge queue'));
     await settle();
@@ -114,5 +119,19 @@ describe('the screen of a queue that is off', () => {
     view.unmount();
     answer(setupOf());
     await settle();
+  });
+
+  test('a queue another project has on keeps its way unless another is chosen, and says so', async () => {
+    const shared = repositoryOf({ shared: { projects: ['Other'], landing: 'approve' }, noHooks: 'This repository has hooks of its own.' });
+    const { api, view } = await show(answering(setupOf({ repositories: [shared] })));
+    expect(view.container.textContent).toContain('The queue of this repository is on for Other');
+    expect(view.container.textContent).toContain('Writes .mq.toml in the main folder, kept out of git.');
+    expect(view.container.textContent).not.toContain('changes it for Other');
+    fireEvent.click(screen.getByLabelText('Land on main by itself'));
+    expect(view.container.textContent).toContain('changes it for Other too');
+    fireEvent.click(screen.getByLabelText('Check, then wait for your yes before landing on main'));
+    fireEvent.click(button('Turn on the merge queue'));
+    await settle();
+    expect(api.activateMergeQueue).toHaveBeenCalledWith('p1', { repository: '/work/shop', landing: 'approve' });
   });
 });

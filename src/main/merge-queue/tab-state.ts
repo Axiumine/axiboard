@@ -7,29 +7,31 @@ import fs from 'fs';
 import path from 'path';
 import type { MergeQueueSetup, MergeQueueState, QueueCheck, QueueFailure, QueueItem, QueueRejection, QueueSearch } from '../../common/ipc/merge-queue-api';
 import { effectiveCheck } from '../factory/folder-detect';
-import { INTEGRATION_BRANCH } from './config-file';
+import { gateCommand, INTEGRATION_BRANCH } from './config-file';
 import { defaultEngine } from './engine-choice';
 import type { Fixers } from './fixers';
 import type { ActiveBatch, BisectionNode, FailureCard, QueueEngine, QueueEntry, QueueStatus } from './engine';
 import { cleanLog, readTail } from './git-mq-card';
 import { INSTALL_COMMAND } from './git-mq-program';
 import { noGuards } from './guards';
+import { isLapsed } from './orphans';
 import { repositoryOf } from './repositories';
 import type { ProjectQueue } from './service';
+import type { Sharer } from './switching';
 import { addressOf } from './session-place';
 import type { SessionHost } from './session-place';
 import { defaultBranch } from './target';
 import type { RunGit } from './worktree-git';
 
 export interface TabStateDeps {
-  service: { view(projectId: string): ProjectQueue };
+  service: { view(projectId: string): ProjectQueue; sharing(projectId: string, repository: string): Sharer[] };
   engine: Pick<QueueEngine, 'failures'>;
   host: Pick<SessionHost, 'squadMembers'>;
   fixers: Pick<Fixers, 'fixOf' | 'auto'>;
 }
 
 export interface SetupDeps {
-  service: { repositories(projectId: string): Promise<string[]> };
+  service: { repositories(projectId: string): Promise<string[]>; sharing(projectId: string, repository: string): Sharer[] };
   git: RunGit;
   /** Where the program is. */
   program: () => string | null;
@@ -62,7 +64,7 @@ function failureOf(entry: QueueEntry, card: FailureCard | null): QueueFailure {
   const summary = card?.summary || entry.summary || '';
   return {
     reason, summary, gate: card?.gate ?? null, failedTest: card?.failedTest ?? null,
-    files: conflictFiles(reason, summary), hasLog: !!card?.logPath,
+    files: conflictFiles(reason, summary), hasLog: !!card?.logPath, retry: !isLapsed(entry, Date.now()),
   };
 }
 
@@ -120,6 +122,7 @@ export async function queueState(deps: TabStateDeps, projectId: string): Promise
   return {
     enabled, unsupported, repository, landing, items, ...statusPart(status), autoFixer: deps.fixers.auto(projectId),
     ...(engine === 'native' ? { ownEngine: true } : {}),
+    sharedWith: enabled ? deps.service.sharing(projectId, root).map(other => other.name) : [],
     drain: view.drain ?? 'idle',
     problem: view.problem ?? null,
     mainFolder: mainFolder && mainFolder.state !== 'synced' ? mainFolder.message : null,
@@ -135,19 +138,39 @@ export async function queueLog(deps: TabStateDeps, projectId: string, entryId: s
   return text ? { text: text.slice(-LOG_CHARS) } : { error: 'The log is not there any more.' };
 }
 
+const textOf = (file: string): string | null => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
+
+/** The .mq.toml the repository has of its own: the one on the branch, else the one in the main folder Axiboard did not write. */
+async function ownConfigOf({ git }: SetupDeps, root: string, branch: string | null, others: readonly Sharer[]): Promise<string | null> {
+  const onBranch = await git(['cat-file', 'blob', `refs/remotes/origin/${String(branch)}:.mq.toml`], root);
+  if (onBranch.code === 0) return onBranch.stdout;
+  const local = textOf(path.join(root, '.mq.toml'));
+  return others.some(other => other.config === local) ? null : local;
+}
+
+/** What turning the queue on for one repository would meet there. */
+async function repositorySetup(deps: SetupDeps, projectId: string, root: string): Promise<MergeQueueSetup['repositories'][number] | null> {
+  const found = await repositoryOf(deps.git, root);
+  if (!found) return null;
+  const branch = await defaultBranch(deps.git, root);
+  const { command } = effectiveCheck(deps.checkCommand(projectId, root), root);
+  const others = deps.service.sharing(projectId, root);
+  const first = others.at(0);
+  return {
+    root, branch, check: command,
+    gate: command ? gateCommand(root, command, deps.platform) : '',
+    ownConfig: await ownConfigOf(deps, root, branch, others),
+    noHooks: await noGuards(deps.git, found, defaultEngine(deps.platform)),
+    shared: first ? { projects: others.map(other => other.name), landing: first.landing } : null,
+  };
+}
+
 export async function queueSetup(deps: SetupDeps, projectId: string): Promise<MergeQueueSetup> {
   const engine = defaultEngine(deps.platform);
   const repositories: MergeQueueSetup['repositories'] = [];
   for (const root of await deps.service.repositories(projectId)) {
-    const found = await repositoryOf(deps.git, root);
-    if (!found) continue;
-    repositories.push({
-      root,
-      branch: await defaultBranch(deps.git, root),
-      check: effectiveCheck(deps.checkCommand(projectId, root), root).command,
-      ownConfig: fs.existsSync(path.join(root, '.mq.toml')),
-      noHooks: await noGuards(deps.git, found, engine),
-    });
+    const found = await repositorySetup(deps, projectId, root);
+    if (found) repositories.push(found);
   }
   return { installed: engine === 'native' || deps.program() !== null, installCommand: INSTALL_COMMAND, integrationBranch: INTEGRATION_BRANCH, repositories };
 }

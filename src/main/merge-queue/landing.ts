@@ -3,9 +3,11 @@
 // What the merge queue's tools do for a session. It acts on the worktree it runs in and on no other: the tools take no
 // folder, and the main checkout is refused. Who it is comes from the app, never from the agent.
 
+import { changesConfig } from './config-guard';
 import { QueueError } from './engine';
 import type { QueueEngine, QueueEntry, QueueStatus, Submission } from './engine';
 import { cardText, nextStepOf, reasonText, titleOf } from './outcome-text';
+import { isLapsed } from './orphans';
 import type { Outcomes } from './outcomes';
 import { addressFor, ownerOf } from './session-place';
 import type { Place, SessionHost } from './session-place';
@@ -127,25 +129,45 @@ function queueState(deps: LandingDeps, { projectId }: Lander, status: QueueStatu
 }
 
 const OUTCOME_COMES = 'The outcome comes as a message: go on with other work, or call wait_for_landing.';
+const OTHERS = 'Another session sent this commit already: its outcome goes to that session. Do not send it again.';
+const CHANGES_CONFIG = 'This commit changes .mq.toml, which says how the merge queue checks and lands commits: such a change does not go through the queue. '
+  + 'Take it out of your commits and call land again; if the file has to change, ask the user.';
+
+/** The answer for a commit that waits already, whoever sent it: sending it again would take it from its sender. */
+function queuedAlready(status: QueueStatus, lander: Lander, head: string) {
+  const entry = status.entries.find(one => one.commit === head && isWaiting(one));
+  if (!entry) return null;
+  const own = mine(status, lander).some(one => one.id === entry.id);
+  return { ...told(status, entry), note: own ? `This commit is in the queue already. ${OUTCOME_COMES}` : OTHERS };
+}
+
+/** The rejected entry this commit takes the place of; refused when it would only be the same commit again, too soon. */
+function replacedBy(deps: LandingDeps, status: QueueStatus, lander: Lander, head: string): QueueEntry | null {
+  const rejected = toFix(deps, status, lander);
+  // Once its time has passed the queue does not retry it: sending the same commit is the only way left.
+  if (rejected && rejected.commit === head && !isLapsed(rejected, deps.now())) {
+    throw new QueueError('refused', `This commit was rejected: ${reasonText(rejected.reason)}. ${nextStepOf(rejected.reason)}`);
+  }
+  return rejected;
+}
 
 export async function land(deps: LandingDeps, lander: Lander) {
   const { engine, git, outcomes } = deps;
   const { folder, owner, link, projectId, repository } = lander;
   const before = await engine.status(folder);
   const head = await commitOf(git, folder, 'HEAD');
-  const sent = mine(before, lander).find(entry => entry.commit === head);
-  if (sent && isWaiting(sent)) return { ...told(before, sent), note: `This commit is in the queue already. ${OUTCOME_COMES}` };
-  const rejected = toFix(deps, before, lander);
-  if (rejected && rejected.commit === head) {
-    throw new QueueError('refused', `This commit was rejected: ${reasonText(rejected.reason)}. ${nextStepOf(rejected.reason)}`);
-  }
+  const waiting = queuedAlready(before, lander, head);
+  if (waiting) return waiting;
+  const rejected = replacedBy(deps, before, lander, head);
+  if (await changesConfig(git, folder, before.targetBranch, head)) throw new QueueError('refused', CHANGES_CONFIG);
   const replaces = rejected ? { replaces: rejected.id } : {};
   const made: Submission = await engine.submit(folder, { session: link, owner, ...replaces });
-  outcomes.expect(projectId, made.id, owner);
   if (rejected) {
+    // Before the new one is noted: the same commit sent again has the same id.
     outcomes.forget(projectId, rejected.id);
     deps.fixes.replaced(projectId, rejected.id, made.id);
   }
+  outcomes.expect(projectId, made.id, owner);
   const status = await engine.status(folder);
   // A drain may have ended before the entry was noted.
   void outcomes.look(repository.root);
@@ -219,9 +241,14 @@ export async function takeFailure(deps: LandingDeps, lander: Lander): Promise<st
   if (!rejected) return 'You have no rejected commit to deal with.';
   const assigned = deps.fixes.assigned(projectId, owner) === rejected.id;
   const claimed = engine.claim(folder, { entryId: rejected.id, owner, session: link });
-  // The queue may refuse a fixer its claim: the card is read without one.
-  const claim = await (assigned ? claimed.catch(() => null) : claimed);
-  const card = claim?.card ?? (assigned ? (await engine.failures(folder, { entryId: rejected.id })).at(0) : null);
+  // The queue may refuse the claim, to a fixer or once the sender's time has passed: the card is read without one.
+  let readAlone = assigned;
+  const claim = await claimed.catch((err: unknown) => {
+    if (!assigned && !(err instanceof QueueError && err.code === 'claimed')) throw err;
+    readAlone = true;
+    return null;
+  });
+  const card = claim?.card ?? (readAlone ? (await engine.failures(folder, { entryId: rejected.id })).at(0) : null);
   if (!claim && !card) return 'You have no rejected commit to deal with.';
   return `${cardText(rejected.id, rejected.reason, card ?? null)}\nNext: ${nextStepOf(rejected.reason)}`;
 }

@@ -100,6 +100,13 @@ test('the queue follows the projects of the database, serves the sessions, and a
     assert.deepEqual((await ipc.get('get-merge-queue')({}, 'p')).items[0].fix, { sessionId: null, offered: true });
     assert.deepEqual(await action({}, 'p', { op: 'start-fixer', entryId: 'e1' }), { ok: true });
 
+    // Turned off with a commit still waiting: its sender would be told.
+    state.paused = true;
+    state.items.push({ id: 'e2', slug: 'e2', sha: head, state: { state: 'queued' } });
+    fs.writeFileSync(program, "#!/bin/sh\\ncase \\"$1\\" in status) echo '" + JSON.stringify(state) + "' ;; *) exit 1 ;; esac\\n", { mode: 0o700 });
+    fs.writeFileSync(path.join(repo.root, '.git', 'mq', 'state.json'), '{ }');
+    await queue.tick();
+
     failSync = true;
     warned.length = 0;
     await queue.deactivate('p');

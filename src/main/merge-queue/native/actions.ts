@@ -54,7 +54,7 @@ const testing = (): QueueError => new QueueError('refused', 'This entry is being
 function cancelIn(state: State, id: string, emit: Emit): { entry: StoredEntry; too: StoredEntry[]; refs: string[] } {
   const entry = found(state, id);
   if (entry.state === 'landed') throw new QueueError('refused', 'This entry has landed already.');
-  if (isGone(entry)) throw new QueueError('not-found', 'The queue has no such entry.');
+  if (entry.reason === 'cancelled') throw new QueueError('not-found', 'The queue has no such entry.');
   const too = descendants(state.entries, id).filter(one => !isGone(one));
   if ([entry, ...too].some(one => one.state === 'verifying')) throw testing();
   const refs = [

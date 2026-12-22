@@ -100,8 +100,9 @@ function replaceEntry(state: State, old: StoredEntry, id: string, emit: Emit): s
   if (old.state === 'landed') return [];
   if (isFailure(old) && old.ownerExpiresAt !== null && old.ownerExpiresAt <= Date.now()) {
     const waiting = descendants(state.entries, old.id).filter(one => one.state === 'queued');
+    // Left among the rejected ones, it would be offered to a fixer again.
     return [
-      closeAndTell(old, { reason: 'abandoned', summary: `owner window expired; superseded by ${id}` }, emit),
+      close(old, 'cancelled', `owner window expired; superseded by ${id}`),
       ...waiting.map(one => closeAndTell(one, { reason: 'cancelled', summary: `parent ${old.id} abandoned` }, emit)),
     ];
   }

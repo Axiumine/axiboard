@@ -50,6 +50,8 @@ const PANEL_IDS = {
   notificationsArchiveDays: 'sv-notifications-archive-days',
   notificationsDeleteDays: 'sv-notifications-delete-days',
   showContextUsage: 'sv-show-context-usage',
+  chatAttachments: 'sv-chat-attachments',
+  commandSuggestions: 'sv-command-suggestions',
   questionCards: 'sv-question-cards',
   overlappingPulls: 'sv-overlapping-pulls',
   agentSessions: 'sv-agent-sessions',

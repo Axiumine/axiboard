@@ -66,7 +66,7 @@ const { createSessionWindows } = require('./session-windows') as typeof import('
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
 const { createListedFiles } = require('./remote-listed-files') as typeof import('./remote-listed-files');
 const { withPlanFiles } = require('./remote-plan') as typeof import('./remote-plan'); const { createRemoteTasks } = require('./remote-tasks') as typeof import('./remote-tasks');
-const { createAttachments } = require('./remote-attachments') as typeof import('./remote-attachments');
+const { register: registerAttachments } = require('./ipc/attachments') as typeof import('./ipc/attachments');
 const { LAST_ADDED_FOLDER_KEY, pickerStartFolder } = require('./folder-picker') as typeof import('./folder-picker');
 const { keepWindowOnClose, showWindow, createPowerSaveGuard } = require('./window-lifecycle') as typeof import('./window-lifecycle');
 const { createLicenseDocuments, ABOUT } = require('./license-documents') as typeof import('./license-documents');
@@ -1331,7 +1331,7 @@ const { webWindows } = require('./app/web-window').createWebWindow(ipcMain, () =
 
 // --- The terminal's Commands palette in a window of its own (app/commands-window.ts) ---
 // Its sink and handler are added here; main.js's state is read when a page asks.
-const { commandsWindows } = require('./app/commands-window').createCommandsWindow(ipcMain, addSink, () => ({ bringForward, createPageWindow, appPaths }));
+const { commandsWindows } = require('./app/commands-window').createCommandsWindow(ipcMain, addSink, () => ({ bringForward, createPageWindow, appPaths, mainWindow }));
 
 // The Improve prompt window in a window of its own (app/prompt-improver-window.ts),
 // for the session it was opened for (prompt-improver-windows.js). Its handlers
@@ -1460,7 +1460,7 @@ const listedFiles = createListedFiles({
   },
 });
 const phoneTasks = createRemoteTasks({ roots: phoneRoots, taskManager });
-const phoneAttachments = createAttachments({ dir: path.join(dbModule.DATA_DIR, 'attachments') });
+const phoneAttachments = registerAttachments(ipcMain, path.join(dbModule.DATA_DIR, 'attachments'));
 
 // A phone's files, with the plan's three files answered from the database.
 const phonePlanFiles = withPlanFiles({

@@ -3,15 +3,55 @@
 // The Chat's bottom block: what the session is doing, then a field that grows,
 // and Send. Send types the text into the session and presses Enter; Shift+Enter
 // is a new line. While the session works and nothing is written Send is Stop
-// (Escape). Disabled when the session is not running.
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-import type { KeyboardEvent } from 'react';
+// (Escape). Disabled when the session is not running. Files can go with the
+// message (useChatAttachments.ts). The field is ComposerField.tsx. Nothing is
+// sent while the CLI shows a menu in place of its prompt: Enter would answer it.
+import { useState, useSyncExternalStore } from 'react';
+import { openSessions } from '../../app/shell/state';
+import { hidesPrompt } from '../prompt-improver/hides-prompt';
+import { AttachButton, AttachmentStrip } from './ChatAttachments';
+import { ComposerField } from './ComposerField';
 import { getChatDraft, setChatDraft, subscribeChatDrafts } from './chat-drafts';
 import { sendEscape, sendLine } from './send-line';
+import { sessionRuntime } from './session-source';
 import type { ChatActivity } from './session-source';
 import { StateStrip } from './StateStrip';
+import { useChatAttachments } from './useChatAttachments';
 
-const MAX_HEIGHT = 200;
+function SendButton({ stop, disabled, onStop, onSend }: Readonly<{ stop: boolean; disabled: boolean; onStop: () => void; onSend: () => void }>) {
+  return stop
+    ? <button type="button" className="chat-send chat-stop" aria-label="Stop" title="Interrupt (Esc)" onClick={onStop}>Stop</button>
+    : <button type="button" className="chat-send" aria-label="Send" disabled={disabled} onClick={onSend}>Send</button>;
+}
+
+function HeldNotice({ cli, onOpenTerminal }: Readonly<{ cli: string; onOpenTerminal: () => void }>) {
+  return (
+    <div className="chat-held" role="alert">
+      Not sent: {cli} is asking something in the terminal. Answer it there first.
+      {' '}<button type="button" className="chat-link" onClick={onOpenTerminal}>Open terminal</button>
+    </div>
+  );
+}
+
+/** Send: the text, and the paths of what is attached after it. It waits while one is still being saved. */
+function useSubmit(sessionId: string, text: string, running: boolean, files: ReturnType<typeof useChatAttachments>) {
+  const empty = !text.trim() && !files.items.length;
+  const canSend = running && !empty && !files.saving;
+  // The message a menu in the terminal held back: said until it changes.
+  const message = `${sessionId}\n${text}`;
+  const [held, setHeld] = useState('');
+  if (held && held !== message) setHeld('');
+  const submit = () => {
+    if (!canSend) return;
+    if (hidesPrompt(openSessions.get(sessionId), sessionRuntime(sessionId))) { setHeld(message); return; }
+    setHeld('');
+    const line = text.replace(/\s+$/, '');
+    setChatDraft(sessionId, '');
+    if (files.on) files.clear();
+    void sendLine(sessionId, line, ...files.paths);
+  };
+  return { empty, canSend, submit, held: held === message };
+}
 
 export function ChatComposer({ sessionId, cli, running, activity, working, onOpenTerminal }: {
   sessionId: string;
@@ -24,56 +64,22 @@ export function ChatComposer({ sessionId, cli, running, activity, working, onOpe
 }) {
   // The draft stays with the session until it is sent, whatever the view does meanwhile (chat-drafts.ts).
   const text = useSyncExternalStore(subscribeChatDrafts, () => getChatDraft(sessionId));
-  const field = useRef<HTMLTextAreaElement>(null);
-  const empty = !text.trim();
+  const files = useChatAttachments(sessionId, running);
+  const { canSend, empty, submit, held } = useSubmit(sessionId, text, running, files);
   const stop = running && activity === 'busy' && empty;
-
-  useLayoutEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    // box-sizing is border-box: scrollHeight leaves the borders out, so they are added back.
-    const wanted = el.scrollHeight + (el.offsetHeight - el.clientHeight);
-    el.style.height = `${Math.min(wanted, MAX_HEIGHT)}px`;
-    // Scrolls only once the content is taller than the field can grow.
-    el.style.overflowY = wanted > MAX_HEIGHT ? 'auto' : 'hidden';
-  }, [text]);
-
-  const submit = () => {
-    if (!running || empty) return;
-    const line = text.replace(/\s+$/, '');
-    setChatDraft(sessionId, '');
-    void sendLine(sessionId, line);
-  };
   const interrupt = () => sendEscape(sessionId);
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Enter while an input method composes (a candidate being picked) is not a send.
-    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    submit();
-  };
 
   return (
-    <div className="chat-composer">
+    <div className="chat-composer" {...files.drop.handlers}>
       <StateStrip activity={running ? activity : 'idle'} cli={cli} working={working} stopShown={stop} onStop={interrupt} onOpenTerminal={onOpenTerminal} />
+      <AttachmentStrip items={files.items} error={files.error} onRemove={files.remove} />
+      {held ? <HeldNotice cli={cli} onOpenTerminal={onOpenTerminal} /> : null}
       <div className="chat-composer-row">
-        <textarea
-          ref={field}
-          className="chat-field"
-          rows={1}
-          value={text}
-          disabled={!running}
-          placeholder={running ? `Message ${cli}…` : `${cli} is not running`}
-          aria-label={`Message ${cli}`}
-          onChange={(event) => setChatDraft(sessionId, event.target.value)}
-          onKeyDown={onKeyDown}
-        />
-        {stop ? (
-          <button type="button" className="chat-send chat-stop" aria-label="Stop" title="Interrupt (Esc)" onClick={interrupt}>Stop</button>
-        ) : (
-          <button type="button" className="chat-send" aria-label="Send" disabled={!running || empty} onClick={submit}>Send</button>
-        )}
+        {files.on ? <AttachButton disabled={!running} onFiles={files.addFiles} /> : null}
+        <ComposerField sessionId={sessionId} cli={cli} running={running} text={text} onSubmit={submit} onPaste={files.onPaste} />
+        <SendButton stop={stop} disabled={!canSend} onStop={interrupt} onSend={submit} />
       </div>
+      {files.drop.dragging ? <div className="chat-drop-hint">Drop to attach</div> : null}
     </div>
   );
 }

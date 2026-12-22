@@ -32,7 +32,7 @@ import { AssistantMessage, CommandChip, CompactSummary, CopyButton, NoticeLine, 
 import { PlanCard } from './PlanCard';
 import { partly, unchecked } from '../../../../testing/stand-in';
 
-type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput', ReturnType<typeof vi.fn>>;
+type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged', ReturnType<typeof vi.fn>>;
 let api: Api;
 
 beforeEach(() => {
@@ -40,6 +40,9 @@ beforeEach(() => {
     openExternal: vi.fn(() => Promise.resolve()),
     writeClipboard: vi.fn(() => Promise.resolve()),
     sendInput: vi.fn(),
+    // The composer reads the Attachments switch.
+    getSetting: vi.fn(() => Promise.resolve(null)),
+    onGlobalSettingsChanged: vi.fn(),
   };
   Object.assign(window, { api: api });
   openGenUiDialog.mockClear();

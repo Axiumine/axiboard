@@ -41,7 +41,7 @@ test('one request names the open pull requests that share files, with those file
   const found = await overlap.overlapping(DIR, { forge: 'github', number: 3 }, deps());
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].variables, { owner: 'acme', repo: 'widgets', number: 3 });
-  assert.match(calls[0].query, /pullRequests\(states: OPEN, first: 30, orderBy: \{ field: UPDATED_AT, direction: DESC \}\)/);
+  assert.match(calls[0].query, /pullRequests\(states: OPEN, first: 100, orderBy: \{ field: UPDATED_AT, direction: DESC \}\)/);
   assert.deepEqual(found, {
     ok: true, incomplete: false, items: [
       { number: 12, title: 'Pull 12', url: 'https://github.com/acme/widgets/pull/12', files: ['b.js', 'a.js'] },

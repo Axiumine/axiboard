@@ -380,9 +380,15 @@ contextBridge.exposeInMainWorld('api', {
   openWebWindow: (url, title) => ipcRenderer.invoke('open-web-window', url, title),
   // The terminal's Commands palette for one session, in a window of its own (main.js openCommandsWindow).
   openCommandsWindow: (info) => ipcRenderer.invoke('open-commands-window', info),
+  insertInChat: (sessionId, text, kind) => ipcRenderer.invoke('insert-in-chat', sessionId, text, kind),
+  answerChatInsert: (id, taken) => ipcRenderer.invoke('chat-insert-done', id, taken),
+  onChatInsertRequest: (callback) => {
+    ipcRenderer.on('chat-insert-request', (_event, request) => callback(request));
+  },
 
   // Send (fire-and-forget)
   sendInput: (id, data) => ipcRenderer.send('terminal-input', id, data),
+  savePastedAttachment: (sessionId, name, bytes) => ipcRenderer.invoke('save-pasted-attachment', sessionId, name, bytes),
   resizeTerminal: (id, cols, rows) => ipcRenderer.send('terminal-resize', id, cols, rows),
   closeTerminal: (id) => ipcRenderer.send('close-terminal', id),
   sendTaskInput: (projectPath, label, data) => ipcRenderer.send('task-input', projectPath, label, data),

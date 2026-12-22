@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings has a Features tab, on the phone too, with a switch for each new feature. The first is "Show context usage" (on by default).
 - The Chat shows a question that the agent asks you (Claude Code, OpenCode) as a card with its options and, then, your answer. While it waits, "Answer in terminal" opens the session's terminal. Axiboard Mobile and Axiboard Remote show it too. Settings › Features turns it off ("Show agent questions as cards").
 - An open pull request or merge request says which other open ones change the same files, with the shared files and a link to each. Settings › Features turns it off ("Show overlapping pull requests").
+- Files and images can go with a message of the desktop Chat: choose them with +, paste them or drop them on the box. Settings › Features turns it off ("Attachments").
+- Typing / at the start of the desktop Chat box lists the commands of the session's CLI, as on the phone: the arrows and Tab or Enter, or a click, put one in the box. Settings › Features turns it off ("Command suggestions").
 
 ### Changed
 
@@ -28,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On Windows the command guard's hook is a PowerShell command, so that it does not depend on Git Bash being installed, and its settings are given to Claude Code as a file, so that cmd.exe and Windows PowerShell cannot change them on the way.
 - Software factory: the reviewers are told when the diff they read was cut, and which files changed.
+- For a session shown as a Chat, Insert in Commands writes into the Chat box, not into the terminal hidden behind it.
+- The desktop Chat does not send while the CLI shows a question in place of its prompt, such as Codex's "Update now": Enter accepted it.
+- Inserting a command into a message that starts with a path keeps the path, on the computer and on the phone.
+- The desktop Chat stays on the newest message when an image loads or a bar shows above its box: it stopped following, or covered the last lines.
 
 ### Security
 

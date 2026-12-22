@@ -5,7 +5,7 @@
 // message while it is in view; scrolled up, a chip leads back. `earlier`
 // messages come before the oldest one here: a button at the top loads some.
 // Cmd/Ctrl+F finds in it, folded blocks included (chat-find.ts).
-import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { groupTools, withSeparators } from '../../../../shared/src/chat/chat-groups';
 import type { ChatRow } from '../../../../shared/src/chat/chat-groups';
 import { planOf } from '../../../../shared/src/chat/file-refs';
@@ -24,11 +24,8 @@ import { AssistantMessage, CommandChip, CompactSummary, NoticeLine, TimeSeparato
 import { PlanCard } from './PlanCard';
 import { QuestionCard, QuestionCardsContext } from './QuestionCard';
 import { ThinkingRow, ToolGroup, ToolRow } from './ToolRows';
+import { useChatScroll } from './useChatScroll';
 import { nodeOf } from '../../ui/event-target';
-
-// Within this of the bottom the view follows new messages; further than AWAY it offers the way back.
-const STICK = 80;
-const AWAY = 400;
 
 type RowProps = {
   row: ChatRow;
@@ -113,11 +110,7 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
 
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const stick = useRef(true);
-  const [away, setAway] = useState(false);
-  const awayRef = useRef(false);
-  // Where the view was when earlier messages were asked for: they come in above it.
-  const anchor = useRef<{ height: number; top: number } | null>(null);
+  const { away, onScroll, hold, jump } = useChatScroll({ scroller, content, rows, loading, loadingEarlier });
   const [viewer, setViewer] = useState<{ images: ChatImage[]; index: number } | null>(null);
 
   // Find: the blocks it opened, the text of the folded ones, the bar's state.
@@ -168,53 +161,11 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
     },
   });
 
-  const toBottom = useCallback(() => {
-    const el = scroller.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, []);
-
-  const onScroll = useCallback(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    stick.current = distance < STICK;
-    const next = distance > AWAY;
-    if (next !== awayRef.current) { awayRef.current = next; setAway(next); }
-  }, []);
-
-  useLayoutEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    if (anchor.current) {
-      el.scrollTop = anchor.current.top + (el.scrollHeight - anchor.current.height);
-      anchor.current = null;
-    } else if (stick.current) {
-      toBottom();
-    }
-  }, [rows, loading, toBottom]);
-  useEffect(() => { if (!loadingEarlier) anchor.current = null; }, [loadingEarlier]);
-
-  // Images loading and rows opening change the height: stay on the newest message meanwhile.
-  useEffect(() => {
-    const el = content.current;
-    if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(() => { if (stick.current && !anchor.current) toBottom(); });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [toBottom, loading]);
-
   const loadEarlier = useCallback((count: number) => {
-    const el = scroller.current;
-    if (el) anchor.current = { height: el.scrollHeight, top: el.scrollTop };
+    hold();
     onLoadEarlier?.(count);
-  }, [onLoadEarlier]);
+  }, [hold, onLoadEarlier]);
 
-  const jump = () => {
-    stick.current = true;
-    const el = scroller.current;
-    if (el) el.scrollTo?.({ top: el.scrollHeight, behavior: 'smooth' });
-    else toBottom();
-  };
   const openImages = useCallback((images: ChatImage[], index: number) => setViewer({ images, index }), []);
 
   return (

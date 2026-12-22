@@ -50,6 +50,10 @@ interface FeatureField { key: string; tab: 'features'; section: string; kind: 'b
 const FEATURE_FIELDS: readonly FeatureField[] = [
   { key: 'showContextUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show context usage',
     help: 'Tokens in the context of each open session.', default: true, folder: false },
+  { key: 'chatAttachments', tab: 'features', section: 'Chat', kind: 'bool', label: 'Attachments',
+    help: 'Attach, paste or drop files and images in the Chat.', default: true, folder: false },
+  { key: 'commandSuggestions', tab: 'features', section: 'Chat', kind: 'bool', label: 'Command suggestions',
+    help: 'The commands of the CLI, listed above the Chat box as you type /.', default: true, folder: false },
   { key: 'questionCards', tab: 'features', section: 'Chat', kind: 'bool', label: 'Show agent questions as cards',
     help: 'A question of the agent shows in the Chat with its options and its answer.', default: true, folder: false },
   { key: 'overlappingPulls', tab: 'features', section: 'Projects', kind: 'bool', label: 'Show overlapping pull requests',

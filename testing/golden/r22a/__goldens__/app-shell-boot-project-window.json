@@ -755,6 +755,12 @@
           ]
         },
         {
+          "method": "onChatInsertRequest",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onPromptImproverSettingsChanged",
           "args": [
             "[fn]"

@@ -11,7 +11,8 @@ import type { ChangedFiles, Overlaps } from '../common/pr-overlap';
 import { fieldsIn } from '../common/unknown-values';
 
 export const KEPT_MS = 5 * 60_000;
-const OTHERS = 30;
+// As many as one page holds: it costs GitHub the same one point as 30 do.
+const OTHERS = 100;
 
 const FILES = 'files(first: 100) { pageInfo { hasNextPage } nodes { path } }';
 

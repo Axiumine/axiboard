@@ -5,7 +5,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-vi.mock('./session-source', () => ({ useChatSession: () => ({ cli: 'Claude', isShell: false, running: true, activity: 'idle' }) }));
+vi.mock('./session-source', () => ({ useChatSession: () => ({ cli: 'Claude', isShell: false, running: true, activity: 'idle' }), sessionRuntime: () => 'claude' }));
 vi.mock('./useChatTranscript', () => ({
   lastUserTime: () => undefined,
   useChatTranscript: () => ({ items: [], error: null, loading: false, earlier: 0, loadingEarlier: false, loadEarlier: () => {} }),
@@ -21,6 +21,8 @@ import { sendLine } from './send-line';
 const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message Claude' });
 
 beforeEach(() => {
+  // The composer reads the Attachments switch.
+  Object.assign(window, { api: { getSetting: () => Promise.resolve(null), onGlobalSettingsChanged: () => {} } });
   for (const id of ['a', 'b', 'new']) dropChatDraft(id);
 });
 afterEach(cleanup);

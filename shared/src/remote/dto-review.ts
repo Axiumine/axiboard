@@ -412,6 +412,7 @@ export interface GlobalSettingsValues {
   chatAttachments?: boolean;
   commandSuggestions?: boolean;
   questionCards?: boolean;
+  chatSyntaxHighlighting?: boolean;
   /** Absent from a computer without it. */
   overlappingPulls?: boolean;
 }

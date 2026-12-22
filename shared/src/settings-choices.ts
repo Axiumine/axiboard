@@ -56,6 +56,8 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
     help: 'The commands of the CLI, listed above the Chat box as you type /.', default: true, folder: false },
   { key: 'questionCards', tab: 'features', section: 'Chat', kind: 'bool', label: 'Show agent questions as cards',
     help: 'A question of the agent shows in the Chat with its options and its answer.', default: true, folder: false },
+  { key: 'chatSyntaxHighlighting', tab: 'features', section: 'Chat', kind: 'bool', label: 'Syntax highlighting',
+    help: 'Code blocks in the Chat on the computer take the colours of the editor.', default: true, folder: false },
   { key: 'overlappingPulls', tab: 'features', section: 'Projects', kind: 'bool', label: 'Show overlapping pull requests',
     help: 'Reads the other open pull requests from GitHub.', default: true, folder: false },
 ];

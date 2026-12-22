@@ -57,6 +57,11 @@
 .chat-assistant { align-items: stretch; }
 .chat-markdown { font-size: 13.5px; line-height: 1.6; color: var(--axc-plain-e0e0e0); }
 .chat-markdown-small { font-size: 12.5px; }
+.chat-code { margin: 0.5em 0; border: 1px solid var(--axc-border-ffffff14); border-radius: 6px; overflow: hidden; background: var(--axc-plain-0000004d); }
+.chat-code-head { display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 0 6px 0 10px; border-bottom: 1px solid var(--axc-border-ffffff14); color: var(--axc-plain-7a7a90); font-size: 11.5px; user-select: none; }
+.chat-code-lang { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-code .chat-copy { opacity: 1; align-self: center; }
+.chat-markdown .chat-code pre { margin: 0; background: none; border-radius: 0; }
 .chat-markdown code.chat-path { cursor: pointer; color: var(--axc-plain-8088ff); }
 .chat-markdown code.chat-path:hover { text-decoration: underline; }
 .chat-markdown a { color: var(--axc-plain-8088ff); }

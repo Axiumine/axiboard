@@ -183,6 +183,12 @@ function highlightCodeLines(code: unknown, filename?: string | null): string[] |
   const entry = languageEntry(filename);
   const text = String(code ?? '');
   if (!entry || text.length > MAX_HIGHLIGHT) return null;
+  // A language of an add-on not loaded yet has no parser: plain this time, loaded for the next.
+  const { addon } = entry.support;
+  if (addon && !loadedAddon(addon)) {
+    void loadAddon(addon).catch((err: unknown) => console.error(err));
+    return null;
+  }
   const support = highlightSupports.get(entry.name) ?? madeBy(entry.support);
   highlightSupports.set(entry.name, support);
   // The highlight style's rules reach the page with an editor; without one yet, here.

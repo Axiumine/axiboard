@@ -95,7 +95,7 @@ export type PageEditor = Partial<EditorApi>;
 
 /** What is used of the Markdown parser. */
 export interface PageMarked {
-  parse(text: string, options?: { walkTokens?: (token: { type: string; href?: string }) => void }): string | Promise<string>;
+  parse(text: string, options?: { walkTokens?: (token: { type: string; href?: string; text?: string }) => void }): string | Promise<string>;
 }
 
 /** What is used of DOMPurify: the sanitizer, and the hook the pull requests add to it. */

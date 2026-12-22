@@ -19,6 +19,8 @@ vi.mock('./ChatComposer', () => ({ ChatComposer: ({ working }: { working?: strin
 import { ChatPanel } from './ChatPanel';
 
 beforeEach(() => {
+  // The panel reads the Syntax highlighting switch.
+  Object.assign(window, { api: { getSetting: () => new Promise(() => {}), onGlobalSettingsChanged: () => {} } });
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-07T10:00:10Z'));
   session.activity = 'busy';

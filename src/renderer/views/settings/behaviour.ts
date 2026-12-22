@@ -36,6 +36,7 @@ export const CONTROL_IDS: Record<string, string> = {
   chatAttachments: 'sv-chat-attachments',
   commandSuggestions: 'sv-command-suggestions',
   questionCards: 'sv-question-cards',
+  chatSyntaxHighlighting: 'sv-chat-syntax-highlighting',
   overlappingPulls: 'sv-overlapping-pulls',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children', agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',

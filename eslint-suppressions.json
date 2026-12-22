@@ -5897,7 +5897,7 @@
   },
   "src/renderer/views/chat/MessageRows.tsx": {
     "sonarjs/prefer-read-only-props": {
-      "count": 7
+      "count": 6
     }
   },
   "src/renderer/views/chat/PlanCard.tsx": {

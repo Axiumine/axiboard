@@ -2,33 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The rows of messages: what the user wrote, what the assistant wrote, a slash
 // command, the summary a compaction left, a notice, and the time between them.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import { ChatMarkdown } from './ChatMarkdown';
+import { CopyButton } from './CopyButton';
 import { foldAttributes, useFold } from './fold';
 import { ImageTiles } from './ImageTiles';
 
 type Of<K extends ChatItem['kind']> = Extract<ChatItem, { kind: K }>;
-
-/** Copies a message's text; says so for a moment. */
-export function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return undefined;
-    const timer = window.setTimeout(() => setCopied(false), 1500);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-  return (
-    <button
-      type="button"
-      className="chat-copy"
-      aria-label={copied ? 'Copied' : 'Copy text'}
-      onClick={() => { void Promise.resolve(window.api.writeClipboard(text)).then(() => setCopied(true), () => {}); }}
-    >
-      {copied ? 'Copied' : 'Copy'}
-    </button>
-  );
-}
 
 /** What the user wrote: a bubble on the right, its images above the text. */
 export function UserBubble({ item }: { item: Of<'user'> }) {

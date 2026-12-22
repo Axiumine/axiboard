@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
+import { ACCENT_DEFAULT } from '@axiboard/shared/settings-model';
 import type { GlobalSettingsInfo, SavedGlobalSettings } from './types';
 
 // The computer's global settings (main.js, through remote-settings.js): read
@@ -33,13 +34,35 @@ export function currentGlobalSettings(): GlobalSettingsInfo | undefined {
 }
 
 /**
+ * The values as last read with what was saved over them, as the computer says
+ * it stored it: for when they could not be read again after a save.
+ */
+function withStored(info: GlobalSettingsInfo, saved: string[], stored: Record<string, unknown>): GlobalSettingsInfo {
+  const values: Record<string, unknown> = { ...info.values };
+  for (const key of saved.filter((k) => k in stored)) {
+    // The Editor's preferences are stored one by one, and no accent means the default one.
+    if (key === 'editorPrefs') values[key] = { ...info.values.editorPrefs, ...(stored[key] as object) };
+    else values[key] = key === 'accentColor' ? stored[key] ?? ACCENT_DEFAULT : stored[key];
+  }
+  return { ...info, values: values as unknown as GlobalSettingsInfo['values'] };
+}
+
+/**
  * Save a patch (one setting, or one Editor preference); throws the computer's
  * reason when it refuses it. Gives back the computer's answer, once the
- * settings are read again.
+ * settings are read again, or hold what it stored when that read failed.
  */
 export async function saveGlobalSettings(patch: Record<string, unknown>): Promise<SavedGlobalSettings> {
   const res = await act<SavedGlobalSettings | { ok: false; error?: string }>('set-global-settings', [patch]);
   if (!res || res.ok === false) throw new Error((res as { error?: string } | undefined)?.error || 'Not saved');
+  const reads = () => queryClient.getQueryState(KEY)?.dataUpdateCount;
+  const before = reads();
   await queryClient.invalidateQueries({ queryKey: KEY });
+  const info = currentGlobalSettings();
+  if (info && reads() === before) {
+    queryClient.setQueryData(KEY, withStored(info, Object.keys(patch), res.settings));
+    // Still stale: read again at the next chance.
+    await queryClient.invalidateQueries({ queryKey: KEY, refetchType: 'none' });
+  }
   return res;
 }

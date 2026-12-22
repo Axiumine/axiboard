@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { QueryObserver } from '@tanstack/react-query';
+import { ACCENT_DEFAULT } from '@axiboard/shared/settings-model';
 
 import { queryClient } from '@/remote/query';
 import { saveKnowledgeConfig, type KnowledgeConfig } from '../knowledge';
@@ -41,5 +43,48 @@ describe('saveGlobalSettings', () => {
     const answer = { ok: true, settings: { disabledHarnesses: ['codex'] } };
     mockRequest.mockResolvedValue(answer);
     await expect(saveGlobalSettings({ disabledHarnesses: ['claude', 'codex'] })).resolves.toEqual(answer);
+  });
+});
+
+describe('saveGlobalSettings when the settings are not read again', () => {
+  const info = { values: { appTheme: 'axiboard', accentColor: '#8088ff', preLaunchCmd: 'old', editorPrefs: { wrap: true, minimap: true } }, options: {} };
+  const values = () => queryClient.getQueryData<typeof info>(['global-settings'])!.values;
+
+  /** A tab showing the settings: their read is made again when a save asks for it. */
+  const watch = (read: () => Promise<typeof info>) => {
+    queryClient.setQueryData(['global-settings'], info);
+    const observer = new QueryObserver(queryClient, { queryKey: ['global-settings'], queryFn: read, retry: false, staleTime: 60_000 });
+    return observer.subscribe(() => {});
+  };
+
+  it('shows what the computer says it stored, for what was saved and nothing else', async () => {
+    const stop = watch(() => Promise.reject(new Error('Not connected')));
+    mockRequest.mockResolvedValue({ ok: true, settings: { preLaunchCmd: 'new', appTheme: 'other', editorPrefs: { wrap: false } } });
+    await saveGlobalSettings({ preLaunchCmd: 'new ', editorPrefs: { wrap: false } });
+    expect(values()).toEqual({ ...info.values, preLaunchCmd: 'new', editorPrefs: { wrap: false, minimap: true } });
+    // Still to be read from the computer the next time.
+    expect(queryClient.getQueryState(['global-settings'])?.isInvalidated).toBe(true);
+    stop();
+  });
+
+  it('shows the default accent for one stored as none', async () => {
+    queryClient.setQueryData(['global-settings'], { ...info, values: { ...info.values, accentColor: '#ff0000' } });
+    mockRequest.mockResolvedValue({ ok: true, settings: { accentColor: null } });
+    await saveGlobalSettings({ accentColor: null });
+    expect(values().accentColor).toBe(ACCENT_DEFAULT);
+  });
+
+  it('keeps the values read after the save', async () => {
+    const stop = watch(() => Promise.resolve({ ...info, values: { ...info.values, preLaunchCmd: 'as read' } }));
+    mockRequest.mockResolvedValue({ ok: true, settings: { preLaunchCmd: 'stored' } });
+    await saveGlobalSettings({ preLaunchCmd: 'stored' });
+    expect(values().preLaunchCmd).toBe('as read');
+    stop();
+  });
+
+  it('adds nothing when the settings were never read', async () => {
+    mockRequest.mockResolvedValue({ ok: true, settings: { preLaunchCmd: 'new' } });
+    await saveGlobalSettings({ preLaunchCmd: 'new' });
+    expect(queryClient.getQueryData(['global-settings'])).toBeUndefined();
   });
 });

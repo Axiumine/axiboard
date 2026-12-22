@@ -53,6 +53,8 @@ function makeApp(db, repo) {
       return { sessionId };
     },
   };
+  const notices = [];
+  const ipc = new Map();
   const settings = { agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10 };
   const wiring = new SessionControlWiring({
     make: {
@@ -65,8 +67,16 @@ function makeApp(db, repo) {
     sessionStates: all => [...all].map(([sessionId, session]) => ({ sessionId, ...session, busy: false, subagents: false, attention: false, starting: false })),
     settingsFor: () => settings, isCliEnabled: () => true, createWorktree: create,
     claudeConfigFiles: () => [], buildProjectsFromCache: () => [],
+    sessionsReady: async () => {}, notify: (sessionId, sent) => { notices.push({ sessionId, ...sent }); return { id: notices.length }; },
   });
-  const queueOf = () => createMergeQueue({ db, projects, emit: () => {}, log: { warn: (...args) => console.error(...args) }, sessions: wiring });
+  const queueOf = () => createMergeQueue({
+    db, projects, emit: () => {}, log: { warn: (...args) => console.error(...args) }, sessions: wiring,
+    ipcMain: { handle: (channel, fn) => ipc.set(channel, fn), on: () => {} },
+    // No account is asked for its usage from a test.
+    claudeAccounts: { has: () => false, configDir: () => null },
+    usage: { claude: async () => ({ five_hour: { utilization: 1 } }), codex: async () => null, codexAuthMode: () => null },
+  });
+  const window = (channel, ...args) => ipc.get(channel)({}, 'p', ...args);
   const queue = queueOf();
   const rpc = createRpcHandler({ control: wiring.control, log, appVersion: '1.0.0' });
   const ask = async (caller, method, params) => (await rpc({ jsonrpc: '2.0', id: 1, method, params }, {
@@ -86,7 +96,8 @@ function makeApp(db, repo) {
   open('lead', repo.root, 'p');
   db.setSessionLaunch('lead', { launchedBy: null, squadId: null, squadName: null });
   db.database.prepare('UPDATE session_meta SET projectId = ? WHERE sessionId = ?').run('p', 'lead');
-  return { wiring, queue, queueOf, ask, tool, must, open };
+  const close = id => activeSessions.delete(id);
+  return { wiring, queue, queueOf, ask, tool, must, open, close, window, notices, activeSessions };
 }
 
 async function until(what, condition) {
@@ -97,6 +108,86 @@ async function until(what, condition) {
     assert.ok(Date.now() < end, `it did not happen: ${what}`);
     await new Promise(resolve => setTimeout(resolve, 200));
   }
+}
+
+/** The rejected entry as the Queue tab shows it, once it is there and what `wanted` says of it holds. */
+const shown = (app, title, wanted) => until(`${title} in the tab`, async () => {
+  const { items } = await app.window('get-merge-queue');
+  return items.find(item => item.title === title && item.state === 'rejected' && wanted(item));
+});
+
+/** The session a fixer got, once its launch is there. */
+const fixerAfter = (app, known) => until('a fixer', () => [...app.activeSessions.keys()].find(id => id.startsWith('session-') && !known.includes(id)));
+
+/** It removes what breaks the check, commits and lands, with the tools every session has. */
+async function fix(app, repo, fixer, rejected) {
+  const { projectPath: folder } = app.activeSessions.get(fixer);
+  assert.match(await app.must(fixer, 'take_failure'), /the check failed/);
+  assert.equal(agent(folder, 'rm', '-q', 'BREAK').status, 0);
+  const made = agent(folder, 'commit', '-q', '-m', `fix: ${rejected.title}`);
+  assert.equal(made.status, 0, made.output);
+  const sent = await app.must(fixer, 'land');
+  assert.equal(sent.replaced, rejected.id);
+  const ended = await app.must(fixer, 'wait_for_landing', { timeoutSeconds: 120 });
+  assert.equal(ended.state, 'landed', JSON.stringify(ended));
+  assert.throws(() => git(repo.origin, 'show', 'main:BREAK'));
+}
+
+/** Rejected commits whose sessions are gone, or never take them: each gets one fixer, and the fix lands. */
+async function fixers(app, running, repo, [one, two]) {
+  const [s1, s2] = [one.sessionId, two.sessionId];
+  const known = () => [...app.activeSessions.keys()];
+  assert.equal((await app.must(s1, 'update_from_main')).state !== 'conflict', true);
+
+  // Its session closes: the user is told, and the automatic fixer works in the same worktree.
+  save(one.worktreePath, { BREAK: '1\n' }, 'feat: left behind');
+  await app.must(s1, 'land');
+  app.close(s1);
+  const left = await shown(app, 'feat: left behind', item => item.fix?.offered);
+  await until('the user is told', () => app.notices.some(notice => notice.title === 'Nobody is dealing with a rejected commit'));
+  let before = known();
+  assert.deepEqual(await app.window('merge-queue-action', { op: 'auto-fixer', on: true }), { ok: true });
+  const first = await fixerAfter(app, before);
+  assert.equal(app.activeSessions.get(first).projectPath, one.worktreePath);
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  assert.equal(known().length, before.length + 1, 'one fixer only');
+  running.stop();
+  const again = app.queueOf();
+  again.start();
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  assert.equal(known().length, before.length + 1, 'and one after a restart');
+  assert.deepEqual(await app.window('merge-queue-action', { op: 'auto-fixer', on: false }), { ok: true });
+  await fix(app, repo, first, left);
+  app.close(first);
+
+  // Another session sits in the worktree: the fixer gets a new one from the rejected commit.
+  assert.equal((await app.must(s2, 'update_from_main')).state !== 'conflict', true);
+  save(two.worktreePath, { BREAK: '2\n' }, 'feat: taken over');
+  await app.must(s2, 'land');
+  app.close(s2);
+  app.open('visitor', two.worktreePath, 'p');
+  const taken = await shown(app, 'feat: taken over', item => item.fix?.offered);
+  before = known();
+  assert.deepEqual(await app.window('merge-queue-action', { op: 'start-fixer', entryId: taken.id }), { ok: true });
+  const second = await fixerAfter(app, before);
+  const { projectPath } = app.activeSessions.get(second);
+  assert.notEqual(projectPath, two.worktreePath);
+  assert.ok(fs.existsSync(path.join(projectPath, 'BREAK')), 'from the rejected commit');
+  await fix(app, repo, second, taken);
+
+  // Its session runs and does not take it in the time it has.
+  const config = path.join(repo.root, '.mq.toml');
+  fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace('[queue]', '[queue]\nowner_ttl_secs = 1'));
+  const three = await app.must('lead', 'start_session', { prompt: 'third', worktree: 'work/three' });
+  save(three.worktreePath, { BREAK: '3\n' }, 'feat: too slow');
+  await app.must(three.sessionId, 'land');
+  const slow = await shown(app, 'feat: too slow', item => item.fix?.offered);
+  before = known();
+  assert.deepEqual(await app.window('merge-queue-action', { op: 'start-fixer', entryId: slow.id }), { ok: true });
+  const third = await fixerAfter(app, before);
+  assert.notEqual(app.activeSessions.get(third).projectPath, three.worktreePath);
+  await fix(app, repo, third, slow);
+  return again;
 }
 
 async function round(db, program) {
@@ -211,10 +302,12 @@ async function round(db, program) {
   await new Promise(resolve => setTimeout(resolve, 4000));
   assert.deepEqual([(await inbox(s1)()).length, (await inbox(s2)()).length], [4, 1]);
 
-  await restarted.deactivate('p');
+  const lastQueue = await fixers(app, restarted, repo, [one, two]);
+
+  await lastQueue.deactivate('p');
   assert.equal((await listed(s1)).includes('land'), false);
   assert.doesNotMatch(fs.readFileSync(path.join(repo.base, 'notes', 'CLAUDE.md'), 'utf8'), /How to land work/);
-  restarted.stop();
+  lastQueue.stop();
   return got;
 }
 

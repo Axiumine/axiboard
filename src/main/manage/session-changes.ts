@@ -11,7 +11,6 @@ import { CHANNELS, nameProblem, type SessionOp } from './change-tools';
 import type { Applied } from './change-types';
 import type { ManageSources } from './manage-types';
 import type { ReadScope } from './read-scope';
-import type { StarPlace } from './star-place';
 
 /** A change as the agent asks for it (update_sessions). */
 export interface SessionChange { sessionId: string; op: SessionOp; name?: string; project?: string; track?: string }
@@ -46,6 +45,8 @@ const MOVED = 'When it is resumed it gets the folders and local.sh of its new pr
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 const named = <T extends { id: string; name: string }>(rows: T[], given: string): T | undefined =>
   rows.find(row => row.id === given) ?? rows.find(row => sameName(row.name, given));
+
+const numberIn = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 
 export const holds = (current: Values, wanted: Values): boolean => Object.entries(wanted).every(([key, value]) => current[key] === value);
 
@@ -150,8 +151,7 @@ export class SessionChanges {
     if (error) return { error };
     // Only an undo of an unstar wants these.
     if ('pinRank' in wanted) {
-      const { starTint, pinRank } = wanted as unknown as StarPlace;
-      this.deps.app.restoreStar(id, { starTint, pinRank });
+      this.deps.app.restoreStar(id, { starTint: numberIn(wanted.starTint), pinRank: numberIn(wanted.pinRank) });
     }
     return { before: { ...before, ...dropped }, after: this.valuesOf(id, op), targetProjectId: this.deps.reads.projectOfSession(id)?.id ?? null };
   }

@@ -105,8 +105,8 @@ function claimable(state: State, { owner, entryId }: ClaimRequest): StoredEntry 
   const mine = (entry: StoredEntry): boolean => entryId !== undefined || entry.owner === null || entry.owner === owner;
   const free = failures.find(entry => !expired(entry) && !taken(entry, owner) && mine(entry));
   if (free) return free;
-  const other = failures.find(entry => taken(entry, owner));
-  if (other) throw held((other.claim as NonNullable<StoredEntry['claim']>).by);
+  const other = failures.find(entry => taken(entry, owner))?.claim;
+  if (other) throw held(other.by);
   if (failures.length) throw held(null);
   return null;
 }

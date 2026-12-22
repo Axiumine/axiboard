@@ -7,19 +7,23 @@ const path = require('node:path');
 const { runGit } = require('../src/main/factory/git-run');
 const { createNativeEngine } = require('../src/main/merge-queue/native/native-engine');
 
-const folderOf = root => path.join(root, '.git', 'axiboard-queue');
-const stateOf = root => JSON.parse(fs.readFileSync(path.join(folderOf(root), 'state.json'), 'utf8'));
+/** @typedef {import('../src/main/merge-queue/native/store').State} State */
+/** @typedef {import('../src/main/factory/git-run').GitOutput} GitOutput */
+
+const folderOf = (/** @type {string} */ root) => path.join(root, '.git', 'axiboard-queue');
+/** @returns {State} */
+const stateOf = (/** @type {string} */ root) => JSON.parse(fs.readFileSync(path.join(folderOf(root), 'state.json'), 'utf8'));
 
 /** Changes the state file, as time or a drain that died would. */
-function edit(root, change) {
+function edit(/** @type {string} */ root, /** @type {(state: State) => void} */ change) {
   const state = stateOf(root);
   change(state);
   fs.writeFileSync(path.join(folderOf(root), 'state.json'), JSON.stringify(state));
 }
 
 /** An engine whose git answers what `instead` returns for a command, when it returns something. */
-function engineWith(instead) {
-  const git = async (args, folder) => await instead(args, folder) ?? runGit(args, folder);
+function engineWith(/** @type {(args: string[], folder: string) => GitOutput | undefined | Promise<GitOutput | undefined>} */ instead) {
+  const git = async (/** @type {string[]} */ args, /** @type {string} */ folder) => await instead(args, folder) ?? runGit(args, folder);
   return createNativeEngine({ git });
 }
 

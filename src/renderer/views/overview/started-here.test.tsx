@@ -34,7 +34,9 @@ describe('takeStartedHere', () => {
     expect(takeStartedHere(state, 'n', { open: true, keep })).toBe(true);
     expect(takeStartedHere(state, 'n', { open: true, keep })).toBe(true);
     expect(takeStartedHere(state, 'n', { open: false, keep })).toBe(false);
-    expect(keep.mock.calls).toEqual([['n'], ['n']]);
+    expect(keep).toHaveBeenCalledTimes(2);
+    expect(keep).toHaveBeenNthCalledWith(1, 'n');
+    expect(keep).toHaveBeenNthCalledWith(2, 'n');
     expect(takeStartedHere(state, 'unknown', { open: true, keep })).toBe(false);
   });
 });

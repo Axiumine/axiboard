@@ -92,7 +92,8 @@ test('the main window goes to the tab or the session it is asked for', async () 
   ask({ kind: 'session', sessionId: 's2' });
   expect(fns.showSession).toHaveBeenCalledWith('s2');
   ask({ kind: 'session', sessionId: 'gone' });
-  expect([fns.selectSession.mock.calls.length, fns.showSession.mock.calls.length]).toEqual([1, 1]);
+  expect(fns.selectSession).toHaveBeenCalledTimes(1);
+  expect(fns.showSession).toHaveBeenCalledTimes(1);
 });
 
 test('the dialog says each change, undone ones too, and closes', async () => {

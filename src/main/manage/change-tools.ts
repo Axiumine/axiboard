@@ -8,6 +8,7 @@ import { CHANGES, choice, schema, text, type Tool, type ToolProperty } from '../
 
 const SESSION_OPS = ['rename', 'archive', 'unarchive', 'star', 'unstar', 'move'] as const;
 export type SessionOp = typeof SESSION_OPS[number];
+export const isSessionOp = (op: string): op is SessionOp => SESSION_OPS.some(one => one === op);
 const PROJECT_OPS = ['set', 'add_track', 'set_track'] as const;
 export type ProjectOp = typeof PROJECT_OPS[number];
 

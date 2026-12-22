@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { git, commit, makeRepo, worktree } = require('./merge-queue-repo');
 
-const check = hang => `const fs = require('node:fs');
+const check = (/** @type {string} */ hang) => `const fs = require('node:fs');
 // Gives up after a minute: a test that failed must not leave it waiting for ever.
 const until = Date.now() + 60000;
 // Says that it runs, for a test that stops it in the middle.
@@ -24,30 +24,30 @@ const config = ({ push = 'auto', strategy = 'merge', gate = 'node check.js', ext
   `[queue]\ntarget_branch = "main"\nauto_drain = false\ncoalesce_secs = 0\nstrategy = "${strategy}"\npush_policy = "${push}"\n${extra}\n` +
   `[[gates]]\nname = "verify"\nrun = ${JSON.stringify(gate)}\n\n[worktrees]\npool_size = 0\n`;
 
-function contractRepo(options) {
+function contractRepo(/** @type {Parameters<typeof config>[0]} */ options) {
   const repo = makeRepo({ 'a': 'a\n' });
   const hang = path.join(repo.base, 'hang');
   const settings = config(options);
   commit(repo.root, { 'check.js': check(hang), '.mq.toml': settings }, 'check');
   git(repo.root, 'push', '--quiet', 'origin', 'main');
   /** A session's own worktree, with a commit that writes `file`. */
-  const work = (name, file = name, content = `${name}\n`) => {
+  const work = (/** @type {string} */ name, file = name, content = `${name}\n`) => {
     const folder = worktree(repo, name);
     commit(folder, { [file]: content }, `feat: ${name}`);
     return folder;
   };
-  const onOrigin = file => git(repo.origin, 'show', `main:${file}`);
+  const onOrigin = (/** @type {string} */ file) => git(repo.origin, 'show', `main:${file}`);
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- the git of the computer the tests run on
-  const landed = file => cp.spawnSync('git', ['cat-file', '-e', `main:${file}`], { cwd: repo.origin }).status === 0;
+  const landed = (/** @type {string} */ file) => cp.spawnSync('git', ['cat-file', '-e', `main:${file}`], { cwd: repo.origin }).status === 0;
   /** The check is running and waits: its worktree is made, whatever the engine does before. */
   const waiting = () => until(() => fs.existsSync(`${hang}.running`));
   return { ...repo, hang, waiting, work, onOrigin, landed, settings };
 }
 
-const by = session => ({ owner: 'agent', session: `axiboard://session/${session}` });
+const by = (/** @type {string} */ session) => ({ owner: 'agent', session: `axiboard://session/${session}` });
 
 /** Every process below `pid`, and `pid`: what a crash of the app takes with it. */
-function killTree(pid) {
+function killTree(/** @type {number} */ pid) {
   if (process.platform === 'win32') {
     // eslint-disable-next-line sonarjs/no-os-command-from-path -- a program of Windows
     cp.spawnSync('taskkill', ['/pid', String(pid), '/T', '/F']);
@@ -62,21 +62,22 @@ function killTree(pid) {
   }
 }
 
-async function until(what, tries = 1500) {
+async function until(/** @type {() => unknown} */ what, tries = 1500) {
   for (let i = 0; i < tries; i++) {
     if (await what()) return;
     await new Promise(resolve => setTimeout(resolve, 20));
   }
-  throw new Error(`never: ${what}`);
+  throw new Error(`never: ${String(what)}`);
 }
 
 /** A drain in a process of its own, which `crash` kills with all it started. `module` exports `create`. */
-function drainApart(root, engine) {
+function drainApart(/** @type {string} */ root, /** @type {string} */ engine) {
   const script = `const { createEngine } = require(${JSON.stringify(path.join(__dirname, 'merge-queue-engines'))});
     createEngine(${JSON.stringify(engine)}).drain(${JSON.stringify(root)}).then(() => process.exit(0), () => process.exit(1));`;
   const child = cp.spawn(process.execPath, ['-e', script], { stdio: 'ignore' });
-  const ended = new Promise(resolve => child.once('close', resolve));
-  return { crash: async () => { killTree(child.pid); await ended; } };
+  /** @type {Promise<void>} */
+  const ended = new Promise(resolve => child.once('close', () => resolve()));
+  return { crash: async () => { killTree(Number(child.pid)); await ended; } };
 }
 
 module.exports = { contractRepo, config, by, until, killTree, drainApart };

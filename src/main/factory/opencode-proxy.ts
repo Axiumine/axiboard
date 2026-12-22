@@ -13,7 +13,13 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { listeningPort } from '../listening-port';
 
-type Forward = (url: string, init: { method: string; headers: Record<string, string>; body: Uint8Array<ArrayBuffer>; signal: AbortSignal }) => Promise<Response>;
+/** What of an answer goes back to the run. */
+interface Answer {
+  status: number;
+  headers: { get(name: string): string | null };
+  body: AsyncIterable<Uint8Array, unknown, unknown> | null;
+}
+type Forward = (url: string, init: { method: string; headers: Record<string, string>; body: Uint8Array<ArrayBuffer>; signal: AbortSignal }) => Promise<Answer>;
 
 /** The address a run is given, and the end of it. */
 interface KeyLease {
@@ -31,7 +37,7 @@ const MAX_BODY = 32 * 1024 * 1024;
 async function bodyOf(request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
   const chunks: Buffer[] = [];
   let size = 0;
-  const pieces: AsyncIterable<Buffer> = request;
+  const pieces: AsyncIterable<Buffer, unknown, unknown> = request;
   for await (const piece of pieces) {
     size += piece.length;
     if (size > MAX_BODY) throw new Error('The request is too big.');
@@ -83,7 +89,7 @@ async function pass(request: IncomingMessage, response: ServerResponse, to: { ke
   });
   response.writeHead(answer.status, Object.fromEntries(headers));
   if (answer.body === null) response.end();
-  else await pipeline(Readable.fromWeb(answer.body), response);
+  else await pipeline(Readable.from(answer.body), response);
 }
 
 /** A server for one run on `model`. `forward` is the app's fetch; the tests give their own. */

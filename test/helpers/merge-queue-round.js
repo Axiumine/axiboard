@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 const cp = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const { ownGitConfig, makeRepo, git, commit } = require('./merge-queue-repo');
-const paths = require('./paths');
+const { ownGitConfig, makeRepo, git, commit } = require('../../testing/merge-queue-repo');
+const paths = require('../../testing/paths');
 
 const load = name => require(paths.file(name));
 

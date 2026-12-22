@@ -33,6 +33,6 @@ export function startingFromTarget<S, R>(
     const { mode, startPoint, repoPath } = fieldsOf(spec);
     const open = mode === 'new' && !(typeof startPoint === 'string' && startPoint.trim());
     const ref = open ? await targetRef(store, git, projectId, repoPath) : null;
-    return create(projectId, ref === null ? spec : { ...spec, startPoint: ref } as S);
+    return create(projectId, ref === null || spec === undefined ? spec : { ...spec, startPoint: ref });
   };
 }

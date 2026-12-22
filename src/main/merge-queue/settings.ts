@@ -5,7 +5,7 @@
 // entries of its sessions whose outcome is not told yet, and `mergeQueueAutoFixer:<projectId>`, whether a fixer starts by
 // itself (off unless it is turned on). All go with the project.
 
-import { fieldsOf } from '../../common/unknown-values';
+import { fieldsOf, isList } from '../../common/unknown-values';
 
 export type Landing = 'direct' | 'integration' | 'approve';
 export type Strategy = 'merge' | 'cherry-pick';
@@ -80,7 +80,7 @@ export function saveSettings(store: SettingsStore, projectId: string, settings: 
 
 export function readCursor(store: SettingsStore, projectId: string): Cursor | null {
   const { at, seen } = fieldsOf(store.getSetting(CURSOR_KEY + projectId));
-  if (typeof at !== 'number' || !Array.isArray(seen)) return null;
+  if (typeof at !== 'number' || !isList(seen)) return null;
   return { at, seen: seen.filter((key): key is string => typeof key === 'string') };
 }
 

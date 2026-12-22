@@ -3,7 +3,7 @@
 // The merge queue's tools beside Axiboard's own: the control core with them, for the sessions they are for. A project
 // without the queue sees and gets nothing of this.
 
-import { fieldsOf, messageOf } from '../../common/unknown-values';
+import { fieldsOf, messageOf, present } from '../../common/unknown-values';
 import { readArguments } from '../session-control-tools';
 import type { CallOutcome, SessionControl } from '../session-control';
 import type { Tool } from '../tool-schema';
@@ -50,7 +50,7 @@ export function createQueueSessions(deps: QueueSessionDeps): QueueSessions {
     if (!place) return { ok: false, error: NOT_ON };
     const lander = await landerOf(deps, place, callerId);
     // Each tool of QUEUE_TOOLS has its function (test/merge-queue-tools.test.js).
-    const value = await (RUN.get(tool.name) as Run)(deps, lander, checked.values, signal);
+    const value = await present(RUN.get(tool.name), `function for ${tool.name}`)(deps, lander, checked.values, signal);
     return typeof value === 'string' ? { ok: true, text: value } : { ok: true, value };
   }
 

@@ -17,10 +17,13 @@ function ownGitConfig() {
 }
 
 // eslint-disable-next-line sonarjs/no-os-command-from-path -- the git of the computer the tests run on
-const git = (cwd, ...args) => cp.execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const git = (/** @type {string} */ cwd, /** @type {string[]} */ ...args) => cp.execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
-/** `files` are committed on main and pushed. */
-function makeRepo(files = { 'a.txt': 'one\n' }) {
+/** @typedef {Record<string, string>} Files each file's content, by its path */
+/** @typedef {{ base: string, origin: string, root: string }} Repo */
+
+/** `files` are committed on main and pushed. @returns {Repo} */
+function makeRepo(/** @type {Files} */ files = { 'a.txt': 'one\n' }) {
   const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mq-repo-')));
   const origin = path.join(base, 'origin.git');
   const root = path.join(base, 'repo');
@@ -32,7 +35,7 @@ function makeRepo(files = { 'a.txt': 'one\n' }) {
   return { base, origin, root };
 }
 
-function commit(cwd, files, message = 'work') {
+function commit(/** @type {string} */ cwd, /** @type {Files} */ files, message = 'work') {
   for (const [name, content] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(cwd, name)), { recursive: true });
     fs.writeFileSync(path.join(cwd, name), content);
@@ -42,25 +45,29 @@ function commit(cwd, files, message = 'work') {
   git(cwd, '-c', 'core.hooksPath=/dev/null', 'commit', '--quiet', '-m', message);
 }
 
-function worktree(repo, name) {
+function worktree(/** @type {Repo} */ repo, /** @type {string} */ name) {
   const folder = path.join(repo.base, name);
   git(repo.root, 'worktree', 'add', '--quiet', '-b', name, folder);
   return folder;
 }
 
+/** What `rows` holds of a setting. @returns {unknown} */
+const parsed = (/** @type {string | undefined} */ text) => (text === undefined ? null : JSON.parse(text));
+
 /** A settings table in memory. */
 function memoryStore() {
+  /** @type {Map<string, string>} */
   const rows = new Map();
   return {
     rows,
-    getSetting: key => (rows.has(key) ? JSON.parse(rows.get(key)) : null),
-    setSetting: (key, value) => { rows.set(key, JSON.stringify(value)); },
-    deleteSetting: key => { rows.delete(key); },
+    getSetting: (/** @type {string} */ key) => parsed(rows.get(key)),
+    setSetting: (/** @type {string} */ key, /** @type {unknown} */ value) => { rows.set(key, JSON.stringify(value)); },
+    deleteSetting: (/** @type {string} */ key) => { rows.delete(key); },
   };
 }
 
 /** What `git-mq hook install` does: writes its two shims, or refuses when a hook of the user is there. */
-const fakeProgram = (calls = []) => async (args, { cwd }) => {
+const fakeProgram = (/** @type {string[]} */ calls = []) => async (/** @type {string[]} */ args, /** @type {{ cwd: string }} */ { cwd }) => {
   calls.push(args.join(' '));
   const hooks = path.join(cwd, '.git', 'hooks');
   fs.mkdirSync(hooks, { recursive: true });

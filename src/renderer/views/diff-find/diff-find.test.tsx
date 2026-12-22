@@ -13,6 +13,8 @@ class FakeHighlight {
   constructor(...ranges: Range[]) { this.ranges = ranges; }
   add(range: Range): void { this.ranges.push(range); }
 }
+const BOX: DOMRect = { x: 0, y: 0, width: 1, height: 1, top: 0, right: 1, bottom: 1, left: 0, toJSON: () => '' };
+const rectsOf = (boxes: DOMRect[]): DOMRectList => Object.assign(boxes, { item: (at: number) => boxes[at] ?? null });
 const scrolled = vi.fn();
 const press = (target: Element, init: KeyboardEventInit = {}): boolean => {
   let free = true;
@@ -34,7 +36,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = scrolled;
   // jsdom lays nothing out: an element is on screen unless it says it is not.
   vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rects(this: Element) {
-    return (this.closest('.off') ? [] : [{}]) as unknown as DOMRectList;
+    return rectsOf(this.closest('.off') ? [] : [BOX]);
   });
 });
 afterEach(() => { document.body.innerHTML = ''; vi.useRealTimers(); vi.restoreAllMocks(); });

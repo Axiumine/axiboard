@@ -6,7 +6,7 @@
 import type { SessionChangeRow } from '../../common/ipc/session-changes-api';
 import type { UserUndo } from './change-control';
 import type { Change, ChangeLog, Values } from './change-log';
-import type { ProjectOp, SessionOp } from './change-tools';
+import type { SessionOp } from './change-tools';
 
 export interface ChangeViewDeps {
   log: () => ChangeLog;
@@ -20,9 +20,9 @@ export interface ChangeViewDeps {
 
 type Names = ChangeViewDeps['names'];
 
-const DONE_TO_A_SESSION: Record<SessionOp, string> = {
+const DONE_TO_A_SESSION: Record<string, string> = {
   rename: 'Renamed', archive: 'Archived', unarchive: 'Unarchived', star: 'Starred', unstar: 'Removed the star from', move: 'Moved',
-};
+} satisfies Record<SessionOp, string>;
 
 const projectName = (names: Names, id: string): string => names.project(id) ?? 'a deleted project';
 
@@ -39,38 +39,36 @@ const DONE_WITH_A_NAME: Record<string, string> = {
 };
 
 function described(names: Names, { op, targetId, targetProjectId, after }: Change): string {
-  const made = op as SessionOp | ProjectOp;
   const project = String(targetProjectId);
   if (Object.hasOwn(DONE_WITH_A_NAME, op)) return `${DONE_WITH_A_NAME[op]} “${[after.name].join('')}”`;
   if (op === 'create_project') return `Created the project ${projectName(names, project)}`;
   if (op === 'attach_folder') return `Attached folders to ${projectName(names, project)}`;
-  if (made === 'set') return names.project(targetId) ? `Changed the project ${names.project(targetId)}` : 'Changed a deleted project';
-  if (made === 'add_track') return `Added a track to ${projectName(names, project)}`;
-  if (made === 'set_track') return `Changed ${theTrack(names, project, targetId)} of ${projectName(names, project)}`;
-  return `${DONE_TO_A_SESSION[made]} the session “${names.session(targetId)}”`;
+  if (op === 'set') return names.project(targetId) ? `Changed the project ${names.project(targetId)}` : 'Changed a deleted project';
+  if (op === 'add_track') return `Added a track to ${projectName(names, project)}`;
+  if (op === 'set_track') return `Changed ${theTrack(names, project, targetId)} of ${projectName(names, project)}`;
+  return `${DONE_TO_A_SESSION[op]} the session “${names.session(targetId)}”`;
 }
 
 const yesNo = (value: unknown): string => (value ? 'yes' : 'no');
 
 /** One value of a change, by its key; the values it is with say which project a track is of. */
-const LINES = {
-  name: (_names: Names, value: unknown) => `Name: ${value === null ? 'its own title' : value as string}`,
+const LINES = new Map<string, (names: Names, value: unknown, values: Values) => string>(Object.entries({
+  name: (_names: Names, value: unknown) => `Name: ${typeof value === 'string' ? value : 'its own title'}`,
   archived: (_names: Names, value: unknown) => `Archived: ${yesNo(value)}`,
   enabled: (_names: Names, value: unknown) => `On: ${yesNo(value)}`,
   folders: (_names: Names, value: unknown) => `Folders: ${[value].flat().join(', ')}`,
   starred: (_names: Names, value: unknown) => `Starred: ${yesNo(value)}`,
-  status: (_names: Names, value: unknown) => `Status: ${value as string}`,
-  snoozedUntil: (_names: Names, value: unknown) => `Snoozed until: ${value as string}`,
+  status: (_names: Names, value: unknown) => `Status: ${String(value)}`,
+  snoozedUntil: (_names: Names, value: unknown) => `Snoozed until: ${String(value)}`,
   projectId: (names: Names, value: unknown) => `Project: ${typeof value === 'string' ? projectName(names, value) : 'none'}`,
   trackId: (names: Names, value: unknown, { projectId }: Values) => (typeof value === 'string'
     ? `Track: ${names.track(String(projectId), value) ?? 'a deleted track'}`
     : 'Track: none'),
-} satisfies Record<string, (names: Names, value: unknown, values: Values) => string>;
+}));
 
 /** A star's colour and place are kept for the undo only. */
 const lines = (names: Names, values: Values): string[] => Object.entries(values)
-  .filter(([key]) => key in LINES)
-  .map(([key, value]) => LINES[key as keyof typeof LINES](names, value, values));
+  .flatMap(([key, value]) => LINES.get(key)?.(names, value, values) ?? []);
 
 export function createChangeView({ log, names, undo }: ChangeViewDeps) {
   const rowOf = (change: Change): SessionChangeRow => ({

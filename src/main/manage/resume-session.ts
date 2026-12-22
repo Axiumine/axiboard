@@ -11,6 +11,7 @@ import { carryAnswers, startingPrompt } from '../session-control-worktree';
 import type { CachedSession, Cli, Project, SessionMeta } from '../session-control-types';
 import type { LimitSettings } from '../launch-limits';
 import type { createSquadLinks, LaunchLink } from './squad-link';
+import { isCli } from './update-schedules';
 
 const BOTH = 'Give "resume" or "forkFrom", not both.';
 const STARTING = 'That session is still starting.';
@@ -116,7 +117,7 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
   private cliOf(runtime: string | null | undefined, forks: boolean): Cli {
     const { isCliEnabled, cliNames, refuse } = this.deps;
     // A row from before the CLI was recorded is Claude's.
-    const cli = (runtime || 'claude') as Cli;
+    const cli: Cli = isCli(runtime) ? runtime : 'claude';
     if (forks && cli === 'opencode') refuse(NO_FORK);
     if (!isCliEnabled(cli)) refuse(`${cliNames[cli]} is turned off in Axiboard's settings.`);
     return cli;

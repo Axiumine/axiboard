@@ -392,8 +392,9 @@ describe('showSession around the page', () => {
     ov.overviewAdopt('S2-0000');
     ov.closeSessionOverview('page');
     show('S2-0000');
+    expect(mocks.setActiveSession).toHaveBeenLastCalledWith('S2-0000');
     show('S8-0000');
-    expect(mocks.setActiveSession.mock.calls.slice(-2)).toEqual([['S2-0000'], ['S8-0000']]);
+    expect(mocks.setActiveSession).toHaveBeenLastCalledWith('S8-0000');
     expect(original).not.toHaveBeenCalled();
     expect(mocks.helpers.rememberProjectSession).not.toHaveBeenCalled();
     // Asked for again, it is a session picked from the list: the page does not take it.

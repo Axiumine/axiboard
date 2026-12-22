@@ -5,6 +5,6 @@ const { createGitMqEngine } = require('../src/main/merge-queue/git-mq-engine');
 const { createRunner } = require('../src/main/merge-queue/git-mq-program');
 const { createNativeEngine } = require('../src/main/merge-queue/native/native-engine');
 
-const createEngine = name => (name === 'native' ? createNativeEngine() : createGitMqEngine({ run: createRunner({ graceMs: 500 }) }));
+const createEngine = (/** @type {string} */ name) => (name === 'native' ? createNativeEngine() : createGitMqEngine({ run: createRunner({ graceMs: 500 }) }));
 
 module.exports = { createEngine };

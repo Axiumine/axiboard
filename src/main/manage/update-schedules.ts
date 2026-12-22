@@ -63,7 +63,7 @@ function given<T extends object>(from: T, keys: readonly (keyof T)[]): Partial<T
 }
 
 type Cli = 'claude' | 'codex' | 'opencode';
-const isCli = (value: unknown): value is Cli => value === 'claude' || value === 'codex' || value === 'opencode';
+export const isCli = (value: unknown): value is Cli => value === 'claude' || value === 'codex' || value === 'opencode';
 const isSaved = (value: unknown): value is ScheduleInfo => typeof fieldsOf(value).id === 'string';
 
 class UpdateSchedules {

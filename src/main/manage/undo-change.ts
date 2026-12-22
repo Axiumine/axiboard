@@ -5,7 +5,7 @@
 // agent, only where it may still make changes.
 
 import type { Change, ChangeLog, Values } from './change-log';
-import type { SessionOp } from './change-tools';
+import { isSessionOp, type SessionOp } from './change-tools';
 import { refusedBy } from './channel-answer';
 import type { ManageSources } from './manage-types';
 import type { ProjectChanges, Target } from './project-changes';
@@ -59,15 +59,14 @@ export class UndoChange {
     if (byUser) return null;
     if (targetType !== 'session') return scope.mayLookInto(callerId, targetProjectId) ? null : NOT_YOUR_PROJECT;
     // A move is also taken back when it returns the session to a project of the caller's.
-    if (op === 'move' && scope.mayLookInto(callerId, before.projectId as string | null)) return null;
+    if (op === 'move' && scope.mayLookInto(callerId, typeof before.projectId === 'string' ? before.projectId : null)) return null;
     return sessions.outOfReach(callerId, targetId);
   }
 
   private async ofSession(callerId: string, { targetId, op, before, after }: Change): Promise<{ error: string } | null> {
     const { sessions } = this.deps;
-    const made = op as SessionOp;
-    if (!holds(sessions.valuesOf(targetId, made), after)) return { error: CHANGED };
-    const result = await sessions.set(callerId, targetId, OPPOSITE[made] ?? made, before);
+    if (!isSessionOp(op) || !holds(sessions.valuesOf(targetId, op), after)) return { error: CHANGED };
+    const result = await sessions.set(callerId, targetId, OPPOSITE[op] ?? op, before);
     return 'error' in result ? result : null;
   }
 

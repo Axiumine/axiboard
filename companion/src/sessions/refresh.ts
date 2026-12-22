@@ -32,6 +32,6 @@ export const listRefresh = atMostEvery({
     void queryClient.invalidateQueries({ queryKey: ['worktrees'] });
   },
   restMs: LISTS_REST_MS,
-  timers: { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>) },
+  timers: { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (timer) => clearTimeout(timer) },
   onError: (err) => console.error('Could not read the lists again:', err),
 });

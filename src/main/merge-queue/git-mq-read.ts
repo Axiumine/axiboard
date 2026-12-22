@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // git-mq's JSON as Axiboard's types. Its format is version 0.1: unknown fields are left out, missing ones are empty.
 
-import { fieldsOf } from '../../common/unknown-values';
+import { fieldsOf, isList } from '../../common/unknown-values';
 import type {
   ActiveBatch, BisectionNode, DrainResult, EntryState, QueueEntry, QueueEvent, QueueStatus, RejectReason, Submission,
 } from './engine';
@@ -50,7 +50,7 @@ export function readEntry(value: unknown): QueueEntry | null {
 
 function readBisection(value: unknown, depth = 0): BisectionNode | null {
   const node = fieldsOf(value);
-  if (!Array.isArray(node.items) || depth > 16) return null;
+  if (!isList(node.items) || depth > 16) return null;
   const children = listOf(node.children).map(child => readBisection(child, depth + 1)).filter(child => child !== null);
   return { entries: textsOf(node.items), outcome: lookUp(OUTCOMES, node.outcome, 'other'), children };
 }

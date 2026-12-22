@@ -4,7 +4,7 @@
 // the log, under the session that asked for it.
 
 import type { UndoAnswer } from '../../common/ipc/session-changes-api';
-import { messageIn } from '../../common/unknown-values';
+import { fieldsOf, messageIn } from '../../common/unknown-values';
 import type { Caller } from '../session-control-read';
 import type { Project } from '../session-control-types';
 import type { NewChange } from './change-log';
@@ -40,7 +40,10 @@ const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowe
 type MadeChange = Omit<NewChange, 'sessionId' | 'projectId'>;
 
 /** Null counts as left out, as it does for a tool's own arguments. */
-const given = (change: SessionChange): SessionChange => Object.fromEntries(Object.entries(change).filter(([, value]) => value !== null)) as unknown as SessionChange;
+function given(change: SessionChange): SessionChange;
+function given(change: object): object {
+  return Object.fromEntries(Object.entries(fieldsOf(change)).filter(([, value]) => value !== null));
+}
 
 class ChangeControl {
   private readonly deps: ChangeControlDeps;
@@ -175,7 +178,7 @@ export function createChangeControl(deps: ChangeControlDeps) {
   deps.app.offerUndo?.(userUndo(deps));
   return {
     update_sessions: async (caller: Caller, { changes }: { changes: SessionChange[] }) => {
-      const results = [];
+      const results: Awaited<ReturnType<ChangeControl['changeSession']>>[] = [];
       for (const change of changes) results.push(await control.changeSession(caller.id, change));
       return { results };
     },

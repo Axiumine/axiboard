@@ -7,7 +7,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { codeOf, fieldsOf } from '../../../common/unknown-values';
+import { codeOf, fieldsOf, isList } from '../../../common/unknown-values';
 import { QueueError } from '../engine';
 import type { ActiveBatch, QueueEntry, QueueEvent, SubmitRequest } from '../engine';
 import { lock } from './lock';
@@ -65,11 +65,15 @@ function readText(file: string): string | null {
   }
 }
 
+function isState(value: unknown): value is State {
+  const { version, entries } = fieldsOf(value);
+  return version === 1 && isList(entries);
+}
+
 function parseState(text: string): State {
   try {
     const value: unknown = JSON.parse(text);
-    const { version, entries } = fieldsOf(value);
-    if (version === 1 && Array.isArray(entries)) return value as State;
+    if (isState(value)) return value;
   } catch {
     // Said below.
   }

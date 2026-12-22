@@ -368,6 +368,11 @@ async function freshPreflight(ctx: EngineCtx, projectId: string, folder: string)
 /** Removes the worktree of a job and its branch; a failure is logged. */
 async function removeTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   const { worktree, branch } = job;
+  // The job ended: the conversation kept for its builder goes, with or without a worktree.
+  await guard(ctx, `forget the builder of ${job.id}`, () => {
+    ctx.deps.files.forgetSession(job.projectId, job.id);
+    return Promise.resolve();
+  });
   if (worktree === undefined || branch === undefined) return;
   await guard(ctx, `remove ${worktree}`, async () => {
     const { branchError } = await ctx.deps.gitOps.removeWorktree(job.folder, worktree, { deleteBranch: branch });

@@ -73,6 +73,7 @@ function memoryFiles(/** @type {Map<string, string>} */ store) {
     write: (p, j, n, t) => { store.set(key(p, j, n), t); },
     read: (p, j, n) => store.get(key(p, j, n)) ?? null,
     list: (p, j) => [...store.keys()].filter(k => k.startsWith(`${p}/${j}/`)).map(k => k.slice(`${p}/${j}/`.length)).sort(),
+    forgetSession: () => {},
   };
 }
 

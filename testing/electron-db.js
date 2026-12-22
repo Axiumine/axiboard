@@ -28,7 +28,10 @@ async function underElectron(script) {
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: path.join(dir, 'data'), HOME: home, USERPROFILE: home, CODEX_HOME: path.join(home, '.codex'), XDG_DATA_HOME: path.join(home, '.local', 'share') };
   for (const name of ['CLAUDE_CONFIG_DIR', 'OPENCODE_DB']) delete env[name];
   try {
-    const child = spawn(/** @type {any} */ (require('electron')), ['-e', `
+    /** @type {unknown} */
+    const electron = require('electron'); // outside Electron, the path of its program
+    if (typeof electron !== 'string') throw new TypeError('this runs outside Electron');
+    const child = spawn(electron, ['-e', `
       const assert = require('node:assert/strict');
       const fs = require('node:fs');
       const path = require('node:path');
@@ -43,7 +46,8 @@ async function underElectron(script) {
       })().catch(err => { console.error(err); process.exit(1); });
     `], { cwd: path.join(__dirname, '..'), env });
     let out = '';
-    for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { out += chunk; });
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', (/** @type {Buffer} */ chunk) => { out += chunk; });
+    /** @type {number | null} */
     const status = await new Promise((resolve) => { child.on('close', resolve); });
     assert.equal(status, 0, out);
     assert.match(out, /ALL ASSERTIONS RAN/);

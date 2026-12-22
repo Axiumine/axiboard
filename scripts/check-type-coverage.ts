@@ -58,14 +58,16 @@ async function measureAll(root: string): Promise<Record<string, number>> {
   return Object.fromEntries(entries);
 }
 
+function isFloors(value: unknown): value is Record<string, number> {
+  return typeof value === 'object' && value !== null && Object.values(value).every((v: unknown) => typeof v === 'number');
+}
+
 function loadFloors(path: string): Record<string, number> {
   if (!existsSync(path)) return {};
   const data = JSON.parse(readFileSync(path, 'utf8')) as { floors?: unknown };
   const floors = data.floors;
-  const valid =
-    typeof floors === 'object' && floors !== null && Object.values(floors).every((v) => typeof v === 'number');
-  if (!valid) throw new Error(`${BASELINE_NAME} is not a valid type-coverage baseline`);
-  return { ...(floors as Record<string, number>) };
+  if (!isFloors(floors)) throw new Error(`${BASELINE_NAME} is not a valid type-coverage baseline`);
+  return { ...floors };
 }
 
 function writeFloors(path: string, floors: Floors): void {

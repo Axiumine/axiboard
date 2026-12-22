@@ -10,24 +10,27 @@ const fs = require('fs');
 const path = require('path');
 const h = require('./boot');
 
+/** @returns {import('../../src/main/main-types').DbModule} */
 const db = () => require(h.src('db.ts'));
+/** @type {{ rows: Map<string, object>, meta: Map<string, object>, wsl: boolean, scanned: { env?: NodeJS.ProcessEnv }[], located: unknown[][], loginPath: string }} */
 const state = { rows: new Map(), meta: new Map(), wsl: false, scanned: [], located: [], loginPath: '/usr/local/bin:/usr/bin' };
 const stubs = {
-  'db.getCachedSessionInfo': (id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
-  'db.getMeta': (id) => state.meta.get(id) ?? h.real('db').getMeta(id),
+  'db.getCachedSessionInfo': (/** @type {string} */ id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
+  'db.getMeta': (/** @type {string} */ id) => state.meta.get(id) ?? h.real('db').getMeta(id),
   'shell-profiles.isWslShell': () => state.wsl,
-  'claude-local-commands.scanClaudeLocal': (options) => { state.scanned.push(options); return []; },
-  'session-version.versionsFor': ({ cli }) => ({ installed: `${cli}-installed`, session: `${cli}-session` }),
-  'lsp/locate.locateServer': (server, context) => { state.located.push([server, context]); return null; },
+  'claude-local-commands.scanClaudeLocal': (/** @type {{ env?: NodeJS.ProcessEnv }} */ options) => { state.scanned.push(options); return []; },
+  'session-version.versionsFor': (/** @type {{ cli: string }} */ { cli }) => ({ installed: `${cli}-installed`, session: `${cli}-session` }),
+  'lsp/locate.locateServer': (/** @type {unknown} */ server, /** @type {unknown} */ context) => { state.located.push([server, context]); return null; },
   'lsp/locate.loginPath': async () => state.loginPath,
-  'lsp/locate.serverPath': ({ login }) => `/servers:${login}`,
+  'lsp/locate.serverPath': (/** @type {{ login: string }} */ { login }) => `/servers:${login}`,
 };
-const fresh = (extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra } });
-const setGlobal = (value) => db().setSetting('global', value);
+const fresh = (/** @type {Record<string, unknown>} */ extra = {}) => h.bootMain({ before: () => db().setSetting('global', {}), stubs: { ...stubs, ...extra } });
+const setGlobal = (/** @type {object} */ value) => db().setSetting('global', value);
 
 test('the language servers follow the switch, the data folder and the window that owns them', async () => {
   const ctx = await fresh();
-  const projectServers = ctx.first('createProjectServers').args[0];
+  /** @type {{ locate(server: { id: string }): unknown }} */
+  const projectServers = h.having(ctx.first('createProjectServers').args[0], 'locate');
   const dataDir = path.join(ctx.electron.app.getPath('userData'), 'lsp');
   projectServers.locate({ id: 'ts' });
   assert.deepEqual(state.located.at(-1), [{ id: 'ts' }, { root: '', dataDir }]);
@@ -35,9 +38,10 @@ test('the language servers follow the switch, the data folder and the window tha
   fs.rmSync(dataDir, { recursive: true });
   fs.writeFileSync(dataDir, 'in the way');
   projectServers.locate({ id: 'py' });
-  assert.equal(state.located.at(-1)[1].dataDir, dataDir);
+  assert.equal(h.record(h.last(state.located)[1]).dataDir, dataDir);
   fs.rmSync(dataDir);
-  const manager = ctx.first('createLspManager').args[0];
+  /** @type {{ isOn(): boolean; locate(server: { id: string }, context: { root: string; dataDir: string }): unknown; env(): unknown; dataDir: string }} */
+  const manager = h.having(ctx.first('createLspManager').args[0], 'isOn', 'locate', 'env', 'dataDir');
   assert.equal(manager.isOn(), true);
   setGlobal({ languageServers: false });
   assert.equal(manager.isOn(), false);
@@ -45,15 +49,16 @@ test('the language servers follow the switch, the data folder and the window tha
   manager.locate({ id: 'go' }, { root: '/p', dataDir: '/d' });
   assert.deepEqual(state.located.at(-1), [{ id: 'go' }, { root: '/p', dataDir: '/d' }]);
   const env = await manager.env();
-  assert.equal(env.PATH, `/servers:${state.loginPath}`);
+  assert.equal(h.record(env).PATH, `/servers:${state.loginPath}`);
   assert.equal(manager.dataDir, dataDir);
 });
 
 test('a language server message goes to the window that owns the server, if it is still there', async () => {
   const ctx = await fresh();
-  const manager = ctx.first('createLspManager').args[0];
+  const manager = h.having(ctx.first('createLspManager').args[0], 'send');
+  /** @type {unknown[][]} */
   const sent = [];
-  const target = { id: 41, destroyed: false, isDestroyed() { return this.destroyed; }, send: (...args) => sent.push(args) };
+  const target = { id: 41, destroyed: false, isDestroyed() { return this.destroyed; }, send: (/** @type {unknown[]} */ ...args) => sent.push(args) };
   ctx.allContents.push(target);
   manager.send(41, 'lsp-message', { a: 1 });
   target.destroyed = true;
@@ -65,9 +70,11 @@ test('a language server message goes to the window that owns the server, if it i
 
 test('a window that asked for a language server is watched once, and its servers close with it', async () => {
   const ctx = await fresh();
+  /** @type {{ watchLspOwner(sender: { id: number } | null | undefined): void; lspManager: object }} */
   const { watchLspOwner, lspManager } = ctx.first('register', 'ipc/lsp').args[2]();
+  /** @type {number[]} */
   const closed = [];
-  lspManager.closeOwner = async (id) => { closed.push(id); };
+  Object.assign(lspManager, { closeOwner: async (/** @type {number} */ id) => { closed.push(id); } });
   watchLspOwner(null);
   watchLspOwner(undefined);
   const { EventEmitter } = require('events');
@@ -85,8 +92,11 @@ test('a folder that joins a project turns its language servers on, unless they a
   const ctx = await fresh({ 'knowledge.folderChanged': () => {} });
   const handlers = ctx.recorded('onFolderChange', 'projects').map((call) => call.args[0]);
   assert.equal(handlers.length, 2);
+  /** @type {import('./types').Loose<[{ change: string; projectId: string; folder?: { path?: string } }]>} */
   const lsp = handlers[1];
+  /** @type {unknown[][]} */
   const detected = [];
+  /** @type {{ ensureDetected(id: string, folders?: string[]): Promise<unknown> }} */
   const servers = ctx.first('createProjectServers').result;
   servers.ensureDetected = async (id, folders) => { detected.push([id, folders]); };
   lsp({ change: 'detached', projectId: 'p', folder: { path: '/a' } });
@@ -106,8 +116,10 @@ test('a folder that joins a project turns its language servers on, unless they a
 });
 
 test('the code graph is refreshed when the git graph says a repository changed', async () => {
+  /** @type {string[]} */
   const refreshed = [];
-  const ctx = await fresh({ 'knowledge.scheduleRefresh': (dir) => { refreshed.push(dir); } });
+  const ctx = await fresh({ 'knowledge.scheduleRefresh': (/** @type {string} */ dir) => { refreshed.push(dir); } });
+  /** @type {typeof import('../../src/main/broadcast')} */
   const { emit } = require(h.src('broadcast.ts'));
   emit('git-graph-repo-changed', '/repo');
   emit('git-graph-repo-changed', 42);
@@ -118,11 +130,18 @@ test('the code graph is refreshed when the git graph says a repository changed',
 
 test('switching the language servers off stops them and tells every open window', async () => {
   const ctx = await fresh();
-  const { onLanguageServers } = ctx.first('createSettingsPatcher').args[0];
+  /** @type {{ onLanguageServers(enabled: unknown): unknown }} */
+  const { onLanguageServers } = h.having(ctx.first('createSettingsPatcher').args[0], 'onLanguageServers');
+  /** @type {boolean[]} */
   const stopped = [];
   ctx.first('createLspManager').result.stopAll = async () => { stopped.push(true); };
-  const live = { id: 1, isDestroyed: () => false, sent: [], send(...args) { this.sent.push(args); } };
-  const dead = { id: 2, isDestroyed: () => true, sent: [], send(...args) { this.sent.push(args); } };
+  const contents = (/** @type {number} */ id, /** @type {boolean} */ destroyed) => {
+    /** @type {unknown[][]} */
+    const sent = [];
+    return { id, isDestroyed: () => destroyed, sent, send: (/** @type {unknown[]} */ ...args) => { sent.push(args); } };
+  };
+  const live = contents(1, false);
+  const dead = contents(2, true);
   ctx.allContents.push(live, dead);
   await onLanguageServers(false);
   await onLanguageServers(1);
@@ -165,14 +184,14 @@ test('a harness switched on or off restarts the watchers and tells the windows',
   assert.ok(!ctx.logCalls.some(([level, tag]) => level === 'error' && tag === '[harness-toggle]'));
   const failing = await fresh({ 'session-cache.reconcileCacheFromFilesystem': () => { throw new Error('disk gone'); } });
   failing.first('createSettingsPatcher').args[0].onHarnessesChanged();
-  assert.deepEqual(failing.logCalls.find(([, tag]) => tag === '[harness-toggle]').slice(0, 3), ['error', '[harness-toggle]', 'disk gone']);
+  assert.deepEqual(h.need(failing.logCalls.find(([, tag]) => tag === '[harness-toggle]')).slice(0, 3), ['error', '[harness-toggle]', 'disk gone']);
 });
 
 test('a harness is enabled unless the global settings disable it', async () => {
   const ctx = await fresh();
-  const settings = { ...ctx.first('register', 'ipc/settings').args[1] };
   const { harnessEnabled } = ctx.first('register', 'ipc/app').args[1];
-  settings.harnessEnabled = harnessEnabled;
+  /** @type {{ disabledHarnessIds(): Set<string>; harnessEnabled(harness: string | null | undefined): boolean }} */
+  const settings = { ...ctx.first('register', 'ipc/settings').args[1], harnessEnabled };
   assert.equal(settings.disabledHarnessIds().size, 0);
   assert.equal(settings.harnessEnabled('codex'), true);
   setGlobal({ disabledHarnesses: ['codex', 'claude'] });
@@ -196,21 +215,24 @@ test('the settings in force for a folder are the defaults, the global ones and t
   const defaults = effectiveSettings(null);
   setGlobal({ shellProfile: 'bash' });
   db().setSetting('project:/work/a', { shellProfile: 'fish' });
-  assert.equal(effectiveSettings('/work/other').shellProfile, 'bash');
-  assert.equal(effectiveSettings('/work/a').shellProfile, 'fish');
-  assert.notEqual(defaults.shellProfile, undefined);
+  assert.equal(h.record(effectiveSettings('/work/other')).shellProfile, 'bash');
+  assert.equal(h.record(effectiveSettings('/work/a')).shellProfile, 'fish');
+  assert.notEqual(h.record(defaults).shellProfile, undefined);
+  /** @type {import('./types').Loose<[string | null], string | null>} */
   const profileOf = ctx.first('register', 'app/open-terminal').args[1]().effectiveShellProfileId;
   assert.equal(profileOf('/work/a'), 'fish');
   assert.equal(profileOf('/work/other'), 'bash');
   assert.equal(profileOf(null), 'bash');
   setGlobal({ shellProfile: null });
-  assert.equal(profileOf('/work/other'), ctx.first('register', 'app/open-terminal').args[1]().effectiveShellProfileId(null));
+  /** @type {{ effectiveShellProfileId(projectPath: string | null): string | null }} */
+  const again = ctx.first('register', 'app/open-terminal').args[1]();
+  assert.equal(profileOf('/work/other'), again.effectiveShellProfileId(null));
   db().setSetting('project:/work/a', { shellProfile: null });
   assert.equal(profileOf('/work/a'), profileOf(null));
   db().deleteSetting('project:/work/a');
-  const tasks = ctx.first('createTaskManager').args[0];
+  const tasks = h.having(ctx.first('createTaskManager').args[0], 'getShellProfile', 'resolveWorktreeParent');
   setGlobal({ shellProfile: 'bash' });
-  assert.equal(tasks.getShellProfile('/work/other').id, 'bash');
+  assert.equal(h.record(tasks.getShellProfile('/work/other')).id, 'bash');
   assert.deepEqual(tasks.resolveWorktreeParent('/not/a/worktree'), null);
   assert.equal(tasks.baseEnv, ctx.first('register', 'ipc/app').args[1].cleanPtyEnv);
   setGlobal({});
@@ -218,19 +240,23 @@ test('the settings in force for a folder are the defaults, the global ones and t
 
 test('the command catalog reads the user commands of the right Claude account, and the docs of the CLI installed', async () => {
   const ctx = await fresh();
-  const catalog = ctx.first('createCommandCatalog').args[0];
-  catalog.localScanners.claude({ cwd: '/w', addDirs: ['/x'] });
+  /** @type {{ localScanners: { claude?(context: { cwd: string; addDirs?: string[]; configDir?: string | null }): unknown }; versionsFor?: unknown; refreshed?(harness: string): unknown }} */
+  const catalog = h.having(h.need(ctx.first('createCommandCatalog').args[0]), 'localScanners');
+  const scanners = h.having(catalog.localScanners, 'claude');
+  scanners.claude({ cwd: '/w', addDirs: ['/x'] });
   assert.deepEqual(state.scanned.at(-1), { cwd: '/w', addDirs: ['/x'] });
-  catalog.localScanners.claude({ cwd: '/w', configDir: '/cfg' });
-  assert.equal(state.scanned.at(-1).env.CLAUDE_CONFIG_DIR, '/cfg');
-  catalog.localScanners.claude({ cwd: '/w', configDir: null });
-  assert.equal(state.scanned.at(-1).env.CLAUDE_CONFIG_DIR, undefined);
-  assert.equal('CLAUDE_CONFIG_DIR' in state.scanned.at(-1).env, true);
+  scanners.claude({ cwd: '/w', configDir: '/cfg' });
+  const scannedEnv = () => h.need(h.last(state.scanned).env);
+  assert.equal(scannedEnv().CLAUDE_CONFIG_DIR, '/cfg');
+  scanners.claude({ cwd: '/w', configDir: null });
+  assert.equal(scannedEnv().CLAUDE_CONFIG_DIR, undefined);
+  assert.equal('CLAUDE_CONFIG_DIR' in scannedEnv(), true);
   assert.equal(catalog.versionsFor, stubs['session-version.versionsFor']);
-  assert.equal(catalog.refreshed('claude'), null);
-  const docs = ctx.first('createDocsRefresher').args[0];
+  assert.equal(h.need(catalog.refreshed)('claude'), null);
+  /** @type {{ versionOf(harness: string): string | null | undefined; fetchImpl(url: string, init: object): Promise<unknown>; packed(harness: string): unknown }} */
+  const docs = h.having(h.need(ctx.first('createDocsRefresher').args[0]), 'versionOf', 'fetchImpl', 'packed');
   assert.equal(docs.versionOf('codex'), 'codex-installed');
-  assert.equal((await docs.fetchImpl('https://example.test/x', { method: 'GET' })).url, 'https://example.test/x');
+  assert.equal(h.record(await docs.fetchImpl('https://example.test/x', { method: 'GET' })).url, 'https://example.test/x');
   assert.equal(docs.packed('claude'), ctx.first('createCommandCatalog').result.packed('claude'));
   ctx.stubs['session-version.versionsFor'] = () => ({});
   assert.equal(docs.versionOf('codex'), null);

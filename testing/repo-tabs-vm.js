@@ -35,7 +35,8 @@ const BODYLESS_DOCUMENT = {
  * @param {unknown} value
  */
 function override(name, value) {
-  const g = /** @type {any} */ (globalThis);
+  /** @type {Record<string, unknown>} */
+  const g = globalThis;
   const own = Object.getOwnPropertyDescriptor(g, name);
   Object.defineProperty(g, name, { value, configurable: true, writable: true, enumerable: true });
   return () => {
@@ -47,19 +48,22 @@ function override(name, value) {
 /**
  * Assigns the repository tabs helpers into `context`, each run against the
  * context's document. Call it where git-repo-tabs.js used to be loaded.
- * @param {any} context a vm context, a jsdom window, or globalThis
- * @param {any} [tabs] the module, when the caller loads it (vitest gives each page a fresh one)
- * @returns {Record<string, Function>} the wrapped functions
+ * @param {import('./vm').VmContext} context a vm context, a jsdom window, or globalThis
+ * @param {import('./vm').RepoTabsModule} [tabs] the module, when the caller loads it (vitest gives each page a fresh one)
+ * @returns {Record<string, import('./vm').Fn>} the wrapped functions
  */
 function installRepoTabs(context, tabs = require(srcPaths.file('src/renderer/views/worktrees/repo-tabs.ts'))) {
-  /** @type {Record<string, Function>} */
+  /** @type {Record<string, import('./vm').Fn>} */
   const wrapped = {};
+  /** @returns {value is { createElement: unknown }} */
+  const isDoc = (/** @type {unknown} */ value) => !!value && typeof value === 'object' && 'createElement' in value;
   for (const name of NAMES) {
     const fn = tabs[name];
+    if (!fn) throw new TypeError(`repo-tabs has no ${name}`);
     wrapped[name] = function (/** @type {unknown[]} */ ...args) {
       // Defined, not assigned: under vitest's jsdom, document is a getter.
       const doc = context.document;
-      const restoreDocument = override('document', doc && typeof doc.createElement === 'function' ? doc : BODYLESS_DOCUMENT);
+      const restoreDocument = override('document', isDoc(doc) && typeof doc.createElement === 'function' ? doc : BODYLESS_DOCUMENT);
       try {
         return fn(...args);
       } finally {

@@ -51,9 +51,10 @@ export async function resolve(specifier, context, next) {
 `;
 
 /**
+ * @typedef {{ file: string, text: string | null, bytes: number, head: number[], utf8: string | null }} Write
  * @typedef {{ script: string, args?: string[], preload?: string, stubs?: Record<string, string>, writes?: boolean, env?: Record<string, string | undefined>, cwd?: string, input?: string, nodeArgs?: string[], electron?: boolean }} RunOptions
  * @param {RunOptions} options
- * @returns {{ status: number | null, stdout: string, stderr: string, writes: { file: string, text: string | null, bytes: number, head: number[], utf8: string | null }[] }}
+ * @returns {{ status: number | null, stdout: string, stderr: string, writes: Write[] }}
  */
 function runScript({ script, args = [], preload = '', stubs = {}, writes = true, env = {}, cwd = undefined, input = undefined, nodeArgs = [], electron = false }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'script-runner-'));
@@ -81,6 +82,7 @@ function runScript({ script, args = [], preload = '', stubs = {}, writes = true,
       input,
       env: { ...process.env, ...(electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}), SCRIPT_RUNNER_WRITES: log, SCRIPT_RUNNER_STUBS: JSON.stringify(stubUrls), ...env },
     });
+    /** @type {Write[]} */
     const made = fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
     return { status: run.status, stdout: run.stdout, stderr: run.stderr, writes: made };
   } finally {

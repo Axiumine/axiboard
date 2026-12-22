@@ -52,7 +52,7 @@ function byCodePoint(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
-function countBy(keys: Iterable<string>): Record<string, number> {
+function countBy(keys: Iterable<string, unknown, unknown>): Record<string, number> {
   const counts = new Map<string, number>();
   for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
   return Object.fromEntries(counts);
@@ -60,7 +60,7 @@ function countBy(keys: Iterable<string>): Record<string, number> {
 
 function isCounts(value: unknown): value is Record<string, number> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  return Object.values(value).every((count) => Number.isInteger(count) && Number(count) > 0);
+  return Object.values(value).every((count: unknown) => Number.isInteger(count) && Number(count) > 0);
 }
 
 /** The counts of a baseline file; `{}` when it is missing. Throws when it is not a baseline. */

@@ -9,7 +9,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const electronBin = require('electron');
+// Required outside Electron, the module is the path of its program.
+const electronBin = String(require('electron'));
 
 /**
  * The environment of the child: the one of the test run, without what makes it a
@@ -17,6 +18,7 @@ const electronBin = require('electron');
  * this run) and without the TypeScript loader (boot.js compiles the sources itself).
  */
 function childEnv() {
+  /** @type {NodeJS.ProcessEnv} */
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
   for (const name of ['NODE_TEST_CONTEXT', 'NODE_OPTIONS', 'TSX_TSCONFIG_PATH']) delete env[name];
   return env;
@@ -31,8 +33,9 @@ const OWN = /\/src\/main\/main\.ts$/;
  * modules it loads have other code at the same path than the one the rest of the run measures: merged by path, the two
  * would spoil each other's figures.
  */
-function keepMainCoverage(from, into) {
+function keepMainCoverage(/** @type {string} */ from, /** @type {string} */ into) {
   for (const name of fs.readdirSync(from)) {
+    /** @type {{ result: { url: string }[]; 'source-map-cache'?: Record<string, unknown> }} */
     const report = JSON.parse(fs.readFileSync(path.join(from, name), 'utf8'));
     const result = report.result.filter((script) => OWN.test(script.url));
     const cache = Object.fromEntries(Object.entries(report['source-map-cache'] ?? {}).filter(([url]) => OWN.test(url)));

@@ -30,7 +30,13 @@ const BODYLESS_DOCUMENT = {
   },
 };
 
-/** @param {any} context a vm context */
+/** @typedef {import('./vm').Fn} Fn */
+/** @typedef {import('./vm').VmContext} VmContext */
+
+/** @returns {value is Fn} */
+const isFn = (/** @type {unknown} */ value) => typeof value === 'function';
+
+/** @param {VmContext} context a vm context */
 function windowOf(context) {
   const own = context.window || {};
   return new Proxy(own, {
@@ -61,9 +67,10 @@ const SEAM_CALLS = [
 /**
  * Points the freshly loaded modules' seams (views/pull-requests/page-deps.ts) at what the context
  * defines: its PICONS and the page functions it stubs; what it lacks is a page without it.
- * @param {any} context
+ * @param {VmContext} context
  */
 function pointPage(context) {
+  /** @type {import('./vm').PrPageDepsModule} */
   const deps = require(`${DIR}/page-deps.ts`);
   const seam = deps.pageDeps;
   const has = deps.pageHas;
@@ -71,7 +78,11 @@ function pointPage(context) {
   for (const name of SEAM_CALLS) {
     // The context's own function when it has one at call time (a test may set it after the load), else the module's.
     const real = seam[name];
-    seam[name] = (/** @type {unknown[]} */ ...args) => (typeof context[name] === 'function' ? context[name](...args) : real(...args));
+    if (!real) throw new TypeError(`page-deps has no ${name}`);
+    seam[name] = (/** @type {unknown[]} */ ...args) => {
+      const own = context[name];
+      return isFn(own) ? own.apply(context, args) : real(...args);
+    };
   }
   has.gitGraph = typeof context.gitGraphRepoList === 'function';
   has.openActionsRun = typeof context.openActionsRun === 'function';
@@ -83,8 +94,8 @@ function pointPage(context) {
 
 /**
  * Loads fresh Pull Requests modules for `context` and assigns their exports onto it.
- * @param {any} context a vm context with the page globals the view reads
- * @returns {any} the context
+ * @param {VmContext} context a vm context with the page globals the view reads
+ * @returns {VmContext} the context
  */
 function loadPullRequests(context) {
   define('window', windowOf(context));
@@ -93,13 +104,16 @@ function loadPullRequests(context) {
   define('PICONS', context.PICONS);
   forget();
   for (const file of MODULES) {
+    /** @type {Record<string, unknown>} */
     const mod = require(`${DIR}/${file}`);
     for (const [name, value] of Object.entries(mod)) if (!(name in context) || name.startsWith('pr') || name.startsWith('PR_')) context[name] = value;
   }
   pointPage(context);
   // The *Html builders the legacy view wrote as strings: the production components drawn as static markup.
   for (const helper of ['pull-requests-detail-html.tsx', 'pull-requests-list-html.tsx']) {
-    for (const [name, value] of Object.entries(require(`./${helper}`))) context[name] = value;
+    /** @type {Record<string, unknown>} */
+    const builders = require(`./${helper}`);
+    for (const [name, value] of Object.entries(builders)) context[name] = value;
   }
   return context;
 }
@@ -116,7 +130,8 @@ const HELPERS = ['prTabState', 'prSavedRemote', 'prSaveRemote', 'prRelative', 'p
  * @param {unknown} value
  */
 function override(name, value) {
-  const g = /** @type {any} */ (globalThis);
+  /** @type {Record<string, unknown>} */
+  const g = globalThis;
   const own = Object.getOwnPropertyDescriptor(g, name);
   define(name, value);
   return () => {
@@ -129,13 +144,14 @@ function override(name, value) {
  * Publishes the helpers the Actions tab borrows in a page's window (a jsdom
  * window of testing/golden), as the islands bundle does: each runs with that
  * window, its document, its localStorage and its PICONS as the globals.
- * @param {any} win the page's window
- * @param {any} tab the tab.ts module (a fresh instance per page)
+ * @param {VmContext & { eval(code: string): unknown }} win the page's window
+ * @param {Record<string, Fn>} tab the tab.ts module (a fresh instance per page)
  */
 function installPullRequestHelpers(win, tab) {
   for (const name of HELPERS) {
     const fn = tab[name];
-    win[name] = function (/** @type {unknown[]} */ ...args) {
+    if (!fn) throw new TypeError(`the tab has no ${name}`);
+    win[name] = /** @param {unknown[]} args */ function (...args) {
       const restore = [
         override('window', win), override('document', win.document), override('localStorage', win.localStorage),
         override('PICONS', win.eval('typeof PICONS === "undefined" ? undefined : PICONS')),

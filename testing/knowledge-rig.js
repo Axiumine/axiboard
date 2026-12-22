@@ -7,7 +7,10 @@
 'use strict';
 const srcPaths = require('./paths');
 
+/** @type {import('./knowledge-fakes').KnowledgeModule} */
 const knowledge = require(srcPaths.file('knowledge'));
+
+/** @typedef {import('./knowledge-fakes').FakeDb} FakeDb */
 
 const quiet = { warn() {}, info() {}, error() {} };
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -18,7 +21,9 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
  * is only there when `withDelete` says so (the module reads both shapes).
  */
 function makeDb({ withDelete = false } = {}) {
+  /** @type {FakeDb['rows']} */
   const rows = { projects: [], folders: [], settings: new Map() };
+  /** @type {FakeDb} */
   const db = {
     rows,
     addProject: (id, folders, extra = {}) => {
@@ -38,9 +43,9 @@ function makeDb({ withDelete = false } = {}) {
   return db;
 }
 
-function makeProjects(db) {
+function makeProjects(/** @type {FakeDb} */ db) {
   return {
-    requireAttachedFolder(projectId, folderPath) {
+    requireAttachedFolder(/** @type {string} */ projectId, /** @type {string} */ folderPath) {
       if (!db.getProject(projectId)) throw new Error('Project not found');
       const folder = db.listProjectFolders(projectId).find((x) => x.path === folderPath);
       if (!folder) throw new Error('Repository is not attached to this project');
@@ -50,11 +55,15 @@ function makeProjects(db) {
 }
 
 /** handlers[tool](args) answers a call; calls are recorded; a tool without a handler fails like CBM. */
-function makeClient(handlers = {}) {
+function makeClient(/** @type {Record<string, import('./knowledge-fakes').Handler>} */ handlers = {}) {
+  /** @type {import('./knowledge-fakes').FakeClient['calls']} */
   const calls = [];
+  /** @type {import('./knowledge-fakes').FakeClient['prompts']} */
   const prompts = [];
+  /** @type {import('./knowledge-fakes').Found} */
   let found = { path: '/opt/cbm/codebase-memory-mcp', version: '0.12.1', ok: true, source: 'installed' };
-  return {
+  /** @type {import('./knowledge-fakes').FakeClient} */
+  const client = {
     calls,
     prompts,
     handlers,
@@ -74,8 +83,10 @@ function makeClient(handlers = {}) {
     reset() { this.resets += 1; },
     status: () => ({ running: true, binary: found, server: null, error: null, halted: false }),
   };
+  return client;
 }
 
+/** What a test says is registered. @type {Record<'claude' | 'codex' | 'opencode', unknown>} */
 const registrations = { claude: null, codex: false, opencode: false };
 const locator = {
   SERVER_NAME: 'codebase-memory-mcp',
@@ -87,23 +98,27 @@ const locator = {
   RELEASE_PAGE: 'https://example.invalid/releases',
   latestCbm: async () => '0.12.3',
   assetFor: () => ({ name: 'cbm.tar.gz', exe: 'codebase-memory-mcp' }),
-  isNewerVersion: (a, b) => a !== b && a > b,
+  isNewerVersion: (/** @type {string} */ a, /** @type {string} */ b) => a !== b && a > b,
   defaultInstallDir: () => '/home/u/.local/bin',
   downloadCbm: async () => ({ path: '/home/u/.local/bin/codebase-memory-mcp', version: '0.12.1' }),
 };
 
 /** Timers that run at once, on the next turn of the loop. */
-const immediateTimers = { setTimeout: (fn) => { setImmediate(fn); return 1; }, clearTimeout() {} };
+const immediateTimers = { setTimeout: (/** @type {() => void} */ fn) => { setImmediate(fn); return 1; }, clearTimeout() {} };
 
 /**
  * Starts the module over fakes. `over` is merged into the context the module
  * is given (a key set to undefined is left out: the module's own default).
  */
-function setup({ handlers = {}, projects: list = { p1: ['/work/api', '/work/web'] }, projectExtra = {}, withDelete = false, over = {} } = {}) {
+function setup(
+  /** @type {import('./knowledge-fakes').SetupOptions} */ { handlers = {}, projects: list = { p1: ['/work/api', '/work/web'] }, projectExtra = {}, withDelete = false, over = {} } = {},
+) {
   const db = makeDb({ withDelete });
   for (const [id, folders] of Object.entries(list)) db.addProject(id, folders, projectExtra[id]);
   const client = makeClient(handlers);
+  /** @type {Record<string, unknown>[]} */
   const events = [];
+  /** @type {import('./knowledge-fakes').RigContext} */
   const ctx = {
     db,
     log: quiet,
@@ -117,17 +132,19 @@ function setup({ handlers = {}, projects: list = { p1: ['/work/api', '/work/web'
     now: () => 1000,
     ...over,
   };
-  for (const key of Object.keys(ctx)) if (ctx[key] === undefined) delete ctx[key];
+  /** @type {Record<string, unknown>} */
+  const named = ctx;
+  for (const key of Object.keys(named)) if (named[key] === undefined) delete named[key];
   knowledge.init(ctx);
   return { db, client, events, ctx };
 }
 
 /** The graph on for a project, as a test starts from it. */
-function graphOn(db, projectId, extra = {}) {
+function graphOn(/** @type {FakeDb} */ db, /** @type {string} */ projectId, extra = {}) {
   db.setSetting(`knowledge:${projectId}`, { ...knowledge.settingsFor(projectId), enabled: true, ...extra });
 }
 
 /** CBM's list_projects table of graphs: [{ name, root_path }]. */
-const listed = (...graphs) => () => ({ projects: graphs, has_more: false });
+const listed = (/** @type {unknown[]} */ ...graphs) => () => ({ projects: graphs, has_more: false });
 
 module.exports = { knowledge, quiet, flush, makeDb, makeClient, locator, registrations, immediateTimers, setup, graphOn, listed };

@@ -11,11 +11,11 @@ function fakeSecrets({ reseal = false, failOpen = null, failSeal = null } = {}) 
   const box = {
     mode: 'system',
     available: async () => true,
-    seal: async (plain) => {
+    seal: async (/** @type {string} */ plain) => {
       if (failSeal) throw failSeal;
       return `enc(${plain})`;
     },
-    open: async (stored) => {
+    open: async (/** @type {string} */ stored) => {
       opened.push(stored);
       if (failOpen) throw failOpen;
       return { plain: stored.replace(/^(?:enc|old)\((.*)\)$/, '$1'), reseal };

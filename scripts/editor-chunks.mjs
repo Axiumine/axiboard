@@ -47,10 +47,12 @@ const ADDON_INPUT = /^src\/renderer\/editor\/addons\/([\w-]+)\.ts$/;
  * @returns {string[]}
  */
 export function editorChunkProblems(meta, addons) {
+  /** @type {string[]} */
   const problems = [];
+  /** @type {Set<string>} */
   const found = new Set();
   for (const [output, { inputs }] of Object.entries(meta.outputs)) {
-    const names = Object.keys(inputs).map(file => ADDON_INPUT.exec(file)?.[1]).filter(Boolean);
+    const names = Object.keys(inputs).map(file => ADDON_INPUT.exec(file)?.[1]).filter(name => name !== undefined);
     if (!names.length) continue;
     for (const name of names) found.add(name);
     const stray = strayShared(inputs);

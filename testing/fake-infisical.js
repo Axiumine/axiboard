@@ -16,17 +16,22 @@ const https = require('node:https');
 
 const HOST = 'https://infisical.test';
 
-function answer(response, { status, body, raw }) {
+/** @typedef {{ status: number, body: unknown, raw?: boolean }} Answer */
+/** @typedef {{ login: Answer, folder: Answer }} State */
+/** @typedef {{ method: string | undefined, path: string, search: URLSearchParams, headers: import('node:http').IncomingHttpHeaders, body: string }} Request */
+
+function answer(/** @type {import('node:http').ServerResponse} */ response, /** @type {Answer} */ { status, body, raw }) {
   response.writeHead(status, { 'content-type': 'application/json' });
   response.end(raw ? body : JSON.stringify(body));
 }
 
-function handle(state, requests) {
-  return (request, response) => {
+function handle(/** @type {State} */ state, /** @type {Request[]} */ requests) {
+  return (/** @type {import('node:http').IncomingMessage} */ request, /** @type {import('node:http').ServerResponse} */ response) => {
+    /** @type {Buffer[]} */
     const chunks = [];
-    request.on('data', (chunk) => chunks.push(chunk));
+    request.on('data', (/** @type {Buffer} */ chunk) => chunks.push(chunk));
     request.on('end', () => {
-      const url = new URL(request.url, 'http://127.0.0.1');
+      const url = new URL(request.url ?? '', 'http://127.0.0.1');
       requests.push({
         method: request.method,
         path: url.pathname,
@@ -45,25 +50,28 @@ function handle(state, requests) {
  * Starts the server, over HTTPS when `tlsOptions` (a key and a certificate) are given. Answers { requests, origin, fetch,
  * close }.
  */
-async function startFakeInfisical(state, tlsOptions) {
+async function startFakeInfisical(/** @type {State} */ state, /** @type {import('node:https').ServerOptions | undefined} */ tlsOptions = undefined) {
+  /** @type {Request[]} */
   const requests = [];
   const handler = handle(state, requests);
   const server = tlsOptions ? https.createServer(tlsOptions, handler) : http.createServer(handler);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const origin = `${tlsOptions ? 'https' : 'http'}://127.0.0.1:${server.address().port}`;
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('the fake server has no port');
+  const origin = `${tlsOptions ? 'https' : 'http'}://127.0.0.1:${address.port}`;
 
   return {
     requests,
     origin,
     // The module only talks https: its address is rewritten to the local server.
-    fetch: (url, init) => globalThis.fetch(url.replace(HOST, origin), init),
+    fetch: (/** @type {string} */ url, /** @type {RequestInit | undefined} */ init) => globalThis.fetch(url.replace(HOST, origin), init),
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 }
 
 /** A folder answer with these secrets, and the imports that come before them. */
-function folderOf(secrets, imports = []) {
-  const entry = ([secretKey, secretValue]) => ({ secretKey, secretValue });
+function folderOf(/** @type {[string, string][]} */ secrets, /** @type {[string, string][][]} */ imports = []) {
+  const entry = (/** @type {[string, string]} */ [secretKey, secretValue]) => ({ secretKey, secretValue });
   return { status: 200, body: { secrets: secrets.map(entry), imports: imports.map((list) => ({ secrets: list.map(entry) })) } };
 }
 

@@ -55,7 +55,7 @@ function moduleSource(modulePath) {
  */
 function genericShim(modulePath) {
   const source = moduleSource(modulePath);
-  const lines = [];
+  /** @type {string[]} */ const lines = [];
   for (const m of source.matchAll(/^export (?:async )?function\*? ([A-Za-z_$][\w$]*)/gm)) {
     // A missing one does nothing, as the `typeof name === 'function'` guards the calls had (the page always has it).
     lines.push(`export function ${m[1]}(...args) { const fn = __axGlobal('${m[1]}'); return typeof fn === 'function' ? fn(...args) : undefined; }`);
@@ -216,19 +216,19 @@ function moduleShims(modules) {
   const wanted = new Map(modules.map(m => [path.join(RENDERER, m), m]));
   return {
     name: 'ax-module-shims',
-    /** @param {any} build */
+    /** @param {import('esbuild').PluginBuild} build */
     setup(build) {
       // R23g: xterm and its add-ons are stand-ins over the page's globals (testing/xterm-globals.js).
       require('./xterm-globals').xtermGlobalsPlugin().setup(build);
       require('./page-vendors-window').pageVendorsWindowPlugin().setup(build);
       // R23g: the action icons are the world's window.ActionIcons, or empty (testing/action-icons-world.js).
       require('./action-icons-world').actionIconsWorldPlugin().setup(build);
-      build.onResolve({ filter: /^\./ }, (/** @type {any} */ args) => {
+      build.onResolve({ filter: /^\./ }, (/** @type {import('esbuild').OnResolveArgs} */ args) => {
         const resolved = path.resolve(args.resolveDir, args.path).replace(/\.(tsx?|js)$/, '');
         const modulePath = wanted.get(resolved);
         return modulePath ? { path: modulePath, namespace: 'ax-shim' } : undefined;
       });
-      build.onLoad({ filter: /.*/, namespace: 'ax-shim' }, (/** @type {any} */ args) => {
+      build.onLoad({ filter: /.*/, namespace: 'ax-shim' }, (/** @type {import('esbuild').OnLoadArgs} */ args) => {
         const make = SPECIAL[/** @type {keyof typeof SPECIAL} */ (args.path)] || (() => genericShim(args.path));
         return { contents: `${RUNTIME}\n${make()}\n`, loader: 'js' };
       });
@@ -262,8 +262,9 @@ if (require.main === module) {
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', chunk => { input += chunk; });
   process.stdin.on('end', async () => {
-    const { options, modules } = JSON.parse(input);
-    const result = await require('esbuild').build({ ...options, write: false, plugins: [moduleShims(modules)] });
+    /** @type {{ options: import('esbuild').BuildOptions, modules: string[] }} */ const { options, modules } = JSON.parse(input);
+    const esbuild = require('esbuild');
+    const result = await esbuild.build({ ...options, write: false, plugins: [moduleShims(modules)] });
     const out = result.outputFiles && result.outputFiles[0];
     if (!out) throw new Error('module-shims: esbuild wrote no output');
     process.stdout.write(out.text);

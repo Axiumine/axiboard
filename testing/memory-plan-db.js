@@ -9,13 +9,16 @@
 
 const REVISIONS_KEPT = 50;
 
+/** @typedef {import('./db-fakes').PlanRows} PlanRows */
+
 /**
- * @param {{ projects?: () => Array<Record<string, unknown>>, links?: () => Array<Record<string, unknown>> }} [shared]
+ * @param {import('./db-fakes').SharedRows} [shared]
  *   the rows another fake keeps: its projects (planStore is set on them) and its plan links
  */
 function makeMemoryPlanDb(shared = {}) {
   const projectRows = () => (shared.projects ? shared.projects() : []);
   const linkRows = () => (shared.links ? shared.links() : (rows.links = rows.links || []));
+  /** @type {PlanRows} */
   const rows = {
     docs: new Map(),
     revisions: [],
@@ -24,11 +27,18 @@ function makeMemoryPlanDb(shared = {}) {
     importId: 0,
     stores: new Map(),
   };
-  const copy = (value) => JSON.parse(JSON.stringify(value));
+  /** @template T @param {T} value @returns {T} */
+  const copy = (value) => {
+    /** @type {T} */
+    const copied = JSON.parse(JSON.stringify(value));
+    return copied;
+  };
+  /** @type {Record<import('./db-fakes').PlanEntryKind, number>} */
   const kindOrder = { phase: 0, item: 1, todo: 2 };
-  return {
+  /** @type {import('./db-fakes').MemoryPlanDb} */
+  const db = {
     planRows: rows,
-    getPlanDoc: (projectId) => (rows.docs.has(projectId) ? { ...rows.docs.get(projectId) } : null),
+    getPlanDoc: (projectId) => { const doc = rows.docs.get(projectId); return doc ? { ...doc } : null; },
     savePlanDoc: (row) => {
       rows.docs.set(row.projectId, { projectId: row.projectId, body: row.body, revision: row.revision, updatedAt: row.updatedAt ?? null, updatedBy: row.updatedBy ?? null });
       rows.revisions = rows.revisions.filter(r => !(r.projectId === row.projectId && r.revision === row.revision));
@@ -47,7 +57,9 @@ function makeMemoryPlanDb(shared = {}) {
     updatePlanEntry: (id, patch) => {
       const row = rows.entries.find(e => e.id === id);
       if (!row) return 0;
-      for (const key of ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'updatedAt', 'updatedBy']) if (key in patch) row[key] = patch[key] === undefined ? null : patch[key];
+      /** @type {(keyof import('./db-fakes').PlanEntryPatch)[]} */
+      const columns = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'updatedAt', 'updatedBy'];
+      for (const key of columns) if (key in patch) Object.assign(row, { [key]: patch[key] ?? null });
       return 1;
     },
     insertPlanImport: (row) => {
@@ -59,7 +71,9 @@ function makeMemoryPlanDb(shared = {}) {
     updatePlanImport: (id, patch) => {
       const row = rows.imports.find(r => r.id === id);
       if (!row) return 0;
-      for (const key of ['kind', 'backupPath', 'revision']) if (key in patch) row[key] = patch[key] ?? null;
+      /** @type {(keyof typeof patch)[]} */
+      const columns = ['kind', 'backupPath', 'revision'];
+      for (const key of columns) if (key in patch) Object.assign(row, { [key]: patch[key] ?? null });
       return 1;
     },
     setProjectPlanStore: (projectId, store) => {
@@ -72,7 +86,7 @@ function makeMemoryPlanDb(shared = {}) {
     },
     planTransaction: (fn) => {
       const saved = copy({ docs: [...rows.docs], revisions: rows.revisions, entries: rows.entries, imports: rows.imports, importId: rows.importId, stores: [...rows.stores] });
-      const projects = projectRows().map(p => [p, p.planStore]);
+      const projects = projectRows().map(/** @returns {[{ planStore?: unknown }, unknown]} */ p => [p, p.planStore]);
       const links = linkRows();
       const linkCount = links.length;
       try {
@@ -90,6 +104,7 @@ function makeMemoryPlanDb(shared = {}) {
       }
     },
   };
+  return db;
 }
 
 module.exports = { makeMemoryPlanDb };

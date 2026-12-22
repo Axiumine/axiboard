@@ -6,7 +6,7 @@
     "tsconfig.common.json": 100,
     "tsconfig.preload.json": 100,
     "tsconfig.renderer.json": 100,
-    "tsconfig.scripts.json": 74.35,
+    "tsconfig.scripts.json": 100,
     "shared/tsconfig.json": 100,
     "e2e/tsconfig.json": 100
   }

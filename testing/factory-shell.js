@@ -7,13 +7,18 @@
 
 const MARKER = /axiboard-output-[0-9a-f-]{36}/;
 
+/** @typedef {{ binary?: string, args?: unknown[] }} RunSpec a run as the factory asks its shell for one */
+
 /** The marker line of a run of `sh -c`, or null for a run that has none (a stage of claude). */
-function markerOf(spec) {
+function markerOf(/** @type {RunSpec} */ spec) {
   return MARKER.exec(String(spec.args?.[1] ?? ''))?.[0] ?? null;
 }
 
 /** The result of the shell for `spec`: the banner, the marker line, then `answer`'s output. */
-function shellAnswer(spec, answer = {}) {
+function shellAnswer(
+  /** @type {RunSpec} */ spec,
+  /** @type {{ code?: number, stdout?: string, stderr?: string, timedOut?: boolean, cancelled?: boolean }} */ answer = {},
+) {
   const marker = markerOf(spec);
   const { code = 0, stdout = '', stderr = '', timedOut = false, cancelled = false } = answer;
   // Only the commands that go through `sh -c` meet the shell's startup scripts; a stage of claude is run as it is.

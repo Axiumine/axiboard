@@ -42,6 +42,7 @@ export function satisfies(version, range) {
 
 /** The engines.node range of package.json. */
 export function requiredNode() {
+  /** @type {{ engines?: { node?: string } }} */
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   return String(manifest.engines && manifest.engines.node);
 }
@@ -50,7 +51,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const range = requiredNode();
   if (!satisfies(process.version, range)) {
     // satisfies() has thrown already for a range that RANGE does not match.
-    const major = /** @type {RegExpExecArray} */ (RANGE.exec(range))[1].split('.')[0];
+    const major = range.replace(RANGE, '$1').split('.')[0];
     console.error(`Axiboard needs Node ${range}; this is Node ${process.version.replace(/^v/, '')}.`);
     console.error(`Install Node ${major} (nvm install ${major}, fnm install ${major}, or nodejs.org) and run the command again.`);
     process.exit(1);

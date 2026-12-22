@@ -23,7 +23,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { ARCH_NAMES, resourcesDir, placeProgram, keepRelease, isNewerVersion, download, cacheRootOf, checksumFor, latestVersionAt } = require('./after-pack-common');
+const { ARCH_NAMES, resourcesDir, placeProgram, keepRelease, isNewerVersion, download, cacheRootOf, checksumFor, latestVersionAt, messageOf } = require('./after-pack-common');
 
 /**
  * A gh build for an Electron platform and arch.
@@ -49,8 +49,12 @@ const LATEST_API = 'https://api.github.com/repos/cli/cli/releases/latest';
  * @returns {GhTarget | null}
  */
 function ghTarget(platform, arch) {
-  const system = /** @type {Record<string, string>} */ ({ darwin: 'macOS', linux: 'linux', win32: 'windows' })[platform];
-  const cpu = /** @type {Record<string, string>} */ ({ arm64: 'arm64', x64: 'amd64' })[arch];
+  /** @type {Record<string, string>} */
+  const systems = { darwin: 'macOS', linux: 'linux', win32: 'windows' };
+  /** @type {Record<string, string>} */
+  const cpus = { arm64: 'arm64', x64: 'amd64' };
+  const system = systems[platform];
+  const cpu = cpus[arch];
   if (!system || !cpu) return null;
   return {
     name: `${system}_${cpu}`,
@@ -131,11 +135,12 @@ async function afterPack(context, { fetchBinary = fetchGh, latest, env = process
     log(`  • gh: none for ${platform}-${arch}; the Pull Requests view needs one installed on the computer there`);
     return null;
   }
+  /** @type {GhFiles} */
   let fetched;
   try {
     fetched = await fetchBinary(target);
   } catch (err) {
-    throw new Error(`gh ${GH_VERSION} for ${target.name} could not be fetched (${/** @type {Error} */ (err).message}). Set AXIBOARD_SKIP_GH=1 to build without it on purpose.`);
+    throw new Error(`gh ${GH_VERSION} for ${target.name} could not be fetched (${messageOf(err)}). Set AXIBOARD_SKIP_GH=1 to build without it on purpose.`);
   }
   const { dir, dest } = placeProgram(context, target.exe, fetched.bin);
   if (fetched.license) fs.copyFileSync(fetched.license, path.join(dir, 'gh.LICENSE'));

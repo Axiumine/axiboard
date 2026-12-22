@@ -23,17 +23,18 @@ import { fileURLToPath } from 'node:url';
 
 const APP_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const META_DIR = path.join(APP_DIR, 'build', 'licenses', 'meta');
-const rel = (...parts) => path.join(...parts);
+const rel = (/** @type {string[]} */ ...parts) => path.join(...parts);
 
 const workers = fs.readdirSync(path.join(APP_DIR, 'src', 'workers'))
   .filter((f) => /\.(ts|js)$/.test(f))
   .map((f) => f.replace(/\.(ts|js)$/, ''));
-const entry = (dir, name) => {
+const entry = (/** @type {string} */ dir, /** @type {string} */ name) => {
   const found = ['.ts', '.js'].map((ext) => rel('src', dir, name + ext)).find((f) => fs.existsSync(path.join(APP_DIR, f)));
   if (!found) throw new Error(`build-main: no src/${dir}/${name}.ts or .js`);
   return found;
 };
 
+/** @satisfies {import('esbuild').BuildOptions} */
 const common = {
   absWorkingDir: APP_DIR,
   bundle: true,
@@ -66,6 +67,7 @@ const main = await esbuild.build({
 });
 
 const builtins = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
+/** @type {import('esbuild').Plugin} */
 const noNodeBuiltins = {
   name: 'no-node-builtins',
   setup(build) {

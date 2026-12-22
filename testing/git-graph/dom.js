@@ -4,8 +4,10 @@
 // drew (D2b): the tab draws its parts as live React roots, which need a DOM
 // element (a stand-in object is left as it is). The element is in a jsdom
 // document's body, so it is connected as the Git view's body is.
+/** @type {typeof import('jsdom')} */
 const { JSDOM } = require('jsdom');
 
+/** @type {import('jsdom').JSDOM | null} */
 let dom = null;
 
 function page() {
@@ -22,8 +24,8 @@ function realBody() {
   const doc = page();
   const el = doc.createElement('div');
   doc.body.appendChild(el);
-  if (typeof global.window === 'undefined') global.window = {};
-  if (typeof global.document === 'undefined') global.document = doc;
+  if (typeof global.window === 'undefined') Object.assign(global, { window: {} });
+  if (typeof global.document === 'undefined') Object.assign(global, { document: doc });
   return el;
 }
 

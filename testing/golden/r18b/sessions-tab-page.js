@@ -22,49 +22,48 @@ const { loadOverviewPage } = require('../r18a/overview-page');
 /** The buttons of the session in focus, as #terminal-header has them (before the file browser's toggle, then Stop). */
 const HEADER_BUTTONS = `<button id="command-catalog-btn" title="Commands">C</button><button id="prompt-improver-btn" title="Improve prompt">I</button><button id="project-files-btn" title="Files">F</button><button id="terminal-stop-btn">Stop</button>`;
 
-/**
- * @typedef {object} SessionsTabPageOptions
- * @property {number} [sessions]  how many sessions the page knows (default 8: S1, S3, S5, S7 are in project p1, S2, S6 in p2)
- * @property {(i: number) => any} [state]  each session's state (default: running)
- * @property {'main' | 'project' | 'session'} [window]  the kind of window (default 'main')
- * @property {Record<string, string>} [localStorage]  saved choices
- * @property {boolean} [keepLoad]  keep what the page's scripts called while loading in the first snapshot
- * @property {boolean} [headerButtons]  the page has the Commands, Improve prompt and files buttons in #terminal-header-controls (default true)
- */
+/** @typedef {import('./types').SessionsTabPageOptions} SessionsTabPageOptions */
+
+/** @param {import('./types').OverviewPage} page @returns {page is import('./types').OverviewPage<import('./types').SessionsTabWindow>} */
+const hasSessionsTab = page => 'sessionsTabMode' in page.w;
+
+/** @param {import('./types').StandInWindow} w @returns {Map<string, string>} */
+const rememberedMap = w => new w.Map();
 
 /**
  * The page.
- * @param {any} golden testing/golden
+ * @param {import('./types').Golden} golden testing/golden
  * @param {SessionsTabPageOptions} [opts]
+ * @returns {Promise<import('./types').SessionsTabPage>}
  */
 async function loadSessionsTabPage(golden, opts = {}) {
   /** What the scenarios change in what the stand-ins say. */
-  const config = {
-    /** @type {string[]} session ids reported as the project's running sessions */ running: /** @type {string[]} */ ([]),
-    /** @type {string[]} */ busy: /** @type {string[]} */ ([]),
+  /** @type {import('./types').SessionsTabPage['config']} */ const config = {
+    /** session ids reported as the project's running sessions */ running: [],
+    busy: [],
     confirm: true,
-    /** @type {string | null} what tab and session the project remembers */ remembered: /** @type {string | null} */ (null),
+    /** what tab and session the project remembers */ remembered: null,
   };
-  const page = await loadOverviewPage(golden, {
+  /** @type {import('./types').OverviewPage} */ const page = await loadOverviewPage(golden, {
     sessions: 8, ready: true, state: () => 'running', ...opts,
     sessionsTab: true,
-    pageHtml: html => (opts.headerButtons === false ? html : html.replace('<button id="terminal-stop-btn">Stop</button>', HEADER_BUTTONS)),
-    extra: (w, { log, short, doc }) => ({
+    pageHtml: (/** @type {string} */ html) => (opts.headerButtons === false ? html : html.replace('<button id="terminal-stop-btn">Stop</button>', HEADER_BUTTONS)),
+    extra: (/** @type {import('./types').StandInWindow} */ w, /** @type {import('./types').StandInTools} */ { log, short, doc }) => ({
       // projects-view.js's reads a missing session as no project.
-      projectForSession: ((/** @type {any} */ original) => (/** @type {any} */ session) => (session ? original(session) : null))(w.projectForSession),
-      projectsUi: { selectedProjectId: 'p1', remembered: new w.Map(), working: false },
-      selectedProject: () => w.cachedProjectTreeAll.projects.find((/** @type {any} */ p) => p.id === w.projectsUi.selectedProjectId) || null,
+      projectForSession: ((/** @type {import('./types').OverviewWindow['projectForSession']} */ original) => (/** @type {import('../r18a/types').PageSession | null} */ session) => (session ? original(session) : null))(w.projectForSession),
+      projectsUi: { selectedProjectId: 'p1', remembered: rememberedMap(w), working: false },
+      selectedProject: () => w.cachedProjectTreeAll.projects.find(p => p.id === w.projectsUi.selectedProjectId) || null,
       projectTabSession: () => (config.remembered ? w.sessionMap.get(config.remembered) || null : null),
-      setProjectTab: (/** @type {any} */ project, /** @type {string} */ tab) => log.push(`setProjectTab ${project.id} ${tab}`),
+      setProjectTab: (/** @type {import('./types').PageProject} */ project, /** @type {string} */ tab) => log.push(`setProjectTab ${project.id} ${tab}`),
       showProjectOverview: () => log.push('showProjectOverview'),
-      enterWorking: (/** @type {any} */ project, /** @type {any} */ session) => {
+      enterWorking: (/** @type {import('./types').PageProject} */ project, /** @type {import('../r18a/types').PageSession | null} */ session) => {
         log.push(`enterWorking ${project.id} ${session ? short(session.sessionId) : 'no session'}`);
         w.projectsUi.selectedProjectId = project.id;
         w.projectsUi.working = true;
         doc.getElementById('main').classList.add('project-working');
-        w.syncSessionsBar();
+        w.syncSessionsBar?.();
       },
-      runningWorkInProject: (/** @type {any} */ project) => {
+      runningWorkInProject: (/** @type {import('./types').PageProject} */ project) => {
         log.push(`runningWorkInProject ${project.id}`);
         return {
           sessions: config.running.map(id => w.sessionMap.get(id)).filter(Boolean),
@@ -72,22 +71,23 @@ async function loadSessionsTabPage(golden, opts = {}) {
           busy: config.busy.map(id => w.sessionMap.get(id)).filter(Boolean),
         };
       },
-      confirmStopWork: async (/** @type {any} */ project, /** @type {any} */ running) => {
-        log.push(`confirmStopWork ${project.id} [${running.sessions.map((/** @type {any} */ s) => short(s.sessionId)).join(',')}] busy [${running.busy.map((/** @type {any} */ s) => short(s.sessionId)).join(',')}]`);
+      confirmStopWork: async (/** @type {import('./types').PageProject} */ project, /** @type {import('./types').RunningWork} */ running) => {
+        log.push(`confirmStopWork ${project.id} [${running.sessions.map(s => short(s.sessionId)).join(',')}] busy [${running.busy.map(s => short(s.sessionId)).join(',')}]`);
         return config.confirm;
       },
-      stopRunningWork: async (/** @type {any} */ running) => { log.push(`stopRunningWork [${running.sessions.map((/** @type {any} */ s) => short(s.sessionId)).join(',')}]`); },
+      stopRunningWork: async (/** @type {import('./types').RunningWork} */ running) => { log.push(`stopRunningWork [${running.sessions.map(s => short(s.sessionId)).join(',')}]`); },
       refreshSidebar: () => log.push('refreshSidebar'),
     }),
   });
+  if (!hasSessionsTab(page)) throw new Error('r18b: no sessions-tab.js on the page');
   const { w, doc, env } = page;
 
   /** The place of each part of a drag: what the page needs for dropping onto a session shown alone. */
-  const rects = { /** @type {any} */ container: { left: 100, top: 50, width: 400, height: 300 } };
-  const proto = w.HTMLElement.prototype;
+  const rects = { container: { left: 100, top: 50, width: 400, height: 300 } };
+  /** @type {import('./types').RectPrototype} */ const proto = w.HTMLElement.prototype;
   const previous = proto.getBoundingClientRect;
   proto.getBoundingClientRect = function () {
-    if (this.classList.contains('terminal-container') && this.classList.contains('visible') && this.parentNode && this.parentNode.id === 'terminals') {
+    if (this.classList.contains('terminal-container') && this.classList.contains('visible') && this.parentElement && this.parentElement.id === 'terminals') {
       const r = rects.container;
       return { left: r.left, top: r.top, width: r.width, height: r.height, right: r.left + r.width, bottom: r.top + r.height, x: r.left, y: r.top };
     }
@@ -106,7 +106,8 @@ async function loadSessionsTabPage(golden, opts = {}) {
       row.innerHTML = '<span class="pane-title">Row</span><button class="pane-btn" type="button">x</button>';
       content.appendChild(row);
     }
-    return /** @type {(id: string) => any} */ (id => content.querySelector(`.pane-session[data-session-id="${id}"]`));
+    /** @type {import('./types').RowLookup} */ const lookup = id => content.querySelector(`.pane-session[data-session-id="${id}"]`);
+    return lookup;
   };
 
   /** The tile layouts the Session tab saved. */

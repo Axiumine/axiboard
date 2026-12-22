@@ -10,19 +10,36 @@ const os = require('node:os');
 const path = require('node:path');
 const srcPaths = require('./paths');
 
+/** @type {typeof import('../src/main/session-control')} */
 const { createSessionControl } = require(srcPaths.file('session-control'));
+/** @type {typeof import('../src/main/squad-store')} */
 const { createSquadStore } = require(srcPaths.file('squad-store'));
+/** @type {typeof import('../src/main/activity/service')} */
 const { ActivityService } = require(srcPaths.file('src/main/activity/service'));
 const { memoryDatabase } = require('./memory-sqlite');
 
 const APP = '/Users/demo/app';
 const SHOP = '/Users/demo/shop';
 const SETTINGS = { agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10, agentSessionsRead: 'squad' };
+/** @type {string[]} */
 const dirs = [];
+/** @typedef {import('./manage-world').World} World */
+/** @typedef {import('./manage-world').Deps} Deps */
+/** A part the world has, that a test may have taken away. @template T @param {T | undefined} value */
+function present(value) {
+  if (value === undefined) throw new TypeError('the world has no such part');
+  return value;
+}
+/** The world keeps no schedules: a test of them brings its own app. */
+const noSchedules = () => { throw new TypeError('this app keeps no schedules'); };
 process.on('exit', () => { for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true }); });
 
 /** A session of the app: its row, what is known of its conversation, and, unless `live` is null, its live state. */
-function addSession(world, id, { project = 'app', title = `Title of ${id}`, live = {}, folder, ...meta } = {}) {
+function addSession(
+  /** @type {World} */ world,
+  /** @type {string} */ id,
+  /** @type {import('./manage-world').SessionSpec} */ { project = 'app', title = `Title of ${id}`, live = {}, folder, ...meta } = {},
+) {
   const projectPath = folder ?? (project === 'shop' ? SHOP : APP);
   world.rows.set(id, { sessionId: id, projectId: project, ...meta });
   world.cached.set(id, { sessionId: id, aiTitle: title, runtime: 'claude', projectPath, modified: '2026-01-02T03:04:05.000Z' });
@@ -30,7 +47,8 @@ function addSession(world, id, { project = 'app', title = `Title of ${id}`, live
 }
 
 /** What the app has, to begin with: a lead with a child, another session of its project, and one of another project. */
-function createWorld(settings = {}) {
+function createWorld(/** @type {Partial<World['settings']>} */ settings = {}) {
+  /** @type {World} */
   const world = {
     settings: { ...SETTINGS, ...settings },
     rows: new Map(), cached: new Map(), live: new Map(),
@@ -48,23 +66,27 @@ function createWorld(settings = {}) {
   return world;
 }
 
-function dbOf(world) {
+/** @returns {Deps['db']} */
+function dbOf(/** @type {World} */ world) {
   return {
     getMeta: id => world.rows.get(id) ?? null,
     getCachedSessionInfo: id => world.cached.get(id) ?? null,
-    setSessionLaunch: (id, link) => { world.rows.set(id, { ...world.rows.get(id), ...link }); },
+    setSessionLaunch: (id, link) => { world.rows.set(id, { sessionId: id, ...world.rows.get(id), ...link }); },
     countLaunchedBy: id => [...world.rows.values()].filter(row => row.launchedBy === id).length,
-    squadMembers: squadId => [...world.rows.values()].filter(row => row.squadId === squadId).map(({ sessionId, squadName }) => ({ sessionId, squadName })),
+    squadMembers: squadId => [...world.rows.values()].filter(row => row.squadId === squadId).map(({ sessionId, squadName }) => ({ sessionId, squadName: squadName ?? '' })),
   };
 }
 
-function projectsOf(world) {
-  const inside = (folder, parent) => folder === parent || folder.startsWith(`${parent}/`);
+/** @returns {Deps['projects']} */
+function projectsOf(/** @type {World} */ world) {
+  const inside = (/** @type {string} */ folder, /** @type {string} */ parent) => folder === parent || folder.startsWith(`${parent}/`);
   return {
+    listSchedules: noSchedules,
+    createSchedule: noSchedules,
     listProjects: () => world.projects,
     listProjectFolders: id => world.folders[id] ?? [],
     listTracks: id => world.tracks[id] ?? [],
-    resolveScheduleContext: ({ projectId }) => ({ target: { projectPath: world.projects.find(row => row.id === projectId).root } }),
+    resolveScheduleContext: ({ projectId }) => ({ target: { projectPath: present(world.projects.find(row => row.id === projectId)).root } }),
     isInside: inside,
     listProjectSessions: (id, archived) => [...world.rows.values()]
       .filter(row => row.projectId === id && (archived || !row.archived)).map(row => ({ ...world.cached.get(row.sessionId), ...row })),
@@ -73,21 +95,26 @@ function projectsOf(world) {
 }
 
 /** What the agents of the world did: nothing, until a test writes something in its store. */
-function activityOf(world) {
+/** @returns {import('./manage-world').ActivitySource} */
+function activityOf(/** @type {World} */ world) {
+  /** @type {ConstructorParameters<typeof ActivityService>[0]['db']} */
   const db = {
     listProjects: () => world.projects, getAllMeta: () => world.rows, getMeta: id => world.rows.get(id) ?? null, getCachedSessionInfo: id => world.cached.get(id) ?? null,
   };
-  const service = new ActivityService({ database: memoryDatabase(), db, todosOf: id => world.plans[id]?.todos ?? [], progress: () => null });
+  const service = new ActivityService({ database: memoryDatabase(), db, todosOf: id => present(world.plans)[id]?.todos ?? [], progress: () => null });
   return { service, readText: async action => world.actionTexts?.[action.callId] ?? { input: null, output: null } };
 }
 
 /** What the wiring gives the core of the app (app/session-control-wiring.ts). */
-function sourcesOf(world) {
+/** @returns {import('./manage-world').ManageSources} */
+function sourcesOf(/** @type {World} */ world) {
+  /** @returns {value is (...args: unknown[]) => unknown} */
+  const isFn = (/** @type {unknown} */ value) => typeof value === 'function';
   return {
     ask: (channel, ...args) => {
       world.asked.push([channel, ...args]);
       const answer = world.handlers[channel];
-      return typeof answer === 'function' ? answer(...args) : answer;
+      return isFn(answer) ? answer(...args) : answer;
     },
     unread: () => world.unread, alerts: () => world.alerts, place: async () => world.place, runningTasks: () => world.tasks,
     activity: () => (world.activity ??= activityOf(world)),
@@ -97,34 +124,38 @@ function sourcesOf(world) {
 }
 
 /** The core over `world`. `use` answers a call's value, and `refused` its error. */
-function createManageApp(world = createWorld()) {
+function createManageApp(/** @type {World} */ world = createWorld()) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-manage-'));
   dirs.push(dir);
   const control = createSessionControl({
-    launcher: { launch: async () => ({ error: 'This app starts no sessions.' }) },
+    launcher: { launch: async () => ({ error: 'This app starts no sessions.', sessionId: '' }) },
     db: dbOf(world), projects: projectsOf(world), app: sourcesOf(world),
     liveState: id => world.live.get(id) ?? null, liveStates: () => [...world.live.values()],
     readTail: async (id, count) => ({ messages: (world.messages[id] ?? []).slice(-count) }),
     stopSession: async () => ({ ok: true }), settingsFor: () => world.settings, isCliEnabled: () => true, newId: () => 'new-squad',
     log: { error: (...args) => { world.errors.push(args); } },
-    squads: createSquadStore({ dir }), wake() {}, hasTools: () => true, notify: () => ({ id: 1 }), createWorktree: async () => ({ error: 'none' }),
-    plans: world.plans && { read: id => ({ ok: true, phases: [], todos: [], ...world.plans[id] }), applyOps: () => ({ ok: true }) },
+    squads: createSquadStore({ dir }), wake() {}, hasTools: () => true, notify: () => ({ id: 1 }), createWorktree: async () => ({ error: 'none', worktree: { path: '' } }),
+    plans: world.plans && { read: id => ({ ok: true, phases: [], todos: [], ...present(world.plans)[id] }), applyOps: () => ({ ok: true, changed: false, ids: {}, created: [], previous: {} }) },
   });
-  const call = (name, args = {}, caller = 'lead') => control.call(caller, name, args);
+  const call = (/** @type {string} */ name, args = {}, caller = 'lead') => control.call(caller, name, args);
+  /** A tool's answer as the agent gets it: what went out as JSON. */
+  async function use(/** @type {string} */ name, /** @type {object | undefined} */ args, /** @type {string | undefined} */ caller) {
+    const result = await call(name, args, caller);
+    if (!result.ok) throw new Error(`${name}: ${result.error}`);
+    /** @type {Record<string, unknown>} */
+    const value = JSON.parse(JSON.stringify('value' in result ? result.value : undefined));
+    return value;
+  }
   return {
     world, control,
-    async use(name, args, caller) {
+    use,
+    async refused(/** @type {string} */ name, /** @type {object | undefined} */ args, /** @type {string | undefined} */ caller) {
       const result = await call(name, args, caller);
-      if (!result.ok) throw new Error(`${name}: ${result.error}`);
-      return JSON.parse(JSON.stringify(result.value));
-    },
-    async refused(name, args, caller) {
-      const result = await call(name, args, caller);
-      if (result.ok) throw new Error(`${name} was not refused: ${JSON.stringify(result.value)}`);
+      if (result.ok) throw new Error(`${name} was not refused: ${JSON.stringify('value' in result ? result.value : undefined)}`);
       return result.error;
     },
     /** One part of read_axiboard. */
-    async part(name, caller) { return (await this.use('read_axiboard', { parts: [name] }, caller))[name]; },
+    async part(/** @type {string} */ name, /** @type {string | undefined} */ caller) { return (await use('read_axiboard', { parts: [name] }, caller))[name]; },
   };
 }
 

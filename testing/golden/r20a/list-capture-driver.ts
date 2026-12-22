@@ -12,12 +12,13 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { GLOBAL_NAMES, NOW, createWorld, plainValue } from './list-world';
 import type { Driver, Scenario } from './list-world';
+import type { Golden } from '../types';
 
 const require = createRequire(__filename);
-const golden = require('../index.js');
+const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
+const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 
 export const GOLDENS = path.join(__dirname, '__goldens__');
 const BLOCKS: Array<[string, string]> = [
@@ -48,12 +49,26 @@ function blocks(): string[] {
   });
 }
 
+type Fn = (...args: unknown[]) => unknown;
+const isFn = (v: unknown): v is Fn => typeof v === 'function';
+/** The page's global function `name`, which is `value`. */
+function pageFn(value: unknown, name: string): Fn {
+  if (!isFn(value)) throw new TypeError(`${name} is not a function`);
+  return value;
+}
+/** The first element of the page that matches `selector`. */
+function found(w: { document: Document }, selector: string): Element {
+  const el = w.document.querySelector(selector);
+  if (!el) throw new TypeError(`nothing matches ${selector}`);
+  return el;
+}
+
 export async function captureScenario(name: string, scenario: Scenario, prefix: string): Promise<void> {
   const legacy = await golden.loadLegacy({
     html: PAGE, results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true },
     allow: ['snooze.js', 'action-icons.js', 'icons.js'],
   });
-  const win = legacy.window as unknown as Record<string, unknown> & Window & typeof globalThis;
+  const win = legacy.window;
   const world = createWorld(legacy.document);
   // The other scripts' globals: live views of the world, so a scenario can swap a member.
   for (const key of GLOBAL_NAMES) Object.defineProperty(win, key, { get: () => world[key], configurable: true });
@@ -70,29 +85,29 @@ export async function captureScenario(name: string, scenario: Scenario, prefix: 
     world,
     async call(fn, ...args) {
       let out: unknown;
-      await legacy.run(() => { out = (win[fn] as (...a: unknown[]) => unknown)(...args); });
+      await legacy.run(() => { out = Reflect.apply(pageFn(win[fn], fn), win, args); });
       return await out;
     },
     async start(fn, ...args) {
       const box: { done: Promise<unknown> } = { done: Promise.resolve() };
-      await legacy.run(() => { box.done = Promise.resolve((win[fn] as (...a: unknown[]) => unknown)(...args)); });
+      await legacy.run(() => { box.done = Promise.resolve(Reflect.apply(pageFn(win[fn], fn), win, args)); });
       return box;
     },
-    click: (sel) => legacy.click(sel),
+    click: async (sel) => { await legacy.click(sel); },
     async contextmenu(sel) {
       let prevented = false;
-      await legacy.run((w: Window & typeof globalThis) => { prevented = fire('contextmenu', { clientX: 11, clientY: 22 })(w, w.document.querySelector(sel) as Element).defaultPrevented; });
+      await legacy.run(w => { prevented = fire('contextmenu', { clientX: 11, clientY: 22 })(w, found(w, sel)).defaultPrevented; });
       return { prevented };
     },
-    keydown: (sel, key) => legacy.keydown(sel, key),
-    change: (sel, value) => legacy.change(sel, value),
+    keydown: async (sel, key) => { await legacy.keydown(sel, key); },
+    change: async (sel, value) => { await legacy.change(sel, value); },
     async drag(sel, type, options = {}) {
       let prevented = false;
       const data: Record<string, unknown> = {};
-      await legacy.run((w: Window & typeof globalThis) => {
+      await legacy.run(w => {
         const transfer = { setData: (key: string, value: string) => { data[key] = value; }, effectAllowed: '', dropEffect: '' };
         const related = options.related ? w.document.querySelector(options.related) : null;
-        const event = fire(type, { dataTransfer: transfer, clientY: options.clientY ?? 0, relatedTarget: related })(w, w.document.querySelector(sel) as Element);
+        const event = fire(type, { dataTransfer: transfer, clientY: options.clientY ?? 0, relatedTarget: related })(w, found(w, sel));
         prevented = event.defaultPrevented;
         data.effectAllowed = transfer.effectAllowed;
         data.dropEffect = transfer.dropEffect;
@@ -104,7 +119,7 @@ export async function captureScenario(name: string, scenario: Scenario, prefix: 
     snap(label, extra, selector = '#projects-content') {
       steps.push({
         label,
-        html: (Array.from(legacy.document.querySelectorAll(selector)) as Element[]).map(el => golden.normalizeHtml(el)),
+        html: Array.from(legacy.document.querySelectorAll(selector)).map(el => golden.normalizeHtml(el)),
         calls: legacy.fake.take(),
         effects: world.effects.splice(0),
         dialogs: legacy.dialogs.splice(0),

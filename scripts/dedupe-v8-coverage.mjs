@@ -23,14 +23,25 @@ import { pathToFileURL } from 'node:url';
 
 export const DEFAULT_DIR = join('coverage', 'node', 'tmp');
 
+/** @typedef {{ ranges: { endOffset: number, count: number }[] }} FunctionCoverage */
+/** @typedef {{ url: string, functions: FunctionCoverage[] }} Script */
+/** @typedef {{ result: Script[], 'source-map-cache'?: Record<string, unknown> }} RawReport */
+/** The forms of one file, by size: in how many processes each ran and how much of it. @typedef {Map<number, { processes: number, weight: number }>} Sizes */
+/** @typedef {Map<string, Sizes>} Forms */
+
 /** The length of the code a script holds: the form of the file it is. */
-export const sizeOf = (script) => script.functions.at(0)?.ranges.at(0)?.endOffset ?? 0;
+export const sizeOf = (/** @type {Script} */ script) => script.functions.at(0)?.ranges.at(0)?.endOffset ?? 0;
 
 /** How much of the script ran: the functions with a range that was executed. */
-export const weightOf = (script) => script.functions.filter((fn) => fn.ranges.some((range) => range.count > 0)).length;
+export const weightOf = (/** @type {Script} */ script) => script.functions.filter((fn) => fn.ranges.some((range) => range.count > 0)).length;
 
-/** Adds the script to what is known of its file: per size, in how many processes it ran and how much of it. */
+/**
+ * Adds the script to what is known of its file: per size, in how many processes it ran and how much of it.
+ * @param {Forms} forms
+ * @param {Script} script
+ */
 function tally(forms, script) {
+  /** @type {Sizes} */
   const sizes = forms.get(script.url) ?? new Map();
   const seen = sizes.get(sizeOf(script)) ?? { processes: 0, weight: 0 };
   seen.processes += 1;
@@ -39,8 +50,12 @@ function tally(forms, script) {
   forms.set(script.url, sizes);
 }
 
-/** The size of the form that stays, per file: the one that ran most, then the one of most processes, then the longest. */
+/**
+ * The size of the form that stays, per file: the one that ran most, then the one of most processes, then the longest.
+ * @param {Forms} forms
+ */
 export function winners(forms) {
+  /** @type {Map<string, number>} */
   const best = new Map();
   for (const [url, sizes] of forms) {
     const order = [...sizes].sort(([sizeA, a], [sizeB, b]) => b.weight - a.weight || b.processes - a.processes || sizeB - sizeA);
@@ -50,14 +65,21 @@ export function winners(forms) {
 }
 
 /** The raw reports of `dir`: their names. */
-const reportNames = (dir) => readdirSync(dir).filter((name) => name.endsWith('.json'));
+const reportNames = (/** @type {string} */ dir) => readdirSync(dir).filter((name) => name.endsWith('.json'));
 
+/** @type {(dir: string, name: string) => RawReport} */
 const readReport = (dir, name) => JSON.parse(readFileSync(join(dir, name), 'utf8'));
 
 /** Whether a script is not a file of this repository for sure: a module of Node itself (`node:fs`) or a package in node_modules. */
-export const isForeign = (script) => script.url.startsWith('node:') || script.url.includes('/node_modules/');
+export const isForeign = (/** @type {Script} */ script) => script.url.startsWith('node:') || script.url.includes('/node_modules/');
 
-/** Writes `report` back with the scripts of `kept` only, and the source maps of those. */
+/**
+ * Writes `report` back with the scripts of `kept` only, and the source maps of those.
+ * @param {string} dir
+ * @param {string} name
+ * @param {RawReport} report
+ * @param {Script[]} kept
+ */
 function rewrite(dir, name, report, kept) {
   const cache = report['source-map-cache'] ?? {};
   const stays = new Set(kept);
@@ -65,7 +87,11 @@ function rewrite(dir, name, report, kept) {
   writeFileSync(join(dir, name), JSON.stringify({ ...report, result: kept, 'source-map-cache': cache }));
 }
 
-/** Takes the scripts `keep` refuses out of each report of `dir`, one report at a time. Answers how many it took out. */
+/**
+ * Takes the scripts `keep` refuses out of each report of `dir`, one report at a time. Answers how many it took out.
+ * @param {string} dir
+ * @param {(script: Script) => boolean} keep
+ */
 function filterReports(dir, keep) {
   let dropped = 0;
   for (const name of reportNames(dir)) {
@@ -79,20 +105,29 @@ function filterReports(dir, keep) {
 }
 
 /** Takes the scripts of Node itself and of node_modules out of every report of `dir`. Answers how many scripts it took out. */
-export const prune = (dir) => filterReports(dir, (script) => !isForeign(script));
+export const prune = (/** @type {string} */ dir) => filterReports(dir, (script) => !isForeign(script));
 
-/** Rewrites the reports of `dir` so that each file is in one form only. Answers how many scripts it took out. */
+/**
+ * Rewrites the reports of `dir` so that each file is in one form only. Answers how many scripts it took out.
+ * @param {string} dir
+ */
 export function dedupe(dir) {
+  /** @type {Forms} */
   const forms = new Map();
   for (const name of reportNames(dir)) for (const script of readReport(dir, name).result) tally(forms, script);
   const best = winners(forms);
   return filterReports(dir, (script) => best.get(script.url) === sizeOf(script));
 }
 
-/** Answers the exit status. `given` is for tests: `log`, `cwd`. */
+/**
+ * Answers the exit status. `given` is for tests: `log`, `cwd`.
+ * @param {string[]} argv
+ * @param {{ log?: (line: string) => void, cwd?: string }} [given]
+ */
 export function main(argv, given = {}) {
   const { log = console.error, cwd = process.cwd() } = given;
   const dir = argv.at(0) ?? join(cwd, DEFAULT_DIR);
+  /** @type {string[]} */
   let names;
   try {
     names = readdirSync(dir);

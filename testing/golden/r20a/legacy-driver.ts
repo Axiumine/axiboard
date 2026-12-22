@@ -11,13 +11,14 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { GLOBAL_NAMES, NOW, PAGE_BODY, createWorld, plainValue } from './helpers.fixtures';
 import type { Consts, Driver, Scenario, World } from './helpers.fixtures';
+import type { Golden } from '../types';
 
 const require = createRequire(__filename);
-const golden = require('../index.js');
+const golden: Golden = require('../index.js');
 export const GOLDENS = path.join(__dirname, '__goldens__');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
+const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 const END = '// --- Sidebar: the project list ---';
 
 const read = (file: string): string => fs.readFileSync(legacyOrClassic(legacyDir, file), 'utf8');
@@ -38,6 +39,16 @@ const SCRIPTS = ['session-config.js', 'utils.js', 'action-icons.js', 'icons.js']
 
 export type Wanted = 'helpers' | 'launches';
 
+type Fn = (...args: unknown[]) => unknown;
+const isFn = (v: unknown): v is Fn => typeof v === 'function';
+/** The page's global function `name`, which is `value`. */
+function pageFn(value: unknown, name: string): Fn {
+  if (!isFn(value)) throw new TypeError(`${name} is not a function`);
+  return value;
+}
+const isConsts = (v: unknown): v is Consts => typeof v === 'object' && v !== null
+  && ['projectsUi', 'PICONS', 'PROJECT_WORKSPACE_TABS', 'PLAN_TABS', 'GROUP_STATE_ORDER', 'GROUP_STATE_LABEL', 'PROJECT_DOT_STATES'].every((key) => key in v);
+
 /** Runs a scenario on the legacy code, returns its steps. */
 export async function runLegacy(scenario: Scenario | { results?: Record<string, unknown>; run(d: Driver): Promise<void> }, wanted: Wanted): Promise<unknown[]> {
   const tags = [...SCRIPTS, ...(wanted === 'launches' || hasLaunchesScript() ? ['session-launches.js'] : [])].filter((f) => exists(f));
@@ -45,13 +56,14 @@ export async function runLegacy(scenario: Scenario | { results?: Record<string, 
   let world!: World;
   const legacy = await golden.loadLegacy({
     html, results: scenario.results, time: NOW,
-    localStorage: (scenario as Scenario).localStorage, sessionStorage: (scenario as Scenario).sessionStorage,
+    localStorage: 'localStorage' in scenario ? scenario.localStorage : undefined,
+    sessionStorage: 'sessionStorage' in scenario ? scenario.sessionStorage : undefined,
     beforeScripts: (env: { window: Window; document: Document }) => {
       world = createWorld(env.document);
       for (const name of GLOBAL_NAMES) Object.defineProperty(env.window, name, { get: () => world[name], configurable: true });
     },
   });
-  const win = legacy.window as unknown as Record<string, unknown> & Window;
+  const win = legacy.window;
   const context = legacy.dom.getInternalVMContext();
   if (wanted === 'helpers') {
     new vm.Script(helpersBlock(), { filename: 'projects-view.js' }).runInContext(context);
@@ -61,22 +73,27 @@ export async function runLegacy(scenario: Scenario | { results?: Record<string, 
   const driver: Driver = {
     world,
     document: legacy.document,
-    consts: (win.__r20a || {}) as unknown as Consts,
+    get consts(): Consts {
+      const consts: unknown = win.__r20a;
+      if (!isConsts(consts)) throw new Error('the constants are captured for the helpers only');
+      return consts;
+    },
     async call(fn, ...args) {
       let out: unknown;
-      await legacy.run(() => { out = (win[fn] as (...a: unknown[]) => unknown)(...args); });
+      await legacy.run(() => { out = Reflect.apply(pageFn(win[fn], fn), win, args); });
       return out;
     },
-    callSync: (fn, ...args) => (win[fn] as (...a: unknown[]) => unknown)(...args),
+    callSync: (fn, ...args) => Reflect.apply(pageFn(win[fn], fn), win, args),
     async fire(el, type, init = {}) {
-      await legacy.run((w: Window) => { el.dispatchEvent(new (w as unknown as { MouseEvent: typeof MouseEvent }).MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
+      await legacy.run(w => { el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
     },
     click: (el) => driver.fire(el, 'click'),
     tick: (ms) => legacy.tick(ms),
     settle: () => golden.settle(),
     setPlatform(platform) {
-      const real = win.api;
-      Object.defineProperty(win, 'api', { value: new Proxy(real as object, { get: (target, prop) => (prop === 'platform' ? platform : Reflect.get(target, prop)) }), configurable: true, writable: true });
+      const real: unknown = win.api;
+      if (typeof real !== 'object' || real === null) throw new TypeError('the page has no window.api');
+      Object.defineProperty(win, 'api', { value: new Proxy(real, { get: (target, prop) => (prop === 'platform' ? platform : Reflect.get(target, prop)) }), configurable: true, writable: true });
     },
     html: (node) => (node ? golden.normalizeHtml(node) : null),
     storage: () => ({ local: legacy.localStorage.dump(), session: legacy.sessionStorage.dump() }),

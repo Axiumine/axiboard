@@ -29,7 +29,7 @@ process.env.TZ = 'UTC';
 
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages');
+const { legacyOrClassic } = require('../../classic/pages'), { loadPage } = require('../r18a/page-helpers');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
 const PAGE = `<!doctype html><html><head><title>Axiboard</title></head><body>
@@ -67,7 +67,8 @@ const DAY = 24 * 60;
 /**
  * A session record.
  * @param {string} id
- * @param {Record<string, unknown>} [more]
+ * @param {Partial<import('./types').SidebarSession>} [more]
+ * @returns {import('./types').SidebarSession}
  */
 function makeSession(id, more = {}) {
   return { sessionId: id, name: `Session ${id}`, projectPath: '/demo/alpha', runtime: 'claude', modified: iso(10), messageCount: 4, ...more };
@@ -76,14 +77,15 @@ function makeSession(id, more = {}) {
 /**
  * A folder of the sidebar (what cachedProjects holds).
  * @param {string} projectPath
- * @param {any[]} [sessions]
+ * @param {(Omit<import('./types').SidebarSession, 'projectPath'> & { projectPath?: string })[]} [sessions]
  * @param {Record<string, unknown>} [more]
+ * @returns {import('./types').SidebarFolder}
  */
 function makeFolder(projectPath, sessions = [], more = {}) {
   return { projectPath, sessions: sessions.map(s => ({ projectPath, ...s })), ...more };
 }
 
-/** Hash of the normalized svg, so a drawing that changes shows, without its path data in the golden. @param {any} golden @param {any} node */
+/** Hash of the normalized svg, so a drawing that changes shows, without its path data in the golden. @param {typeof import('../index')} golden @param {Node} node */
 function svgHash(golden, node) {
   const text = golden.normalizeHtml(node, { whitespace: 'collapse' });
   return crypto.createHash('sha1').update(text).digest('hex').slice(0, 8);
@@ -91,14 +93,14 @@ function svgHash(golden, node) {
 
 /**
  * @typedef {object} SessionsPageOptions
- * @property {any[]} [folders]  cachedProjects (what the tab lists; default none)
- * @property {any[]} [allFolders]  cachedAllProjects (default: the same folders)
+ * @property {import('./types').SidebarFolder[]} [folders]  cachedProjects (what the tab lists; default none)
+ * @property {import('./types').SidebarFolder[]} [allFolders]  cachedAllProjects (default: the same folders)
  * @property {Record<string, 'running' | 'busy' | 'attention' | 'ready' | 'stopped' | 'pending' | 'pending-exited'>} [states]  a state per session id
  * @property {string[]} [subagents]  sessions whose subagent works
  * @property {string | null} [active]  activeSessionId at load
  * @property {string[] | null} [search]  searchMatchIds at load (null: no search)
  * @property {string[] | null} [searchProjects]  searchMatchProjectPaths at load
- * @property {Record<string, unknown>} [prefs]  sessionListPrefs (default: group by folders on)
+ * @property {Partial<import('./types').ListPrefs>} [prefs]  sessionListPrefs (default: group by folders on)
  * @property {number} [visibleCount]  visibleSessionCount (default 10)
  * @property {number} [maxAgeDays]  sessionMaxAgeDays (default 3)
  * @property {Record<string, string>} [localStorage]
@@ -106,25 +108,27 @@ function svgHash(golden, node) {
  * @property {Record<string, unknown>} [results]  canned window.api results
  * @property {Record<string, string>} [rootLabels]  projectRootLabel by folder path
  * @property {Record<string, string>} [folderModes]  projectFolderMode by folder path
- * @property {Record<string, any[]>} [schedules]  the folder schedules by path
+ * @property {Record<string, import('./types').Schedule[]>} [schedules]  the folder schedules by path
  * @property {Record<string, { name: string }>} [owners]  the project a session belongs to (projectForSession)
  * @property {Record<string, number>} [memory]  bytes a session's processes use
  * @property {string[]} [dismissible]  sessions isDismissibleSession answers true for
  * @property {Record<string, string>} [launches]  launchChipHtml's text by session id
- * @property {Record<string, any[]>} [launchItems]  launchMenuItems' labels by session id
- * @property {Record<string, any>} [tasks]  runningTaskCount badge data by folder path ({ running, error, hasFile })
+ * @property {Record<string, string[]>} [launchItems]  launchMenuItems' labels by session id
+ * @property {Record<string, import('./types').TaskBadge>} [tasks]  runningTaskCount badge data by folder path ({ running, error, hasFile })
  * @property {boolean} [noGuards]  leave out the functions sidebar.js guards with typeof (projectRootLabel, projectFolderMode, ...)
  * @property {{ confirm?: boolean }} [dialogs]
  */
 
 /**
  * The page.
- * @param {any} golden testing/golden
+ * @param {typeof import('../index')} golden testing/golden
  * @param {SessionsPageOptions} [opts]
  */
 async function loadSessionsPage(golden, opts = {}) {
   const m = mode();
+  /** @type {import('./types').SidebarFolder[]} */
   const folders = JSON.parse(JSON.stringify(opts.folders || []));
+  /** @type {import('./types').SidebarFolder[]} */
   const allFolders = opts.allFolders ? JSON.parse(JSON.stringify(opts.allFolders)) : folders;
 
   // ---- the page's scripts ----
@@ -143,6 +147,8 @@ async function loadSessionsPage(golden, opts = {}) {
 
   /** @type {string[]} */
   const log = [];
+  /** @type {(value: unknown) => value is unknown[]} */
+  const isList = Array.isArray;
   /** What a stand-in logs of an argument. @param {unknown} v @returns {string} */
   const fmt = v => {
     if (v === null) return 'null';
@@ -150,32 +156,34 @@ async function loadSessionsPage(golden, opts = {}) {
     if (typeof v === 'function') return 'fn';
     if (typeof v === 'string') return JSON.stringify(v);
     if (typeof v !== 'object') return String(v);
-    const o = /** @type {any} */ (v);
+    /** @type {import('./types').Logged} */
+    const o = v;
     if (typeof o.nodeType === 'number') {
       return o.nodeType === 1 ? `<${o.localName}${o.id ? '#' + o.id : ''}${o.className && typeof o.className === 'string' ? '.' + o.className.trim().split(/\s+/).join('.') : ''}>` : `#${o.nodeName}`;
     }
-    if (Array.isArray(o)) return `[${o.map(fmt).join(', ')}]`;
+    if (isList(o)) return `[${o.map(fmt).join(', ')}]`;
     if (typeof o.sessionId === 'string' && 'modified' in o) return `session:${o.sessionId}`;
     if (typeof o.projectPath === 'string' && Array.isArray(o.sessions)) return `folder:${o.projectPath}`;
     const text = JSON.stringify(golden.cloneArg(o));
     return text.length > 240 ? `${text.slice(0, 240)}...` : text;
   };
-  /** A recorder. @param {string} name @param {(...args: any[]) => any} [fn] */
-  const rec = (name, fn) => (/** @type {any[]} */ ...args) => {
+  /** A recorder. @type {import('./types').Recorder} */
+  const rec = (name, fn) => (...args) => {
     log.push(`${name}(${args.map(fmt).join(', ')})`);
     return fn ? fn(...args) : undefined;
   };
-  /** @type {any[] | null} */
+  /** @type {import('../r18a/types').MenuItem[] | null} */
   let lastMenu = null;
 
-  const env = await golden.loadLegacy({
+  /** @type {import('./types').SidebarEnv<import('./types').SessionsWindow>} */
+  const env = await loadPage({
     html,
     primitives: false,
     localStorage: opts.localStorage || {},
     sessionStorage: opts.sessionStorage || {},
     results: opts.results || {},
-    dialogs: opts.dialogs,
-    beforeScripts: (/** @type {any} */ page) => {
+    dialogs: opts.dialogs || {},
+    beforeScripts: (/** @type {import('./types').SidebarEnv<import('./types').SessionsWindow>} */ page) => {
       const w = page.window;
       const doc = w.document;
       w.CSS = { escape: (/** @type {string} */ s) => String(s).replace(/(["\\\]\[.#:])/g, '\\$1') };
@@ -204,7 +212,7 @@ async function loadSessionsPage(golden, opts = {}) {
       // The two caches of app.js hold the same session objects.
       w.cachedAllProjects = opts.allFolders ? JSON.parse(JSON.stringify(allFolders)) : w.cachedProjects;
       for (const folder of w.cachedAllProjects) {
-        folder.sessions = folder.sessions.map((/** @type {any} */ s) => {
+        folder.sessions = folder.sessions.map(s => {
           const known = w.sessionMap.get(s.sessionId);
           if (known) return known;
           w.sessionMap.set(s.sessionId, s);
@@ -240,11 +248,11 @@ async function loadSessionsPage(golden, opts = {}) {
       w.saveExpandedSlugs = () => {
         /** @type {string[]} */
         const expanded = [];
-        doc.querySelectorAll('.slug-group:not(.collapsed)').forEach((/** @type {any} */ g) => { if (g.id) expanded.push(g.id); });
+        doc.querySelectorAll('.slug-group:not(.collapsed)').forEach(g => { if (g.id) expanded.push(g.id); });
         w.sessionStorage.setItem('expandedSlugs', JSON.stringify(expanded));
         log.push(`saveExpandedSlugs [${expanded.join(',')}]`);
       };
-      w.refreshSidebar = (/** @type {any} */ options = {}) => {
+      w.refreshSidebar = (options = {}) => {
         const { resort = false, reason = 'project' } = options;
         log.push(`refreshSidebar({"resort":${resort},"reason":"${reason}"})`);
         let projects = w.searchMatchIds !== null ? w.cachedAllProjects : (w.showArchived ? w.cachedAllProjects : w.cachedProjects);
@@ -253,7 +261,7 @@ async function loadSessionsPage(golden, opts = {}) {
         }
         w.renderProjects(projects, resort);
       };
-      w.leaveOutOfSearch = rec('leaveOutOfSearch', (/** @type {any} */ ids) => {
+      w.leaveOutOfSearch = rec('leaveOutOfSearch', (/** @type {{ sessionId?: string }} */ ids) => {
         if (ids.sessionId) w.searchExcluded.sessions.add(ids.sessionId);
         w.refreshSidebar();
       });
@@ -270,7 +278,7 @@ async function loadSessionsPage(golden, opts = {}) {
         el.hidden = true;
         return el;
       };
-      w.paintSessionMemory = (/** @type {any} */ el) => {
+      w.paintSessionMemory = el => {
         const bytes = (opts.memory || {})[el.dataset.sessionId];
         const shown = Number.isFinite(bytes) && bytes > 0;
         el.hidden = !shown;
@@ -294,27 +302,27 @@ async function loadSessionsPage(golden, opts = {}) {
       w.showTaskPopover = rec('showTaskPopover');
       w.showFolderScheduleMenu = rec('showFolderScheduleMenu');
       w.dismissSession = rec('dismissSession');
-      w.showContextMenu = (/** @type {any[]} */ menu, /** @type {any} */ at) => {
+      w.showContextMenu = (menu, at) => {
         const where = at && at.anchor ? `anchor ${fmt(at.anchor)}` : `at ${at && at.x},${at && at.y}`;
-        log.push(`menu ${where} [${menu.map((/** @type {any} */ item) => (item.sep ? '-' : item.head ? `# ${item.head}` : item.label)).join(' | ')}]`);
+        log.push(`menu ${where} [${menu.map(item => (item.sep ? '-' : item.head ? `# ${item.head}` : item.label)).join(' | ')}]`);
         lastMenu = menu;
       };
       w.isDismissibleSession = (/** @type {string} */ id) => (opts.dismissible || []).includes(id);
       w.currentLaunchIndex = () => ({ index: true });
-      w.launchChipHtml = (/** @type {any} */ session) => ((opts.launches || {})[session.sessionId] ? `<span class="launch-chip" data-launch="${(opts.launches || {})[session.sessionId]}">${(opts.launches || {})[session.sessionId]}</span>` : '');
-      w.launchMenuItems = (/** @type {any} */ session) => ((opts.launchItems || {})[session.sessionId] || []).map((/** @type {string} */ label) => ({ label, onClick: () => log.push(`launch item ${label}`) }));
-      w.scheduleChipHtml = (/** @type {any} */ session, /** @type {any} */ options) => `<span class="sched-chip" data-compact="${!!(options && options.compact)}">${session.scheduleId}</span>`;
+      w.launchChipHtml = session => ((opts.launches || {})[session.sessionId] ? `<span class="launch-chip" data-launch="${(opts.launches || {})[session.sessionId]}">${(opts.launches || {})[session.sessionId]}</span>` : '');
+      w.launchMenuItems = session => ((opts.launchItems || {})[session.sessionId] || []).map((/** @type {string} */ label) => ({ label, onClick: () => log.push(`launch item ${label}`) }));
+      w.scheduleChipHtml = (session, options) => `<span class="sched-chip" data-compact="${!!(options && options.compact)}">${session.scheduleId}</span>`;
       if (!opts.noGuards) {
         w.projectRootLabel = (/** @type {string} */ p) => (opts.rootLabels || {})[p] || null;
         w.projectFolderMode = (/** @type {string} */ p) => (opts.folderModes || {})[p] || null;
-        w.projectForSession = (/** @type {any} */ s) => {
+        w.projectForSession = s => {
           const owner = (opts.owners || {})[s.sessionId];
           return owner ? { project: owner } : null;
         };
       }
       // The folder's schedules and tasks: the same elements the real ones give.
       w.schedulesForFolder = (/** @type {string} */ p) => (opts.schedules || {})[p] || [];
-      w.decorateScheduleButton = (/** @type {any} */ btn, /** @type {any[]} */ schedules) => {
+      w.decorateScheduleButton = (btn, schedules) => {
         const live = schedules.filter(s => s.enabled).length;
         btn.classList.toggle('has-schedules', schedules.length > 0);
         btn.classList.toggle('all-off', schedules.length > 0 && live === 0);
@@ -328,7 +336,7 @@ async function loadSessionsPage(golden, opts = {}) {
           btn.title = 'New scheduled task';
         }
       };
-      w.createProjectTaskButton = (/** @type {any} */ project, worktree = false) => {
+      w.createProjectTaskButton = (project, worktree = false) => {
         const button = doc.createElement('button');
         button.className = `project-task-btn${worktree ? ' worktree-task-btn' : ''}`;
         button.dataset.projectPath = project.projectPath;
@@ -358,7 +366,7 @@ async function loadSessionsPage(golden, opts = {}) {
   });
 
   const w = env.window;
-  const doc = env.document;
+  const doc = env.window.document;
   env.fake.take();
   log.splice(0);
   env.dialogs.splice(0);
@@ -376,8 +384,8 @@ async function loadSessionsPage(golden, opts = {}) {
     return golden.normalizeHtml(copy, { skip: '' });
   };
   /** The html of the step before, per key: a step that draws the same says so. */
-  const lastHtml = new Map();
-  /** @type {any} */
+  /** @type {Map<string, string>} */ const lastHtml = new Map();
+  /** @type {Record<string, string>} */
   let lastStorage = env.sessionStorage.dump();
   const storageChanges = () => {
     const now = env.sessionStorage.dump();
@@ -390,9 +398,10 @@ async function loadSessionsPage(golden, opts = {}) {
     return changed;
   };
   /** What the code under test keeps beside the html: the order it saved, the sessions a search showed. */
+  /** @type {() => { sortedOrder: unknown, searchShown: string[], activeSessionId: string | null }} */
   const state = () => JSON.parse(JSON.stringify({
     sortedOrder: w.eval('sortedOrder'),
-    searchShown: w.eval('typeof sidebarSearchShown === "undefined" ? null : sidebarSearchShown').map((/** @type {any} */ s) => s.sessionId),
+    searchShown: w.eval('typeof sidebarSearchShown === "undefined" ? null : sidebarSearchShown').map(s => s.sessionId),
     activeSessionId: w.activeSessionId,
   }));
   /**
@@ -425,16 +434,16 @@ async function loadSessionsPage(golden, opts = {}) {
    * @param {string} label
    */
   const menuClick = async label => {
-    const item = (lastMenu || []).find((/** @type {any} */ i) => i.label === label);
-    if (!item) throw new Error(`sessions page: no menu item "${label}" in ${JSON.stringify((lastMenu || []).map((/** @type {any} */ i) => i.label || i.head || '-'))}`);
+    const item = (lastMenu || []).find(i => i.label === label);
+    if (!item) throw new Error(`sessions page: no menu item "${label}" in ${JSON.stringify((lastMenu || []).map(i => i.label || i.head || '-'))}`);
     const out = item.onClick();
     await env.settle();
     return out;
   };
   /** Renders as app.js does: refreshSidebar. @param {{ resort?: boolean }} [options] */
-  const refresh = async options => { await env.run((/** @type {any} */ win) => win.refreshSidebar(options)); };
+  const refresh = async options => { await env.run(win => win.refreshSidebar(options)); };
   /** A page function, called by its bare name. @param {string} code */
-  const run = async code => env.run((/** @type {any} */ win) => win.eval(code));
+  const run = async code => env.run(win => win.eval(code));
   /** The session by id, as the page holds it. @param {string} id */
   const session = id => w.sessionMap.get(id);
 

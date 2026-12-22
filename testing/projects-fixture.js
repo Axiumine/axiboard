@@ -8,12 +8,17 @@ const os = require('os');
 const path = require('path');
 const { makeMemoryPlanDb } = require('./memory-plan-db');
 
+/** @type {{ init(ctx: object): void }} */
 const projects = require(srcPaths.file('projects'));
+
+/** @typedef {import('./db-fakes').ProjectTables} ProjectTables */
 
 // An in-memory stand-in for the project tables in db.js. Same function names,
 // same return shapes, no SQLite (db.js needs Electron's ABI to load).
-function makeFakeDb({ global = {} } = {}) {
+function makeFakeDb(/** @type {{ global?: object }} */ { global = {} } = {}) {
+  /** @type {ProjectTables} */
   const rows = { projects: [], folders: [], tracks: [], schedules: [], scheduleImports: new Set(), settings: new Map(), meta: new Map() };
+  /** @type {import('./db-fakes').ProjectsFakeDb} */
   const db = {
     rows,
     getSetting: (key) => (key === 'global' ? global : (rows.settings.get(key) ?? null)),
@@ -62,7 +67,7 @@ function makeFakeDb({ global = {} } = {}) {
       for (const [sid, m] of rows.meta) if (m.projectId === id) rows.meta.set(sid, { projectId: null, trackId: null });
       clean?.();
     },
-    listProjectFolders: (projectId) => rows.folders.filter(f => f.projectId === projectId).sort((a, b) => a.sortOrder - b.sortOrder),
+    listProjectFolders: (projectId) => rows.folders.filter(f => f.projectId === projectId).sort((a, b) => Number(a.sortOrder) - Number(b.sortOrder)),
     listAllProjectFolders: () => rows.folders.slice(),
     upsertProjectFolder: (row) => {
       const i = rows.folders.findIndex(f => f.projectId === row.projectId && f.path === row.path);
@@ -91,11 +96,10 @@ function makeFakeDb({ global = {} } = {}) {
     listPlanLinks: (projectId) => (rows.links || []).filter(l => l.projectId === projectId),
   };
   // The plan's tables (plan-store.ts), sharing the projects and the links above.
-  Object.assign(db, makeMemoryPlanDb({ projects: () => rows.projects, links: () => (rows.links = rows.links || []) }));
-  return db;
+  return Object.assign(db, makeMemoryPlanDb({ projects: () => rows.projects, links: () => (rows.links = rows.links || []) }));
 }
 
-function setup({ folders = [], global = {} } = {}) {
+function setup(/** @type {{ folders?: unknown[], global?: Record<string, unknown> }} */ { folders = [], global = {} } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-projects-'));
   const db = makeFakeDb({ global: { projectsRoot: root, ...global } });
   let notified = 0;

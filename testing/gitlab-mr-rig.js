@@ -4,21 +4,24 @@
 // prints them with -i: status line, headers, blank line, body), a fake git with one GitLab remote, and the calls it got.
 const srcPaths = require('./paths');
 
+/** @type {typeof import('../src/main/gitlab/glab')} */
 const glab = require(srcPaths.file('src/main/gitlab/glab'));
+/** @type {typeof import('../src/main/gitlab/remote')} */
 const remote = require(srcPaths.file('src/main/gitlab/remote'));
+/** @type {typeof import('../src/main/gitlab/mr-target')} */
 const target = require(srcPaths.file('src/main/gitlab/mr-target'));
 
 const HOSTS = JSON.stringify({ hosts: [{ host: 'gitlab.com', state: 'success', token_source: 'keyring' }] });
 
 /** An answer glab gives for a successful call. */
-function ok(json, headers = {}, status = '200 OK') {
+function ok(/** @type {unknown} */ json, /** @type {import('./glab-fakes').AnswerHeaders} */ headers = {}, status = '200 OK') {
   const lines = Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join('');
   const body = json === undefined ? '' : JSON.stringify(json);
   return { stdout: `HTTP/2.0 ${status}\r\nContent-Type: application/json\r\n${lines}\r\n${body}`, stderr: '', code: 0 };
 }
 
 /** An answer glab gives for a call GitLab refused. */
-function refused(status, message) {
+function refused(/** @type {number} */ status, /** @type {string} */ message) {
   return { stdout: JSON.stringify({ message }), stderr: `glab: ${message} (HTTP ${status})\n`, code: 1 };
 }
 
@@ -27,7 +30,8 @@ function refused(status, message) {
  * an answer is a glab result, or a function of ({ method, endpoint, input }). A call no route takes gets a 404.
  * Returns { calls, stop }: the calls (method, endpoint, input as parsed JSON) and what puts the real ones back.
  */
-function rig(routes, { remoteUrl = 'git@gitlab.com:acme/widgets.git', hosts = HOSTS } = {}) {
+function rig(/** @type {import('./glab-fakes').MrRoute[]} */ routes, { remoteUrl = 'git@gitlab.com:acme/widgets.git', hosts = HOSTS } = {}) {
+  /** @type {import('./glab-fakes').MrCall[]} */
   const calls = [];
   for (const cache of Object.values(target.caches)) cache.clear();
   remote.init({ git: { remoteList: async () => [{ name: 'origin', url: remoteUrl }], configListIncludes: async () => [] } });
@@ -37,6 +41,7 @@ function rig(routes, { remoteUrl = 'git@gitlab.com:acme/widgets.git', hosts = HO
       const graphql = args[1] === 'graphql';
       // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed patterns of the test rig
       const method = graphql ? 'POST' : args[args.indexOf('-X') + 1];
+      /** @type {unknown} */
       const input = opts.input ? JSON.parse(opts.input) : null;
       // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed patterns of the test rig
       const endpoint = args[1];

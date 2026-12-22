@@ -41,17 +41,31 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const RULESETS = ['p/typescript', 'p/javascript', 'p/react', 'p/nodejsscan', 'p/secrets'];
 export const IMAGE = 'semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402';
 
+/** @typedef {import('./run-program.mjs').RunProgram} RunProgram */
+/** @typedef {{ report: boolean, docker: boolean, baseline: string | undefined, output: string | undefined }} Options */
+/** @typedef {'local' | 'docker'} Engine */
+/** @typedef {{ engine: Engine, baseline: string | undefined, report: boolean, problem?: never }} Plan */
+/** @typedef {(command: string, args: string[], quiet: boolean) => number} Scan */
+/** What a run is made with, replaced in tests. @typedef {{ root: string, run: RunProgram, scan: Scan, now: () => number }} Deps */
+/** Semgrep's JSON result, as far as this file reads it. @typedef {{ results: { check_id: string }[], errors: unknown[] }} Result */
+
+/** @type {Record<string, 'report' | 'docker'>} */
 const FLAGS = { '--report': 'report', '--docker': 'docker' };
+/** @type {Record<string, 'baseline' | 'output'>} */
 const VALUES = { '--baseline': 'baseline', '--output': 'output' };
 const USAGE = 'usage: semgrep.mjs [--report] [--docker] [--baseline REF] [--output FILE]';
 
-/** The options of the command line. Throws an Error with the usage when one is not known or lacks its value. */
+/**
+ * The options of the command line. Throws an Error with the usage when one is not known or lacks its value.
+ * @param {string[]} argv
+ */
 export function parseOptions(argv) {
+  /** @type {Options} */
   const options = { report: false, docker: false, baseline: undefined, output: undefined };
   const rest = [...argv];
 
   while (rest.length > 0) {
-    const arg = rest.shift();
+    const arg = String(rest.shift());
     if (arg in FLAGS) options[FLAGS[arg]] = true;
     else if (arg in VALUES && rest.length > 0) options[VALUES[arg]] = rest.shift();
     else throw new Error(`${arg in VALUES ? 'No value for' : 'Unknown option'} ${arg}\n${USAGE}`);
@@ -59,22 +73,33 @@ export function parseOptions(argv) {
   return options;
 }
 
-/** 'local' (a semgrep on the PATH), 'docker', or undefined when there is neither. `docker` forces the container. */
+/**
+ * 'local' (a semgrep on the PATH), 'docker', or undefined when there is neither. `docker` forces the container.
+ * @param {{ run: RunProgram, docker: boolean }} options
+ * @returns {Engine | undefined}
+ */
 export function chooseEngine({ run: runProgram, docker }) {
   if (!docker && runProgram('semgrep', ['--version']).status === 0) return 'local';
   return runProgram('docker', ['version', '--format', '{{.Server.Version}}']).status === 0 ? 'docker' : undefined;
 }
 
-/** The newest release tag (vX.Y.Z) before this commit: the one before it when this commit is itself tagged. */
+/**
+ * The newest release tag (vX.Y.Z) before this commit: the one before it when this commit is itself tagged.
+ * @param {string} root
+ * @param {RunProgram} runProgram
+ */
 export function previousRelease(root, runProgram) {
-  const git = (...args) => runProgram('git', ['-C', root, ...args]);
+  const git = (/** @type {string[]} */ ...args) => runProgram('git', ['-C', root, ...args]);
   const here = git('tag', '--points-at', 'HEAD', '--list', 'v[0-9]*').stdout.trim();
   const found = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', here === '' ? 'HEAD' : 'HEAD^');
 
   return found.status === 0 ? found.stdout.trim() : undefined;
 }
 
-/** The arguments of `semgrep`; with a `baseline`, a run that fails (--error) on what is new since it. */
+/**
+ * The arguments of `semgrep`; with a `baseline`, a run that fails (--error) on what is new since it.
+ * @param {{ baseline?: string | undefined, jsonOutput: string, target: string }} options
+ */
 export function semgrepArguments({ baseline, jsonOutput, target }) {
   const rulesets = RULESETS.flatMap((ruleset) => ['--config', ruleset]);
   // Not --quiet: it hides why a scan stopped (exit status 2, no result), and the log of a runner is all there is to read.
@@ -84,7 +109,11 @@ export function semgrepArguments({ baseline, jsonOutput, target }) {
   return [...args, target];
 }
 
-/** The git folder of a linked worktree lies outside it: the container needs it, at the same path, to read the history. */
+/**
+ * The git folder of a linked worktree lies outside it: the container needs it, at the same path, to read the history.
+ * @param {string} root
+ * @param {RunProgram} runProgram
+ */
 export function outsideGitDir(root, runProgram) {
   const answer = runProgram('git', ['-C', root, 'rev-parse', '--git-common-dir']);
   const dir = resolve(root, answer.stdout.trim());
@@ -94,20 +123,25 @@ export function outsideGitDir(root, runProgram) {
 
 /** `--user`: this computer's user, so that what the container writes is that user's. None on Windows, which has no numbers. */
 function userArguments() {
-  return process.getuid === undefined ? [] : ['--user', `${process.getuid()}:${process.getgid()}`];
+  return process.getuid === undefined || process.getgid === undefined ? [] : ['--user', `${process.getuid()}:${process.getgid()}`];
 }
 
 /**
  * Whether the container, as this computer's user, can write in a folder of that user. It cannot where Docker runs without
  * root (one of our runners): there the container's own root is that user, and any other number is nobody. Only the
  * refusal itself counts (status 1): a probe that did not run says nothing.
+ * @param {string} out
+ * @param {RunProgram} runProgram
  */
 export function writesAsUser(out, runProgram) {
   const probe = ['sh', '-c', 'touch /out/probe && rm /out/probe'];
   return runProgram('docker', ['run', '--rm', ...userArguments(), '-v', `${out}:/out`, IMAGE, ...probe]).status !== 1;
 }
 
-/** The arguments of `docker run` for `semgrep`: the repository at /src, the results folder at /out. */
+/**
+ * The arguments of `docker run` for `semgrep`: the repository at /src, the results folder at /out.
+ * @param {{ root: string, out: string, gitDir: string | undefined, semgrep: string[], asUser?: boolean }} options
+ */
 export function dockerArguments({ root, out, gitDir, semgrep, asUser = true }) {
   const mounts = ['-v', `${root}:/src`, '-v', `${out}:/out`, ...(gitDir === undefined ? [] : ['-v', `${gitDir}:${gitDir}`])];
   const user = asUser ? userArguments() : [];
@@ -118,8 +152,13 @@ export function dockerArguments({ root, out, gitDir, semgrep, asUser = true }) {
   return ['run', '--rm', ...user, ...env, ...mounts, '-w', '/src', IMAGE, 'semgrep', ...semgrep];
 }
 
-/** The lines that say what a run found: how many, which rules, how long, and what Semgrep could not read. */
+/**
+ * The lines that say what a run found: how many, which rules, how long, and what Semgrep could not read.
+ * @param {Result} result
+ * @param {{ seconds: number, baseline: string | undefined }} about
+ */
 export function summarize({ results, errors }, { seconds, baseline }) {
+  /** @type {Map<string, number>} */
   const counts = new Map();
   for (const { check_id: rule } of results) counts.set(rule, (counts.get(rule) ?? 0) + 1);
 
@@ -132,13 +171,20 @@ export function summarize({ results, errors }, { seconds, baseline }) {
   return lines;
 }
 
-/** Runs the engine in this terminal. `quiet`: without its findings (a report prints its counts, not 150 findings). */
+/**
+ * Runs the engine in this terminal. `quiet`: without its findings (a report prints its counts, not 150 findings).
+ * @type {Scan}
+ */
 function scan(command, args, quiet) {
+  /** @type {import('node:child_process').StdioOptions} */
   const stdio = quiet ? ['ignore', 'ignore', 'inherit'] : 'inherit';
   return spawnSync(command, args, { stdio }).status ?? 2;
 }
 
-/** Runs the scan with the engine; answers its status. */
+/**
+ * Runs the scan with the engine; answers its status.
+ * @param {{ plan: Plan, root: string, out: string, deps: Deps }} run
+ */
 function execute({ plan, root, out, deps }) {
   const { engine, baseline } = plan;
   if (engine === 'local') {
@@ -153,7 +199,7 @@ function execute({ plan, root, out, deps }) {
   return deps.scan('docker', dockerArguments({ root, out, gitDir, semgrep, asUser }), plan.report);
 }
 
-function fail(message) {
+function fail(/** @type {string} */ message) {
   console.error(`semgrep: ${message}`);
   return 2;
 }
@@ -164,7 +210,12 @@ const NO_BASELINE =
   'no release tag (vX.Y.Z) before this commit to compare to: fetch the tags and the history (git fetch --tags --unshallow), ' +
   'name a commit with --baseline REF, or measure with --report';
 
-/** The engine and what to compare to (nothing with --report, else --baseline, else the previous release), or a problem. */
+/**
+ * The engine and what to compare to (nothing with --report, else --baseline, else the previous release), or a problem.
+ * @param {Options} options
+ * @param {Deps} deps
+ * @returns {Plan | { problem: string }}
+ */
 function planOf(options, deps) {
   const engine = chooseEngine({ run: deps.run, docker: options.docker });
   if (engine === undefined) return { problem: options.docker ? NO_DOCKER : NO_ENGINE };
@@ -173,7 +224,10 @@ function planOf(options, deps) {
   return !options.report && baseline === undefined ? { problem: NO_BASELINE } : { engine, baseline, report: options.report };
 }
 
-/** One scan and what it says. Answers the status: Semgrep's, which is 1 for a new finding, or 0 for a report. */
+/**
+ * One scan and what it says. Answers the status: Semgrep's, which is 1 for a new finding, or 0 for a report.
+ * @param {{ plan: Plan, options: Options, deps: Deps, out: string }} run
+ */
 function scanAndSay({ plan, options, deps, out }) {
   const started = deps.now();
   const status = execute({ plan, root: deps.root, out, deps });
@@ -197,7 +251,11 @@ function scanAndSay({ plan, options, deps, out }) {
  */
 const temporaryFolder = () => process.env.RUNNER_TEMP || tmpdir();
 
-/** Answers the exit status. `deps` is for tests: `root`, `run`, `scan`, `now`. */
+/**
+ * Answers the exit status. `deps` is for tests: `root`, `run`, `scan`, `now`.
+ * @param {string[]} argv
+ * @param {Partial<Deps>} [given]
+ */
 export async function main(argv, given = {}) {
   const deps = { root: ROOT, run, scan, now: () => performance.now(), ...given };
   const options = parseOptions(argv);
@@ -214,7 +272,7 @@ export async function main(argv, given = {}) {
 
 // Run, not imported.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = await main(process.argv.slice(2)).catch((error) => {
+  process.exitCode = await main(process.argv.slice(2)).catch((/** @type {Error} */ error) => {
     console.error(`semgrep: ${error.message}`);
     return 2;
   });

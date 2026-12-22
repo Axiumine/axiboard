@@ -26,7 +26,11 @@ const path = require('path');
  * What this script uses of the CBM client (src/main/cbm-client.ts). `call`
  * answers with the tool's data, which each call site reads as the shape it
  * expects.
- * @typedef {{ call: (tool: string, args?: Record<string, unknown>, opts?: { timeoutMs?: number }) => Promise<unknown>, stop: () => void }} CbmClient
+ * @typedef {{
+ *   call(tool: 'query_graph', args: Record<string, unknown>, opts: { timeoutMs: number }): Promise<QueryResult>,
+ *   call(tool: 'list_projects', args: { limit: number }): Promise<{ projects?: { name: string, root_path: string }[] }>,
+ *   call(tool: 'get_graph_schema', args: { project: string }): Promise<{ edge_types?: EdgeType[] | { rows?: EdgeType[] } }>,
+ *   stop(): void }} CbmClient
  */
 /** @typedef {{ folder: string, name: string, note: string }} Graph */
 /** @typedef {{ path: string, where: 'in' | 'own' | 'out' | 'unknown', graph: string | null }} RepoInside */
@@ -43,12 +47,10 @@ if (!tsxLoaded) require('tsx/cjs/api').register();
 
 // The two modules are TypeScript ending in `module.exports = api`, which a
 // checked script cannot see through: they are typed here by what it uses.
-const { createCbmClient } = /** @type {{ createCbmClient: (options: { locate: () => FoundCbm | null, cwd?: string, log?: { warn?: () => void, info?: () => void } }) => CbmClient }} */ (
-  /** @type {unknown} */ (require('../src/main/cbm-client'))
-);
-const cbmLocator = /** @type {{ locateCbm: () => FoundCbm | null }} */ (
-  /** @type {unknown} */ (require('../src/main/cbm-locator'))
-);
+/** @type {{ createCbmClient: (options: { locate: () => FoundCbm | null, cwd?: string, log?: { warn?: () => void, info?: () => void } }) => CbmClient }} */
+const { createCbmClient } = require(path.join(__dirname, '..', 'src', 'main', 'cbm-client'));
+/** @type {{ locateCbm: () => FoundCbm | null }} */
+const cbmLocator = require(path.join(__dirname, '..', 'src', 'main', 'cbm-locator'));
 
 const SAMPLE = 5;
 
@@ -111,7 +113,7 @@ async function allRows(client, project, query) {
     /** @type {Record<string, unknown>} */
     const args = { project, query, max_rows: 5000, max_output_tokens: 1000000 };
     if (cursor) args.cursor = cursor;
-    const r = /** @type {QueryResult} */ (await client.call('query_graph', args, { timeoutMs: 120000 }));
+    const r = await client.call('query_graph', args, { timeoutMs: 120000 });
     for (const row of r.rows || []) rows.push(Array.isArray(row) ? row : Object.values(row));
     cursor = r.next_cursor || null;
     if (!cursor || !(r.rows || []).length) break;
@@ -132,7 +134,7 @@ async function main(args = process.argv.slice(2)) {
   // Started in the home folder, which CBM never indexes: this check makes no graph.
   const client = createCbmClient({ locate: () => found, cwd: os.homedir(), log: { warn() {}, info() {} } });
   try {
-    const listed = (/** @type {{ projects?: { name: string, root_path: string }[] }} */ (await client.call('list_projects', { limit: 500 })).projects || []);
+    const listed = (await client.call('list_projects', { limit: 500 })).projects || [];
     /** @type {Map<string, string[]>} */
     const owners = new Map(); // absolute file → [graph names]
     /** @type {Report} */
@@ -144,9 +146,9 @@ async function main(args = process.argv.slice(2)) {
       const files = (await allRows(client, g.name, 'MATCH (f:File) RETURN f.file_path')).map(r => path.join(root, String(r[0])));
       for (const f of files) owners.set(f, [...(owners.get(f) || []), g.name]);
       // CROSS_* edges by type, from the schema (CBM's Cypher has no type() in WHERE).
-      let cross = null;
+      let /** @type {number | null} */ cross = null;
       try {
-        const schema = /** @type {{ edge_types?: EdgeType[] | { rows?: EdgeType[] } }} */ (await client.call('get_graph_schema', { project: g.name }));
+        const schema = await client.call('get_graph_schema', { project: g.name });
         const types = Array.isArray(schema.edge_types) ? schema.edge_types : Array.isArray(schema.edge_types?.rows) ? schema.edge_types.rows : [];
         cross = types.filter(t => String(t.type || t[0] || '').startsWith('CROSS_')).reduce((n, t) => n + (Number(t.count ?? t[1]) || 0), 0);
       } catch {}
@@ -166,7 +168,7 @@ async function main(args = process.argv.slice(2)) {
       const holders = new Set();
       let count = 0;
       for (const [file, names] of owners) if (inside(file, m.path)) { count += 1; names.forEach(n => holders.add(n)); }
-      const ok = m.where === 'out' ? count === 0 : m.where === 'in' ? holders.has(/** @type {string} */ (m.graph)) && holders.size === 1 : m.where === 'own' ? holders.size <= 1 : true;
+      const ok = m.where === 'out' ? count === 0 : m.where === 'in' ? holders.has(String(m.graph)) && holders.size === 1 : m.where === 'own' ? holders.size <= 1 : true;
       report.modules.push({ ...m, files: count, holders: [...holders], ok });
     }
 
@@ -187,7 +189,7 @@ async function main(args = process.argv.slice(2)) {
 }
 
 if (require.main === module) {
-  main().catch((err) => { console.error(err.message); process.exit(2); });
+  main().catch((/** @type {Error} */ err) => { console.error(err.message); process.exit(2); });
 }
 
 module.exports = { parseTable, readBrief, inside, allRows, main };

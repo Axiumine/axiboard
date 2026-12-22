@@ -34,10 +34,13 @@ const COMMON_DIR = path.join(APP_DIR, 'src/common');
 const OUT_DIR = path.join(APP_DIR, 'out/renderer');
 const META_DIR = path.join(APP_DIR, 'build/licenses/meta');
 
-const posix = p => p.split(path.sep).join('/');
-const rel = p => posix(path.relative(APP_DIR, p));
+const posix = (/** @type {string} */ p) => p.split(path.sep).join('/');
+const rel = (/** @type {string} */ p) => posix(path.relative(APP_DIR, p));
 
-/** The copy's own text: the CSS links into node_modules as for a file one folder below the app folder (`../node_modules/`); out/renderer is two folders below it. */
+/**
+ * The copy's own text: the CSS links into node_modules as for a file one folder below the app folder (`../node_modules/`); out/renderer is two folders below it.
+ * @param {string} text
+ */
 export function relink(text) {
   return text.split('../node_modules/').join('../../node_modules/');
 }
@@ -46,6 +49,8 @@ export function relink(text) {
  * The page copy of a src/common module written in TypeScript: the same classic
  * script (its own IIFE that sets the page's globals), types stripped and
  * nothing else, as out/renderer/<name>.js.
+ * @param {string} source
+ * @param {string} sourcefile
  */
 export function commonPageScript(source, sourcefile) {
   return transformSync(source, { loader: 'ts', sourcefile }).code;
@@ -55,6 +60,7 @@ export function commonPageScript(source, sourcefile) {
 const PAGE_COMMON = ['project-icon.ts'];
 
 function copyCommon() {
+  /** @type {Record<string, { inputs: Record<string, { bytesInOutput: number }>, bytes: number }>} */
   const outputs = {};
   for (const file of PAGE_COMMON) {
     const src = path.join(COMMON_DIR, file);
@@ -68,6 +74,7 @@ function copyCommon() {
 }
 
 /** How theme-boot.js is built (the tests build it the same way, in memory). */
+/** @satisfies {import('esbuild').BuildOptions} */
 export const THEME_BOOT = {
   absWorkingDir: APP_DIR,
   entryPoints: { 'theme-boot': 'src/renderer/theme/boot.ts' },
@@ -91,6 +98,7 @@ export async function buildThemeBoot() {
 export async function buildPages() {
   const { build: viteBuild } = await import('vite');
   await viteBuild({ configFile: path.join(APP_DIR, 'vite.config.mts'), logLevel: 'warn' });
+  /** @type {{ outputs: Record<string, { inputs: Record<string, unknown> }> }} */
   const meta = JSON.parse(fs.readFileSync(path.join(META_DIR, 'renderer.json'), 'utf8'));
   const addons = fs.readdirSync(path.join(APP_DIR, 'src/renderer/editor/addons')).filter(f => f.endsWith('.ts')).map(f => f.replace(/\.ts$/, ''));
   const problems = editorChunkProblems(meta, addons);
@@ -110,6 +118,6 @@ export async function buildRenderer() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   buildRenderer().then(
     ({ pages, common }) => console.log(`renderer: ${pages.length} pages (${pages.join(', ')}) and ${common} classic script built apart in out/renderer`),
-    (err) => { console.error(err.message); process.exit(1); },
+    (/** @type {Error} */ err) => { console.error(err.message); process.exit(1); },
   );
 }

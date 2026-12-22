@@ -42,9 +42,11 @@ import { createRequire } from 'node:module';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkgDir = join(root, 'node_modules', 'material-icon-theme');
+/** @type {{ version: string }} */
 const pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'));
 const manifest = /** @type {IconManifest} */ (JSON.parse(readFileSync(join(pkgDir, 'dist', 'material-icons.json'), 'utf8')));
 const require = createRequire(import.meta.url);
+/** @type {typeof import('../shared/src/file-icons')} */
 const { folderBaseName, fileIconName } = require(join(root, 'shared', 'src', 'file-icons.ts'));
 
 /** @type {Record<string, string>} */

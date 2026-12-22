@@ -20,6 +20,7 @@
 // need a tool provider (Query, Mutation, @Run) or that Axiboard cannot honour are left out, and
 // every example here is parsed against the schema before the file is written.
 
+import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +31,11 @@ const output = join(root, 'src', 'main', 'genui-guide.generated.json');
 const { openuiLibrary, openuiPromptOptions } = await import('@openuidev/react-ui/genui-lib');
 const { createParser } = await import('@openuidev/lang-core');
 
-const versionOf = (name) => JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8')).version;
+const versionOf = (/** @type {string} */ name) => {
+  /** @type {{ version: string }} */
+  const manifest = JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8'));
+  return manifest.version;
+};
 
 const PREAMBLE = `# Showing a user interface in Axiboard
 
@@ -69,6 +74,7 @@ btns = Buttons([Button("Release", @ToAssistant("Release with these settings"), "
 const KEPT_LIBRARY_EXAMPLES = [/^Example 1 /, /^Example 2 /];
 const ownerless = /Query|Mutation|@Run|@Reset|\$variables|EditableTable/;
 
+assert(openuiPromptOptions.examples && openuiPromptOptions.additionalRules);
 const examples = [
   ...openuiPromptOptions.examples.filter((text) => KEPT_LIBRARY_EXAMPLES.some((re) => re.test(text.trim()))),
   ...OWN_EXAMPLES,

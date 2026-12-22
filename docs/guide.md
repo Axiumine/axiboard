@@ -147,7 +147,7 @@ Axiboard watches every session in the background, whichever CLI runs it, and sho
 
 ### Context usage
 
-Axiboard reads how many tokens the context of each open session holds, from the end of its transcript (for OpenCode, from its database): when the transcript changes and when a turn ends, never on a timer. The count of a Claude Code session is the one of its status line; the size of the window is known only for Codex, whose transcript says it. It works with a project's Activity turned off. **Settings › Features › Show context usage** (on) turns it off, and then nothing is read.
+Axiboard reads how many tokens the context of each open session holds, from the end of its transcript (for OpenCode, from its database): when the transcript changes and when a turn ends, never on a timer. The count of a Claude Code session is the one of its status line; the size of the window is known only for Codex, whose transcript says it. The count stands on the session's row in the sidebar, on its card of the Session Overview and above its chat, and its tooltip reads “Context: 142k tokens”. When the size of the window is known it reads “Context: 142k of 258k tokens (55%)”, with a thin bar beside the count that turns to a warning colour from 75% and to red from 90%. It works with a project's Activity turned off. **Settings › Features › Show context usage** (on) turns it off, and then nothing is read.
 
 ### Notification center
 

@@ -3,6 +3,7 @@
 // The Chat of a session: its conversation and a composer to write in it
 // (chat-host.tsx mounts it in #chat-view). A port of the phone's chat.
 import { useEffect, useState } from 'react';
+import { ContextMeter } from '../../ui/ContextMeter';
 import { ChatComposer } from './ChatComposer';
 import { ChatView } from './ChatView';
 import { elapsedLabel } from './StateStrip';
@@ -41,6 +42,7 @@ export function ChatPanel(props: { sessionId: string | null; onOpenTerminal: () 
   }
   return (
     <div className="chat-panel" data-session-id={sessionId}>
+      <ContextMeter sessionId={sessionId} className="chat-context" />
       <ChatView
         key={sessionId}
         items={transcript.items}

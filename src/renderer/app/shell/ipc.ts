@@ -18,6 +18,7 @@ import { app, attentionSessions, el, openSessions, pendingSessions, sessionMap, 
 import { bumpSessionEvent, clearAttention, clearNotifications, clearUnread, isSessionSeen, markUnread, rekeySessionActivity, setActivity, setSubagentActivity } from './activity';
 import { setActiveSession } from './core';
 import { pollActiveSessions } from './running';
+import { rekeySessionContext, seedSessionContext, setSessionContext } from '../../state/session-context';
 import { refreshSidebar } from './sidebar-controls';
 import { destroySession, rekeyTerminalHistory, wasIntentionalExit } from '../../terminal/terminal-manager';
 import { moveTerminalOutput, receiveTerminalOutput } from '../../terminal/terminal-output';
@@ -68,6 +69,23 @@ function onNotice(sessionId: string, message: string, kind: unknown): void {
   }
 }
 
+/** Its subagents and its context went with its process. */
+function endLiveFigures(sessionId: string): void {
+  if (sessionSubagentState.has(sessionId)) setSubagentActivity(sessionId, false);
+  setSessionContext(sessionId, null);
+}
+
+/** The contexts as main says them, and what was already known when this window loaded: subagents at work, contexts read. */
+function followLiveFigures(): void {
+  window.api.onSessionContext(setSessionContext);
+  window.api.getSessionStates?.().then(states => {
+    for (const state of states || []) {
+      if (state.subagents) setSubagentActivity(state.sessionId, true);
+      if (state.context) seedSessionContext(state.sessionId, state.context);
+    }
+  }).catch(() => {});
+}
+
 /** What app.js ran at load in lines 313-561: subscribe to every session event of main. */
 export function startIpc(): void {
   // --- IPC listeners from main process ---
@@ -75,6 +93,7 @@ export function startIpc(): void {
   window.api.onTerminalData((sessionId, data) => receiveTerminalOutput(sessionId, data));
 
   window.api.onSessionDetected((tempId, realId) => {
+    rekeySessionContext(tempId, realId);
     const entry = openSessions.get(tempId);
     if (!entry) return;
 
@@ -119,6 +138,8 @@ export function startIpc(): void {
   });
 
   window.api.onSessionForked((oldId, newId) => {
+    // Its context is shown even for a session this window has no terminal of.
+    rekeySessionContext(oldId, newId);
     const entry = openSessions.get(oldId);
     if (!entry) return;
 
@@ -161,8 +182,7 @@ export function startIpc(): void {
   });
 
   window.api.onProcessExited((sessionId, exitCode, signal, userStopped) => {
-    // Its subagents went with it.
-    if (sessionSubagentState.has(sessionId)) setSubagentActivity(sessionId, false);
+    endLiveFigures(sessionId);
     const entry = openSessions.get(sessionId);
     const session = sessionMap().get(sessionId);
     if (entry) entry.closed = true;
@@ -236,10 +256,7 @@ export function startIpc(): void {
   });
 
   window.api.onCliSubagentState((sessionId, running) => setSubagentActivity(sessionId, running));
-  // Subagents already at work when this window loads.
-  window.api.getSessionStates?.().then(states => {
-    for (const state of states || []) if (state.subagents) setSubagentActivity(state.sessionId, true);
-  }).catch(() => {});
+  followLiveFigures();
 
   // --- Seen elsewhere: a hidden window, a paired phone (session-notices.js) ---
   window.api.onWindowVisibility((visible) => {

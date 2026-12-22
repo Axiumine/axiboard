@@ -21,6 +21,7 @@ vi.mock('./menu', () => menu);
 
 import { SessionRow } from './SessionRow';
 import { SidebarUi } from './ui-state';
+import { setSessionContext } from '../../../state/session-context';
 import { callsOf } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
@@ -55,6 +56,15 @@ beforeEach(() => {
 });
 
 describe('what a row shows', () => {
+  test('the context of its session, beside the time, and nothing while it is not known', () => {
+    const { container } = draw();
+    expect(container.querySelector('.context-meter')).toBeNull();
+    act(() => setSessionContext('a', { tokens: 142_000, window: null }));
+    expect(screen.getByRole('img', { name: 'Context: 142k tokens' }).parentElement?.className).toBe('session-meta');
+    act(() => setSessionContext('a', null));
+    expect(container.querySelector('.context-meter')).toBeNull();
+  });
+
   test('a plain row has its classes, ids, summary, time and the usual buttons', () => {
     const { container } = draw(rowData('a', { className: 'session-item has-running-pty', active: true, timeText: '3h ago · 4 msgs' }));
     const row = root(container);

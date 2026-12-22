@@ -11086,3 +11086,35 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .schedule-calendar .sc-empty, .schedule-calendar .sc-note { font-size: 12px; color: var(--axc-plain-7a7a90); }
 .schedule-calendar .sc-note { margin-top: 10px; }
 .schedule-calendar .new-session-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+
+/* ---- A session's context (ui/ContextMeter.tsx) ---- */
+.context-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.context-meter-track {
+  flex: 0 1 24px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--axc-plain-ffffff14);
+}
+.context-meter-fill { display: block; height: 100%; background: var(--axc-plain-7a7a90); }
+.context-meter.is-warn { color: var(--axc-plain-f0a050); }
+.context-meter.is-warn .context-meter-fill { background: var(--axc-plain-f0a050); }
+.context-meter.is-full { color: var(--axc-plain-e36a78); }
+.context-meter.is-full .context-meter-fill { background: var(--axc-plain-e36a78); }
+/* A card's footer: between the status and the time. */
+.grid-card-footer > .context-meter { order: 1; }
+.grid-card-footer > span:nth-child(2) { order: 2; }
+/* The chat's header: one quiet line over the conversation. */
+.context-meter.chat-context { justify-content: flex-end; flex-shrink: 0; padding: 4px 18px 0; color: var(--axc-plain-7a7a90); }
+.context-meter.chat-context .context-meter-track { flex-basis: 80px; }
+.context-meter.chat-context.is-warn { color: var(--axc-plain-f0a050); }
+.context-meter.chat-context.is-full { color: var(--axc-plain-e36a78); }

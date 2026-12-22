@@ -110,7 +110,7 @@ export function QueueView({ project, state, onChanged }: Readonly<ViewProps>): R
         <h3 className="fx-title">Merge queue of {pathBasename(state.repository ?? '')}</h3>
         <div className="fx-run-buttons">
           <button type="button" className="fx-btn" disabled={busy} onClick={() => act({ op: state.paused ? 'resume' : 'pause' })}>{state.paused ? 'Resume' : 'Pause'}</button>
-          <button type="button" className="fx-btn" aria-pressed={dashboard} onClick={() => setDashboard(!dashboard)}>Live dashboard</button>
+          {state.ownEngine ? null : <button type="button" className="fx-btn" aria-pressed={dashboard} onClick={() => setDashboard(!dashboard)}>Live dashboard</button>}
           <button type="button" className="fx-btn fx-btn-danger" disabled={busy} onClick={turnOff}>Turn off</button>
         </div>
       </div>
@@ -122,7 +122,7 @@ export function QueueView({ project, state, onChanged }: Readonly<ViewProps>): R
       {error ? <div className="fx-error" role="alert">{error}</div> : null}
       <Warnings projectId={project.id} />
       <Notes state={state} busy={busy} act={act} />
-      {dashboard ? <Dashboard projectId={project.id} onClose={() => setDashboard(false)} /> : null}
+      {dashboard && !state.ownEngine ? <Dashboard projectId={project.id} onClose={() => setDashboard(false)} /> : null}
       <Entries project={project} state={state} busy={busy} act={act} />
     </div>
   );

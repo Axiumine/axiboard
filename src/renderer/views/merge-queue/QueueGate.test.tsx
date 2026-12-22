@@ -101,8 +101,8 @@ describe('the screen of a queue that is off', () => {
   });
 
   test('on a computer that cannot run it, only that is said', async () => {
-    const { api, view } = await show({}, 'The merge queue is not available on Windows.');
-    expect(view.container.textContent).toContain('not available on Windows');
+    const { api, view } = await show({}, 'The merge queue is not available on this system.');
+    expect(view.container.textContent).toContain('not available on this system');
     expect(api.getMergeQueueSetup).not.toHaveBeenCalled();
   });
 

@@ -76,6 +76,8 @@ export interface MergeQueueState {
   problem: string | null;
   /** Whether a fixer starts by itself for a rejected commit nobody deals with. */
   autoFixer: boolean;
+  /** The app's own engine runs the queue: it has no dashboard. */
+  ownEngine?: boolean;
   /** Why the main folder is not up to date, or null. */
   mainFolder: string | null;
   check: QueueCheck | null;

@@ -179,6 +179,13 @@ describe('the queue of a project', () => {
     expect(screen.getByRole('alert').textContent).toBe('The queue is being verified.');
   });
 
+  test('the engine of the app has no live dashboard', () => {
+    const { view } = show();
+    fireEvent.click(button('Live dashboard'));
+    view.rerender(<QueueView project={project} state={stateOf({ ownEngine: true })} onChanged={onChanged} />);
+    expect(screen.queryByRole('button', { name: /dashboard/ })).toBeNull();
+  });
+
   test('the live dashboard is shown and closed', () => {
     show();
     fireEvent.click(button('Live dashboard'));

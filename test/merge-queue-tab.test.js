@@ -56,6 +56,11 @@ test('a queue that is off says so, and nothing else is asked', async () => {
   assert.deepEqual(asked, []);
 });
 
+test('a queue on the engine of the app says so', async () => {
+  assert.equal((await queueState(world({ engine: 'native' }).deps, 'p')).ownEngine, true);
+  assert.equal('ownEngine' in await queueState(world({}).deps, 'p'), false);
+});
+
 test('each entry says who sent it and since when, and a session is found by its squad or its link', async () => {
   const entries = [
     entry('a', 'queued', { submittedBy: 'api@squad1' }),
@@ -147,7 +152,7 @@ test('before it is turned on: the program, and what each repository would meet',
   git(other.root, 'remote', 'set-head', 'origin', '--delete');
   git(other.root, 'remote', 'set-url', 'origin', path.join(other.base, 'nowhere'));
   const deps = {
-    git: runGit, store: memoryStore(), program: () => '/usr/bin/git-mq',
+    git: runGit, store: memoryStore(), program: () => '/usr/bin/git-mq', platform: 'darwin',
     service: { repositories: async () => [repo.root, other.root, path.join(repo.base, 'gone')] },
     checkCommand: (projectId, root) => (root === other.root ? 'sh check.sh' : ''),
   };
@@ -163,6 +168,8 @@ test('before it is turned on: the program, and what each repository would meet',
   assert.match(setup.repositories[1].noHooks, /core\.hooksPath/);
   const without = await queueSetup({ ...deps, program: () => null, service: { repositories: async () => [] } }, 'p');
   assert.deepEqual([without.installed, without.repositories], [false, []]);
+  const windows = await queueSetup({ ...deps, program: () => null, platform: 'win32', service: { repositories: async () => [repo.root] } }, 'p');
+  assert.deepEqual([windows.installed, windows.repositories[0].noHooks], [true, null]);
 });
 
 test('a rejected entry carries what is known of its fixer, and the choice of the project is said', async () => {

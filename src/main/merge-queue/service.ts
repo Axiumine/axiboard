@@ -99,10 +99,11 @@ export class MergeQueueService {
   }
 
   view(projectId: string): ProjectQueue {
-    const { enabled, repository, landing, strategy } = readSettings(this.#deps.store, projectId);
+    const { enabled, repository, landing, strategy, engine } = readSettings(this.#deps.store, projectId);
     const queue = enabled && repository ? this.#queues.get(repository)?.view() : undefined;
     const gone = enabled && repository && this.#gone.has(repository) ? { problem: GONE } : {};
-    return { enabled, repository, landing, strategy, unsupported: queueUnsupportedReason(this.#deps.platform), ...gone, ...queue };
+    const own = engine ? { engine } : {};
+    return { enabled, repository, landing, strategy, ...own, unsupported: queueUnsupportedReason(this.#deps.platform), ...gone, ...queue };
   }
 
   repositories(projectId: string): Promise<string[]> {

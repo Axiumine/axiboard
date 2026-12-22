@@ -114,11 +114,12 @@ function statusPart(status: QueueStatus | null | undefined): Pick<MergeQueueStat
 
 export async function queueState(deps: TabStateDeps, projectId: string): Promise<MergeQueueState> {
   const view = deps.service.view(projectId);
-  const { enabled, unsupported, repository, landing, status, mainFolder } = view;
+  const { enabled, unsupported, repository, landing, status, mainFolder, engine } = view;
   const root = String(repository);
   const items = status ? await Promise.all(listed(status).map(entry => itemOf(deps, root, status, entry))) : [];
   return {
     enabled, unsupported, repository, landing, items, ...statusPart(status), autoFixer: deps.fixers.auto(projectId),
+    ...(engine === 'native' ? { ownEngine: true } : {}),
     drain: view.drain ?? 'idle',
     problem: view.problem ?? null,
     mainFolder: mainFolder && mainFolder.state !== 'synced' ? mainFolder.message : null,

@@ -48,11 +48,18 @@ function stripAnsi(text: string): string {
   return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\x1b][^\x07\x1b]*(?:\x07|\x1b\\)/g, '');
 }
 
-/** Text without the wrappers Claude Code adds for itself. */
+/** Code as Markdown writes it, a fence that is not closed included. */
+const CODE = /(`{3,})[\s\S]*?(?:\1|$)|`[^`\n]+`/g;
+/** What stands for the < of code while the tags go (a noncharacter: no message has it). */
+const HELD = '\uFDD0';
+
+/** Text without the wrappers Claude Code adds for itself: tags, but not those in code, which are the message's own. */
 function cleanText(text: string): string {
   return text
     .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
+    .replace(CODE, (code) => code.replaceAll('<', HELD))
     .replace(/<\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*)?\/?>/g, '')
+    .replaceAll(HELD, '<')
     .trim();
 }
 

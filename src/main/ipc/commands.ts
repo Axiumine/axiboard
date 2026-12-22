@@ -7,6 +7,8 @@
 // `get` when a page asks.
 
 import type { IpcMainLike } from './handler-types';
+import { skillUsageOf } from '../skill-usage';
+import type { CatalogEntry, SessionContext } from '../command-catalog';
 
 interface CommandCatalogOptions {
   cli?: unknown;
@@ -15,12 +17,14 @@ interface CommandCatalogOptions {
 
 export interface CommandsDeps {
   commandCatalog: {
-    clis(): string[];
-    forSession(context: unknown, options: { cli?: string }): { cli: string } | null | undefined;
+    clis: () => string[];
+    forSession: (context: SessionContext, options: { cli?: string }) => { cli: string } | null | undefined;
+    ownEntries: (context: SessionContext) => CatalogEntry[];
   };
-  harnessEnabled(id: string): boolean;
-  commandCatalogContext(sessionId: string, hint: string | null): unknown;
-  commandDocs: { maybeRefresh(cli: string): Promise<unknown> };
+  harnessEnabled: (id: string) => boolean;
+  getSetting: (key: 'global') => { skillUsage?: boolean } | null | undefined;
+  commandCatalogContext: (sessionId: string, hint: string | null) => SessionContext;
+  commandDocs: { maybeRefresh: (cli: string) => Promise<unknown> };
 }
 
 export function register(ipcMain: IpcMainLike, get: () => CommandsDeps): void {
@@ -34,5 +38,12 @@ export function register(ipcMain: IpcMainLike, get: () => CommandsDeps): void {
     // Newer docs arrive later, with command-catalog-updated.
     if (catalog) commandDocs.maybeRefresh(catalog.cli).catch(() => {});
     return catalog;
+  });
+  // Its own call, and not part of the catalog: the file paths stay on this computer.
+  ipcMain.handle('get-skill-usage', (_event: unknown, sessionId: unknown, runtime: unknown) => {
+    const { commandCatalog, commandCatalogContext, getSetting } = get();
+    if (typeof sessionId !== 'string' || !sessionId) return null;
+    const context = commandCatalogContext(sessionId, typeof runtime === 'string' ? runtime : null);
+    return skillUsageOf(context, { getSetting, ownEntries: commandCatalog.ownEntries });
   });
 }

@@ -21,7 +21,7 @@ import type { RepoTabRepo } from './repo-tabs';
 import { SvgIcon } from './SvgIcon';
 import { PICONS, WT_ICONS } from './worktrees-icons';
 import {
-  WT_FILTERS, WT_SORT_ORDERS, wtGroupColors, wtListModel, wtListRows, wtShownGroups, wtSummaryText, wtTabRepos,
+  wtGroupColors, wtListModel, wtListRows, wtShownGroups, wtSummaryText, wtTabRepos,
   wtTabSelection,
 } from './worktrees-list';
 import type { WorktreeRepo, WorktreesProject, WorktreesState, WtEnv } from './worktrees-list';
@@ -38,6 +38,7 @@ import { createWorktreeActionDialogs } from './worktrees-action-dialogs';
 import type { WtActionDialogs } from './worktrees-action-dialogs';
 import { wtChangesDialog } from './worktrees-changes-dialog';
 import { defaultCreateHost, wtCreateDialog } from './worktrees-create-dialog';
+import { wtBranchWord, wtFiltersFor, wtIsHg, wtSortsFor } from './worktrees-vcs';
 
 /** The project the tab is drawn for. */
 export type WtProject = WtActionProject & WorktreesProject;
@@ -173,12 +174,12 @@ function WorktreesTab({ project, state, body, start }: TabProps) {
           <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" id="wt-new" disabled={!hasRepos} onClick={() => { void wtCreateDialog(project, null, defaultCreateHost, wtHomeDir()); }}>
             <SvgIcon html={PICONS.plus(11)} /><span>New worktree</span>
           </button>
-          <button type="button" className="ws-btn ws-btn--sm" id="wt-merged" disabled={!hasRepos} title="Remove the worktrees whose branch is already merged" onClick={pick(repo => wtActionDialogs().merged(project, repo))}>
+          <button type="button" className="ws-btn ws-btn--sm" id="wt-merged" disabled={!hasRepos} title={`Remove the worktrees whose ${wtBranchWord(project.id)} is already merged`} onClick={pick(repo => wtActionDialogs().merged(project, repo))}>
             <SvgIcon html={WT_ICONS.merge(12)} /><span>Remove merged</span>
           </button>
-          <button type="button" className="ws-btn ws-btn--sm" id="wt-prune" disabled={!hasRepos} title="Drop git's records of worktrees whose folder is gone" onClick={pick(repo => wtActionDialogs().prune(project, repo))}>
+          {wtIsHg(project.id) ? null : <button type="button" className="ws-btn ws-btn--sm" id="wt-prune" disabled={!hasRepos} title="Drop git's records of worktrees whose folder is gone" onClick={pick(repo => wtActionDialogs().prune(project, repo))}>
             <SvgIcon html={WT_ICONS.prune(12)} /><span>Prune</span>
-          </button>
+          </button>}
           <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="wt-refresh" title="Refresh" onClick={() => { void wtActions().reload(project, { notice: true }); }}>
             <SvgIcon html={TOOLBAR_ICONS.refresh(13)} />
           </button>
@@ -191,7 +192,7 @@ function WorktreesTab({ project, state, body, start }: TabProps) {
         <label className="wt-search">
           <SvgIcon html={TOOLBAR_ICONS.search(12)} />
           <input
-            type="search" id="wt-search" placeholder="Filter by branch, folder or kind" autoComplete="off" spellCheck="false"
+            type="search" id="wt-search" placeholder={`Filter by ${wtBranchWord(project.id)}, folder or kind`} autoComplete="off" spellCheck="false"
             defaultValue={start.query}
             onChange={(event: ChangeEvent<HTMLInputElement>) => { state.query = event.currentTarget.value; repaint(); }}
           />
@@ -205,14 +206,14 @@ function WorktreesTab({ project, state, body, start }: TabProps) {
             void wtApi('setWorktreeSettings', project.id, { sortOrder });
           }}
         >
-          {WT_SORT_ORDERS.map(([value, label]) => <Option key={value} value={value} label={label} selected={value === start.sortOrder} />)}
+          {wtSortsFor(project.id).map(([value, label]) => <Option key={value} value={value} label={label} selected={value === start.sortOrder} />)}
         </select>
         <select
           className={`ws-select wt-filter${(state.filter || 'all') !== 'all' ? ' is-on' : ''}`} id="wt-filter" title="Show worktrees" aria-label="Show worktrees"
           defaultValue={start.filter}
           onChange={(event: ChangeEvent<HTMLSelectElement>) => { state.filter = event.currentTarget.value; repaint(); }}
         >
-          {WT_FILTERS.map(([value, label]) => <Option key={value} value={value} label={label} selected={value === start.filter} />)}
+          {wtFiltersFor(project.id).map(([value, label]) => <Option key={value} value={value} label={label} selected={value === start.filter} />)}
         </select>
       </div>
       <div id="wt-notice" />

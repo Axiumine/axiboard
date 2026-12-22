@@ -54,6 +54,8 @@ let observers: Observer[];
 beforeEach(() => {
   shownEarlier.props = null;
   observers = [];
+  // The view reads the switch of its Previous and Next prompt: off here (PromptNav.test.tsx has them).
+  window.api = partly<typeof window.api>({ getSetting: () => Promise.resolve({ promptNavigation: false }), onGlobalSettingsChanged: () => () => {} });
   class FakeResizeObserver {
     private readonly entry: Observer;
     constructor(callback: () => void) { this.entry = { callback, observed: [], disconnect: vi.fn<() => void>() }; observers.push(this.entry); }
@@ -67,6 +69,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('following the conversation', () => {

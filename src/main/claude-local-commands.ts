@@ -49,6 +49,8 @@ export interface LocalEntry {
   outputBehavior?: string;
   source: string;
   origin?: string;
+  /** The file on this computer: never part of the catalog, which a phone reads too. */
+  file?: string;
   _addedPrefix?: string;
 }
 
@@ -203,10 +205,10 @@ function skillEntry({ dir, name: folder, source, origin, prefix = '', fsImpl }: 
   const { data, body } = readFrontmatter(text);
   if (boolField(data['user-invocable']) === false) return null;
   const own = typeof data.name === 'string' && safeName(data.name.trim()) ? data.name.trim() : folder;
-  return makeEntry({ kind: 'skill', name: prefix + own, data, body, source, origin });
+  return makeEntry({ kind: 'skill', name: prefix + own, data, body, source, origin, file });
 }
 
-function makeEntry({ kind, name, data, body, source, origin }: { kind: string; name: string; data: FrontmatterData; body: string; source: string; origin: string }): LocalEntry | null {
+function makeEntry({ kind, name, data, body, source, origin, file }: { kind: string; name: string; data: FrontmatterData; body: string; source: string; origin: string; file: string }): LocalEntry | null {
   const safe = safeName(name);
   if (!safe) return null;
   const hint = oneLine(data['argument-hint']);
@@ -220,6 +222,7 @@ function makeEntry({ kind, name, data, body, source, origin }: { kind: string; n
     description: describe(data, body),
     source,
     origin,
+    file,
   };
 }
 
@@ -251,7 +254,7 @@ function scanCommands(dir: string, { source, origin, prefix = '', fsImpl }: Scan
       const { data, body } = readFrontmatter(text);
       if (boolField(data['user-invocable']) === false) continue;
       const name = prefix + [...parts, base].join(':');
-      const entry = makeEntry({ kind: 'custom', name, data, body, source, origin: origin([...parts, d.name].join('/')) });
+      const entry = makeEntry({ kind: 'custom', name, data, body, source, origin: origin([...parts, d.name].join('/')), file: full });
       if (entry) out.push(entry);
     }
   };
@@ -325,11 +328,12 @@ function scanPlugin(plugin: ActivePlugin, fsImpl: FsImpl): LocalEntry[] {
     }
   }
   // A single skill at the plugin's root.
-  const root = readHead(path.join(dir, 'SKILL.md'), fsImpl);
+  const rootFile = path.join(dir, 'SKILL.md');
+  const root = readHead(rootFile, fsImpl);
   if (root !== null) {
     const { data, body } = readFrontmatter(root);
     const own = typeof data.name === 'string' && data.name.trim() ? data.name.trim() : path.basename(dir);
-    const entry = makeEntry({ kind: 'skill', name: own.startsWith(prefix) ? own : prefix + own, data, body, source, origin: name });
+    const entry = makeEntry({ kind: 'skill', name: own.startsWith(prefix) ? own : prefix + own, data, body, source, origin: name, file: rootFile });
     if (entry) out.push(entry);
   }
   const commandDirs = [path.join(dir, 'commands'), ...asList(manifest.commands).map((p) => path.resolve(dir, p))];
@@ -375,6 +379,11 @@ function mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl }: { conf
   return out;
 }
 
+/** Claude Code's own file of settings and state: in CLAUDE_CONFIG_DIR, or in the home folder. */
+export function claudeConfigFile(env: NodeJS.ProcessEnv, home: string): string {
+  return path.join(env.CLAUDE_CONFIG_DIR || home, '.claude.json');
+}
+
 /**
  * Every command of the user's own for a Claude session, most specific first
  * where Claude Code says one replaces another. `cwd` is the session's folder,
@@ -382,7 +391,7 @@ function mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl }: { conf
  */
 export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = process.env, fsImpl = fs }: { cwd?: string | null; addDirs?: string[]; home?: string; env?: NodeJS.ProcessEnv; fsImpl?: FsImpl } = {}): LocalEntry[] {
   const configDir = env.CLAUDE_CONFIG_DIR ? path.resolve(env.CLAUDE_CONFIG_DIR) : path.join(home, '.claude');
-  const configFile = env.CLAUDE_CONFIG_DIR ? path.join(env.CLAUDE_CONFIG_DIR, '.claude.json') : path.join(home, '.claude.json');
+  const configFile = claudeConfigFile(env, home);
   // Where they come from, for the screen: ~/.claude, or another account's folder.
   const homeRel = path.relative(home, configDir);
   const shown = homeRel && !homeRel.startsWith('..') && !path.isAbsolute(homeRel) ? `~/${homeRel.split(path.sep).join('/')}` : configDir;

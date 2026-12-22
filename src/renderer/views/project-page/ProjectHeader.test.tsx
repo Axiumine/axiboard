@@ -22,8 +22,9 @@ const h = vi.hoisted(() => ({
     attachFolderAsk: vi.fn(),
     sessionTitle: vi.fn((session: { title: string }) => session.title),
     sessionTabState: vi.fn(() => 'working'),
+    projectTab: vi.fn(() => 'git'),
   },
-  own: { openProjectTabWindow: vi.fn(), showProjectTab: vi.fn() },
+  own: { openProjectTabWindow: vi.fn(), showProjectTab: vi.fn(), renderOverview: vi.fn() },
 }));
 
 vi.mock('./shell-page', () => ({ call: h.call }));
@@ -32,6 +33,7 @@ vi.mock('./project-window', () => ({ PROJECT_WINDOW_TAB_LABELS: { overview: 'Ove
 vi.mock('./folder-git', () => ({ FolderChip: ({ folder }: { folder: { path: string } }) => <span className="stub-chip">{folder.path}</span> }));
 
 import { ProjectHeader, TabGroup } from './ProjectHeader';
+import { resetVcs } from './vcs-presence';
 import type { ProjectHeaderProps } from './ProjectHeader';
 import type { ShellProject, ShellSession } from './shell-state';
 import { pick } from '../../../../testing/dom-query';
@@ -47,6 +49,21 @@ beforeEach(() => {
 });
 
 describe('ProjectHeader', () => {
+  test('a project with Mercurial only has its tab in place of Git\'s, and the page on Git is drawn again', async () => {
+    resetVcs();
+    const getProjectVcs = vi.fn().mockResolvedValue({ ok: true, git: false, hg: true });
+    window.api = partly<typeof window.api>({ getProjectVcs });
+    try {
+      const view = render(<ProjectHeader {...base()} />);
+      await waitFor(() => expect(view.container.querySelector('[data-tab="hg"]')).not.toBeNull());
+      expect(view.container.querySelector('[data-tab="git"]')).toBeNull();
+      await waitFor(() => expect(h.own.renderOverview).toHaveBeenCalled());
+    } finally {
+      resetVcs();
+      Reflect.deleteProperty(window, 'api');
+    }
+  });
+
   test('the Activity tab is after Factory, and gone when the project turned it off', async () => {
     const getActivitySettings = vi.fn().mockResolvedValue({ index: true, cost: true, view: false, review: true });
     window.api = partly<typeof window.api>({ getActivitySettings });

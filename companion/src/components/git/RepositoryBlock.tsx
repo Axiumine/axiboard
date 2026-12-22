@@ -15,6 +15,7 @@ import { changeMenu, sectionChangesIn, type ChangeMenuAction } from '@/git/chang
 import { STATUS_COLORS, isFolderEntry, statusLetter, treeRows, type Change, type Repository, type TreeRow } from '@/git/model';
 import { discardFiles, ignorePaths, refreshGit, refreshRepo, stageFiles, useCanCommit, useCanDiscard, useCanIgnore } from '@/git/stage-requests';
 import { letterColor, sectionPaths, sideLetter, stagingSections, pathsToStage, type Section, type Side } from '@/git/staging';
+import { vcsOf } from '@/git/vcs';
 import { discardPlan, discardTargets, ignoreFolderQuestion, leftNote, untrackQuestion, type ChangeTarget } from '@axiboard/shared/git-change-actions';
 import { relativeTime, shortProjectPath } from '@/sessions/model';
 import { colors, spacing } from '@/theme';
@@ -24,6 +25,8 @@ import { colors, spacing } from '@/theme';
  * Commit for what is staged) and the latest commits. `embedded`, inside the
  * Uncommitted Changes of the Git Graph, leaves out what the graph itself shows:
  * the repository's name, the link to the Git Graph and the latest commits.
+ * On the Mercurial tab (a project id scoped to Mercurial) the same, in its
+ * words: there is no index, so staging chooses the files of the next commit.
  */
 export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = false }: {
   projectId: string; repo: Repository; tree: boolean; canStage: boolean; embedded?: boolean;
@@ -35,6 +38,9 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
   const canDiscard = useCanDiscard();
   const canIgnore = useCanIgnore();
   const canCommit = useCanCommit();
+  const vcs = vcsOf(projectId);
+  const hg = vcs === 'hg';
+  const ignoreFile = hg ? '.hgignore' : '.gitignore';
   const [committing, setCommitting] = useState(false);
   const changes = repo.changes || [];
   const sync = [repo.ahead ? `↑${repo.ahead}` : null, repo.behind ? `↓${repo.behind}` : null].filter(Boolean).join(' ');
@@ -78,7 +84,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
 
   /** Discard the "Changes" side of a file or folder (null: all of it), after asking. */
   const discard = (target: ChangeTarget | null, key: string) => {
-    const plan = discardPlan(changes, target, repo.untrackedFolded);
+    const plan = discardPlan(changes, target, repo.untrackedFolded, { vcs });
     if (!plan) return;
     const { question, paths, left } = plan;
     setTimeout(() => Alert.alert(question.title, question.detail, [
@@ -93,7 +99,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
     ]));
   };
 
-  /** Add a file or folder to .gitignore; taking it out of Git too asks first, and so does a whole folder shown as one row. */
+  /** Add a file or folder to .gitignore (.hgignore); taking it out of version control too asks first, and so does a whole folder shown as one row. */
   const ignore = (target: ChangeTarget, untrack: boolean, key: string) => {
     const run = (folders?: string[]) => act(key, async () => {
       const asked = await ignorePaths(projectId, repo.path, [target.path], untrack, folders);
@@ -103,9 +109,9 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
         { text: 'Cancel', style: 'cancel' },
         { text: question.confirm, style: 'destructive', onPress: () => run(asked.map((item) => item.path)) },
       ]);
-    }, 'Could not add to .gitignore');
+    }, `Could not add to ${ignoreFile}`);
     if (!untrack) { run(); return; }
-    const question = untrackQuestion(target.path.split('/').pop() || target.path, target.dir);
+    const question = untrackQuestion(target.path.split('/').pop() || target.path, target.dir, vcs);
     setTimeout(() => Alert.alert(question.title, question.detail, [
       { text: 'Cancel', style: 'cancel' },
       { text: question.confirm, style: 'destructive', onPress: () => run() },
@@ -184,7 +190,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
     <View style={embedded ? styles.embedded : styles.repo}>
       {embedded ? null : <Text style={styles.repoName}>{shortProjectPath(repo.path)}</Text>}
       {repo.error ? <UnreadRepository projectId={projectId} folder={repo.path} error={repo.error} /> : null}
-      {!repo.git ? <Text style={styles.meta}>Not a git repository.</Text> : null}
+      {!repo.git ? <Text style={styles.meta}>Not a {hg ? 'Mercurial' : 'git'} repository.</Text> : null}
       {repo.git && !repo.error ? (
         <>
           <Text style={styles.meta}>
@@ -194,7 +200,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
           {repo.untrackedFolded ? <Text style={styles.meta}>Too many untracked files to list them one by one: each untracked folder is shown as one entry.</Text> : null}
           {embedded ? null : (
             <Pressable onPress={() => router.push({ pathname: '/graph', params: { projectId, folder: repo.path } })} style={styles.graphLink} accessibilityRole="button">
-              <Text style={styles.link}>Git Graph</Text>
+              <Text style={styles.link}>{hg ? 'History' : 'Git Graph'}</Text>
             </Pressable>
           )}
           {canStage ? (
@@ -257,7 +263,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
           <Sheet
             visible={!!menu}
             title={menu?.target.path}
-            options={menu ? changeMenu(menu.section, menu.target, changes, { stage: canStage, discard: canDiscard, ignore: canIgnore, folded: repo.untrackedFolded }).map((entry) => ({
+            options={menu ? changeMenu(menu.section, menu.target, changes, { stage: canStage, discard: canDiscard, ignore: canIgnore, folded: repo.untrackedFolded, hg }).map((entry) => ({
               label: entry.label,
               destructive: entry.destructive,
               onPress: () => runMenu(menu.section, menu.target, entry.action),

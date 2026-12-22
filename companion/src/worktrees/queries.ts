@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 
+import { plainProjectId } from '@/git/vcs';
 import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { fieldsFor } from '@axiboard/shared/session-config';
@@ -107,7 +108,8 @@ export async function startInWorktree(
   projectId: string, worktreePath: string, runtime: string,
   open: (sessionId: string) => void = (id) => router.push({ pathname: '/session/[id]', params: { id, tab: 'terminal' } }),
 ): Promise<void> {
-  let spec: Record<string, unknown> = { mode: 'new', projectPath: worktreePath, projectId, runtime };
+  // The session is the project's, whichever of Git and Mercurial the worktree is of.
+  let spec: Record<string, unknown> = { mode: 'new', projectPath: worktreePath, projectId: plainProjectId(projectId), runtime };
   if (runtime !== 'terminal') {
     // The folder's defaults, as the desktop resolves them, without a worktree of its own.
     const defaults = await request<Record<string, unknown>>('get-effective-settings', [worktreePath]).catch(() => ({}));

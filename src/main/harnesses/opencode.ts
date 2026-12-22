@@ -24,7 +24,7 @@ import { existsSync, statSync, type Stats } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
-import { entriesWithQuestion } from './opencode-question';
+import { entriesWithQuestion, messagesMark } from './opencode-question';
 import { toolCall } from './opencode-tool-names';
 import { decodeField, statusFields } from './status-record';
 import { newSessionId } from './opencode-session-id';
@@ -494,15 +494,15 @@ function toViewerEntries(rows: Array<ViewerRow | null | undefined> | null | unde
 const CONVERSATION = new Set<string>(['user', 'assistant']);
 
 /**
- * The viewer entries written after `cursor` (the seq of the last message
- * already sent), and the cursor for the next read. An assistant message still
- * being written is held back, like a half-written JSONL line, unless the
- * conversation moved on (a step cut short records no end) or it asks a question. A
- * cursor beyond the session's last message starts over, with `reset` set.
+ * The viewer entries written after `cursor` (the seq of the last message sent),
+ * and the cursor for the next read. An answer still being written is held back,
+ * like a half JSONL line, unless the conversation moved on (a step cut short
+ * records no end) or it asks. A cursor past the last message starts over (`reset`).
  */
 function readEntriesSince(row: Partial<SessionRow> | null | undefined, cursor = 0): EntriesSince {
   return entriesWithQuestion((seq) => readMessagesSince(row?.sessionId, seq), cursor, toViewerEntries);
 }
+const messagesStamp = (row: Partial<SessionRow>): string => messagesMark((sql) => get(sql, row.sessionId), !!getDb()?.hasParts);
 
 /** The same, as the messages themselves: what the activity index reads (activity/extract-opencode.ts). */
 function readMessagesSince(sessionId: string | undefined, cursor: number): { messages: ReturnType<typeof withParts>; held?: ReturnType<typeof withParts>; cursor: number; reset: boolean } {
@@ -697,7 +697,7 @@ const harness = {
   listFolders, folderPath, folderForProject, deriveProjectPath,
   listTranscripts, sessionIdFromPath, transcriptPath,
   folderExists, folderStamp, listSessionStamps, sessionStamp,
-  readSessionFile, toViewerEntries, readEntriesSince, readMessagesSince, readContextMessages, childSessionIds,
+  readSessionFile, toViewerEntries, readEntriesSince, messagesStamp, readMessagesSince, readContextMessages, childSessionIds,
 };
 
 // Checked against the interface without the excess-property check: each

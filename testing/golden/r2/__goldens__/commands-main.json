@@ -153,6 +153,13 @@
     "storage": {},
     "calls": [
       {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
+      {
         "method": "getCommandCatalog",
         "args": [
           "s1",
@@ -324,6 +331,13 @@
     "focus": "input.cmdp-search",
     "storage": {},
     "calls": [
+      {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
       {
         "method": "getCommandCatalog",
         "args": [
@@ -498,6 +512,13 @@
       "commandPalette.pinned": "1"
     },
     "calls": [
+      {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
       {
         "method": "getCommandCatalog",
         "args": [
@@ -816,6 +837,13 @@
     },
     "calls": [
       {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
+      {
         "method": "getCommandCatalog",
         "args": [
           "s1",
@@ -911,6 +939,13 @@
     "storage": {},
     "calls": [
       {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
+      {
         "method": "getCommandCatalog",
         "args": [
           "s1",
@@ -962,6 +997,13 @@
     "storage": {},
     "calls": [
       {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
+      {
         "method": "getCommandCatalog",
         "args": [
           "s1",
@@ -1012,6 +1054,13 @@
     "focus": null,
     "storage": {},
     "calls": [
+      {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
       {
         "method": "getCommandCatalog",
         "args": [

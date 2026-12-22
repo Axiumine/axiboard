@@ -8,6 +8,7 @@
 
 import { readActionText, type ActionText, type MessagesSource } from './activity/read-action';
 import { readContextUsage, type ContextHarness } from './context-usage-read';
+import { readOpenQuestion } from './open-question-read';
 import { lastAssistantMessage } from './session-preview';
 import type { ConversationPart, TranscriptEntry, TranscriptHarness, TranscriptRead } from './transcript-reader';
 import { conversationBefore, conversationTail, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince } from './transcript-reader';
@@ -34,6 +35,9 @@ interface TranscriptRequest {
   before?: number;
   messages?: number;
   action?: { path: string; callId: string };
+  /** For openQuestion: when the session was opened, and the stamp of the file at the last read. */
+  since?: number;
+  stamp?: string;
 }
 
 /** A CLI's harness as the reads use it: a database one also reads its messages, for the tool calls. */
@@ -113,7 +117,10 @@ function action(harness: SessionHarness, { row, action: wanted }: TranscriptRequ
 /** How many tokens the context holds now (context-usage-read.ts). */
 const contextUsage: Op = (harness, { row }) => readContextUsage(harness, row);
 
-const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent, action, contextUsage };
+/** The question the agent still waits on (open-question-read.ts). */
+const openQuestion: Op = (harness, { row, since: opened, stamp }) => readOpenQuestion(harness, row, Number(opened), stamp ?? '');
+
+const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent, action, contextUsage, openQuestion };
 
 /** Does one read, with the CLI of the session's row. */
 function runTranscriptRequest(request: TranscriptRequest, harnessOf: (runtime: string | undefined) => SessionHarness): Promise<unknown> {

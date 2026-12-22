@@ -6,6 +6,7 @@
 import type { EditorView } from '@codemirror/view';
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import type { GitChange, GitRepo } from '../../../common/ipc/git-changes-answers';
+import { splitVcsId } from '../../../../shared/src/vcs-id';
 
 export type { GitChange, GitRepo };
 
@@ -250,3 +251,9 @@ export function gitTreeRows<C = GitChange>(tree: TreeNode<C>[], collapsedSet: Se
   }
   return rows;
 }
+
+/** Which of the two the tab of this project id is. */
+export const gitVcsOf = (projectId: string): 'git' | 'hg' => splitVcsId(projectId).vcs;
+
+/** Lines are staged one by one in Git only: Mercurial has no staging area. */
+export const gitStagesLines = (projectId: string): boolean => gitVcsOf(projectId) === 'git';

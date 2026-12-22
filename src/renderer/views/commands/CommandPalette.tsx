@@ -14,6 +14,7 @@ import { CommandPaletteController } from './controller';
 import { insertFromElsewhere, insertIntoChat } from '../chat/chat-insert';
 import type { ChatInsertKind } from '../chat/chat-insert';
 import { InstallersBody, InstallersTools } from './InstallersTab';
+import { toggleUnused, UnusedToggle, UsageLine } from './skill-usage';
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
 import { present } from '../../../common/present';
 import { app, attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
@@ -21,6 +22,7 @@ import { platformIsMac } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
 import { setupWindowPin } from '../../ui/tool-window';
 import type { CommandCatalog, CommandDoc, CatalogSessionState } from '../../../../shared/src/command-catalog-model';
+import type { SkillUsageMap } from '../../../common/ipc/commands-api';
 import type { Palette, PaletteHost, Session, Snapshot, TerminalEntry } from './controller';
 import { activeElementInPage } from '../sidebar/owner-document';
 import { registerKeys } from '../../app/keymap/keymap';
@@ -39,7 +41,7 @@ function formatCatalogDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function Row({ entry, index, selected, version, onClick }: { entry: CommandDoc; index: number; selected: boolean; version: string | undefined; onClick: () => void }) {
+function Row({ entry, index, selected, version, usage, onClick }: { entry: CommandDoc; index: number; selected: boolean; version: string | undefined; usage: SkillUsageMap | null; onClick: () => void }) {
   const badges = model().badgesOf(entry, version).filter((b) => b.id === 'danger' || b.id === 'newer' || b.id === 'source' || b.id === 'bundled');
   return (
     <button type="button" className={`cmdp-row${selected ? ' selected' : ''}`} role="option" aria-selected={selected} data-index={index} onClick={onClick}>
@@ -49,6 +51,7 @@ function Row({ entry, index, selected, version, onClick }: { entry: CommandDoc; 
         {badges.map((b, i) => <span key={i} className={`cmdp-badge cmdp-badge--${b.id}`}>{b.label}</span>)}
       </span>
       <span className="cmdp-desc">{entry.description}</span>
+      <UsageLine usage={usage} id={entry.id} />
     </button>
   );
 }
@@ -81,6 +84,7 @@ export function Details({ entry, catalog, state, palette, isMac, act }: {
       {entry.acceptedValues && entry.acceptedValues.length ? <Section label="Values">{codes(entry.acceptedValues)}</Section> : null}
       {entry.example ? <Section label="Example"><code>{entry.example}</code></Section> : null}
       {entry.group ? <Section label="Section">{entry.group}</Section> : null}
+      <UsageLine usage={palette.usage} id={entry.id} />
       {notice ? <div className="cmdp-notice">{notice}</div> : null}
       {confirm ? (
         <div className="cmdp-confirm">
@@ -94,6 +98,7 @@ export function Details({ entry, catalog, state, palette, isMac, act }: {
         {catalog.target === 'agent' && insertion && insertion.mode === 'insert'
           ? <button type="button" className="cmdp-btn" data-act="run" disabled={!run.ok} title={run.ok ? `Type it and press Enter (${isMac ? '⌘↵' : 'Ctrl+Enter'})` : run.reason} onClick={() => act('run')}>Run</button>
           : null}
+        {palette.usage?.[entry.id]?.file ? <button type="button" className="cmdp-btn" data-act="open-file" onClick={() => act('open-file')}>Open file</button> : null}
         {entry.docUrl ? <button type="button" className="cmdp-btn cmdp-btn--link" data-act="docs" onClick={() => act('docs')}>Docs</button> : null}
       </div>
       {!insertion ? <div className="cmdp-hint">A key to press in the terminal: nothing to insert.</div> : null}
@@ -132,7 +137,10 @@ function TabRow({ palette, controller }: Readonly<{ palette: Palette; controller
       {controller.tabs().map((t) => <button key={t.id} type="button" role="tab" className={`kn-seg-btn${t.id === palette.tab ? ' active' : ''}`} aria-selected={t.id === palette.tab} data-tab={t.id} onClick={() => controller.pickTab(t.id)}>{t.label}</button>)}
     </div>
   );
-  return installers ? <div className="cmdp-tabrow">{tabs}<InstallersTools installers={controller.installers} /></div> : tabs;
+  if (installers) return <div className="cmdp-tabrow">{tabs}<InstallersTools installers={controller.installers} /></div>;
+  // Without the filter the tabs stand alone, as they always did.
+  if (palette.tab !== 'custom' || !palette.usage) return tabs;
+  return <div className="cmdp-tabrow">{tabs}<UnusedToggle usage={palette.usage} on={palette.unused} onToggle={() => toggleUnused(controller)} /></div>;
 }
 
 function CommandsBody({ catalog, version, palette, controller }: Readonly<{ catalog: CommandCatalog; version: string | undefined; palette: Palette; controller: CommandPaletteController }>) {
@@ -142,7 +150,7 @@ function CommandsBody({ catalog, version, palette, controller }: Readonly<{ cata
     <div className="cmdp-body">
       <div className="cmdp-list" role="listbox" aria-label="Commands">
         {entries.length
-          ? entries.map((e, i) => <Row key={e.id} entry={e} index={i} selected={i === palette.selected} version={version} onClick={() => controller.clickRow(i)} />)
+          ? entries.map((e, i) => <Row key={e.id} entry={e} index={i} selected={i === palette.selected} version={version} usage={palette.usage} onClick={() => controller.clickRow(i)} />)
           : <div className="cmdp-empty">Nothing matches.</div>}
       </div>
       <div className="cmdp-details"><Details entry={entries[palette.selected]} catalog={catalog} state={controller.state(palette.sessionId)} palette={palette} isMac={controller.host.isMac()} act={act} /></div>

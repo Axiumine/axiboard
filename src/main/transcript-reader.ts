@@ -6,6 +6,7 @@
 // hundreds of megabytes: they are read in pieces and parsed a line at a time.
 
 import fs from 'fs';
+import { cleanText } from '../../shared/src/chat/transcript';
 import { parseLines } from './transcript-lines';
 
 /** A block of a message's content, as far as the reader looks at it. */
@@ -39,6 +40,7 @@ export interface ConversationPart {
 /** What readViewerEntriesSince asks of a harness. */
 export interface TranscriptHarness {
   readEntriesSince?: (row: unknown, cursor: number) => TranscriptRead<TranscriptEntry>;
+  messagesStamp?: (row: Record<string, unknown>) => string;
   transcriptPath: (row: unknown) => string;
   toViewerEntries: (entries: unknown[]) => TranscriptEntry[];
 }
@@ -130,8 +132,8 @@ function isConversationEntry(entry: TranscriptEntry | null | undefined): boolean
 
 /**
  * Whether an entry is a message, the user's or the agent's: something to read,
- * as the phone's chat shows it (cleanText in its sessions/transcript.ts). Tool
- * calls, their results, thinking and a command's output are not.
+ * as the chat shows it. Tool calls, their results, thinking and a command's
+ * output are not.
  */
 export function isMessageEntry(entry: TranscriptEntry): boolean {
   const content = entry.message?.content;
@@ -141,10 +143,7 @@ export function isMessageEntry(entry: TranscriptEntry): boolean {
     if (block?.type === 'image') return true;
     if (block?.type !== 'text' || typeof block.text !== 'string') return false;
     if (entry.type === 'user' && /<local-command-stdout>/.test(block.text)) return false;
-    return !!block.text
-      .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
-      .replace(/<\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*)?\/?>/g, '')
-      .trim();
+    return !!cleanText(block.text);
   });
 }
 

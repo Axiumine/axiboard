@@ -232,3 +232,44 @@ test('a message that asks a question is sent as far as the question while it wai
   const over = opencode.readEntriesSince(row, 50.002);
   assert.deepEqual([over.reset, blocks(over).slice(0, 2)], [true, ['go', 'first']]);
 });
+
+test('the question of a message still being written is found as open, until it has its answer', async () => {
+  const { readOpenQuestion } = require(srcPaths.file('open-question-read'));
+  addSession();
+  addMessage('ses_a', 'user', 1, { text: 'go' });
+  const input = { questions: [{ question: 'Which one?', header: 'H', options: [] }] };
+  const written = status => ({ time: { created: T0 }, content: [{ type: 'tool', id: 'q1', name: 'question', state: { status, input, content: 'yes' } }] });
+  const id = addMessage('ses_a', 'assistant', 2, written('running'));
+  const read = () => readOpenQuestion(opencode, { sessionId: 'ses_a' }, T0, '');
+  assert.deepEqual((await read()).question, { callId: 'q1', text: 'Which one?', more: 0, at: T0 });
+  db.prepare('UPDATE session_message SET data = ? WHERE id = ?').run(JSON.stringify(written('completed')), id);
+  assert.equal((await read()).question, null);
+});
+
+test('the mark of the messages changes when one is added or written again, part rows too', () => {
+  addSession();
+  const marks = [opencode.messagesStamp({ sessionId: 'ses_a' })];
+  const changed = () => {
+    const mark = opencode.messagesStamp({ sessionId: 'ses_a' });
+    assert.ok(!marks.includes(mark), mark);
+    marks.push(mark);
+  };
+  const id = addMessage('ses_a', 'assistant', 1, { content: [] });
+  changed();
+  // A question is a part written into the message that is already there.
+  db.prepare('UPDATE session_message SET time_updated = ? WHERE id = ?').run(T0 + 1, id);
+  changed();
+  db.prepare(`INSERT INTO session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data)
+    VALUES (?, 'ses_a', 0, 'text', NULL, ?, ?, '{}')`).run(id, T0, T0);
+  changed();
+  db.prepare("UPDATE session_part SET time_updated = ? WHERE session_id = 'ses_a'").run(T0 + 2);
+  changed();
+  db.exec('DROP TABLE session_part');
+  assert.equal(opencode.messagesStamp({ sessionId: 'ses_a' }), `1:${T0 + 1}`);
+});
+
+test('a message being written with no list of parts asks nothing', () => {
+  addSession();
+  addMessage('ses_a', 'assistant', 1, { time: { created: T0 } });
+  assert.deepEqual(opencode.readEntriesSince({ sessionId: 'ses_a' }, 0).entries, []);
+});

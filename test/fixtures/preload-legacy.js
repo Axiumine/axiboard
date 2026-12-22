@@ -198,6 +198,7 @@ contextBridge.exposeInMainWorld('api', {
   getSideAnswers: () => ipcRenderer.invoke('get-side-answers'),
   setSideAnswers: (on) => ipcRenderer.invoke('set-side-answers', on),
   getProjectGitStatus: (id, opts) => ipcRenderer.invoke('get-project-git-status', id, opts),
+  getProjectVcs: (id) => ipcRenderer.invoke('get-project-vcs', id),
   getProjectForges: (id, opts) => ipcRenderer.invoke('get-project-forges', id, opts),
   getProjectGitInfo: (id) => ipcRenderer.invoke('get-project-git-info', id),
   initProjectFolderGit: (id) => ipcRenderer.invoke('init-project-folder-git', id),
@@ -450,6 +451,9 @@ contextBridge.exposeInMainWorld('api', {
   deleteNotifications: (ids) => ipcRenderer.invoke('delete-notifications', ids),
   deleteAllNotifications: (box, upTo) => ipcRenderer.invoke('delete-all-notifications', box, upTo),
   openNotification: (id) => ipcRenderer.invoke('open-notification', id),
+  getOpenQuestions: () => ipcRenderer.invoke('get-open-questions'),
+  dismissOpenQuestion: (callId) => ipcRenderer.invoke('dismiss-open-question', callId),
+  openQuestionSession: (sessionId) => ipcRenderer.invoke('open-question-session', sessionId),
   getSendTargets: () => ipcRenderer.invoke('get-send-targets'),
   chooseFilesToSend: () => ipcRenderer.invoke('choose-files-to-send'),
   describeFilesToSend: (paths) => ipcRenderer.invoke('describe-files-to-send', paths),
@@ -560,6 +564,7 @@ contextBridge.exposeInMainWorld('api', {
   resolveDocumentLink: (reference, fromFile) => ipcRenderer.invoke('resolve-document-link', reference, fromFile),
   // The command catalog of a session (command-catalog.js): which CLIs have one, and a session's.
   getCommandCatalogClis: () => ipcRenderer.invoke('get-command-catalog-clis'),
+  getSkillUsage: (sessionId, runtime) => ipcRenderer.invoke('get-skill-usage', sessionId, runtime),
   getCommandCatalog: (sessionId, options) => ipcRenderer.invoke('get-command-catalog', sessionId, options),
   onCommandCatalogUpdated: (callback) => {
     ipcRenderer.on('command-catalog-updated', (_event, info) => callback(info));

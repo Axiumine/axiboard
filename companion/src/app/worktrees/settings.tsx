@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, Code, ErrorText, Field, formStyles, Hint, Label } from '@/components/form';
+import { plainProjectId } from '@/git/vcs';
 import { useProject } from '@/projects/queries';
 import { colors, spacing } from '@/theme';
 import {
@@ -17,7 +18,7 @@ import { ask, patchCachedSettings, setNotice, useProjectWorktrees } from '@/work
 export default function WorktreeSettingsScreen() {
   const { projectId } = useLocalSearchParams<{ projectId: string }>();
   const listing = useProjectWorktrees(projectId);
-  const { project } = useProject(projectId);
+  const { project } = useProject(plainProjectId(projectId));
   if (!listing.data) {
     return (
       <View style={formStyles.center}>

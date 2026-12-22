@@ -409,6 +409,7 @@ export interface GlobalSettingsValues {
   /** Each absent from a computer without it. */
   showContextUsage?: boolean;
   /** Absent from a computer without it. */
+  skillUsage?: boolean;
   scheduleConditions?: boolean;
   /** Absent from a computer without it. */
   scheduleTemplates?: boolean;
@@ -416,9 +417,12 @@ export interface GlobalSettingsValues {
   /** Absent from a computer without it. */
   chatAttachments?: boolean;
   commandSuggestions?: boolean;
+  promptNavigation?: boolean;
   questionCards?: boolean;
+  chatSyntaxHighlighting?: boolean;
   /** Absent from a computer without it. */
   overlappingPulls?: boolean;
+  showOpenQuestions?: boolean;
 }
 
 /** A CLI the computer can start a session with. */

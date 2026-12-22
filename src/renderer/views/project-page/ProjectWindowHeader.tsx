@@ -10,6 +10,7 @@ import { HeaderStatusDot } from './HeaderStatusDot';
 import { htmlElements } from './html-elements';
 import { PROJECT_WINDOW_TAB_LABELS, PROJECT_WINDOW_TAB_ORDER, projectWindow } from './project-window';
 import { call } from './shell-page';
+import { vcsOf } from './vcs-presence';
 import { own } from './shell-calls';
 import type { ShellProject } from './shell-state';
 import { present } from '../../../common/present';
@@ -43,9 +44,10 @@ export function windowHeaderModel(project: ShellProject, tabName: string): Windo
 function WindowTabs({ project, tabName }: Readonly<{ project: ShellProject; tabName: string }>): ReactElement {
   const { settings } = useActivitySettings(project.id);
   const hidden = settings !== null && !(settings.view && settings.index) ? 'activity' : null;
+  const vcs = vcsOf(project.id);
   return (
     <nav className="ws-window-tabs" aria-label={`Tabs of ${project.name}`}>
-      {PROJECT_WINDOW_TAB_ORDER.filter(tab => tab !== hidden).map(tab => (
+      {PROJECT_WINDOW_TAB_ORDER.filter(tab => tab !== hidden && (tab !== 'git' || vcs.git) && (tab !== 'hg' || vcs.hg)).map(tab => (
         <button
           key={tab}
           type="button"

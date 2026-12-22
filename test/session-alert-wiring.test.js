@@ -32,6 +32,7 @@ function harness(t, { settings = {} } = {}) {
   const did = [];
   const popups = [];
   const listeners = {};
+  const handlers = {};
   class Notification {
     static isSupported() { return true; }
     constructor(options) { Object.assign(this, options, { on: (name, fn) => { this[name] = fn; }, show() {}, close: () => { this.closed = true; } }); popups.push(this); }
@@ -41,9 +42,12 @@ function harness(t, { settings = {} } = {}) {
   const centre = createAlertCentre({
     app: { on: (name, fn) => { listeners[name] = fn; }, focus: () => did.push('focus the app') },
     Notification, powerMonitor: { getSystemIdleState: () => 'active' }, emit, addSink: sink => sinks.push(sink), log: { warn() {} }, createCenter: deps => new NotificationCenter({ ...deps, store }),
+    ipcMain: { handle: (channel, fn) => { handlers[channel] = fn; }, on() {} },
+    store: { getSetting: () => null, setSetting() {} },
     settings: () => state.settings,
     // A transcript with the answer of a session, written when the test sets it.
     transcripts: {
+      openQuestion: async () => ({ stamp: '1', question: { callId: 'q1', text: 'Which one?', more: 0, at: 0 } }),
       recent: async (row) => {
         const text = state.answers[row.summary];
         const message = { role: 'assistant', content: [{ type: 'text', text }] };
@@ -56,7 +60,7 @@ function harness(t, { settings = {} } = {}) {
     },
     sessions: {
       front: () => state.front, onPhone: id => state.phone.has(id),
-      live: id => state.live[id], row: id => (id in state.rows ? state.rows[id] : { summary: `Session ${id}`, projectPath: '/shop' }), meta: id => state.meta[id],
+      all: () => Object.entries(state.live), live: id => state.live[id], row: id => (id in state.rows ? state.rows[id] : { summary: `Session ${id}`, projectPath: '/shop' }), meta: id => state.meta[id],
     },
     projects: { byId: id => (id === 'p1' ? { name: 'Filed' } : null), ofFolder: folder => (folder === '/shop' ? { name: 'Shop' } : null) },
   });
@@ -69,7 +73,8 @@ function harness(t, { settings = {} } = {}) {
     for (const wait of RETRY_AFTER_MS) { t.mock.timers.tick(wait); await settle(); }
   };
   const unread = () => centre.notifications.page('unread').items;
-  return { ...centre, state, store, heard, did, popups, listeners, emit, finish, unread, tick: ms => t.mock.timers.tick(ms) };
+  const ask = (channel, ...args) => handlers[channel]({}, ...args);
+  return { ...centre, state, store, heard, did, popups, listeners, ask, emit, finish, unread, tick: ms => t.mock.timers.tick(ms) };
 }
 
 test('a notification has the name of its session and project as the lists show them', (t) => {
@@ -272,4 +277,15 @@ test('a notice loses the whole title the CLI gave its session, also one with a c
   h.emit('terminal-notification', 'a', 'Claude Code · Fix: login page: Which size?', 'attention');
   h.tick(ATTENTION_DELAY_MS);
   assert.equal(h.popups[0].body, 'Which size?');
+});
+
+test('the open questions are listed with their session and project, and Answer opens only one that runs', async (t) => {
+  const h = harness(t, { settings: { showOpenQuestions: true } });
+  h.state.live.a = { projectPath: '/shop' };
+  const [one] = await h.ask('get-open-questions');
+  assert.deepEqual([one.session, one.project, one.text], ['Session a', 'Shop', 'Which one?']);
+  assert.deepEqual(h.ask('open-question-session', 'a'), { opened: true });
+  assert.deepEqual(h.state.main.sent, [['open-session-alert', 'a']]);
+  assert.deepEqual(h.ask('open-question-session', 'gone'), { opened: false });
+  assert.equal(h.state.main.sent.length, 1);
 });

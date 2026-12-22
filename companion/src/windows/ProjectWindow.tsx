@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
 import type { Rename } from '@/components/project/actions';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
-import { GitTab } from '@/components/project/tabs/GitTab';
+import { GitTab, HgTab } from '@/components/project/tabs/GitTab';
 import { EnvTab } from '@/components/project/tabs/EnvTab';
 import { ActivityTab } from '@/components/project/tabs/ActivityTab';
 import { FactoryTab } from '@/components/project/tabs/FactoryTab';
@@ -49,6 +49,7 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,
     git: <GitTab project={project} active={tab === 'git'} />,
+    hg: <HgTab project={project} active={tab === 'hg'} />,
     factory: <FactoryTab project={project} active={tab === 'factory'} />,
     activity: <ActivityTab project={project} active={tab === 'activity'} />,
     knowledge: <KnowledgeTab project={project} active={tab === 'knowledge'} />,

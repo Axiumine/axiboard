@@ -7,6 +7,7 @@
 import type { ReactElement } from 'react';
 import { WtCheck } from './WtDialogParts';
 import { WT_START_OPTIONS, wtShortPath } from './worktrees-list';
+import { wtCreateWords } from './worktrees-vcs';
 import type { WorktreeRepo, WorktreeSettings } from './worktrees-list';
 
 /** [value, label, disabled?] */
@@ -47,13 +48,13 @@ export function WtEnvList({ files, defaults }: { files: readonly string[]; defau
 }
 
 /** The body of the New worktree dialog (createDialogHtml is its markup twin): the repository, the mode, the fields of each mode, the folder, the options. */
-export function CreateDialogBody({ repos, current, settings = {}, homeDir = '' }: {
+export function CreateDialogBody({ repos, current, settings = {}, homeDir = '', hg = false }: {
   repos: readonly WorktreeRepo[];
   current: WorktreeRepo;
   settings?: WorktreeSettings & { copyPatterns?: string[]; postCreateCmd?: string; startAfterCreate?: string };
-  homeDir?: string;
+  homeDir?: string; hg?: boolean;
 }): ReactElement {
-  const modes: [string, string][] = [['new', 'New branch'], ['existing', 'Existing branch'], ['remote', 'Remote branch'], ['detached', 'Detached']];
+  const words = wtCreateWords(hg);
   return (
     <>
       {repos.length > 1 ? (
@@ -66,18 +67,18 @@ export function CreateDialogBody({ repos, current, settings = {}, homeDir = '' }
       ) : <div className="add-project-hint">In <b>{current.name}</b> · <span className="mono">{wtShortPath(current.mainPath, homeDir)}</span></div>}
       <label className="new-project-label">Check out</label>
       <div className="wt-modes" role="radiogroup">
-        {modes.map(([value, label]) => (
+        {words.modes.map(([value, label]) => (
           <label key={value} className="wt-mode"><input type="radio" name="wt-c-mode" value={value} defaultChecked={value === 'new'} /><span>{label}</span></label>
         ))}
       </div>
       <div className="wt-c-fields" data-for="new">
-        <label className="new-project-label">Branch name</label>
+        <label className="new-project-label">{words.name}</label>
         <input type="text" className="ws-input wt-field" id="wt-c-branch" placeholder="feature/my-change" spellCheck={false} autoComplete="off" />
         <label className="new-project-label">Start from</label>
         <select className="ws-select wt-field" id="wt-c-start" />
       </div>
       <div className="wt-c-fields" data-for="existing" hidden>
-        <label className="new-project-label">Branch</label>
+        <label className="new-project-label">{words.pick}</label>
         <select className="ws-select wt-field" id="wt-c-existing" />
       </div>
       <div className="wt-c-fields" data-for="remote" hidden>
@@ -96,7 +97,7 @@ export function CreateDialogBody({ repos, current, settings = {}, homeDir = '' }
         <button type="button" className="ws-btn ws-btn--sm" id="wt-c-browse" title="Pick the folder to put the worktree in">Choose…</button>
       </div>
       <div className="add-project-hint wt-hint">From the folder template in Worktree settings. Change it freely.</div>
-      <WtCheck id="wt-c-attach" label="Attach to the project" help="Listed with the project's folders and in the Git tab, and added to new sessions of the project." />
+      <WtCheck id="wt-c-attach" label="Attach to the project" help={`Listed with the project's folders and in the ${words.tab} tab, and added to new sessions of the project.`} />
       <div id="wt-c-env" />
       {settings.copyPatterns?.length ? <div className="add-project-hint wt-hint">Also copies what matches <span className="mono">{settings.copyPatterns.join(', ')}</span>.</div> : null}
       {settings.postCreateCmd ? <WtCheck id="wt-c-post" checked label={<>Then run <code>{settings.postCreateCmd}</code></>} help="In the new worktree, before anything opens there." /> : null}

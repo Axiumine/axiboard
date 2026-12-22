@@ -153,6 +153,15 @@ test('a read nobody knows is refused, and the CLI is the one of the session\'s r
   assert.deepEqual(asked, ['codex']);
 });
 
+test('the question the agent waits on is read with when the session was opened and the last stamp', async (t) => {
+  const asks = { type: 'assistant', timestamp: new Date(10_000).toISOString(), message: { content: [{ type: 'tool_use', id: 'q1', name: 'AskUserQuestion', input: { questions: [{ question: 'Which?', options: [] }] } }] } };
+  const row = { file: fixture(t, [asks]) };
+  const read = await run(claudeLike, { op: 'openQuestion', row, since: 5000 });
+  assert.equal(read.question.callId, 'q1');
+  assert.deepEqual(await run(claudeLike, { op: 'openQuestion', row, since: 5000, stamp: read.stamp }), { stamp: read.stamp });
+  assert.equal((await run(claudeLike, { op: 'openQuestion', row, since: 20_000 })).question, null);
+});
+
 test('one action is read again from the transcript it is in, as the CLI of its session wrote it', async (t) => {
   const file = fixture(t, [toolCall('t7'), toolResult('t7', 5), { type: 'event_msg', payload: { item: { id: 'i1', command: 'ls', aggregated_output: 'a b' } } }]);
   const action = (row, callId) => run(claudeLike, { op: 'action', row, action: { path: file, callId } });

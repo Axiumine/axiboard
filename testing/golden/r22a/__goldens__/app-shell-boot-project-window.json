@@ -807,6 +807,12 @@
           ]
         },
         {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onTaskOutput",
           "args": [
             "[fn]"
@@ -1068,6 +1074,16 @@
         },
         {
           "method": "getCommandCatalogClis",
+          "args": []
+        },
+        {
+          "method": "onHandoffsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getHandoffs",
           "args": []
         },
         {

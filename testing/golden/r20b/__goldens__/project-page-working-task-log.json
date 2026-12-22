@@ -226,6 +226,12 @@
       ],
       "calls": [
         {
+          "method": "getProjectVcs",
+          "args": [
+            "p2"
+          ]
+        },
+        {
           "method": "getActivitySettings",
           "args": [
             "p2"

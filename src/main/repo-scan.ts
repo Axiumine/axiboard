@@ -95,9 +95,25 @@ async function readGitEntry(dir: string): Promise<GitEntryInfo | null> {
     }
     return { isFile, gitDir: await realPath(gitDir), common };
   } catch {
+    return readHgEntry(dir);
+  }
+}
+
+/** The same for a Mercurial repository: a share's store is its source's, as a linked worktree's is. */
+async function readHgEntry(dir: string): Promise<GitEntryInfo | null> {
+  const entry = path.join(dir, '.hg');
+  try {
+    if (!(await fs.promises.lstat(entry)).isDirectory()) return null;
+    const shared = await fs.promises.readFile(path.join(entry, 'sharedpath'), 'utf8').catch(() => '');
+    const common = shared.trim() ? await realPath(path.resolve(entry, shared.trim())) : null;
+    return { isFile: common !== null, gitDir: await realPath(entry), common };
+  } catch {
     return null;
   }
 }
+
+/** Whether a folder's entry makes it a repository. */
+const isRepoEntry = (entry: fs.Dirent): boolean => entry.name === '.git' || entry.name === '.hg';
 
 /** The folders the .gitmodules of `dir` names, as absolute paths inside it. */
 async function submodulePaths(dir: string): Promise<string[]> {
@@ -150,7 +166,7 @@ export async function findRepositories(
       if (!wayToSubmodule.has(dir)) return;
       passing = true;
     }
-    if (!passing && entries.some(e => e.name === '.git')) {
+    if (!passing && entries.some(isRepoEntry)) {
       const info = await readGitEntry(dir);
       if (info) {
         if (isRoot) rootGit = info;

@@ -16,6 +16,9 @@
 //   - a file is reset only by its literal name: git reads `*`, `?`, `[`, `]`
 //     and a leading `:` as a pattern, which could reset many files;
 //   - a stash must still be the one the phone saw.
+// The phone's Mercurial screen calls the same methods with the project id
+// scoped to Mercurial ("hg:<id>"): the window's handlers route them
+// (vcs-router.ts), and what is looked up here asks which of the two it is.
 //
 // Not the window's channels, but phone forms of them, because the originals
 // ask the desktop's user with a native dialog:
@@ -32,8 +35,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { allow, allowEvent } from './remote-api';
+import { listShelves } from './hg-graph-shelves';
+import { rootOf } from './hg-graph-rev';
 import { isPath, isRelative as isInside, type Check } from './remote-checks';
 import { isList } from '../common/unknown-values';
+import { splitVcsId } from '../../shared/src/vcs-id';
 
 /** A parameter check, as remote-api's allow() takes it. */
 type Params = Record<string, unknown>;
@@ -218,16 +224,28 @@ const remoteNames = async (projectId: string, folderPath: string): Promise<strin
 };
 // What the phone forms below reach for, looked up when used: projects.js needs
 // the app's database, and a test swaps them.
+const isMercurial = (projectId: string): boolean => splitVcsId(projectId).vcs === 'hg';
+
+/** The hash of what the stash `ref` names now: Git's stash, or on the Mercurial screen the shelve of that name. */
+function stashHashOf(projectId: string, folderPath: string): (ref: string) => Promise<string | null> {
+  if (!isMercurial(projectId)) return (ref) => git.run(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], folderPath).then((out) => String(out).trim(), () => null);
+  return async (ref) => (await listShelves(rootOf(folderPath))).find((shelf) => shelf.ref === ref)?.hash ?? null;
+}
+
 const wiring = {
-  setGitLabHost: (projectId: string, folderPath: string, host: string | null): unknown => (require('./projects') as {
-    setProjectGitGraphAvatarsSelfHostedGitLabHost: (projectId: string, folderPath: string, host: string | null) => unknown;
-  }).setProjectGitGraphAvatarsSelfHostedGitLabHost(projectId, folderPath, host),
+  setGitLabHost: (projectId: string, folderPath: string, host: string | null): unknown => {
+    // GitLab's views are not offered for Mercurial, and projects.ts does not know the scoped id.
+    if (isMercurial(projectId)) return { error: 'A GitLab host is set for Git repositories only' };
+    return (require('./projects') as {
+      setProjectGitGraphAvatarsSelfHostedGitLabHost: (projectId: string, folderPath: string, host: string | null) => unknown;
+    }).setProjectGitGraphAvatarsSelfHostedGitLabHost(projectId, folderPath, host);
+  },
   downloadsDir: (): string => path.join(os.homedir(), 'Downloads'),
 };
 allow('run-git-graph-action', [isId, isPath, (v: unknown) => typeof v === 'string' && PHONE_ACTIONS.has(v), isPlainObject], {
   run: (client: unknown, projectId: string, folderPath: string, actionId: string, params: Params) => runForPhone(checkPhoneAction({
     remotesOf: () => remoteNames(projectId, folderPath),
-    revParse: (ref: string) => git.run(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], folderPath).then((out) => String(out).trim(), () => null),
+    revParse: stashHashOf(projectId, folderPath),
   }), getHandler)(client, projectId, folderPath, actionId, params),
 });
 allow('cancel-git-graph-action', [isId, isPath, optional(isString(100))]);

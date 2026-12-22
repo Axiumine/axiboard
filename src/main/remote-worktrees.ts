@@ -17,8 +17,13 @@
 // list-env-files takes only a folder on the desktop and checks nothing. For a
 // phone it takes the project too, and the folder must be one of the project's
 // repositories.
+//
+// The phone's Mercurial screen calls all of these with the project id scoped
+// to Mercurial ("hg:<id>"): the window's handlers route them.
 
 import { allow } from './remote-api';
+import { getHandler } from './ipc-registry';
+import { splitVcsId } from '../../shared/src/vcs-id';
 import { arrayOf, fields, isBool, isPath, isString, isText, oneOf, optional, type Check } from './remote-checks';
 
 // Free text a phone may also clear: a template, a command, a lock reason.
@@ -81,9 +86,31 @@ export function envFilesForPhone({ requireRepository, listEnvFiles, defaultEnvSe
   };
 }
 
+/** What get-project-worktrees answers, as far as it is read here. */
+interface Listing {
+  repositories?: { mainPath: string; worktrees?: { path: string }[] }[];
+}
+
+/**
+ * The repository of the Mercurial screen that `repoPath` is, or is a share of, as the window lists them:
+ * worktrees.ts knows Git's only, and no project by the scoped id.
+ */
+export function listedRepository(list: (projectId: string) => unknown) {
+  return async (projectId: string, repoPath: string) => {
+    const listing = await list(projectId) as Listing | undefined;
+    const found = listing?.repositories?.find((repo) => repo.mainPath === repoPath || !!repo.worktrees?.some((share) => share.path === repoPath));
+    if (!found) throw new Error('Not a repository of this project');
+    return { mainPath: found.mainPath };
+  };
+}
+
+const mercurialRepository = listedRepository((projectId) => getHandler('get-project-worktrees')?.fn(null, projectId));
+
 // Wired on first use: worktrees.js and projects.js need the app's database.
 const realEnvFiles = envFilesForPhone({
-  requireRepository: (projectId, repoPath) => (require('./worktrees') as WorktreesModule).requireProjectRepository(projectId, repoPath),
+  requireRepository: (projectId, repoPath) => (splitVcsId(projectId).vcs === 'hg'
+    ? mercurialRepository(projectId, repoPath)
+    : (require('./worktrees') as WorktreesModule).requireProjectRepository(projectId, repoPath)),
   listEnvFiles: (dir) => (require('./projects') as ProjectsModule).listEnvFiles(dir),
   defaultEnvSelection: (dir) => (require('./projects') as ProjectsModule).defaultEnvSelection(dir),
 });

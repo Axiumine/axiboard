@@ -63,7 +63,7 @@ function Window({ spec }: { spec: WindowSpec }) {
     <WindowFrame title={title}>
       <WindowNavigation
         title={title}
-        tabs={spec.kind === 'project' ? <WindowTabs active={tab} onChange={setTab} /> : undefined}
+        tabs={spec.kind === 'project' ? <WindowTabs projectId={spec.projectId} active={tab} onChange={setTab} /> : undefined}
         action={spec.kind === 'notifications' ? <SendHeaderButton /> : undefined}
       >
         <View style={styles.fill}>

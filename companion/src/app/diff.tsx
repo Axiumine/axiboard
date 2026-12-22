@@ -17,6 +17,7 @@ import type { EditorState, FindResult } from '@/editor/bridge';
 import { lineDiff } from '@/git/history';
 import { diffLines, isFolderEntry } from '@/git/model';
 import { readEditFile, refreshGit, saveEditFile, stageFiles, stageLines, useCanEdit, useCanStage, type EditFile } from '@/git/stage-requests';
+import { vcsOf } from '@/git/vcs';
 import { canEdit, editNote } from '@axiboard/shared/git-change-actions';
 import {
   diffRows, hunkPick, lineMenu, linesLabel, NO_PICKS, pickedLines, stageVerb, toggleHunk, toggleLine, wholeFileOnlyReason, type DiffRow, type Picked, type Side,
@@ -80,7 +81,7 @@ export default function DiffScreen() {
           projectId={projectId}
           folder={folder}
           path={path}
-          note={editNote(change)}
+          note={editNote(change, vcsOf(projectId))}
           onExit={() => {
             setEditing(false);
             refreshGit(queryClient, projectId).catch(() => {});
@@ -123,7 +124,8 @@ function StagingDiff({ projectId, folder, path, oldPath, side, data, onEdit }: {
   const diffId = data?.diffId ?? '';
   const parsed = useMemo(() => parseUnifiedDiff(diff), [diff]);
   const rows = useMemo(() => diffRows(parsed), [parsed]);
-  const reason = wholeFileOnlyReason(parsed, !!data?.truncated);
+  // Mercurial chooses whole files for a commit: its lines are not picked.
+  const reason = vcsOf(projectId) === 'hg' ? 'With Mercurial a commit takes whole files, not single lines.' : wholeFileOnlyReason(parsed, !!data?.truncated);
   const canPick = !reason && !!diffId;
   const [busy, setBusy] = useState(false);
   // The changed line a long press opened the sheet of: its index in the diff, its hunk and its text.

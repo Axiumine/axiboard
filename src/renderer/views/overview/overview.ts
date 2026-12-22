@@ -98,6 +98,7 @@ import {
 import { terminalRegistry } from '../../terminal/registry';
 import { sessionStep } from '../../app/shortcuts/bindings';
 import { fitAndScroll, platformIsMac, showSession, wrapShowSession, type ShowSessionFn } from '../../terminal/terminal-manager';
+import { isSetAside } from '../../state/session-later';
 import { pullRequestsOf } from '../../state/session-pull-requests';
 import { openContextMenu, showContextMenu } from '../../ui/context-menu';
 import { ICONS, PICONS } from '../../ui/icons';
@@ -133,9 +134,7 @@ import {
   OVERVIEW_PREFS_KEY, OVERVIEW_PROJECT_PREFS_KEY, buildOverview, createOverviewLifecycle, layoutGeometry, loadOverviewPrefs,
   normalizeOverviewPrefs, overviewFiltersActive, overviewPlaces, pageSlice, saveOverviewPrefs,
 } from './session-overview-model';
-import {
-  OverviewCardFooter, OverviewCardHeader, OverviewGroupHeader, OverviewHeaderBar,
-} from './OverviewParts';
+import { OverviewCardFooter, OverviewCardHeader, OverviewGroupHeader, OverviewHeaderBar } from './OverviewParts';
 import type { OverviewChip } from './OverviewParts';
 import { present } from '../../../common/present';
 import { isObject, isRecord } from '../../../common/unknown-values';
@@ -769,7 +768,7 @@ export function overviewContext({ resort, docked = [] }: { resort: boolean; dock
     folderOf: own.overviewFolderOf,
     projectOf: own.overviewProjectOf,
     launchGroupOf: session => launchGroupOf(session, currentLaunchIndex()),
-    pullRequestsOf,
+    pullRequestsOf, isSetAside,
     // A project's Cards: no project to filter, group or sort by (SessionViewModel.scopeView).
     inProject: !!overviewScope,
     searchIds: getOverviewSearch()?.ids ?? null,
@@ -809,8 +808,8 @@ export function renderSessionOverview({ resort = false }: { resort?: boolean } =
     runningIds: model.groups.flatMap(group => group.cards.filter(card => card.running).map(card => card.id)),
   };
 
-  const grouped = prefs.group.by !== 'none';
-  const carousels = grouped && prefs.group.display === 'carousels';
+  const grouped = prefs.group.by !== 'none' || model.groups.some(group => group.last);
+  const carousels = prefs.group.by !== 'none' && prefs.group.display === 'carousels';
   const paged = prefs.layout.mode === 'grid-fit' && !carousels;
   const collapsed = new Set(grouped ? prefs.group.collapsed : []);
   // Live cards need their terminal. Closed cards, and a last "+ N older" card in

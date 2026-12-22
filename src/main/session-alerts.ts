@@ -35,7 +35,7 @@ export interface SessionAlert {
   diffId?: string;
   title?: string;
   at?: number;
-  /** A session that works and went quiet (session-quiet.ts), not one that asks: how it is said without the agent's words. */
+  /** A session that works and went quiet (session-quiet.ts) or is back from Later, not one that asks: how it is said without any words of its own. */
   quiet?: string;
 }
 
@@ -242,13 +242,18 @@ function createQuoting({ quotes = () => true, lastSaid, reword = () => {}, cliTi
   return { say, words, clean, ask };
 }
 
-/** What is said of a session that works but has been quiet for long (session-quiet.ts). */
-function createQuietAlerts(sessions: ReadonlyMap<string, AlertState>, stateOf: (id: string) => AlertState, voice: ReturnType<typeof createVoice>) {
+/** What is said of a session that is not its CLI's: it works but has been quiet for long (session-quiet.ts), or is back from Later. */
+function createOwnAlerts(sessions: ReadonlyMap<string, AlertState>, stateOf: (id: string) => AlertState, voice: ReturnType<typeof createVoice>) {
   return {
     /** Said once, unless something else is. */
     quiet: (sessionId: string, { body, plain }: { body: string; plain: string }): void => {
       const state = stateOf(sessionId);
       if (!latest(state)) voice.announce(state, { sessionId, kind: 'attention', body, quiet: plain });
+    },
+    /** It was set aside until now (session-later.ts): said over a turn that ended meanwhile, not over a question. */
+    returned: (sessionId: string, { body, plain }: { body: string; plain: string }): void => {
+      const state = stateOf(sessionId);
+      if (!asks(latest(state))) voice.announce(state, { sessionId, kind: 'attention', body, quiet: plain });
     },
     /** It moves again: that it was quiet is old. What waits to be said stays, such as the end of the turn. */
     stirred: (id: string): void => {
@@ -412,5 +417,5 @@ export function createSessionAlerts(deps: SessionAlertsDeps) {
     return [...sessions.values()].map(state => state.alert).filter((alert): alert is SaidAlert => Boolean(alert)).map(voice.forPhone);
   }
 
-  return { eventSink, read, opened, noticesChanged, refresh, snapshot, ...createQuietAlerts(sessions, stateOf, voice) };
+  return { eventSink, read, opened, noticesChanged, refresh, snapshot, ...createOwnAlerts(sessions, stateOf, voice) };
 }

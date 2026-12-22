@@ -15,6 +15,7 @@ import type { CommandsApi } from './commands-api';
 import type { FactoryApi } from './factory-api';
 import type { ForgeApi } from './forge-api';
 import type { HandoffApi } from './handoff-answers';
+import type { SessionLaterApi } from './session-later-api';
 import type { SessionPullRequestsApi } from './session-pull-requests-api';
 import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
 import type { MaintenanceApi } from './maintenance-api';
@@ -127,7 +128,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, FactoryApi, ForgeApi, HandoffApi, MaintenanceApi, NotificationsApi, SentApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, FactoryApi, ForgeApi, HandoffApi, MaintenanceApi, NotificationsApi, SentApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;

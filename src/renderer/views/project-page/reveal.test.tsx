@@ -12,12 +12,13 @@ const mocks = vi.hoisted(() => ({
   sessions: new Map<string, unknown>(),
 }));
 
-vi.mock('../projects/drawers-model', () => ({ PANE_GROUP_LIMIT: 3 }));
+vi.mock('../projects/drawers-model', () => ({ PANE_GROUP_LIMIT: 3, LATER_FOLDER: { projectPath: 'later' } }));
 vi.mock('./shell-page', () => ({ call: bags.call, state: bags.state }));
 vi.mock('./shell-calls', () => ({ own: bags.own }));
 vi.mock('./shell-state', () => ({ ui: () => mocks.ui, asSession: (session: unknown) => session }));
 vi.mock('../../app/shell/state', () => ({ sessionMap: () => mocks.sessions }));
 
+import { sessionsLater } from '../../state/session-later';
 import { foldSplit, splitFolded } from '../projects/split-folds';
 import { revealSessionInProjects, showTrackInDrawer, trackGroupIndex } from './reveal';
 import type { ShellProject } from './shell-state';
@@ -165,6 +166,17 @@ describe('revealSessionInProjects', () => {
     expect(call.refreshProjectDrawers).toHaveBeenCalledTimes(1);
     expect(call.refreshProjectDrawer).not.toHaveBeenCalled();
     expect(scroll).not.toHaveBeenCalled();
+  });
+
+  test('one that is set aside is in the list of those, not in its folder', () => {
+    mocks.sessions.set('s9', { sessionId: 's9', projectPath: '/demo/loose' });
+    sessionsLater.set({ isOn: true, bySession: { s9: { until: '2027-01-05T09:00:00.000Z', note: '' } } });
+    call.projectForSession.mockReturnValue(null);
+    call.sessionsWithoutProject.mockReturnValue([{ folder: { projectPath: '/demo/loose' }, sessions: [{ sessionId: 'a' }] }, { folder: { projectPath: 'later' }, sessions: [{ sessionId: 'b' }, { sessionId: 'c' }, { sessionId: 's9' }] }]);
+    revealSessionInProjects('s9');
+    sessionsLater.set({ isOn: false, bySession: {} });
+    expect(mocks.ui.otherFolders).toEqual({ later: true });
+    expect(mocks.ui.expandedLists).toEqual({ 'other:later': true });
   });
 
   test('a session of no project and no folder, or of a folder the list does not have, opens only the drawer', () => {

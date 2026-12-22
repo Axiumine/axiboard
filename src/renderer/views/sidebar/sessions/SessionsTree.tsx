@@ -12,7 +12,9 @@ import type { SidebarSession } from '../types';
 import { archiveFolderSessions, archiveGroupSessions, archiveOlderSessions, hideWorktree } from './actions';
 import { env } from './env';
 import { useEnforcedClass } from './enforce';
-import type { FolderData, ItemData, SessionsListData, SessionsModel, SlugGroupData, WorktreeData } from './model';
+import { LATER_HEADER } from './later';
+import type { ShownModel } from './later';
+import type { FolderData, ItemData, SessionsListData, SlugGroupData, WorktreeData } from './model';
 import { SessionRow } from './SessionRow';
 import type { SidebarUi } from './ui-state';
 import { present } from '../../../../common/present';
@@ -191,8 +193,24 @@ function FolderGroup({ folder, ctx }: { folder: FolderData; ctx: TreeContext }):
   );
 }
 
+/** The sessions set aside until later, under a heading that folds as a folder's does. */
+function LaterGroup({ list, ctx }: Readonly<{ list: SessionsListData; ctx: TreeContext }>): ReactElement {
+  const { ui } = ctx;
+  const className = 'project-header later-header' + (ui.isCollapsed(LATER_HEADER) ? ' collapsed' : '');
+  const ref = useEnforcedClass<HTMLDivElement>(className);
+  return (
+    <div className="project-group later-group">
+      <div className={className} id={LATER_HEADER} title="Set aside until later" ref={ref} onClick={(e) => { ui.setCollapsed(LATER_HEADER, !e.currentTarget.classList.contains('collapsed'), true); }}>
+        <span className="arrow">▼</span>{' '}
+        <span className="project-name">Later</span>
+      </div>
+      <SessionsList list={list} ctx={ctx} />
+    </div>
+  );
+}
+
 export interface SessionsTreeProps {
-  model: SessionsModel;
+  model: ShownModel;
   ui: SidebarUi;
   bound: Map<string, SidebarSession | undefined>;
   generation: number;
@@ -207,6 +225,7 @@ export function SessionsTree({ model, ui, bound, generation }: SessionsTreeProps
     <>
       {(model.folders || []).map(folder => <Fragment key={folder.id}><FolderGroup folder={folder} ctx={ctx} /></Fragment>)}
       {model.flat ? <SessionsList list={model.flat} ctx={ctx} /> : null}
+      {model.later ? <LaterGroup list={model.later} ctx={ctx} /> : null}
     </>
   );
 }

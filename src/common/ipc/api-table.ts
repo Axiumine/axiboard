@@ -365,6 +365,12 @@ export const API_TABLE = {
   onMcpCloseAllDiffs: { kind: 'on', channel: 'mcp-close-all-diffs', args: ['sessionId'] },
   onMcpCloseTab: { kind: 'on', channel: 'mcp-close-tab', args: ['sessionId', 'diffId'] },
   onMcpDiffResolved: { kind: 'on', channel: 'mcp-diff-resolved', args: ['sessionId', 'diffId', 'action'] },
+  // What sessions change and show with their tools (src/main/ipc/session-changes.ts, src/common/ipc/session-changes-api.d.ts).
+  getChangedSessions: { kind: 'invoke', channel: 'get-changed-sessions', args: [] },
+  getSessionChanges: { kind: 'invoke', channel: 'get-session-changes', args: ['sessionId'] },
+  undoSessionChange: { kind: 'invoke', channel: 'undo-session-change', args: ['sessionId', 'changeId'] },
+  onSessionChangesChanged: { kind: 'on', channel: 'session-changes-changed', args: ['sessionIds'] },
+  onOpenInApp: { kind: 'on', channel: 'open-in-app', args: ['request'] },
   mcpDiffResponse: { kind: 'invoke', channel: 'mcp-diff-response', args: ['sessionId', 'diffId', 'action', 'editedContent'] },
   readFileForPanel: { kind: 'invoke', channel: 'read-file-for-panel', args: ['filePath'] },
   getFileChangeBase: { kind: 'invoke', channel: 'get-file-change-base', args: ['filePath'] },

@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The ⋯ menu of a session row of the Sessions tab: its own items, then who launched it and whom it
 // launched (session-launches). Looked up when the button is pressed, from the page's state.
+import { hasSessionChanges } from '../../../state/session-changes';
+import { showSessionChanges } from '../../session-changes/SessionChangesDialog';
 import type { SidebarSession } from '../types';
 import { env } from './env';
 import type { MenuItem } from './env';
@@ -15,6 +17,12 @@ export interface MoreMenuTarget {
   rename(): void;
 }
 
+/** "Changes it made", for a session that changed something in Axiboard. */
+function changesItems(session: SidebarSession): MenuItem[] {
+  if (!hasSessionChanges(session.sessionId)) return [];
+  return [{ label: 'Changes it made', onClick: () => showSessionChanges(session.sessionId, session.name || session.aiTitle || session.summary || session.sessionId) }];
+}
+
 export function sessionMoreMenuItems(session: SidebarSession, { anchor, rename }: MoreMenuTarget): MenuItem[] {
   const menuItems: MenuItem[] = [
     { label: 'Rename session', onClick: () => rename() },
@@ -23,6 +31,7 @@ export function sessionMoreMenuItems(session: SidebarSession, { anchor, rename }
   if (session.type !== 'terminal') {
     menuItems.push(
       { label: 'View messages', onClick: () => env.showJsonlViewer(session) },
+      ...changesItems(session),
       { label: 'Continue in…', onClick: () => env.showContinueDialog(session) },
       { label: 'Move to project…', onClick: () => env.showMovePopover(session, anchor) },
     );

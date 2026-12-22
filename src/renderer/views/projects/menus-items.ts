@@ -4,7 +4,9 @@
 // menu, a project, a track and a session, the Move to... section, Stop all, the rows that open a
 // project tab, fork, and Attach folder with its repository question. They return item lists for
 // showContextMenu (src/renderer/ui/context-menu.ts); each click does what the legacy row did.
+import { hasSessionChanges } from '../../state/session-changes';
 import { ICONS, PICONS } from '../../ui/icons';
+import { showSessionChanges } from '../session-changes/SessionChangesDialog';
 import type { MenuEntry, MenuItem } from '../../ui/menu-model';
 import { LAUNCH_CLIS, cliCanFork, cliIconClass, harnessIcon, harnessLabel } from '../../ui/utils';
 import { askRepoMode } from './menus-ask';
@@ -283,6 +285,7 @@ export function sessionMenuItems(session: PSession): MenuItem[] {
     session.type !== 'terminal' && cliCanFork(session.runtime) ? { label: 'Fork', icon: PICONS.fork(14), onClick: () => standIn('forkSessionInPlace', forkSessionInPlace)(session) } : null,
     session.type !== 'terminal' ? { label: unread ? 'Mark as read' : 'Mark as unread', icon: unread ? ICONS.markRead(14) : ICONS.markUnread(14), onClick: () => { if (unread) E.clearUnread(session.sessionId); else E.markUnread(session.sessionId); E.refreshSidebar(); } } : null,
     session.type !== 'terminal' ? { label: 'View messages', icon: PICONS.messages(14), onClick: () => E.showJsonlViewer(session) } : null,
+    hasSessionChanges(session.sessionId) ? { label: 'Changes it made', icon: PICONS.clock(14), onClick: () => showSessionChanges(session.sessionId, E.sessionTitle(session)) } : null,
     session.type !== 'terminal' ? { label: 'Continue in…', icon: PICONS.rebase(14), onClick: () => E.showContinueDialog(session.sessionId) } : null,
   ].filter(Boolean);
   const stateActions: MenuEntry[] = [

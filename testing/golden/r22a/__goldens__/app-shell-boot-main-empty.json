@@ -773,6 +773,22 @@
           ]
         },
         {
+          "method": "getChangedSessions",
+          "args": []
+        },
+        {
+          "method": "onSessionChangesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOpenInApp",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onFileChanged",
           "args": [
             "[fn]"

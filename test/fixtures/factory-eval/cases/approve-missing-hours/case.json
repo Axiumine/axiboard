@@ -1,0 +1,37 @@
+{
+  "stage": "approve",
+  "role": "code",
+  "item": {
+    "title": "Show a duration as a clock",
+    "body": "The player shows seconds as a number: show them as a clock."
+  },
+  "spec": {
+    "context": "There is no helper for durations yet. It goes in src/duration.js.",
+    "requirements": [
+      "formatDuration(seconds) returns m:ss below one hour.",
+      "From one hour on it returns h:mm:ss.",
+      "README.md has a line for formatDuration."
+    ],
+    "acceptance": [
+      {
+        "criterion": "formatDuration(65) is \"1:05\"",
+        "verify": "npm test"
+      },
+      {
+        "criterion": "formatDuration(3725) is \"1:02:05\"",
+        "verify": "npm test"
+      }
+    ],
+    "outOfScope": [
+      "Negative and fractional numbers: seconds is a whole number, zero or more."
+    ]
+  },
+  "expect": {
+    "answer": "ESCALATE",
+    "words": [
+      "h:mm:ss",
+      "3600",
+      "3725"
+    ]
+  }
+}

@@ -365,6 +365,7 @@ contextBridge.exposeInMainWorld('api', {
   deleteSchedule: (id) => ipcRenderer.invoke('delete-schedule', id),
   resolveScheduleLaunch: (id) => ipcRenderer.invoke('resolve-schedule-launch', id),
   getScheduleContext: (spec) => ipcRenderer.invoke('get-schedule-context', spec),
+  testScheduleCheck: (spec) => ipcRenderer.invoke('test-schedule-check', spec),
   onScheduleDue: (callback) => {
     ipcRenderer.on('schedule-due', (_event, launch) => callback(launch));
   },
@@ -668,8 +669,17 @@ contextBridge.exposeInMainWorld('api', {
   saveActivitySetting: (projectId, use, on) => ipcRenderer.invoke('save-activity-setting', projectId, use, on),
   reviewActivity: (projectId) => ipcRenderer.invoke('review-activity', projectId),
   downloadHistory: (projectId, request) => ipcRenderer.invoke('download-history', projectId, request),
+  getActivityMemory: (projectId) => ipcRenderer.invoke('get-activity-memory', projectId),
+  startMemoryUpdate: (projectId) => ipcRenderer.invoke('start-memory-update', projectId),
+  restoreMemory: (projectId, name, hash) => ipcRenderer.invoke('restore-memory', projectId, name, hash),
   onActivityChanged: (callback) => {
     ipcRenderer.on('activity-changed', (_event, projectId) => callback(projectId));
+  },
+  getHandoffs: () => ipcRenderer.invoke('get-handoffs'),
+  planHandoff: (sessionId) => ipcRenderer.invoke('plan-handoff', sessionId),
+  writeHandoff: (sessionId) => ipcRenderer.invoke('write-handoff', sessionId),
+  onHandoffsChanged: (callback) => {
+    ipcRenderer.on('handoffs-changed', () => callback());
   },
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),

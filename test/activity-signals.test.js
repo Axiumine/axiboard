@@ -148,7 +148,7 @@ test('only the kinds asked for are looked for', () => {
   assert.deepEqual(kinds(find({ sessionIds: all })), ['throwaway-script:python', 'reread-file:/Users/demo/a.ts']);
   assert.deepEqual(kinds(find({ sessionIds: all }, ['reread-file'])), ['reread-file:/Users/demo/a.ts']);
   assert.deepEqual(find({ sessionIds: all }, []), []);
-  assert.deepEqual(SIGNAL_KINDS, ['repeated-command', 'throwaway-script', 'retried', 'failing-tool', 'reread-file']);
+  assert.deepEqual(SIGNAL_KINDS, ['repeated-command', 'throwaway-script', 'large-output', 'retried', 'failing-tool', 'reread-file']);
 });
 
 // --- The actions a signal is made of ---

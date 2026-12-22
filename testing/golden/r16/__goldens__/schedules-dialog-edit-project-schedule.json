@@ -8,6 +8,12 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
         }
       ]
     },
@@ -92,6 +98,22 @@
         "            at minute",
         "            <input class=\"settings-input settings-input-compact\" id=\"sd-minute\" max=\"59\" min=\"0\" type=\"number\" value=\"45\" @value=\"45\">",
         "          </label>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"settings-field settings-field-wide\" id=\"sd-run\">",
+        "      <div class=\"settings-field-info\">",
+        "        <span class=\"settings-label\">Run</span>",
+        "        <div class=\"settings-description\">Starts a session at each of those times.</div>",
+        "      </div>",
+        "      <div class=\"sd-run settings-field-control\">",
+        "        <div class=\"sd-presets\">",
+        "          <button aria-pressed=\"true\" class=\"permission-option sd-preset selected\" type=\"button\">",
+        "            <span class=\"perm-name\">Every time</span>",
+        "          </button>",
+        "          <button aria-pressed=\"false\" class=\"permission-option sd-preset\" type=\"button\">",
+        "            <span class=\"perm-name\">Only when something changed</span>",
+        "          </button>",
         "        </div>",
         "      </div>",
         "    </div>",
@@ -180,6 +202,12 @@
               "trackId": "t1",
               "cli": "codex"
             }
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
           ]
         },
         {
@@ -276,6 +304,22 @@
         "            at minute",
         "            <input class=\"settings-input settings-input-compact\" id=\"sd-minute\" max=\"59\" min=\"0\" type=\"number\" value=\"45\" @value=\"45\">",
         "          </label>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"settings-field settings-field-wide\" id=\"sd-run\">",
+        "      <div class=\"settings-field-info\">",
+        "        <span class=\"settings-label\">Run</span>",
+        "        <div class=\"settings-description\">Starts a session at each of those times.</div>",
+        "      </div>",
+        "      <div class=\"sd-run settings-field-control\">",
+        "        <div class=\"sd-presets\">",
+        "          <button aria-pressed=\"true\" class=\"permission-option sd-preset selected\" type=\"button\">",
+        "            <span class=\"perm-name\">Every time</span>",
+        "          </button>",
+        "          <button aria-pressed=\"false\" class=\"permission-option sd-preset\" type=\"button\">",
+        "            <span class=\"perm-name\">Only when something changed</span>",
+        "          </button>",
         "        </div>",
         "      </div>",
         "    </div>",
@@ -395,6 +439,7 @@
               "sessionConfig": {},
               "enabled": true,
               "catchUp": false,
+              "condition": null,
               "trackId": null
             }
           ]

@@ -21,6 +21,7 @@ import {
   StatusBar, updateStatusBar,
   type QuotaGroupView, type QuotaRow,
 } from './StatusBar';
+import { claudeLimitReached, codexLimitReached, limitsReached } from './limit-offer';
 import { RESOURCE_STATUS_MS, app, el, projectWindow, sessionWindow } from './state';
 import { loadProjects } from './projects';
 import { followUpdates } from './update-notice';
@@ -168,10 +169,12 @@ async function claudeQuota(): Promise<QuotaGroupView | null> {
 
 /** Codex's usage as the preload is asked for it; one that answers with nothing counts as no figures. */
 const askCodexUsage = (): Promise<UsageAnswer> | undefined => window.api.getCodexUsage?.();
+const NO_USAGE: UsageAnswer = {};
 
 // The last turn wins: the user may change session while an answer is on its way.
 let quotaTurn = 0;
 let codexQuota: QuotaGroupView | null = null;
+let codexReached = false;
 
 /** `sessionOnly`: another session is in front, so only Claude's bars may change. */
 export async function refreshQuotaGauge({ sessionOnly = false }: { sessionOnly?: boolean } = {}): Promise<void> {
@@ -181,13 +184,16 @@ export async function refreshQuotaGauge({ sessionOnly = false }: { sessionOnly?:
     // switched off must not cost the other its bars.
     const [claude, codexUsage] = await Promise.all([
       claudeQuota().catch(() => null),
-      sessionOnly ? null : askCodexUsage()?.catch(() => ({})) ?? {},
+      sessionOnly ? null : askCodexUsage()?.catch((): UsageAnswer => ({})) ?? NO_USAGE,
     ]);
     if (codexUsage) {
       const rows = quotaRowsFor(codexUsage, 'codex');
       codexQuota = rows.length ? { runtime: 'codex', rows } : null;
+      codexReached = codexLimitReached(codexUsage.limitReached, rows);
     }
     if (turn !== quotaTurn) return;
+    // Before the gauge hides: "no limit reached" must get through too.
+    limitsReached.set({ claude: claudeLimitReached(claude?.rows ?? []), codex: codexReached });
     const groups = [claude, codexQuota].filter((group): group is QuotaGroupView => !!group);
     // Nothing to show: hidden, with the bars it had.
     if (!groups.length) { updateStatusBar({ quotaShown: false }); return; }

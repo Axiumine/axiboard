@@ -104,7 +104,7 @@ test('set-prompt-improver-settings with nothing stored and no models in the chan
 test('the schedule channels pass an empty object for a missing spec or patch', async () => {
   const rec = recorder();
   const projects = Object.fromEntries(['listSchedules', 'createSchedule', 'updateSchedule', 'deleteSchedule', 'resolveScheduleLaunch', 'resolveScheduleContext'].map((name) => [name, spy((...args) => [name, ...args])]));
-  load('ipc/schedules').register(rec.ipcMain, wrappers, () => ({ projects }));
+  load('ipc/schedules').register(rec.ipcMain, wrappers, () => ({ projects, testCheck: spy((spec) => ['testCheck', spec]) }));
   assert.deepEqual(await rec.invoke('list-schedules'), ['listSchedules']);
   assert.deepEqual(await rec.invoke('create-schedule', { cron: 'x' }), ['createSchedule', { cron: 'x' }]);
   assert.deepEqual(await rec.invoke('create-schedule', null), ['createSchedule', {}]);
@@ -114,6 +114,7 @@ test('the schedule channels pass an empty object for a missing spec or patch', a
   assert.deepEqual(await rec.invoke('resolve-schedule-launch', 'id2'), ['resolveScheduleLaunch', 'id2']);
   assert.deepEqual(await rec.invoke('get-schedule-context', { a: 1 }), ['resolveScheduleContext', { a: 1 }]);
   assert.deepEqual(await rec.invoke('get-schedule-context', undefined), ['resolveScheduleContext', {}]);
+  assert.deepEqual(await rec.invoke('test-schedule-check', { cwd: '/p' }), ['testCheck', { cwd: '/p' }]);
 });
 
 // --- tasks ---

@@ -312,6 +312,7 @@ export const API_TABLE = {
   deleteSchedule: { kind: 'invoke', channel: 'delete-schedule', args: ['id'] },
   resolveScheduleLaunch: { kind: 'invoke', channel: 'resolve-schedule-launch', args: ['id'] },
   getScheduleContext: { kind: 'invoke', channel: 'get-schedule-context', args: ['spec'] },
+  testScheduleCheck: { kind: 'invoke', channel: 'test-schedule-check', args: ['spec'] },
   onScheduleDue: { kind: 'on', channel: 'schedule-due', args: ['launch'] },
   createTrack: { kind: 'invoke', channel: 'create-track', args: ['projectId', 'spec'] },
   updateTrack: { kind: 'invoke', channel: 'update-track', args: ['id', 'patch'] },
@@ -466,6 +467,14 @@ export const API_TABLE = {
   reviewActivity: { kind: 'invoke', channel: 'review-activity', args: ['projectId'] },
   downloadHistory: { kind: 'invoke', channel: 'download-history', args: ['projectId', 'request'] },
   onActivityChanged: { kind: 'on', channel: 'activity-changed', args: ['projectId'] },
+  getActivityMemory: { kind: 'invoke', channel: 'get-activity-memory', args: ['projectId'] },
+  startMemoryUpdate: { kind: 'invoke', channel: 'start-memory-update', args: ['projectId'] },
+  restoreMemory: { kind: 'invoke', channel: 'restore-memory', args: ['projectId', 'name', 'hash'] },
+  // A session that continues another one (src/main/app/handoff-wiring.ts, src/common/ipc/handoff-answers.d.ts).
+  getHandoffs: { kind: 'invoke', channel: 'get-handoffs', args: [] },
+  planHandoff: { kind: 'invoke', channel: 'plan-handoff', args: ['sessionId'] },
+  writeHandoff: { kind: 'invoke', channel: 'write-handoff', args: ['sessionId'] },
+  onHandoffsChanged: { kind: 'on', channel: 'handoffs-changed', args: [] },
   // The room the database takes (src/main/maintenance/ipc.ts, src/common/ipc/maintenance-api.d.ts).
   getDatabaseSpace: { kind: 'invoke', channel: 'get-database-space', args: [] },
   compactDatabase: { kind: 'invoke', channel: 'compact-database', args: [] },

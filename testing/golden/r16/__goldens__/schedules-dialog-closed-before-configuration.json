@@ -8,6 +8,12 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
         }
       ]
     },
@@ -26,6 +32,12 @@
               "cwd": "/work/demo/shop",
               "cli": null
             }
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
           ]
         }
       ],

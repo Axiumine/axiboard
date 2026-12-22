@@ -147,6 +147,21 @@ body { display: flex; flex-direction: column; }
   margin-left: auto;
   transition: opacity 0.15s;
 }
+/* A limit reached: continue the session in front in another CLI (limit-offer.tsx). */
+.limit-offer-btn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
 /* One bar per limit window; count varies with what the usage API reports. */
 .quota-item {
   display: flex;
@@ -4373,6 +4388,18 @@ button.cm-status-item:disabled { cursor: default; }
 .session-config-more-label { flex-shrink: 0; white-space: nowrap; }
 .session-config-more-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-6f6f88); font-size: 11.5px; font-weight: 400; }
 .session-config-error { color: var(--axc-plain-e36a78); font-size: 12px; margin-top: 12px; }
+/* "Continue in…": the part of the prompt that is fixed, and what to know before Start. */
+.continue-head { margin-top: 8px; color: var(--axc-plain-8a8aa0); font-size: 12px; line-height: 1.45; user-select: text; overflow-wrap: anywhere; }
+.continue-added { margin-top: 12px; }
+.continue-added summary { width: fit-content; cursor: pointer; font-size: 12px; color: var(--axc-plain-8a8aa0); }
+.continue-notes { margin-bottom: 16px; color: var(--axc-plain-8a8aa0); font-size: 12px; line-height: 1.45; }
+/* Start stays in sight, and what went wrong beside it, however far the window is scrolled. */
+.continue-foot { position: sticky; bottom: -24px; margin-bottom: -24px; padding: 1px 0 24px; background: var(--axc-plain-1e1e2a); }
+.continue-foot .new-session-actions { margin-top: 14px; }
+/* The window has a fixed width: dragged sideways, the field would leave it. */
+.continue-dialog textarea { resize: vertical; }
+.continue-notes p { margin-top: 8px; }
+.continue-notes .continue-warning { color: var(--axc-plain-e8b04a); }
 
 .new-session-dialog h3 {
   font-size: 15px;
@@ -9391,6 +9418,17 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .schedule-dialog .sd-time::-webkit-datetime-edit { padding: 0; }
 .schedule-dialog .sd-time::-webkit-calendar-picker-indicator { margin-left: 4px; opacity: 0.6; }
 .schedule-dialog .sd-prompt { resize: vertical; min-height: 90px; font-family: inherit; line-height: 1.4; }
+.schedule-dialog .sd-run { flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
+.schedule-dialog .sd-run .sd-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.schedule-dialog .sd-signal { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--axc-plain-e0e0f0); cursor: pointer; }
+.schedule-dialog .sd-signal input { margin: 2px 0 0; }
+.schedule-dialog .sd-signal small { display: block; font-size: 11.5px; color: var(--axc-plain-7a7a90); }
+.schedule-dialog .sd-advanced summary { font-size: 12px; color: var(--axc-plain-a0a0b8); cursor: pointer; }
+.schedule-dialog .sd-command { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--axc-plain-a0a0b8); }
+.schedule-dialog .sd-command input { flex: 1; min-width: 0; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12px; }
+.schedule-dialog .sd-test { display: flex; align-items: flex-start; gap: 12px; }
+.schedule-dialog .sd-test button { flex-shrink: 0; }
+.schedule-dialog .sd-test-result { min-width: 0; align-self: center; font-size: 12px; color: var(--axc-plain-a0a0b8); white-space: pre-line; overflow-wrap: anywhere; }
 .schedule-dialog .sd-runs { font-size: 11.5px; color: var(--axc-plain-8a8aa0); padding: 10px 18px 0; }
 .schedule-dialog .sd-error { color: var(--axc-plain-e36a78); font-size: 12.5px; padding: 10px 18px 0; }
 .schedule-dialog .new-session-actions { display: flex; align-items: center; gap: 8px; }

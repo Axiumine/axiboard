@@ -319,6 +319,25 @@ describe('the Claude accounts', () => {
   });
 });
 
+describe('the limits the gauge read', () => {
+  it('reach the offer, also when there is nothing to show', async () => {
+    const full = { limits: [{ kind: 'session', percent: 100 }] };
+    api.getUsage.mockResolvedValue(full);
+    api.getCodexUsage.mockResolvedValue({ limitReached: true });
+    const { sb } = await load();
+    const { limitsReached } = await import('./limit-offer');
+    await sb.refreshQuotaGauge();
+    expect(limitsReached.get()).toEqual({ claude: true, codex: true });
+    // Only Claude is read again when another session comes to the front: Codex's limit stays.
+    api.getUsage.mockResolvedValue({});
+    await sb.refreshQuotaGauge({ sessionOnly: true });
+    expect(limitsReached.get()).toEqual({ claude: false, codex: true });
+    api.getCodexUsage.mockRejectedValue(new Error('signed out'));
+    await sb.refreshQuotaGauge();
+    expect(limitsReached.get()).toEqual({ claude: false, codex: false });
+  });
+});
+
 describe('the other panels', () => {
   it('start the file panel and the Commands button, then the prompt improver', async () => {
     const { sb } = await load();

@@ -36,7 +36,7 @@ What to read: these ${sessionIds.length} sessions, and nothing they did after ${
 ${sessionIds.map(sessionId => `- ${sessionId}`).join('\n')}
 
 How:
-1. Call read_activity for the project: its signals say which commands come back, which tools fail, which scripts are written and thrown away, which files are read again and again. They are counts, not verdicts: check them.
+1. Call read_activity for the project: its signals say which commands come back, which tools fail, which scripts are written and thrown away, which files are read again and again, which outputs are very long. They are counts, not verdicts: check them.
 2. Look into them with search_actions (by text, tool, session or only the errors), then with read_action for the few actions you need to understand. Use read_session to see what the user asked and corrected.
 3. Read the project's CLAUDE.md or AGENTS.md, its skills and its scripts before you propose something: it may be there already, and not be found.
 

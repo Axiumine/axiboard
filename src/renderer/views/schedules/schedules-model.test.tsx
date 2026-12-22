@@ -359,3 +359,37 @@ test('a one-shot with no next run is done when it ran and missed when it did not
   const later = new Date(Date.now() + 5 * 86400000).toISOString();
   expect(model.scheduleNextRunLabel({ id: 'o', name: 'O', enabled: true, every: 'once', runAt: later })).toMatch(/\S/);
 });
+
+test('the menu shows the last check, but not while its condition is switched off: then it only says it is paused', () => {
+  const at = new Date();
+  const lastCheck = { at: at.toISOString(), text: 'nothing new' };
+  const rowOf = (conditionsOff: boolean) => model.scheduleMenuItems([{ ...A, conditionsOff, lastCheck }], { projectId: 'p' }, { id: 'p' })[1];
+  const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const head = { head: `Last check ${time}: nothing new` };
+  expect(must(rowOf(false)).submenu?.[1]).toEqual(head);
+  expect(rowOf(true)).toMatchObject({ muted: true, hint: 'paused: conditions are off' });
+  expect(must(rowOf(true)).submenu).not.toContainEqual(head);
+});
+
+test('a check of another day says which', () => {
+  const lastCheck = { at: '2026-01-05T12:00:00.000Z', text: 'started: new commits' };
+  const [, row] = model.scheduleMenuItems([{ ...A, lastCheck }], { projectId: 'p' }, { id: 'p' });
+  expect(must(must(row).submenu?.[1]).head).toMatch(/^Last check Jan 5, .*: started: new commits$/);
+});
+
+test('the list is read again when Conditions is switched, and only then', async () => {
+  const listeners: ((change: { changed?: string[] }) => void)[] = [];
+  const api = useApi();
+  Object.assign(api, { onGlobalSettingsChanged: (listener: (change: { changed?: string[] }) => void) => { listeners.push(listener); } });
+  model.followConditionsSwitch();
+  const [listener] = listeners;
+  must(listener)({ changed: ['appTheme'] });
+  must(listener)({});
+  expect(api.listSchedules).not.toHaveBeenCalled();
+  must(listener)({ changed: ['scheduleConditions'] });
+  await vi.waitFor(() => expect(stubs.loadProjects).toHaveBeenCalledTimes(1));
+  expect(api.listSchedules).toHaveBeenCalledTimes(1);
+
+  Reflect.deleteProperty(window, 'api');
+  expect(() => model.followConditionsSwitch()).not.toThrow();
+});

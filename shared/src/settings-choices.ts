@@ -50,6 +50,10 @@ interface FeatureField { key: string; tab: 'features'; section: string; kind: 'b
 const FEATURE_FIELDS: readonly FeatureField[] = [
   { key: 'showContextUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show context usage',
     help: 'Tokens in the context of each open session.', default: true, folder: false },
+  { key: 'scheduleConditions', tab: 'features', section: 'Schedules', kind: 'bool', label: 'Conditions',
+    help: 'Tasks set to run only when something changed. Off: they do not start.', default: true, folder: false },
+  { key: 'offerOtherCli', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Offer another CLI when a limit is reached',
+    help: 'A button in the status bar continues the session in front in another CLI.', default: true, folder: false },
   { key: 'chatAttachments', tab: 'features', section: 'Chat', kind: 'bool', label: 'Attachments',
     help: 'Attach, paste or drop files and images in the Chat.', default: true, folder: false },
   { key: 'commandSuggestions', tab: 'features', section: 'Chat', kind: 'bool', label: 'Command suggestions',

@@ -12,6 +12,7 @@ const SETUP = `
   const { hasGone } = require(${file('src/main/activity/forget')});
   const { FactoryStore } = require(${file('src/main/factory/store')});
   const { createJobFiles } = require(${file('src/main/factory/job-files')});
+  const { createHandoffFiles } = require(${file('src/main/handoff/files')});
   const { askBeforeDelete } = require(${file('src/main/project-hooks')});
   const { createMaintenance } = require(${file('src/main/app/maintenance-wiring')});
   const { SessionIndexer } = require(${file('session-indexer')});
@@ -65,6 +66,13 @@ const SETUP = `
     db.deleteProject(id, before.clean);
     return null;
   };
+  // A session of each project continues another; one of p1's is linked from outside any project.
+  for (const [sessionId, fromSessionId, projectId] of [['next', 'filed', 'p1'], ['next-2', 'other', 'p2'], ['quiet', 'loose', null]]) {
+    store.addHandoff({ sessionId, fromSessionId, projectId, title: 't', at: at(0) });
+  }
+  const copies = createHandoffFiles(db.DATA_DIR);
+  for (const id of ['filed', 'other', 'loose']) copies.write(id, id);
+  const copied = () => fs.readdirSync(path.join(db.DATA_DIR, 'handoffs')).sort();
   const tables = database.prepare("SELECT m.name FROM sqlite_schema m JOIN pragma_table_info(m.name) c ON c.name = 'projectId' WHERE m.type = 'table'").all().map(row => row.name);
 `;
 const underElectron = script => run(`${SETUP}\n${script}`);
@@ -73,12 +81,14 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
   await Promise.all([
     t.test('nothing of it is left, and the others keep all they have', () => underElectron(`
       wire();
-      assert.ok(tables.includes('factory_jobs') && tables.includes('activity_reviews') && tables.includes('plan_entries'), tables.join());
+      assert.ok(['factory_jobs', 'activity_reviews', 'plan_entries', 'session_handoffs'].every(name => tables.includes(name)), tables.join());
       assert.equal(remove('p1'), null);
       for (const table of tables) assert.equal(count(table, "projectId = 'p1'"), 0, table);
       assert.deepEqual(database.prepare('SELECT sessionId FROM activity_gone ORDER BY 1').all().map(row => row.sessionId), ['filed', 'in-folder', 'quiet']);
       listeners[0]({ projectId: 'p1' });
+      listeners[0]({ projectId: 'never-asked-about' }); // nothing to remove
       assert.deepEqual(fs.readdirSync(path.join(db.DATA_DIR, 'factory', 'jobs')), ['p2']);
+      assert.deepEqual(copied(), ['loose.md', 'other.md']);
       await indexer.maintain({ kind: 'forget-gone' });
       for (const table of ['activity_agents', 'activity_actions', 'activity_usage', 'activity_files', 'activity_sessions']) {
         assert.deepEqual(database.prepare('SELECT DISTINCT sessionId FROM ' + table).all().map(row => row.sessionId), ['other'], table);
@@ -87,6 +97,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       assert.equal(hasGone(database), false);
       for (const table of ['activity_off', 'activity_reviews', 'factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'tracks']) assert.equal(count(table, "projectId = 'p2'"), 1, table);
       assert.equal(count('session_cache'), 1, 'its sessions stay in the lists');
+      assert.deepEqual(store.handoffs().map(link => link.sessionId), ['next-2']);
       await indexer.close();
     `)),
     t.test('it is kept while its factory has work that is not over', () => underElectron(`
@@ -104,6 +115,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       wire();
       const before = askBeforeDelete(db.getProject('p1'));
       assert.throws(() => db.deleteProject('p1', () => { before.clean(); throw new Error('no'); }), /no/);
+      assert.deepEqual([store.handoffs().length, copied().length], [3, 3]);
       assert.deepEqual([db.getProject('p1').name, count('activity_gone'), count('factory_jobs')], ['P1', 0, 2]);
       assert.equal(remove('p1'), null);
       assert.equal(count('activity_actions', "sessionId = 'in-folder'"), 12002);

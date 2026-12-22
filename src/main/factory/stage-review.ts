@@ -119,4 +119,4 @@ async function runReview(deps: StageDeps, job: FactoryJob, hook: RunHook): Promi
   return collect(settled);
 }
 
-export { runReview };
+export { runReview, writePatch };

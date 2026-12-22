@@ -143,16 +143,21 @@ function waitingSince(ctx: EngineCtx, job: FactoryJob): string {
 /** How long the job has waited for checks, in milliseconds. */
 const waitedFor = (ctx: EngineCtx, job: FactoryJob): number => ctx.deps.now().getTime() - Date.parse(waitingSince(ctx, job));
 
-/** The job stays at the merge and looks again in a minute; past the longest wait it is a person's. */
-async function waitForChecks(run: Run, job: FactoryJob, synced: Synced): Promise<MergeResult> {
+/**
+ * The job stays at the merge and looks again in a minute; past the longest wait it is a person's. `unmergeable` is given for
+ * a wait for GitHub to say the pull request may be merged, which has a time of its own.
+ */
+async function waitForChecks(run: Run, job: FactoryJob, synced: Synced, unmergeable?: string): Promise<MergeResult> {
   const { ctx } = run;
   const since = waitingSince(ctx, job);
   const minutes = rulesOf(ctx.deps.store.settings(job.projectId)).checksWaitMinutes;
-  if (waitedFor(ctx, job) >= minutes * 60_000) return { error: `The checks of the pull request did not end within ${minutes} minutes.` };
+  if (unmergeable === undefined && waitedFor(ctx, job) >= minutes * 60_000) return { error: `The checks of the pull request did not end within ${minutes} minutes.` };
   const before = currentJob(ctx, job).recovery?.awaiting;
-  if (before?.commit !== synced.head || before.base !== synced.base) {
-    const from = ctx.deps.now().toISOString();
-    const patch = { waitsFor: 'checks' as const, ...recovered(ctx, job, { awaiting: { commit: synced.head, from, base: synced.base, since } }) };
+  const same = before?.commit === synced.head && before.base === synced.base;
+  if (!same || (before.unmergeable === undefined) !== (unmergeable === undefined)) {
+    const from = same ? before.from : ctx.deps.now().toISOString();
+    const awaiting = { commit: synced.head, from, base: synced.base, since, ...(unmergeable === undefined ? {} : { unmergeable }) };
+    const patch = { waitsFor: 'checks' as const, ...recovered(ctx, job, { awaiting }) };
     await commit(run, job, { kind: 'waits-for-checks', patch, data: { commit: synced.head }, silent: true });
   }
   ctx.reconciled.set(`checks\0${run.key}`, ctx.deps.now().getTime());
@@ -193,6 +198,14 @@ async function askForMerge(run: Run, job: FactoryJob, target: Target, synced: Sy
   return mergedOnGithub(run.ctx, target);
 }
 
+/** GitHub does not say the pull request may be merged now: it has some minutes from the first time it did not, then a person looks. */
+async function notMergeable(run: Run, job: FactoryJob, synced: Synced, state: string): Promise<MergeResult> {
+  const now = run.ctx.deps.now();
+  const since = currentJob(run.ctx, job).recovery?.awaiting?.unmergeable;
+  if (since === undefined || now.getTime() - Date.parse(since) < POLICY_MS) return waitForChecks(run, job, synced, since ?? now.toISOString());
+  return { held: `GitHub does not say that this pull request may be merged now (${state || 'no answer'}), and the merge queue pushes to ${job.baseBranch} itself, so the engine leaves the merge to you.` };
+}
+
 /**
  * The commit goes to the merge queue, which pushes to the base branch itself: only when GitHub says it would merge the pull
  * request now, so that the push passes over nothing GitHub asks for. It gets some minutes to say so, then a person looks.
@@ -200,14 +213,11 @@ async function askForMerge(run: Run, job: FactoryJob, target: Target, synced: Sy
 async function handOver(run: Run, job: FactoryJob, target: Target, synced: Synced): Promise<MergeResult> {
   const { ctx } = run;
   const state = await ctx.deps.github.mergeState(target.repo, target.number);
-  if (!MERGEABLE_NOW.has(state)) {
-    if (waitedFor(ctx, job) < POLICY_MS) return waitForChecks(run, job, synced);
-    return { held: `GitHub does not say that this pull request may be merged now (${state || 'no answer'}), and the merge queue pushes to ${job.baseBranch} itself, so the engine leaves the merge to you.` };
-  }
+  if (!MERGEABLE_NOW.has(state)) return notMergeable(run, job, synced, state);
   const tests = await testsTouched(ctx, job);
   alive(run);
-  const waits = await sendToQueue(run, job, { commit: synced.head, tests });
-  if (waits !== null) return waits;
+  const sending = await sendToQueue(run, job, { commit: synced.head, tests });
+  if (sending !== null) return sending;
   // The base branch moved since the sync: the next step takes it in. Else another try would end the same.
   return (await ctx.deps.gitOps.remoteHead(job.folder, job.baseBranch)) === synced.base ? { error: unseenConflict(job) } : { waits: true };
 }

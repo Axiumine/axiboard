@@ -76,6 +76,7 @@ describe('a job that waits for something outside the factory', () => {
   test('the card says what for', () => {
     expect(queuedNote({ stage: 'merging', waitsFor: 'checks' }, state)).toBe('Waiting for the checks of the pull request');
     expect(queuedNote({ stage: 'merging', waitsFor: 'queue' }, state)).toBe('Waiting in the merge queue');
+    for (const stage of ['stopped', 'rejected'] as const) expect(queuedNote({ stage, waitsFor: 'queue' }, state)).toBe('The merge queue still holds its commit: it may land');
     expect(queuedNote({ stage: 'queued', resumeStage: 'build', waitsFor: 'base', baseBranch: 'develop' }, state)).toBe('Waiting: the checks fail on develop itself');
     expect(queuedNote({ stage: 'queued', waitsFor: 'base' }, state)).toBe('Waiting: the checks fail on the base branch itself');
   });

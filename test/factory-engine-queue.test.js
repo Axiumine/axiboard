@@ -64,6 +64,7 @@ test('a pull request GitHub shows merged is landed; one that was closed takes th
     merged.q.pr = { state: 'MERGED', mergeCommit };
     await merged.h.settle();
     assert.equal(merged.get().stage, 'merged');
+    assert.equal(merged.get().recovery.queued, undefined);
     merged.h.cleanup();
   }
 
@@ -201,7 +202,8 @@ test('the queue was turned off: the commit is taken back and a person is asked',
   held.q.on = null;
   await held.h.settle();
   assert.equal(held.get().stage, 'needs-human');
-  assert.deepEqual(held.get().recovery.queued, RECORD);
+  assert.equal(held.get().waitsFor, undefined);
+  assert.deepEqual(held.get().recovery.queued, { ...RECORD, left: true });
   assert.ok(held.h.logs().some((line) => /did not let its commit go/.test(String(line))));
   held.q.entries[0].state = 'queued';
   await held.later();
@@ -394,7 +396,7 @@ test('a record without a queue to ask goes to a person', async () => {
   h.job(WAITING);
   await h.settle();
   assert.equal(get().stage, 'needs-human');
-  assert.deepEqual(get().recovery.queued, RECORD);
+  assert.deepEqual(get().recovery.queued, { ...RECORD, left: true });
   h.cleanup();
 
   const local = waiting();

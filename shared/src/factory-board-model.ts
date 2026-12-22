@@ -363,7 +363,9 @@ const NO_JOBS = 'No jobs yet. Choose work with Run the queue.';
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /** What a job waits for outside the factory, as the board says it. */
-function outsideNote({ waitsFor, baseBranch }: { waitsFor?: 'base' | 'checks' | 'queue'; baseBranch?: string }): string | null {
+function outsideNote({ stage, waitsFor, baseBranch }: { stage: FactoryStage; waitsFor?: 'base' | 'checks' | 'queue'; baseBranch?: string }): string | null {
+  // A job that ended and whose commit the merge queue did not let go.
+  if (waitsFor === 'queue' && FINAL_STAGES.includes(stage)) return 'The merge queue still holds its commit: it may land';
   if (waitsFor === 'checks') return 'Waiting for the checks of the pull request';
   if (waitsFor === 'queue') return 'Waiting in the merge queue';
   return waitsFor === 'base' ? `Waiting: the checks fail on ${baseBranch ?? 'the base branch'} itself` : null;

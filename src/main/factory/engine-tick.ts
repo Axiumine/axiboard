@@ -31,8 +31,8 @@ import { checksLookedAt, mergingStep } from './engine-merge';
 import { findWork } from './engine-finds';
 import { lookForLessons } from './engine-lessons';
 import { assumeAnswers } from './engine-questions';
-import { queueLookedAt, sweepQueued } from './engine-queue';
-import { queuedStep } from './engine-queued';
+import { queueLookedAt } from './engine-queue';
+import { queuedStep, sweepQueued } from './engine-queued';
 import { readReplies, repliesDue } from './engine-replies';
 import { forgetProviderQuotas, otherProviders, pauseOnError, readProviderQuotas, restorePauses } from './engine-provider';
 import type { QuotaViews } from './engine-provider';
@@ -52,7 +52,7 @@ const STEPS = {
   review: reviewStep,
   approve: approveStep,
   // A job whose commit is in the merge queue waits for it there.
-  merging: (run, job) => (job.recovery?.queued === undefined ? mergingStep(run, job) : queuedStep(run, job)),
+  merging: (run, job) => (job.recovery?.queued === undefined || job.recovery.queued.left === true ? mergingStep(run, job) : queuedStep(run, job)),
 } satisfies Record<string, Step>;
 const isStep = (stage: string): stage is keyof typeof STEPS => Object.hasOwn(STEPS, stage);
 

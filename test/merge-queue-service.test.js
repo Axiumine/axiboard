@@ -332,18 +332,18 @@ test('a queue that cannot be read is said; one that is off or gone is not follow
   service.stop();
 });
 
-test('a look that fails is logged; Windows starts nothing', async () => {
+test('a look that fails is logged; a system with no merge queue starts nothing', async () => {
   const broken = serviceOf([], { projects: () => { throw new Error('database closed'); } });
   broken.service.start();
   await until(() => broken.warned.length > 0);
   broken.service.stop();
   assert.equal(broken.warned[0], 'database closed');
 
-  const windows = serviceOf([], { platform: 'win32', projects: () => { throw new Error('asked'); } });
-  windows.service.start();
+  const none = serviceOf([], { platform: 'freebsd', projects: () => { throw new Error('asked'); } });
+  none.service.start();
   await wait(30);
-  assert.deepEqual(windows.warned, []);
-  assert.match(windows.service.view('p').unsupported, /Windows/);
+  assert.deepEqual(none.warned, []);
+  assert.match(none.service.view('p').unsupported, /not available on this system/);
 });
 
 test('new events: nothing without a position, and only what is after it', () => {

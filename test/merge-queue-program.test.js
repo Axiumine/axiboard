@@ -11,7 +11,7 @@ const path = require('node:path');
 const { createRunner, endPrograms, locateGitMq, GIT_MQ_REV } = require('../src/main/merge-queue/git-mq-program');
 const { createGitMqEngine } = require('../src/main/merge-queue/git-mq-engine');
 
-const skip = process.platform === 'win32' ? 'the merge queue is not available on Windows' : false;
+const skip = process.platform === 'win32' ? 'git-mq is not run on Windows' : false;
 
 /** A folder with a `git-mq` that runs `body`, and the environment that finds it. */
 function fake(t, body) {

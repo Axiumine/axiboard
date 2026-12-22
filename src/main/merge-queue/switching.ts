@@ -5,11 +5,12 @@
 
 import { messageOf } from '../../common/unknown-values';
 import { queueUnsupportedReason } from './engine';
+import { defaultEngine } from './engine-choice';
 import type { GuardDeps } from './guards';
 import { repositoriesOf, repositoryOf } from './repositories';
 import type { Repository } from './repositories';
 import { forgetCursor, readSettings, saveSettings } from './settings';
-import type { Landing, QueueSettings, SettingsStore, Strategy, Written } from './settings';
+import type { EngineKind, Landing, QueueSettings, SettingsStore, Strategy, Written } from './settings';
 import { setUp, tearDown } from './setup';
 
 export interface ProjectFolders {
@@ -23,6 +24,7 @@ export interface SwitchingDeps extends GuardDeps {
   /** The check command set for a repository of the project (the software factory's setting), '' when none. */
   checkCommand: (projectId: string, repository: string) => string;
   platform?: string;
+  env?: NodeJS.ProcessEnv;
 }
 
 export interface ActivationRequest {
@@ -70,7 +72,7 @@ function handOver(deps: SwitchingDeps, projectId: string, repository: string, wr
 }
 
 /** The queue is the repository's: the projects that share it have one choice, and know the file written last. */
-function share(deps: SwitchingDeps, others: string[], choice: Pick<QueueSettings, 'landing' | 'strategy' | 'target'>, { config, exclude }: Written): void {
+function share(deps: SwitchingDeps, others: string[], choice: Pick<QueueSettings, 'landing' | 'strategy' | 'target' | 'engine'>, { config, exclude }: Written): void {
   for (const id of others) {
     const settings = readSettings(deps.store, id);
     const own = settings.written;
@@ -100,8 +102,21 @@ function pick(repositories: string[], wanted: string | undefined): { root: strin
   return more.length ? { refusal: refused('Choose the repository of the queue.', repositories) } : { root: only };
 }
 
+/** A queue that is on keeps its engine, and projects that share a repository have one: two would not see each other. */
+function engineOf(deps: SwitchingDeps, projectId: string, root: string): EngineKind {
+  const own = readSettings(deps.store, projectId);
+  const id = own.enabled && own.repository === root ? projectId : sharers(deps, projectId, root).at(0);
+  return id === undefined ? defaultEngine(deps.platform, deps.env) : readSettings(deps.store, id).engine ?? 'git-mq';
+}
+
+interface Turn {
+  repository: Repository;
+  request: ActivationRequest;
+  engine: EngineKind;
+}
+
 /** A choice that is left out is the one of the projects that share the repository. */
-async function turnOn(deps: SwitchingDeps, projectId: string, repository: Repository, request: ActivationRequest): Promise<Activation> {
+async function turnOn(deps: SwitchingDeps, projectId: string, { repository, request, engine }: Turn): Promise<Activation> {
   const { root } = repository;
   const others = sharers(deps, projectId, root);
   const shared = others.map(id => readSettings(deps.store, id));
@@ -110,25 +125,28 @@ async function turnOn(deps: SwitchingDeps, projectId: string, repository: Reposi
   const asked = request.strategy ?? first?.strategy ?? 'merge';
   const ours = shared.map(settings => settings.written?.config).filter(config => typeof config === 'string');
   const checkCommand = deps.checkCommand(projectId, root);
-  const { written, warnings, target, strategy } = await setUp(deps, repository, { landing, strategy: asked, checkCommand, ours });
-  saveSettings(deps.store, projectId, { enabled: true, repository: root, landing, strategy, target, written });
-  share(deps, others, { landing, strategy, target }, written);
+  const choice = { landing, strategy: asked, checkCommand, ours, engine, ...(deps.platform ? { platform: deps.platform } : {}) };
+  const { written, warnings, target, strategy } = await setUp(deps, repository, choice);
+  const kind = engine === 'native' ? { engine } : {};
+  saveSettings(deps.store, projectId, { ...kind, enabled: true, repository: root, landing, strategy, target, written });
+  share(deps, others, { ...kind, landing, strategy, target }, written);
   return { ok: true, repository: root, warnings };
 }
 
 export async function activate(deps: SwitchingDeps, projectId: string, request: ActivationRequest = {}): Promise<Activation> {
   const unsupported = queueUnsupportedReason(deps.platform);
   if (unsupported) return refused(unsupported);
-  if (!deps.program()) return refused('git-mq is needed for the merge queue and is not installed.');
   const picked = pick(await choices(deps, projectId), request.repository);
   if ('refusal' in picked) return picked.refusal;
   const { root } = picked;
+  const engine = engineOf(deps, projectId, root);
+  if (engine === 'git-mq' && !deps.program()) return refused('git-mq is needed for the merge queue and is not installed.');
   // A queue that is on is turned off first, so that what was written for the old choice goes.
   if (readSettings(deps.store, projectId).enabled) await deactivate(deps, projectId);
   try {
     const found = await repositoryOf(deps.git, root);
     if (!found) return refused('This repository is not there any more.');
-    return await turnOn(deps, projectId, found, request);
+    return await turnOn(deps, projectId, { repository: found, request, engine });
   } catch (err) {
     return refused(messageOf(err));
   }

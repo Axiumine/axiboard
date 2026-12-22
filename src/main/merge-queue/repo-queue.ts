@@ -41,11 +41,14 @@ export interface RepoView {
 
 const RESYNC_MS = 30_000;
 
+/** git-mq's files, for an engine that declares none. */
+const WATCHED = ['mq/state.json', 'mq/events.jsonl', 'mq/paused'];
+
 /** The time and size of the files the queue writes when something happens. */
-function fingerprint(commonDir: string): string {
-  return ['state.json', 'events.jsonl', 'paused'].map((name) => {
+function fingerprint(commonDir: string, files: readonly string[]): string {
+  return files.map((name) => {
     try {
-      const { mtimeMs, size } = fs.statSync(path.join(commonDir, 'mq', name));
+      const { mtimeMs, size } = fs.statSync(path.join(commonDir, name));
       return `${mtimeMs}:${size}`;
     } catch {
       return '-';
@@ -96,7 +99,7 @@ export class RepoQueue {
     if (this.#looking || this.#stopped) return;
     this.#looking = true;
     try {
-      const now = fingerprint(this.repository.commonDir);
+      const now = fingerprint(this.repository.commonDir, this.#deps.engine.watched ?? WATCHED);
       if (now !== this.#seen) await this.#read(now);
       else await this.#retrySync();
       // A status read before the last drain ended would start one for nothing.

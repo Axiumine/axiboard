@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The merge queue as Axiboard sees it: each session commits in a worktree of its own and submits the commit, and one
 // drain at a time verifies the queued commits in batches and lands those that pass. The worktree stays where it is.
-// Everything here is in Axiboard's own words; the program that does the work is behind QueueEngine (git-mq-engine.ts).
+// Everything here is in Axiboard's own words; the program that does the work is behind QueueEngine
+// (git-mq-engine.ts, or native/ where git-mq is not tried).
 // Times are milliseconds since 1970.
 
 export type EntryState = 'queued' | 'verifying' | 'landed' | 'rejected' | 'unknown';
@@ -158,6 +159,8 @@ export interface DrainResult {
 
 /** `folder` is any folder of the repository; submit and sync act on the worktree it is in. Failures reject with QueueError. */
 export interface QueueEngine {
+  /** The files that change when something happens in the queue, from the repository's git folder; git-mq's when left out. */
+  readonly watched?: readonly string[];
   status(folder: string): Promise<QueueStatus>;
   /** The worktree has to be clean and its commit not landed yet. It can send again before the queue has verified. */
   submit(folder: string, request: SubmitRequest): Promise<Submission>;
@@ -194,7 +197,10 @@ export class QueueError extends Error {
   }
 }
 
-/** Why this computer cannot run the merge queue, or null when it can: the engine is not tried on Windows. */
+/** The systems one of the engines is tried on. */
+const SYSTEMS = new Set(['darwin', 'linux', 'win32']);
+
+/** Why this computer cannot run the merge queue, or null when it can. */
 export function queueUnsupportedReason(platform: string = process.platform): string | null {
-  return platform === 'win32' ? 'The merge queue is not available on Windows.' : null;
+  return SYSTEMS.has(platform) ? null : 'The merge queue is not available on this system.';
 }

@@ -14,7 +14,7 @@ import type { GuardDeps } from './guards';
 import { queueConfigOf } from './own-config';
 import type { QueueConfig } from './own-config';
 import type { Repository } from './repositories';
-import type { Landing, Strategy, Written } from './settings';
+import type { EngineKind, Landing, Strategy, Written } from './settings';
 import { autoTarget, defaultBranch } from './target';
 import type { RunGit } from './worktree-git';
 
@@ -25,6 +25,10 @@ export interface SetupChoice {
   checkCommand: string;
   /** The .mq.toml files Axiboard wrote for the projects that share the repository: written anew, not taken as its own. */
   ours: string[];
+  /** The engine the queue runs on, git-mq when left out. */
+  engine?: EngineKind;
+  /** The system whose shell the check is written for. */
+  platform?: string;
 }
 
 const CONFIG = '.mq.toml';
@@ -119,7 +123,7 @@ async function plan(git: RunGit, root: string, choice: SetupChoice): Promise<Pla
   if (from === null) throw new QueueError('not-configured', NO_DEFAULT);
   const target = choice.landing === 'integration' ? INTEGRATION_BRANCH : from;
   const { command } = effectiveCheck(choice.checkCommand, root);
-  const wanted = renderConfig({ ...choice, target, gate: gateCommand(root, command) });
+  const wanted = renderConfig({ ...choice, target, gate: gateCommand(root, command, choice.platform) });
   const found = await findConfig(git, root, choice, from);
   if (found === null) {
     if (!command) throw new QueueError('not-configured', NO_CHECK);
@@ -147,7 +151,7 @@ export async function setUp(deps: GuardDeps, repository: Repository, choice: Set
   if (choice.landing === 'integration') await ensureIntegrationBranch(git, root, from);
   if (wanted !== null) fs.writeFileSync(path.join(root, CONFIG), wanted);
   const excluded = wanted !== null && await exclude(git, repository);
-  const { hooks, warning } = await installGuards(deps, repository);
+  const { hooks, warning } = await installGuards(deps, repository, choice.engine === 'native' ? target : null);
   const extra = [warning, strategy === 'cherry-pick' ? CHERRY_PICK : null].filter(text => text !== null);
   return { written: { config: wanted, exclude: excluded, hooks }, warnings: [...warnings, ...extra], target, strategy };
 }

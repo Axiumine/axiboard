@@ -25,6 +25,7 @@ import os from 'os';
 import path from 'path';
 import type { Readable } from 'stream';
 import { buildPtyEnv } from './pty-env';
+import { findNestedRepos, hasGitEntry } from './repo-nested';
 import { codeOf, fieldsOf, isList } from '../common/unknown-values';
 
 // --- Shapes of what this module is handed or reads ---
@@ -172,13 +173,6 @@ const PATTERN_LENGTH_MAX = 200;
 const COMMAND_LENGTH_MAX = 2000;
 const LOCK_REASON_MAX = 200;
 
-// Looking for repositories inside an attached folder that is not one.
-const SCAN_DEPTH = 3;
-const SCAN_MAX_DIRS = 3000;
-const SCAN_MAX_REPOS = 40;
-const SCAN_SKIP = new Set(['node_modules', 'dist', 'build', 'out', 'vendor', 'target', 'venv', '__pycache__']);
-// Hidden folders are skipped, except the ones tools keep worktrees in.
-const SCAN_HIDDEN = new Set(['.claude', '.codex', '.repos', '.worktrees']);
 /** What the project folder's own repository is called, as in the other Git views. */
 const PROJECT_REPO_NAME = 'project';
 
@@ -308,10 +302,6 @@ function settingsFor(projectId: string): WorktreeSettings {
 
 // --- Finding the project's repositories ---
 
-function hasGitEntry(dir: string): boolean {
-  try { fs.lstatSync(path.join(dir, '.git')); return true; } catch { return false; }
-}
-
 /** Whether the project folder is a Git repository of its own (a .git entry there, as projects.js reads it). */
 function projectRootIsRepo(project: ProjectRow): boolean {
   return typeof project.root === 'string' && path.isAbsolute(project.root) && hasGitEntry(project.root);
@@ -331,34 +321,6 @@ function isProjectFolder(project: ProjectRow, worktreePath: string): boolean {
 function discoveryFolders(project: ProjectRow, folders: ProjectFolder[]): ProjectFolder[] {
   if (!projectRootIsRepo(project) || folders.some(f => samePath(f.path, project.root))) return folders;
   return [{ path: project.root, mode: 'in-place' }, ...folders];
-}
-
-/**
- * Repositories inside a folder that is not one: every directory with a .git
- * entry (a folder for a clone, a file for a worktree), at most SCAN_DEPTH
- * levels down. A repository found is not searched further: its own
- * worktrees come from git.
- */
-export function findNestedRepos(root: string): string[] {
-  const found: string[] = [];
-  const queue: Array<{ dir: string; depth: number }> = [{ dir: root, depth: 0 }];
-  let visited = 0;
-  for (let next = queue.shift(); next && visited < SCAN_MAX_DIRS && found.length < SCAN_MAX_REPOS; next = queue.shift()) {
-    const { dir, depth } = next;
-    visited += 1;
-    if (depth > 0 && hasGitEntry(dir)) { found.push(dir); continue; }
-    if (depth >= SCAN_DEPTH) continue;
-    let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
-    entries.sort((a, b) => a.name.localeCompare(b.name));
-    for (const entry of entries) {
-      // A symlink's dirent is not a directory, so links are never followed.
-      if (!entry.isDirectory() || SCAN_SKIP.has(entry.name)) continue;
-      if (entry.name.startsWith('.') && !SCAN_HIDDEN.has(entry.name)) continue;
-      queue.push({ dir: path.join(dir, entry.name), depth: depth + 1 });
-    }
-  }
-  return found;
 }
 
 /**
@@ -1183,3 +1145,5 @@ export async function worktreeFileDiff(projectId: string, worktreePath: unknown,
   if (worktree.bare || !isDirectory(worktree.path)) throw new Error('The worktree folder is gone');
   return { ok: true, ...(await git.fileDiff(worktree.path, String(filePath || ''))) };
 }
+
+export { findNestedRepos };

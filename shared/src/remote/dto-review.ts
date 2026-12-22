@@ -422,6 +422,7 @@ export interface GlobalSettingsValues {
   chatSyntaxHighlighting?: boolean;
   /** Absent from a computer without it. */
   overlappingPulls?: boolean;
+  warnAgentSetup?: boolean;
   showOpenQuestions?: boolean;
 }
 

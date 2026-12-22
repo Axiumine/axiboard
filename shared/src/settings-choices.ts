@@ -70,6 +70,8 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
     help: 'Previous prompt, Next prompt and the list of your prompts in the Chat on the computer.', default: true, folder: false },
   { key: 'overlappingPulls', tab: 'features', section: 'Projects', kind: 'bool', label: 'Show overlapping pull requests',
     help: 'Reads the other open pull requests from GitHub.', default: true, folder: false },
+  { key: 'warnAgentSetup', tab: 'features', section: 'Projects', kind: 'bool', label: 'Warn me when a project\'s agent setup changes',
+    help: 'When a session starts or ends a turn, compares local.sh, .mcp.json, agent hooks and OpenCode plugins with what you last reviewed. Secret values are hidden.', default: true, folder: false },
   { key: 'showOpenQuestions', tab: 'features', section: 'Notifications', kind: 'bool', label: 'Open questions',
     help: 'Unanswered agent questions of every project, in the notification center.', default: true, folder: false },
 ];

@@ -13,6 +13,8 @@ export interface NewNotification {
   session: string;
   project: string | null;
   diffId?: string;
+  /** The project whose agent setup changed: a click shows the differences. */
+  setup?: string;
   /** The one device it is for (send-model.ts); every device shows one without. */
   target?: string;
   /** What was sent, the same for each device that got it: its files are found by it. */
@@ -62,6 +64,8 @@ export interface SentNotification {
   kind: Extract<NotificationKind, 'agent' | 'message'>;
   title: string;
   body: string;
+  /** The project whose agent setup changed (app/agent-setup-wiring.ts). */
+  setup?: string;
 }
 
 /** What one device sent to others (sent-center.ts). */
@@ -100,6 +104,8 @@ export interface NotificationCenterDeps {
   openSession: (sessionId: string) => boolean;
   /** Brings the notification center's own window in front. */
   openList: () => void;
+  /** Shows what changed in a project's agent setup. */
+  openSetup?: (projectId: string) => void;
   now?: () => number;
 }
 
@@ -108,8 +114,11 @@ export interface NotificationCenterLike {
   record(alert: SaidAlert): void;
   /** New words for the alert a session has unread, without raising it again. */
   reword(alert: SaidAlert): void;
-  /** `always` delivers it whatever the user chose for agents and however many of the session they have not read: for what they must learn of. */
-  send(sessionId: string, sent: SentNotification, options?: { always?: boolean }): { id: number } | { error: string };
+  /**
+   * `always` delivers it whatever the user chose for agents and however many of the session they have not read: for
+   * what they must learn of. `evenSeen` pops it up with its session in front too.
+   */
+  send(sessionId: string, sent: SentNotification, options?: { always?: boolean; evenSeen?: boolean }): { id: number } | { error: string };
   receive(devices: readonly string[], received: ReceivedNotification): Map<string, UserNotification>;
   open(id: number): { opened: boolean };
   page(box: NotificationBox, before?: PageStart | null, device?: string | null): NotificationPage;

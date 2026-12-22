@@ -62,6 +62,7 @@ import { installSessionWindowHost } from '../views/session-window/host';
 import { installSidebarSessions } from '../views/sidebar/sessions-install';
 import { installTabFigures } from '../views/sidebar/TabFigures';
 import { installNotifications } from '../views/notifications/install';
+import { installAgentSetup } from '../views/agent-setup/install';
 import { installSidebarWindow } from '../views/sidebar/install';
 import { installProjectPage } from '../views/project-page/install';
 import { installNav } from '../app/nav/install';
@@ -220,6 +221,8 @@ step('installNav', () => { installNav(); });
 step('installShortcuts', () => { installShortcuts(); });
 // The notification center: its bell in the sidebar's strip and the bubble it opens.
 step('installNotifications', () => { installNotifications(); });
+// The dialog of a project's agent setup, opened by the warning's notification.
+step('installAgentSetup', () => { installAgentSetup(); });
 // The numbers on the icons of the sidebar's strip, once the shell has drawn the icons.
 step('installTabFigures', () => { installTabFigures(); });
 // R21: the sidebar in two windows (sidebar-bridge.js, files-drop.js, sidebar-tips.js, sidebar-undock.js): the page's

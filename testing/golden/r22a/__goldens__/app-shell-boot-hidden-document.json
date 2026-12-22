@@ -220,6 +220,12 @@
           ]
         },
         {
+          "method": "onOpenAgentSetup",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onFileChanged",
           "args": [
             "[fn]"

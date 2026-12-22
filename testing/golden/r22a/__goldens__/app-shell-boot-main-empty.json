@@ -559,6 +559,7 @@
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
+        "  <div hidden=\"\"></div>",
         "  <div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>",
         "</body>"
       ],
@@ -761,6 +762,12 @@
         },
         {
           "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOpenAgentSetup",
           "args": [
             "[fn]"
           ]

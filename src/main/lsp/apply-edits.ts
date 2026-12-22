@@ -9,6 +9,7 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { fieldsIn, present } from '../../common/unknown-values';
+import { ownWrite } from '../agent-setup/own-writes';
 
 /** An LSP position: line and UTF-16 character. */
 export interface Position { line: number; character: number }
@@ -81,7 +82,7 @@ export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folder
     next.push([file, applyTextEdits(text, present(fileEdits, 'edits')[file])]);
   }
   for (const [file, text] of next) {
-    try { writeFile(file, text); } catch (err) { return { error: `Could not write ${file}: ${errorMessage(err)}` }; }
+    try { ownWrite([file], () => writeFile(file, text)); } catch (err) { return { error: `Could not write ${file}: ${errorMessage(err)}` }; }
   }
   return { ok: true, files: files.length };
 }

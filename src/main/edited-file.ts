@@ -4,6 +4,7 @@
 
 import fs from 'fs';
 import { codeOf } from '../common/unknown-values';
+import { ownWriteAsync } from './agent-setup/own-writes';
 
 const MAX_EDIT_BYTES = 2_000_000;
 const codedError = (message: string, code: string): Error => Object.assign(new Error(message), { code });
@@ -36,7 +37,7 @@ async function writeUnchanged(abs: string, content: string, expectedVersion: str
     if (current !== expectedVersion) return { ok: false, code: 'CHANGED', error: 'The file changed on disk after it was opened', version: current };
   }
   const buffer = Buffer.from(content, 'utf8');
-  await fs.promises.writeFile(abs, buffer);
+  await ownWriteAsync([abs], () => fs.promises.writeFile(abs, buffer));
   return { ok: true, version: versionOf(buffer) };
 }
 

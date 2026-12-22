@@ -7,7 +7,7 @@
 // Features) nothing is read and no value is left.
 
 import type { ContextUsage } from '../../shared/src/remote/dto';
-import { fieldOf, isList, messageOf } from '../common/unknown-values';
+import { fieldOf, fieldsOf, isList, messageOf } from '../common/unknown-values';
 
 /** The least time between two reads of one session. */
 const GAP_MS = 5000;
@@ -64,7 +64,7 @@ class ContextWatch {
     else if (channel === 'projects-changed') this.#readChanged();
     else if (channel === 'cli-busy-state' && args[1] === false) this.#ask(String(args[0]));
     else if (channel === 'session-detected' || channel === 'session-forked') this.#ask(String(args[1]));
-    else if (channel === 'global-settings-changed') this.#switched(fieldOf(args[0], 'changed'));
+    else if (channel === 'global-settings-changed') this.#switched(fieldsOf(args[0]).changed);
   }
 
   #isOn(): boolean {

@@ -1,4 +1,5 @@
 {
+  "acceptAgentSetup": "invoke accept-agent-setup",
   "acknowledgeUntitledClose": "send ack-untitled-close",
   "addClaudeFolder": "invoke add-claude-folder",
   "addOpenedFiles": "invoke add-opened-files",
@@ -94,6 +95,7 @@
   "getActivity": "invoke get-activity",
   "getActivityMemory": "invoke get-activity-memory",
   "getActivitySettings": "invoke get-activity-settings",
+  "getAgentSetupChanges": "invoke get-agent-setup-changes",
   "getAppVersion": "invoke get-app-version",
   "getClaudeAccounts": "invoke get-claude-accounts",
   "getCodexModels": "invoke get-codex-models",
@@ -272,6 +274,7 @@
   "onClaudeAccountsChanged": "on claude-accounts-changed",
   "onCliBusyState": "on cli-busy-state",
   "onCliSubagentState": "on cli-subagent-state",
+  "onOpenAgentSetup": "on open-agent-setup",
   "onHandoffsChanged": "on handoffs-changed",
   "onSessionContext": "on session-context",
   "onCommandCatalogUpdated": "on command-catalog-updated",

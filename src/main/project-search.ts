@@ -20,6 +20,7 @@ import { execFileSync } from 'child_process';
 import * as textSearchModule from '../../shared/src/text-search';
 import type { Worker as WorkerThread } from 'worker_threads';
 import { writeFileThrough } from './atomic-write';
+import { listedFiles, ownWriteAsync } from './agent-setup/own-writes';
 import { beginWrite, changesOf, createGate, endWrite, requestStop } from './replace-gate';
 import type { ReplaceGate } from './replace-gate';
 import { outsideToolFolders } from './search-ignored';
@@ -494,5 +495,5 @@ export function search(root: string, options: RawSearchOptions, { caller = 'wind
 
 export function replace(root: string, options: RawSearchOptions): Promise<SearchResult | ReplaceResult> {
   if (!checkedRoot(root)) return Promise.resolve({ ok: false, error: 'Folder not found' });
-  return runInWorker(null, { type: 'replace', root, options, deadline: Date.now() + SEARCH_TIMEOUT_MS, gate: createGate() });
+  return ownWriteAsync(listedFiles(root, fieldsOf(options).files), () => runInWorker(null, { type: 'replace', root, options, deadline: Date.now() + SEARCH_TIMEOUT_MS, gate: createGate() }));
 }

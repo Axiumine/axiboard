@@ -248,3 +248,22 @@ test('Windows has no merge queue: every operation says so, and nothing runs', as
   assert.equal(Object.keys(engine).length, 11);
   assert.deepEqual([asked, gitAsked], [[], []]);
 });
+
+test('an .mq.toml that is not committed is read in the main folder, and handed to the drain', async (t) => {
+  const main = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ax-mq-main-')));
+  t.after(() => fs.rmSync(main, { recursive: true, force: true }));
+  const commonDir = path.join(main, '.git');
+  const asked = [];
+  const run = async (args, request) => {
+    asked.push({ args, cwd: request.cwd });
+    if (args[0] === 'drain') return ok('drain.json');
+    return json({ common_dir: commonDir, target_branch: request.cwd === main ? 'merge-queue' : 'main' });
+  };
+  const engine = createGitMqEngine({ run, platform: 'linux' });
+  await assert.rejects(engine.drain('/repo'), fails('not-configured'));
+  fs.writeFileSync(path.join(main, '.mq.toml'), '');
+  await engine.drain('/repo');
+  assert.deepEqual(asked.at(-1).args, ['drain', '--once', '--config', path.join(main, '.mq.toml'), '--json']);
+  await engine.drain(main);
+  assert.ok(asked.some(({ args, cwd }) => args[0] === 'doctor' && cwd === main));
+});

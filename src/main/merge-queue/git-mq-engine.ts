@@ -3,6 +3,7 @@
 // The merge queue done by git-mq (https://github.com/stefanpenner/git-mq), at the commit of GIT_MQ_REV. Nothing
 // outside src/main/merge-queue knows its commands or its words.
 
+import fs from 'fs';
 import path from 'path';
 import { fieldsOf, isList } from '../../common/unknown-values';
 import { runGit } from '../factory/git-run';
@@ -71,19 +72,39 @@ const submitArgs = ({ session, owner, replaces, priority, after = [] }: SubmitRe
   ...after.flatMap(id => ['--after', operand(id)]),
 ];
 
-/** What the program knows of the repository: its git folder, its target, and whether that has the configuration. */
-async function inspect(ask: Ask, folder: string): Promise<{ commonDir: string | null; configured: boolean; remote: string | null; branch: string | null }> {
-  const answer = fieldsOf(await ask(folder, ['doctor']));
+interface Inspection {
+  commonDir: string | null;
+  /** The target branch has its .mq.toml. */
+  configured: boolean;
+  /** The .mq.toml of the main checkout, which a drain is given when the target branch has none. */
+  configFile: string | null;
+  remote: string | null;
+  branch: string | null;
+}
+
+/**
+ * What the program knows of the repository. An .mq.toml that is not committed is only in the main checkout, so the
+ * target and the remote are asked there.
+ */
+async function inspect(ask: Ask, folder: string): Promise<Inspection> {
+  const doctor = async (where: string) => fieldsOf(await ask(where, ['doctor']));
+  const here = await doctor(folder);
+  const commonDir = textOf(here.common_dir);
+  const main = commonDir && path.basename(commonDir) === '.git' ? path.dirname(commonDir) : null;
+  const answer = main && main !== folder && fs.existsSync(main) ? await doctor(main) : here;
+  const configured = answer.trusted_config_on_target === true;
+  const local = main ? path.join(main, '.mq.toml') : null;
   return {
-    commonDir: textOf(answer.common_dir), configured: answer.trusted_config_on_target === true,
+    commonDir, configured, configFile: !configured && local && fs.existsSync(local) ? local : null,
     remote: textOf(answer.remote), branch: textOf(answer.target_branch),
   };
 }
 
 /** Without .mq.toml the program lands with no check at all: nothing that can land starts then. */
-async function requireConfig(ask: Ask, folder: string): Promise<void> {
-  if ((await inspect(ask, folder)).configured) return;
-  throw new QueueError('not-configured', 'The merge queue is not set up: the target branch of this repository has no .mq.toml.');
+async function requireConfig(ask: Ask, folder: string): Promise<string | null> {
+  const { configured, configFile } = await inspect(ask, folder);
+  if (configured || configFile) return configFile;
+  throw new QueueError('not-configured', 'The merge queue is not set up: this repository has no .mq.toml.');
 }
 
 async function claim(ask: Ask, folder: string, { entryId, owner, session, ttlSeconds }: ClaimRequest): Promise<Claim | null> {
@@ -149,8 +170,8 @@ function queueMethods(ask: Ask): Methods<'pause' | 'resume' | 'drain' | 'events'
     pause: toggle('pause'),
     resume: toggle('resume'),
     async drain(folder, { push, signal, timeoutMs } = {}) {
-      await requireConfig(ask, folder);
-      const args = ['drain', '--once', ...(push ? ['--push'] : [])];
+      const config = await requireConfig(ask, folder);
+      const args = ['drain', '--once', ...(push ? ['--push'] : []), ...flags([['--config', config ?? undefined]])];
       return readDrain(await ask(folder, args, { ...(signal ? { signal } : {}), timeoutMs: timeoutMs ?? DRAIN_TIMEOUT_MS }));
     },
     async events(folder) {

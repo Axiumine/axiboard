@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { createRunner, locateGitMq, GIT_MQ_REV } = require('../src/main/merge-queue/git-mq-program');
+const { createRunner, endPrograms, locateGitMq, GIT_MQ_REV } = require('../src/main/merge-queue/git-mq-program');
 const { createGitMqEngine } = require('../src/main/merge-queue/git-mq-engine');
 
 const skip = process.platform === 'win32' ? 'the merge queue is not available on Windows' : false;
@@ -101,6 +101,17 @@ test('a run can be stopped, before it starts too', { skip }, async (t) => {
   controller.abort();
   await assert.rejects(running, { code: 'stopped' });
   await assert.rejects(run(['drain'], request(dir, { signal: controller.signal })), { code: 'stopped' });
+});
+
+test('at the quit every program still running ends at once, with what it started', { skip }, async (t) => {
+  endPrograms();
+  const { dir, env } = fake(t, WAITS('process.on("SIGTERM", () => {});'));
+  const running = createRunner({ env })(['drain'], request(dir));
+  await until(() => fs.existsSync(path.join(dir, 'pid')) && fs.readFileSync(path.join(dir, 'pid'), 'utf8') !== '');
+  const pid = Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8'));
+  endPrograms(50);
+  await running;
+  await until(() => !alive(pid));
 });
 
 test('more output than the app reads stops the run', { skip }, async (t) => {

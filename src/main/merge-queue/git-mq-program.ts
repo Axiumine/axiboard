@@ -93,6 +93,28 @@ async function stopAll(child: cp.ChildProcess, graceMs: number, gaveUp: () => vo
   signalBelow('SIGKILL');
 }
 
+/** The programs running now, by process id: each is the leader of its group. */
+const running = new Set<number>();
+
+/** `ps` while the app waits for it. */
+function descendantsNow(roots: number[]): number[] {
+  const rows = cp.spawnSync('/bin/ps', ['-A', '-o', 'pid=,ppid='], { maxBuffer: MAX_OUTPUT_BYTES, encoding: 'utf8' })
+    .stdout.split('\n').map(line => line.trim().split(/\s+/).map(Number));
+  const found = [...roots];
+  for (const parent of found) for (const [pid, ppid] of rows) if (pid && ppid === parent) found.push(pid);
+  return found;
+}
+
+/** Ends every program still running and what it started, before it returns: at the quit nothing later would. */
+export function endPrograms(waitMs = 200): void {
+  if (!running.size) return;
+  const all = descendantsNow([...running]);
+  for (const pid of all) signalOne(pid, 'SIGTERM');
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs);
+  for (const pid of all) signalOne(pid, 'SIGKILL');
+  running.clear();
+}
+
 /** What a running program says, and the one reason it was cut short. */
 function collect(child: cp.ChildProcess, request: ProgramRequest, graceMs: number): Promise<ProgramAnswer> {
   return new Promise((resolve, reject) => {
@@ -141,6 +163,11 @@ export function createRunner({ env = process.env, graceMs = GRACE_MS }: { env?: 
     const program = locateGitMq(env);
     if (!program) throw new QueueError('engine-missing', MISSING);
     const child = cp.spawn(program, args, { cwd: request.cwd, env: programEnv(env), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    const { pid } = child;
+    if (pid) {
+      running.add(pid);
+      child.once('close', () => running.delete(pid));
+    }
     return collect(child, request, graceMs);
   };
 }

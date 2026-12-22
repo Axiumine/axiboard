@@ -55,6 +55,7 @@ import type { MouseEvent } from 'react';
 import { present } from '../../../common/present';
 import { createTileStore, graftTile, placeTile, pruneTiles, removeTile, setTileRatio, splitTile, tileIds, tileIsCards, tileIsSplit, tileNeighbor, watchTileStore } from './tile-layout-model';
 import type { TileLayout, TileNode, TileRect, TileStore } from './tile-layout-model';
+import { drawableLayout, forgetGone, savedPath, shownLayout } from './tile-missing';
 import { rekeyLaunchSpec, splitKindItems, splitSession } from '../split/session-split';
 import type { SplitKind, SplitMenuItem, SplitSourceSession } from '../split/session-split';
 import { clearNotifications } from '../../app/shell/activity';
@@ -626,21 +627,12 @@ export function unmountTileView(): void {
   tileState.dotsTimer = 0;
 }
 
-/** Archived or unknown sessions leave a layout when it mounts; it may not survive that. */
+/** Archived sessions leave a layout when it mounts; one not listed now keeps its place in it (tile-missing.ts). */
 export function tileLayoutFor(id: unknown): TileLayout | null {
-  if (!isTileId(id)) return null;
-  const store = own.tileStore();
-  const layout = store.layoutOf(id, tileState.scope);
-  if (!layout) return null;
-  const known = (sid: string): boolean => {
-    const session = own.tileSessionOf(sid);
-    return !!session && !session.archived;
-  };
-  const tree = pruneTiles(layout.tree, known);
-  if (tileIds(tree).length === tileIds(layout.tree).length) return layout;
-  store.set(layout.id, tree, tileState.scope);
-  return store.layoutOf(id, tileState.scope);
+  return isTileId(id) ? drawableLayout(own.tileStore(), id, tileState.scope, own.tileSessionOf) : null;
 }
+
+const isListed = (sid: string): boolean => !!own.tileSessionOf(sid);
 
 /** Draws a layout in #terminals (made the first time, updated after), `focusId` in focus. */
 export function drawTileLayout(layout: TileLayout, focusId: string): boolean {
@@ -671,15 +663,16 @@ export function saveTileRatio(path: string[], ratio: number): void {
   const store = own.tileStore();
   const layout = store.all().find(l => l.id === tileState.layoutId);
   if (!layout) return;
-  const tree = setTileRatio(layout.tree, path, ratio);
+  const tree = setTileRatio(layout.tree, savedPath(layout.tree, isListed, path), ratio);
   store.set(layout.id, tree, layout.scope);
-  tileState.tree = tree;
+  tileState.tree = pruneTiles(tree, isListed);
 }
 
 /** Draws the layout on screen again from the store (a pane left, a session stopped). */
 export function refreshTileView(): void {
   if (!tileState.mount || own.tileViewBlocked()) return;
-  const layout = own.tileStore().all().find(l => l.id === tileState.layoutId);
+  const saved = own.tileStore().all().find(l => l.id === tileState.layoutId);
+  const layout = saved && shownLayout(saved, isListed);
   if (!layout) { own.unmountTileView(); own.refreshTileHeaderButtons(); return; }
   const ids = tileIds(layout.tree);
   const focus = ids.find(id => id === tileState.focusedId) || ids.find(id => tileOpen().has(id)) || ids[0];
@@ -863,7 +856,7 @@ export function placeTileSplit(
   const layout = store.layoutOf(targetId, scope);
   const tree = splitTile(layout ? layout.tree : { session: targetId }, targetId, newId, { rect: own.tileTargetRect(targetId), direction });
   store.set(layout ? layout.id : own.newTileLayoutId(), tree, scope);
-  if (scope !== tileState.scope) return true;
+  if (scope !== tileState.scope || isSessionOverviewOpen()) return true; // shown when the view comes back
   if (layout && layout.id === tileState.layoutId) tileState.zoomedId = null;
   showSessionNow(newId);
   return true;
@@ -1048,8 +1041,7 @@ export function onTileProcessExited(id: unknown, seen: TileSeen): void {
   if (!isTileId(id)) return;
   if (!tileSessions().has(id)) {
     own.takeOutOfSplit(id, seen);
-    // Gone for good: out of the layouts of every scope too (a session's window).
-    own.tileStore().forget(id);
+    forgetGone(own.tileStore(), id, !!sessionWindow());
     return;
   }
   const layout = own.tileStore().layoutOf(id, tileState.scope);

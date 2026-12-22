@@ -910,7 +910,7 @@
         "panes": []
       },
       "keys": "textarea in S2",
-      "storage": "{\"v\":1,\"layouts\":{}}"
+      "storage": "{\"v\":1,\"layouts\":{\"layout-test\":{\"tree\":{\"split\":\"col\",\"ratio\":0.5,\"a\":{\"session\":\"S2-0000-aaaa-bbbb\"},\"b\":{\"session\":\"N1\"}},\"scope\":\"main\",\"updatedAt\":1767225600000}}}"
     }
   ]
 }

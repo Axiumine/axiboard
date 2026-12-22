@@ -67,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Session Overview: during a search, only the sessions started from the page join the results, not those a schedule, the phone or another window starts meanwhile.
 - Session windows: bringing back a split that was started while the Session Overview was open sizes its terminal at once, even when it is hidden.
 - Session windows: in the placeholder of a session in its own window the focus goes to Show window, so that an Enter meant for the terminal no longer closes that window; the window button of its Overview card says Show window; and its window follows changes of the prompt improver's settings.
+- Split sessions: a split made while the Session Overview is open no longer changes the session in front; a session's window no longer takes a session that ended out of the other windows' layouts; and a session missing from the list for a moment keeps its pane in the saved layout.
 
 ## [1.24.6] - 2026-12-22
 

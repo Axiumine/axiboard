@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { codeOf } from '../../common/unknown-values';
 import { ENV_SKIP_DIRS } from '../env-files';
-import { realOrResolved } from '../real-path';
+import { isInside, realOrResolved } from '../real-path';
 import type { SetupEntry } from './compare';
 import { scriptEntries } from './mask';
 import type { Hash } from './mask';
@@ -17,6 +17,11 @@ const MAX_COMPARED = 64 * 1024;
 const MAX_HASHED = 1024 * 1024;
 const MAX_FILES = 50;
 const MAX_DEPTH = 3;
+/** Past this many files of a folder of scripts the walk stops: the further ones are only named together. */
+const MAX_WALKED = 500;
+/** What a system or Python makes by itself: nobody's script. */
+const MADE_FOLDERS = new Set([...ENV_SKIP_DIRS, '__pycache__']);
+const MADE_FILES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 const SCRIPT_DIRS = ['.claude/hooks', '.opencode/plugin', '.opencode/plugins'];
 const SETTINGS_KEYS = ['hooks', 'statusLine', 'apiKeyHelper', 'env'];
 
@@ -73,6 +78,11 @@ function entriesOf(file: string, stat: fs.Stats, reading: Reading, hash: Hash): 
   return [{ h: hash(whole), n: 0, t: 'too large to compare' }];
 }
 
+interface Script {
+  name: string;
+  link: boolean;
+}
+
 /** One folder being read. */
 class FolderReading {
   readonly setup: FolderSetup = { files: new Map(), unread: [] };
@@ -107,7 +117,14 @@ class FolderReading {
 
   /** The files below a folder of scripts, by name; a link is not followed, only where it leads is kept. */
   scripts(dir: string): void {
-    const found = this.walk(dir, 1);
+    const real = realOrResolved(path.join(this.folder, dir));
+    // Led out of the folder by a link: what is there is not the project's, only where it leads is kept.
+    if (!isInside(real, realOrResolved(this.folder))) {
+      this.keep(`${dir}/`, [{ h: this.hash(`link ${real}`), n: 0, t: 'a link' }]);
+      return;
+    }
+    const found: Script[] = [];
+    this.walk(dir, 1, found);
     for (const { name, link } of found.slice(0, MAX_FILES)) {
       if (link) this.link(name);
       else this.file(name, scriptEntries);
@@ -124,21 +141,23 @@ class FolderReading {
     }
   }
 
-  private walk(dir: string, depth: number): Array<{ name: string; link: boolean }> {
+  private walk(dir: string, depth: number, found: Script[]): void {
     let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(path.join(this.folder, dir), { withFileTypes: true });
     } catch (err) {
       if (!isAbsent(err)) this.setup.unread.push(`${dir}/`);
-      return [];
+      return;
     }
     entries.sort((a, b) => Number(a.name > b.name) - Number(a.name < b.name));
-    return entries.flatMap(entry => {
+    for (const entry of entries) {
+      if (found.length >= MAX_WALKED) return;
       const name = `${dir}/${entry.name}`;
-      if (entry.isDirectory()) return depth < MAX_DEPTH && !ENV_SKIP_DIRS.has(entry.name) ? this.walk(name, depth + 1) : [];
+      if (entry.isDirectory()) {
+        if (depth < MAX_DEPTH && !MADE_FOLDERS.has(entry.name)) this.walk(name, depth + 1, found);
       // What is neither a file nor a link is dropped when it is read.
-      return [{ name, link: entry.isSymbolicLink() }];
-    });
+      } else if (!MADE_FILES.has(entry.name)) found.push({ name, link: entry.isSymbolicLink() });
+    }
   }
 }
 

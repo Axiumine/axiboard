@@ -158,3 +158,34 @@ test('a file that did not change is not read again, until the cache is cleared',
   put(root, 'local.sh', 'A=12');
   assert.equal(reader.read(root).files.get('local.sh')[0].h, hash('A=12'));
 });
+
+test('what a system or Python makes by itself among the scripts is nobody\'s script', t => {
+  const root = folder(t);
+  for (const name of ['h.py', '.DS_Store', 'Thumbs.db', '__pycache__/u.cpython-312.pyc', 'sub/desktop.ini', 'alone.pyc']) put(root, `.claude/hooks/${name}`, 'x');
+  assert.deepEqual([...createSetupReader(hash).read(root).files.keys()], ['.claude/hooks/alone.pyc', '.claude/hooks/h.py']);
+});
+
+test('a folder of scripts that a link leads out of the project is not listed', t => {
+  const root = folder(t), outside = folder(t), inside = folder(t);
+  put(outside, 'private-notes.txt', 'y');
+  if (!link(t, outside, path.join(root, '.claude/hooks'))) return;
+  put(inside, 'shared/s.sh', 'x');
+  link(t, path.join(inside, 'shared'), path.join(inside, '.claude/hooks'));
+  const reader = createSetupReader(hash);
+  assert.deepEqual(shown(reader.read(root)), { '.claude/hooks/': ['a link'] });
+  assert.deepEqual([...reader.read(inside).files.keys()], ['.claude/hooks/s.sh']);
+  // Through the folder above it too.
+  const above = folder(t);
+  put(outside, 'hooks/p.sh', 'x');
+  link(t, outside, path.join(above, '.claude'));
+  assert.deepEqual(shown(reader.read(above)), { '.claude/hooks/': ['a link'] });
+});
+
+test('the walk of a folder of scripts stops once it has enough names', t => {
+  const root = folder(t);
+  for (let i = 0; i < 500; i++) put(root, `.claude/hooks/h${String(i).padStart(3, '0')}`, 'x');
+  const reader = createSetupReader(hash);
+  const more = reader.read(root).files.get('.claude/hooks/');
+  put(root, '.claude/hooks/zz/late', 'x');
+  assert.deepEqual(reader.read(root).files.get('.claude/hooks/'), more);
+});

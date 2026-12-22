@@ -7,13 +7,14 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { ActivityAgentCount, ActivityOverview, ActivitySignal, ActivityTokens, ActivityUsage, ActivityUse, ActivityWeek, HistorySection } from './activity-types';
 
-/** What a project can turn off, in the order the settings show it. */
+/** What a project can switch, in the order the settings show it. */
 const ACTIVITY_USES: readonly { use: ActivityUse; label: string; hint: string }[] = [
   { use: 'index', label: 'Index of the actions', hint: 'What the agents did, read from their transcripts: the tool, its target, how it ended. Never what it answered. Turning it off deletes what is kept of this project.' },
   { use: 'cost', label: 'Tokens and cost', hint: 'For each session and model, at the prices of the API: a measure to compare with, not what your plan costs.' },
   { use: 'output', label: 'Tool output size', hint: 'How many characters each tool gave back, never the text: the output of each tool, the largest ones and their signal. Turning it off deletes the sizes kept.' },
   { use: 'view', label: 'Activity tab', hint: 'The tab with the actions, the timeline of each session and the totals.' },
   { use: 'review', label: 'Review of the harness', hint: 'The signals, counted without a model, and the button that starts a session to propose improvements as todos.' },
+  { use: 'memory', label: 'Project memory updates', hint: 'Buttons in the Activity tab: one starts a session that updates and tidies memory.md, on your plan, and one restores the copy made before.' },
 ];
 
 /** What the history can hold, in the order it is written; `use` is what must be on for it, beside the index. */

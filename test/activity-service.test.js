@@ -63,8 +63,8 @@ test('the settings are the store\'s; turning the index off deletes what is kept 
   const { service, seed } = setup();
   seed('s1', APP, [call('a', at(1), 'Bash', 'ls')]);
   seed('s2', SHOP, [call('b', at(1), 'Bash', 'ls')]);
-  assert.deepEqual(service.settings('p-app'), { index: true, cost: true, output: true, view: true, review: true });
-  assert.deepEqual(service.saveSetting('p-app', 'cost', 'off'), { index: true, cost: false, output: true, view: true, review: true });
+  assert.deepEqual(service.settings('p-app'), { index: true, cost: true, output: true, view: true, review: true, memory: false });
+  assert.deepEqual(service.saveSetting('p-app', 'cost', 'off'), { index: true, cost: false, output: true, view: true, review: true, memory: false });
   assert.equal(service.queries.totals({ sessionIds: ['s1', 's2'] }).actions, 2);
   service.store.addReview({ id: 'r1', projectId: 'p-app', sessionId: 'rs1', at: at(1), scope: { sessionIds: ['s1'], until: at(2) } });
   service.store.addReview({ id: 'r2', projectId: 'p-shop', sessionId: 'rs2', at: at(1), scope: { sessionIds: ['s2'], until: at(2) } });
@@ -95,7 +95,7 @@ function busyProject(extra) {
 test('the overview is everything the tab shows, only of the project', async () => {
   const { service } = busyProject({ progress: { done: 3, total: 40 } });
   const overview = plain(await service.overview('p-app'));
-  assert.deepEqual(overview.settings, { index: true, cost: true, output: true, view: true, review: true });
+  assert.deepEqual(overview.settings, { index: true, cost: true, output: true, view: true, review: true, memory: false });
   assert.deepEqual(overview.progress, { done: 3, total: 40 });
   assert.deepEqual(overview.totals, { sessions: 2, actions: 3, errors: 1, agents: 1 });
   assert.deepEqual(overview.tools.map(({ tool, count }) => [tool, count]), [['Bash', 2], ['Read', 1]]);

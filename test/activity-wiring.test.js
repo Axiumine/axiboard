@@ -76,7 +76,7 @@ test('what the Activity tab asks is registered, and the sources of the sessions\
 test('a project is its own folder and the attached ones, and the pages hear of what changed', async () => {
   const { invoke, log, parts, app } = rig();
   commit(parts.service.store, { sessionId: 's1', projectPath: app }, [call('a', at(1), 'Bash', 'ls')]);
-  assert.deepEqual(await invoke('save-activity-setting', 'p1', 'cost', false), { index: true, cost: false, output: true, view: true, review: true });
+  assert.deepEqual(await invoke('save-activity-setting', 'p1', 'cost', false), { index: true, cost: false, output: true, view: true, review: true, memory: false });
   assert.deepEqual(log.emitted, [['activity-changed', 'p1']]);
   assert.deepEqual(await invoke('get-activity-settings', 'nope'), { error: 'There is no such project.' });
   await invoke('save-activity-setting', 'p1', 'index', false);

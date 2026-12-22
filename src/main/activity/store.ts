@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The activity of the agents in the database: which transcripts were read and up
-// to where, the actions and the tokens found in them, what a project turned off,
+// to where, the actions and the tokens found in them, what a project switched,
 // and the reviews of the harness. The tables are its own, made when the store is
 // built. The indexing worker writes what it reads (scan.ts); the main process
 // reads it (queries.ts). A transcript that Claude Code has deleted since keeps
@@ -73,6 +73,7 @@ const SCHEMA = `
     PRIMARY KEY (fileId, model, day)
   );
   CREATE INDEX IF NOT EXISTS activity_usage_session ON activity_usage (sessionId, day);
+  -- A row turns a use off; for 'memory', which is off until the user wants it, a row turns it on.
   CREATE TABLE IF NOT EXISTS activity_off (
     projectId TEXT NOT NULL,
     use TEXT NOT NULL,
@@ -132,7 +133,7 @@ export interface SavedReview {
   scope: { sessionIds: string[]; until: string };
 }
 
-const USES: readonly ActivityUse[] = ['index', 'cost', 'output', 'view', 'review'];
+const USES: readonly ActivityUse[] = ['index', 'cost', 'output', 'view', 'review', 'memory'];
 export const isActivityUse = (value: unknown): value is ActivityUse => USES.some(use => use === value);
 
 /** The day of an ISO time where the user is, YYYY-MM-DD. */
@@ -344,11 +345,12 @@ export class ActivityStore {
   /** What a project shows: nothing works without the index. */
   settings(projectId: string): ActivitySettings {
     const off = this.turnedOff().get(projectId) ?? new Set<string>();
-    return { index: !off.has('index'), cost: !off.has('cost'), output: !off.has('output'), view: !off.has('view'), review: !off.has('review') };
+    return { index: !off.has('index'), cost: !off.has('cost'), output: !off.has('output'), view: !off.has('view'), review: !off.has('review'), memory: off.has('memory') };
   }
 
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): void {
-    if (value === 'on') this.#stmts.turnOn.run(projectId, use);
+    // A row says the use is not as it starts: on for every one but `memory`.
+    if ((value === 'on') === (use !== 'memory')) this.#stmts.turnOn.run(projectId, use);
     else this.#stmts.turnOff.run(projectId, use);
   }
 

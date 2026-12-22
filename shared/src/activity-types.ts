@@ -8,9 +8,10 @@
 //
 // Shared with the phone app (@axiboard/shared): types only.
 
-/** What a project can turn off. Everything is on until it is; without the index nothing else has data. */
-type ActivityUse = 'index' | 'cost' | 'output' | 'view' | 'review';
-type ActivitySettings = Record<ActivityUse, boolean>;
+/** What a project can switch. Everything is on until it is turned off, but `memory`; without the index nothing else has data. */
+type ActivityUse = 'index' | 'cost' | 'output' | 'view' | 'review' | 'memory';
+/** `memory` is not sent by an older computer. */
+type ActivitySettings = Record<Exclude<ActivityUse, 'memory'>, boolean> & { memory?: boolean };
 
 /** `open`: no result yet. `stopped`: the user refused it or stopped it. */
 type ActionState = 'open' | 'ok' | 'error' | 'stopped';

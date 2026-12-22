@@ -253,6 +253,10 @@ describe('the settings', () => {
     expect(settingRows(older as ActivitySettings).map(({ use }) => use)).toEqual(['index', 'cost', 'view', 'review']);
   });
 
+  it('leave out the memory updates, which only the computer has buttons for', () => {
+    expect(settingRows(settings({ memory: true })).map(({ use }) => use)).toEqual(['index', 'cost', 'output', 'view', 'review']);
+  });
+
   it('ask only before the index is turned off, which deletes what is kept', () => {
     expect(needsConfirm('index', false)).toBe(true);
     expect(needsConfirm('index', true)).toBe(false);

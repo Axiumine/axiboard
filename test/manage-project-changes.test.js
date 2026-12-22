@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { SHOP, addSession, createManageApp, createWorld, withChannels } = require('../testing/manage-app');
 
 const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › Agents.';
-const REOPEN = /scheduled tasks? that would start again/;
+const REOPEN = /^The user said no, so nothing was done\.$/;
 
 /** The app with its handlers, and "all", so that the caller can change Shop, where nothing runs. */
 function appWith(settings = { agentSessionsRead: 'all' }) {
@@ -20,7 +20,10 @@ function appWith(settings = { agentSessionsRead: 'all' }) {
   return { ...app, update, no, shop };
 }
 
-const schedule = (more = {}) => ({ id: 's', projectId: 'shop', trackId: null, enabled: true, ...more });
+const schedule = (more = {}) => ({
+  id: 's', name: 'Digest', prompt: 'Summarise.', projectId: 'shop', trackId: null, cwd: null, every: 'day', atHour: 9, atMinute: 5,
+  cli: null, enabled: true, sessionConfig: {}, ...more,
+});
 
 test('set renames a project and closes it, saying how many scheduled tasks stop', async () => {
   const { world, update, shop } = appWith();
@@ -66,8 +69,9 @@ test('a project with sessions or tasks running is not closed', async () => {
   assert.deepEqual(await update('set', { status: 'done' }), { project: { id: 'shop', name: 'Shop' }, unchanged: true });
 });
 
-test('reopening is refused while it would start scheduled tasks again', async () => {
+test('reopening what has scheduled tasks on asks the user, task by task', async () => {
   const { world, update, no, shop } = appWith();
+  world.reply = () => false;
   shop().status = 'done';
   world.tracks.shop[0].status = 'done';
   world.schedules = [schedule(), schedule({ id: 't', trackId: 'till' })];
@@ -77,6 +81,31 @@ test('reopening is refused while it would start scheduled tasks again', async ()
   assert.match(await no('set_track', { track: 'till', status: 'active' }), REOPEN);
   world.schedules = [];
   assert.equal((await update('set_track', { track: 'till', status: 'active' })).track.name, 'Till');
+});
+
+test('a yes reopens it, and the change is confirmed: no undo by id of the last', async () => {
+  const { world, update, refused, shop } = appWith();
+  shop().status = 'done';
+  world.schedules = [schedule(), schedule({ id: 't', name: 'Nightly', cli: 'codex' })];
+  world.reply = () => true;
+  const done = await update('set', { status: 'active' });
+  assert.equal(shop().status, 'active');
+  assert.equal(world.changes.get(done.changeId).confirmed, true);
+  const [question] = world.questions;
+  assert.equal(question.tool, 'update_project');
+  assert.equal(question.title, 'Reopen "Shop" and start its scheduled tasks again');
+  assert.deepEqual(question.details.filter(row => ['Task', 'Folder', 'CLI'].includes(row.label)).map(row => row.value),
+    ['"Digest"', SHOP, 'the track\'s or claude', '"Nightly"', SHOP, 'codex']);
+  assert.equal(await refused('undo_change'), 'There is no change of yours to undo.');
+});
+
+test('tasks that changed while the user was asked keep it closed', async () => {
+  const { world, no, shop } = appWith();
+  shop().status = 'done';
+  world.schedules = [schedule()];
+  world.reply = () => { world.schedules = [schedule({ prompt: 'Something else.' })]; return true; };
+  assert.equal(await no('set', { status: 'active' }), 'The scheduled tasks changed after the user was asked, so it stays closed. Call again.');
+  assert.equal(shop().status, 'done');
 });
 
 test('tracks are added, renamed and closed; two of one name are refused', async () => {
@@ -136,7 +165,7 @@ test('undo_change keeps the rules: it does not reopen what would start scheduled
   const { world, update, refused, shop } = appWith();
   world.schedules = [schedule()];
   await update('set', { status: 'done' });
-  assert.match(await refused('undo_change'), REOPEN);
+  assert.equal(await refused('undo_change'), 'It has 1 scheduled task that would start again, so the user must say yes to it: use update_project.');
   assert.equal(shop().status, 'done');
 });
 

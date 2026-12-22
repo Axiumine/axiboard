@@ -131,3 +131,27 @@ test('the place of a star is put back in the database, and the windows are told'
   assert.deepEqual(database.prepare('SELECT starTint, pinRank FROM session_meta ORDER BY sessionId').all().map(row => [row.starTint, row.pinRank]), [[3, 2], [null, null]]);
   assert.deepEqual(heard, [['projects-changed'], ['projects-changed']]);
 });
+
+test('the tasks of a folder, the end of a stuck one, the questions and the marks of prompts are the app\'s', async (t) => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-sources-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(folder, '.vscode'));
+  fs.writeFileSync(path.join(folder, '.vscode', 'tasks.json'), JSON.stringify({ version: '2.0.0', tasks: [{ label: 'dev', type: 'shell', command: 'npm run dev' }] }));
+  const database = memoryDatabase();
+  const { app } = sourcesOver({ database }, { projects: { planTools: () => ({}), worktreeParentFor: () => null } });
+  assert.deepEqual(app.tasksIn(folder).map(task => task.label), ['dev']);
+
+  const child = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'ignore' });
+  // eslint-disable-next-line sonarjs/no-os-command-from-path -- the rule takes the event's name for a program's: none is started here
+  const gone = new Promise(resolve => child.on('exit', (code, signal) => resolve(signal)));
+  app.killTask(child.pid);
+  assert.equal(await gone, 'SIGKILL');
+
+  assert.deepEqual(app.confirmations().list(), []);
+  app.markAgentPrompt('s', 'Do it.');
+  const { createAgentPrompts } = require(paths.file('src/main/schedules/agent-prompts'));
+  assert.equal(createAgentPrompts(database).isAgentWritten('s', 'Do it.'), true);
+});

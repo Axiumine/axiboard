@@ -31,9 +31,19 @@ function theTrack(names: Names, projectId: string, id: string): string {
   return name ? `the track “${name}”` : 'a deleted track';
 }
 
-function described(names: Names, { op, targetId, targetProjectId }: Change): string {
+/** What was done with a yes of the user's, or to a task, in words. */
+const DONE_WITH_A_NAME: Record<string, string> = {
+  start_task: 'Started the task', restart_task: 'Restarted the task', stop_task: 'Stopped the task',
+  create_schedule: 'Created the scheduled task', update_schedule: 'Changed the scheduled task', enable_schedule: 'Turned on the scheduled task',
+  disable_schedule: 'Turned off the scheduled task', run_schedule: 'Ran the scheduled task',
+};
+
+function described(names: Names, { op, targetId, targetProjectId, after }: Change): string {
   const made = op as SessionOp | ProjectOp;
   const project = String(targetProjectId);
+  if (Object.hasOwn(DONE_WITH_A_NAME, op)) return `${DONE_WITH_A_NAME[op]} “${[after.name].join('')}”`;
+  if (op === 'create_project') return `Created the project ${projectName(names, project)}`;
+  if (op === 'attach_folder') return `Attached folders to ${projectName(names, project)}`;
   if (made === 'set') return names.project(targetId) ? `Changed the project ${names.project(targetId)}` : 'Changed a deleted project';
   if (made === 'add_track') return `Added a track to ${projectName(names, project)}`;
   if (made === 'set_track') return `Changed ${theTrack(names, project, targetId)} of ${projectName(names, project)}`;
@@ -46,6 +56,8 @@ const yesNo = (value: unknown): string => (value ? 'yes' : 'no');
 const LINES = {
   name: (_names: Names, value: unknown) => `Name: ${value === null ? 'its own title' : value as string}`,
   archived: (_names: Names, value: unknown) => `Archived: ${yesNo(value)}`,
+  enabled: (_names: Names, value: unknown) => `On: ${yesNo(value)}`,
+  folders: (_names: Names, value: unknown) => `Folders: ${[value].flat().join(', ')}`,
   starred: (_names: Names, value: unknown) => `Starred: ${yesNo(value)}`,
   status: (_names: Names, value: unknown) => `Status: ${value as string}`,
   snoozedUntil: (_names: Names, value: unknown) => `Snoozed until: ${value as string}`,
@@ -63,7 +75,7 @@ const lines = (names: Names, values: Values): string[] => Object.entries(values)
 export function createChangeView({ log, names, undo }: ChangeViewDeps) {
   const rowOf = (change: Change): SessionChangeRow => ({
     id: change.id, at: change.at, what: described(names, change), before: lines(names, change.before), after: lines(names, change.after),
-    canUndo: !change.confirmed && change.undoneAt === null, undoneAt: change.undoneAt,
+    canUndo: !change.confirmed && change.targetType !== 'task' && change.undoneAt === null, undoneAt: change.undoneAt,
   });
   return {
     sessions: (): string[] => log().sessions(),

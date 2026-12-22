@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The questions put together with the app: who hears of them and answers, what
+// makes one a no, and what a tool does with the answer.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const srcPaths = require('../testing/paths');
+const { memoryDatabase } = require('../testing/memory-sqlite');
+
+const { createConfirmations } = require(srcPaths.file('src/main/app/confirmation-wiring'));
+const { createAskUser } = require(srcPaths.file('src/main/manage/ask-user'));
+const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
+const { quoted, visible, argument } = require(srcPaths.file('src/main/manage/confirm-text'));
+const { createAgentPrompts } = require(srcPaths.file('src/main/schedules/agent-prompts'));
+
+const question = (sessionId = 's1') => ({ sessionId, from: 'x', tool: 'run_task', title: 't', details: [] });
+
+function wired(app = { on: (name, run) => { wired.quit = run; } }) {
+  const handlers = {};
+  const sinks = [];
+  const emitted = [];
+  const confirmations = createConfirmations({
+    emit: (...args) => emitted.push(args), addSink: sink => sinks.push(sink), ipcMain: { handle: (channel, run) => { handlers[channel] = run; } }, app,
+  });
+  return { confirmations, handlers, emitted, send: (channel, ...args) => sinks[0](channel, args) };
+}
+
+test('windows and phones hear of the questions and answer them; only true is a yes', async () => {
+  const { confirmations, handlers, emitted } = wired({});
+  const first = confirmations.request(question());
+  assert.equal(emitted[0][0], 'confirmations-changed');
+  assert.deepEqual(handlers['get-confirmations'](), emitted[0][1]);
+  assert.deepEqual(handlers['answer-confirmation']({}, first.id, 'yes'), { ok: true });
+  assert.equal(await first.answer, 'no');
+  assert.deepEqual(handlers['answer-confirmation']({}, first.id, true), { ok: false });
+  const second = confirmations.request(question());
+  handlers['answer-confirmation']({}, second.id, true);
+  assert.equal(await second.answer, 'yes');
+});
+
+test('a session that ends, and the app that quits, close the questions; a new id takes its own', async () => {
+  const { confirmations, send } = wired();
+  const one = confirmations.request(question('a'));
+  send('session-detected', 'a', 'b');
+  assert.equal(confirmations.list()[0].sessionId, 'b');
+  send('session-forked', 'b', 'c');
+  send('projects-changed', 'c');
+  send('process-exited', 'c');
+  assert.equal(await one.answer, 'closed');
+  const two = confirmations.request(question('d'));
+  wired.quit();
+  assert.equal(await two.answer, 'closed');
+});
+
+function asking({ session = { projectPath: '/p' }, tools = true, meta = null, info = null } = {}) {
+  const confirmations = new Confirmations({ changed: () => {} });
+  const askUser = createAskUser({
+    app: { confirmations: () => confirmations },
+    db: { getMeta: () => meta, getCachedSessionInfo: () => info },
+    runningSession: () => session, settingsFor: () => ({ agentSessions: tools }), refuse: message => { throw new Error(message); },
+  });
+  const ask = signal => askUser({ id: 'lead' }, { tool: 'run_task', title: 't', details: [] }, signal);
+  const answer = yes => confirmations.answer(confirmations.list()[0].id, yes);
+  return { ask, answer, confirmations };
+}
+
+test('the question carries the name the session has', async () => {
+  for (const [given, name] of [
+    [{ meta: { name: 'Lead' } }, 'Lead'], [{ info: { aiTitle: 'Titled' } }, 'Titled'], [{ info: { summary: 'Summed' } }, 'Summed'], [{}, 'lead'],
+  ]) {
+    const { ask, answer, confirmations } = asking(given);
+    const done = ask();
+    assert.equal(confirmations.list()[0].from, name);
+    answer(true);
+    await done;
+  }
+});
+
+test('only a yes from a session that may still use the tools goes on', async () => {
+  const one = asking();
+  const first = one.ask();
+  await assert.rejects(one.ask(), /already waits for the user/);
+  one.answer(false);
+  await assert.rejects(first, /The user said no/);
+  const closed = asking();
+  const waiting = closed.ask();
+  closed.confirmations.closeAll();
+  await assert.rejects(waiting, /closed without an answer/);
+  await assert.rejects(asking().ask(AbortSignal.abort()), /cancelled/);
+  for (const [given, why] of [[{ session: null }, /not open in Axiboard/], [{ tools: false }, /turned off/]]) {
+    const { ask, answer } = asking(given);
+    const done = ask();
+    answer(true);
+    await assert.rejects(done, why);
+  }
+});
+
+test('no answer in time is told as such', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { ask } = asking();
+  const done = ask();
+  t.mock.timers.tick(570_000);
+  await assert.rejects(done, /did not answer in time/);
+});
+
+test('what an agent wrote cannot look like the words of Axiboard, or hide', () => {
+  assert.equal(quoted('a "b"\n\nAllow\u202e?'), '"a \\"b\\" Allow\\u{202e}?"');
+  assert.equal(quoted('x'.repeat(300)), `"${'x'.repeat(200)}…"`);
+  assert.equal(visible('a\n\tb\r\x1b'), 'a\n\tb\\u{d}\\u{1b}');
+  assert.equal(argument('--port=1'), '--port=1');
+  assert.equal(argument('a b'), '"a b"');
+});
+
+test('a prompt a session wrote is known until it is written again', () => {
+  const prompts = createAgentPrompts(memoryDatabase());
+  prompts.mark('s', ' Do it. ');
+  assert.equal(prompts.isAgentWritten('s', 'Do it.'), true);
+  assert.equal(prompts.isAgentWritten('s', 'Do other.'), false);
+  assert.equal(prompts.isAgentWritten('t', 'Do it.'), false);
+});

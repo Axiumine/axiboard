@@ -11,6 +11,7 @@
 // What main.ts keeps in a `let` comes as a function: it is read when something
 // happens, not when this is made.
 
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,6 +21,11 @@ import type { ControlDeps, DbModule, HarnessesModule, ScheduleReaders, StatesMod
 import { narrowed } from '../../common/narrow';
 import type { ManageSources } from '../manage/manage-types';
 import { registerSessionChanges } from '../ipc/session-changes';
+import { signalTree } from '../kill-tree';
+import type { Confirmations } from '../manage/confirmations';
+import { createAgentPrompts } from '../schedules/agent-prompts';
+import { loadProjectTasks } from '../task-config';
+import { createConfirmations } from './confirmation-wiring';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { UserUndo } from '../manage/change-control';
 import { ChangeLog } from '../manage/change-log';
@@ -71,7 +77,7 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
     createSquadStore: typeof createSquadStore;
     createSquadDelivery: typeof createSquadDelivery;
   };
-  app: Pick<App, 'getVersion'>;
+  app: Pick<App, 'getVersion'> & Partial<Pick<App, 'on'>>;
   log: { info(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void };
   db: DbModule;
   projects: typeof import('../projects') & ScheduleReaders;
@@ -86,7 +92,7 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
   activity: ManageSources['activity'];
   /** The app's own handler of a channel, as a window calls it (ipc-registry.ts). */
   ask: (channel: string, ...args: unknown[]) => unknown;
-  taskManager: { listProcesses(): { projectPath: string; label: string }[] };
+  taskManager: { listProcesses(): { projectPath: string; label: string; pid?: number }[] };
   places: Pick<PlaceAsker, 'inFront'>;
   mainWindow: () => BrowserWindow | null;
   notices: () => { ready: string[] };
@@ -110,6 +116,14 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
 // What may change whether a session can take a wake line now.
 const DELIVERY_EVENTS = new Set(['cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'process-exited']);
 
+/** A folder's tasks as the task manager reads them, and the end of one that does not stop. */
+function taskSources(projects: SessionControlWiringDeps['projects']): Pick<ManageSources, 'tasksIn' | 'killTask'> {
+  return {
+    tasksIn: folder => loadProjectTasks(folder, { parentPath: projects.worktreeParentFor(folder) }),
+    killTask: (pid) => { signalTree({ pid, kill: () => process.kill(pid, 'SIGKILL') }, 'SIGKILL', { platform: process.platform, spawn }); },
+  };
+}
+
 export class SessionControlWiring {
   readonly squads: SquadStore;
   readonly delivery: ReturnType<typeof createSquadDelivery>;
@@ -121,6 +135,7 @@ export class SessionControlWiring {
   private readonly deps: SessionControlWiringDeps;
   /** The settings that apply in a folder, also in a worktree a session was started in. */
   private readonly folderSettings: WorktreeSettings<ReturnType<ControlDeps['settingsFor']>>;
+  private readonly confirmations: Confirmations;
   private changeLog: ChangeLog | null = null;
   /** The user's undo of a change, which the core offers when it is made. */
   private userUndo: UserUndo = () => Promise.resolve({ ok: false, error: 'Axiboard cannot undo changes now.' });
@@ -132,6 +147,7 @@ export class SessionControlWiring {
     const appVersion = app.getVersion();
     this.squads = make.createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
     this.delivery = this.makeDelivery();
+    this.confirmations = createConfirmations(deps);
     this.control = make.createSessionControl(this.controlDeps());
     this.registerChanges();
     // Every event from the start of the app, not from when the server runs.
@@ -217,6 +233,9 @@ export class SessionControlWiring {
       },
       screen: this.screen(),
       runningTasks: () => taskManager.listProcesses(),
+      ...taskSources(projects),
+      confirmations: () => this.confirmations,
+      markAgentPrompt: (id, prompt) => { createAgentPrompts(db.database).mark(id, prompt); },
       schedules: () => projects.listSchedules().map(schedule => ({ ...schedule, paused: projects.schedulePausedReason(schedule) })),
       notifications: () => narrowed(ask('get-notifications', 'unread'), isNotificationPage, 'a page of notifications').items,
       findText(query) {

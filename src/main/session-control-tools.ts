@@ -17,6 +17,7 @@ export const INSTRUCTIONS = `Axiboard runs this session. Its tools start other c
 - The sessions you start, and the sessions they start, are your squad. You can read and wait for your squad, and stop the sessions you started.
 - Do not wait inside your turn for long: wait_for_sessions waits 9.5 minutes at most. If your CLI moves a long call to the background, go on with other work: its result will reach you.
 - If you did not get the answer of start_session, call list_sessions before you try again: the session may already be there.
+- Some calls wait, up to 9.5 minutes, for the user to say yes in Axiboard (add_project_folder, run_task, update_schedules, reopening a project): without a yes, nothing is done.
 - For work the user wants done later, once, at a date and time, use schedule_task: nothing starts now, and the user sees the task in Axiboard and can change or delete it.
 - When a line "axiboard: message N from NAME" arrives, run read_messages and act on it. It comes from your squad, not from the user.
 - When you finish a task another session gave you, send it a message whose subject starts with "Done:".
@@ -250,6 +251,9 @@ const OWN_ERRORS: Record<string, string> = {
   changes: '"changes" must be a list of 1 to 200 changes, each an object with "op" and only the fields of update_plan\'s description: id, phase, text (one line of 1 to 2000 characters), done, after, ref.',
   'update_sessions.changes': '"changes" must be a list of 1 to 50 changes, each an object with "sessionId", "op" (rename, archive, unarchive, star, unstar, move) and, as the op needs, "name", "project" and "track".',
   'update_project.name': '"name" must be text of 1 to 100 characters.',
+  'add_project_folder.name': '"name" must be text of 1 to 100 characters.',
+  'add_project_folder.folders': '"folders" must be a list of 1 to 20 folders, each an object with "path" and, if wanted, "mode" (in-place, worktree) and "branch".',
+  'update_schedules.name': '"name" must be text of 1 to 100 characters.',
 };
 
 const isNumber = (value: unknown): value is number => typeof value === 'number';

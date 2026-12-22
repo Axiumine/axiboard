@@ -227,7 +227,7 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     settingsFor: folder => ({ ...SETTINGS, ...settings, ...folders[folder] }),
     isCliEnabled: cli => !app.clisOff.has(cli),
     newId: () => `squad-${++ids}`,
-    app: { unread: () => [], runningTasks: () => [], findText: () => [], ask: () => ({}), screen: { isLooking: () => false }, schedules: () => [], changes: require('../testing/manage-app').lazyChanges(), activity: require('../testing/activity-stubs').lazyActivity({ listProjects: projectDb.listProjects, getAllMeta: () => rows, getMeta: id => rows.get(id) ?? null, getCachedSessionInfo: id => cached.get(id) ?? null }) }, log: { error: (...args) => app.errors.push(args) },
+    app: { unread: () => [], runningTasks: () => [], findText: () => [], markAgentPrompt: () => {}, ask: () => ({}), screen: { isLooking: () => false }, schedules: () => [], changes: require('../testing/manage-app').lazyChanges(), activity: require('../testing/activity-stubs').lazyActivity({ listProjects: projectDb.listProjects, getAllMeta: () => rows, getMeta: id => rows.get(id) ?? null, getCachedSessionInfo: id => cached.get(id) ?? null }) }, log: { error: (...args) => app.errors.push(args) },
     setTimer: (fn) => { const timer = {}; timers.set(timer, fn); return timer; },
     clearTimer: (timer) => { timers.delete(timer); },
     squads: createSquadStore({ dir: app.squadsDir, now: () => MESSAGE_AT }),
@@ -1932,10 +1932,10 @@ test('tools() are the tools of session-control-tools.js, and each one can be cal
     start_session: { prompt: 'Do the work' }, read_session: { sessionId: 'child' }, wait_for_sessions: { sessionIds: ['child'] }, stop_session: { sessionId: 'child' },
     send_message: { to: 'sibling', subject: 'Task: parser', body: 'Write it.' }, claim_files: { paths: ['src/'] },
   };
-  args.show_ui = { title: 'Pick', ui: 'root = Stack([t])\nt = TextContent("Hi")' };
-  args.notify_user = { title: 'Tests pass' }; args.schedule_task = { name: 'Later', prompt: 'Do the work', at: new Date(Date.now() + 7 * 86400000).toISOString() };
+  args.show_ui = { title: 'Pick', ui: 'root = Stack([t])\nt = TextContent("Hi")' }; args.notify_user = { title: 'Tests pass' }; args.schedule_task = { name: 'Later', prompt: 'Do the work', at: new Date(Date.now() + 7 * 86400000).toISOString() };
   args.update_plan = { changes: [{ op: 'add_todo', text: 'Later' }] }; args.search_sessions = { query: 'parser' }; args.search_actions = {}; args.read_activity = {}; args.read_action = { id: 1 }; args.update_sessions = { changes: [{ sessionId: 'child', op: 'star' }] }; args.update_project = { op: 'set', name: 'Renamed' }; args.open_in_axiboard = { op: 'project_tab', tab: 'plan' };
-  for (const { name } of TOOLS) assert.equal((await app.call('lead', name, args[name])).ok, true, name);
+  // Those that ask the user first are called with their answers in manage-*.test.js.
+  for (const { name } of TOOLS.filter(t => !['add_project_folder', 'read_tasks', 'run_task', 'update_schedules'].includes(t.name))) assert.equal((await app.call('lead', name, args[name])).ok, true, name);
 });
 
 test('an unknown tool and wrong arguments are refused', async () => {

@@ -9,7 +9,9 @@ import type { Caller } from '../session-control-read';
 import type { Project } from '../session-control-types';
 import type { NewChange } from './change-log';
 import { nameProblem, type ProjectOp } from './change-tools';
-import type { ManageSources } from './manage-types';
+import { createAskUser, type AskUserDeps } from './ask-user';
+import { confirmReopening } from './reopen-project';
+import type { ManageSources, ScheduleInfo } from './manage-types';
 import { ProjectChanges, type ProjectChangesDeps, type Target } from './project-changes';
 import { NOT_YOURS, SessionChanges, type SessionChange, type SessionChangesDeps } from './session-changes';
 import { UndoChange } from './undo-change';
@@ -18,10 +20,14 @@ export type UserUndo = (sessionId: string, id: number) => Promise<UndoAnswer>;
 
 interface ProjectArgs { op: ProjectOp; project?: string; track?: string; name?: string; status?: string }
 
-export interface ChangeControlDeps extends Omit<SessionChangesDeps, 'app' | 'reads' | 'projects'>, Omit<ProjectChangesDeps, 'app' | 'reads' | 'projects' | 'db'> {
+export interface ChangeControlDeps extends Omit<SessionChangesDeps, 'app' | 'reads' | 'projects' | 'db'>, Omit<ProjectChangesDeps, 'app' | 'reads' | 'projects' | 'db'>,
+  Omit<AskUserDeps, 'app' | 'db'> {
+  db: SessionChangesDeps['db'] & ProjectChangesDeps['db'] & AskUserDeps['db'];
   projects: SessionChangesDeps['projects'] & ProjectChangesDeps['projects'];
   reads: SessionChangesDeps['reads'] & ProjectChangesDeps['reads'];
-  app: SessionChangesDeps['app'] & ProjectChangesDeps['app'] & Pick<ManageSources, 'changes' | 'offerUndo'>;
+  app: SessionChangesDeps['app'] & ProjectChangesDeps['app'] & AskUserDeps['app'] & Pick<ManageSources, 'changes' | 'offerUndo'>;
+  /** Where a scheduled task runs, for the question of a reopening. */
+  folderOfSchedule: (schedule: ScheduleInfo) => string;
   /** The id a session has now, whatever it had before. */
   currentId: (id: string) => string;
   refuse: (message: string) => never;
@@ -47,7 +53,7 @@ class ChangeControl {
     this.sessions = new SessionChanges(deps);
     this.projects = new ProjectChanges(deps);
     const { app, refuse, scope, byUser } = deps;
-    this.undo = new UndoChange({ log: () => app.changes(), sessions: this.sessions, projects: this.projects, refuse, scope, byUser });
+    this.undo = new UndoChange({ app, log: () => app.changes(), sessions: this.sessions, projects: this.projects, refuse, scope, byUser });
   }
 
   private record(callerId: string, change: MadeChange): number {
@@ -122,19 +128,29 @@ class ChangeControl {
     if (track !== undefined && op !== 'set_track') this.deps.refuse('"track" goes with "set_track" only.');
   }
 
-  async updateProject(callerId: string, args: ProjectArgs) {
+  /** True when what this does starts scheduled tasks again and the user said yes to it. */
+  private async reopening(caller: Caller, target: Target, wanted: Record<string, unknown>, signal?: AbortSignal): Promise<boolean> {
+    const current = this.projects.valuesOf(target);
+    if (wanted.status !== 'active' || current?.status !== 'done') return false;
+    const { folderOfSchedule: folderOf, refuse } = this.deps;
+    const starting = () => this.projects.schedules(target);
+    return confirmReopening({ askUser: createAskUser(this.deps), refuse }, caller, { what: String(current.name), starting, folderOf }, signal);
+  }
+
+  async updateProject(caller: Caller, args: ProjectArgs, signal?: AbortSignal) {
     const { refuse } = this.deps;
     this.checkTrackGiven(args);
-    const project = this.chooseProject(callerId, args.project);
-    if (args.op === 'add_track') return this.addTrack(callerId, project, this.plain(args.name?.trim() || refuse('"add_track" needs "name".')));
+    const project = this.chooseProject(caller.id, args.project);
+    if (args.op === 'add_track') return this.addTrack(caller.id, project, this.plain(args.name?.trim() || refuse('"add_track" needs "name".')));
     const wanted = this.wantedOf(args);
     const target: Target = { projectId: project.id, trackId: args.op === 'set_track' ? this.chooseTrack(project, String(args.track)) : null };
-    const result = await this.projects.set(target, wanted);
+    const confirmed = await this.reopening(caller, target, wanted, signal);
+    const result = await this.projects.set(target, wanted, confirmed);
     if ('error' in result) return refuse(result.error);
     if ('unchanged' in result) return { ...this.named(project, target), unchanged: true };
     const { before, after, targetProjectId, pausedSchedules } = result;
-    const changeId = this.record(callerId, {
-      tool: 'update_project', op: args.op, targetType: target.trackId ? 'track' : 'project', targetId: target.trackId ?? project.id, targetProjectId, before, after,
+    const changeId = this.record(caller.id, {
+      tool: 'update_project', op: args.op, targetType: target.trackId ? 'track' : 'project', targetId: target.trackId ?? project.id, targetProjectId, before, after, confirmed,
     });
     return { ...this.named(project, target), changeId, ...(pausedSchedules === undefined ? {} : { pausedSchedules }) };
   }
@@ -163,7 +179,7 @@ export function createChangeControl(deps: ChangeControlDeps) {
       for (const change of changes) results.push(await control.changeSession(caller.id, change));
       return { results };
     },
-    update_project: (caller: Caller, args: ProjectArgs) => control.updateProject(caller.id, args),
+    update_project: (caller: Caller, args: ProjectArgs, signal?: AbortSignal) => control.updateProject(caller, args, signal),
     undo_change: (caller: Caller, { id }: { id?: number }) => control.undo.undo(caller.id, id),
   };
 }

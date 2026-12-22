@@ -39,14 +39,27 @@ function workerFlag(root: string, command: string): string {
   }
 }
 
-/** The shell command of the check. */
-export function gateCommand(root: string, command: string): string {
+/** The same for the command processor of Windows, which the app's own engine runs the check with there. */
+function windowsCommand(command: string, node: { lock: string; install: string } | undefined): string {
+  const limits = LIMITS.split(' ').map(limit => `set "${limit}"`).join(' && ');
+  if (!node) return `${limits} && ${command}`;
+  const stamp = 'node_modules\\.merge-queue-lock';
+  const made = '(if not exist node_modules mkdir node_modules)';
+  const install = `fc /b ${node.lock} ${stamp} >nul 2>&1 || (${node.install} && ${made} && copy /y ${node.lock} ${stamp} >nul)`;
+  return `${limits} && (${install}) && (${command})`;
+}
+
+/** The shell command of the check, for sh or for Windows' command processor. */
+export function gateCommand(root: string, command: string, platform: string = process.platform): string {
+  const found = INSTALLS.get(command.split(' ', 1).join(''));
+  const node = found && fs.existsSync(path.join(root, found.lock)) ? found : undefined;
+  const flagged = `${command}${workerFlag(root, command)}`;
+  if (platform === 'win32') return windowsCommand(flagged, node);
   const run = `export ${LIMITS}; `;
-  const node = INSTALLS.get(command.split(' ', 1).join(''));
-  if (!node || !fs.existsSync(path.join(root, node.lock))) return `${run}${command}${workerFlag(root, command)}`;
+  if (!node) return `${run}${flagged}`;
   const stamp = 'node_modules/.merge-queue-lock';
   const install = `cmp -s ${node.lock} ${stamp} || { ${node.install} && mkdir -p node_modules && cp ${node.lock} ${stamp}; }`;
-  return `${run}{ ${install}; } && { ${command}${workerFlag(root, command)}; }`;
+  return `${run}{ ${install}; } && { ${flagged}; }`;
 }
 
 export function renderConfig({ landing, strategy, target, gate }: { landing: Landing; strategy: Strategy; target: string; gate: string }): string {

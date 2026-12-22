@@ -186,12 +186,15 @@ function guarded(engine: QueueEngine, platform: string): QueueEngine {
   const reason = queueUnsupportedReason(platform);
   if (!reason) return engine;
   const refuse = () => Promise.reject(new QueueError('unsupported', reason));
-  return Object.fromEntries(Object.keys(engine).map(name => [name, refuse])) as unknown as QueueEngine;
+  const operations = Object.entries<unknown>({ ...engine }).map(([name, value]) => [name, typeof value === 'function' ? refuse : value]);
+  const refused: unknown = Object.fromEntries(operations);
+  return refused as QueueEngine;
 }
 
 export function createGitMqEngine(
   { run = createRunner(), git = runGit, platform = process.platform }: { run?: RunProgram; git?: RunGit; platform?: string } = {},
 ): QueueEngine {
   const ask = asker(run);
-  return guarded({ ...entryMethods(ask, git), ...syncMethod(ask, git), ...queueMethods(ask) }, platform);
+  const watched = ['mq/state.json', 'mq/events.jsonl', 'mq/paused'];
+  return guarded({ watched, ...entryMethods(ask, git), ...syncMethod(ask, git), ...queueMethods(ask) }, platform);
 }

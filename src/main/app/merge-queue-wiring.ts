@@ -7,8 +7,11 @@ import { messageOf } from '../../common/unknown-values';
 import { FactoryStore } from '../factory/store';
 import { runGit } from '../factory/git-run';
 import type { DbModule } from '../main-types';
+import { createRoutedEngine } from '../merge-queue/engine-choice';
 import { createGitMqEngine } from '../merge-queue/git-mq-engine';
 import { createRunner, endPrograms, locateGitMq } from '../merge-queue/git-mq-program';
+import { endChecks } from '../merge-queue/native/check-run';
+import { createNativeEngine } from '../merge-queue/native/native-engine';
 import { MergeQueueService } from '../merge-queue/service';
 import type * as Projects from '../projects';
 
@@ -22,8 +25,10 @@ export interface MergeQueueWiringDeps {
 export function createMergeQueue({ db, projects, emit, log }: MergeQueueWiringDeps): MergeQueueService {
   const factory = new FactoryStore(db.database);
   const warn = (message: string): void => { log.warn('[merge-queue]', message); };
+  const ids = () => db.listProjects().map(({ id }) => ({ id }));
+  const engines = { 'git-mq': createGitMqEngine(), native: createNativeEngine() };
   const service = new MergeQueueService({
-    engine: createGitMqEngine(),
+    engine: createRoutedEngine({ engines, git: runGit, store: db, projects: ids }),
     git: runGit,
     run: createRunner(),
     program: () => locateGitMq(),
@@ -32,7 +37,7 @@ export function createMergeQueue({ db, projects, emit, log }: MergeQueueWiringDe
     checkCommand: (projectId, repository) => new Map(Object.entries(factory.settings(projectId).folders)).get(repository)?.checkCommand ?? '',
     emit: (projectId) => { emit('merge-queue-changed', projectId); },
     warn,
-    endPrograms,
+    endPrograms: () => { endPrograms(); endChecks(); },
   });
   projects.onProjectDeleted(({ projectId }) => {
     service.projectDeleted(projectId).catch((err: unknown) => warn(messageOf(err)));

@@ -83,7 +83,7 @@ test('one repository has to be chosen among several; one without origin is none'
 test('what cannot be done is said, and nothing is written', async () => {
   const repo = makeRepo();
   const projects = [{ id: 'p', folders: [repo.root] }];
-  assert.match((await activate(deps(projects, { platform: 'win32' }), 'p')).error, /Windows/);
+  assert.match((await activate(deps(projects, { platform: 'freebsd' }), 'p')).error, /not available on this system/);
   assert.match((await activate(deps(projects, { program: () => null }), 'p')).error, /not installed/);
   assert.match((await activate(deps(projects), 'p')).error, /No command that checks/);
   assert.equal(read(config(repo)), null);
@@ -263,16 +263,16 @@ test('hooks git-mq installed before stay the user\'s; a failed install is said; 
 test('the check keeps to four cores, and a Node project installs its packages when the lockfile changes', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mq-gate-'));
   const pkg = test => fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts: { test } }));
-  assert.match(gateCommand(dir, 'cargo test'), /^export NO_COLOR=1 FORCE_COLOR=0 CARGO_BUILD_JOBS=4 .*; cargo test$/);
-  assert.match(gateCommand(dir, 'npm test'), /; npm test$/);
+  assert.match(gateCommand(dir, 'cargo test', 'linux'), /^export NO_COLOR=1 FORCE_COLOR=0 CARGO_BUILD_JOBS=4 .*; cargo test$/);
+  assert.match(gateCommand(dir, 'npm test', 'linux'), /; npm test$/);
   pkg('jest --ci');
-  assert.match(gateCommand(dir, 'npm test'), /; npm test -- --maxWorkers=4$/);
+  assert.match(gateCommand(dir, 'npm test', 'linux'), /; npm test -- --maxWorkers=4$/);
   pkg('vitest run && node x.js');
-  assert.match(gateCommand(dir, 'npm test'), /; npm test$/);
+  assert.match(gateCommand(dir, 'npm test', 'linux'), /; npm test$/);
   pkg('vitest run');
   for (const [name, lock, install] of [['npm', 'package-lock.json', 'npm ci'], ['pnpm', 'pnpm-lock.yaml', 'pnpm install'], ['yarn', 'yarn.lock', 'yarn install']]) {
     fs.writeFileSync(path.join(dir, lock), '');
-    const command = gateCommand(dir, `${name} test`);
+    const command = gateCommand(dir, `${name} test`, 'linux');
     assert.ok(command.includes(`cmp -s ${lock} node_modules/.merge-queue-lock || { ${install}`), command);
     assert.ok(command.endsWith(`{ ${name} test -- --maxWorkers=4; }`), command);
   }

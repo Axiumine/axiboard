@@ -16,7 +16,12 @@ export interface Written {
   hooks: Record<string, string>;
 }
 
+/** Which engine runs a queue: git-mq, or the app's own (native/). */
+export type EngineKind = 'git-mq' | 'native';
+
 export interface QueueSettings {
+  /** Chosen when the queue is turned on, and kept until it is turned off: left out for git-mq. */
+  engine?: 'native';
   enabled: boolean;
   repository: string | null;
   landing: Landing;
@@ -55,6 +60,7 @@ export function readSettings(store: SettingsStore, projectId: string): QueueSett
   const saved = fieldsOf(store.getSetting(KEY + projectId));
   const repository = typeof saved.repository === 'string' && saved.repository ? saved.repository : null;
   return {
+    ...(saved.engine === 'native' ? { engine: 'native' as const } : {}),
     enabled: saved.enabled === true && repository !== null,
     repository,
     landing: LANDINGS.find(landing => landing === saved.landing) ?? 'direct',

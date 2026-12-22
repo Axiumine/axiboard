@@ -240,13 +240,16 @@ test('what the program says when it refuses becomes a code', async () => {
   await assert.rejects(engineOf({ cancel: json({}) }).engine.cancel('/repo', 'a'), fails('failed'));
 });
 
-test('Windows has no merge queue: every operation says so, and nothing runs', async () => {
+test('a system with no merge queue: every operation says so, and nothing runs', async () => {
   assert.equal(queueUnsupportedReason('darwin'), null);
   assert.equal(queueUnsupportedReason('linux'), null);
-  assert.match(queueUnsupportedReason('win32'), /Windows/);
-  const { engine, asked, gitAsked } = engineOf({}, { platform: 'win32' });
-  for (const name of Object.keys(engine)) await assert.rejects(engine[name]('/repo', 'a'), fails('unsupported'), name);
-  assert.equal(Object.keys(engine).length, 11);
+  assert.equal(queueUnsupportedReason('win32'), null);
+  assert.match(queueUnsupportedReason('freebsd'), /not available on this system/);
+  const { engine, asked, gitAsked } = engineOf({}, { platform: 'freebsd' });
+  const operations = Object.keys(engine).filter(name => name !== 'watched');
+  for (const name of operations) await assert.rejects(engine[name]('/repo', 'a'), fails('unsupported'), name);
+  assert.equal(operations.length, 11);
+  assert.deepEqual(engine.watched, ['mq/state.json', 'mq/events.jsonl', 'mq/paused']);
   assert.deepEqual([asked, gitAsked], [[], []]);
 });
 

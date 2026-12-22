@@ -594,6 +594,10 @@ Some calls start commands, widen what agents may do or cannot be taken back: `ad
 
 The app offers the open questions and takes the answers on its own channels, to its windows and to paired phones; the views that show them are still to come.
 
+**Where you answer.** A card in the corner of the window shows who asks. For the session in front it also says what would happen, with each command and path in full, and until when you can answer, with **Don't allow** and **Allow**. For another session it shows **Show**, which leads to that session and opens the card. Nothing takes the focus, so a key pressed in a terminal answers nothing. A project's window and a session's window show the questions of their own sessions. The card goes when the question is answered anywhere, or closed.
+
+While it waits, the session counts as one that needs you: its row is marked, `wait_for_sessions` returns, and when nobody looks at it you get its [notification](#status-notifications), which leads to the session and cannot answer. On Axiboard Mobile and Axiboard Remote a bar under every screen leads to the open questions, each with the same words and the same two answers. An older phone app gets the alert only, and a newer phone app shows nothing of them with an older computer.
+
 ### What a session can read
 
 A session always sees the names and the state of the sessions of its project. How far it may read **what was said** in others is your choice, in Settings › Agents › **What sessions can read of other sessions**:

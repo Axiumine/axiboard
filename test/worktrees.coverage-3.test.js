@@ -179,6 +179,26 @@ test('the worktrees merged into a base are found, with their reason when they ca
   assert.equal(byBranch.kept.path, kept);
 });
 
+test('a worktree on a squashed branch goes with its branch after another check, and stays when the branch moved', { skip }, async (t) => {
+  const env = await setup(t);
+  const wt = await makeWorktree(t, env, 'squashed');
+  for (const name of ['one', 'two']) {
+    fs.writeFileSync(path.join(wt, name), name);
+    gitIn(wt, 'add', name);
+    gitIn(wt, 'commit', '-q', '-m', name);
+  }
+  gitIn(env.app, 'merge', '-q', '--squash', 'squashed');
+  gitIn(env.app, 'commit', '-q', '-m', 'squash');
+  const { base, worktrees: [item] } = await worktrees.mergedWorktrees(env.projectId, env.app);
+  assert.equal(item.mergedBy, 'content');
+  const kept = await worktrees.removeWorktree(env.projectId, wt, { deleteBranch: true, merged: { base, head: 'another commit' } });
+  assert.match(kept.error, /has other commits since the list was made/);
+  assert.equal(fs.existsSync(wt), true);
+  const removed = await worktrees.removeWorktree(env.projectId, wt, { deleteBranch: true, merged: { base, head: item.head } });
+  assert.deepEqual([removed.ok, removed.branchDeleted, removed.branchError], [true, true, null]);
+  assert.equal(gitIn(env.app, 'branch', '--list', 'squashed'), '');
+});
+
 test('a worktree is fresh when its branch has no reflog and sits where the base does', { skip }, async (t) => {
   const env = await setup(t);
   gitIn(env.app, 'config', 'core.logAllRefUpdates', 'false');

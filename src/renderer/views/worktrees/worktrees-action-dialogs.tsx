@@ -13,6 +13,7 @@ import { WT_START_OPTIONS, wtPlural, wtSessionsByWorktree, wtShortPath } from '.
 import type { WorktreeRepo, WorktreeSettings, WtNotice } from './worktrees-list';
 import { wtApi, wtHomeDir, wtTabState } from './worktrees-actions';
 import { wtPatternsText } from './worktrees-changes';
+import type { WtMergedItem, WtMergedResult } from './worktrees-changes';
 import { wtPreviewTemplate } from './worktrees-create';
 import { wtFormDialog } from './WtFormDialog';
 import type { WtActionProject, WtActions, WtApiResult } from './worktrees-actions';
@@ -68,8 +69,7 @@ export const defaultDialogEnv: WtActionDialogsEnv = {
 
 interface PruneItem { path: string; branch?: string | null; reason?: string | null }
 interface StaleFolder { path: string }
-interface MergedItem { path: string; branch: string; eligible?: boolean; reason?: string; fresh?: boolean }
-export interface MergedResult extends WtApiResult { base: string; worktrees: MergedItem[] }
+export interface MergedResult extends WtApiResult, WtMergedResult {}
 interface BranchRef { name: string }
 interface PrunePreview extends WtApiResult { staleFolders?: StaleFolder[]; worktrees: PruneItem[] }
 interface PrunedAnswer extends WtApiResult { pruned: number; detached?: number }
@@ -78,6 +78,20 @@ interface RemovedAnswer extends WtApiResult { branchError?: string }
 interface SavedSettings extends WtApiResult { settings?: WorktreeSettings }
 /** The settings the dialog edits, beyond the ones the list reads. */
 type FolderSettings = WorktreeSettings & { pathTemplate?: string; copyPatterns?: string[]; copyIgnores?: string[]; postCreateCmd?: string; postCreateForAgents?: boolean; preRemoveCmd?: string; startAfterCreate?: string };
+
+/** Remove the ticked worktrees one by one: how many went, and what did not go as asked. */
+async function removeMerged(projectId: string, chosen: WtMergedItem[], { base, deleteBranch, onItem }: { base: string; deleteBranch: boolean | undefined; onItem: (item: WtMergedItem) => void }) {
+  const failures: string[] = [];
+  let removed = 0;
+  for (const item of chosen) {
+    onItem(item);
+    const done = await wtApi<RemovedAnswer>('removeWorktree', projectId, item.path, { deleteBranch, ...(item.mergedBy && { merged: { base, head: item.head } }) });
+    if (!done.ok) { failures.push(`${item.branch}: ${done.error || 'failed'}`); continue; }
+    removed += 1;
+    if (done.branchError) failures.push(`${item.branch}: removed, but the branch stays: ${done.branchError.split('\n')[0]}`);
+  }
+  return { removed, failures };
+}
 
 // A dialog resolved with what its submit gave: not cancelled (null) and not a bare "done" (true).
 const isPruned = (outcome: unknown): outcome is PrunedAnswer => !!outcome && outcome !== true;
@@ -165,7 +179,7 @@ export function createWorktreeActionDialogs(
           <label className="new-project-label">Merged into</label>
           <select className="ws-select wt-field" id="wt-x-base"><WtOptions items={bases} selected={result.base} /></select>
           <div id="wt-x-list" />
-          <WtCheck id="wt-x-branches" checked label={wtIsHg(project.id) ? 'Also delete their bookmarks' : 'Also delete their branches'} help={wtIsHg(project.id) ? 'Their commits stay in the repository.' : 'Git deletes only a branch it sees as merged; any other stays and is listed.'} />
+          <WtCheck id="wt-x-branches" checked label={wtIsHg(project.id) ? 'Also delete their bookmarks' : 'Also delete their branches'} help={wtIsHg(project.id) ? 'Their commits stay in the repository.' : 'Each is checked again right before it goes; one that is no longer merged stays and is listed.'} />
         </>
       ),
       confirm: 'Remove selected',
@@ -189,20 +203,10 @@ export function createWorktreeActionDialogs(
         }
       },
       submit: async (ui) => {
-        const chosen = [...ui.dialog.querySelectorAll<HTMLInputElement>('input[data-merged]:checked')]
-          .map(input => result.worktrees[Number(input.dataset.merged)]).filter(Boolean);
+        const chosen = result.worktrees.filter((_, i) => ui.dialog.querySelector(`input[data-merged="${i}"]:checked`));
         if (!chosen.length) return { error: 'Tick at least one worktree.' };
         const deleteBranch = ui.dialog.querySelector<HTMLInputElement>('#wt-x-branches')?.checked;
-        const failures: string[] = [];
-        let removed = 0;
-        for (const item of chosen) {
-          ui.setConfirm(`Removing ${item.branch}…`, false);
-          const done = await wtApi<RemovedAnswer>('removeWorktree', project.id, item.path, { deleteBranch });
-          if (!done.ok) { failures.push(`${item.branch}: ${done.error || 'failed'}`); continue; }
-          removed += 1;
-          if (done.branchError) failures.push(`${item.branch}: removed, but the branch stays: ${done.branchError.split('\n')[0]}`);
-        }
-        return { removed, failures };
+        return removeMerged(project.id, chosen, { base: result.base, deleteBranch, onItem: item => ui.setConfirm(`Removing ${item.branch}…`, false) });
       },
     }));
     if (isRemoved(outcome)) {

@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Software factory: a stage that hits a rate limit or a fault of the provider is tried up to three times, an answer in the wrong shape twice, and a read of git or GitHub that the network fails is asked again. When one reviewer fails, only that one is asked again.
 - Software factory: the pause after 3 failed jobs ends by itself after an hour, with one job at a time; two that end well end it, and one that fails doubles the wait. A pause you make stays until you end it.
 - Software factory: the approver takes each acceptance criterion as not met until it finds the evidence.
+- Worktrees, "Remove merged" also lists the branches merged with a squash or a rebase, and those whose pull request GitHub merged, and says how each is known. It checks each again right before removing it, and keeps one that got new commits meanwhile.
 
 ### Fixed
 

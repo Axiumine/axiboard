@@ -292,11 +292,23 @@ export interface WtMergedItem {
   eligible?: boolean;
   fresh?: boolean;
   reason?: string;
+  /** How a branch that git's history does not show as merged is known to be, and the commit it was on. */
+  mergedBy?: 'content' | 'pull-request';
+  pullRequest?: number;
+  head?: string;
 }
 
 export interface WtMergedResult {
   base: string;
   worktrees: WtMergedItem[];
+  /** Why some proof is missing: GitHub was asked and did not answer. */
+  note?: string;
+}
+
+/** Why a branch that git does not see as merged is in the list; '' for one that git sees. */
+export function wtMergedHow(item: WtMergedItem, base: string): string {
+  if (item.mergedBy === 'pull-request') return `merged by pull request #${item.pullRequest}`;
+  return item.mergedBy ? `its changes are in ${base} already` : '';
 }
 
 /**
@@ -305,17 +317,18 @@ export interface WtMergedResult {
  * nothing done in it yet), can go but is not ticked for you.
  */
 export function wtMergedListHtml(result: WtMergedResult, repo: WorktreeRepo, live: ReadonlyMap<string, readonly LiveSession[]> = new Map(), homeDir = ''): string {
-  if (!result.worktrees.length) return `<div class="add-project-hint">No worktree has a branch merged into <span class="mono">${escapeHtml(result.base)}</span>.</div>`;
+  const note = result.note ? `<div class="add-project-hint">${escapeHtml(result.note)}</div>` : '';
+  if (!result.worktrees.length) return `<div class="add-project-hint">No worktree has a branch merged into <span class="mono">${escapeHtml(result.base)}</span>.</div>${note}`;
   return `<div class="wt-merged-list">${result.worktrees.map((item, i) => {
     const running = (live.get(item.path) || []).length;
-    const notes = [wtRowPath(item as Worktree, repo, homeDir), item.reason, item.fresh ? 'no commits of its own yet' : '', running ? `${running} running` : ''].filter(Boolean);
+    const notes = [wtRowPath(item as Worktree, repo, homeDir), wtMergedHow(item, result.base), item.reason, item.fresh ? 'no commits of its own yet' : '', running ? `${running} running` : ''].filter(Boolean);
     const ticked = item.eligible && !running && !item.fresh;
     return `
     <label class="wt-check${item.eligible ? '' : ' disabled'}" title="${wtAttr(item.path)}">
       <input type="checkbox" data-merged="${i}" ${ticked ? 'checked' : ''} ${item.eligible ? '' : 'disabled'}>
       <span><span class="mono">${escapeHtml(item.branch)}</span><span class="wt-check-help">${escapeHtml(notes.join(' · '))}</span></span>
     </label>`;
-  }).join('')}</div>`;
+  }).join('')}</div>${note}`;
 }
 
 export function wtPatternsText(list: readonly string[] | null | undefined): string {

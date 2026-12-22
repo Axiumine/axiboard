@@ -421,7 +421,7 @@ test('a drawer grouped by who launched them: a launcher with what it launched, t
   const combo = withAppContainers(fs.readFileSync(srcPaths.file('public/index.html'), 'utf8'));
   assert.match(combo, /<select id="projects-group-select"[^>]*>[\s\S]*<option value="launcher">Launched by<\/option>\s*<\/select>/);
   const model = fs.readFileSync(srcPaths.file('src/renderer/views/projects/drawers-model.ts'), 'utf8');
-  assert.match(model, /export const GROUP_MODES[^=]*= \[\['time', 'Time'], \['track', 'Track'], \['state', 'State'], \['launcher', 'Launched by']];/);
+  assert.match(model, /export const GROUP_MODES[^=]*= \[\['time', 'Time'], \['track', 'Track'], \['state', 'State'], \['next', 'Next step'], \['launcher', 'Launched by']];/);
 });
 
 test('a drawer with no pinned session has no Pinned group', () => {

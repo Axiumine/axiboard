@@ -7,7 +7,7 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { env: spyBag('archivedCounts', 'cachedAllProjects', 'cachedProjectTreeAll', 'cachedProjects', 'currentLaunchIndex', 'fileContent', 'isPathInside', 'launchGroupOf', 'pathBasename', 'projectForSession', 'projectSessionsAll', 'projectsUi', 'searchExcluded', 'searchMatchIds', 'sessionEventTime', 'sessionMaxAgeDays', 'sessionState', 'showArchived', 'trackColors') };
+  return { env: spyBag('archivedCounts', 'cachedAllProjects', 'cachedProjectTreeAll', 'cachedProjects', 'currentLaunchIndex', 'fileContent', 'groupState', 'isPathInside', 'launchGroupOf', 'pathBasename', 'projectForSession', 'projectSessionsAll', 'projectsUi', 'searchExcluded', 'searchMatchIds', 'sessionEventTime', 'sessionMaxAgeDays', 'sessionState', 'showArchived', 'trackColors') };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env }));
@@ -16,6 +16,7 @@ import {
   groupSessions, otherFolderOpen, otherSessionsOpen, paneGroupMode, projectDrawerOpen, projectDrawerStats, projectSearchMatches,
   sessionsWithoutProject, startOfDay, timeBucket, trackCwdLabel,
 } from './drawers-model';
+import { sessionPullRequests } from '../../state/session-pull-requests';
 import type { SessionFolder } from './list-env';
 import type { PProject, PSession, PTrack } from './types';
 import { partly, unchecked } from '../../../../testing/stand-in';
@@ -155,9 +156,9 @@ describe('small rules', () => {
     expect(trackCwdLabel(project(), partly<PTrack>({ cwd: '/demo/p/sub/dir' }))).toBe('sub/dir');
   });
 
-  test('paneGroupMode is the chosen grouping, or time when it is none of the four', () => {
+  test('paneGroupMode is the chosen grouping, or time when it is none of them', () => {
     const ui = unchecked<{ groupMode: string }>(env.projectsUi);
-    for (const mode of ['time', 'track', 'state', 'launcher']) {
+    for (const mode of ['time', 'track', 'state', 'next', 'launcher']) {
       ui.groupMode = mode;
       expect(paneGroupMode()).toBe(mode);
     }
@@ -199,6 +200,17 @@ describe('groupSessions', () => {
     expect(groupSessions(project(), 'state').map(g => [g.key, ids(g.sessions)])).toEqual([['attention', ['a']], ['running', ['b']], ['idle', ['c']]]);
     env.projectSessionsAll.mockReturnValue([session('c')]);
     expect(groupSessions(project(), 'state').map(g => g.key)).toEqual(['idle']);
+  });
+
+  test('by next step: what each does now, then its pull requests', () => {
+    const pr = (state: 'OPEN' | 'MERGED') => [{ url: 'https://github.com/o/shop/pull/1', repo: 'o/shop', number: 1, title: '', isDraft: false, review: null, checks: null, state, readAt: 1 }];
+    sessionPullRequests.set({ a: pr('OPEN'), d: pr('OPEN'), e: pr('MERGED') });
+    env.projectSessionsAll.mockReturnValue(['a', 'b', 'c', 'd', 'e', 'f'].map(id => session(id)));
+    env.groupState.mockImplementation(([s]: { sessionId: string }[]) => ({ a: 'attention', b: 'running', c: 'subagent', d: 'ready', e: 'idle', f: '' })[must(s).sessionId]);
+    const groups = groupSessions(project(), 'next');
+    expect(groups.map(g => [g.title, ids(g.sessions)])).toEqual([['Needs you', ['a']], ['Working', ['b', 'c']], ['In review', ['d']], ['Done', ['e']], ['Idle', ['f']]]);
+    expect(groups.map(g => g.color)).toEqual(['#f0b060', '#59d46d', undefined, undefined, undefined]);
+    sessionPullRequests.set({});
   });
 
   test('by launcher: in the order of the newest session, the "others" group last', () => {

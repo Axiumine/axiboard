@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Software factory: a message can be sent to a builder at work, from its panel: it stops, reads it and goes on in the same round.
 - Software factory: a builder on Claude Code can run in Claude Code's sandbox, where it writes only in its worktree and in what a commit and the package managers need (Sandbox the builder, off until you turn it on; macOS and Linux).
 - A session at work that has written nothing for 5 minutes, or whose command has been running that long, says so on its row, on its card and above its chat. After 30 minutes you are told, once a turn; nothing is stopped. Settings › Notifications sets the minutes, Settings › Features turns it off ("Show quiet sessions").
+- The pull requests of a session, on its row and its card, with their state on GitHub: Claude Code's are found by themselves, others are linked from the session's menu. “Next step”, a new grouping of the Session Overview and of the projects' sessions, tells what needs you, what works, what is in review and what is done (Settings › Features › Show the pull requests of a session).
 
 ### Changed
 

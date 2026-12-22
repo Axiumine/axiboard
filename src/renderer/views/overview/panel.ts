@@ -462,7 +462,7 @@ function overviewPanelProps(): OverviewPanelProps {
     periods: SessionViewModel.PERIODS,
     layouts: OVERVIEW_LAYOUTS,
     sorts: SessionViewModel.sortChoices(inProject),
-    groups: SessionViewModel.groupChoices(inProject),
+    groups: SessionViewModel.groupChoices(inProject, true),
     clis: own.overviewCliChoices(ovPanel.clis, f.clis).map(cli => [cli, cliLabel(cli)] as const),
     place: { all: inProject ? 'All folders' : 'All places', projects: inProject ? [] : choices.projects, folders: choices.folders },
     limits: { n: limit('n'), cols: limit('cols'), rows: limit('rows'), cardWidth: limit('cardWidth'), cardHeight: limit('cardHeight') },

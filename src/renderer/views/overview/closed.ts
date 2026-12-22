@@ -302,6 +302,7 @@ export function buildOverviewClosedCard(id: string): HTMLElement {
 
   // The buttons are JSX (ClosedParts.tsx); a menu hangs from the button that opened it.
   const view: ClosedCardProps = {
+    sessionId: id,
     cli: '',
     cliHidden: false,
     preview: '',

@@ -210,6 +210,27 @@ A session can work for an hour, or wait for an hour on a command that hangs: fro
 
 After 30 minutes you are told, with a notification on the computer and on the paired phones: once a turn, and it is taken back when the session moves again. **Axiboard stops nothing**: some commands are long. **Settings › Notifications › When a Working Session Is Quiet For** sets the minutes (0: never; under 5, the mark appears as soon), and **Settings › Features › Show quiet sessions** (on) turns the mark and the notification off. The command comes from the project's Activity: where that is turned off, a long command shows as silence. The time the computer slept does not count towards the notification.
 
+### Pull requests of a session
+
+A session's row in the sidebar and in a project's Sessions, and its card of the Session Overview, show its pull request: “#204” in the colour of its state (open, draft, merged, closed), “#204 ✕” when its checks failed or changes were requested, and “+1” when there are more. The tooltip says which, and lists them all with their titles; a click opens the one shown on GitHub.
+
+- **Claude Code**: Axiboard finds by itself those a session made, pushed to or merged, from its transcript, and leaves out those it only read. The transcripts from before are read once.
+- **Codex, OpenCode, and any it did not find**: the session's menu › **Link pull request…** takes the address of one. Once a session has some, the menu has **Pull requests**, to open them, link another or take one away; one you took away does not come back.
+
+Their state comes from GitHub through `gh`, one request for each repository: once a minute for the open ones of the sessions at work in the last day, every quarter of an hour for the others, less while the window is hidden, and never again once merged. When GitHub does not answer, the last state stays, with its time in the tooltip. GitLab's merge requests are not read yet.
+
+**Next step**, in the *Group by* of the Session Overview and of the projects' sessions, says what each session waits for. The first that holds wins:
+
+| Group | Its sessions |
+|---|---|
+| **Needs you** | ask you something |
+| **Working** | are in a turn, or have a subagent at work |
+| **In review** | have at least one open pull request |
+| **Done** | had pull requests, and all of them are merged or closed |
+| **Idle** | none of these |
+
+Failed checks and requested changes stay a sign on the row: they do not move the session. **Settings › Features › Show the pull requests of a session** (on) turns the marks off, and then GitHub is not asked. A paired phone does not show them yet.
+
 ### Notification center
 
 The bell before the gear, on top of the sidebar, opens every notification you got, in a bubble over the sidebar; a click elsewhere closes it. From its button, or from the bell's tooltip, it opens in a window of its own, which stays, remembers its place and can be pinned above the others. It has three boxes:

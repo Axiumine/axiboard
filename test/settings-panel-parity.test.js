@@ -52,6 +52,7 @@ const PANEL_IDS = {
   notificationsDeleteDays: 'sv-notifications-delete-days',
   showContextUsage: 'sv-show-context-usage',
   quietSessions: 'sv-quiet-sessions',
+  sessionPullRequests: 'sv-session-pull-requests',
   scheduleConditions: 'sv-schedule-conditions',
   scheduleTemplates: 'sv-schedule-templates',
   offerOtherCli: 'sv-offer-other-cli',

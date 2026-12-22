@@ -17,6 +17,7 @@ const SETUP = `
   const { createMaintenance } = require(${file('src/main/app/maintenance-wiring')});
   const { SessionIndexer } = require(${file('session-indexer')});
   const { createSetupStore } = require(${file('src/main/agent-setup/store')});
+  const { SessionPullRequests } = require(${file('src/main/session-pull-requests')});
   const setups = createSetupStore(database);
   const store = new ActivityStore(database);
   const factory = new FactoryStore(database);
@@ -73,6 +74,11 @@ const SETUP = `
   for (const [sessionId, fromSessionId, projectId] of [['next', 'filed', 'p1'], ['next-2', 'other', 'p2'], ['quiet', 'loose', null]]) {
     store.addHandoff({ sessionId, fromSessionId, projectId, title: 't', at: at(0) });
   }
+  // Both projects worked on the same pull request, and p1 on one of its own.
+  const pullRequests = new SessionPullRequests(database);
+  const address = number => 'https://github.com/o/shop/pull/' + number;
+  for (const [sessionId, number] of [['filed', 1], ['filed', 2], ['other', 1]]) pullRequests.link(sessionId, address(number));
+  for (const number of [1, 2]) pullRequests.save(address(number), { state: 'OPEN', title: 'T', isDraft: false, review: null, checks: null }, 1);
   const copies = createHandoffFiles(db.DATA_DIR);
   for (const id of ['filed', 'other', 'loose']) copies.write(id, id);
   const copied = () => fs.readdirSync(path.join(db.DATA_DIR, 'handoffs')).sort();
@@ -101,6 +107,8 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       for (const table of ['activity_off', 'activity_reviews', 'factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'tracks']) assert.equal(count(table, "projectId = 'p2'"), 1, table);
       assert.equal(count('session_cache'), 1, 'its sessions stay in the lists');
       assert.deepEqual(store.handoffs().map(link => link.sessionId), ['next-2']);
+      assert.deepEqual(Object.keys(pullRequests.all()), ['other']);
+      assert.deepEqual(database.prepare('SELECT url FROM session_pull_request_states').all().map(row => row.url), [address(1)]);
       await indexer.close();
     `)),
     t.test('it is kept while its factory has work that is not over', () => underElectron(`

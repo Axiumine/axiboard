@@ -52,6 +52,8 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
     help: 'Tokens in the context of each open session.', default: true, folder: false },
   { key: 'quietSessions', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show quiet sessions',
     help: 'How long a session at work has written nothing, or one command has run, after 5 minutes. When to be told is in Notifications.', default: true, folder: false },
+  { key: 'sessionPullRequests', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show the pull requests of a session',
+    help: 'Those it made or worked on, with their state on GitHub. The grouping “Next step” tells what is in review from what is done.', default: true, folder: false },
   { key: 'skillUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show skill usage',
     help: 'In Commands, how often each skill was used, and a button that opens its file.', default: true, folder: false },
   { key: 'scheduleConditions', tab: 'features', section: 'Schedules', kind: 'bool', label: 'Conditions',

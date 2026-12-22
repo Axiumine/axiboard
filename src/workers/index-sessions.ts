@@ -6,6 +6,7 @@ import { ActivityScan, type ScanDb } from '../main/activity/scan';
 import { ActivityStore } from '../main/activity/store';
 import type { Harness } from '../main/harnesses/types';
 import { maintain, type MaintenanceJob } from '../main/maintenance/jobs';
+import { keepingPullRequests, SessionPullRequests } from '../main/session-pull-requests';
 import { fieldsOf, messageOf } from '../common/unknown-values';
 // Required in the original order (db first: it opens the database when loaded).
 // db and harnesses/index keep CommonJS module.exports objects, so they are typed
@@ -49,7 +50,7 @@ setInterval(() => port.postMessage({ type: 'alive' }), data.heartbeatMs ?? 15_00
 const accounts = createClaudeAccounts({ getSetting: db.getSetting, setSetting: db.setSetting, defaultProjectsDir: data.projectsDir });
 
 cache.init({ PROJECTS_DIR: data.projectsDir, claudeRoots: () => accounts.projectsRoots().map(({ root }) => root), activeSessions: new Map(),
-  getMainWindow: () => null, log: console, db });
+  getMainWindow: () => null, log: console, db: keepingPullRequests(db, new SessionPullRequests(db.database)) });
 
 // The actions of the agents (activity/scan.ts), read a turn at a time between the passes over the sessions.
 const activity = new ActivityScan({ store: new ActivityStore(db.database), db, getHarness, log: console });

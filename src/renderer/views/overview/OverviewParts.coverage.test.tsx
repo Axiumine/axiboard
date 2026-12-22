@@ -135,7 +135,7 @@ describe('a live card header', () => {
 
 function closedProps(more: Partial<ClosedCardProps> = {}): ClosedCardProps {
   return {
-    cli: 'Claude', cliHidden: false, preview: 'Done: the tests pass.', count: '12 messages', time: 'Dec 31', earlier: '+2 earlier', earlierHidden: false,
+    sessionId: 's1', cli: 'Claude', cliHidden: false, preview: 'Done: the tests pass.', count: '12 messages', time: 'Dec 31', earlier: '+2 earlier', earlierHidden: false,
     resumeDisabled: false, playIcon: SVG('play'), moreIcon: SVG('more'), onResume: vi.fn(), onMore: vi.fn(), onEarlier: vi.fn(), ...more,
   };
 }

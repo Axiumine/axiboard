@@ -41,6 +41,7 @@ import * as tabs from './tabs';
 import * as init from './init';
 import * as statusBar from './status-bar';
 import { followHandoffs } from '../../state/handoffs';
+import { followSessionPullRequests } from '../../state/session-pull-requests';
 import { offerContinuationWith } from './limit-offer';
 import { showContinueDialog } from '../../views/dialogs/dialogs';
 
@@ -69,7 +70,9 @@ export function bootAppShell(): void {
   step('init', init.startInit);
   step('status-bar', statusBar.startStatusBar);
   // Read before the projects are, the links are there when the list is first drawn.
-  step('handoffs', () => followHandoffs(() => { if (app.cachedAllProjects.length) sidebarControls.refreshSidebar(); }));
+  const redraw = (): void => { if (app.cachedAllProjects.length) sidebarControls.refreshSidebar(); };
+  step('handoffs', () => followHandoffs(redraw));
+  step('session-pull-requests', () => followSessionPullRequests(redraw));
 }
 
 export function installAppShell(): void {

@@ -33,7 +33,7 @@ function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {} } = {}
   const log = { emitted: [], launches: [], actions: [], again: [], dialogs: [], planReads: [], places: [] };
   const sinks = [];
   const db = {
-    database, DATA_DIR: dir,
+    database, DATA_DIR: dir, getSetting: () => null, setSetting() {},
     listProjects: () => [{ id: 'p1', root: app }],
     getAllMeta: () => meta,
     getMeta: id => meta.get(id) ?? null,
@@ -68,7 +68,7 @@ function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {} } = {}
 
 test('what the Activity tab asks is registered, and the sources of the sessions\' tools are given', () => {
   const { handlers, parts } = rig();
-  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-memory', 'get-activity-settings', 'get-handoffs', 'plan-handoff', 'restore-memory', 'review-activity', 'save-activity-setting', 'search-activity', 'start-memory-update', 'write-handoff']);
+  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-memory', 'get-activity-settings', 'get-handoffs', 'get-session-pull-requests', 'link-pull-request', 'plan-handoff', 'restore-memory', 'review-activity', 'save-activity-setting', 'search-activity', 'start-memory-update', 'unlink-pull-request', 'write-handoff']);
   assert.equal(typeof parts.onRead, 'function');
   assert.equal(typeof parts.readText, 'function');
   assert.equal(parts.service.constructor.name, 'ActivityService');

@@ -651,7 +651,7 @@ test('permission fields from the agent are ignored', async () => {
     mcpEmulation: true, codexSandbox: 'danger-full-access', codexApproval: 'never', codexModel: 'x', codexEffort: 'ultra',
     opencodeModel: 'p/x', opencodeEffort: 'x',
     options: { dangerouslySkipPermissions: true }, launch: { squadId: 'x' }, mcpServers: [{}], mcpConfig: '/x',
-    forkFrom: 'x', mode: 'resume', sessionId: 'lead', resumeExisting: true, runtime: 'terminal', type: 'terminal',
+    mode: 'resume', sessionId: 'lead', resumeExisting: true, runtime: 'terminal', type: 'terminal',
     planItem: {}, scheduleId: 'x', initialPrompt: '--x', projectPath: '/',
   };
   for (const cli of ['claude', 'codex', 'opencode']) {

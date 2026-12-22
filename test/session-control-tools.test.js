@@ -105,6 +105,7 @@ test('the schemas have the arguments and the limits of the design', () => {
     model: { type: 'string', minLength: 1, maxLength: 200 },
     effort: text,
     worktree: { type: 'string', pattern: '^[A-Za-z0-9._/-]{1,100}$' },
+    resume: text, forkFrom: text,
   });
   assert.deepEqual(shape('schedule_task'), {
     name: { type: 'string', minLength: 1, maxLength: 100 },
@@ -289,6 +290,7 @@ test('start_session says where the session runs, where its permissions come from
   assert.equal(tool('start_session').description, [
     'Start a new coding-agent session and give it a prompt.',
     'It runs in your project, track and folder and with your CLI, unless you choose others.',
+    'Or go on from another session with "resume" or "forkFrom".',
     'Its permissions always come from the settings of its folder.',
     'This returns once the session has started, not when its work is done: use wait_for_sessions for that.',
   ].join(' '));

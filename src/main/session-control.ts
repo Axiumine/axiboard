@@ -24,6 +24,8 @@ import { carryAnswers, newWorktree, startingPrompt, type CreateWorktree } from '
 import type { WorktreeSetup } from './worktree-setup';
 import { LaunchLimits, type LimitSettings } from './launch-limits';
 import { ABSENT_APP, squadNameOf } from './session-control-guards';
+import { ALL, LEAD, OWNER, PARENT, createSquadLinks, type LaunchLink } from './manage/squad-link';
+import { ResumeSession } from './manage/resume-session';
 import { createManageControl } from './manage/manage-control';
 import type { ManageSources, ScheduleStore } from './manage/manage-types';
 import { NOT_OPEN, TURNED_OFF } from './session-control-messages';
@@ -60,12 +62,6 @@ interface FolderSettings extends LimitSettings {
   agentSessionsRead?: string;
 }
 
-interface LaunchLink {
-  launchedBy: string;
-  squadId: string;
-  squadName: string;
-}
-
 interface Logger {
   error: (...args: unknown[]) => void;
 }
@@ -90,6 +86,8 @@ interface StartArgs {
   project?: string;
   trackId?: string;
   track?: string;
+  resume?: string;
+  forkFrom?: string;
 }
 
 type Destination = { project: Project | null | undefined; trackId: string | null; folder: string };
@@ -146,13 +144,6 @@ interface SessionControlDeps {
   app?: ManageSources;
 }
 
-const LEAD = 'lead';
-// Where a message goes besides a name: every other session of the squad, the
-// user, the session that started the sender. No session may be called so.
-const ALL = 'all';
-const OWNER = 'owner';
-const PARENT = 'parent';
-const RESERVED_NAMES = [LEAD, ALL, OWNER, PARENT];
 const DEFAULT_CLI = 'claude';
 export const CLI_NAMES = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
 
@@ -288,6 +279,7 @@ export function createSessionControl({
 }: SessionControlDeps) {
   const live = createLiveSessions({ liveState, agentState, setTimer, clearTimer });
   const limits = new LaunchLimits({ db, liveStates });
+  const squadLinks = createSquadLinks({ db, refuse });
 
   // --- Who may call ---
 
@@ -423,19 +415,6 @@ export function createSessionControl({
     if ('refusal' in room) refuse(room.refusal);
   }
 
-  /** The new session's name in its squad. `squadId` is null before there is one. */
-  function chooseName(wanted: string | undefined, cli: string, squadId: string | null): string {
-    const members = squadId ? db.squadMembers(squadId) : [];
-    const taken = new Set([...RESERVED_NAMES, ...members.map(member => member.squadName)]);
-    if (wanted !== undefined) {
-      if (taken.has(wanted)) refuse(`The name "${wanted}" is already used in this squad.`);
-      return wanted;
-    }
-    let number = 1;
-    while (taken.has(`${cli}-${number}`)) number += 1;
-    return `${cli}-${number}`;
-  }
-
   /**
    * Everything is checked before the launch without waiting for anything, so
    * what was checked is still true. Only a worktree is made, and Claude Code's
@@ -449,6 +428,7 @@ export function createSessionControl({
     if (!session) refuse(NOT_OPEN);
     const callerSettings = settingsFor(session.projectPath);
     if (!callerSettings.agentSessions) refuse(TURNED_OFF);
+    if ((args.resume ?? args.forkFrom) !== undefined) return resumed.start(caller, args, { prompt, callerFolder: session.projectPath, callerSettings });
     checkLimits(caller.id, callerSettings);
 
     const { project, trackId, folder } = destination(caller.id, session.projectPath, args);
@@ -459,7 +439,7 @@ export function createSessionControl({
     const options = launchOptions(cli, settings, args);
 
     const callerSquadId = db.getMeta(caller.id)?.squadId || null;
-    const name = chooseName(args.name, cli, callerSquadId);
+    const name = squadLinks.chooseName(args.name, cli, callerSquadId);
     const link = { launchedBy: caller.id, squadId: callerSquadId || newId(), squadName: name };
     const projectId = project?.id ?? null;
     const made = args.worktree === undefined ? null : await newWorktree(createWorktree, project, { folder, branch: args.worktree, cli }, refuse);
@@ -478,13 +458,7 @@ export function createSessionControl({
 
     // Either id may have changed during the launch.
     const sessionId = live.noteStarted(launched.sessionId);
-    const callerId = caller.id;
-    if (callerId !== link.launchedBy) db.setSessionLaunch(sessionId, { ...link, launchedBy: callerId });
-    if (!callerSquadId) {
-      // This writes all three values. Who launched the caller may have a new id too.
-      const launchedBy = db.getMeta(callerId)?.launchedBy || null;
-      db.setSessionLaunch(callerId, { launchedBy, squadId: link.squadId, squadName: LEAD });
-    }
+    squadLinks.join(caller.id, { sessionId, link, callerWas: link.launchedBy, hadSquad: !!callerSquadId });
     const started = { sessionId, name, projectId, projectName: project?.name ?? null, folder: runsIn, cli };
     return made ? { ...started, worktreePath: made.path, ...(made.note && { postCreate: made.note }) } : started;
   }
@@ -508,6 +482,10 @@ export function createSessionControl({
   const reads = new SessionReads({
     db, projects, squads, liveState, liveStates, readTail, projectByFolder, refuse, scope, currentId: live.currentId,
     stateOf: live.stateOf, projectOf: (id, folder) => placeOf(id, folder).project, unread: () => app?.unread() ?? [],
+  });
+  const resumed = new ResumeSession<FolderSettings>({
+    launcher, db, projects, reads, live, limits, squadLinks, hasFolder, placeOf, settingsFor, launchOptions, isCliEnabled,
+    cliNames: CLI_NAMES, newId, carryClaudeAnswers, log, refuse,
   });
   const manage = createManageControl({
     app: app ?? ABSENT_APP, db, projects, plans, reads, scope, limits, settingsOf, liveState, currentId: live.currentId, liveStates, stateOf: live.stateOf, refuse, log, runningSession, settingsFor, isCliEnabled, destination, checkedPrompt,

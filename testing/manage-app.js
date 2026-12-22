@@ -187,8 +187,8 @@ function withChannels(/** @type {World} */ world = createWorld()) {
   return world;
 }
 
-/** The core over `world`. `use` answers a call's value, and `refused` its error. */
-function createManageApp(/** @type {World} */ world = createWorld()) {
+/** The core over `world`. `use` answers a call's value, and `refused` its error. `given` replaces parts of what the core is given. */
+function createManageApp(/** @type {World} */ world = createWorld(), /** @type {Partial<Deps>} */ given = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-manage-'));
   dirs.push(dir);
   const control = createSessionControl({
@@ -200,6 +200,7 @@ function createManageApp(/** @type {World} */ world = createWorld()) {
     log: { error: (...args) => { world.errors.push(args); } },
     squads: createSquadStore({ dir }), wake() {}, hasTools: () => true, notify: () => ({ id: 1 }), createWorktree: async () => ({ error: 'none', worktree: { path: '' } }),
     plans: world.plans && { read: id => ({ ok: true, phases: [], todos: [], ...present(world.plans)[id] }), applyOps: () => ({ ok: true, changed: false, ids: {}, created: [], previous: {} }) },
+    ...given,
   });
   const call = (/** @type {string} */ name, args = {}, caller = 'lead') => control.call(caller, name, args);
   /** A tool's answer as the agent gets it: what went out as JSON. */

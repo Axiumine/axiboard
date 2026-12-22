@@ -84,7 +84,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'start_session',
-    description: 'Start a new coding-agent session and give it a prompt. It runs in your project, track and folder and with your CLI, unless you choose others. Its permissions always come from the settings of its folder. This returns once the session has started, not when its work is done: use wait_for_sessions for that.',
+    description: 'Start a new coding-agent session and give it a prompt. It runs in your project, track and folder and with your CLI, unless you choose others. Or go on from another session with "resume" or "forkFrom". Its permissions always come from the settings of its folder. This returns once the session has started, not when its work is done: use wait_for_sessions for that.',
     inputSchema: schema({
       prompt: text('What the session must do. It sees nothing of your conversation, so include everything it needs. It is sent as text, so commands such as /review are not run.', { minLength: 1, maxLength: 100000 }),
       projectId: text('The id of the project to start it in. Used instead of "project" if both are given.'),
@@ -97,6 +97,8 @@ export const TOOLS: Tool[] = [
       model: text('The model, as the CLI names it; for OpenCode, "provider/model". If left out, the one in the folder\'s settings, or the CLI\'s own.', { minLength: 1, maxLength: 200 }),
       effort: text('The reasoning effort: low, medium, high, xhigh or max; Codex also takes ultra. For OpenCode, one of the model\'s variants. If left out, the one in the folder\'s settings, or the CLI\'s own.'),
       worktree: text('A new branch to start it on, in a new git worktree of its folder\'s repository, attached to its project. The folder must be a repository of a project. The result has the worktree\'s path.', { pattern: '^[A-Za-z0-9._/-]{1,100}$' }),
+      resume: text('A closed session you may read, by its id: the prompt is its next message. It keeps its folder and CLI, so give no cli, folder, project, track or worktree.'),
+      forkFrom: text('As "resume", but in a new session with a copy of its conversation, open or closed. Claude and Codex only.'),
     }, ['prompt']),
     annotations: MAKES_OTHERS_ACT,
   },

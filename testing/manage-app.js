@@ -18,6 +18,8 @@ const { createSquadStore } = require(srcPaths.file('squad-store'));
 const { ActivityService } = require(srcPaths.file('src/main/activity/service'));
 /** @type {typeof import('../src/main/manage/change-log')} */
 const { ChangeLog } = require(srcPaths.file('src/main/manage/change-log'));
+/** @type {typeof import('../src/main/manage/confirmations')} */
+const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
 const { memoryDatabase } = require('./memory-sqlite');
 
 const APP = '/Users/demo/app';
@@ -60,7 +62,7 @@ function createWorld(/** @type {Partial<World['settings']>} */ settings = {}) {
     plans: {}, messages: {}, asked: [], errors: [],
     /** The answers of the app's own handlers, by channel. */
     handlers: {}, unread: [], alerts: [], place: null, tasks: [], schedules: [], notifications: [], found: () => [],
-    looking: null, ownWindows: [], pendingDiffs: [], shown: [],
+    looking: null, ownWindows: [], pendingDiffs: [], shown: [], questions: [], taskFiles: {}, marked: [],
   };
   addSession(world, 'lead', { squadId: 'squad', squadName: 'lead', trackId: 't1' });
   addSession(world, 'child', { squadId: 'squad', squadName: 'dev', launchedBy: 'lead' });
@@ -89,7 +91,7 @@ function projectsOf(/** @type {World} */ world) {
     listProjects: () => world.projects,
     listProjectFolders: id => world.folders[id] ?? [],
     listTracks: id => world.tracks[id] ?? [],
-    resolveScheduleContext: ({ projectId }) => ({ target: { projectPath: present(world.projects.find(row => row.id === projectId)).root } }),
+    resolveScheduleContext: ({ projectId, cwd }) => ({ target: { projectPath: projectId ? present(world.projects.find(row => row.id === projectId)).root : String(cwd) } }),
     isInside: inside,
     listProjectSessions: (id, archived) => [...world.rows.values()]
       .filter(row => row.projectId === id && (archived || !row.archived)).map(row => ({ ...world.cached.get(row.sessionId), ...row })),
@@ -115,6 +117,24 @@ function lazyChanges() {
   return () => (log ??= new ChangeLog(memoryDatabase()));
 }
 
+/** The questions to the user. A test reads them in `questions` and answers with `reply`: none is an answer until it does. */
+function confirmationsOf(/** @type {World} */ world) {
+  const seen = /** @type {Set<string>} */ (new Set());
+  const confirmations = new Confirmations({
+    changed: open => {
+      for (const question of open.filter(one => !seen.has(one.id))) {
+        seen.add(question.id);
+        world.questions.push(question);
+        queueMicrotask(() => {
+          const yes = world.reply?.(question);
+          if (yes !== undefined) confirmations.answer(question.id, yes);
+        });
+      }
+    },
+  });
+  return confirmations;
+}
+
 /** What the wiring gives the core of the app (app/session-control-wiring.ts). */
 /** @returns {import('./manage-world').ManageSources} */
 function sourcesOf(/** @type {World} */ world) {
@@ -132,6 +152,10 @@ function sourcesOf(/** @type {World} */ world) {
     now: () => Date.UTC(2026, 0, 5, 10, 0), // a Monday
     changes: () => (world.changes ??= lazyChanges()()),
     offerUndo: undo => { world.userUndo = undo; },
+    tasksIn: folder => world.taskFiles[folder] ?? [],
+    killTask: pid => { world.asked.push(['kill', pid]); },
+    confirmations: () => (world.confirmations ??= confirmationsOf(world)),
+    markAgentPrompt: (id, prompt) => { world.marked.push([id, prompt]); },
     restoreStar: (id, place) => { world.rows.set(id, { sessionId: id, ...world.rows.get(id), ...place }); },
     screen: {
       isLooking: id => world.looking === id, inOwnWindow: id => world.ownWindows.includes(id), hasPendingDiff: id => world.pendingDiffs.includes(id),
@@ -187,8 +211,8 @@ function withChannels(/** @type {World} */ world = createWorld()) {
   return world;
 }
 
-/** The core over `world`. `use` answers a call's value, and `refused` its error. */
-function createManageApp(/** @type {World} */ world = createWorld()) {
+/** The core over `world`. `use` answers a call's value, and `refused` its error. `given` replaces parts of what the core is given. */
+function createManageApp(/** @type {World} */ world = createWorld(), /** @type {Partial<Deps>} */ given = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-manage-'));
   dirs.push(dir);
   const control = createSessionControl({
@@ -200,6 +224,7 @@ function createManageApp(/** @type {World} */ world = createWorld()) {
     log: { error: (...args) => { world.errors.push(args); } },
     squads: createSquadStore({ dir }), wake() {}, hasTools: () => true, notify: () => ({ id: 1 }), createWorktree: async () => ({ error: 'none', worktree: { path: '' } }),
     plans: world.plans && { read: id => ({ ok: true, phases: [], todos: [], ...present(world.plans)[id] }), applyOps: () => ({ ok: true, changed: false, ids: {}, created: [], previous: {} }) },
+    ...given,
   });
   const call = (/** @type {string} */ name, args = {}, caller = 'lead') => control.call(caller, name, args);
   /** A tool's answer as the agent gets it: what went out as JSON. */

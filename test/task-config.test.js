@@ -120,6 +120,20 @@ test('loads an env file without mutating the host environment', () => {
     URL: 'https://file.example/api',
   });
   assert.equal(process.env.TOKEN, undefined);
+  assert.deepEqual(task.envFile, { path: path.join(workspaceFolder, '.env.task'), names: ['TOKEN', 'HOST', 'URL'] });
+});
+
+test('a variable written in tasks.json over one of the env file is not one of the file', () => {
+  const [task, none] = load(JSON.stringify({
+    version: '2.0.0',
+    tasks: [
+      { label: 'own', type: 'process', command: 'node', options: { envFile: 'a.env', env: { TOKEN: 'plain', PORT: '1', OFF: null } } },
+      { label: 'none', type: 'process', command: 'node' },
+    ],
+  }), { env: {}, readFile: () => 'TOKEN=secret\n' });
+  assert.deepEqual(task.env, { TOKEN: 'plain', PORT: '1', OFF: null });
+  assert.equal(task.envFile, undefined);
+  assert.equal(none.envFile, undefined);
 });
 
 test('resolves parallel and sequential compound dependency graphs', () => {

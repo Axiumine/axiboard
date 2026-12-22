@@ -5,6 +5,7 @@
 
 const REMOTE_METHODS = [
   'add-project-file-bytes',
+  'answer-confirmation',
   'append-plan-item',
   'apply-plan-ops',
   'archive-session',
@@ -71,6 +72,7 @@ const REMOTE_METHODS = [
   'get-codex-usage',
   'get-command-catalog',
   'get-command-catalog-clis',
+  'get-confirmations',
   'get-database-space',
   'get-disk-folder-children',
   'get-effective-settings',

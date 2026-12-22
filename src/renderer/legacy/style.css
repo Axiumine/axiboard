@@ -11261,3 +11261,43 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .mq-log { margin: 6px 0 0; max-height: 280px; overflow: auto; white-space: pre-wrap; }
 .mq-dashboard { height: 420px; border: 1px solid var(--axc-border-ffffff0f); border-radius: 10px; overflow: hidden; }
 .mq-terminal-slot, .mq-terminal { height: 100%; }
+
+/* The questions of sessions that wait for a yes or no (views/confirmations). */
+.confirm-stack {
+  position: fixed;
+  right: 14px;
+  bottom: 34px;
+  z-index: 940;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  color-scheme: var(--axc-scheme-dark);
+}
+.confirm-card {
+  flex: none;
+  padding: 12px 14px;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 9px;
+  background: var(--axc-plain-1b1b26);
+  box-shadow: 0 14px 40px var(--axc-plain-0000007a);
+  overflow-wrap: anywhere;
+}
+.confirm-from, .confirm-note, .confirm-details dt { font-size: 11px; color: var(--axc-plain-8a8aa0); }
+.confirm-title { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--axc-plain-d0d0e8); }
+.confirm-details { margin: 8px 0; max-height: 40vh; overflow-y: auto; }
+.confirm-details dt { margin-top: 6px; }
+.confirm-details dd {
+  margin: 2px 0 0;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: var(--axc-plain-ffffff0a);
+  color: var(--axc-plain-d0d0e8);
+  font: 11.5px/1.5 var(--mono-font, monospace);
+  white-space: pre-wrap;
+  user-select: text;
+}
+.confirm-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.confirm-actions .ws-btn:disabled { opacity: 0.45; cursor: default; }

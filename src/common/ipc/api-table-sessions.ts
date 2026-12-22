@@ -10,6 +10,10 @@ export const SESSIONS_TABLE = {
   undoSessionChange: { kind: 'invoke', channel: 'undo-session-change', args: ['sessionId', 'changeId'] },
   onSessionChangesChanged: { kind: 'on', channel: 'session-changes-changed', args: ['sessionIds'] },
   onOpenInApp: { kind: 'on', channel: 'open-in-app', args: ['request'] },
+  // The questions of sessions that wait for the user's yes (src/main/ipc/confirmations.ts, src/common/ipc/confirmations-api.d.ts).
+  getConfirmations: { kind: 'invoke', channel: 'get-confirmations', args: [] },
+  answerConfirmation: { kind: 'invoke', channel: 'answer-confirmation', args: ['id', 'yes'] },
+  onConfirmationsChanged: { kind: 'on', channel: 'confirmations-changed', args: ['open'] },
   // A session that continues another one (src/main/app/handoff-wiring.ts, src/common/ipc/handoff-answers.d.ts).
   getHandoffs: { kind: 'invoke', channel: 'get-handoffs', args: [] },
   planHandoff: { kind: 'invoke', channel: 'plan-handoff', args: ['sessionId'] },

@@ -827,14 +827,14 @@ test('a codex fork is matched by its parent, not the inherited tag', () => {
 });
 
 // --- initialPrompt (project page: start a session on a phase or a todo) ---
-test('initialPrompt is the last positional argument for a fresh session only', () => {
+test('initialPrompt is the last positional argument of a new, a resumed and a forked session', () => {
   const H = typeof claude !== 'undefined' ? claude : codex;
   const fresh = H.buildLaunchArgs({ sessionId: 'abc', isNew: true, options: { initialPrompt: 'Work on phase 2' } });
   assert.equal(fresh[fresh.length - 1], 'Work on phase 2');
   const resumed = H.buildLaunchArgs({ sessionId: 'abc', isNew: false, options: { initialPrompt: 'Work on phase 2' } });
-  assert.ok(!resumed.includes('Work on phase 2'), 'a resume keeps its conversation');
+  assert.equal(resumed[resumed.length - 1], 'Work on phase 2');
   const forked = H.buildLaunchArgs({ sessionId: 'new', isNew: true, options: { forkFrom: 'src', initialPrompt: 'x' } });
-  assert.ok(!forked.includes('x'), 'a fork carries its parent prompt');
+  assert.equal(forked[forked.length - 1], 'x');
 });
 
 test('MCP servers for one session become -c overrides with TOML values, and odd names are left out', () => {

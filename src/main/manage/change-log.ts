@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What sessions changed in Axiboard with their tools (update_sessions,
-// update_project), so that it can be seen and undone: who, what, and the value
-// before and after. Never a prompt, a message or a log. It goes after 90 days.
+// What sessions changed in Axiboard with their tools, so that it can be seen
+// and, where it can, undone: who, what, the value before and after, and
+// whether the user said yes to it. Never a prompt, a message or a log. It goes after 90 days.
 
 import type Database from 'better-sqlite3';
 
 const KEPT_MS = 90 * 24 * 60 * 60 * 1000;
 
-export type TargetType = 'session' | 'project' | 'track';
+export type TargetType = 'session' | 'project' | 'track' | 'task' | 'schedule';
 export type Values = Record<string, unknown>;
 
 export interface NewChange {
@@ -71,7 +71,7 @@ function prepareAll(database: Database.Database) {
       VALUES (@at, @sessionId, @projectId, @tool, @op, @targetType, @targetId, @targetProjectId, @before, @after, @confirmed)
     `),
     get: database.prepare<[number], ChangeRow>('SELECT * FROM session_changes WHERE id = ?'),
-    last: database.prepare<[string], ChangeRow>('SELECT * FROM session_changes WHERE sessionId = ? AND undoneAt IS NULL ORDER BY id DESC LIMIT 1'),
+    last: database.prepare<[string], ChangeRow>("SELECT * FROM session_changes WHERE sessionId = ? AND undoneAt IS NULL AND confirmed = 0 AND targetType <> 'task' ORDER BY id DESC LIMIT 1"),
     ofSession: database.prepare<[string], ChangeRow>('SELECT * FROM session_changes WHERE sessionId = ? ORDER BY id DESC LIMIT 200'),
     sessions: database.prepare<[], { sessionId: string }>('SELECT DISTINCT sessionId FROM session_changes'),
     markUndone: database.prepare<[number, number]>('UPDATE session_changes SET undoneAt = ? WHERE id = ?'),
@@ -123,7 +123,7 @@ export class ChangeLog {
     return row ? changeOf(row) : null;
   }
 
-  /** The newest change of a session that is not undone. */
+  /** The newest change of a session that can be undone and is not. */
   last(sessionId: string): Change | null {
     const row = this.stmts.last.get(sessionId);
     return row ? changeOf(row) : null;

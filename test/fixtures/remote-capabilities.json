@@ -3,6 +3,10 @@
   "params": 3,
   "kind": "local"
  },
+ "answer-confirmation": {
+  "params": 2,
+  "kind": "channel"
+ },
  "append-plan-item": {
   "params": 3,
   "kind": "channel"
@@ -264,6 +268,10 @@
   "kind": "channel"
  },
  "get-command-catalog-clis": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-confirmations": {
   "params": 0,
   "kind": "channel"
  },

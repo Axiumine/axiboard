@@ -68,6 +68,22 @@ function keepStart(sessionId: string, cached: (sessionId: string) => unknown, { 
   continuations.started(sessionId, sessionOptions);
 }
 
+/**
+ * The options a session starts with, from those of the call. A session that
+ * never wrote a transcript starts again with the launch kept for it. A window
+ * that resumes one that did gives no prompt: what it holds of the first launch
+ * was sent then. Only the session launcher (no event) resumes with a prompt.
+ */
+export function optionsToStart(
+  sessionId: string, options: LaunchOptions | null | undefined, { event, isNew, startFresh }: { event: unknown; isNew: boolean; startFresh: boolean },
+): LaunchOptions | null | undefined {
+  if (startFresh && !isNew) return sessionLaunches.startWith(sessionId, options);
+  if (startFresh || !event || !options?.initialPrompt) return options;
+  const resumed = { ...options };
+  delete resumed.initialPrompt;
+  return resumed;
+}
+
 export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
   /**
    * `launch` in a session's options says which session started it
@@ -99,7 +115,7 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
   function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked, engine }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: LaunchEngine }): void {
     const { projects, log, getCachedSession } = get();
     if (startFresh && !isPlainTerminal) keepStart(sessionId, getCachedSession, { sessionOptions, asked, engine });
-    if (!startFresh || isPlainTerminal || !sessionOptions?.launch) return;
+    if (isPlainTerminal || !sessionOptions?.launch) return;
     try { projects.recordSessionLaunch(sessionId, sessionOptions.launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
   }
 

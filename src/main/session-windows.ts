@@ -42,7 +42,7 @@ export const SESSION_WINDOW_EVENTS = [
   'projects-changed', 'harnesses-changed', 'global-settings-changed', 'session-detected', 'session-forked',
   'process-exited', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'command-catalog-updated',
   'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed', 'session-changes-changed', 'session-pull-requests-changed', 'sessions-later-changed',
-  'prompt-improver-settings-changed',
+  'prompt-improver-settings-changed', 'confirmations-changed',
 ];
 
 /** What a session window asks the main window to start for it (a split in the window). */

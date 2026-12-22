@@ -42,6 +42,8 @@ export type Folder = { folder: string; projectPath: string; sessions: Session[] 
  * the session-context event. `window` is its size, only when the transcript
  * says it (Codex), else null.
  */
+/** A question of a session that waits for the user's yes or no (the desktop's common/ipc/confirmations-api.d.ts). */
+export type Confirmation = { id: string; sessionId: string; from: string; tool: string; title: string; details: { label: string; value: string }[]; askedAt: number; expiresAt: number };
 export type ContextUsage = { tokens: number; window: number | null };
 
 /**

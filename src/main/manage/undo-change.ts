@@ -6,11 +6,14 @@
 
 import type { Change, ChangeLog, Values } from './change-log';
 import type { SessionOp } from './change-tools';
+import { refusedBy } from './channel-answer';
+import type { ManageSources } from './manage-types';
 import type { ProjectChanges, Target } from './project-changes';
 import type { ReadScope } from './read-scope';
 import { holds, NOT_YOURS as NOT_YOUR_PROJECT, type SessionChanges } from './session-changes';
 
 export interface UndoDeps {
+  app: Pick<ManageSources, 'ask' | 'schedules'>;
   log: () => ChangeLog;
   sessions: SessionChanges;
   projects: ProjectChanges;
@@ -25,6 +28,7 @@ const NOT_YOURS = 'There is no change of yours with this id.';
 const DONE = 'That change is already undone.';
 const CONFIRMED = 'That change was confirmed by the user: undo_change does not cover it.';
 const CHANGED = 'It was changed since, so it is left as it is.';
+const NEEDS_YES = 'Turning a scheduled task on needs the user: use update_schedules with "enable".';
 
 const OPPOSITE: Partial<Record<SessionOp, SessionOp>> = { archive: 'unarchive', unarchive: 'archive', star: 'unstar', unstar: 'star' };
 
@@ -67,6 +71,15 @@ export class UndoChange {
     return 'error' in result ? result : null;
   }
 
+  /** A task turned off: on again by the user only, as turning it on starts commands. */
+  private async ofSchedule({ targetId }: Change): Promise<{ error: string } | null> {
+    const { app, byUser } = this.deps;
+    if (!byUser) return { error: NEEDS_YES };
+    if (app.schedules().find(row => row.id === targetId)?.enabled !== false) return { error: CHANGED };
+    const error = await refusedBy(app.ask, 'update-schedule', targetId, { enabled: true });
+    return error ? { error } : null;
+  }
+
   private async ofProject({ targetType, targetId, targetProjectId, op, before, after }: Change): Promise<{ error: string } | null> {
     const { projects } = this.deps;
     const target: Target = targetType === 'track' ? { projectId: String(targetProjectId), trackId: targetId } : { projectId: targetId, trackId: null };
@@ -78,12 +91,17 @@ export class UndoChange {
     return 'error' in result ? result : null;
   }
 
+  private opposite(callerId: string, change: Change): Promise<{ error: string } | null> {
+    if (change.targetType === 'schedule') return this.ofSchedule(change);
+    return change.targetType === 'session' ? this.ofSession(callerId, change) : this.ofProject(change);
+  }
+
   async undo(callerId: string, id: number | undefined) {
     const change = this.find(callerId, id);
     if (change.confirmed) this.deps.refuse(CONFIRMED);
     const why = this.outOfReach(callerId, change);
     if (why) this.deps.refuse(why);
-    const failed = change.targetType === 'session' ? await this.ofSession(callerId, change) : await this.ofProject(change);
+    const failed = await this.opposite(callerId, change);
     if (failed) this.deps.refuse(failed.error);
     this.deps.log().markUndone(change.id);
     const { id: changeId, tool, op, targetType, targetId } = change;

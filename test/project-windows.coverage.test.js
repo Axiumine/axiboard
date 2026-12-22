@@ -48,6 +48,7 @@ test('the tabs, specs and events a project window lives on', () => {
   for (const channel of ['merge-queue-changed', 'merge-queue-dashboard-data', 'merge-queue-dashboard-exit']) assert.equal(W.PROJECT_WINDOW_EVENTS.has(channel), true, channel);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('activity-changed'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('session-changes-changed'), true);
+  assert.equal(W.PROJECT_WINDOW_EVENTS.has('confirmations-changed'), true);
   assert.deepEqual(['openConversation', 'openStartedSession'].map(name => W.PROJECT_WINDOW_RUN.has(name)), [true, true]);
 });
 

@@ -33,9 +33,9 @@ export const nameProblem = (name: string): string | null => (
 const sessionChange: ToolProperty = {
   type: 'object',
   properties: {
-    sessionId: text('The session.'),
-    op: choice('What to do.', [...SESSION_OPS]),
-    name: text('rename: the new name; "" for its own title.', { maxLength: 200 }),
+    sessionId: text('Which.'),
+    op: choice('Do.', [...SESSION_OPS]),
+    name: text('rename: "" for its own title.', { maxLength: 200 }),
     project: text('move: the project, by name or id; "" for none.', { maxLength: 200 }),
     track: text('move: a track of that project.', { maxLength: 200 }),
   },
@@ -46,19 +46,19 @@ const sessionChange: ToolProperty = {
 export const CHANGE_TOOLS: Tool[] = [
   {
     name: 'update_sessions',
-    description: 'Put sessions in order: rename, star, archive or move them to a project or track. Sessions of your project (of any, if the user lets sessions read every project). Not one still starting; no archive of a running one; you cannot archive or move yourself. Each change is answered on its own.',
-    inputSchema: schema({ changes: { type: 'array', description: 'Made in this order.', items: sessionChange, minItems: 1, maxItems: 50 } }, ['changes']),
+    description: 'Rename, star, archive or move sessions of your project (any, if sessions read all). No archive of a running one; not one starting.',
+    inputSchema: schema({ changes: { type: 'array', description: 'In order.', items: sessionChange, minItems: 1, maxItems: 50 } }, ['changes']),
     annotations: CHANGES,
   },
   {
     name: 'update_project',
-    description: 'Change a project: "set" its name or status, "add_track", or "set_track" (name or status of a track). Status "done" closes it and stops its scheduled tasks: refused while sessions or tasks run in it. Reopening what has scheduled tasks on is refused. Yours, unless the user lets sessions read every project.',
+    description: 'A project: "done" closes it and stops its schedules, not while anything runs. Reopening with schedules asks the user.',
     inputSchema: schema({
-      op: choice('What to do.', [...PROJECT_OPS]),
+      op: choice('Do.', [...PROJECT_OPS]),
       project: text('The project, by name or id; yours if left out.', { maxLength: 200 }),
       track: text('set_track: the track, by name or id.', { maxLength: 200 }),
-      name: text('The new name.', { minLength: 1, maxLength: 100 }),
-      status: choice('The new status.', ['active', 'done']),
+      name: text('New.', { minLength: 1, maxLength: 100 }),
+      status: choice('New.', ['active', 'done']),
     }, ['op']),
     annotations: CHANGES,
   },

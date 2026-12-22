@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What update_project does to a project and its tracks, and undo_change back.
 // Closing one stops its scheduled tasks and reopening one starts them again, so
-// neither is done while it would take work away or start some unasked.
+// neither is done while it would take work away or start some unasked: the
+// user's yes comes first (reopen-project.ts).
 
 import { fieldsOf } from '../../common/unknown-values';
 import type { ControlLiveState, Project, ProjectSessionRow, SessionMeta, Track } from '../session-control-types';
@@ -10,7 +11,7 @@ import { refusedBy } from './channel-answer';
 import type { Values } from './change-log';
 import { CHANNELS } from './change-tools';
 import type { Applied } from './change-types';
-import type { ManageSources } from './manage-types';
+import type { ManageSources, ScheduleInfo } from './manage-types';
 import { holds } from './session-changes';
 
 export interface ProjectChangesDeps {
@@ -104,32 +105,32 @@ export class ProjectChanges {
   }
 
   /** The scheduled tasks that are on there and that closing stops, or reopening starts: not those a done track holds. */
-  private schedules({ projectId, trackId }: Target): number {
+  schedules({ projectId, trackId }: Target): ScheduleInfo[] {
     const done = new Set(this.deps.projects.listTracks(projectId).filter(track => track.status === 'done').map(track => track.id));
     return this.deps.app.schedules().filter(schedule => schedule.enabled && schedule.projectId === projectId
-      && (trackId ? schedule.trackId === trackId : !done.has(schedule.trackId ?? ''))).length;
+      && (trackId ? schedule.trackId === trackId : !done.has(schedule.trackId ?? '')));
   }
 
   /** What closing or reopening it would do: refused, or how many scheduled tasks stop. */
-  private statusChange(target: Target, current: Values, status: unknown): { error: string } | { pausedSchedules?: number } {
+  private statusChange(target: Target, current: Values, status: unknown, confirmed: boolean): { error: string } | { pausedSchedules?: number } {
     if (status === undefined || status === current.status) return {};
     if (status === 'done') {
       const error = this.busy(target, String(current.name));
-      return error ? { error } : { pausedSchedules: this.schedules(target) };
+      return error ? { error } : { pausedSchedules: this.schedules(target).length };
     }
-    const starting = this.schedules(target);
-    if (!starting || this.deps.byUser) return {};
-    return { error: `It has ${counted(starting, 'scheduled task')} that would start again, so only the user can reopen it.` };
+    const starting = this.schedules(target).length;
+    if (!starting || confirmed || this.deps.byUser) return {};
+    return { error: `It has ${counted(starting, 'scheduled task')} that would start again, so the user must say yes to it: use update_project.` };
   }
 
   /** Makes the name, the status or both of a project or a track the wanted ones. */
-  async set(target: Target, wanted: Values): Promise<Outcome> {
+  async set(target: Target, wanted: Values, confirmed = false): Promise<Outcome> {
     const current = this.valuesOf(target);
     if (!current) return { error: GONE };
     if (holds(current, wanted)) return { unchanged: true };
     const taken = target.trackId && typeof wanted.name === 'string' ? this.nameTaken(target, wanted.name) : null;
     if (taken) return { error: taken };
-    const effect = this.statusChange(target, current, wanted.status);
+    const effect = this.statusChange(target, current, wanted.status, confirmed);
     if ('error' in effect) return effect;
     const made = await this.apply(target, current, wanted);
     return 'error' in made ? made : { ...made, ...effect };

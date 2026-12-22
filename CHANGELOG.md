@@ -41,10 +41,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pull requests of a session, on its row and its card, with their state on GitHub: Claude Code's are found by themselves, others are linked from the session's menu. “Next step”, a new grouping of the Session Overview and of the projects' sessions, tells what needs you, what works, what is in review and what is done (Settings › Features › Show the pull requests of a session).
 - A session can be set aside until later, from its menu: it leaves the lists for a group at their end, and comes back at the date you pick with a notification, or sooner when it asks you something. Stopping it too is up to you. Settings › Features turns it off.
 - Cmd/Ctrl+F finds in the diffs shown as text, in the Git tab and in a pull request.
+- Sessions can create a project or attach folders to one (`add_project_folder`), read and start the tasks of `tasks.json` (`read_tasks`, `run_task`), and make, change and run repeating scheduled tasks (`update_schedules`). What starts commands or cannot be taken back waits for your yes, and no answer in time is a no.
+- The questions of those sessions show in a corner of the window, on Axiboard Mobile and on Axiboard Remote, with **Allow** and **Don't allow**. The session that asks counts as one that needs you, and its notification leads to it. **Allow** waits a moment after the questions move and for the end of a long one, and the values read from an `envFile` are not shown.
+- `start_session` can go on from another session: `resume` opens a closed one again with a new prompt, and `forkFrom` starts a new one with a copy of its conversation (Claude and Codex). The same limits hold, and it takes the settings of that session's folder.
 
 ### Changed
 
 - With the merge queue on, a new worktree branch starts from the target branch as origin has it.
+- Sessions can reopen a project or a track that has scheduled tasks, after your yes to starting them again.
+- A prompt that a session wrote for a scheduled task is sent to the CLI as text, so it runs no command such as `/clear`.
 - Software factory: a conflict with the base branch, checks that fail once it came in, and checks that fail on GitHub go back to the builder, twice at most for a job, before they come to you.
 - Software factory: a change whose builder or approver says that an acceptance criterion is not met goes back to the builder.
 - Software factory: a stage that hits a rate limit or a fault of the provider is tried up to three times, an answer in the wrong shape twice, and a read of git or GitHub that the network fails is asked again. When one reviewer fails, only that one is asked again.
@@ -58,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A prompt given with a resume or a fork reaches Claude and Codex, and with a resume OpenCode: it was dropped before.
 - Axiboard no longer closes on its own (out of memory) when a phone or Axiboard Remote opens or follows a very long session. The device was sent all it had missed in one answer, hundreds of megabytes at times, and asked again after each failure. An answer to a device now holds 4 MB of a conversation at most, so that a slow link (a tunnel) keeps up with it, and one to the Chat on the computer 8 MB: past that comes the latest part, with the rest under the earlier messages. An answer that cannot be sent is an error of that request and no longer ends the connection.
 - Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.
 - Mobile app access: a phone or Axiboard Remote on a slow link (a tunnel) no longer reconnects every few seconds, with the computer busy answering it each time. The computer ends a connection that is far behind only when the device has read nothing for 30 seconds (or past 64 MiB waiting), and Axiboard Mobile and Axiboard Remote wait longer before each try when a connection keeps dropping soon after it opens.
@@ -93,6 +99,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Session windows: in the placeholder of a session in its own window the focus goes to Show window, so that an Enter meant for the terminal no longer closes that window; the window button of its Overview card says Show window; and its window follows changes of the prompt improver's settings.
 - Split sessions: a split made while the Session Overview is open no longer changes the session in front; a session's window no longer takes a session that ended out of the other windows' layouts; and a session missing from the list for a moment keeps its pane in the saved layout.
 - Chat: the file panel stays open beside the chat, so a file opened from the chat is on screen.
+
+### Security
+
+- Tasks that `schedule-*.md` files bring arrive turned off, with a notification: a file that anything can write no longer starts a session by itself.
 
 ## [1.24.6] - 2026-12-22
 

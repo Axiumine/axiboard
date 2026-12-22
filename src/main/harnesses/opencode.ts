@@ -680,9 +680,9 @@ const canFork = false;
  * directories, model) have no OpenCode flag at the root and are ignored.
  * OpenCode's own model and effort have no flag either: the app sets them through its service first (opencode-tools.js).
  */
-function buildLaunchArgs({ sessionId, isNew, options }: LaunchArgsInput): string[] {
+function buildLaunchArgs({ sessionId, options }: LaunchArgsInput): string[] {
   const args = ['--session', String(sessionId)];
-  const prompt = isNew && options?.initialPrompt ? String(options.initialPrompt) : ''; // one that starts with "-" is read as a flag unless joined
+  const prompt = options?.initialPrompt ? String(options.initialPrompt) : ''; // one that starts with "-" is read as a flag unless joined
   if (prompt) args.push(...(prompt.startsWith('-') ? [`--prompt=${prompt}`] : ['--prompt', prompt]));
   if (options?.dangerouslySkipPermissions) args.push('--auto');
   return args;

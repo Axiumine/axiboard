@@ -39,12 +39,15 @@ export class LaunchLimits {
     return [...found];
   }
 
-  /** How many more a session may start now, or why none, in words for the agent. */
-  roomFor(callerId: string, settings: LimitSettings): { more: number } | { refusal: string } {
+  /**
+   * How many more a session may start now, or why none, in words for the agent.
+   * `again` is for a session of its squad that goes on: not one more it started.
+   */
+  roomFor(callerId: string, settings: LimitSettings, again = false): { more: number } | { refusal: string } {
     const { agentSessionsMaxChildren: maxChildren, agentSessionsMaxDepth: maxDepth, agentSessionsMaxRunning: maxRunning } = settings;
     const { db, liveStates } = this.deps;
     const children = db.countLaunchedBy(callerId);
-    if (children >= maxChildren) return { refusal: `This session has already started ${children} sessions (limit ${maxChildren}).` };
+    if (!again && children >= maxChildren) return { refusal: `This session has already started ${children} sessions (limit ${maxChildren}).` };
     // The user's own sessions are at level 0, and the new one is a level below its caller.
     if (this.launchersOf(callerId).length + 1 > maxDepth) return { refusal: `Sessions started this deep cannot start more (limit ${maxDepth}).` };
     const running = liveStates().filter(session => !session.exited && db.getMeta(session.sessionId)?.launchedBy).length;

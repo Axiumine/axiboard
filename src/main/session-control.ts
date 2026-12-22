@@ -18,12 +18,14 @@
 // comes from its folder's settings, and its prompt is always sent as text (see
 // startingPrompt, in session-control-worktree.ts).
 
-import path from 'path';
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
 import { carryAnswers, newWorktree, startingPrompt, type CreateWorktree } from './session-control-worktree';
 import type { WorktreeSetup } from './worktree-setup';
 import { LaunchLimits, type LimitSettings } from './launch-limits';
 import { ABSENT_APP, squadNameOf } from './session-control-guards';
+import { ALL, LEAD, OWNER, PARENT, createSquadLinks, type LaunchLink } from './manage/squad-link';
+import { ResumeSession } from './manage/resume-session';
+import { createDestination } from './manage/destination';
 import { createManageControl } from './manage/manage-control';
 import type { ManageSources, ScheduleStore } from './manage/manage-types';
 import { NOT_OPEN, TURNED_OFF } from './session-control-messages';
@@ -32,7 +34,7 @@ import type { FollowedSession } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
 import { wakeLine } from './squad-delivery';
 import type { Message } from './session-control-read';
-import { SessionReads, isOpenProject } from './session-control-read';
+import { SessionReads } from './session-control-read';
 import type { PlanReadOptions, PlanTools } from './session-control-tools';
 import { TOOLS, createPlanControl, readArguments } from './session-control-tools';
 import { checkUiSource, uiGuide } from './genui-source';
@@ -61,12 +63,6 @@ interface FolderSettings extends LimitSettings {
   agentSessionsRead?: string;
 }
 
-interface LaunchLink {
-  launchedBy: string;
-  squadId: string;
-  squadName: string;
-}
-
 interface Logger {
   error: (...args: unknown[]) => void;
 }
@@ -91,9 +87,9 @@ interface StartArgs {
   project?: string;
   trackId?: string;
   track?: string;
+  resume?: string;
+  forkFrom?: string;
 }
-
-type Destination = { project: Project | null | undefined; trackId: string | null; folder: string };
 
 /** The result of a call: its value, or the sentence for the agent. */
 /** `text` is for a tool that answers in words the agent reads as they are (show_ui, ui_reference); the others give a `value`, which goes out as JSON. */
@@ -116,7 +112,7 @@ interface SessionControlDeps {
     listProjects(): Project[];
     listProjectFolders(projectId: string): ProjectFolder[];
     listTracks(projectId: string): Track[];
-    resolveScheduleContext(spec: { projectId: string; trackId: string | null }): { target: { projectPath: string }; error?: string };
+    resolveScheduleContext(spec: { projectId?: string | null; trackId: string | null; cwd?: string | null; cli?: string | null }): { target: { projectPath: string }; runtime?: string; error?: string };
     isInside(folder: string, parent: string): boolean;
     listProjectSessions(projectId: string, archived?: boolean): ProjectSessionRow[];
     hasSessions(folder: string): boolean;
@@ -147,14 +143,6 @@ interface SessionControlDeps {
   app?: ManageSources;
 }
 
-const LEAD = 'lead';
-// Where a message goes besides a name: every other session of the squad, the
-// user, the session that started the sender. No session may be called so.
-const ALL = 'all';
-const OWNER = 'owner';
-const PARENT = 'parent';
-// "queue" sends the merge queue's outcomes (merge-queue/outcomes.ts).
-const RESERVED_NAMES = [LEAD, ALL, OWNER, PARENT, 'queue'];
 const DEFAULT_CLI = 'claude';
 export const CLI_NAMES = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
 
@@ -218,10 +206,6 @@ function launchOptions(cli: Cli, settings: FolderSettings, { model, effort }: { 
 }
 
 // --- Projects and folders ---
-
-const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
-// Either may be missing: a session's folder, or a project's or track's own.
-const sameFolder = (a: string | null | undefined, b: string | null | undefined): boolean => !!a && !!b && path.resolve(a) === path.resolve(b);
 
 /**
  * The control core. Everything it needs from the app:
@@ -290,6 +274,7 @@ export function createSessionControl({
 }: SessionControlDeps) {
   const live = createLiveSessions({ liveState, agentState, setTimer, clearTimer });
   const limits = new LaunchLimits({ db, liveStates });
+  const squadLinks = createSquadLinks({ db, refuse });
 
   // --- Who may call ---
 
@@ -317,125 +302,13 @@ export function createSessionControl({
     return id;
   }
 
-  // --- Where a new session starts ---
-
-  /**
-   * The first project whose root has a folder, or null. Both are taken as they
-   * are written, as everything else here: a link, which may be gone a moment
-   * later, must not choose the project (as it would with projectForCwd).
-   * Without links this is the project the app shows the folder's sessions in.
-   */
-  function projectByFolder(rows: Project[], folder: string | null | undefined): Project | null {
-    if (!folder) return null;
-    return rows.find(row => projects.isInside(path.resolve(folder), path.resolve(row.root))) || null;
-  }
-
-  /**
-   * The project and the track a session that runs, or ran, in `folder` is in.
-   * Its row says it, because moving a running session changes only the row; the
-   * live state keeps the old place. Without a project there, its folder says it.
-   */
-  function placeOf(id: string, folder: string | null | undefined) {
-    const { projectId, trackId }: { projectId?: string | null; trackId?: string | null } = db.getMeta(id) ?? liveState(id) ?? {};
-    const rows = projects.listProjects();
-    const project = rows.find(row => row.id === projectId) || projectByFolder(rows, folder);
-    const track = project && projects.listTracks(project.id).find(row => row.id === trackId);
-    return { project, trackId: track?.id ?? null };
-  }
-
-  /** A project's root and its attached folders. */
-  function attachedFolders(project: Project): string[] {
-    return [project.root, ...projects.listProjectFolders(project.id).map(folder => folder.path)];
-  }
-
-  /** The default folder of a project and the folders of its tracks, null for those that are not set. */
-  function startFolders(project: Project): (string | null | undefined)[] {
-    return [project.defaultCwd, ...projects.listTracks(project.id).map(track => track.cwd)];
-  }
-
-  /** Is it the project's root or an attached folder, inside one of them, or exactly one where its sessions start? */
-  function hasFolder(project: Project, folder: string): boolean {
-    return attachedFolders(project).some(parent => projects.isInside(path.resolve(folder), path.resolve(parent)))
-      || startFolders(project).some(start => sameFolder(start, folder));
-  }
-
-  /**
-   * The folder an agent named, written as Axiboard has it: another way to
-   * write it must not lead to other settings.
-   */
-  function knownFolder(given: string): string {
-    if (!path.isAbsolute(given)) refuse('"folder" must be an absolute path.');
-    const wanted = path.resolve(given);
-    const ofProjects = projects.listProjects().flatMap(project => [...attachedFolders(project), ...startFolders(project)]);
-    const known = ofProjects.find(folder => sameFolder(folder, wanted));
-    if (known) return known;
-    const openThere = liveStates().some(session => session.type === 'cli' && session.projectPath === wanted);
-    if (!openThere && !projects.hasSessions(wanted)) refuse(`Axiboard does not know the folder ${given}.`);
-    return wanted;
-  }
-
-  /** The project an agent named, or the caller's. Of several with one name, the caller's or else the first. */
-  function chooseProject({ projectId, project: name }: StartArgs, callerProject: Project | null | undefined): Project | null | undefined {
-    if (projectId === undefined && name === undefined) return callerProject;
-    const matches = projects.listProjects().filter(isOpenProject)
-      .filter(project => (projectId !== undefined ? project.id === projectId : name !== undefined && sameName(project.name, name)));
-    return matches.find(project => project.id === callerProject?.id) || matches[0]
-      || refuse(`No project named "${projectId ?? name}".`);
-  }
-
-  /** The id of the track an agent named in a project, or null when it named none. */
-  function chooseTrackId({ trackId, track: name }: StartArgs, project: Project): string | null {
-    if (trackId === undefined && name === undefined) return null;
-    const found = projects.listTracks(project.id).find(track => (trackId !== undefined ? track.id === trackId : name !== undefined && sameName(track.name, name)));
-    return found?.id ?? refuse(`No track named "${trackId ?? name}" in ${project.name}.`);
-  }
-
-  /**
-   * Where a new session goes, from what the agent named and where its caller is:
-   * { project, trackId, folder }. A project's sessions also get its other
-   * folders and its environment files (open-terminal), but the permissions come
-   * from the folder they start in, so that must be a folder of the project.
-   */
-  function destination(callerId: string, callerFolder: string, args: StartArgs): Destination {
-    const own = placeOf(callerId, callerFolder);
-    const folder = args.folder === undefined ? null : knownFolder(args.folder);
-    // The one rule, with or without a project named. A caller may have been
-    // filed in a project from anywhere: its own folder is in its project too.
-    const belongsTo = (project: Project, wanted: string): boolean => hasFolder(project, wanted)
-      || (project.id === own.project?.id && sameFolder(wanted, callerFolder));
-    if ([args.projectId, args.project, args.trackId, args.track].some(value => value !== undefined)) {
-      // Named, or else the caller's: a track named without any project is refused here.
-      const project = chooseProject(args, own.project) ?? refuse(`No track named "${args.trackId ?? args.track}" in this project.`);
-      const trackId = chooseTrackId(args, project);
-      if (folder && !belongsTo(project, folder)) refuse(`The folder ${args.folder} is not in ${project.name}.`);
-      const { target, error } = projects.resolveScheduleContext({ projectId: project.id, trackId });
-      if (error) refuse(error);
-      return { project, trackId, folder: folder ?? target.projectPath };
-    }
-    if (!folder) return { ...own, folder: callerFolder };
-    if (own.project && belongsTo(own.project, folder)) return { ...own, folder };
-    const owners = projects.listProjects().filter(project => isOpenProject(project) && belongsTo(project, folder));
-    return { project: owners.length === 1 ? owners[0] : null, trackId: null, folder };
-  }
+  const { projectByFolder, placeOf, hasFolder, destination } = createDestination({ db, projects, liveState, liveStates, refuse });
 
   // --- start_session ---
 
   function checkLimits(callerId: string, settings: FolderSettings): void {
     const room = limits.roomFor(callerId, settings);
     if ('refusal' in room) refuse(room.refusal);
-  }
-
-  /** The new session's name in its squad. `squadId` is null before there is one. */
-  function chooseName(wanted: string | undefined, cli: string, squadId: string | null): string {
-    const members = squadId ? db.squadMembers(squadId) : [];
-    const taken = new Set([...RESERVED_NAMES, ...members.map(member => member.squadName)]);
-    if (wanted !== undefined) {
-      if (taken.has(wanted)) refuse(`The name "${wanted}" is already used in this squad.`);
-      return wanted;
-    }
-    let number = 1;
-    while (taken.has(`${cli}-${number}`)) number += 1;
-    return `${cli}-${number}`;
   }
 
   /**
@@ -451,6 +324,7 @@ export function createSessionControl({
     if (!session) refuse(NOT_OPEN);
     const callerSettings = settingsFor(session.projectPath);
     if (!callerSettings.agentSessions) refuse(TURNED_OFF);
+    if ((args.resume ?? args.forkFrom) !== undefined) return resumed.start(caller, args, { prompt, callerFolder: session.projectPath, callerSettings });
     checkLimits(caller.id, callerSettings);
 
     const { project, trackId, folder } = destination(caller.id, session.projectPath, args);
@@ -461,7 +335,7 @@ export function createSessionControl({
     const options = launchOptions(cli, settings, args);
 
     const callerSquadId = db.getMeta(caller.id)?.squadId || null;
-    const name = chooseName(args.name, cli, callerSquadId);
+    const name = squadLinks.chooseName(args.name, cli, callerSquadId);
     const link = { launchedBy: caller.id, squadId: callerSquadId || newId(), squadName: name };
     const projectId = project?.id ?? null;
     const made = args.worktree === undefined ? null : await newWorktree(createWorktree, project, { folder, branch: args.worktree, cli }, refuse);
@@ -480,13 +354,7 @@ export function createSessionControl({
 
     // Either id may have changed during the launch.
     const sessionId = live.noteStarted(launched.sessionId);
-    const callerId = caller.id;
-    if (callerId !== link.launchedBy) db.setSessionLaunch(sessionId, { ...link, launchedBy: callerId });
-    if (!callerSquadId) {
-      // This writes all three values. Who launched the caller may have a new id too.
-      const launchedBy = db.getMeta(callerId)?.launchedBy || null;
-      db.setSessionLaunch(callerId, { launchedBy, squadId: link.squadId, squadName: LEAD });
-    }
+    squadLinks.join(caller.id, { sessionId, link, callerWas: link.launchedBy, hadSquad: !!callerSquadId });
     const started = { sessionId, name, projectId, projectName: project?.name ?? null, folder: runsIn, cli };
     return made ? { ...started, worktreePath: made.path, ...(made.note && { postCreate: made.note }) } : started;
   }
@@ -494,8 +362,8 @@ export function createSessionControl({
   let lastStart: Promise<unknown> = Promise.resolve();
 
   /** Starts run one at a time, for the whole app: each one's checks must see what the one before it started. */
-  function startInTurn(caller: FollowedSession, args: StartArgs, signal?: AbortSignal) {
-    const start = lastStart.then(() => startSession(caller, args, signal));
+  function inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const start = lastStart.then(work);
     lastStart = start.catch(() => {}); // its own caller gets the error
     return start;
   }
@@ -511,8 +379,13 @@ export function createSessionControl({
     db, projects, squads, liveState, liveStates, readTail, projectByFolder, refuse, scope, currentId: live.currentId,
     stateOf: live.stateOf, projectOf: (id, folder) => placeOf(id, folder).project, unread: () => app?.unread() ?? [],
   });
+  const resumed = new ResumeSession<FolderSettings>({
+    launcher, db, projects, reads, live, limits, squadLinks, hasFolder, placeOf, settingsFor, launchOptions, isCliEnabled,
+    cliNames: CLI_NAMES, newId, carryClaudeAnswers, log, refuse,
+  });
+  const linkedStart = { launcher, db, live, limits, squadLinks, launchOptions, newId, inTurn, destination, refuse };
   const manage = createManageControl({
-    app: app ?? ABSENT_APP, db, projects, plans, reads, scope, limits, settingsOf, liveState, currentId: live.currentId, liveStates, stateOf: live.stateOf, refuse, log, runningSession, settingsFor, isCliEnabled, destination, checkedPrompt,
+    app: app ?? ABSENT_APP, ...linkedStart, projects, plans, reads, scope, projectByFolder, settingsOf, liveState, currentId: live.currentId, liveStates, stateOf: live.stateOf, log, runningSession, settingsFor, isCliEnabled, checkedPrompt,
     squadOf: id => [id, ...db.squadMembers(db.getMeta(id)?.squadId ?? '').map(member => member.sessionId)],
   });
 
@@ -710,7 +583,7 @@ export function createSessionControl({
   const run: Record<string, Tool> = {
     list_projects: (_caller, args: Parameters<SessionReads['listProjects']>[0]) => reads.listProjects(args),
     list_sessions: (caller, args: Parameters<SessionReads['listSessions']>[1]) => reads.listSessions(caller, args),
-    start_session: startInTurn,
+    start_session: (caller, args: StartArgs, signal) => inTurn(() => startSession(caller, args, signal)),
     read_session: (caller, args: Parameters<SessionReads['readSession']>[1]) => reads.readSession(caller, args),
     wait_for_sessions: waitForSessions,
     stop_session: stopOne,

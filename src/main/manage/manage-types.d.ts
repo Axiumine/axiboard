@@ -5,6 +5,8 @@
 import type { StarPlace } from './star-place';
 import type { UserNotification } from '../../../shared/src/notifications-model';
 import type { SessionAlert } from '../session-alerts';
+import type { NormalizedTask } from '../task-config';
+import type { Confirmations } from './confirmations';
 import type { ActivitySource } from './activity-tools';
 import type { UserUndo } from './change-control';
 import type { ScreenSources } from './open-in-app';
@@ -22,6 +24,7 @@ export interface ScheduleInfo {
   trackId: string | null;
   cwd: string | null;
   prompt: string;
+  condition?: { commits: boolean; checks: boolean; pulls: boolean; command: string | null } | null;
   every: string;
   atHour: number | null;
   atMinute: number | null;
@@ -50,7 +53,15 @@ export interface ManageSources {
   unread: () => string[];
   alerts: () => SessionAlert[];
   place: () => Promise<PlaceInFront | null>;
-  runningTasks: () => { projectPath: string; label: string }[];
+  runningTasks: () => { projectPath: string; label: string; pid?: number }[];
+  /** The tasks of a folder's tasks.json, read now, as the task manager reads them. */
+  tasksIn: (folder: string) => NormalizedTask[];
+  /** Ends the processes of a task that does not stop. */
+  killTask: (pid: number) => void;
+  /** The questions to the user. */
+  confirmations: () => Confirmations;
+  /** A session wrote the prompt of this scheduled task. */
+  markAgentPrompt: (scheduleId: string, prompt: string) => void;
   schedules: () => ScheduleInfo[];
   /** The unread ones, newest first. */
   notifications: () => UserNotification[];

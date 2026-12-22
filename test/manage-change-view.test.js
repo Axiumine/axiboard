@@ -98,11 +98,11 @@ test('the user undoes a change, once, and is told why one cannot be', async () =
   assert.deepEqual(await view.undo('child', rename.id), { ok: false, error: 'There is no change of yours with this id.' });
 });
 
-test('the user may reopen what has scheduled tasks, which no session may', async () => {
+test('the user may reopen what has scheduled tasks, which no session may by undoing', async () => {
   const { world, view, project, refused } = setup();
   world.schedules = [{ id: 's', projectId: 'shop', trackId: null, enabled: true }];
   const { changeId } = await project('set', { status: 'done' });
-  assert.match(await refused('undo_change', {}), /only the user can reopen it/);
+  assert.match(await refused('undo_change', {}), /the user must say yes to it: use update_project/);
   assert.deepEqual(await view.undo('lead', changeId), { ok: true });
   assert.equal(world.projects.find(row => row.id === 'shop').status, 'active');
 });
@@ -133,4 +133,35 @@ test('the colour and the place of a star are kept for the undo and not shown', a
   Object.assign(world.rows.get('neighbour'), { starred: 1, starTint: 4, pinRank: 1 });
   await change('unstar');
   assert.deepEqual(said(view.list('lead'))[0].slice(1), [['Starred: yes'], ['Starred: no']]);
+});
+
+test('what was done to a task, a schedule or folders is told in words, and what cannot be undone has no undo', () => {
+  const { world, view } = setup();
+  world.changes ??= require('../testing/manage-app').lazyChanges()();
+  const base = { sessionId: 'lead', projectId: null, targetType: 'schedule', targetId: 's', targetProjectId: 'shop', before: {}, after: { name: 'Digest' } };
+  const add = more => world.changes.record({ ...base, tool: 't', ...more });
+  add({ op: 'disable_schedule', before: { enabled: true }, after: { name: 'Digest', enabled: false } });
+  add({ op: 'start_task', targetType: 'task', targetId: 'dev', after: { name: 'dev' }, confirmed: false });
+  add({ op: 'create_project', targetType: 'project', targetId: 'shop', after: { folders: ['/a', '/b'] }, confirmed: true });
+  add({ op: 'attach_folder', targetType: 'project', targetId: 'shop', after: { folders: ['/c'] }, confirmed: true });
+  const rows = view.list('lead');
+  assert.deepEqual(rows.map(row => [row.what, row.canUndo]), [
+    ['Attached folders to Shop', false], ['Created the project Shop', false], ['Started the task “dev”', false], ['Turned off the scheduled task “Digest”', true],
+  ]);
+  assert.deepEqual([rows[0].after, rows[3].before], [['Folders: /c'], ['On: yes']]);
+});
+
+test('a task turned off is turned on again by the user only', async () => {
+  const { world, view, refused, use } = setup();
+  world.handlers['update-schedule'] = (id, patch) => { Object.assign(world.schedules[0], patch); return { ok: true }; };
+  world.schedules = [{ id: 's', name: 'Digest', prompt: 'x', projectId: 'app', trackId: null, every: 'hour', enabled: true, sessionConfig: {} }];
+  const { changeId } = await use('update_schedules', { op: 'disable', id: 's' });
+  assert.equal(await refused('undo_change', {}), 'Turning a scheduled task on needs the user: use update_schedules with "enable".');
+  world.handlers['update-schedule'] = () => ({ error: 'Not saved.' });
+  assert.deepEqual(await view.undo('lead', changeId), { ok: false, error: 'Not saved.' });
+  world.schedules[0].enabled = true;
+  assert.deepEqual(await view.undo('lead', changeId), { ok: false, error: 'It was changed since, so it is left as it is.' });
+  world.schedules[0].enabled = false;
+  world.handlers['update-schedule'] = () => ({ ok: true });
+  assert.deepEqual(await view.undo('lead', changeId), { ok: true });
 });

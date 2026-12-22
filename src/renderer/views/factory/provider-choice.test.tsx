@@ -46,9 +46,12 @@ describe('the providers a stage may be set to', () => {
     expect(reasons('spec', consentedSettings(), statusOf({ opencode: { available: false, version: null } })).opencode).toMatch(/not installed/);
   });
 
-  test('the build never offers OpenCode, however ready it is', () => {
-    expect(reasons('build').opencode).toBe('The OpenCode builder is not ready yet');
-    expect(reasons('build').codex).toBeUndefined();
+  test('the build may be set to OpenCode, with a note on free models and the shell; no other stage has one', () => {
+    expect(reasons('build')).toEqual({ claude: undefined, codex: undefined, opencode: undefined });
+    const notes = (stage: Parameters<typeof providerChoices>[0], settings = consentedSettings()) => providerChoices(stage, settings, statusOf()).map(choice => choice.note);
+    expect(notes('build')).toEqual([undefined, undefined, expect.stringMatching(/A free model does not reach the end of a job.*outside the worktree/)]);
+    expect(notes('build', settingsOf({ opencodeOffered: true }))[2]).toBeDefined();
+    expect(notes('spec')).toEqual([undefined, undefined, undefined]);
   });
 });
 

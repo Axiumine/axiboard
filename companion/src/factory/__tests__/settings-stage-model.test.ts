@@ -54,6 +54,12 @@ describe('stageRows', () => {
     expect(build?.choices.map((choice) => choice.key)).toEqual(['claude', 'codex', 'opencode']);
   });
 
+  it('says, where the builder is set to OpenCode, that a free model does not reach the end of a job', () => {
+    expect(rows(draft({ providers: { build: 'opencode' } }))[2]?.note).toMatch(/A free model does not reach the end of a job/);
+    expect(rows(draft({ providers: { spec: 'opencode' } }))[1]?.note).toBeUndefined();
+    expect(rows(draft())[2]?.note).toBeUndefined();
+  });
+
   it('offers no OpenCode until the project offers it', () => {
     expect(rows(draft(), settings({ opencodeOffered: false }))[0]?.choices.map((choice) => choice.key)).toEqual(['claude', 'codex']);
   });

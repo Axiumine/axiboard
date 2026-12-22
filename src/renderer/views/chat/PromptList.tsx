@@ -26,6 +26,13 @@ const MOVES: Readonly<Partial<Record<string, (at: number, count: number) => numb
   End: (_at, count) => count - 1,
 };
 
+/** Whether this Tab takes the focus past the first or the last button of the panel. */
+function tabsOut(event: KeyboardEvent<HTMLDivElement>): boolean {
+  const stops = [...event.currentTarget.querySelectorAll('button:not(:disabled)')];
+  const at = stops.findIndex((stop) => stop === event.target);
+  return event.shiftKey ? at < 1 : at === stops.length - 1;
+}
+
 /** The focus starts on the newest request, and comes back to it when what had it is gone (the Load buttons). */
 function useListFocus(loadingEarlier: boolean) {
   const list = useRef<HTMLDivElement>(null);
@@ -46,6 +53,11 @@ export function PromptList({ anchor, prompts, earlier, loadingEarlier, onLoadEar
     anchor.focus({ preventScroll: true });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    // Tab out of the panel closes it; the focus goes on from its button.
+    if (event.key === 'Tab') {
+      if (tabsOut(event)) leave();
+      return;
+    }
     const move = MOVES[event.key];
     if (event.key !== 'Escape' && !move) return;
     event.preventDefault();

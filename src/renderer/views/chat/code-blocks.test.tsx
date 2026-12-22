@@ -78,6 +78,13 @@ describe('a code block of the Chat', () => {
     expect(container.querySelector('b, i')).toBeNull();
   });
 
+  test('a bare address with a placeholder in it keeps its brackets in the link', () => {
+    const container = drawn('GET http://localhost:3000/users/<id> now');
+    const link = must(container.querySelector('a'));
+    expect(link.getAttribute('href')).toBe('http://localhost:3000/users/%3Cid%3E');
+    expect(link.textContent).toBe('http://localhost:3000/users/<id>');
+  });
+
   test('a place for Copy with no block around it gets none', () => {
     bindPageVendors(() => ({ marked: { parse: () => '<span class="chat-code-copy"></span><p>text</p>' } }));
     drawn('anything');
@@ -88,6 +95,30 @@ describe('a code block of the Chat', () => {
     drawn(fence('js', 'let a;\n'.repeat(5000)));
     expect(highlight).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Copy code' })).toBeTruthy();
+  });
+
+  test('a language still to be loaded is coloured once it is, and stays plain when it cannot be', async () => {
+    const container = drawn(fence('ruby', 'def a; end'));
+    expect(container.querySelector('pre span')).toBeNull();
+    await vi.waitFor(() => expect(code(container).querySelector('span')).not.toBeNull());
+    await copy();
+    expect(writeClipboard).toHaveBeenCalledWith('def a; end');
+    cleanup();
+
+    highlight.mockImplementation((_code, _file, waits) => { waits?.(Promise.resolve(false)); return null; });
+    drawn(fence('ruby', 'def b; end'));
+    await act(() => Promise.resolve());
+    expect(highlight).toHaveBeenCalledTimes(3);
+    highlight.mockImplementation(highlightCodeLines);
+  });
+
+  test('a message gone before its language loaded is not drawn again', async () => {
+    let loaded: (coloured: boolean) => void = () => {};
+    highlight.mockImplementationOnce((_code, _file, waits) => { waits?.(new Promise((done) => { loaded = done; })); return null; });
+    const view = render(<CodeColoursContext.Provider value><ChatMarkdown text={fence('ruby', 'a')} sessionId="s1" /></CodeColoursContext.Provider>);
+    view.unmount();
+    await act(() => { loaded(true); return Promise.resolve(); });
+    expect(highlight).toHaveBeenCalledTimes(1);
   });
 
   test('with Syntax highlighting off the code is plain and nothing is parsed; the head and Copy stay', () => {

@@ -179,8 +179,10 @@ describe('highlightCodeLines', () => {
   });
 
   test('a language of an add-on stays plain until it is loaded, which the first ask does', async () => {
-    expect(languages.highlightCodeLines('fun main() = 1', 'a.kt')).toBeNull();
-    await vi.waitFor(() => expect(addons.loadedAddon('languages')).not.toBeNull());
+    const loads: Promise<boolean>[] = [];
+    expect(languages.highlightCodeLines('fun main() = 1', 'a.kt', (load) => loads.push(load))).toBeNull();
+    await expect(Promise.all(loads)).resolves.toEqual([true]);
+    expect(addons.loadedAddon('languages')).not.toBeNull();
     expect(languages.highlightCodeLines('fun main() = 1', 'a.kt')?.[0]).toContain('<span');
   });
 
@@ -188,9 +190,11 @@ describe('highlightCodeLines', () => {
     const said = vi.spyOn(console, 'error').mockImplementation(() => {});
     const page = globalThis.document;
     vi.stubGlobal('document', undefined);
-    expect(languages.highlightCodeLines('<?php echo 1;', 'a.php')).toBeNull();
+    const loads: Promise<boolean>[] = [];
+    expect(languages.highlightCodeLines('<?php echo 1;', 'a.php', (load) => loads.push(load))).toBeNull();
     vi.stubGlobal('document', page);
-    await vi.waitFor(() => expect(said).toHaveBeenCalled());
+    await expect(Promise.all(loads)).resolves.toEqual([false]);
+    expect(said).toHaveBeenCalled();
     said.mockRestore();
     vi.unstubAllGlobals();
   });

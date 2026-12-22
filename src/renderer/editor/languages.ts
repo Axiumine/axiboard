@@ -178,15 +178,18 @@ const escapeCode = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '
  * `code` as HTML, one string per line, in the editor's colours for a file
  * named `filename`; null when the language is not one Axiboard highlights
  * (or the text is too long to parse here). `code` may be a piece of a file.
+ * A language whose add-on is not loaded yet is null too: `waits` then gets the
+ * load, true once the same call would colour.
  */
-function highlightCodeLines(code: unknown, filename?: string | null): string[] | null {
+function highlightCodeLines(code: unknown, filename?: string | null, waits?: (load: Promise<boolean>) => void): string[] | null {
   const entry = languageEntry(filename);
   const text = String(code ?? '');
   if (!entry || text.length > MAX_HIGHLIGHT) return null;
   // A language of an add-on not loaded yet has no parser: plain this time, loaded for the next.
   const { addon } = entry.support;
   if (addon && !loadedAddon(addon)) {
-    void loadAddon(addon).catch((err: unknown) => console.error(err));
+    const load = loadAddon(addon).then(() => true, (err: unknown) => { console.error(err); return false; });
+    waits?.(load);
     return null;
   }
   const support = highlightSupports.get(entry.name) ?? madeBy(entry.support);

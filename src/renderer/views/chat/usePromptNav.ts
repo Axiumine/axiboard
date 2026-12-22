@@ -3,17 +3,20 @@
 // Going from one of the user's requests to another: to one of the list, or to
 // the one before or after what is in view. Before the oldest one read, earlier
 // messages are loaded until one comes in.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { earlierChoices } from '../../../../shared/src/earlier-messages';
 import { useKeyBinding } from '../../app/keymap/react';
 import { commandOf, DIALOGS } from '../../app/shortcuts/bindings';
+import { nodeOf } from '../../ui/event-target';
 import { promptSteps } from './prompt-steps';
 import type { Prompt } from './prompts';
 import type { ChatScroll } from './useChatScroll';
 
 /** The room left above a request gone to. */
 const MARGIN = 8;
+/** The keys that scroll the conversation. */
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
 export type PromptNavProps = {
   scroller: RefObject<HTMLDivElement | null>;
@@ -47,9 +50,32 @@ function useGoTo({ scroller, scroll }: PromptNavProps) {
 /** A Previous prompt that waits for earlier messages. */
 type Waiting = { first: string | undefined; earlier: number; moves: number };
 
+/** Calls `giveUp` when the user scrolls the conversation by hand while something waits. */
+function useScrolledByHand(waits: boolean, scroller: PromptNavProps['scroller'], giveUp: () => void): void {
+  useEffect(() => {
+    const el = scroller.current;
+    if (!waits || !el) return undefined;
+    const doc = el.ownerDocument;
+    // With the focus on nothing, the keys scroll what was clicked last: the body counts too.
+    const onKey = (event: KeyboardEvent): void => {
+      if (SCROLL_KEYS.has(event.key) && (event.target === doc.body || el.contains(nodeOf(event.target)))) giveUp();
+    };
+    el.addEventListener('wheel', giveUp, { passive: true });
+    el.addEventListener('pointerdown', giveUp);
+    doc.addEventListener('keydown', onKey);
+    return () => {
+      el.removeEventListener('wheel', giveUp);
+      el.removeEventListener('pointerdown', giveUp);
+      doc.removeEventListener('keydown', onKey);
+    };
+  }, [waits, scroller, giveUp]);
+}
+
 function useEarlierPrompt(prompts: Prompt[], props: PromptNavProps, goTo: (id: string) => void) {
   const { earlier, loadingEarlier, onLoadEarlier, scroll } = props;
   const [waiting, setWaiting] = useState<Waiting | null>(null);
+  const giveUp = useCallback(() => setWaiting(null), []);
+  useScrolledByHand(!!waiting, props.scroller, giveUp);
 
   /** Reads the most one call may; `first` is the oldest request there was. */
   const ask = (first: string | undefined): void => {

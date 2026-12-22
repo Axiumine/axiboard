@@ -10,6 +10,8 @@ import { pageMarked } from '../../app/page-vendors';
 const OPEN = '\uFDD0';
 const CLOSE = '\uFDD1';
 const marks = (text: string, open: string, close: string) => text.replaceAll(OPEN, open).replaceAll(CLOSE, close);
+/** The page's HTML with the marks as entities, those marked put in a link's address as the brackets' own codes. */
+const marksOut = (html: string) => marks(html.replaceAll(encodeURI(OPEN), '%3C').replaceAll(encodeURI(CLOSE), '%3E'), '&lt;', '&gt;');
 
 /** A code token keeps its tags as written: marked escapes code by itself. */
 function tagsBackInCode(token: { type: string; text?: string }): void {
@@ -28,7 +30,7 @@ export function renderJsonlText(text: string, codeAsWritten = false): string {
     // The escape misses some HTML (<img/src=…>, a line opening an HTML comment) and every
     // script URL ([x](javascript:…)): the result is sanitized as the Markdown preview is.
     const html: unknown = marked.parse(escaped, codeAsWritten ? { walkTokens: tagsBackInCode } : undefined);
-    return sanitizeMarkdownHtml(marks(String(html), '&lt;', '&gt;'));
+    return sanitizeMarkdownHtml(marksOut(String(html)));
   }
   // Fallback if marked isn't loaded
   let html = escapeHtml(text);

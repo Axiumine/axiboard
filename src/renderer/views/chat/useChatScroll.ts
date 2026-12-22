@@ -80,7 +80,8 @@ export function useChatScroll({ scroller, content, rows, loading, loadingEarlier
       toBottom(el);
     }
   }, [rows, loading, scroller, stick, toBottom]);
-  useEffect(() => { if (!loadingEarlier) anchor.current = null; }, [loadingEarlier]);
+  // A layout effect: it runs before the effects that ask for the next messages and take a new anchor.
+  useLayoutEffect(() => { if (!loadingEarlier) anchor.current = null; }, [loadingEarlier]);
 
   // Images loading and rows opening change the height of the messages, the bars above the box that of the view:
   // stay on the newest message meanwhile.
@@ -99,7 +100,13 @@ export function useChatScroll({ scroller, content, rows, loading, loadingEarlier
     if (el) anchor.current = { height: el.scrollHeight, top: el.scrollTop };
   }, [scroller]);
 
-  return { away, onScroll, hold, jump, leave, moves };
+  // Scrolled while earlier messages are on their way: what is in view now is what stays.
+  const scrolled = useCallback(() => {
+    if (anchor.current) hold();
+    onScroll();
+  }, [hold, onScroll]);
+
+  return { away, onScroll: scrolled, hold, jump, leave, moves };
 }
 
 export type ChatScroll = ReturnType<typeof useChatScroll>;

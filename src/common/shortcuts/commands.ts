@@ -97,10 +97,12 @@ export function firstKeys(id: CommandId, mac: boolean): string | null {
   return (mac ? command?.mac : command?.other) ?? null;
 }
 
-/** The keys a command has now. */
+/** The keys a command has now: the user's choice, else its first ones unless the user gave those to another command. */
 export function keysFor(id: CommandId, changes: ShortcutChanges, mac: boolean): string | null {
   const changed = changes[id];
-  return changed === undefined ? firstKeys(id, mac) : changed;
+  if (changed !== undefined) return changed;
+  const first = firstKeys(id, mac);
+  return first && Object.values(changes).includes(first) ? null : first;
 }
 
 /** Every combination in use, with its command. */

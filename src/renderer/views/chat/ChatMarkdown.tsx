@@ -5,7 +5,7 @@
 // by delegation on the one element: a file path opens in the editor, an
 // `axiboard-ui://<id>` link opens the generative UI, anything else the browser.
 // A code block has a head with its language and Copy (code-blocks.ts).
-import { createContext, memo, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { GENUI_ID_PATTERN } from '../../../../shared/src/chat/genui';
@@ -17,6 +17,7 @@ import { openGenUiDialog } from '../genui/genui-dialog';
 import { openFileRef } from './open-file';
 import { elementOf } from '../../ui/event-target';
 import { unescapeHtml, withCodeBlocks } from './code-blocks';
+import type { Waits } from './code-blocks';
 import { CopyButton } from './CopyButton';
 
 const UI_SCHEME = 'axiboard-ui://';
@@ -35,7 +36,7 @@ export function CodeColours({ children }: Readonly<{ children: ReactNode }>) {
  * a code block gets its head and colours. All only touch text the sanitizer
  * already cleaned, and add only fixed markup and escaped text.
  */
-export function chatHtml(text: string, colours = false): string {
+export function chatHtml(text: string, colours = false, waits?: Waits): string {
   const html = renderJsonlText(text, true);
   const marked = html
     .replace(/(<pre>\s*)?<code>([^<]*)<\/code>/g, (whole, pre: string | undefined, inner: string) => {
@@ -44,7 +45,7 @@ export function chatHtml(text: string, colours = false): string {
       return looksLikePath(path) ? `<code class="chat-path" data-path="${inner.trim()}">${inner}</code>` : whole;
     })
     .replace(new RegExp(`(?<![">/\\w:])${GENUI_ID_PATTERN}(?![A-Za-z0-9])`, 'g'), (whole) => `<a href="${whole}">${whole}</a>`);
-  return withCodeBlocks(marked, colours);
+  return withCodeBlocks(marked, colours, waits);
 }
 
 /** What a click on the rendered markdown does; `sessionId` is the session whose folder resolves a path. */
@@ -83,10 +84,26 @@ function copySlots(root: Element): CopySlot[] {
   return slots.length ? slots : NO_SLOTS;
 }
 
+/** The message's HTML, made again when a language its code waited for has loaded. */
+function useMarkup(text: string, colours: boolean) {
+  const [arrived, setArrived] = useState(0);
+  // The same object until something changes: React writes innerHTML again for a new one, which would drop a selection.
+  const made = useMemo(() => {
+    const loads: Promise<boolean>[] = [];
+    return { markup: { __html: chatHtml(text, colours, (load) => loads.push(load)) }, loads, round: arrived };
+  }, [text, colours, arrived]);
+  useEffect(() => {
+    if (!made.loads.length) return undefined;
+    let drawn = true;
+    void Promise.all(made.loads).then((loaded) => { if (drawn && loaded.includes(true)) setArrived(made.round + 1); });
+    return () => { drawn = false; };
+  }, [made]);
+  return made.markup;
+}
+
 export const ChatMarkdown = memo(function ChatMarkdown({ text, sessionId, small = false }: { text: string; sessionId: string | null; small?: boolean }) {
   const colours = useContext(CodeColoursContext);
-  // The same object until the text changes: React writes innerHTML again for a new one, which would drop a selection.
-  const markup = useMemo(() => ({ __html: chatHtml(text, colours) }), [text, colours]);
+  const markup = useMarkup(text, colours);
   const root = useRef<HTMLDivElement>(null);
   const [slots, setSlots] = useState(NO_SLOTS);
   useLayoutEffect(() => { setSlots(copySlots(present(root.current, 'the message'))); }, [markup]);

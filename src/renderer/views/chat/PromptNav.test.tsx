@@ -59,14 +59,15 @@ const ITEMS = [user('u1', 'first'), assistant('a1'), user('u2', 'second\n  reque
 type Page = { items: ChatItem[]; earlier: number };
 
 /** The view over a transcript that loads its pages as useChatTranscript does: loading first, then the page. */
-function Harness({ pages, asked, fail = false }: Readonly<{ pages: Page[]; asked: number[]; fail?: boolean }>) {
+function Harness({ pages, asked, fail = false, gate = () => Promise.resolve() }:
+  Readonly<{ pages: Page[]; asked: number[]; fail?: boolean; gate?: () => Promise<void> }>) {
   const [at, setAt] = useState(0);
   const [loading, setLoading] = useState(false);
   const page = must(pages[at]);
   const load = (count: number): void => {
     asked.push(count);
     setLoading(true);
-    void Promise.resolve().then(() => {
+    void gate().then(() => {
       if (!fail) setAt((n) => n + 1);
       setLoading(false);
     });
@@ -205,6 +206,69 @@ describe('Previous and Next prompt', () => {
   });
 });
 
+/** A chat whose earlier messages come in when the test says so. */
+async function mountHeld(pages: Page[]) {
+  const waiting: (() => void)[] = [];
+  render(<Harness pages={pages} asked={[]} gate={() => new Promise<void>((done) => { waiting.push(done); })} />);
+  await settle();
+  const release = () => settle(() => { must(waiting.shift())(); });
+  return { release };
+}
+
+const OLDEST = [assistant('a0'), user('u3', 'third')];
+
+describe('while earlier messages are on their way', () => {
+  test('what is in view stays in place through one load after another', async () => {
+    const { release } = await mountHeld([
+      { items: OLDEST, earlier: 300 },
+      { items: [assistant('b0'), ...OLDEST], earlier: 200 },
+      { items: [assistant('c0'), assistant('b0'), ...OLDEST], earlier: 0 },
+    ]);
+    const state = lay(0);
+    await press(/Previous prompt/);
+    state.height = 2000;
+    await release();
+    expect(state.scrollTop).toBe(1000);
+    state.height = 3000;
+    await release();
+    expect(state.scrollTop).toBe(2000);
+  });
+
+  const byHand: [string, () => void][] = [
+    ['the wheel', () => fireEvent.wheel(scroller())],
+    ['the scroll bar', () => fireEvent.pointerDown(scroller())],
+    ['a key in the chat', () => fireEvent.keyDown(scroller(), { key: 'PageUp' })],
+    ['a key with the focus on nothing', () => fireEvent.keyDown(document.body, { key: 'ArrowUp' })],
+  ];
+  test.each(byHand)('scrolled with %s, Previous prompt gives way', async (_how, scrollIt) => {
+    const { release } = await mountHeld([{ items: OLDEST, earlier: 20 }, { items: ITEMS, earlier: 0 }]);
+    const state = lay(0);
+    await press(/Previous prompt/);
+    await settle(() => {
+      scrollIt();
+      state.scrollTop = 700;
+      fireEvent.scroll(scroller());
+    });
+    state.height = 2000;
+    await release();
+    expect(state.scrollTop).toBe(1700);
+  });
+
+  test('a key that does not scroll the chat leaves it waiting', async () => {
+    const { release } = await mountHeld([{ items: OLDEST, earlier: 20 }, { items: ITEMS, earlier: 0 }]);
+    const state = lay(0);
+    const box = document.body.appendChild(document.createElement('textarea'));
+    await press(/Previous prompt/);
+    await settle(() => {
+      fireEvent.keyDown(box, { key: 'ArrowUp' });
+      fireEvent.keyDown(document.body, { key: 'a' });
+    });
+    await release();
+    expect(state.scrollTop).toBe(292);
+    box.remove();
+  });
+});
+
 describe('the shortcuts', () => {
   test('step while the chat is on screen, not on a repeat or under a dialog', async () => {
     await mount();
@@ -277,6 +341,28 @@ describe('the Prompts list', () => {
     await act(() => new Promise<void>((done) => { setTimeout(done, 0); }));
     fireEvent.mouseDown(document.body);
     expect(rows()).toEqual([]);
+  });
+
+  test('closes when Tab takes the focus out of it, not while it moves inside', async () => {
+    await mount([{ items: ITEMS, earlier: 7 }]);
+    lay(0);
+    const button = () => screen.getByRole('button', { name: 'Prompts' });
+    const tab = (shiftKey = false) => fireEvent.keyDown(must(document.activeElement), { key: 'Tab', shiftKey });
+    await press('Prompts');
+    fireEvent.keyDown(must(document.activeElement), { key: 'Home' });
+    tab();
+    tab(true);
+    expect(rows()).toHaveLength(3);
+    fireEvent.keyDown(must(document.activeElement), { key: 'End' });
+    // Not prevented: the browser goes on from the button.
+    expect(tab()).toBe(true);
+    expect(rows()).toEqual([]);
+    expect(document.activeElement).toBe(button());
+    await press('Prompts');
+    must(document.querySelector<HTMLElement>('.chat-prompts-missing button')).focus();
+    tab(true);
+    expect(rows()).toEqual([]);
+    expect(document.activeElement).toBe(button());
   });
 
   test('says when older requests are missing and loads them', async () => {

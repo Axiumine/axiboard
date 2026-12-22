@@ -27,21 +27,24 @@ export function codeFileName(language: string): string {
 export const unescapeHtml = (text: string) => text
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, '\u00a0').replace(/&amp;/g, '&');
 
-/** The block's code in colour; as it is when it has a link, is too long or its language is not known. */
-function coloured(body: string, language: string): string {
+/** What hears of a language still being loaded: the load, true once it colours. */
+export type Waits = (load: Promise<boolean>) => void;
+
+/** The block's code in colour; as it is when it has a link, is too long or its language is not known (yet). */
+function coloured(body: string, language: string, waits: Waits | undefined): string {
   if (!language || body.includes('<') || body.length > MAX_COLOURED) return body;
-  return pageEditor()?.cmHighlightLines?.(unescapeHtml(body), codeFileName(language))?.join('\n') ?? body;
+  return pageEditor()?.cmHighlightLines?.(unescapeHtml(body), codeFileName(language), waits)?.join('\n') ?? body;
 }
 
 // A block as marked writes it: text, and the generative UI links chatHtml made.
 const BLOCK = /<pre><code( class="[^"]*"|)>([\s\S]*?)<\/code><\/pre>/g;
 
 /** `html` with a head on each code block, and its code in colour when `colours` is on. */
-export function withCodeBlocks(html: string, colours: boolean): string {
+export function withCodeBlocks(html: string, colours: boolean, waits?: Waits): string {
   return html.replace(BLOCK, (_whole, attribute: string, body: string) => {
     // Only the characters of a language's name: it is written as text in the head.
     const language = /["\s]language-([\w+#.-]+)["\s]/.exec(attribute)?.[1] ?? '';
     const head = `<div class="chat-code-head"><span class="chat-code-lang">${language || 'code'}</span><span class="chat-code-copy"></span></div>`;
-    return `<div class="chat-code">${head}<pre><code${attribute}>${colours ? coloured(body, language) : body}</code></pre></div>`;
+    return `<div class="chat-code">${head}<pre><code${attribute}>${colours ? coloured(body, language, waits) : body}</code></pre></div>`;
   });
 }

@@ -54,6 +54,14 @@ test('the user\'s keys come before the first ones, none included', () => {
   expect(bindings.has('Cmd+KeyN')).toBe(false);
 });
 
+test('keys the user gave to another command before they were a default stay with that command', () => {
+  // previous-prompt comes after it in the list, and starts on these keys.
+  const changes = { 'new-claude-session': 'Cmd+Shift+Comma' };
+  expect(keysFor('previous-prompt', changes, true)).toBeNull();
+  expect(holderOf('Cmd+Shift+Comma', changes, true)).toBe('new-claude-session');
+  expect(keysFor('next-prompt', changes, true)).toBe('Cmd+Shift+Period');
+});
+
 test('saved changes are read as they should be: known commands, real keys', () => {
   expect(readChanges({ new: null, fork: 'Cmd+KeyT', gone: 'Cmd+KeyY', stop: 'nonsense', rename: 4 })).toEqual({ new: null, fork: 'Cmd+KeyT' });
   for (const value of [null, undefined, 'x', [], 3]) expect(readChanges(value)).toEqual({});

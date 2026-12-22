@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A session started in a worktree no longer gets the other attached checkouts of the same repository (such as its main checkout) as extra directories.
 - Worktrees tab: removing or moving a worktree also updates the other projects that had it attached, or started sessions inside it.
 - Worktrees tab: after an action the worktrees are read once, not twice.
 - Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.

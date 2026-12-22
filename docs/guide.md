@@ -353,7 +353,7 @@ Projects made with Axiboard 1.5 or earlier kept the plan in `plan.md`, `plan-tra
 
 ### Where sessions start
 
-Sessions start in the project folder by default. A project or a track can choose an attached folder instead. Wherever a project session starts, Axiboard passes the project folder and every attached folder to the CLI as extra directories, so the agent can read and edit all of them.
+Sessions start in the project folder by default. A project or a track can choose an attached folder instead. Wherever a project session starts, Axiboard passes the project folder and every attached folder to the CLI as extra directories, so the agent can read and edit all of them. A session that starts in a linked git worktree is not given the other attached checkouts of the same repository: it has its own copy of those files.
 
 The CLIs handle this differently:
 

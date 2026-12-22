@@ -181,3 +181,11 @@ test('the hint of the code graph says that only the stages on Claude Code use it
   expect(screen.getByText(/the stages of each job that run on Claude Code a graph of the code/)).toBeInTheDocument();
   expect(screen.getByText(/Stages on another provider do not use it/)).toBeInTheDocument();
 });
+
+test('the review diff leaves lock files out unless the folder says no, and the box changes it', () => {
+  const { onChange } = setup({}, found());
+  const box = screen.getByLabelText<HTMLInputElement>('Leave lock files out of the review diff');
+  expect(box.checked).toBe(true);
+  fireEvent.click(box);
+  expect(onChange).toHaveBeenCalledWith({ leaveLockFilesOut: false });
+});

@@ -6,13 +6,13 @@ import type { ReviewOutput } from '../../common/factory/outputs';
 import { reviewFile } from '../../common/factory/stage-files';
 import type { FactoryJob, ModelAlias, ReviewerRole, StageOutcome } from '../../common/factory/types';
 import { stageProvider } from './agent-run';
-import { changeLine } from './change-list';
+import { listChanges } from './change-list';
 import { diffWasCut } from './diff-cut';
 import type { StageRunInfo } from './engine-types';
 import { reviewPrompt } from './prompts';
 import { REVIEW_SCHEMA } from './schemas';
 import { latestFeedback } from './stage-build';
-import { JUDGE_TIMEOUT_MS, costOf, promptContext, providerOf, runStage, worktreeOf } from './stage-run';
+import { JUDGE_TIMEOUT_MS, costOf, folderSettings, promptContext, providerOf, runStage, worktreeOf } from './stage-run';
 import type { RunHook, StageDeps } from './stage-run';
 
 /** The diff the reviewers read is cut here. */
@@ -96,13 +96,23 @@ function killGroup(): { add: (kill: () => void) => void; killAll: () => void } {
   };
 }
 
-/** The review of the round: the diff of the branch against its base, then the reviewers side by side. */
-async function runReview(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<ReviewResult> {
+/**
+ * Writes diff.patch of the round: every changed file, then the diff, without the content of secrets and (unless the folder
+ * says otherwise) of lock files. Says, for a diff that was cut, what the reviewers are told: the same list.
+ */
+async function writePatch(deps: StageDeps, job: FactoryJob): Promise<{ cutFiles?: string[] }> {
   const worktree = worktreeOf(job);
   const base = await deps.baseRef(job);
-  const diff = await deps.gitOps.diff(worktree, base, DIFF_CAP_BYTES);
-  deps.files.write(job.projectId, job.id, `round-${job.round}/diff.patch`, diff);
-  const cut = diffWasCut(diff) ? { cutFiles: (await deps.gitOps.changes(worktree, base)).map(changeLine) } : {};
+  const lockFiles = folderSettings(deps.settings(job.projectId), job).leaveLockFilesOut !== false;
+  const { lines, without, head } = listChanges(await deps.gitOps.changes(worktree, base), lockFiles);
+  const diff = await deps.gitOps.diff(worktree, base, { maxBytes: DIFF_CAP_BYTES, without });
+  deps.files.write(job.projectId, job.id, `round-${job.round}/diff.patch`, `${head}${diff}`);
+  return diffWasCut(diff) ? { cutFiles: lines } : {};
+}
+
+/** The review of the round: the diff of the branch against its base, then the reviewers side by side. */
+async function runReview(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<ReviewResult> {
+  const cut = await writePatch(deps, job);
   const group = killGroup();
   hook.onKill?.(group.killAll);
   const settled = await Promise.allSettled(routed(job).map((reviewer) => reviewOne(deps, job, reviewer, { ...cut, hook: { onKill: group.add } })));

@@ -113,6 +113,12 @@ export function FolderSection({ projectId, folder, draft, view, onChange }: Read
           <span>{SWITCH_TEXT.worktreeGraph}</span>
         </label>
       </Field>
+      <Field label={FIELD_TEXT.review.label} hint={FIELD_TEXT.review.hint}>
+        <label className="fx-check-field">
+          <input type="checkbox" checked={draft.leaveLockFilesOut !== false} onChange={event => onChange({ leaveLockFilesOut: event.target.checked })} />
+          <span>{SWITCH_TEXT.leaveLockFilesOut}</span>
+        </label>
+      </Field>
       <Check projectId={projectId} folder={folder} />
     </section>
   );

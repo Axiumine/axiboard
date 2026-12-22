@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a branch changed that a person must look at: files under the folder's
 // protected paths, and the rules every job escalates on whatever the approver says.
+import { isSecretName } from './secret-files';
 
 /**
  * A line of `git diff --name-status`: the status letter(s) and the path (the new one for a rename or a copy, which
@@ -103,6 +104,25 @@ const byGlobs =
   (path: string): boolean =>
     globs.some((glob) => matchesGlob(path, glob));
 
+/** The lock files of the ecosystems the factory knows: a change to one is a change of the dependencies. */
+const LOCK_FILES: readonly string[] = [
+  'package-lock.json',
+  'npm-shrinkwrap.json',
+  'yarn.lock',
+  'pnpm-lock.yaml',
+  'bun.lock',
+  'bun.lockb',
+  'Cargo.lock',
+  'go.sum',
+  'poetry.lock',
+  'Gemfile.lock',
+  'composer.lock',
+];
+
+const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
+const isLockFile = (path: string): boolean => LOCK_FILES.includes(nameOf(path));
+const isSecretPath = (path: string): boolean => isSecretName(nameOf(path));
+
 const SENSITIVE_WORDS: ReadonlySet<string> = new Set([
   'auth',
   'login',
@@ -144,17 +164,7 @@ const RULES: readonly Rule[] = [
     reason: 'Dependencies changed.',
     flag: 'dependencies',
     matches: byGlobs(
-      '**/package-lock.json',
-      '**/npm-shrinkwrap.json',
-      '**/yarn.lock',
-      '**/pnpm-lock.yaml',
-      '**/bun.lock',
-      '**/bun.lockb',
-      '**/Cargo.lock',
-      '**/go.sum',
-      '**/poetry.lock',
-      '**/Gemfile.lock',
-      '**/composer.lock',
+      ...LOCK_FILES.map((name) => `**/${name}`),
       // The manifests of the other ecosystems: a library does not commit its lock file, and Maven and Gradle have none.
       '**/requirements*.txt',
       '**/Pipfile',
@@ -227,6 +237,8 @@ const RULES: readonly Rule[] = [
       'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).',
     matches: isSensitive,
   },
+  // The reviewers do not get the content of these (change-list.ts), so a person looks.
+  { reason: 'A file that may hold secrets changed (.env, keys, certificates, credentials).', matches: isSecretPath },
 ];
 
 /** The reasons a job must go to a person whatever the approver says, each once, in a fixed order. */
@@ -239,4 +251,4 @@ function mandatoryEscalations(changes: readonly Change[], pkg: Facts): string[] 
   ).map((rule) => rule.reason);
 }
 
-export { matchesGlob, protectedChanges, mandatoryEscalations };
+export { matchesGlob, protectedChanges, mandatoryEscalations, pathsOf, isLockFile, isSecretPath };

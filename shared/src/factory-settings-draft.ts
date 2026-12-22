@@ -13,6 +13,7 @@ interface FolderDraft {
   baseBranch: string;
   commitStyle: FolderSettings['commitStyle'];
   worktreeGraph: boolean;
+  leaveLockFilesOut?: boolean;
   /** One glob a line. */
   protectedPaths: string;
 }

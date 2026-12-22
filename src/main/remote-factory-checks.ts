@@ -88,6 +88,7 @@ const isFolderSettings: Check = fields({
   protectedPaths: arrayOf(isText(ACTION_LIMITS.key), MAX_LIST),
   commitStyle: oneOf('conventional', 'free'),
   worktreeGraph: isBool,
+  leaveLockFilesOut: isBool,
 });
 
 /** The folders of the settings: absolute paths of the computer (the engine drops any other), each with its settings. */

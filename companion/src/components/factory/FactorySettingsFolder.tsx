@@ -77,8 +77,18 @@ export function FactorySettingsFolder({ projectId, folder, draft, view, onChange
       <FieldBlock label={FIELD_TEXT.worktreeGraph.label} hint={FIELD_TEXT.worktreeGraph.hint}>
         <SwitchRow label={SWITCH_TEXT.worktreeGraph} value={draft.worktreeGraph} onChange={(worktreeGraph) => onChange({ worktreeGraph })} />
       </FieldBlock>
+      {view?.reviewSwitches ? <Review draft={draft} onChange={onChange} /> : null}
       <Check projectId={projectId} folder={folder} />
     </View>
+  );
+}
+
+/** The switches of the review of a folder, which only a newer computer knows. */
+function Review({ draft, onChange }: { draft: FolderDraft; onChange: (patch: Partial<FolderDraft>) => void }) {
+  return (
+    <FieldBlock label={FIELD_TEXT.review.label} hint={FIELD_TEXT.review.hint}>
+      <SwitchRow label={SWITCH_TEXT.leaveLockFilesOut} value={draft.leaveLockFilesOut !== false} onChange={(leaveLockFilesOut) => onChange({ leaveLockFilesOut })} />
+    </FieldBlock>
   );
 }
 

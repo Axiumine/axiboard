@@ -40,7 +40,7 @@ test('a phone lists the work the factory could take, without the text stages rea
 test('a phone saves the settings of the form, and the engine answers with what it kept', async (t) => {
   const { api, calls } = setup(t);
   const patch = {
-    defaultFolder: '', folders: { '/home/me/repo': { checkCommand: 'npm test', setupCommand: '', baseBranch: 'main', protectedPaths: ['docs/**'], commitStyle: 'conventional', worktreeGraph: true } },
+    defaultFolder: '', folders: { '/home/me/repo': { checkCommand: 'npm test', setupCommand: '', baseBranch: 'main', protectedPaths: ['docs/**'], commitStyle: 'conventional', worktreeGraph: true, leaveLockFilesOut: false } },
     issueLabel: 'factory', trustedBots: ['sentry[bot]'], concurrency: 2, maxConcurrency: 8, resources: { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 }, gantt: false, maxRounds: 3, dailyJobs: 5,
     quotaPausePercent: 80, runWithoutQuota: false, hours: null, models: { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' },
     providers: { build: 'codex', review: 'claude' }, providerModels: { build: 'gpt-5.5' }, budgets: { judgeUsd: 2, buildUsd: 10 },
@@ -66,7 +66,7 @@ test('a phone saves no consent, no level of autonomy, no pause, and no value the
     { resources: { maxLoadPerCpu: 1 , extra: 1 } }, { resources: { maxLoadPerCpu: 'a' } }, { hours: { from: 9 } }, { hours: { from: 9, to: 'x' } }, { hours: 9 },
     { models: { intake: 'gpt' } }, { models: { other: 'opus' } }, { providers: { build: 'gemini' } }, { providers: { plan: 'claude' } }, { providerModels: { build: 5 } },
     { providerModels: { build: 'm'.repeat(201) } }, { budgets: { judgeUsd: 2, extra: 1 } }, { budgets: [] },
-    folder({ commitStyle: 'loose' }), folder({ worktreeGraph: 'yes' }), folder({ protectedPaths: 'docs' }), folder({ extra: 1 }), folder({ checkCommand: 5 }), folder({ checkCommand: 'x'.repeat(10001) }),
+    folder({ commitStyle: 'loose' }), folder({ worktreeGraph: 'yes' }), folder({ leaveLockFilesOut: 'yes' }), folder({ protectedPaths: 'docs' }), folder({ extra: 1 }), folder({ checkCommand: 5 }), folder({ checkCommand: 'x'.repeat(10001) }),
     { folders: [] }, { folders: { '': {} } }, { folders: Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`/f${i}`, {}])) }, { extra: 1 },
   ];
   for (const patch of bad) {

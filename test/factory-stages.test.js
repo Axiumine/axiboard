@@ -78,7 +78,7 @@ function setup({ answers = [], settings, diff = 'DIFF TEXT' } = {}) {
       if (next instanceof Error || typeof next === 'string') throw next;
       return next;
     },
-    gitOps: { diff: async (...args) => { diffs.push(args); return diff; } },
+    gitOps: { diff: async (...args) => { diffs.push(args); return diff; }, changes: async () => [] },
     settings: () => settings ?? defaultFactorySettings(),
     launchFor: async (projectId, cwd) => { launches.push([projectId, cwd]); return { launch: { shell: '/bin/zsh' }, env: { CLAUDE_CONFIG_DIR: '/cfg' } }; },
     baseRef: async (job) => `origin/${job.baseBranch}`,
@@ -343,8 +343,8 @@ test('the review writes the diff, runs every routed reviewer and writes a file f
   const { stages, files, specs, diffs, dir } = setup({ answers, settings });
   const job = makeJob({ stage: 'review', round: 2, reviewers: { code: 'sonnet', security: 'opus', ux: undefined } });
   const result = await stages.review(job);
-  assert.deepEqual(diffs, [['/trees/007', 'origin/main', 400 * 1024]]);
-  assert.equal(files.read('p1', '007-add-filter', 'round-2/diff.patch'), 'DIFF TEXT');
+  assert.deepEqual(diffs, [['/trees/007', 'origin/main', { maxBytes: 400 * 1024, without: [] }]]);
+  assert.equal(files.read('p1', '007-add-filter', 'round-2/diff.patch'), 'Changed files:\n\nDIFF TEXT');
   assert.deepEqual(result.outcome, { stage: 'review', changes: ['security'] });
   assert.deepEqual(result.outputs, { code: REVIEW, security: CHANGES });
   assert.equal(result.costUsd, 1.5);
@@ -380,7 +380,7 @@ test('a review with no reviewer writes the diff and runs nothing', async () => {
   const result = await stages.review(makeJob({ reviewers: {} }));
   assert.deepEqual(result, { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0, runs: [] });
   assert.equal(specs.length, 0);
-  assert.equal(files.read('p1', '007-add-filter', 'round-1/diff.patch'), 'DIFF TEXT');
+  assert.equal(files.read('p1', '007-add-filter', 'round-1/diff.patch'), 'Changed files:\n\nDIFF TEXT');
 });
 
 test('the kill hook of a review kills every reviewer that has started', async () => {

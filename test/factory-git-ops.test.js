@@ -131,10 +131,10 @@ test('changes, diff and commitMessages of a branch', async () => {
     { status: 'R', path: 'renamed.txt', from: 'old name.txt' },
   ]);
 
-  const full = await ops.diff(repo, 'main', 1_000_000);
+  const full = await ops.diff(repo, 'main', { maxBytes: 1_000_000 });
   assert.match(full, /\+two/);
   assert.doesNotMatch(full, /diff cut/);
-  const cut = await ops.diff(repo, 'main', 50);
+  const cut = await ops.diff(repo, 'main', { maxBytes: 50 });
   assert.ok(cut.endsWith('\n[diff cut at 50 bytes]\n'));
   assert.ok(cut.length < full.length);
 
@@ -464,7 +464,7 @@ test('a moved submodule is seen whatever the configuration says about hiding sub
     sh(repo, 'commit', '-q', '-m', 'move the submodule');
     assert.deepEqual(await ops.submoduleChanges(repo, 'main'), ['vendor/lib'], hide);
     assert.deepEqual(await ops.changes(repo, 'main'), [{ status: 'M', path: 'vendor/lib' }], hide);
-    assert.match(await ops.diff(repo, 'main', 100_000), /Subproject commit/, hide);
+    assert.match(await ops.diff(repo, 'main', { maxBytes: 100_000 }), /Subproject commit/, hide);
   }
 });
 

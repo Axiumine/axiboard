@@ -174,9 +174,9 @@ test('mandatoryEscalations: camelCase and PascalCase names are split into words,
 
 test('mandatoryEscalations: the package manager and submodule configuration, at the root or below', () => {
   const reason = 'The package manager or submodule configuration changed (.npmrc, .yarnrc, .gitmodules).';
-  for (const path of ['.npmrc', 'companion/.npmrc', '.gitmodules', '.yarnrc.yml', 'web/.yarnrc', '.pnpmfile.cjs']) {
-    assert.deepEqual(reasons([path]), [reason], path);
-  }
+  for (const path of ['.gitmodules', '.yarnrc.yml', 'web/.yarnrc', '.pnpmfile.cjs']) assert.deepEqual(reasons([path]), [reason], path);
+  // An .npmrc can hold a token too.
+  for (const path of ['.npmrc', 'companion/.npmrc']) assert.deepEqual(reasons([path]), [reason, 'A file that may hold secrets changed (.env, keys, certificates, credentials).'], path);
   assert.deepEqual(reasons(['docs/npmrc.md']), []);
 });
 
@@ -244,4 +244,11 @@ test('the manifests of the other ecosystems the factory detects escalate as depe
     assert.deepEqual(reasons([file]), ['Dependencies changed.'], file);
   }
   for (const file of ['src/main.rs', 'main.go', 'app.py', 'docs/requirements.md']) assert.deepEqual(reasons([file]), [], file);
+});
+
+test('mandatoryEscalations: a file that may hold secrets, at either side of a rename; a template is not one', () => {
+  const secret = 'A file that may hold secrets changed (.env, keys, certificates, credentials).';
+  for (const path of ['.env', 'app/.env.local', 'certs/server.pem', 'keys/id_ed25519']) assert.deepEqual(reasons([path]), [secret], path);
+  assert.deepEqual(E.mandatoryEscalations([{ status: 'R', path: 'config.txt', from: 'prod.env' }], PKG), [secret]);
+  assert.deepEqual(reasons(['.env.example', 'docs/pem.md']), []);
 });

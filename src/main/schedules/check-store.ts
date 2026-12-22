@@ -3,13 +3,13 @@
 // The condition of a scheduled task and what its checks keep, in a table of their
 // own beside `schedules`. No projectId: a row goes with its schedule.
 import { fieldsOf } from '../../common/unknown-values';
-import { normalizeCondition } from './condition';
-import type { Condition } from './condition';
+import { normalizeCondition, parseState } from './condition';
+import type { Condition, State } from './condition';
 
 /** What is called on the open database. */
 interface CheckDatabase {
   exec(sql: string): unknown;
-  prepare(sql: string): { run(...values: string[]): unknown; get(...values: string[]): unknown };
+  prepare(sql: string): { run(...values: string[]): unknown; get(...values: string[]): unknown; all(...values: string[]): unknown[] };
 }
 
 // The triggers cover every way a row is deleted (a project's too) and every run,
@@ -45,6 +45,60 @@ function savedCheck(row: unknown): SavedCheck {
   };
 }
 
+/** What a check reads of a row. `version` changes when the condition, the state or the run it waits for does. */
+interface CheckRow {
+  condition: Condition;
+  /** The condition as it is saved. */
+  saved: string;
+  state: State | null;
+  /** The session whose work is not over yet. */
+  awaiting: string | null;
+  /** The automatic starts on `runDay`. */
+  runDay: string | null;
+  runCount: number;
+  version: string;
+}
+
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+
+function checkRow(row: unknown): CheckRow | null {
+  const { condition: saved, state, awaiting, runDay, runCount } = fieldsOf(row);
+  const condition = typeof saved === 'string' ? normalizeCondition(JSON.parse(saved)) : null;
+  if (typeof saved !== 'string' || !condition) return null;
+  return {
+    condition, saved, state: parseState(textOrNull(state)), awaiting: textOrNull(awaiting),
+    runDay: textOrNull(runDay), runCount: Number(runCount), version: JSON.stringify([saved, state, awaiting]),
+  };
+}
+
+/** The statements of the checks: the state, the run awaited, the last outcome and the count of the day. */
+function runStatements(database: CheckDatabase) {
+  const select = database.prepare('SELECT condition, state, awaiting, runDay, runCount FROM schedule_checks WHERE scheduleId = ?');
+  const awaited = database.prepare('SELECT scheduleId FROM schedule_checks WHERE awaiting = ?');
+  const wait = database.prepare('UPDATE schedule_checks SET awaiting = ? WHERE scheduleId = ?');
+  const release = database.prepare('UPDATE schedule_checks SET awaiting = NULL WHERE scheduleId = ? AND awaiting = ?');
+  const rekey = database.prepare('UPDATE schedule_checks SET awaiting = ? WHERE awaiting = ?');
+  const keep = database.prepare('UPDATE schedule_checks SET state = ? WHERE scheduleId = ?');
+  const retake = database.prepare('UPDATE schedule_checks SET state = ?, awaiting = NULL WHERE scheduleId = ? AND awaiting = ? AND condition = ?');
+  const note = database.prepare('UPDATE schedule_checks SET checkedAt = ?, checkedText = ? WHERE scheduleId = ?');
+  const count = database.prepare('UPDATE schedule_checks SET runCount = CASE WHEN runDay = ? THEN runCount + 1 ELSE 1 END, runDay = ? WHERE scheduleId = ?');
+  return {
+    row: (scheduleId: string): CheckRow | null => checkRow(select.get(scheduleId)),
+    /** The tasks that wait for this session. */
+    awaitedBy: (sessionId: string): string[] => awaited.all(sessionId).map(row => String(fieldsOf(row).scheduleId)),
+    wait: (scheduleId: string, sessionId: string): void => { wait.run(sessionId, scheduleId); },
+    release: (scheduleId: string, sessionId: string): void => { release.run(scheduleId, sessionId); },
+    rekey: (from: string, to: string): void => { rekey.run(to, from); },
+    keep: (scheduleId: string, state: State): void => { keep.run(JSON.stringify(state), scheduleId); },
+    /** The state at the end of a run, only while that run and its condition are still the ones read for. */
+    retake: (scheduleId: string, state: State, run: { awaiting: string; saved: string }): void => {
+      retake.run(JSON.stringify(state), scheduleId, run.awaiting, run.saved);
+    },
+    note: (scheduleId: string, at: string, text: string): void => { note.run(at, text, scheduleId); },
+    count: (scheduleId: string, day: string): void => { count.run(day, day, scheduleId); },
+  };
+}
+
 function createCheckStore(database: CheckDatabase) {
   database.exec(SCHEMA);
   const select = database.prepare('SELECT condition, checkedAt, checkedText FROM schedule_checks WHERE scheduleId = ?');
@@ -67,8 +121,8 @@ function createCheckStore(database: CheckDatabase) {
     return true;
   }
 
-  return { get, saveCondition };
+  return { get, saveCondition, ...runStatements(database) };
 }
 
 export { createCheckStore };
-export type { CheckDatabase };
+export type { CheckDatabase, CheckRow };

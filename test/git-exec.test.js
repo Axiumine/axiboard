@@ -70,6 +70,18 @@ test('a command that only reads and does not answer in time is killed, and the e
   assert.ok(await waitUntil(() => !alive(pid), { timeout: 5000, interval: 10 }), 'the process of the stalled git is gone');
 });
 
+test('a limit of its own ends any command, and its variables and input reach git', skipWindows, async () => {
+  fakeGit('exec sleep 30');
+  const { err } = await execute(['ls-remote', 'origin'], { limitMs: 50 });
+  assert.equal(err.code, exec.TIMEOUT_CODE);
+  fakeGit('echo "$EXTRA $GIT_TERMINAL_PROMPT"\ncat');
+  const given = await execute(['rev-list', '--stdin'], { env: { EXTRA: 'set' }, input: 'a\nb' });
+  assert.equal(given.stdout, 'set 0\na\nb');
+  fakeGit('exit 3');
+  const early = await execute(['rev-list', '--stdin'], { input: 'x'.repeat(1 << 20) });
+  assert.equal(early.err.code, 3);
+});
+
 test('a command that runs hooks, talks to a remote or copies a tree is not killed by the limit', skipWindows, async () => {
   fakeGit('sleep 0.3\necho done');
   for (const args of [['commit', '-m', 'x'], ['worktree', 'add', 'p'], ['push'], ['fetch'], ['merge', 'x'], ['clone', 'a', 'b']]) {

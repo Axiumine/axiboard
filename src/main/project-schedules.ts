@@ -82,6 +82,12 @@ let isHarnessId: SchedulesContext['isHarnessId'];
 let normalizeCli: SchedulesContext['normalizeCli'];
 let notifyRendererProjectsChanged: SchedulesContext['notify'];
 let checks: ReturnType<typeof createCheckStore> | null;
+let conditionSaved: (scheduleId: string) => void = () => {};
+
+/** Who hears of a new or changed condition: the watch, which takes its first look (schedules/watch.ts). */
+export function onConditionSaved(listener: (scheduleId: string) => void) {
+  conditionSaved = listener;
+}
 
 export function initSchedules(ctx: SchedulesContext) {
   ({ db, log, isDirectory, isHarnessId, normalizeCli, notify: notifyRendererProjectsChanged } = ctx);
@@ -230,7 +236,10 @@ export function createSchedule(spec?: ScheduleSpec | null) {
 /** Saves the condition a spec names, and drops it from a one-shot. True when that changed something. */
 function saveCondition(scheduleId: string, every: unknown, spec: ScheduleSpec): boolean {
   if (every !== 'once' && spec.condition === undefined) return false;
-  return !!checks?.saveCondition(scheduleId, every === 'once' ? null : normalizeCondition(spec.condition));
+  const condition = every === 'once' ? null : normalizeCondition(spec.condition);
+  if (!checks?.saveCondition(scheduleId, condition)) return false;
+  if (condition) conditionSaved(scheduleId);
+  return true;
 }
 
 /** Puts one part of a patch into `clean`, or answers why it cannot be saved. */

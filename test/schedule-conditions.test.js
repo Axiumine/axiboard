@@ -12,7 +12,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { setup } = require('../testing/projects-fixture');
 
 const projects = require(srcPaths.file('projects'));
-const { normalizeCondition } = require(srcPaths.file('schedules/condition'));
+const { normalizeCondition, parseState, freshHeads, newsOf, mergeState, dayOf } = require(srcPaths.file('schedules/condition'));
 const { createCheckStore } = require(srcPaths.file('schedules/check-store'));
 
 const NEW_COMMITS = { commits: true, checks: false, pulls: false, command: null };
@@ -41,6 +41,58 @@ test('a condition is any of its signals, and one with none is no condition', () 
   assert.deepEqual(normalizeCondition({ command: '  git log -1  ' }), { ...NEW_COMMITS, commits: false, command: 'git log -1' });
   for (const none of [null, undefined, 'commits', [], {}, { commits: 'yes' }, { command: '   ' }, { command: 3 }]) {
     assert.equal(normalizeCondition(none), null, JSON.stringify(none));
+  }
+});
+
+test('a saved state is read back by folder, and only what has the right shape', () => {
+  assert.equal(parseState(null), null);
+  assert.equal(parseState('[1]'), null);
+  const state = { '/r': { local: ['a', 3], remote: [], failing: ['b'], pulls: 0, pipelines: 'x', extra: 1 }, '': { command: 'hash' } };
+  assert.deepEqual(parseState(JSON.stringify(state)), { '/r': { local: ['a'], remote: [], failing: ['b'], pulls: 0 }, '': { command: 'hash' } });
+});
+
+test('a head is fresh when no saved one names it, on the sides read before only', () => {
+  assert.deepEqual(freshHeads({ local: ['a'], remote: ['b'] }, { local: ['b', 'c'], remote: ['a', 'c', 'd'] }), { fresh: ['c', 'd'], known: ['a', 'b'] });
+  assert.deepEqual(freshHeads({ local: [] }, { local: ['a'], remote: ['b'] }), { fresh: ['a'], known: [] });
+  assert.deepEqual(freshHeads({}, { local: ['a'], remote: ['b'] }), { fresh: [], known: [] });
+  assert.deepEqual(freshHeads({ local: ['a'], remote: [] }, {}), { fresh: [], known: ['a'] });
+});
+
+test('a missing key is taken without news; an empty one read is something to compare with', () => {
+  const read = { '/r': { failing: ['a'], pulls: 5, pipelines: 5 }, '': { command: 'h' } };
+  assert.deepEqual(newsOf({}, read, false), []);
+  assert.deepEqual(newsOf({ '/r': { failing: [], pulls: 0, pipelines: 0 }, '': { command: 'old' } }, read, false),
+    ['failed checks', 'updated pull requests', "the command's output changed"]);
+  assert.deepEqual(newsOf({ '/r': { pipelines: 0 } }, read, true), ['new commits', 'failed checks']);
+  assert.deepEqual(newsOf({ '/r': { failing: ['a'], pulls: 9, pipelines: 9 }, '': { command: 'h' } }, read, false), []);
+  assert.deepEqual(newsOf({ '/r': { failing: [], pulls: 0 }, '': { command: 'h' } }, { '/r': {} }, false), []);
+});
+
+test('what is read replaces what was saved, what is not stays, and a mark never goes down', () => {
+  const saved = { '/r': { local: ['a'], remote: ['b'], pulls: 9, pipelines: 2 }, '/gone': { local: ['z'] } };
+  assert.deepEqual(mergeState(saved, { '/r': { local: ['c'], pulls: 4, pipelines: 7 }, '': { command: 'h' } }),
+    { '/r': { local: ['c'], remote: ['b'], pulls: 9, pipelines: 7 }, '/gone': { local: ['z'] }, '': { command: 'h' } });
+  assert.deepEqual(mergeState(null, { '/r': { pulls: 1 } }), { '/r': { pulls: 1 } });
+});
+
+test('the day of the limit is the local one', () => {
+  assert.equal(dayOf(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
+});
+
+test('who listens hears of a new or changed condition, not of the same one or a removed one', () => {
+  const t = withConditions();
+  try {
+    const heard = [];
+    projects.onConditionSaved((id) => heard.push(id));
+    const task = t.make({ condition: { commits: true } });
+    projects.updateSchedule(task.id, { condition: { commits: true } });
+    projects.updateSchedule(task.id, { condition: { pulls: true } });
+    projects.updateSchedule(task.id, { condition: null });
+    t.make({});
+    assert.deepEqual(heard, [task.id, task.id]);
+  } finally {
+    projects.onConditionSaved(() => {});
+    t.cleanup();
   }
 });
 

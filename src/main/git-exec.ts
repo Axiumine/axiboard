@@ -106,10 +106,29 @@ interface ExecOptions {
   maxBuffer?: number;
   /** The time limit of a command that only reads, in ms; by default the one of its command. */
   readTimeoutMs?: number;
+  /** A time limit for the command whatever it does: for one that talks to a remote and may be killed. */
+  limitMs?: number;
+  /** Variables over the ones every git gets. */
+  env?: NodeJS.ProcessEnv;
+  /** What git reads on its standard input. */
+  input?: string;
+}
+
+/** Starts git with `args`, and gives it its input. */
+function startGit(args: string[], cwd: string | undefined, { maxBuffer = MAX_BUFFER, env, input }: ExecOptions, done: Done): cp.ChildProcess | undefined {
+  // A stand-in for execFile (a test's) may give no child.
+  // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
+  const child = cp.execFile('git', args, { cwd, maxBuffer, env: { ...gitEnv(), ...env } }, done) as cp.ChildProcess | undefined;
+  // A git that ends before it has read its input says why through `done`, not here.
+  if (input !== undefined) child?.stdin?.on('error', () => {});
+  // No git waits for what nobody will type: a hook that reads its input gets the end of it.
+  child?.stdin?.end(input);
+  return child;
 }
 
 /** Run git; `done` hears how it ended, once, and for a command that only reads, at the latest when the time limit is over. */
-export function execGit(args: string[], cwd: string | undefined, done: Done, { maxBuffer = MAX_BUFFER, readTimeoutMs }: ExecOptions = {}): void {
+export function execGit(args: string[], cwd: string | undefined, done: Done, options: ExecOptions = {}): void {
+  const { readTimeoutMs, limitMs } = options;
   const wait: { heard: boolean; timer: NodeJS.Timeout | undefined } = { heard: false, timer: undefined };
   const hear: Done = (err, stdout, stderr) => {
     if (wait.heard) return;
@@ -117,13 +136,9 @@ export function execGit(args: string[], cwd: string | undefined, done: Done, { m
     clearTimeout(wait.timer);
     done(err, stdout, stderr);
   };
-  // A stand-in for execFile (a test's) may give no child.
-  // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
-  const child = cp.execFile('git', args, { cwd, maxBuffer, env: gitEnv() }, hear) as cp.ChildProcess | undefined;
-  // No git waits for what nobody will type: a hook that reads its input gets the end of it.
-  child?.stdin?.end();
-  if (wait.heard || !readsLocally(args)) return;
-  const limit = readTimeoutMs ?? readLimitOf(args);
+  const child = startGit(args, cwd, options, hear);
+  if (wait.heard || (limitMs === undefined && !readsLocally(args))) return;
+  const limit = limitMs ?? readTimeoutMs ?? readLimitOf(args);
   wait.timer = setTimeout(() => {
     child?.kill();
     hear(timeoutError(args, limit), '', '');
@@ -139,7 +154,7 @@ function gitError(args: string[], err: cp.ExecFileException, stderr: string): Gi
   return error;
 }
 
-function run(args: string[], cwd?: string): Promise<string> {
+function run(args: string[], cwd?: string, options?: ExecOptions): Promise<string> {
   return new Promise((resolve, reject) => {
     execGit(args, cwd, (err, stdout, stderr) => {
       if (err) {
@@ -147,7 +162,7 @@ function run(args: string[], cwd?: string): Promise<string> {
         return;
       }
       resolve(stdout.trim());
-    });
+    }, options);
   });
 }
 

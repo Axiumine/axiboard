@@ -54,6 +54,8 @@ npm run typecheck
 npm run build:mac        # or build:win, build:linux; macOS builds are ad-hoc signed unless CSC_LINK holds a Developer ID (docs/guide.md, Code signing)
 ```
 
+A macOS or Linux build also compiles git-mq, the program of the merge queue, so it needs Rust ([rustup](https://rustup.rs)) and its target for each arch it builds, added once: `rustup target add x86_64-apple-darwin aarch64-apple-darwin` for `build:mac`, `rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl` for `build:linux`. `AXIBOARD_SKIP_GIT_MQ=1` builds without it. More in [docs/guide.md](docs/guide.md#building).
+
 The app keeps its data in `~/.axiboard` and its projects in `~/Axiboard`.
 
 Every build carries herdr-core (`scripts/after-pack-herdr.js`), which keeps sessions running when the app quits and lets a new version pick them up; a build that cannot fetch it stops rather than ship without it. The Windows build for Arm is the exception: herdr-core has none for it, so that app runs its sessions inside itself. Every build, Windows too, also carries the GitHub CLI (`scripts/after-pack-gh.js`) for the Git tab's Pull Requests and Actions views: a `gh` installed on the computer comes first, and the one in the app is used when there is none. A Mac build makes a dmg for Apple silicon (`-arm64`) and one for Intel (`-x64`): on an Apple silicon Mac install the arm64 one, as the Intel one runs under Rosetta, slower.

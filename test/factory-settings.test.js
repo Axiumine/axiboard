@@ -135,7 +135,7 @@ test('a complete valid value is kept as it is', () => {
     autopilotConsentAt: '2026-12-04T10:00:00.000Z',
     paused: true,
     defaultFolder: '/work/app',
-    folders: { '/work/app': { checkCommand: 'npm test', setupCommand: 'npm ci', baseBranch: 'develop', protectedPaths: ['a/**'], commitStyle: 'conventional', worktreeGraph: true, leaveLockFilesOut: false, askOnTestRemoval: false } },
+    folders: { '/work/app': { checkCommand: 'npm test', setupCommand: 'npm ci', baseBranch: 'develop', protectedPaths: ['a/**'], commitStyle: 'conventional', worktreeGraph: true, leaveLockFilesOut: false, askOnTestRemoval: false, screenshotCommand: 'npm run shots' } },
     issueLabel: 'bot',
     trustedBots: ['sentry[bot]'],
     concurrency: 2,
@@ -163,7 +163,7 @@ test('unknown keys are dropped at every level', () => {
     hours: { from: 1, to: 2, extra: 3 },
   });
   assert.equal('extra' in settings, false);
-  assert.deepEqual(Object.keys(settings.folders['/a']).sort(), ['askOnTestRemoval', 'baseBranch', 'checkCommand', 'commitStyle', 'leaveLockFilesOut', 'protectedPaths', 'setupCommand', 'worktreeGraph']);
+  assert.deepEqual(Object.keys(settings.folders['/a']).sort(), ['askOnTestRemoval', 'baseBranch', 'checkCommand', 'commitStyle', 'leaveLockFilesOut', 'protectedPaths', 'screenshotCommand', 'setupCommand', 'worktreeGraph']);
   assert.deepEqual(settings.models, { intake: 'haiku', spec: 'opus', build: 'sonnet', approve: 'opus' });
   assert.deepEqual(settings.budgets, { judgeUsd: 1, buildUsd: 10 });
   assert.deepEqual(settings.hours, { from: 1, to: 2 });
@@ -288,7 +288,7 @@ test('folders are kept only under an absolute path, each with its own defaults',
     folders: { '/a': null, 'C:\\work': { baseBranch: 'dev' }, 'D:/work': {}, relative: {}, '../x': {}, '': {} },
   });
   assert.deepEqual(Object.keys(folders).sort(), ['/a', 'C:\\work', 'D:/work']);
-  assert.deepEqual(folders['/a'], { ...defaultFolderSettings(), leaveLockFilesOut: true, askOnTestRemoval: true });
+  assert.deepEqual(folders['/a'], { ...defaultFolderSettings(), leaveLockFilesOut: true, askOnTestRemoval: true, screenshotCommand: '' });
   assert.equal(folders['C:\\work'].baseBranch, 'dev');
 });
 
@@ -300,7 +300,7 @@ test('a folder keeps its valid parts and defaults the rest', () => {
       '/c': { protectedPaths: [] },
     },
   });
-  assert.deepEqual(folders['/a'], { ...defaultFolderSettings(), leaveLockFilesOut: true, askOnTestRemoval: true });
+  assert.deepEqual(folders['/a'], { ...defaultFolderSettings(), leaveLockFilesOut: true, askOnTestRemoval: true, screenshotCommand: '' });
   assert.deepEqual(folders['/b'].protectedPaths, ['a/**', 'b']);
   assert.equal(folders['/b'].commitStyle, 'conventional');
   assert.deepEqual(folders['/c'].protectedPaths, []);

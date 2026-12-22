@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // stages.ts, stage-run.ts and stage-review.ts with stages that run on another provider than Claude Code: who runs each stage,
-// what each run is recorded as, the thread a Codex builder names, and the second try after a rate limit.
+// what each run is recorded as, the thread a Codex builder names, and the second try after a rate limit. The screenshots of the
+// reviewers and the sandbox of a builder on Claude Code too.
 const srcPaths = require('../testing/paths');
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -60,7 +61,7 @@ function setup({ answers = [], settings, noSleep = false } = {}) {
     jobDir: (projectId, jobId) => files.dir(projectId, jobId),
     openItems: () => [],
   };
-  return { stages: createStageRunner(deps), specs, waits };
+  return { stages: createStageRunner(deps), specs, waits, deps };
 }
 
 const consenting = (providers, providerModels = {}) => ({
@@ -242,4 +243,37 @@ test('a run whose cost is not measured says so, with the tokens when it has them
   assert.deepEqual((await noTokens.stages.intake(job())).runs, [{ stage: 'intake', provider: 'codex', model: 'default', costUsd: 0, costNotMeasured: true }]);
   const billed = setup({ answers: [ok('claude', INTAKE, { costUsd: 0.4, usage })] });
   assert.deepEqual((await billed.stages.intake(job())).runs, [{ stage: 'intake', provider: 'claude', model: 'opus', costUsd: 0.4 }]);
+});
+
+test('only the reviewers of the screens are given the screenshots, or told that there are none', async () => {
+  const reviewers = { code: 'opus', security: 'opus', ux: 'sonnet', ui: 'haiku' };
+  const told = async (shots) => {
+    const { stages, specs } = setup({ answers: () => ok('claude', REVIEW) });
+    await stages.review(job({ reviewers }), { shots });
+    return specs.map((spec) => [spec.model, spec.prompt]);
+  };
+  const seen = await told({ files: ['/jobs/shots/home.png'] });
+  assert.deepEqual(seen.filter(([, prompt]) => prompt.includes('- /jobs/shots/home.png')).map(([model]) => model), ['sonnet', 'haiku']);
+  const failed = await told({ files: [], error: 'the screenshot command failed' });
+  assert.equal(failed.filter(([, prompt]) => prompt.includes('could not be taken (the screenshot command failed)')).length, 2);
+  const empty = await told({ files: [] });
+  assert.equal(empty.filter(([, prompt]) => prompt.includes('could not be taken (the command saved none)')).length, 2);
+  const none = await told(undefined);
+  assert.ok(none.every(([, prompt]) => !prompt.includes('Screenshots')));
+});
+
+test('the builder runs in the sandbox only when the project asks for it and Claude Code builds', async () => {
+  const build = async (over, sandboxOf) => {
+    const { stages, specs, deps } = setup({ answers: () => ok('claude', BUILD), settings: { ...defaultFactorySettings(), ...over } });
+    if (sandboxOf !== undefined) deps.sandboxOf = sandboxOf;
+    await stages.build(job({ stage: 'build', worktree: '/trees/7' }), { sessionId: 'a', resume: false });
+    return specs[0].sandbox;
+  };
+  const on = { rules: { sandboxBuilder: true } };
+  const sandboxOf = async (worktree) => `sandbox of ${worktree}`;
+  assert.equal(await build(on, sandboxOf), 'sandbox of /trees/7');
+  assert.equal(await build({}, sandboxOf), undefined);
+  assert.equal(await build(on), undefined);
+  assert.equal(await build({ ...consenting({ build: 'codex' }), ...on }, sandboxOf), undefined);
+  await assert.rejects(build(on, async () => { throw new Error('no sandbox here'); }), /no sandbox here/);
 });

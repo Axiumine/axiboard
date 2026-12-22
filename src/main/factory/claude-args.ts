@@ -49,6 +49,8 @@ interface ClaudeStageSpec {
   addDirs: string[];
   /** The code graph the run reads; none starts no MCP server at all. */
   graph?: GraphAccess | null;
+  /** A builder in Claude Code's sandbox: the settings of it, as JSON text (claude-sandbox.ts). */
+  sandbox?: string;
   /** A new builder conversation. */
   sessionId?: string;
   /** An earlier builder conversation to go on with (wins over sessionId). */
@@ -105,8 +107,26 @@ function judgeMode(spec: ClaudeStageSpec): string[] {
 
 const BUILDER_DENIED = ['Bash(git push:*)', 'Bash(gh:*)', 'Bash(git remote:*)'];
 
+/** What a sandboxed builder uses besides its writes: nothing is asked in a headless run, so what is not named here is refused. */
+const SANDBOXED_TOOLS = ['Bash', 'Read', 'Grep', 'Glob', 'Skill', 'Agent', 'TodoWrite', 'WebFetch', 'WebSearch'];
+
+/**
+ * A builder in the sandbox. The sandbox holds the commands only, so the file tools are held by the rule of their own: they write in
+ * the worktree and nowhere else (dontAsk refuses the rest; bypassPermissions would let them write anywhere). The settings of the
+ * user are left out, because their lists would be added to these: a `denyRead` meant for something else stops every command.
+ */
+function sandboxedMode(spec: ClaudeStageSpec, sandbox: string): string[] {
+  const writes = folderRead(spec.cwd).replace(/^Read/, 'Edit');
+  const home = CREDENTIAL_READS.filter((rule) => rule.startsWith('Read(~/'));
+  return [
+    '--permission-mode', 'dontAsk', '--allowedTools', ...SANDBOXED_TOOLS, writes, ...(spec.graph ? GRAPH_READ_TOOLS : []),
+    '--disallowedTools', ...BUILDER_DENIED, ...home, ...(spec.graph ? GRAPH_WRITE_TOOLS : []), '--setting-sources', 'project,local', '--settings', sandbox,
+  ];
+}
+
 /** A builder edits and runs commands: it may not push, and it may not change or delete a code graph. */
 function builderMode(spec: ClaudeStageSpec): string[] {
+  if (spec.sandbox !== undefined) return sandboxedMode(spec, spec.sandbox);
   return ['--permission-mode', 'bypassPermissions', '--disallowedTools', ...BUILDER_DENIED, ...(spec.graph ? GRAPH_WRITE_TOOLS : [])];
 }
 

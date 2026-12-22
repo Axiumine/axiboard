@@ -127,6 +127,8 @@ export interface FolderView {
   builtInPaths?: string[];
   /** The computer knows the settings of the folder's review: an older one refuses a save that names them. */
   reviewSwitches?: boolean;
+  /** The computer knows the screenshot command of a folder; an older one refuses it. */
+  screenshots?: boolean;
 }
 
 export type FactoryRisk = 'low' | 'medium' | 'high';
@@ -278,6 +280,8 @@ export interface FolderSettings {
   leaveLockFilesOut?: boolean;
   /** A job that removes test files goes to a person. Left out (an older computer) is on. */
   askOnTestRemoval?: boolean;
+  /** Takes screenshots of the change for the UX and UI reviewers, into the folder AXIBOARD_SHOTS_DIR names; '' takes none. Left out by an older computer. */
+  screenshotCommand?: string;
 }
 
 /** How far the factory goes by itself (factory-rules.ts says what each one is for). */
@@ -304,6 +308,8 @@ export interface FactoryRules {
   splitWork: boolean;
   /** Once a week the last jobs are read for lessons, as todos for the user to approve. */
   lessons: boolean;
+  /** A builder on Claude Code runs in its sandbox: it writes only in its worktree and what a commit and the package managers need. */
+  sandboxBuilder: boolean;
 }
 
 export interface FactorySettings {
@@ -386,7 +392,7 @@ export type StageOutcome =
 /** What the user does to a job. */
 export type HumanAction =
   | { op: 'answer'; text: string } // needs-info
-  | { op: 'feedback'; text: string } // needs-human or pr-ready: another build with a new round budget
+  | { op: 'feedback'; text: string } // needs-human or pr-ready: another build with a new round budget; build: the builder at work stops, reads it and goes on in the same round
   | { op: 'approve-spec' } // needs-human / spec-review
   | { op: 'retry' } // needs-human / error, or stopped: run the stage again
   | { op: 'reject'; reason: string }

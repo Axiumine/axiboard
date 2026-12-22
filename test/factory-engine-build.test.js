@@ -184,6 +184,38 @@ test('a pull request without a spec file takes the item title and an empty body'
   noSummary.cleanup();
 });
 
+test('the reviewers of the screens get the screenshots of the folder\'s command, and a review without them never waits for it', async () => {
+  const review = async (reviewers, shots) => {
+    const h = createRig();
+    h.enable();
+    const seen = [];
+    h.deps.takeShots = async (job) => { h.calls.push(['takeShots', job.id]); return shots; };
+    h.deps.stages.impl.review = async (_job, opts) => { seen.push(opts.shots); throw new Error('enough'); };
+    h.job({ ...READY_JOB, stage: 'review', round: 1, reviewers });
+    await h.settle();
+    const asked = h.names('takeShots').length;
+    h.cleanup();
+    return [asked, seen[0]];
+  };
+  const shots = { files: ['/shots/a.png'] };
+  assert.deepEqual(await review({ code: 'opus', ui: 'sonnet' }, shots), [1, shots]);
+  assert.deepEqual(await review({ code: 'opus', ux: 'sonnet' }, null), [1, undefined], 'a folder with no command');
+  assert.deepEqual(await review({ code: 'opus', security: 'opus' }, shots), [0, undefined]);
+});
+
+test('a job stopped while its screenshots are taken is not reviewed', async () => {
+  const h = createRig();
+  h.enable();
+  let reviewed = 0;
+  h.deps.takeShots = async (job) => { await h.engine.act(h.P, job.id, { op: 'stop' }); return null; };
+  h.deps.stages.impl.review = async () => { reviewed += 1; throw new Error('no'); };
+  h.job({ ...READY_JOB, stage: 'review', round: 1, reviewers: { ui: 'sonnet' } });
+  await h.settle();
+  assert.equal(h.stage('001-job'), 'stopped');
+  assert.equal(reviewed, 0);
+  h.cleanup();
+});
+
 test('reviewers asking for changes send the build back, and rounds used up go to the person', async () => {
   const h = createRig();
   h.enable();

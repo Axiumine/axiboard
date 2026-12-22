@@ -105,6 +105,9 @@ export function FolderSection({ projectId, folder, draft, view, onChange }: Read
       <Field label={FIELD_TEXT.setupCommand.label} hint={FIELD_TEXT.setupCommand.hint}>
         <input className="settings-input" type="text" aria-label="Setup command" value={draft.setupCommand} onChange={event => onChange({ setupCommand: event.target.value })} />
       </Field>
+      <Field label={FIELD_TEXT.screenshotCommand.label} hint={FIELD_TEXT.screenshotCommand.hint}>
+        <input className="settings-input" type="text" aria-label="Screenshot command" value={draft.screenshotCommand ?? ''} onChange={event => onChange({ screenshotCommand: event.target.value })} />
+      </Field>
       <Field label={FIELD_TEXT.baseBranch.label} hint={baseHint(draft, view)}>
         <input
           className="settings-input" type="text" aria-label="Base branch" placeholder={foundBase(draft, view)}

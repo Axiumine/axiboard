@@ -8,7 +8,7 @@ import type { FactoryJob, ModelAlias, ReviewerRole, StageOutcome } from '../../c
 import { runnerOf } from './agent-run';
 import { listChanges } from './change-list';
 import { diffWasCut } from './diff-cut';
-import type { StageRunInfo } from './engine-types';
+import type { Shots, StageRunInfo } from './engine-types';
 import { killGroup } from './kill-group';
 import { reviewPrompt } from './prompts';
 import { REVIEW_SCHEMA } from './schemas';
@@ -29,6 +29,8 @@ interface ReviewResult {
 }
 
 const ROLES: readonly ReviewerRole[] = ['code', 'security', 'ux', 'ui'];
+/** The reviewers who are given the screenshots. */
+const SEES: ReadonlySet<ReviewerRole> = new Set<ReviewerRole>(['ux', 'ui']);
 
 /** The routed reviewers of the job, with their models. */
 function routed(job: FactoryJob): [ReviewerRole, ModelAlias][] {
@@ -50,6 +52,8 @@ interface Reviewed {
 interface Shared {
   hook: RunHook;
   cutFiles?: string[];
+  /** For the reviewers who look at screens. */
+  shots?: Shots;
 }
 
 /** The reviews of a commit that came back, by reviewer: a review stage that failed for one of them asks only that one again. */
@@ -82,14 +86,14 @@ async function reviewOrKept(kept: Map<ReviewerRole, Reviewed>, role: ReviewerRol
 }
 
 /** One reviewer: runs it and writes its review file. */
-async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [ReviewerRole, ModelAlias], { hook, ...extras }: Shared): Promise<Reviewed> {
+async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [ReviewerRole, ModelAlias], { hook, shots, ...extras }: Shared): Promise<Reviewed> {
   const feedback = latestFeedback(deps.files.list(job.projectId, job.id));
   const run = await runStage<ReviewOutput>(deps, job, {
     name: `review-${role}`,
     log: `round-${job.round}/review-${role}.log`,
     mode: 'judge',
     cwd: worktreeOf(job),
-    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review', hook), ...extras })),
+    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review', hook), ...extras, ...(shots === undefined || !SEES.has(role) ? {} : { shots }) })),
     ...runnerOf(deps.settings(job.projectId), 'review', model, hook.instead),
     effort: 'medium',
     schema: REVIEW_SCHEMA,
@@ -132,13 +136,13 @@ async function writePatch(deps: StageDeps, job: FactoryJob): Promise<{ cutFiles?
 }
 
 /** The review of the round: the diff of the branch against its base, then the reviewers side by side; a review an earlier try left is not asked again. */
-async function runReview(deps: StageDeps, job: FactoryJob, hook: RunHook, keeper: Keeper): Promise<ReviewResult> {
+async function runReview(deps: StageDeps, job: FactoryJob, { shots, ...hook }: RunHook & { shots?: Shots }, keeper: Keeper): Promise<ReviewResult> {
   const cut = await writePatch(deps, job);
   const kept = keptFor(keeper, job, await deps.gitOps.head(worktreeOf(job)));
   const group = killGroup();
   hook.onKill?.(group.killAll);
   const settled = await Promise.allSettled(routed(job).map((reviewer) => (
-    reviewOrKept(kept, reviewer[0], () => reviewOne(deps, job, reviewer, { ...cut, hook: { ...hook, onKill: group.add } })))));
+    reviewOrKept(kept, reviewer[0], () => reviewOne(deps, job, reviewer, { ...cut, ...(shots === undefined ? {} : { shots }), hook: { ...hook, onKill: group.add } })))));
   const result = collect(settled);
   keeper.delete(`${job.projectId}\0${job.id}`);
   return result;

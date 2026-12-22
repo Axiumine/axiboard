@@ -248,7 +248,10 @@ async function specStep(run: Run, job: FactoryJob): Promise<void> {
 
 async function reviewStep(run: Run, job: FactoryJob): Promise<void> {
   if (await dependencyGone(run, job)) return;
-  const { outcome, outputs, costUsd } = await run.ctx.deps.stages.review(job, stageOpts(run, job));
+  const looked = job.reviewers.ux !== undefined || job.reviewers.ui !== undefined;
+  const shots = looked ? await run.ctx.deps.takeShots(job, killOpts(run)) : null;
+  if (outdated(run)) return;
+  const { outcome, outputs, costUsd } = await run.ctx.deps.stages.review(job, { ...stageOpts(run, job), ...(shots === null ? {} : { shots }) });
   const reviews = Object.fromEntries(Object.entries(outputs).map(([role, review]) => [role, review.verdict]));
   await commit(run, job, {
     kind: 'review',

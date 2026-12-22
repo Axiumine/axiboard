@@ -219,6 +219,8 @@ function retry(job: JobState): Transition {
 }
 
 function feedback(job: JobState, ctx: Rounds): Transition {
+  // Words for a builder at work: it stops, reads them and goes on with the same round.
+  if (job.stage === 'build') return { stage: 'build', round: job.round, roundLimit: job.roundLimit };
   if (job.stage !== 'needs-human' && job.stage !== 'pr-ready') {
     return refuse(`Feedback does not fit a job in ${job.stage}.`);
   }

@@ -434,3 +434,30 @@ test('an issue is asked with a fixed sentence and a short excerpt, without the p
   assert.equal(h.names('commentIssue')[0][3], 'More information is needed before this can be built:\n\nIs [path] the file?');
   h.cleanup();
 });
+
+test('a message to a builder at work stops it, and the same round goes on in the same conversation with the message', async () => {
+  const h = createRig();
+  h.enable();
+  const runs = [];
+  let killed = 0;
+  let going;
+  const started = new Promise((resolve) => { going = resolve; });
+  h.deps.stages.impl.build = async (job, input, opts) => {
+    runs.push([job.round, input.sessionId, input.resume, h.deps.files.list(h.P, job.id).filter((name) => name.startsWith('feedback'))]);
+    h.deps.files.write(h.P, job.id, 'build.log', 'at work');
+    if (runs.length > 1) throw new Error('enough');
+    return new Promise((_resolve, reject) => { opts.onKill(() => { killed += 1; reject(new Error('killed')); }); going(); });
+  };
+  h.job({ stage: 'build', round: 1, roundLimit: 3, worktree: '/wt', branch: 'job/001-job' });
+  await h.engine.tick();
+  await started;
+  assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'feedback', text: 'Use the long form.' }), { ok: true });
+  assert.equal(killed, 1);
+  await h.settle();
+  const [first, second] = runs;
+  assert.deepEqual([first[0], first[2], first[3]], [1, false, []]);
+  assert.deepEqual(second, [1, first[1], true, ['feedback-1.md']], 'the same round and the same conversation, with the message');
+  assert.equal(h.get('001-job').error, 'enough', 'the run the message stopped is no failure of the job');
+  assert.equal(h.get('001-job').roundLimit, 3);
+  h.cleanup();
+});

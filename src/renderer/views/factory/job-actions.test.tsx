@@ -24,7 +24,10 @@ describe('the buttons of the inbox', () => {
 
 describe('the buttons of a job\'s panel', () => {
   test.each([
-    [job({ stage: 'build' }), ['stop', 'reject']],
+    [job({ stage: 'build' }), ['stop', 'feedback', 'reject']],
+    [job({ stage: 'build', bare: true, hasWorktree: true }), ['stop', 'feedback', 'reject']],
+    [job({ stage: 'build', bare: true }), ['stop', 'reject']],
+    [job({ stage: 'review' }), ['stop', 'reject']],
     [job({ stage: 'needs-human', humanReason: 'error' }), ['stop', 'retry', 'feedback', 'reject']],
     [job({ stage: 'stopped', bare: true }), ['retry', 'reject']],
     [job({ stage: 'merged', bare: true }), []],

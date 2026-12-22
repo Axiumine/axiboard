@@ -17,6 +17,7 @@ interface FolderDraft {
   worktreeGraph: boolean;
   leaveLockFilesOut?: boolean;
   askOnTestRemoval?: boolean;
+  screenshotCommand?: string;
   /** One glob a line. */
   protectedPaths: string;
 }

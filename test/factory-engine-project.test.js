@@ -163,8 +163,8 @@ test('each job of a project with two git folders uses the base branch, the check
   const state = h.engine.state(h.P);
   assert.equal(state.defaultFolder, master);
   assert.deepEqual(state.folders, [
-    { path: master, baseBranch: 'master', baseAuto: true, checkCommand: 'make test', checkAuto: true, submodules: false, builtInPaths: builtInProtectedPaths(), reviewSwitches: true },
-    { path: main, baseBranch: 'main', baseAuto: true, checkCommand: 'go test ./...', checkAuto: true, submodules: true, builtInPaths: builtInProtectedPaths(), reviewSwitches: true },
+    { path: master, baseBranch: 'master', baseAuto: true, checkCommand: 'make test', checkAuto: true, submodules: false, builtInPaths: builtInProtectedPaths(), reviewSwitches: true, screenshots: true },
+    { path: main, baseBranch: 'main', baseAuto: true, checkCommand: 'go test ./...', checkAuto: true, submodules: true, builtInPaths: builtInProtectedPaths(), reviewSwitches: true, screenshots: true },
   ]);
   h.cleanup();
 });

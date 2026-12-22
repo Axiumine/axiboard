@@ -53,6 +53,12 @@ interface StageOpts {
   budgetUsd?: number;
 }
 
+/** The screenshots of a change for its UX and UI reviewers, as absolute paths, or why there are none. */
+interface Shots {
+  files: string[];
+  error?: string;
+}
+
 /** What the second opinion is told of a job that is about to stop. */
 interface StopFacts {
   stage: FactoryStage;
@@ -106,7 +112,7 @@ interface StageRunner {
   build(job: FactoryJob, input: BuildInput, opts?: StageOpts): Promise<StageResult<BuildOutput> & { sessionId: string | null }>;
   review(
     job: FactoryJob,
-    opts?: StageOpts,
+    opts?: StageOpts & { shots?: Shots },
   ): Promise<{
     outcome: StageOutcome;
     outputs: Partial<Record<ReviewerRole, ReviewOutput>>;
@@ -162,6 +168,8 @@ interface EngineDeps {
   runAgent: (projectId: string, spec: Omit<AgentStageSpec, 'env' | 'launch'>) => Promise<AgentStageResult>;
   /** The folder's setup command, run in a new worktree; `onKill` hears of the function that stops it. */
   setupWorktree: (job: FactoryJob, opts?: StageOpts) => Promise<{ ok: true } | { error: string }>;
+  /** Runs the screenshot command of the folder in the worktree of a job; null when the folder has none. */
+  takeShots: (job: FactoryJob, opts?: StageOpts) => Promise<Shots | null>;
   worktreesRoot: string;
   /** The code graph: a removed worktree's graphs go, and a folder may ask for a graph of each job's worktree (graph.ts). */
   graph?: Pick<FactoryGraph, 'forget' | 'indexWorktree'>;
@@ -240,6 +248,7 @@ export type {
   MachineReading,
   Notice,
   PreflightResult,
+  Shots,
   Sources,
   StageOpts,
   StageResult,

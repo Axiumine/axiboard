@@ -44,6 +44,7 @@ const RULE_SWITCHES: readonly SwitchRow[] = [
   { key: 'findDependabot', label: 'Find Dependabot alerts', hint: 'With the autopilot on: a todo is added and started for each high or critical Dependabot alert that has a fixed version. One at a time.', base: false },
   { key: 'splitWork', label: 'Split large items', hint: 'What does not fit in one pull request goes to the todos as parts of its own, five at most, and the autopilot goes on with them. The parts of an issue wait for your mark.', base: false },
   { key: 'lessons', label: 'Propose lessons', hint: 'Once a week, reads what went wrong in the last jobs and adds up to three small changes to the todos (an instruction, a check). None starts before you mark it.', base: false },
+  { key: 'sandboxBuilder', label: 'Sandbox the builder', hint: 'A builder on Claude Code can write only in its worktree, the git data of its branch, the temporary folder and the package caches. The network stays open. It does not read your own Claude Code settings (hooks, permissions). macOS and Linux (bubblewrap and socat); on Windows the build stops and says so.', base: false },
 ];
 
 /** The rules of a project that never set one. */

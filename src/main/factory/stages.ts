@@ -7,7 +7,8 @@
 
 import type { ApproveOutput, BuildOutput, IntakeOutput, ReviewOutput, SpecOutput } from '../../common/factory/outputs';
 import { decisionFile, intakeFile, specFile } from '../../common/factory/stage-files';
-import type { FactoryJob, FactorySettings, ReviewerRole, StageOutcome } from '../../common/factory/types';
+import type { FactoryJob, FactorySettings, ReviewerRole, StageOutcome, StageProvider } from '../../common/factory/types';
+import { rulesOf } from '../../../shared/src/factory-rules';
 import { runnerOf } from './agent-run';
 import { diffWasCut } from './diff-cut';
 import type { BuildInput, StageRunInfo, StopFacts } from './engine-types';
@@ -94,6 +95,12 @@ function sessionOf(input: BuildInput): Pick<StagePlan, 'session'> {
   return { session: input.resume ? { resume: input.sessionId } : { sessionId: input.sessionId } };
 }
 
+/** The sandbox of the builder, when the project asks for it and Claude Code builds: Codex has its own. */
+async function sandboxFor(deps: StageDeps, job: FactoryJob, provider: StageProvider): Promise<Pick<StagePlan, 'sandbox'>> {
+  if (provider !== 'claude' || deps.sandboxOf === undefined || !rulesOf(deps.settings(job.projectId)).sandboxBuilder) return {};
+  return { sandbox: await deps.sandboxOf(worktreeOf(job)) };
+}
+
 async function build(deps: StageDeps, job: FactoryJob, input: BuildInput, hook: RunHook): Promise<StageResult<BuildOutput> & { sessionId: string | null }> {
   const settings = deps.settings(job.projectId);
   const feedback = feedbackFor(deps, job, input.feedback);
@@ -103,7 +110,7 @@ async function build(deps: StageDeps, job: FactoryJob, input: BuildInput, hook: 
     prompt: buildPrompt(await promptContext(deps, job, { feedback, provider: agent.provider, builder: true, ...asked(input) })),
     provider: agent.provider, model: agent.model, effort: 'high', schema: BUILD_SCHEMA,
     budgetUsd: settings.budgets.buildUsd, timeoutMs: BUILD_TIMEOUT_MS,
-    ...sessionOf(input),
+    ...sessionOf(input), ...(await sandboxFor(deps, job, agent.provider)),
   }, hook);
   const old = deps.files.read(job.projectId, job.id, 'build.md');
   deps.files.write(job.projectId, job.id, 'build.md', buildDocument(run.output, job.round, old));

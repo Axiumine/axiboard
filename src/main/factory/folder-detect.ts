@@ -112,6 +112,7 @@ async function resolveFolder(dir: string, saved: FolderSettings | undefined, bas
     submodules: hasSubmodules(dir),
     builtInPaths: protectedIn(dir),
     reviewSwitches: true,
+    screenshots: true,
   };
 }
 

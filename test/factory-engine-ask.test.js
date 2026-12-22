@@ -231,6 +231,14 @@ test('what the user reads is written from the action, never from the label the j
   h.cleanup();
 });
 
+test('a message to a builder at work is described as one: no new round is announced', async () => {
+  const h = asking(note('Sent.', { label: 'Tell it', op: 'job', jobId: '001-job', action: 'feedback', text: 'Use the long form.' }));
+  h.job({ seq: 1, stage: 'build', round: 1, worktree: '/wt', branch: 'b', item: h.item('todo:a', { title: 'Item' }) });
+  const { proposal } = await h.engine.ask(h.P, 'tell it');
+  assert.equal(proposal.description, 'Send a message to the builder of the job "Item" (001-job), which is at work: it stops, reads this text and goes on in the same round:\nUse the long form.');
+  h.cleanup();
+});
+
 test('each action on a job is described in plain words with the words it sends', async () => {
   const cases = [
     [{ action: 'retry' }, 'Run again the stage of the job "Item t1" (001-job) that did not finish.'],

@@ -91,6 +91,7 @@ const isFolderSettings: Check = fields({
   worktreeGraph: isBool,
   leaveLockFilesOut: isBool,
   askOnTestRemoval: isBool,
+  screenshotCommand: isText(ACTION_LIMITS.text),
 });
 
 /** The folders of the settings: absolute paths of the computer (the engine drops any other), each with its settings. */

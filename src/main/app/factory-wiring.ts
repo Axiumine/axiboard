@@ -46,7 +46,7 @@ import { bindRemoteFactory } from '../remote-factory';
 import { runThroughShell } from '../shell-run';
 import { claudeUsage } from '../usage-cache';
 import { createOpenCodeService } from './factory-opencode';
-import { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSetup, readFile, realpath, writeFile } from './factory-launch';
+import { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSandboxOf, createSetup, createShots, readFile, realpath, writeFile } from './factory-launch';
 import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
 import { isObject } from '../../common/unknown-values';
 import { narrowed } from '../../common/narrow';
@@ -293,6 +293,7 @@ function stagesOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): EngineD
     gitOps: parts.gitOps,
     graph: parts.graph,
     graphServer: parts.graphServer,
+    sandboxOf: createSandboxOf(io),
     settings: (projectId) => store.settings(projectId),
     launchFor: parts.launchFor,
     baseRef: (job) => baseRefFor(parts, job),
@@ -358,6 +359,7 @@ function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, proj
     ...project,
     runGate: createGateRunner(run),
     setupWorktree: createSetup(run),
+    takeShots: createShots({ ...run, dirOf: (projectId, jobId) => parts.files.dir(projectId, jobId) }),
     planOps: planOpsOf(deps),
     notify: notifyOf(deps, project.projectName),
     notifyProject: notifyProjectOf(deps, project.projectName),

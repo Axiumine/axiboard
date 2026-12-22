@@ -3,6 +3,7 @@
 // prompt-parts.ts: what the prompts of the stages are made of: what they are told of a job, and the parts they share (where things are, the
 // code graph, the rules of a stage that only reads, the answer).
 import type { FolderSettings, ReviewerRole } from '../../common/factory/types';
+import type { Shots } from './engine-types';
 import { GRAPH_TOOL_NAMES } from './graph-tools';
 
 interface PromptContext {
@@ -26,6 +27,8 @@ interface PromptContext {
   repeated?: number;
   /** File names in jobDir with what stopped the build of the spec that is written again. */
   rework?: string[];
+  /** The screenshots the reviewers of the screens are given. */
+  shots?: Shots;
   /** File names in jobDir with what the factory assumes, because nobody answered in time. */
   assumed?: string[];
   /** File names in jobDir with the questions of earlier jobs and what a person decided. */

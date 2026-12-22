@@ -192,3 +192,11 @@ test.each([
   fireEvent.click(box);
   expect(onChange).toHaveBeenCalledWith({ [key]: false });
 });
+
+test('the screenshot command is blank for a folder that has none, and the box changes it', () => {
+  const { onChange } = setup({}, found());
+  const box = screen.getByLabelText<HTMLInputElement>('Screenshot command');
+  expect(box.value).toBe('');
+  fireEvent.change(box, { target: { value: 'npm run shots' } });
+  expect(onChange).toHaveBeenCalledWith({ screenshotCommand: 'npm run shots' });
+});

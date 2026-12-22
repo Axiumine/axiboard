@@ -54,13 +54,16 @@ type DrawerAction = 'stop' | 'retry' | 'feedback' | 'reject';
 /** Whether a job is held in the queue by a base branch whose checks fail: a person may start it all the same. */
 const heldByBase = (job: Pick<JobAsk, 'stage' | 'waitsFor'>): boolean => job.stage === 'queued' && job.waitsFor === 'base';
 
+/** Whether a builder is at work on the job: what a person sends it is read at once, in the same round. */
+const canMessage = (job: Pick<JobAsk, 'stage' | 'worktree' | 'hasWorktree'>): boolean => job.stage === 'build' && (job.worktree !== undefined || job.hasWorktree === true);
+
 /** The buttons of a job's panel: stop what is open, retry a failure or a stop (or start what a failing base branch holds), feedback where there is a worktree, reject what is open or stopped. */
 function drawerActions(job: JobAsk): DrawerAction[] {
   const open = !FINAL_STAGES.includes(job.stage);
   const actions: DrawerAction[] = [];
   if (open) actions.push('stop');
   if ((job.stage === 'needs-human' && job.humanReason === 'error') || job.stage === 'stopped' || heldByBase(job)) actions.push('retry');
-  if (canFeedback(job)) actions.push('feedback');
+  if (canFeedback(job) || canMessage(job)) actions.push('feedback');
   if (open || job.stage === 'stopped') actions.push('reject');
   return actions;
 }

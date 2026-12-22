@@ -13,7 +13,7 @@ import type { Launch } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
 import { runnerOf } from './agent-run';
 import { GRAPH_TOKEN_ENV } from './claude-args';
-import type { StageRunInfo } from './engine-types';
+import type { Shots, StageRunInfo } from './engine-types';
 import { effectiveCheck } from './folder-detect';
 import type { FactoryGraph, JobGraph } from './graph';
 import type { GraphServer } from './graph-server';
@@ -42,6 +42,8 @@ interface StageDeps {
   openItems(projectId: string, jobId: string): { key: string; title: string }[];
   /** The code graph of the job's runs (graph.ts); without it no run starts an MCP server. */
   graph?: Pick<FactoryGraph, 'forJob'>;
+  /** The settings of the sandbox of a builder on Claude Code, for its worktree (claude-sandbox.ts); throws where there is none. */
+  sandboxOf?: (worktree: string) => Promise<string>;
   /** The server that confines a run to that graph (graph-server.ts): a run gets a token of its own, dead when it ends. */
   graphServer?: Pick<GraphServer, 'lease'>;
 }
@@ -75,6 +77,8 @@ interface StagePlan<T = unknown> {
   timeoutMs: number;
   /** A builder: a new conversation, or the one to resume. */
   session?: { sessionId: string } | { resume: string };
+  /** A builder on Claude Code that runs in its sandbox. */
+  sandbox?: string;
 }
 
 interface StageRun<T> {
@@ -151,6 +155,7 @@ interface ContextExtras {
   diffCut?: boolean;
   /** Every changed file of a cut diff (the reviewers are told). */
   cutFiles?: string[];
+  shots?: Shots;
   /** Who runs the stage: only Claude Code is given the code graph, a run on another provider is told to use its own file tools. */
   provider?: StageProvider;
   /** The stage is the builder: the only one that keeps the code graph when the job's item is an issue. */
@@ -195,9 +200,9 @@ function cutOf({ diffCut, cutFiles }: ContextExtras): Pick<PromptContext, 'diffC
 }
 
 /** What the extras tell the prompts as it is: nothing that was not given, and no list of files that is empty. */
-function toldOf({ feedback = [], rework = [], answers = [], assumed = [], precedents = [], conflict, repeated, role }: ContextExtras): Partial<PromptContext> {
+function toldOf({ feedback = [], rework = [], answers = [], assumed = [], precedents = [], conflict, repeated, role, shots }: ContextExtras): Partial<PromptContext> {
   const files = Object.entries({ feedback, rework, answers, assumed, precedents }).filter(([, names]) => names.length > 0);
-  const facts = Object.entries({ conflict, repeated, role }).filter(([, fact]) => fact !== undefined);
+  const facts = Object.entries({ conflict, repeated, role, shots }).filter(([, fact]) => fact !== undefined);
   return Object.fromEntries([...files, ...facts]);
 }
 
@@ -308,7 +313,7 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan<T>,
       mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph: grant.graph, model: plan.model, effort: plan.effort, provider: plan.provider,
       jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: Math.min(plan.budgetUsd, hook.budgetUsd ?? Infinity), addDirs: [jobDir],
       stallMs: rulesOf(deps.settings(job.projectId)).stallMinutes * MINUTE_MS,
-      ...plan.session, env: grant.env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
+      ...plan.session, ...(plan.sandbox === undefined ? {} : { sandbox: plan.sandbox }), env: grant.env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
       // A run that is stopped loses its token at once, before its process is gone.
       ...(onKill === undefined ? {} : { onKill: (kill: () => void) => onKill(() => { stopped = true; grant.revoke(); kill(); }) }),
       ...(hook.onSession === undefined ? {} : { onSession: hook.onSession }),

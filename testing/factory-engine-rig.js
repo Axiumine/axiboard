@@ -197,6 +197,7 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     emit: rec('emit', undefined),
     openSession: asyncRec('openSession', { ok: true }),
     setupWorktree: asyncRec('setupWorktree', { ok: true }),
+    takeShots: asyncRec('takeShots', null),
     worktreesRoot: path.join(root, 'worktrees'),
     now: () => new Date(clock.t),
     newId: () => `session-${++state.ids}`,

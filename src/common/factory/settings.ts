@@ -86,6 +86,7 @@ function normalizeFolder(raw: unknown): FolderSettings {
     worktreeGraph: given.worktreeGraph === true,
     leaveLockFilesOut: given.leaveLockFilesOut !== false,
     askOnTestRemoval: given.askOnTestRemoval !== false,
+    screenshotCommand: isText(given.screenshotCommand) ? given.screenshotCommand : '',
   };
 }
 

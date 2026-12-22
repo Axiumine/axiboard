@@ -6,14 +6,15 @@
 // be read are fixed words: git's own may name a remote's address.
 import path from 'path';
 import { present } from '../../common/present';
-import { run } from '../git-exec';
-import { runCommand } from './command';
+import { gitEnv, run } from '../git-exec';
+import { outputOf, runCommand } from './command';
 import type { Condition, FolderState } from './condition';
 import { forgeSignals } from './forge-signals';
 import type { Place, Reading } from './watch';
 
-/** How long the remote may take to list its branches. */
+/** How long the remote may take to list its branches, and how long that list may be. */
 const REMOTE_LIMIT_MS = 30_000;
+const REMOTE_MAX_BYTES = 4 * 1024 * 1024;
 
 // Nobody is in front of a check: no password window of any kind.
 const NO_PROMPTS = { GCM_INTERACTIVE: 'never', GIT_ASKPASS: '', SSH_ASKPASS: '', SSH_ASKPASS_REQUIRE: 'never' };
@@ -45,7 +46,12 @@ async function remoteHeads(dir: string): Promise<string[]> {
   const remotes = lines(await run(['remote'], dir));
   const remote = remotes.includes('origin') ? 'origin' : remotes[0];
   if (!remote) return [];
-  const listed = await run(['ls-remote', '--heads', remote], dir, { limitMs: REMOTE_LIMIT_MS, env: NO_PROMPTS });
+  // As a tree of its own: the ssh or the helper git starts for it ends with it.
+  const listed = await outputOf(
+    { file: 'git', args: ['ls-remote', '--heads', remote], cwd: dir, env: { ...gitEnv(), ...NO_PROMPTS } },
+    { timeoutMs: REMOTE_LIMIT_MS, maxBytes: REMOTE_MAX_BYTES },
+  );
+  if (listed === null) throw new Error('git ls-remote did not answer');
   return lines(listed).map(line => present(line.split('\t')[0], 'head'));
 }
 

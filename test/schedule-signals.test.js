@@ -13,7 +13,7 @@ const { pathToFileURL } = require('url');
 
 const { run } = require(srcPaths.file('git-exec'));
 const { readSignals, unseenCommits } = require(srcPaths.file('schedules/signals'));
-const { runCommand } = require(srcPaths.file('schedules/command'));
+const { runCommand, outputOf } = require(srcPaths.file('schedules/command'));
 const { freshHeads } = require(srcPaths.file('schedules/condition'));
 
 const COMMITS = { commits: true, checks: false, pulls: false, command: null };
@@ -158,12 +158,39 @@ test('ls-remote gets no way to ask for a password, and a limit', async (t) => {
   const dir = await repo();
   await git(dir, 'remote', 'add', 'origin', pathToFileURL(dir).href);
   const calls = [];
-  const real = cp.execFile;
-  t.mock.method(cp, 'execFile', (file, args, options, done) => {
+  const real = cp.spawn;
+  t.mock.method(cp, 'spawn', (file, args, options) => {
     calls.push({ args, env: options.env });
-    return real(file, args, options, done);
+    return real(file, args, options);
   });
   await readSignals(COMMITS, at(dir), ENV);
   const { env } = calls.find(call => call.args[0] === 'ls-remote');
   assert.deepEqual([env.GCM_INTERACTIVE, env.GIT_ASKPASS, env.SSH_ASKPASS, env.SSH_ASKPASS_REQUIRE, env.GIT_TERMINAL_PROMPT], ['never', '', '', 'never', '0']);
+});
+
+const alive = (pid) => {
+  try { process.kill(pid, 0); return true; } catch { return false; }
+};
+/** Waits for the process whose id is in `file` to be gone. */
+async function gone(file) {
+  const pid = Number(fs.readFileSync(file, 'utf8'));
+  assert.ok(pid > 1);
+  for (const end = performance.now() + 5000; alive(pid) && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
+  return !alive(pid);
+}
+const skipWindows = { skip: process.platform === 'win32' };
+
+test('what is left in the background holding the output is ended with the check', skipWindows, async () => {
+  const file = path.join(root, 'left.pid');
+  const result = await runCommand(`sleep 41 & echo $! > '${file}'; echo a`, root, ENV);
+  assert.equal(result.hash, crypto.createHash('sha256').update('a\n').digest('hex'));
+  assert.equal(await gone(file), true);
+});
+
+test('a remote that does not answer in time takes the program git started for it along', skipWindows, async () => {
+  const file = path.join(root, 'ssh.pid');
+  const env = { ...ENV, GIT_SSH_COMMAND: `echo $$ > '${file}'; exec sleep 53 #` };
+  const program = { file: 'git', args: ['ls-remote', '--heads', 'ssh://nobody@example.invalid/x.git'], cwd: root, env };
+  assert.equal(await outputOf(program, { timeoutMs: 1000 }), null);
+  assert.equal(await gone(file), true);
 });

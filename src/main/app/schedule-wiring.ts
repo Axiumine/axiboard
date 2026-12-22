@@ -9,6 +9,7 @@ import type { Sink } from '../broadcast';
 import { onConditionSaved } from '../project-schedules';
 import type { PlaceRow, ScheduleRow } from '../project-schedules';
 import { createCheckStore } from '../schedules/check-store';
+import { stopPrograms } from '../schedules/command';
 import type { CheckDatabase } from '../schedules/check-store';
 import { normalizeCondition } from '../schedules/condition';
 import { readSignals, unseenCommits } from '../schedules/signals';
@@ -105,7 +106,11 @@ function watchOf(deps: ScheduleWiringDeps): Watch {
   });
 }
 
-type Schedules = ReturnType<typeof createScheduleClock> & { testCheck: (spec: unknown) => Promise<ScheduleCheckAnswer> };
+type Schedules = ReturnType<typeof createScheduleClock> & {
+  testCheck: (spec: unknown) => Promise<ScheduleCheckAnswer>;
+  /** At the quit: the programs a check still runs are ended. */
+  stop: () => void;
+};
 
 export function createSchedules(deps: ScheduleWiringDeps): Schedules {
   const { activeSessions, addSink, db, projects, emit, windowReady, log } = deps;
@@ -124,5 +129,5 @@ export function createSchedules(deps: ScheduleWiringDeps): Schedules {
       return !!session && !session.exited && !!session._cliBusy;
     },
   });
-  return Object.assign(clock, { testCheck: (spec: unknown) => testCheck(deps, watch, spec) });
+  return Object.assign(clock, { testCheck: (spec: unknown) => testCheck(deps, watch, spec), stop: stopPrograms });
 }

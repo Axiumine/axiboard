@@ -2104,7 +2104,7 @@ app.on('before-quit', (event) => {
     ['phone server', () => remoteServer.stop()],
     ['session control', () => sessionTools.server.stop()],
     ['installers', () => installerRunner.stopAll()],
-    ['factory', factory.stop],
+    ['factory', factory.stop], ['scheduled checks', scheduleClock.stop],
     ['code graph watch', () => knowledge.stopWatching()],
     ['code graph', () => cbmClient.stop()],
     ['language servers', () => lspManager.stopAll()],

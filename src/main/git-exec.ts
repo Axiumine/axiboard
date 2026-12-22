@@ -106,19 +106,15 @@ interface ExecOptions {
   maxBuffer?: number;
   /** The time limit of a command that only reads, in ms; by default the one of its command. */
   readTimeoutMs?: number;
-  /** A time limit for the command whatever it does: for one that talks to a remote and may be killed. */
-  limitMs?: number;
-  /** Variables over the ones every git gets. */
-  env?: NodeJS.ProcessEnv;
   /** What git reads on its standard input. */
   input?: string;
 }
 
 /** Starts git with `args`, and gives it its input. */
-function startGit(args: string[], cwd: string | undefined, { maxBuffer = MAX_BUFFER, env, input }: ExecOptions, done: Done): cp.ChildProcess | undefined {
+function startGit(args: string[], cwd: string | undefined, { maxBuffer = MAX_BUFFER, input }: ExecOptions, done: Done): cp.ChildProcess | undefined {
   // A stand-in for execFile (a test's) may give no child.
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
-  const child = cp.execFile('git', args, { cwd, maxBuffer, env: { ...gitEnv(), ...env } }, done) as cp.ChildProcess | undefined;
+  const child = cp.execFile('git', args, { cwd, maxBuffer, env: gitEnv() }, done) as cp.ChildProcess | undefined;
   // A git that ends before it has read its input says why through `done`, not here.
   if (input !== undefined) child?.stdin?.on('error', () => {});
   // No git waits for what nobody will type: a hook that reads its input gets the end of it.
@@ -128,7 +124,7 @@ function startGit(args: string[], cwd: string | undefined, { maxBuffer = MAX_BUF
 
 /** Run git; `done` hears how it ended, once, and for a command that only reads, at the latest when the time limit is over. */
 export function execGit(args: string[], cwd: string | undefined, done: Done, options: ExecOptions = {}): void {
-  const { readTimeoutMs, limitMs } = options;
+  const { readTimeoutMs } = options;
   const wait: { heard: boolean; timer: NodeJS.Timeout | undefined } = { heard: false, timer: undefined };
   const hear: Done = (err, stdout, stderr) => {
     if (wait.heard) return;
@@ -137,8 +133,8 @@ export function execGit(args: string[], cwd: string | undefined, done: Done, opt
     done(err, stdout, stderr);
   };
   const child = startGit(args, cwd, options, hear);
-  if (wait.heard || (limitMs === undefined && !readsLocally(args))) return;
-  const limit = limitMs ?? readTimeoutMs ?? readLimitOf(args);
+  if (wait.heard || !readsLocally(args)) return;
+  const limit = readTimeoutMs ?? readLimitOf(args);
   wait.timer = setTimeout(() => {
     child?.kill();
     hear(timeoutError(args, limit), '', '');
@@ -290,5 +286,5 @@ async function readStatus(read: StatusReader, args: string[], cwd: string): Prom
   return (await readStatusList(read, args, cwd)).text;
 }
 
-export { run, runRaw, runCapture, runWithInput, runEachRecord, readStatus, readStatusList };
+export { run, runRaw, runCapture, runWithInput, runEachRecord, readStatus, readStatusList, gitEnv };
 export type { GitError, StatusReader };

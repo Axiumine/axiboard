@@ -1614,7 +1614,7 @@
         "                </span>",
         "              </div>",
         "              <div class=\"ov-group-cards\">",
-        "                <div class=\"grid-card ov-card\" data-session-id=\"N4-0000-aaaa-bbbb\">",
+        "                <div class=\"focused grid-card ov-card\" data-session-id=\"N4-0000-aaaa-bbbb\">",
         "                  <div class=\"grid-card-header ov-card-header\">",
         "                    <span class=\"grid-card-dot\"></span>",
         "                    <span class=\"grid-card-name\">Started during a search</span>",
@@ -1699,10 +1699,15 @@
       "calls": [],
       "log": [
         "updateRunningIndicators",
+        "updateRunningIndicators",
         "fitAndScroll N4",
-        "updateRunningIndicators"
+        "updateRunningIndicators",
+        "setActiveSession N4",
+        "clearNotifications N4",
+        "refreshSessionsBar",
+        "focus N4"
       ],
-      "activeSessionId": "N1-0000-aaaa-bbbb",
+      "activeSessionId": "N4-0000-aaaa-bbbb",
       "activeTab": "sessions",
       "overview": {
         "open": true,
@@ -1753,7 +1758,7 @@
         "scope": null,
         "ready": true
       },
-      "keys": "body",
+      "keys": "textarea in N4",
       "terminals": {
         "S1": "card S1 [ov-mode]",
         "S2": "terminals []",

@@ -50,7 +50,7 @@ vi.mock('../../app/shell/open-session', h.patch({ openSession: h.fns.openSession
 vi.mock('../dialogs/session-launch', h.patch({ launchTerminalSession: h.fns.launchTerminalSession, resolveDefaultSessionOptions: h.fns.resolveDefaultSessionOptions }));
 vi.mock('../files/files-view', h.patch({ openFileInWindow: h.fns.openFileInWindow, applyFilesViewFileAction: h.fns.applyFilesViewFileAction }));
 vi.mock('../files/file-panel', h.patch({ applyBrowserFileAction: h.fns.applyBrowserFileAction, canManageBrowserEntry: h.fns.canManageBrowserEntry }));
-vi.mock('../../ui/utils', h.patch({ shellEscape: h.fns.shellEscape, harnessLabel: h.fns.harnessLabel, harnessIcon: h.fns.harnessIcon, cliIconClass: h.fns.cliIconClass, LAUNCH_CLIS: ['claude', 'codex'] }));
+vi.mock('../../ui/utils', h.patch({ shellEscape: h.fns.shellEscape, harnessLabel: h.fns.harnessLabel, harnessIcon: h.fns.harnessIcon, cliIconClass: h.fns.cliIconClass, menuClis: () => ['claude', 'codex'] }));
 vi.mock('../../ui/file-icons', h.patch({ fileIconHtml: h.fns.fileIconHtml }));
 vi.mock('../viewer/viewer-panel', h.patch({ flushViewerDrafts: h.fns.flushViewerDrafts }));
 vi.mock('../knowledge/links', h.patch({ knIsAttached: h.fns.knIsAttached, knOpenFileSymbols: h.fns.knOpenFileSymbols }));

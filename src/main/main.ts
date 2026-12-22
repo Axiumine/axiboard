@@ -131,7 +131,7 @@ const { scanOpencodeLocal }: { scanOpencodeLocal: CatalogScanner<typeof import('
 const sessionVersion = require('./session-version') as typeof import('./session-version'); const versionsFor: VersionsFor = sessionVersion.versionsFor;
 const { PREVIEW_SCHEME, PREVIEW_SCHEMES, handlePreviewAssetRequest } = require('./preview-assets') as typeof import('./preview-assets');
 protocol.registerSchemesAsPrivileged(PREVIEW_SCHEMES);
-const { createTaskManager } = require('./task-manager') as typeof import('./task-manager');
+const { createTaskManager } = require('./task-manager') as typeof import('./task-manager'); import { commandEnvFiles } from './command-env-files'; import { createMessageSearch } from './message-search'; import { watchLateHarnesses } from './app/late-harness-watch';
 const { createProcessMonitor } = require('./process-monitor') as typeof import('./process-monitor');
 
 // --- The app's own updates, from one release to the next (app-updates.ts) ---
@@ -889,7 +889,7 @@ require('./ipc/sessions').register(ipcMain, {
   get activeSessions() { return activeSessions; }, get dbModule() { return dbModule; },
   get frontSessionId() { return frontSessionId; }, set frontSessionId(value) { frontSessionId = value; },
   get getCachedSession() { return getCachedSession; }, get log() { return log; }, get mainWindow() { return mainWindow; },
-  get messageWindows() { return messageWindows; }, get notifyRendererProjectsChanged() { return notifyRendererProjectsChanged; },
+  get messageWindows() { return messageWindows; }, get messageSearch() { return messageSearch; }, get stopTree() { return processMonitor.stopTree; }, get notifyRendererProjectsChanged() { return notifyRendererProjectsChanged; },
   get opencodeTools() { return opencodeTools; }, get searchByType() { return searchByType; },
   get sessionAlerts() { return sessionAlerts; }, get sessionLauncher() { return sessionLauncher; },
   get sessionNotices() { return sessionNotices; }, get sessionsReady() { return sessionsReady; },
@@ -902,7 +902,7 @@ require('./ipc/sessions').register(ipcMain, {
 // The overview's search in messages: the ids of the sessions whose first or
 // last `n` messages hold the query (message-windows.js, which reads only the
 // sessions the full-text index finds), or any of them (`all`).
-const messageWindows = require('./message-windows') as typeof import('./message-windows');
+const messageWindows = require('./message-windows') as typeof import('./message-windows'); const messageSearch = createMessageSearch(() => dbModule.database.name);
 
 // --- IPC: settings (ipc/settings.ts) ---
 // A setting read, patched, set or deleted, the global settings as a phone shows
@@ -1083,7 +1083,7 @@ const taskManager = createTaskManager({
   getShellProfile: (projectPath) => resolveShell(effectiveSettings(projectPath).shellProfile),
   // A project worktree inherits its source repo's tasks.json.
   resolveWorktreeParent: (projectPath) => projects.worktreeParentFor(projectPath),
-  log,
+  log, envFiles: (projectPath) => commandEnvFiles(dbModule, projectPath, projects.worktreeParentFor(projectPath)),
   send: emit,
 });
 
@@ -1972,10 +1972,10 @@ const { resolvePendingLaunches, sweepPendingLaunches, pendingLaunchTags, hasPend
 // <YYYY>/<MM>/<DD>/<file>. Both end up calling refreshFolder with a folder key.
 // The watchers (app/harness-watchers.ts) read main.js's state when they start,
 // on each event and when a pass runs.
-const { stopHarnessWatchers, startHarnessWatchers } = require('./app/harness-watchers').createHarnessWatchers(() => ({
+const { stopHarnessWatchers, startHarnessWatchers } = watchLateHarnesses(require('./app/harness-watchers').createHarnessWatchers, () => ({
   fs, path, availableHarnesses, harnessEnabled, getHarnessForFolder, hasPendingLaunches, resolvePendingLaunches,
   pendingLaunchTags, sessionCache, refreshFolder, refreshHarnessTitles, notifyRendererProjectsChanged, opencodeTools, log,
-  setTimeout, clearTimeout,
+  setTimeout, clearTimeout, allHarnesses, emit,
 }));
 
 // --- IPC: the licences of the app and of what it ships, by the id of a document ---

@@ -273,3 +273,8 @@ test('a message being written with no list of parts asks nothing', () => {
   addMessage('ses_a', 'assistant', 1, { time: { created: T0 } });
   assert.deepEqual(opencode.readEntriesSince({ sessionId: 'ses_a' }, 0).entries, []);
 });
+
+test('a first prompt that starts with a dash is given as one argument, or OpenCode reads it as a flag', () => {
+  assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: true, options: { initialPrompt: '- fix the login=now' } }),
+    ['--session', 'ses_x', '--prompt=- fix the login=now']);
+});

@@ -6,7 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import * as starTints from '../../shared/src/star-tints';
 import { migrate, openDatabase } from './db-open';
-import { fieldsOf, messageOf } from '../common/unknown-values';
+import { messageWindowDb } from './message-window-db';
 import type { SessionCacheFolderRow, SessionCacheInfoRow, SessionCacheListRow, SessionCacheRow } from './db-session-rows';
 import type { PlanDocRevisionRow, PlanDocRow, PlanEntryPatch, PlanEntryRow, PlanImportInput, PlanImportRow } from './plan-types';
 
@@ -42,12 +42,6 @@ interface SlugSessionRow {
   modified: string | null;
   projectId: string | null;
   archived: number | null;
-}
-
-interface MessageWindowRow {
-  sessionId: string;
-  headTexts: string | null;
-  tailTexts: string | null;
 }
 
 interface CacheMetaRow {
@@ -748,17 +742,6 @@ const stmts = {
       sessionFile, customTitle, headHash, indexedBytes, firstTimestamp, lastTimestamp, headTexts, tailTexts
     FROM session_cache WHERE sessionId = ?
   `),
-  // What search in messages reads (message-windows.js): every row, or the rows asked for.
-  cacheGetMessageWindows: db.prepare<[], MessageWindowRow>('SELECT sessionId, headTexts, tailTexts FROM session_cache'),
-  cacheGetMessageWindowsOf: db.prepare<[string], MessageWindowRow>(`
-    SELECT sessionId, headTexts, tailTexts FROM session_cache
-    WHERE sessionId IN (SELECT value FROM json_each(?))
-  `),
-  // Cached sessions with no search document, which the index cannot find.
-  cacheGetUnindexedIds: db.prepare<[], { sessionId: string }>(`
-    SELECT sessionId FROM session_cache
-    WHERE sessionId NOT IN (SELECT id FROM search_map WHERE type = 'session')
-  `),
   cacheUpdateAiTitle: db.prepare<[string | null, string, string]>('UPDATE session_cache SET aiTitle = ? WHERE sessionId = ? AND runtime = ?'),
   cacheDeleteSession: db.prepare<[string]>('DELETE FROM session_cache WHERE sessionId = ?'),
   cacheDeleteFolder: db.prepare<[string]>('DELETE FROM session_cache WHERE folder = ?'),
@@ -809,16 +792,6 @@ const stmts = {
     WHERE search_map.type = 'session'
       AND search_map.id IN (SELECT value FROM json_each(?))
       AND search_fts MATCH ?
-  `),
-  // Every cached session whose messages hold a text, without the 50-row limit
-  // of searchQuery: the same sessions First and Last look at. CROSS JOIN keeps
-  // the index lookup outermost, run once rather than once per cached session.
-  searchSessionBodyIds: db.prepare<[string], { id: string }>(`
-    SELECT DISTINCT search_map.id
-    FROM search_fts
-    CROSS JOIN search_map ON search_map.rowid = search_fts.rowid
-    WHERE search_fts MATCH ? AND search_map.type = 'session'
-      AND search_map.id IN (SELECT sessionId FROM session_cache)
   `),
   // Project statements
   projectList: db.prepare<[], ProjectRow>('SELECT * FROM projects ORDER BY created'),
@@ -1116,44 +1089,12 @@ function searchSessionIds(query: string, sessionIds: string[]): string[] {
   return stmts.searchSessionIds.all(JSON.stringify(sessionIds), match).map(row => row.id);
 }
 
-/**
- * The sessions whose messages (the FTS body) hold `query` literally, without
- * regard to case. Quoted as one phrase, so FTS syntax and LIKE wildcards are
- * plain text; under 3 characters, which the trigram index cannot look up,
- * nothing matches. Null when the index refuses the query, or cannot be read:
- * the second is logged, as it is no fault of the query.
- */
-function matchSessionBodyIds(query: unknown): string[] | null {
-  const text = typeof query === 'string' ? query.trim() : '';
-  if (text.length < 3) return [];
-  try {
-    return stmts.searchSessionBodyIds.all('body:"' + text.replace(/"/g, '""') + '"').map(row => row.id);
-  } catch (err) {
-    if (!isRefusedFtsQuery(err)) console.warn('[search] The message index could not be read:', messageOf(err));
-    return null;
-  }
-}
-
-/** What FTS5 says of a query it cannot parse (a NUL in it ends the phrase early). */
-function isRefusedFtsQuery(err: unknown): boolean {
-  const { code, message } = fieldsOf(err);
-  return code === 'SQLITE_ERROR' && /unterminated string|^fts5: /i.test(String(message));
-}
+// What "Search in messages" reads, on this connection (message-window-db.ts).
+const { matchSessionBodyIds, getMessageWindows, getUnindexedSessionIds } = messageWindowDb(db);
 
 /** matchSessionBodyIds, where a query the index refuses finds nothing. */
 function searchSessionBodyIds(query: unknown): string[] {
   return matchSessionBodyIds(query) || [];
-}
-
-/** The cached sessions that have no search document. */
-function getUnindexedSessionIds(): string[] {
-  return stmts.cacheGetUnindexedIds.all().map(row => row.sessionId);
-}
-
-/** { sessionId, headTexts, tailTexts } of every cached session, or of those in `sessionIds`. */
-function getMessageWindows(sessionIds: string[] | null = null): MessageWindowRow[] {
-  if (sessionIds === null) return stmts.cacheGetMessageWindows.all();
-  return sessionIds.length ? stmts.cacheGetMessageWindowsOf.all(JSON.stringify(sessionIds)) : [];
 }
 
 function isSearchIndexPopulated(): boolean {

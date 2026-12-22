@@ -20,5 +20,6 @@
   DeleteRegValue SHELL_CONTEXT "Software\Classes\.md\OpenWithProgids" "Axiboard.md"
   DeleteRegValue SHELL_CONTEXT "Software\Classes\.markdown\OpenWithProgids" "Axiboard.md"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}\SupportedTypes"
+  DeleteRegKey /ifempty SHELL_CONTEXT "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
 !macroend

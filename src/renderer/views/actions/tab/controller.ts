@@ -410,7 +410,7 @@ export class ActionsTabController {
     const result = await actApi<WorkflowFile>('getActionsWorkflowFile', this.project.id, repo.path, actRemoteOpts(data, { path: filePath, ref }));
     entry.loading = false;
     if (result.ok) { entry.data = result; entry.error = null; } else { entry.error = result.error ?? null; entry.errorCode = result.code || null; }
-    if (data.page.kind === 'file' && data.page.path === filePath && data.page.ref === ref) this.paintMain();
+    if (data.page.kind === 'run' ? data.page.tab === 'workflow' : data.page.kind === 'file' && data.page.path === filePath && data.page.ref === ref) this.paintMain(); // a run's tab shows it too
   }
 
   /** What the page on screen needs, read now. */

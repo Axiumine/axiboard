@@ -14,6 +14,7 @@ interface IpcMainLike {
 }
 
 import type { BrowserWindow, IpcMainEvent } from 'electron';
+import type { MessageSearch } from '../message-search';
 import type { MessageWindowDb, MessageWindowOptions, MessageWindowRow, MessageWindows } from '../message-windows';
 import type { SideQuestionEntry } from '../side-questions';
 import type { TranscriptReads } from '../transcript-reads';
@@ -27,7 +28,7 @@ interface ActiveSession {
   stopRequested?: boolean;
   runtime?: string;
   projectPath: string;
-  pty: { kill(): void; relabel?(labels: Record<string, string>): void };
+  pty: { pid?: number | null; kill(): void; relabel?(labels: Record<string, string>): void };
 }
 
 /** A session's row in the cache, as these handlers read it. */
@@ -54,8 +55,9 @@ export interface SessionsDeps {
   getCachedSession(sessionId: string): CachedSession | null | undefined;
   log: { error(...args: unknown[]): void };
   mainWindow: BrowserWindow | null;
+  /** First and Last, on the search worker (message-search.ts). */
+  messageSearch: MessageSearch;
   messageWindows: {
-    searchMessageWindows(query: unknown, options: MessageWindowOptions, db: MessageWindowDb): Array<string | undefined>;
     lastMessageText(windows: MessageWindows, max?: number): string;
     parseMessageWindows(row: MessageWindowRow | null | undefined): MessageWindows;
   };
@@ -72,6 +74,8 @@ export interface SessionsDeps {
   setName(sessionId: string, name: string | null): unknown;
   setPinnedOrder(sessionIds: string[]): unknown;
   STOP_NOT_CONFIRMED: string;
+  /** The Task Manager's way out of a process tree (process-monitor.ts). */
+  stopTree(pid: number, stop: () => unknown): Promise<{ ok: boolean; error?: string }>;
   toggleStar(sessionId: string): unknown;
   /** The reads of a session's transcript, on the transcript worker. */
   transcripts: TranscriptReads;
@@ -91,6 +95,33 @@ async function readOf(ctx: SessionsDeps, sessionId: string, read: (row: CachedSe
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 
+/**
+ * Closes a session's terminal, and sees that nothing it started is left (stopTree): a child that ignores the hangup would
+ * outlive the session. Answers once the terminal is closed; what is left of the tree is seen to after. An OpenCode session
+ * only has its terminal closed: its agent runs in a service that other sessions share, which may be a child of this one.
+ */
+function closeSession(ctx: SessionsDeps, session: ActiveSession): { ok: true } | Promise<{ ok: true }> {
+  const { pid } = session.pty;
+  if (!pid || pid <= 1 || session.runtime === 'opencode') {
+    session.pty.kill();
+    return { ok: true };
+  }
+  return new Promise((resolve, reject) => {
+    const hangUp = (): void => {
+      try {
+        if (!session.exited) session.pty.kill();
+        resolve({ ok: true });
+      } catch (err) {
+        reject(new Error(messageIn(err)));
+      }
+    };
+    ctx.stopTree(pid, hangUp).then(
+      (result) => { if (!result.ok) ctx.log.error('[stop-session]', result.error); },
+      (err: unknown) => { reject(new Error(messageIn(err))); },
+    );
+  });
+}
+
 export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // --- IPC: search ---
   ipcMain.handle('search-session-ids', (_event: unknown, query: unknown, sessionIds: unknown) => {
@@ -102,10 +133,9 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   ipcMain.handle('search', (_event: unknown, type: unknown, query: unknown, titleOnly: unknown) => ctx.searchByType(type, query, 50, !!titleOnly));
 
   ipcMain.handle('search-sessions', (_event: unknown, query: unknown, options: (MessageWindowOptions & { which?: unknown }) | null | undefined) => {
-    const { dbModule, messageWindows } = ctx;
     if (typeof query !== 'string') return [];
-    if (options?.which === 'all') return dbModule.searchSessionBodyIds(query);
-    return messageWindows.searchMessageWindows(query, options || {}, dbModule);
+    if (options?.which === 'all') return ctx.dbModule.searchSessionBodyIds(query);
+    return ctx.messageSearch.search(query, options || {});
   });
 
   // The last message of each session asked for, cut at 300 characters: { [id]: text }.
@@ -141,10 +171,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     if (!session || session.exited) return { ok: false, error: 'not running' };
     session.stopRequested = true;
     const stopping = session.runtime === 'opencode' ? opencodeTools.stop(sessionId, session) : null;
-    if (!stopping) {
-      session.pty.kill();
-      return { ok: true };
-    }
+    if (!stopping) return closeSession(ctx, session);
     const closeTerminal = () => { if (!session.exited) session.pty.kill(); };
     return stopping.then((agent) => {
       closeTerminal();

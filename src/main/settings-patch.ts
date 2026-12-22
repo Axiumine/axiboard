@@ -5,6 +5,7 @@
 // checks it with the shared model, writes it, runs what a few settings need
 // and tells every window and phone what changed.
 
+import os from 'os';
 import path from 'path';
 import { inTurns } from './file-lookup';
 import { isList } from '../common/unknown-values';
@@ -71,6 +72,15 @@ interface SettingsPatcherDeps {
 type SaveDeps = Pick<SettingsPatcherDeps, 'setSetting' | 'harnessIds' | 'launchableHarnessIds' | 'shellProfileIds' | 'withTransaction'>;
 
 /**
+ * Whether a Projects Folder is a full path here once ~ is expanded (as projects.ts does). The model, which the phones run
+ * too, takes a Windows path everywhere: on macOS and Linux it would be a folder under wherever the app was started.
+ */
+function isFullPathHere(folder: string): boolean {
+  const home = folder === '~' || folder.startsWith('~/') || folder.startsWith(`~${path.sep}`);
+  return path.isAbsolute(home ? path.join(os.homedir(), folder.slice(2)) : folder);
+}
+
+/**
  * Checks a global patch and, when it holds, saves it over the `stored` settings. The shells, which may be waited for,
  * matter only to a patch that names one.
  */
@@ -78,6 +88,8 @@ async function saveGlobal(rawPatch: unknown, { setSetting, harnessIds, launchabl
   const shells = isObject(rawPatch) && 'shellProfile' in rawPatch ? await shellProfileIds() : [];
   const checked = SettingsModel.validateGlobalPatch(rawPatch, { harnessIds: harnessIds(), shellProfileIds: shells });
   if (!checked.ok) return checked;
+  const folder = checked.patch.projectsRoot;
+  if (typeof folder === 'string' && folder && !isFullPathHere(folder)) return { ok: false as const, error: 'Projects Folder must be a full path on this computer, like ~/Code' };
   const merged = withTransaction(() => {
     const made = mergeGlobal(stored(), checked.patch, launchableHarnessIds);
     setSetting('global', made.written);

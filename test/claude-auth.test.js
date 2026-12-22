@@ -278,3 +278,23 @@ test('transformUsageAnswer shows an answer of the usage endpoint as the status b
   assert.equal(transformUsageAnswer({ five_hour: { utilization: 42.7, resets_at: null } }).session, 42);
   assert.equal(execCalls.length, 0, 'nothing was asked of the keychain');
 });
+
+test('a folder written with and without the final slash finds the keychain entry of either spelling', async (t) => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', { value: 'darwin' });
+  t.after(() => Object.defineProperty(process, 'platform', platform));
+  const serviceOf = (dir) => `Claude Code-credentials-${crypto.createHash('sha256').update(dir).digest('hex').slice(0, 8)}`;
+  const absent = () => { throw Object.assign(new Error('not found'), { code: 44 }); };
+  const entryOf = (dir) => (_file, args) => (args.at(-1) === serviceOf(dir) ? JSON.stringify({ claudeAiOauth: { accessToken: dir } }) : absent());
+  for (const [written, kept] of [[tmp, `${tmp}/`], [`${tmp}/`, tmp]]) {
+    const { getOAuthToken } = load(entryOf(kept));
+    assert.deepEqual(await getOAuthToken(written), { accessToken: kept });
+    assert.equal(execCalls.length, 2);
+  }
+  // Neither has one: the file is read, as before.
+  writeCreds({ claudeAiOauth: { accessToken: 'tok-file' } });
+  assert.deepEqual(await load(absent).getOAuthToken(tmp), { accessToken: 'tok-file' });
+  // A keychain that does not answer is asked once: a second question would be a second dialog.
+  await load(noKeychain).getOAuthToken(tmp);
+  assert.equal(execCalls.length, 1);
+});

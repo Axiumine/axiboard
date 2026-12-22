@@ -141,9 +141,10 @@ body.session-window #sessions-bar { display: none !important; }
 #terminal-area.sessions-cards > #chat-view { display: none !important; }
 
 /* ---- Chat: the chat of the session in focus in place of the terminals ----
-   #terminals sits in #terminal-split (with the file panel) once the page is up, and
-   in #terminal-area itself before. The terminals stay alive in the registry; they
-   are only hidden, and refitted when Terminal brings them back (sessions-tab.ts). */
+   #terminals and #chat-view sit in #terminal-split (with the file panel, which stays
+   beside the chat) once the page is up, and in #terminal-area itself before. The
+   terminals stay alive in the registry; they are only hidden, and refitted when
+   Terminal brings them back (sessions-tab.ts). */
 #chat-view {
   display: none;
   flex: 1;
@@ -151,8 +152,9 @@ body.session-window #sessions-bar { display: none !important; }
   min-width: 0;
   flex-direction: column;
 }
-#terminal-area.sessions-chat > #chat-view { display: flex; }
-#terminal-area.sessions-chat > #terminal-split,
+#terminal-split > #chat-view { min-width: 200px; }
+#terminal-area.sessions-chat #chat-view { display: flex; }
+#terminal-area.sessions-chat > #terminal-split > #terminals,
 #terminal-area.sessions-chat > #terminals,
 #terminal-area.sessions-chat > #grid-viewer { display: none !important; }
 #session-overview.ov-in-project {

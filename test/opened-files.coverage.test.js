@@ -10,6 +10,7 @@ const { normalizeOpenedFiles, addOpened, setPinned, setProjectPinned, checkDropp
 
 const A = path.resolve('/demo/notes/a.md');
 const B = path.resolve('/demo/notes/b.ts');
+const C = path.resolve('/demo/notes/c.md');
 
 test('the setting, the limits and the checks of a path and of a project key are the ones the app stores with', () => {
   assert.equal(files.OPENED_FILES_SETTING, 'openedFiles');
@@ -58,4 +59,37 @@ test('dropped paths: a list is needed, an empty entry is named empty, and what i
     { filePath: A, reason: 'Not a file' },
     { filePath: B, reason: 'Folders cannot be opened' },
   ]);
+});
+
+test('a dropped file comes under its real path, so that a link to it or another spelling is the same file', async () => {
+  const stat = async () => ({ isFile: () => true });
+  const realpath = async () => B;
+  assert.deepEqual(await checkDroppedPaths([A, B], { stat, realpath }), { files: [B], rejected: [], linked: [[A, B]] });
+  // One whose real path cannot be had stays as it was given.
+  const broken = async () => { throw new Error('gone'); };
+  assert.deepEqual(await checkDroppedPaths([A], { stat, realpath: broken }), { files: [A], rejected: [] });
+});
+
+test('a file opened through a symbolic link and by its own path is one file', { skip: process.platform === 'win32' && 'symbolic links' }, async (t) => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-real-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(fs.realpathSync(dir), 'note.md');
+  fs.writeFileSync(file, 'hi');
+  const link = path.join(dir, 'link.md');
+  fs.symlinkSync(file, link);
+  assert.deepEqual(await checkDroppedPaths([link, file]), { files: [file], rejected: [], linked: [[link, file]] });
+});
+
+test('an entry and a pin saved under the path of a link become the real path when the file is opened again', () => {
+  const state = { opened: [{ filePath: A, openedAt: '2026-01-01T00:00:00.000Z' }], pinned: [A, C] };
+  const next = addOpened(state, [B], undefined, [[A, B]]);
+  assert.deepEqual(next.opened.map((entry) => entry.filePath), [B]);
+  assert.deepEqual(next.pinned, [B, C], 'the pin stays where it was');
+  // Both spellings saved already: one stays.
+  const both = addOpened({ opened: [{ filePath: B }, { filePath: A }], pinned: [A, B] }, [B], undefined, [[A, B]]);
+  assert.deepEqual([both.opened.map((entry) => entry.filePath), both.pinned], [[B], [B]]);
+  // A pin of a file that was never opened is a row of its own (an agent file): it keeps its path.
+  assert.deepEqual(addOpened({ pinned: [A] }, [B], undefined, [[A, B]]).pinned, [A]);
 });

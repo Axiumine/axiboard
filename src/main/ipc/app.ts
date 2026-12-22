@@ -451,9 +451,9 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
 
   ipcMain.handle('add-opened-files', async (_event: unknown, paths: unknown) => {
     const { describeOpenedFilesState, openedFiles, readOpenedFilesState, saveOpenedFilesState } = ctx;
-    const { files, rejected } = await openedFiles.checkDroppedPaths(paths);
+    const { files, rejected, linked } = await openedFiles.checkDroppedPaths(paths);
     // The lists are read now, after the look: a change made meanwhile is kept.
-    const described = files.length ? await saveOpenedFilesState(openedFiles.addOpened(readOpenedFilesState(), files), { reindex: true }) : await describeOpenedFilesState();
+    const described = files.length ? await saveOpenedFilesState(openedFiles.addOpened(readOpenedFilesState(), files, undefined, linked), { reindex: true }) : await describeOpenedFilesState();
     return { ...described, added: files, rejected };
   });
 

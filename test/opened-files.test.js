@@ -165,7 +165,7 @@ test('describeOpenedFiles looks a file up once, whether it is opened, pinned or 
 });
 
 test('checkDroppedPaths keeps the files and turns the rest away', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-opened-'));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-opened-')));
   try {
     const file = path.join(dir, 'note.txt');
     fs.writeFileSync(file, 'hello');

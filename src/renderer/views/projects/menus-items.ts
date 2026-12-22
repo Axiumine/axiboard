@@ -8,7 +8,7 @@ import { hasSessionChanges } from '../../state/session-changes';
 import { ICONS, PICONS } from '../../ui/icons';
 import { showSessionChanges } from '../session-changes/SessionChangesDialog';
 import type { MenuEntry, MenuItem } from '../../ui/menu-model';
-import { LAUNCH_CLIS, cliCanFork, cliIconClass, harnessIcon, harnessLabel } from '../../ui/utils';
+import { LAUNCH_CLIS, cliCanFork, cliIconClass, harnessIcon, harnessLabel, menuClis } from '../../ui/utils';
 import { askRepoMode } from './menus-ask';
 import { E, standIn } from './list-env';
 import { withReveal } from '../sidebar/reveal';
@@ -64,12 +64,12 @@ export function newSessionItems(project: PProject, track: PTrack | null): MenuIt
     E.launchNewSession(target, o);
   };
   return [
-    ...LAUNCH_CLIS.flatMap(cli => (cli === 'claude' && severalAccounts()
+    ...menuClis().flatMap(cli => (cli === 'claude' && severalAccounts()
       ? claudeAccountItems(project, claudeConfigDir => { void start(cli, claudeConfigDir); })
       : [{ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => start(cli) }])),
     ...standIn('terminalLaunchItems', terminalLaunchItems)(project, target),
     { sep: true },
-    ...LAUNCH_CLIS.map(cli => ({ label: `${harnessLabel(cli)}, configure…`, muted: true, onClick: () => E.showNewSessionDialog(target, cli) })),
+    ...menuClis().map(cli => ({ label: `${harnessLabel(cli)}, configure…`, muted: true, onClick: () => E.showNewSessionDialog(target, cli) })),
   ];
 }
 
@@ -193,7 +193,7 @@ export function trackMenuItems(project: PProject, track: PTrack): MenuItem[] {
     { label: 'CLI', icon: PICONS.terminal(14), hint: track.cli ? harnessLabel(track.cli) : 'ask',
       submenu: [
         { label: 'Ask each time', muted: !track.cli, onClick: () => patch({ cli: null }) },
-        ...LAUNCH_CLIS.map(cli => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), muted: track.cli === cli, onClick: () => patch({ cli }) })),
+        ...menuClis().map(cli => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), muted: track.cli === cli, onClick: () => patch({ cli }) })),
       ] },
     { sep: true },
     { label: track.status === 'done' ? 'Reopen track' : 'Mark as done', icon: PICONS.check(14), onClick: () => E.toggleTrackDone(project, track, patch) },

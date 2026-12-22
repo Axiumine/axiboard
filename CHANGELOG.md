@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Changes it made**, in the menu of a session that changed something with those tools, shows each change with the values before and after, and undoes it.
 - Sessions can show you a file at a line beside their terminal, a tab of a project or another session (`open_in_axiboard`), only while you are looking at the session that asks.
 - The pull requests of a session, on its row and its card, with their state on GitHub: Claude Code's are found by themselves, others are linked from the session's menu. “Next step”, a new grouping of the Session Overview and of the projects' sessions, tells what needs you, what works, what is in review and what is done (Settings › Features › Show the pull requests of a session).
+- Cmd/Ctrl+F finds in the diffs shown as text, in the Git tab and in a pull request.
 
 ### Changed
 
@@ -53,6 +54,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile: on Android the keyboard no longer covers the fields of a schedule, or the last lines of a file while you edit it.
 - Axiboard Mobile: on Android the keyboard no longer covers the settings, the consents and the OpenRouter key of the Factory tab.
 - Axiboard Mobile: a file of this phone opened again is read again, so it shows what another app wrote in it, and a save that finds such a change offers to reload the file as well as to write over it.
+- Claude sessions: after a first `/branch` or accepted plan, the app follows the later ones of the same session too, instead of staying on an earlier conversation.
+- Tasks from `tasks.json` and a worktree's post-create and pre-remove commands now load the project's `local.sh` files, as sessions do.
+- Axiboard Mobile and Axiboard Remote: a setting saved while the settings cannot be read again shows what the computer stored, not the value from before beside "Saved".
+- Axiboard Mobile and Axiboard Remote: quick changes to the same Node Knowledge setting are saved one after the other, and the settings are read again after each save.
+- Search in messages (First, Last) runs beside the app instead of holding up its windows and terminals while it reads.
+- Axiboard Mobile: saving a file another app opened it with asks before writing over a change that app made since you opened it.
+- Axiboard Mobile: on Android, choosing a photo or a file to attach no longer detaches the terminal and turns off "Fit to phone" (for two minutes at most).
+- A file opened with Axiboard or dropped on the sidebar is listed under its real path: opening it through a symbolic link, as `/var` for `/private/var` on macOS or in another letter case on Windows no longer gives two entries and two windows.
+- Axiboard Mobile and Axiboard Remote: a pull request's or a commit's file that GitHub takes for binary, but that reads as text, shows its diff when you open it, as on the desktop (with a computer that has this version).
+- Stop on a Claude, Codex or terminal session now ends what the session started too, also a child that ignores the hangup, as the Task Manager's Stop does.
+- Claude accounts on macOS: a folder written once with a final slash and once without no longer shows its usage as n/a.
+- Projects Folder now refuses a path that is not a full one on this computer, such as a Windows path on macOS or Linux, instead of creating projects in an unexpected place.
+- OpenCode and Codex sessions show up and are followed live also when the CLI's database or sessions folder is made while the app is open, as on its first run.
+- OpenCode: a first prompt that starts with a dash now reaches the session instead of being read as an option.
+- "Continue in…" tells the new session that the last turn may have stopped halfway, so it checks before running a command again.
+- Windows: uninstalling no longer leaves an empty registry key for Axiboard under Applications.
+- Actions: the Workflow file tab of a finished run shows the file as soon as it is read, instead of staying on “Reading the workflow file…” until something else redraws the page.
+- Editor: a view with the minimap inside a scrolling box no longer gets a horizontal scrollbar one pixel wide.
+- In a narrow window, such as the detached sidebar, a submenu with no room on either side opens under its row (or over it) instead of covering the menu it comes from.
+- Chat: an interface that shows its own title no longer has that title repeated in the head of its card.
+- Settings › Node Knowledge: after a save, a field shows the value codebase-memory-mcp kept (a number too large for it is lowered), and a field that was skipped while you were in it shows the saved value when you leave it.
+- A CLI turned off in Settings › CLI Agents is no longer offered by the New session, split, track, plan item and Add File to New Chat menus.
+- Session Overview: a session started or resumed from the page while Settings or the Task Manager covered it before it was up no longer switches to the Projects tab; it is there, in focus, when the page comes back.
+- Session Overview: during a search, only the sessions started from the page join the results, not those a schedule, the phone or another window starts meanwhile.
+- Session windows: bringing back a split that was started while the Session Overview was open sizes its terminal at once, even when it is hidden.
+- Session windows: in the placeholder of a session in its own window the focus goes to Show window, so that an Enter meant for the terminal no longer closes that window; the window button of its Overview card says Show window; and its window follows changes of the prompt improver's settings.
+- Split sessions: a split made while the Session Overview is open no longer changes the session in front; a session's window no longer takes a session that ended out of the other windows' layouts; and a session missing from the list for a moment keeps its pane in the saved layout.
+- Chat: the file panel stays open beside the chat, so a file opened from the chat is on screen.
 
 ## [1.24.6] - 2026-12-22
 

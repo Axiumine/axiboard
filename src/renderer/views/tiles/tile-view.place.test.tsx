@@ -104,6 +104,15 @@ describe('placeTileSplit', () => {
     expect(fns.showSession).toHaveBeenCalledWith('E');
   });
 
+  it('saves the split and shows no session while the Overview is open', () => {
+    addSession('A');
+    addSession('B');
+    fns.isSessionOverviewOpen.mockReturnValue(true);
+    expect(placeTileSplit('A', 'B')).toBe(true);
+    expect(tileStore().layoutOf('A', 'main')?.tree).toEqual(row(leaf('A'), leaf('B')));
+    expect(fns.showSession).not.toHaveBeenCalled();
+  });
+
   it('follows ids that were re-keyed, and changes nothing for bad or equal ids', () => {
     addSession('A');
     addSession('B');

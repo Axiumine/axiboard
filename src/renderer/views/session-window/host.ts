@@ -55,6 +55,7 @@ import { loadProjects } from '../../app/shell/projects';
 import { app, openSessions, projectWindow, sessionMap, sessionWindow } from '../../app/shell/state';
 import { pageGpu } from '../../terminal/terminal-gpu';
 import { createTerminalEntry, safeFit, terminalWriteBuffers } from '../../terminal/terminal-manager';
+import { terminalInitialRows } from '../../terminal/terminal-zoom';
 import { ICONS } from '../../ui/icons';
 import { setSessionMcpActive } from '../files/file-panel';
 import { overviewDock, saveOverviewDock } from '../overview/dock';
@@ -193,6 +194,15 @@ export function buildPopOutPlaceholder(entry: HostEntry): HTMLElement {
   return placeholder;
 }
 
+/** An Overview card's window button says what it does, as the menus do. */
+export function paintCardWindowButton(card: Element | null | undefined, sessionId: string): void {
+  const button = card?.querySelector<HTMLElement>('.ov-btn-window');
+  if (!button) return;
+  const label = hostEntries().get(sessionId)?.shadow ? 'Show window' : 'Open in new window';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
 /** Another window shows the session now: the terminal here is a shadow under the placeholder. */
 export function markPoppedOut(entry: HostEntry): void {
   entry.shadow = true;
@@ -210,11 +220,13 @@ export function markPoppedOut(entry: HostEntry): void {
   if (!entry.popOutFocusGuard) {
     // The keys go to the placeholder, not to the terminal under it (showSession focuses the terminal).
     entry.popOutFocusGuard = () => {
-      if (entry.shadow) entry.popOutPlaceholder?.querySelector('button')?.focus();
+      if (entry.shadow) // Show window, not Bring back: an Enter meant for the terminal must not close the session's window.
+      entry.popOutPlaceholder?.querySelector<HTMLElement>('.session-popout-show')?.focus();
     };
     entry.terminal.textarea?.addEventListener('focus', entry.popOutFocusGuard);
   }
   if (container.contains(document.activeElement)) entry.popOutFocusGuard();
+  paintCardWindowButton(container.parentElement, entry.session.sessionId); // its card's, on the Overview
   refreshTileHeaderButtons();
 }
 
@@ -230,6 +242,7 @@ export function clearPoppedOut(entry: HostEntry): void {
     placeholder.remove();
   }
   entry.popOutPlaceholder = null;
+  paintCardWindowButton(entry.element.parentElement, entry.session.sessionId);
   refreshTileHeaderButtons();
 }
 
@@ -243,14 +256,19 @@ export function terminalHere(id: string): HostEntry | null | undefined {
   return made;
 }
 
+/** The columns xterm makes a terminal with (its rows: terminalInitialRows). */
+const XTERM_COLS = 80;
+
 /**
- * A terminal made here and never shown has xterm's starting size, which no
- * layout here gave it: reattachHere does not size the PTY from it. Its first
- * fit changes that size, which sizes the PTY (terminal-manager onResize), and
- * from then on it counts as laid out.
+ * A terminal made here and never shown has its starting size, which no layout
+ * here gave it: reattachHere does not size the PTY from it. Its first fit
+ * changes that size, which sizes the PTY (terminal-manager onResize), and from
+ * then on it counts as laid out. One already at another size was fitted before
+ * it was marked (the Overview's card of a split the window asked for).
  */
 export function markUnfitted(entry: HostEntry | null | undefined): void {
   if (!entry || entry.unfitted !== undefined) return;
+  if (entry.terminal.cols !== XTERM_COLS || entry.terminal.rows !== terminalInitialRows()) return;
   entry.unfitted = true;
   const listener = entry.terminal.onResize?.(() => {
     entry.unfitted = false;

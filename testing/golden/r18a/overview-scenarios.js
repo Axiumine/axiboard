@@ -777,7 +777,7 @@ SCENARIOS['new-terminal'] = golden => run(golden, { sessions: 3, ready: true, st
   w.pendingSessions.set(fresh, { restored: false });
   w.__openTerminal(fresh, w.__makeSession(23, { sessionId: fresh, name: 'Started during a search', modified: new Date(Date.UTC(2025, 11, 4)).toISOString() }));
   w.__syncFolders();
-  await env.settle();
+  await env.settle(); w.showSession(fresh); await env.settle(); // shown, as a launch from the page is once its terminal is open
   add('started during a search: it joins the results', { search: [...(w.eval('overviewSearch')?.ids ?? [])].sort() });
 });
 

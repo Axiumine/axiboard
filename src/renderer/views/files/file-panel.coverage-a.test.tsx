@@ -41,6 +41,14 @@ describe('building the panel', () => {
     expect(Object.keys(ipc).sort((x, y) => x.localeCompare(y))).toEqual(['closeAllDiffs', 'closeTab', 'diffResolved', 'openDiff', 'openFile']);
   });
 
+  test('the chat goes into the split too, between the terminals and the panel: Chat keeps the file panel', () => {
+    const chat = document.createElement('div');
+    chat.id = 'chat-view';
+    q('#terminal-area').appendChild(chat);
+    panel.initFilePanel();
+    expect([...q('#terminal-split').children].slice(0, 2).map(el => el.id)).toEqual(['terminals', 'chat-view']);
+  });
+
   test('the header gets the browser button and the IDE Emulation mark before its stop button; without a stop button, at the end', () => {
     panel.initFilePanel();
     const ids = Array.from(q('#terminal-header-controls').children).map((el) => el.id || el.className);

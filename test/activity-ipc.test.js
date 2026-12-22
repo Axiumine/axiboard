@@ -66,12 +66,12 @@ test('a search keeps what is understood and leaves out the rest', () => {
 
 test('every handler is registered', () => {
   const { handlers } = setup();
-  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-settings', 'review-activity', 'save-activity-setting', 'search-activity']);
+  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-memory', 'get-activity-settings', 'restore-memory', 'review-activity', 'save-activity-setting', 'search-activity', 'start-memory-update']);
 });
 
 test('a project that is not there, or not a string, gets an error', async () => {
   const { invoke } = setup();
-  for (const channel of ['get-activity', 'search-activity', 'get-activity-settings', 'save-activity-setting', 'review-activity', 'download-history']) {
+  for (const channel of ['get-activity', 'search-activity', 'get-activity-settings', 'save-activity-setting', 'review-activity', 'download-history', 'get-activity-memory', 'start-memory-update', 'restore-memory']) {
     assert.deepEqual(await invoke(channel, 'nope'), { error: 'There is no such project.' }, channel);
     assert.deepEqual(await invoke(channel, 7), { error: 'There is no such project.' }, channel);
     assert.deepEqual(await invoke(channel), { error: 'There is no such project.' }, channel);

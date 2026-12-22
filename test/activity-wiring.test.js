@@ -67,7 +67,7 @@ function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {} } = {}
 
 test('what the Activity tab asks is registered, and the sources of the sessions\' tools are given', () => {
   const { handlers, parts } = rig();
-  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-settings', 'review-activity', 'save-activity-setting', 'search-activity']);
+  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-memory', 'get-activity-settings', 'restore-memory', 'review-activity', 'save-activity-setting', 'search-activity', 'start-memory-update']);
   assert.equal(typeof parts.onRead, 'function');
   assert.equal(typeof parts.readText, 'function');
   assert.equal(parts.service.constructor.name, 'ActivityService');

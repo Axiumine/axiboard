@@ -461,6 +461,9 @@ export const API_TABLE = {
   reviewActivity: { kind: 'invoke', channel: 'review-activity', args: ['projectId'] },
   downloadHistory: { kind: 'invoke', channel: 'download-history', args: ['projectId', 'request'] },
   onActivityChanged: { kind: 'on', channel: 'activity-changed', args: ['projectId'] },
+  getActivityMemory: { kind: 'invoke', channel: 'get-activity-memory', args: ['projectId'] },
+  startMemoryUpdate: { kind: 'invoke', channel: 'start-memory-update', args: ['projectId'] },
+  restoreMemory: { kind: 'invoke', channel: 'restore-memory', args: ['projectId', 'name', 'hash'] },
   // The room the database takes (src/main/maintenance/ipc.ts, src/common/ipc/maintenance-api.d.ts).
   getDatabaseSpace: { kind: 'invoke', channel: 'get-database-space', args: [] },
   compactDatabase: { kind: 'invoke', channel: 'compact-database', args: [] },

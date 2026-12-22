@@ -4169,7 +4169,7 @@
   },
   "src/main/worktrees.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-require-imports": {
       "count": 1
@@ -4181,7 +4181,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 5
+      "count": 4
     },
     "max-depth": {
       "count": 1

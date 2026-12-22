@@ -224,7 +224,7 @@
     "src/main/task-manager.ts::function::createTaskManager": 423,
     "src/main/terminal-activity.ts::function::createTerminalActivity": 100,
     "src/main/terminal-fanout.ts::function::createTerminalFanout": 124,
-    "src/main/worktrees.ts::file::-": 1185,
+    "src/main/worktrees.ts::file::-": 1138,
     "src/main/worktrees.ts::function::createWorktree": 68,
     "src/main/worktrees.ts::function::runUserCommand": 52,
     "src/main/worktrees.ts::nesting::copyMatchingFiles": 5,

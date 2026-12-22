@@ -6,8 +6,12 @@ import { kindOfNext } from './code';
 
 /** What a shell reads as one piece, so that a quote that closes is never taken for one that opens. */
 const QUOTES = [/\\[\s\S]/y, /'[^']*'/y, /"(?:\\.|[^"\\])*"/y];
-/** In code that was quoted, a quote written \" opens and closes a text too. */
-const NESTED_QUOTES = [/\\"(?:(?!\\")[^"\n])*\\"/y, ...QUOTES];
+/** How a shell writes an apostrophe in a text between single quotes. */
+const APOSTROPHE = "'\\''";
+/** Code between single quotes to its end: an apostrophe of its own does not close it. */
+const SINGLE_QUOTED_CODE = /'(?:[^']|'\\'')*'/y;
+/** In code that was quoted, a quote written \" or as an apostrophe opens and closes a text too. */
+const NESTED_QUOTES = [/\\"(?:(?!\\")[^"\n])*\\"/y, /'\\''(?:(?!'\\'')[\s\S])*'\\''/y, ...QUOTES];
 /** An apostrophe in a comment opens nothing. */
 const COMMENT = /(?<![^\s;&|(])#[^\n]*/y;
 /** The word that closes a here-document, after its <<. */
@@ -35,9 +39,16 @@ const matchAt = (pattern: RegExp, text: string, at: number): RegExpExecArray | n
 const firstAt = (patterns: readonly RegExp[], text: string, at: number): string | undefined =>
   patterns.map(pattern => matchAt(pattern, text, at)?.[0]).find(found => found !== undefined);
 
-/** Inside quotes `;`, `&` and `|` are taken for operators only beside a quote or between blanks: a password holds them too. */
+/** Whether a place of a double-quoted text is in a command that it runs: after a $( or a backtick that is still open. */
+function isSubstituted(literal: string, at: number): boolean {
+  const before = literal.slice(0, at);
+  const count = (mark: string): number => before.split(mark).length - 1;
+  return literal.startsWith('"') && (count('$(') > count(')') || count('`') % 2 === 1);
+}
+
+/** Inside quotes `;`, `&` and `|` are taken for operators only in a command, beside a quote or between blanks: a password holds them too. */
 function partsCommands(literal: string, at: number, operator: string): boolean {
-  if (!/^[;&|]/.test(operator)) return true;
+  if (!/^[;&|]/.test(operator) || isSubstituted(literal, at)) return true;
   const before = literal.charAt(at - 1);
   const after = literal.charAt(at + operator.length);
   return /["']/.test(before) || /["']/.test(after) || (/\s/.test(before) && /\s/.test(after));
@@ -117,16 +128,19 @@ class Finder {
   }
 
   /** A quoted text is one piece, unless it is code: then its quotes part it from what is around it. */
-  private quoted(piece: string): void {
+  private quoted(literal: string): void {
     const from = this.at;
-    this.at += piece.length;
     // A character after a backslash, with no quote around anything.
-    const escaped = piece.startsWith('\\');
-    if ((escaped && piece.length === 2) || !holdsCode(this.text.slice(Math.max(this.start, from - LOOK_BACK), from))) {
-      this.found.push(...quotedOperators(piece, from));
+    const escaped = literal.startsWith('\\');
+    if ((escaped && literal.length === 2) || !holdsCode(this.text.slice(Math.max(this.start, from - LOOK_BACK), from))) {
+      this.at += literal.length;
+      this.found.push(...quotedOperators(literal, from));
       return;
     }
-    const width = escaped ? 2 : 1;
+    const apostrophes = literal.startsWith(APOSTROPHE);
+    const piece = apostrophes ? literal : (matchAt(SINGLE_QUOTED_CODE, this.text, from)?.[0] ?? literal);
+    this.at += piece.length;
+    const width = apostrophes ? APOSTROPHE.length : Number(escaped) + 1;
     const inner = new Finder(piece.slice(width, -width), NESTED_QUOTES).find();
     const moved = inner.map(([at, operator]): Operator => [from + width + at, operator]);
     this.found.push([from, piece.slice(0, width)], ...moved, [this.at - width, piece.slice(-width)]);

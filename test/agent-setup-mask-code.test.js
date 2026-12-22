@@ -28,6 +28,31 @@ test('an apostrophe in a comment or a here-document does not let a quoted secret
   assert.ok(maskText('cat <<E\nnever closed').includes('never closed'));
 });
 
+test('an apostrophe written in single-quoted code lets no secret out and hides no command', () => {
+  const quote = code => `bash -c '${code.replaceAll("'", "'\\''")}'`;
+  for (const secret of ["TOKEN='Zz9'", "export API_KEY='a;Zz9'", "psql --password 'a|Zz9'", "curl https://u:'Zz9'@h.test/x", "curl -H 'Cookie: s=Zz9' h"]) {
+    for (const one of [...shown(quote(secret)), jsonText({ command: 'bash', args: ['-c', quote(secret)] })]) assert.ok(!one.includes('Zz9'), `${secret} -> ${one}`);
+  }
+  assert.ok(!maskScript(quote("tool --token $'Zz9'")).join('').includes('Zz9'));
+  for (const code of ["sh -c 'sync;sync;reboot'", "echo 'token='; reboot", "TOKEN='x' reboot"]) {
+    for (const one of shown(quote(code))) assert.ok(one.includes('reboot'), `${code} -> ${one}`);
+  }
+});
+
+test('a command that double quotes run is parted from what is before it', () => {
+  for (const line of ['echo "$(echo pwd=|reboot)"', 'echo "$(curl https://h.test/a&reboot)"', 'echo "`echo token:;reboot`"']) {
+    for (const one of shown(line)) assert.ok(one.includes('reboot'), `${line} -> ${one}`);
+  }
+  assert.ok(!maskText('psql --password "a;Zz9"').includes('Zz9'));
+});
+
+test('a secret in quotes is hidden where a plain word would be', () => {
+  for (const line of ["mysql -p'Zz9' shop", 'mysqldump -p"a b Zz9" shop', "curl -u me:'Zz9' h", 'curl -u me:"a;Zz9" h', "tool --token $'Zz9'", "tool --password=$'a\\'Zz9'", "curl -H \"Authorization: Bearer 'Zz9'\" h"]) {
+    for (const one of [...shown(line), jsonText({ command: 'bash', args: ['-c', line] })]) assert.ok(!one.includes('Zz9'), `${line} -> ${one}`);
+  }
+  for (const line of ["mkdir -p 'some dir'", "ssh -p '22' host.test", "test -p '/tmp/pipe'"]) assert.equal(maskText(line), line);
+});
+
 test('a name given nothing does not take the program that follows', () => {
   for (const [line, program] of [['TOKEN= reboot', 'reboot'], ['pwd= ./evil.sh', './evil.sh'], ['cd /tmp; password=  reboot', 'reboot']]) {
     for (const one of [...shown(line), jsonText({ command: 'bash', args: ['-c', line] })]) assert.ok(one.includes(program), `${line} -> ${one}`);

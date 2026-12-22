@@ -24,8 +24,11 @@ const AFTER_MARKER = /^[A-Za-z0-9+/=\\"'`,;)]*$/;
 const KEY_WORD = /^[A-Za-z0-9+/=]*$/;
 /** What a short line of a key has and the name of a command seldom does. */
 const KEY_DATA = /^$|[A-Z=+]|.{16}/;
-/** A secret quoted as \"...\" inside a quoted text, where redact() would take the backslash for the value. */
-const ESCAPED_SECRET = /((?:password|passwd|pwd|token|secret)["']?[ \t]?[=: ][ \t]?)\\"(?:(?!\\")[^\n])*\\"/gi;
+/** A secret quoted as \"...\" or '\''...'\'' inside a quoted text, where redact() would take the backslash for the value. */
+const ESCAPED_SECRET = /((?:password|passwd|pwd|token|secret)["']?[ \t]?[=: ][ \t]?)(\\"|'\\'')(?:(?!\2)[^\n])*\2/gi;
+/** What a secret in quotes comes after, where redact() looks for a plain word: its name, for one as $'...'; Bearer, -p or -u name:. */
+const BEFORE_QUOTED = [/(?:password|passwd|pwd|token|secret)["']?[ \t]?[=: ][ \t]?(?=\$)/gi, /bearer[ \t]|(?<!\S)-p/gi, /(?<!\S)-u[ \t]?[^\s:"']+:/g];
+const QUOTED_VALUE = /\$?(["'])(?:\\.|(?!\1)[^\\\n])+\1/y;
 /** A program written as a path: its name may be long. */
 const PROGRAM_PATH = /^[ \t]*(?:\.{0,2}|~|\$\w+)\/[\w./-]*/;
 const KEY_HEADER = /^[A-Z][A-Za-z-]*: [\w,-]+$/;
@@ -51,6 +54,8 @@ const QUOTED = /(["'`])(?:(?!\1)[^\s/]){16,}\1/g;
 /** A line of a script that speaks of a secret: every text it quotes is taken for one. */
 const SPEAKS_OF_SECRETS = /token|secret|passw|passphrase|pwd|api[_-]?key|private[_-]?key|credential|authorization|bearer|cookie/i;
 const ANY_QUOTED = /(["'`])(?:\\.|(?!\1)[^\\])+\1/g;
+/** The same in code between single quotes, where a quote is written '\''. */
+const ESCAPED_QUOTED = /'\\''(?:(?!'\\'')[\s\S])+'\\''/g;
 
 /** A variable by its name, quoted: not a value. */
 const VARIABLE = /^.\$\{?[A-Za-z_]\w*\}?.$/;
@@ -107,6 +112,20 @@ function maskAssignments(text: string): string {
   return out + text.slice(done);
 }
 
+/** The quoted value after each place that `before` finds. */
+function maskQuotedAfter(text: string, before: RegExp): string {
+  let out = '';
+  let done = 0;
+  for (const { index, 0: name } of text.matchAll(before)) {
+    const from = index + name.length;
+    const end = endOfPieces(text, from, [QUOTED_VALUE]);
+    if (end === from) continue;
+    out += text.slice(done, from) + HIDDEN;
+    done = end;
+  }
+  return out + text.slice(done);
+}
+
 /** Unlike a shell, a connection string does not end a value at & or |. */
 function maskPasswords(text: string): string {
   let out = '';
@@ -145,7 +164,7 @@ function maskRuns(text: string, command: boolean): string {
 export function maskLiteral(text: string, command = false): string {
   // redact() has a mark of its own: one is enough here.
   const plain = maskKeys(text).replace(ADDRESS, maskAddress).replace(ESCAPED_SECRET, `$1${HIDDEN}`);
-  const placed = redact(plain).replaceAll('***', HIDDEN);
+  const placed = redact(BEFORE_QUOTED.reduce(maskQuotedAfter, plain)).replaceAll('***', HIDDEN);
   const known = maskAssignments(maskPasswords(placed))
     .replace(UUID, HIDDEN)
     .replace(SLASHED_KEY, maskRandom)
@@ -240,7 +259,7 @@ export function maskScript(content: string): string[] {
   const pem = pemLines(lines);
   return lines.map((line, i) => {
     if (pem[i]) return HIDDEN;
-    const quoted = SPEAKS_OF_SECRETS.test(line) ? (masked: string): string => masked.replace(ANY_QUOTED, `$1${HIDDEN}$1`) : undefined;
+    const quoted = SPEAKS_OF_SECRETS.test(line) ? (masked: string): string => masked.replace(ESCAPED_QUOTED, `'\\''${HIDDEN}'\\''`).replace(ANY_QUOTED, `$1${HIDDEN}$1`) : undefined;
     return cut(maskText(line, quoted));
   });
 }

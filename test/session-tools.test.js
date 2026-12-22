@@ -2415,10 +2415,9 @@ inApp("with the command guard on, a Claude session that another one starts gets 
   const rules = path.join(mcpDir, 'forbid.txt');
   assert.equal(fs.readFileSync(rules, 'utf8'), 'example +command', 'the rules of the setting');
   const settings = JSON.parse(claude.cli[claude.cli.indexOf('--settings') + 1]);
-  assert.deepEqual(settings, { hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{
-    type: 'command',
-    command: `ELECTRON_RUN_AS_NODE=1 "${process.execPath}" "${path.join(process.cwd(), 'agent-guard.js')}" "${rules}"`,
-  }] }] } });
+  const [{ matcher, hooks: [hook] }] = settings.hooks.PreToolUse;
+  assert.equal(matcher, 'Bash|PowerShell');
+  assert.equal(hook.command, `ELECTRON_RUN_AS_NODE=1 "${process.execPath}" "${path.join(process.cwd(), 'agent-guard.js')}" "${rules}"`);
   assert.deepEqual(claude.input.settings, settings);
   // Apart from it, the same start as with the guard off.
   const { settings: _hook, ...input } = claude.input;

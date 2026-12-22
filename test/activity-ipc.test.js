@@ -95,8 +95,8 @@ test('a search is checked, then answered for the project', async () => {
 
 test('the settings are read, and saved one at a time', async () => {
   const { invoke, calls } = setup();
-  assert.deepEqual(await invoke('get-activity-settings', 'p1'), { index: true, cost: true, view: true, review: true });
-  assert.deepEqual(await invoke('save-activity-setting', 'p1', 'cost', false), { index: true, cost: false, view: true, review: true });
+  assert.deepEqual(await invoke('get-activity-settings', 'p1'), { index: true, cost: true, output: true, view: true, review: true });
+  assert.deepEqual(await invoke('save-activity-setting', 'p1', 'cost', false), { index: true, cost: false, output: true, view: true, review: true });
   assert.deepEqual(calls.changed, ['p1']);
   assert.equal(calls.readAgain, 0);
   assert.deepEqual(await invoke('save-activity-setting', 'p1', 'nope', true), { error: 'This is not a setting of the activity.' });

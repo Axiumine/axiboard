@@ -4,6 +4,7 @@
 // call, how it ended, the tokens of an answer. A call and its result may be read
 // at different times, so they are two events with the same id.
 import type { ActionState } from '../../../shared/src/activity-types';
+import { isList } from '../../common/unknown-values';
 
 export interface TokenCounts {
   input: number;
@@ -34,6 +35,16 @@ export interface ResultEvent {
   state: Exclude<ActionState, 'open'>;
   /** When the CLI says it; otherwise it is the time between the two events. */
   durationMs?: number;
+  /** The characters of what the tool gave back (sizeOf); null when the project does not keep them. */
+  outputChars?: number | null;
+}
+
+/** The size of an answer that comes after its call was already told as ended (Codex): only the size is added. */
+export interface OutputEvent {
+  kind: 'output';
+  id: string;
+  at: string;
+  outputChars: number | null;
 }
 
 export interface UsageEvent {
@@ -53,7 +64,7 @@ export interface UsageEvent {
   fast?: boolean;
 }
 
-export type ActivityEvent = CallEvent | ResultEvent | UsageEvent;
+export type ActivityEvent = CallEvent | ResultEvent | OutputEvent | UsageEvent;
 export type Sink = (event: ActivityEvent) => void;
 
 /** Reads a transcript line by line; what it must remember for the next read is `state()`, kept as JSON. */
@@ -77,6 +88,20 @@ export const recordOf = (value: unknown): Record<string, unknown> => (isRecord(v
 export const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 /** A count of tokens: zero for anything that is not one. */
 export const countOf = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0);
+
+/**
+ * The size of an answer, the only thing kept of it: the characters of its text as the transcript has it. An output the CLI
+ * cut, or saved aside with a preview, counts as what is there; a part that is no text (an image) counts for nothing.
+ * Undefined when there is no answer to measure.
+ */
+export function sizeOf(content: unknown): number | undefined {
+  if (typeof content === 'string') return content.length;
+  return isList(content) ? content.reduce<number>((sum, part) => sum + textOf(recordOf(part).text).length, 0) : undefined;
+}
+
+/** The same events with no size of an answer: of a project that does not keep them. */
+export const withoutSizes = (events: readonly ActivityEvent[]): ActivityEvent[] => events.map(event => (
+  event.kind === 'result' || event.kind === 'output' ? { ...event, outputChars: null } : event));
 
 /** The JSON value of a line, or null for a line that is not a JSON object. */
 export function parseLine(line: string): Record<string, unknown> | null {

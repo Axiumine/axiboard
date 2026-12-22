@@ -5,12 +5,13 @@
 // tokens and costs, so that they say the same everywhere.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { ActivityAgentCount, ActivitySignal, ActivityTokens, ActivityUsage, ActivityUse, ActivityWeek, HistorySection } from './activity-types';
+import type { ActivityAgentCount, ActivityOverview, ActivitySignal, ActivityTokens, ActivityUsage, ActivityUse, ActivityWeek, HistorySection } from './activity-types';
 
 /** What a project can turn off, in the order the settings show it. */
 const ACTIVITY_USES: readonly { use: ActivityUse; label: string; hint: string }[] = [
   { use: 'index', label: 'Index of the actions', hint: 'What the agents did, read from their transcripts: the tool, its target, how it ended. Never what it answered. Turning it off deletes what is kept of this project.' },
   { use: 'cost', label: 'Tokens and cost', hint: 'For each session and model, at the prices of the API: a measure to compare with, not what your plan costs.' },
+  { use: 'output', label: 'Tool output size', hint: 'How many characters each tool gave back, never the text: the output of each tool, the largest ones and their signal. Turning it off deletes the sizes kept.' },
   { use: 'view', label: 'Activity tab', hint: 'The tab with the actions, the timeline of each session and the totals.' },
   { use: 'review', label: 'Review of the harness', hint: 'The signals, counted without a model, and the button that starts a session to propose improvements as todos.' },
 ];
@@ -90,6 +91,12 @@ function weekCost({ costUsd, unpriced }: Pick<ActivityWeek, 'costUsd' | 'unprice
 
 const times = (count: number, one: string): string => `${count.toLocaleString('en-US')} ${one}${count === 1 ? '' : 's'}`;
 
+/** The size of answers, in characters. */
+const formatSize = (chars: number): string => `${formatTokens(chars)} chars`;
+
+/** The signals of an overview, those of large answers last; a computer of before sends none of these. */
+const allSignals = ({ signals, outputSignals = [] }: Pick<ActivityOverview, 'signals' | 'outputSignals'>): ActivitySignal[] => [...signals, ...outputSignals];
+
 /** A share in a hundred; one that is there and rounds to nothing is less than 1%. */
 function percent(part: number, whole: number): string {
   if (!whole) return '0%';
@@ -103,7 +110,7 @@ const shortTarget = (target: string): string => target.replace(/^cd [^;&|]+(?:&&
 /** What a signal is about. */
 function signalName({ kind, subject }: Pick<ActivitySignal, 'kind' | 'subject'>): string {
   if (kind === 'throwaway-script') return `Scripts in ${subject}, written in the command`;
-  return kind === 'retried' || kind === 'failing-tool' ? toolLabel(subject) : subject;
+  return kind === 'retried' || kind === 'failing-tool' || kind === 'large-output' ? toolLabel(subject) : subject;
 }
 
 /** A search's `agentType` for what the session did itself, and for the subagents whose type is not known. No type starts with `:`. */
@@ -142,10 +149,11 @@ function signalText(signal: ActivitySignal): { subject: string; detail: string }
     case 'throwaway-script': return { subject, detail: `${seen}: what comes back could be kept as a tool` };
     case 'retried': return { subject, detail: `failed and was tried again ${seen}` };
     case 'failing-tool': return { subject, detail: `fails ${percent(errors, count)} of the time: ${errors} of ${times(count, 'call')} in ${times(sessions, 'session')}` };
+    case 'large-output': return { subject, detail: `gave back a very long output ${seen}: ask for less, or cut it` };
     case 'reread-file': return { subject, detail: `read ${seen}: what is looked for there could be in the brief` };
   }
 }
 
 export {
-  ACTIVITY_USES, HISTORY_SECTIONS, MAIN_AGENT, REVIEW_PROMPT, UNTYPED_AGENT, UNTYPED_NAME, agentChoices, cliLabel, costText, costTotal, formatCost, formatDuration, formatTokens, percent, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
+  ACTIVITY_USES, HISTORY_SECTIONS, MAIN_AGENT, REVIEW_PROMPT, UNTYPED_AGENT, UNTYPED_NAME, agentChoices, allSignals, cliLabel, costText, costTotal, formatCost, formatDuration, formatSize, formatTokens, percent, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
 };

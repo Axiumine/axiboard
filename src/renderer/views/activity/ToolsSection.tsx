@@ -4,7 +4,7 @@
 // search below by its tool or command.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { percent, times, toolLabel } from '../../../../shared/src/activity-text';
+import { formatSize, percent, times, toolLabel } from '../../../../shared/src/activity-text';
 import type { ActivityCommand, ActivityTool } from '../../../../shared/src/activity-types';
 
 /** How many rows a list shows before "Show all". */
@@ -23,12 +23,14 @@ function Rows<T>({ rows, empty, label }: Readonly<{ rows: readonly T[]; empty: s
 
 export interface ToolsSectionProps {
   tools: readonly ActivityTool[];
+  /** Whether the project keeps the size of what the tools gave back. */
+  showOutput: boolean;
   commands: readonly ActivityCommand[];
   onTool: (tool: string) => void;
   onCommand: (command: string) => void;
 }
 
-export function ToolsSection({ tools, commands, onTool, onCommand }: Readonly<ToolsSectionProps>): ReactElement {
+export function ToolsSection({ tools, showOutput, commands, onTool, onCommand }: Readonly<ToolsSectionProps>): ReactElement {
   const most = Math.max(...tools.map(one => one.count), 1);
   return (
     <div className="ac-pair">
@@ -41,6 +43,7 @@ export function ToolsSection({ tools, commands, onTool, onCommand }: Readonly<To
                 <span className="ac-row-name">{toolLabel(one.tool)}</span>
                 <span className="ac-row-bar" aria-hidden="true"><span style={{ width: `${(one.count / most) * 100}%` }}></span></span>
                 <span className="ac-row-num">{one.count.toLocaleString('en-US')}</span>
+                {showOutput ? <span className="ac-row-num ac-row-output" title="Output: what its calls gave back">{one.outputChars === undefined ? '\u2014' : formatSize(one.outputChars)}</span> : null}
                 <span className={`ac-row-num${one.errors > 0 ? ' is-error' : ''}`} title="Calls that failed">{percent(one.errors, one.count)}</span>
               </button>
             </li>

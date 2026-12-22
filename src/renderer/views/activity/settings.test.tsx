@@ -74,14 +74,15 @@ describe('ActivitySettingsGroup', () => {
     expect(confirm.ask).not.toHaveBeenCalled();
   });
 
-  test('with the index off the other three are disabled and say why', async () => {
+  test('with the index off the other four are disabled and say why', async () => {
     getActivitySettings.mockResolvedValue({ ...ALL_ON, index: false });
     render(<ActivitySettingsGroup projectId="p1" />);
     await waitFor(() => expect(switchOf('Tokens and cost')).toBeDisabled());
     expect(switchOf('Index of the actions')).toBeEnabled();
+    expect(switchOf('Tool output size')).toBeDisabled();
     expect(switchOf('Activity tab')).toBeDisabled();
     expect(switchOf('Review of the harness')).toBeDisabled();
-    expect(screen.getAllByText(NEEDS_INDEX)).toHaveLength(3);
+    expect(screen.getAllByText(NEEDS_INDEX)).toHaveLength(4);
   });
 
   test('a save that failed says why', async () => {

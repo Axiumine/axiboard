@@ -10,6 +10,7 @@ import type {
   ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings, ActivitySignal, ActivityUse,
 } from '../../../shared/src/activity-types';
 import { createOwnership, type OwnershipDb } from './ownership';
+import { present } from '../../common/present';
 import { ActivityQueries, type KnownSession, type Range } from './queries';
 import { SIGNAL_KINDS } from './signal-kinds';
 import { createSignals, type FindSignals } from './signals';
@@ -31,6 +32,7 @@ export interface ActivityServiceDeps {
 }
 
 const COMMANDS = 20;
+const LARGEST = 10;
 const SESSIONS = 100;
 
 /** What marks the todos a review proposed: it is asked to end each one with it. */
@@ -91,6 +93,7 @@ export class ActivityService {
   /** Turning the index off deletes what it holds of the project. */
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): ActivitySettings {
     this.store.saveSetting(projectId, use, value);
+    if (use === 'output' && value === 'off') this.store.dropSizes(this.sessionsOf(projectId).map(({ sessionId }) => sessionId));
     if (use === 'index' && value === 'off') {
       this.store.forget(this.sessionsOf(projectId).map(({ sessionId }) => sessionId));
       this.store.forgetReviews(projectId);
@@ -118,13 +121,22 @@ export class ActivityService {
       weeks: settings.cost ? this.queries.weeks(range) : [],
       signals,
       reviews: settings.review ? this.reviews(projectId) : [],
+      ...(settings.output && this.#outputsOf(known, range, settings.review)),
     };
+  }
+
+  /** The largest answers, and their signal: apart from the others, as an app of before cannot word a kind it does not know. */
+  #outputsOf(known: readonly KnownSession[], range: Range, hasReview: boolean): Pick<ActivityOverview, 'largest' | 'outputSignals'> {
+    const byId = new Map(known.map(session => [session.sessionId, session]));
+    const largest = this.queries.largest(range, LARGEST).map(action => (
+      { ...action, title: this.titleOf(present(byId.get(action.sessionId), 'session of the action')) }));
+    return { largest, outputSignals: hasReview ? this.signals(range, ['large-output']) : [] };
   }
 
   /** The signals, a kind at a time: they are the longest to count. */
   async #signalsInTurns(range: Range): Promise<ActivitySignal[]> {
     const found: ActivitySignal[] = [];
-    for (const kind of SIGNAL_KINDS) {
+    for (const kind of SIGNAL_KINDS.filter(one => one !== 'large-output')) {
       found.push(...this.signals(range, [kind]));
       await nextTurn();
     }

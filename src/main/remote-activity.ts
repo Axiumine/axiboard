@@ -19,6 +19,6 @@ allow('search-activity', [isId, fields({
   since: TIME, until: TIME, after: isInt(1, Number.MAX_SAFE_INTEGER), limit: isInt(1, 200),
 })]);
 allow('get-activity-settings', [isId]);
-allow('save-activity-setting', [isId, oneOf('index', 'cost', 'view', 'review'), isBool]);
+allow('save-activity-setting', [isId, oneOf('index', 'cost', 'output', 'view', 'review'), isBool]);
 allow('review-activity', [isId]);
 allowEvent('activity-changed');

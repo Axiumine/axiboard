@@ -128,6 +128,17 @@ test('read_activity: a session of its own, a span, and the signals with the ids 
   assert.equal(await app.refused('read_activity', { until: 'never' }), '"until" must be a time such as 2026-01-31T09:00:00Z.');
 });
 
+test('the size of the outputs: in the numbers, in the largest ones and in each action, when it is known', async () => {
+  const { app, store } = await setup();
+  assert.ok(!('largestOutputs' in await app.use('read_activity', {})));
+  commit(store, { sessionId: 'lead', projectPath: APP }, [{ kind: 'output', id: 'l2', at: at(1, 10, 1, 2), outputChars: 42 }]);
+  const answer = await app.use('read_activity', {});
+  assert.deepEqual(answer.largestOutputs.map(({ tool, outputChars }) => [tool, outputChars]), [['Read', 42]]);
+  assert.equal(answer.tools.find(({ tool }) => tool === 'Read').outputChars, 42);
+  const found = await app.use('search_actions', { tool: 'Read' });
+  assert.equal(found.actions[0].outputChars, 42);
+});
+
 test('read_activity: no cost or no signals when the project turned them off', async () => {
   const { app, service } = await setup();
   service.saveSetting('app', 'cost', 'off');

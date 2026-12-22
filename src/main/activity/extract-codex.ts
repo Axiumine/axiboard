@@ -7,7 +7,7 @@
 // kept as the model wrote it only when nothing completed before its answer, as
 // in the rollouts of older versions. Tools are named as Claude Code names them.
 import { keep, patchedFiles, targetsOf, withoutDocuments } from './targets';
-import { countOf, isRecord, parseLine, recordOf, textOf, type CallEvent, type LineReader, type ResultEvent, type Sink, type TokenCounts, type TranscriptOf } from './events';
+import { countOf, isRecord, parseLine, recordOf, sizeOf, textOf, type CallEvent, type LineReader, type ResultEvent, type Sink, type TokenCounts, type TranscriptOf } from './events';
 import { isList } from '../../common/unknown-values';
 
 interface Totals { input: number; cached: number; written: number; output: number }
@@ -19,7 +19,12 @@ interface CodexState {
   totals: Totals | null;
   /** Calls with no answer yet. */
   waiting: CallEvent[];
+  /** Calls told by an item with their own id, whose answer is still to come: it says what the model got. */
+  told: string[];
 }
+
+/** The answers that can be on their way at once are few. */
+const REMEMBERED = 16;
 
 /** The copy a fork starts with is written at once, before any model could answer. */
 const COPY_MS = 1000;
@@ -89,6 +94,11 @@ function endOf(item: Record<string, unknown>): 'ok' | 'error' | 'stopped' {
   return item.status === 'failed' || countOf(item.exit_code) !== 0 || (typeof item.exit_code === 'number' && item.exit_code < 0) ? 'error' : 'ok';
 }
 
+/** What an item kept of its own answer: a command's output, or the content of an MCP tool's result. */
+function answerOfItem({ aggregated_output: command, result }: Record<string, unknown>): unknown {
+  return command ?? (typeof result === 'string' ? result : recordOf(recordOf(result).Ok ?? result).content);
+}
+
 const iso = (ms: unknown, otherwise: string): string => (countOf(ms) ? new Date(countOf(ms)).toISOString() : otherwise);
 
 /** What an item did, as a call and its result; nothing for an item that is no action (a message, a thought). */
@@ -99,9 +109,13 @@ function doneEvents(payload: Record<string, unknown>, at: string, agent: string 
   if (!read) return null;
   const id = textOf(item.id);
   const durationMs = durationOf(item.duration);
+  const outputChars = sizeOf(answerOfItem(item));
   return [
     { kind: 'call', id, at: iso(payload.started_at_ms, at), agent, ...read(item) },
-    { kind: 'result', id, at: iso(payload.completed_at_ms, at), state: endOf(item), ...(durationMs !== undefined && { durationMs }) },
+    {
+      kind: 'result', id, at: iso(payload.completed_at_ms, at), state: endOf(item),
+      ...(durationMs !== undefined && { durationMs }), ...(outputChars !== undefined && { outputChars }),
+    },
   ];
 }
 
@@ -129,7 +143,7 @@ class CodexReader implements LineReader {
   constructor(sink: Sink, { agent }: TranscriptOf, saved: unknown) {
     this.#sink = sink;
     this.#agent = agent;
-    this.#state = { model: '', forkedAt: null, totals: null, waiting: [], ...recordOf(saved) };
+    this.#state = { model: '', forkedAt: null, totals: null, waiting: [], told: [], ...recordOf(saved) };
   }
 
   line(text: string): void {
@@ -164,10 +178,19 @@ class CodexReader implements LineReader {
 
   #readAnswer(payload: Record<string, unknown>, at: string): void {
     const call = this.#state.waiting.find(({ id }) => id === payload.call_id);
-    if (!call) return;
+    const outputChars = sizeOf(payload.output);
+    if (!call) {
+      this.#readLate(textOf(payload.call_id), at, outputChars);
+      return;
+    }
     this.#state.waiting = this.#state.waiting.filter(other => other !== call);
     this.#sink(call);
-    this.#sink({ kind: 'result', id: call.id, at, state: failed(payload.output) ? 'error' : 'ok' });
+    this.#sink({ kind: 'result', id: call.id, at, state: failed(payload.output) ? 'error' : 'ok', ...(outputChars !== undefined && { outputChars }) });
+  }
+
+  /** The answer of a call already told by its item: only its size is new. A script's answer has no item of its own. */
+  #readLate(id: string, at: string, outputChars: number | undefined): void {
+    if (outputChars !== undefined && this.#state.told.includes(id)) this.#sink({ kind: 'output', id, at, outputChars });
   }
 
   #readEvent(payload: Record<string, unknown>, at: string): void {
@@ -179,6 +202,8 @@ class CodexReader implements LineReader {
   #readDone(payload: Record<string, unknown>, at: string): void {
     const events = doneEvents(payload, at, this.#agent);
     if (!events) return;
+    const [{ id }] = events;
+    if (this.#state.waiting.some(call => call.id === id && TOLD_TWICE.has(call.tool))) this.#state.told = [...this.#state.told, id].slice(-REMEMBERED);
     this.#state.waiting = this.#state.waiting.filter(({ tool }) => !TOLD_TWICE.has(tool));
     events.forEach(this.#sink);
   }

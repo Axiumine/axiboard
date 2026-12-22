@@ -217,7 +217,7 @@ test('names: a CLI, a tool of an MCP server and the settings', () => {
   assert.equal(text.toolLabel('mcp__plugin_foo_bar__a__b'), 'bar: a__b');
   assert.equal(text.toolLabel('mcp__plugin_x__a'), 'plugin_x: a');
   assert.equal(text.toolLabel('mcp__server'), 'mcp__server');
-  assert.deepEqual(text.ACTIVITY_USES.map(({ use }) => use), ['index', 'cost', 'view', 'review']);
+  assert.deepEqual(text.ACTIVITY_USES.map(({ use }) => use), ['index', 'cost', 'output', 'view', 'review']);
   assert.equal(text.HISTORY_SECTIONS.at(-1).id, 'legend');
 });
 

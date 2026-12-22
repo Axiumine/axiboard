@@ -4,12 +4,12 @@
 // call and how it ended), the tokens and what they would cost on the API, the
 // signals that say what could be done better, and the reviews of the harness.
 // Only what describes an action is kept (the tool, what it was aimed at, how it
-// ended, how long it took), never what a tool answered.
+// ended, how long it took, how large its answer was), never what a tool answered.
 //
 // Shared with the phone app (@axiboard/shared): types only.
 
 /** What a project can turn off. Everything is on until it is; without the index nothing else has data. */
-type ActivityUse = 'index' | 'cost' | 'view' | 'review';
+type ActivityUse = 'index' | 'cost' | 'output' | 'view' | 'review';
 type ActivitySettings = Record<ActivityUse, boolean>;
 
 /** `open`: no result yet. `stopped`: the user refused it or stopped it. */
@@ -49,7 +49,12 @@ interface ActivityAction {
   state: ActionState;
   /** From the call to its result, the wait for a permission included; null while open. */
   durationMs: number | null;
+  /** The characters of what the tool gave back; absent when not known, or not kept. */
+  outputChars?: number;
 }
+
+/** One of the largest answers, with the name of its session. */
+type ActivityLargeOutput = ActivityAction & { title: string };
 
 interface ActivityTokens {
   input: number;
@@ -69,6 +74,8 @@ interface ActivityTool {
   tool: string;
   count: number;
   errors: number;
+  /** The characters given back by the calls whose size is known; absent when none is. */
+  outputChars?: number;
 }
 
 interface ActivityCommand {
@@ -108,7 +115,7 @@ interface ActivitySession {
   usage: ActivityUsage[];
 }
 
-type SignalKind = 'repeated-command' | 'failing-tool' | 'retried' | 'throwaway-script' | 'reread-file';
+type SignalKind = 'repeated-command' | 'failing-tool' | 'retried' | 'throwaway-script' | 'reread-file' | 'large-output';
 
 /** Something the actions say by themselves, with no model: an observation, not a verdict. */
 interface ActivitySignal {
@@ -155,6 +162,10 @@ interface ActivityOverview {
   /** Empty, as `reviews`, when the review is off. */
   signals: ActivitySignal[];
   reviews: ActivityReview[];
+  /** Absent, as `outputSignals`, when the project does not keep the size of the answers, and from a computer that cannot. */
+  largest?: ActivityLargeOutput[];
+  /** The signals of large answers, apart from `signals`; empty when the review is off. */
+  outputSignals?: ActivitySignal[];
 }
 
 interface ActivitySearch {
@@ -197,6 +208,6 @@ interface HistoryRequest {
 }
 
 export type {
-  ActionState, ActivityAction, ActivityAgent, ActivityAgentCount, ActivityCommand, ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings,
+  ActionState, ActivityAction, ActivityAgent, ActivityAgentCount, ActivityCommand, ActivityLargeOutput, ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings,
   ActivitySignal, ActivityTokens, ActivityTool, ActivityTotals, ActivityUsage, ActivityUse, ActivityWeek, HistoryRequest, HistorySection, SignalKind,
 };

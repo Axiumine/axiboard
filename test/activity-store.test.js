@@ -159,13 +159,13 @@ test('the session a subagent was read under is known by its id', () => {
 
 test('everything is on until a project turns it off, and what it turned off is its own', () => {
   const { store } = activityDb();
-  assert.deepEqual(store.settings('p1'), { index: true, cost: true, view: true, review: true });
+  assert.deepEqual(store.settings('p1'), { index: true, cost: true, output: true, view: true, review: true });
   store.saveSetting('p1', 'cost', 'off');
   store.saveSetting('p1', 'cost', 'off');
   store.saveSetting('p1', 'review', 'off');
   store.saveSetting('p2', 'index', 'off');
-  assert.deepEqual(store.settings('p1'), { index: true, cost: false, view: true, review: false });
-  assert.deepEqual(store.settings('p2'), { index: false, cost: true, view: true, review: true });
+  assert.deepEqual(store.settings('p1'), { index: true, cost: false, output: true, view: true, review: false });
+  assert.deepEqual(store.settings('p2'), { index: false, cost: true, output: true, view: true, review: true });
   assert.deepEqual(store.turnedOff(), new Map([['p1', new Set(['cost', 'review'])], ['p2', new Set(['index'])]]));
   store.saveSetting('p1', 'cost', 'on');
   assert.equal(store.settings('p1').cost, true);

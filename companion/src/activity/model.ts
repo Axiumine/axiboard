@@ -204,9 +204,9 @@ export function conversationOpens(project: Project, sessionId: string): boolean 
   return projectSessions(project).some((session) => session.sessionId === sessionId);
 }
 
-/** The four switches, as the desktop lists them; all but the index are off the page while the index is off. */
+/** The switches the computer has, as the desktop lists them; all but the index are off the page while the index is off. */
 export function settingRows(settings: ActivitySettings): { use: ActivityUse; label: string; hint: string; on: boolean; disabled: boolean }[] {
-  return ACTIVITY_USES.map(({ use, label, hint }) => ({ use, label, hint, on: settings[use], disabled: use !== 'index' && !settings.index }));
+  return ACTIVITY_USES.filter(({ use }) => use in settings).map(({ use, label, hint }) => ({ use, label, hint, on: settings[use], disabled: use !== 'index' && !settings.index }));
 }
 
 /** Turning the index off deletes what is kept: it asks first. */

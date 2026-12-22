@@ -63,12 +63,12 @@ export class Drain {
     return true;
   }
 
-  /** Verifies again and pushes the batch that waits for approval. */
-  async approve(): Promise<void> {
+  /** Verifies again and pushes the batch that waits for approval. Throws at once when a drain is running. */
+  approve(): Promise<void> {
     if (this.#abort || this.#stopped) throw new QueueError('busy', 'The queue is being verified. Try again when it has finished.');
     const pending = this.#settled;
     this.reset();
-    await this.#run(pending ?? '', true);
+    return this.#run(pending ?? '', true);
   }
 
   /** Forgets the failures: the next look at the queue starts afresh. */

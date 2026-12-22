@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { MergeQueueState, QueueFailure } from '../../../common/ipc/merge-queue-api';
 import { installQueueApi, itemOf, project, removeQueueApi, settle, stateOf } from './merge-queue.scenarios';
 import { QueueView } from './QueueView';
+import { resetTabState } from '../factory/tab-state';
+import type { PProject } from '../projects/types';
 
 const h = vi.hoisted(() => ({ opened: vi.fn() }));
 vi.mock('../activity/openers', () => ({ openStartedSession: h.opened }));
@@ -20,12 +22,13 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   h.opened.mockClear();
+  resetTabState();
   onChanged.mockClear();
   removeQueueApi();
 });
 
 const failure = (over: Partial<QueueFailure> = {}): QueueFailure => ({
-  reason: 'check-failed', summary: 'the check failed', gate: 'check', failedTest: 'adds', files: [], hasLog: true, ...over,
+  reason: 'check-failed', summary: 'the check failed', gate: 'check', failedTest: 'adds', files: [], hasLog: true, retry: true, ...over,
 });
 
 function show(over: Partial<MergeQueueState> = {}, apiOver: Record<string, unknown> = {}) {
@@ -160,7 +163,8 @@ describe('the queue of a project', () => {
   });
 
   test('a push that waits is approved; a queue that gave up is tried again', async () => {
-    const { api, view } = show({ drain: 'awaiting-approval' });
+    const { api, view } = show({ drain: 'awaiting-approval', items: [itemOf('a'), itemOf('b', { state: 'landed' })] });
+    expect(view.container.textContent).toContain('Waiting for your yes: feat: a.');
     fireEvent.click(button('Approve and land on main'));
     await settle();
     view.rerender(<QueueView project={project} state={stateOf({ drain: 'stopped', problem: 'origin refused the push', mainFolder: 'The main folder was not updated: it has changes.' })} onChanged={onChanged} />);
@@ -169,7 +173,7 @@ describe('the queue of a project', () => {
     expect(screen.getByRole('status').textContent).toContain('gave up');
     fireEvent.click(button('Try again'));
     await settle();
-    expect(api.mergeQueueAction.mock.calls.map((call): unknown => call[1])).toEqual([{ op: 'approve' }, { op: 'resume' }]);
+    expect(api.mergeQueueAction.mock.calls.map((call): unknown => call[1])).toEqual([{ op: 'approve', entryIds: ['a'] }, { op: 'resume' }]);
   });
 
   test('an action that fails is said', async () => {
@@ -202,5 +206,47 @@ describe('the queue of a project', () => {
     expect(screen.getByRole('note').textContent).toContain('It has hooks of its own.');
     fireEvent.click(button('Dismiss'));
     expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  test('a sender in a track is named by its title', () => {
+    const inTrack = { ...project, tracks: [{ id: 't', sessions: [{ sessionId: 't1', name: 'Fix search' }] }] } as PProject;
+    installQueueApi();
+    render(<QueueView project={inTrack} state={stateOf({ items: [itemOf('a', { sessionId: 't1', sender: 'lead' })] })} onChanged={onChanged} />);
+    expect(button('Fix search')).toBeTruthy();
+  });
+
+  test('what turning it off means is said for waiting commits and for a shared repository', () => {
+    const asked = vi.mocked(window.confirm);
+    confirmed = false;
+    const { view } = show({ items: [itemOf('a')] });
+    fireEvent.click(button('Turn off'));
+    expect(asked.mock.lastCall?.[0]).toContain('1 commit is waiting: it will not land.');
+    view.rerender(<QueueView project={project} state={stateOf({ items: [itemOf('a'), itemOf('b')] })} onChanged={onChanged} />);
+    fireEvent.click(button('Turn off'));
+    expect(asked.mock.lastCall?.[0]).toContain('2 commits are waiting');
+    view.rerender(<QueueView project={project} state={stateOf({ sharedWith: ['Other'], landing: 'approve' })} onChanged={onChanged} />);
+    fireEvent.click(button('Turn off'));
+    expect(asked.mock.lastCall?.[0]).toContain('The queue stays on for Other');
+    expect(view.container.textContent).toContain('wait for your yes before they land on main. The queue is shared with Other.');
+  });
+
+  test('a queue that cannot be read has nothing to pause; an entry whose time passed has no Retry', () => {
+    show({ target: null, problem: 'gone', items: [itemOf('a', { state: 'rejected', failure: failure({ retry: false }) })] });
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry feat: a' })).toBeNull();
+    expect(section('Rejected').textContent).toContain('cannot be retried any more');
+  });
+
+  test('a redraw of the page keeps the open log and the failure of an action', async () => {
+    const items = [itemOf('a', { state: 'rejected', failure: failure() })];
+    const { view } = show({ items }, { mergeQueueAction: vi.fn().mockResolvedValue({ error: 'busy' }) });
+    fireEvent.click(button('Show the log'));
+    fireEvent.click(button('Retry feat: a'));
+    await settle();
+    view.unmount();
+    render(<QueueView project={project} state={stateOf({ items })} onChanged={onChanged} />);
+    expect(screen.getByLabelText('Output of the check of feat: a')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('busy');
+    expect(button('Retry feat: a').id).toBe('mq-retry-a');
   });
 });

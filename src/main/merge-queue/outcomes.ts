@@ -7,7 +7,7 @@
 import { messageOf } from '../../common/unknown-values';
 import { wakeLine } from '../squad-delivery';
 import type { QueueEngine, QueueEntry, QueueEvent, QueueStatus } from './engine';
-import { landedMessage, rejectedMessage, withdrawnMessage } from './outcome-text';
+import { landedMessage, rejectedMessage, turnedOffMessage, withdrawnMessage } from './outcome-text';
 import type { Message } from './outcome-text';
 import { addressOf } from './session-place';
 import type { PlaceDeps } from './session-place';
@@ -39,6 +39,14 @@ export class Outcomes {
   /** The session knows already: nothing more is told. */
   forget(projectId: string, entryId: string): void {
     forgetSent(this.#deps.store, projectId, entryId);
+  }
+
+  /** Tells the senders of these entries that the queue was turned off under them. */
+  turnedOff(projectId: string, entryIds: readonly string[]): Promise<void> {
+    return this.#then(() => {
+      for (const id of entryIds) this.#tell(projectId, id, turnedOffMessage(id));
+      return Promise.resolve();
+    });
   }
 
   /** Keeps back the message of an entry until the function it returns is called. */

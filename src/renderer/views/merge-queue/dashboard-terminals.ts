@@ -61,6 +61,8 @@ class Dashboard implements DashboardView {
     this.#projectId = projectId;
     this.#element.className = 'mq-terminal';
     this.#terminal.loadAddon(this.#fitAddon);
+    // xterm takes Tab both ways: Shift+Tab goes to the page, so that the keyboard can leave the terminal.
+    this.#terminal.attachCustomKeyEventHandler(event => !(event.key === 'Tab' && event.shiftKey));
     // The registry moves the element and nothing else (the slot does not fit: fit() does).
     entries.set(this.key, { element: this.#element, terminal: this.#terminal, fitAddon: this.#fitAddon } as unknown as TerminalEntry);
   }

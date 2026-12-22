@@ -16,10 +16,20 @@ const REJECTIONS: Record<QueueRejection, string> = {
 
 export const rejectionText = (reason: QueueRejection): string => REJECTIONS[reason];
 
+/** Who is left with the commit: its session, a fixer, or nobody that is known. */
+function whoText({ sessionId, fix, failure }: QueueItem): string {
+  if (fix) return fix.sessionId ? 'Its fixer can send a new commit in its place.' : 'Start a fixer to have it taken up.';
+  if (!sessionId) return 'No session is known to have sent it.';
+  const does = failure?.reason === 'conflict' ? 'solve the conflict in its worktree' : 'fix it and send a new commit';
+  return `The session that sent it was told, and can ${does}.`;
+}
+
 /** What the user can do with a rejected commit. */
-export function adviceText(reason: QueueRejection): string {
-  const fix = reason === 'conflict' ? 'solve the conflict in its worktree' : 'fix it and send a new commit';
-  return `The session that sent it was told, and can ${fix}. Retry runs this commit again as it is. Withdraw takes it out of the queue; the commit stays in its worktree.`;
+export function adviceText(item: QueueItem): string {
+  const retry = item.failure?.retry
+    ? 'Retry runs this commit again as it is.'
+    : 'It cannot be retried any more: its time has passed. A session can send the same commit again with land.';
+  return `${whoText(item)} ${retry} Withdraw takes it out of the queue; the commit stays in its worktree.`;
 }
 
 /** How many things wait for the user: rejected commits, a push to approve, a queue that gave up. */
@@ -33,6 +43,7 @@ const commits = (count: number): string => (count === 1 ? '1 commit' : `${count}
 
 const SENTENCES: [(state: MergeQueueState) => boolean, (state: MergeQueueState, pending: number) => string][] = [
   [state => state.target === null && state.problem === null, () => 'Reading the queue...'],
+  [state => state.target === null, () => 'The queue cannot be read, so what waits in it is not known.'],
   [state => state.paused, () => 'Paused: nothing is checked and nothing lands. Sessions can still send commits. Resume to go on.'],
   [state => state.drain === 'awaiting-approval', state => `The check passed. Nothing lands on ${state.target} until you approve it.`],
   [state => state.drain === 'stopped', () => 'The queue gave up after several failures. Read why below, then try again.'],

@@ -8,7 +8,7 @@ import type { PProject } from '../projects/types';
 
 export const stateOf = (over: Partial<MergeQueueState> = {}): MergeQueueState => ({
   enabled: true, unsupported: null, repository: '/work/shop', landing: 'direct', target: 'main', paused: false, drain: 'idle',
-  problem: null, mainFolder: null, check: null, items: [], autoFixer: false, ...over,
+  problem: null, mainFolder: null, check: null, items: [], autoFixer: false, sharedWith: [], ...over,
 });
 
 export const offState = (over: Partial<MergeQueueState> = {}): MergeQueueState => stateOf({ enabled: false, repository: null, target: null, ...over });
@@ -18,7 +18,7 @@ export const itemOf = (id: string, over: Partial<QueueItem> = {}): QueueItem => 
 });
 
 export const repositoryOf = (over: Partial<MergeQueueRepository> = {}): MergeQueueRepository => ({
-  root: '/work/shop', branch: 'main', check: 'npm test', ownConfig: false, noHooks: null, ...over,
+  root: '/work/shop', branch: 'main', check: 'npm test', gate: 'npm ci && npm test', ownConfig: null, noHooks: null, shared: null, ...over,
 });
 
 export const setupOf = (over: Partial<MergeQueueSetup> = {}): MergeQueueSetup => ({

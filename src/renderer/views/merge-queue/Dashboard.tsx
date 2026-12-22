@@ -45,7 +45,7 @@ export function Dashboard({ projectId, onClose }: Readonly<{ projectId: string; 
   return (
     <section aria-label="Live dashboard">
       <div className="fx-toolbar">
-        <p className="fx-note">The queue's own dashboard, read only. Arrows and Tab move in it.</p>
+        <p className="fx-note">The queue's own dashboard, read only. Arrows and Tab move in it, q quits it, Shift+Tab leaves it.</p>
         <button type="button" className="fx-btn" onClick={onClose}>Close the dashboard</button>
       </div>
       {over ? <div className="fx-note" role="status">{over} <button type="button" className="fx-link-btn" onClick={again}>Open again</button></div> : null}

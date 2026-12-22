@@ -64,6 +64,13 @@ export function rejectedMessage(entry: QueueEntry, card: FailureCard | null): Me
   return { subject: `Rejected: ${titleOf(entry)}`, body: `${cardText(entry.id, entry.reason, card)}\nNext: ${nextStepOf(entry.reason)}` };
 }
 
+export function turnedOffMessage(entryId: string): Message {
+  return {
+    subject: `Not landing: ${entryId}`,
+    body: `The merge queue was turned off, so entry ${entryId} will not land through it. The commit is still in your worktree.\nNext: ask the user how it should reach the target branch.`,
+  };
+}
+
 export function withdrawnMessage(entryId: string): Message {
   return { subject: `Withdrawn: ${entryId}`, body: `Entry ${entryId} was taken out of the merge queue and will not land.\nNext: if it should land, call land again.` };
 }

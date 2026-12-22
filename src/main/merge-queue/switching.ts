@@ -14,6 +14,7 @@ import { setUp, tearDown } from './setup';
 
 export interface ProjectFolders {
   id: string;
+  name?: string;
   folders: string[];
 }
 
@@ -45,7 +46,7 @@ export async function choices(deps: SwitchingDeps, projectId: string): Promise<s
 }
 
 /** The other projects that have the queue on for the same repository. */
-function sharers(deps: SwitchingDeps, projectId: string, repository: string): string[] {
+function sharers(deps: Pick<SwitchingDeps, 'store' | 'projects'>, projectId: string, repository: string): string[] {
   return deps.projects().map(project => project.id).filter((id) => {
     const settings = readSettings(deps.store, id);
     return id !== projectId && settings.enabled && settings.repository === repository;
@@ -77,6 +78,22 @@ function share(deps: SwitchingDeps, others: string[], choice: Pick<QueueSettings
     const written = config === null ? own : { config, exclude: own?.exclude === true || exclude, hooks: { ...own?.hooks } };
     saveSettings(deps.store, id, { ...settings, ...choice, written });
   }
+}
+
+/** A project that has the queue on for a repository, by the name the user knows, and how its commits land. */
+export interface Sharer {
+  name: string;
+  landing: Landing;
+  /** The .mq.toml Axiboard wrote for it, when the file is its to take back. */
+  config: string | null;
+}
+
+export function sharing(deps: Pick<SwitchingDeps, 'store' | 'projects'>, projectId: string, repository: string): Sharer[] {
+  const names = new Map(deps.projects().map(project => [project.id, project.name ?? project.id]));
+  return sharers(deps, projectId, repository).map((id) => {
+    const { landing, written } = readSettings(deps.store, id);
+    return { name: names.get(id) ?? id, landing, config: written?.config ?? null };
+  });
 }
 
 export async function deactivate(deps: SwitchingDeps, projectId: string): Promise<void> {

@@ -150,6 +150,13 @@ describe('the Queue tab', () => {
     expect(mockOpenSession).toHaveBeenCalledWith('s1');
   });
 
+  it('lists a commit being checked before the step of its check is known', async () => {
+    mockQuery = { data: state({ items: [item('a', { state: 'verifying' })] }) };
+    await show();
+    expect(texts()).toContain('feat: a');
+    expect(texts().join(' ')).not.toContain('Running');
+  });
+
   it('withdraws only after the user confirms', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     mockQuery = { data: state({ items: [item('b')] }) };
@@ -175,10 +182,10 @@ describe('the Queue tab', () => {
     expect(mockOpenSession).toHaveBeenCalledWith('s1');
     expect(mockRequest.mock.calls.map((call) => (call[1] as unknown[])[1])).toEqual([{ op: 'start-fixer', entryId: 'x' }, { op: 'retry', entryId: 'x' }]);
     mockRequest.mockResolvedValueOnce({ text: 'FAIL adds' });
-    await press('Show the log');
+    await pressLabelled('Show the log of feat: x');
     expect(mockRequest).toHaveBeenLastCalledWith('read-merge-queue-log', ['p', 'x']);
     expect(texts()).toContain('FAIL adds');
-    await press('Hide the log');
+    await pressLabelled('Hide the log of feat: x');
     expect(texts()).not.toContain('FAIL adds');
     mockRequest.mockRejectedValueOnce(new Error('The log is not there any more.'));
     await press('Show the log');

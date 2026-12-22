@@ -29,7 +29,7 @@ function Log({ projectId, entryId, title }: { projectId: string; entryId: string
   };
   return (
     <>
-      <Pressable onPress={() => { void toggle(); }} hitSlop={8} accessibilityRole="button" accessibilityState={{ expanded: !!log }}>
+      <Pressable onPress={() => { void toggle(); }} hitSlop={8} accessibilityRole="button" accessibilityState={{ expanded: !!log }} accessibilityLabel={`${log ? 'Hide' : 'Show'} the log of ${title}`}>
         <Text style={styles.link}>{log ? 'Hide the log' : 'Show the log'}</Text>
       </Pressable>
       {log?.failed ? <Text style={styles.error}>{log.text}</Text> : null}
